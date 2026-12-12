@@ -411,30 +411,35 @@ pub fn offer_rows(
     rows
 }
 
-/// The one-time toast after a check found an update (shown once per version, [`State::toast_once`]).
+/// The "is available" toast after a check found an update ([`State::toast_due`]: until the user was told, at most
+/// three times per version and severity). It offers "Details" only (Fable review F2: it appears unprompted over a
+/// terminal, so a click aimed at the terminal must never commit to an install; the card has the install button at its
+/// top, next to the signature line and the notes).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UpdateToast {
     pub text: String,
-    /// Offer the card's primary action, "Download and install when I quit" (only where this copy installs updates
-    /// itself; package-manager, Store, Flatpak and blocked copies get "Details" only).
-    pub install: bool,
+    /// The offered version (marks it "told" when the user acts on the toast).
+    pub version: String,
+    /// A security release or a fix for an unsafe installed version: stays until closed or Details (UI_SPEC §21, RF-7:
+    /// nothing implying a security decision is withdrawn by itself).
+    pub sticky: bool,
 }
 
-/// The card's primary install label, shared with the toast.
+/// The card's primary install label.
 pub const INSTALL_LABEL: &str = "Download and install when I quit";
 
-/// What the toast says and offers for `offer`, by the same rules as the card's actions: an install button only for
-/// a copy that downloads and installs itself, not for a version that failed to start here ("Try again" is on the
-/// card), not while a download is running or staged (`busy`), and not when "Download it, install when I quit" has
-/// already started the download (`auto_download`).
+/// What the toast says for `offer`. "Downloading, installs when you quit" only when it is true: this copy installs
+/// updates itself, the version didn't fail here, "Download it, install when I quit" is on, and a download is actually
+/// running (`downloading`; the automatic download has silent exits: policy, kind, no staging folder).
 pub fn update_toast(
     offer: &Offer,
     method: &Method,
     auto_download: bool,
     failed_here: bool,
-    busy: bool,
+    downloading: bool,
 ) -> UpdateToast {
-    let what = if offer.security_relevant() {
+    let sticky = offer.security_relevant();
+    let what = if sticky {
         format!(
             "Security update: {} {} is available",
             about::NAME,
@@ -444,23 +449,23 @@ pub fn update_toast(
         format!("{} {} is available", about::NAME, offer.version)
     };
     let installs = method.downloads() && !failed_here;
-    if installs && auto_download {
-        return UpdateToast {
-            text: format!("{what}: downloading, installs when you quit."),
-            install: false,
-        };
-    }
+    let text = if installs && auto_download && downloading {
+        format!("{what}: downloading, installs when you quit.")
+    } else {
+        format!("{what}.")
+    };
     UpdateToast {
-        text: format!("{what}."),
-        install: installs && !busy,
+        text,
+        version: offer.version.to_string(),
+        sticky,
     }
 }
 
-/// Whether the Updates page asks "Check automatically from now on?" after a check: only after "Check now", only
-/// while the first-run question is unanswered, and never where policy or packaging decides (`preset`). Asking is all
-/// it does: the manual check itself never changes consent.
-pub fn ask_auto_after(manual: bool, consent: Consent, preset: bool) -> bool {
-    manual && consent == Consent::Undecided && !preset
+/// Whether the Updates page asks "Check automatically from now on?" after a check: only after a "Check now" that got
+/// an answer (not after a failure, under its error), only while the first-run question is unanswered, and never where
+/// policy or packaging decides (`preset`). Asking is all it does: the manual check itself never changes consent.
+pub fn ask_auto_after(manual: bool, answered: bool, consent: Consent, preset: bool) -> bool {
+    manual && answered && consent == Consent::Undecided && !preset
 }
 
 /// The app's update controller (one per window).
@@ -513,6 +518,8 @@ impl Updater {
             state.keys = state::load_keys(&l.keys());
         }
         state.count_launch();
+        let now = now_secs();
+        state.strip.note_launch(now);
         let policy_load = policy::load();
         let policy = policy_load.policy();
         let kind = target::detect(
@@ -563,8 +570,17 @@ impl Updater {
                     | InstallKind::Scoop { .. }
             );
         u.preset = preset;
-        u.strip = u.unavailable.is_none()
-            && schedule::show_consent_strip(u.state.consent, u.state.launches, preset);
+        if u.unavailable.is_none() {
+            let st = &u.state;
+            match schedule::consent_strip(st.consent, st.launches, preset, &st.strip, now) {
+                schedule::Strip::No => {}
+                schedule::Strip::Launch => u.strip = true,
+                schedule::Strip::Later => {
+                    u.strip = true;
+                    u.state.strip.asked_later(now);
+                }
+            }
+        }
         #[cfg(feature = "update-checker")]
         {
             // BUG-061: the update found before is the version running now (or older): drop it and its "is
@@ -861,7 +877,9 @@ impl Updater {
         });
         self.unavailable = self.why_unavailable();
         self.ctx = self.context();
-        self.strip = schedule::show_consent_strip(self.state.consent, self.state.launches, false);
+        let st = &self.state;
+        self.strip = schedule::consent_strip(st.consent, st.launches, false, &st.strip, now_secs())
+            != schedule::Strip::No;
     }
 
     /// UI thread: the check's result.
@@ -870,7 +888,8 @@ impl Updater {
         use myxterm_update::check::Outcome;
         let now = now_secs();
         myxterm_update::check::finish(&mut self.state, &outcome, now);
-        if ask_auto_after(self.manual, self.state.consent, self.preset) {
+        let answered = !matches!(outcome, Outcome::Failed(_));
+        if ask_auto_after(self.manual, answered, self.state.consent, self.preset) {
             self.ask_auto = true;
         }
         self.phase = match &outcome {
@@ -896,32 +915,37 @@ impl Updater {
         self.save();
     }
 
-    /// UI thread, right after [`Updater::finish`]: the one-time "is available" toast, if this check found a version
-    /// the user hasn't been told about yet and hasn't skipped or snoozed. Remembered in the state (once per version).
+    /// UI thread, right after [`Updater::finish`]: the "is available" toast, if this check found a version the user
+    /// hasn't been told about yet (and hasn't skipped or snoozed). Counts one showing (persisted); "told" comes later,
+    /// from [`Updater::toast_told`].
     #[cfg(feature = "update-checker")]
     pub fn take_toast(&mut self) -> Option<UpdateToast> {
         let offer = self.offer()?;
         let method = self.found.as_ref()?.method(&self.kind);
-        if !self.state.toast_once(&offer, now_secs()) {
+        if !self.state.toast_due(&offer, now_secs()) {
             return None;
         }
+        self.state.toast_shown(&offer);
         self.save();
         let failed_here = self
             .state
             .decisions
             .failed
             .contains(&offer.version.to_string());
-        let busy = matches!(
-            self.phase,
-            Phase::Downloading { .. } | Phase::Verifying | Phase::Ready { .. }
-        );
+        let downloading = matches!(self.phase, Phase::Downloading { .. } | Phase::Verifying);
         Some(update_toast(
             &offer,
             &method,
             self.state.auto_download,
             failed_here,
-            busy,
+            downloading,
         ))
+    }
+
+    /// The user was told about `version`: Details, the toast's close button, or its full time in an active window.
+    pub fn toast_told(&mut self, version: &str) {
+        self.state.toast_told(version);
+        self.save();
     }
 
     /// When the daily timer should fire next (`None`: no automatic checks).
@@ -1601,14 +1625,31 @@ mod tests {
     }
 
     #[test]
-    fn the_update_toast_offers_only_what_the_card_offers() {
+    fn the_update_toast_says_downloading_only_while_a_download_runs() {
         use myxterm_update::metadata::Severity;
         let o = offer("0.1.2", Severity::None);
         let t = update_toast(&o, &Method::SelfReplace, false, false, false);
         assert_eq!(t.text, format!("{} 0.1.2 is available.", about::NAME));
-        assert!(t.install);
-        assert!(update_toast(&o, &Method::MsiAfterQuit, false, false, false).install);
-        // Package managers, the Store, Flatpak, blocked copies: Details only.
+        assert_eq!(t.version, "0.1.2");
+        assert!(!t.sticky, "an ordinary release goes away by itself");
+        // Auto-download on and a download running: say so.
+        for m in [Method::SelfReplace, Method::MsiAfterQuit] {
+            let t = update_toast(&o, &m, true, false, true);
+            assert!(
+                t.text.contains("downloading, installs when you quit"),
+                "{m:?}"
+            );
+        }
+        // Fable M2: auto-download on but nothing started (policy, kind, no staging folder): no such claim.
+        let t = update_toast(&o, &Method::SelfReplace, true, false, false);
+        assert!(!t.text.contains("downloading"), "{}", t.text);
+        // Failed here: the automatic download never starts for it.
+        assert!(
+            !update_toast(&o, &Method::SelfReplace, true, true, true)
+                .text
+                .contains("downloading")
+        );
+        // Package managers, the Store, Flatpak, blocked copies never download.
         for m in [
             Method::NotifyOnly {
                 how: "sudo apt install ./x.deb".into(),
@@ -1617,23 +1658,14 @@ mod tests {
             Method::Managed("Updates are delivered by Flatpak."),
             Method::Blocked("Move MyXterm to Applications"),
         ] {
-            assert!(!update_toast(&o, &m, false, false, false).install, "{m:?}");
-            assert!(!update_toast(&o, &m, true, false, false).install, "{m:?}");
             assert!(
-                !update_toast(&o, &m, true, false, false)
+                !update_toast(&o, &m, true, false, true)
                     .text
                     .contains("downloading"),
-                "{m:?}: auto-download never starts for this kind"
+                "{m:?}"
             );
         }
-        // Failed here: "Try again" lives on the card, not in a toast.
-        assert!(!update_toast(&o, &Method::SelfReplace, false, true, false).install);
-        // Already downloading or staged.
-        assert!(!update_toast(&o, &Method::SelfReplace, false, false, true).install);
-        // "Download it, install when I quit" already started it.
-        let auto = update_toast(&o, &Method::SelfReplace, true, false, false);
-        assert!(!auto.install && auto.text.contains("downloading, installs when you quit"));
-        // Security releases say so.
+        // Security releases say so and stay until closed (Fable F1).
         let sec = update_toast(
             &offer("0.1.3", Severity::Critical),
             &Method::SelfReplace,
@@ -1641,20 +1673,29 @@ mod tests {
             false,
             false,
         );
-        assert!(sec.text.starts_with("Security update:") && sec.install);
+        assert!(sec.text.starts_with("Security update:") && sec.sticky);
+        let below_safe = Offer {
+            installed_unsafe: true,
+            ..offer("0.1.4", Severity::Low)
+        };
+        assert!(update_toast(&below_safe, &Method::SelfReplace, false, false, false).sticky);
     }
 
     #[test]
-    fn only_a_manual_check_while_undecided_asks_to_check_automatically() {
-        assert!(ask_auto_after(true, Consent::Undecided, false));
+    fn only_a_successful_manual_check_while_undecided_asks_to_check_automatically() {
+        assert!(ask_auto_after(true, true, Consent::Undecided, false));
         assert!(
-            !ask_auto_after(false, Consent::Undecided, false),
+            !ask_auto_after(true, false, Consent::Undecided, false),
+            "not under a failed check's error"
+        );
+        assert!(
+            !ask_auto_after(false, true, Consent::Undecided, false),
             "automatic"
         );
-        assert!(!ask_auto_after(true, Consent::On, false), "answered");
-        assert!(!ask_auto_after(true, Consent::Off, false), "answered");
+        assert!(!ask_auto_after(true, true, Consent::On, false), "answered");
+        assert!(!ask_auto_after(true, true, Consent::Off, false), "answered");
         assert!(
-            !ask_auto_after(true, Consent::Undecided, true),
+            !ask_auto_after(true, true, Consent::Undecided, true),
             "policy or package decides"
         );
     }

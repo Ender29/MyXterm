@@ -515,6 +515,10 @@ pub struct Workspace {
     toast_seq: u64,
     /// The toast under the pointer (its timer waits).
     toast_hover: Option<u64>,
+    /// The window is active (the update toast's time counts only then).
+    win_active: bool,
+    /// The update toast's one-shot timer (none while it is paused).
+    update_toast_timer: Option<gpui::Task<()>>,
     /// Saved sessions deleted while open in a tab: the tab keeps their identity (environment, PROD guards).
     detached: Vec<Entry>,
     /// What the open panes' PROD state was last derived from ([`Self::sync_safety`]).
@@ -858,6 +862,8 @@ impl Workspace {
             toasts: Vec::new(),
             toast_seq: 0,
             toast_hover: None,
+            win_active: window.is_window_active(),
+            update_toast_timer: None,
             detached: Vec::new(),
             safety_seen: None,
             usage_seen: None,
@@ -910,6 +916,11 @@ impl Workspace {
         let sub = cx.observe_window_bounds(window, |ws, window, cx| {
             ws.geometry
                 .changed(window, cx, |ws: &mut Workspace| &mut ws.geometry);
+        });
+        ws._subs.push(sub);
+        // The update toast's time counts only while the window is active (minimised or in the background: paused).
+        let sub = cx.observe_window_activation(window, |ws, window, cx| {
+            ws.toast_window_active(window.is_window_active(), cx);
         });
         ws._subs.push(sub);
         // A change while the window was covered or minimized is recorded once it shows again. X11: the first time it

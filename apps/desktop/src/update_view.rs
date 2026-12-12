@@ -36,6 +36,10 @@ pub(crate) const SHEET_CANCEL: ButtonKind = ButtonKind::Secondary;
 /// The fixed request shown under "What is sent" (verbatim).
 const WHAT_IS_SENT: &str = "GET /adramelech/MyXterm/releases/latest/download/latest.json HTTP/1.1\nHost: github.com\nUser-Agent: MyXterm-Update\nAccept: */*\nAccept-Encoding: identity\nConnection: close\n\n(the same for latest.json.minisig; redirects only to github.com, objects.githubusercontent.com and release-assets.githubusercontent.com, then myxterm.org. No cookies, no query string, no language, no version, no identifiers. With preview builds on, the release list at api.github.com is read first.)";
 
+/// What a check sends and to whom: the first-run strip and the Updates page's "Check automatically from now on?" say
+/// the same (Fable review F4: the inline question grants the same consent, so it carries the same disclosure).
+const CHECK_DISCLOSURE: &str = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download.";
+
 /// Under "Include preview builds" (BUG-051: a pre-release copy follows pre-releases until the user decides).
 const PREVIEWS_HELP: &str = "Release candidates and other pre-release builds, checked against the same MyXterm signature. On by default while this copy is itself a pre-release; a stable copy gets stable releases only unless you turn this on.";
 
@@ -116,14 +120,20 @@ impl Workspace {
                     if auto && ws.upd.indicator().is_some() && ws.upd.method().downloads() {
                         ws.updates_download(false, cx);
                     }
-                    // Owner report: a found update showed only as a small status-bar segment. Once per version, a
-                    // toast says so (non-modal, takes no focus, opens nothing unless clicked).
-                    if let Some(t) = ws.upd.take_toast() {
-                        let mut actions = vec![toasts::ToastAction::UpdateDetails];
-                        if t.install {
-                            actions.push(toasts::ToastAction::UpdateInstall);
+                    // Owner report: a found update showed only as a small status-bar segment. A toast says so until
+                    // the user was told (non-modal, takes no focus, opens nothing unless clicked). Not over the
+                    // Updates tab, which shows the same offer (Fable F6); after "Check now" there, in an active
+                    // window, the user has seen it.
+                    let on_updates = matches!(ws.tabs.get(ws.active), Some(Tab::Updates));
+                    if !on_updates {
+                        if let Some(t) = ws.upd.take_toast() {
+                            ws.push_update_toast(t, cx);
                         }
-                        ws.push_toast_actions(t.text, actions, cx);
+                    } else if trigger == Trigger::Manual
+                        && ws.win_active
+                        && let Some(t) = ws.upd.take_toast()
+                    {
+                        ws.upd.toast_told(&t.version);
                     }
                     cx.notify();
                 });
@@ -379,7 +389,7 @@ impl Workspace {
                         .flex_1()
                         .min_w(px(240.0))
                         .text_color(c(color::TEXT))
-                        .child("Check for updates daily? Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."),
+                        .child(format!("Check for updates daily? {CHECK_DISCLOSURE}")),
                 )
                 .child(
                     Self::button_kind("upd-turn-on", "", "Turn on", ButtonKind::Primary)
@@ -571,7 +581,7 @@ impl Workspace {
                 Consent::Undecided => {
                     "You have not chosen yet: no checks are made until you do.".to_string()
                 }
-                Consent::Off => "Update checks are off.".to_string(),
+                Consent::Off => "Off: checks run only when you press Check now.".to_string(),
                 Consent::On => format!("On: {}.", u.state.frequency.label()),
             };
             status.push(Self::upd_fact("Checks", consent));
@@ -649,8 +659,8 @@ impl Workspace {
                     })
                     .into_any_element(),
             );
-            // After "Check now" while undecided: offer automatic checks here. The manual check itself never changes
-            // consent; only these buttons do (the same answer as the first-run strip).
+            // After a "Check now" that got an answer, while undecided: offer automatic checks here, with what a check
+            // sends. The manual check itself never changes consent; only these buttons do (the strip's answer).
             if u.ask_auto && u.state.consent == Consent::Undecided {
                 status.push(
                     div()
@@ -662,8 +672,20 @@ impl Workspace {
                             div()
                                 .flex_1()
                                 .min_w(px(200.0))
-                                .text_color(c(color::TEXT))
-                                .child("Check automatically from now on?"),
+                                .flex()
+                                .flex_col()
+                                .gap_1()
+                                .child(
+                                    div()
+                                        .text_color(c(color::TEXT))
+                                        .child("Check automatically from now on?"),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(size::UI_SECONDARY))
+                                        .text_color(c(color::TEXT_SECONDARY))
+                                        .child(CHECK_DISCLOSURE),
+                                ),
                         )
                         .child(
                             Self::button_kind(
@@ -675,8 +697,13 @@ impl Workspace {
                             .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(true, cx))),
                         )
                         .child(
-                            Self::button_kind("upd-ask-auto-no", "", "No", ButtonKind::Secondary)
-                                .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(false, cx))),
+                            Self::button_kind(
+                                "upd-ask-auto-no",
+                                "",
+                                "No, only when I ask",
+                                ButtonKind::Secondary,
+                            )
+                            .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(false, cx))),
                         )
                         .into_any_element(),
                 );
