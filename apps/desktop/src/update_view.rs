@@ -1,7 +1,8 @@
-//! Update UI (DES-002 §5, owner decisions 1–3): the first-run consent strip, the status-bar indicator, the Updates
-//! tab (status, offer with signed plain-text notes and the verification line, Update now / Skip / Remind me later,
-//! settings, what is sent, keys, revert) and the restart sheet. Nothing here is modal by itself, nothing takes focus;
-//! the sheet appears only after the user asked to restart.
+//! Update UI (DES-002 §5, owner decisions 1–3): the first-run consent strip, the status-bar indicator, the one-time
+//! "is available" toast, the Updates tab (status, offer with its actions first, then signed plain-text notes and the
+//! verification line, Update now / Skip / Remind me later, settings, what is sent, keys, revert) and the restart
+//! sheet. Nothing here is modal by itself, nothing takes focus; the sheet appears only after the user asked to
+//! restart.
 //!
 //! Timers: one one-shot after the first frame (10–60 s) for the launch check, one for "started" (10 s), and one for
 //! the next due check (re-armed after each check). Network work runs on a worker thread; its result comes back
@@ -10,7 +11,7 @@
 #![cfg_attr(not(feature = "update-checker"), allow(dead_code, unused_imports))]
 
 use super::*;
-use crate::updates::{Indicator, Phase, Prepared, SheetAction, SheetButton};
+use crate::updates::{Indicator, OfferRow, Phase, Prepared, SheetAction, SheetButton};
 use myxterm_update::decision::Snooze;
 use myxterm_update::schedule::{Consent, Frequency, Trigger};
 use myxterm_update::target::Method;
@@ -34,6 +35,10 @@ pub(crate) const SHEET_CANCEL: ButtonKind = ButtonKind::Secondary;
 
 /// The fixed request shown under "What is sent" (verbatim).
 const WHAT_IS_SENT: &str = "GET /adramelech/MyXterm/releases/latest/download/latest.json HTTP/1.1\nHost: github.com\nUser-Agent: MyXterm-Update\nAccept: */*\nAccept-Encoding: identity\nConnection: close\n\n(the same for latest.json.minisig; redirects only to github.com, objects.githubusercontent.com and release-assets.githubusercontent.com, then myxterm.org. No cookies, no query string, no language, no version, no identifiers. With preview builds on, the release list at api.github.com is read first.)";
+
+/// What a check sends and to whom: the first-run strip and the Updates page's "Check automatically from now on?" say
+/// the same (Fable review F4: the inline question grants the same consent, so it carries the same disclosure).
+const CHECK_DISCLOSURE: &str = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download.";
 
 /// Under "Include preview builds" (BUG-051: a pre-release copy follows pre-releases until the user decides).
 const PREVIEWS_HELP: &str = "Release candidates and other pre-release builds, checked against the same MyXterm signature. On by default while this copy is itself a pre-release; a stable copy gets stable releases only unless you turn this on.";
@@ -114,6 +119,21 @@ impl Workspace {
                     ws.updates_arm_timer(cx);
                     if auto && ws.upd.indicator().is_some() && ws.upd.method().downloads() {
                         ws.updates_download(false, cx);
+                    }
+                    // Owner report: a found update showed only as a small status-bar segment. A toast says so until
+                    // the user was told (non-modal, takes no focus, opens nothing unless clicked). Not over the
+                    // Updates tab, which shows the same offer (Fable F6); after "Check now" there, in an active
+                    // window, the user has seen it.
+                    let on_updates = matches!(ws.tabs.get(ws.active), Some(Tab::Updates));
+                    if !on_updates {
+                        if let Some(t) = ws.upd.take_toast() {
+                            ws.push_update_toast(t, cx);
+                        }
+                    } else if trigger == Trigger::Manual
+                        && ws.win_active
+                        && let Some(t) = ws.upd.take_toast()
+                    {
+                        ws.upd.toast_told(&t.version);
                     }
                     cx.notify();
                 });
@@ -325,6 +345,24 @@ impl Workspace {
         self.activate(i, window, cx);
     }
 
+    /// The consent answer, from the first-run strip or the Updates page's "Check automatically from now on?". "Turn
+    /// on" runs the first automatic check 10 s later, so a mis-click can be undone before any packet leaves (and the
+    /// schedule's 1 h floor still holds after a manual check).
+    fn updates_answer(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.upd.answer(on);
+        if on {
+            self.upd_timer = Some(cx.spawn(async move |ws, cx| {
+                cx.background_executor()
+                    .timer(Duration::from_secs(10))
+                    .await;
+                let _ = ws.update(cx, |ws, cx| ws.updates_run(Trigger::Launch, cx));
+            }));
+        } else {
+            self.upd_timer = None;
+        }
+        cx.notify();
+    }
+
     /// The first-run strip (DES-002 §5.1): one line, never takes focus; also used for update notices' actions.
     pub(super) fn updates_strip(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         if !self.upd.strip {
@@ -351,29 +389,15 @@ impl Workspace {
                         .flex_1()
                         .min_w(px(240.0))
                         .text_color(c(color::TEXT))
-                        .child("Check for updates daily? Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."),
+                        .child(format!("Check for updates daily? {CHECK_DISCLOSURE}")),
                 )
                 .child(
-                    Self::button_kind("upd-turn-on", "", "Turn on", ButtonKind::Primary).on_click(
-                        cx.listener(|ws, _, _, cx| {
-                            ws.upd.answer(true);
-                            // The first check runs 10 s later, so a mis-click can be undone before any packet leaves.
-                            ws.upd_timer = Some(cx.spawn(async move |ws, cx| {
-                                cx.background_executor().timer(Duration::from_secs(10)).await;
-                                let _ = ws.update(cx, |ws, cx| ws.updates_run(Trigger::Launch, cx));
-                            }));
-                            cx.notify();
-                        }),
-                    ),
+                    Self::button_kind("upd-turn-on", "", "Turn on", ButtonKind::Primary)
+                        .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(true, cx))),
                 )
                 .child(
-                    Self::button_kind("upd-keep-off", "", "Keep off", ButtonKind::Secondary).on_click(
-                        cx.listener(|ws, _, _, cx| {
-                            ws.upd.answer(false);
-                            ws.upd_timer = None;
-                            cx.notify();
-                        }),
-                    ),
+                    Self::button_kind("upd-keep-off", "", "Keep off", ButtonKind::Secondary)
+                        .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(false, cx))),
                 )
                 .child(
                     Self::button_kind("upd-details", "", "Details", ButtonKind::Ghost)
@@ -390,7 +414,7 @@ impl Workspace {
                         .cursor_pointer()
                         .hover(|s| s.bg(c(color::HOVER)))
                         .tooltip(crate::files_panel::tip(
-                            "Not now (asked once more on a later launch)",
+                            "Not now (asked again on a later launch)",
                             &[],
                         ))
                         .on_click(cx.listener(|ws, _, _, cx| {
@@ -557,7 +581,7 @@ impl Workspace {
                 Consent::Undecided => {
                     "You have not chosen yet: no checks are made until you do.".to_string()
                 }
-                Consent::Off => "Update checks are off.".to_string(),
+                Consent::Off => "Off: checks run only when you press Check now.".to_string(),
                 Consent::On => format!("On: {}.", u.state.frequency.label()),
             };
             status.push(Self::upd_fact("Checks", consent));
@@ -635,6 +659,55 @@ impl Workspace {
                     })
                     .into_any_element(),
             );
+            // After a "Check now" that got an answer, while undecided: offer automatic checks here, with what a check
+            // sends. The manual check itself never changes consent; only these buttons do (the strip's answer).
+            if u.ask_auto && u.state.consent == Consent::Undecided {
+                status.push(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(px(200.0))
+                                .flex()
+                                .flex_col()
+                                .gap_1()
+                                .child(
+                                    div()
+                                        .text_color(c(color::TEXT))
+                                        .child("Check automatically from now on?"),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(size::UI_SECONDARY))
+                                        .text_color(c(color::TEXT_SECONDARY))
+                                        .child(CHECK_DISCLOSURE),
+                                ),
+                        )
+                        .child(
+                            Self::button_kind(
+                                "upd-ask-auto-yes",
+                                "",
+                                "Yes, check at launch and daily",
+                                ButtonKind::Primary,
+                            )
+                            .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(true, cx))),
+                        )
+                        .child(
+                            Self::button_kind(
+                                "upd-ask-auto-no",
+                                "",
+                                "No, only when I ask",
+                                ButtonKind::Secondary,
+                            )
+                            .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(false, cx))),
+                        )
+                        .into_any_element(),
+                );
+            }
         }
         page = page.child(Self::upd_section("Status", Self::upd_card(status)));
 
@@ -883,6 +956,9 @@ impl Workspace {
         )
     }
 
+    /// The "Available" card (owner report: the actions come right after the title and the verification line, before
+    /// the notes, so the install button is on screen; long notes fold to [`crate::updates::NOTES_PREVIEW`] lines).
+    /// Tab order follows: Check now, the actions, "Show all notes", "Full notes on the web".
     #[cfg(feature = "update-checker")]
     fn updates_offer_rows(
         &self,
@@ -891,124 +967,176 @@ impl Workspace {
     ) -> Vec<gpui::AnyElement> {
         let r = &f.verified.release;
         let u = &self.upd;
-        let method = f.method(&u.kind);
-        let mut rows: Vec<gpui::AnyElement> = Vec::new();
-        rows.push(
-            div()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .text_size(px(16.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(c(color::TEXT))
-                        .child(format!("{} {}", about::NAME, r.version)),
-                )
-                .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
-                    "Released {} · you have {}{}",
-                    myxterm_update::metadata::rfc3339(r.date)
-                        .get(..10)
-                        .unwrap_or_default(),
-                    about::version(),
-                    f.target()
-                        .map(|t| format!(" · download {}", size_text(t.size)))
-                        .unwrap_or_default()
-                )))
-                .child(
-                    div()
-                        .text_size(px(size::UI_SECONDARY))
-                        .text_color(c(color::OK))
-                        .child(format!(
-                            "Signed by the MyXterm release key …{} · verified {} · source: {}",
-                            f.verified.signer.short,
-                            u.state
-                                .offer
-                                .as_ref()
-                                .map(|o| local_time(o.verified_at))
-                                .unwrap_or_default(),
-                            f.source
-                        )),
-                )
-                .into_any_element(),
-        );
-        if r.severity.is_high() || u.offer().is_some_and(|o| o.installed_unsafe) {
-            let mut line = format!("Security update, severity {}.", r.severity.word());
-            if !r.advisories.is_empty() {
-                line.push(' ');
-                line.push_str(&r.advisories.join("; "));
-            }
-            if u.offer().is_some_and(|o| o.installed_unsafe) {
-                line.push_str(" This version has a known security issue. Nothing will restart unless you choose it.");
-            }
-            rows.push(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .text_color(c(color::WARN))
-                    .child(icon("lock", 14.0, color::WARN))
-                    .child(line)
-                    .into_any_element(),
-            );
-        }
-        if !r.notes.is_empty() {
-            // Signed plain text only; never HTML or remote content.
-            let mut notes = div().flex().flex_col().gap_1().text_color(c(color::TEXT));
-            for l in r.notes.lines().take(80) {
-                notes = notes.child(div().min_h(px(16.0)).child(l.to_string()));
-            }
-            rows.push(notes.into_any_element());
-        }
-        if let Some(url) = &r.notes_url {
-            let s = url.to_string();
-            rows.push(
-                focusable(div().id("upd-notes-url"))
-                    .cursor_pointer()
-                    .text_color(c(color::ACCENT))
-                    .on_click(cx.listener(move |_, _, _, cx| cx.open_url(&s)))
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .child(
-                        div()
-                            .text_color(c(color::TEXT_SECONDARY))
-                            .child("Full notes on the web:"),
-                    )
-                    .child(div().min_w_0().child(url.to_string()))
-                    .into_any_element(),
-            );
-        }
-        // Actions by install type.
-        let skip_label = if u.offer().is_some_and(|o| o.security_relevant()) {
-            "Mute for 7 days"
-        } else {
-            "Skip this version"
-        };
-        let mut actions = div().flex().flex_wrap().items_center().gap_2();
+        let security = r.severity.is_high() || u.offer().is_some_and(|o| o.installed_unsafe);
         let failed_here = u.state.decisions.failed.contains(&r.version.to_string());
-        if failed_here {
-            // M5: rolled back here; reported (security releases keep the indicator), installed only after this click.
-            let v = r.version.to_string();
-            rows.push(
-                div()
+        let layout = crate::updates::offer_rows(
+            security,
+            failed_here,
+            r.notes.lines().count(),
+            r.notes_url.is_some(),
+            u.notes_expanded,
+        );
+        layout
+            .into_iter()
+            .map(|row| match row {
+                OfferRow::Title => self.updates_offer_title(f),
+                OfferRow::Security => {
+                    let mut line = format!("Security update, severity {}.", r.severity.word());
+                    if !r.advisories.is_empty() {
+                        line.push(' ');
+                        line.push_str(&r.advisories.join("; "));
+                    }
+                    if u.offer().is_some_and(|o| o.installed_unsafe) {
+                        line.push_str(" This version has a known security issue. Nothing will restart unless you choose it.");
+                    }
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .text_color(c(color::WARN))
+                        .child(icon("lock", 14.0, color::WARN))
+                        .child(line)
+                        .into_any_element()
+                }
+                // M5: rolled back here; reported (security releases keep the indicator), installed only after a click.
+                OfferRow::FailedHere => div()
                     .text_color(c(color::WARN))
                     .child(format!(
                         "{} failed to start on this computer and was rolled back.",
                         r.version
                     ))
                     .into_any_element(),
-            );
-            actions = actions.child(
-                Self::button_kind("upd-retry", "refresh", "Try again", ButtonKind::Secondary)
-                    .on_click(cx.listener(move |ws, _, _, cx| {
-                        ws.upd.retry(&v);
-                        cx.notify();
-                    })),
-            );
-            rows.push(actions.into_any_element());
-            return rows;
+                OfferRow::Actions => self.updates_offer_actions(f, failed_here, cx),
+                OfferRow::Notes {
+                    shown,
+                    total,
+                    toggle,
+                } => {
+                    // Signed plain text only; never HTML or remote content.
+                    let mut notes = div().flex().flex_col().gap_1().text_color(c(color::TEXT));
+                    for l in r.notes.lines().take(shown) {
+                        notes = notes.child(div().min_h(px(16.0)).child(l.to_string()));
+                    }
+                    let expanded = u.notes_expanded;
+                    notes
+                        .when(toggle, |d| {
+                            d.child(
+                                focusable(div().id("upd-notes-toggle"))
+                                    .mt_1()
+                                    .px_1()
+                                    .rounded(px(size::R_SM))
+                                    .cursor_pointer()
+                                    .text_color(c(color::ACCENT))
+                                    .hover(|s| s.bg(c(color::HOVER)))
+                                    .on_click(cx.listener(|ws, _, _, cx| {
+                                        ws.upd.notes_expanded = !ws.upd.notes_expanded;
+                                        cx.notify();
+                                    }))
+                                    .child(if expanded {
+                                        "Show fewer notes".to_string()
+                                    } else {
+                                        format!("Show all notes ({total} lines)")
+                                    }),
+                            )
+                        })
+                        .into_any_element()
+                }
+                OfferRow::NotesUrl => {
+                    let url = r.notes_url.as_ref().map(|u| u.to_string()).unwrap_or_default();
+                    let s = url.clone();
+                    focusable(div().id("upd-notes-url"))
+                        .cursor_pointer()
+                        .text_color(c(color::ACCENT))
+                        .on_click(cx.listener(move |_, _, _, cx| cx.open_url(&s)))
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .text_color(c(color::TEXT_SECONDARY))
+                                .child("Full notes on the web:"),
+                        )
+                        .child(div().min_w_0().child(url))
+                        .into_any_element()
+                }
+            })
+            .collect()
+    }
+
+    /// Version, release date, size, and the verification line.
+    #[cfg(feature = "update-checker")]
+    fn updates_offer_title(&self, f: &myxterm_update::check::Found) -> gpui::AnyElement {
+        let r = &f.verified.release;
+        let u = &self.upd;
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .text_size(px(16.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c(color::TEXT))
+                    .child(format!("{} {}", about::NAME, r.version)),
+            )
+            .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
+                "Released {} · you have {}{}",
+                myxterm_update::metadata::rfc3339(r.date)
+                    .get(..10)
+                    .unwrap_or_default(),
+                about::version(),
+                f.target()
+                    .map(|t| format!(" · download {}", size_text(t.size)))
+                    .unwrap_or_default()
+            )))
+            .child(
+                div()
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(color::OK))
+                    .child(format!(
+                        "Signed by the MyXterm release key …{} · verified {} · source: {}",
+                        f.verified.signer.short,
+                        u.state
+                            .offer
+                            .as_ref()
+                            .map(|o| local_time(o.verified_at))
+                            .unwrap_or_default(),
+                        f.source
+                    )),
+            )
+            .into_any_element()
+    }
+
+    /// The card's actions by install type (unchanged rules: only a copy that installs itself downloads; a package
+    /// manager's copy shows its command; a version that failed to start here offers only "Try again").
+    #[cfg(feature = "update-checker")]
+    fn updates_offer_actions(
+        &self,
+        f: &myxterm_update::check::Found,
+        failed_here: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let r = &f.verified.release;
+        let u = &self.upd;
+        let method = f.method(&u.kind);
+        let mut actions = div().flex().flex_wrap().items_center().gap_2();
+        if failed_here {
+            let v = r.version.to_string();
+            return actions
+                .child(
+                    Self::button_kind("upd-retry", "refresh", "Try again", ButtonKind::Secondary)
+                        .on_click(cx.listener(move |ws, _, _, cx| {
+                            ws.upd.retry(&v);
+                            cx.notify();
+                        })),
+                )
+                .into_any_element();
         }
+        let skip_label = if u.offer().is_some_and(|o| o.security_relevant()) {
+            "Mute for 7 days"
+        } else {
+            "Skip this version"
+        };
         match &method {
             Method::SelfReplace | Method::MsiAfterQuit => {
                 let ready = matches!(u.phase, Phase::Ready { .. });
@@ -1018,7 +1146,7 @@ impl Workspace {
                             Self::button_kind(
                                 "upd-install-quit",
                                 "arrow-down",
-                                "Download and install when I quit",
+                                crate::updates::INSTALL_LABEL,
                                 ButtonKind::Primary,
                             )
                             .on_click(cx.listener(|ws, _, _, cx| ws.updates_download(false, cx))),
@@ -1085,7 +1213,7 @@ impl Workspace {
                 actions = actions.child(div().text_color(c(color::TEXT_SECONDARY)).child(*why));
             }
         }
-        actions = actions
+        actions
             .child(
                 Self::button_kind("upd-skip", "", skip_label, ButtonKind::Ghost).on_click(
                     cx.listener(|ws, _, _, cx| {
@@ -1113,9 +1241,8 @@ impl Workspace {
                         cx.notify();
                     }),
                 ),
-            );
-        rows.push(actions.into_any_element());
-        rows
+            )
+            .into_any_element()
     }
 
     /// The restart / revert sheet (DES-002 §5.4). Enter = install (or revert) when I quit; restart needs a click or
