@@ -1,7 +1,8 @@
 //! Toasts (APP-005, DES-007 §5.10): short confirmations ("Saved…", "Moved to…", "Opened … in Windows App") appear
 //! bottom-right above the status bar and go away by themselves; warnings and errors stay banners until dismissed.
-//! At most three; each has one one-shot timer (nothing polls, idle stays at 0 %). A toast may carry one action
-//! ("Undo", SESSION_TREE_R1 §1.6): it stays 8 s, waits while the pointer is on it, and never takes keyboard focus.
+//! At most three; each has one one-shot timer (nothing polls, idle stays at 0 %). A toast may carry actions
+//! ("Undo", SESSION_TREE_R1 §1.6; "Details" and the install action of an update found by a check): it stays 8 s
+//! (an update toast 15 s), waits while the pointer is on it, and never takes keyboard focus.
 
 use super::*;
 use std::time::Duration;
@@ -10,6 +11,8 @@ use std::time::Duration;
 const TOAST_TTL: Duration = Duration::from_secs(4);
 /// How long a toast with an action stays (R1 §1.6).
 const ACTION_TTL: Duration = Duration::from_secs(8);
+/// How long the "update available" toast stays (once per version; the status-bar indicator stays after it).
+const UPDATE_TTL: Duration = Duration::from_secs(15);
 /// While the pointer rests on a toast, its timer re-checks after this long.
 const HOVER_RECHECK: Duration = Duration::from_secs(2);
 pub(super) const TOAST_MAX: usize = 3;
@@ -17,14 +20,49 @@ pub(super) const TOAST_MAX: usize = 3;
 pub(crate) struct Toast {
     pub id: u64,
     pub text: String,
-    pub action: Option<ToastAction>,
+    /// Click targets, in order (none of them a Tab stop).
+    pub actions: Vec<ToastAction>,
 }
 
-/// The one action a toast can offer.
+/// An action a toast can offer.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+// The Flatpak build (no `update-checker`) never finds an update, so it never makes the update actions.
+#[cfg_attr(not(feature = "update-checker"), allow(dead_code))]
 pub(crate) enum ToastAction {
     /// Undo the tree operation with this sequence number (only while it is still the latest one).
     Undo(u64),
+    /// Open (or switch to) the Updates tab.
+    UpdateDetails,
+    /// The offer card's primary action: download, verify and stage the update; it installs at quit.
+    UpdateInstall,
+}
+
+impl ToastAction {
+    fn label(self) -> &'static str {
+        match self {
+            ToastAction::Undo(_) => "Undo",
+            ToastAction::UpdateDetails => "Details",
+            ToastAction::UpdateInstall => crate::updates::INSTALL_LABEL,
+        }
+    }
+
+    fn is_update(self) -> bool {
+        matches!(
+            self,
+            ToastAction::UpdateDetails | ToastAction::UpdateInstall
+        )
+    }
+}
+
+/// How long a toast with these actions stays.
+fn ttl(actions: &[ToastAction]) -> Duration {
+    if actions.iter().any(|a| a.is_update()) {
+        UPDATE_TTL
+    } else if actions.is_empty() {
+        TOAST_TTL
+    } else {
+        ACTION_TTL
+    }
 }
 
 /// Whether a banner text is a warning (stays a banner) rather than a confirmation (becomes a toast).
@@ -60,17 +98,23 @@ impl Workspace {
         action: Option<ToastAction>,
         cx: &mut Context<Self>,
     ) {
+        self.push_toast_actions(text, action.into_iter().collect(), cx);
+    }
+
+    /// A toast with any number of actions (drawn under the text when there is more than one).
+    pub(crate) fn push_toast_actions(
+        &mut self,
+        text: String,
+        actions: Vec<ToastAction>,
+        cx: &mut Context<Self>,
+    ) {
         self.toast_seq += 1;
         let id = self.toast_seq;
-        self.toasts.push(Toast { id, text, action });
+        let ttl = ttl(&actions);
+        self.toasts.push(Toast { id, text, actions });
         while self.toasts.len() > TOAST_MAX {
             self.toasts.remove(0);
         }
-        let ttl = if action.is_some() {
-            ACTION_TTL
-        } else {
-            TOAST_TTL
-        };
         Self::expire_toast(id, ttl, cx);
         cx.notify();
     }
@@ -91,10 +135,19 @@ impl Workspace {
         .detach();
     }
 
-    fn run_toast_action(&mut self, id: u64, action: ToastAction, cx: &mut Context<Self>) {
+    fn run_toast_action(
+        &mut self,
+        id: u64,
+        action: ToastAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.toasts.retain(|t| t.id != id);
         match action {
             ToastAction::Undo(seq) => self.tree_undo(Some(seq), cx),
+            // Only on this click: the toast itself never opens a tab or moves focus.
+            ToastAction::UpdateDetails => self.open_updates(window, cx),
+            ToastAction::UpdateInstall => self.updates_download(false, cx),
         }
         cx.notify();
     }
@@ -113,7 +166,34 @@ impl Workspace {
             .items_end();
         for t in &self.toasts {
             let id = t.id;
-            let action = t.action;
+            let update = t.actions.iter().any(|a| a.is_update());
+            // The action is a plain click target, not a tab stop: a toast never takes focus.
+            let button = |i: usize, action: ToastAction| {
+                div()
+                    .id(("toast-action", id as usize * 4 + i))
+                    .h(px(22.0))
+                    .px_2()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .rounded(px(size::R_SM))
+                    .cursor_pointer()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c(color::ACCENT))
+                    .hover(|s| s.bg(c(color::HOVER)))
+                    .on_click(cx.listener(move |ws, _, window, cx| {
+                        ws.run_toast_action(id, action, window, cx)
+                    }))
+                    .child(action.label())
+            };
+            let inline = (t.actions.len() == 1).then(|| button(0, t.actions[0]));
+            let below = (t.actions.len() > 1).then(|| {
+                let mut row = div().flex().flex_wrap().justify_end().gap_1();
+                for (i, a) in t.actions.iter().enumerate() {
+                    row = row.child(button(i, *a));
+                }
+                row
+            });
             stack = stack.child(
                 div()
                     .id(("toast", id as usize))
@@ -138,31 +218,22 @@ impl Workspace {
                     .gap_2()
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT))
-                    .child(icon("status-ok", 14.0, color::OK))
-                    .child(div().flex_1().min_w_0().child(t.text.clone()))
-                    // The action is a plain click target, not a tab stop: a toast never takes focus.
-                    .when_some(action, |d, action| {
-                        d.child(
-                            div()
-                                .id(("toast-action", id as usize))
-                                .h(px(22.0))
-                                .px_2()
-                                .flex()
-                                .flex_none()
-                                .items_center()
-                                .rounded(px(size::R_SM))
-                                .cursor_pointer()
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(c(color::ACCENT))
-                                .hover(|s| s.bg(c(color::HOVER)))
-                                .on_click(cx.listener(move |ws, _, _, cx| {
-                                    ws.run_toast_action(id, action, cx)
-                                }))
-                                .child(match action {
-                                    ToastAction::Undo(_) => "Undo",
-                                }),
-                        )
+                    .child(if update {
+                        icon("arrow-down", 14.0, color::ACCENT)
+                    } else {
+                        icon("status-ok", 14.0, color::OK)
                     })
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(t.text.clone())
+                            .children(below),
+                    )
+                    .children(inline)
                     .child(
                         focusable(div().id(("toast-close", id as usize)))
                             .size(px(20.0))
@@ -188,6 +259,22 @@ impl Workspace {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn update_toasts_stay_longest_and_say_what_their_actions_do() {
+        assert_eq!(ttl(&[]), TOAST_TTL);
+        assert_eq!(ttl(&[ToastAction::Undo(1)]), ACTION_TTL);
+        assert_eq!(ttl(&[ToastAction::UpdateDetails]), UPDATE_TTL);
+        assert_eq!(
+            ttl(&[ToastAction::UpdateDetails, ToastAction::UpdateInstall]),
+            UPDATE_TTL
+        );
+        assert_eq!(ToastAction::UpdateDetails.label(), "Details");
+        assert_eq!(
+            ToastAction::UpdateInstall.label(),
+            "Download and install when I quit"
+        );
+    }
 
     #[test]
     fn confirmations_become_toasts_and_problems_stay_banners() {

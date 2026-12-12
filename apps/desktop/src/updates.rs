@@ -349,6 +349,120 @@ pub fn sheet_key(key: &str, focus: SheetButton, restart_enabled: bool) -> SheetA
     }
 }
 
+/// Release-note lines the offer card shows before "Show all notes" (owner report: 80 lines of notes above the buttons
+/// pushed "Download and install when I quit" off the screen).
+pub const NOTES_PREVIEW: usize = 12;
+/// Most release-note lines the card ever draws; "Full notes on the web" has the rest.
+pub const NOTES_MAX: usize = 80;
+
+/// One row of the "Available" card, in drawing (and Tab) order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OfferRow {
+    /// Version, release date, size, and the verification line.
+    Title,
+    /// "Security update, severity …".
+    Security,
+    /// "… failed to start on this computer and was rolled back."
+    FailedHere,
+    /// Install / Copy command / Try again, Skip, Remind me later: right under the title, before any notes.
+    Actions,
+    /// The first `shown` of `total` note lines; `toggle`: "Show all notes (N lines)" / "Show fewer notes".
+    Notes {
+        shown: usize,
+        total: usize,
+        toggle: bool,
+    },
+    /// "Full notes on the web".
+    NotesUrl,
+}
+
+/// The rows of the "Available" card. The actions come before the notes, so the install button is on screen whatever
+/// the notes' length; the notes show [`NOTES_PREVIEW`] lines until the user asks for all of them.
+pub fn offer_rows(
+    security: bool,
+    failed_here: bool,
+    note_lines: usize,
+    has_url: bool,
+    expanded: bool,
+) -> Vec<OfferRow> {
+    let mut rows = vec![OfferRow::Title];
+    if security {
+        rows.push(OfferRow::Security);
+    }
+    if failed_here {
+        rows.push(OfferRow::FailedHere);
+    }
+    rows.push(OfferRow::Actions);
+    let total = note_lines.min(NOTES_MAX);
+    if total > 0 {
+        rows.push(OfferRow::Notes {
+            shown: if expanded {
+                total
+            } else {
+                total.min(NOTES_PREVIEW)
+            },
+            total,
+            toggle: total > NOTES_PREVIEW,
+        });
+    }
+    if has_url {
+        rows.push(OfferRow::NotesUrl);
+    }
+    rows
+}
+
+/// The one-time toast after a check found an update (shown once per version, [`State::toast_once`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateToast {
+    pub text: String,
+    /// Offer the card's primary action, "Download and install when I quit" (only where this copy installs updates
+    /// itself; package-manager, Store, Flatpak and blocked copies get "Details" only).
+    pub install: bool,
+}
+
+/// The card's primary install label, shared with the toast.
+pub const INSTALL_LABEL: &str = "Download and install when I quit";
+
+/// What the toast says and offers for `offer`, by the same rules as the card's actions: an install button only for
+/// a copy that downloads and installs itself, not for a version that failed to start here ("Try again" is on the
+/// card), not while a download is running or staged (`busy`), and not when "Download it, install when I quit" has
+/// already started the download (`auto_download`).
+pub fn update_toast(
+    offer: &Offer,
+    method: &Method,
+    auto_download: bool,
+    failed_here: bool,
+    busy: bool,
+) -> UpdateToast {
+    let what = if offer.security_relevant() {
+        format!(
+            "Security update: {} {} is available",
+            about::NAME,
+            offer.version
+        )
+    } else {
+        format!("{} {} is available", about::NAME, offer.version)
+    };
+    let installs = method.downloads() && !failed_here;
+    if installs && auto_download {
+        return UpdateToast {
+            text: format!("{what}: downloading, installs when you quit."),
+            install: false,
+        };
+    }
+    UpdateToast {
+        text: format!("{what}."),
+        install: installs && !busy,
+    }
+}
+
+/// Whether the Updates page asks "Check automatically from now on?" after a check: only after "Check now", only
+/// while the first-run question is unanswered, and never where policy or packaging decides (`preset`). Asking is all
+/// it does: the manual check itself never changes consent.
+pub fn ask_auto_after(manual: bool, consent: Consent, preset: bool) -> bool {
+    manual && consent == Consent::Undecided && !preset
+}
+
 /// The app's update controller (one per window).
 pub struct Updater {
     pub state: State,
@@ -365,6 +479,12 @@ pub struct Updater {
     pub phase: Phase,
     /// The first-run strip is showing (this launch).
     pub strip: bool,
+    /// Policy or packaging decides the consent question (the strip and the inline question never show).
+    preset: bool,
+    /// "Check automatically from now on?" shows on the Updates page (after a "Check now" while undecided).
+    pub ask_auto: bool,
+    /// The offer card shows all release-note lines (this session; a newly found version starts collapsed).
+    pub notes_expanded: bool,
     pub notice: Option<Notice>,
     #[cfg(feature = "update-checker")]
     pub found: Option<Box<myxterm_update::check::Found>>,
@@ -407,6 +527,9 @@ impl Updater {
             unavailable: None,
             anchors: myxterm_update::keys::compiled().ok(),
             strip: false,
+            preset: false,
+            ask_auto: false,
+            notes_expanded: false,
             phase: Phase::Idle,
             notice,
             #[cfg(feature = "update-checker")]
@@ -439,6 +562,7 @@ impl Updater {
                     | InstallKind::MicrosoftStore
                     | InstallKind::Scoop { .. }
             );
+        u.preset = preset;
         u.strip = u.unavailable.is_none()
             && schedule::show_consent_strip(u.state.consent, u.state.launches, preset);
         #[cfg(feature = "update-checker")]
@@ -557,6 +681,7 @@ impl Updater {
     pub fn answer(&mut self, on: bool) {
         self.state.consent = if on { Consent::On } else { Consent::Off };
         self.strip = false;
+        self.ask_auto = false;
         self.save();
     }
 
@@ -565,6 +690,7 @@ impl Updater {
     }
 
     pub fn set_frequency(&mut self, f: Frequency) {
+        self.ask_auto = false;
         self.state.frequency = f;
         if f == Frequency::Off {
             self.state.consent = Consent::Off;
@@ -744,6 +870,9 @@ impl Updater {
         use myxterm_update::check::Outcome;
         let now = now_secs();
         myxterm_update::check::finish(&mut self.state, &outcome, now);
+        if ask_auto_after(self.manual, self.state.consent, self.preset) {
+            self.ask_auto = true;
+        }
         self.phase = match &outcome {
             Outcome::Failed(f) if self.manual => Phase::Failed(f.to_string()),
             _ => Phase::Idle,
@@ -757,6 +886,7 @@ impl Updater {
                     .is_some_and(|old| old.version() != f.version())
                 {
                     self.state.decisions.update_now();
+                    self.notes_expanded = false;
                 }
                 self.found = Some(f);
             }
@@ -764,6 +894,34 @@ impl Updater {
             Outcome::Failed(_) => {}
         }
         self.save();
+    }
+
+    /// UI thread, right after [`Updater::finish`]: the one-time "is available" toast, if this check found a version
+    /// the user hasn't been told about yet and hasn't skipped or snoozed. Remembered in the state (once per version).
+    #[cfg(feature = "update-checker")]
+    pub fn take_toast(&mut self) -> Option<UpdateToast> {
+        let offer = self.offer()?;
+        let method = self.found.as_ref()?.method(&self.kind);
+        if !self.state.toast_once(&offer, now_secs()) {
+            return None;
+        }
+        self.save();
+        let failed_here = self
+            .state
+            .decisions
+            .failed
+            .contains(&offer.version.to_string());
+        let busy = matches!(
+            self.phase,
+            Phase::Downloading { .. } | Phase::Verifying | Phase::Ready { .. }
+        );
+        Some(update_toast(
+            &offer,
+            &method,
+            self.state.auto_download,
+            failed_here,
+            busy,
+        ))
     }
 
     /// When the daily timer should fire next (`None`: no automatic checks).
@@ -1360,6 +1518,145 @@ mod tests {
         );
         assert!(!Indicator::Downloading(42).warning());
         assert_eq!(Indicator::Downloading(42).text(), "Update · 42%");
+    }
+
+    /// Owner report (2026-12-12): the release notes (up to 80 lines) came before the actions, so "Download and install
+    /// when I quit" was below the fold. The actions now follow the title; the notes come after, 12 lines at first.
+    #[test]
+    fn the_offer_actions_come_before_the_notes_and_long_notes_are_folded() {
+        let at = |rows: &[OfferRow], f: fn(&OfferRow) -> bool| rows.iter().position(f);
+        for security in [false, true] {
+            for failed in [false, true] {
+                for (lines, url) in [(0, false), (5, true), (80, true), (200, false)] {
+                    let rows = offer_rows(security, failed, lines, url, false);
+                    assert_eq!(rows[0], OfferRow::Title);
+                    let actions = at(&rows, |r| *r == OfferRow::Actions).expect("always actions");
+                    if let Some(notes) = at(&rows, |r| matches!(r, OfferRow::Notes { .. })) {
+                        assert!(actions < notes, "actions above the notes: {rows:?}");
+                    }
+                    if let Some(u) = at(&rows, |r| *r == OfferRow::NotesUrl) {
+                        assert!(actions < u, "{rows:?}");
+                    }
+                    if failed {
+                        assert!(at(&rows, |r| *r == OfferRow::FailedHere).expect("f") < actions);
+                    }
+                }
+            }
+        }
+        // Folding.
+        let notes = |rows: Vec<OfferRow>| {
+            rows.into_iter()
+                .find(|r| matches!(r, OfferRow::Notes { .. }))
+        };
+        assert_eq!(
+            notes(offer_rows(false, false, 5, false, false)),
+            Some(OfferRow::Notes {
+                shown: 5,
+                total: 5,
+                toggle: false
+            })
+        );
+        assert_eq!(
+            notes(offer_rows(false, false, NOTES_PREVIEW, false, false)),
+            Some(OfferRow::Notes {
+                shown: NOTES_PREVIEW,
+                total: NOTES_PREVIEW,
+                toggle: false
+            })
+        );
+        assert_eq!(
+            notes(offer_rows(false, false, 40, true, false)),
+            Some(OfferRow::Notes {
+                shown: NOTES_PREVIEW,
+                total: 40,
+                toggle: true
+            })
+        );
+        assert_eq!(
+            notes(offer_rows(false, false, 40, true, true)),
+            Some(OfferRow::Notes {
+                shown: 40,
+                total: 40,
+                toggle: true
+            })
+        );
+        assert_eq!(
+            notes(offer_rows(false, false, 500, true, true)),
+            Some(OfferRow::Notes {
+                shown: NOTES_MAX,
+                total: NOTES_MAX,
+                toggle: true
+            }),
+            "never more than 80 lines; the web link has the rest"
+        );
+        assert_eq!(notes(offer_rows(false, false, 0, true, true)), None);
+    }
+
+    fn offer(v: &str, severity: myxterm_update::metadata::Severity) -> Offer {
+        Offer {
+            version: version::parse(v).expect(v),
+            severity,
+            installed_unsafe: false,
+        }
+    }
+
+    #[test]
+    fn the_update_toast_offers_only_what_the_card_offers() {
+        use myxterm_update::metadata::Severity;
+        let o = offer("0.1.2", Severity::None);
+        let t = update_toast(&o, &Method::SelfReplace, false, false, false);
+        assert_eq!(t.text, format!("{} 0.1.2 is available.", about::NAME));
+        assert!(t.install);
+        assert!(update_toast(&o, &Method::MsiAfterQuit, false, false, false).install);
+        // Package managers, the Store, Flatpak, blocked copies: Details only.
+        for m in [
+            Method::NotifyOnly {
+                how: "sudo apt install ./x.deb".into(),
+            },
+            Method::Managed(target::STORE_UPDATES),
+            Method::Managed("Updates are delivered by Flatpak."),
+            Method::Blocked("Move MyXterm to Applications"),
+        ] {
+            assert!(!update_toast(&o, &m, false, false, false).install, "{m:?}");
+            assert!(!update_toast(&o, &m, true, false, false).install, "{m:?}");
+            assert!(
+                !update_toast(&o, &m, true, false, false)
+                    .text
+                    .contains("downloading"),
+                "{m:?}: auto-download never starts for this kind"
+            );
+        }
+        // Failed here: "Try again" lives on the card, not in a toast.
+        assert!(!update_toast(&o, &Method::SelfReplace, false, true, false).install);
+        // Already downloading or staged.
+        assert!(!update_toast(&o, &Method::SelfReplace, false, false, true).install);
+        // "Download it, install when I quit" already started it.
+        let auto = update_toast(&o, &Method::SelfReplace, true, false, false);
+        assert!(!auto.install && auto.text.contains("downloading, installs when you quit"));
+        // Security releases say so.
+        let sec = update_toast(
+            &offer("0.1.3", Severity::Critical),
+            &Method::SelfReplace,
+            false,
+            false,
+            false,
+        );
+        assert!(sec.text.starts_with("Security update:") && sec.install);
+    }
+
+    #[test]
+    fn only_a_manual_check_while_undecided_asks_to_check_automatically() {
+        assert!(ask_auto_after(true, Consent::Undecided, false));
+        assert!(
+            !ask_auto_after(false, Consent::Undecided, false),
+            "automatic"
+        );
+        assert!(!ask_auto_after(true, Consent::On, false), "answered");
+        assert!(!ask_auto_after(true, Consent::Off, false), "answered");
+        assert!(
+            !ask_auto_after(true, Consent::Undecided, true),
+            "policy or package decides"
+        );
     }
 
     #[test]

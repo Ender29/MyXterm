@@ -5,7 +5,7 @@
 //! make the app offer something unsigned.
 
 use crate::Secs;
-use crate::decision::Decisions;
+use crate::decision::{Decisions, Offer};
 use crate::schedule::{Consent, Frequency, Schedule};
 use crate::source::Policy;
 use crate::verify::{KeyRecord, KeyState};
@@ -67,6 +67,8 @@ pub struct State {
     pub offer: Option<SavedOffer>,
     /// When the build-age notice was last shown.
     pub build_notice_at: Option<Secs>,
+    /// The version whose "is available" toast was last shown: the toast appears once per offered version.
+    pub toast_shown: Option<String>,
 }
 
 impl State {
@@ -88,6 +90,21 @@ impl State {
     pub fn set_previews(&mut self, on: bool) {
         self.include_previews = on;
         self.previews_set = true;
+    }
+
+    /// After a check found `offer`: whether to show the one-time "is available" toast for it. Yes once per version,
+    /// and only while the offer would show in the status bar (not skipped, not snoozed, not failed here unless it
+    /// is a security release). A yes is remembered (persist the state afterwards), so the same version found again by
+    /// a later check, or after a restart, never toasts twice; a newer version does.
+    pub fn toast_once(&mut self, offer: &Offer, now: Secs) -> bool {
+        let v = offer.version.to_string();
+        if self.toast_shown.as_deref() == Some(v.as_str())
+            || !self.decisions.indicator_visible(offer, now)
+        {
+            return false;
+        }
+        self.toast_shown = Some(v);
+        true
     }
 
     /// One more launch (call once per process start).
@@ -242,6 +259,53 @@ mod tests {
         // The explicit choice survives a save and a load.
         save(&p, &off).expect("save");
         assert!(!load(&p).previews(&open, &rc));
+    }
+
+    fn offer(v: &str, severity: crate::metadata::Severity) -> Offer {
+        Offer {
+            version: version::parse(v).expect(v),
+            severity,
+            installed_unsafe: false,
+        }
+    }
+
+    #[test]
+    fn the_update_toast_shows_once_per_version_and_never_for_a_skipped_or_snoozed_one() {
+        use crate::decision::Snooze;
+        use crate::metadata::Severity;
+        const NOW: Secs = 1_800_000_000;
+        let mut s = State::default();
+        let o = offer("0.1.2", Severity::None);
+        assert!(s.toast_once(&o, NOW), "first time this version is found");
+        assert!(!s.toast_once(&o, NOW + 60), "found again: no second toast");
+        // Remembered across a save and a load (a restart, then the daily check finds it again).
+        let dir = tempfile::tempdir().expect("d");
+        let p = dir.path().join("state.json");
+        save(&p, &s).expect("save");
+        let mut s = load(&p);
+        assert!(!s.toast_once(&o, NOW + 86_400));
+        // A newer version toasts once.
+        let newer = offer("0.1.3", Severity::None);
+        assert!(s.toast_once(&newer, NOW + 2 * 86_400));
+        assert!(!s.toast_once(&newer, NOW + 2 * 86_400));
+        // Skipped: never.
+        let mut s = State::default();
+        let skipped = offer("0.2.0", Severity::None);
+        s.decisions.skip(&skipped, NOW);
+        assert!(!s.toast_once(&skipped, NOW));
+        assert_eq!(
+            s.toast_shown, None,
+            "nothing remembered for a refused toast"
+        );
+        // Snoozed: not while the snooze runs; once it ends, the toast is still owed (it was never shown).
+        let mut s = State::default();
+        let snoozed = offer("0.2.1", Severity::None);
+        s.decisions.remind_later(&snoozed, Snooze::Day, NOW);
+        assert!(!s.toast_once(&snoozed, NOW + 3600));
+        assert!(s.toast_once(&snoozed, NOW + 86_400));
+        // Files from earlier versions have no field: nothing was shown yet.
+        std::fs::write(&p, r#"{"consent":"on"}"#).expect("w");
+        assert_eq!(load(&p).toast_shown, None);
     }
 
     #[test]

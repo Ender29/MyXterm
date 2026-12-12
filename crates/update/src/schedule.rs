@@ -279,10 +279,22 @@ pub fn launch_delay(seed: u64) -> Duration {
     Duration::from_secs(10 + seed % 51)
 }
 
+/// The launch at which an unanswered consent question comes back for the first time after launch 5.
+pub const STRIP_LATER_FIRST: u32 = 20;
+/// After that, it comes back every this many launches while still unanswered.
+pub const STRIP_LATER_EVERY: u32 = 30;
+
 /// Whether to show the first-run consent strip: undecided, not preset by policy or packaging, and this is the
-/// first launch, or the fifth (it returns once if the first was left unanswered, then never).
+/// first launch, the fifth, the 20th, then every 30th (50, 80, 110…). Left unanswered, the question used to stop
+/// after the fifth launch and automatic checks never started (owner report); it still never repeats often, and an
+/// answer (either one) ends it for good. The launch counter stops at 1000, which is not on the schedule, so a
+/// saturated counter never shows it at every launch.
 pub fn show_consent_strip(consent: Consent, launches: u32, preset: bool) -> bool {
-    consent == Consent::Undecided && !preset && (launches == 1 || launches == 5)
+    let due = launches == 1
+        || launches == 5
+        || (launches >= STRIP_LATER_FIRST
+            && (launches - STRIP_LATER_FIRST).is_multiple_of(STRIP_LATER_EVERY));
+    consent == Consent::Undecided && !preset && due
 }
 
 /// The build-age notice (no network): at 180 days old with checks off or undecided, then every 90 days.
@@ -497,17 +509,25 @@ mod tests {
     }
 
     #[test]
-    fn the_consent_strip_shows_on_the_first_and_fifth_launch_only() {
-        let shown: Vec<u32> = (1..=12)
+    fn the_consent_strip_returns_at_launch_1_5_20_then_every_30() {
+        let shown: Vec<u32> = (1..=200)
             .filter(|&n| show_consent_strip(Consent::Undecided, n, false))
             .collect();
-        assert_eq!(shown, [1, 5]);
+        assert_eq!(shown, [1, 5, 20, 50, 80, 110, 140, 170, 200]);
         assert!(!show_consent_strip(Consent::On, 1, false));
         assert!(!show_consent_strip(Consent::Off, 5, false));
-        assert!(
-            !show_consent_strip(Consent::Undecided, 1, true),
-            "policy / package preset"
-        );
+        for n in [1, 5, 20, 50, 80] {
+            assert!(!show_consent_strip(Consent::On, n, false), "answered: {n}");
+            assert!(!show_consent_strip(Consent::Off, n, false), "answered: {n}");
+            assert!(
+                !show_consent_strip(Consent::Undecided, n, true),
+                "policy / package preset: {n}"
+            );
+        }
+        // The launch counter saturates at 1000 (State::count_launch): that value is off the schedule, so a very old
+        // profile isn't asked at every launch.
+        assert!(!show_consent_strip(Consent::Undecided, 1000, false));
+        assert!(show_consent_strip(Consent::Undecided, 980, false));
     }
 
     #[test]
