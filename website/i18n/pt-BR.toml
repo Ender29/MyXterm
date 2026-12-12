@@ -4522,7 +4522,7 @@ fact = true
 src = "Does MyXterm collect telemetry?"
 tgt = "O MyXterm coleta telemetria?"
 
-[segments.7011b79ce8f6]
+[segments.52d0f2bf20c8]
 pages = ["faq", "free"]
 fact = true
 src = "No. There is no telemetry, no account and no cloud service, and it works offline. The update check is on by default and can be turned off in Settings; it looks for signed release information on GitHub at launch and once a day, with no tracking and no identifiers. Preview builds are never offered as updates."
@@ -4940,7 +4940,7 @@ fact = true
 src = "Searchable settings, toasts, JetBrains Mono bundled"
 tgt = "Configurações pesquisáveis, notificações (toasts), JetBrains Mono incluída"
 
-[segments.8452e25595c8]
+[segments.d3420dc7a7a7]
 pages = ["roadmap"]
 fact = true
 src = "Update check (on by default, can be turned off), with signed update notices; portable mode for the Windows .zip and Linux .tar.gz"
@@ -5192,7 +5192,7 @@ fact = true
 src = '''<strong>More connections:</strong> SSH tunnels, serial consoles, Telnet, mosh <span class="st st-partial">partial</span> <span class="id">TUN-001</span> <span class="id">SER-001</span> <span class="id">PROTO-001</span> <span class="id">PROTO-002</span>; RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
 tgt = '''<strong>Mais conexões:</strong> túneis SSH, consoles seriais, Telnet, mosh <span class="st st-partial">parcial</span> <span class="id">TUN-001</span> <span class="id">SER-001</span> <span class="id">PROTO-001</span> <span class="id">PROTO-002</span>; RDP em uma aba integrada por padrão <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC, e RDP quando você escolhe, no cliente do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>'''
 
-[segments.795f34285862]
+[segments.42b51da5301e]
 pages = ["roadmap"]
 fact = true
 src = "<strong>App:</strong> dark, light and high-contrast themes, the command palette, a network toolbox, update checks that are on by default and can be turned off, portable mode"
@@ -6031,7 +6031,7 @@ fact = true
 src = "Your sessions and settings stay in a local folder on your computer; secrets are stored only in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service)."
 tgt = "As suas sessões e configurações ficam em uma pasta local no seu computador; os segredos são guardados somente no chaveiro do sistema (Keychain do macOS, Gerenciador de Credenciais do Windows, Secret Service do Linux)."
 
-[segments.8972f834031e]
+[segments.9e201e799340]
 pages = ["privacy"]
 fact = true
 src = '''The check for new versions is on by default. About 10 to 60 seconds after the window appears, and then once a day, it reads two small signed files (<code>latest.json</code> and its signature) from GitHub, or from myxterm.org if GitHub has none: no cookies, no identifiers, no version or system details, a generic user agent. GitHub sees your IP address, as with any download. It can be turned off at any time, and organisations can point it at their own mirror (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">update system design</a>). It stays off, with no network connection, in offline mode, when an organisation policy turns it off, and for installs whose package manager handles updates (.deb, .rpm, Flatpak, Microsoft Store, Scoop). The first launch shows a one-line notice with Turn off and OK; it can be turned off any time in Settings &gt; Updates, and an explicit off is never switched back on. Downloading and installing an update is never automatic: that stays opt-in.'''
@@ -10669,7 +10669,7 @@ fact = true
 src = "<strong>No accounts.</strong> Download, install, connect. Your sessions stay in a local file and your secrets in the OS keychain."
 tgt = "<strong>Sem contas.</strong> Baixe, instale, conecte. Suas sessões ficam em um arquivo local e seus segredos no chaveiro do sistema."
 
-[segments.da6a13b5dfed]
+[segments.6ffe8b959641]
 pages = ["free"]
 fact = true
 src = "<strong>No ads and no mandatory telemetry.</strong> The app sends no usage data. The check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
@@ -11117,7 +11117,7 @@ fact = true
 src = "<strong>macOS, Windows and Linux.</strong> One native app on all three systems."
 tgt = "<strong>macOS, Windows e Linux.</strong> Um app nativo nos três sistemas."
 
-[segments.7a24a82126b4]
+[segments.8b016314aa3f]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
 src = "<strong>No ads and no telemetry.</strong> The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
@@ -13757,7 +13757,7 @@ fact = true
 src = "Searchable settings, toasts, JetBrains Mono bundled."
 tgt = "Configurações com busca, notificações rápidas (toasts), JetBrains Mono incluída."
 
-[segments.2d038664eead]
+[segments.c3e3e5d7c221]
 pages = ["docs/features"]
 fact = true
 src = "An update check that is on by default and can be turned off; preview builds are never offered as updates."
@@ -13901,7 +13901,7 @@ fact = true
 src = "APP-006"
 tgt = "APP-006"
 
-[segments.ad988e9a5fb7]
+[segments.428bb3257324]
 pages = ["docs/features"]
 fact = true
 src = "First-run screen (no account) with update-check notice and import offers"
@@ -16487,7 +16487,7 @@ fact = true
 src = "UPD-001"
 tgt = "UPD-001"
 
-[segments.7205c39bb4d5]
+[segments.972fdacf7d42]
 pages = ["docs/features"]
 fact = true
 src = "Update checker: on by default, signed metadata (two-key), mirrors, no tracking"
@@ -17067,7 +17067,7 @@ fact = true
 src = "<strong>Never reinvent crypto.</strong>"
 tgt = "<strong>Nunca reinventar criptografia.</strong>"
 
-[segments.72a388ab1eea]
+[segments.ebad6b517bc0]
 pages = ["docs/security"]
 fact = true
 src = "<strong>No telemetry, no accounts, no mandatory cloud.</strong> The update check is on by default and uses signed metadata and no tracking; it is off in offline mode."
@@ -25480,7 +25480,7 @@ pages = ["articles/is-myxterm-safe-to-install"]
 src = "What the app sends"
 tgt = "O que o app envia"
 
-[segments.f4ec2d0bffbf]
+[segments.800209ee60b4]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
 src = '''Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions is on by default (at launch and once a day) and reads only two small signed files; you can turn it off in Settings. The source code of every build is on <a href="https://github.com/adramelech/MyXterm">GitHub</a>, so none of this has to be taken on trust. Details: <a href="/privacy">privacy</a> and the <a href="/docs/security">security model</a>.'''
@@ -25551,7 +25551,7 @@ fact = true
 src = "Does MyXterm collect any data?"
 tgt = "O MyXterm coleta algum dado?"
 
-[segments.eeff36474b2b]
+[segments.4fe5e9d0560b]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
 src = "The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which is on by default, can be turned off in Settings and sends no identifiers. The website counts visits with analytics, which you can opt out of."
@@ -28133,7 +28133,7 @@ fact = true
 src = '''<strong>Secrets in the OS keychain.</strong> macOS Keychain, Windows Credential Manager or the Linux Secret Service <span class="st st-partial">partial</span> <span class="id">VAULT-001</span>.'''
 tgt = '''<strong>Segredos no chaveiro do sistema.</strong> Keychain do macOS, Gerenciador de Credenciais do Windows ou Secret Service do Linux <span class="st st-partial">parcial</span> <span class="id">VAULT-001</span>.'''
 
-[segments.bbb564a709cb]
+[segments.73d7cc813ef2]
 pages = ["articles/termius-without-account-or-subscription"]
 fact = true
 src = '''<strong>No telemetry.</strong> The app connects only where you tell it to. The check for new versions is on by default, sends no identifiers and can be turned off <span class="st st-partial">partial</span> <span class="id">UPD-001</span>.'''
