@@ -48,6 +48,10 @@ updates; `scoop uninstall --purge myxterm` removes it together with the program.
 newest release, release candidates included, for testers. The bucket is
 [adramelech/scoop-bucket](https://github.com/adramelech/scoop-bucket).
 
+**AUR (Arch Linux):** `yay -S myxterm` (or any AUR helper) builds the tagged release from source. The
+[`myxterm` package](https://aur.archlinux.org/packages/myxterm) is maintained by a community member, not by this
+project; its in-app update check is compiled out because pacman delivers updates.
+
 ## Why MyXterm
 
 Network, security and systems engineers spend all day in terminals, often on production devices. The tools they use
