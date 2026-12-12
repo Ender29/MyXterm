@@ -4811,13 +4811,15 @@ impl Render for Workspace {
                                 d.child(self.crash_bar(p, cx))
                             })
                             .children(self.restore_bar(cx))
-                            .children(self.updates_strip(cx))
                             .child(
                                 div()
                                     .flex_1()
                                     .min_h_0()
                                     .flex()
+                                    // The update disclosure floats over the content: it never resizes a terminal.
+                                    .relative()
                                     .child(div().flex_1().min_w_0().children(content))
+                                    .children(self.updates_strip(cx))
                                     .when(self.dock_visible(cx), |d| {
                                         d.child(
                                             div()
@@ -9389,6 +9391,12 @@ mod hosts_ui_tests {
             "not the throw-away profile: {data:?}"
         );
         std::fs::create_dir_all(&data).expect("data dir");
+        // A profile that has already seen the "update checks are on" notice: it floats over the top of the content
+        // (it never resizes a terminal), and these tests click and scroll everywhere there.
+        let updates = data.join("updates");
+        std::fs::create_dir_all(&updates).expect("updates dir");
+        std::fs::write(updates.join("state.json"), r#"{"disclosure_shown":2}"#)
+            .expect("update state");
         let mut store = Store::load(data.join("sessions.toml")).expect("store");
         for i in 0..sessions {
             store
@@ -10237,7 +10245,14 @@ mod settings_scroll_ui_tests {
         let (ws, cx) = open(cx, 30);
         let mut missed = Vec::new();
         let mut checked = Vec::new();
-        for (w, h) in [(795.0, 526.0), (800.0, 500.0), (1024.0, 700.0)] {
+        // 720x450 as well: the first-run update question used to take a row above the content, which made more pages
+        // taller than their area; the notice that replaced it floats, so a smaller window keeps the coverage.
+        for (w, h) in [
+            (720.0, 450.0),
+            (795.0, 526.0),
+            (800.0, 500.0),
+            (1024.0, 700.0),
+        ] {
             cx.simulate_resize(gpui::size(px(w), px(h)));
             cx.run_until_parked();
             for open_page in pages {

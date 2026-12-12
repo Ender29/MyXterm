@@ -20,7 +20,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64). Each do
 - **No editions.** There is one edition, and it is the whole app: no Home, Pro, Team or Enterprise tiers and no premium features.
 - **No license keys.** Nothing to activate, enter or renew, and nothing expires.
 - **No accounts.** Download, install, connect. Your sessions stay in a local file and your secrets in the OS keychain.
-- **No ads and no mandatory telemetry.** The app sends no usage data. The check for new versions asks for your consent first and can be turned off.
+- **No ads and no mandatory telemetry.** The app sends no usage data. The check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings.
 - **Enterprise features included.** What MyXterm builds for large teams ships in the same free edition. Today that means an MSI installer and a portable mode [implemented] `APP-101`; managed configuration [planned] `ENT-001` and policy files [planned] `POL-001` are planned.
 - **Open source.** Under Apache-2.0 you may read, build, audit, change and redistribute the code, commercially too.
 - **Terminal and files:** SSH with a built-in engine or the system OpenSSH, SFTP in a Files dock and a two-panel Commander, tunnels, serial consoles, Telnet and mosh.

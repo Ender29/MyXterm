@@ -1,4 +1,4 @@
-//! Update UI (DES-002 §5, owner decisions 1–3): the first-run consent strip, the status-bar indicator, the one-time
+//! Update UI (DES-002 §5, owner decisions 1–3): the "update checks are on" notice, the status-bar indicator, the
 //! "is available" toast, the Updates tab (status, offer with its actions first, then signed plain-text notes and the
 //! verification line, Update now / Skip / Remind me later, settings, what is sent, keys, revert) and the restart
 //! sheet. Nothing here is modal by itself, nothing takes focus; the sheet appears only after the user asked to
@@ -36,9 +36,11 @@ pub(crate) const SHEET_CANCEL: ButtonKind = ButtonKind::Secondary;
 /// The fixed request shown under "What is sent" (verbatim).
 const WHAT_IS_SENT: &str = "GET /adramelech/MyXterm/releases/latest/download/latest.json HTTP/1.1\nHost: github.com\nUser-Agent: MyXterm-Update\nAccept: */*\nAccept-Encoding: identity\nConnection: close\n\n(the same for latest.json.minisig; redirects only to github.com, objects.githubusercontent.com and release-assets.githubusercontent.com, then myxterm.org. No cookies, no query string, no language, no version, no identifiers. With preview builds on, the release list at api.github.com is read first.)";
 
-/// What a check sends and to whom: the first-run strip and the Updates page's "Check automatically from now on?" say
-/// the same (Fable review F4: the inline question grants the same consent, so it carries the same disclosure).
+/// What a check sends and to whom (the disclosure line and the Updates page say the same).
 const CHECK_DISCLOSURE: &str = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download.";
+
+/// The disclosure's first sentence (checks on by default).
+const CHECKS_ON: &str = "MyXterm checks GitHub for new versions at launch and once a day.";
 
 /// Under "Include preview builds" (BUG-051: a pre-release copy follows pre-releases until the user decides).
 const PREVIEWS_HELP: &str = "Release candidates and other pre-release builds, checked against the same MyXterm signature. On by default while this copy is itself a pre-release; a stable copy gets stable releases only unless you turn this on.";
@@ -345,25 +347,17 @@ impl Workspace {
         self.activate(i, window, cx);
     }
 
-    /// The consent answer, from the first-run strip or the Updates page's "Check automatically from now on?". "Turn
-    /// on" runs the first automatic check 10 s later, so a mis-click can be undone before any packet leaves (and the
-    /// schedule's 1 h floor still holds after a manual check).
-    fn updates_answer(&mut self, on: bool, cx: &mut Context<Self>) {
-        self.upd.answer(on);
-        if on {
-            self.upd_timer = Some(cx.spawn(async move |ws, cx| {
-                cx.background_executor()
-                    .timer(Duration::from_secs(10))
-                    .await;
-                let _ = ws.update(cx, |ws, cx| ws.updates_run(Trigger::Launch, cx));
-            }));
-        } else {
-            self.upd_timer = None;
-        }
+    /// "Turn off" (the disclosure or the Updates page): consent Off, and the pending launch or daily check is dropped
+    /// before it runs.
+    fn updates_turn_off(&mut self, cx: &mut Context<Self>) {
+        self.upd.answer(false);
+        self.upd_timer = None;
         cx.notify();
     }
 
-    /// The first-run strip (DES-002 §5.1): one line, never takes focus; also used for update notices' actions.
+    /// The "update checks are on" disclosure (owner decision 2026-12-12; was the first-run question, DES-002 §5.1): one
+    /// line over the top of the content, so showing or closing it never resizes a terminal. It informs and asks
+    /// nothing; it never takes focus. Shown on at most two launches; OK or Turn off ends it.
     pub(super) fn updates_strip(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         if !self.upd.strip {
             return None;
@@ -371,8 +365,12 @@ impl Workspace {
         Some(
             div()
                 .id("upd-strip")
+                .absolute()
+                .top_0()
+                .left_0()
+                .right_0()
+                .occlude()
                 .min_h(px(34.0))
-                .flex_none()
                 .px_3()
                 .py_1()
                 .flex()
@@ -382,46 +380,31 @@ impl Workspace {
                 .bg(c(color::SURFACE))
                 .border_b_1()
                 .border_color(c(color::SEPARATOR))
+                .shadow(theme::elevation(1))
                 .text_size(px(size::UI_SECONDARY))
-                .child(icon("arrow-down", 14.0, color::TEXT_TERTIARY))
+                .child(icon("info", 14.0, color::TEXT_TERTIARY))
                 .child(
                     div()
                         .flex_1()
                         .min_w(px(240.0))
                         .text_color(c(color::TEXT))
-                        .child(format!("Check for updates daily? {CHECK_DISCLOSURE}")),
+                        .child(format!("{CHECKS_ON} {CHECK_DISCLOSURE}")),
                 )
                 .child(
-                    Self::button_kind("upd-turn-on", "", "Turn on", ButtonKind::Primary)
-                        .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(true, cx))),
+                    Self::button_kind("upd-turn-off", "", "Turn off", ButtonKind::Secondary)
+                        .on_click(cx.listener(|ws, _, _, cx| ws.updates_turn_off(cx))),
                 )
                 .child(
-                    Self::button_kind("upd-keep-off", "", "Keep off", ButtonKind::Secondary)
-                        .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(false, cx))),
+                    Self::button_kind("upd-ok", "", "OK", ButtonKind::Secondary).on_click(
+                        cx.listener(|ws, _, _, cx| {
+                            ws.upd.acknowledge();
+                            cx.notify();
+                        }),
+                    ),
                 )
                 .child(
                     Self::button_kind("upd-details", "", "Details", ButtonKind::Ghost)
                         .on_click(cx.listener(|ws, _, window, cx| ws.open_updates(window, cx))),
-                )
-                .child(
-                    focusable(div().id("upd-strip-close"))
-                        .size(px(22.0))
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .justify_center()
-                        .rounded(px(size::R_SM))
-                        .cursor_pointer()
-                        .hover(|s| s.bg(c(color::HOVER)))
-                        .tooltip(crate::files_panel::tip(
-                            "Not now (asked again on a later launch)",
-                            &[],
-                        ))
-                        .on_click(cx.listener(|ws, _, _, cx| {
-                            ws.upd.dismiss_strip();
-                            cx.notify();
-                        }))
-                        .child(icon("close", 12.0, color::TEXT_TERTIARY)),
                 )
                 .into_any_element(),
         )
@@ -577,7 +560,11 @@ impl Workspace {
                     .into_any_element(),
             );
         } else {
-            let consent = match u.state.consent {
+            let consent = match u.consent() {
+                Consent::On if u.on_by_default() => format!(
+                    "On by default: {}. {CHECK_DISCLOSURE}",
+                    u.state.frequency.label()
+                ),
                 Consent::Undecided => {
                     "You have not chosen yet: no checks are made until you do.".to_string()
                 }
@@ -641,6 +628,17 @@ impl Workspace {
                         )
                         .on_click(cx.listener(|ws, _, _, cx| ws.updates_run(Trigger::Manual, cx))),
                     )
+                    .when(u.on_by_default(), |d| {
+                        d.child(
+                            Self::button_kind(
+                                "upd-status-turn-off",
+                                "",
+                                "Turn off",
+                                ButtonKind::Ghost,
+                            )
+                            .on_click(cx.listener(|ws, _, _, cx| ws.updates_turn_off(cx))),
+                        )
+                    })
                     .when(matches!(u.phase, Phase::Downloading { .. }), |d| {
                         d.child(
                             Self::button_kind(
@@ -659,55 +657,6 @@ impl Workspace {
                     })
                     .into_any_element(),
             );
-            // After a "Check now" that got an answer, while undecided: offer automatic checks here, with what a check
-            // sends. The manual check itself never changes consent; only these buttons do (the strip's answer).
-            if u.ask_auto && u.state.consent == Consent::Undecided {
-                status.push(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .items_center()
-                        .gap_2()
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w(px(200.0))
-                                .flex()
-                                .flex_col()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .text_color(c(color::TEXT))
-                                        .child("Check automatically from now on?"),
-                                )
-                                .child(
-                                    div()
-                                        .text_size(px(size::UI_SECONDARY))
-                                        .text_color(c(color::TEXT_SECONDARY))
-                                        .child(CHECK_DISCLOSURE),
-                                ),
-                        )
-                        .child(
-                            Self::button_kind(
-                                "upd-ask-auto-yes",
-                                "",
-                                "Yes, check at launch and daily",
-                                ButtonKind::Primary,
-                            )
-                            .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(true, cx))),
-                        )
-                        .child(
-                            Self::button_kind(
-                                "upd-ask-auto-no",
-                                "",
-                                "No, only when I ask",
-                                ButtonKind::Secondary,
-                            )
-                            .on_click(cx.listener(|ws, _, _, cx| ws.updates_answer(false, cx))),
-                        )
-                        .into_any_element(),
-                );
-            }
         }
         page = page.child(Self::upd_section("Status", Self::upd_card(status)));
 
@@ -723,7 +672,7 @@ impl Workspace {
         // Settings.
         let freq = Frequency::ALL
             .iter()
-            .position(|f| *f == u.state.frequency && u.state.consent == Consent::On)
+            .position(|f| *f == u.state.frequency && u.consent() == Consent::On)
             .unwrap_or(4);
         let labels: Vec<&'static str> = Frequency::ALL.iter().map(|f| f.label()).collect();
         let settings: Vec<gpui::AnyElement> = vec![

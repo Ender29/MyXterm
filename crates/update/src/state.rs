@@ -7,7 +7,7 @@
 use crate::Secs;
 use crate::decision::{Decisions, Offer};
 use crate::metadata::Severity;
-use crate::schedule::{Consent, Frequency, Schedule, StripAsks};
+use crate::schedule::{Consent, Frequency, Schedule};
 use crate::source::Policy;
 use crate::verify::{KeyRecord, KeyState};
 use crate::version::{self, Version};
@@ -53,7 +53,7 @@ pub struct State {
     pub previews_set: bool,
     /// "When an update is found: download it, install when I quit". Off by default ("Tell me").
     pub auto_download: bool,
-    /// Launch counter for the first-run question (stops counting at 1000).
+    /// Launch counter (stops counting at 1000).
     pub launches: u32,
     pub schedule: Schedule,
     pub decisions: Decisions,
@@ -70,8 +70,9 @@ pub struct State {
     pub build_notice_at: Option<Secs>,
     /// The "is available" toast of the latest offer: how often it was shown and whether the user was told.
     pub toast: Option<ToastRecord>,
-    /// When the first-run question was asked after launch 5 ([`crate::schedule::consent_strip`]).
-    pub strip: StripAsks,
+    /// On how many launches the "update checks are on" disclosure was shown ([`crate::schedule::show_disclosure`];
+    /// OK and Turn off set it to the maximum).
+    pub disclosure_shown: u32,
 }
 
 /// Most times the "is available" toast is shown for one offer without the user having been told.
@@ -382,7 +383,7 @@ mod tests {
         std::fs::write(&p, r#"{"consent":"on"}"#).expect("w");
         let old = load(&p);
         assert_eq!(old.toast, None);
-        assert_eq!(old.strip, StripAsks::default());
+        assert_eq!(old.disclosure_shown, 0);
     }
 
     #[test]

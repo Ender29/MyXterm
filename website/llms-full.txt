@@ -160,7 +160,7 @@ Only in your operating system's keychain: the macOS Keychain, Windows Credential
 
 #### Does MyXterm collect telemetry?
 
-No. There is no telemetry, no account and no cloud service, and it works offline. The update check is off until you agree to it; then it looks for signed release information on GitHub, with no tracking. Preview builds are never offered as updates.
+No. There is no telemetry, no account and no cloud service, and it works offline. The update check is on by default and can be turned off in Settings; it looks for signed release information on GitHub at launch and once a day, with no tracking and no identifiers. Preview builds are never offered as updates.
 
 #### How does it protect production hosts?
 
@@ -272,7 +272,7 @@ All of this is in the current release for macOS, Windows and Linux. Items that b
 - Dark, light and high-contrast themes.
 - A command bar that can be pinned or hidden, menus generated from one command table, a command palette.
 - Searchable settings, toasts, JetBrains Mono bundled.
-- An update check that is off until you agree; preview builds are never offered as updates.
+- An update check that is on by default and can be turned off; preview builds are never offered as updates.
 - Portable mode for the Windows `.zip` and the Linux `.tar.gz`: data in a folder next to the program (checked in CI).
 
 ### All tracked features
@@ -307,7 +307,7 @@ When goals conflict, **security and data integrity come first**: never corrupt f
 - **One auth broker per connection**: prompts appear once, in the pane, never steal focus.
 - **Isolation:** one session's crash never affects another; an SFTP failure never blocks its SSH terminal; no orphan processes or sockets.
 - **Never reinvent crypto.**
-- **No telemetry, no accounts, no mandatory cloud.** A future update check uses signed metadata, no tracking, and is off in offline mode.
+- **No telemetry, no accounts, no mandatory cloud.** The update check is on by default and uses signed metadata and no tracking; it is off in offline mode.
 
 ### Production safety (specification)
 
@@ -1603,7 +1603,7 @@ v0.1.2 is the current stable release. macOS builds are signed and notarized; Win
 - **No editions.** There is one edition, and it is the whole app: no Home, Pro, Team or Enterprise tiers and no premium features.
 - **No license keys.** Nothing to activate, enter or renew, and nothing expires.
 - **No accounts.** Download, install, connect. Your sessions stay in a local file and your secrets in the OS keychain.
-- **No ads and no mandatory telemetry.** The app sends no usage data. The check for new versions asks for your consent first and can be turned off.
+- **No ads and no mandatory telemetry.** The app sends no usage data. The check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings.
 - **Enterprise features included.** What MyXterm builds for large teams ships in the same free edition. Today that means an MSI installer and a portable mode [implemented] `APP-101`; managed configuration [planned] `ENT-001` and policy files [planned] `POL-001` are planned.
 - **Open source.** Under Apache-2.0 you may read, build, audit, change and redistribute the code, commercially too.
 
@@ -1672,7 +1672,7 @@ Yes. Apache-2.0 allows commercial use. There is no seat count and no license to 
 
 #### Does MyXterm collect data?
 
-No. There is no telemetry, no account and no cloud service, and it works offline. The update check is off until you agree to it; then it looks for signed release information on GitHub, with no tracking. Preview builds are never offered as updates.
+No. There is no telemetry, no account and no cloud service, and it works offline. The update check is on by default and can be turned off in Settings; it looks for signed release information on GitHub at launch and once a day, with no tracking and no identifiers. Preview builds are never offered as updates.
 
 ### More
 
@@ -1706,7 +1706,7 @@ Yes. MyXterm has nothing to unlock: the one free edition is the whole app, for a
 - **Every feature, for everyone.** One edition, with no session cap, no tunnel cap and no seat count. A company may deploy it to every engineer.
 - **Free forever.** The source code is Apache-2.0 on GitHub, and every released version stays under that license.
 - **macOS, Windows and Linux.** One native app on all three systems.
-- **No ads and no telemetry.** The app sends no usage data; the check for new versions asks first and can be turned off.
+- **No ads and no telemetry.** The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings.
 
 MyXterm is an independent project. It is not a version of any product named on this page and is not affiliated with any of their vendors.
 
@@ -1809,7 +1809,7 @@ For interactive SSH, Telnet, serial and SFTP work, yes. MyXterm has nothing to u
 - **Every feature, for everyone.** One edition, with no session cap, no tunnel cap and no seat count. A company may deploy it to every engineer.
 - **Free forever.** The source code is Apache-2.0 on GitHub, and every released version stays under that license.
 - **macOS, Windows and Linux.** One native app on all three systems.
-- **No ads and no telemetry.** The app sends no usage data; the check for new versions asks first and can be turned off.
+- **No ads and no telemetry.** The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings.
 
 MyXterm is an independent project. It is not a version of any product named on this page and is not affiliated with any of their vendors.
 
@@ -1911,7 +1911,7 @@ Yes. MyXterm is free for any use, at home or at work, with nothing to register a
 - **Every feature, for everyone.** One edition, with no session cap, no tunnel cap and no seat count. A company may deploy it to every engineer.
 - **Free forever.** The source code is Apache-2.0 on GitHub, and every released version stays under that license.
 - **macOS, Windows and Linux.** One native app on all three systems.
-- **No ads and no telemetry.** The app sends no usage data; the check for new versions asks first and can be turned off.
+- **No ads and no telemetry.** The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings.
 
 MyXterm is an independent project. It is not a version of any product named on this page and is not affiliated with any of their vendors.
 
@@ -2012,7 +2012,7 @@ For desktop SSH and SFTP, yes. MyXterm has no plans to choose between: the one f
 - **Every feature, for everyone.** One edition, with no session cap, no tunnel cap and no seat count. A company may deploy it to every engineer.
 - **Free forever.** The source code is Apache-2.0 on GitHub, and every released version stays under that license.
 - **macOS, Windows and Linux.** One native app on all three systems.
-- **No ads and no telemetry.** The app sends no usage data; the check for new versions asks first and can be turned off.
+- **No ads and no telemetry.** The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings.
 
 MyXterm is an independent project. It is not a version of any product named on this page and is not affiliated with any of their vendors.
 
@@ -2110,7 +2110,7 @@ For SSH and SFTP work, yes. MyXterm has no Lite mode to grow out of: the one fre
 - **Every feature, for everyone.** One edition, with no session cap, no tunnel cap and no seat count. A company may deploy it to every engineer.
 - **Free forever.** The source code is Apache-2.0 on GitHub, and every released version stays under that license.
 - **macOS, Windows and Linux.** One native app on all three systems.
-- **No ads and no telemetry.** The app sends no usage data; the check for new versions asks first and can be turned off.
+- **No ads and no telemetry.** The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings.
 
 MyXterm is an independent project. It is not a version of any product named on this page and is not affiliated with any of their vendors.
 
@@ -2207,7 +2207,7 @@ Yes. MyXterm is free for everyone, with no edition to outgrow: the one free edit
 - **Every feature, for everyone.** One edition, with no session cap, no tunnel cap and no seat count. A company may deploy it to every engineer.
 - **Free forever.** The source code is Apache-2.0 on GitHub, and every released version stays under that license.
 - **macOS, Windows and Linux.** One native app on all three systems.
-- **No ads and no telemetry.** The app sends no usage data; the check for new versions asks first and can be turned off.
+- **No ads and no telemetry.** The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings.
 
 MyXterm is an independent project. It is not a version of any product named on this page and is not affiliated with any of their vendors.
 
@@ -4047,7 +4047,7 @@ Homebrew checks the download against the SHA-256 written in the cask, and macOS 
 
 ### What the app sends
 
-Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions asks for your consent first, and then reads only two small signed files. The source code of every build is on [GitHub](https://github.com/adramelech/MyXterm), so none of this has to be taken on trust. Details: [privacy](https://myxterm.org/privacy) and the [security model](https://myxterm.org/docs/security).
+Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions is on by default (at launch and once a day) and reads only two small signed files; you can turn it off in Settings. The source code of every build is on [GitHub](https://github.com/adramelech/MyXterm), so none of this has to be taken on trust. Details: [privacy](https://myxterm.org/privacy) and the [security model](https://myxterm.org/docs/security).
 
 One more honest note: MyXterm's latest stable release is v0.1.2, and it has [known limitations](https://myxterm.org/docs/changelog#v0.1.0-limitations). Signing tells you who built it. It doesn't make a young program free of bugs, so try it on test hosts before production ones.
 
@@ -4075,7 +4075,7 @@ Yes, on Apple silicon Macs: brew install --cask adramelech/tap/myxterm installs 
 
 #### Does MyXterm collect any data?
 
-The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which asks for your consent first and sends no identifiers. The website counts visits with analytics, which you can opt out of.
+The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which is on by default, can be turned off in Settings and sends no identifiers. The website counts visits with analytics, which you can opt out of.
 
 #### Why is MyXterm not in the Mac App Store?
 
@@ -4669,7 +4669,7 @@ MyXterm is our free, open-source (Apache-2.0) SSH client and connection manager 
 - **No account.** There is no sign-up, no login and no MyXterm server. You download it and connect.
 - **Host list on your disk.** Saved sessions are in a local file [partial] `SESS-001`.
 - **Secrets in the OS keychain.** macOS Keychain, Windows Credential Manager or the Linux Secret Service [partial] `VAULT-001`.
-- **No telemetry.** The app connects only where you tell it to. The check for new versions asks for your consent first, sends no identifiers and can be turned off [partial] `UPD-001`.
+- **No telemetry.** The app connects only where you tell it to. The check for new versions is on by default, sends no identifiers and can be turned off [partial] `UPD-001`.
 - **No subscription and no feature gates.** One edition, free for companies too.
 
 What you get in that one edition: SSH in tabs and split panes, a Files dock over SFTP on the tab's own connection [partial] `SFTP-003`, saved tunnels [partial] `TUN-001`, jump hosts [partial] `SSH-009`, serial consoles [partial] `SER-001`, Telnet [partial] `PROTO-001` and RDP in a tab [partial] `PROTO-003`.

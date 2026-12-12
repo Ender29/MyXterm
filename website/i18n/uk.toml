@@ -4528,8 +4528,8 @@ tgt = "Чи збирає MyXterm телеметрію?"
 [segments.7011b79ce8f6]
 pages = ["faq", "free"]
 fact = true
-src = "No. There is no telemetry, no account and no cloud service, and it works offline. The update check is off until you agree to it; then it looks for signed release information on GitHub, with no tracking. Preview builds are never offered as updates."
-tgt = "Ні. Немає телеметрії, облікового запису й хмарного сервісу, і він працює офлайн. Перевірка оновлень вимкнена, доки ви на неї не погодитеся; тоді вона шукає підписану інформацію про релізи на GitHub, без жодного відстеження. Попередні збірки ніколи не пропонуються як оновлення."
+src = "No. There is no telemetry, no account and no cloud service, and it works offline. The update check is on by default and can be turned off in Settings; it looks for signed release information on GitHub at launch and once a day, with no tracking and no identifiers. Preview builds are never offered as updates."
+tgt = "Ні. Немає телеметрії, облікового запису й хмарного сервісу, і він працює офлайн. Перевірка оновлень увімкнена типово й вимикається в налаштуваннях; вона шукає підписану інформацію про релізи на GitHub під час запуску й раз на добу, без жодного відстеження й без ідентифікаторів. Попередні збірки ніколи не пропонуються як оновлення."
 
 [segments.e81f36429ca4]
 pages = ["faq"]
@@ -4946,8 +4946,8 @@ tgt = "Налаштування з пошуком, спливні сповіще
 [segments.8452e25595c8]
 pages = ["roadmap"]
 fact = true
-src = "Update check that asks first, with signed update notices; portable mode for the Windows .zip and Linux .tar.gz"
-tgt = "Перевірка оновлень, яка спершу питає дозволу, з підписаними сповіщеннями про оновлення; портативний режим для Windows .zip і Linux .tar.gz"
+src = "Update check (on by default, can be turned off), with signed update notices; portable mode for the Windows .zip and Linux .tar.gz"
+tgt = "Перевірка оновлень (увімкнена типово, її можна вимкнути), з підписаними сповіщеннями про оновлення; портативний режим для Windows .zip і Linux .tar.gz"
 
 [segments.68a8dca6af5c]
 pages = ["roadmap"]
@@ -5198,8 +5198,8 @@ tgt = '''<strong>Інші підключення:</strong> SSH-тунелі, ser
 [segments.795f34285862]
 pages = ["roadmap"]
 fact = true
-src = "<strong>App:</strong> dark, light and high-contrast themes, the command palette, a network toolbox, update checks that ask first, portable mode"
-tgt = "<strong>Застосунок:</strong> темна, світла й висококонтрастна теми, палітра команд, мережеві інструменти, перевірка оновлень, яка спершу питає, портативний режим"
+src = "<strong>App:</strong> dark, light and high-contrast themes, the command palette, a network toolbox, update checks that are on by default and can be turned off, portable mode"
+tgt = "<strong>Застосунок:</strong> темна, світла й висококонтрастна теми, палітра команд, мережеві інструменти, перевірка оновлень (увімкнена типово, її можна вимкнути), портативний режим"
 
 [segments.97c827d8fa90]
 pages = ["roadmap"]
@@ -6037,8 +6037,8 @@ tgt = "Ваші сесії та налаштування зберігаютьс�
 [segments.8972f834031e]
 pages = ["privacy"]
 fact = true
-src = '''The check for new versions asks for your consent first and makes no network connection until you answer. Once on, it reads two small signed files (<code>latest.json</code> and its signature) from GitHub, or from myxterm.org if GitHub has none: no cookies, no identifiers, no version or system details, a generic user agent. GitHub sees your IP address, as with any download. It can be turned off at any time, and organisations can point it at their own mirror (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">update system design</a>). Until the project's signing keys exist, released builds make no update check at all.'''
-tgt = '''Перевірка нових версій спершу питає вашої згоди і не відкриває жодного мережевого з'єднання, доки ви не відповісте. Коли її ввімкнено, вона читає два невеликі підписані файли (<code>latest.json</code> і його підпис) з GitHub або, якщо на GitHub їх немає, з myxterm.org: без cookies, без ідентифікаторів, без відомостей про версію та систему, із загальним User-Agent. GitHub бачить вашу IP-адресу, як під час будь-якого завантаження. Її можна вимкнути будь-коли, а організації можуть спрямувати її на власне дзеркало (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">проєкт системи оновлень</a>). Поки ключів підпису проєкту не створено, опубліковані збірки взагалі не перевіряють оновлення.'''
+src = '''The check for new versions is on by default. About 10 to 60 seconds after the window appears, and then once a day, it reads two small signed files (<code>latest.json</code> and its signature) from GitHub, or from myxterm.org if GitHub has none: no cookies, no identifiers, no version or system details, a generic user agent. GitHub sees your IP address, as with any download. It can be turned off at any time, and organisations can point it at their own mirror (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">update system design</a>). It stays off, with no network connection, in offline mode, when an organisation policy turns it off, and for installs whose package manager handles updates (.deb, .rpm, Flatpak, Microsoft Store, Scoop). The first launch shows a one-line notice with Turn off and OK; it can be turned off any time in Settings &gt; Updates, and an explicit off is never switched back on. Downloading and installing an update is never automatic: that stays opt-in.'''
+tgt = '''Перевірка нових версій увімкнена типово. Через 10–60 секунд після появи вікна, а потім раз на добу вона читає два невеликі підписані файли (<code>latest.json</code> і його підпис) з GitHub або, якщо на GitHub їх немає, з myxterm.org: без cookies, без ідентифікаторів, без відомостей про версію та систему, із загальним User-Agent. GitHub бачить вашу IP-адресу, як під час будь-якого завантаження. Її можна вимкнути будь-коли, а організації можуть спрямувати її на власне дзеркало (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">проєкт системи оновлень</a>). Вона лишається вимкненою, без жодного мережевого з'єднання, в офлайн-режимі, коли її вимикає політика організації, і для встановлень, де оновленнями опікується менеджер пакетів (.deb, .rpm, Flatpak, Microsoft Store, Scoop). Під час першого запуску показується однорядкове сповіщення з кнопками «Turn off» і «OK»; вимкнути перевірку можна будь-коли в Settings &gt; Updates, а явно вимкнену перевірку ніколи не вмикають назад. Завантаження й встановлення оновлення ніколи не відбувається автоматично: це лишається за вашим вибором.'''
 
 [segments.ef0bb8401ab1]
 pages = ["privacy"]
@@ -10675,8 +10675,8 @@ tgt = "<strong>Без облікових записів.</strong> Заванта
 [segments.da6a13b5dfed]
 pages = ["free"]
 fact = true
-src = "<strong>No ads and no mandatory telemetry.</strong> The app sends no usage data. The check for new versions asks for your consent first and can be turned off."
-tgt = "<strong>Без реклами й без обов’язкової телеметрії.</strong> Застосунок не надсилає даних про використання. Перевірка нових версій спершу питає вашої згоди, і її можна вимкнути."
+src = "<strong>No ads and no mandatory telemetry.</strong> The app sends no usage data. The check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
+tgt = "<strong>Без реклами й без обов’язкової телеметрії.</strong> Застосунок не надсилає даних про використання. Перевірка нових версій (невеликий підписаний файл із GitHub, під час запуску й раз на добу) увімкнена типово, і її можна вимкнути в налаштуваннях."
 
 [segments.cc9c8ee6f141]
 pages = ["free"]
@@ -11123,8 +11123,8 @@ tgt = "<strong>macOS, Windows і Linux.</strong> Один нативний за�
 [segments.7a24a82126b4]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
-src = "<strong>No ads and no telemetry.</strong> The app sends no usage data; the check for new versions asks first and can be turned off."
-tgt = "<strong>Без реклами й телеметрії.</strong> Застосунок не надсилає даних про використання; перевірка нових версій спершу питає дозволу, і її можна вимкнути."
+src = "<strong>No ads and no telemetry.</strong> The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
+tgt = "<strong>Без реклами й телеметрії.</strong> Застосунок не надсилає даних про використання; перевірка нових версій (невеликий підписаний файл із GitHub, під час запуску й раз на добу) увімкнена типово, і її можна вимкнути в налаштуваннях."
 
 [segments.e3e340735312]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
@@ -13763,8 +13763,8 @@ tgt = "Налаштування з пошуком, спливні сповіще
 [segments.2d038664eead]
 pages = ["docs/features"]
 fact = true
-src = "An update check that is off until you agree; preview builds are never offered as updates."
-tgt = "Перевірка оновлень, вимкнена, доки ви не погодитеся; попередні збірки ніколи не пропонуються як оновлення."
+src = "An update check that is on by default and can be turned off; preview builds are never offered as updates."
+tgt = "Перевірка оновлень, увімкнена типово й вимикана; попередні збірки ніколи не пропонуються як оновлення."
 
 [segments.45cc459bb068]
 pages = ["docs/features"]
@@ -13907,8 +13907,8 @@ tgt = "APP-006"
 [segments.ad988e9a5fb7]
 pages = ["docs/features"]
 fact = true
-src = "First-run screen (no account) with update consent and import offers"
-tgt = "Екран першого запуску (без облікового запису) зі згодою на оновлення та пропозиціями імпорту"
+src = "First-run screen (no account) with update-check notice and import offers"
+tgt = "Екран першого запуску (без облікового запису) зі сповіщенням про перевірку оновлень та пропозиціями імпорту"
 
 [segments.e578f794b3e9]
 pages = ["docs/features"]
@@ -16493,8 +16493,8 @@ tgt = "UPD-001"
 [segments.7205c39bb4d5]
 pages = ["docs/features"]
 fact = true
-src = "Update checker: consent, signed metadata (two-key), mirrors, no tracking"
-tgt = "Перевірка оновлень: згода, підписані метадані (два ключі), дзеркала, без відстеження"
+src = "Update checker: on by default, signed metadata (two-key), mirrors, no tracking"
+tgt = "Перевірка оновлень: увімкнена типово, підписані метадані (два ключі), дзеркала, без відстеження"
 
 [segments.11da20a8b4a5]
 pages = ["docs/features"]
@@ -17073,8 +17073,8 @@ tgt = "<strong>Ніколи не винаходити власну крипто�
 [segments.72a388ab1eea]
 pages = ["docs/security"]
 fact = true
-src = "<strong>No telemetry, no accounts, no mandatory cloud.</strong> A future update check uses signed metadata, no tracking, and is off in offline mode."
-tgt = "<strong>Без телеметрії, без облікових записів, без обов’язкової хмари.</strong> Майбутня перевірка оновлень використовує підписані метадані, без відстеження, і вимикається в офлайн-режимі."
+src = "<strong>No telemetry, no accounts, no mandatory cloud.</strong> The update check is on by default and uses signed metadata and no tracking; it is off in offline mode."
+tgt = "<strong>Без телеметрії, без облікових записів, без обов’язкової хмари.</strong> Перевірка оновлень увімкнена типово, використовує підписані метадані, без відстеження, і вимикається в офлайн-режимі."
 
 [segments.1b4b8223ef96]
 pages = ["docs/security"]
@@ -25486,8 +25486,8 @@ tgt = "Що надсилає застосунок"
 [segments.f4ec2d0bffbf]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = '''Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions asks for your consent first, and then reads only two small signed files. The source code of every build is on <a href="https://github.com/adramelech/MyXterm">GitHub</a>, so none of this has to be taken on trust. Details: <a href="/privacy">privacy</a> and the <a href="/docs/security">security model</a>.'''
-tgt = '''Безпека&nbsp;— це ще й те, що програма робить після запуску. MyXterm безкоштовний під Apache-2.0, в одній редакції. У ньому немає облікового запису, телеметрії й хмарного сервісу. Паролі потрапляють лише до системної в’язки ключів або до зашифрованого файлу сховища, якщо ви його ввімкнете. Перевірка нових версій спершу питає вашої згоди, а потім читає лише два невеликі підписані файли. Вихідний код кожної збірки є на <a href="https://github.com/adramelech/MyXterm">GitHub</a>, тож нічого з цього не треба брати на віру. Подробиці: <a href="/privacy">конфіденційність</a> і <a href="/docs/security">модель безпеки</a>.'''
+src = '''Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions is on by default (at launch and once a day) and reads only two small signed files; you can turn it off in Settings. The source code of every build is on <a href="https://github.com/adramelech/MyXterm">GitHub</a>, so none of this has to be taken on trust. Details: <a href="/privacy">privacy</a> and the <a href="/docs/security">security model</a>.'''
+tgt = '''Безпека&nbsp;— це ще й те, що програма робить після запуску. MyXterm безкоштовний під Apache-2.0, в одній редакції. У ньому немає облікового запису, телеметрії й хмарного сервісу. Паролі потрапляють лише до системної в’язки ключів або до зашифрованого файлу сховища, якщо ви його ввімкнете. Перевірка нових версій увімкнена типово (під час запуску й раз на добу) і читає лише два невеликі підписані файли; її можна вимкнути в налаштуваннях. Вихідний код кожної збірки є на <a href="https://github.com/adramelech/MyXterm">GitHub</a>, тож нічого з цього не треба брати на віру. Подробиці: <a href="/privacy">конфіденційність</a> і <a href="/docs/security">модель безпеки</a>.'''
 
 [segments.995cbe755f3e]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -25557,8 +25557,8 @@ tgt = "Чи збирає MyXterm якісь дані?"
 [segments.eeff36474b2b]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = "The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which asks for your consent first and sends no identifiers. The website counts visits with analytics, which you can opt out of."
-tgt = "У застосунку немає телеметрії й облікового запису. Єдиний мережевий запит, який він робить сам,&nbsp;— перевірка нових версій; вона спершу питає вашої згоди й не надсилає ідентифікаторів. Сайт рахує відвідування за допомогою аналітики, від якої можна відмовитися."
+src = "The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which is on by default, can be turned off in Settings and sends no identifiers. The website counts visits with analytics, which you can opt out of."
+tgt = "У застосунку немає телеметрії й облікового запису. Єдиний мережевий запит, який він робить сам,&nbsp;— перевірка нових версій; вона увімкнена типово, вимикається в налаштуваннях і не надсилає ідентифікаторів. Сайт рахує відвідування за допомогою аналітики, від якої можна відмовитися."
 
 [segments.66647ac53cbc]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -28139,8 +28139,8 @@ tgt = '''<strong>Секрети у сховищі ключів ОС.</strong> В
 [segments.bbb564a709cb]
 pages = ["articles/termius-without-account-or-subscription"]
 fact = true
-src = '''<strong>No telemetry.</strong> The app connects only where you tell it to. The check for new versions asks for your consent first, sends no identifiers and can be turned off <span class="st st-partial">partial</span> <span class="id">UPD-001</span>.'''
-tgt = '''<strong>Без телеметрії.</strong> Застосунок підключається лише туди, куди ви йому скажете. Перевірка нових версій спершу просить вашої згоди, не надсилає жодних ідентифікаторів, і її можна вимкнути <span class="st st-partial">частково</span> <span class="id">UPD-001</span>.'''
+src = '''<strong>No telemetry.</strong> The app connects only where you tell it to. The check for new versions is on by default, sends no identifiers and can be turned off <span class="st st-partial">partial</span> <span class="id">UPD-001</span>.'''
+tgt = '''<strong>Без телеметрії.</strong> Застосунок підключається лише туди, куди ви йому скажете. Перевірка нових версій увімкнена типово, не надсилає жодних ідентифікаторів, і її можна вимкнути <span class="st st-partial">частково</span> <span class="id">UPD-001</span>.'''
 
 [segments.a7d3f85f77d3]
 pages = ["articles/termius-without-account-or-subscription"]

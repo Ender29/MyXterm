@@ -461,13 +461,6 @@ pub fn update_toast(
     }
 }
 
-/// Whether the Updates page asks "Check automatically from now on?" after a check: only after a "Check now" that got
-/// an answer (not after a failure, under its error), only while the first-run question is unanswered, and never where
-/// policy or packaging decides (`preset`). Asking is all it does: the manual check itself never changes consent.
-pub fn ask_auto_after(manual: bool, answered: bool, consent: Consent, preset: bool) -> bool {
-    manual && answered && consent == Consent::Undecided && !preset
-}
-
 /// The app's update controller (one per window).
 pub struct Updater {
     pub state: State,
@@ -482,12 +475,10 @@ pub struct Updater {
     /// The compiled-in signing keys (`None`: not configured).
     anchors: Option<myxterm_update::keys::Anchors>,
     pub phase: Phase,
-    /// The first-run strip is showing (this launch).
+    /// The "update checks are on" disclosure is showing (this launch).
     pub strip: bool,
-    /// Policy or packaging decides the consent question (the strip and the inline question never show).
+    /// Policy or packaging decides about checks: they are not on by default ([`Environment::default_on`]).
     preset: bool,
-    /// "Check automatically from now on?" shows on the Updates page (after a "Check now" while undecided).
-    pub ask_auto: bool,
     /// The offer card shows all release-note lines (this session; a newly found version starts collapsed).
     pub notes_expanded: bool,
     pub notice: Option<Notice>,
@@ -518,8 +509,6 @@ impl Updater {
             state.keys = state::load_keys(&l.keys());
         }
         state.count_launch();
-        let now = now_secs();
-        state.strip.note_launch(now);
         let policy_load = policy::load();
         let policy = policy_load.policy();
         let kind = target::detect(
@@ -535,7 +524,6 @@ impl Updater {
             anchors: myxterm_update::keys::compiled().ok(),
             strip: false,
             preset: false,
-            ask_auto: false,
             notes_expanded: false,
             phase: Phase::Idle,
             notice,
@@ -570,16 +558,10 @@ impl Updater {
                     | InstallKind::Scoop { .. }
             );
         u.preset = preset;
-        if u.unavailable.is_none() {
-            let st = &u.state;
-            match schedule::consent_strip(st.consent, st.launches, preset, &st.strip, now) {
-                schedule::Strip::No => {}
-                schedule::Strip::Launch => u.strip = true,
-                schedule::Strip::Later => {
-                    u.strip = true;
-                    u.state.strip.asked_later(now);
-                }
-            }
+        // Checks are on by default (owner decision 2026-12-12): the first launches say so, once or twice.
+        if schedule::show_disclosure(u.state.consent, u.env(), u.state.disclosure_shown) {
+            u.strip = true;
+            u.state.disclosure_shown += 1;
         }
         #[cfg(feature = "update-checker")]
         {
@@ -690,23 +672,35 @@ impl Updater {
             offline: false,
             policy_off: self.policy.checks.as_deref() == Some("off"),
             unavailable: self.unavailable.is_some(),
+            default_on: !self.preset,
         }
     }
 
-    /// The first-run answer (1 step). "Turn on" schedules the first check 10 s later, never instantly.
+    /// The consent in force: not chosen counts as On where checks are on by default.
+    pub fn consent(&self) -> Consent {
+        schedule::effective(self.state.consent, self.env())
+    }
+
+    /// Checks run because they are on by default, not because the user chose them.
+    pub fn on_by_default(&self) -> bool {
+        self.state.consent == Consent::Undecided && self.consent() == Consent::On
+    }
+
+    /// The user's answer: "Turn off" on the disclosure or the Updates page (Off, never flipped back by itself), or
+    /// "Turn on" where policy or packaging left the question open.
     pub fn answer(&mut self, on: bool) {
         self.state.consent = if on { Consent::On } else { Consent::Off };
+        self.acknowledge();
+    }
+
+    /// "OK" on the disclosure: it doesn't come back; checks stay on by default.
+    pub fn acknowledge(&mut self) {
         self.strip = false;
-        self.ask_auto = false;
+        self.state.disclosure_shown = schedule::DISCLOSURE_SHOWS;
         self.save();
     }
 
-    pub fn dismiss_strip(&mut self) {
-        self.strip = false;
-    }
-
     pub fn set_frequency(&mut self, f: Frequency) {
-        self.ask_auto = false;
         self.state.frequency = f;
         if f == Frequency::Off {
             self.state.consent = Consent::Off;
@@ -877,9 +871,7 @@ impl Updater {
         });
         self.unavailable = self.why_unavailable();
         self.ctx = self.context();
-        let st = &self.state;
-        self.strip = schedule::consent_strip(st.consent, st.launches, false, &st.strip, now_secs())
-            != schedule::Strip::No;
+        self.strip = schedule::show_disclosure(self.state.consent, self.env(), 0);
     }
 
     /// UI thread: the check's result.
@@ -888,10 +880,6 @@ impl Updater {
         use myxterm_update::check::Outcome;
         let now = now_secs();
         myxterm_update::check::finish(&mut self.state, &outcome, now);
-        let answered = !matches!(outcome, Outcome::Failed(_));
-        if ask_auto_after(self.manual, answered, self.state.consent, self.preset) {
-            self.ask_auto = true;
-        }
         self.phase = match &outcome {
             Outcome::Failed(f) if self.manual => Phase::Failed(f.to_string()),
             _ => Phase::Idle,
@@ -1682,25 +1670,6 @@ mod tests {
     }
 
     #[test]
-    fn only_a_successful_manual_check_while_undecided_asks_to_check_automatically() {
-        assert!(ask_auto_after(true, true, Consent::Undecided, false));
-        assert!(
-            !ask_auto_after(true, false, Consent::Undecided, false),
-            "not under a failed check's error"
-        );
-        assert!(
-            !ask_auto_after(false, true, Consent::Undecided, false),
-            "automatic"
-        );
-        assert!(!ask_auto_after(true, true, Consent::On, false), "answered");
-        assert!(!ask_auto_after(true, true, Consent::Off, false), "answered");
-        assert!(
-            !ask_auto_after(true, true, Consent::Undecided, true),
-            "policy or package decides"
-        );
-    }
-
-    #[test]
     fn helper_jobs_round_trip_and_foreign_job_files_are_refused() {
         for task in [
             HelperTask::Install {
@@ -1734,41 +1703,71 @@ mod tests {
         assert_eq!(msi_helper_main(&[]), 2);
     }
 
-    /// M8, process level. CI runs this test binary alone under `strace -f -e trace=connect,mkdir` with a fresh HOME
-    /// and HTTPS_PROXY set to a closed loopback port (ci.yml, "Zero network before consent"), through the app's real
-    /// start-up path (`early_start`, `Updater::new`) and the call the GUI's launch and daily timers make
-    /// (`start_check`). The harness fails the job if any connect() happens before the CONSENT-MARKER folder is
-    /// created, or none after it ("Turn on" as the positive control).
+    /// M8, process level, with checks on by default (owner decision 2026-12-12). CI runs this test binary alone under
+    /// `strace -f -e trace=connect,mkdir` with a fresh HOME and HTTPS_PROXY set to a closed loopback port (ci.yml,
+    /// "Zero network before the launch check"), through the app's real start-up path (`early_start`,
+    /// `Updater::new`) and the call the GUI's launch and daily timers make (`start_check`). Start-up connects to
+    /// nothing; an explicit Off, a policy that turns checks off, and a preset install (deb, rpm, Flatpak, Store, Scoop)
+    /// never connect. The harness fails the job if any connect() happens before the LAUNCH-MARKER folder is created
+    /// (standing for the launch timer, 10–60 s after the first frame), or none after it (the default-on launch check
+    /// as the positive control). Offline mode has no switch in the app yet; `Environment::offline` is covered by the
+    /// schedule tests.
     #[cfg(feature = "update-checker")]
     #[test]
     #[ignore = "run by the zero-network harness in CI (strace)"]
-    fn startup_makes_no_connection_before_consent() {
+    fn startup_connects_only_for_the_launch_check_and_never_when_off() {
         let home = std::env::var_os("MYXTERM_ZERO_NET_HOME").expect("run by the harness");
         assert_eq!(std::env::var_os("HOME"), Some(home.clone()), "fresh HOME");
         assert!(matches!(early_start(), Early::Continue(None)));
         let mut u = Updater::new(None);
         u.use_test_anchors();
         assert!(u.unavailable.is_none(), "{:?}", u.unavailable);
-        assert!(u.strip, "a fresh profile shows the consent question");
-        for _ in 0..3 {
-            for trigger in [Trigger::Launch, Trigger::Timer] {
-                assert!(
-                    u.start_check(trigger).is_none(),
-                    "{trigger:?} before consent"
-                );
-            }
+        assert!(!u.preset, "the test binary is not a packaged install");
+        assert_eq!(u.consent(), Consent::On, "on by default");
+        assert!(u.strip, "a fresh profile is told that checks are on");
+        // The launch check waits for the first frame plus 10–60 s.
+        for seed in 0..100 {
+            assert!(schedule::launch_delay(seed) >= std::time::Duration::from_secs(10));
         }
+        let none = |u: &mut Updater, why: &str| {
+            for _ in 0..3 {
+                for trigger in [Trigger::Launch, Trigger::Timer] {
+                    assert!(u.start_check(trigger).is_none(), "{trigger:?}: {why}");
+                }
+            }
+        };
+        // Turned off: never.
+        u.answer(false);
+        none(&mut u, "turned off");
+        u.state.consent = Consent::Undecided;
+        // Policy turns checks off (manual checks included).
+        u.policy.checks = Some("off".into());
+        none(&mut u, "policy off");
+        assert!(
+            u.start_check(Trigger::Manual).is_none(),
+            "policy off: manual too"
+        );
+        u.policy.checks = None;
+        // A package manager's copy: not on by default.
+        u.preset = true;
+        none(&mut u, "preset install");
+        u.preset = false;
         // Give any stray thread time to act before the marker.
         std::thread::sleep(std::time::Duration::from_secs(3));
-        std::fs::create_dir(PathBuf::from(&home).join("CONSENT-MARKER")).expect("marker");
-        u.answer(true);
+        std::fs::create_dir(PathBuf::from(&home).join("LAUNCH-MARKER")).expect("marker");
+        // The launch timer fires: the default-on launch check runs without an answer.
         let rx = u
             .start_check(Trigger::Launch)
-            .expect("after Turn on, the launch check runs");
+            .expect("checks are on by default");
         let out = futures::executor::block_on(rx).expect("outcome");
         assert!(
             matches!(out, myxterm_update::check::Outcome::Failed(_)),
             "the proxy port is closed: {out:?}"
+        );
+        assert_eq!(
+            u.state.consent,
+            Consent::Undecided,
+            "a check never answers for the user"
         );
     }
 }
