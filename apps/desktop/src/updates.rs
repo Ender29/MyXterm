@@ -701,6 +701,9 @@ impl Updater {
     }
 
     pub fn set_frequency(&mut self, f: Frequency) {
+        // A choice made here ends the "checks are on" disclosure, as its OK would.
+        self.strip = false;
+        self.state.disclosure_shown = schedule::DISCLOSURE_SHOWS;
         self.state.frequency = f;
         if f == Frequency::Off {
             self.state.consent = Consent::Off;

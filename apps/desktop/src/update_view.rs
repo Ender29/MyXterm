@@ -1,4 +1,4 @@
-//! Update UI (DES-002 §5, owner decisions 1–3): the "update checks are on" notice, the status-bar indicator, the
+//! Update UI (DES-002 §5, owner decisions 1–3): the "update checks are on" toast, the status-bar indicator, the
 //! "is available" toast, the Updates tab (status, offer with its actions first, then signed plain-text notes and the
 //! verification line, Update now / Skip / Remind me later, settings, what is sent, keys, revert) and the restart
 //! sheet. Nothing here is modal by itself, nothing takes focus; the sheet appears only after the user asked to
@@ -36,10 +36,10 @@ pub(crate) const SHEET_CANCEL: ButtonKind = ButtonKind::Secondary;
 /// The fixed request shown under "What is sent" (verbatim).
 const WHAT_IS_SENT: &str = "GET /adramelech/MyXterm/releases/latest/download/latest.json HTTP/1.1\nHost: github.com\nUser-Agent: MyXterm-Update\nAccept: */*\nAccept-Encoding: identity\nConnection: close\n\n(the same for latest.json.minisig; redirects only to github.com, objects.githubusercontent.com and release-assets.githubusercontent.com, then myxterm.org. No cookies, no query string, no language, no version, no identifiers. With preview builds on, the release list at api.github.com is read first.)";
 
-/// What a check sends and to whom (the disclosure line and the Updates page say the same).
+/// What a check sends and to whom (the Updates page, which the disclosure's Details opens).
 const CHECK_DISCLOSURE: &str = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download.";
 
-/// The disclosure's first sentence (checks on by default).
+/// The disclosure toast (checks on by default).
 const CHECKS_ON: &str = "MyXterm checks GitHub for new versions at launch and once a day.";
 
 /// Under "Include preview builds" (BUG-051: a pre-release copy follows pre-releases until the user decides).
@@ -70,6 +70,13 @@ impl Workspace {
             return;
         }
         self.upd_started = true;
+        // The "update checks are on" disclosure (owner decision 2026-12-12; was the first-run question, DES-002
+        // §5.1): a toast bottom-right, so it never covers a pane's identity strip or resizes a terminal. It informs
+        // and asks nothing, takes no focus and has no timer; Turn off, OK or Details (the Updates page says what a
+        // check sends) ends it. Shown on at most two launches.
+        if self.upd.strip {
+            self.push_disclosure_toast(CHECKS_ON.to_string(), cx);
+        }
         if let Some(l) = self.upd.layout().cloned() {
             cx.spawn(async move |_, cx| {
                 cx.background_executor()
@@ -349,65 +356,10 @@ impl Workspace {
 
     /// "Turn off" (the disclosure or the Updates page): consent Off, and the pending launch or daily check is dropped
     /// before it runs.
-    fn updates_turn_off(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn updates_turn_off(&mut self, cx: &mut Context<Self>) {
         self.upd.answer(false);
         self.upd_timer = None;
         cx.notify();
-    }
-
-    /// The "update checks are on" disclosure (owner decision 2026-12-12; was the first-run question, DES-002 §5.1): one
-    /// line over the top of the content, so showing or closing it never resizes a terminal. It informs and asks
-    /// nothing; it never takes focus. Shown on at most two launches; OK or Turn off ends it.
-    pub(super) fn updates_strip(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
-        if !self.upd.strip {
-            return None;
-        }
-        Some(
-            div()
-                .id("upd-strip")
-                .absolute()
-                .top_0()
-                .left_0()
-                .right_0()
-                .occlude()
-                .min_h(px(34.0))
-                .px_3()
-                .py_1()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_2()
-                .bg(c(color::SURFACE))
-                .border_b_1()
-                .border_color(c(color::SEPARATOR))
-                .shadow(theme::elevation(1))
-                .text_size(px(size::UI_SECONDARY))
-                .child(icon("info", 14.0, color::TEXT_TERTIARY))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(px(240.0))
-                        .text_color(c(color::TEXT))
-                        .child(format!("{CHECKS_ON} {CHECK_DISCLOSURE}")),
-                )
-                .child(
-                    Self::button_kind("upd-turn-off", "", "Turn off", ButtonKind::Secondary)
-                        .on_click(cx.listener(|ws, _, _, cx| ws.updates_turn_off(cx))),
-                )
-                .child(
-                    Self::button_kind("upd-ok", "", "OK", ButtonKind::Secondary).on_click(
-                        cx.listener(|ws, _, _, cx| {
-                            ws.upd.acknowledge();
-                            cx.notify();
-                        }),
-                    ),
-                )
-                .child(
-                    Self::button_kind("upd-details", "", "Details", ButtonKind::Ghost)
-                        .on_click(cx.listener(|ws, _, window, cx| ws.open_updates(window, cx))),
-                )
-                .into_any_element(),
-        )
     }
 
     /// The status-bar segment (DES-002 §5.2): changes on events only; click opens the Updates tab.

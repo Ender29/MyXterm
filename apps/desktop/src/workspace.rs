@@ -4495,6 +4495,10 @@ impl Render for Workspace {
             self.push_toast(text, cx);
         }
         self.updates_after_first_frame(cx);
+        // Checks decided elsewhere (Settings, the Updates page): the "checks are on" toast has nothing left to say.
+        if !self.upd.strip {
+            self.toasts.retain(|t| !t.disclosure);
+        }
         // The bulk-connect queue is driven by pane events and has no ticking timer (BUG-076). A place freed any
         // other way, with tabs still waiting and nothing armed, is picked up after this frame.
         if self.queue_stalled() {
@@ -4816,10 +4820,7 @@ impl Render for Workspace {
                                     .flex_1()
                                     .min_h_0()
                                     .flex()
-                                    // The update disclosure floats over the content: it never resizes a terminal.
-                                    .relative()
                                     .child(div().flex_1().min_w_0().children(content))
-                                    .children(self.updates_strip(cx))
                                     .when(self.dock_visible(cx), |d| {
                                         d.child(
                                             div()
@@ -9391,12 +9392,6 @@ mod hosts_ui_tests {
             "not the throw-away profile: {data:?}"
         );
         std::fs::create_dir_all(&data).expect("data dir");
-        // A profile that has already seen the "update checks are on" notice: it floats over the top of the content
-        // (it never resizes a terminal), and these tests click and scroll everywhere there.
-        let updates = data.join("updates");
-        std::fs::create_dir_all(&updates).expect("updates dir");
-        std::fs::write(updates.join("state.json"), r#"{"disclosure_shown":2}"#)
-            .expect("update state");
         let mut store = Store::load(data.join("sessions.toml")).expect("store");
         for i in 0..sessions {
             store
@@ -9690,6 +9685,156 @@ mod mouse_focus_ui_tests {
             )
         });
         assert!(fb && !fa, "keyboard focus is in pane B");
+    }
+}
+
+/// PR #274 review: the "update checks are on" disclosure is a toast bottom-right. It never covers a pane's identity
+/// strip (CLAUDE.md §5), takes no focus, and OK or Turn off ends it. The real workspace in GPUI's test window, in a
+/// fresh throw-away profile (where the disclosure shows); the pane's stream never opens (no network). Not in the
+/// Flatpak build: it has no checker, so nothing to disclose.
+#[cfg(all(test, feature = "update-checker"))]
+mod update_disclosure_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Modifiers, TestAppContext, VisualTestContext};
+    use myxterm_update::schedule::{Consent, DISCLOSURE_SHOWS};
+
+    #[test]
+    fn the_disclosure_toast_never_covers_the_identity_strip_and_ok_ends_it() {
+        in_profile("workspace::update_disclosure_ui_tests::strip_and_ok_child");
+    }
+
+    #[test]
+    fn the_disclosure_toast_turns_checks_off() {
+        in_profile("workspace::update_disclosure_ui_tests::turn_off_child");
+    }
+
+    fn terminal_tab(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Entity<TerminalView> {
+        let term = ws.update_in(cx, |ws, window, cx| {
+            let spec = StreamSpec {
+                connecting: None,
+                connect: Box::new(|| {
+                    loop {
+                        std::thread::park();
+                    }
+                }),
+            };
+            let view = TerminalView::open_stream_seeded(
+                spec,
+                Identity::Telnet {
+                    host: "127.0.0.1".into(),
+                    port: 23,
+                },
+                b"",
+                cx,
+            )
+            .expect("view");
+            let pane = Pane {
+                view: view.clone(),
+                session: None,
+                files: None,
+                conn: None,
+                link: None,
+                dock: Some(false),
+                auto_dock: false,
+            };
+            ws.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
+            let i = ws.tabs.len() - 1;
+            ws.activate(i, window, cx);
+            view
+        });
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        term
+    }
+
+    fn disclosure_shows(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> bool {
+        ws.read_with(cx, |ws, _| ws.toasts.iter().any(|t| t.disclosure))
+    }
+
+    fn click(cx: &mut VisualTestContext, selector: &'static str) {
+        // Any input draws a dirty window first: then the bounds are this frame's.
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+        let b = cx.debug_bounds(selector).expect(selector);
+        cx.simulate_click(b.center(), Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_disclosure_toast_never_covers_the_identity_strip_and_ok_ends_it"]
+    fn strip_and_ok_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        assert!(
+            ws.read_with(cx, |ws, _| ws.upd.strip),
+            "a fresh profile is told that checks are on"
+        );
+        let term = terminal_tab(&ws, cx);
+        assert!(disclosure_shows(&ws, cx), "the disclosure is a toast");
+        for (w, h) in [(1024.0, 700.0), (720.0, 450.0)] {
+            cx.simulate_resize(gpui::size(px(w), px(h)));
+            cx.run_until_parked();
+            cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+            let strip = cx.debug_bounds("strip-row").expect("identity strip");
+            let toast = cx.debug_bounds("upd-disclosure").expect("disclosure toast");
+            assert!(
+                !strip.intersects(&toast),
+                "{w}x{h}: strip {strip:?} toast {toast:?}"
+            );
+            assert!(
+                toast.top() >= strip.bottom() && toast.left() >= px(w / 2.0),
+                "{w}x{h}: bottom-right, {toast:?}"
+            );
+            for action in [
+                "toast-action-Turn off",
+                "toast-action-OK",
+                "toast-action-Details",
+            ] {
+                let b = cx.debug_bounds(action).expect(action);
+                assert!(
+                    !strip.intersects(&b),
+                    "{w}x{h}: {action} {b:?} strip {strip:?}"
+                );
+            }
+        }
+        let focused = |cx: &mut VisualTestContext| {
+            cx.update(|window, cx| term.focus_handle(cx).is_focused(window))
+        };
+        let before = focused(cx);
+        click(cx, "toast-action-OK");
+        assert_eq!(focused(cx), before, "the toast never moves keyboard focus");
+        assert!(!disclosure_shows(&ws, cx), "OK ends it");
+        ws.read_with(cx, |ws, _| {
+            assert!(!ws.upd.strip);
+            assert_eq!(
+                ws.upd.state.disclosure_shown, DISCLOSURE_SHOWS,
+                "it doesn't come back"
+            );
+            assert_eq!(
+                ws.upd.state.consent,
+                Consent::Undecided,
+                "OK answers nothing"
+            );
+            assert_eq!(ws.upd.consent(), Consent::On, "checks stay on by default");
+        });
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_disclosure_toast_turns_checks_off"]
+    fn turn_off_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let _term = terminal_tab(&ws, cx);
+        assert!(disclosure_shows(&ws, cx));
+        click(cx, "toast-action-Turn off");
+        assert!(!disclosure_shows(&ws, cx), "Turn off ends it");
+        ws.read_with(cx, |ws, _| {
+            assert_eq!(ws.upd.state.consent, Consent::Off);
+            assert_eq!(ws.upd.consent(), Consent::Off);
+            assert!(!ws.upd.strip);
+            assert!(
+                ws.upd_timer.is_none(),
+                "the pending launch check is dropped"
+            );
+        });
     }
 }
 
@@ -10243,10 +10388,14 @@ mod settings_scroll_ui_tests {
         const XS: [f32; 6] = [0.02, 0.2, 0.4, 0.5, 0.7, 0.95];
         const YS: [f32; 9] = [0.01, 0.06, 0.12, 0.2, 0.35, 0.5, 0.65, 0.8, 0.97];
         let (ws, cx) = open(cx, 30);
+        // A fresh profile shows the "update checks are on" toast bottom-right; a toast takes the wheel over its own
+        // area, and this test is about the pages. OK, as the user would.
+        ws.update(cx, |ws, _| ws.upd.acknowledge());
+        cx.run_until_parked();
         let mut missed = Vec::new();
         let mut checked = Vec::new();
         // 720x450 as well: the first-run update question used to take a row above the content, which made more pages
-        // taller than their area; the notice that replaced it floats, so a smaller window keeps the coverage.
+        // taller than their area; the notice that replaced it is a toast, so a smaller window keeps the coverage.
         for (w, h) in [
             (720.0, 450.0),
             (795.0, 526.0),
