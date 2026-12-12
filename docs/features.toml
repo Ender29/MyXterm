@@ -53,7 +53,7 @@ acceptance = '''
 Regression requirements: REG-025
 '''
 wave = 2
-notes = "v0.3 (2026-11-27): terminal schemes Palette::dark (default, MyXterm Night on #101319), light, high_contrast with a WCAG contrast unit test (ANSI 1-7/9-15 >= 4.5:1, bright black >= 3:1; HC all >= 7:1). Not wired to a runtime theme switch; UI chrome themes, accents and import not started."
+notes = "v0.3 (2026-11-27): terminal schemes Palette::dark (default, MyXterm Night on #101319), light, high_contrast with a WCAG contrast unit test (ANSI 1-7/9-15 >= 4.5:1, bright black >= 3:1; HC all >= 7:1). Not wired to a runtime theme switch; UI chrome themes, accents and import not started. | 2026-12-12 (TERM-126): acceptance 4 in part: Settings > Terminal > Colour scheme is independent of the UI theme (Automatic follows it; MyXterm Night, Day, Night HC and two new original schemes, Slate (dark) and Sand (light), stay whatever the theme). Every scheme passes the crates/highlight contrast guard and the terminal palette tests; identity strip and PROD colours do not change with it. Scheme import (and the fuzzed import) is still to do."
 
 [[feature]]
 id = "APP-003"
@@ -565,6 +565,7 @@ acceptance = '''
 Regression requirements: REG-040
 '''
 wave = 2
+notes = "2026-12-12 (TERM-126): acceptance 3 in part: per-session terminal type (Edit session > Terminal: xterm-256color default, xterm, vt220, vt100 or a typed name checked as [A-Za-z0-9][A-Za-z0-9._+-]{0,63}). Sent as TERM by system OpenSSH (from its own environment), the built-in engine's pty-req, mosh's env and telnet's TTYPE; local shells get TERM outside Windows. Unit-tested per route; not yet seen on a fixture server's $TERM. Answerback, keypad modes, backspace and charset still open."
 
 [[feature]]
 id = "TERM-017"
@@ -1931,7 +1932,7 @@ acceptance = '''
 Regression requirements: REG-005
 '''
 wave = 3
-notes = "MobaXterm changelog 8.0, 8.1, 8.3, 21.2. | v0.1: ⌘+/⌘-/⌘0 zoom per pane"
+notes = "MobaXterm changelog 8.0, 8.1, 8.3, 21.2. | v0.1: ⌘+/⌘-/⌘0 zoom per pane | 2026-12-12 (TERM-126): a pane's zoom is now an offset from Settings > Terminal > Font size (8-32); Ctrl+= / Ctrl+- / Ctrl+0 off the Mac (the Settings text wrongly said Ctrl+Shift; now built from the command table and pinned by a keymap test)."
 
 [[feature]]
 id = "TERM-104"
@@ -3224,6 +3225,25 @@ acceptance = '''
 2. Typing in the panel's filter narrows the list; double-click or Enter pastes the command into the tab through the paste guard, without pressing Enter. [all]
 3. The list has a hard size cap, and nothing is written to disk unless the user turns that on. [all]
 '''
+
+[[feature]]
+id = "TERM-126"
+name = "Settings > Terminal: font family, font size, colour scheme; per-session terminal type"
+area = "terminal"
+tier = "P0"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "User report (Pikabu, 2026-12-12): no terminal settings, font blurry next to Xshell on Windows (light theme)"
+acceptance = '''
+1. Font: any installed fixed-width family can be chosen from a searchable, virtualized list (found on first open, off the UI thread, once per process); JetBrains Mono stays the default; Consolas and Cascadia Mono are offered first on Windows when installed; a family that is not installed draws the bundled face with a note and stays stored. [all]
+2. Font size 8-32 sets every pane's base size; Ctrl/Cmd +/-/0 zoom stays per pane as an offset; a font or size change resizes each pane once after a short hold, not per step. [all]
+3. Colour scheme: Automatic (follows the theme) plus original bundled schemes, at least one light and one dark, each passing the highlight contrast guard; identity strip and PROD colours unchanged by the scheme. [all]
+4. Terminal type per session (SSH, mosh, telnet, local outside Windows), validated, sent without a shell. [all]
+5. Dark, light and high contrast; keyboard-only use of every control; small window. [all; by hand]
+'''
+wave = 3
+notes = "2026-12-12: implemented with unit tests (settings round-trip, font list ordering and fixed-width test, scheme contrast and ids, terminal type validation and routes, zoom offset, row height, settings search and policy lock). Design review: Fable, 2026-12-12 (M1-M6 accepted). Not verified by hand yet: Windows rendering at 100/125/150 %, the font list on Windows and Linux, the memory cost of the font scan, the dark/light/HC look (Dot). Glyph x snapping (fractional cell width) is a separate fix."
 
 [[feature]]
 id = "PROTO-108"
