@@ -550,7 +550,7 @@ mod tests {
     use super::*;
     use crate::metadata::tests::sample;
     use crate::net::{Config, ProxyMode};
-    use crate::schedule::Consent;
+    use crate::schedule::{Consent, Frequency};
     use crate::testserver::{ProxyServer, Reply, Server};
     use crate::verify::tests::{World, world};
     use std::sync::Arc;
@@ -643,6 +643,41 @@ mod tests {
             o.metadata = o.metadata.replace("1.3.0", "9.9.9");
         }
         assert!(restore(&bad, &cx, NOW).is_none());
+    }
+
+    /// Owner report (2026-12-12): "Check now" while undecided finds the update, and only that. A manual check is
+    /// consent for that one request; it never turns automatic checks on (the Updates page asks separately), and
+    /// the next automatic check is still refused.
+    #[test]
+    fn a_manual_check_while_undecided_never_changes_consent() {
+        let w = world();
+        let s = signed_server(&w, "1.3.0", |_| None);
+        let c = client(&s, ProxyMode::Direct);
+        let cx = ctx(&w, "1.2.4", Policy::default(), false);
+        let mut st = State::default();
+        assert_eq!(st.consent, Consent::Undecided);
+        let env = Environment::default();
+        let permit = begin(&mut st, env, Trigger::Manual, NOW).expect("the user asked");
+        let out = check(&c, &permit, &cx, &st, NOW);
+        assert!(matches!(out, Outcome::Available(_)), "{out:?}");
+        finish(&mut st, &out, NOW);
+        assert_eq!(st.consent, Consent::Undecided, "still undecided");
+        assert!(st.offer.is_some(), "the offer is kept");
+        assert_eq!(st.frequency, Frequency::default());
+        // A failed manual check doesn't either.
+        let failed = Outcome::Failed(Failure::NoSource);
+        finish(&mut st, &failed, NOW + 120);
+        assert_eq!(st.consent, Consent::Undecided);
+        // Nothing automatic follows from it.
+        for t in [Trigger::Launch, Trigger::Timer] {
+            assert!(
+                matches!(
+                    begin(&mut st, env, t, NOW + 30 * 86_400),
+                    Err(Gate::Refused(_))
+                ),
+                "{t:?}"
+            );
+        }
     }
 
     #[test]

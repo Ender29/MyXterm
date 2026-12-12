@@ -279,10 +279,82 @@ pub fn launch_delay(seed: u64) -> Duration {
     Duration::from_secs(10 + seed % 51)
 }
 
-/// Whether to show the first-run consent strip: undecided, not preset by policy or packaging, and this is the
-/// first launch, or the fifth (it returns once if the first was left unanswered, then never).
-pub fn show_consent_strip(consent: Consent, launches: u32, preset: bool) -> bool {
-    consent == Consent::Undecided && !preset && (launches == 1 || launches == 5)
+/// The first later ask: this long after the first launch (Fable review F3: launches are the wrong clock; a user who
+/// keeps the app open for weeks launches it rarely, one who opens it ten times a day launches it constantly).
+pub const STRIP_LATER_FIRST: Secs = 30 * DAY;
+/// The second later ask: this long after the first one. Then never.
+pub const STRIP_LATER_NEXT: Secs = 90 * DAY;
+/// How many later asks there are after launches 1 and 5.
+pub const STRIP_LATER_MAX: u32 = 2;
+
+/// When the first-run question was asked beyond launches 1 and 5 (persisted in the state).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct StripAsks {
+    /// The first launch this profile recorded (a profile from before this field: its first launch since then).
+    pub first_launch: Option<Secs>,
+    /// Later asks already made (at most [`STRIP_LATER_MAX`]).
+    pub later: u32,
+    /// When the last later ask was made.
+    pub last_later: Option<Secs>,
+}
+
+/// Why the strip shows at this launch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Strip {
+    No,
+    /// Launch 1 or 5.
+    Launch,
+    /// A time-gated later ask (record it with [`StripAsks::asked_later`]).
+    Later,
+}
+
+impl StripAsks {
+    /// Call once per launch, before [`consent_strip`].
+    pub fn note_launch(&mut self, now: Secs) {
+        if self.first_launch.is_none_or(|t| t > now) {
+            self.first_launch = Some(now);
+        }
+    }
+
+    /// A later ask was shown at `now`.
+    pub fn asked_later(&mut self, now: Secs) {
+        self.later = (self.later + 1).min(STRIP_LATER_MAX);
+        self.last_later = Some(now);
+    }
+
+    fn later_due(&self, now: Secs) -> bool {
+        let since = |t: Option<Secs>, gap: Secs| t.is_some_and(|t| now >= t && now - t >= gap);
+        match self.later {
+            0 => since(self.first_launch, STRIP_LATER_FIRST),
+            1 => since(self.last_later, STRIP_LATER_NEXT),
+            _ => false,
+        }
+    }
+}
+
+/// Whether to show the first-run consent strip, evaluated at launch only (no timer): undecided and not preset by
+/// policy or packaging, at the first and the fifth launch, then at most twice more: at the first launch 30 days or
+/// more after the first one, then 90 days or more after that ask; then never. Left unanswered, the question used to
+/// stop after launch 5 and automatic checks never started (owner report); unbounded repetition would be nagging.
+/// After the last ask the build-age notice and the Updates page's question after "Check now" carry it. Any answer
+/// ends it for good. A clock set back never brings a later ask early.
+pub fn consent_strip(
+    consent: Consent,
+    launches: u32,
+    preset: bool,
+    asks: &StripAsks,
+    now: Secs,
+) -> Strip {
+    if consent != Consent::Undecided || preset {
+        Strip::No
+    } else if launches == 1 || launches == 5 {
+        Strip::Launch
+    } else if asks.later_due(now) {
+        Strip::Later
+    } else {
+        Strip::No
+    }
 }
 
 /// The build-age notice (no network): at 180 days old with checks off or undecided, then every 90 days.
@@ -496,17 +568,89 @@ mod tests {
         ));
     }
 
+    /// Simulates one launch a day (or `per_day` launches a day) and returns the launch numbers that showed the strip.
+    fn strip_launches(per_day: u32, days: u32) -> Vec<(u32, Secs)> {
+        let mut asks = StripAsks::default();
+        let mut shown = Vec::new();
+        let mut launches = 0u32;
+        for d in 0..days {
+            for k in 0..per_day {
+                let now = T0 + Secs::from(d) * DAY + Secs::from(k) * HOUR;
+                launches = (launches + 1).min(1000);
+                asks.note_launch(now);
+                match consent_strip(Consent::Undecided, launches, false, &asks, now) {
+                    Strip::No => {}
+                    Strip::Launch => shown.push((launches, (now - T0) / DAY)),
+                    Strip::Later => {
+                        asks.asked_later(now);
+                        shown.push((launches, (now - T0) / DAY));
+                    }
+                }
+            }
+        }
+        shown
+    }
+
     #[test]
-    fn the_consent_strip_shows_on_the_first_and_fifth_launch_only() {
-        let shown: Vec<u32> = (1..=12)
-            .filter(|&n| show_consent_strip(Consent::Undecided, n, false))
-            .collect();
-        assert_eq!(shown, [1, 5]);
-        assert!(!show_consent_strip(Consent::On, 1, false));
-        assert!(!show_consent_strip(Consent::Off, 5, false));
-        assert!(
-            !show_consent_strip(Consent::Undecided, 1, true),
-            "policy / package preset"
+    fn the_consent_strip_shows_at_launch_1_and_5_then_twice_by_time_then_never() {
+        // One launch a day for three years: launch 1, 5, day 30, day 120, then never.
+        assert_eq!(
+            strip_launches(1, 3 * 365),
+            [(1, 0), (5, 4), (31, 30), (121, 120)]
+        );
+        // Ten launches a day: still only four asks in total (no nagging for frequent launchers).
+        assert_eq!(
+            strip_launches(10, 400),
+            [(1, 0), (5, 0), (301, 30), (1000, 120)]
+        );
+        // The app kept open for months: few launches, the time-gated asks still come.
+        let mut asks = StripAsks::default();
+        asks.note_launch(T0);
+        assert_eq!(
+            consent_strip(Consent::Undecided, 2, false, &asks, T0 + 29 * DAY),
+            Strip::No
+        );
+        assert_eq!(
+            consent_strip(Consent::Undecided, 2, false, &asks, T0 + 45 * DAY),
+            Strip::Later
+        );
+        asks.asked_later(T0 + 45 * DAY);
+        assert_eq!(
+            consent_strip(Consent::Undecided, 3, false, &asks, T0 + 100 * DAY),
+            Strip::No
+        );
+        assert_eq!(
+            consent_strip(Consent::Undecided, 3, false, &asks, T0 + 135 * DAY),
+            Strip::Later
+        );
+        asks.asked_later(T0 + 135 * DAY);
+        assert_eq!(asks.later, STRIP_LATER_MAX);
+        assert_eq!(
+            consent_strip(Consent::Undecided, 4, false, &asks, T0 + 3000 * DAY),
+            Strip::No,
+            "then never"
+        );
+        // Answered, or decided by policy / package: never.
+        let mut fresh = StripAsks::default();
+        fresh.note_launch(T0);
+        for (n, at) in [(1, T0), (5, T0), (6, T0 + 40 * DAY)] {
+            for c in [Consent::On, Consent::Off] {
+                assert_eq!(consent_strip(c, n, false, &fresh, at), Strip::No);
+            }
+            assert_eq!(
+                consent_strip(Consent::Undecided, n, true, &fresh, at),
+                Strip::No,
+                "policy / package preset"
+            );
+        }
+        // A clock set back never brings a later ask early, and a first launch "in the future" is reset.
+        let mut back = StripAsks::default();
+        back.note_launch(T0 + 400 * DAY);
+        back.note_launch(T0);
+        assert_eq!(back.first_launch, Some(T0));
+        assert_eq!(
+            consent_strip(Consent::Undecided, 7, false, &back, T0 + 10 * DAY),
+            Strip::No
         );
     }
 
