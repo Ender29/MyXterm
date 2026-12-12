@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Chocolatey community package for MyXterm. Downloads the published MSI from the GitHub release (no binaries are
+  embedded). The version, release-notes link and the install script's URL/checksum are rewritten for each release by
+  scripts/release/chocolatey-prepare.ps1, run from .github/workflows/choco-publish.yml. docs/release/CHOCOLATEY.md.
+-->
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>myxterm</id>
+    <version>0.1.2</version>
+    <packageSourceUrl>https://github.com/adramelech/MyXterm/tree/main/packaging/chocolatey</packageSourceUrl>
+    <owners>adramelech</owners>
+    <title>MyXterm</title>
+    <authors>Pavel Stegnii</authors>
+    <projectUrl>https://myxterm.org</projectUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/adramelech/MyXterm@main/packaging/icon/png/tile-256.png</iconUrl>
+    <copyright>Copyright Pavel Stegnii and MyXterm contributors</copyright>
+    <licenseUrl>https://github.com/adramelech/MyXterm/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/adramelech/MyXterm</projectSourceUrl>
+    <docsUrl>https://myxterm.org/docs/</docsUrl>
+    <bugTrackerUrl>https://github.com/adramelech/MyXterm/issues</bugTrackerUrl>
+    <tags>ssh sftp rdp serial terminal mobaxterm</tags>
+    <summary>Free, open-source terminal, SSH and SFTP workstation for network and systems engineers.</summary>
+    <description><![CDATA[MyXterm is a free, open-source (Apache-2.0) remote-infrastructure workstation for Windows, macOS and Linux.
+
+## Features
+
+- Terminals, SSH and SFTP in tabs, with a saved-sessions sidebar and a file panel bound to the host you are connected to
+- SSH tunnels, serial consoles, Telnet, RDP and VNC, and a network toolbox
+- A non-hideable identity strip on every remote pane, so you always see which host your keystrokes go to
+- No accounts, no telemetry, no paid editions: every feature is free
+
+## Package notes
+
+- Installs the official per-machine MSI from the GitHub release into `C:\Program Files\MyXterm` and adds a Start menu shortcut.
+- 64-bit Windows only. The Windows builds are not Authenticode-signed yet; the package verifies the MSI's SHA-256 from the release's `SHA256SUMS`.
+- Uninstalling keeps your settings and saved sessions (`%APPDATA%\MyXterm`).
+]]></description>
+    <releaseNotes>https://github.com/adramelech/MyXterm/releases/tag/v0.1.2</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
