@@ -42,3 +42,10 @@ split-debuginfo = "unpacked"
 # (CI: `scripts/vendor/russh.sh check`). Keep the version equal to the one in Cargo.lock, or this patch is not used.
 [patch.crates-io]
 russh = { path = "third_party/russh" }
+
+# GPUI's Windows backend carried as a vendored, verifiable copy with one patch (issue #277: aliased glyphs when Windows
+# font smoothing is off): third_party/gpui_windows = crates/gpui_windows of Zed at the revision in
+# scripts/vendor/gpui_windows.env + third_party/gpui_windows/myxterm.patch (CI: `scripts/vendor/gpui_windows.sh check`).
+# Keep that revision equal to the gpui revision in apps/desktop/Cargo.toml (the check enforces it).
+[patch."https://github.com/zed-industries/zed"]
+gpui_windows = { path = "third_party/gpui_windows" }
