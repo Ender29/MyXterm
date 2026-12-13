@@ -63,16 +63,17 @@ pub fn decide(sftp: Sftp, had_sftp: bool) -> bool {
     }
 }
 
-/// SFTP is up on a pane whose dock is closed only because the rule hasn't been read since: the status bar says
-/// "Files ready" (a text change in a fixed row, no layout change).
-pub fn ready_hint(auto: bool, tab: ActiveTab, sftp: Sftp) -> bool {
+/// SFTP is up on a pane whose dock is closed only because the rule hasn't been read since, or because the user
+/// closed the dock last time (`hidden`): the status bar says "Files ready" (a text change in a fixed row, no
+/// layout change).
+pub fn ready_hint(auto: bool, hidden: bool, tab: ActiveTab, sftp: Sftp) -> bool {
     auto && sftp == Sftp::Up
         && matches!(
             tab,
             ActiveTab::Terminal {
                 choice: None,
-                decided: false
-            }
+                decided,
+            } if !decided || hidden
         )
 }
 
@@ -106,8 +107,10 @@ pub fn seen_after(seen: &mut Vec<String>, id: &str, sftp: Sftp) -> bool {
 }
 
 /// Whether the dock is shown. `auto` = the "Open Files automatically" setting; `manual` = the user's global toggle,
-/// used for every tab when `auto` is off and for non-terminal tabs when it is on.
-pub fn dock_open(auto: bool, manual: bool, tab: ActiveTab) -> bool {
+/// used for every tab when `auto` is off and for non-terminal tabs when it is on. `hidden`: the user closed the dock
+/// by hand the last time (issue #212 item 5), so a pane without its own choice keeps it closed instead of
+/// following the automatic rule, in every tab and after a restart, until the user opens it again.
+pub fn dock_open(auto: bool, manual: bool, hidden: bool, tab: ActiveTab) -> bool {
     if !auto {
         return manual;
     }
@@ -119,7 +122,7 @@ pub fn dock_open(auto: bool, manual: bool, tab: ActiveTab) -> bool {
         ActiveTab::Terminal {
             choice: None,
             decided,
-        } => decided,
+        } => decided && !hidden,
     }
 }
 
@@ -183,6 +186,7 @@ mod tests {
         fn dock(&self) -> bool {
             dock_open(
                 true,
+                false,
                 false,
                 ActiveTab::Terminal {
                     choice: None,
@@ -252,7 +256,7 @@ mod tests {
             choice: None,
             decided: pane.decided,
         };
-        assert!(ready_hint(true, tab, pane.sftp));
+        assert!(ready_hint(true, false, tab, pane.sftp));
         // ...and the dock opens when the user comes to the tab again.
         pane.user_acts();
         assert!(pane.dock());
@@ -260,20 +264,23 @@ mod tests {
             choice: None,
             decided: pane.decided,
         };
-        assert!(!ready_hint(true, tab, pane.sftp), "open: nothing to hint");
+        assert!(
+            !ready_hint(true, false, tab, pane.sftp),
+            "open: nothing to hint"
+        );
         // No hint with the setting off, where the user closed the dock on this tab, or before SFTP is up.
         let closed = ActiveTab::Terminal {
             choice: None,
             decided: false,
         };
-        assert!(!ready_hint(false, closed, Sftp::Up));
-        assert!(!ready_hint(true, closed, Sftp::Pending));
-        assert!(!ready_hint(true, ActiveTab::Other, Sftp::Up));
+        assert!(!ready_hint(false, false, closed, Sftp::Up));
+        assert!(!ready_hint(true, false, closed, Sftp::Pending));
+        assert!(!ready_hint(true, false, ActiveTab::Other, Sftp::Up));
         let by_hand = ActiveTab::Terminal {
             choice: Some(false),
             decided: false,
         };
-        assert!(!ready_hint(true, by_hand, Sftp::Up));
+        assert!(!ready_hint(true, false, by_hand, Sftp::Up));
     }
 
     #[test]
@@ -337,16 +344,16 @@ mod tests {
     #[test]
     fn the_dock_opens_only_where_sftp_is_up() {
         assert!(
-            dock_open(true, false, term(Sftp::Up)),
+            dock_open(true, false, false, term(Sftp::Up)),
             "Linux/Unix server: opens"
         );
         assert!(
-            dock_open(true, false, term(Sftp::Lost)),
+            dock_open(true, false, false, term(Sftp::Lost)),
             "stays to show the disconnect"
         );
         for quiet in [Sftp::None, Sftp::Pending, Sftp::Failed, Sftp::Missing] {
             assert!(
-                !dock_open(true, false, term(quiet)),
+                !dock_open(true, false, false, term(quiet)),
                 "{quiet:?} keeps it closed"
             );
         }
@@ -362,7 +369,7 @@ mod tests {
             assert_eq!(decide(sftp, true), open, "{sftp:?}");
         }
         assert!(
-            !dock_open(true, false, ActiveTab::Other),
+            !dock_open(true, false, false, ActiveTab::Other),
             "tool tabs: closed"
         );
     }
@@ -370,15 +377,47 @@ mod tests {
     #[test]
     fn a_refused_subsystem_keeps_the_dock_closed_without_an_error() {
         // A switch: SFTP refused. No dock, so no error state is ever shown by itself...
-        assert!(!dock_open(true, false, term(Sftp::Missing)));
+        assert!(!dock_open(true, false, false, term(Sftp::Missing)));
         // ...even if the global toggle was left on in another mode: the automatic rule decides per tab.
-        assert!(!dock_open(true, true, term(Sftp::Missing)));
+        assert!(!dock_open(true, true, false, term(Sftp::Missing)));
         // Only an explicit toggle on that tab opens it (and then the panel shows its calm "no SFTP" state).
         let chosen = ActiveTab::Terminal {
             choice: Some(true),
             decided: false,
         };
-        assert!(dock_open(true, false, chosen));
+        assert!(dock_open(true, false, false, chosen));
+    }
+
+    /// REG-192 (BUG-134, issue #212 item 5): closed by hand, the dock stays closed on every pane without a choice of
+    /// its own (other tabs, new tabs, after a restart: the flag is saved), though their servers have SFTP; the status
+    /// bar still says "Files ready". A pane's own choice still wins, and with the flag cleared (opened by hand) the
+    /// automatic rule is back.
+    #[test]
+    fn closed_by_hand_the_dock_stays_closed_on_other_tabs() {
+        let sftp_tab = term(Sftp::Up);
+        assert!(dock_open(true, false, false, sftp_tab), "the rule opens it");
+        assert!(
+            !dock_open(true, false, true, sftp_tab),
+            "closed by hand last time"
+        );
+        assert!(!dock_open(true, false, true, term(Sftp::Pending)));
+        assert!(ready_hint(true, true, sftp_tab, Sftp::Up), "Files ready");
+        assert!(!ready_hint(true, true, sftp_tab, Sftp::Pending));
+        let chosen = ActiveTab::Terminal {
+            choice: Some(true),
+            decided: true,
+        };
+        assert!(
+            dock_open(true, false, true, chosen),
+            "a pane's own choice wins"
+        );
+        assert!(
+            !ready_hint(true, true, chosen, Sftp::Up),
+            "open: nothing to hint"
+        );
+        // With "Open Files automatically" off the flag means nothing: the global toggle rules.
+        assert!(dock_open(false, true, true, sftp_tab));
+        assert!(!dock_open(false, false, true, sftp_tab));
     }
 
     #[test]
@@ -388,7 +427,7 @@ mod tests {
             decided: true,
         };
         assert!(
-            !dock_open(true, false, closed),
+            !dock_open(true, false, false, closed),
             "closed by hand on a Linux tab"
         );
         let open_local = ActiveTab::Terminal {
@@ -396,11 +435,11 @@ mod tests {
             decided: false,
         };
         assert!(
-            dock_open(true, false, open_local),
+            dock_open(true, false, false, open_local),
             "opened by hand on a local tab"
         );
         assert!(
-            dock_open(true, true, ActiveTab::Other),
+            dock_open(true, true, false, ActiveTab::Other),
             "opened by hand on a tool tab"
         );
     }
@@ -408,15 +447,15 @@ mod tests {
     #[test]
     fn with_auto_off_the_global_toggle_rules() {
         for tab in [term(Sftp::Up), term(Sftp::Missing), ActiveTab::Other] {
-            assert!(!dock_open(false, false, tab));
-            assert!(dock_open(false, true, tab));
+            assert!(!dock_open(false, false, false, tab));
+            assert!(dock_open(false, true, false, tab));
         }
         let chosen = ActiveTab::Terminal {
             choice: Some(true),
             decided: true,
         };
         assert!(
-            !dock_open(false, false, chosen),
+            !dock_open(false, false, false, chosen),
             "per-tab choices only apply in auto mode"
         );
     }

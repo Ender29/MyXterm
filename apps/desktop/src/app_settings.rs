@@ -162,6 +162,15 @@ pub struct Settings {
     /// under a running program. Ids only, no host names, no secrets.
     #[serde(default)]
     pub files_seen: Vec<String>,
+    /// The user closed the Files dock by hand the last time they toggled it on a terminal tab (issue #212 item 5):
+    /// with "Open Files automatically" on, tabs then keep it closed until the user opens it again. Opening it by
+    /// hand, or switching the setting on, clears this.
+    #[serde(default)]
+    pub files_dock_hidden: bool,
+    /// The Hosts page layout the user picked (issue #212 item 4): `true` = list, `false` = cards. Not set: cards up
+    /// to the card limit, a list above it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_list: Option<bool>,
     /// Keyword highlighting of terminal output (TERM-015): errors, warnings, state changes, quiet timestamps.
     #[serde(default = "yes")]
     pub highlight_output: bool,
@@ -419,6 +428,8 @@ impl Default for Settings {
             command_bar_labels: true,
             files_auto_open: true,
             files_seen: Vec::new(),
+            files_dock_hidden: false,
+            home_list: None,
             highlight_output: true,
             highlight_rich: false,
             recent: Vec::new(),
@@ -916,6 +927,29 @@ mod tests {
         assert!(text.contains("files_auto_open = false"), "{text}");
         let back: Settings = toml::from_str(&text).expect("de");
         assert_eq!(back, off);
+    }
+
+    /// Issue #212 items 4 and 5: the Hosts view and "Files closed by hand" are saved; files from before them load
+    /// with nothing picked and the dock following the automatic rule.
+    #[test]
+    fn hosts_view_and_files_dock_choice_round_trip() {
+        let old: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert_eq!(old.home_list, None);
+        assert!(!old.files_dock_hidden);
+        let text = toml::to_string(&Settings::default()).expect("ser");
+        assert!(
+            !text.contains("home_list"),
+            "unset stays out of the file: {text}"
+        );
+        for home_list in [Some(true), Some(false)] {
+            let s = Settings {
+                home_list,
+                files_dock_hidden: true,
+                ..Settings::default()
+            };
+            let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+            assert_eq!(back, s);
+        }
     }
 
     #[test]

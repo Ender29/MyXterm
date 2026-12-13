@@ -540,6 +540,8 @@ pub struct Workspace {
     /// Ids of the saved sessions whose server had SFTP the last time it answered: their tabs open with the Files
     /// column already in place (files_auto, BUG-075).
     files_seen: Vec<String>,
+    /// The user closed the Files dock by hand last time (issue #212 item 5; files_auto::dock_open). Saved.
+    files_hidden: bool,
     /// Keyword highlighting of terminal output (TERM-015), app-wide.
     highlight: bool,
     /// The Rich highlighting profile (ENV_COLOUR_R1 §4.2), app-wide.
@@ -823,7 +825,8 @@ impl Workspace {
             rdp_ids: std::collections::HashMap::new(),
             vnc_ids: std::collections::HashMap::new(),
             palette: None,
-            home_list: None,
+            // Saved since issue #212 item 4.
+            home_list: settings.home_list,
             home_order: Default::default(),
             home_scroll: gpui::ScrollHandle::new(),
             settings_scroll: crate::page_scroll::PageScroll::new(),
@@ -882,6 +885,7 @@ impl Workspace {
             files_open: false,
             files_auto: settings.files_auto_open,
             files_seen: settings.files_seen.clone(),
+            files_hidden: settings.files_dock_hidden,
             highlight: {
                 crate::terminal_view::set_highlight(settings.highlight_output);
                 settings.highlight_output
@@ -1873,7 +1877,9 @@ impl Workspace {
             Some(Tab::Terminal(t)) => t.pane().files.as_ref().map(|f| f.read(cx).sftp()),
             _ => None,
         };
-        sftp.is_some_and(|s| crate::files_auto::ready_hint(self.files_auto, self.dock_tab(), s))
+        sftp.is_some_and(|s| {
+            crate::files_auto::ready_hint(self.files_auto, self.files_hidden, self.dock_tab(), s)
+        })
     }
 
     /// "Open Files automatically": once this SSH pane's shell is up, its Files panel connects in the background
@@ -1913,7 +1919,12 @@ impl Workspace {
 
     /// Whether the Files dock is shown for the active tab (files_auto::dock_open).
     fn dock_visible(&self, _cx: &App) -> bool {
-        crate::files_auto::dock_open(self.files_auto, self.files_open, self.dock_tab())
+        crate::files_auto::dock_open(
+            self.files_auto,
+            self.files_open,
+            self.files_hidden,
+            self.dock_tab(),
+        )
     }
 
     /// Multi-input: applies `f` to every other pane in the tab that holds `from`, if that tab is broadcasting.
@@ -4752,8 +4763,16 @@ impl Render for Workspace {
                 let open = !ws.dock_visible(cx);
                 let auto = ws.files_auto;
                 match ws.tabs.get_mut(ws.active) {
-                    // Auto mode: the choice belongs to this pane; other tabs keep following SFTP.
-                    Some(Tab::Terminal(t)) if auto => t.pane_mut().dock = Some(open),
+                    // Auto mode: the choice belongs to this pane, and it is remembered for the panes without a
+                    // choice of their own, in every tab and after a restart (issue #212 item 5): closed by hand,
+                    // the dock stops opening by itself until the user opens it again.
+                    Some(Tab::Terminal(t)) if auto => {
+                        t.pane_mut().dock = Some(open);
+                        if ws.files_hidden == open {
+                            ws.files_hidden = !open;
+                            ws.save_settings();
+                        }
+                    }
                     _ => ws.files_open = open,
                 }
                 if open {
@@ -4763,6 +4782,10 @@ impl Render for Workspace {
             }))
             .on_action(cx.listener(|ws, _: &ToggleFilesAuto, _, cx| {
                 ws.files_auto = !ws.files_auto;
+                if ws.files_auto {
+                    // Switched on: the dock follows SFTP again, whatever it was closed by hand before.
+                    ws.files_hidden = false;
+                }
                 ws.settle_dock(cx);
                 ws.save_settings();
                 cx.notify();
@@ -5999,6 +6022,7 @@ impl Workspace {
                         Self::button("home-cards-more", "list", "Show as list", false).on_click(
                             cx.listener(|ws, _, _, cx| {
                                 ws.home_list = Some(true);
+                                ws.save_settings();
                                 cx.notify();
                             }),
                         ),
@@ -6127,6 +6151,7 @@ impl Workspace {
                                    value: bool,
                                    cx: &mut Context<Self>| {
                             focusable(div().id(id))
+                                .debug_selector(move || id.into())
                                 .size(px(28.0))
                                 .flex()
                                 .items_center()
@@ -6141,6 +6166,7 @@ impl Workspace {
                                 ))
                                 .on_click(cx.listener(move |ws, _, _, cx| {
                                     ws.home_list = Some(value);
+                                    ws.save_settings();
                                     cx.notify();
                                 }))
                                 .child(icon(
@@ -6723,6 +6749,8 @@ impl Workspace {
             command_bar_labels: self.bar_labels,
             files_auto_open: self.files_auto,
             files_seen: self.files_seen.clone(),
+            files_dock_hidden: self.files_hidden,
+            home_list: self.home_list,
             highlight_output: self.highlight,
             highlight_rich: self.highlight_rich,
             copy_on_select: self.copy_on_select,
@@ -9437,6 +9465,43 @@ mod hosts_ui_tests {
         cx.simulate_resize(gpui::size(px(1024.0), px(700.0)));
         cx.run_until_parked();
         (ws, cx)
+    }
+
+    #[test]
+    fn the_hosts_view_is_remembered() {
+        in_profile("workspace::hosts_ui_tests::view_remembered");
+    }
+
+    /// REG-191 (BUG-133, issue #212 item 4): the Hosts page's List / Cards choice is saved, so the next start opens
+    /// in the view the user picked.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_hosts_view_is_remembered"]
+    fn view_remembered(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 3);
+        assert!(
+            !ws.read_with(cx, |ws, _| ws.home_list_mode()),
+            "3 hosts: cards"
+        );
+        assert_eq!(
+            crate::app_settings::load().0.home_list,
+            None,
+            "nothing picked yet"
+        );
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+        let list = cx.debug_bounds("view-list").expect("the List view button");
+        cx.simulate_click(list.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.home_list_mode()), "list now");
+        assert_eq!(crate::app_settings::load().0.home_list, Some(true), "saved");
+        let cards = cx.debug_bounds("view-cards").expect("the Card view button");
+        cx.simulate_click(cards.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(!ws.read_with(cx, |ws, _| ws.home_list_mode()));
+        assert_eq!(
+            crate::app_settings::load().0.home_list,
+            Some(false),
+            "saved"
+        );
     }
 
     #[test]
