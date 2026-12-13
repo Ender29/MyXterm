@@ -4992,7 +4992,7 @@ pub(crate) fn hop_chain_in(label: &str, jump: Option<&str>, host_col: u32) -> gp
             )
             .child(icon("chevron-right", 10.0, color::TEXT_TERTIARY));
     }
-    match label.split_once('@') {
+    match label.rsplit_once('@') {
         Some((user, host)) => d
             .child(
                 div()
