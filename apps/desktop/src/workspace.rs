@@ -3370,6 +3370,16 @@ impl Workspace {
         }
     }
 
+    /// A middle-click on a saved session (a sidebar row, a Hosts card or list row) opens it in a new tab, as a
+    /// middle-click opens a link in a browser (SESS-104, issue #259): always a new tab, also when the session is
+    /// already open, like Shift+double-click; the new tab takes focus. Never on a single left click (owner decision
+    /// D2: a stray click must not open a production session); the middle button is a deliberate act.
+    pub(crate) fn middle_open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.selected = Some(id.to_string());
+        self.open_selected(true, window, cx);
+        cx.notify();
+    }
+
     /// The one place the host filter changes: both search fields follow, and the selection stays on a match.
     pub(crate) fn set_filter(&mut self, text: String, cx: &mut Context<Self>) {
         if text == self.filter {
@@ -5495,6 +5505,7 @@ impl Workspace {
         let entry = e.clone();
         let edge = card_edge(e.environment.as_deref());
         focusable(div().id(("host-card", key)))
+            .debug_selector(move || format!("host-card-{key}"))
             .w(px(width))
             .h(px(68.0))
             .flex_none()
@@ -5539,6 +5550,14 @@ impl Workspace {
                 cx.listener(move |ws, ev: &MouseDownEvent, _, cx| {
                     ws.selected = Some(id.clone());
                     ws.open_menu(MenuTarget::Session(id.clone()), ev.position, cx)
+                })
+            })
+            .on_mouse_down(MouseButton::Middle, {
+                let id = e.id.clone();
+                cx.listener(move |ws, _: &MouseDownEvent, window, cx| {
+                    ws.middle_open(&id, window, cx);
+                    window.prevent_default();
+                    cx.stop_propagation();
                 })
             })
             .tooltip(crate::files_panel::tip(
@@ -6257,8 +6276,9 @@ impl Workspace {
             .map(|(i, e)| {
                 let selected = self.selected.as_deref() == Some(e.id.as_str());
                 let open = self.is_open(&e.id);
-                let (e1, id2) = (e.clone(), e.id.clone());
+                let (e1, id2, id3) = (e.clone(), e.id.clone(), e.id.clone());
                 focusable(div().id(("home-row", i)))
+                    .debug_selector(move || format!("home-row-{i}"))
                     .w_full()
                     .h(px(32.0))
                     .px_2()
@@ -6284,6 +6304,14 @@ impl Workspace {
                         cx.listener(move |ws, ev: &MouseDownEvent, _, cx| {
                             ws.selected = Some(id2.clone());
                             ws.open_menu(MenuTarget::Session(id2.clone()), ev.position, cx)
+                        }),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Middle,
+                        cx.listener(move |ws, _: &MouseDownEvent, window, cx| {
+                            ws.middle_open(&id3, window, cx);
+                            window.prevent_default();
+                            cx.stop_propagation();
                         }),
                     )
                     // Always reserve the band slot so rows with and without an environment line up. A solid 3 px
@@ -9732,6 +9760,118 @@ mod hosts_ui_tests {
             -ROW_H,
             "a tiny window still moves"
         );
+    }
+}
+
+/// SESS-104 (issue #259): a middle-click on a saved session opens it in a new tab, like a link in a browser, from the
+/// Hosts list, the Hosts cards and the Sessions sidebar; a second middle-click opens another tab even though the
+/// session is open. The real workspace in GPUI's test window, in a throw-away profile; the session is Telnet to a
+/// TEST-NET address, so its stream never opens.
+#[cfg(test)]
+mod middle_click_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
+
+    #[test]
+    fn a_middle_click_on_a_saved_session_opens_a_new_tab() {
+        in_profile("workspace::middle_click_ui_tests::middle_click_opens");
+    }
+
+    fn terminals(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> usize {
+        ws.read_with(cx, |ws, _| {
+            ws.tabs
+                .iter()
+                .filter(|t| matches!(t, Tab::Terminal(_)))
+                .count()
+        })
+    }
+
+    fn middle_click(cx: &mut VisualTestContext, selector: &str) {
+        // `debug_bounds` takes a 'static name; a test leaks a few bytes per click.
+        let selector: &'static str = Box::leak(selector.to_string().into_boxed_str());
+        let at = cx
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} on screen"))
+            .center();
+        cx.simulate_mouse_move(at, None, Modifiers::none());
+        cx.simulate_mouse_down(at, MouseButton::Middle, Modifiers::none());
+        cx.simulate_mouse_up(at, MouseButton::Middle, Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    /// Back to the Hosts page (tab 0), as a user would click it.
+    fn hosts(ws: &Entity<Workspace>, cx: &mut VisualTestContext) {
+        ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_middle_click_on_a_saved_session_opens_a_new_tab"]
+    fn middle_click_opens(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let id = ws.update(cx, |ws, cx| {
+            let e = Entry {
+                name: "sw1".into(),
+                host: "192.0.2.7".into(),
+                kind: Kind::Telnet,
+                ..Entry::default()
+            };
+            let id = ws.store.as_mut().expect("store").add(e).expect("add");
+            ws.home_list = Some(true);
+            cx.notify();
+            id
+        });
+        cx.run_until_parked();
+        assert_eq!(terminals(&ws, cx), 0);
+
+        // The Hosts list.
+        middle_click(cx, "home-row-0");
+        assert_eq!(terminals(&ws, cx), 1, "the list row opened a tab");
+        let (active_is_new, open) = ws.read_with(cx, |ws, _| {
+            (ws.active == ws.tabs.len() - 1, ws.is_open(&id))
+        });
+        assert!(
+            active_is_new && open,
+            "the new tab is in front and is the session's"
+        );
+
+        // Again, while that session is open: another tab, not the first one focused.
+        hosts(&ws, cx);
+        middle_click(cx, "home-row-0");
+        assert_eq!(terminals(&ws, cx), 2, "a second tab for the open session");
+
+        // The Hosts cards.
+        ws.update(cx, |ws, cx| {
+            ws.home_list = Some(false);
+            cx.notify();
+        });
+        hosts(&ws, cx);
+        middle_click(cx, "host-card-0");
+        assert_eq!(terminals(&ws, cx), 3, "the card opened a tab");
+
+        // The Sessions sidebar.
+        hosts(&ws, cx);
+        let row = ws
+            .read_with(cx, |ws, _| {
+                (0..ws.tree.rows.len())
+                    .find(|&i| ws.key_at(i) == Some(crate::session_tree::Key::Session(id.clone())))
+            })
+            .expect("the session's sidebar row");
+        middle_click(cx, &format!("session-row-{row}"));
+        assert_eq!(terminals(&ws, cx), 4, "the sidebar row opened a tab");
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.selected.clone()),
+            Some(id),
+            "and the row is the selected one"
+        );
+
+        // A left single click still only selects (owner decision D2).
+        hosts(&ws, cx);
+        let at = cx.debug_bounds("host-card-0").expect("card").center();
+        cx.simulate_click(at, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(terminals(&ws, cx), 4, "a single click opens nothing");
     }
 }
 
