@@ -84,20 +84,42 @@ pub fn replace_password<S: SecretStore>(
     Ok(label)
 }
 
+/// "Update the saved password" for a VNC credential: replaces the secret of `id` in place only when it is the VNC
+/// credential of exactly `identity` ([`CredentialStore::rotate_identity`], the byte-exact comparison of
+/// [`CredentialStore::release_identity`]), and returns its label. Never writes into a host credential, never into
+/// another server's or route's VNC credential.
+pub fn replace_identity_password<S: SecretStore>(
+    store: &mut CredentialStore<S>,
+    id: &str,
+    identity: &str,
+    secret: &Secret,
+) -> Result<String> {
+    let label = store
+        .get(id)
+        .map(|r| r.label.clone())
+        .ok_or_else(|| Error::NotFound(id.to_string()))?;
+    store.rotate_identity(id, identity, secret)?;
+    Ok(label)
+}
+
 /// A typed secret held for "Update the saved password" until the sign-in outcome is known. Zeroized on drop; no
 /// `Clone`, `Debug` shows no secret.
 pub struct HeldUpdate {
     id: String,
     label: String,
     secret: Secret,
+    /// The VNC identity it was typed for ([`HeldUpdate::new_identity`]); `None` for a host credential.
+    identity: Option<String>,
 }
 
 impl std::fmt::Debug for HeldUpdate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("HeldUpdate")
-            .field("id", &self.id)
-            .field("label", &self.label)
-            .finish_non_exhaustive()
+        let mut d = f.debug_struct("HeldUpdate");
+        d.field("id", &self.id).field("label", &self.label);
+        if self.identity.is_some() {
+            d.field("identity", &"<identity>");
+        }
+        d.finish_non_exhaustive()
     }
 }
 
@@ -108,6 +130,16 @@ impl HeldUpdate {
             id: id.to_string(),
             label: label.to_string(),
             secret,
+            identity: None,
+        }
+    }
+
+    /// Holds `secret`, typed on the VNC sign-in card for `identity` as the new password of VNC credential `id`.
+    /// Stored with [`replace_identity_password`]: only into the VNC credential of exactly that identity.
+    pub fn new_identity(id: &str, label: &str, identity: &str, secret: Secret) -> HeldUpdate {
+        HeldUpdate {
+            identity: Some(identity.to_string()),
+            ..HeldUpdate::new(id, label, secret)
         }
     }
 
@@ -119,10 +151,14 @@ impl HeldUpdate {
         &self.label
     }
 
-    /// The sign-in succeeded: the held secret replaces the credential's secret in place ([`replace_password`]).
-    /// Returns (id, label). Consumes (and wipes) the held copy either way; a failure is never retried.
+    /// The sign-in succeeded: the held secret replaces the credential's secret in place ([`replace_password`], or
+    /// [`replace_identity_password`] for a VNC credential). Returns (id, label). Consumes (and wipes) the held copy
+    /// either way; a failure is never retried.
     pub fn store<S: SecretStore>(self, store: &mut CredentialStore<S>) -> Result<(String, String)> {
-        let label = replace_password(store, &self.id, &self.secret)?;
+        let label = match &self.identity {
+            Some(identity) => replace_identity_password(store, &self.id, identity, &self.secret)?,
+            None => replace_password(store, &self.id, &self.secret)?,
+        };
         Ok((self.id.clone(), label))
     }
 }
@@ -862,5 +898,143 @@ mod tests {
         assert!(err && t.contains("keychain locked") && t.contains("nothing was stored"));
         let (t, _) = notice(&Err(" ".into()), "x");
         assert!(t.contains("unknown error"));
+    }
+
+    /// VNC Remember blocking test 3: host credentials (one for the same name, any host, `*`) never answer a VNC
+    /// identity, and the VNC credential never answers a host or another route's identity.
+    #[test]
+    fn vnc_and_host_credentials_never_answer_each_other() {
+        let p = tmp("vnc-isolation");
+        let mut s = CredentialStore::load(&p, MemoryStore::new()).expect("load");
+        let ident = "vnc/desk.example:5900";
+        let to = |identity| crate::IdentityDestination {
+            identity,
+            encrypted: true,
+            prod: false,
+        };
+        for hosts in [
+            vec!["desk.example".to_string()],
+            Vec::new(),
+            vec!["*".to_string()],
+        ] {
+            let mut c = crate::Credential::new("host", Kind::Password);
+            c.hosts = hosts.clone();
+            let id = s.add(c, &Secret::from_slice(b"host-pw")).expect("add");
+            assert!(
+                matches!(
+                    s.release_identity(&id, &to(ident)),
+                    Err(Error::NotThisIdentity { .. })
+                ),
+                "{hosts:?}"
+            );
+        }
+        let vnc = Held::new_identity(
+            Secret::from_slice(b"vnc-pw"),
+            None,
+            ident,
+            "VNC desk",
+            false,
+        )
+        .store(&mut s)
+        .expect("store")
+        .0;
+        for host in ["desk.example", "desk.example:5900", ident] {
+            for exact_scope in [false, true] {
+                let d = Destination {
+                    host,
+                    encrypted: true,
+                    prod: false,
+                    exact_scope,
+                };
+                assert!(s.release_to(&vnc, &d).is_err(), "{host} {exact_scope}");
+            }
+        }
+        for other in [
+            "vnc/desk.example:5901",
+            "vnc@bastion.example:22/desk.example:5900",
+            "vnc@bastion-b.example:22/desk.example:5900",
+        ] {
+            assert!(
+                matches!(
+                    s.release_identity(&vnc, &to(other)),
+                    Err(Error::NotThisIdentity { .. })
+                ),
+                "{other}"
+            );
+        }
+        assert_eq!(
+            s.release_identity(&vnc, &to(ident))
+                .expect("its own identity")
+                .secret
+                .expose(),
+            b"vnc-pw"
+        );
+    }
+
+    /// VNC Remember blocking test 11 (the vault side): "Update the saved password" replaces the secret of the same
+    /// VNC credential, only for exactly its identity; it clears the rejected mark and creates nothing.
+    #[test]
+    fn a_vnc_update_replaces_the_same_credential_for_its_identity_only() {
+        let p = tmp("vnc-identity-update");
+        let mut s = CredentialStore::load(&p, MemoryStore::new()).expect("load");
+        let ident = "vnc@bastion.example:22/127.0.0.1:5900";
+        let id = Held::new_identity(
+            Secret::from_slice(b"old-pw"),
+            None,
+            ident,
+            "VNC desk",
+            false,
+        )
+        .store(&mut s)
+        .expect("store")
+        .0;
+        let mut host = crate::Credential::new("ssh", Kind::Password);
+        host.hosts = vec!["bastion.example".into()];
+        let host = s.add(host, &Secret::from_slice(b"ssh-pw")).expect("add");
+        s.mark_rejected(&id);
+        // Another tunnel to the same loopback console, and a host credential: refused, nothing written.
+        for (cred, other) in [
+            (id.as_str(), "vnc@bastion-b.example:22/127.0.0.1:5900"),
+            (id.as_str(), "vnc/127.0.0.1:5900"),
+            (host.as_str(), ident),
+        ] {
+            let e = replace_identity_password(&mut s, cred, other, &Secret::from_slice(b"x"))
+                .expect_err("refused");
+            assert!(matches!(e, Error::NotThisIdentity { .. }), "{e}");
+            assert!(
+                !format!("{e} {e:?}").contains("bastion"),
+                "no host in the error"
+            );
+        }
+        assert!(s.is_rejected(&id), "the mark stays with the old secret");
+        let held = HeldUpdate::new_identity(&id, "VNC desk", ident, Secret::from_slice(b"new-pw"));
+        let shown = format!("{held:?}");
+        assert!(
+            !shown.contains("bastion") && !shown.contains("new-pw"),
+            "{shown}"
+        );
+        let (same, label) = held.store(&mut s).expect("update");
+        assert_eq!((same.as_str(), label.as_str()), (id.as_str(), "VNC desk"));
+        assert_eq!(s.list().len(), 2, "nothing created");
+        assert!(!s.is_rejected(&id));
+        let to = crate::IdentityDestination {
+            identity: ident,
+            encrypted: true,
+            prod: false,
+        };
+        assert_eq!(
+            s.release_identity(&id, &to)
+                .expect("release")
+                .secret
+                .expose(),
+            b"new-pw"
+        );
+        assert_eq!(
+            s.release_for_host(&host, "bastion.example")
+                .expect("untouched")
+                .secret
+                .expose(),
+            b"ssh-pw"
+        );
     }
 }
