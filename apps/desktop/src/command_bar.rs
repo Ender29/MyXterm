@@ -644,10 +644,23 @@ impl Workspace {
     /// Makes `area` act like a title bar: a left-button drag moves the window, a double-click zooms (macOS, per the
     /// system title-bar setting) or maximizes (Windows, Linux). Used by the command bar's empty space and by the tab
     /// bar's empty end, so the window can still be moved while the command bar is unpinned (BUG-129).
+    ///
+    /// How depends on the platform ([`DragAreaBehaviour`], BUG-130): GPUI's Windows backend has no
+    /// `start_window_move` (it does nothing), so on Windows the area is marked as a caption instead
+    /// (`WindowControlArea::Drag`, answered as `HTCAPTION` to `WM_NCHITTEST`) and Windows itself moves the window,
+    /// snaps it, maximizes it on a double-click and shows the system menu on a right-click. The marking is ignored by
+    /// the macOS and Linux backends, which use the mouse handlers instead.
     fn window_drag_area(
         area: gpui::Stateful<gpui::Div>,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
+        let how = DragAreaBehaviour::for_platform(crate::platform::IS_WINDOWS);
+        let area = area.when(how.native_caption, |d| {
+            d.window_control_area(gpui::WindowControlArea::Drag)
+        });
+        if !how.start_move {
+            return area;
+        }
         area.on_mouse_down(
             MouseButton::Left,
             cx.listener(|ws, _: &MouseDownEvent, _, _| ws.drag_armed = true),
@@ -1062,5 +1075,57 @@ mod tests {
                 b.cmd
             );
         }
+    }
+}
+
+/// How a title-bar-like area ([`Workspace::window_drag_area`]) moves the window (BUG-130, issue #287).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct DragAreaBehaviour {
+    /// Marked as the window's caption (`WindowControlArea::Drag`): the OS runs the move, the double-click and the
+    /// system menu itself. Only the Windows backend reads the marking.
+    pub(crate) native_caption: bool,
+    /// The app's own mouse handlers: a press then a move calls `start_window_move`, a double-click zooms. GPUI's
+    /// Windows backend does nothing on `start_window_move`, and handling the double-click there too would maximize
+    /// the window and restore it again at once.
+    pub(crate) start_move: bool,
+}
+
+impl DragAreaBehaviour {
+    pub(crate) const fn for_platform(windows: bool) -> Self {
+        Self {
+            native_caption: windows,
+            start_move: !windows,
+        }
+    }
+}
+
+#[cfg(test)]
+mod drag_area_tests {
+    use super::DragAreaBehaviour;
+
+    /// REG-187 (BUG-130, issue #287): on Windows the drag areas are the OS caption, so a press there starts Windows'
+    /// own move (GPUI has no `start_window_move` on Windows) and a double-click maximizes once; on macOS and Linux
+    /// the app's handlers move and zoom the window, as before.
+    #[test]
+    fn windows_moves_the_window_by_the_native_caption() {
+        let win = DragAreaBehaviour::for_platform(true);
+        assert!(win.native_caption, "Windows: HTCAPTION hit test");
+        assert!(
+            !win.start_move,
+            "Windows: no start_window_move / double-click handler"
+        );
+        let other = DragAreaBehaviour::for_platform(false);
+        assert!(
+            other.start_move && !other.native_caption,
+            "macOS/Linux: {other:?}"
+        );
+        assert_eq!(
+            DragAreaBehaviour::for_platform(crate::platform::IS_WINDOWS),
+            if cfg!(target_os = "windows") {
+                win
+            } else {
+                other
+            },
+        );
     }
 }
