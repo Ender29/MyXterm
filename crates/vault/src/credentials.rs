@@ -552,9 +552,24 @@ fn pattern_byte(b: u8) -> bool {
     b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b':' | b'[' | b']' | b'%' | b'*')
 }
 
+/// The form of `host` that patterns are matched against: itself when it is ASCII, its ASCII (punycode) form when it
+/// is an internationalised name (`bücher.example` → `xn--bcher-kva.example`). `None`, so nothing matches, when that
+/// conversion fails or the result has a byte outside the host pattern set (`/`, `@`, a space...). The pattern set is
+/// never widened.
+fn ascii_host(host: &str) -> Option<std::borrow::Cow<'_, str>> {
+    let h: std::borrow::Cow<'_, str> = if host.is_ascii() {
+        host.into()
+    } else {
+        idna::domain_to_ascii(host).ok()?.into()
+    };
+    h.bytes().all(pattern_byte).then_some(h)
+}
+
 fn scope_allows(hosts: &[String], host: &str) -> bool {
-    host.bytes().all(pattern_byte)
-        && (hosts.is_empty() || hosts.iter().any(|p| host_matches(p, host)))
+    let Some(host) = ascii_host(host) else {
+        return false;
+    };
+    hosts.is_empty() || hosts.iter().any(|p| glob_match(p, &host))
 }
 
 fn check_credential_secret(secret: &Secret) -> Result<()> {
@@ -571,11 +586,14 @@ fn check_credential_secret(secret: &Secret) -> Result<()> {
 
 /// Glob match with `*` (any run of characters, including none and dots) as the only wildcard; ASCII
 /// case-insensitive. `*.example.com` matches `a.example.com` and `a.b.example.com` but not `example.com`. False for a
-/// host with a byte outside the host pattern set (`vnc/desk.example:5900` is no host, so `*` doesn't match it).
+/// host with a byte outside the host pattern set (`vnc/desk.example:5900` is no host, so `*` doesn't match it). A
+/// Unicode host is matched in its ASCII (punycode) form; if it has none, nothing matches.
 pub fn host_matches(pattern: &str, host: &str) -> bool {
-    if !host.bytes().all(pattern_byte) {
-        return false;
-    }
+    ascii_host(host).is_some_and(|h| glob_match(pattern, &h))
+}
+
+/// [`host_matches`] on a host already in its ASCII form.
+fn glob_match(pattern: &str, host: &str) -> bool {
     let p = pattern.as_bytes();
     let h = host.as_bytes();
     // Iterative glob with a single backtrack point: O(len(p) * len(h)) worst case, no recursion.
@@ -1175,19 +1193,21 @@ impl<S: SecretStore> CredentialStore<S> {
             return Err(Error::HostNotAllowed {
                 id: id.to_string(),
                 // A string that is no host name (a VNC identity passed by mistake) is not repeated.
-                host: if host.bytes().all(pattern_byte) {
+                host: if ascii_host(host).is_some() {
                     host.to_string()
                 } else {
                     "(not a host name)".to_string()
                 },
             });
         }
-        let exact = rec.hosts.iter().any(|p| exact_pattern(p, host));
+        // Past `scope_allows`, so the host has an ASCII form; exactness is judged on it too.
+        let ascii = ascii_host(host).unwrap_or_default();
+        let exact = rec.hosts.iter().any(|p| exact_pattern(p, &ascii));
         if to.prod
             && !rec
                 .hosts
                 .iter()
-                .any(|p| !wildcard_only(p) && host_matches(p, host))
+                .any(|p| !wildcard_only(p) && glob_match(p, &ascii))
         {
             return Err(Error::AnyHostToProd(id.to_string()));
         }
@@ -3755,5 +3775,76 @@ mod tests {
             s.finish_release(pending, Secret::from_slice(b"ftp-pw")),
             Err(Error::Unencrypted { prod: false, .. })
         ));
+    }
+
+    /// Owner decision on the side effect of the host-byte rule: an internationalised host is matched in its ASCII
+    /// (punycode) form; a name with no valid ASCII form, a VNC identity and `user@host` match nothing.
+    #[test]
+    fn unicode_hosts_match_in_their_punycode_form_and_nothing_else_widens() {
+        assert!(host_matches("xn--bcher-kva.example", "bücher.example"));
+        assert!(host_matches("*.example", "bücher.example"));
+        assert!(host_matches("*", "BÜCHER.example"));
+        assert!(host_matches(
+            "xn--bcher-kva.example",
+            "xn--bcher-kva.example"
+        ));
+        assert!(
+            !host_matches("bücher.example", "bücher.example"),
+            "patterns stay ASCII"
+        );
+        assert!(scope_allows(&[], "bücher.example"));
+        assert!(scope_allows(
+            &["xn--bcher-kva.example".into()],
+            "bücher.example"
+        ));
+        // Invalid IDNA (a disallowed code point, a bidi mix, a space) matches nothing, not even `*`.
+        for bad in [
+            "b\u{fffd}cher.example",
+            "\u{5d0}a.example",
+            "bü cher.example",
+        ] {
+            assert!(!host_matches("*", bad), "{bad:?}");
+            assert!(!scope_allows(&[], bad), "{bad:?}");
+        }
+        // No conversion makes a non-host match.
+        for bad in [
+            "vnc/desk.example:5900",
+            "vnc/bücher.example:5900",
+            "vnc@bastion.example:22/desk.example:5900",
+            "user@host",
+            "user@bücher.example",
+            "a b",
+        ] {
+            assert!(!host_matches("*", bad), "{bad:?}");
+            assert!(!scope_allows(&[], bad), "{bad:?}");
+        }
+        // Through the store: an exact punycode entry is exact for a Unicode host (unencrypted, jump host).
+        let p = tmp("idna");
+        let mut s = CredentialStore::load(&p, MemoryStore::new()).expect("load");
+        let id = s
+            .remember(
+                &Remember {
+                    label: "u@bücher",
+                    username: Some("u"),
+                    host: "xn--bcher-kva.example",
+                    allow_unencrypted: true,
+                },
+                &Secret::from_slice(b"pw"),
+            )
+            .expect("remember");
+        let to = Destination {
+            host: "bücher.example",
+            encrypted: false,
+            prod: false,
+            exact_scope: true,
+        };
+        assert_eq!(
+            s.release_to(&id, &to).expect("released").secret.expose(),
+            b"pw"
+        );
+        let e = s
+            .release_for_host(&id, "user@bücher.example")
+            .expect_err("not a host");
+        assert!(matches!(e, Error::HostNotAllowed { ref host, .. } if host == "(not a host name)"));
     }
 }
