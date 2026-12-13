@@ -311,6 +311,8 @@ pub enum Relaunch {
     Telnet {
         host: String,
         port: u16,
+        /// The TTYPE answer (TERM-126).
+        term: String,
     },
     Serial(Box<Entry>),
     /// Built-in SSH engine: a new connection and a new broker. Only the destination is carried over (the target has
@@ -326,7 +328,7 @@ impl Relaunch {
     pub fn identity(&self) -> Identity {
         match self {
             Relaunch::Pty { identity, .. } => identity.clone(),
-            Relaunch::Telnet { host, port } => Identity::Telnet {
+            Relaunch::Telnet { host, port, .. } => Identity::Telnet {
                 host: host.clone(),
                 port: *port,
             },
@@ -394,10 +396,15 @@ pub fn plan(
         (Identity::Telnet { .. }, Some(e)) if e.kind == Kind::Telnet => Relaunch::Telnet {
             host: e.host.trim().to_string(),
             port: e.port.unwrap_or(myxterm_sessions::TELNET_PORT),
+            term: e
+                .term_type()
+                .unwrap_or(myxterm_sessions::DEFAULT_TERM)
+                .to_string(),
         },
         (Identity::Telnet { host, port }, None) => Relaunch::Telnet {
             host: host.clone(),
             port: *port,
+            term: myxterm_sessions::DEFAULT_TERM.to_string(),
         },
         (Identity::Serial { .. }, Some(e)) if e.kind == Kind::Serial => {
             if e.serial.port.trim().is_empty() {
@@ -455,8 +462,8 @@ pub fn launch(
             (launch, Identity::Ssh(target), None)
         }
         Relaunch::Pty { cmd, identity } => (Launch::Pty(cmd), identity, None),
-        Relaunch::Telnet { host, port } => (
-            Launch::Stream(crate::backends::telnet_spec(&host, port, size)),
+        Relaunch::Telnet { host, port, term } => (
+            Launch::Stream(crate::backends::telnet_spec(&host, port, &term, size)),
             Identity::Telnet { host, port },
             None,
         ),
@@ -888,7 +895,15 @@ mod tests {
             port: 2323,
         };
         let r = plan(&telnet, None, None, never, Command::default).expect("plan");
-        assert!(matches!(r, Relaunch::Telnet { ref host, port: 2323 } if host == "sw1"));
+        assert!(
+            matches!(r, Relaunch::Telnet { ref host, port: 2323, ref term } if host == "sw1" && term == "xterm-256color")
+        );
+        // A saved telnet session reconnects with its own terminal type (TERM-126).
+        let mut e = myxterm_sessions::entry("sw1", "sw1", None, Some(2323));
+        e.kind = Kind::Telnet;
+        e.term = Some("VT100".into());
+        let r = plan(&telnet, Some("s-1"), Some(&e), never, Command::default).expect("plan");
+        assert!(matches!(r, Relaunch::Telnet { ref term, .. } if term == "VT100"));
         let serial = Identity::Serial {
             port: "/dev/ttyUSB0".into(),
             settings: "9600 8N1".into(),

@@ -724,12 +724,18 @@ mod tests {
 
     #[test]
     fn every_drawn_role_is_readable_in_every_scheme() {
-        for (name, ansi, fg, bg) in [
+        let mut schemes: Vec<(&str, [u32; 16], u32, u32)> = vec![
             ("xterm", XTERM, 0xE5E5E5, 0x000000),
             ("vga", VGA, 0xAAAAAA, 0x000000),
             ("solarized-dark", SOLARIZED_DARK, 0x839496, 0x002B36),
             ("night", NIGHT, 0xDCE2EA, 0x0E0F12),
-        ] {
+        ];
+        // TERM-126: every scheme a user can pick in Settings → Terminal, not only Night.
+        for s in myxterm_terminal::Scheme::ALL {
+            let p = s.palette();
+            schemes.push((s.name(), p.ansi, p.foreground, p.background));
+        }
+        for (name, ansi, fg, bg) in schemes {
             let t = RoleColours::resolve(&ansi, fg, bg);
             for role in Role::ALL {
                 if let Some(c) = t.get(role) {
@@ -742,6 +748,20 @@ mod tests {
                     assert!(r >= min, "{name} {role:?} #{c:06X} = {r:.2}");
                     assert_ne!(c, fg, "{name} {role:?} drawn in the default colour");
                 }
+            }
+        }
+    }
+
+    /// TERM-126: the guard can only pass by not drawing a role, so for the bundled schemes it must also draw them:
+    /// errors, warnings, state changes and quiet timestamps keep a colour of their own in every scheme a user can
+    /// pick (the guard never has to give up on them).
+    #[test]
+    fn every_bundled_scheme_draws_the_standard_roles() {
+        for s in myxterm_terminal::Scheme::ALL {
+            let p = s.palette();
+            let t = RoleColours::resolve(&p.ansi, p.foreground, p.background);
+            for role in [Role::Error, Role::Warning, Role::Success, Role::Muted] {
+                assert!(t.get(role).is_some(), "{} draws no {role:?}", s.name());
             }
         }
     }

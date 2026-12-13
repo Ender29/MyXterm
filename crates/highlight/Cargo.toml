@@ -10,3 +10,7 @@ license.workspace = true
 [dependencies]
 # Already in the lockfile (alacritty_terminal's search uses regex-automata).
 regex = "1"
+
+[dev-dependencies]
+# The bundled terminal schemes, so the contrast guard covers every scheme a user can pick (TERM-126).
+myxterm-terminal = { path = "../terminal" }

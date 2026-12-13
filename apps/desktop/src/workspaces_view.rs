@@ -786,7 +786,11 @@ impl Workspace {
             }
             Kind::Telnet => {
                 let port = e.port.unwrap_or(myxterm_sessions::TELNET_PORT);
-                let spec = crate::backends::telnet_spec(&e.host, port, (100, 30));
+                let term = e
+                    .term_type()
+                    .unwrap_or(myxterm_sessions::DEFAULT_TERM)
+                    .to_string();
+                let spec = crate::backends::telnet_spec(&e.host, port, &term, (100, 30));
                 let identity = Identity::Telnet {
                     host: e.host.trim().to_string(),
                     port,

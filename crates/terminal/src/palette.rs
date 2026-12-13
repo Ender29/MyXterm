@@ -23,6 +23,15 @@ pub struct Palette {
     /// (status lines, `\e[40m`), where white text must stay readable on it. Equal to `ansi[0]` in Night and Day;
     /// High contrast needs black text readable on its black background (RC1 S13.01).
     pub black_text: u32,
+    /// Everything else drawn inside the grid comes from the scheme too, never from the UI theme, so a scheme that
+    /// differs from the theme (Light chrome with a dark scheme, or the reverse) stays readable (TERM-126, review M1):
+    /// link underline and text on hover, the failed-prompt mark, the IME composition background, the scrollbar.
+    pub link: u32,
+    pub mark_error: u32,
+    pub preedit_bg: u32,
+    pub scrollbar: u32,
+    /// The scrollbar while pointed at or dragged.
+    pub scrollbar_active: u32,
 }
 
 impl Default for Palette {
@@ -64,6 +73,11 @@ impl Palette {
                 0xF3F6FA, // bright white
             ],
             black_text: 0x232A35,
+            link: 0x8FA6FF,
+            mark_error: 0xF2777A,
+            preedit_bg: 0x1E2026,
+            scrollbar: 0x6C717C,
+            scrollbar_active: 0xB0B4BD,
         }
     }
 
@@ -98,6 +112,11 @@ impl Palette {
                 0x3A414C, // bright white
             ],
             black_text: 0x1E242D,
+            link: 0x2F49B8,
+            mark_error: 0xA8231B,
+            preedit_bg: 0xFCFBF9,
+            scrollbar: 0x777469,
+            scrollbar_active: 0x4F4C46,
         }
     }
 
@@ -133,7 +152,163 @@ impl Palette {
                 0xFFFFFF, // bright white
             ],
             black_text: 0x969696,
+            link: 0x9CC2FF,
+            mark_error: 0xFF8A80,
+            preedit_bg: 0x161616,
+            scrollbar: 0x9A9A9A,
+            scrollbar_active: 0xEDEDED,
         }
+    }
+
+    /// "MyXterm Slate": a neutral, low-saturation dark scheme for long log reading (TERM-126). Original values: a
+    /// blue-grey plane (not black, so the pane edge shows against dark chrome); the six hues sit at OKLCH angles
+    /// 27° (red), 150° (green), 80° (yellow), 255° (blue), 325° (magenta) and 205° (cyan) with low chroma, each
+    /// solved for lightness against the background (≥ 5:1 normal, ≥ 7:1 bright) and hand-tuned. Red and green also
+    /// differ in lightness (5.0 vs 6.7:1), so they separate without hue for colour-vision deficiency.
+    pub fn slate() -> Palette {
+        Palette {
+            foreground: 0xD5DAE1,
+            background: 0x1D222A,
+            cursor: 0xE3C38A,
+            cursor_text: 0x1D222A,
+            selection: 0x3A4557,
+            search_match: 0x5A4B2A,
+            search_current: 0xD9A953,
+            search_current_text: 0x1D222A,
+            ansi: [
+                0x2B323D, // black
+                0xC97B73, // red
+                0x7FB487, // green
+                0xC0A063, // yellow
+                0x7398C8, // blue
+                0xB386B6, // magenta
+                0x55A7AF, // cyan
+                0xB4BBC6, // white
+                0x768194, // bright black
+                0xDEA099, // bright red
+                0xA3CFAA, // bright green
+                0xD8BE8A, // bright yellow
+                0x9BB7DC, // bright blue
+                0xCBA6CD, // bright magenta
+                0x86C4CA, // bright cyan
+                0xEEF1F5, // bright white
+            ],
+            black_text: 0x2B323D,
+            link: 0x8FB2E6,
+            mark_error: 0xDE7F76,
+            preedit_bg: 0x2A303A,
+            scrollbar: 0x6D7686,
+            scrollbar_active: 0xADB4C0,
+        }
+    }
+
+    /// "MyXterm Sand": a warm, low-glare light scheme for long sessions in bright rooms (TERM-126). Original values:
+    /// an off-white plane with a slight yellow cast (never pure white), a warm near-black foreground, and the same six
+    /// OKLCH hue angles as [`Palette::slate`], darkened and desaturated until each holds ≥ 4.5:1 on the background.
+    /// Yellow is an ochre (the colour that always fails on light); white and bright white are warm greys, as in Day.
+    /// Bright colours differ from normal ones more by saturation than by lightness.
+    pub fn sand() -> Palette {
+        Palette {
+            foreground: 0x2A251E,
+            background: 0xF1ECDF,
+            cursor: 0x34609A,
+            cursor_text: 0xFFFFFF,
+            selection: 0xD8CDB0,
+            search_match: 0xEBD58F,
+            search_current: 0xC98A2B,
+            search_current_text: 0x2A251E,
+            ansi: [
+                0x2A251E, // black
+                0x9A3F36, // red
+                0x2F6B3E, // green
+                0x7A5714, // yellow
+                0x34609B, // blue
+                0x7D4A84, // magenta
+                0x0B6A73, // cyan
+                0x625A4E, // white
+                0x6E675B, // bright black
+                0xAB473C, // bright red
+                0x26743F, // bright green
+                0x86600E, // bright yellow
+                0x3768AA, // bright blue
+                0x8B5297, // bright magenta
+                0x09737F, // bright cyan
+                0x433C33, // bright white
+            ],
+            black_text: 0x2A251E,
+            link: 0x2F55A8,
+            mark_error: 0xA8352B,
+            preedit_bg: 0xFBF8F0,
+            scrollbar: 0x8A8170,
+            scrollbar_active: 0x5A5246,
+        }
+    }
+}
+
+/// The bundled terminal colour schemes a user can pick in Settings → Terminal (TERM-126). Night, Day and Night HC are
+/// also what "Automatic" uses for the Dark, Light and High contrast themes. Every scheme is an original MyXterm one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Scheme {
+    Night,
+    Day,
+    NightHc,
+    Slate,
+    Sand,
+}
+
+impl Scheme {
+    pub const ALL: [Scheme; 5] = [
+        Scheme::Night,
+        Scheme::Day,
+        Scheme::NightHc,
+        Scheme::Slate,
+        Scheme::Sand,
+    ];
+
+    /// The stable id written to settings.toml.
+    pub fn id(self) -> &'static str {
+        match self {
+            Scheme::Night => "night",
+            Scheme::Day => "day",
+            Scheme::NightHc => "night-hc",
+            Scheme::Slate => "slate",
+            Scheme::Sand => "sand",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Scheme> {
+        Scheme::ALL.into_iter().find(|s| s.id() == id)
+    }
+
+    /// The name shown in Settings.
+    pub fn name(self) -> &'static str {
+        match self {
+            Scheme::Night => "MyXterm Night",
+            Scheme::Day => "MyXterm Day",
+            Scheme::NightHc => "MyXterm Night HC",
+            Scheme::Slate => "MyXterm Slate",
+            Scheme::Sand => "MyXterm Sand",
+        }
+    }
+
+    pub fn palette(self) -> Palette {
+        match self {
+            Scheme::Night => Palette::dark(),
+            Scheme::Day => Palette::light(),
+            Scheme::NightHc => Palette::high_contrast(),
+            Scheme::Slate => Palette::slate(),
+            Scheme::Sand => Palette::sand(),
+        }
+    }
+
+    /// A light background (dark text).
+    pub fn is_light(self) -> bool {
+        matches!(self, Scheme::Day | Scheme::Sand)
+    }
+
+    /// Meets the high-contrast bar (every text colour ≥ 7:1).
+    pub fn is_high_contrast(self) -> bool {
+        self == Scheme::NightHc
     }
 }
 
@@ -417,8 +592,9 @@ mod tests {
     /// Night and Day keep black text as black (a surface colour there, like other terminals).
     #[test]
     fn black_text_is_black_outside_high_contrast() {
-        for p in [Palette::dark(), Palette::light()] {
-            assert_eq!(p.black_text, p.ansi[0]);
+        for s in Scheme::ALL.into_iter().filter(|s| !s.is_high_contrast()) {
+            let p = s.palette();
+            assert_eq!(p.black_text, p.ansi[0], "{}", s.name());
         }
     }
 
@@ -429,12 +605,76 @@ mod tests {
 
     #[test]
     fn ansi_colours_are_distinct() {
-        for p in [Palette::dark(), Palette::light(), Palette::high_contrast()] {
+        for s in Scheme::ALL {
+            let p = s.palette();
             for i in 0..16 {
                 for j in (i + 1)..16 {
-                    assert_ne!(p.ansi[i], p.ansi[j], "{} == {}", NAMES[i], NAMES[j]);
+                    assert_ne!(
+                        p.ansi[i],
+                        p.ansi[j],
+                        "{}: {} == {}",
+                        s.name(),
+                        NAMES[i],
+                        NAMES[j]
+                    );
                 }
             }
+        }
+    }
+
+    /// TERM-126: the two schemes added for Settings → Terminal meet the same bar as Night and Day.
+    #[test]
+    fn slate_and_sand_contrast() {
+        check(&Palette::slate(), "slate", 4.5, 3.0, 3.0);
+        check(&Palette::sand(), "sand", 4.5, 3.0, 3.0);
+    }
+
+    /// TERM-126 (review M1): what the grid draws besides cell colours is readable on the scheme's own background in
+    /// every scheme, so a scheme that differs from the UI theme never shows a theme colour on the wrong plane: links
+    /// as text (4.5:1, 7:1 in HC), the failed-prompt mark and the scrollbar as non-text (3:1), composition text on
+    /// its plate.
+    #[test]
+    fn grid_marks_are_readable_in_every_scheme() {
+        let mut failures = Vec::new();
+        for s in Scheme::ALL {
+            let p = s.palette();
+            let text = if s.is_high_contrast() { 7.0 } else { 4.5 };
+            for (what, a, b, min) in [
+                ("link", p.link, p.background, text),
+                ("failed-prompt mark", p.mark_error, p.background, 3.0),
+                ("scrollbar", p.scrollbar, p.background, 3.0),
+                ("scrollbar active", p.scrollbar_active, p.background, 3.0),
+                ("composition text", p.foreground, p.preedit_bg, text),
+                ("cursor on composition", p.cursor, p.preedit_bg, 3.0),
+            ] {
+                let r = contrast_ratio(a, b);
+                if r < min {
+                    failures.push(format!(
+                        "{} {what}: #{a:06X} on #{b:06X} = {r:.2}",
+                        s.name()
+                    ));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn scheme_ids_round_trip_and_names_are_unique() {
+        let mut names = Vec::new();
+        for s in Scheme::ALL {
+            assert_eq!(Scheme::from_id(s.id()), Some(s));
+            assert!(s.name().starts_with("MyXterm "), "an original scheme");
+            names.push(s.name());
+        }
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), Scheme::ALL.len());
+        assert_eq!(Scheme::from_id("solarized"), None);
+        // Light schemes have light backgrounds, dark ones dark backgrounds.
+        for s in Scheme::ALL {
+            let bg = relative_luminance(s.palette().background);
+            assert_eq!(s.is_light(), bg > 0.5, "{}", s.name());
         }
     }
 }

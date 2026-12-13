@@ -33,7 +33,7 @@ pub use osc7::{
     CwdSlot, MAX_OSC7_LEN, Osc7Scanner, Osc7Watcher, WorkingDir, parse_osc7, parse_osc7_into,
     same_host,
 };
-pub use palette::{Palette, contrast_ratio, relative_luminance};
+pub use palette::{Palette, Scheme, contrast_ratio, relative_luminance};
 pub use search::{
     FindStatus, GridPoint, MAX_MATCHES, MAX_QUERY_LEN, SearchError, SearchMatch, SearchOptions,
     SearchResults, build_pattern,
@@ -66,6 +66,30 @@ pub struct Command {
     pub args: Vec<String>,
     pub working_directory: Option<PathBuf>,
     pub env: Vec<(String, String)>,
+}
+
+/// The environment a session's child starts with, on top of MyXterm's own (the PTY layer can only add or override).
+fn child_env(cmd: &Command) -> HashMap<String, String> {
+    let mut env: HashMap<String, String> = cmd.env.iter().cloned().collect();
+    let term = env
+        .entry("TERM".into())
+        .or_insert_with(|| "xterm-256color".into());
+    if term == "xterm-256color" {
+        env.entry("COLORTERM".into())
+            .or_insert_with(|| "truecolor".into());
+    } else {
+        // A session that chose another terminal type (vt100 for old gear, TERM-126) makes no truecolor claim, not even
+        // one inherited from MyXterm's launch environment: the two would contradict each other.
+        env.entry("COLORTERM".into()).or_default();
+    }
+    env.entry("TERM_PROGRAM".into())
+        .or_insert_with(|| "MyXterm".into());
+    env.entry("TERM_PROGRAM_VERSION".into())
+        .or_insert_with(|| env!("CARGO_PKG_VERSION").into());
+    // A Bitwarden session key in MyXterm's launch environment is never inherited by shells or ssh (VAULT-102
+    // F10; the PTY layer can only override, so it is blanked). Same list as myxterm_vault::external::CHILD_ENV_BLANK.
+    env.insert("BW_SESSION".into(), String::new());
+    env
 }
 
 /// Grid size in cells plus the cell size in pixels (some apps query it).
@@ -458,18 +482,7 @@ impl Session {
             gate: gate.clone(),
         };
 
-        let mut env: HashMap<String, String> = cmd.env.iter().cloned().collect();
-        env.entry("TERM".into())
-            .or_insert_with(|| "xterm-256color".into());
-        env.entry("COLORTERM".into())
-            .or_insert_with(|| "truecolor".into());
-        env.entry("TERM_PROGRAM".into())
-            .or_insert_with(|| "MyXterm".into());
-        env.entry("TERM_PROGRAM_VERSION".into())
-            .or_insert_with(|| env!("CARGO_PKG_VERSION").into());
-        // A Bitwarden session key in MyXterm's launch environment is never inherited by shells or ssh (VAULT-102
-        // F10; the PTY layer can only override, so it is blanked). Same list as myxterm_vault::external::CHILD_ENV_BLANK.
-        env.insert("BW_SESSION".into(), String::new());
+        let env = child_env(cmd);
         let options = tty::Options {
             shell: cmd
                 .program
@@ -1315,6 +1328,27 @@ fn viewport_point(t: &Term<Listener>, col: u16, row: u16) -> Point {
     let line = Line(i32::try_from(vp.line).unwrap_or(0) - i32::try_from(offset).unwrap_or(0));
     // Never above the oldest line, even if output pushed the offset past the history (see feed::clamp_display_offset).
     Point::new(line.max(t.topmost_line()), vp.column)
+}
+
+#[cfg(test)]
+mod env_tests {
+    use super::*;
+
+    /// TERM-126: the default is xterm-256color with truecolor; a session's own terminal type replaces TERM and drops
+    /// the truecolor claim (blanked, so an inherited one can't leak through).
+    #[test]
+    fn child_env_follows_the_session_terminal_type() {
+        let env = child_env(&Command::default());
+        assert_eq!(env["TERM"], "xterm-256color");
+        assert_eq!(env["COLORTERM"], "truecolor");
+        let env = child_env(&Command {
+            env: vec![("TERM".into(), "vt100".into())],
+            ..Command::default()
+        });
+        assert_eq!(env["TERM"], "vt100");
+        assert_eq!(env["COLORTERM"], "");
+        assert_eq!(env["BW_SESSION"], "");
+    }
 }
 
 #[cfg(all(test, unix))]

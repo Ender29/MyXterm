@@ -215,11 +215,22 @@ pub fn session_command(
             program: Some(program),
             args,
             working_directory,
-            ..Default::default()
+            env: local_term_env(e, cfg!(windows)),
         },
         name,
         notice,
     )
+}
+
+/// The `TERM` a saved local shell session sets (TERM-126). Nothing on Windows, where cmd, PowerShell and WSL (by
+/// default) never see it, and nothing for the default or a hand-edited invalid value (the PTY default applies).
+fn local_term_env(e: &myxterm_sessions::Entry, windows: bool) -> Vec<(String, String)> {
+    match e.term_type() {
+        Ok(t) if !windows && t != myxterm_sessions::DEFAULT_TERM => {
+            vec![("TERM".to_string(), t.to_string())]
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// Detects this machine's shells (blocking: run it off the UI thread).
@@ -322,6 +333,23 @@ pub fn wsl_exe() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// TERM-126: a local shell session's terminal type becomes its TERM outside Windows; the default and Windows
+    /// shells add nothing, and an invalid hand-edited value never reaches the environment.
+    #[test]
+    fn local_sessions_set_their_terminal_type_outside_windows() {
+        let mut e = myxterm_sessions::entry("here", "", None, None);
+        e.kind = myxterm_sessions::Kind::Local;
+        assert!(local_term_env(&e, false).is_empty());
+        e.term = Some("vt220".into());
+        assert_eq!(
+            local_term_env(&e, false),
+            [("TERM".to_string(), "vt220".to_string())]
+        );
+        assert!(local_term_env(&e, true).is_empty());
+        e.term = Some("vt220\nPATH=/tmp".into());
+        assert!(local_term_env(&e, false).is_empty());
+    }
 
     #[test]
     fn etc_shells_sample() {
