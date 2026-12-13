@@ -918,6 +918,11 @@ impl Session {
         }
     }
 
+    /// Whether there is a selection (possibly empty: a press that has not moved yet).
+    pub fn has_selection(&self) -> bool {
+        self.term.lock().selection.is_some()
+    }
+
     pub fn selection_clear(&self) {
         self.term.lock().selection = None;
     }
