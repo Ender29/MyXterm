@@ -60,10 +60,20 @@ MyXterm project" line (Apache-2.0 section 4(b)).
    (`myxterm_caption_tests`, Windows CI): the `WM_MOUSEACTIVATE` answer, the logged messages and when the extra
    lines are written. Drop it once upstream treats caption presses this way and #287 is understood.
 
+4. **`src/platform.rs`, `src/myxterm_caption.rs`: DirectComposition off by default before Windows 10 2004** (issue
+   [#287](https://github.com/adramelech/MyXterm/issues/287), BUG-136, the cause of item 3's report). On a Windows 10
+   1809 (17763) VM, a press on the title bar of a window drawn through DirectComposition (`WS_EX_NOREDIRECTIONBITMAP`)
+   never reached the window: the desktop's thread was activated instead and nothing moved, however MyXterm was
+   started. With `GPUI_DISABLE_DIRECT_COMPOSITION=1` the same build moved. Upstream turns DirectComposition off only
+   when that variable is `1`/`true`; the patch also turns it off when the variable is unset and the build is older
+   than 19041 (Windows 10 2004), and `0`/`false` keeps it on. Windows 10 22H2, Server 2022 and Windows 11 are
+   unchanged. Unit test (`myxterm_caption_tests`, Windows CI): the decision by variable and build. Drop it once
+   upstream handles old Windows 10 builds itself.
+
 ## Re-vendoring
 
 When GPUI's revision changes in `apps/desktop/Cargo.toml`: set `ZED_REV` in `scripts/vendor/gpui_windows.env`, copy the
-new upstream `crates/gpui_windows` over this directory (keep the three files above), redo both parts of the patch by
+new upstream `crates/gpui_windows` over this directory (keep the files above), redo both parts of the patch by
 hand (the `Cargo.toml` values come from Zed's root `Cargo.toml` at the new revision), run
 `scripts/vendor/gpui_windows.sh diff`, then `check`, and the Windows build and tests in CI. Drop the patch once upstream
 honours `SPI_GETFONTSMOOTHING` itself.

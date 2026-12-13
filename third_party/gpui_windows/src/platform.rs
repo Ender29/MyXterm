@@ -1,3 +1,4 @@
+// Modified by the MyXterm project: DirectComposition off by default on Windows 10 before 2004 (issue #287), see MYXTERM_PATCH.md.
 use std::{
     cell::{Cell, RefCell},
     ffi::{OsStr, OsString},
@@ -251,8 +252,12 @@ impl WindowsPlatform {
             .context("CreateWindowExW did not run correctly")?;
         let handle = result?;
 
-        let disable_direct_composition = std::env::var(DISABLE_DIRECT_COMPOSITION)
-            .is_ok_and(|value| value == "true" || value == "1");
+        // MyXterm (issue #287): off by default on Windows 10 before 2004, where it breaks moving the window by its
+        // title bar; the variable still decides when set.
+        let disable_direct_composition = crate::myxterm_caption::direct_composition_disabled(
+            std::env::var(DISABLE_DIRECT_COMPOSITION).ok().as_deref(),
+            crate::myxterm_caption::windows_build(),
+        );
         let background_executor = BackgroundExecutor::new(dispatcher.clone());
         let foreground_executor = ForegroundExecutor::new(dispatcher);
 
