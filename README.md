@@ -188,6 +188,11 @@ saves nothing. More detail, including the developer gate, is in [docs/BUILD_GUID
   [`docs/ENGINEERING_RULES.md`](docs/ENGINEERING_RULES.md).
 - **How development works:** design, architecture, security and performance are reviewed at fixed gates, and the
   decisions are recorded as ADRs. Every change passes `scripts/gate.sh`: fmt, clippy `-D warnings`, tests, `cargo deny` and gitleaks.
+- **AI-assisted:** much of the code is written with AI coding assistants. Every change still goes through a pull request
+  with CI on Windows, macOS and Linux, about half the code is tests, and dependencies are checked with `cargo deny` and
+  `cargo audit`. Nothing is taken from MobaXterm (it is closed source; MyXterm only reads its exported session files).
+  Third-party code is limited to the open dependencies in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) and two
+  vendored crates in [`third_party/`](third_party/) (russh, gpui_windows), whose patches are checked against upstream in CI.
 
 ## Contributing
 
