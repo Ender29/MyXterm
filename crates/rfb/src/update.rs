@@ -534,7 +534,9 @@ impl Decoder {
     }
 
     /// [`Decoder::feed`] with the clipboard on: ServerCutText goes into `cut` (wiped first), and
-    /// [`Event::CutText`] says `kept` when every byte of it did.
+    /// [`Event::CutText`] says `kept` when every byte of it did. A caller must pass the same buffer for every feed of
+    /// a message: one that stops passing it in the middle of a provide gets `Provided::NoText` with the partial text
+    /// left in the buffer (wipe it).
     pub fn feed_cut(
         &mut self,
         data: &[u8],

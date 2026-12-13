@@ -1,6 +1,7 @@
-//! The update decoder on arbitrary server bytes. Byte 0 and 1 pick the desktop size (1-64 each); byte 2's low seven
-//! bits pick the read size, its top bit the clipboard: on, the decoder asks for the extended clipboard and gets a
-//! `CutBuffer` (rfbproto.rst "Extended Clipboard Pseudo-encoding"). The rest is the server. Must never panic; a feed
+//! The update decoder on arbitrary server bytes. Byte 0 and 1 pick the desktop size (1-64 each); byte 2's low six
+//! bits pick the read size, its top bit the clipboard: on, the decoder asks for the extended clipboard
+//! (rfbproto.rst "Extended Clipboard Pseudo-encoding") and gets a `CutBuffer`, unless bit 6 is set too (the
+//! encoding asked for, no buffer: every message is drained). The rest is the server. Must never panic; a feed
 //! never takes more than it was given and, without an event, takes everything; and the result (pixels, events,
 //! clipboard text, error) is the same whether the bytes come whole or in reads.
 
@@ -20,7 +21,7 @@ const LIMITS: Limits = Limits {
 
 type Outcome = (Vec<u8>, Vec<Event>, Vec<Vec<u8>>, Option<DecodeError>);
 
-fn decode(w: u16, h: u16, server: &[u8], read: usize, clipboard: bool) -> Outcome {
+fn decode(w: u16, h: u16, server: &[u8], read: usize, clipboard: bool, buffer: bool) -> Outcome {
     let encodings: &[i32] = if clipboard {
         &ENCODINGS_WITH_CLIPBOARD
     } else {
@@ -28,7 +29,7 @@ fn decode(w: u16, h: u16, server: &[u8], read: usize, clipboard: bool) -> Outcom
     };
     let mut dec = Decoder::new(w, h, LIMITS, encodings).expect("encodings fit");
     dec.requested_update();
-    let mut cut = clipboard.then(CutBuffer::new);
+    let mut cut = (clipboard && buffer).then(CutBuffer::new);
     let mut size = (w, h);
     let mut pixels = vec![0u8; usize::from(w) * usize::from(h) * 4];
     let mut events = Vec::new();
@@ -93,7 +94,15 @@ fuzz_target!(|data: &[u8]| {
     };
     let (w, h) = (u16::from(w % 64) + 1, u16::from(h % 64) + 1);
     let clipboard = read & 0x80 != 0;
-    let whole = decode(w, h, server, server.len().max(1), clipboard);
-    let split = decode(w, h, server, usize::from((read & 0x7F) % 17) + 1, clipboard);
+    let buffer = read & 0x40 == 0;
+    let whole = decode(w, h, server, server.len().max(1), clipboard, buffer);
+    let split = decode(
+        w,
+        h,
+        server,
+        usize::from((read & 0x3F) % 17) + 1,
+        clipboard,
+        buffer,
+    );
     assert_eq!(whole, split, "split invariance");
 });
