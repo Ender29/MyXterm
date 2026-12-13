@@ -4926,3 +4926,38 @@ title = "On Windows the window drag areas are the OS caption; elsewhere the app'
 expected = "Windows: the command bar's empty space and the tab bar's empty end are marked WindowControlArea::Drag (HTCAPTION) and have no start_window_move or double-click handler of their own. macOS/Linux: the press/move handlers and the double-click zoom stay, and the marking is not used."
 status = "passing"
 test = "myxterm-desktop: workspace::command_bar::drag_area_tests::windows_moves_the_window_by_the_native_caption"
+
+[[bug]]
+id = "BUG-131"
+title = "A selection could not reach past one screen: dragging above or below the terminal did not scroll"
+source = "GitHub issue #275 (Windows, 0.1.1): 'I can't select text if its length exceeds one screen; I move the cursor above or below the screen, but the text does not scroll'"
+report_date = "2026-12-13"
+affected_version = "0.1.2 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-188"
+# Root cause: the selection drag was handled only by the pane's own mouse-move handler, which GPUI calls only while
+# the pointer is over the pane, and nothing scrolled the view during a drag. Fix: while a selection is dragged the
+# pane registers a window-level move listener (as the scrollbar thumb drag does), so the selection follows the
+# pointer outside the pane, clamped to the grid; past the grid's top or bottom edge a timer (50 ms) scrolls the view
+# one step per tick and extends the selection to the row at that edge. The step is 1 line just past the edge, one
+# more per two rows farther, at most 15. The timer exists only while the pointer is past the edge during a drag;
+# it ends on the release, when the pointer is back over the grid, on blur and when the window goes to the
+# background (idle stays at 0 %). The wheel during a drag extends the selection too. Shift+click now extends an
+# existing selection (REG-189); before, it started a new one. Mouse reporting is unchanged: a program that asked for
+# the mouse gets presses and drags (no local selection), and Shift keeps the mouse local (REG-041).
+
+[[regression]]
+id = "REG-188"
+title = "A selection drag past the grid's top or bottom edge scrolls the view and extends the selection; the timer runs only then"
+expected = "Step: 0 over the grid, 1 line just past either edge, +1 per two rows farther, at most 15, up positive. 200 lines of output, press near the bottom, drag 1 px above the grid: timer on, 0 lines before the first tick, 4 after four ticks; 6.5 rows above (outside the window): 4 lines per tick; the selection spans more than one screen and starts at the first visible line. Back over the grid: no scrolling, timer ended. Release past the edge: timer ended at once, no more scrolling; nothing sent to the program. Scrolled back 30 lines, drag below the grid: 1 line per tick toward the bottom; blur ends the timer."
+status = "passing"
+test = "myxterm-desktop: terminal_view::mouse_report_tests::autoscroll_steps_grow_with_the_distance_past_the_edge, terminal_view::mouse_report_tests::a_selection_dragged_above_the_grid_scrolls_into_the_scrollback, terminal_view::mouse_report_tests::a_selection_dragged_below_the_grid_scrolls_down_and_stops_on_blur"
+
+[[regression]]
+id = "REG-189"
+title = "Shift+click extends the existing selection, also with a program tracking the mouse"
+expected = "With 1002 + 1006 on: Shift+wheel back 50 lines, Shift+click the first visible line, Shift+wheel to the bottom, Shift+click a line near the last row: the selection starts at the first clicked line and spans more than rows + 40 lines; nothing is sent to the program. Shift+double-click selects a word."
+status = "passing"
+test = "myxterm-desktop: terminal_view::mouse_report_tests::shift_click_extends_the_selection"

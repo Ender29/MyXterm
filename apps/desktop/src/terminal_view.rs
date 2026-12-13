@@ -138,6 +138,32 @@ fn zoomed(base: f32, zoom: f32, delta: f32) -> f32 {
 /// How long a font or base-size change from Settings holds the grid before panes resize (trailing; review M3).
 const METRICS_HOLD: std::time::Duration = std::time::Duration::from_millis(150);
 
+/// Selection autoscroll (issue #275, BUG-131): while a selection drag is above or below the grid, the view scrolls one
+/// step per tick, so a selection can reach into the scrollback and past one screen. The timer runs only then.
+const AUTOSCROLL_TICK: std::time::Duration = std::time::Duration::from_millis(50);
+/// The largest autoscroll step, in lines (300 lines a second at [`AUTOSCROLL_TICK`]).
+const AUTOSCROLL_MAX_LINES: i32 = 15;
+
+/// The autoscroll step for a selection drag at `y` px below the grid's top edge, with the grid `grid_h` px tall and
+/// rows `cell_h` px tall: 0 over the grid, else lines to scroll (positive = up into the scrollback, as
+/// [`myxterm_terminal::Session::scroll`]). One line just past the edge, one more for every two rows farther, at most
+/// [`AUTOSCROLL_MAX_LINES`].
+fn autoscroll_lines(y: f32, grid_h: f32, cell_h: f32) -> i32 {
+    let past = if y < 0.0 {
+        -y
+    } else if y > grid_h {
+        y - grid_h
+    } else {
+        return 0;
+    };
+    if !past.is_finite() || !cell_h.is_finite() || cell_h <= 0.0 {
+        return 0;
+    }
+    let extra = (past / (2.0 * cell_h)).min(AUTOSCROLL_MAX_LINES as f32) as i32;
+    let n = (1 + extra).min(AUTOSCROLL_MAX_LINES);
+    if y < 0.0 { n } else { -n }
+}
+
 /// Padding (x, y) in logical px, snapped to device pixels.
 fn padding(scale: f32) -> (f32, f32) {
     (snap(PAD_X, scale), snap(PAD_Y, scale))
@@ -425,6 +451,11 @@ pub struct TerminalView {
     /// Ctrl + wheel parts of a zoom step not taken yet (issue #278).
     zoom_acc: f32,
     selecting: bool,
+    /// Where the pointer was at the last move of the selection drag (window px), for autoscroll ticks.
+    sel_pointer: Option<Point<Pixels>>,
+    /// The selection autoscroll timer (issue #275): runs only while a selection drag is past the grid's top or
+    /// bottom edge; dropped on the release, on blur and when the window goes to the background.
+    autoscroll: Option<Task<()>>,
     /// The button whose press went to the program as a mouse report (TERM-102): its motion and release go there too.
     mouse_held: Option<mouse::Button>,
     /// The cell of the last reported mouse event: motion is reported only when the pointer reaches another cell.
@@ -829,6 +860,8 @@ impl TerminalView {
             scroll_acc: 0.0,
             zoom_acc: 0.0,
             selecting: false,
+            sel_pointer: None,
+            autoscroll: None,
             mouse_held: None,
             mouse_cell: None,
             mouse_swallowed: None,
@@ -1988,6 +2021,17 @@ impl TerminalView {
                 return;
             }
         }
+        self.stop_autoscroll();
+        self.sel_pointer = Some(ev.position);
+        // Shift+click extends the selection there is to the click (keeping where it started), as in xterm and
+        // most terminals; dragging on from it goes on extending (issue #275). With none, it starts one.
+        if ev.click_count == 1 && ev.modifiers.shift && self.session.has_selection() {
+            let (col, row) = self.grid_cell_clamped(ev.position);
+            self.session.selection_update(col, row);
+            self.selecting = true;
+            cx.notify();
+            return;
+        }
         let kind = match ev.click_count {
             2 => SelectKind::Word,
             n if n >= 3 => SelectKind::Line,
@@ -1999,11 +2043,75 @@ impl TerminalView {
         cx.notify();
     }
 
+    /// The selection drag reached `pos` (window px, also outside the pane): the selection follows to the nearest
+    /// grid cell, and past the grid's top or bottom edge the view starts scrolling (issue #275).
+    fn drag_selection(&mut self, pos: Point<Pixels>, window: &Window, cx: &mut Context<Self>) {
+        if !self.selecting || cx.has_active_drag() {
+            return;
+        }
+        self.sel_pointer = Some(pos);
+        let (col, row) = self.grid_cell_clamped(pos);
+        self.session.selection_update(col, row);
+        cx.notify();
+        if self.autoscroll.is_none()
+            && self.autoscroll_step(pos) != 0
+            && self.mouse_focused(window, cx)
+        {
+            self.autoscroll = Some(cx.spawn(async move |this, cx| {
+                loop {
+                    cx.background_executor().timer(AUTOSCROLL_TICK).await;
+                    let go = this
+                        .update(cx, |v, cx| v.autoscroll_tick(cx))
+                        .unwrap_or(false);
+                    if !go {
+                        break;
+                    }
+                }
+            }));
+        }
+    }
+
+    /// The autoscroll step for a selection drag at `pos` (see [`autoscroll_lines`]).
+    fn autoscroll_step(&self, pos: Point<Pixels>) -> i32 {
+        let Some(b) = self.bounds else { return 0 };
+        let rows = f32::from(self.session.size().rows);
+        let cell_h = f32::from(self.cell.1);
+        autoscroll_lines(
+            f32::from(pos.y - b.origin.y - self.pad.1),
+            rows * cell_h,
+            cell_h,
+        )
+    }
+
+    /// One autoscroll tick: scrolls the view one step toward the pointer and extends the selection to the row now at
+    /// that edge. Whether to go on: the timer ends once the drag is over or the pointer is back over the grid.
+    fn autoscroll_tick(&mut self, cx: &mut Context<Self>) -> bool {
+        let step = match self.sel_pointer {
+            Some(pos) if self.selecting && !cx.has_active_drag() => self.autoscroll_step(pos),
+            _ => 0,
+        };
+        let Some(pos) = self.sel_pointer.filter(|_| step != 0) else {
+            self.autoscroll = None;
+            return false;
+        };
+        self.session.scroll(step);
+        let (col, row) = self.grid_cell_clamped(pos);
+        self.session.selection_update(col, row);
+        self.sb_poke(cx);
+        cx.notify();
+        true
+    }
+
+    fn stop_autoscroll(&mut self) {
+        self.autoscroll = None;
+    }
+
     fn mouse_move(&mut self, ev: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
         // A selection only follows the button that started it: a move without it (the release was missed) ends
         // it, and a drag of something else (a split divider, files) never extends it.
         if self.selecting && ev.pressed_button != Some(MouseButton::Left) {
             self.selecting = false;
+            self.stop_autoscroll();
         }
         if self.sb.drag.is_some() {
             // The thumb drag follows the pointer through a window listener (see `render`), also outside the pane.
@@ -2016,9 +2124,7 @@ impl TerminalView {
             self.sb_set_hover(self.sb_near(ev.position), cx);
         }
         if self.selecting && !cx.has_active_drag() {
-            let (col, row) = self.cell_at(ev.position);
-            self.session.selection_update(col, row);
-            cx.notify();
+            self.drag_selection(ev.position, window, cx);
         } else if ev.pressed_button.is_none() {
             let hit = self.link_under(ev.position);
             self.hover_cell = hit.as_ref().map(|_| self.cell_at(ev.position));
@@ -2271,6 +2377,8 @@ impl TerminalView {
     /// switch, a card), or the window went to the background. The program gets the release at the last reported
     /// cell if it still tracks the mouse, so a later move is never taken for a drag.
     fn end_mouse_press(&mut self, cx: &mut Context<Self>) {
+        // A selection drag scrolls no more once the pane or the window lost focus (issue #275).
+        self.stop_autoscroll();
         self.mouse_swallowed = None;
         let Some(button) = self.mouse_held.take() else {
             return;
@@ -2476,6 +2584,8 @@ impl TerminalView {
             cx.write_to_clipboard(ClipboardItem::new_string(text));
         }
         self.selecting = false;
+        self.sel_pointer = None;
+        self.stop_autoscroll();
         cx.notify();
     }
 
@@ -2592,6 +2702,11 @@ impl TerminalView {
             self.session.write(key.repeat(n));
         } else {
             self.session.scroll(lines as i32);
+            if self.selecting {
+                // The wheel during a selection drag scrolls it on, as autoscroll does.
+                let (col, row) = self.grid_cell_clamped(ev.position);
+                self.session.selection_update(col, row);
+            }
             self.sb_poke(cx);
         }
         cx.notify();
@@ -3930,6 +4045,7 @@ impl Render for TerminalView {
         );
         let sb_wide = self.sb.hover || self.sb.drag.is_some();
         let sb_dragging = self.sb.drag.is_some();
+        let sel_dragging = self.selecting;
         let sb_entity = cx.entity();
         let marked = self.marked.clone();
         // A sign-in card takes focus only from this pane's own terminal, never from another tab or pane: the card is
@@ -4042,6 +4158,29 @@ impl Render for TerminalView {
                                 }
                                 if sb_on {
                                     paint_scrollbar(snapshot, &palette, bounds, sb_wide, window);
+                                }
+                                if sel_dragging {
+                                    // Only while a selection is dragged: it follows the pointer outside the pane
+                                    // too (above or below it, it scrolls: issue #275). Over the pane the pane's
+                                    // own move handler does it.
+                                    let e = sb_entity.clone();
+                                    window.on_mouse_event(
+                                        move |ev: &MouseMoveEvent, phase, window, cx| {
+                                            if phase != gpui::DispatchPhase::Bubble
+                                                || bounds.contains(&ev.position)
+                                            {
+                                                return;
+                                            }
+                                            e.update(cx, |v, cx| {
+                                                if ev.pressed_button != Some(MouseButton::Left) {
+                                                    v.selecting = false;
+                                                    v.stop_autoscroll();
+                                                    return;
+                                                }
+                                                v.drag_selection(ev.position, window, cx)
+                                            });
+                                        },
+                                    );
                                 }
                                 if sb_dragging {
                                     // Only while the thumb is held: follow the pointer anywhere in the window.
@@ -7124,6 +7263,237 @@ mod mouse_report_tests {
             modifiers,
             ..Default::default()
         });
+    }
+
+    fn scrolled(term: &Entity<TerminalView>, cx: &mut VisualTestContext) -> usize {
+        term.read_with(cx, |t, _| t.session.scroll_position().0)
+    }
+
+    fn tick(cx: &mut VisualTestContext, n: usize) {
+        for _ in 0..n {
+            cx.executor().advance_clock(AUTOSCROLL_TICK);
+            cx.run_until_parked();
+        }
+    }
+
+    /// REG-188 (BUG-131, issue #275): the autoscroll step is 0 over the grid, one line just past either edge, one
+    /// more for every two rows farther, never more than AUTOSCROLL_MAX_LINES; up is positive (into the scrollback).
+    #[test]
+    fn autoscroll_steps_grow_with_the_distance_past_the_edge() {
+        let (grid_h, cell) = (24.0 * 16.0, 16.0);
+        assert_eq!(autoscroll_lines(0.0, grid_h, cell), 0);
+        assert_eq!(autoscroll_lines(grid_h / 2.0, grid_h, cell), 0);
+        assert_eq!(autoscroll_lines(grid_h, grid_h, cell), 0);
+        assert_eq!(autoscroll_lines(-1.0, grid_h, cell), 1);
+        assert_eq!(autoscroll_lines(-31.0, grid_h, cell), 1);
+        assert_eq!(autoscroll_lines(-33.0, grid_h, cell), 2);
+        assert_eq!(autoscroll_lines(-6.5 * cell, grid_h, cell), 4);
+        assert_eq!(autoscroll_lines(grid_h + 1.0, grid_h, cell), -1);
+        assert_eq!(autoscroll_lines(grid_h + 6.5 * cell, grid_h, cell), -4);
+        assert_eq!(
+            autoscroll_lines(-10_000.0, grid_h, cell),
+            AUTOSCROLL_MAX_LINES
+        );
+        assert_eq!(
+            autoscroll_lines(grid_h + 10_000.0, grid_h, cell),
+            -AUTOSCROLL_MAX_LINES
+        );
+        assert_eq!(autoscroll_lines(f32::NEG_INFINITY, grid_h, cell), 0);
+        assert_eq!(autoscroll_lines(-5.0, grid_h, 0.0), 0);
+    }
+
+    /// REG-188 (BUG-131, issue #275): a selection dragged above the grid (over the strip, then outside the window)
+    /// scrolls the view into the scrollback once per tick and extends past one screen; back over the grid it stops,
+    /// and the release ends the timer. Nothing reaches the program.
+    #[gpui::test]
+    fn a_selection_dragged_above_the_grid_scrolls_into_the_scrollback(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx, &lines(200));
+        settle(cx);
+        let rows = term.read_with(cx, |t, _| t.grid_size().1);
+        let (top, cell_h) = term.read_with(cx, |t, _| {
+            (t.bounds.expect("laid out").origin.y + t.pad.1, t.cell.1)
+        });
+        let p = at(&term, cx, 1.0, f32::from(rows) - 2.0);
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        cx.simulate_mouse_down(p, MouseButton::Left, Modifiers::none());
+        assert!(
+            term.read_with(cx, |t, _| t.autoscroll.is_none()),
+            "over the grid: no timer"
+        );
+        cx.simulate_mouse_move(
+            point(p.x, top - px(1.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        assert!(
+            term.read_with(cx, |t, _| t.autoscroll.is_some()),
+            "past the top edge: the timer runs"
+        );
+        assert_eq!(
+            scrolled(&term, cx),
+            0,
+            "nothing scrolls before the first tick"
+        );
+        tick(cx, 4);
+        assert_eq!(
+            scrolled(&term, cx),
+            4,
+            "one line per tick just past the edge"
+        );
+        // Farther away (outside the window): bigger steps.
+        cx.simulate_mouse_move(
+            point(p.x, top - cell_h * 6.5),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        tick(cx, 2);
+        assert_eq!(
+            scrolled(&term, cx),
+            12,
+            "four lines per tick 6.5 rows past the edge"
+        );
+        let text = term
+            .read_with(cx, |t, _| t.session.selection_text())
+            .expect("a selection");
+        assert!(
+            text.lines().count() > usize::from(rows),
+            "the selection reaches past one screen: {} lines",
+            text.lines().count()
+        );
+        let first_visible = term.read_with(cx, |t, _| {
+            t.session.snapshot(&t.palette).lines[0]
+                .text
+                .trim_end()
+                .to_owned()
+        });
+        // It starts on the top visible row (at the pointer's column: an upward drag begins after that cell).
+        let first = text.lines().next().map(str::trim_end).unwrap_or_default();
+        assert!(
+            !first.is_empty() && first_visible.ends_with(first),
+            "{first:?} is on the top row {first_visible:?}"
+        );
+        // Back over the grid: the next tick scrolls nothing and ends the timer.
+        let inside = at(&term, cx, 1.0, 3.0);
+        cx.simulate_mouse_move(inside, MouseButton::Left, Modifiers::none());
+        tick(cx, 3);
+        assert_eq!(scrolled(&term, cx), 12);
+        assert!(
+            term.read_with(cx, |t, _| t.autoscroll.is_none()),
+            "back inside: timer ended"
+        );
+        // Out again, then released: the release ends the timer at once.
+        cx.simulate_mouse_move(
+            point(p.x, top - px(1.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        assert!(term.read_with(cx, |t, _| t.autoscroll.is_some()));
+        cx.simulate_mouse_up(
+            point(p.x, top - px(1.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        assert!(term.read_with(cx, |t, _| t.autoscroll.is_none() && !t.is_selecting()));
+        let at_release = scrolled(&term, cx);
+        tick(cx, 3);
+        assert_eq!(
+            scrolled(&term, cx),
+            at_release,
+            "nothing scrolls after the release"
+        );
+        assert_eq!(sent(&wire), "", "nothing reached the program");
+    }
+
+    /// REG-188 (BUG-131, issue #275): scrolled back, a selection dragged below the grid scrolls toward the live
+    /// bottom; losing focus mid-drag stops the timer.
+    #[gpui::test]
+    fn a_selection_dragged_below_the_grid_scrolls_down_and_stops_on_blur(cx: &mut TestAppContext) {
+        let (term, _wire, cx) = pane(cx, &lines(200));
+        settle(cx);
+        let p = at(&term, cx, 1.0, 1.0);
+        wheel(cx, p, 30.0, Modifiers::none());
+        assert_eq!(scrolled(&term, cx), 30);
+        let rows = term.read_with(cx, |t, _| t.grid_size().1);
+        let bottom = term.read_with(cx, |t, _| {
+            t.bounds.expect("laid out").origin.y + t.pad.1 + t.cell.1 * f32::from(rows)
+        });
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        cx.simulate_mouse_down(p, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(
+            point(p.x, bottom + px(1.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        tick(cx, 5);
+        assert_eq!(
+            scrolled(&term, cx),
+            25,
+            "one line per tick toward the live bottom"
+        );
+        cx.update(|window, cx| window.blur(cx));
+        cx.run_until_parked();
+        assert!(
+            term.read_with(cx, |t, _| t.autoscroll.is_none()),
+            "blur ends the timer"
+        );
+        tick(cx, 5);
+        assert_eq!(scrolled(&term, cx), 25, "nothing scrolls after blur");
+    }
+
+    /// REG-189 (BUG-131, issue #275): Shift+click extends the selection there is (also one started by a plain
+    /// click and scrolled away from), while a program has the mouse: Shift keeps the mouse local, nothing is sent.
+    #[gpui::test]
+    fn shift_click_extends_the_selection(cx: &mut TestAppContext) {
+        let mut out = lines(200);
+        out.extend_from_slice(b"\x1b[?1002h\x1b[?1006h");
+        let (term, wire, cx) = pane(cx, &out);
+        settle(cx);
+        let rows = term.read_with(cx, |t, _| t.grid_size().1);
+        let p = at(&term, cx, 0.0, 0.0);
+        // Scrolled back 50 lines (Shift+wheel: the program has the mouse), click the first visible line.
+        wheel(cx, p, 50.0, shift());
+        let first = term.read_with(cx, |t, _| {
+            t.session.snapshot(&t.palette).lines[0]
+                .text
+                .trim_end()
+                .to_owned()
+        });
+        cx.simulate_mouse_move(p, None, shift());
+        cx.simulate_mouse_down(p, MouseButton::Left, shift());
+        cx.simulate_mouse_up(p, MouseButton::Left, shift());
+        assert!(term.read_with(cx, |t, _| t.session.has_selection()));
+        // Back down to the live bottom, then Shift+click the last row's line.
+        wheel(cx, p, -50.0, shift());
+        assert_eq!(scrolled(&term, cx), 0);
+        let q = at(&term, cx, 2.0, f32::from(rows) - 2.0);
+        cx.simulate_mouse_move(q, None, shift());
+        cx.simulate_mouse_down(q, MouseButton::Left, shift());
+        cx.simulate_mouse_up(q, MouseButton::Left, shift());
+        settle(cx);
+        let text = term
+            .read_with(cx, |t, _| t.session.selection_text())
+            .expect("extended");
+        assert_eq!(text.lines().next().map(str::trim_end), Some(first.as_str()));
+        assert!(
+            text.lines().count() > usize::from(rows) + 40,
+            "{} lines",
+            text.lines().count()
+        );
+        assert_eq!(sent(&wire), "", "nothing reached the program");
+        // Shift with a double-click still selects a word instead of extending.
+        cx.simulate_event(MouseDownEvent {
+            position: q,
+            button: MouseButton::Left,
+            modifiers: shift(),
+            click_count: 2,
+            first_mouse: false,
+        });
+        cx.simulate_mouse_up(q, MouseButton::Left, shift());
+        let word = term.read_with(cx, |t, _| t.session.selection_text());
+        assert!(
+            word.as_deref().is_some_and(|w| w.lines().count() == 1),
+            "a double-click selects a word: {word:?}"
+        );
     }
 
     /// mc over SSH (issue #220): 1002 + 1006 on the alternate screen. A click, a drag across cells and the release
