@@ -5060,3 +5060,24 @@ title = "Closed by hand, the Files dock stays closed on other and new tabs until
 expected = "Auto mode, a pane whose server has SFTP: open by the rule; with the flag set: closed (also while SFTP is pending), status bar 'Files ready' when SFTP is up; a pane's own choice still opens it; with auto off the global toggle rules. The flag round-trips in the settings file and defaults to off."
 status = "passing"
 test = "myxterm-desktop: files_auto::tests::closed_by_hand_the_dock_stays_closed_on_other_tabs, app_settings::tests::hosts_view_and_files_dock_choice_round_trip"
+
+[[bug]]
+id = "BUG-137"
+title = "A hidden Sessions sidebar came back at every start"
+source = "GitHub issue #212, item 6 (SandrKH): 'You launch the program, a list of sessions appears on the left; you go to the top menu and disable it. Then you close the program and launch it again, and the list of sessions reappears.'"
+report_date = "2026-12-13"
+affected_version = "0.1.2 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-195"
+# Root cause: `Workspace::sidebar_open` started as true at every launch and the View > Sessions sidebar toggle (⌘B /
+# Ctrl+Shift+B) never wrote it anywhere. Fix: the app settings keep `sidebar_hidden` (default false, so older files
+# open with the sidebar shown); the toggle saves it, and so does "New folder", which shows the sidebar again.
+
+[[regression]]
+id = "REG-195"
+title = "Hiding the Sessions sidebar is saved and the next start opens without it"
+expected = "Fresh profile, 3 sessions: sidebar shown, sidebar_hidden false. ToggleSidebar: hidden, saved true; a second workspace opened on the same profile starts without the sidebar. ToggleSidebar again: shown, saved false. A settings file without the key keeps the sidebar shown; true round-trips."
+status = "passing"
+test = "myxterm-desktop: workspace::hosts_ui_tests::a_hidden_sidebar_stays_hidden, app_settings::tests::a_hidden_sidebar_round_trips"

@@ -881,7 +881,7 @@ impl Workspace {
             usage_seen: None,
             demo,
             focus: cx.focus_handle(),
-            sidebar_open: true,
+            sidebar_open: !settings.sidebar_hidden,
             files_open: false,
             files_auto: settings.files_auto_open,
             files_seen: settings.files_seen.clone(),
@@ -4757,6 +4757,8 @@ impl Render for Workspace {
             .on_action(cx.listener(|_, _: &Minimize, window, _| window.minimize_window()))
             .on_action(cx.listener(|ws, _: &ToggleSidebar, _, cx| {
                 ws.sidebar_open = !ws.sidebar_open;
+                // Issue #212 item 6: the next start opens the same way.
+                ws.save_settings();
                 cx.notify();
             }))
             .on_action(cx.listener(|ws, _: &ToggleFiles, window, cx| {
@@ -6750,6 +6752,7 @@ impl Workspace {
             files_auto_open: self.files_auto,
             files_seen: self.files_seen.clone(),
             files_dock_hidden: self.files_hidden,
+            sidebar_hidden: !self.sidebar_open,
             home_list: self.home_list,
             highlight_output: self.highlight,
             highlight_rich: self.highlight_rich,
@@ -9501,6 +9504,48 @@ mod hosts_ui_tests {
             crate::app_settings::load().0.home_list,
             Some(false),
             "saved"
+        );
+    }
+
+    #[test]
+    fn a_hidden_sidebar_stays_hidden() {
+        in_profile("workspace::hosts_ui_tests::sidebar_remembered");
+    }
+
+    /// REG-195 (BUG-137, issue #212 item 6): hiding the Sessions sidebar is saved, so the next start opens without
+    /// it; showing it again is saved too.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_hidden_sidebar_stays_hidden"]
+    fn sidebar_remembered(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 3);
+        assert!(
+            ws.read_with(cx, |ws, _| ws.sidebar_open),
+            "shown at first start"
+        );
+        assert!(!crate::app_settings::load().0.sidebar_hidden);
+        cx.dispatch_action(ToggleSidebar);
+        cx.run_until_parked();
+        assert!(!ws.read_with(cx, |ws, _| ws.sidebar_open), "hidden");
+        assert!(crate::app_settings::load().0.sidebar_hidden, "saved");
+        // The next start (a new workspace on the same profile) opens without the sidebar.
+        let next = cx.update(|_, app| {
+            app.open_window(gpui::WindowOptions::default(), |window, cx| {
+                cx.new(|cx| Workspace::new(window, cx))
+            })
+            .expect("second window")
+        });
+        cx.run_until_parked();
+        let shown = cx.update(|_, app| {
+            next.update(app, |ws, _, _| ws.sidebar_open)
+                .expect("read the second workspace")
+        });
+        assert!(!shown, "the next start keeps it hidden");
+        cx.dispatch_action(ToggleSidebar);
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.sidebar_open));
+        assert!(
+            !crate::app_settings::load().0.sidebar_hidden,
+            "shown again: saved"
         );
     }
 

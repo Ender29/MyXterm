@@ -171,6 +171,10 @@ pub struct Settings {
     /// to the card limit, a list above it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home_list: Option<bool>,
+    /// The user hid the Sessions sidebar (View > Sessions sidebar, ⌘B / Ctrl+Shift+B; issue #212 item 6): the next start opens
+    /// with it hidden. Showing it again clears this.
+    #[serde(default)]
+    pub sidebar_hidden: bool,
     /// Keyword highlighting of terminal output (TERM-015): errors, warnings, state changes, quiet timestamps.
     #[serde(default = "yes")]
     pub highlight_output: bool,
@@ -430,6 +434,7 @@ impl Default for Settings {
             files_seen: Vec::new(),
             files_dock_hidden: false,
             home_list: None,
+            sidebar_hidden: false,
             highlight_output: true,
             highlight_rich: false,
             recent: Vec::new(),
@@ -950,6 +955,20 @@ mod tests {
             let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
             assert_eq!(back, s);
         }
+    }
+
+    /// Issue #212 item 6: a hidden sidebar is saved; files from before it open with the sidebar shown.
+    #[test]
+    fn a_hidden_sidebar_round_trips() {
+        let old: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(!old.sidebar_hidden);
+        assert!(!Settings::default().sidebar_hidden);
+        let s = Settings {
+            sidebar_hidden: true,
+            ..Settings::default()
+        };
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert!(back.sidebar_hidden);
     }
 
     #[test]
