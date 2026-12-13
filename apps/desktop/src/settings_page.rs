@@ -24,7 +24,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 35] = [
+pub(crate) const SETTINGS: [SettingDef; 36] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -281,6 +281,26 @@ pub(crate) const SETTINGS: [SettingDef; 35] = [
             "mouse",
             "clipboard",
             "button",
+        ],
+        needs: Needs::Now,
+    },
+    // Issue #201: Windows and Linux only (on macOS tabs switch with ⌘⇧[ / ⌘⇧] and these keys always reach the program).
+    SettingDef {
+        id: "ctrl_page_tabs",
+        section: "Terminal",
+        label: "Ctrl+PgUp / Ctrl+PgDn switch tabs",
+        help: "On: Ctrl+PgUp and Ctrl+PgDn go to the previous and next tab. Off: in a terminal they go to the program (vim -p, tmux, mc), and tabs switch with Ctrl+Tab and Ctrl+Shift+Tab.",
+        synonyms: &[
+            "page up",
+            "page down",
+            "pgup",
+            "pgdn",
+            "tabs",
+            "next tab",
+            "previous tab",
+            "vim",
+            "shortcut",
+            "keyboard",
         ],
         needs: Needs::Now,
     },
@@ -588,6 +608,7 @@ impl Workspace {
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
             "mouse_paste" => self.mouse_paste != d.mouse_paste,
+            "ctrl_page_tabs" => self.ctrl_page_tabs != d.ctrl_page_switches_tabs,
             "recent" => !self.recent.is_empty(),
             "log_sessions" => self.log_settings.enabled != d.logging.enabled,
             "log_folder" => self.log_settings.folder != d.logging.folder,
@@ -629,6 +650,11 @@ impl Workspace {
             "mouse_paste" => {
                 self.mouse_paste = d.mouse_paste;
                 crate::terminal_view::set_mouse_paste(self.mouse_paste);
+            }
+            "ctrl_page_tabs" => {
+                self.ctrl_page_tabs = d.ctrl_page_switches_tabs;
+                crate::terminal_view::set_ctrl_page_tabs(self.ctrl_page_tabs);
+                window.refresh();
             }
             "rdp_clipboard" => {
                 self.rdp_clipboard = d.rdp_clipboard;
@@ -733,7 +759,7 @@ impl Workspace {
         for section in SECTIONS {
             let rows: Vec<&SettingDef> = SETTINGS
                 .iter()
-                .filter(|d| d.section == section && matches(d, &query))
+                .filter(|d| d.section == section && shown_here(d) && matches(d, &query))
                 .collect();
             if rows.is_empty() {
                 continue;
@@ -880,6 +906,21 @@ impl Workspace {
                         ws.copy_on_select = !ws.copy_on_select;
                         crate::terminal_view::set_copy_on_select(ws.copy_on_select);
                         ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "ctrl_page_tabs" => self
+                .switch(
+                    "set-ctrl-page-tabs",
+                    self.ctrl_page_tabs,
+                    locked.is_none(),
+                    cx,
+                    |ws, w, cx| {
+                        ws.ctrl_page_tabs = !ws.ctrl_page_tabs;
+                        crate::terminal_view::set_ctrl_page_tabs(ws.ctrl_page_tabs);
+                        ws.save_settings();
+                        w.refresh();
                         cx.notify();
                     },
                 )
@@ -1529,8 +1570,13 @@ impl Workspace {
     }
 }
 
+/// Rows that mean nothing on this platform stay out of the page: Ctrl+PgUp / Ctrl+PgDn switch no tabs on macOS.
+fn shown_here(d: &SettingDef) -> bool {
+    !(crate::platform::IS_MAC && d.id == "ctrl_page_tabs")
+}
+
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 35] = [
+const SETTING_RESET_IDS: [&str; 36] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -1552,6 +1598,7 @@ const SETTING_RESET_IDS: [&str; 35] = [
     "reset-highlight-rich",
     "reset-copy-on-select",
     "reset-mouse-paste",
+    "reset-ctrl-page-tabs",
     "reset-option-meta",
     "reset-files",
     "reset-env-labels",

@@ -176,6 +176,9 @@ fn key_bindings() -> Vec<KeyBinding> {
 }
 
 /// The shortcuts of macOS (`mac`) or of Windows/Linux, so the tests check both on any host.
+/// Where Ctrl+PgUp / Ctrl+PgDn belong to the program (issue #201, see `terminal_view::CTRL_PAGE_TO_PROGRAM`).
+const CTRL_PAGE_PROGRAM: &str = "Terminal && ctrl_page_to_program";
+
 fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
     let k = |mac_keys: &'static str, other: &'static str| if mac { mac_keys } else { other };
     // macOS: ⌘ shortcuts. Windows/Linux: Ctrl+Shift (plain Ctrl+letter belongs to the shell), like Windows Terminal.
@@ -287,6 +290,20 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
             Some("Terminal"),
         ),
     ];
+    if !mac {
+        // Issue #201: with "Ctrl+PgUp / Ctrl+PgDn switch tabs" off, a terminal's context carries the flag and these
+        // hide the tab keys there, so the program gets them (vim -p). Ctrl+Tab / Ctrl+Shift+Tab still switch tabs.
+        b.push(KeyBinding::new(
+            "ctrl-pagedown",
+            gpui::NoAction,
+            Some(CTRL_PAGE_PROGRAM),
+        ));
+        b.push(KeyBinding::new(
+            "ctrl-pageup",
+            gpui::NoAction,
+            Some(CTRL_PAGE_PROGRAM),
+        ));
+    }
     if mac {
         b.push(KeyBinding::new("cmd-m", Minimize, None));
         // Keyboard resize of splits (APP_REVIEW_R1 #4): ⌃⌘ arrows move the focused pane's divider 5 %. Windows and Linux
