@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>О чём просили пользователи после 0.1.2 и что мы сделали · Новости MyXterm</title>
+  <meta name="description" content="После 0.1.2 вы просили шрифты, более чёткий текст, масштаб и VNC. Что уже в main для 0.1.3, что в работе, что запланировано и что не проверено.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="Новости MyXterm" href="/ru/news.xml">
+  <link rel="canonical" href="https://myxterm.org/ru/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/news/user-requests-after-0-1-2">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="О чём просили пользователи после 0.1.2 и что мы сделали">
+  <meta property="og:description" content="После 0.1.2 вы просили шрифты, более чёткий текст, масштаб и VNC. Что уже в main для 0.1.3, что в работе, что запланировано и что не проверено.">
+  <meta property="og:url" content="https://myxterm.org/ru/news/user-requests-after-0-1-2">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm on a Mac: an SSH session split into two panes beside the Files panel (SFTP).">
+  <meta property="article:published_time" content="2026-12-13">
+  <meta property="article:author" content="https://github.com/adramelech">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="О чём просили пользователи после 0.1.2 и что мы сделали">
+  <meta name="twitter:description" content="После 0.1.2 вы просили шрифты, более чёткий текст, масштаб и VNC. Что уже в main для 0.1.3, что в работе, что запланировано и что не проверено.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "О чём просили пользователи после 0.1.2 и что мы сделали", "description": "После 0.1.2 вы просили шрифты, более чёткий текст, масштаб и VNC. Что уже в main для 0.1.3, что в работе, что запланировано и что не проверено.", "datePublished": "2026-12-13", "dateModified": "2026-12-13", "url": "https://myxterm.org/ru/news/user-requests-after-0-1-2", "mainEntityOfPage": "https://myxterm.org/ru/news/user-requests-after-0-1-2", "inLanguage": "ru", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Новости", "item": "https://myxterm.org/ru/news"}, {"@type": "ListItem", "position": 2, "name": "О чём просили пользователи после 0.1.2 и что мы сделали", "item": "https://myxterm.org/ru/news/user-requests-after-0-1-2"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к содержимому</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ru/">MyXterm</a>
+      <nav class="site-nav" aria-label="Основное меню">
+        <ul>
+          <li><a href="/ru/docs/">Документация</a></li>
+          <li><a href="/ru/articles/">Статьи</a></li>
+          <li><a href="/ru/alternatives">Сравнение</a></li>
+          <li><a href="/ru/faq">Вопросы</a></li>
+          <li><a href="/ru/roadmap">Дорожная карта</a></li>
+          <li><a href="/ru/news" aria-current="page">Новости</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Тема: системная" title="Тема: системная" data-label-light="Тема: светлая" data-label-dark="Тема: тёмная"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="Язык: Русский RU"><span class="lang-name" lang="ru">Русский</span><span class="lang-code" aria-hidden="true">RU</span></summary><nav aria-label="Язык"><a class="lang-link" href="/news/user-requests-after-0-1-2" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/news/user-requests-after-0-1-2" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/news/user-requests-after-0-1-2" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/news/user-requests-after-0-1-2" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/news/user-requests-after-0-1-2" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/uk/news/user-requests-after-0-1-2" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ru/download">Скачать</a>
+      <details class="mobile-menu"><summary>Меню</summary><nav aria-label="Основное меню (мобильное)"><a href="/ru/docs/">Документация</a><a href="/ru/articles/">Статьи</a><a href="/ru/alternatives">Сравнение</a><a href="/ru/faq">Вопросы</a><a href="/ru/roadmap">Дорожная карта</a><a href="/ru/news">Новости</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="Тема: системная" title="Тема: системная" data-label-light="Тема: светлая" data-label-dark="Тема: тёмная"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">Интерфейс приложения и трекер задач на GitHub — на английском. Задачи мы читаем на английском; можно писать и по-русски.</p>
+      <p class="breadcrumbs"><a href="/ru/news">Новости</a> / О чём просили пользователи после 0.1.2 и что мы сделали</p>
+      <article class="doc post">
+<h1>О чём просили пользователи после 0.1.2 и что мы сделали</h1>
+<p class="doc-meta">Опубликовано <time datetime="2026-12-13">13 декабря 2026 г.</time> · <a href="/ru/news.xml">Atom-лента</a></p>
+<p><a href="/ru/news/myxterm-0-1-2-mouse-and-jump-hosts">0.1.2</a> вышла 12 декабря. С тех пор вы продолжали писать на GitHub и на Хабре. Спасибо. Вот как обстоит дело с каждой просьбой на 13 декабря 2026 года. <strong>0.1.3 ещё не выпущена.</strong> Всё из раздела «Добавлено» пока только в <code>main</code>.</p>
+<h2 id="добавлено">Добавлено</h2>
+<ul>
+<li><strong>Шрифт, размер и цвета терминала</strong> (<a href="https://github.com/adramelech/MyXterm/issues/225">#225</a>, часть про шрифты из <a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>, <a href="https://github.com/adramelech/MyXterm/pull/276">PR #276</a>). В Settings &gt; Terminal есть выбор шрифта, размер шрифта по умолчанию и цветовая схема, которая больше не зависит от темы приложения: Automatic, Night, Day, Night HC и две новые, Slate и Sand.</li>
+<li><strong>Масштаб Ctrl и колесом мыши</strong> (<a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>, <a href="https://github.com/adramelech/MyXterm/pull/283">PR #283</a>) во всех системах.</li>
+<li><strong>Проверка обновлений включена по умолчанию</strong> (<a href="https://github.com/adramelech/MyXterm/pull/274">PR #274</a>). Метаданные подписаны, ничто вас не идентифицирует, проверку можно выключить. Обновление никогда не перезапускает приложение, пока открыты сессии.</li>
+<li><strong>VNC во вкладке MyXterm, в том числе через SSH-туннель</strong> (<a href="https://github.com/adramelech/MyXterm/pull/268">PR #268</a>). Буфер обмена и сохранённый пароль для VNC пока впереди.</li>
+</ul>
+<h2 id="исправлено">Исправлено</h2>
+<ul>
+<li><strong>Чёткий текст в Windows</strong> (<a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>, <a href="https://github.com/adramelech/MyXterm/pull/283">PR #283</a>). При выключенном сглаживании шрифтов текст выглядел мягким. Теперь он рисуется без размытия, а ячейки терминала во всех системах попадают в целые пиксели. Это тоже пока только в <code>main</code>.</li>
+</ul>
+<h2 id="в-работе">В работе</h2>
+<p>Исправления написаны; pull request’ы открыты и проходят проверку.</p>
+<ul>
+<li>Окно нельзя было перемещать при скрытой панели команд (<a href="https://github.com/adramelech/MyXterm/pull/284">PR #284</a>, сообщение с Хабра).</li>
+<li>В Windows 10 1809 окно не перетаскивалось и теряло фокус (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/pull/290">PR #290</a>).</li>
+<li>Выделение текста длиннее одного экрана и расширение выделения по Shift+клик (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>, <a href="https://github.com/adramelech/MyXterm/pull/291">PR #291</a>).</li>
+<li>Имена пользователей SSH с символом @, например <code>a@b.com</code> (<a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>).</li>
+<li>Files запоминает вид списком или сеткой, а панель SFTP больше не открывается заново каждый раз (<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>).</li>
+<li>Настройка, чтобы Ctrl+PgUp и Ctrl+PgDn доходили до vim, а не переключали вкладки (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
+</ul>
+<h2 id="запланировано">Запланировано</h2>
+<p>Сроков пока нет. См. <a href="/ru/roadmap">дорожную карту</a>.</p>
+<ul>
+<li>Шаги после входа по SSH: стать root через <code>su -</code> или <code>sudo -i</code>, пароль берётся из связки ключей ОС и никогда не попадает в файл сессий (<a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>).</li>
+<li>Keep-alive для RDP, чтобы удалённый компьютер не блокировался при простое (<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>).</li>
+<li>Правка удалённого файла из панели Files во внешнем редакторе (<a href="https://github.com/adramelech/MyXterm/issues/270">#270</a>).</li>
+<li>Открытие подключения в новой вкладке средней кнопкой мыши (<a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>).</li>
+<li>Палитра ANSI (<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>).</li>
+<li>Ручной порядок сессий (<a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>).</li>
+<li>Параметр «не спрашивать при закрытии» (<a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>).</li>
+<li>Показ содержимого буфера обмена перед вставкой нескольких строк (<a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>).</li>
+<li>Перемещение вкладок (<a href="https://github.com/adramelech/MyXterm/issues/213">#213</a>).</li>
+<li>Журнал всех команд (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>).</li>
+<li>Полная переназначаемость клавиш в настройках (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
+</ul>
+<p>Приложения для iOS и Android появятся после того, как настольное приложение станет стабильным и полным.</p>
+<h2 id="ждём-вашего-ответа">Ждём вашего ответа</h2>
+<p>По трём исправлениям из 0.1.2 нам нужен ответ тех, кто о них писал: вход по SSH с паролем (<a href="https://github.com/adramelech/MyXterm/issues/208">#208</a>), зависания COM-порта (<a href="https://github.com/adramelech/MyXterm/issues/217">#217</a>) и окно на маленьких экранах (<a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>). Теперь в 0.1.2 всё работает? Достаточно короткого комментария в issue.</p>
+<h2 id="что-ещё-не-проверено">Что ещё не проверено</h2>
+<p>Большинство пунктов 0.1.3 пока покрыто только автоматическими тестами. Перед выпуском мы проверим их вручную в Windows и Linux. До тех пор считайте их непроверенными.</p>
+<h2 id="напишите-нам">Напишите нам</h2>
+<p>Что-то не работает или чего-то не хватает? <a href="https://github.com/adramelech/MyXterm/issues">Откройте issue</a> или начните <a href="https://github.com/adramelech/MyXterm/discussions">обсуждение на GitHub</a>. Обычно мы исправляем за часы или несколько дней.</p>
+<nav class="post-nav" aria-label="Другие новости"><a href="/ru/news/myxterm-0-1-2-mouse-and-jump-hosts" rel="prev">Раньше: MyXterm 0.1.2: мышь в mc и vim, цепочки jump-хостов сохраняются</a> <a href="/ru/news">Все новости</a></nav>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>Бесплатно и с открытым кодом навсегда. Без аккаунтов. Без телеметрии.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="Сайт">
+          <h2 class="footer-h">Сайт</h2>
+          <ul>
+            <li><a href="/ru/download">Скачать</a></li>
+            <li><a href="/ru/docs/">Документация</a></li>
+            <li><a href="/ru/alternatives">Сравнение</a></li>
+            <li><a href="/ru/free">Бесплатно навсегда</a></li>
+            <li><a href="/ru/mobaxterm-alternative">Аналог MobaXterm</a></li>
+            <li><a href="/ru/docs/guides/">Руководства</a></li>
+            <li><a href="/ru/termius-securecrt-alternative">Аналог Termius и SecureCRT</a></li>
+            <li><a href="/ru/faq">Вопросы</a></li>
+            <li><a href="/ru/news">Новости</a></li>
+            <li><a href="/ru/docs/changelog">Примечания к релизам</a></li>
+            <li><a href="/ru/roadmap">Дорожная карта</a></li>
+            <li><a href="/ru/docs/security">Безопасность</a></li>
+            <li><a href="/ru/privacy">Конфиденциальность</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">Репозиторий</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Задачи (Issues)</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">Обсуждения</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Релизы</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">Политика безопасности</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="Язык">
+          <h2 class="footer-h">Язык</h2>
+          <ul><li><a href="/news/user-requests-after-0-1-2" hreflang="en" lang="en">English</a></li><li><a href="/de/news/user-requests-after-0-1-2" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/news/user-requests-after-0-1-2" hreflang="es" lang="es">Español</a></li><li><a href="/fr/news/user-requests-after-0-1-2" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/news/user-requests-after-0-1-2" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/news/user-requests-after-0-1-2" hreflang="ru" lang="ru" aria-current="true">Русский</a></li><li><a href="/uk/news/user-requests-after-0-1-2" hreflang="uk" lang="uk">Українська</a></li></ul>
+          <p class="small lang-credits">Этот перевод ещё не проверен носителем языка&nbsp;— помогите улучшить его на GitHub: <a href="/ru/docs/contributing#translations">как помочь с переводом</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii и участники проекта MyXterm · Лицензия <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> · Разработчик Pavel Stegnii, <a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm&nbsp;— независимый проект, не связанный с Mobatek или MobaXterm. MobaXterm&nbsp;— товарный знак Mobatek. Этот сайт использует Google Analytics, который ставит cookie, для подсчёта посещений (<a href="/ru/privacy#analytics">конфиденциальность и отказ</a>); страницы загрузки и релизов также запрашивают список релизов у открытого API GitHub.</p>
+      <p>Apple и macOS&nbsp;— товарные знаки Apple Inc. Windows&nbsp;— товарный знак Microsoft Corporation. Linux&nbsp;— зарегистрированный товарный знак Линуса Торвальдса. Значки Apple и Linux&nbsp;— из <a href="https://simpleicons.org/">Simple Icons</a> (CC0); значок Windows&nbsp;— обычное окно, нарисованное для этого сайта.</p>
+      <p class="updated footer-updated">Обновлено <time datetime="2026-12-13">13.12.2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

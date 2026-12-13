@@ -5,9 +5,61 @@
   <id>tag:myxterm.org,2026:news-fr</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/fr/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/fr/news"/>
-  <updated>2026-12-12T00:00:00Z</updated>
+  <updated>2026-12-13T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Ce que les utilisateurs ont demandé depuis 0.1.2 et ce que nous avons fait</title>
+    <id>tag:myxterm.org,2026-12-13:fr/news/user-requests-after-0-1-2</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/fr/news/user-requests-after-0-1-2"/>
+    <published>2026-12-13T00:00:00Z</published>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <summary>Depuis 0.1.2, vous avez demandé des polices, un texte plus net, le zoom et VNC. Voici ce qui est dans main pour 0.1.3, en cours, prévu et non testé.</summary>
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://myxterm.org/fr/news/myxterm-0-1-2-mouse-and-jump-hosts&quot;&gt;0.1.2&lt;/a&gt; est sortie le 12 décembre. Depuis, vous avez continué à écrire sur GitHub et sur Habr. Merci. Voici où en est chaque demande le 13 décembre 2026. &lt;strong&gt;0.1.3 n’est pas encore publiée.&lt;/strong&gt; Tout ce qui figure sous « Ajouté » n’est que dans &lt;code&gt;main&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;ajouté&quot;&gt;Ajouté&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Police, taille et couleurs du terminal&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/225&quot;&gt;#225&lt;/a&gt;, partie polices de &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/212&quot;&gt;#212&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/276&quot;&gt;PR #276&lt;/a&gt;). Réglages &amp;gt; Terminal propose un sélecteur de police, une taille par défaut et un jeu de couleurs qui ne suit plus le thème de l’app : Automatique, Night, Day, Night HC et deux nouveaux, Slate et Sand.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Zoom avec Ctrl et la molette&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/278&quot;&gt;#278&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/283&quot;&gt;PR #283&lt;/a&gt;) sur tous les systèmes.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;La recherche de mises à jour est activée par défaut&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/274&quot;&gt;PR #274&lt;/a&gt;). Les métadonnées sont signées, rien ne vous identifie et vous pouvez la désactiver. Une mise à jour ne redémarre jamais l’app tant que des sessions sont ouvertes.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;VNC dans un onglet MyXterm, aussi à travers un tunnel SSH&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/268&quot;&gt;PR #268&lt;/a&gt;). Le presse-papiers et le mot de passe enregistré pour VNC viendront ensuite.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;corrigé&quot;&gt;Corrigé&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Texte plus net sous Windows&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/277&quot;&gt;#277&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/283&quot;&gt;PR #283&lt;/a&gt;). Avec le lissage des polices désactivé, le texte était flou. Il est maintenant dessiné sans flou, et les cellules du terminal tombent sur des pixels entiers sur tous les systèmes. Aussi seulement dans &lt;code&gt;main&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;en-cours&quot;&gt;En cours&lt;/h2&gt;
+&lt;p&gt;Les correctifs sont écrits ; les pull requests sont ouvertes et en cours de test.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;La fenêtre ne pouvait pas être déplacée quand la barre de commandes est masquée (&lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/284&quot;&gt;PR #284&lt;/a&gt;, signalé sur Habr).&lt;/li&gt;
+&lt;li&gt;Sous Windows 10 1809, la fenêtre ne pouvait pas être déplacée et perdait le focus (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/287&quot;&gt;#287&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/290&quot;&gt;PR #290&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Sélectionner un texte plus long qu’un écran et étendre la sélection avec Maj+clic (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/291&quot;&gt;PR #291&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Noms d’utilisateur SSH avec une arobase, comme &lt;code&gt;a@b.com&lt;/code&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/261&quot;&gt;#261&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Files retient l’affichage en liste ou en grille, et le panneau SFTP ne se rouvre plus à chaque fois (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/212&quot;&gt;#212&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Un réglage pour que Ctrl+Page préc. et Ctrl+Page suiv. atteignent vim au lieu de changer d’onglet (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;prévu&quot;&gt;Prévu&lt;/h2&gt;
+&lt;p&gt;Sans dates pour l’instant. Voir la &lt;a href=&quot;https://myxterm.org/fr/roadmap&quot;&gt;feuille de route&lt;/a&gt;.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Étapes après la connexion SSH : devenir root avec &lt;code&gt;su -&lt;/code&gt; ou &lt;code&gt;sudo -i&lt;/code&gt;, avec le mot de passe pris dans le trousseau du système et jamais dans le fichier des sessions (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/292&quot;&gt;#292&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Keep-alive RDP pour que la machine distante ne se verrouille pas à l’inactivité (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/288&quot;&gt;#288&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Modifier un fichier distant depuis le panneau Files dans un éditeur externe (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/270&quot;&gt;#270&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Ouvrir une connexion dans un nouvel onglet par clic du milieu (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/259&quot;&gt;#259&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Une palette ANSI (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/238&quot;&gt;#238&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Un ordre manuel des sessions (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/228&quot;&gt;#228&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Une option pour passer la confirmation de fermeture (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/227&quot;&gt;#227&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Le contenu du presse-papiers affiché avant de coller plusieurs lignes (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/226&quot;&gt;#226&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Déplacer les onglets (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/213&quot;&gt;#213&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Journaliser toutes les commandes (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Réaffectation complète des touches dans les Réglages (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Les apps iOS et Android viendront quand l’app de bureau sera stable et complète.&lt;/p&gt;
+&lt;h2 id=&quot;on-attend-votre-retour&quot;&gt;On attend votre retour&lt;/h2&gt;
+&lt;p&gt;Trois correctifs de 0.1.2 attendent un mot de ceux qui les ont signalés : connexion SSH par mot de passe (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/208&quot;&gt;#208&lt;/a&gt;), blocages du port COM (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/217&quot;&gt;#217&lt;/a&gt;) et la fenêtre sur petits écrans (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/221&quot;&gt;#221&lt;/a&gt;). Cela fonctionne-t-il maintenant avec 0.1.2 ? Un court commentaire sur le ticket suffit.&lt;/p&gt;
+&lt;h2 id=&quot;pas-encore-testé&quot;&gt;Pas encore testé&lt;/h2&gt;
+&lt;p&gt;La plupart des points de 0.1.3 ne sont couverts que par des tests automatiques. Nous testons à la main sous Windows et Linux avant la sortie. D’ici là, considérez-les comme non testés.&lt;/p&gt;
+&lt;h2 id=&quot;dites-le-nous&quot;&gt;Dites-le-nous&lt;/h2&gt;
+&lt;p&gt;Quelque chose ne va pas ou manque ? &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;Ouvrez un ticket&lt;/a&gt; ou lancez une &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;discussion GitHub&lt;/a&gt;. Nous corrigeons en général en quelques heures à quelques jours.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>MyXterm 0.1.2 : la souris dans mc et vim, hôtes de rebond conservés</title>
     <id>tag:myxterm.org,2026-12-12:fr/news/myxterm-0-1-2-mouse-and-jump-hosts</id>

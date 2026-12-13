@@ -5,9 +5,61 @@
   <id>tag:myxterm.org,2026:news-uk</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/uk/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news"/>
-  <updated>2026-12-12T00:00:00Z</updated>
+  <updated>2026-12-13T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Про що просили користувачі після 0.1.2 і що ми зробили</title>
+    <id>tag:myxterm.org,2026-12-13:uk/news/user-requests-after-0-1-2</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/user-requests-after-0-1-2"/>
+    <published>2026-12-13T00:00:00Z</published>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <summary>Після 0.1.2 ви просили шрифти, чіткіший текст, масштаб і VNC. Що вже в main для 0.1.3, що в роботі, що заплановано і що ще не перевірено.</summary>
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://myxterm.org/uk/news/myxterm-0-1-2-mouse-and-jump-hosts&quot;&gt;0.1.2&lt;/a&gt; вийшла 12 грудня. Відтоді ви й далі писали на GitHub і на Хабрі. Дякуємо. Ось як стоїть кожне прохання станом на 13 грудня 2026 року. &lt;strong&gt;0.1.3 ще не випущена.&lt;/strong&gt; Усе з розділу «Додано» поки лише в &lt;code&gt;main&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;додано&quot;&gt;Додано&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Шрифт, розмір і кольори термінала&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/225&quot;&gt;#225&lt;/a&gt;, частина про шрифти з &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/212&quot;&gt;#212&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/276&quot;&gt;PR #276&lt;/a&gt;). У Settings &amp;gt; Terminal є вибір шрифту, типовий розмір шрифту та колірна схема, яка більше не залежить від теми застосунку: Automatic, Night, Day, Night HC і дві нові, Slate та Sand.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Масштаб Ctrl і колесом миші&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/278&quot;&gt;#278&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/283&quot;&gt;PR #283&lt;/a&gt;) в усіх системах.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Перевірка оновлень увімкнена типово&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/274&quot;&gt;PR #274&lt;/a&gt;). Метадані підписані, ніщо вас не ідентифікує, перевірку можна вимкнути. Оновлення ніколи не перезапускає застосунок, поки відкриті сесії.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;VNC у вкладці MyXterm, зокрема через SSH-тунель&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/268&quot;&gt;PR #268&lt;/a&gt;). Буфер обміну та збережений пароль для VNC ще попереду.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;виправлено&quot;&gt;Виправлено&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Чіткий текст у Windows&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/277&quot;&gt;#277&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/283&quot;&gt;PR #283&lt;/a&gt;). За вимкненого згладжування шрифтів текст виглядав розмитим. Тепер він малюється без розмиття, а комірки термінала в усіх системах потрапляють у цілі пікселі. Це теж поки лише в &lt;code&gt;main&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;в-роботі&quot;&gt;В роботі&lt;/h2&gt;
+&lt;p&gt;Виправлення написані; pull request’и відкриті й перевіряються.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Вікно не можна було переміщувати за прихованої панелі команд (&lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/284&quot;&gt;PR #284&lt;/a&gt;, повідомлення з Хабра).&lt;/li&gt;
+&lt;li&gt;У Windows 10 1809 вікно не перетягувалося й втрачало фокус (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/287&quot;&gt;#287&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/290&quot;&gt;PR #290&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Виділення тексту довшого за один екран і розширення виділення за Shift+клік (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/pull/291&quot;&gt;PR #291&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Імена користувачів SSH із символом @, наприклад &lt;code&gt;a@b.com&lt;/code&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/261&quot;&gt;#261&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Files запам’ятовує вигляд списком або сіткою, а панель SFTP більше не відкривається щоразу заново (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/212&quot;&gt;#212&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Налаштування, щоб Ctrl+PgUp і Ctrl+PgDn доходили до vim, а не перемикали вкладки (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;заплановано&quot;&gt;Заплановано&lt;/h2&gt;
+&lt;p&gt;Строків поки немає. Див. &lt;a href=&quot;https://myxterm.org/uk/roadmap&quot;&gt;дорожню карту&lt;/a&gt;.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Кроки після входу по SSH: стати root через &lt;code&gt;su -&lt;/code&gt; або &lt;code&gt;sudo -i&lt;/code&gt;, пароль береться зі зв’язки ключів ОС і ніколи не потрапляє у файл сесій (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/292&quot;&gt;#292&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Keep-alive для RDP, щоб віддалений комп’ютер не блокувався в простої (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/288&quot;&gt;#288&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Редагування віддаленого файлу з панелі Files у зовнішньому редакторі (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/270&quot;&gt;#270&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Відкриття підключення в новій вкладці середньою кнопкою миші (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/259&quot;&gt;#259&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Палітра ANSI (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/238&quot;&gt;#238&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Ручний порядок сесій (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/228&quot;&gt;#228&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Параметр «не питати під час закриття» (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/227&quot;&gt;#227&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Показ вмісту буфера обміну перед вставкою кількох рядків (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/226&quot;&gt;#226&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Переміщення вкладок (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/213&quot;&gt;#213&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Журнал усіх команд (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Повне перепризначення клавіш у налаштуваннях (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Застосунки для iOS та Android з’являться після того, як настільний застосунок стане стабільним і повним.&lt;/p&gt;
+&lt;h2 id=&quot;чекаємо-на-вашу-відповідь&quot;&gt;Чекаємо на вашу відповідь&lt;/h2&gt;
+&lt;p&gt;За трьома виправленнями з 0.1.2 нам потрібна відповідь тих, хто про них писав: вхід по SSH з паролем (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/208&quot;&gt;#208&lt;/a&gt;), зависання COM-порту (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/217&quot;&gt;#217&lt;/a&gt;) і вікно на малих екранах (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/221&quot;&gt;#221&lt;/a&gt;). Тепер у 0.1.2 усе працює? Достатньо короткого коментаря в issue.&lt;/p&gt;
+&lt;h2 id=&quot;що-ще-не-перевірено&quot;&gt;Що ще не перевірено&lt;/h2&gt;
+&lt;p&gt;Більшість пунктів 0.1.3 поки покрита лише автоматичними тестами. Перед випуском ми перевіримо їх вручну в Windows і Linux. До того вважайте їх неперевіреними.&lt;/p&gt;
+&lt;h2 id=&quot;напишіть-нам&quot;&gt;Напишіть нам&lt;/h2&gt;
+&lt;p&gt;Щось не працює чи чогось бракує? &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;Відкрийте issue&lt;/a&gt; або почніть &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;обговорення на GitHub&lt;/a&gt;. Зазвичай ми виправляємо за години або кілька днів.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>MyXterm 0.1.2: миша в mc і vim, jump-хости збережено</title>
     <id>tag:myxterm.org,2026-12-12:uk/news/myxterm-0-1-2-mouse-and-jump-hosts</id>
