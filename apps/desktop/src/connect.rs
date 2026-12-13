@@ -572,11 +572,15 @@ pub(crate) fn valid_host(h: &str) -> bool {
 }
 
 pub(crate) fn valid_user(u: &str) -> bool {
+    // `@` is allowed (issue #261, BUG-132): e-mail-style names (`a@b.com`) and bastion/PAM gateways that carry the
+    // target in the user name (`admin@target`). `user@host` is split at the last `@`, here and by OpenSSH (`ssh`,
+    // `-J`, `sftp`), so such a name still reaches the server whole. Never whitespace, a control or shell character,
+    // or a leading `-`.
     !u.is_empty()
-        && u.len() <= 64
+        && u.len() <= 255
         && !u.starts_with('-')
         && u.chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '\\'))
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '\\' | '@'))
 }
 
 /// `[user@]host[:port]` or `[user@][ipv6]:port`.
@@ -1343,6 +1347,71 @@ mod tests {
         assert!(parse("us er@host").is_err());
         assert!(parse("host;reboot").is_err());
         assert!(parse("").is_err());
+    }
+
+    /// REG-190 (BUG-132, issue #261): user names with `@` (e-mail style, bastion/PAM `admin@target`) work in quick
+    /// connect, `-l`, `ssh://` and saved sessions; the destination is split at the last `@`, as OpenSSH splits it,
+    /// and the system ssh gets it as one argv element after `--`. Hostile names are still refused.
+    #[test]
+    fn user_names_with_an_at_sign_are_accepted() {
+        for (input, user, host, port) in [
+            ("a@b.com@host", "a@b.com", "host", None),
+            ("a@b.com@host:2222", "a@b.com", "host", Some(2222)),
+            (
+                "ssh -p 2200 a@b.com@10.0.0.5",
+                "a@b.com",
+                "10.0.0.5",
+                Some(2200),
+            ),
+            (
+                "ssh -l admin@target bastion",
+                "admin@target",
+                "bastion",
+                None,
+            ),
+            ("ssh://a@b.com@host:2222/", "a@b.com", "host", Some(2222)),
+            (
+                "a@b.com@[2001:db8::1]:22",
+                "a@b.com",
+                "2001:db8::1",
+                Some(22),
+            ),
+            (
+                "CORP\\ann@corp.example@gw",
+                "CORP\\ann@corp.example",
+                "gw",
+                None,
+            ),
+        ] {
+            let t = parse(input).unwrap_or_else(|e| panic!("{input}: {e}"));
+            assert_eq!(t.user.as_deref(), Some(user), "{input}");
+            assert_eq!(t.host, host, "{input}");
+            assert_eq!(t.port, port, "{input}");
+            assert_eq!(t.label().rsplit_once('@').map(|(u, _)| u), Some(user));
+            let c = t.command();
+            let n = c.args.len();
+            assert_eq!(c.args[n - 2], "--", "{input}");
+            assert_eq!(c.args[n - 1], format!("{user}@{host}"), "{input}");
+        }
+        let e = myxterm_sessions::entry("gw", "gw.example", Some("ann@corp.example"), Some(22));
+        let t = from_entry(&e).expect("a saved session with an @ user name");
+        assert_eq!(t.user.as_deref(), Some("ann@corp.example"));
+        for bad in [
+            "@host",
+            "-oProxyCommand=x@host",
+            "-a@b@host",
+            "a;b@c@host",
+            "a$(id)@b@host",
+            "a`id`@host",
+            "a'b@host",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+        for bad in ["a b@c", "a\tb@c", "a\u{7f}@c", "\u{0}", "a\nb@c"] {
+            assert!(!valid_user(bad), "{bad:?}");
+        }
+        assert!(valid_user(&"a".repeat(255)));
+        assert!(!valid_user(&"a".repeat(256)));
     }
 
     #[test]

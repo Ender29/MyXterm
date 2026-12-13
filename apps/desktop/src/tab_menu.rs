@@ -1064,6 +1064,11 @@ mod tests {
             .unwrap(),
             "ssh -p 2222 -J jump1,admin@jump2:2200 ops@10.0.0.5"
         );
+        // A user name with `@` (issue #261): OpenSSH splits the destination at the last `@`.
+        assert_eq!(
+            ssh_command(Some("a@b.com"), "h", None, Some("admin@target@jump")).unwrap(),
+            "ssh -J admin@target@jump a@b.com@h"
+        );
         // DOMAIN\user is legal and gets quoted.
         assert_eq!(
             ssh_command(Some("CORP\\ann"), "h", None, None).unwrap(),
