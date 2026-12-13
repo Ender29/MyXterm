@@ -86,9 +86,14 @@ pub(crate) fn size_help() -> String {
             .unwrap_or("")
     };
     format!(
-        "Where every terminal pane starts, 8\u{2013}32. {} and {} zoom only the pane you are in; {} brings it back to this size.",
+        "Where every terminal pane starts, 8\u{2013}32. {} and {} zoom only the pane you are in, and so does {} + mouse wheel over a pane; {} brings it back to this size.",
         key("a-zoom-in"),
         key("a-zoom-out"),
+        if crate::platform::IS_MAC {
+            "Control"
+        } else {
+            "Ctrl"
+        },
         key("a-zoom-0")
     )
 }
@@ -661,6 +666,12 @@ mod tests {
             );
             assert!(!help.contains("Ctrl+Shift"), "{help}");
         }
+        let wheel = if crate::platform::IS_MAC {
+            "Control + mouse wheel"
+        } else {
+            "Ctrl + mouse wheel"
+        };
+        assert!(help.contains(wheel), "issue #278: {help}");
     }
 
     #[test]
