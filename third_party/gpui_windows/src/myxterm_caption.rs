@@ -9,7 +9,10 @@
 // foreground (the press is this thread's input, so it may) and drops a mouse capture left over from an earlier press
 // before `DefWindowProc` starts the move. `MYXTERM_DEBUG_WINDOW_LOG=<file>` appends the activation-related messages,
 // with what Windows reports as foreground, active, focus and capture window, so a case that still fails can be read
-// from a user's log. Nothing is logged unless the variable is set, and no window titles are written.
+// from a user's log. When the window is shown and whenever it loses activation, the log also names the window under
+// the cursor and the visible windows stacked above this one that overlap it (class, process, rectangle, extended
+// style), so a press taken by another window shows who took it. Nothing is logged unless the variable is set, and no
+// window titles are written.
 
 use std::{
     fs::File,
@@ -18,9 +21,14 @@ use std::{
     time::Instant,
 };
 
-use windows::Win32::{
-    Foundation::*,
-    UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
+use windows::{
+    Win32::{
+        Foundation::*,
+        Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute},
+        System::LibraryLoader::GetModuleHandleW,
+        UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
+    },
+    core::w,
 };
 
 /// What to answer `WM_MOUSEACTIVATE` with (`lparam`: low word the hit test, high word the mouse message). `None`
@@ -116,13 +124,163 @@ pub(crate) fn trace(handle: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) {
             handle,
             &format!("{name} w={:#x} l={:#x}", wparam.0, lparam.0),
         );
+        if loses_activation(msg, wparam) {
+            scene(log, handle);
+        }
     }
+}
+
+/// `WM_ACTIVATE` with `WA_INACTIVE`: the moment a press on another window takes activation away.
+fn loses_activation(msg: u32, wparam: WPARAM) -> bool {
+    msg == WM_ACTIVATE && (wparam.0 & 0xffff) as u32 == WA_INACTIVE
 }
 
 /// A free-form line (window created, a caption press prepared) when the log is on.
 pub(crate) fn note(handle: HWND, what: &str) {
     if let Some(log) = log() {
         write(log, handle, what);
+    }
+}
+
+/// When the window has just been shown: the same picture as on deactivation, plus whether a known injected hook
+/// library (ConEmu's ConEmuHk) is loaded in this process.
+pub(crate) fn note_shown(handle: HWND) {
+    if let Some(log) = log() {
+        write(log, handle, "window shown");
+        let hooks: Vec<&str> = [
+            (w!("ConEmuHk64.dll"), "ConEmuHk64.dll"),
+            (w!("ConEmuHk.dll"), "ConEmuHk.dll"),
+        ]
+        .into_iter()
+        .filter(|(module, _)| unsafe { GetModuleHandleW(*module) }.is_ok())
+        .map(|(_, name)| name)
+        .collect();
+        line(
+            log,
+            &format!(
+                "  hook libraries loaded: {}",
+                if hooks.is_empty() {
+                    "none known".to_string()
+                } else {
+                    hooks.join(", ")
+                }
+            ),
+        );
+        scene(log, handle);
+    }
+}
+
+/// The window under the cursor, the foreground thread's state, and the visible windows above `handle` in z-order
+/// that overlap it. Only class names, process ids, rectangles and styles: never titles.
+fn scene(log: &Log, handle: HWND) {
+    unsafe {
+        let mut cursor = POINT::default();
+        let _ = GetCursorPos(&mut cursor);
+        let under = WindowFromPoint(cursor);
+        let under_root = GetAncestor(under, GA_ROOT);
+        line(
+            log,
+            &format!(
+                "  cursor=({},{}) under={} root={}",
+                cursor.x,
+                cursor.y,
+                describe(under, handle),
+                describe(under_root, handle)
+            ),
+        );
+        let mut info = GUITHREADINFO {
+            cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
+            ..Default::default()
+        };
+        if GetGUIThreadInfo(0, &mut info).is_ok() {
+            line(
+                log,
+                &format!(
+                    "  foreground thread: flags={:#x} active={} focus={} capture={} movesize={} menuowner={}",
+                    info.flags.0,
+                    who(info.hwndActive, handle),
+                    who(info.hwndFocus, handle),
+                    who(info.hwndCapture, handle),
+                    who(info.hwndMoveSize, handle),
+                    who(info.hwndMenuOwner, handle)
+                ),
+            );
+        }
+        let mut ours = RECT::default();
+        let _ = GetWindowRect(handle, &mut ours);
+        line(log, &format!("  self rect={}", rect(&ours)));
+        let mut above = GetWindow(handle, GW_HWNDPREV).unwrap_or_default();
+        let mut listed = 0;
+        let mut walked = 0;
+        while !above.is_invalid() && walked < 500 && listed < 20 {
+            walked += 1;
+            let mut r = RECT::default();
+            if IsWindowVisible(above).as_bool()
+                && GetWindowRect(above, &mut r).is_ok()
+                && overlaps(&r, &ours)
+            {
+                listed += 1;
+                line(log, &format!("  above: {}", describe(above, handle)));
+            }
+            above = GetWindow(above, GW_HWNDPREV).unwrap_or_default();
+        }
+        if listed == 0 {
+            line(log, "  above: no visible window overlaps this one");
+        }
+    }
+}
+
+fn overlaps(a: &RECT, b: &RECT) -> bool {
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
+fn rect(r: &RECT) -> String {
+    format!("({},{})-({},{})", r.left, r.top, r.right, r.bottom)
+}
+
+/// [`who`] plus the window's rectangle, its extended-style flags that change hit testing or activation, and whether
+/// DWM cloaks it.
+fn describe(other: HWND, handle: HWND) -> String {
+    if other.is_invalid() || other == handle {
+        return who(other, handle);
+    }
+    unsafe {
+        let mut r = RECT::default();
+        let _ = GetWindowRect(other, &mut r);
+        let ex = GetWindowLongW(other, GWL_EXSTYLE) as u32;
+        let flags: Vec<&str> = [
+            (WS_EX_TOPMOST.0, "topmost"),
+            (WS_EX_LAYERED.0, "layered"),
+            (WS_EX_TRANSPARENT.0, "transparent"),
+            (WS_EX_TOOLWINDOW.0, "tool"),
+            (WS_EX_NOACTIVATE.0, "noactivate"),
+        ]
+        .into_iter()
+        .filter(|(bit, _)| ex & bit != 0)
+        .map(|(_, name)| name)
+        .collect();
+        let mut cloaked = 0u32;
+        let cloaked = DwmGetWindowAttribute(
+            other,
+            DWMWA_CLOAKED,
+            (&raw mut cloaked).cast(),
+            std::mem::size_of::<u32>() as u32,
+        )
+        .is_ok_and(|()| cloaked != 0);
+        format!(
+            "{} rect={} ex={ex:#x}{}{}{}",
+            who(other, handle),
+            rect(&r),
+            if flags.is_empty() { "" } else { " " },
+            flags.join(","),
+            if cloaked { " cloaked" } else { "" }
+        )
+    }
+}
+
+fn line(log: &Log, text: &str) {
+    if let Ok(mut file) = log.file.lock() {
+        let _ = file.write_all(format!("{text}\n").as_bytes());
     }
 }
 
@@ -191,6 +349,49 @@ mod myxterm_caption_tests {
         assert_eq!(mouse_activate_answer(HTCAPTION, WM_RBUTTONDOWN), eager);
         assert_eq!(mouse_activate_answer(HTCLOSE, WM_LBUTTONDOWN), eager);
         assert_eq!(mouse_activate_answer(HTTOP, WM_LBUTTONDOWN), eager);
+    }
+
+    /// Issue #287 (second log): the scene is written when activation is lost, not when it is gained.
+    #[test]
+    fn the_scene_is_logged_when_activation_is_lost() {
+        assert!(loses_activation(WM_ACTIVATE, WPARAM(WA_INACTIVE as usize)));
+        assert!(
+            loses_activation(WM_ACTIVATE, WPARAM(0x0001_0000)),
+            "minimized, inactive"
+        );
+        assert!(!loses_activation(WM_ACTIVATE, WPARAM(WA_ACTIVE as usize)));
+        assert!(!loses_activation(
+            WM_ACTIVATE,
+            WPARAM(WA_CLICKACTIVE as usize)
+        ));
+        assert!(!loses_activation(WM_NCACTIVATE, WPARAM(0)));
+        let a = RECT {
+            left: 0,
+            top: 0,
+            right: 100,
+            bottom: 30,
+        };
+        assert!(overlaps(
+            &a,
+            &RECT {
+                left: 50,
+                top: 10,
+                right: 400,
+                bottom: 300
+            }
+        ));
+        assert!(
+            !overlaps(
+                &a,
+                &RECT {
+                    left: 100,
+                    top: 0,
+                    right: 200,
+                    bottom: 30
+                }
+            ),
+            "touching edges"
+        );
     }
 
     #[test]

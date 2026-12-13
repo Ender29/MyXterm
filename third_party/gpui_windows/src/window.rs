@@ -584,7 +584,7 @@ impl WindowsWindow {
             }
             unsafe { SetWindowPlacement(hwnd, &placement)? };
             // MyXterm (BUG-136): where activation stands once the window is shown (opt-in log).
-            crate::myxterm_caption::note(hwnd, "window shown");
+            crate::myxterm_caption::note_shown(hwnd);
         } else {
             this.state.initial_placement.set(Some(WindowOpenStatus {
                 placement,
