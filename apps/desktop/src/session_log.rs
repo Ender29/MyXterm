@@ -153,7 +153,7 @@ pub fn names_for(identity: &Identity, entry: Option<&Entry>, title: &str) -> Nam
             String::new(),
         ),
         Identity::Telnet { host, .. } => (host.clone(), String::new()),
-        Identity::Mosh { label, .. } => match label.split_once('@') {
+        Identity::Mosh { label, .. } => match label.rsplit_once('@') {
             Some((u, h)) => (h.to_string(), u.to_string()),
             None => (label.clone(), String::new()),
         },
