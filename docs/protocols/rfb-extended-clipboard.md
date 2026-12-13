@@ -7,7 +7,7 @@ ADR-0014 point 16). Where the specification is silent or loose, the point is mar
 
 Code: `crates/rfb/src/update.rs` (parsing), `crates/rfb/src/messages.rs` (encoders),
 `engines/vnc-engine/src/main.rs` (what is sent when), `crates/vnc/src/clipboard.rs` (text cleaning, choice of wire).
-Tests: `crates/rfb/tests/ext_clipboard.rs`.
+Tests: `crates/rfb/tests/ext_clipboard.rs`, `engines/vnc-engine/tests/engine.rs` (scripted servers).
 
 ## What we rely on
 
@@ -74,6 +74,11 @@ Tests: `crates/rfb/tests/ext_clipboard.rs`.
   is relied on).
 - **Unsolicited provides** (servers that ignore our size 0) are read like any other, under the same limits, and
   reach the local clipboard only under the tab's usual rules.
+- **What the server's caps must have.** Nothing extended is sent to a server whose caps lack the text format. Text
+  goes by provide only if the caps have provide and a text size at least the text's wire size (CR LF line ends and
+  the NUL); by notify only if they have both notify and provide (the notify path ends in a provide); otherwise
+  classic. A request goes only if the caps have request, and only after a notify with text and no clipboard news
+  since, one at a time.
 
 ## Corrections to an earlier, from-memory draft
 
