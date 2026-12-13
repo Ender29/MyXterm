@@ -6,8 +6,11 @@
 //! The app's own decisions are made here too, so they are unit-tested: whether the choice is unencrypted
 //! ([`Sequence::unencrypted`], the red plate on a direct route), the PROD rule (never `Go` for a choice without TLS
 //! unless the path is a loopback literal through a tunnel), the answer to a password request, the epochs of `Visible`, and the one way to build the
-//! retry after the user trusted a certificate ([`Sequence::retry_trusting`]).
+//! retry after the user trusted a certificate ([`Sequence::retry_trusting`]). Clipboard text goes out only through
+//! [`Sequence::cut_text`], which refuses it outside a connected session or with the clipboard off; server text is
+//! accepted only with the clipboard on, and the "dropped" count only with it off.
 
+use crate::clipboard::{LocalText, Mode};
 use crate::policy::{Path, prod_needs_tls};
 use crate::proto::{
     Auth, Command, CredentialKind, Event, FailKind, FailPhase, Offered, Request, Secret, Stage,
@@ -254,7 +257,14 @@ impl Sequence {
                 self.size = (*width, *height);
                 Ok(())
             }
-            (Connected, Event::FrameEnd | Event::Bell | Event::CutTextDropped { .. }) => Ok(()),
+            (Connected, Event::FrameEnd | Event::Bell) => Ok(()),
+            (Connected, Event::CutText(_)) if self.request.clipboard == Mode::Text => Ok(()),
+            (Connected, Event::CutTextDropped { .. }) if self.request.clipboard == Mode::Off => {
+                Ok(())
+            }
+            (_, Event::CutText(_) | Event::CutTextDropped { .. }) => Err(Violation(
+                "clipboard text that does not fit the clipboard mode or the state",
+            )),
             (Connected, Event::Refreshed { epoch }) => {
                 if *epoch > self.epoch || (*epoch == self.epoch && self.refreshed) {
                     return Err(Violation("refreshed for an epoch never sent, or twice"));
@@ -395,6 +405,23 @@ impl Sequence {
 
     pub fn connected(&self) -> bool {
         self.state == State::Connected
+    }
+
+    /// The connection's clipboard mode (from the request).
+    pub fn clipboard(&self) -> Mode {
+        self.request.clipboard
+    }
+
+    /// Clipboard text for the server. Refused before `Connected`, after the end and with the clipboard off, so a
+    /// view that asks at the wrong moment sends nothing.
+    pub fn cut_text(&self, text: LocalText) -> Result<Command, Violation> {
+        if self.state != State::Connected {
+            return Err(Violation("clipboard text outside a connected session"));
+        }
+        if self.request.clipboard != Mode::Text {
+            return Err(Violation("clipboard text with the clipboard off"));
+        }
+        Ok(Command::CutText(text))
     }
 
     pub fn size(&self) -> (u16, u16) {
@@ -598,6 +625,68 @@ mod tests {
             ],
         );
         assert!(s.accept(&Event::FrameEnd).is_err(), "nothing after the end");
+    }
+
+    fn text(t: &str) -> LocalText {
+        match crate::clipboard::to_latin1(t) {
+            crate::clipboard::Outgoing::Send(l) => l,
+            o => panic!("{o:?}"),
+        }
+    }
+
+    fn remote(t: &[u8]) -> Event {
+        Event::CutText(crate::clipboard::RemoteText::from_latin1(t).unwrap())
+    }
+
+    /// Blocking test 5: clipboard text goes out only while connected and with the clipboard on: refused before
+    /// `Connected` (at every step of the handshake), after the end, and with the mode Off.
+    #[test]
+    fn clipboard_text_only_while_connected_with_the_clipboard_on() {
+        let mut s = start(request());
+        assert!(s.cut_text(text("a")).is_err(), "before Security");
+        ok(&mut s, &[security(8, &[1], 1)]);
+        assert!(s.cut_text(text("a")).is_err(), "while the app decides");
+        s.go().unwrap();
+        assert!(s.cut_text(text("a")).is_err(), "handshaking");
+        ok(&mut s, &[connected(800, 600, Auth::None)]);
+        assert_eq!(s.clipboard(), Mode::Text);
+        assert_eq!(s.cut_text(text("a")).unwrap(), Command::CutText(text("a")));
+        // Server text is taken while connected; a dropped count is not (it only comes with the clipboard off).
+        ok(&mut s, &[remote(b"copied")]);
+        assert!(
+            s.accept(&Event::CutTextDropped { count: 1, bytes: 1 })
+                .is_err()
+        );
+        let mut s = start(request());
+        ok(&mut s, &[security(8, &[1], 1)]);
+        s.go().unwrap();
+        ok(
+            &mut s,
+            &[
+                connected(800, 600, Auth::None),
+                Event::Closed {
+                    reason: CloseReason::Server,
+                },
+            ],
+        );
+        assert!(s.cut_text(text("a")).is_err(), "after the end");
+        // Mode Off: never sent, server text refused, the dropped count taken.
+        let mut s = start(Request {
+            clipboard: Mode::Off,
+            ..request()
+        });
+        ok(&mut s, &[security(8, &[1], 1)]);
+        s.go().unwrap();
+        ok(&mut s, &[connected(800, 600, Auth::None)]);
+        assert!(s.cut_text(text("a")).is_err(), "clipboard off");
+        ok(&mut s, &[Event::CutTextDropped { count: 1, bytes: 6 }]);
+        assert!(
+            s.accept(&remote(b"copied")).is_err(),
+            "server text with the clipboard off"
+        );
+        // Server text before Connected is out of order.
+        let mut s = start(request());
+        assert!(s.accept(&remote(b"early")).is_err());
     }
 
     #[test]

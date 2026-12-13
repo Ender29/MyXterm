@@ -7,9 +7,10 @@ use myxterm_remote_display::supervisor::Update;
 use myxterm_rfb::PixelFormat;
 use myxterm_rfb::messages::{self, ENCODINGS};
 use myxterm_vnc::Client;
+use myxterm_vnc::clipboard::{Outgoing, to_latin1};
 use myxterm_vnc::proto::{
-    Auth, CloseReason, Command, CredentialKind, Event, FailKind, FailPhase, MAX_PIXELS, MAX_SIDE,
-    Request, Secret, Transport, allowed, engine_error, timeout_at,
+    Auth, ClipboardMode, CloseReason, Command, CredentialKind, Event, FailKind, FailPhase,
+    MAX_PIXELS, MAX_SIDE, Request, Secret, Transport, allowed, engine_error, timeout_at,
 };
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use std::io::{ErrorKind, Read, Write};
@@ -35,6 +36,7 @@ fn request(port: u16, allowed: u32, pin: Option<[u8; 32]>) -> Request {
         max_height: MAX_SIDE,
         max_pixels: 1920 * 1080,
         pin,
+        clipboard: ClipboardMode::Text,
     }
 }
 
@@ -891,6 +893,108 @@ fn input_waits_for_connected_and_held_keys_are_released_on_hide() {
         down: true,
     });
     srv.join().unwrap();
+}
+
+/// ServerCutText (rfbproto.rst "ServerCutText": type 3, three padding bytes, a U32 length, Latin-1 text).
+fn server_cut_text(text: &[u8]) -> Vec<u8> {
+    let mut v = vec![3, 0, 0, 0];
+    v.extend_from_slice(&(text.len() as u32).to_be_bytes());
+    v.extend_from_slice(text);
+    v
+}
+
+/// Clipboard text both ways (rfbproto.rst "ServerCutText", "ClientCutText"): the server's Latin-1 text reaches the
+/// app cleaned and as UTF-8, only the newest of a burst; the app's text reaches the server as ClientCutText before the
+/// key queued after it.
+#[test]
+fn clipboard_text_both_ways_with_the_clipboard_on() {
+    let (to_test, from_srv) = channel::<()>();
+    let (port, srv) = server(move |mut s| {
+        none_38(&mut s, 64, 32);
+        read_n(&mut s, 10);
+        s.write_all(&raw_update(0, 0, 1, 1, [7, 7, 7, 0])).unwrap();
+        read_n(&mut s, 10);
+        let mut burst = server_cut_text(b"older");
+        burst.extend(server_cut_text(b"caf\xe9\r\nline\x1b[2J\x00after"));
+        s.write_all(&burst).unwrap();
+        to_test.send(()).unwrap();
+        let mut want = vec![6, 0, 0, 0, 0, 0, 0, 9];
+        want.extend_from_slice(b"pasted\xe9\n\n");
+        want.extend_from_slice(&messages::key_event(true, 0x76));
+        want.extend_from_slice(&messages::key_event(false, 0x76));
+        assert_eq!(read_n(&mut s, want.len()), want);
+    });
+    let mut app = App::start(request(port, allowed::ALL, None));
+    connect_none(&mut app);
+    app.picture("the first picture", |fb| pixel(fb, 0, 0) == [7, 7, 7, 255]);
+    from_srv.recv().unwrap();
+    match app.event("CutText", |e| matches!(e, Event::CutText(_))) {
+        Event::CutText(t) => assert_eq!(t.as_str(), "caf\u{e9}\nline[2J"),
+        _ => unreachable!(),
+    }
+    let Outgoing::Send(t) = to_latin1("pasted\u{e9}\r\n\r") else {
+        panic!()
+    };
+    app.send(Command::CutText(t));
+    app.send(Command::Key {
+        keysym: 0x76,
+        down: true,
+    });
+    app.send(Command::Key {
+        keysym: 0x76,
+        down: false,
+    });
+    srv.join().unwrap();
+    // The burst's first text never reached the app: latest wins.
+    assert_eq!(
+        app.seen
+            .iter()
+            .filter(|u| matches!(u, Update::Event(Event::CutText(_))))
+            .count(),
+        1
+    );
+}
+
+/// Blocking test 3 through the helper: with the clipboard off, server text is drained and only counted, and text from
+/// the app is never written.
+#[test]
+fn with_the_clipboard_off_server_text_is_counted_and_nothing_is_sent() {
+    let (to_test, from_srv) = channel::<()>();
+    let (port, srv) = server(move |mut s| {
+        none_38(&mut s, 64, 32);
+        read_n(&mut s, 10);
+        s.write_all(&raw_update(0, 0, 1, 1, [7, 7, 7, 0])).unwrap();
+        read_n(&mut s, 10);
+        s.write_all(&server_cut_text(b"secret")).unwrap();
+        to_test.send(()).unwrap();
+        // The key arrives, the text never does.
+        let want = messages::key_event(true, 0x76);
+        assert_eq!(read_n(&mut s, want.len()), want);
+    });
+    let mut app = App::start(Request {
+        clipboard: ClipboardMode::Off,
+        ..request(port, allowed::ALL, None)
+    });
+    connect_none(&mut app);
+    app.picture("the first picture", |fb| pixel(fb, 0, 0) == [7, 7, 7, 255]);
+    from_srv.recv().unwrap();
+    app.event("CutTextDropped", |e| {
+        matches!(e, Event::CutTextDropped { count: 1, bytes: 6 })
+    });
+    let Outgoing::Send(t) = to_latin1("pasted") else {
+        panic!()
+    };
+    app.send(Command::CutText(t));
+    app.send(Command::Key {
+        keysym: 0x76,
+        down: true,
+    });
+    srv.join().unwrap();
+    assert!(
+        !app.seen
+            .iter()
+            .any(|u| matches!(u, Update::Event(Event::CutText(_))))
+    );
 }
 
 #[test]

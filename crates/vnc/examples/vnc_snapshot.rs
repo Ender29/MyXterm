@@ -322,6 +322,8 @@ fn main() {
         max_height: MAX_SIDE,
         max_pixels: DEFAULT_MAX_PIXELS,
         pin: None,
+        // A snapshot tool: server text is dropped, never printed.
+        clipboard: myxterm_vnc::proto::ClipboardMode::Off,
     };
     if let Outcome::Trust(r) = run.attempt(request) {
         println!("--- connecting again, trusting only that certificate");

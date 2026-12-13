@@ -14,6 +14,10 @@
 //!   hide, `Disconnect`, the end of stdin and failures.
 //! - A tunnelled session is relayed by the app (`relay`): no dial, no socket, no address; the connection is the
 //!   app's wire frames with a credit window each way, and TLS runs over it as over a socket.
+//! - Clipboard text (ADR-0014 point 16), only when the request's mode is Text: server text goes into one buffer made
+//!   at connect, is cleaned into UTF-8 and sent as the turn's latest `CutText`; the app's text is written as
+//!   ClientCutText before the commands after it. Off: server text is drained and counted (`CutTextDropped`).
+//!   Neither is ever logged, and both buffers are wiped after use.
 
 #![forbid(unsafe_code)]
 
@@ -29,19 +33,22 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 
 use myxterm_rfb::messages::{self, ENCODINGS};
-use myxterm_rfb::update::{self, Canvas, Decoder, Limits};
+use myxterm_rfb::update::{self, Canvas, CutBuffer, Decoder, Limits};
 use myxterm_rfb::{
     AllowedSet, Choice, Handshake, Outbound, Outer, PasswordKind, PixelFormat, Policy, Secret, Step,
 };
 use myxterm_tlstrust::{CertFailure, CertPin, TlsTrust, Trust};
+use myxterm_vnc::clipboard::{self, RemoteText};
 use myxterm_vnc::proto::{
-    self, Auth, CloseReason, Command, CredentialKind, Event, FailKind, FailPhase, Offered, Request,
-    Stage, Transport, VERSION, allowed, engine_error, net_error, tag, timeout_at, tls_error,
+    self, Auth, ClipboardMode, CloseReason, Command, CredentialKind, Event, FailKind, FailPhase,
+    Offered, Request, Stage, Transport, VERSION, allowed, engine_error, net_error, tag, timeout_at,
+    tls_error,
 };
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;
 use tokio::time::Instant;
+use zeroize::Zeroize;
 
 use glue::{Ask, Damage, Fail, Held, Pace, Resizes, Send};
 
@@ -69,12 +76,19 @@ const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
 /// wire frame at most 16 KiB).
 const MAX_COMMAND: usize = 20 << 10;
 const _: () = assert!(MAX_COMMAND > proto::MAX_WIRE as usize);
+// Clipboard text for the server crosses the pipe as one command (ADR-0014 point 16): its cap is below this one.
+const _: () = assert!(MAX_COMMAND >= clipboard::MAX_SEND);
+// The core's text cap is the app's: server text the helper keeps is what the app's decoder takes.
+const _: () = assert!(update::MAX_CUT_TEXT as usize == clipboard::MAX_RECEIVE);
 /// Commands waiting for the loop.
 const COMMAND_QUEUE: usize = 512;
 /// Server bytes read at once.
 const READ_BUF: usize = 64 << 10;
 /// Client messages are written once this many are waiting (and at the end of every loop turn).
 const WRITE_BUF: usize = 8 << 10;
+/// The session's write buffer: room for a turn's input and one ClientCutText (header and text), so pasted text never
+/// makes it grow (a grown buffer would leave a copy behind). A turn takes no command after a clipboard text.
+const WBUF_CAP: usize = 2 * WRITE_BUF + 8 + clipboard::MAX_SEND;
 
 fn main() {
     myxterm_helper::start("myxterm-vnc-engine");
@@ -448,6 +462,8 @@ struct Connected {
     decoder: Decoder,
     /// The canvas storage: the request's pixel cap, allocated once (resizes re-slice it).
     pixels: Vec<u8>,
+    /// Where server text goes: made here, once, and only with the clipboard on.
+    clip: Option<CutBuffer>,
 }
 
 fn offered_bits(o: &myxterm_rfb::Offered) -> Offered {
@@ -842,6 +858,7 @@ async fn connect(
                 };
                 let decoder = Decoder::new(init.width, init.height, limits, &ENCODINGS)
                     .ok_or_else(|| engine(FailPhase::Init, engine_error::OTHER))?;
+                let clip = (req.clipboard == ClipboardMode::Text).then(CutBuffer::new);
                 let _ = out.w.write_all(&proto::connected_frame(
                     init.width,
                     init.height,
@@ -858,6 +875,7 @@ async fn connect(
                     },
                     decoder,
                     pixels,
+                    clip,
                 });
             }
         }
@@ -867,6 +885,12 @@ async fn connect(
 /// The connected session's state.
 struct Sess {
     wbuf: Vec<u8>,
+    /// `wbuf` holds clipboard text: wiped once written.
+    wbuf_secret: bool,
+    /// Server text goes here (the clipboard is on), else it is drained and counted in `cut`.
+    clip: Option<CutBuffer>,
+    /// The newest server text of this turn, cleaned, for the app.
+    text: Option<RemoteText>,
     held: Held,
     /// The newest plain move, sent at the end of a command batch.
     moved: Option<(u16, u16)>,
@@ -957,6 +981,19 @@ impl Sess {
                 self.held.y = y;
             }
             Command::ReleaseAll => self.release(),
+            // Only with the clipboard on (the app's Sequence refuses it otherwise), and dropped like input while
+            // hidden or refreshing: the paste chord after it is dropped then too.
+            Command::CutText(t) => {
+                if self.clip.is_some()
+                    && input_ok(pace)
+                    && let Some(head) = messages::client_cut_text_header(t.bytes().len())
+                {
+                    self.flush_move();
+                    self.push(&head);
+                    self.push(t.bytes());
+                    self.wbuf_secret = true;
+                }
+            }
             Command::Visible { shown, epoch } => {
                 if !shown {
                     self.release();
@@ -1002,7 +1039,7 @@ impl Sess {
                 .ok_or_else(|| engine(FailPhase::Session, engine_error::OTHER))?;
             let fed = self
                 .decoder
-                .feed(data, &mut canvas)
+                .feed_cut(data, &mut canvas, self.clip.as_mut())
                 .map_err(|e| End::from(glue::decode_fail(e)))?;
             data = data.get(fed.consumed..).unwrap_or(&[]);
             let Some(event) = fed.event else {
@@ -1075,13 +1112,22 @@ impl Sess {
                     self.held.y = self.held.y.min(height.saturating_sub(1));
                 }
                 update::Event::Bell => self.bell = true,
-                update::Event::CutText { len } => {
-                    self.cut = (
-                        self.cut.0.saturating_add(1),
-                        self.cut.1.saturating_add(u64::from(len)),
-                    );
-                    self.cut_new = true;
-                }
+                update::Event::CutText { len, kept } => match &mut self.clip {
+                    Some(b) => {
+                        // Latest wins; empty after cleaning is no text. The buffer is wiped at once.
+                        if kept && let Some(t) = RemoteText::from_latin1(b.text()) {
+                            self.text = Some(t);
+                        }
+                        b.wipe();
+                    }
+                    None => {
+                        self.cut = (
+                            self.cut.0.saturating_add(1),
+                            self.cut.1.saturating_add(u64::from(len)),
+                        );
+                        self.cut_new = true;
+                    }
+                },
             }
         }
     }
@@ -1097,6 +1143,19 @@ impl Sess {
             p[4..].copy_from_slice(&self.cut.1.to_le_bytes());
             out.small(tag::CUT_TEXT_DROPPED, &p);
         }
+        if let Some(t) = self.text.take() {
+            out.event(&Event::CutText(t));
+        }
+    }
+
+    /// Writes what waits for the server; clipboard text in it is wiped afterwards.
+    async fn write(&mut self, conn: &mut Conn, limit: Duration) -> Result<(), End> {
+        let r = write_session(conn, &mut self.wbuf, limit).await;
+        if std::mem::take(&mut self.wbuf_secret) {
+            // The whole capacity, not just what was written last.
+            self.wbuf.zeroize();
+        }
+        r
     }
 }
 
@@ -1106,6 +1165,7 @@ async fn write_session(conn: &mut Conn, wbuf: &mut Vec<u8>, limit: Duration) -> 
         return Ok(());
     }
     let r = tokio::time::timeout(limit, conn.write_all(wbuf)).await;
+    // Wiped when it held clipboard text (`Sess::write`); cleared here either way.
     wbuf.clear();
     match r {
         Ok(Ok(())) => Ok(()),
@@ -1117,7 +1177,7 @@ async fn write_session(conn: &mut Conn, wbuf: &mut Vec<u8>, limit: Duration) -> 
 /// Ends the session: the release is written (briefly), then the connection is shut down.
 async fn finish(conn: &mut Conn, s: &mut Sess, end: End) -> End {
     s.release();
-    let _ = write_session(conn, &mut s.wbuf, Duration::from_secs(1)).await;
+    let _ = s.write(conn, Duration::from_secs(1)).await;
     let _ = tokio::time::timeout(Duration::from_secs(1), conn.shutdown()).await;
     end
 }
@@ -1132,6 +1192,7 @@ async fn session(
         live,
         decoder,
         pixels,
+        clip,
     } = c;
     let Live {
         mut conn,
@@ -1140,7 +1201,10 @@ async fn session(
         len,
     } = live;
     let mut s = Sess {
-        wbuf: Vec::with_capacity(2 * WRITE_BUF),
+        wbuf: Vec::with_capacity(WBUF_CAP),
+        wbuf_secret: false,
+        clip,
+        text: None,
         held: Held::new(),
         moved: None,
         decoder,
@@ -1183,12 +1247,14 @@ async fn session(
                     let mut next = Some(first);
                     let mut taken = 0u32;
                     while let Some(c) = next {
+                        // One clipboard text per turn at most, last in it: the write buffer never grows for it.
+                        let text = matches!(c, Command::CutText(_));
                         if let Some(e) = s.command(c, pace) {
                             end = Some(e);
                             break;
                         }
                         taken = taken.saturating_add(1);
-                        next = if taken < 64 { rx.try_recv().ok() } else { None };
+                        next = if taken < 64 && !text { rx.try_recv().ok() } else { None };
                     }
                     s.flush_move();
                     end.map_or(Ok(()), Err)
@@ -1225,7 +1291,7 @@ async fn session(
         if let Err(e) = turn {
             return finish(&mut conn, &mut s, e).await;
         }
-        if let Err(e) = write_session(&mut conn, &mut s.wbuf, WRITE_TIMEOUT).await {
+        if let Err(e) = s.write(&mut conn, WRITE_TIMEOUT).await {
             return e;
         }
     }

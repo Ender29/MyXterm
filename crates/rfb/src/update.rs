@@ -8,14 +8,16 @@
 //! inside their rectangle or tile, palette indices inside the palette, run lengths inside the tile; only requested
 //! encodings are accepted; inflated ZRLE data never exceeds what the rectangle's tiles need; and the pixels one
 //! update may write are capped (a few bytes of RRE or Hextile can each fill a whole rectangle). Raw rectangles stream
-//! straight into the canvas, so no message is ever buffered whole. All buffers are made by [`Decoder::new`]: decoding
-//! allocates nothing.
+//! straight into the canvas, so no message is ever buffered whole. All buffers are made by [`Decoder::new`] and, for
+//! clipboard text, by the caller's [`CutBuffer::new`]: decoding allocates nothing.
 
 use crate::messages::encoding;
 use miniz_oxide::inflate::stream::{InflateState, inflate};
 use miniz_oxide::{DataFormat, MZError, MZFlush, MZStatus};
+use zeroize::Zeroize;
 
-/// The largest ServerCutText accepted (read and discarded: the clipboard is not built yet).
+/// The largest ServerCutText accepted, and the largest ClientCutText written (rfbproto.rst "ServerCutText",
+/// "ClientCutText": the length is a U32, so the cap is ours). A longer server text ends the session.
 pub const MAX_CUT_TEXT: u32 = 1 << 20;
 /// Pixels one FramebufferUpdate may write (backgrounds, sub-rectangles, copies), as a multiple of the desktop's area.
 pub const WORK_FACTOR: u64 = 16;
@@ -145,6 +147,63 @@ fn rows(r: Rect) -> impl Iterator<Item = u16> {
     (0..r.height).filter_map(move |i| r.y.checked_add(i))
 }
 
+/// Where ServerCutText goes when the clipboard is on: made once by the caller (at connect, and only when the
+/// clipboard is on), [`MAX_CUT_TEXT`] bytes of capacity, never grown. Wiped before each new text and on drop (the
+/// remote's clipboard may hold a password).
+pub struct CutBuffer {
+    bytes: Vec<u8>,
+}
+
+impl Default for CutBuffer {
+    fn default() -> Self {
+        CutBuffer::new()
+    }
+}
+
+impl CutBuffer {
+    pub fn new() -> CutBuffer {
+        CutBuffer {
+            bytes: Vec::with_capacity(MAX_CUT_TEXT as usize),
+        }
+    }
+
+    /// The last text, complete once [`Event::CutText`] says `kept`: one Latin-1 character per byte (rfbproto.rst
+    /// "ServerCutText"), as the server sent it.
+    pub fn text(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    /// Wipes the text.
+    pub fn wipe(&mut self) {
+        self.bytes.zeroize();
+    }
+
+    /// Appends without ever growing: `false` (nothing appended) when it would not fit.
+    fn append(&mut self, b: &[u8]) -> bool {
+        let fits = self
+            .bytes
+            .len()
+            .checked_add(b.len())
+            .is_some_and(|n| n <= self.bytes.capacity());
+        if fits {
+            self.bytes.extend_from_slice(b);
+        }
+        fits
+    }
+}
+
+impl Drop for CutBuffer {
+    fn drop(&mut self) {
+        self.wipe();
+    }
+}
+
+impl std::fmt::Debug for CutBuffer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "CutBuffer({} bytes)", self.bytes.len())
+    }
+}
+
 /// What the caller learns from [`Decoder::feed`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
@@ -157,8 +216,9 @@ pub enum Event {
     Resize { width: u16, height: u16 },
     /// The server rang the bell.
     Bell,
-    /// The server sent clipboard text of this many bytes; it was discarded (no clipboard yet).
-    CutText { len: u32 },
+    /// The server sent clipboard text of this many bytes (ServerCutText). `kept`: all of it is in the caller's
+    /// [`CutBuffer`] ([`Decoder::feed_cut`] got one for every byte of it); otherwise it was read and dropped.
+    CutText { len: u32, kept: bool },
 }
 
 /// The result of one [`Decoder::feed`]: bytes taken and at most one event. Without an event every byte was taken.
@@ -269,10 +329,15 @@ enum State {
     },
     CutHeader,
     ColourMapHeader,
-    /// Bytes read and dropped (clipboard text, colour-map entries); `cut` is the clipboard length to report.
+    /// Colour-map entries, read and dropped.
     Skip {
         rest: u32,
-        cut: Option<u32>,
+    },
+    /// ServerCutText bytes: `rest` of `len` still to come; `keep` while each piece went into the caller's buffer.
+    Cut {
+        rest: u32,
+        len: u32,
+        keep: bool,
     },
     Failed(DecodeError),
 }
@@ -377,8 +442,20 @@ impl Decoder {
     }
 
     /// Takes server bytes, draws into `canvas` and stops at the first event. Call again with the rest (and with an
-    /// empty slice after an event: one may be pending) until it returns no event.
+    /// empty slice after an event: one may be pending) until it returns no event. Clipboard text is read and dropped
+    /// (the clipboard is off).
     pub fn feed(&mut self, data: &[u8], canvas: &mut Canvas<'_>) -> Result<Fed, DecodeError> {
+        self.feed_cut(data, canvas, None)
+    }
+
+    /// [`Decoder::feed`] with the clipboard on: ServerCutText goes into `cut` (wiped first), and
+    /// [`Event::CutText`] says `kept` when every byte of it did.
+    pub fn feed_cut(
+        &mut self,
+        data: &[u8],
+        canvas: &mut Canvas<'_>,
+        mut cut: Option<&mut CutBuffer>,
+    ) -> Result<Fed, DecodeError> {
         if let State::Failed(e) = self.state {
             return Err(e);
         }
@@ -393,7 +470,7 @@ impl Decoder {
         }
         let mut c = 0usize;
         loop {
-            match self.advance(data, &mut c, canvas) {
+            match self.advance(data, &mut c, canvas, cut.as_deref_mut()) {
                 Ok(Progress::More) => {}
                 Ok(Progress::Wait) => {
                     return Ok(Fed {
@@ -478,6 +555,7 @@ impl Decoder {
         data: &[u8],
         c: &mut usize,
         canvas: &mut Canvas<'_>,
+        cut: Option<&mut CutBuffer>,
     ) -> Result<Progress, DecodeError> {
         match self.state {
             State::Failed(e) => Err(e),
@@ -496,34 +574,41 @@ impl Decoder {
                 tx,
                 ty,
             } => self.zrle(data, c, canvas, r, left, rest, tx, ty),
-            State::Skip { rest, cut } => {
-                let avail = data.len().saturating_sub(*c);
-                let take = u32::try_from(avail).unwrap_or(u32::MAX).min(rest);
-                *c = c
-                    .checked_add(usize::try_from(take).map_err(|_| DecodeError::Internal)?)
-                    .ok_or(DecodeError::Internal)?;
-                let rest = rest.saturating_sub(take);
+            State::Skip { rest } => {
+                let (_, rest) = take(data, c, rest)?;
                 if rest == 0 {
                     self.expect(State::MsgType, 1);
-                    return Ok(match cut {
-                        Some(len) => Progress::Event(Event::CutText { len }),
-                        None => Progress::More,
-                    });
+                    return Ok(Progress::More);
                 }
-                self.state = State::Skip { rest, cut };
+                self.state = State::Skip { rest };
+                Ok(Progress::Wait)
+            }
+            State::Cut { rest, len, keep } => {
+                let (piece, rest) = take(data, c, rest)?;
+                // Kept only while every piece reached the buffer (a caller that stops passing it gets `kept: false`).
+                let keep = keep && cut.is_some_and(|b| b.append(piece));
+                if rest == 0 {
+                    self.expect(State::MsgType, 1);
+                    return Ok(Progress::Event(Event::CutText { len, kept: keep }));
+                }
+                self.state = State::Cut { rest, len, keep };
                 Ok(Progress::Wait)
             }
             _ => {
                 if !self.fill(data, c)? {
                     return Ok(Progress::Wait);
                 }
-                self.parsed(canvas)
+                self.parsed(canvas, cut)
             }
         }
     }
 
     /// A fixed-size piece is in `buf`.
-    fn parsed(&mut self, canvas: &mut Canvas<'_>) -> Result<Progress, DecodeError> {
+    fn parsed(
+        &mut self,
+        canvas: &mut Canvas<'_>,
+        cut: Option<&mut CutBuffer>,
+    ) -> Result<Progress, DecodeError> {
         let m = self.msg();
         match self.state {
             State::MsgType => match m.first().copied().unwrap_or(0) {
@@ -563,13 +648,21 @@ impl Decoder {
                 if len > MAX_CUT_TEXT {
                     return Err(DecodeError::CutTextTooLong(len));
                 }
+                let keep = match cut {
+                    Some(b) => {
+                        b.wipe();
+                        true
+                    }
+                    None => false,
+                };
                 if len == 0 {
                     self.expect(State::MsgType, 1);
-                    return Ok(Progress::Event(Event::CutText { len }));
+                    return Ok(Progress::Event(Event::CutText { len, kept: keep }));
                 }
-                self.state = State::Skip {
+                self.state = State::Cut {
                     rest: len,
-                    cut: Some(len),
+                    len,
+                    keep,
                 };
                 Ok(Progress::More)
             }
@@ -578,7 +671,7 @@ impl Decoder {
                 if n == 0 {
                     self.expect(State::MsgType, 1);
                 } else {
-                    self.state = State::Skip { rest: n, cut: None };
+                    self.state = State::Skip { rest: n };
                 }
                 Ok(Progress::More)
             }
@@ -1104,6 +1197,18 @@ fn budget(w: u16, h: u16, factor: u64) -> u64 {
     u64::from(w)
         .saturating_mul(u64::from(h))
         .saturating_mul(factor)
+}
+
+/// Takes up to `rest` bytes of `data` from `*c`: the piece taken and what is left of `rest`.
+fn take<'d>(data: &'d [u8], c: &mut usize, rest: u32) -> Result<(&'d [u8], u32), DecodeError> {
+    let avail = data.len().saturating_sub(*c);
+    let n = u32::try_from(avail).unwrap_or(u32::MAX).min(rest);
+    let end = c
+        .checked_add(usize::try_from(n).map_err(|_| DecodeError::Internal)?)
+        .ok_or(DecodeError::Internal)?;
+    let piece = data.get(*c..end).ok_or(DecodeError::Internal)?;
+    *c = end;
+    Ok((piece, rest.saturating_sub(n)))
 }
 
 fn be16(b: &[u8], at: usize) -> u16 {

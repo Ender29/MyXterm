@@ -89,6 +89,19 @@ pub fn pointer_event(buttons: u8, x: u16, y: u16) -> [u8; 6] {
     b
 }
 
+/// The header of ClientCutText (type 6): 3 padding bytes, then the text's length (rfbproto.rst "ClientCutText").
+/// The text itself (Latin-1, LF line ends) follows it on the wire; the caller writes it from its own buffer, so this
+/// encoder stays fixed-size. `None` above [`crate::update::MAX_CUT_TEXT`] bytes.
+pub fn client_cut_text_header(len: usize) -> Option<[u8; 8]> {
+    let len = u32::try_from(len)
+        .ok()
+        .filter(|&n| n <= crate::update::MAX_CUT_TEXT)?;
+    let mut b = [0u8; 8];
+    b[0] = 6;
+    b[4..8].copy_from_slice(&len.to_be_bytes());
+    Some(b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
