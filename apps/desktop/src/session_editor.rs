@@ -63,9 +63,67 @@ enum Page {
     Network,
     /// Serial sessions: BREAK length and vendor presets.
     Serial,
+    /// Terminal sessions: the terminal type (TERM-126).
+    Terminal,
     /// Terminal sessions: this session's log (TERM-014).
     Logging,
     Bookmark,
+}
+
+/// Session types whose terminal type can be set: what SSH and mosh send as TERM, telnet answers to TTYPE, and local
+/// shells get as TERM (not on Windows, where ConPTY programs don't read TERM).
+fn has_terminal_page(k: Kind) -> bool {
+    match k {
+        Kind::Ssh | Kind::Mosh | Kind::Telnet => true,
+        Kind::Local => !cfg!(windows),
+        Kind::Serial | Kind::Rdp | Kind::Vnc => false,
+    }
+}
+
+/// The Terminal page's choice: one of [`myxterm_sessions::TERM_CHOICES`] or a typed name.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum TermPick {
+    Preset(usize),
+    Other,
+}
+
+/// The choice for a stored terminal type, and the typed name when it is none of the listed ones.
+fn term_pick_of(term: Option<&str>) -> (TermPick, String) {
+    match term {
+        None => (TermPick::Preset(0), String::new()),
+        Some(t) => match myxterm_sessions::TERM_CHOICES.iter().position(|c| *c == t) {
+            Some(i) => (TermPick::Preset(i), String::new()),
+            None => (TermPick::Other, t.to_string()),
+        },
+    }
+}
+
+/// The terminal type to store for a choice: `None` for the default; an error for a typed name that isn't one.
+fn term_of_pick(pick: TermPick, typed: &str) -> Result<Option<String>, String> {
+    use myxterm_sessions::{DEFAULT_TERM, TERM_CHOICES, valid_term};
+    let t = match pick {
+        TermPick::Preset(i) => TERM_CHOICES
+            .get(i)
+            .copied()
+            .unwrap_or(DEFAULT_TERM)
+            .to_string(),
+        TermPick::Other => {
+            let t = typed.trim();
+            if t.is_empty() {
+                return Err(
+                    "terminal type: type a name such as xterm-256color, or pick one".into(),
+                );
+            }
+            if !valid_term(t) {
+                return Err(
+                    "terminal type: letters, digits and . _ + - only, up to 64, starting with a letter or digit"
+                        .into(),
+                );
+            }
+            t.to_string()
+        }
+    };
+    Ok((t != DEFAULT_TERM).then_some(t))
 }
 
 /// Session types with a terminal, which can log.
@@ -104,6 +162,7 @@ enum Field {
     ProxyPort,
     ProxyUser,
     BreakMs,
+    TermOther,
     LogFolder,
     LogTemplate,
     Folder,
@@ -129,6 +188,7 @@ enum Group {
     Presets,
     ProxyMode,
     ProxyCred,
+    TermType,
     LogMode,
     LogExists,
     LogFormat,
@@ -155,6 +215,7 @@ impl Group {
             Group::Presets => "g-presets",
             Group::ProxyMode => "g-proxy-mode",
             Group::ProxyCred => "g-proxy-cred",
+            Group::TermType => "g-term",
             Group::LogMode => "g-log-mode",
             Group::LogExists => "g-log-exists",
             Group::LogFormat => "g-log-format",
@@ -276,6 +337,8 @@ struct Shape {
     vnc_tls: bool,
     /// VNC: something is recorded for this host and port and the session isn't PROD: "Forget TLS record…" shows.
     tls_forget: bool,
+    /// Terminal page: "Other…" is the terminal type, so its name field shows.
+    term_other: bool,
 }
 
 /// The editor's Tab order: every control of the visible form in visual order (header, type row, basic settings,
@@ -394,6 +457,12 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             }
         }
         Page::Serial => o.extend([Stop::from(G::Presets), F::BreakMs.into()]),
+        Page::Terminal => {
+            o.push(G::TermType.into());
+            if s.term_other {
+                o.push(F::TermOther.into());
+            }
+        }
         Page::Logging => {
             o.extend([
                 Stop::from(G::LogMode),
@@ -432,6 +501,9 @@ fn pages_for(kind: Kind) -> Vec<(Page, &'static str)> {
         Kind::Mosh => v.push((Page::Advanced, "SSH login")),
         Kind::Serial => v.push((Page::Serial, "Serial settings")),
         Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Local => {}
+    }
+    if has_terminal_page(kind) {
+        v.push((Page::Terminal, "Terminal"));
     }
     if logs(kind) {
         v.push((Page::Logging, "Logging"));
@@ -636,6 +708,9 @@ pub struct SessionEditor {
     serial_port: Entity<TextInput>,
     baud: Entity<TextInput>,
     break_ms: Entity<TextInput>,
+    /// Terminal page (TERM-126): the terminal type, and the name typed after "Other…".
+    term_pick: TermPick,
+    term_text: Entity<TextInput>,
     telnet_port: Entity<TextInput>,
     rdp_port: Entity<TextInput>,
     vnc_port: Entity<TextInput>,
@@ -1098,6 +1173,8 @@ impl SessionEditor {
             cx,
         );
         let break_ms = field("250", &num(e.serial.break_ms), true, 4, cx);
+        let (term_pick, typed_term) = term_pick_of(e.term.as_deref());
+        let term_text = field(myxterm_sessions::DEFAULT_TERM, &typed_term, true, 64, cx);
         let telnet_port = field(
             "23",
             &if e.kind == Kind::Telnet {
@@ -1152,6 +1229,8 @@ impl SessionEditor {
             serial_port,
             baud,
             break_ms,
+            term_pick,
+            term_text,
             telnet_port,
             rdp_port,
             vnc_port,
@@ -1426,6 +1505,14 @@ impl SessionEditor {
         e.environment = self.env.clone();
         e.credential = self.credential.clone();
         e.favorite = self.favorite;
+        // A type without the Terminal page keeps nothing (a Windows local shell keeps what another computer set).
+        e.term = if has_terminal_page(self.kind) {
+            term_of_pick(self.term_pick, &self.text(&self.term_text, cx))?
+        } else if self.kind == Kind::Local {
+            e.term.take()
+        } else {
+            None
+        };
         e.notes = none_if_empty(self.text(&self.notes, cx));
         e.folder = self
             .text(&self.folder, cx)
@@ -1726,6 +1813,7 @@ impl SessionEditor {
             env_custom: self.env_custom,
             vnc_tls: self.vnc_security_shown(),
             tls_forget: self.tls_forget_shown(cx),
+            term_other: self.term_pick == TermPick::Other,
         }
     }
 
@@ -1953,6 +2041,7 @@ impl SessionEditor {
             Field::ProxyPort => &self.proxy_port,
             Field::ProxyUser => &self.proxy_user,
             Field::BreakMs => &self.break_ms,
+            Field::TermOther => &self.term_text,
             Field::LogFolder => &self.log_folder,
             Field::LogTemplate => &self.log_template,
             Field::Folder => &self.folder,
@@ -2328,6 +2417,14 @@ impl SessionEditor {
                 }
             }
         }
+        // The Terminal page stays only for types that have it.
+        if self.page == Page::Terminal && !has_terminal_page(kind) {
+            self.page = if kind == Kind::Serial {
+                Page::Serial
+            } else {
+                Page::Bookmark
+            };
+        }
     }
 
     /// A click on a type tile goes on to that type's first field (the arrow keys stay on the type row).
@@ -2550,6 +2647,51 @@ impl SessionEditor {
                                 "Vendor values follow each vendor's console documentation."
                             }),
                     )
+                    .into_any_element()
+            }
+            Page::Terminal => {
+                let mut values: Vec<(TermPick, &'static str)> = myxterm_sessions::TERM_CHOICES
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| (TermPick::Preset(i), *t))
+                    .collect();
+                values.push((TermPick::Other, "Other\u{2026}"));
+                let chips = self.chip_row(
+                    Group::TermType,
+                    &values,
+                    self.term_pick,
+                    |this, v| this.term_pick = v,
+                    cx,
+                );
+                let other = self.term_pick == TermPick::Other;
+                let typed = self.text(&self.term_text, cx);
+                let bad = other
+                    && !typed.trim().is_empty()
+                    && !myxterm_sessions::valid_term(typed.trim());
+                let how = match self.kind {
+                    Kind::Telnet => "Sent when the server asks for the terminal type.",
+                    Kind::Local => "Set as TERM for the shell.",
+                    _ => "Sent to the server when the session opens.",
+                };
+                body.child(Self::row("Terminal type", chips, None))
+                    .when(other, |d| {
+                        d.child(Self::row(
+                            "Type name",
+                            div().w(px(220.0)).child(self.input(Field::TermOther)),
+                            None,
+                        ))
+                    })
+                    .when(bad, |d| {
+                        d.child(
+                            Self::hint_line(
+                                "Letters, digits and . _ + - only, up to 64 characters, starting with a letter or digit.",
+                            )
+                            .text_color(c(color::ERROR)),
+                        )
+                    })
+                    .child(Self::hint_line(format!(
+                        "{how} Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
+                    )))
                     .into_any_element()
             }
             Page::Logging => self.logging_page(cx),
@@ -4909,6 +5051,7 @@ mod tests {
             env_custom: false,
             vnc_tls: kind == Kind::Vnc,
             tls_forget: false,
+            term_other: false,
         }
     }
 
@@ -5062,6 +5205,73 @@ mod tests {
         }
     }
 
+    /// TERM-126: the Terminal page's choices map to what is stored: nothing for the default, the listed name, or a
+    /// typed name that passes the same check the connection does; it is offered where TERM means something.
+    #[test]
+    fn the_terminal_page_stores_a_checked_terminal_type() {
+        assert_eq!(term_pick_of(None), (TermPick::Preset(0), String::new()));
+        assert_eq!(
+            term_pick_of(Some("vt100")),
+            (TermPick::Preset(3), String::new())
+        );
+        assert_eq!(
+            term_pick_of(Some("screen-256color")),
+            (TermPick::Other, "screen-256color".into())
+        );
+        assert_eq!(term_of_pick(TermPick::Preset(0), "ignored"), Ok(None));
+        assert_eq!(
+            term_of_pick(TermPick::Preset(3), ""),
+            Ok(Some("vt100".into()))
+        );
+        assert_eq!(
+            term_of_pick(TermPick::Other, " ansi "),
+            Ok(Some("ansi".into()))
+        );
+        assert_eq!(term_of_pick(TermPick::Other, "xterm-256color"), Ok(None));
+        for bad in [
+            "",
+            "   ",
+            "xterm;rm -rf",
+            "$(id)",
+            "-xterm",
+            "a b",
+            &"x".repeat(65),
+        ] {
+            assert!(term_of_pick(TermPick::Other, bad).is_err(), "{bad:?}");
+        }
+        for k in [Kind::Ssh, Kind::Mosh, Kind::Telnet] {
+            assert!(
+                pages_for(k).iter().any(|(p, _)| *p == Page::Terminal),
+                "{k:?}"
+            );
+        }
+        for k in [Kind::Serial, Kind::Rdp, Kind::Vnc] {
+            assert!(
+                !pages_for(k).iter().any(|(p, _)| *p == Page::Terminal),
+                "{k:?}"
+            );
+        }
+        assert_eq!(
+            pages_for(Kind::Local)
+                .iter()
+                .any(|(p, _)| *p == Page::Terminal),
+            !cfg!(windows)
+        );
+        // In tab order: the chips, then the typed name while "Other…" is picked.
+        let mut s = new_shape(Kind::Ssh);
+        s.page = Page::Terminal;
+        let o = tab_order(&s);
+        let at = o
+            .iter()
+            .position(|x| *x == Stop::Group(Group::Pages))
+            .unwrap();
+        assert_eq!(o[at + 1], Stop::Group(Group::TermType));
+        assert!(!o.contains(&Stop::Field(Field::TermOther)));
+        s.term_other = true;
+        let o = tab_order(&s);
+        assert_eq!(o[at + 2], Stop::Field(Field::TermOther));
+    }
+
     /// The pages and the optional controls slot in where they are drawn.
     #[test]
     fn pages_and_optional_controls_take_their_drawn_place() {
@@ -5207,6 +5417,8 @@ mod tests {
                             // Only VNC reads these; the bits of controls VNC doesn't have are reused.
                             vnc_tls: bit(0),
                             tls_forget: bit(2),
+                            // Only the Terminal page reads it (RDP/VNC, which use bit 1, have no such page).
+                            term_other: bit(1),
                         };
                         let o = tab_order(&s);
                         let unique: std::collections::HashSet<_> = o.iter().collect();
@@ -5257,6 +5469,7 @@ mod tests {
             F::ProxyPort,
             F::ProxyUser,
             F::BreakMs,
+            F::TermOther,
             F::LogFolder,
             F::LogTemplate,
             F::Folder,
@@ -5282,6 +5495,7 @@ mod tests {
                 G::Presets,
                 G::ProxyMode,
                 G::ProxyCred,
+                G::TermType,
                 G::LogMode,
                 G::LogExists,
                 G::LogFormat,

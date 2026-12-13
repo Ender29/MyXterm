@@ -102,9 +102,13 @@ impl StreamControl for TelnetCtl {
     }
 }
 
-pub fn telnet_spec(host: &str, port: u16, size: (u16, u16)) -> StreamSpec {
+/// `term` is the TTYPE answer (TERM-126): a saved session's terminal type, already checked, or the default.
+pub fn telnet_spec(host: &str, port: u16, term: &str, size: (u16, u16)) -> StreamSpec {
     let mut cfg = myxterm_telnet::Config::new(host.trim(), port);
     (cfg.cols, cfg.rows) = size;
+    if myxterm_sessions::valid_term(term) {
+        cfg.term_type = term.to_string();
+    }
     StreamSpec {
         connecting: Some(format!("Connecting to {}:{port} (telnet)…", cfg.host)),
         connect: Box::new(move || {

@@ -24,7 +24,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 33] = [
+pub(crate) const SETTINGS: [SettingDef; 36] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -70,9 +70,73 @@ pub(crate) const SETTINGS: [SettingDef; 33] = [
         id: "terminal_font",
         section: "Terminal",
         label: "Terminal font",
-        help: "JetBrains Mono, bundled, ligatures off. Zoom with ⌘+ / ⌘− (Ctrl+Shift on Windows and Linux).",
-        synonyms: &["font", "typeface", "mono", "size", "zoom"],
+        help: "Any fixed-width font installed on this computer. JetBrains Mono is built in (ligatures off). On Windows, Consolas and Cascadia Mono are drawn for ClearType and often look sharper on a light background.",
+        synonyms: &[
+            "font",
+            "typeface",
+            "mono",
+            "monospace",
+            "consolas",
+            "cascadia",
+            "blurry",
+            "fuzzy",
+            "sharp",
+            "cleartype",
+        ],
         needs: Needs::Now,
+    },
+    // TERM-126: the base size every pane zooms from. The help shown is `term_settings::size_help`, built from the
+    // bound shortcuts; this text is what search reads.
+    SettingDef {
+        id: "terminal_font_size",
+        section: "Terminal",
+        label: "Font size",
+        help: "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in.",
+        synonyms: &[
+            "font",
+            "size",
+            "zoom",
+            "bigger",
+            "smaller",
+            "text size",
+            "points",
+        ],
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "terminal_scheme",
+        section: "Terminal",
+        label: "Colour scheme",
+        help: "The terminal's colours, separate from the app's theme. Automatic follows the theme. Session and production markings keep their colours whatever you choose.",
+        synonyms: &[
+            "colour",
+            "color",
+            "colors",
+            "scheme",
+            "palette",
+            "background",
+            "foreground",
+            "ansi",
+            "light",
+            "dark",
+        ],
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "terminal_type",
+        section: "Terminal",
+        label: "Terminal type",
+        help: "Set for each session: Edit session \u{2192} Terminal. xterm-256color unless an old device prints stray characters; then vt100.",
+        synonyms: &[
+            "TERM",
+            "emulation",
+            "terminal type",
+            "vt100",
+            "vt220",
+            "xterm",
+            "xterm-256color",
+        ],
+        needs: Needs::Reconnect,
     },
     // TERM-014 session logging.
     SettingDef {
@@ -455,6 +519,7 @@ impl Workspace {
     pub(super) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
         self.env_labels_init(cx);
+        self.term_settings_init(window, cx);
         if self.settings_search.is_none() {
             let input = cx.new(|cx| TextInput::new("Search settings", "", cx).max_len(80));
             self._subs.push(
@@ -550,6 +615,9 @@ impl Workspace {
             "option_as_meta" => self.option_as_meta != d.option_as_meta,
             "connect_restored" => self.connect_restored != d.connect_restored,
             "open_many_cold" => self.open_many_cold != d.open_many_cold,
+            "terminal_font" => self.term_look.font != d.terminal_font,
+            "terminal_font_size" => self.term_look.size != d.terminal_font_size,
+            "terminal_scheme" => self.term_look.scheme != d.terminal_scheme,
             _ => false,
         }
     }
@@ -586,6 +654,10 @@ impl Workspace {
             }
             "connect_restored" => self.connect_restored = d.connect_restored,
             "open_many_cold" => self.open_many_cold = d.open_many_cold,
+            // These save and apply themselves.
+            "terminal_font" => return self.set_term_font(d.terminal_font, cx),
+            "terminal_font_size" => return self.set_term_size(d.terminal_font_size, cx),
+            "terminal_scheme" => return self.set_term_scheme(d.terminal_scheme, cx),
             "highlight_output" => {
                 self.highlight = d.highlight_output;
                 crate::terminal_view::set_highlight(self.highlight);
@@ -1236,10 +1308,13 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
-            "terminal_font" => div()
+            "terminal_font" => self.term_font_control(locked.is_none(), cx),
+            "terminal_font_size" => self.term_size_control(locked.is_none(), cx),
+            "terminal_scheme" => self.term_scheme_control(locked.is_none(), cx),
+            "terminal_type" => div()
                 .font_family(theme::MONO_FONT)
                 .text_color(c(color::TEXT_SECONDARY))
-                .child("JetBrains Mono")
+                .child(myxterm_sessions::DEFAULT_TERM)
                 .into_any_element(),
             _ => div()
                 .text_color(c(color::TEXT_SECONDARY))
@@ -1288,7 +1363,12 @@ impl Workspace {
                         div()
                             .text_size(px(size::UI_SECONDARY))
                             .text_color(c(color::TEXT_SECONDARY))
-                            .child(def.help),
+                            .child(match id {
+                                "terminal_font_size" => {
+                                    gpui::SharedString::from(super::term_settings::size_help())
+                                }
+                                _ => gpui::SharedString::from(def.help),
+                            }),
                     )
                     .when_some(locked, |d, why| {
                         d.child(
@@ -1477,12 +1557,15 @@ impl Workspace {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 33] = [
+const SETTING_RESET_IDS: [&str; 36] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
     "reset-ui-font",
     "reset-term-font",
+    "reset-term-size",
+    "reset-term-scheme",
+    "reset-term-type",
     "reset-log",
     "reset-log-folder",
     "reset-log-template",
@@ -1654,6 +1737,69 @@ mod tests {
             assert!(matches(d, "log"), "{id}");
             assert_eq!(d.needs, Needs::Reconnect, "{id} applies to new logs");
         }
+    }
+
+    /// TERM-126: the Terminal section in order, findable by the words of the Pikabu report and the TERM names.
+    #[test]
+    fn terminal_rows_are_in_order_and_found_by_what_people_type() {
+        let rows: Vec<&str> = SETTINGS
+            .iter()
+            .filter(|d| d.section == "Terminal")
+            .map(|d| d.id)
+            .take(4)
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                "terminal_font",
+                "terminal_font_size",
+                "terminal_scheme",
+                "terminal_type"
+            ]
+        );
+        let hits = |q: &str| -> Vec<&str> {
+            SETTINGS
+                .iter()
+                .filter(|d| matches(d, q))
+                .map(|d| d.id)
+                .collect()
+        };
+        for (q, id) in [
+            ("blurry", "terminal_font"),
+            ("Consolas", "terminal_font"),
+            ("ClearType", "terminal_font"),
+            ("zoom", "terminal_font_size"),
+            ("colour scheme", "terminal_scheme"),
+            ("color", "terminal_scheme"),
+            ("palette", "terminal_scheme"),
+            ("TERM", "terminal_type"),
+            ("emulation", "terminal_type"),
+            ("vt100", "terminal_type"),
+            ("xterm", "terminal_type"),
+        ] {
+            assert!(hits(q).contains(&id), "{q} finds {id}: {:?}", hits(q));
+        }
+        // The old help promised Ctrl+Shift zoom, which was never bound (review M6).
+        assert!(
+            SETTINGS
+                .iter()
+                .all(|d| !d.help.contains("Ctrl+Shift on Windows"))
+        );
+    }
+
+    /// A lock on a Terminal row names it and leaves the others alone (review S9).
+    #[test]
+    fn terminal_rows_can_be_locked_by_policy() {
+        let p = Policy {
+            origin: "policy test",
+            locked: vec![
+                ("terminal_font", "set by your administrator"),
+                ("terminal_scheme", "set by your administrator"),
+            ],
+        };
+        assert!(p.lock_of("terminal_font").is_some());
+        assert!(p.lock_of("terminal_scheme").is_some());
+        assert_eq!(p.lock_of("terminal_font_size"), None);
     }
 
     #[test]

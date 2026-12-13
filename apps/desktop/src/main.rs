@@ -24,6 +24,7 @@ mod host_index;
 mod host_index_reference;
 mod keys;
 mod keys_view;
+mod list_picker;
 mod nettools_view;
 mod page_scroll;
 mod palette;
@@ -48,6 +49,7 @@ mod splits;
 mod ssh_tab;
 mod tab_menu;
 mod tab_overflow;
+mod term_fonts;
 mod terminal_view;
 mod text_input;
 mod theme;
@@ -1127,6 +1129,34 @@ mod tests {
             matches!(kb.keystrokes(), [k] if k.inner().key == "," && k.inner().modifiers.platform)
                 && kb.action().name().ends_with("OpenSettings")
         }));
+    }
+
+    /// TERM-126 (review M6): the zoom chords the palette, the menus and Settings show are the ones bound: Ctrl+= /
+    /// Ctrl+- / Ctrl+0 off the Mac (the old Settings text said Ctrl+Shift, which was never bound).
+    #[test]
+    fn zoom_labels_match_the_bound_chords_on_both_platforms() {
+        for (mac, want) in [
+            (true, ["⌘=", "⌘-", "⌘0"]),
+            (false, ["Ctrl+=", "Ctrl+-", "Ctrl+0"]),
+        ] {
+            let b = super::key_bindings_for(mac);
+            for (action, key) in [("ZoomIn", "="), ("ZoomOut", "-"), ("ZoomReset", "0")] {
+                assert!(
+                    b.iter().any(|kb| kb.action().name().ends_with(action)
+                        && matches!(kb.keystrokes(), [k] if k.inner().key == key
+                            && !k.inner().modifiers.shift
+                            && if mac { k.inner().modifiers.platform } else { k.inner().modifiers.control })),
+                    "{action} on {key}, mac={mac}"
+                );
+            }
+            if mac == super::platform::IS_MAC {
+                let cmds = super::palette::commands();
+                for (id, label) in ["a-zoom-in", "a-zoom-out", "a-zoom-0"].iter().zip(want) {
+                    let c = cmds.iter().find(|c| c.id == *id).expect(id);
+                    assert_eq!(c.shortcut, label, "{id}");
+                }
+            }
+        }
     }
 
     #[test]

@@ -4087,6 +4087,7 @@ dependencies = [
 name = "myxterm-highlight"
 version = "0.1.0"
 dependencies = [
+ "myxterm-terminal",
  "regex",
 ]
 
@@ -4299,6 +4300,7 @@ name = "myxterm-vault"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
+ "idna",
  "keyring-core",
  "myxterm-paths",
  "nix 0.31.4",

@@ -94,6 +94,52 @@ impl MousePaste {
     }
 }
 
+/// Settings → Terminal → Colour scheme (TERM-126): Automatic follows the theme (MyXterm Night / Day / Night HC);
+/// any other choice stays whatever the theme (UI_SPEC §9: a scheme the user chose never changes by itself).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum TerminalScheme {
+    #[default]
+    Auto,
+    Night,
+    Day,
+    NightHc,
+    Slate,
+    Sand,
+}
+
+impl TerminalScheme {
+    pub const ALL: [TerminalScheme; 6] = [
+        TerminalScheme::Auto,
+        TerminalScheme::Night,
+        TerminalScheme::Day,
+        TerminalScheme::NightHc,
+        TerminalScheme::Slate,
+        TerminalScheme::Sand,
+    ];
+
+    /// The fixed scheme, or `None` for Automatic.
+    pub fn fixed(self) -> Option<myxterm_terminal::Scheme> {
+        use myxterm_terminal::Scheme as S;
+        match self {
+            TerminalScheme::Auto => None,
+            TerminalScheme::Night => Some(S::Night),
+            TerminalScheme::Day => Some(S::Day),
+            TerminalScheme::NightHc => Some(S::NightHc),
+            TerminalScheme::Slate => Some(S::Slate),
+            TerminalScheme::Sand => Some(S::Sand),
+        }
+    }
+}
+
+fn default_terminal_font_size() -> u8 {
+    crate::theme::size::TERMINAL_FONT as u8
+}
+
+fn is_default_terminal_font_size(v: &u8) -> bool {
+    *v == default_terminal_font_size()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     #[serde(default)]
@@ -167,6 +213,24 @@ pub struct Settings {
     /// "Open all" / "Open selected" (SESS-102) open cold tabs instead of connecting. Off by default.
     #[serde(default)]
     pub open_many_cold: bool,
+    /// Settings → Terminal → Font (TERM-126): a family installed on this computer; `None` = the bundled JetBrains
+    /// Mono. Kept as written even while that family isn't installed (the bundled one is drawn and the row says so),
+    /// so a settings file copied between computers works again where the font exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terminal_font: Option<String>,
+    /// Settings → Terminal → Font size: the size every pane zooms from, 8–32 (clamped when applied).
+    #[serde(
+        default = "default_terminal_font_size",
+        skip_serializing_if = "is_default_terminal_font_size"
+    )]
+    pub terminal_font_size: u8,
+    /// Settings → Terminal → Colour scheme.
+    #[serde(default, skip_serializing_if = "is_auto_scheme")]
+    pub terminal_scheme: TerminalScheme,
+}
+
+fn is_auto_scheme(s: &TerminalScheme) -> bool {
+    *s == TerminalScheme::Auto
 }
 
 /// Session log format (see `myxterm_sessionlog::Format`).
@@ -374,6 +438,9 @@ impl Default for Settings {
             option_as_meta: OptionAsMeta::Off,
             connect_restored: false,
             open_many_cold: false,
+            terminal_font: None,
+            terminal_font_size: default_terminal_font_size(),
+            terminal_scheme: TerminalScheme::Auto,
         }
     }
 }
@@ -749,6 +816,47 @@ mod tests {
             !MousePaste::MiddleClick.pastes_on(true) && MousePaste::MiddleClick.pastes_on(false)
         );
         assert!(MousePaste::Both.pastes_on(true) && MousePaste::Both.pastes_on(false));
+    }
+
+    /// TERM-126: font, size and scheme default to the bundled font, 13 and Automatic, are written only when changed,
+    /// and round-trip; a scheme name this build doesn't know drops only that key (lenient read), keeping the rest.
+    #[test]
+    fn terminal_look_defaults_round_trip_and_unknown_schemes_fall_back() {
+        let d = Settings::default();
+        assert_eq!(d.terminal_font, None);
+        assert_eq!(d.terminal_font_size, 13);
+        assert_eq!(d.terminal_scheme, TerminalScheme::Auto);
+        let text = toml::to_string(&d).expect("write");
+        assert!(!text.contains("terminal_"), "{text}");
+        let s = Settings {
+            terminal_font: Some("Cascadia Mono".into()),
+            terminal_font_size: 15,
+            terminal_scheme: TerminalScheme::NightHc,
+            ..Settings::default()
+        };
+        let text = toml::to_string(&s).expect("write");
+        assert!(text.contains("terminal_scheme = \"night-hc\""), "{text}");
+        let back: Settings = toml::from_str(&text).expect("read");
+        assert_eq!(back, s);
+        for t in TerminalScheme::ALL {
+            match t.fixed() {
+                None => assert_eq!(t, TerminalScheme::Auto),
+                Some(scheme) => {
+                    let text = toml::to_string(&Settings {
+                        terminal_scheme: t,
+                        ..Settings::default()
+                    })
+                    .expect("write");
+                    assert!(text.contains(scheme.id()), "{text}");
+                }
+            }
+        }
+        let table: toml::Table =
+            toml::from_str("terminal_scheme = \"neon\"\nterminal_font_size = 14").expect("toml");
+        let (read, bad) = lenient(&table);
+        assert_eq!(read.terminal_scheme, TerminalScheme::Auto);
+        assert_eq!(read.terminal_font_size, 14);
+        assert_eq!(bad, ["terminal_scheme"]);
     }
 
     #[test]

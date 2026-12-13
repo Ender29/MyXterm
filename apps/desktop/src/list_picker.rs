@@ -1,0 +1,484 @@
+//! A popover list to pick one of many (TERM-126, review M2): a search field over a virtualized list, used by Settings →
+//! Terminal for the font and the colour scheme. Keyboard first: the search field has focus; ↑ ↓ Page Up/Down move
+//! the highlight without leaving it (Home and End too while the field is empty), Enter picks, Esc or Tab closes
+//! without a change, and a click outside is Esc. Picking only reports; the owner applies it (on commit, never on
+//! highlight, so arrowing through fonts doesn't resize every pane per key).
+
+use crate::assets::icon;
+use crate::text_input::{InputEvent, TextInput};
+use crate::theme::{self, c, color, lit, size};
+use gpui::prelude::FluentBuilder;
+use gpui::{
+    App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
+    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, ScrollStrategy,
+    SharedString, StatefulInteractiveElement, Styled, Subscription, UniformListScrollHandle,
+    Window, div, px, uniform_list,
+};
+
+/// Rows shown at once before the list scrolls.
+pub const VISIBLE_ROWS: usize = 8;
+const ROW_H: f32 = 30.0;
+/// The popover's width: at least the control it opens from (Fable: max(control, 280 px)).
+pub const WIDTH: f32 = 320.0;
+
+/// A colour-scheme row's sample: background, foreground and eight ANSI colours.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Swatch {
+    pub bg: u32,
+    pub fg: u32,
+    pub colours: [u32; 8],
+}
+
+#[derive(Debug, Clone)]
+pub struct PickItem {
+    /// What [`PickerEvent::Picked`] reports.
+    pub id: SharedString,
+    pub label: SharedString,
+    pub detail: Option<SharedString>,
+    pub swatch: Option<Swatch>,
+    /// Shown in the preview line while this row is highlighted (fonts).
+    pub font: Option<gpui::Font>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PickerEvent {
+    Picked(SharedString),
+    Dismissed,
+}
+
+pub struct ListPicker {
+    /// "Terminal font", "Colour scheme": the list's name.
+    name: &'static str,
+    search: Option<Entity<TextInput>>,
+    items: Vec<PickItem>,
+    /// Indexes into `items` that match the search, in order.
+    shown: Vec<usize>,
+    /// Position in `shown`.
+    highlight: Option<usize>,
+    selected: SharedString,
+    /// Above the list while something is still loading ("Looking for fixed-width fonts…").
+    status: Option<SharedString>,
+    /// Shown when the list has only what was there before loading (e.g. no other fonts found).
+    only_note: Option<SharedString>,
+    footer: Option<SharedString>,
+    scroll: UniformListScrollHandle,
+    focus: FocusHandle,
+    _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<PickerEvent> for ListPicker {}
+
+impl Focusable for ListPicker {
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        match &self.search {
+            Some(s) => s.focus_handle(cx),
+            None => self.focus.clone(),
+        }
+    }
+}
+
+/// Indexes of the items whose label or detail holds every word of `query` (case ignored).
+pub fn filter(items: &[PickItem], query: &str) -> Vec<usize> {
+    let q = query.trim().to_lowercase();
+    items
+        .iter()
+        .enumerate()
+        .filter(|(_, it)| {
+            let hay =
+                format!("{} {}", it.label, it.detail.as_deref().unwrap_or_default()).to_lowercase();
+            q.split_whitespace().all(|w| hay.contains(w))
+        })
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// The highlight after a key: `None` for keys the list doesn't take. `len` rows, `at` the current one.
+pub fn moved(key: &str, at: Option<usize>, len: usize, query_empty: bool) -> Option<usize> {
+    if len == 0 {
+        return None;
+    }
+    let last = len - 1;
+    let at = at.unwrap_or(0);
+    Some(match key {
+        "down" => (at + 1).min(last),
+        "up" => at.saturating_sub(1),
+        "pagedown" => (at + VISIBLE_ROWS).min(last),
+        "pageup" => at.saturating_sub(VISIBLE_ROWS),
+        "home" if query_empty => 0,
+        "end" if query_empty => last,
+        _ => return None,
+    })
+}
+
+impl ListPicker {
+    pub fn new(
+        name: &'static str,
+        items: Vec<PickItem>,
+        selected: SharedString,
+        searchable: bool,
+        cx: &mut Context<Self>,
+    ) -> ListPicker {
+        let mut subs = Vec::new();
+        let search = searchable.then(|| {
+            let input = cx.new(|cx| {
+                TextInput::new("Search", "", cx)
+                    .first_line_paste()
+                    .max_len(80)
+            });
+            subs.push(
+                cx.subscribe(&input, |p: &mut ListPicker, _, _: &InputEvent, cx| {
+                    p.refilter(cx);
+                }),
+            );
+            input
+        });
+        let mut p = ListPicker {
+            name,
+            search,
+            items,
+            shown: Vec::new(),
+            highlight: None,
+            selected,
+            status: None,
+            only_note: None,
+            footer: None,
+            scroll: UniformListScrollHandle::new(),
+            focus: cx.focus_handle(),
+            _subs: subs,
+        };
+        p.refilter(cx);
+        p
+    }
+
+    fn query(&self, cx: &App) -> String {
+        self.search
+            .as_ref()
+            .map(|s| s.read(cx).text())
+            .unwrap_or_default()
+    }
+
+    /// Replaces the rows (a scan finished), keeping the search and, when it is still listed, the highlighted row.
+    pub fn set_items(&mut self, items: Vec<PickItem>, cx: &mut Context<Self>) {
+        let keep = self
+            .highlight
+            .and_then(|h| self.shown.get(h))
+            .and_then(|&i| self.items.get(i))
+            .map(|it| it.id.clone());
+        self.items = items;
+        self.refilter(cx);
+        if let Some(id) = keep
+            && let Some(pos) = self.shown.iter().position(|&i| self.items[i].id == id)
+        {
+            self.highlight = Some(pos);
+        }
+        cx.notify();
+    }
+
+    pub fn set_status(&mut self, status: Option<SharedString>, cx: &mut Context<Self>) {
+        self.status = status;
+        cx.notify();
+    }
+
+    pub fn set_only_note(&mut self, note: Option<SharedString>, cx: &mut Context<Self>) {
+        self.only_note = note;
+        cx.notify();
+    }
+
+    pub fn set_footer(&mut self, footer: Option<SharedString>) {
+        self.footer = footer;
+    }
+
+    fn refilter(&mut self, cx: &mut Context<Self>) {
+        let q = self.query(cx);
+        self.shown = filter(&self.items, &q);
+        // The chosen row while nothing is typed; the first match while searching.
+        self.highlight = if q.trim().is_empty() {
+            self.shown
+                .iter()
+                .position(|&i| self.items[i].id == self.selected)
+                .or((!self.shown.is_empty()).then_some(0))
+        } else {
+            (!self.shown.is_empty()).then_some(0)
+        };
+        if let Some(h) = self.highlight {
+            self.scroll.scroll_to_item(h, ScrollStrategy::Center);
+        }
+        cx.notify();
+    }
+
+    /// The highlighted row's id (tests and the owner's preview).
+    pub fn highlighted(&self) -> Option<&PickItem> {
+        self.highlight
+            .and_then(|h| self.shown.get(h))
+            .and_then(|&i| self.items.get(i))
+    }
+
+    fn pick(&mut self, at: usize, cx: &mut Context<Self>) {
+        if let Some(&i) = self.shown.get(at) {
+            let id = self.items[i].id.clone();
+            cx.emit(PickerEvent::Picked(id));
+        }
+    }
+
+    fn key_down(&mut self, ev: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let key = ev.keystroke.key.as_str();
+        let m = &ev.keystroke.modifiers;
+        if m.control || m.alt || m.platform {
+            return;
+        }
+        match key {
+            "escape" | "tab" => cx.emit(PickerEvent::Dismissed),
+            "enter" => {
+                if let Some(h) = self.highlight {
+                    self.pick(h, cx);
+                }
+            }
+            _ => {
+                let empty = self.query(cx).trim().is_empty();
+                match moved(key, self.highlight, self.shown.len(), empty) {
+                    Some(h) => {
+                        self.highlight = Some(h);
+                        self.scroll.scroll_to_item(h, ScrollStrategy::Nearest);
+                    }
+                    None => return,
+                }
+            }
+        }
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn rows(&self, range: std::ops::Range<usize>, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
+        let tints = theme::tints();
+        range
+            .filter_map(|pos| {
+                let &i = self.shown.get(pos)?;
+                let it = &self.items[i];
+                let lit_row = self.highlight == Some(pos);
+                let chosen = it.id == self.selected;
+                let swatch = it.swatch.map(|s| {
+                    let mut strip = div()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .gap(px(1.0))
+                        .p(px(2.0))
+                        .rounded(px(size::R_SM))
+                        .bg(lit(s.bg))
+                        // A light swatch stays visible on a light popover (and a dark one on a dark popover).
+                        .border_1()
+                        .border_color(c(color::SEPARATOR_STRONG))
+                        .child(
+                            div()
+                                .px(px(3.0))
+                                .text_size(px(size::CAPTION))
+                                .text_color(lit(s.fg))
+                                .child("Aa"),
+                        );
+                    for col in s.colours {
+                        strip = strip.child(div().size(px(8.0)).rounded(px(2.0)).bg(lit(col)));
+                    }
+                    strip
+                });
+                Some(
+                    div()
+                        .id(("pick-row", pos))
+                        .h(px(ROW_H))
+                        .px(px(8.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .rounded(px(size::R_MD))
+                        .cursor_pointer()
+                        .when(lit_row && tints, |d| d.bg(c(color::SELECTED)))
+                        // High contrast has no tinted fills: the highlight is an outline in the focus colour.
+                        .when(lit_row && !tints, |d| {
+                            d.border_2().border_color(c(color::ACCENT))
+                        })
+                        .when(!lit_row, |d| d.hover(|s| s.bg(c(color::HOVER))))
+                        .on_click(cx.listener(move |p, _, _, cx| p.pick(pos, cx)))
+                        .child(
+                            div()
+                                .w(px(14.0))
+                                .flex_none()
+                                .when(chosen, |d| d.child(icon("check", 14.0, color::ACCENT))),
+                        )
+                        .children(swatch)
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .whitespace_nowrap()
+                                .text_color(c(color::TEXT))
+                                .when(chosen, |d| d.font_weight(FontWeight::MEDIUM))
+                                .child(it.label.clone()),
+                        )
+                        .when_some(it.detail.clone(), |d, detail| {
+                            d.child(
+                                div()
+                                    .flex_none()
+                                    .text_size(px(size::CAPTION))
+                                    .text_color(c(color::TEXT_SECONDARY))
+                                    .child(detail),
+                            )
+                        })
+                        .into_any_element(),
+                )
+            })
+            .collect()
+    }
+}
+
+/// The line drawn in a highlighted font: letters that are easy to confuse and the box drawing terminals use.
+pub const PREVIEW: &str = "0O 1lI {}[] ─┼─ The quick brown fox";
+
+impl Render for ListPicker {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let n = self.shown.len();
+        let query = self.query(cx);
+        let preview = self.highlighted().and_then(|it| it.font.clone());
+        let list_h = ROW_H * n.clamp(1, VISIBLE_ROWS) as f32;
+        let empty = if n == 0 {
+            Some(format!(
+                "No {} matches \u{201c}{}\u{201d}.",
+                self.name.to_lowercase(),
+                query.trim()
+            ))
+        } else {
+            None
+        };
+        div()
+            .id("list-picker")
+            .track_focus(&self.focus)
+            .key_context("ListPicker")
+            .on_key_down(cx.listener(Self::key_down))
+            .on_mouse_down_out(cx.listener(|_, _, _, cx| cx.emit(PickerEvent::Dismissed)))
+            .occlude()
+            .w(px(WIDTH))
+            .max_w(px(WIDTH))
+            .p(px(6.0))
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .rounded(px(size::R_LG))
+            .bg(c(color::RAISED))
+            .border_1()
+            .border_color(c(color::BORDER))
+            .shadow(theme::elevation(2))
+            .text_size(px(size::UI_TEXT))
+            .children(self.search.clone())
+            .when_some(self.status.clone(), |d, s| {
+                d.child(
+                    div()
+                        .px(px(8.0))
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(s),
+                )
+            })
+            .when_some(empty, |d, e| {
+                d.child(
+                    div()
+                        .px(px(8.0))
+                        .py(px(6.0))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(e),
+                )
+            })
+            .when(n > 0, |d| {
+                d.child(
+                    uniform_list(
+                        "pick-list",
+                        n,
+                        cx.processor(|p, range: std::ops::Range<usize>, _window, cx| {
+                            p.rows(range, cx)
+                        }),
+                    )
+                    .track_scroll(&self.scroll)
+                    .h(px(list_h)),
+                )
+            })
+            .when_some(self.only_note.clone(), |d, s| {
+                d.child(
+                    div()
+                        .px(px(8.0))
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(s),
+                )
+            })
+            .when_some(preview, |d, font| {
+                d.child(
+                    div()
+                        .mx(px(2.0))
+                        .px(px(8.0))
+                        .py(px(6.0))
+                        .rounded(px(size::R_MD))
+                        .bg(c(color::APP))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .font(font)
+                        .text_size(px(size::TERMINAL_FONT))
+                        .text_color(c(color::TEXT))
+                        .child(PREVIEW),
+                )
+            })
+            .when_some(self.footer.clone(), |d, s| {
+                d.child(
+                    div()
+                        .px(px(8.0))
+                        .text_size(px(size::CAPTION))
+                        .text_color(c(color::TEXT_TERTIARY))
+                        .child(s),
+                )
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(id: &str, label: &str, detail: Option<&str>) -> PickItem {
+        PickItem {
+            id: id.to_string().into(),
+            label: label.to_string().into(),
+            detail: detail.map(|d| d.to_string().into()),
+            swatch: None,
+            font: None,
+        }
+    }
+
+    #[test]
+    fn search_matches_every_word_in_label_or_detail() {
+        let items = [
+            item("", "JetBrains Mono", Some("Bundled, default")),
+            item("Consolas", "Consolas", Some("Suggested on Windows")),
+            item("Courier New", "Courier New", None),
+        ];
+        assert_eq!(filter(&items, ""), [0, 1, 2]);
+        assert_eq!(filter(&items, "co"), [1, 2]);
+        assert_eq!(filter(&items, "CONSOLAS"), [1]);
+        assert_eq!(filter(&items, "windows sugg"), [1]);
+        assert_eq!(filter(&items, "bundled"), [0]);
+        assert!(filter(&items, "xyz").is_empty());
+    }
+
+    #[test]
+    fn keys_move_the_highlight_within_the_list() {
+        assert_eq!(moved("down", Some(0), 3, true), Some(1));
+        assert_eq!(moved("down", Some(2), 3, true), Some(2), "no wrap");
+        assert_eq!(moved("up", Some(0), 3, true), Some(0));
+        assert_eq!(moved("pagedown", Some(0), 20, true), Some(VISIBLE_ROWS));
+        assert_eq!(moved("pageup", Some(3), 20, true), Some(0));
+        assert_eq!(moved("end", Some(0), 20, true), Some(19));
+        assert_eq!(moved("home", Some(9), 20, true), Some(0));
+        // While a search is typed, Home and End move the caret in the field instead.
+        assert_eq!(moved("home", Some(9), 20, false), None);
+        assert_eq!(moved("end", Some(0), 20, false), None);
+        assert_eq!(moved("a", Some(0), 20, true), None);
+        assert_eq!(moved("down", None, 0, true), None);
+    }
+}

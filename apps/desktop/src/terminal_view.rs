@@ -42,6 +42,29 @@ fn snap(v: f32, scale: f32) -> f32 {
     (v * scale).round() / scale
 }
 
+/// The row height for `font_size`: the usual 1.2 lines, or the face's own ascent + descent when that is taller, rounded
+/// up to whole logical px and snapped to device pixels.
+fn line_height(font_size: f32, glyph_h: f32, scale: f32) -> f32 {
+    let usual = (font_size * size::LINE_HEIGHT).round();
+    let need = if glyph_h.is_finite() {
+        glyph_h.ceil()
+    } else {
+        0.0
+    };
+    snap(usual.max(need), scale)
+}
+
+/// A pane's zoom after `delta` (0 = back to the base size), so that base + zoom stays in the terminal range.
+fn zoomed(base: f32, zoom: f32, delta: f32) -> f32 {
+    if delta == 0.0 {
+        return 0.0;
+    }
+    crate::theme::TerminalLook::clamp_size(base + zoom + delta) - base
+}
+
+/// How long a font or base-size change from Settings holds the grid before panes resize (trailing; review M3).
+const METRICS_HOLD: std::time::Duration = std::time::Duration::from_millis(150);
+
 /// Padding (x, y) in logical px, snapped to device pixels.
 fn padding(scale: f32) -> (f32, f32) {
     (snap(PAD_X, scale), snap(PAD_Y, scale))
@@ -308,11 +331,21 @@ pub struct TerminalView {
     /// (OSC 52) is applied only right after (TERM-020).
     typed_at: Option<std::time::Instant>,
     palette: Palette,
-    palette_theme: crate::theme::Theme,
+    /// The theme and the chosen scheme `palette` was built for (TERM-126): rebuilt only when either changes.
+    palette_key: (crate::theme::Theme, Option<myxterm_terminal::Scheme>),
     identity: Identity,
     title: String,
     exited: bool,
+    /// The size this pane draws at: Settings → Terminal's base size plus this pane's own `zoom`, clamped (TERM-103).
     font_size: f32,
+    /// This pane's zoom, in points over or under the base size; ⌘0 / Ctrl+0 sets it back to 0.
+    zoom: f32,
+    /// The font this pane draws with and the [`crate::theme::TerminalLook`] generation it came from.
+    font: gpui::Font,
+    look_generation: Option<u32>,
+    /// A font or base-size change from Settings holds the grid for a moment (review M3): a run of stepper clicks
+    /// resizes every program once, not once per click. Dropping the task cancels the release.
+    metrics_hold: Option<Task<()>>,
     cell: (Pixels, Pixels),
     bounds: Option<Bounds<Pixels>>,
     scroll_acc: f32,
@@ -704,11 +737,15 @@ impl TerminalView {
             focus: cx.focus_handle(),
             typed_at: None,
             palette: crate::theme::terminal_palette(),
-            palette_theme: crate::theme::theme(),
+            palette_key: (crate::theme::theme(), None),
             identity,
             title,
             exited: false,
             font_size: size::TERMINAL_FONT,
+            zoom: 0.0,
+            font: theme::mono_font(),
+            look_generation: None,
+            metrics_hold: None,
             cell: (px(8.0), px(16.0)),
             bounds: None,
             scroll_acc: 0.0,
@@ -914,7 +951,12 @@ impl TerminalView {
                 },
             )
             .map(|r| r.secret)
-            .map_err(|e| e.to_string())
+            .map_err(|e| match e {
+                myxterm_vault::Error::IdentityOnly { .. } => {
+                    myxterm_vault::identity_only_text(&p.label)
+                }
+                e => format!("Saved password not sent: {e}"),
+            })
         });
         let label = self
             .saved_password
@@ -936,7 +978,7 @@ impl TerminalView {
                             )
                         }
                         Ok(_) => ("Not sent: the session ended".into(), true),
-                        Err(e) => (format!("Saved password not sent: {e}"), true),
+                        Err(e) => (e, true),
                     }
                     .into(),
                 );
@@ -1603,6 +1645,9 @@ impl TerminalView {
             cell_width: f32::from(cell_w) as u16,
             cell_height: f32::from(line_h) as u16,
         };
+        if self.metrics_hold.is_some() {
+            return None;
+        }
         if new == self.session.size() || self.resize_held {
             return None;
         }
@@ -2967,13 +3012,22 @@ impl TerminalView {
         cx.notify();
     }
 
+    /// Zooms this pane only (TERM-103), relative to Settings → Terminal → Font size; `0.0` returns it to that size.
     fn zoom(&mut self, delta: f32, cx: &mut Context<Self>) {
-        self.font_size = if delta == 0.0 {
-            size::TERMINAL_FONT
-        } else {
-            (self.font_size + delta).clamp(size::TERMINAL_FONT_MIN, size::TERMINAL_FONT_MAX)
-        };
+        let base = crate::theme::terminal_look(cx).size;
+        self.zoom = zoomed(base, self.zoom, delta);
         cx.notify();
+    }
+
+    /// Holds the grid for [`METRICS_HOLD`] after a font or size change from Settings; another change restarts it.
+    fn hold_for_metrics(&mut self, cx: &mut Context<Self>) {
+        self.metrics_hold = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(METRICS_HOLD).await;
+            let _ = this.update(cx, |v, cx| {
+                v.metrics_hold = None;
+                cx.notify();
+            });
+        }));
     }
 
     fn identity_strip(&self, focused: bool, cx: &mut Context<Self>) -> impl IntoElement {
@@ -3718,12 +3772,27 @@ fn split_host(shown: &str) -> (String, String, String) {
 
 impl Render for TerminalView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // Follow the app theme (cheap: compares a byte; rebuilds the palette only after a switch).
-        if self.palette_theme != crate::theme::theme() {
-            self.palette_theme = crate::theme::theme();
-            self.palette = crate::theme::terminal_palette();
+        // Follow the app theme and Settings → Terminal (cheap: compares two bytes and a counter; rebuilds the palette,
+        // or takes the new font, only after a change).
+        let look = crate::theme::terminal_look(cx);
+        let key = (crate::theme::theme(), look.scheme);
+        let scheme = look.scheme_for(key.0);
+        let (look_generation, base) = (look.generation, look.size);
+        let new_font = (self.look_generation != Some(look_generation)).then(|| look.font.clone());
+        if self.palette_key != key {
+            self.palette_key = key;
+            self.palette = scheme.palette();
         }
-        let mono = theme::mono_font();
+        if let Some(font) = new_font {
+            self.font = font;
+            // Not on the first frame: a new pane fits its grid at once.
+            if self.look_generation.is_some() {
+                self.hold_for_metrics(cx);
+            }
+            self.look_generation = Some(look_generation);
+        }
+        self.font_size = crate::theme::TerminalLook::clamp_size(base + self.zoom);
+        let mono = self.font.clone();
         let font_size = px(self.font_size);
         let font_id = window.text_system().resolve_font(&mono);
         let cell_w = window
@@ -3732,7 +3801,10 @@ impl Render for TerminalView {
             .map(|s| s.width)
             .unwrap_or(px(8.0));
         let scale = window.scale_factor();
-        let line_h = px(snap((self.font_size * size::LINE_HEIGHT).round(), scale));
+        // A face taller than the usual 1.2 line (review M4) gets the rows it needs instead of clipping.
+        let glyph_h = f32::from(window.text_system().ascent(font_id, font_size))
+            + f32::from(window.text_system().descent(font_id, font_size)).abs();
+        let line_h = px(line_height(self.font_size, glyph_h, scale));
         self.take_frame_damage(cx);
         if self.mouse_subs.is_empty() {
             // A held press must end even when its release never reaches this pane (review F2): on blur (another
@@ -3877,7 +3949,7 @@ impl Render for TerminalView {
                                     );
                                 }
                                 if sb_on {
-                                    paint_scrollbar(snapshot, bounds, sb_wide, window);
+                                    paint_scrollbar(snapshot, &palette, bounds, sb_wide, window);
                                 }
                                 if sb_dragging {
                                     // Only while the thumb is held: follow the pointer anywhere in the window.
@@ -4072,7 +4144,13 @@ impl TerminalView {
 
 /// The overlay scrollbar's thumb (issue #175), over the grid's right edge: never part of the layout, so the grid
 /// keeps its columns and rows. Theme roles, so it reads in dark, light and high contrast.
-fn paint_scrollbar(snapshot: &Snapshot, bounds: Bounds<Pixels>, wide: bool, window: &mut Window) {
+fn paint_scrollbar(
+    snapshot: &Snapshot,
+    palette: &Palette,
+    bounds: Bounds<Pixels>,
+    wide: bool,
+    window: &mut Window,
+) {
     let track = f32::from(bounds.size.height) - 2.0 * SB_INSET;
     let Some((top, h)) = thumb_geometry(
         snapshot.history,
@@ -4091,12 +4169,13 @@ fn paint_scrollbar(snapshot: &Snapshot, bounds: Bounds<Pixels>, wide: bool, wind
         ),
         gsize(px(w), px(h)),
     );
-    let role = if wide {
-        color::TEXT_SECONDARY
+    // The scheme's own colours: the bar sits on the terminal background, whatever the UI theme (TERM-126).
+    let colour = if wide {
+        palette.scrollbar_active
     } else {
-        color::SEPARATOR_STRONG
+        palette.scrollbar
     };
-    window.paint_quad(fill(rect, c(role)).corner_radii(px(w / 2.0)));
+    window.paint_quad(fill(rect, lit(colour)).corner_radii(px(w / 2.0)));
 }
 
 /// Keyword highlighting (TERM-015) is app-wide: the Settings switches flip these and windows repaint.
@@ -4312,7 +4391,7 @@ fn paint_grid(
     let roles = role_colours(palette);
     let mut spans = Vec::new();
     let default_fg = lit(palette.foreground);
-    let link_colour = c(color::ACCENT);
+    let link_colour = lit(palette.link);
     for (row, line) in snap.lines.iter().enumerate() {
         if line.text.is_empty() {
             continue;
@@ -4325,7 +4404,11 @@ fn paint_grid(
             let x = bounds.origin.x + (pad.0 - d) * 0.5;
             let cy = y + (line_h - d) * 0.5;
             window.paint_quad(
-                fill(Bounds::new(point(x, cy), gsize(d, d)), c(color::ERROR)).corner_radii(d * 0.2),
+                fill(
+                    Bounds::new(point(x, cy), gsize(d, d)),
+                    lit(palette.mark_error),
+                )
+                .corner_radii(d * 0.2),
             );
         }
         // Backgrounds and selection: walk runs in cell units (wide characters take two cells).
@@ -4474,7 +4557,7 @@ fn paint_marked(
         .sum();
     window.paint_quad(fill(
         Bounds::new(point(x, y), gsize(cell_w * cells.max(1) as f32, line_h)),
-        c(color::RAISED),
+        lit(palette.preedit_bg),
     ));
     let run = TextRun {
         len: text.len(),
@@ -4981,6 +5064,44 @@ pub(crate) fn saved_name(chosen: std::path::PathBuf, html: bool) -> std::path::P
 
 #[cfg(test)]
 mod tests {
+    /// TERM-126: a pane's zoom is an offset from the Settings size, kept so base + zoom stays within 8–32; reset is 0.
+    #[test]
+    fn pane_zoom_is_an_offset_from_the_settings_size_within_range() {
+        use super::zoomed;
+        assert_eq!(zoomed(13.0, 0.0, 1.0), 1.0);
+        assert_eq!(zoomed(13.0, 2.0, -1.0), 1.0);
+        assert_eq!(zoomed(13.0, 5.0, 0.0), 0.0, "reset goes back to the base");
+        assert_eq!(zoomed(31.0, 0.0, 1.0), 1.0);
+        assert_eq!(zoomed(32.0, 0.0, 1.0), 0.0, "never past 32");
+        assert_eq!(zoomed(8.0, 0.0, -1.0), 0.0, "never under 8");
+        // A larger base later (Settings) keeps the pane's offset; the sum is clamped when drawn.
+        assert_eq!(crate::theme::TerminalLook::clamp_size(30.0 + 4.0), 32.0);
+    }
+
+    /// The row height covers the face's ascent + descent (a chosen font may be taller than 1.2 lines) and lands on
+    /// device pixels at 100, 125, 150 and 200 %.
+    #[test]
+    fn row_height_fits_the_face_and_is_pixel_aligned() {
+        use super::line_height;
+        assert_eq!(line_height(13.0, 15.0, 1.0), 16.0, "1.2 lines");
+        assert_eq!(line_height(13.0, 17.3, 1.0), 18.0, "a taller face");
+        assert_eq!(line_height(13.0, f32::NAN, 1.0), 16.0);
+        for scale in [1.0f32, 1.25, 1.5, 2.0] {
+            for size in 8..=32 {
+                let h = line_height(size as f32, size as f32 * 1.3, scale);
+                let device = h * scale;
+                assert!(
+                    (device - device.round()).abs() < 1e-3,
+                    "{size} at {scale}: {h}"
+                );
+                assert!(
+                    h + 0.5 / scale >= (size as f32 * 1.3).ceil(),
+                    "{size} at {scale}: {h}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn web_addresses_under_the_pointer_are_found_and_nothing_else_opens() {
         use super::url_at;
@@ -5838,6 +5959,49 @@ mod strip_ui_tests {
     /// 67 columns), saw the note cut after "Ctrl+Shift" on Windows and without the final "V" on macOS: the note never
     /// gave way, so its end went past the strip. Now the strip's engine detail goes first, then the note's text
     /// (with an ellipsis); the note's end, the key to use, and who and where are never cut.
+    /// TERM-126 (review M3): a font or base-size change from Settings holds the grid briefly, then the pane resizes
+    /// once to the new cell size; a colour-scheme change never resizes.
+    #[gpui::test]
+    fn a_settings_font_change_resizes_the_pane_once_after_a_short_hold(cx: &mut TestAppContext) {
+        let (term, cx) = prod_ssh_pane(cx, "ops@core1.example.test", 1280.0);
+        let draw = |cx: &mut VisualTestContext| {
+            cx.simulate_mouse_move(point(px(400.0), px(301.0)), None, Modifiers::none());
+        };
+        let grid = |cx: &mut VisualTestContext| term.read_with(cx, |t, _| t.session.size());
+        draw(cx);
+        let before = grid(cx);
+        assert!(before.cols > 20 && before.rows > 5, "{before:?}");
+        // A scheme only: same metrics, no hold, no resize.
+        cx.update(|_, cx| {
+            let mut look = crate::theme::terminal_look(cx).clone();
+            look.scheme = Some(myxterm_terminal::Scheme::Sand);
+            cx.set_global(look);
+            cx.refresh_windows();
+        });
+        draw(cx);
+        assert_eq!(grid(cx), before);
+        assert!(term.read_with(cx, |t, _| t.metrics_hold.is_none()));
+        // A larger base size: held at first.
+        cx.update(|_, cx| {
+            let mut look = crate::theme::terminal_look(cx).clone();
+            look.size = 20.0;
+            look.generation = look.generation.wrapping_add(1);
+            cx.set_global(look);
+            cx.refresh_windows();
+        });
+        draw(cx);
+        assert_eq!(grid(cx), before, "held while the change settles");
+        cx.executor().advance_clock(METRICS_HOLD * 2);
+        cx.run_until_parked();
+        draw(cx);
+        let after = grid(cx);
+        assert!(
+            after.cols < before.cols && after.rows < before.rows,
+            "{before:?} -> {after:?}"
+        );
+        assert!(term.read_with(cx, |t, _| t.metrics_hold.is_none()));
+    }
+
     #[gpui::test]
     fn the_prod_mouse_paste_note_is_inside_a_narrow_pane(cx: &mut TestAppContext) {
         set_mouse_paste(crate::app_settings::MousePaste::Both);

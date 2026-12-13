@@ -33,12 +33,80 @@ pub fn theme() -> Theme {
     }
 }
 
+/// The bundled terminal scheme that "Automatic" uses for a theme (MyXterm Night / Day / Night HC).
+pub fn theme_scheme(t: Theme) -> myxterm_terminal::Scheme {
+    use myxterm_terminal::Scheme;
+    match t {
+        Theme::Dark => Scheme::Night,
+        Theme::Light => Scheme::Day,
+        Theme::HighContrast => Scheme::NightHc,
+    }
+}
+
 /// The terminal colour scheme for the active theme (MyXterm Night / Day / High contrast).
 pub fn terminal_palette() -> myxterm_terminal::Palette {
-    match theme() {
-        Theme::Dark => myxterm_terminal::Palette::dark(),
-        Theme::Light => myxterm_terminal::Palette::light(),
-        Theme::HighContrast => myxterm_terminal::Palette::high_contrast(),
+    theme_scheme(theme()).palette()
+}
+
+/// How terminals look, chosen in Settings → Terminal (TERM-126): the font, the base size every pane zooms from, and
+/// the colour scheme (`None` = Automatic, the scheme of the active theme). An App global: Settings replaces it and
+/// refreshes the windows; panes compare `generation` and the scheme each frame (two loads, no allocation) and rebuild
+/// their cell metrics or palette only after a change. Chrome (identity strip, PROD band, tabs) never reads it.
+#[derive(Clone)]
+pub struct TerminalLook {
+    pub font: gpui::Font,
+    /// Bumped by every font or size change, so panes notice without comparing fonts.
+    pub generation: u32,
+    pub size: f32,
+    pub scheme: Option<myxterm_terminal::Scheme>,
+}
+
+impl gpui::Global for TerminalLook {}
+
+impl Default for TerminalLook {
+    fn default() -> TerminalLook {
+        TerminalLook {
+            font: mono_font(),
+            generation: 0,
+            size: size::TERMINAL_FONT,
+            scheme: None,
+        }
+    }
+}
+
+impl TerminalLook {
+    /// The scheme in effect under theme `t`.
+    pub fn scheme_for(&self, t: Theme) -> myxterm_terminal::Scheme {
+        self.scheme.unwrap_or_else(|| theme_scheme(t))
+    }
+
+    /// `size` clamped to the terminal range.
+    pub fn clamp_size(size: f32) -> f32 {
+        size.clamp(size::TERMINAL_FONT_MIN, size::TERMINAL_FONT_MAX)
+    }
+}
+
+/// The app's [`TerminalLook`], or the defaults before Settings set one (and in views tested on their own).
+pub fn terminal_look(cx: &gpui::App) -> &TerminalLook {
+    static DEFAULT: std::sync::OnceLock<TerminalLook> = std::sync::OnceLock::new();
+    cx.try_global::<TerminalLook>()
+        .unwrap_or_else(|| DEFAULT.get_or_init(TerminalLook::default))
+}
+
+/// The terminal font for `family`: ligatures off; the bundled face next, so glyphs a chosen font lacks (box drawing,
+/// powerline) come from it, then the per-OS fallbacks. `None` = the bundled face itself.
+pub fn terminal_font(family: Option<&str>) -> gpui::Font {
+    match family {
+        None => mono_font(),
+        Some(f) => {
+            let mut fallbacks = vec![MONO_FONT.to_string()];
+            fallbacks.extend(mono_fallbacks());
+            gpui::Font {
+                features: no_ligatures(),
+                fallbacks: Some(gpui::FontFallbacks::from_fonts(fallbacks)),
+                ..gpui::font(f.to_string())
+            }
+        }
     }
 }
 
@@ -347,7 +415,8 @@ pub fn no_ligatures() -> gpui::FontFeatures {
     F.get_or_init(gpui::FontFeatures::disable_ligatures).clone()
 }
 
-/// The terminal font: [`MONO_FONT`], ligatures off, per-OS fallbacks. Built once; clones are reference-count bumps.
+/// The bundled terminal font: [`MONO_FONT`], ligatures off, per-OS fallbacks. Built once; clones are reference-count
+/// bumps. Terminals draw [`TerminalLook::font`], which is this unless Settings chose another family.
 pub fn mono_font() -> gpui::Font {
     static F: std::sync::OnceLock<gpui::Font> = std::sync::OnceLock::new();
     F.get_or_init(|| gpui::Font {

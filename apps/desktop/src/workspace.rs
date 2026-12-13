@@ -53,6 +53,8 @@ mod settings_page;
 mod sidebar_tree;
 #[path = "tab_menu_view.rs"]
 mod tab_menu_view;
+#[path = "term_settings.rs"]
+mod term_settings;
 #[path = "toasts.rs"]
 pub(crate) mod toasts;
 #[path = "update_view.rs"]
@@ -502,6 +504,9 @@ pub struct Workspace {
     restore_last: bool,
     connect_restored: bool,
     open_many_cold: bool,
+    /// Settings → Terminal (TERM-126): the stored font, size and scheme, and the page's controls.
+    term_look: term_settings::TermLook,
+    term_ui: term_settings::TermUi,
     active: usize,
     /// A warning or error (stays until dismissed). Confirmations go to `info` and become toasts.
     banner: Option<String>,
@@ -721,6 +726,8 @@ pub(crate) fn target_from_entry(e: &Entry) -> Result<SshTarget, String> {
             jump: e.jump.clone(),
             identity_file: e.identity_file.clone(),
             options: Default::default(),
+            // An invalid hand-edited terminal type is never sent: the default applies (TERM-126).
+            term: None,
         })
     })
 }
@@ -859,6 +866,8 @@ impl Workspace {
             restore_last: settings.restore_last_session,
             connect_restored: settings.connect_restored,
             open_many_cold: settings.open_many_cold,
+            term_look: term_settings::TermLook::from_settings(&settings),
+            term_ui: term_settings::TermUi::new(cx),
             active: 0,
             banner,
             data_notice: settings_notice,
@@ -1018,6 +1027,8 @@ impl Workspace {
             })
             .unwrap_or(true)
         });
+        // TERM-126: the terminal font, size and scheme, before the first pane draws.
+        ws.apply_terminal_look(cx);
         ws.tabs.push(Tab::Home);
         ws.activate(0, window, cx);
         // WS-001: the last session's tabs come back cold (nothing connects; local shells start when looked at).
@@ -1235,7 +1246,11 @@ impl Workspace {
             }
             Kind::Telnet => {
                 let port = entry.port.unwrap_or(myxterm_sessions::TELNET_PORT);
-                let spec = crate::backends::telnet_spec(&entry.host, port, (100, 30));
+                let term = entry
+                    .term_type()
+                    .unwrap_or(myxterm_sessions::DEFAULT_TERM)
+                    .to_string();
+                let spec = crate::backends::telnet_spec(&entry.host, port, &term, (100, 30));
                 let identity = Identity::Telnet {
                     host: entry.host.trim().to_string(),
                     port,
@@ -2006,7 +2021,14 @@ impl Workspace {
             )),
             // Another telnet connection to the same host.
             Identity::Telnet { host, port } => {
-                let spec = crate::backends::telnet_spec(host, *port, (100, 30));
+                // The split's saved session, if any, says which terminal type to announce (TERM-126).
+                let term = session
+                    .as_deref()
+                    .and_then(|id| self.entry_by_id(id))
+                    .and_then(|e| e.term_type().ok())
+                    .unwrap_or(myxterm_sessions::DEFAULT_TERM)
+                    .to_string();
+                let spec = crate::backends::telnet_spec(host, *port, &term, (100, 30));
                 TerminalView::open_stream(spec, identity, cx)
                     .map(|view| self.wire_pane(view, session, window, cx))
             }
@@ -6722,6 +6744,9 @@ impl Workspace {
             option_as_meta: self.option_as_meta,
             connect_restored: self.connect_restored,
             open_many_cold: self.open_many_cold,
+            terminal_font: self.term_look.font.clone(),
+            terminal_font_size: self.term_look.size,
+            terminal_scheme: self.term_look.scheme,
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));
