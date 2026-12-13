@@ -4072,7 +4072,7 @@ impl Render for TerminalView {
                     .overflow_hidden()
                     .bg(lit(palette.background))
                     .track_focus(&self.focus)
-                    .key_context("Terminal")
+                    .key_context(terminal_key_context(ctrl_page_tabs()))
                     .on_key_down(cx.listener(Self::key_down))
                     .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
                     .on_mouse_move(cx.listener(Self::mouse_move))
@@ -4441,6 +4441,32 @@ fn option_as_meta() -> OptionAsMeta {
 /// "Copy on select" and "Paste with the mouse" (TERM-124) are app-wide: Settings flips these.
 static COPY_ON_SELECT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static MOUSE_PASTE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), app-wide, on by default. Off: a focused terminal's key context
+/// carries [`CTRL_PAGE_TO_PROGRAM`], whose `NoAction` bindings (main.rs) hide the tab keys there, so the keys reach
+/// `key_down` and the program gets ESC [5;5~ / ESC [6;5~.
+static CTRL_PAGE_TABS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// The key-context flag a terminal sets while Ctrl+PgUp / Ctrl+PgDn belong to its program.
+pub(crate) const CTRL_PAGE_TO_PROGRAM: &str = "ctrl_page_to_program";
+
+pub(crate) fn set_ctrl_page_tabs(on: bool) {
+    CTRL_PAGE_TABS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn ctrl_page_tabs() -> bool {
+    CTRL_PAGE_TABS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The terminal's key context: `Terminal`, plus [`CTRL_PAGE_TO_PROGRAM`] while the tab keys are turned off.
+fn terminal_key_context(ctrl_page_tabs: bool) -> gpui::KeyContext {
+    let mut kc = gpui::KeyContext::default();
+    kc.add("Terminal");
+    if !ctrl_page_tabs {
+        kc.add(CTRL_PAGE_TO_PROGRAM);
+    }
+    kc
+}
 
 pub(crate) fn set_copy_on_select(on: bool) {
     COPY_ON_SELECT.store(on, std::sync::atomic::Ordering::Relaxed);
@@ -8196,5 +8222,99 @@ mod mouse_report_tests {
         wheel(cx, p, 1.0, Modifiers::none());
         settle(cx);
         assert_eq!(sent(&wire), "\x1b[<64;2;2M");
+    }
+}
+
+/// Issue #201: "Ctrl+PgUp / Ctrl+PgDn switch tabs" (Windows and Linux keymap).
+#[cfg(test)]
+mod ctrl_page_tests {
+    use super::scrollbar_tests::{Wire, settle, test_stream};
+    use super::*;
+    use gpui::{TestAppContext, VisualTestContext};
+
+    /// A terminal inside a host that counts the tab actions, as the workspace handles them.
+    struct TabHost {
+        term: Entity<TerminalView>,
+        prev: usize,
+        next: usize,
+    }
+    impl Render for TabHost {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .size_full()
+                .key_context("Workspace")
+                .on_action(cx.listener(|h, _: &crate::PrevTab, _, _| h.prev += 1))
+                .on_action(cx.listener(|h, _: &crate::NextTab, _, _| h.next += 1))
+                .child(self.term.clone())
+        }
+    }
+
+    fn host(cx: &mut TestAppContext) -> (Entity<TabHost>, Wire, &mut VisualTestContext) {
+        cx.update(|cx| cx.bind_keys(crate::key_bindings_for(false)));
+        let (spec, wire, _feed) = test_stream();
+        let (host, cx) = cx.add_window_view(|window, cx| {
+            let term = TerminalView::open_stream_seeded(
+                spec,
+                Identity::Telnet {
+                    host: "127.0.0.1".into(),
+                    port: 23,
+                },
+                b"",
+                cx,
+            )
+            .expect("view");
+            window.focus(&term.focus_handle(cx), cx);
+            TabHost {
+                term,
+                prev: 0,
+                next: 0,
+            }
+        });
+        cx.simulate_resize(gpui::size(px(800.0), px(600.0)));
+        cx.run_until_parked();
+        (host, wire, cx)
+    }
+
+    fn take(wire: &Wire) -> String {
+        String::from_utf8_lossy(&std::mem::take(&mut *wire.0.lock().expect("wire"))).into_owned()
+    }
+
+    /// On (the default): Ctrl+PgUp / Ctrl+PgDn switch tabs and send nothing. Off: the program gets ESC [5;5~ /
+    /// ESC [6;5~ and no tab moves, while Ctrl+Tab / Ctrl+Shift+Tab still switch tabs.
+    #[gpui::test]
+    fn ctrl_page_keys_switch_tabs_or_reach_the_program(cx: &mut TestAppContext) {
+        let (host, wire, cx) = host(cx);
+        set_ctrl_page_tabs(true);
+        cx.update(|window, _| window.refresh());
+        cx.simulate_keystrokes("ctrl-pageup ctrl-pagedown");
+        settle(cx);
+        assert_eq!(host.read_with(cx, |h, _| (h.prev, h.next)), (1, 1));
+        assert_eq!(take(&wire), "", "the tab keys send nothing");
+
+        set_ctrl_page_tabs(false);
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        cx.simulate_keystrokes("ctrl-pageup ctrl-pagedown");
+        settle(cx);
+        let off = (host.read_with(cx, |h, _| (h.prev, h.next)), take(&wire));
+        cx.simulate_keystrokes("ctrl-shift-tab ctrl-tab");
+        settle(cx);
+        let tab_keys = host.read_with(cx, |h, _| (h.prev, h.next));
+        set_ctrl_page_tabs(true);
+        assert_eq!(off.0, (1, 1), "no tab moved");
+        assert_eq!(off.1, "\x1b[5;5~\x1b[6;5~", "the program got the keys");
+        assert_eq!(
+            tab_keys,
+            (2, 2),
+            "Ctrl+Tab / Ctrl+Shift+Tab still switch tabs"
+        );
+    }
+
+    #[test]
+    fn the_flag_joins_the_terminal_context_only_when_turned_off() {
+        let on = terminal_key_context(true);
+        let off = terminal_key_context(false);
+        assert!(on.contains("Terminal") && !on.contains(CTRL_PAGE_TO_PROGRAM));
+        assert!(off.contains("Terminal") && off.contains(CTRL_PAGE_TO_PROGRAM));
     }
 }

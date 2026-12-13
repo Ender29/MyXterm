@@ -1641,6 +1641,7 @@ impl Workspace {
         let parent = parent.unwrap_or_else(|| self.new_folder_parent());
         if !self.sidebar_open {
             self.sidebar_open = true;
+            self.save_settings();
         }
         if !self.filter.is_empty() {
             self.set_filter(String::new(), cx);

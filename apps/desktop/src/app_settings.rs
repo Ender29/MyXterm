@@ -171,6 +171,10 @@ pub struct Settings {
     /// to the card limit, a list above it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home_list: Option<bool>,
+    /// The user hid the Sessions sidebar (View > Sessions sidebar, ⌘B / Ctrl+Shift+B; issue #212 item 6): the next start opens
+    /// with it hidden. Showing it again clears this.
+    #[serde(default)]
+    pub sidebar_hidden: bool,
     /// Keyword highlighting of terminal output (TERM-015): errors, warnings, state changes, quiet timestamps.
     #[serde(default = "yes")]
     pub highlight_output: bool,
@@ -202,6 +206,10 @@ pub struct Settings {
     /// "Paste with the mouse" (TERM-124). Off by default.
     #[serde(default)]
     pub mouse_paste: MousePaste,
+    /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (Windows and Linux, issue #201). On by default. Off: in a terminal the keys
+    /// go to the program (ESC [5;5~ / ESC [6;5~, vim -p tabs), and tabs switch with Ctrl+Tab / Ctrl+Shift+Tab.
+    #[serde(default = "yes")]
+    pub ctrl_page_switches_tabs: bool,
     /// "Clipboard in RDP tabs" (docs/design/RDP_CLIPBOARD.md §6). Off: the clipboard channel isn't registered.
     #[serde(default = "yes")]
     pub rdp_clipboard: bool,
@@ -430,6 +438,7 @@ impl Default for Settings {
             files_seen: Vec::new(),
             files_dock_hidden: false,
             home_list: None,
+            sidebar_hidden: false,
             highlight_output: true,
             highlight_rich: false,
             recent: Vec::new(),
@@ -440,6 +449,7 @@ impl Default for Settings {
             vnc_client: VncClient::Builtin,
             copy_on_select: false,
             mouse_paste: MousePaste::Off,
+            ctrl_page_switches_tabs: true,
             rdp_clipboard: true,
             restore_last_session: false,
             option_as_meta: OptionAsMeta::Off,
@@ -802,6 +812,18 @@ mod tests {
         assert!(!back.contains("rdp_in_tab"));
     }
 
+    /// Issue #201: Ctrl+PgUp / Ctrl+PgDn switch tabs unless turned off; an older file keeps them on.
+    #[test]
+    fn ctrl_page_tab_keys_are_on_by_default_and_round_trip() {
+        assert!(Settings::default().ctrl_page_switches_tabs);
+        let s: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(s.ctrl_page_switches_tabs);
+        let s: Settings = toml::from_str("ctrl_page_switches_tabs = false").expect("off");
+        assert!(!s.ctrl_page_switches_tabs);
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert!(!back.ctrl_page_switches_tabs);
+    }
+
     /// Discussion #90: copy on select and mouse paste are opt-in on every OS and round-trip.
     #[test]
     fn copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip() {
@@ -950,6 +972,20 @@ mod tests {
             let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
             assert_eq!(back, s);
         }
+    }
+
+    /// Issue #212 item 6: a hidden sidebar is saved; files from before it open with the sidebar shown.
+    #[test]
+    fn a_hidden_sidebar_round_trips() {
+        let old: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(!old.sidebar_hidden);
+        assert!(!Settings::default().sidebar_hidden);
+        let s = Settings {
+            sidebar_hidden: true,
+            ..Settings::default()
+        };
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert!(back.sidebar_hidden);
     }
 
     #[test]
