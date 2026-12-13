@@ -1,3 +1,5 @@
+// Modified by the MyXterm project: logs where activation stands once the window is shown (BUG-136), see
+// MYXTERM_PATCH.md.
 #![deny(unsafe_op_in_unsafe_fn)]
 
 use std::{
@@ -581,6 +583,8 @@ impl WindowsWindow {
                 placement.showCmd = SW_SHOWNOACTIVATE.0 as u32;
             }
             unsafe { SetWindowPlacement(hwnd, &placement)? };
+            // MyXterm (BUG-136): where activation stands once the window is shown (opt-in log).
+            crate::myxterm_caption::note(hwnd, "window shown");
         } else {
             this.state.initial_placement.set(Some(WindowOpenStatus {
                 placement,

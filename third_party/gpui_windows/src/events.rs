@@ -1,3 +1,4 @@
+// Modified by the MyXterm project: title-bar presses keep Windows' activation (BUG-136), see MYXTERM_PATCH.md.
 use std::{cell::Cell, rc::Rc, sync::atomic::Ordering};
 
 use anyhow::Context as _;
@@ -86,6 +87,7 @@ impl WindowsWindowInner {
         wparam: WPARAM,
         lparam: LPARAM,
     ) -> LRESULT {
+        crate::myxterm_caption::trace(handle, msg, wparam, lparam);
         let handled = match msg {
             // `DefWindowProc` answers `MA_NOACTIVATE` for a left click on `HTCAPTION`.
             // The activation is only triggered when `DefWindowProc` handles the following `WM_NCLBUTTONDOWN`.
@@ -93,7 +95,12 @@ impl WindowsWindowInner {
             // whichever window was active before the click. If that handler consumes the
             // press, `DefWindowProc` never sees it, so the window is never activated at all.
             // So, let's eagerly activate the window.
-            WM_MOUSEACTIVATE => Some(MA_ACTIVATE as isize),
+            // MyXterm (BUG-136): except for a left press on the caption, which keeps Windows' own answer, see
+            // `myxterm_caption`.
+            WM_MOUSEACTIVATE => crate::myxterm_caption::mouse_activate_answer(
+                lparam.loword() as u32,
+                lparam.hiword() as u32,
+            ),
             WM_ACTIVATE => self.handle_activate_msg(wparam),
             WM_CREATE => self.handle_create_msg(handle),
             WM_MOVE => self.handle_move_msg(handle, lparam),
@@ -1071,6 +1078,11 @@ impl WindowsWindowInner {
         wparam: WPARAM,
         lparam: LPARAM,
     ) -> Option<isize> {
+        // MyXterm (BUG-136): a left press on the caption activates the window before any click handler runs (upstream
+        // does that through `MA_ACTIVATE`), and `DefWindowProc` then moves it; see `myxterm_caption`.
+        if button == MouseButton::Left && wparam.0 as u32 == HTCAPTION {
+            crate::myxterm_caption::prepare_caption_press(handle);
+        }
         if let Some(mut func) = self.state.callbacks.input.take() {
             let scale_factor = self.state.scale_factor.get();
             let mut cursor_point = POINT {
