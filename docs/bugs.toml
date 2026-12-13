@@ -4204,7 +4204,7 @@ test = "myxterm-desktop: terminal_view::scrollbar_tests::the_thumb_follows_moves
 id = "BUG-095"
 title = "System OpenSSH could exit with 'too long for Unix domain socket' when the control-socket directory had a mid-length path"
 source = "GitHub issue #196 (external report with a patch and tests)"
-report_date = "2026-12-08"
+report_date = "2026-12-10"
 affected_version = "0.1.1 and earlier"
 verification = "confirmed"
 severity = "medium"
@@ -5015,3 +5015,48 @@ title = "Windows: a left press on the title bar keeps Windows' own WM_MOUSEACTIV
 expected = "mouse_activate_answer(HTCAPTION, WM_LBUTTONDOWN or WM_NCLBUTTONDOWN) = None (DefWindowProc decides, MA_NOACTIVATE); HTCLIENT, HTCLOSE, HTTOP left presses and a right press on HTCAPTION = MA_ACTIVATE. The debug log names activation, presses, capture and the move loop, never mouse moves, hit tests, paints or keys. By hand (not automated): on Windows 10 1809 the title bar moves the window right after launch."
 status = "passing"
 test = "gpui_windows (Windows CI): myxterm_caption::myxterm_caption_tests::only_a_left_press_on_the_caption_keeps_windows_own_answer, myxterm_caption::myxterm_caption_tests::only_activation_presses_and_the_move_loop_are_logged"
+
+[[bug]]
+id = "BUG-133"
+title = "The Hosts page's List / Cards choice was forgotten at every start"
+source = "GitHub issue #212, item 4 (SandrKH): 'View mode (list/grid) is not saved'"
+report_date = "2026-12-10"
+affected_version = "0.1.2 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-191"
+# Root cause: `Workspace::home_list` (Some(true) list, Some(false) cards, None automatic) lived only in memory. Fix: it
+# is saved in the app settings (`home_list`, left out of the file while unset) when the user picks a view (the
+# segmented control or "Show as list") and read at start.
+
+[[regression]]
+id = "REG-191"
+title = "The Hosts page's List / Cards choice is saved"
+expected = "3 saved sessions: cards, nothing saved. Clicking List view shows the list and saves home_list = true; clicking Card view shows cards and saves false. Settings files without the key load with nothing picked; an unset value is not written."
+status = "passing"
+test = "myxterm-desktop: workspace::hosts_ui_tests::the_hosts_view_is_remembered, app_settings::tests::hosts_view_and_files_dock_choice_round_trip"
+
+[[bug]]
+id = "BUG-134"
+title = "The Files (SFTP) dock kept opening on new SSH tabs after the user closed it"
+source = "GitHub issue #212, item 5 (SandrKH): 'It keeps opening the SFTP panel on the right; I think it has to do with how settings are remembered'"
+report_date = "2026-12-10"
+affected_version = "0.1.2 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-192"
+# Root cause: with "Open Files automatically" on (the default), closing the dock (Ctrl+Shift+L / the command) was a
+# choice of that one pane only (`Pane::dock`); every other tab, every new tab of a server that had SFTP, and every
+# start opened it again. Fix: closing it by hand on a terminal tab also sets a saved flag (`files_dock_hidden`);
+# while it is set, panes without a choice of their own keep the dock closed (files_auto::dock_open) and the status
+# bar still says "Files ready" when SFTP is up. Opening the dock by hand clears it, and so does switching "Open Files
+# automatically" on. The dock still changes only when the user acts (BUG-075). Not checked by hand.
+
+[[regression]]
+id = "REG-192"
+title = "Closed by hand, the Files dock stays closed on other and new tabs until opened by hand"
+expected = "Auto mode, a pane whose server has SFTP: open by the rule; with the flag set: closed (also while SFTP is pending), status bar 'Files ready' when SFTP is up; a pane's own choice still opens it; with auto off the global toggle rules. The flag round-trips in the settings file and defaults to off."
+status = "passing"
+test = "myxterm-desktop: files_auto::tests::closed_by_hand_the_dock_stays_closed_on_other_tabs, app_settings::tests::hosts_view_and_files_dock_choice_round_trip"
