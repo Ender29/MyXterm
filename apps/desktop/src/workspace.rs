@@ -1459,7 +1459,16 @@ impl Workspace {
         }
         // The tunnel session, looked up now and again at every edit (its environment counts: review VNC-TUNNEL-R1 M8).
         let via = self.vnc_via(entry).cloned();
-        let view = cx.new(|cx| crate::vnc_view::VncView::new(entry, via.as_ref(), window, cx));
+        // Only a session in the sessions file can keep a remembered password (an imported one can't).
+        let saved = self
+            .store
+            .as_ref()
+            .is_some_and(|s| s.get(&entry.id).is_some());
+        if entry.credential.is_some() {
+            self.credential_usage();
+        }
+        let view =
+            cx.new(|cx| crate::vnc_view::VncView::new(entry, via.as_ref(), saved, window, cx));
         let sub = cx.subscribe_in(
             &view,
             window,
@@ -1485,12 +1494,94 @@ impl Workspace {
                         ws.request_close(vec![i], window, cx);
                     }
                 }
+                crate::vnc_view::VncEvent::AssignCredential {
+                    session,
+                    credential,
+                    label,
+                } => {
+                    let result = match ws.store.as_mut() {
+                        Some(store) => assign_credential(store, session, credential),
+                        None => Err("saved sessions are unavailable".into()),
+                    };
+                    match result {
+                        Ok(()) => {
+                            ws.credential_usage();
+                            ws.info = Some(format!(
+                                "Password remembered as \u{201c}{label}\u{201d} in the {}.",
+                                crate::credentials_view::store_name()
+                            ))
+                        }
+                        Err(e) => {
+                            ws.banner = Some(format!(
+                                "The password was saved as \u{201c}{label}\u{201d}, but the session couldn't be updated: {e}. Remember it again from the sign-in card."
+                            ))
+                        }
+                    }
+                    cx.notify();
+                }
+                crate::vnc_view::VncEvent::ForgetSavedPassword {
+                    session,
+                    credential,
+                    label,
+                } => ws.forget_vnc_password(v.clone(), session, credential, label, cx),
             },
         );
         self._subs.push(sub);
         self.vnc_ids.insert(view.entity_id(), entry.id.clone());
         self.tabs.push(Tab::Vnc(view));
         self.activate(self.tabs.len() - 1, window, cx);
+    }
+
+    /// "Forget saved password" on a VNC tab's card: the session stops using the credential; with no other saved
+    /// session using it, it is also removed from the OS store (on the vault thread). The view gets the sentence.
+    fn forget_vnc_password(
+        &mut self,
+        view: Entity<crate::vnc_view::VncView>,
+        session: &str,
+        credential: &str,
+        label: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let unassigned = match self.store.as_mut() {
+            Some(store) => crate::vnc_view::unassign_credential(store, session, credential),
+            None => Err("saved sessions are unavailable".into()),
+        };
+        let store_name = crate::credentials_view::store_name();
+        let others = match unassigned {
+            Ok(n) => n,
+            Err(e) => {
+                view.update(cx, |v, cx| v.forgot(Err(e), cx));
+                return;
+            }
+        };
+        self.credential_usage();
+        cx.notify();
+        if others > 0 {
+            let text = crate::vnc_view::forgot_text(label, others, store_name);
+            view.update(cx, |v, cx| v.forgot(Ok(text), cx));
+            return;
+        }
+        let id = credential.to_string();
+        let rx = crate::vault_io::spawn(move || {
+            let _one_at_a_time = crate::vault_io::write_lock();
+            let mut s = crate::credentials_view::open_store()?;
+            let gone = s.delete(&id).map_err(|e| e.to_string());
+            crate::vault_io::forget_details(&id);
+            gone.map(|_| ())
+        });
+        let label = label.to_string();
+        cx.spawn(async move |_, cx| {
+            let r = rx
+                .await
+                .unwrap_or_else(|_| Err(crate::vault_io::LOST.to_string()));
+            view.update(cx, |v, cx| {
+                v.forgot(
+                    r.map(|()| crate::vnc_view::forgot_text(&label, 0, store_name)),
+                    cx,
+                )
+            });
+        })
+        .detach();
     }
 
     /// The built-in RDP view of `entry`, wired to the workspace; the caller places it in a tab. Creating it moves
