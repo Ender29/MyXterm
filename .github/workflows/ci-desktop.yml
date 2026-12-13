@@ -102,13 +102,13 @@ jobs:
         run: cargo nextest run -p myxterm-vault --locked --no-fail-fast -E 'test(real_)'
       - name: Vendored gpui_windows tests (Windows)
         # third_party/gpui_windows is a path dependency outside the workspace, so nextest above skips it. Only the
-        # MyXterm patch's tests (issue #277); upstream's own tests are Zed's to run.
+        # MyXterm patch's tests (issues #277, #287); upstream's own tests are Zed's to run.
         if: runner.os == 'Windows'
         shell: bash
         run: |
           cargo test -p gpui_windows --lib --locked -- myxterm_ 2>&1 | tee gpui-windows-tests.txt
-          # A filter that matches nothing would pass silently: the patch has 4 tests.
-          grep -q "test result: ok. 4 passed" gpui-windows-tests.txt
+          # A filter that matches nothing would pass silently: the patch has 6 tests.
+          grep -q "test result: ok. 6 passed" gpui-windows-tests.txt
       - name: Status page is current
         run: cargo xtask status --check
       # The RDP engine helper is its own workspace (IronRDP's lockfile can't share the app's). Its tests drive the

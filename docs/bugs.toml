@@ -4961,3 +4961,31 @@ title = "Shift+click extends the existing selection, also with a program trackin
 expected = "With 1002 + 1006 on: Shift+wheel back 50 lines, Shift+click the first visible line, Shift+wheel to the bottom, Shift+click a line near the last row: the selection starts at the first clicked line and spans more than rows + 40 lines; nothing is sent to the program. Shift+double-click selects a word."
 status = "passing"
 test = "myxterm-desktop: terminal_view::mouse_report_tests::shift_click_extends_the_selection"
+
+[[bug]]
+id = "BUG-136"
+title = "Windows 10 1809: the window could not be moved by its title bar until it was minimized and restored"
+source = "GitHub issue #287 (Windows 10 1809, portable, retest of preview-2a6c4cf with a video): each press on the Windows title bar or MyXterm's top row drew the window inactive and nothing moved; after minimizing and restoring it from the taskbar thumbnail the title bar worked"
+report_date = "2026-12-13"
+affected_version = "0.1.2 and earlier, preview-2a6c4cf"
+verification = "plausible"
+severity = "high"
+status = "fixed"
+regression = "REG-194"
+# Not reproduced here (no Windows 10 1809 machine); the fix follows the reporter's video and Windows' own rules.
+# GPUI's Windows backend answers every WM_MOUSEACTIVATE with MA_ACTIVATE. Windows' default is MA_NOACTIVATE for a left
+# press on HTCAPTION: DefWindowProc activates the window while it handles WM_NCLBUTTONDOWN and starts the move only
+# once that worked. With the window not the system's foreground window after launch (the caption still drawn active),
+# every caption press went down that path and failed; the taskbar's restore gave the window the foreground, so it
+# worked afterwards. Fix in the vendored gpui_windows (third_party/gpui_windows, myxterm.patch part 3): a left press on
+# the caption keeps Windows' answer; before such a press reaches the app or DefWindowProc the window takes the
+# foreground (the press is its own input) and a capture left from an earlier press is released.
+# MYXTERM_DEBUG_WINDOW_LOG=<file> logs the activation messages and the foreground/active/focus/capture windows for a
+# case that still fails. BUG-130 (the top row using a move call that does nothing on Windows) stays fixed separately.
+
+[[regression]]
+id = "REG-194"
+title = "Windows: a left press on the title bar keeps Windows' own WM_MOUSEACTIVATE answer; other presses are activated at once"
+expected = "mouse_activate_answer(HTCAPTION, WM_LBUTTONDOWN or WM_NCLBUTTONDOWN) = None (DefWindowProc decides, MA_NOACTIVATE); HTCLIENT, HTCLOSE, HTTOP left presses and a right press on HTCAPTION = MA_ACTIVATE. The debug log names activation, presses, capture and the move loop, never mouse moves, hit tests, paints or keys. By hand (not automated): on Windows 10 1809 the title bar moves the window right after launch."
+status = "passing"
+test = "gpui_windows (Windows CI): myxterm_caption::myxterm_caption_tests::only_a_left_press_on_the_caption_keeps_windows_own_answer, myxterm_caption::myxterm_caption_tests::only_activation_presses_and_the_move_loop_are_logged"
