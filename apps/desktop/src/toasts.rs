@@ -7,6 +7,10 @@
 //! is never pushed out by other toasts, and its 15 s count only while the window is active and the pointer is not on
 //! it. Only then, or a click on Details or its close button, does the user count as told; otherwise a later check
 //! shows it again (at most three times per version). A security release stays until closed.
+//!
+//! The "update checks are on" disclosure (owner decision 2026-12-12) is a toast too, so it never covers a pane's
+//! identity strip or resizes a terminal: Turn off, OK and Details, no timer, never pushed out, gone only when the user
+//! answers it (its close button counts as OK) or decides about checks elsewhere.
 
 use super::*;
 use std::time::{Duration, Instant};
@@ -24,20 +28,25 @@ pub(super) const TOAST_MAX: usize = 3;
 pub(crate) struct Toast {
     pub id: u64,
     pub text: String,
-    pub action: Option<ToastAction>,
+    /// What the toast offers: none, one, or the disclosure's three.
+    pub actions: Vec<ToastAction>,
     /// Set for the "update available" toast.
     pub update: Option<UpdateToastClock>,
+    /// The "update checks are on" disclosure.
+    pub disclosure: bool,
 }
 
-/// The one action a toast can offer.
+/// An action a toast can offer.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-// The Flatpak build (no `update-checker`) never finds an update, so it never makes the update action.
-#[cfg_attr(not(feature = "update-checker"), allow(dead_code))]
 pub(crate) enum ToastAction {
     /// Undo the tree operation with this sequence number (only while it is still the latest one).
     Undo(u64),
     /// Open (or switch to) the Updates tab.
     UpdateDetails,
+    /// The disclosure's "Turn off": update checks off.
+    UpdatesOff,
+    /// The disclosure's "OK": it doesn't come back.
+    UpdatesOk,
 }
 
 impl ToastAction {
@@ -45,6 +54,18 @@ impl ToastAction {
         match self {
             ToastAction::Undo(_) => "Undo",
             ToastAction::UpdateDetails => "Details",
+            ToastAction::UpdatesOff => "Turn off",
+            ToastAction::UpdatesOk => "OK",
+        }
+    }
+
+    /// A distinct element id per action within one toast.
+    fn slot(self) -> usize {
+        match self {
+            ToastAction::Undo(_) => 0,
+            ToastAction::UpdateDetails => 1,
+            ToastAction::UpdatesOff => 2,
+            ToastAction::UpdatesOk => 3,
         }
     }
 }
@@ -89,10 +110,10 @@ impl Exposure {
     }
 }
 
-/// Which toast goes when there are more than [`TOAST_MAX`]: the oldest one that is not the update toast (Fable M1:
-/// three quick "Saved…" confirmations must not push the update announcement out).
-fn evict_index(update: &[bool]) -> Option<usize> {
-    update.iter().position(|u| !u)
+/// Which toast goes when there are more than [`TOAST_MAX`]: the oldest one that is not kept (the update toast and the
+/// disclosure; Fable M1: three quick "Saved…" confirmations must not push the update announcement out).
+fn evict_index(kept: &[bool]) -> Option<usize> {
+    kept.iter().position(|k| !k)
 }
 
 /// Whether a banner text is a warning (stays a banner) rather than a confirmation (becomes a toast).
@@ -133,8 +154,9 @@ impl Workspace {
         self.toasts.push(Toast {
             id,
             text,
-            action,
+            actions: action.into_iter().collect(),
             update: None,
+            disclosure: false,
         });
         self.trim_toasts();
         let ttl = if action.is_some() {
@@ -160,22 +182,46 @@ impl Workspace {
         self.toasts.push(Toast {
             id,
             text: t.text,
-            action: Some(ToastAction::UpdateDetails),
+            actions: vec![ToastAction::UpdateDetails],
             update: Some(UpdateToastClock {
                 version: t.version,
                 sticky: t.sticky,
                 exposure: Exposure::default(),
             }),
+            disclosure: false,
         });
         self.trim_toasts();
         self.update_toast_clock(cx);
         cx.notify();
     }
 
+    /// The "update checks are on" disclosure: stays until answered (no timer), takes no focus, opens nothing.
+    pub(crate) fn push_disclosure_toast(&mut self, text: String, cx: &mut Context<Self>) {
+        self.toasts.retain(|t| !t.disclosure);
+        self.toast_seq += 1;
+        self.toasts.push(Toast {
+            id: self.toast_seq,
+            text,
+            actions: vec![
+                ToastAction::UpdatesOff,
+                ToastAction::UpdatesOk,
+                ToastAction::UpdateDetails,
+            ],
+            update: None,
+            disclosure: true,
+        });
+        self.trim_toasts();
+        cx.notify();
+    }
+
     fn trim_toasts(&mut self) {
         while self.toasts.len() > TOAST_MAX {
-            let kinds: Vec<bool> = self.toasts.iter().map(|t| t.update.is_some()).collect();
-            match evict_index(&kinds) {
+            let kept: Vec<bool> = self
+                .toasts
+                .iter()
+                .map(|t| t.update.is_some() || t.disclosure)
+                .collect();
+            match evict_index(&kept) {
                 Some(i) => {
                     self.toasts.remove(i);
                 }
@@ -240,13 +286,17 @@ impl Workspace {
         .detach();
     }
 
-    /// Closes a toast by the user's hand (its action or its close button): for the update toast, the user was told.
+    /// Closes a toast by the user's hand (its action or its close button): for the update toast, the user was told;
+    /// the disclosure was seen (OK).
     fn close_toast(&mut self, id: u64, cx: &mut Context<Self>) {
-        if let Some(t) = self.toasts.iter().find(|t| t.id == id)
-            && let Some(u) = &t.update
-        {
-            let version = u.version.clone();
-            self.upd.toast_told(&version);
+        if let Some(t) = self.toasts.iter().find(|t| t.id == id) {
+            if let Some(u) = &t.update {
+                let version = u.version.clone();
+                self.upd.toast_told(&version);
+            }
+            if t.disclosure {
+                self.upd.acknowledge();
+            }
         }
         self.toasts.retain(|t| t.id != id);
         if self.toast_hover == Some(id) {
@@ -267,6 +317,8 @@ impl Workspace {
             ToastAction::Undo(seq) => self.tree_undo(Some(seq), cx),
             // Only on this click: the toast itself never opens a tab or moves focus.
             ToastAction::UpdateDetails => self.open_updates(window, cx),
+            ToastAction::UpdatesOff => self.updates_turn_off(cx),
+            ToastAction::UpdatesOk => {}
         }
         cx.notify();
     }
@@ -285,11 +337,83 @@ impl Workspace {
             .items_end();
         for t in &self.toasts {
             let id = t.id;
-            let action = t.action;
             let update = t.update.as_ref();
+            // An action is a plain click target, not a tab stop: a toast never takes focus (the close button is the
+            // keyboard way out; on the disclosure it counts as OK).
+            let action_button = |action: ToastAction, cx: &mut Context<Self>| {
+                let label = action.label();
+                div()
+                    .id(("toast-action", id as usize * 4 + action.slot()))
+                    .debug_selector(move || format!("toast-action-{label}"))
+                    .h(px(22.0))
+                    .px_2()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .rounded(px(size::R_SM))
+                    .cursor_pointer()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c(color::ACCENT))
+                    .hover(|s| s.bg(c(color::HOVER)))
+                    .on_click(cx.listener(move |ws, _, window, cx| {
+                        ws.run_toast_action(id, action, window, cx)
+                    }))
+                    .child(label)
+            };
+            let close = focusable(div().id(("toast-close", id as usize)))
+                .size(px(20.0))
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .rounded(px(size::R_SM))
+                .cursor_pointer()
+                .hover(|s| s.bg(c(color::HOVER)))
+                .on_click(cx.listener(move |ws, _, _, cx| {
+                    ws.close_toast(id, cx);
+                    cx.notify();
+                }))
+                .child(icon("close", 12.0, color::TEXT_TERTIARY));
+            let glyph = match update {
+                Some(u) if u.sticky => icon("lock", 14.0, color::WARN),
+                Some(_) => icon("arrow-down", 14.0, color::ACCENT),
+                None if t.disclosure => icon("info", 14.0, color::ACCENT),
+                None => icon("status-ok", 14.0, color::OK),
+            };
+            let text = div().flex_1().min_w_0().child(t.text.clone());
+            // One action sits on the text's line; several get a row of their own under it.
+            let body = if t.actions.len() > 1 {
+                let mut row = div().flex().justify_end().gap_1();
+                for &action in &t.actions {
+                    row = row.child(action_button(action, cx));
+                }
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .child(
+                        div()
+                            .flex()
+                            .items_start()
+                            .gap_2()
+                            .child(glyph)
+                            .child(text)
+                            .child(close),
+                    )
+                    .child(row)
+            } else {
+                let mut line = div().flex().items_center().gap_2().child(glyph).child(text);
+                for &action in &t.actions {
+                    line = line.child(action_button(action, cx));
+                }
+                line.child(close)
+            };
             stack = stack.child(
                 div()
                     .id(("toast", id as usize))
+                    .when(t.disclosure, |d| {
+                        d.debug_selector(|| "upd-disclosure".into())
+                    })
                     .w(px(320.0))
                     .px_3()
                     .py(px(10.0))
@@ -311,54 +435,9 @@ impl Workspace {
                         }
                         ws.update_toast_clock(cx);
                     }))
-                    .flex()
-                    .items_center()
-                    .gap_2()
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT))
-                    .child(match update {
-                        Some(u) if u.sticky => icon("lock", 14.0, color::WARN),
-                        Some(_) => icon("arrow-down", 14.0, color::ACCENT),
-                        None => icon("status-ok", 14.0, color::OK),
-                    })
-                    .child(div().flex_1().min_w_0().child(t.text.clone()))
-                    // The action is a plain click target, not a tab stop: a toast never takes focus.
-                    .when_some(action, |d, action| {
-                        d.child(
-                            div()
-                                .id(("toast-action", id as usize))
-                                .h(px(22.0))
-                                .px_2()
-                                .flex()
-                                .flex_none()
-                                .items_center()
-                                .rounded(px(size::R_SM))
-                                .cursor_pointer()
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(c(color::ACCENT))
-                                .hover(|s| s.bg(c(color::HOVER)))
-                                .on_click(cx.listener(move |ws, _, window, cx| {
-                                    ws.run_toast_action(id, action, window, cx)
-                                }))
-                                .child(action.label()),
-                        )
-                    })
-                    .child(
-                        focusable(div().id(("toast-close", id as usize)))
-                            .size(px(20.0))
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .justify_center()
-                            .rounded(px(size::R_SM))
-                            .cursor_pointer()
-                            .hover(|s| s.bg(c(color::HOVER)))
-                            .on_click(cx.listener(move |ws, _, _, cx| {
-                                ws.close_toast(id, cx);
-                                cx.notify();
-                            }))
-                            .child(icon("close", 12.0, color::TEXT_TERTIARY)),
-                    ),
+                    .child(body),
             );
         }
         Some(stack)
@@ -408,6 +487,10 @@ mod tests {
         assert_eq!(evict_index(&[false, true, false, false]), Some(0));
         assert_eq!(evict_index(&[true]), None);
         assert_eq!(ToastAction::UpdateDetails.label(), "Details");
+        // [disclosure, update, saved, saved]: both kept, the oldest confirmation goes.
+        assert_eq!(evict_index(&[true, true, false, false]), Some(2));
+        assert_eq!(ToastAction::UpdatesOff.label(), "Turn off");
+        assert_eq!(ToastAction::UpdatesOk.label(), "OK");
     }
 
     #[test]
