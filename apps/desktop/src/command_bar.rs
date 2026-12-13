@@ -553,35 +553,15 @@ impl Workspace {
         }
 
         // Empty space: drags the window; double-click zooms (macOS title-bar setting) or maximizes (Linux).
-        row = row.child(
+        row = row.child(Self::window_drag_area(
             div()
                 .id("cb-drag")
+                .debug_selector(|| "cb-drag".into())
                 .flex_1()
                 .min_w(px(MIN_DRAG))
-                .h_full()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|ws, _: &MouseDownEvent, _, _| ws.drag_armed = true),
-                )
-                .on_mouse_up(
-                    MouseButton::Left,
-                    cx.listener(|ws, _: &gpui::MouseUpEvent, _, _| ws.drag_armed = false),
-                )
-                .on_mouse_move(cx.listener(|ws, _: &gpui::MouseMoveEvent, window, _| {
-                    if std::mem::take(&mut ws.drag_armed) {
-                        window.start_window_move();
-                    }
-                }))
-                .on_click(|ev: &gpui::ClickEvent, window, _| {
-                    if ev.click_count() == 2 {
-                        if crate::platform::IS_MAC {
-                            window.titlebar_double_click();
-                        } else {
-                            window.zoom_window();
-                        }
-                    }
-                }),
-        );
+                .h_full(),
+            cx,
+        ));
 
         // Command search (opens the one box, ⌘K: R3 P4).
         let palette = find("a-palette").map(|c| c.shortcut).unwrap_or("");
@@ -661,6 +641,50 @@ impl Workspace {
         row
     }
 
+    /// Makes `area` act like a title bar: a left-button drag moves the window, a double-click zooms (macOS, per the
+    /// system title-bar setting) or maximizes (Windows, Linux). Used by the command bar's empty space and by the tab
+    /// bar's empty end, so the window can still be moved while the command bar is unpinned (BUG-129).
+    ///
+    /// How depends on the platform ([`DragAreaBehaviour`], BUG-130): GPUI's Windows backend has no
+    /// `start_window_move` (it does nothing), so on Windows the area is marked as a caption instead
+    /// (`WindowControlArea::Drag`, answered as `HTCAPTION` to `WM_NCHITTEST`) and Windows itself moves the window,
+    /// snaps it, maximizes it on a double-click and shows the system menu on a right-click. The marking is ignored by
+    /// the macOS and Linux backends, which use the mouse handlers instead.
+    fn window_drag_area(
+        area: gpui::Stateful<gpui::Div>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let how = DragAreaBehaviour::for_platform(crate::platform::IS_WINDOWS);
+        let area = area.when(how.native_caption, |d| {
+            d.window_control_area(gpui::WindowControlArea::Drag)
+        });
+        if !how.start_move {
+            return area;
+        }
+        area.on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|ws, _: &MouseDownEvent, _, _| ws.drag_armed = true),
+        )
+        .on_mouse_up(
+            MouseButton::Left,
+            cx.listener(|ws, _: &gpui::MouseUpEvent, _, _| ws.drag_armed = false),
+        )
+        .on_mouse_move(cx.listener(|ws, _: &gpui::MouseMoveEvent, window, _| {
+            if std::mem::take(&mut ws.drag_armed) {
+                window.start_window_move();
+            }
+        }))
+        .on_click(|ev: &gpui::ClickEvent, window, _| {
+            if ev.click_count() == 2 {
+                if crate::platform::IS_MAC {
+                    window.titlebar_double_click();
+                } else {
+                    window.zoom_window();
+                }
+            }
+        })
+    }
+
     /// The tab bar's right end: ☰ (shows the bar) while unpinned, and the drawn window controls when the bar that
     /// would hold them is unpinned.
     /// The least width [`Self::tab_bar_tail`] takes (its 8 px minimum, the ☰ button while unpinned, drawn window
@@ -668,7 +692,8 @@ impl Workspace {
     pub(super) fn tab_bar_tail_w(&self, window: &Window) -> f32 {
         let mut w = 8.0 + 4.0; // min width + right padding
         if !self.bar_pinned {
-            w += ICON_BTN;
+            // Without the command bar the tab bar's empty end is the only place to grab the window (BUG-129).
+            w += MIN_DRAG - 8.0 + ICON_BTN;
             if Self::csd(window) {
                 w += self.caption_count(window) as f32 * CAPTION_BTN;
             }
@@ -703,6 +728,18 @@ impl Workspace {
             .items_center()
             .justify_end()
             .pr_1()
+            // The empty end moves the window like a title bar; a spacer of its own, so a press on ☰ or a drawn
+            // window control never arms a window drag. Kept at least MIN_DRAG wide while the command bar (the
+            // usual place to grab the window) is unpinned (BUG-129).
+            .child(Self::window_drag_area(
+                div()
+                    .id("tb-drag")
+                    .debug_selector(|| "tb-drag".into())
+                    .flex_1()
+                    .h_full()
+                    .min_w(px(if unpinned { MIN_DRAG } else { 0.0 })),
+                cx,
+            ))
             .when(unpinned, |d| {
                 d.child(
                     Self::bar_icon_button("tb-show-bar", "menu", "Menus and commands", cx)
@@ -1038,5 +1075,57 @@ mod tests {
                 b.cmd
             );
         }
+    }
+}
+
+/// How a title-bar-like area ([`Workspace::window_drag_area`]) moves the window (BUG-130, issue #287).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct DragAreaBehaviour {
+    /// Marked as the window's caption (`WindowControlArea::Drag`): the OS runs the move, the double-click and the
+    /// system menu itself. Only the Windows backend reads the marking.
+    pub(crate) native_caption: bool,
+    /// The app's own mouse handlers: a press then a move calls `start_window_move`, a double-click zooms. GPUI's
+    /// Windows backend does nothing on `start_window_move`, and handling the double-click there too would maximize
+    /// the window and restore it again at once.
+    pub(crate) start_move: bool,
+}
+
+impl DragAreaBehaviour {
+    pub(crate) const fn for_platform(windows: bool) -> Self {
+        Self {
+            native_caption: windows,
+            start_move: !windows,
+        }
+    }
+}
+
+#[cfg(test)]
+mod drag_area_tests {
+    use super::DragAreaBehaviour;
+
+    /// REG-187 (BUG-130, issue #287): on Windows the drag areas are the OS caption, so a press there starts Windows'
+    /// own move (GPUI has no `start_window_move` on Windows) and a double-click maximizes once; on macOS and Linux
+    /// the app's handlers move and zoom the window, as before.
+    #[test]
+    fn windows_moves_the_window_by_the_native_caption() {
+        let win = DragAreaBehaviour::for_platform(true);
+        assert!(win.native_caption, "Windows: HTCAPTION hit test");
+        assert!(
+            !win.start_move,
+            "Windows: no start_window_move / double-click handler"
+        );
+        let other = DragAreaBehaviour::for_platform(false);
+        assert!(
+            other.start_move && !other.native_caption,
+            "macOS/Linux: {other:?}"
+        );
+        assert_eq!(
+            DragAreaBehaviour::for_platform(crate::platform::IS_WINDOWS),
+            if cfg!(target_os = "windows") {
+                win
+            } else {
+                other
+            },
+        );
     }
 }
