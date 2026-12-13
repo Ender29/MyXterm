@@ -4,7 +4,7 @@ slug: user-requests-after-0-1-2
 publish: 2026-12-13
 kind: announcement
 summary: Seit 0.1.2 habt ihr Schriften, schärferen Text, Zoom und VNC gewünscht. Das steht für 0.1.3 in main, in Arbeit, geplant und noch ungetestet an.
-source: decd4189f2f8
+source: 1c1e1c1ff400
 ---
 
 [0.1.2](/news/myxterm-0-1-2-mouse-and-jump-hosts) ist am 12. Dezember erschienen. Seitdem habt ihr auf GitHub und auf Habr weitergeschrieben. Danke. So steht jede Anfrage am 13. Dezember 2026. **0.1.3 ist noch nicht veröffentlicht.** Alles unter „Neu“ ist nur in `main`.
@@ -43,13 +43,13 @@ Noch ohne Termine. Siehe die [Roadmap](/roadmap).
 - Eine manuelle Reihenfolge der Sitzungen ([#228](https://github.com/adramelech/MyXterm/issues/228)).
 - Eine Option, die Rückfrage beim Schließen zu überspringen ([#227](https://github.com/adramelech/MyXterm/issues/227)).
 - Der Inhalt der Zwischenablage vor dem Einfügen mehrerer Zeilen ([#226](https://github.com/adramelech/MyXterm/issues/226)).
-- Tabs verschieben ([#213](https://github.com/adramelech/MyXterm/issues/213)).
+- Einen Tab auf den aktuellen ziehen, um beide nebeneinander zu sehen, wie in Termius ([#213](https://github.com/adramelech/MyXterm/issues/213)).
 - Alle Befehle protokollieren ([#202](https://github.com/adramelech/MyXterm/issues/202)).
 - Freies Umbelegen der Tasten in den Einstellungen ([#201](https://github.com/adramelech/MyXterm/issues/201)).
 
 Apps für iOS und Android kommen, sobald die Desktop-App stabil und vollständig ist.
 
-## Wir warten auf eure Rückmeldung
+## Ihr Rückmeldung fehlt
 
 Bei drei Korrekturen aus 0.1.2 brauchen wir ein Wort der Melder: SSH-Anmeldung mit Passwort ([#208](https://github.com/adramelech/MyXterm/issues/208)), Hänger an COM-Ports ([#217](https://github.com/adramelech/MyXterm/issues/217)) und das Fenster auf kleinen Bildschirmen ([#221](https://github.com/adramelech/MyXterm/issues/221)). Läuft es mit 0.1.2 jetzt bei euch? Ein kurzer Kommentar im Issue genügt.
 

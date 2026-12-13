@@ -42,7 +42,7 @@ No dates yet. See the [roadmap](/roadmap).
 - A manual order of sessions ([#228](https://github.com/adramelech/MyXterm/issues/228)).
 - An option to skip the close confirmation ([#227](https://github.com/adramelech/MyXterm/issues/227)).
 - The clipboard text shown before a multi-line paste ([#226](https://github.com/adramelech/MyXterm/issues/226)).
-- Moving tabs ([#213](https://github.com/adramelech/MyXterm/issues/213)).
+- Drag a tab into the current one to see both side by side, as in Termius ([#213](https://github.com/adramelech/MyXterm/issues/213)).
 - Logging all commands ([#202](https://github.com/adramelech/MyXterm/issues/202)).
 - Full key rebinding in Settings ([#201](https://github.com/adramelech/MyXterm/issues/201)).
 

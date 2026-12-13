@@ -4,7 +4,7 @@ slug: user-requests-after-0-1-2
 publish: 2026-12-13
 kind: announcement
 summary: Desde 0.1.2 pidieron fuentes, texto más nítido, zoom y VNC. Esto está en main para 0.1.3, en curso, planeado y sin probar.
-source: decd4189f2f8
+source: 1c1e1c1ff400
 ---
 
 [0.1.2](/news/myxterm-0-1-2-mouse-and-jump-hosts) salió el 12 de diciembre. Desde entonces siguieron escribiendo en GitHub y en Habr. Gracias. Así está cada petición el 13 de diciembre de 2026. **0.1.3 aún no está publicada.** Todo lo de «Novedades» está solo en `main`.
@@ -43,7 +43,7 @@ Aún sin fechas. Vea la [hoja de ruta](/roadmap).
 - Orden manual de las sesiones ([#228](https://github.com/adramelech/MyXterm/issues/228)).
 - Una opción para omitir la confirmación al cerrar ([#227](https://github.com/adramelech/MyXterm/issues/227)).
 - Mostrar el contenido del portapapeles antes de pegar varias líneas ([#226](https://github.com/adramelech/MyXterm/issues/226)).
-- Mover pestañas ([#213](https://github.com/adramelech/MyXterm/issues/213)).
+- Arrastrar una pestaña sobre la actual para ver ambas lado a lado, como en Termius ([#213](https://github.com/adramelech/MyXterm/issues/213)).
 - Registrar todos los comandos ([#202](https://github.com/adramelech/MyXterm/issues/202)).
 - Reasignación completa de teclas en Ajustes ([#201](https://github.com/adramelech/MyXterm/issues/201)).
 

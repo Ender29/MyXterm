@@ -4,7 +4,7 @@ slug: user-requests-after-0-1-2
 publish: 2026-12-13
 kind: announcement
 summary: Після 0.1.2 ви просили шрифти, чіткіший текст, масштаб і VNC. Що вже в main для 0.1.3, що в роботі, що заплановано і що ще не перевірено.
-source: decd4189f2f8
+source: 1c1e1c1ff400
 ---
 
 [0.1.2](/news/myxterm-0-1-2-mouse-and-jump-hosts) вийшла 12 грудня. Відтоді ви й далі писали на GitHub і на Хабрі. Дякуємо. Ось як стоїть кожне прохання станом на 13 грудня 2026 року. **0.1.3 ще не випущена.** Усе з розділу «Додано» поки лише в `main`.
@@ -43,7 +43,7 @@ source: decd4189f2f8
 - Ручний порядок сесій ([#228](https://github.com/adramelech/MyXterm/issues/228)).
 - Параметр «не питати під час закриття» ([#227](https://github.com/adramelech/MyXterm/issues/227)).
 - Показ вмісту буфера обміну перед вставкою кількох рядків ([#226](https://github.com/adramelech/MyXterm/issues/226)).
-- Переміщення вкладок ([#213](https://github.com/adramelech/MyXterm/issues/213)).
+- Перетягування вкладки на поточну, щоб бачити обидві поруч, як у Termius ([#213](https://github.com/adramelech/MyXterm/issues/213)).
 - Журнал усіх команд ([#202](https://github.com/adramelech/MyXterm/issues/202)).
 - Повне перепризначення клавіш у налаштуваннях ([#201](https://github.com/adramelech/MyXterm/issues/201)).
 
