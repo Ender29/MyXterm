@@ -27,7 +27,8 @@ marked otherwise; every test that depends on one cites it.
    - **Apple Screen Sharing (Apple DH, type 30) is phase 1b**, after phase 1, with its own caps (prime and key
      ≤ 512 bytes, 2 ≤ g < p−1, 1 < y < p−1) and never for PROD (it sends the macOS account password to whoever is
      on the path). Phase 2: Tight + JPEG, clipboard, RSA-AES, ContinuousUpdates/Fence.
-   - Phase 1 clipboard: ServerCutText is drained (≤ 1 MiB) and dropped; ClientCutText is never sent.
+   - Phase 1 clipboard: ServerCutText is drained (≤ 1 MiB) and dropped; ClientCutText is never sent. Amended
+     2026-12-13: classic cut text in Latin-1 both ways, behind a setting (point 16).
 2. **Own client in three crates, the protocol in a helper process per tab.**
    - `crates/rfb` (`myxterm-rfb`): the sans-IO RFB core. Bytes in, actions out; no socket, no clock, no thread.
      Handshake and security-policy state machine, VNC authentication (RustCrypto `des`), VeNCrypt negotiation,
@@ -240,6 +241,33 @@ marked otherwise; every test that depends on one cites it.
       failure. Residual: after an abort or a kill nothing is released. `TCP_NODELAY` and `SO_KEEPALIVE` are set.
     - *Canvas*: kept in the helper (CopyRect needs it); its size is capped by area as well as by side; a resize
       inside an update resets the damage collected so far.
+16. **Clipboard text** (2026-12-13). Classic RFB cut text (rfbproto.rst "ServerCutText", "ClientCutText"), Latin-1
+    only; the Extended Clipboard pseudo-encoding (UTF-8, larger text) is a later step. Settings > Remote desktop >
+    "Clipboard in VNC tabs", default on, read when a connection starts; it travels in the connect request (pipe
+    VERSION 3), and with it off the helper drains and counts server text as in phase 1 and sends none.
+    - *Local to remote only on an explicit act*: the paste chord in the captured, focused tab or "Send clipboard
+      text" in the strip menu, never on focus, capture or a change of the local clipboard. One pure function
+      (`myxterm_vnc::clipboard::may_send`) decides: connected, input on (never in view-only), the clipboard on, and
+      for PROD multi-line text a second paste press within 5 s, as RDP. PROD on a route with an unencrypted leg
+      sends nothing. `Sequence` refuses the command outside `Connected` or with the clipboard off. The text goes
+      before the chord's keys, in one ordered queue. Text the remote copied, or the text sent last, is not sent
+      again until the remote copies (echo guard).
+    - *Remote to local*: on an encrypted route (TLS verified or pinned, or an SSH tunnel to the VNC server's own
+      loopback) the text goes on the OS clipboard when the tab has the keyboard and had input in the last 3 s; on a
+      route with an unencrypted leg only within 3 s of a copy chord in the tab. Otherwise the tab holds the latest
+      text for "Copy remote text". Held text is wiped on disconnect, a new attempt and close, and never logged.
+    - *Text*: anything above U+00FF sends nothing (a notice says why). CRLF and CR become LF, text ends at the first
+      NUL, C0 controls other than TAB and LF, DEL and C1 are removed both ways, and an empty result is no text. The
+      app re-checks every helper report against these rules.
+    - *Caps*: server text up to 1 MiB (the core's cap; larger ends the session), kept in one buffer the helper
+      makes at connect and only with the clipboard on, so the update path still allocates nothing; it reaches the
+      app as at most 2 MiB of UTF-8, inside the 4 MiB event frame. Text to the server is capped at 16 KiB, not
+      1 MiB: the helper's command frame is 20 KiB and no cap was raised for this. The core's fixed outbound buffer
+      is used only in the handshake; after it, the helper's write buffer is sized once so a ClientCutText never
+      makes it grow, and it is wiped after the text is written.
+    - *macOS*: with the clipboard on, ⌘C, ⌘X and ⌘V go as Ctrl, through the chord mapping RDP tabs use
+      (`remote_view::capture::clipboard_chord`); the copy and paste rules shared with RDP live in
+      `remote_view::clipboard`.
 
 ## Consequences
 - More code of our own (the handshake, five decoders, VeNCrypt and their tests: re-estimated after the handshake
