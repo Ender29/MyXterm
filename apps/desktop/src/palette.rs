@@ -480,6 +480,15 @@ pub fn commands() -> Vec<Cmd> {
             "",
             TabActions
         ),
+        // TERM-125 (issue #202): in Tools; no shortcut in v1 (review CMD_HISTORY_R1 M1: ⌘⇧H / Ctrl+Shift+H is Go to Hosts).
+        c!(
+            "a-history",
+            "Tools",
+            "list",
+            "Command history…",
+            "",
+            CommandHistory
+        ),
         c!(
             "a-creds",
             "Tools",
