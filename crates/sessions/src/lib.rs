@@ -649,8 +649,46 @@ pub struct Entry {
     /// Terminal sessions: this session's logging (TERM-014). Default = follow Settings → Logging.
     #[serde(default, skip_serializing_if = "LogOptions::is_default")]
     pub log: LogOptions,
+    /// Terminal sessions (SSH, Mosh, Telnet, local shells outside Windows): the terminal type told to the server, as
+    /// `TERM` or the SSH pty-req / telnet TTYPE answer (TERM-126). `None` = [`DEFAULT_TERM`]. Only the name sent
+    /// changes; MyXterm always emulates xterm. Checked by [`valid_term`]; written only when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub term: Option<String>,
     #[serde(skip)]
     pub origin: Origin,
+}
+
+/// The terminal type sent when a session sets none.
+pub const DEFAULT_TERM: &str = "xterm-256color";
+
+/// The terminal types offered as choices in the session editor (anything else is typed in "Other…"). `linux` is
+/// left out on purpose: MyXterm sends xterm key sequences, so `TERM=linux` would break function keys and Home/End.
+pub const TERM_CHOICES: [&str; 4] = [DEFAULT_TERM, "xterm", "vt220", "vt100"];
+
+/// A terminal type a session may send: 1–64 characters from `A–Z a–z 0–9 . _ + -`, starting with a letter or digit.
+/// The set is safe as an environment value, a pty-req string and a telnet TTYPE answer, and never reads as an option
+/// (no leading `-`). Case is kept (some network gear wants `VT100`).
+pub fn valid_term(t: &str) -> bool {
+    let b = t.as_bytes();
+    (1..=64).contains(&b.len())
+        && b[0].is_ascii_alphanumeric()
+        && b.iter()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'+' | b'-'))
+}
+
+impl Entry {
+    /// The terminal type to send for this session: its own (checked with [`valid_term`]) or [`DEFAULT_TERM`]. A
+    /// hand-edited value that isn't valid is refused here, so it never reaches a server or an environment.
+    pub fn term_type(&self) -> Result<&str, String> {
+        match self.term.as_deref() {
+            None => Ok(DEFAULT_TERM),
+            Some(t) if valid_term(t) => Ok(t),
+            Some(t) => Err(format!(
+                "terminal type `{}` isn't valid: letters, digits and . _ + - only, up to 64, starting with a letter or digit",
+                t.escape_debug()
+            )),
+        }
+    }
 }
 
 /// The words that mean production on their own, whatever the labels say: `prod`, `production`, `prd` and `live`.
@@ -1971,6 +2009,57 @@ mod tests {
         assert!(matches!(s.save(), Err(Error::Invalid(ref w)) if w.contains("read-only")));
         assert!(s.add(entry("y", "h", None, None)).is_err());
         assert!(!path.exists(), "nothing written");
+    }
+
+    /// TERM-126: the terminal type is checked before it can reach a server or an environment, keeps its case, and
+    /// is written only when a session sets one (files without it stay readable by earlier versions).
+    #[test]
+    fn terminal_type_is_validated_and_written_only_when_set() {
+        for good in [
+            "xterm-256color",
+            "xterm",
+            "vt100",
+            "VT100",
+            "vt220",
+            "screen.xterm-256color",
+            "xterm+256",
+            "a",
+            &"x".repeat(64),
+        ] {
+            assert!(valid_term(good), "{good}");
+        }
+        for bad in [
+            "",
+            "-oProxyCommand=x",
+            ".hidden",
+            "_x",
+            "xterm 256",
+            "xterm;id",
+            "xterm$(id)",
+            "xterm\n",
+            "xterm\u{0}",
+            "ксterm",
+            &"x".repeat(65),
+        ] {
+            assert!(!valid_term(bad), "{bad:?}");
+        }
+        for t in TERM_CHOICES {
+            assert!(valid_term(t), "{t}");
+        }
+        assert!(!TERM_CHOICES.contains(&"linux"));
+
+        let mut e = entry("r", "192.0.2.1", None, None);
+        assert_eq!(e.term_type(), Ok(DEFAULT_TERM));
+        let text = toml::to_string(&e).expect("write");
+        assert!(!text.contains("term"), "{text}");
+        e.term = Some("VT100".into());
+        assert_eq!(e.term_type(), Ok("VT100"));
+        let text = toml::to_string(&e).expect("write");
+        assert!(text.contains("term = \"VT100\""), "{text}");
+        let back: Entry = toml::from_str(&text).expect("read");
+        assert_eq!(back.term.as_deref(), Some("VT100"));
+        e.term = Some("vt100; rm -rf ~".into());
+        assert!(e.term_type().is_err());
     }
 
     #[test]

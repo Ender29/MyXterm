@@ -13,6 +13,8 @@ pub struct SshTarget {
     pub identity_file: Option<String>,
     /// Advanced settings of a saved session (terminal connection only; the Files panel never runs a remote command).
     pub options: SshOptions,
+    /// The terminal type of a saved session (TERM-126), already checked; `None` = xterm-256color. Terminal only.
+    pub term: Option<String>,
 }
 
 impl SshTarget {
@@ -202,6 +204,10 @@ impl SshTarget {
                 "-o".into(),
                 "ControlPersist=15".into(),
             ]);
+        }
+        // OpenSSH sends the TERM of its own environment in the pty-req (TERM-126). A structured value, never a shell word.
+        if let Some(t) = &self.term {
+            env.push(("TERM".to_string(), t.clone()));
         }
         args.push("--".into());
         args.push(self.destination());
@@ -751,6 +757,9 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
             .map(|j| j.split(',').map(str::trim).collect::<Vec<_>>().join(",")),
         identity_file: e.identity_file.clone(),
         options: e.ssh.clone(),
+        term: e
+            .term_type()
+            .map(|t| (t != myxterm_sessions::DEFAULT_TERM).then(|| t.to_string()))?,
     };
     if !t.is_builtin() {
         if t.has_proxy() && t.jump.is_some() {
@@ -864,6 +873,10 @@ pub fn mosh_command(
             "C.UTF-8"
         };
         env.push(("LC_ALL".to_string(), lang.to_string()));
+    }
+    // mosh-client tells the server the TERM of its own environment (TERM-126).
+    if let Some(term) = &t.term {
+        env.push(("TERM".to_string(), term.clone()));
     }
     Ok(Command {
         program: Some(mosh.to_string_lossy().into_owned()),
@@ -1070,6 +1083,9 @@ impl SshTarget {
         };
         t.keepalive = secs(self.options.keepalive_secs);
         t.timeout = secs(self.options.connect_timeout_secs);
+        if let Some(term) = &self.term {
+            t.term = term.clone();
+        }
         Ok(t)
     }
 }
@@ -2039,5 +2055,47 @@ mod tests {
             base.args.iter().find(|a| a.starts_with("ControlPath="))
         );
         assert!(t.command_in_dir("/a\0b").is_none());
+    }
+
+    /// TERM-126: a session's terminal type reaches the server by every route (system OpenSSH and mosh through
+    /// their TERM, the built-in engine in its pty-req), the default sends nothing extra, and a hand-edited value that
+    /// isn't valid is refused before anything runs.
+    #[test]
+    fn the_session_terminal_type_is_sent_by_every_ssh_route() {
+        let term_of = |c: &Command| {
+            c.env
+                .iter()
+                .find(|(k, _)| k == "TERM")
+                .map(|(_, v)| v.clone())
+        };
+        let mut e = myxterm_sessions::entry("gear", "192.0.2.7", Some("admin"), None);
+        let t = from_entry(&e).expect("valid");
+        assert_eq!(t.term, None);
+        assert_eq!(term_of(&t.command()), None, "the PTY default applies");
+        assert_eq!(
+            t.builtin(Some("me")).expect("builtin").term,
+            "xterm-256color"
+        );
+        e.term = Some("VT100".into());
+        let t = from_entry(&e).expect("valid");
+        assert_eq!(term_of(&t.command()).as_deref(), Some("VT100"));
+        assert_eq!(t.builtin(Some("me")).expect("builtin").term, "VT100");
+        e.kind = myxterm_sessions::Kind::Mosh;
+        let c = mosh_command(
+            &e,
+            std::path::Path::new("/usr/bin/mosh"),
+            "ssh",
+            None,
+            &[("LANG", Some("C.UTF-8"))],
+        )
+        .expect("mosh");
+        assert_eq!(term_of(&c).as_deref(), Some("VT100"));
+        e.term = Some("vt100 -oProxyCommand=x".into());
+        assert!(from_entry(&e).unwrap_err().contains("terminal type"));
+        // The Files panel's options carry no terminal type (it opens no terminal).
+        e.term = Some("vt220".into());
+        e.kind = myxterm_sessions::Kind::Ssh;
+        let t = from_entry(&e).expect("valid");
+        assert!(!t.shared_options().iter().any(|a| a.contains("vt220")));
     }
 }
