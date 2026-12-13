@@ -4987,3 +4987,31 @@ title = "SSH user names with '@' work in quick connect, -l, ssh://, saved sessio
 expected = "a@b.com@host, a@b.com@host:2222, ssh -p 2200 a@b.com@10.0.0.5, ssh -l admin@target bastion, ssh://a@b.com@host:2222/, a@b.com@[2001:db8::1]:22 and CORP\\ann@corp.example@gw parse with the user before the last @; the system ssh argv ends with -- and user@host; a saved session with user ann@corp.example is valid; a tunnel destination a@b.com@bastion:2222 parses; Copy SSH command gives `ssh -J admin@target@jump a@b.com@h`. Refused: @host, a leading -, ; $( ` ' in the name, whitespace and control characters, more than 255 characters."
 status = "passing"
 test = "myxterm-desktop: connect::tests::user_names_with_an_at_sign_are_accepted, tab_menu::tests::ssh_command_is_built_from_validated_fields_and_quoted; myxterm-tunnels: tests::a_user_name_with_an_at_sign_is_accepted"
+
+[[bug]]
+id = "BUG-136"
+title = "Windows 10 1809: the window could not be moved by its title bar until it was minimized and restored"
+source = "GitHub issue #287 (Windows 10 1809, portable, retest of preview-2a6c4cf with a video): each press on the Windows title bar or MyXterm's top row drew the window inactive and nothing moved; after minimizing and restoring it from the taskbar thumbnail the title bar worked"
+report_date = "2026-12-13"
+affected_version = "0.1.2 and earlier, preview-2a6c4cf"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+regression = "REG-194"
+# Not reproduced here (no Windows 10 1809 machine); the fix follows the reporter's video and Windows' own rules.
+# GPUI's Windows backend answers every WM_MOUSEACTIVATE with MA_ACTIVATE. Windows' default is MA_NOACTIVATE for a left
+# press on HTCAPTION: DefWindowProc activates the window while it handles WM_NCLBUTTONDOWN and starts the move only
+# once that worked. With the window not the system's foreground window after launch (the caption still drawn active),
+# every caption press went down that path and failed; the taskbar's restore gave the window the foreground, so it
+# worked afterwards. Fix in the vendored gpui_windows (third_party/gpui_windows, myxterm.patch part 3): a left press on
+# the caption keeps Windows' answer; before such a press reaches the app or DefWindowProc the window takes the
+# foreground (the press is its own input) and a capture left from an earlier press is released.
+# MYXTERM_DEBUG_WINDOW_LOG=<file> logs the activation messages and the foreground/active/focus/capture windows for a
+# case that still fails. BUG-130 (the top row using a move call that does nothing on Windows) stays fixed separately.
+
+[[regression]]
+id = "REG-194"
+title = "Windows: a left press on the title bar keeps Windows' own WM_MOUSEACTIVATE answer; other presses are activated at once"
+expected = "mouse_activate_answer(HTCAPTION, WM_LBUTTONDOWN or WM_NCLBUTTONDOWN) = None (DefWindowProc decides, MA_NOACTIVATE); HTCLIENT, HTCLOSE, HTTOP left presses and a right press on HTCAPTION = MA_ACTIVATE. The debug log names activation, presses, capture and the move loop, never mouse moves, hit tests, paints or keys. By hand (not automated): on Windows 10 1809 the title bar moves the window right after launch."
+status = "passing"
+test = "gpui_windows (Windows CI): myxterm_caption::myxterm_caption_tests::only_a_left_press_on_the_caption_keeps_windows_own_answer, myxterm_caption::myxterm_caption_tests::only_activation_presses_and_the_move_loop_are_logged"
