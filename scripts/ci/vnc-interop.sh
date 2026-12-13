@@ -48,7 +48,11 @@ pw=$(openssl rand -hex 4)
 echo "::add-mask::$pw"
 wrong="x${pw:1}"
 echo "::add-mask::$wrong"
-vncpasswd=$(command -v tigervncpasswd || command -v vncpasswd)
+for tool in Xvnc x11vnc Xvfb xterm ssh ssh-keygen ss openssl /usr/sbin/sshd; do
+  command -v "$tool" > /dev/null || { echo "::error::$tool is not installed" >&2; exit 1; }
+done
+vncpasswd=$(command -v tigervncpasswd || command -v vncpasswd) ||
+  { echo "::error::neither tigervncpasswd nor vncpasswd is installed (package tigervnc-tools)" >&2; exit 1; }
 printf '%s\n' "$pw" | "$vncpasswd" -f > "$secret/vncpasswd"
 chmod 600 "$secret/vncpasswd"
 test -s "$secret/vncpasswd"

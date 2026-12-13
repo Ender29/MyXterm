@@ -61,7 +61,7 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources  # packages.microsoft.com is not needed and its 403s break apt
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
-            mold tigervnc-standalone-server tigervnc-common x11vnc xvfb openssh-server openssl \
+            mold tigervnc-standalone-server tigervnc-common tigervnc-tools x11vnc xvfb openssh-server openssl \
             xterm x11-utils xfonts-base
       - name: Build the engine and the interop harness
         run: |
