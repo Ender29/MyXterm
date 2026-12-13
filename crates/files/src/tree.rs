@@ -126,11 +126,20 @@ impl Tree {
     }
 }
 
+/// What a parked transfer's question showed: an answer applies only to exactly that.
+#[derive(Debug)]
+enum Shown {
+    /// A conflict: the (size, mtime) of the existing file.
+    Conflict((u64, Option<u32>)),
+    /// An edit upload's question.
+    Edit(EditShown),
+}
+
 struct Loop<'c, 'a, F> {
     ctx: Ctx<'a, F>,
     ended: &'c std::cell::Cell<bool>,
-    /// Transfers waiting for an answer (they wait aside, the queue keeps moving), with the state the question showed.
-    parked: HashMap<u64, (TransferRequest, (u64, Option<u32>))>,
+    /// Transfers waiting for an answer (they wait aside, the queue keeps moving), with what the question showed.
+    parked: HashMap<u64, (TransferRequest, Shown)>,
     /// Answered ones, run before anything new.
     rerun: VecDeque<TransferRequest>,
     trees: HashMap<u64, Tree>,
@@ -184,16 +193,20 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
                 choice,
                 apply_all,
             } => {
-                if let Some((mut t, shown)) = self.parked.remove(&id) {
+                // Only conflict questions take conflict answers: an edit question never does (R1 M1).
+                let conflict = matches!(self.parked.get(&id), Some((_, Shown::Conflict(_))));
+                if conflict && let Some((mut t, Shown::Conflict(shown))) = self.parked.remove(&id) {
                     if apply_all {
                         control.remember(id, choice);
                         // The rest of the batch that is already waiting takes the same answer.
                         let batch = control.batch_of(id);
                         let same: Vec<u64> = self
                             .parked
-                            .keys()
-                            .copied()
-                            .filter(|other| control.batch_of(*other) == batch)
+                            .iter()
+                            .filter(|(other, (o, _))| {
+                                !o.is_edit() && control.batch_of(**other) == batch
+                            })
+                            .map(|(other, _)| *other)
                             .collect();
                         for other in same {
                             if let Some((o, _)) = self.parked.remove(&other) {
@@ -205,6 +218,33 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
                     self.rerun.push_front(t);
                 }
             }
+            Answer::Edit { id, answer } => match self.parked.remove(&id) {
+                Some((t, Shown::Edit(_))) if answer == EditAnswer::Keep => {
+                    self.finished(
+                        t,
+                        Err(Stop::Skipped(
+                            "kept your copy; nothing was written on the server".into(),
+                        )),
+                    )
+                    .await;
+                }
+                Some((mut t, Shown::Edit(shown))) => {
+                    let approved = match &mut t {
+                        TransferRequest::EditUpload { approvals, .. } => approvals.approve(&shown),
+                        _ => false,
+                    };
+                    if approved {
+                        self.rerun.push_front(t);
+                    } else {
+                        // Retargeted: only "keep" ends it.
+                        self.parked.insert(id, (t, Shown::Edit(shown)));
+                    }
+                }
+                Some(other) => {
+                    self.parked.insert(id, other);
+                }
+                None => {}
+            },
         }
     }
 
@@ -230,12 +270,19 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
         } else {
             self.transfer(&t).await
         };
-        if let Err(Stop::Park(shown)) = result {
-            let mut t = t;
-            t.set_answer(None);
-            self.parked.insert(id, (t, shown));
-            return;
-        }
+        let result = match result {
+            Err(Stop::Park(shown)) => {
+                let mut t = t;
+                t.set_answer(None);
+                self.parked.insert(id, (t, Shown::Conflict(shown)));
+                return;
+            }
+            Err(Stop::Ask(shown)) => {
+                self.parked.insert(id, (t, Shown::Edit(*shown)));
+                return;
+            }
+            r => r,
+        };
         self.finished(t, result).await;
     }
 
@@ -286,6 +333,17 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
                 };
                 upload(&ctx, local, remote_dir, *id, &name, *answer, kind).await
             }
+            TransferRequest::EditDownload {
+                id,
+                remote,
+                local_file,
+            } => edit::download_edit(&ctx, remote, local_file, *id, &name).await,
+            TransferRequest::EditUpload {
+                id,
+                local,
+                baseline,
+                approvals,
+            } => edit::upload_edit(&ctx, local, baseline, approvals, *id, &name).await,
         }
     }
 
@@ -293,6 +351,8 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
     /// folder copies never follow links).
     async fn folder_root(&self, t: &TransferRequest) -> Result<bool, String> {
         match t {
+            // Edit transfers are single files and check what they name themselves.
+            TransferRequest::EditDownload { .. } | TransferRequest::EditUpload { .. } => Ok(false),
             TransferRequest::Download { remote, .. } => {
                 let Ok(m) = self.ctx.fs.lstat(remote).await else {
                     return Ok(false); // the file transfer reports the error
@@ -377,6 +437,9 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
                     ))
                 }
                 .await
+            }
+            TransferRequest::EditDownload { .. } | TransferRequest::EditUpload { .. } => {
+                Err("an edit transfer is never a folder".into())
             }
         };
         let (pair, _created) = match root {
@@ -564,6 +627,30 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
         let Some(parent) = t.folder() else {
             ctx.control.finish(id);
             notify(match result {
+                Ok(Done {
+                    at,
+                    verified,
+                    edit: Some(baseline),
+                    ..
+                }) if matches!(t, TransferRequest::EditDownload { .. }) => Event::EditDownloaded {
+                    id,
+                    name,
+                    local: at,
+                    baseline,
+                    verified,
+                },
+                Ok(Done {
+                    verified,
+                    commit,
+                    edit: Some(baseline),
+                    ..
+                }) => Event::EditUploaded {
+                    id,
+                    name,
+                    baseline,
+                    verified,
+                    commit,
+                },
                 Ok(done) => {
                     let source = if t.mode() == Mode::Move {
                         remove_source(ctx.fs, &t, done.source).await
@@ -591,7 +678,9 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
                     target,
                     reason,
                 },
-                Err(Stop::Park(_)) => unreachable!("parked transfers are not finished"),
+                Err(Stop::Park(_) | Stop::Ask(_)) => {
+                    unreachable!("parked transfers are not finished")
+                }
             });
             return;
         };
@@ -631,7 +720,9 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
                         "{name}: {reason}; nothing was written (in-place writes are chosen per file)"
                     )),
 
-                    Stop::Park(_) => unreachable!("parked transfers are not finished"),
+                    Stop::Park(_) | Stop::Ask(_) => {
+                        unreachable!("parked transfers are not finished")
+                    }
                 }
             }
         }
@@ -910,6 +1001,10 @@ async fn remove_source<F: RemoteFs>(
             Ok(_) => SourceAfter::KeptBecause("it changed after it was copied".into()),
             Err(e) => SourceAfter::KeptBecause(format!("couldn't check it: {e}")),
         },
+        // Edit transfers are copies.
+        TransferRequest::EditDownload { .. } | TransferRequest::EditUpload { .. } => {
+            SourceAfter::Kept
+        }
     }
 }
 

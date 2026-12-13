@@ -6,7 +6,8 @@ mod ftp_mock;
 
 use ftp_mock::{Mock, Opts};
 use myxterm_files::{
-    Commit, ConflictChoice, Event, Files, FolderSummary, FtpSource, Verified, is_temp_name,
+    Commit, ConflictChoice, EditBaseline, Event, Files, FolderSummary, FtpSource, Verified,
+    is_temp_name,
 };
 use myxterm_ftp::{Config, Credentials, Password, Security};
 use sha2::Digest;
@@ -480,4 +481,40 @@ fn no_temp_files(dir: &Path) -> bool {
         }
     }
     true
+}
+
+/// SFTP-006: FTP has no checked replace, so editing is refused both ways and nothing is written on either side.
+#[test]
+fn edit_transfers_are_refused_over_ftp() {
+    let h = Harness::start("edit", Opts::with_hash());
+    h.mock.add_file(b"/app.conf", b"server");
+    let local = h.local().join("app.conf");
+    h.files.download_edit("/app.conf", local.clone());
+    match h.next() {
+        Event::TransferFailed { message, .. } => {
+            assert!(message.contains("needs SFTP"), "{message}")
+        }
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    assert!(!local.exists());
+    let mine = h.local_file("app.conf", b"mine");
+    let baseline = EditBaseline {
+        path: "/app.conf".into(),
+        size: 6,
+        mtime: None,
+        sha256: sha256_hex(b"server"),
+        uid: None,
+        gid: None,
+        permissions: None,
+    };
+    h.files.upload_edit(mine.clone(), baseline);
+    match h.next() {
+        Event::TransferFailed { message, .. } => {
+            assert!(message.contains("needs SFTP"), "{message}")
+        }
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    assert_eq!(h.mock.file(b"/app.conf").as_deref(), Some(&b"server"[..]));
+    assert_eq!(std::fs::read(&mine).expect("read"), b"mine");
+    assert!(h.leftovers().is_empty());
 }
