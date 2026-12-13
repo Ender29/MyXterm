@@ -205,9 +205,9 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 | Tier | Total | Planned | In progress | Partial | Implemented | Verified |
 |---|---|---|---|---|---|---|
 | P0 (v1.0) | 96 | 31 | 1 | 64 | 0 | 0 |
-| P1 | 77 | 62 | 0 | 12 | 3 | 0 |
+| P1 | 78 | 62 | 0 | 12 | 4 | 0 |
 | P2 | 58 | 55 | 1 | 2 | 0 | 0 |
-| All | 231 | 148 | 2 | 78 | 3 | 0 |
+| All | 232 | 148 | 2 | 78 | 4 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -220,6 +220,7 @@ All of this is in the current release for macOS, Windows and Linux. Items that b
 - GPU-rendered terminal, local shells (zsh, bash, fish, PowerShell, WSL detection), tabs and split panes.
 - A tab menu (rename, duplicate, disconnect but keep the tab, close other tabs, copy the SSH command); tabs reorder by drag or by keys.
 - Scrollback search, a paste guard (asks before multi-line pastes; on PROD before any paste with a line break), working-directory tracking, per-pane font zoom.
+- Copy and paste with `Ctrl+Shift+C` / `Ctrl+Shift+V` (⌘C / ⌘V on the Mac); optional copy on select, paste with a mouse button and, on Windows and Linux, `Ctrl+C` copies a selection and `Ctrl+V` pastes. None of the options apply in PROD sessions ([how it works](https://myxterm.org/docs/getting-started#copy-paste)).
 - Links that programs print (OSC 8) show their real address before anything opens; command marks (OSC 133) jump between prompts and copy the last command's output.
 - Programs on a server can copy to your clipboard (OSC 52) only right after you typed in that pane; ⌘-click or Ctrl-click opens web addresses.
 - Session logging with per-session settings (folder, file name template, append or new file, timestamps), and Save output to a text or HTML file.
@@ -2906,6 +2907,19 @@ When tmux, vim or neovim on a server copies to the system clipboard (OSC 52), th
 Links that programs print with OSC 8 (`ls --hyperlink`, `gcc`, `git`) are underlined when you point at them, and a plate shows the real address before anything opens [partial] `TERM-008`. Links to other kinds of address open after a card that shows the whole address; `javascript:`, `data:` and similar never open. With shell integration (OSC 133), `⌘↑` / `⌘↓` (`Ctrl+Shift+PgUp` / `PgDn`) jump between prompts and the palette has **Copy last command output** [partial] `TERM-010`. Not yet in Windows local shells.
 
 To scroll back through earlier output, use the mouse wheel, drag the scrollbar at the right edge of the pane (it shows while you scroll or point at it), or press `Shift+PgUp` / `Shift+PgDn`. In full-screen programs such as vim or htop these keys go to the program.
+
+#### Copy and paste in the terminal
+
+On the Mac, copy and paste with `⌘C` and `⌘V`. On Windows and Linux, use `Ctrl+Shift+C` and `Ctrl+Shift+V` (or `Ctrl+Insert` and `Shift+Insert`). There, plain `Ctrl+C` and `Ctrl+V` go to the program, as in other Linux terminals: `Ctrl+C` interrupts the command that is running. A paste of several lines or with hidden characters waits for Enter; in a PROD session, so does any paste with a line break.
+
+Settings > Terminal has four more options, all off by default [partial] `TERM-124` [partial] `TERM-127`:
+
+- **Copy on select**: text you select with the mouse goes to the clipboard when you release the button, as in PuTTY.
+- **Paste with the mouse**: a right click, a middle click or either pastes the clipboard.
+- **Ctrl+C copies the selection** (Windows and Linux): with text selected, `Ctrl+C` copies it instead of interrupting, and the selection goes away. With nothing selected, `Ctrl+C` interrupts as always. So when text is selected and you need to stop a command, press `Ctrl+C` twice: the first press copies, the second interrupts.
+- **Ctrl+V pastes** (Windows and Linux): `Ctrl+V` pastes as `Ctrl+Shift+V` does, through the same Enter check. It is a separate option because programs use `Ctrl+V` too: vim for block selection, and shells to type the next key as it is. With it on, they no longer get it.
+
+In PROD sessions these options never apply. `Ctrl+C` always interrupts, `Ctrl+V` always goes to the program, and the mouse never pastes. The selection stays, and a note at the top of the pane names `Ctrl+Shift+C` or `Ctrl+Shift+V`.
 
 #### Remote desktop: rdp:// and vnc://, RDP in a tab
 

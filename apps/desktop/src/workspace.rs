@@ -551,6 +551,9 @@ pub struct Workspace {
     mouse_paste: crate::app_settings::MousePaste,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
     ctrl_page_tabs: bool,
+    /// "Ctrl+C copies the selection" and "Ctrl+V pastes" (TERM-127), app-wide, both off by default.
+    ctrl_c_copies: bool,
+    ctrl_v_pastes: bool,
     /// Session logging preferences (TERM-014).
     log_settings: crate::app_settings::LogSettings,
     /// The Settings page's log folder and file name fields (created with the page).
@@ -907,6 +910,14 @@ impl Workspace {
             ctrl_page_tabs: {
                 crate::terminal_view::set_ctrl_page_tabs(settings.ctrl_page_switches_tabs);
                 settings.ctrl_page_switches_tabs
+            },
+            ctrl_c_copies: {
+                crate::terminal_view::set_ctrl_c_copies(settings.ctrl_c_copies);
+                settings.ctrl_c_copies
+            },
+            ctrl_v_pastes: {
+                crate::terminal_view::set_ctrl_v_pastes(settings.ctrl_v_pastes);
+                settings.ctrl_v_pastes
             },
             log_settings: settings.logging.clone(),
             log_inputs: None,
@@ -6793,6 +6804,8 @@ impl Workspace {
             copy_on_select: self.copy_on_select,
             mouse_paste: self.mouse_paste,
             ctrl_page_switches_tabs: self.ctrl_page_tabs,
+            ctrl_c_copies: self.ctrl_c_copies,
+            ctrl_v_pastes: self.ctrl_v_pastes,
             recent: self.recent.clone(),
             logging: self.log_settings.clone(),
             collapsed_folders: self.tree.collapsed_for_settings(),

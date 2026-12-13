@@ -3211,6 +3211,24 @@ acceptance = '''
 '''
 
 [[feature]]
+id = "TERM-127"
+name = "Ctrl+C copies the selection and Ctrl+V pastes (Windows Terminal style), both opt-in, never in PROD"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #302 (follow-up to TERM-124)"
+notes = "2026-12-13: Settings > Terminal > \"Ctrl+C copies the selection\" and \"Ctrl+V pastes\", both off by default, Windows and Linux only (hidden on macOS, where the keys always reach the program). Ctrl+C with a selection copies it, clears it and sends nothing, so the next Ctrl+C interrupts; without a selection it is ^C. Ctrl+V goes through the same paste path as Ctrl+Shift+V (paste guard). In a PROD pane both keys go to the program as ^C / ^V, the selection stays and a strip note names Ctrl+Shift+C / Ctrl+Shift+V (UI_SPEC §5). Ctrl+V is a separate setting rather than part of the Ctrl+C one: vim's block selection and the shell's literal next character use it. Decision in terminal_view::ctrl_clip. Tests: ctrl_c_and_ctrl_v_follow_the_settings_the_selection_and_prod, ctrl_c_copies_the_selection_and_the_second_press_interrupts, ctrl_c_always_interrupts_in_prod, ctrl_v_pastes_only_when_turned_on_and_never_in_prod, ctrl_shift_c_and_v_are_unchanged, the_prod_note_keeps_the_key, ctrl_c_copies_and_ctrl_v_pastes_are_off_by_default_and_round_trip. Not tested: real key events in the running app on Windows and Linux."
+acceptance = '''
+1. Both settings are off by default on every OS, round-trip through settings.toml, and their rows are hidden on macOS. [all]
+2. On, with a selection: Ctrl+C copies it, clears it and sends nothing; a second Ctrl+C sends ^C. Without a selection Ctrl+C sends ^C. [windows, linux]
+3. On: Ctrl+V pastes through the paste guard; off, Ctrl+V sends ^V. [windows, linux]
+4. In a PROD pane Ctrl+C always sends ^C and Ctrl+V ^V, whatever the settings; a selection stays and a note names Ctrl+Shift+C / Ctrl+Shift+V (UI_SPEC §5). [windows, linux]
+5. Ctrl+Shift+C / Ctrl+Shift+V and Ctrl+Insert / Shift+Insert are unchanged. [windows, linux]
+'''
+
+[[feature]]
 id = "TERM-125"
 name = "Command history panel: commands typed in a tab, filterable, double-click to paste (WindTerm style)"
 area = "terminal"
