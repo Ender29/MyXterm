@@ -414,6 +414,7 @@ pub struct Workspace {
     /// "VNC client" in Settings (PROTO-004): the system app (default) or the built-in tab; a session can override it.
     vnc_client: crate::app_settings::VncClient,
     rdp_clipboard: bool,
+    vnc_clipboard: bool,
     /// "Option as Meta" in Settings (S14.02); the terminals read the app-wide copy in `terminal_view`.
     pub(crate) option_as_meta: crate::app_settings::OptionAsMeta,
     /// Saved session id of each RDP tab (by view entity).
@@ -808,6 +809,10 @@ impl Workspace {
             rdp_clipboard: {
                 crate::rdp_view::set_clipboard_allowed(settings.rdp_clipboard);
                 settings.rdp_clipboard
+            },
+            vnc_clipboard: {
+                crate::vnc_view::set_clipboard_allowed(settings.vnc_clipboard);
+                settings.vnc_clipboard
             },
             option_as_meta: {
                 crate::terminal_view::set_option_as_meta(settings.option_as_meta);
@@ -6712,6 +6717,7 @@ impl Workspace {
             rdp_client: self.rdp_client,
             vnc_client: self.vnc_client,
             rdp_clipboard: self.rdp_clipboard,
+            vnc_clipboard: self.vnc_clipboard,
             restore_last_session: self.restore_last,
             option_as_meta: self.option_as_meta,
             connect_restored: self.connect_restored,

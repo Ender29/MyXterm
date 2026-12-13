@@ -8,9 +8,19 @@
 //! (a certificate the system does not trust: the trust card; a changed pinned certificate: a hard stop) →
 //! (a password card) → the desktop. PROD never connects without TLS and opens view-only. A failure is a card in
 //! MyXterm's words, with what the server said under Details.
+//!
+//! Clipboard text (ADR-0014 point 16, Settings > Remote desktop > "Clipboard in VNC tabs"): the local clipboard goes
+//! to the remote only on a paste chord in the captured tab or "Send clipboard text", as decided by
+//! `myxterm_vnc::clipboard::may_send`; remote text reaches the local clipboard only right after the user worked in
+//! the tab (on a route with an unencrypted leg: right after a copy chord), otherwise "Copy remote text" holds it.
 
-use crate::remote_view::capture::{is_release_chord, mods, os_reserved, plain_tab};
+use crate::remote_view::capture::{
+    clipboard_chord, is_release_chord, mods, os_reserved, plain_tab,
+};
 use crate::remote_view::chrome::{self, strip_button};
+use crate::remote_view::clipboard::{
+    PROD_CONFIRM_WINDOW, RemoteCopy, is_copy, is_paste, remote_copy,
+};
 #[cfg(test)]
 use crate::remote_view::tiles::tile_image;
 use crate::remote_view::tiles::{self, Tile};
@@ -33,14 +43,15 @@ use myxterm_tlstrust::{CertInfo, CertPin};
 use myxterm_tunnels::SshVia;
 use myxterm_tunnels::stdio::relay::{Limits, Outcome, RelayTunnel};
 use myxterm_tunnels::stdio::{Lost, SshFailure, Unreachable};
+use myxterm_vnc::clipboard::{self as clip, Act, Outgoing, RemoteText, SendCheck};
 use myxterm_vnc::input::{Keyboard, Mouse, button as mouse_button, is_text_key};
 use myxterm_vnc::policy::{
     self, Button, Card, CardKind, Narrowed, Path, Question, SshReach, TunnelEnd, TunnelLost,
     TunnelNames,
 };
 use myxterm_vnc::proto::{
-    Auth, CredentialKind, DEFAULT_MAX_PIXELS, Event, FailKind, MAX_PIXELS, MAX_SIDE, Request,
-    Secret, Stage, Transport, security,
+    Auth, ClipboardMode, CredentialKind, DEFAULT_MAX_PIXELS, Event, FailKind, MAX_PIXELS, MAX_SIDE,
+    Request, Secret, Stage, Transport, security,
 };
 use myxterm_vnc::records::{Records, Word, pin_scope, via_addr, via_host};
 use myxterm_vnc::sequence::{Route, Sequence};
@@ -49,9 +60,23 @@ use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 pub use crate::remote_view::capture::RELEASE_CHORD;
+
+/// Settings > Remote desktop > "Clipboard in VNC tabs". Off: the connect request says so, the helper drops server
+/// text and the tab sends none.
+static CLIPBOARD_ALLOWED: AtomicBool = AtomicBool::new(true);
+
+/// Applies the clipboard setting to VNC tabs connected from now on.
+pub fn set_clipboard_allowed(on: bool) {
+    CLIPBOARD_ALLOWED.store(on, Ordering::Relaxed);
+}
+
+/// The notice when the remote copied text and the clipboard is off (once per tab).
+const CLIPBOARD_OFF_NOTICE: &str =
+    "The remote copied text; the clipboard is off for VNC tabs (Settings > Remote desktop).";
 
 /// How long the first press of a PROD confirmation stays armed.
 const ARM: Duration = Duration::from_secs(5);
@@ -59,6 +84,8 @@ const ARM: Duration = Duration::from_secs(5);
 const TICK: usize = 7;
 /// The slot of a card's Details toggle (the last Tab stop when the card has a detail).
 const DETAILS: usize = 8;
+/// Focusable items a strip menu has at most.
+const MENU_ITEMS: usize = 5;
 /// The bell plate shows this long, at most once per this interval (no animation: reduced motion is respected).
 const BELL: Duration = Duration::from_millis(1500);
 /// The line on a card whose restarted attempt asked a different question (review VNC-VIEW-R1 M2).
@@ -201,6 +228,8 @@ pub(crate) fn strip_level(width: f32, extra: f32) -> StripLevel {
 /// About how wide the environment plate and the armed Control label are, for [`strip_level`].
 const ENV_PLATE_W: f32 = 60.0;
 const ARMED_LABEL_W: f32 = 110.0;
+/// "Copy remote text" while remote text is held.
+const COPY_REMOTE_W: f32 = 120.0;
 /// The host never elides below this many characters.
 const HOST_MIN_CHARS: f32 = 12.0;
 
@@ -442,7 +471,22 @@ pub struct VncView {
     /// An input-method composition in progress.
     marked: Option<String>,
     notice: Option<(String, bool)>,
+    /// "The remote copied text; the clipboard is off…" was shown in this tab.
     cut_text_noted: bool,
+    /// The fingerprint of the text this tab last put on the OS clipboard from the remote: pasting it back sends only
+    /// the key (the remote has it).
+    remote_echo: Option<u64>,
+    /// The fingerprint of the text this connection last sent; it is not sent again until the remote copies.
+    last_sent: Option<u64>,
+    /// When input last went to the remote from this tab, and when a copy chord did.
+    last_input: Option<Instant>,
+    copy_chord: Option<Instant>,
+    /// Remote text not put on the clipboard by itself ("Copy remote text"): the latest only, wiped on end and close.
+    remote_held: Option<RemoteText>,
+    /// A multi-line paste into a PROD host waiting for its second press: (text fingerprint, asked at).
+    prod_paste: Option<(u64, Instant)>,
+    /// The "goes unencrypted" notice was shown for this connection.
+    plain_noted: bool,
     bell: Option<Instant>,
     wake: futures::channel::mpsc::UnboundedSender<()>,
     drain: futures::channel::mpsc::UnboundedSender<()>,
@@ -455,6 +499,9 @@ pub struct VncView {
     ssh_for_test: Option<(PathBuf, Limits)>,
     #[cfg(test)]
     portable_for_test: Option<bool>,
+    /// Tests: the clipboard setting for this tab (the global one is shared by tests running at once).
+    #[cfg(test)]
+    clipboard_for_test: Option<bool>,
     /// Tests: the relays the fake helpers speak through (the test stands in for the helper on the wire).
     #[cfg(test)]
     pub(crate) relays_for_test: Rc<std::cell::RefCell<Vec<myxterm_remote_display::relay::Relay>>>,
@@ -622,7 +669,7 @@ impl VncView {
             view_only: prod,
             armed: None,
             menu: None,
-            menu_stops: (0..4).map(|_| cx.focus_handle()).collect(),
+            menu_stops: (0..MENU_ITEMS).map(|_| cx.focus_handle()).collect(),
             focus_menu: false,
             keys_anchor: Rc::new(Cell::new(Bounds::default())),
             more_anchor: Rc::new(Cell::new(Bounds::default())),
@@ -636,6 +683,13 @@ impl VncView {
             marked: None,
             notice: None,
             cut_text_noted: false,
+            remote_echo: None,
+            last_sent: None,
+            last_input: None,
+            copy_chord: None,
+            remote_held: None,
+            prod_paste: None,
+            plain_noted: false,
             bell: None,
             wake: tx,
             drain: drain_tx,
@@ -648,6 +702,8 @@ impl VncView {
             ssh_for_test: None,
             #[cfg(test)]
             portable_for_test: None,
+            #[cfg(test)]
+            clipboard_for_test: None,
             #[cfg(test)]
             relays_for_test: Rc::default(),
         }
@@ -831,8 +887,54 @@ impl VncView {
         self.pending_restart = false;
         self.card_note = None;
         self.password.update(cx, |p, cx| p.clear(cx));
+        self.clipboard_reset();
         self.phase = Phase::Ended { card, detail };
         self.focus_card = true;
+    }
+
+    /// A connection's clipboard state starts and ends empty: held remote text is wiped (zeroized on drop).
+    fn clipboard_reset(&mut self) {
+        self.remote_held = None;
+        self.last_sent = None;
+        self.last_input = None;
+        self.copy_chord = None;
+        self.prod_paste = None;
+        self.plain_noted = false;
+    }
+
+    /// Whether new connections carry clipboard text (the setting, read when an attempt starts).
+    fn clipboard_setting(&self) -> ClipboardMode {
+        #[cfg(test)]
+        if let Some(on) = self.clipboard_for_test {
+            return if on {
+                ClipboardMode::Text
+            } else {
+                ClipboardMode::Off
+            };
+        }
+        if CLIPBOARD_ALLOWED.load(Ordering::Relaxed) {
+            ClipboardMode::Text
+        } else {
+            ClipboardMode::Off
+        }
+    }
+
+    /// The connected session's clipboard mode (Off while not connected).
+    fn clipboard_mode(&self) -> ClipboardMode {
+        match &self.session {
+            Some(s) if s.sequence().connected() => s.sequence().clipboard(),
+            _ => ClipboardMode::Off,
+        }
+    }
+
+    /// The connection has a leg without encryption: no TLS, and not a tunnel to the VNC server's own loopback.
+    fn plain_leg(&self) -> bool {
+        let tls = self
+            .session
+            .as_ref()
+            .and_then(|s| s.sequence().auth())
+            .is_some_and(Auth::is_tls);
+        !tls && self.path != Path::TunnelLoopback
     }
 
     /// Dials (Reconnect on a non-PROD tab, the first show).
@@ -1352,6 +1454,7 @@ impl VncView {
                     DEFAULT_MAX_PIXELS
                 },
                 pin,
+                clipboard: self.clipboard_setting(),
             },
             None => Request {
                 transport: Transport::Tcp,
@@ -1367,6 +1470,7 @@ impl VncView {
                     DEFAULT_MAX_PIXELS
                 },
                 pin,
+                clipboard: self.clipboard_setting(),
             },
         };
         // ssh starts exactly when the helper is told to speak through it: a direct request under a tunnel (or the
@@ -1397,6 +1501,7 @@ impl VncView {
         }
         self.answered_go = None;
         self.no_record = no_record;
+        self.clipboard_reset();
         if let Some(s) = &mut self.session {
             s.disconnect();
         }
@@ -1597,12 +1702,10 @@ impl VncView {
             Event::CutTextDropped { .. } => {
                 if !self.cut_text_noted {
                     self.cut_text_noted = true;
-                    self.notice = Some((
-                        "The remote copied text; the VNC tab doesn't take the remote clipboard yet.".into(),
-                        false,
-                    ));
+                    self.notice = Some((CLIPBOARD_OFF_NOTICE.into(), false));
                 }
             }
+            Event::CutText(text) => self.remote_text(text, cx),
             // Input waits for the picture: `refreshing()` and `input_on()` read the sequence.
             Event::Refreshed { .. } => {}
             Event::Closed { .. } => self.end(
@@ -2107,11 +2210,173 @@ impl VncView {
         if is_text_key(&k.key, k.key_char.as_deref(), mods(&k.modifiers)) {
             return false;
         }
-        let out = self
-            .keyboard
-            .key_down(&k.key, k.key_char.as_deref(), mods(&k.modifiers));
+        // With the clipboard on, ⌘C, ⌘X and ⌘V go as Ctrl on macOS (as in RDP tabs); off, ⌘ stays Super.
+        let on = self.clipboard_mode() == ClipboardMode::Text;
+        let m = if on {
+            clipboard_chord(&k.key, mods(&k.modifiers), cfg!(target_os = "macos"))
+        } else {
+            mods(&k.modifiers)
+        };
+        if on && is_paste(&k.key, m) && !self.paste(Act::PasteChord, window, cx) {
+            return true; // held back: nothing was sent (a PROD confirmation, or text that can't go)
+        }
+        if is_copy(&k.key, m) {
+            self.copy_chord = Some(Instant::now());
+        }
+        let out = self.keyboard.key_down(&k.key, k.key_char.as_deref(), m);
+        self.last_input = Some(Instant::now());
         self.send(&out);
         true
+    }
+
+    /// The user pasted (`act`): sends the clipboard's text first when [`clip::may_send`] allows it. False: the paste
+    /// chord must not go either (a PROD confirmation is asked, or the text can't be sent and the remote would paste
+    /// something else).
+    fn paste(&mut self, act: Act, window: &Window, cx: &mut Context<Self>) -> bool {
+        let mut check = SendCheck {
+            act,
+            connected: matches!(self.phase, Phase::Connected),
+            input_on: self.input_on(),
+            captured: self.captured,
+            focused: self.focus.is_focused(window),
+            mode: self.clipboard_mode(),
+            prod: self.prod,
+            plain_leg: self.plain_leg(),
+            multi_line: false,
+            confirmed: false,
+        };
+        if !clip::may_send(&check) {
+            // Nothing would be sent whatever the text (PROD on an unencrypted leg): the chord goes as typed.
+            return true;
+        }
+        let text = cx.read_from_clipboard().and_then(|i| i.text());
+        let out = text.as_deref().map_or(Outgoing::Empty, clip::to_latin1);
+        let text = match out {
+            Outgoing::Send(t) => t,
+            Outgoing::Empty => {
+                // No text (an image, files, nothing): a chord still pastes the remote's own clipboard.
+                if act == Act::MenuItem {
+                    self.notice = Some(("The clipboard holds no text.".into(), true));
+                    cx.notify();
+                }
+                return true;
+            }
+            Outgoing::NotLatin1 => {
+                self.notice = Some((
+                    "This server's clipboard carries Western European text only; the clipboard has other \
+                     characters, so nothing was sent."
+                        .into(),
+                    true,
+                ));
+                cx.notify();
+                return false;
+            }
+            Outgoing::TooLarge => {
+                self.notice = Some((
+                    "The clipboard holds more than 16 KB of text: it wasn't sent to the remote."
+                        .into(),
+                    true,
+                ));
+                cx.notify();
+                return false;
+            }
+        };
+        let fp = text.fingerprint();
+        check.multi_line = text.lines() > 1;
+        check.confirmed = self
+            .prod_paste
+            .is_some_and(|(h, at)| h == fp && at.elapsed() <= PROD_CONFIRM_WINDOW);
+        if clip::needs_confirm(&check) {
+            self.prod_paste = Some((fp, Instant::now()));
+            self.notice = Some((
+                format!(
+                    "PROD host: press paste again within 5 s to paste {} lines into {}.",
+                    text.lines(),
+                    self.host
+                ),
+                true,
+            ));
+            cx.notify();
+            return false;
+        }
+        if check.confirmed {
+            self.prod_paste = None;
+            self.notice = None;
+        }
+        // The remote has this text already (it copied it, or it was sent and nothing was copied since).
+        if !clip::may_send(&check) || Some(fp) == self.remote_echo || Some(fp) == self.last_sent {
+            return true;
+        }
+        let Some(s) = &mut self.session else {
+            return true;
+        };
+        if s.cut_text(text).is_err() {
+            return true;
+        }
+        #[cfg(test)]
+        self.sent_for_test.push("CutText".into());
+        self.last_sent = Some(fp);
+        if check.plain_leg && !self.plain_noted {
+            self.plain_noted = true;
+            let address = self.address();
+            self.notice = Some((
+                match (&self.names, self.path) {
+                    (Some(n), Path::TunnelOnward | Path::TunnelSameHost) => format!(
+                        "Pasted text is encrypted to \u{201c}{}\u{201d}, then goes to {address} unencrypted.",
+                        n.via
+                    ),
+                    _ => format!(
+                        "Pasted text goes to {address} unencrypted: it can be read on the network."
+                    ),
+                },
+                true,
+            ));
+            cx.notify();
+        }
+        let _ = self.drain.unbounded_send(());
+        true
+    }
+
+    /// "Send clipboard text" in the strip menu: the same rule as a paste chord, without the key.
+    fn send_clipboard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clipboard_mode() == ClipboardMode::Text && self.input_on() {
+            self.paste(Act::MenuItem, window, cx);
+        }
+        self.menu = None;
+        cx.notify();
+    }
+
+    /// Text the remote copied: to the OS clipboard right after the user worked in the tab (on a route with an
+    /// unencrypted leg, right after a copy chord), otherwise held for "Copy remote text".
+    fn remote_text(&mut self, text: RemoteText, cx: &mut Context<Self>) {
+        // The remote's clipboard changed: the next paste sends again.
+        self.last_sent = None;
+        let since = if self.plain_leg() {
+            self.copy_chord
+        } else {
+            self.last_input
+        };
+        // View-only never writes: nothing the user does there reaches the remote.
+        match remote_copy(self.captured && self.input_on(), since.map(|t| t.elapsed())) {
+            RemoteCopy::Write => self.copy_remote(text, cx),
+            RemoteCopy::Hold => self.remote_held = Some(text),
+        }
+        cx.notify();
+    }
+
+    fn copy_remote(&mut self, text: RemoteText, cx: &mut Context<Self>) {
+        self.remote_echo = Some(text.fingerprint());
+        self.remote_held = None;
+        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.as_str().to_string()));
+    }
+
+    /// "Copy remote text": the held text goes on the clipboard (a local act: it works in view-only too).
+    fn copy_held(&mut self, cx: &mut Context<Self>) {
+        if let Some(t) = self.remote_held.take() {
+            self.copy_remote(t, cx);
+            self.notice = Some(("Remote text is on your clipboard.".into(), false));
+            cx.notify();
+        }
     }
 
     fn capture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -2169,6 +2434,7 @@ impl VncView {
         }
         if let Some(b) = vnc_button(ev.button) {
             let c = self.mouse.button(b, true, x, y);
+            self.last_input = Some(Instant::now());
             self.send(&[c]);
         }
         cx.stop_propagation();
@@ -2207,6 +2473,7 @@ impl VncView {
             ScrollDelta::Pixels(p) => self.mouse.scroll(f32::from(p.x), f32::from(p.y), false),
             ScrollDelta::Lines(p) => self.mouse.scroll(p.x, p.y, true),
         };
+        self.last_input = Some(Instant::now());
         self.send(&out);
         cx.stop_propagation();
     }
@@ -3065,7 +3332,21 @@ impl VncView {
         } else {
             0.0
         };
-        env + armed
+        let held = if self.remote_held.is_some() {
+            COPY_REMOTE_W
+        } else {
+            0.0
+        };
+        env + armed + held
+    }
+
+    /// The strip menus' last line: what the clipboard does in this connection.
+    fn clipboard_status(&self) -> &'static str {
+        match self.clipboard_mode() {
+            ClipboardMode::Off => "Clipboard: off",
+            ClipboardMode::Text if self.prod => "Clipboard: paste only (PROD)",
+            ClipboardMode::Text => "Clipboard: on",
+        }
     }
 
     fn view_only_label(&self) -> &'static str {
@@ -3181,6 +3462,20 @@ impl VncView {
                         .child(t),
                 )
             });
+        // Remote text held because it arrived while the tab wasn't in use: a local act, so in view-only too.
+        if connected && self.remote_held.is_some() {
+            row = row.child(
+                strip_button("vnc-copy-remote", "Copy remote text")
+                    .flex_none()
+                    .debug_selector(|| "vnc-copy-remote".into())
+                    .tooltip(crate::files_panel::tip(
+                        "The remote copied text while you weren't working in this tab, so it wasn't put on your \
+                         clipboard. Click to copy it.",
+                        &[],
+                    ))
+                    .on_click(cx.listener(|this, _, _, cx| this.copy_held(cx))),
+            );
+        }
         if connected {
             if level == StripLevel::Overflow {
                 row = row.child(anchored(
@@ -3294,6 +3589,9 @@ impl VncView {
         let mut d = div()
             .id("vnc-menu")
             .absolute()
+            // The menu lies over the desktop: a press on an item must not reach the pane under it (which closes the
+            // menu before the item's click completes).
+            .occlude()
             .top(px(size::IDENTITY_STRIP))
             .role(Role::Menu)
             .aria_label(match which {
@@ -3340,10 +3638,21 @@ impl VncView {
                     this.after_menu_item(window, cx);
                 })),
         );
+        // Disabled in view-only and with the clipboard off; the click is the explicit act (ADR-0014 point 16).
+        let send_on = self.input_on() && self.clipboard_mode() == ClipboardMode::Text;
+        d = d.child(
+            item(1, "vnc-menu-send-clipboard", "Send clipboard text".into())
+                .debug_selector(|| "vnc-menu-send-clipboard".into())
+                .when(!send_on, |d| d.opacity(0.5))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.send_clipboard(window, cx);
+                    this.after_menu_item(window, cx);
+                })),
+        );
         if which == Menu::More {
             d = d
                 .child(
-                    item(1, "vnc-menu-view-only", self.view_only_label().into()).on_click(
+                    item(2, "vnc-menu-view-only", self.view_only_label().into()).on_click(
                         cx.listener(|this, _, window, cx| {
                             this.toggle_view_only(cx);
                             this.after_menu_item(window, cx);
@@ -3351,7 +3660,7 @@ impl VncView {
                     ),
                 )
                 .child(
-                    item(2, "vnc-menu-refresh", "Refresh".into()).on_click(cx.listener(
+                    item(3, "vnc-menu-refresh", "Refresh".into()).on_click(cx.listener(
                         |this, _, window, cx| {
                             this.refresh(cx);
                             this.after_menu_item(window, cx);
@@ -3359,11 +3668,19 @@ impl VncView {
                     )),
                 )
                 .child(
-                    item(3, "vnc-menu-disconnect", "Disconnect".into())
+                    item(4, "vnc-menu-disconnect", "Disconnect".into())
                         .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                 );
         }
-        d
+        // Not an item: what the clipboard does here.
+        d.child(
+            div()
+                .px_3()
+                .py_1()
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_TERTIARY))
+                .child(self.clipboard_status()),
+        )
     }
 }
 
@@ -3567,6 +3884,7 @@ impl EntityInputHandler for VncView {
             return;
         }
         let out = self.keyboard.text(text);
+        self.last_input = Some(Instant::now());
         self.send(&out);
     }
 
@@ -3929,7 +4247,18 @@ mod tests {
         lab: &Lab,
         prod: bool,
     ) -> (Entity<VncView>, &'a mut VisualTestContext) {
+        connected_with(cx, lab, prod, true)
+    }
+
+    /// [`connected`] with the clipboard setting on or off for this tab.
+    fn connected_with<'a>(
+        cx: &'a mut TestAppContext,
+        lab: &Lab,
+        prod: bool,
+        clipboard: bool,
+    ) -> (Entity<VncView>, &'a mut VisualTestContext) {
         let (vnc, cx) = view(cx, lab, entry(prod));
+        cx.update(|_, cx| vnc.update(cx, |v, _| v.clipboard_for_test = Some(clipboard)));
         show(&vnc, cx, true);
         if prod {
             cx.update(|window, cx| {
@@ -3973,6 +4302,361 @@ mod tests {
         let b = cx.debug_bounds(selector).expect(selector);
         cx.simulate_click(b.center(), gpui::Modifiers::none());
         cx.run_until_parked();
+    }
+
+    fn set_clipboard(cx: &mut VisualTestContext, text: &str) {
+        cx.update(|_, cx| cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.into())));
+    }
+
+    fn clipboard(cx: &mut VisualTestContext) -> Option<String> {
+        cx.update(|_, cx| cx.read_from_clipboard().and_then(|i| i.text()))
+    }
+
+    /// What the helper got from command `from` on: clipboard text as its bytes, keys as their keysym and direction.
+    fn log(h: &Helper, from: usize) -> Vec<String> {
+        h.sent.borrow()[from..]
+            .iter()
+            .filter_map(|c| match c {
+                Command::CutText(t) => Some(format!(
+                    "text {:?}",
+                    t.bytes().iter().map(|&b| char::from(b)).collect::<String>()
+                )),
+                Command::Key { keysym, down } => Some(format!("key {keysym:#x} {down}")),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn texts(h: &Helper) -> usize {
+        h.sent(|c| matches!(c, Command::CutText(_)))
+    }
+
+    fn remote_copied(text: &[u8]) -> Event {
+        Event::CutText(RemoteText::from_latin1(text).expect("text"))
+    }
+
+    fn held(vnc: &Entity<VncView>, cx: &mut VisualTestContext) -> Option<String> {
+        cx.update(|_, cx| {
+            vnc.read(cx)
+                .remote_held
+                .as_ref()
+                .map(|t| t.as_str().to_string())
+        })
+    }
+
+    fn notice(vnc: &Entity<VncView>, cx: &mut VisualTestContext) -> Option<String> {
+        cx.update(|_, cx| vnc.read(cx).notice.as_ref().map(|n| n.0.clone()))
+    }
+
+    const CTRL_V: [&str; 4] = [
+        "key 0xffe3 true",
+        "key 0x76 true",
+        "key 0x76 false",
+        "key 0xffe3 false",
+    ];
+
+    /// Clipboard blocking test 8: the text goes before the paste chord's keys; text the remote copied (or the text
+    /// sent last) is not sent back, only the keys go.
+    #[gpui::test]
+    fn a_paste_sends_the_text_before_the_keys_and_never_echoes(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-paste");
+        let (vnc, cx) = connected(cx, &lab, false);
+        assert_eq!(
+            lab.request(0).clipboard,
+            ClipboardMode::Text,
+            "on by default"
+        );
+        click(&vnc, cx);
+        let h = lab.helper(0);
+        set_clipboard(cx, "h\u{e9}llo\r\nworld\u{7}");
+        let n = h.sent.borrow().len();
+        cx.simulate_keystrokes("ctrl-v");
+        let got = log(&h, n);
+        assert_eq!(got[0], "text \"h\u{e9}llo\\nworld\"", "{got:?}");
+        assert_eq!(&got[1..4], &CTRL_V[..3], "{got:?}");
+        // The same text again: the remote has it.
+        let n = h.sent.borrow().len();
+        cx.simulate_keystrokes("ctrl-v");
+        assert!(!log(&h, n).iter().any(|l| l.starts_with("text")));
+        assert!(
+            log(&h, n).contains(&CTRL_V[1].to_string()),
+            "the key still goes"
+        );
+        // The remote copies (right after input, over TLS): on the clipboard, and a paste sends only the keys.
+        feed(&h, &vnc, cx, [remote_copied(b"from remote")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("from remote"));
+        let n = h.sent.borrow().len();
+        cx.simulate_keystrokes("ctrl-v");
+        let got = log(&h, n);
+        assert!(!got.iter().any(|l| l.starts_with("text")), "{got:?}");
+        assert!(got.contains(&CTRL_V[1].to_string()), "{got:?}");
+    }
+
+    /// Clipboard blocking test 9: focus, capture, a change of the local clipboard and release send no text.
+    #[gpui::test]
+    fn focus_capture_a_clipboard_change_and_release_send_no_text(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-quiet");
+        let (vnc, cx) = connected(cx, &lab, false);
+        let h = lab.helper(0);
+        set_clipboard(cx, "secret");
+        cx.update(|window, cx| window.focus(&vnc.focus_handle(cx), cx));
+        cx.run_until_parked();
+        click(&vnc, cx);
+        set_clipboard(cx, "another secret");
+        cx.run_until_parked();
+        cx.simulate_keystrokes(if cfg!(target_os = "macos") {
+            "cmd-;"
+        } else {
+            "ctrl-shift-space"
+        });
+        click(&vnc, cx);
+        cx.simulate_keystrokes("a");
+        assert_eq!(texts(&h), 0);
+    }
+
+    /// Clipboard blocking test 10: view-only (any tab) and a PROD tab before control send no text, by chord or menu.
+    #[gpui::test]
+    fn view_only_and_prod_before_control_send_no_text(cx: &mut TestAppContext) {
+        for prod in [false, true] {
+            let lab = Lab::new(if prod { "clip-prod-view" } else { "clip-view" });
+            let (vnc, cx) = connected(&mut *cx, &lab, prod);
+            click(&vnc, cx);
+            if !prod {
+                cx.update(|_, cx| vnc.update(cx, |v, cx| v.toggle_view_only(cx)));
+            }
+            assert!(cx.update(|_, cx| vnc.read(cx).view_only));
+            set_clipboard(cx, "text");
+            cx.simulate_keystrokes("ctrl-v");
+            cx.update(|window, cx| vnc.update(cx, |v, cx| v.send_clipboard(window, cx)));
+            cx.run_until_parked();
+            let h = lab.helper(0);
+            assert_eq!(texts(&h), 0, "prod {prod}");
+            assert_eq!(
+                h.sent(|c| matches!(c, Command::Key { keysym: 0x76, .. })),
+                0
+            );
+        }
+    }
+
+    /// The menu item is the act: it sends the clipboard's text without the keyboard being captured, and says so
+    /// when the clipboard holds no text.
+    #[gpui::test]
+    fn send_clipboard_text_in_the_menu_sends_without_capture(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-menu");
+        let (vnc, cx) = connected(cx, &lab, false);
+        let h = lab.helper(0);
+        set_clipboard(cx, "menu text");
+        click_on("vnc-keys", cx);
+        assert!(cx.update(|_, cx| vnc.read(cx).menu.is_some()));
+        click_on("vnc-menu-send-clipboard", cx);
+        assert!(
+            cx.update(|_, cx| vnc.read(cx).menu.is_none()),
+            "the item closes the menu"
+        );
+        assert_eq!(log(&h, 0), ["text \"menu text\""]);
+        cx.update(|_, cx| cx.write_to_clipboard(gpui::ClipboardItem::new_string(String::new())));
+        cx.update(|window, cx| vnc.update(cx, |v, cx| v.send_clipboard(window, cx)));
+        assert_eq!(
+            notice(&vnc, cx).as_deref(),
+            Some("The clipboard holds no text.")
+        );
+        // Characters Latin-1 can't carry: nothing goes, and the notice says why.
+        set_clipboard(cx, "\u{41f}\u{440}\u{438}\u{432}\u{435}\u{442}");
+        cx.update(|window, cx| vnc.update(cx, |v, cx| v.send_clipboard(window, cx)));
+        assert_eq!(texts(&h), 1);
+        assert!(notice(&vnc, cx).is_some_and(|n| n.contains("Western European")));
+    }
+
+    /// Clipboard blocking test 11: a multi-line paste into PROD needs a second press of the same text within 5 s;
+    /// the first press sends neither the text nor the key.
+    #[gpui::test]
+    fn prod_multi_line_paste_needs_a_second_press(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-prod");
+        let (vnc, cx) = connected(cx, &lab, true);
+        cx.update(|_, cx| {
+            vnc.update(cx, |v, cx| {
+                v.toggle_view_only(cx);
+                v.toggle_view_only(cx);
+            })
+        });
+        assert!(!cx.update(|_, cx| vnc.read(cx).view_only), "control taken");
+        click(&vnc, cx);
+        let h = lab.helper(0);
+        let press = |cx: &mut VisualTestContext| {
+            let n = h.sent.borrow().len();
+            cx.simulate_keystrokes("ctrl-v");
+            log(&h, n)
+        };
+        set_clipboard(cx, "one\ntwo");
+        assert!(press(cx).is_empty(), "first press: nothing");
+        assert!(
+            notice(&vnc, cx)
+                .is_some_and(|n| n.contains("press paste again within 5 s to paste 2 lines"))
+        );
+        let got = press(cx);
+        assert_eq!(got[0], "text \"one\\ntwo\"", "{got:?}");
+        assert!(got.contains(&CTRL_V[1].to_string()), "{got:?}");
+        // Asked, then more than 5 s: asked again.
+        set_clipboard(cx, "three\nfour");
+        assert!(press(cx).is_empty());
+        cx.update(|_, cx| {
+            vnc.update(cx, |v, _| {
+                v.prod_paste = v.prod_paste.map(|(h, at)| (h, at - Duration::from_secs(6)))
+            })
+        });
+        assert!(press(cx).is_empty(), "too late: asked again");
+        // Asked, then another text: asked again.
+        set_clipboard(cx, "five\nsix");
+        assert!(press(cx).is_empty(), "another text: asked again");
+        assert_eq!(press(cx)[0], "text \"five\\nsix\"");
+        // One line needs no second press.
+        set_clipboard(cx, "seven");
+        assert_eq!(press(cx)[0], "text \"seven\"");
+    }
+
+    /// Clipboard blocking test 12 (encrypted route): remote text goes on the clipboard right after input in the
+    /// captured tab, otherwise it is held behind "Copy remote text", which writes it and clears the hold.
+    #[gpui::test]
+    fn remote_text_is_written_only_right_after_input_else_held(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-remote");
+        let (vnc, cx) = connected(cx, &lab, false);
+        let h = lab.helper(0);
+        set_clipboard(cx, "local");
+        feed(&h, &vnc, cx, [remote_copied(b"no input yet")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("local"));
+        assert_eq!(held(&vnc, cx).as_deref(), Some("no input yet"));
+        click(&vnc, cx);
+        feed(&h, &vnc, cx, [remote_copied(b"right after input")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("right after input"));
+        assert_eq!(held(&vnc, cx), None);
+        // More than 3 s after the last input: held.
+        cx.update(|_, cx| {
+            vnc.update(cx, |v, _| {
+                v.last_input = v.last_input.map(|t| t - Duration::from_secs(4))
+            })
+        });
+        feed(&h, &vnc, cx, [remote_copied(b"late")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("right after input"));
+        assert_eq!(held(&vnc, cx).as_deref(), Some("late"));
+        click_on("vnc-copy-remote", cx);
+        assert_eq!(clipboard(cx).as_deref(), Some("late"));
+        assert_eq!(held(&vnc, cx), None);
+        assert!(
+            cx.debug_bounds("vnc-copy-remote").is_none(),
+            "the button goes with the hold"
+        );
+        // Not captured: held, even right after input.
+        click(&vnc, cx);
+        cx.simulate_keystrokes(if cfg!(target_os = "macos") {
+            "cmd-;"
+        } else {
+            "ctrl-shift-space"
+        });
+        feed(&h, &vnc, cx, [remote_copied(b"uncaptured")]);
+        assert_eq!(held(&vnc, cx).as_deref(), Some("uncaptured"));
+        // View-only: held.
+        click(&vnc, cx);
+        cx.update(|_, cx| vnc.update(cx, |v, cx| v.toggle_view_only(cx)));
+        feed(&h, &vnc, cx, [remote_copied(b"view only")]);
+        assert_eq!(held(&vnc, cx).as_deref(), Some("view only"));
+        assert_eq!(clipboard(cx).as_deref(), Some("late"));
+        assert!(cx.debug_bounds("vnc-copy-remote").is_some());
+    }
+
+    /// Clipboard blocking test 12 (unencrypted route): remote text is written only right after a copy chord.
+    #[gpui::test]
+    fn without_encryption_remote_text_is_written_only_after_a_copy_chord(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-plain");
+        let (vnc, cx) = view(cx, &lab, entry(false));
+        cx.update(|_, cx| vnc.update(cx, |v, _| v.clipboard_for_test = Some(true)));
+        show(&vnc, cx, true);
+        let h = lab.helper(0);
+        feed(&h, &vnc, cx, [offer(security::NONE, &[1])]);
+        cx.update(|_, cx| vnc.update(cx, |v, cx| v.submit_unencrypted(cx)));
+        feed(&h, &vnc, cx, [up(Auth::None)]);
+        click(&vnc, cx);
+        set_clipboard(cx, "local");
+        feed(&h, &vnc, cx, [remote_copied(b"after a click")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("local"));
+        assert_eq!(held(&vnc, cx).as_deref(), Some("after a click"));
+        cx.simulate_keystrokes("ctrl-c");
+        feed(&h, &vnc, cx, [remote_copied(b"after copy")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("after copy"));
+        // The first unencrypted paste says where the text goes.
+        set_clipboard(cx, "pasted");
+        cx.simulate_keystrokes("ctrl-v");
+        assert_eq!(texts(&h), 1);
+        assert!(notice(&vnc, cx).is_some_and(|n| n.contains("unencrypted")));
+    }
+
+    /// Clipboard blocking test 13: the hold keeps only the newest text and is wiped when the connection ends.
+    #[gpui::test]
+    fn the_hold_keeps_the_newest_text_and_is_wiped_on_disconnect(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-hold");
+        let (vnc, cx) = connected(cx, &lab, false);
+        let h = lab.helper(0);
+        feed(&h, &vnc, cx, [remote_copied(b"one"), remote_copied(b"two")]);
+        assert_eq!(held(&vnc, cx).as_deref(), Some("two"));
+        feed(&h, &vnc, cx, [remote_copied(b"three")]);
+        assert_eq!(held(&vnc, cx).as_deref(), Some("three"));
+        cx.update(|_, cx| vnc.update(cx, |v, cx| v.disconnect(cx)));
+        cx.run_until_parked();
+        assert_eq!(held(&vnc, cx), None);
+    }
+
+    /// Clipboard blocking test 14: ⌘V goes as Ctrl+V on macOS with the clipboard on (text first); with it off, and
+    /// on other systems, the platform key stays Super and no text goes.
+    #[gpui::test]
+    fn cmd_v_is_ctrl_v_on_macos_only_with_the_clipboard_on(cx: &mut TestAppContext) {
+        for on in [true, false] {
+            let lab = Lab::new(if on { "clip-cmd-on" } else { "clip-cmd-off" });
+            let (vnc, cx) = connected_with(&mut *cx, &lab, false, on);
+            click(&vnc, cx);
+            set_clipboard(cx, "cmd text");
+            let h = lab.helper(0);
+            let n = h.sent.borrow().len();
+            cx.simulate_keystrokes("cmd-v");
+            let got = log(&h, n);
+            if on && cfg!(target_os = "macos") {
+                assert_eq!(got[0], "text \"cmd text\"", "{got:?}");
+                assert!(got.contains(&"key 0xffe3 true".to_string()), "{got:?}");
+                assert!(!got.contains(&"key 0xffeb true".to_string()), "{got:?}");
+            } else {
+                assert!(!got.iter().any(|l| l.starts_with("text")), "{got:?}");
+                assert!(!got.contains(&"key 0xffe3 true".to_string()), "{got:?}");
+            }
+        }
+    }
+
+    /// Clipboard blocking test 15: with the setting off the connect request says so, no text goes, and the remote's
+    /// copies show one notice per tab.
+    #[gpui::test]
+    fn with_the_setting_off_the_request_says_so_and_one_notice_shows(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-off");
+        let (vnc, cx) = connected_with(cx, &lab, false, false);
+        assert_eq!(lab.request(0).clipboard, ClipboardMode::Off);
+        let h = lab.helper(0);
+        feed(&h, &vnc, cx, [Event::CutTextDropped { count: 1, bytes: 3 }]);
+        assert_eq!(notice(&vnc, cx).as_deref(), Some(CLIPBOARD_OFF_NOTICE));
+        cx.update(|_, cx| vnc.update(cx, |v, _| v.notice = None));
+        feed(&h, &vnc, cx, [Event::CutTextDropped { count: 2, bytes: 6 }]);
+        assert_eq!(notice(&vnc, cx), None, "once per tab");
+        click(&vnc, cx);
+        set_clipboard(cx, "text");
+        cx.simulate_keystrokes("ctrl-v");
+        cx.update(|window, cx| vnc.update(cx, |v, cx| v.send_clipboard(window, cx)));
+        assert_eq!(texts(&h), 0);
+        assert_eq!(
+            h.sent(|c| matches!(
+                c,
+                Command::Key {
+                    keysym: 0x76,
+                    down: true
+                }
+            )),
+            1,
+            "the chord goes as typed"
+        );
     }
 
     #[gpui::test]
