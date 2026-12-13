@@ -1128,6 +1128,11 @@ impl Sess {
                         self.cut_new = true;
                     }
                 },
+                // The extended clipboard is not asked for yet, so the decoder never reports it.
+                update::Event::ClipCaps { .. }
+                | update::Event::ClipRequest { .. }
+                | update::Event::ClipNotify { .. }
+                | update::Event::ClipProvide(_) => {}
             }
         }
     }

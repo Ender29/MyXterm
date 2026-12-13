@@ -483,6 +483,8 @@ pub mod core_code {
     pub const WORK_BUDGET: u32 = 18;
     pub const AREA_BUDGET: u32 = 19;
     pub const UPDATE_BEFORE_REQUEST: u32 = 20;
+    /// An extended clipboard message that cannot be read; n1 says why (1 length, 2 caps, 3 truncated, 4 inflate).
+    pub const EXT_CLIPBOARD: u32 = 21;
     pub const INTERNAL: u32 = 99;
 }
 
@@ -625,6 +627,16 @@ pub fn decode_fail(e: DecodeError) -> Fail {
         DecodeError::WorkBudget => core_code::WORK_BUDGET,
         DecodeError::AreaBudget => core_code::AREA_BUDGET,
         DecodeError::UpdateBeforeRequest => core_code::UPDATE_BEFORE_REQUEST,
+        DecodeError::ExtClipboard(why) => {
+            use myxterm_rfb::update::ExtClipError as X;
+            let why = match why {
+                X::Length => 1,
+                X::Caps => 2,
+                X::Truncated => 3,
+                X::Inflate => 4,
+            };
+            return Fail::new(s, K::Protocol, &[core_code::EXT_CLIPBOARD, why]);
+        }
         DecodeError::CanvasMismatch | DecodeError::Internal => core_code::INTERNAL,
     };
     Fail::new(s, K::Protocol, &[code])
