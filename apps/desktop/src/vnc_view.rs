@@ -900,6 +900,7 @@ impl VncView {
         self.copy_chord = None;
         self.prod_paste = None;
         self.plain_noted = false;
+        self.remote_echo = None;
     }
 
     /// Whether new connections carry clipboard text (the setting, read when an attempt starts).
@@ -2311,11 +2312,14 @@ impl VncView {
             return true;
         };
         if s.cut_text(text).is_err() {
-            return true;
+            // Refused (not connected any more, or the clipboard is off): the key would paste something else.
+            return false;
         }
         #[cfg(test)]
         self.sent_for_test.push("CutText".into());
         self.last_sent = Some(fp);
+        // The remote's clipboard is now this text, not what it copied before.
+        self.remote_echo = None;
         if check.plain_leg && !self.plain_noted {
             self.plain_noted = true;
             let address = self.address();
@@ -2349,15 +2353,18 @@ impl VncView {
     /// Text the remote copied: to the OS clipboard right after the user worked in the tab (on a route with an
     /// unencrypted leg, right after a copy chord), otherwise held for "Copy remote text".
     fn remote_text(&mut self, text: RemoteText, cx: &mut Context<Self>) {
-        // The remote's clipboard changed: the next paste sends again.
+        // The remote's clipboard changed: the next paste sends again, whatever it copied before
+        // (`copy_remote` records this text when it reaches the local clipboard).
         self.last_sent = None;
-        let since = if self.plain_leg() {
+        self.remote_echo = None;
+        let plain = self.plain_leg();
+        let since = if plain {
             self.copy_chord
         } else {
             self.last_input
         };
-        // View-only never writes: nothing the user does there reaches the remote.
-        match remote_copy(self.captured && self.input_on(), since.map(|t| t.elapsed())) {
+        let may = remote_may_write(self.captured, self.input_on(), self.prod, plain);
+        match remote_copy(may, since.map(|t| t.elapsed())) {
             RemoteCopy::Write => self.copy_remote(text, cx),
             RemoteCopy::Hold => self.remote_held = Some(text),
         }
@@ -3344,6 +3351,8 @@ impl VncView {
     fn clipboard_status(&self) -> &'static str {
         match self.clipboard_mode() {
             ClipboardMode::Off => "Clipboard: off",
+            // PROD over an unencrypted leg sends nothing and only holds what the remote copies.
+            ClipboardMode::Text if self.prod && self.plain_leg() => "Clipboard: off",
             ClipboardMode::Text if self.prod => "Clipboard: paste only (PROD)",
             ClipboardMode::Text => "Clipboard: on",
         }
@@ -3927,6 +3936,13 @@ impl EntityInputHandler for VncView {
     }
 }
 
+/// Whether text the remote copied may reach the local clipboard by itself (otherwise it is held for "Copy remote
+/// text"): only while the user works in the tab (captured, not view-only), and never on a PROD tab whose route has
+/// an unencrypted leg, where anyone on the path could put text there.
+fn remote_may_write(captured: bool, input_on: bool, prod: bool, plain_leg: bool) -> bool {
+    captured && input_on && !(prod && plain_leg)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4390,6 +4406,70 @@ mod tests {
         let got = log(&h, n);
         assert!(!got.iter().any(|l| l.starts_with("text")), "{got:?}");
         assert!(got.contains(&CTRL_V[1].to_string()), "{got:?}");
+    }
+
+    /// The echo guard covers only what the remote copied last: once its clipboard changed (it copied something
+    /// that was held, or a local paste replaced it, or the connection ended), pasting that text sends it again.
+    #[gpui::test]
+    fn the_echo_guard_ends_when_the_remote_clipboard_changes(cx: &mut TestAppContext) {
+        let lab = Lab::new("clip-echo");
+        let (vnc, cx) = connected(cx, &lab, false);
+        let h = lab.helper(0);
+        let release = if cfg!(target_os = "macos") {
+            "cmd-;"
+        } else {
+            "ctrl-shift-space"
+        };
+        // (a) X is written, then the remote copies Y while the tab is released (held): pasting X sends X.
+        click(&vnc, cx);
+        feed(&h, &vnc, cx, [remote_copied(b"x text")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("x text"));
+        cx.simulate_keystrokes(release);
+        feed(&h, &vnc, cx, [remote_copied(b"y text")]);
+        assert_eq!(held(&vnc, cx).as_deref(), Some("y text"));
+        click(&vnc, cx);
+        let n = h.sent.borrow().len();
+        cx.simulate_keystrokes("ctrl-v");
+        assert_eq!(log(&h, n)[0], "text \"x text\"");
+        // (b) X written again, a local T pasted, then X pasted: X goes.
+        feed(&h, &vnc, cx, [remote_copied(b"x text")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("x text"));
+        set_clipboard(cx, "t text");
+        let n = h.sent.borrow().len();
+        cx.simulate_keystrokes("ctrl-v");
+        assert_eq!(log(&h, n)[0], "text \"t text\"");
+        set_clipboard(cx, "x text");
+        let n = h.sent.borrow().len();
+        cx.simulate_keystrokes("ctrl-v");
+        assert_eq!(log(&h, n)[0], "text \"x text\"");
+        // (c) The connection ends: nothing of its clipboard is remembered.
+        feed(&h, &vnc, cx, [remote_copied(b"z text")]);
+        cx.update(|_, cx| vnc.update(cx, |v, cx| v.disconnect(cx)));
+        cx.run_until_parked();
+        cx.update(|_, cx| {
+            let v = vnc.read(cx);
+            assert!(v.remote_echo.is_none() && v.last_sent.is_none() && v.remote_held.is_none());
+        });
+    }
+
+    /// Design A7: on a PROD tab whose route has an unencrypted leg, remote text is only ever held.
+    #[test]
+    fn prod_over_an_unencrypted_leg_only_holds_remote_text() {
+        for captured in [false, true] {
+            for input_on in [false, true] {
+                for prod in [false, true] {
+                    for plain in [false, true] {
+                        let want = captured && input_on && !(prod && plain);
+                        assert_eq!(
+                            super::remote_may_write(captured, input_on, prod, plain),
+                            want,
+                            "{captured} {input_on} {prod} {plain}"
+                        );
+                    }
+                }
+            }
+        }
+        assert!(!super::remote_may_write(true, true, true, true));
     }
 
     /// Clipboard blocking test 9: focus, capture, a change of the local clipboard and release send no text.

@@ -251,11 +251,14 @@ marked otherwise; every test that depends on one cites it.
       for PROD multi-line text a second paste press within 5 s, as RDP. PROD on a route with an unencrypted leg
       sends nothing. `Sequence` refuses the command outside `Connected` or with the clipboard off. The text goes
       before the chord's keys, in one ordered queue. Text the remote copied, or the text sent last, is not sent
-      again until the remote copies (echo guard).
+      again (echo guard); the guard ends as soon as the remote's clipboard changes (it copies again, or a paste
+      sends other text) and with the connection.
     - *Remote to local*: on an encrypted route (TLS verified or pinned, or an SSH tunnel to the VNC server's own
       loopback) the text goes on the OS clipboard when the tab has the keyboard and had input in the last 3 s; on a
       route with an unencrypted leg only within 3 s of a copy chord in the tab. Otherwise the tab holds the latest
-      text for "Copy remote text". Held text is wiped on disconnect, a new attempt and close, and never logged.
+      text for "Copy remote text". A PROD tab whose route has an unencrypted leg only ever holds it. "Trust once"
+      counts as encrypted here: the attempt is pinned to the certificate the user accepted. Held text is wiped on
+      disconnect, a new attempt and close, and never logged.
     - *Text*: anything above U+00FF sends nothing (a notice says why). CRLF and CR become LF, text ends at the first
       NUL, C0 controls other than TAB and LF, DEL and C1 are removed both ways, and an empty result is no text. The
       app re-checks every helper report against these rules.
