@@ -193,6 +193,10 @@ pub struct Settings {
     /// "Paste with the mouse" (TERM-124). Off by default.
     #[serde(default)]
     pub mouse_paste: MousePaste,
+    /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (Windows and Linux, issue #201). On by default. Off: in a terminal the keys
+    /// go to the program (ESC [5;5~ / ESC [6;5~, vim -p tabs), and tabs switch with Ctrl+Tab / Ctrl+Shift+Tab.
+    #[serde(default = "yes")]
+    pub ctrl_page_switches_tabs: bool,
     /// "Clipboard in RDP tabs" (docs/design/RDP_CLIPBOARD.md §6). Off: the clipboard channel isn't registered.
     #[serde(default = "yes")]
     pub rdp_clipboard: bool,
@@ -429,6 +433,7 @@ impl Default for Settings {
             vnc_client: VncClient::Builtin,
             copy_on_select: false,
             mouse_paste: MousePaste::Off,
+            ctrl_page_switches_tabs: true,
             rdp_clipboard: true,
             restore_last_session: false,
             option_as_meta: OptionAsMeta::Off,
@@ -789,6 +794,18 @@ mod tests {
         let back = toml::to_string(&s).expect("ser");
         assert!(back.contains("rdp_client = \"system\""), "{back}");
         assert!(!back.contains("rdp_in_tab"));
+    }
+
+    /// Issue #201: Ctrl+PgUp / Ctrl+PgDn switch tabs unless turned off; an older file keeps them on.
+    #[test]
+    fn ctrl_page_tab_keys_are_on_by_default_and_round_trip() {
+        assert!(Settings::default().ctrl_page_switches_tabs);
+        let s: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(s.ctrl_page_switches_tabs);
+        let s: Settings = toml::from_str("ctrl_page_switches_tabs = false").expect("off");
+        assert!(!s.ctrl_page_switches_tabs);
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert!(!back.ctrl_page_switches_tabs);
     }
 
     /// Discussion #90: copy on select and mouse paste are opt-in on every OS and round-trip.
