@@ -553,35 +553,15 @@ impl Workspace {
         }
 
         // Empty space: drags the window; double-click zooms (macOS title-bar setting) or maximizes (Linux).
-        row = row.child(
+        row = row.child(Self::window_drag_area(
             div()
                 .id("cb-drag")
+                .debug_selector(|| "cb-drag".into())
                 .flex_1()
                 .min_w(px(MIN_DRAG))
-                .h_full()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|ws, _: &MouseDownEvent, _, _| ws.drag_armed = true),
-                )
-                .on_mouse_up(
-                    MouseButton::Left,
-                    cx.listener(|ws, _: &gpui::MouseUpEvent, _, _| ws.drag_armed = false),
-                )
-                .on_mouse_move(cx.listener(|ws, _: &gpui::MouseMoveEvent, window, _| {
-                    if std::mem::take(&mut ws.drag_armed) {
-                        window.start_window_move();
-                    }
-                }))
-                .on_click(|ev: &gpui::ClickEvent, window, _| {
-                    if ev.click_count() == 2 {
-                        if crate::platform::IS_MAC {
-                            window.titlebar_double_click();
-                        } else {
-                            window.zoom_window();
-                        }
-                    }
-                }),
-        );
+                .h_full(),
+            cx,
+        ));
 
         // Command search (opens the one box, ⌘K: R3 P4).
         let palette = find("a-palette").map(|c| c.shortcut).unwrap_or("");
@@ -661,6 +641,37 @@ impl Workspace {
         row
     }
 
+    /// Makes `area` act like a title bar: a left-button drag moves the window, a double-click zooms (macOS, per the
+    /// system title-bar setting) or maximizes (Windows, Linux). Used by the command bar's empty space and by the tab
+    /// bar's empty end, so the window can still be moved while the command bar is unpinned (BUG-129).
+    fn window_drag_area(
+        area: gpui::Stateful<gpui::Div>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        area.on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|ws, _: &MouseDownEvent, _, _| ws.drag_armed = true),
+        )
+        .on_mouse_up(
+            MouseButton::Left,
+            cx.listener(|ws, _: &gpui::MouseUpEvent, _, _| ws.drag_armed = false),
+        )
+        .on_mouse_move(cx.listener(|ws, _: &gpui::MouseMoveEvent, window, _| {
+            if std::mem::take(&mut ws.drag_armed) {
+                window.start_window_move();
+            }
+        }))
+        .on_click(|ev: &gpui::ClickEvent, window, _| {
+            if ev.click_count() == 2 {
+                if crate::platform::IS_MAC {
+                    window.titlebar_double_click();
+                } else {
+                    window.zoom_window();
+                }
+            }
+        })
+    }
+
     /// The tab bar's right end: ☰ (shows the bar) while unpinned, and the drawn window controls when the bar that
     /// would hold them is unpinned.
     /// The least width [`Self::tab_bar_tail`] takes (its 8 px minimum, the ☰ button while unpinned, drawn window
@@ -668,7 +679,8 @@ impl Workspace {
     pub(super) fn tab_bar_tail_w(&self, window: &Window) -> f32 {
         let mut w = 8.0 + 4.0; // min width + right padding
         if !self.bar_pinned {
-            w += ICON_BTN;
+            // Without the command bar the tab bar's empty end is the only place to grab the window (BUG-129).
+            w += MIN_DRAG - 8.0 + ICON_BTN;
             if Self::csd(window) {
                 w += self.caption_count(window) as f32 * CAPTION_BTN;
             }
@@ -703,6 +715,18 @@ impl Workspace {
             .items_center()
             .justify_end()
             .pr_1()
+            // The empty end moves the window like a title bar; a spacer of its own, so a press on ☰ or a drawn
+            // window control never arms a window drag. Kept at least MIN_DRAG wide while the command bar (the
+            // usual place to grab the window) is unpinned (BUG-129).
+            .child(Self::window_drag_area(
+                div()
+                    .id("tb-drag")
+                    .debug_selector(|| "tb-drag".into())
+                    .flex_1()
+                    .h_full()
+                    .min_w(px(if unpinned { MIN_DRAG } else { 0.0 })),
+                cx,
+            ))
             .when(unpinned, |d| {
                 d.child(
                     Self::bar_icon_button("tb-show-bar", "menu", "Menus and commands", cx)

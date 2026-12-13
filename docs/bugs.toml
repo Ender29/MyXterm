@@ -4830,3 +4830,29 @@ title = "macOS: a zoomed window comes back zoomed and un-zooms to its size befor
 expected = "Normal 900x600 held, then zoom animation steps, then zoomed 3420x1390 (reported windowed, is_maximized true, handed on as maximized): the record is maximized with 900x600 to return to (the old record() gave normal 3420x1390). Placed from that record: maximized at 900x600 (GPUI opens it there, then zooms). Opened again, with or without a short normal report and the steps before the zoom, the record is the same; un-zoomed, normal 900x600. Full screen keeps the restore bounds macOS reports. A normal record exactly the visible frame's size (written before the fix) opens zoomed with the default size to return to; a larger one from a display that got smaller is only shrunk."
 status = "passing"
 test = "myxterm-desktop: window_geometry::tests::on_macos_a_zoomed_window_returns_to_its_size_before_zooming"
+
+[[bug]]
+id = "BUG-129"
+title = "With the command bar unpinned, the window could not be moved on macOS (and Linux with client-side decorations)"
+source = "Habr comment by bankinobi on the 'week after release' article, 2026-12-13: 'is it by design that the window can only be moved with Menus and commands on?'"
+report_date = "2026-12-13"
+affected_version = "0.1.2 and earlier"
+verification = "unverified"
+severity = "medium"
+status = "fixed"
+regression = "REG-186"
+# Root cause: on macOS the title bar is transparent and on GNOME Wayland the app draws its own decorations, so the
+# only place that called `start_window_move()` was the command bar's empty space (`cb-drag`). Unpinning the bar
+# (the "Menus and commands" toggle) removed it, and the tab bar's empty end had no drag handler. Windows and X11
+# keep the OS title bar, so they were not affected. Fix: the drag/double-click behaviour moved into
+# `Workspace::window_drag_area` and is also used by a spacer at the tab bar's empty end (`tb-drag`), kept at least
+# MIN_DRAG (48 px) wide while the bar is unpinned; ☰ and drawn window controls sit outside it, so pressing them
+# never arms a window drag. Not checked by hand.
+
+[[regression]]
+id = "REG-186"
+title = "With the command bar unpinned, the tab bar's empty end is a window drag area of at least 48 px"
+expected = "Pinned: the command bar's drag space is present and at least 48 px wide. Unpinned, at 1024x700 and 720x450: the command bar's drag space is gone and the tab bar's drag space is present, at least 48 px wide and of non-zero height."
+status = "passing"
+test = "myxterm-desktop: workspace::window_drag_ui_tests::the_window_can_be_grabbed_with_the_command_bar_unpinned"
+
