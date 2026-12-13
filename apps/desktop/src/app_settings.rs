@@ -241,6 +241,9 @@ pub struct Settings {
     /// Settings → Terminal → Colour scheme.
     #[serde(default, skip_serializing_if = "is_auto_scheme")]
     pub terminal_scheme: TerminalScheme,
+    /// Settings → Files → Edit with (SFTP-006): the text editor command for remote files; empty = the system's.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub files_edit_with: String,
 }
 
 fn is_auto_scheme(s: &TerminalScheme) -> bool {
@@ -458,6 +461,7 @@ impl Default for Settings {
             terminal_font: None,
             terminal_font_size: default_terminal_font_size(),
             terminal_scheme: TerminalScheme::Auto,
+            files_edit_with: String::new(),
         }
     }
 }

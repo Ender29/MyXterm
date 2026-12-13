@@ -24,7 +24,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 36] = [
+pub(crate) const SETTINGS: [SettingDef; 37] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -326,6 +326,14 @@ pub(crate) const SETTINGS: [SettingDef; 36] = [
         needs: Needs::Reconnect,
     },
     SettingDef {
+        id: "files_edit_with",
+        section: "Files",
+        label: "Edit with",
+        help: "The text editor that F4 (Edit) in the Files panel opens remote files in: a command, with {file} where the file goes (else it is added at the end), run without a shell. Empty: the default text editor (open -t) on macOS, Notepad on Windows, the plain-text editor on Linux. Programs that open files by type (open, xdg-open, start) are refused.",
+        synonyms: &["editor", "text editor", "vim", "code", "notepad", "f4"],
+        needs: Needs::Now,
+    },
+    SettingDef {
         id: "environment_labels",
         section: "Hosts",
         label: "Environment labels",
@@ -541,6 +549,7 @@ impl Workspace {
             );
             self.settings_search = Some(input);
         }
+        self.ensure_edit_with_input(cx);
         if self.log_inputs.is_none() {
             let placeholder = crate::app_settings::default_log_folder()
                 .map(|p| p.display().to_string())
@@ -604,6 +613,7 @@ impl Workspace {
             "command_bar_pinned" => self.bar_pinned != d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_auto_open" => self.files_auto != d.files_auto_open,
+            "files_edit_with" => crate::edit_copy::edit_with() != d.files_edit_with,
             "highlight_output" => self.highlight != d.highlight_output,
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
@@ -641,6 +651,7 @@ impl Workspace {
             "command_bar_pinned" => self.bar_pinned = d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
             "files_auto_open" => self.files_auto = d.files_auto_open,
+            "files_edit_with" => self.reset_edit_with(&d.files_edit_with, cx),
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
             "copy_on_select" => {
@@ -1125,6 +1136,7 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "files_edit_with" => self.edit_with_control(),
             "log_folder" | "log_template" => {
                 let input = self.log_inputs.as_ref().map(|(f, t)| {
                     if id == "log_folder" {
@@ -1576,7 +1588,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 36] = [
+const SETTING_RESET_IDS: [&str; 37] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -1601,6 +1613,7 @@ const SETTING_RESET_IDS: [&str; 36] = [
     "reset-ctrl-page-tabs",
     "reset-option-meta",
     "reset-files",
+    "reset-edit-with",
     "reset-env-labels",
     "reset-recent",
     "reset-tree-lock",
