@@ -7154,9 +7154,23 @@ impl Workspace {
                     );
                 }
                 if !read_only {
-                    let (id1, id2, id3, id4, id5) =
-                        (id.clone(), id.clone(), id.clone(), id.clone(), id.clone());
+                    let (id1, id2, id3, id4, id5, id6) = (
+                        id.clone(),
+                        id.clone(),
+                        id.clone(),
+                        id.clone(),
+                        id.clone(),
+                        id.clone(),
+                    );
                     let fav = e.favorite;
+                    // Issue #228: offered while the session's folder (or the top level) keeps a hand-made order.
+                    let sort_folder = self.arranged_by_hand(&e.folder).then(|| {
+                        if e.folder.is_empty() {
+                            "Sort top level by name".to_string()
+                        } else {
+                            "Sort folder by name".to_string()
+                        }
+                    });
                     items = items.child(
                         Self::menu_item(
                             "m-fav",
@@ -7223,6 +7237,24 @@ impl Workspace {
                                 ws.session_menu_key(&id5, "m", window, cx);
                             }))
                             .into_any_element(),
+                        })
+                        .when_some(sort_folder, |d, label| {
+                            d.child(match self.tree_lock_reason() {
+                                Some(why) => sidebar_tree::menu_disabled(
+                                    "m-sort-name",
+                                    "arrow-down",
+                                    label,
+                                    why,
+                                ),
+                                None => sidebar_tree::with_access_key(
+                                    Self::menu_item("m-sort-name", "arrow-down", label, false),
+                                    "b",
+                                )
+                                .on_click(cx.listener(move |ws, _, window, cx| {
+                                    ws.session_menu_key(&id6, "b", window, cx);
+                                }))
+                                .into_any_element(),
+                            })
                         })
                         .child(match self.tree_lock_reason() {
                             Some(why) => sidebar_tree::menu_disabled(

@@ -77,7 +77,7 @@ pub struct Folder {
     pub parent: Option<u32>,
     /// Child folders, natural order.
     pub folders: Vec<u32>,
-    /// Sessions directly inside (indices into the store's entries), natural order by name.
+    /// Sessions directly inside (indices into the store's entries): arranged ones in their order, then by name.
     pub sessions: Vec<u32>,
     /// Sessions inside, sub-folders included.
     pub total: u32,
@@ -137,10 +137,19 @@ impl Index {
         let by_name = |list: &mut Vec<u32>, of: &[Entry]| {
             list.sort_by(|a, b| natural_cmp(&of[*a as usize].name, &of[*b as usize].name))
         };
-        by_name(&mut ix.root_sessions, entries);
+        // Inside a folder, sessions arranged by hand come first in their order, the rest by name (issue #228).
+        let in_folder = |list: &mut Vec<u32>, of: &[Entry]| {
+            list.sort_by(|a, b| {
+                let (a, b) = (&of[*a as usize], &of[*b as usize]);
+                (a.order.unwrap_or(u32::MAX))
+                    .cmp(&b.order.unwrap_or(u32::MAX))
+                    .then_with(|| natural_cmp(&a.name, &b.name))
+            })
+        };
+        in_folder(&mut ix.root_sessions, entries);
         by_name(&mut ix.favorites, entries);
         for f in &mut ix.folders {
-            by_name(&mut f.sessions, entries);
+            in_folder(&mut f.sessions, entries);
         }
         ix.imported = (0..imported.len() as u32).collect();
         by_name(&mut ix.imported, imported);
@@ -212,6 +221,15 @@ impl Index {
 
     pub fn folder(&self, path: &[String]) -> Option<&Folder> {
         self.by_path.get(path).map(|i| &self.folders[*i as usize])
+    }
+
+    /// The sessions directly in `path` (empty = the top level), in the order shown.
+    pub fn sessions_in(&self, path: &[String]) -> &[u32] {
+        if path.is_empty() {
+            &self.root_sessions
+        } else {
+            self.folder(path).map_or(&[], |f| f.sessions.as_slice())
+        }
     }
 
     pub fn saved_count(&self) -> usize {
@@ -517,9 +535,121 @@ pub fn rebase(p: &[String], from: &[String], to: &[String]) -> Vec<String> {
     }
 }
 
+/// Issue #228: a folder's order (session ids as shown) after `moved` is dropped before or after `anchor`, the moved
+/// ones in the order given. `None` when the anchor is one of the moved or not in the folder, or nothing would change.
+pub fn arranged(
+    current: &[String],
+    moved: &[String],
+    anchor: &str,
+    after: bool,
+) -> Option<Vec<String>> {
+    if moved.is_empty() || moved.iter().any(|m| m == anchor) {
+        return None;
+    }
+    let mut out: Vec<String> = current
+        .iter()
+        .filter(|id| !moved.contains(id))
+        .cloned()
+        .collect();
+    let at = out.iter().position(|id| id == anchor)? + usize::from(after);
+    out.splice(at..at, moved.iter().cloned());
+    (out != current).then_some(out)
+}
+
+/// Issue #228: a folder's order with `id` one place up (`delta` -1) or down (+1). `None` at either end.
+pub fn nudged(current: &[String], id: &str, delta: isize) -> Option<Vec<String>> {
+    let at = current.iter().position(|x| x == id)?;
+    let to = at
+        .checked_add_signed(delta)
+        .filter(|t| *t < current.len())?;
+    let mut out = current.to_vec();
+    out.swap(at, to);
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn ids(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// Issue #228: dropping above or below a row, several at once, from another folder, or onto itself.
+    #[test]
+    fn a_drop_between_rows_gives_the_new_order() {
+        let cur = ids(&["a", "b", "c", "d"]);
+        assert_eq!(
+            arranged(&cur, &ids(&["d"]), "a", false),
+            Some(ids(&["d", "a", "b", "c"]))
+        );
+        assert_eq!(
+            arranged(&cur, &ids(&["a"]), "c", true),
+            Some(ids(&["b", "c", "a", "d"]))
+        );
+        assert_eq!(
+            arranged(&cur, &ids(&["d", "a"]), "b", true),
+            Some(ids(&["b", "d", "a", "c"]))
+        );
+        assert_eq!(
+            arranged(&cur, &ids(&["x"]), "b", false),
+            Some(ids(&["a", "x", "b", "c", "d"])),
+            "from elsewhere"
+        );
+        assert_eq!(
+            arranged(&cur, &ids(&["b"]), "a", true),
+            None,
+            "already there"
+        );
+        assert_eq!(arranged(&cur, &ids(&["b"]), "b", true), None, "onto itself");
+        assert_eq!(
+            arranged(&cur, &ids(&["b"]), "zz", true),
+            None,
+            "the anchor left"
+        );
+        assert_eq!(arranged(&cur, &[], "a", true), None);
+    }
+
+    /// Issue #228: Alt+Up / Alt+Down.
+    #[test]
+    fn a_session_moves_one_place_and_stops_at_the_ends() {
+        let cur = ids(&["a", "b", "c"]);
+        assert_eq!(nudged(&cur, "b", -1), Some(ids(&["b", "a", "c"])));
+        assert_eq!(nudged(&cur, "b", 1), Some(ids(&["a", "c", "b"])));
+        assert_eq!(nudged(&cur, "a", -1), None);
+        assert_eq!(nudged(&cur, "c", 1), None);
+        assert_eq!(nudged(&cur, "x", 1), None);
+    }
+
+    /// Issue #228: arranged sessions first in their order, the rest by name; favorites stay by name.
+    #[test]
+    fn arranged_sessions_come_first_then_by_name() {
+        let mk = |name: &str, order: Option<u32>| {
+            let mut e = myxterm_sessions::entry(name, "192.0.2.1", None, None);
+            e.folder = vec!["F".into()];
+            e.order = order;
+            e.favorite = true;
+            e
+        };
+        let entries = vec![
+            mk("zeta", Some(1)),
+            mk("alpha", None),
+            mk("omega", Some(0)),
+            mk("beta", None),
+        ];
+        let ix = Index::build(&entries, &[vec!["F".to_string()]], &[]);
+        let names = |v: &[u32]| {
+            v.iter()
+                .map(|i| entries[*i as usize].name.as_str())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            names(ix.sessions_in(&["F".to_string()])),
+            ["omega", "zeta", "alpha", "beta"]
+        );
+        assert_eq!(names(&ix.favorites), ["alpha", "beta", "omega", "zeta"]);
+        assert!(ix.sessions_in(&[]).is_empty());
+    }
 
     fn path(p: &[&str]) -> Vec<String> {
         p.iter().map(|s| s.to_string()).collect()
