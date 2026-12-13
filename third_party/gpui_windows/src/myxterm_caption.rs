@@ -13,6 +13,11 @@
 // the cursor and the visible windows stacked above this one that overlap it (class, process, rectangle, extended
 // style), so a press taken by another window shows who took it. Nothing is logged unless the variable is set, and no
 // window titles are written.
+//
+// The cause, found on a Windows 10 1809 VM: with DirectComposition (`WS_EX_NOREDIRECTIONBITMAP`) a press on the
+// title bar never reaches the window and activates the desktop instead; with `GPUI_DISABLE_DIRECT_COMPOSITION=1` the
+// same build moves. [`direct_composition_disabled`] turns DirectComposition off by default on builds before Windows 10
+// 2004; the variable still decides when set.
 
 use std::{
     fs::File,
@@ -30,6 +35,35 @@ use windows::{
     },
     core::w,
 };
+
+/// The first Windows build (Windows 10 2004) where MyXterm keeps DirectComposition by default. On Windows 10 1809
+/// (17763) a window drawn through DirectComposition (`WS_EX_NOREDIRECTIONBITMAP`) lets a press on its title bar fall
+/// through to the desktop until the window is activated from the taskbar, so it cannot be moved (issue #287, checked
+/// on a 1809 VM: the same build moves with DirectComposition off). Builds from 1809 up to this one are treated the
+/// same way; newer ones (Windows 10 22H2, Server 2022, Windows 11) were not affected.
+pub(crate) const DIRECT_COMPOSITION_FROM_BUILD: u32 = 19041;
+
+/// Whether to draw without DirectComposition. `GPUI_DISABLE_DIRECT_COMPOSITION` decides when set (`1`/`true` off,
+/// `0`/`false` on); otherwise builds older than [`DIRECT_COMPOSITION_FROM_BUILD`] go without it.
+pub(crate) fn direct_composition_disabled(env: Option<&str>, build: Option<u32>) -> bool {
+    match env.map(str::trim) {
+        Some("1") | Some("true") => true,
+        Some("0") | Some("false") => false,
+        _ => build.is_some_and(|build| build < DIRECT_COMPOSITION_FROM_BUILD),
+    }
+}
+
+/// The running Windows build number, from `RtlGetVersion` (not subject to manifest version lies).
+pub(crate) fn windows_build() -> Option<u32> {
+    let mut version = windows::Win32::System::SystemInformation::OSVERSIONINFOW {
+        dwOSVersionInfoSize: std::mem::size_of::<
+            windows::Win32::System::SystemInformation::OSVERSIONINFOW,
+        >() as u32,
+        ..Default::default()
+    };
+    let status = unsafe { windows::Wdk::System::SystemServices::RtlGetVersion(&mut version) };
+    status.is_ok().then_some(version.dwBuildNumber)
+}
 
 /// What to answer `WM_MOUSEACTIVATE` with (`lparam`: low word the hit test, high word the mouse message). `None`
 /// leaves it to `DefWindowProc`, which answers `MA_NOACTIVATE` for a left press on the caption and activates the
@@ -391,6 +425,30 @@ mod myxterm_caption_tests {
                 }
             ),
             "touching edges"
+        );
+    }
+
+    /// Issue #287: Windows 10 1809 draws without DirectComposition unless the variable says otherwise; newer builds
+    /// keep it; the variable always wins.
+    #[test]
+    fn direct_composition_is_off_on_windows_10_1809_unless_asked_for() {
+        assert!(direct_composition_disabled(None, Some(17763)), "1809");
+        assert!(direct_composition_disabled(None, Some(18363)), "1909");
+        assert!(!direct_composition_disabled(None, Some(19041)), "2004");
+        assert!(!direct_composition_disabled(None, Some(19045)), "22H2");
+        assert!(
+            !direct_composition_disabled(None, Some(26100)),
+            "Windows 11"
+        );
+        assert!(!direct_composition_disabled(None, None), "unknown build");
+        assert!(!direct_composition_disabled(Some(""), Some(26100)));
+        assert!(direct_composition_disabled(Some("1"), Some(26100)));
+        assert!(direct_composition_disabled(Some("true"), Some(26100)));
+        assert!(!direct_composition_disabled(Some("0"), Some(17763)));
+        assert!(!direct_composition_disabled(Some("false"), Some(17763)));
+        assert!(
+            direct_composition_disabled(Some("yes"), Some(17763)),
+            "unknown value: by build"
         );
     }
 

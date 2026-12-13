@@ -108,7 +108,7 @@ jobs:
         run: |
           cargo test -p gpui_windows --lib --locked -- myxterm_ 2>&1 | tee gpui-windows-tests.txt
           # A filter that matches nothing would pass silently: the patch has 6 tests.
-          grep -q "test result: ok. 7 passed" gpui-windows-tests.txt
+          grep -q "test result: ok. 8 passed" gpui-windows-tests.txt
       - name: Status page is current
         run: cargo xtask status --check
       # The RDP engine helper is its own workspace (IronRDP's lockfile can't share the app's). Its tests drive the

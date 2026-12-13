@@ -4996,8 +4996,8 @@ report_date = "2026-12-13"
 affected_version = "0.1.2 and earlier, preview-2a6c4cf"
 verification = "confirmed"
 severity = "high"
-status = "open"
-regression = "REG-194"
+status = "fixed"
+regression = "REG-196"
 # Not reproduced here (no Windows 10 1809 machine); the fix follows the reporter's video and Windows' own rules.
 # GPUI's Windows backend answers every WM_MOUSEACTIVATE with MA_ACTIVATE. Windows' default is MA_NOACTIVATE for a left
 # press on HTCAPTION: DefWindowProc activates the window while it handles WM_NCLBUTTONDOWN and starts the move only
@@ -5014,6 +5014,12 @@ regression = "REG-194"
 # arrives and the move works. He starts MyXterm from Far inside ConEmu (the foreground window at start is ConEmu's
 # VirtualConsoleClass); ConEmu injects ConEmuHk into child processes. The press is taken by another window: the log
 # now names the window under the cursor and the windows above this one when activation is lost. Not reproduced yet.
+# Cause, reproduced on a Windows 10 1809 (17763) VM with synthetic mouse input (Notepad moves, MyXterm doesn't, started
+# directly or from ConEmu, with or without ConEmuHk): the window is drawn through DirectComposition
+# (WS_EX_NOREDIRECTIONBITMAP) and a press on its title bar falls through to the desktop (Progman's thread is activated;
+# the window under the cursor is MyXterm's and nothing overlaps it). With GPUI_DISABLE_DIRECT_COMPOSITION=1 the same
+# build moved in every run. Fix: DirectComposition is off by default on builds before 19041 (Windows 10 2004); the
+# variable still decides when set (myxterm.patch part 4). REG-194 (the activation answer) stays.
 
 [[regression]]
 id = "REG-194"
@@ -5021,6 +5027,13 @@ title = "Windows: a left press on the title bar keeps Windows' own WM_MOUSEACTIV
 expected = "mouse_activate_answer(HTCAPTION, WM_LBUTTONDOWN or WM_NCLBUTTONDOWN) = None (DefWindowProc decides, MA_NOACTIVATE); HTCLIENT, HTCLOSE, HTTOP left presses and a right press on HTCAPTION = MA_ACTIVATE. The debug log names activation, presses, capture and the move loop, never mouse moves, hit tests, paints or keys. By hand (not automated): on Windows 10 1809 the title bar moves the window right after launch."
 status = "passing"
 test = "gpui_windows (Windows CI): myxterm_caption::myxterm_caption_tests::only_a_left_press_on_the_caption_keeps_windows_own_answer, myxterm_caption::myxterm_caption_tests::only_activation_presses_and_the_move_loop_are_logged"
+
+[[regression]]
+id = "REG-196"
+title = "Windows 10 before 2004 draws without DirectComposition unless GPUI_DISABLE_DIRECT_COMPOSITION says otherwise"
+expected = "direct_composition_disabled: unset variable and build 17763 or 18363 = off; 19041, 19045, 26100 or an unknown build = on; '1'/'true' = off and '0'/'false' = on on any build; another value decides by build. On the Windows 10 1809 lab VM a synthetic drag of the title bar moves the window right after launch."
+status = "passing"
+test = "gpui_windows (Windows CI): myxterm_caption::myxterm_caption_tests::direct_composition_is_off_on_windows_10_1809_unless_asked_for"
 
 [[bug]]
 id = "BUG-133"
