@@ -431,7 +431,11 @@ pub struct TerminalView {
     typed_at: Option<std::time::Instant>,
     palette: Palette,
     /// The theme and the chosen scheme `palette` was built for (TERM-126): rebuilt only when either changes.
-    palette_key: (crate::theme::Theme, Option<myxterm_terminal::Scheme>),
+    palette_key: (
+        crate::theme::Theme,
+        Option<myxterm_terminal::Scheme>,
+        Option<myxterm_terminal::ColorOverrides>,
+    ),
     identity: Identity,
     title: String,
     exited: bool,
@@ -846,7 +850,7 @@ impl TerminalView {
             focus: cx.focus_handle(),
             typed_at: None,
             palette: crate::theme::terminal_palette(),
-            palette_key: (crate::theme::theme(), None),
+            palette_key: (crate::theme::theme(), None, None),
             identity,
             title,
             exited: false,
@@ -3981,13 +3985,12 @@ impl Render for TerminalView {
         // Follow the app theme and Settings → Terminal (cheap: compares two bytes and a counter; rebuilds the palette,
         // or takes the new font, only after a change).
         let look = crate::theme::terminal_look(cx);
-        let key = (crate::theme::theme(), look.scheme);
-        let scheme = look.scheme_for(key.0);
+        let key = (crate::theme::theme(), look.scheme, look.colors);
         let (look_generation, base) = (look.generation, look.size);
         let new_font = (self.look_generation != Some(look_generation)).then(|| look.font.clone());
         if self.palette_key != key {
             self.palette_key = key;
-            self.palette = scheme.palette();
+            self.palette = look.palette_for(key.0);
         }
         if let Some(font) = new_font {
             self.font = font;
