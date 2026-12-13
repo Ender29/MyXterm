@@ -4832,6 +4832,46 @@ status = "passing"
 test = "myxterm-desktop: window_geometry::tests::on_macos_a_zoomed_window_returns_to_its_size_before_zooming"
 
 [[bug]]
+id = "BUG-128"
+title = "Windows: terminal text is grayscale-antialiased (soft) when Windows font smoothing is off; glyphs between pixels"
+source = "User report (Pikabu, comment thread under the 0.1.2 post; GitHub issue #277): Windows 10, 100 %, smoothing fully off; text soft next to Xshell and the browser"
+report_date = "2026-12-12"
+affected_version = "0.1.2 and earlier"
+verification = "unverified"
+severity = "medium"
+status = "fixed"
+regression = "REG-184"
+# Root cause 1 (code reading of GPUI's Windows backend at the pinned revision): gpui_windows direct_write.rs
+# `get_system_subpixel_rendering()` reads only SPI_GETFONTSMOOTHINGTYPE (ClearType or not) and never
+# SPI_GETFONTSMOOTHING, so with smoothing off every glyph was rasterized with DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE
+# and a natural/symmetric rendering mode: soft edges where GDI, conhost and Xshell draw 1-bit glyphs.
+# Fix: GPUI's gpui_windows vendored at the same revision (third_party/gpui_windows, `[patch]` on the Zed git source,
+# drift-checked in CI by scripts/vendor/gpui_windows.sh) with a patch that also reads SPI_GETFONTSMOOTHING and, when it
+# is off, rasterizes monochrome glyphs with DWRITE_RENDERING_MODE1_ALIASED + grid fitting. Colour glyphs unchanged.
+# Root cause 2 (apps/desktop/src/terminal_view.rs): the cell width was the font's advance (7.8 px for JetBrains Mono
+# 13 px; 9.75 device px at 125 %) and the grid origin was the layout's whole logical px (between device pixels at
+# 125 / 150 %), so glyphs were drawn at quarter-pixel offsets (GPUI's subpixel variants) and copies of one letter
+# differed. Fix: `cell_width` rounds the advance to whole device pixels and `aligned_pad` grows the padding by under a
+# device pixel so the first cell starts on one; the grid fit keeps the plain padding (`fit_pad`). The row height was
+# already snapped (TERM-126). Design review: Fable, 2026-12-13 (docs/reviews/terminal/FABLE_2026-12-13_text_zoom.md,
+# local). Open, for hand QA: box-drawing joints now that cells can be wider than the advance (8 vs 7.8 px), 1-bit
+# UI text at 12-14 px. Not checked by hand on Windows (rendering can only be seen there).
+
+[[regression]]
+id = "REG-184"
+title = "Windows smoothing off gives aliased glyphs; cell width and grid origin on whole device pixels at 100/125/150/200 %"
+expected = "SPI_GETFONTSMOOTHING off: aliased whatever the smoothing type; on: ClearType or grayscale by the type; failed queries keep upstream's ClearType default. JetBrains Mono 13 px (7.8 px advance) gives 8 / 10 / 12 device px at 100 / 125 / 150 %; advances 4-20 px at 100-200 % stay within half a device pixel and column 200 still starts on a pixel; for any layout origin on quarter px the first cell starts on a device pixel with at least the plain padding and less than one device pixel more."
+status = "passing"
+test = "gpui_windows (Windows CI): direct_write::myxterm_text_smoothing_tests::* (incl. aliased_glyphs_have_only_full_or_no_coverage: a Consolas glyph is 0/255 only with smoothing off); myxterm-desktop: terminal_view::tests::cell_width_is_whole_device_pixels_at_every_scale, terminal_view::tests::the_grid_origin_is_on_a_device_pixel_at_every_scale"
+
+[[regression]]
+id = "REG-185"
+title = "Ctrl + wheel zooms the pane under the pointer, one step per notch, and never reaches a program that asked for the mouse"
+expected = "One notch (3 lines on Windows/Linux; on macOS any line event, whose size AppKit accelerates) is one zoom step; thirds of a notch and trackpad pixels (48 px per step) add up; a turn back starts over; the range stops at the largest size like Ctrl+=; Ctrl+0 resets; mc (1002 + 1006) receives nothing for Ctrl + wheel and still gets 64/65 for the plain wheel."
+status = "passing"
+test = "myxterm-desktop: terminal_view::tests::wheel_zoom_steps_add_up_to_one_per_notch, terminal_view::mouse_report_tests::ctrl_wheel_zooms_the_pane_and_reaches_no_program, term_settings::tests::the_size_help_names_the_bound_zoom_chords"
+
+[[bug]]
 id = "BUG-129"
 title = "With the command bar unpinned, the window could not be moved on macOS (and Linux with client-side decorations)"
 source = "Habr comment by bankinobi on the 'week after release' article, 2026-12-13: 'is it by design that the window can only be moved with Menus and commands on?'"

@@ -14,9 +14,9 @@ use futures::StreamExt;
 use gpui::{
     App, Bounds, ClipboardItem, Context, ElementInputHandler, Entity, EntityInputHandler,
     EventEmitter, FocusHandle, Focusable, FontStyle, FontWeight, KeyDownEvent, Modifiers,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent,
-    SharedString, Subscription, Task, TextAlign, TextRun, UTF16Selection, UnderlineStyle, Window,
-    canvas, div, fill, point, prelude::*, px, size as gsize,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollDelta,
+    ScrollEvent, SharedString, Subscription, Task, TextAlign, TextRun, UTF16Selection,
+    UnderlineStyle, Window, canvas, div, fill, point, prelude::*, px, size as gsize,
 };
 use myxterm_sshterm::{Note, NoteAction, NoteLevel};
 use myxterm_terminal::mouse::{self, MouseMode};
@@ -52,6 +52,79 @@ fn line_height(font_size: f32, glyph_h: f32, scale: f32) -> f32 {
         0.0
     };
     snap(usual.max(need), scale)
+}
+
+/// A cell's width on whole device pixels (issue #277): the font's advance (7.8 px for JetBrains Mono at 13 px)
+/// rounded to the nearest device pixel, at least one. Every glyph is drawn at a multiple of it from a device-aligned
+/// origin ([`aligned_pad`]), so no glyph lands between pixels and every copy of a letter is rasterized alike.
+fn cell_width(advance: f32, scale: f32) -> f32 {
+    let scale = if scale > 0.0 { scale } else { 1.0 };
+    let advance = if advance.is_finite() && advance > 0.0 {
+        advance
+    } else {
+        8.0
+    };
+    (advance * scale).round().max(1.0) / scale
+}
+
+/// The padding that puts the grid's first cell at `origin + pad` on a device pixel (issue #277): `pad`, or up to one
+/// device pixel more. Layout positions are whole logical px, which fall between device pixels at 125 % or 150 %.
+fn aligned_pad(origin: f32, pad: f32, scale: f32) -> f32 {
+    let scale = if scale > 0.0 { scale } else { 1.0 };
+    // The tolerance keeps an edge that is already on a pixel (up to float error) where it is.
+    ((origin + pad) * scale - 1e-3).ceil() / scale - origin
+}
+
+/// Ctrl + wheel zooms the pane under the pointer (issue #278), on every platform: ⌘ + wheel is not used on macOS,
+/// where pinch stays the system's. Any other modifier with it leaves the wheel as it was (Shift: scrollback).
+fn wheel_zooms(m: &Modifiers) -> bool {
+    m.control && !m.alt && !m.shift && !m.platform && !m.function
+}
+
+/// Lines GPUI reports for one wheel notch: Windows multiplies by "lines to scroll" (3 by default; another setting
+/// changes the notches per step), GPUI's Linux backends by 3. `None`: macOS hands over AppKit's accelerated line
+/// delta (a slow notch can be a tenth of a line, a fast one several), so each line event there is one step.
+const WHEEL_LINES_PER_NOTCH: Option<f32> = if cfg!(target_os = "macos") {
+    None
+} else {
+    Some(3.0)
+};
+/// Trackpad (pixel) scrolling per zoom step.
+const ZOOM_PX_PER_STEP: f32 = 48.0;
+
+/// The zoom steps one wheel event is worth, at most one either way: a mouse notch is a step, a high-resolution wheel
+/// or a trackpad adds its parts up ([`take_zoom_steps`]). Positive is away from the user: larger text.
+fn wheel_zoom_steps(delta: &ScrollDelta, lines_per_notch: Option<f32>) -> f32 {
+    let steps = match (delta, lines_per_notch) {
+        (ScrollDelta::Lines(l), Some(per)) => l.y / per.max(1.0),
+        (ScrollDelta::Lines(l), None) if l.y != 0.0 => l.y.signum(),
+        (ScrollDelta::Lines(_), None) => 0.0,
+        (ScrollDelta::Pixels(p), _) => f32::from(p.y) / ZOOM_PX_PER_STEP,
+    };
+    if steps.is_finite() {
+        steps.clamp(-1.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+/// Adds `steps` to the pane's zoom accumulator and returns the whole steps to take now (-1, 0 or 1). Turning the
+/// other way starts over, so a leftover fraction never swallows the first notch back.
+fn take_zoom_steps(acc: &mut f32, steps: f32) -> f32 {
+    if steps == 0.0 {
+        return 0.0;
+    }
+    if *acc != 0.0 && acc.signum() != steps.signum() {
+        *acc = 0.0;
+    }
+    *acc += steps;
+    // A hair of tolerance: three thirds of a notch are one notch, not 0.99999994.
+    let whole = (*acc + acc.signum() * 1e-4).trunc();
+    *acc -= whole;
+    if acc.abs() < 1e-3 {
+        *acc = 0.0;
+    }
+    whole
 }
 
 /// A pane's zoom after `delta` (0 = back to the base size), so that base + zoom stays in the terminal range.
@@ -349,6 +422,8 @@ pub struct TerminalView {
     cell: (Pixels, Pixels),
     bounds: Option<Bounds<Pixels>>,
     scroll_acc: f32,
+    /// Ctrl + wheel parts of a zoom step not taken yet (issue #278).
+    zoom_acc: f32,
     selecting: bool,
     /// The button whose press went to the program as a mouse report (TERM-102): its motion and release go there too.
     mouse_held: Option<mouse::Button>,
@@ -388,8 +463,11 @@ pub struct TerminalView {
     drawn_frames: Vec<((u16, u16), (u16, u16))>,
     /// Multi-input: report typed bytes and pastes as events so the workspace can mirror them.
     broadcast: bool,
-    /// Device-pixel-snapped padding from the last layout.
+    /// Padding from the last layout, grown by up to a device pixel so the grid starts on one (issue #277).
     pad: (Pixels, Pixels),
+    /// The plain device-pixel-snapped padding the grid fit uses ([`grid_dims`], [`Self::cols_at`]). The grid may then
+    /// end up to one device pixel further right and down than the fit assumed: inside the far padding.
+    fit_pad: (Pixels, Pixels),
     find: Option<Entity<FindBar>>,
     _find_events: Option<Subscription>,
     /// Built-in-engine SSH: progress, sign-in cards and notes for this pane's connection (auth_card.rs).
@@ -749,6 +827,7 @@ impl TerminalView {
             cell: (px(8.0), px(16.0)),
             bounds: None,
             scroll_acc: 0.0,
+            zoom_acc: 0.0,
             selecting: false,
             mouse_held: None,
             mouse_cell: None,
@@ -770,6 +849,7 @@ impl TerminalView {
             drawn_frames: Vec::new(),
             broadcast: false,
             pad: (px(PAD_X), px(PAD_Y)),
+            fit_pad: (px(PAD_X), px(PAD_Y)),
             find: None,
             _find_events: None,
             auth: None,
@@ -1626,7 +1706,12 @@ impl TerminalView {
         self.bounds = Some(bounds);
         self.cell = (cell_w, line_h);
         let (pad_x, pad_y) = padding(scale);
-        self.pad = (px(pad_x), px(pad_y));
+        self.fit_pad = (px(pad_x), px(pad_y));
+        // The grid starts on a device pixel (issue #277); the fit keeps the plain padding.
+        self.pad = (
+            px(aligned_pad(f32::from(bounds.origin.x), pad_x, scale)),
+            px(aligned_pad(f32::from(bounds.origin.y), pad_y, scale)),
+        );
         let (cols, rows) = grid_dims(
             f32::from(bounds.size.width),
             f32::from(bounds.size.height),
@@ -1679,7 +1764,7 @@ impl TerminalView {
         if cell <= 0.0 {
             return None;
         }
-        let w = (width - 2.0 * f32::from(self.pad.0)).max(0.0);
+        let w = (width - 2.0 * f32::from(self.fit_pad.0)).max(0.0);
         Some(((w / cell) + 1e-3).floor().clamp(2.0, 1000.0) as u16)
     }
 
@@ -2436,6 +2521,17 @@ impl TerminalView {
     }
 
     fn scroll_wheel(&mut self, ev: &ScrollEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // Ctrl + wheel zooms this pane (issue #278), the same step and range as Ctrl+= / Ctrl+-, and goes to no
+        // program, also one that asked for the mouse.
+        if wheel_zooms(&ev.modifiers) {
+            let steps = wheel_zoom_steps(&ev.delta, WHEEL_LINES_PER_NOTCH);
+            let whole = take_zoom_steps(&mut self.zoom_acc, steps);
+            if whole != 0.0 {
+                self.zoom(whole, cx);
+            }
+            return;
+        }
+        self.zoom_acc = 0.0;
         let line_h = self.cell.1;
         let d = ev.delta.pixel_delta(line_h);
         // Windows, X11 and macOS turn Shift+wheel into a horizontal turn: with Shift held and no vertical part, the
@@ -3790,12 +3886,13 @@ impl Render for TerminalView {
         let mono = self.font.clone();
         let font_size = px(self.font_size);
         let font_id = window.text_system().resolve_font(&mono);
-        let cell_w = window
+        let scale = window.scale_factor();
+        let advance = window
             .text_system()
             .advance(font_id, font_size, 'm')
-            .map(|s| s.width)
-            .unwrap_or(px(8.0));
-        let scale = window.scale_factor();
+            .map(|s| f32::from(s.width))
+            .unwrap_or(8.0);
+        let cell_w = px(cell_width(advance, scale));
         // A face taller than the usual 1.2 line (review M4) gets the rows it needs instead of clipping.
         let glyph_h = f32::from(window.text_system().ascent(font_id, font_size))
             + f32::from(window.text_system().descent(font_id, font_size)).abs();
@@ -4756,7 +4853,9 @@ fn paint_text(
         if center_cells > 0 {
             let slot = cell_w * center_cells as f32;
             if shaped.width < slot {
-                x += (slot - shaped.width) / 2.0;
+                // Centred, but still on a device pixel (issue #277).
+                let scale = window.scale_factor();
+                x = px(snap(f32::from(x + (slot - shaped.width) / 2.0), scale));
             }
         }
         let _ = shaped.paint(point(x, y), line_h, TextAlign::Left, None, window, cx);
@@ -5071,6 +5170,120 @@ mod tests {
         assert_eq!(zoomed(8.0, 0.0, -1.0), 0.0, "never under 8");
         // A larger base later (Settings) keeps the pane's offset; the sum is clamped when drawn.
         assert_eq!(crate::theme::TerminalLook::clamp_size(30.0 + 4.0), 32.0);
+    }
+
+    /// Issue #277: the cell width lands on whole device pixels at 100, 125, 150 and 200 % (JetBrains Mono 13 px
+    /// advances 7.8 px: 8 device px at 100 %, 10 at 125 %, 12 at 150 %), so every column starts on a pixel.
+    #[test]
+    fn cell_width_is_whole_device_pixels_at_every_scale() {
+        use super::cell_width;
+        assert_eq!(cell_width(7.8, 1.0), 8.0);
+        assert_eq!(cell_width(7.8, 1.25), 8.0, "9.75 device px -> 10");
+        assert_eq!(cell_width(7.8, 1.5), 8.0, "11.7 device px -> 12");
+        assert_eq!(cell_width(7.2, 1.0), 7.0);
+        assert_eq!(cell_width(7.2, 1.25) * 1.25, 9.0);
+        assert_eq!(cell_width(7.2, 1.5) * 1.5, 11.0);
+        assert_eq!(cell_width(0.3, 1.0), 1.0, "never zero");
+        assert_eq!(cell_width(f32::NAN, 1.0), 8.0);
+        assert_eq!(cell_width(7.8, 0.0), 8.0, "a zero scale counts as 100 %");
+        for scale in [1.0f32, 1.25, 1.5, 1.75, 2.0] {
+            for tenth in 40..=200 {
+                let advance = tenth as f32 / 10.0;
+                let w = cell_width(advance, scale);
+                // Column 200 still starts on a device pixel: no drift across a wide grid.
+                let edge = w * 200.0 * scale;
+                assert!(
+                    (edge - edge.round()).abs() < 1e-2,
+                    "{advance} at {scale}: {w}"
+                );
+                assert!(
+                    (w - advance).abs() <= 0.5 / scale + 1e-4,
+                    "{advance} at {scale}: {w}"
+                );
+            }
+        }
+    }
+
+    /// Issue #277: the grid's first cell starts on a device pixel wherever the layout put the pane (whole logical px
+    /// fall between device pixels at 125 % and 150 %), with at least the plain padding and less than a pixel more.
+    #[test]
+    fn the_grid_origin_is_on_a_device_pixel_at_every_scale() {
+        use super::{aligned_pad, padding};
+        assert_eq!(aligned_pad(0.0, 8.0, 1.0), 8.0);
+        assert_eq!(aligned_pad(101.0, 8.0, 1.0), 8.0);
+        // 101 + 8 = 109 logical = 136.25 device px at 125 %: the grid starts at 137 (109.6 logical).
+        assert!((aligned_pad(101.0, 8.0, 1.25) - 8.6).abs() < 1e-4);
+        for scale in [1.0f32, 1.25, 1.5, 1.75, 2.0] {
+            let (pad_x, pad_y) = padding(scale);
+            for quarter in 0..4000 {
+                let origin = quarter as f32 / 4.0;
+                for pad in [pad_x, pad_y] {
+                    let aligned = aligned_pad(origin, pad, scale);
+                    let edge = (origin + aligned) * scale;
+                    assert!(
+                        (edge - edge.round()).abs() < 1e-2,
+                        "{origin} at {scale}: {aligned}"
+                    );
+                    assert!(aligned >= pad - 1e-4, "{origin} at {scale}: {aligned}");
+                    assert!(
+                        aligned < pad + 1.0 / scale + 1e-4,
+                        "{origin} at {scale}: {aligned}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Issue #278: a mouse notch is one zoom step on every platform; high-resolution wheels and trackpads add up
+    /// to one; a turn back starts over; garbage from the platform does nothing.
+    #[test]
+    fn wheel_zoom_steps_add_up_to_one_per_notch() {
+        use super::{ZOOM_PX_PER_STEP, take_zoom_steps, wheel_zoom_steps};
+        use gpui::{ScrollDelta, point, px};
+        let lines = |y: f32| ScrollDelta::Lines(point(0.0, y));
+        // Windows and Linux: one notch is 3 lines, one step, never more.
+        let notch = Some(3.0);
+        assert_eq!(wheel_zoom_steps(&lines(3.0), notch), 1.0);
+        assert_eq!(wheel_zoom_steps(&lines(-3.0), notch), -1.0);
+        assert_eq!(
+            wheel_zoom_steps(&lines(9.0), notch),
+            1.0,
+            "a page-scroll notch"
+        );
+        assert_eq!(wheel_zoom_steps(&lines(f32::NAN), notch), 0.0);
+        assert_eq!(
+            wheel_zoom_steps(&ScrollDelta::Lines(point(3.0, 0.0)), notch),
+            0.0
+        );
+        // macOS: AppKit's accelerated line deltas, a tenth of a line or several, are one step per event.
+        assert_eq!(wheel_zoom_steps(&lines(0.1), None), 1.0);
+        assert_eq!(wheel_zoom_steps(&lines(-4.5), None), -1.0);
+        assert_eq!(wheel_zoom_steps(&lines(0.0), None), 0.0);
+        assert_eq!(wheel_zoom_steps(&lines(f32::NAN), None), 0.0);
+        let pixels = |y: f32| ScrollDelta::Pixels(point(px(0.0), px(y)));
+        assert_eq!(wheel_zoom_steps(&pixels(ZOOM_PX_PER_STEP), None), 1.0);
+        assert_eq!(wheel_zoom_steps(&pixels(ZOOM_PX_PER_STEP), notch), 1.0);
+
+        let mut acc = 0.0;
+        assert_eq!(take_zoom_steps(&mut acc, 1.0), 1.0);
+        assert_eq!(acc, 0.0);
+        // A high-resolution wheel: three thirds of a notch are one step.
+        let third = wheel_zoom_steps(&lines(1.0), notch);
+        assert_eq!(take_zoom_steps(&mut acc, third), 0.0);
+        assert_eq!(take_zoom_steps(&mut acc, third), 0.0);
+        assert_eq!(take_zoom_steps(&mut acc, third), 1.0);
+        assert_eq!(acc, 0.0);
+        // A trackpad: small pixel deltas add up.
+        let mut taken = 0.0;
+        for _ in 0..12 {
+            taken += take_zoom_steps(&mut acc, wheel_zoom_steps(&pixels(8.0), None));
+        }
+        assert_eq!(taken, 2.0, "96 px is two steps");
+        // Half a notch up, then a notch down: one step down, not zero.
+        let mut acc = 0.0;
+        assert_eq!(take_zoom_steps(&mut acc, 0.5), 0.0);
+        assert_eq!(take_zoom_steps(&mut acc, -1.0), -1.0);
+        assert_eq!(take_zoom_steps(&mut acc, 0.0), 0.0);
     }
 
     /// The row height covers the face's ascent + descent (a chosen font may be taller than 1.2 lines) and lands on
@@ -5782,7 +5995,9 @@ mod pane_tests {
         ));
         let at = src.find("pub fn cols_at(").expect("cols_at");
         let body = &src[at..at + 600];
-        assert!(body.contains("self.pad.0") && body.contains("+ 1e-3).floor().clamp(2.0, 1000.0)"));
+        assert!(
+            body.contains("self.fit_pad.0") && body.contains("+ 1e-3).floor().clamp(2.0, 1000.0)")
+        );
         let fit = src.find("fn grid_dims(").expect("grid_dims");
         assert!(src[fit..fit + 600].contains("+ 1e-3).floor().clamp(2.0, 1000.0)"));
     }
@@ -7522,6 +7737,78 @@ mod mouse_report_tests {
         sideways(cx, Modifiers::none());
         assert_eq!(term.read_with(cx, |t, _| t.session.scroll_position().0), 3);
         assert_eq!(sent(&wire), "");
+    }
+
+    /// Issue #278: Ctrl + wheel zooms the pane under the pointer, one step per notch, with the keyboard zoom's step,
+    /// range and reset, and sends nothing to a program that asked for the mouse (mc here); a trackpad adds up.
+    #[gpui::test]
+    fn ctrl_wheel_zooms_the_pane_and_reaches_no_program(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx, TRACK);
+        let p = at(&term, cx, 3.0, 2.0);
+        let ctrl = Modifiers {
+            control: true,
+            ..Modifiers::none()
+        };
+        cx.simulate_mouse_move(p, None, ctrl);
+        let zoom = |cx: &mut VisualTestContext| term.read_with(cx, |t, _| t.zoom);
+        let cell = |cx: &mut VisualTestContext| term.read_with(cx, |t, _| t.cell);
+        // One notch as this platform reports it (macOS: any line delta).
+        let notch = WHEEL_LINES_PER_NOTCH.unwrap_or(1.0);
+        let before = cell(cx);
+        wheel(cx, p, notch, ctrl);
+        settle(cx);
+        assert_eq!(zoom(cx), 1.0, "one notch, one step");
+        assert_eq!(sent(&wire), "", "the program gets no wheel report");
+        // Drawn larger: the row follows the font size at any scale (the width can round to the same pixels).
+        cx.simulate_mouse_move(p, None, ctrl);
+        let after = cell(cx);
+        assert!(
+            after.0 >= before.0 && after.1 > before.1,
+            "{before:?} -> {after:?}"
+        );
+        if let Some(per) = WHEEL_LINES_PER_NOTCH {
+            // A high-resolution wheel: thirds of a notch add up to one step.
+            for _ in 0..3 {
+                wheel(cx, p, per / 3.0, ctrl);
+            }
+        } else {
+            wheel(cx, p, 0.1, ctrl);
+        }
+        settle(cx);
+        assert_eq!(zoom(cx), 2.0);
+        // A trackpad's pixels add up too.
+        for _ in 0..3 {
+            cx.simulate_event(ScrollEvent {
+                position: p,
+                delta: ScrollDelta::Pixels(point(px(0.0), px(-ZOOM_PX_PER_STEP / 3.0))),
+                modifiers: ctrl,
+                ..Default::default()
+            });
+        }
+        settle(cx);
+        assert_eq!(zoom(cx), 1.0);
+        // The keyboard zoom's range: far past the largest size stops there, like Ctrl+=.
+        for _ in 0..100 {
+            wheel(cx, p, notch, ctrl);
+        }
+        settle(cx);
+        let base = term.update(cx, |_, cx| crate::theme::terminal_look(cx).size);
+        assert_eq!(
+            crate::theme::TerminalLook::clamp_size(base + zoom(cx)),
+            crate::theme::TerminalLook::clamp_size(f32::MAX),
+            "stops at the largest size"
+        );
+        // Ctrl+0 (the same zoom path) brings it back; the wheel without Ctrl still goes to the program.
+        term.update(cx, |t, cx| t.zoom(0.0, cx));
+        assert_eq!(zoom(cx), 0.0);
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        wheel(cx, p, 1.0, Modifiers::none());
+        settle(cx);
+        assert_eq!(zoom(cx), 0.0);
+        assert!(
+            sent(&wire).starts_with("\x1b[<64;"),
+            "the plain wheel still reports"
+        );
     }
 
     /// A platform delta that is not a finite number (an X11 smooth-scroll axis with a zero increment divides by
