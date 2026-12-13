@@ -841,8 +841,11 @@ pub enum Remember {
     /// vault's release is told. Without it the card also shows "May be sent unencrypted", and nothing is stored
     /// unless both are ticked.
     Offered { encrypted: bool },
-    /// "Trust once": not offered, and a saved password is never sent by itself.
-    TrustOnce,
+    /// "Trust once": not offered, and a saved password is never sent by itself. A certificate trusted for one
+    /// connection authenticates nobody, so `release` is what the route gives without TLS: `Some(true)` through an
+    /// SSH tunnel that ends on the VNC server's machine (for PROD only the loopback target), `None` for PROD
+    /// otherwise, else `Some(false)` (the vault then releases only a credential that may be sent unencrypted).
+    TrustOnce { release: Option<bool> },
     /// TLS without a certificate verdict: not offered, nothing released.
     Unverified,
     /// A connection that isn't a saved session.
@@ -858,8 +861,8 @@ impl Remember {
     pub fn release(self) -> Option<bool> {
         match self {
             Remember::Offered { encrypted } => Some(encrypted),
-            // TLS the user accepted for this connection: sent only on the user's own press.
-            Remember::TrustOnce => Some(true),
+            // TLS the user accepted for this connection: sent only on the user's own press, as the route allows.
+            Remember::TrustOnce { release } => release,
             Remember::Unverified
             | Remember::Unsaved
             | Remember::ProdUnencrypted
@@ -873,17 +876,26 @@ impl Remember {
 /// VNC auth, X509Vnc and X509Plain only. Without TLS only a tunnel that ends on the VNC server's own machine counts as
 /// encrypted (the loopback literal, and the same host when not PROD, as the PROD policy reads it).
 pub fn remember(path: Path, auth: Auth, cert: CertTrust, prod: bool, saved: bool) -> Remember {
+    // What the route gives without TLS: encrypted only by a tunnel that ends on the VNC server's machine.
+    let tunnel_encrypted = match path {
+        Path::Direct | Path::TunnelOnward => false,
+        Path::TunnelLoopback | Path::TunnelSameHost => !prod_needs_tls(prod, path),
+    };
     let encrypted = match auth {
         Auth::None | Auth::X509None => return Remember::NoPassword,
         Auth::X509Vnc | Auth::X509Plain => match cert {
             CertTrust::System | CertTrust::Pinned => true,
-            CertTrust::Once => return Remember::TrustOnce,
+            CertTrust::Once => {
+                let release = match (tunnel_encrypted, prod) {
+                    (true, _) => Some(true),
+                    (false, true) => None,
+                    (false, false) => Some(false),
+                };
+                return Remember::TrustOnce { release };
+            }
             CertTrust::NoTls => return Remember::Unverified,
         },
-        Auth::VncAuth => match path {
-            Path::Direct | Path::TunnelOnward => false,
-            Path::TunnelLoopback | Path::TunnelSameHost => !prod_needs_tls(prod, path),
-        },
+        Auth::VncAuth => tunnel_encrypted,
     };
     if !saved {
         return Remember::Unsaved;
@@ -909,9 +921,10 @@ pub enum SavedUse {
     OtherIdentity,
 }
 
-/// Whether the saved password is sent by itself at this question: never on PROD, never after "Trust once", never
-/// once refused, never for another identity, and at most once per attempt (`answered`: this attempt already sent
-/// it). The vault still decides the release (an unencrypted route needs the credential's own flag).
+/// Whether the saved password is sent by itself at this question: never for another identity (checked first, so an
+/// edited session gets that note and no Update), never once refused, never on PROD, never after "Trust once", and at
+/// most once per attempt (`answered`: this attempt already sent it, by itself or on a press). The vault still
+/// decides the release (an unencrypted route needs the credential's own flag).
 pub fn saved_use(
     remember: Remember,
     has_saved: bool,
@@ -923,11 +936,11 @@ pub fn saved_use(
     if !has_saved {
         return SavedUse::None;
     }
-    if refused {
-        return SavedUse::Refused;
-    }
     if !same_identity {
         return SavedUse::OtherIdentity;
+    }
+    if refused {
+        return SavedUse::Refused;
     }
     let Some(encrypted) = remember.release() else {
         return SavedUse::None;
@@ -936,8 +949,14 @@ pub fn saved_use(
         return SavedUse::None;
     }
     match remember {
-        Remember::Offered { .. } if !prod => SavedUse::Auto { encrypted },
-        _ => SavedUse::Ask { encrypted },
+        Remember::Offered { .. } if prod => SavedUse::Ask { encrypted },
+        Remember::Offered { .. } => SavedUse::Auto { encrypted },
+        Remember::TrustOnce { .. } => SavedUse::Ask { encrypted },
+        // `release()` is `None` for these: handled above.
+        Remember::Unverified
+        | Remember::Unsaved
+        | Remember::ProdUnencrypted
+        | Remember::NoPassword => SavedUse::None,
     }
 }
 
@@ -1664,7 +1683,32 @@ mod tests {
                             // The table's rows, in its order.
                             let expected = match (auth, cert, path) {
                                 (Auth::None | Auth::X509None, _, _) => NoPassword,
-                                (Auth::X509Vnc | Auth::X509Plain, CertTrust::Once, _) => TrustOnce,
+                                (
+                                    Auth::X509Vnc | Auth::X509Plain,
+                                    CertTrust::Once,
+                                    Path::TunnelLoopback,
+                                ) => TrustOnce {
+                                    release: Some(true),
+                                },
+                                (
+                                    Auth::X509Vnc | Auth::X509Plain,
+                                    CertTrust::Once,
+                                    Path::TunnelSameHost,
+                                ) if !prod => TrustOnce {
+                                    release: Some(true),
+                                },
+                                (
+                                    Auth::X509Vnc | Auth::X509Plain,
+                                    CertTrust::Once,
+                                    Path::TunnelSameHost | Path::Direct | Path::TunnelOnward,
+                                ) if prod => TrustOnce { release: None },
+                                (
+                                    Auth::X509Vnc | Auth::X509Plain,
+                                    CertTrust::Once,
+                                    Path::TunnelSameHost | Path::Direct | Path::TunnelOnward,
+                                ) => TrustOnce {
+                                    release: Some(false),
+                                },
                                 (Auth::X509Vnc | Auth::X509Plain, CertTrust::NoTls, _) => {
                                     Unverified
                                 }
@@ -1700,10 +1744,11 @@ mod tests {
                                 got, expected,
                                 "{path:?} {auth:?} {cert:?} prod={prod} saved={saved}"
                             );
-                            // What a release is told: encrypted only on the Authenticated rows, never for the rest.
+                            // What a release is told: encrypted only on the Authenticated rows; "Trust once" as the
+                            // route without TLS.
                             let release = match expected {
                                 Offered { encrypted } => Some(encrypted),
-                                TrustOnce => Some(true),
+                                TrustOnce { release } => release,
                                 Unverified | Unsaved | ProdUnencrypted | NoPassword => None,
                             };
                             assert_eq!(got.release(), release);
@@ -1752,16 +1797,31 @@ mod tests {
             SavedUse::Ask { encrypted: true },
             "PROD: one press"
         );
-        assert_eq!(
-            saved_use(Remember::TrustOnce, true, false, true, false, false),
-            SavedUse::Ask { encrypted: true }
-        );
+        // "Trust once": on a press, as the route without TLS allows; nothing for PROD on an unencrypted route.
+        for (release, prod, expected) in [
+            (Some(true), false, SavedUse::Ask { encrypted: true }),
+            (Some(true), true, SavedUse::Ask { encrypted: true }),
+            (Some(false), false, SavedUse::Ask { encrypted: false }),
+            (None, true, SavedUse::None),
+        ] {
+            let once = Remember::TrustOnce { release };
+            assert_eq!(saved_use(once, true, false, true, prod, false), expected);
+            assert_eq!(
+                saved_use(once, true, false, true, prod, true),
+                SavedUse::None
+            );
+        }
         assert_eq!(
             saved_use(tls, true, true, true, false, false),
             SavedUse::Refused
         );
         assert_eq!(
             saved_use(tls, true, false, false, false, false),
+            SavedUse::OtherIdentity
+        );
+        // Another identity is said before a refusal: an edited session gets no Update.
+        assert_eq!(
+            saved_use(tls, true, true, false, false, false),
             SavedUse::OtherIdentity
         );
         for r in [

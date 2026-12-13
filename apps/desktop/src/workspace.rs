@@ -1497,24 +1497,30 @@ impl Workspace {
                 crate::vnc_view::VncEvent::AssignCredential {
                     session,
                     credential,
-                    label,
                 } => {
                     let result = match ws.store.as_mut() {
                         Some(store) => assign_credential(store, session, credential),
                         None => Err("saved sessions are unavailable".into()),
                     };
+                    // The tab already said where the password went (one notice per write).
                     match result {
                         Ok(()) => {
                             ws.credential_usage();
-                            ws.info = Some(format!(
-                                "Password remembered as \u{201c}{label}\u{201d} in the {}.",
-                                crate::credentials_view::store_name()
-                            ))
                         }
                         Err(e) => {
-                            ws.banner = Some(format!(
-                                "The password was saved as \u{201c}{label}\u{201d}, but the session couldn't be updated: {e}. Remember it again from the sign-in card."
-                            ))
+                            // Not left in the OS store unassigned: the new credential is removed again.
+                            let text = format!(
+                                "The password wasn't kept: the session couldn't be updated ({e}). Remember it again from the sign-in card."
+                            );
+                            let id = credential.clone();
+                            drop(crate::vault_io::spawn(move || {
+                                let _one_at_a_time = crate::vault_io::write_lock();
+                                let mut s = crate::credentials_view::open_store()?;
+                                let gone = s.delete(&id).map_err(|e| e.to_string());
+                                crate::vault_io::forget_details(&id);
+                                gone.map(|_| ())
+                            }));
+                            v.update(cx, |v, cx| v.forgot(text, true, true, cx));
                         }
                     }
                     cx.notify();
@@ -1550,7 +1556,8 @@ impl Workspace {
         let others = match unassigned {
             Ok(n) => n,
             Err(e) => {
-                view.update(cx, |v, cx| v.forgot(Err(e), cx));
+                let text = format!("The saved password wasn't forgotten: {e}");
+                view.update(cx, |v, cx| v.forgot(text, false, true, cx));
                 return;
             }
         };
@@ -1558,7 +1565,7 @@ impl Workspace {
         cx.notify();
         if others > 0 {
             let text = crate::vnc_view::forgot_text(label, others, store_name);
-            view.update(cx, |v, cx| v.forgot(Ok(text), cx));
+            view.update(cx, |v, cx| v.forgot(text, true, false, cx));
             return;
         }
         let id = credential.to_string();
@@ -1574,12 +1581,15 @@ impl Workspace {
             let r = rx
                 .await
                 .unwrap_or_else(|_| Err(crate::vault_io::LOST.to_string()));
-            view.update(cx, |v, cx| {
-                v.forgot(
-                    r.map(|()| crate::vnc_view::forgot_text(&label, 0, store_name)),
-                    cx,
-                )
-            });
+            // The session no longer uses it either way; a record the store kept is said, not hidden.
+            let (text, warn) = match r {
+                Ok(()) => (crate::vnc_view::forgot_text(&label, 0, store_name), false),
+                Err(e) => (
+                    crate::vnc_view::not_removed_text(&label, store_name, &e),
+                    true,
+                ),
+            };
+            view.update(cx, |v, cx| v.forgot(text, true, warn, cx));
         })
         .detach();
     }

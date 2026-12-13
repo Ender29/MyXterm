@@ -86,19 +86,22 @@ pub fn replace_password<S: SecretStore>(
 
 /// "Update the saved password" for a VNC credential: replaces the secret of `id` in place only when it is the VNC
 /// credential of exactly `identity` ([`CredentialStore::rotate_identity`], the byte-exact comparison of
-/// [`CredentialStore::release_identity`]), and returns its label. Never writes into a host credential, never into
-/// another server's or route's VNC credential.
+/// [`CredentialStore::release_identity`]), and returns its label. `encrypted` and `prod`: the channel it was typed
+/// for; the vault refuses to write a password there that it wouldn't release there. Never writes into a host
+/// credential, never into another server's or route's VNC credential.
 pub fn replace_identity_password<S: SecretStore>(
     store: &mut CredentialStore<S>,
     id: &str,
     identity: &str,
     secret: &Secret,
+    encrypted: bool,
+    prod: bool,
 ) -> Result<String> {
     let label = store
         .get(id)
         .map(|r| r.label.clone())
         .ok_or_else(|| Error::NotFound(id.to_string()))?;
-    store.rotate_identity(id, identity, secret)?;
+    store.rotate_identity(id, identity, secret, encrypted, prod)?;
     Ok(label)
 }
 
@@ -108,8 +111,9 @@ pub struct HeldUpdate {
     id: String,
     label: String,
     secret: Secret,
-    /// The VNC identity it was typed for ([`HeldUpdate::new_identity`]); `None` for a host credential.
-    identity: Option<String>,
+    /// The VNC identity and channel (encrypted, PROD) it was typed for ([`HeldUpdate::new_identity`]); `None` for a
+    /// host credential.
+    identity: Option<(String, bool, bool)>,
 }
 
 impl std::fmt::Debug for HeldUpdate {
@@ -134,11 +138,19 @@ impl HeldUpdate {
         }
     }
 
-    /// Holds `secret`, typed on the VNC sign-in card for `identity` as the new password of VNC credential `id`.
-    /// Stored with [`replace_identity_password`]: only into the VNC credential of exactly that identity.
-    pub fn new_identity(id: &str, label: &str, identity: &str, secret: Secret) -> HeldUpdate {
+    /// Holds `secret`, typed on the VNC sign-in card for `identity` as the new password of VNC credential `id`, on a
+    /// channel that is `encrypted` (or not) for a `prod` session (or not). Stored with [`replace_identity_password`]:
+    /// only into the VNC credential of exactly that identity, and only where the vault would release it.
+    pub fn new_identity(
+        id: &str,
+        label: &str,
+        identity: &str,
+        secret: Secret,
+        encrypted: bool,
+        prod: bool,
+    ) -> HeldUpdate {
         HeldUpdate {
-            identity: Some(identity.to_string()),
+            identity: Some((identity.to_string(), encrypted, prod)),
             ..HeldUpdate::new(id, label, secret)
         }
     }
@@ -156,7 +168,14 @@ impl HeldUpdate {
     /// either way; a failure is never retried.
     pub fn store<S: SecretStore>(self, store: &mut CredentialStore<S>) -> Result<(String, String)> {
         let label = match &self.identity {
-            Some(identity) => replace_identity_password(store, &self.id, identity, &self.secret)?,
+            Some((identity, encrypted, prod)) => replace_identity_password(
+                store,
+                &self.id,
+                identity,
+                &self.secret,
+                *encrypted,
+                *prod,
+            )?,
             None => replace_password(store, &self.id, &self.secret)?,
         };
         Ok((self.id.clone(), label))
@@ -998,8 +1017,15 @@ mod tests {
             (id.as_str(), "vnc/127.0.0.1:5900"),
             (host.as_str(), ident),
         ] {
-            let e = replace_identity_password(&mut s, cred, other, &Secret::from_slice(b"x"))
-                .expect_err("refused");
+            let e = replace_identity_password(
+                &mut s,
+                cred,
+                other,
+                &Secret::from_slice(b"x"),
+                true,
+                false,
+            )
+            .expect_err("refused");
             assert!(matches!(e, Error::NotThisIdentity { .. }), "{e}");
             assert!(
                 !format!("{e} {e:?}").contains("bastion"),
@@ -1007,7 +1033,14 @@ mod tests {
             );
         }
         assert!(s.is_rejected(&id), "the mark stays with the old secret");
-        let held = HeldUpdate::new_identity(&id, "VNC desk", ident, Secret::from_slice(b"new-pw"));
+        let held = HeldUpdate::new_identity(
+            &id,
+            "VNC desk",
+            ident,
+            Secret::from_slice(b"new-pw"),
+            true,
+            false,
+        );
         let shown = format!("{held:?}");
         assert!(
             !shown.contains("bastion") && !shown.contains("new-pw"),
@@ -1035,6 +1068,72 @@ mod tests {
                 .secret
                 .expose(),
             b"ssh-pw"
+        );
+    }
+
+    /// "Update the saved password" on a channel the vault wouldn't release the password on writes nothing: an
+    /// unencrypted channel without "may be sent unencrypted", and PROD without encryption even with it.
+    #[test]
+    fn a_vnc_update_is_refused_where_the_password_would_not_be_released() {
+        let p = tmp("vnc-identity-update-plain");
+        let mut s = CredentialStore::load(&p, MemoryStore::new()).expect("load");
+        let ident = "vnc/desk.example:5900";
+        let tls_only =
+            Held::new_identity(Secret::from_slice(b"old-tls"), None, ident, "VNC a", false)
+                .store(&mut s)
+                .expect("store")
+                .0;
+        let plain_ok =
+            Held::new_identity(Secret::from_slice(b"old-plain"), None, ident, "VNC b", true)
+                .store(&mut s)
+                .expect("store")
+                .0;
+        for (id, prod) in [(&tls_only, false), (&tls_only, true), (&plain_ok, true)] {
+            let e =
+                HeldUpdate::new_identity(id, "VNC", ident, Secret::from_slice(b"new"), false, prod)
+                    .store(&mut s)
+                    .expect_err("refused");
+            assert!(
+                matches!(e, Error::Unencrypted { prod: p, .. } if p == prod),
+                "{e}"
+            );
+        }
+        let to = |encrypted| crate::IdentityDestination {
+            identity: ident,
+            encrypted,
+            prod: false,
+        };
+        assert_eq!(
+            s.release_identity(&tls_only, &to(true))
+                .unwrap()
+                .secret
+                .expose(),
+            b"old-tls"
+        );
+        assert_eq!(
+            s.release_identity(&plain_ok, &to(false))
+                .unwrap()
+                .secret
+                .expose(),
+            b"old-plain"
+        );
+        // With the flag, off PROD, the unencrypted update goes through.
+        HeldUpdate::new_identity(
+            &plain_ok,
+            "VNC b",
+            ident,
+            Secret::from_slice(b"new-plain"),
+            false,
+            false,
+        )
+        .store(&mut s)
+        .expect("update");
+        assert_eq!(
+            s.release_identity(&plain_ok, &to(false))
+                .unwrap()
+                .secret
+                .expose(),
+            b"new-plain"
         );
     }
 }

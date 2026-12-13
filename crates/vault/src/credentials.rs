@@ -1540,14 +1540,30 @@ impl<S: SecretStore> CredentialStore<S> {
     /// "Update the saved password" on the VNC sign-in card: replaces the secret of VNC credential `id` in place, only
     /// when its keychain record is an identity record whose identity equals `identity` byte for byte (the comparison
     /// [`CredentialStore::release_identity`] makes), a keychain-stored login password. Same id, so every session using
-    /// it gets the new password; the rejected mark goes with the old secret. Anything else is refused and nothing is
-    /// written; the errors never name the hosts.
-    pub fn rotate_identity(&mut self, id: &str, identity: &str, secret: &Secret) -> Result<()> {
+    /// it gets the new password; the rejected mark goes with the old secret. `encrypted` and `prod` describe the
+    /// channel the new password was typed for, as for a release: a password the vault wouldn't release there
+    /// (unencrypted, and the credential lacks "may be sent unencrypted" or the session is PROD) isn't written there
+    /// either ([`Error::Unencrypted`]). Anything else is refused and nothing is written; the errors never name the
+    /// hosts.
+    pub fn rotate_identity(
+        &mut self,
+        id: &str,
+        identity: &str,
+        secret: &Secret,
+        encrypted: bool,
+        prod: bool,
+    ) -> Result<()> {
         let (_, rec) = self.record(id)?;
         let same = rec.scope_kind == ScopeKind::Identity
             && matches!(rec.hosts.as_slice(), [one] if one.as_bytes() == identity.as_bytes());
         if !same || rec.source.is_some() || rec.kind != Kind::Password {
             return Err(Error::NotThisIdentity { id: id.to_string() });
+        }
+        if !encrypted && (prod || !rec.allow_unencrypted) {
+            return Err(Error::Unencrypted {
+                id: id.to_string(),
+                prod,
+            });
         }
         self.rotate(id, secret)
     }

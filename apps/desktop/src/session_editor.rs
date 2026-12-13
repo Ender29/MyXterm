@@ -2389,6 +2389,13 @@ impl SessionEditor {
         if self.kind == kind {
             return;
         }
+        // A VNC password answers only its VNC server, and a host credential never answers VNC: neither carries over
+        // (the VNC "Forget" would otherwise delete another type's credential).
+        if !keeps_credential(self.kind, kind) {
+            self.credential = None;
+            self.pw_forget_armed = false;
+            self.pw_notice = None;
+        }
         self.kind = kind;
         self.error = None;
         // Switching type while on the Logging page stays there when the new type logs too.
@@ -4989,6 +4996,11 @@ fn vnc_remember_note(opens_in_tab: bool, store: &str) -> String {
     }
 }
 
+/// Whether the chosen credential stays when the session's type changes from `from` to `to`: not into or out of VNC.
+fn keeps_credential(from: Kind, to: Kind) -> bool {
+    (from == Kind::Vnc) == (to == Kind::Vnc)
+}
+
 /// VNC "Forget" when other saved sessions still use the password: this session only stops using it.
 fn vnc_unassigned_text(label: &str, others: usize) -> String {
     let still = if others == 1 {
@@ -5218,6 +5230,11 @@ mod tests {
         assert!(at(Stop::Button(Button::PwForget)) > at(Stop::Check(Check::RequireTls)));
         assert!(super::vnc_unassigned_text("VNC lab", 1).contains("1 other session still uses it"));
         assert!(super::vnc_unassigned_text("VNC lab", 3).contains("3 other sessions still use it"));
+        // A type change into or out of VNC drops the credential; other changes keep it.
+        assert!(!super::keeps_credential(Kind::Rdp, Kind::Vnc));
+        assert!(!super::keeps_credential(Kind::Vnc, Kind::Ssh));
+        assert!(super::keeps_credential(Kind::Ssh, Kind::Telnet));
+        assert!(super::keeps_credential(Kind::Rdp, Kind::Ssh));
     }
 
     const FOOTER: [Stop; 3] = [

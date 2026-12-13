@@ -382,11 +382,7 @@ pub enum VncEvent {
     Close,
     /// "Remember this password" stored the credential in the OS keychain after a successful sign-in: the workspace
     /// assigns it to the saved session (one write of the sessions file, which never holds a secret).
-    AssignCredential {
-        session: String,
-        credential: String,
-        label: String,
-    },
+    AssignCredential { session: String, credential: String },
     /// "Forget saved password": the workspace removes the credential when no other session uses it, otherwise only
     /// unassigns it from this session, then tells the view ([`VncView::forgot`]).
     ForgetSavedPassword {
@@ -549,9 +545,8 @@ pub struct VncView {
     sent_saved: Option<u64>,
     /// The typed password held for Remember or Update until its attempt's outcome (wiped on drop).
     held: Option<(u64, Hold)>,
-    /// A keychain read for this attempt's question, and a keychain write (outlives the attempt).
+    /// A keychain read for this attempt's question (a write outlives the attempt and the tab: detached).
     vault_task: Option<Task<()>>,
-    save_task: Option<Task<()>>,
     #[cfg(test)]
     pub(crate) sent_for_test: Vec<String>,
     #[cfg(test)]
@@ -777,7 +772,6 @@ impl VncView {
             sent_saved: None,
             held: None,
             vault_task: None,
-            save_task: None,
             #[cfg(test)]
             sent_for_test: Vec::new(),
             #[cfg(test)]
@@ -1771,8 +1765,15 @@ impl VncView {
                 self.remember_offer = self.remember_now();
                 match self.answer_password.take() {
                     Some(a) if Some(a) == q => {
-                        self.submit_password(cx);
-                        return;
+                        // The restarted attempt answers with what the card chose, unless what it can do with the
+                        // saved password changed meanwhile (refused in another tab, the session edited): then the
+                        // card asks again, the typed password kept.
+                        let before = self.saved_use;
+                        self.saved_use = self.saved_use_now();
+                        if self.saved_use == before {
+                            self.submit_password(cx);
+                            return;
+                        }
                     }
                     Some(_) => self.asks_else(cx),
                     None => {}
@@ -2948,7 +2949,7 @@ impl VncView {
             refused,
             same,
             self.prod,
-            self.auto_sent == Some(self.attempt),
+            self.auto_sent == Some(self.attempt) || self.sent_saved == Some(self.attempt),
         )
     }
 
@@ -2978,7 +2979,15 @@ impl VncView {
                     .as_ref()
                     .map(|(_, label)| other_identity_text(label));
             }
-            SavedUse::None => {}
+            SavedUse::None => {
+                // "Trust once" on a route that never releases it (PROD without a tunnel to the server's machine).
+                if matches!(self.remember_offer, Remember::TrustOnce { .. }) {
+                    self.saved_note = self
+                        .credential
+                        .as_ref()
+                        .map(|(_, label)| trust_once_text(label));
+                }
+            }
         }
         self.focus_card = true;
     }
@@ -3002,8 +3011,24 @@ impl VncView {
         if self.using_saved() || self.identity().is_none() {
             return false;
         }
+        // Update writes only where Remember would: never after "Trust once", without a verdict or for PROD without
+        // encryption; on an unencrypted route only into a credential known to carry "May be sent unencrypted" (the
+        // vault checks the record again when it writes).
         if self.saved_use == SavedUse::Refused {
-            return self.credential.is_some();
+            let Some((id, _)) = &self.credential else {
+                return false;
+            };
+            return match self.remember_offer {
+                Remember::Offered { encrypted: true } => true,
+                Remember::Offered { encrypted: false } => {
+                    crate::vault_io::cached(id).is_some_and(|c| c.allow_unencrypted)
+                }
+                Remember::TrustOnce { .. }
+                | Remember::Unverified
+                | Remember::Unsaved
+                | Remember::ProdUnencrypted
+                | Remember::NoPassword => false,
+            };
         }
         matches!(self.remember_offer, Remember::Offered { .. })
     }
@@ -3077,7 +3102,8 @@ impl VncView {
         let rel = match r {
             Ok(rel) => rel,
             Err(e) => {
-                let text = saved_error_text(&e, label);
+                let trust_once = matches!(self.remember_offer, Remember::TrustOnce { .. });
+                let text = saved_error_text(&e, label, trust_once);
                 if matches!(e, myxterm_vault::Error::Rejected(_)) {
                     // Refused in another tab meanwhile: type the new one.
                     self.phase = Phase::Password(kind);
@@ -3165,32 +3191,39 @@ impl VncView {
             return None;
         }
         let identity = self.identity()?;
+        let Remember::Offered { encrypted } = self.remember_offer else {
+            return None;
+        };
         let secret = myxterm_vault::Secret::from_slice(password.as_bytes());
         if self.saved_use == SavedUse::Refused {
             let (id, label) = self.credential.as_ref()?;
             return self.update_saved.then(|| {
                 Hold::Update(myxterm_vault::remember::HeldUpdate::new_identity(
-                    id, label, &identity, secret,
+                    id, label, &identity, secret, encrypted, self.prod,
                 ))
             });
         }
-        let Remember::Offered { encrypted } = self.remember_offer else {
-            return None;
-        };
         if !self.remember || (!encrypted && !self.remember_plain) {
             return None;
         }
-        Some(Hold::New(myxterm_vault::remember::Held::new_identity(
+        // The session's own credential for this identity is updated rather than doubled.
+        let existing = (self.saved_use != SavedUse::OtherIdentity)
+            .then(|| self.credential.clone())
+            .flatten();
+        Some(Hold::Remember(Remember_ {
             secret,
-            user,
-            &identity,
-            &credential_label(&self.entry.name),
-            !encrypted,
-        )))
+            user: user.map(str::to_string),
+            identity,
+            label: credential_label(&self.entry.name),
+            encrypted,
+            prod: self.prod,
+            existing,
+        }))
     }
 
     /// The attempt reached the desktop: the password held for it is stored now (off the UI thread), then assigned
-    /// to the session by the workspace. Never retried.
+    /// to the session by the workspace. Never retried. The write finishes even if the tab closes meanwhile; a new
+    /// credential nobody was told about is then removed again, so none is left unassigned.
     fn store_held(&mut self, cx: &mut Context<Self>) {
         let Some((attempt, hold)) = self.held.take() else {
             return;
@@ -3199,51 +3232,61 @@ impl VncView {
             return;
         }
         let keys = self.keys.clone();
-        let updating = matches!(hold, Hold::Update(_));
-        let write = cx.background_executor().spawn(async move {
-            keys.with(true, |s| {
-                let saved = match hold {
-                    Hold::New(h) => h.store(s)?,
-                    Hold::Update(u) => u.store(s)?,
-                };
-                if let Ok(c) = s.details(&saved.0) {
-                    crate::vault_io::remember_details(&c);
-                }
-                Ok(saved)
-            })
-            .map_err(|e| e.to_string())
+        let write = cx.background_executor().spawn({
+            let keys = keys.clone();
+            async move {
+                keys.with(true, |s| hold.store(s))
+                    .map_err(|e| e.to_string())
+            }
         });
-        self.save_task = Some(cx.spawn(async move |this, cx| {
-            let saved = write.await;
-            let _ = this.update(cx, |v, cx| v.held_stored(saved, updating, cx));
-        }));
+        cx.spawn(async move |this, cx| {
+            let stored = write.await;
+            if let Ok(st) = &stored
+                && st.updated
+            {
+                // The new secret may be released again, by every session using it.
+                crate::ssh_tab::clear_rejected(&st.id);
+            }
+            let shown = this.update(cx, |v, cx| v.held_stored(stored.clone(), cx));
+            let Ok(st) = stored else { return };
+            // Tab gone before the session was told: the new credential goes (nobody uses it) and the old one stays.
+            // Told: the old one it replaces goes if no other saved session uses it.
+            let gone = match (shown.is_ok(), st.updated) {
+                (false, false) => Some(st.id),
+                (true, false) => st
+                    .replaces
+                    .filter(|old| crate::vault_io::sessions_using(old) <= 1),
+                (_, true) => None,
+            };
+            if let Some(id) = gone {
+                cx.background_executor()
+                    .spawn(async move {
+                        if keys.with(true, |s| s.delete(&id)).is_ok() {
+                            crate::vault_io::forget_details(&id);
+                        }
+                    })
+                    .await;
+            }
+        })
+        .detach();
     }
 
-    fn held_stored(
-        &mut self,
-        saved: Result<(String, String), String>,
-        updating: bool,
-        cx: &mut Context<Self>,
-    ) {
-        self.save_task = None;
+    fn held_stored(&mut self, stored: Result<Stored, String>, cx: &mut Context<Self>) {
         let store = crate::credentials_view::store_name();
-        if updating {
-            if let Ok((id, _)) = &saved {
-                // The new secret may be released again, by every session using it.
-                crate::ssh_tab::clear_rejected(id);
-            }
+        let updated = stored.as_ref().is_ok_and(|st| st.updated);
+        let saved = stored.map(|st| (st.id, st.label));
+        if updated {
             self.notice = Some(myxterm_vault::remember::update_notice(&saved, store));
             cx.notify();
             return;
         }
         self.notice = Some(myxterm_vault::remember::notice(&saved, store));
         if let Ok((id, label)) = saved {
-            self.credential = Some((id.clone(), label.clone()));
+            self.credential = Some((id.clone(), label));
             self.entry.credential = Some(id.clone());
             cx.emit(VncEvent::AssignCredential {
                 session: self.entry.id.clone(),
                 credential: id,
-                label,
             });
         }
         cx.notify();
@@ -3261,16 +3304,19 @@ impl VncView {
         }
     }
 
-    /// The saved password was forgotten (`Ok`: the card's sentence) or not (`Err`: why).
-    pub(crate) fn forgot(&mut self, result: Result<String, String>, cx: &mut Context<Self>) {
-        let text = match result {
-            Ok(text) => {
-                self.credential = None;
-                self.entry.credential = None;
-                text
-            }
-            Err(e) => format!("The saved password wasn't forgotten: {e}"),
-        };
+    /// What happened to the saved password: `unassigned` (the session no longer uses it, even if the OS store kept
+    /// the record) or nothing changed; `warn`: the sentence reports a failure.
+    pub(crate) fn forgot(
+        &mut self,
+        text: String,
+        unassigned: bool,
+        warn: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if unassigned {
+            self.credential = None;
+            self.entry.credential = None;
+        }
         if let Phase::Ended { card, .. } = &mut self.phase {
             card.body = text;
             if self.credential.is_none() {
@@ -3278,7 +3324,7 @@ impl VncView {
             }
             self.focus_card = true;
         } else {
-            self.notice = Some((text, false));
+            self.notice = Some((text, warn));
         }
         cx.notify();
     }
@@ -3341,8 +3387,104 @@ fn ended_card(title: &str, body: impl Into<String>, buttons: &[Button]) -> Card 
 /// Zeroized on drop; `Debug` shows neither the secret nor the identity.
 #[derive(Debug)]
 enum Hold {
-    New(myxterm_vault::remember::Held),
+    Remember(Remember_),
     Update(myxterm_vault::remember::HeldUpdate),
+}
+
+/// "Remember this password": the session's own credential of this identity (`existing`) gets the new secret where
+/// the vault allows it on this channel; otherwise a new credential is stored, and an `existing` one of the same
+/// identity (saved without "May be sent unencrypted") is removed once the session uses the new one, unless another
+/// saved session uses it.
+struct Remember_ {
+    secret: myxterm_vault::Secret,
+    user: Option<String>,
+    identity: String,
+    label: String,
+    encrypted: bool,
+    prod: bool,
+    existing: Option<(String, String)>,
+}
+
+impl std::fmt::Debug for Remember_ {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Remember")
+            .field("label", &self.label)
+            .field("encrypted", &self.encrypted)
+            .field("prod", &self.prod)
+            .field("existing", &self.existing.as_ref().map(|(id, _)| id))
+            .finish_non_exhaustive()
+    }
+}
+
+/// What a held password became: credential `id` (`label`), updated in place or stored new (`replaces`: the
+/// session's credential of the same identity it supersedes, removed once the session uses the new one).
+#[derive(Clone, Debug)]
+struct Stored {
+    id: String,
+    label: String,
+    updated: bool,
+    replaces: Option<String>,
+}
+
+impl Hold {
+    /// Writes it (on the vault thread, the store opened with this run's rejected marks). Consumes and wipes it.
+    fn store(self, s: &mut crate::credentials_view::Store) -> Result<Stored, myxterm_vault::Error> {
+        use myxterm_vault::Error;
+        let r = match self {
+            Hold::Update(u) => {
+                let (id, label) = u.store(s)?;
+                return Ok(Stored {
+                    id,
+                    label,
+                    updated: true,
+                    replaces: None,
+                });
+            }
+            Hold::Remember(r) => r,
+        };
+        let mut replaced = None;
+        if let Some((old, _)) = &r.existing {
+            match myxterm_vault::remember::replace_identity_password(
+                s,
+                old,
+                &r.identity,
+                &r.secret,
+                r.encrypted,
+                r.prod,
+            ) {
+                Ok(label) => {
+                    return Ok(Stored {
+                        id: old.clone(),
+                        label,
+                        updated: true,
+                        replaces: None,
+                    });
+                }
+                // Saved without "May be sent unencrypted": a new one with the flag replaces it.
+                Err(Error::Unencrypted { .. }) => replaced = Some(old.clone()),
+                // Gone, or another server's: a new one; the old one stays for whoever else uses it.
+                Err(Error::NotThisIdentity { .. } | Error::NotFound(_)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        let (id, label) = myxterm_vault::remember::Held::new_identity(
+            myxterm_vault::Secret::from_slice(r.secret.expose()),
+            r.user.as_deref(),
+            &r.identity,
+            &r.label,
+            !r.encrypted,
+        )
+        .store(s)?;
+        if let Ok(c) = s.details(&id) {
+            crate::vault_io::remember_details(&c);
+        }
+        Ok(Stored {
+            id,
+            label,
+            updated: false,
+            replaces: replaced,
+        })
+    }
 }
 
 /// Where the view reads and writes saved passwords: the app's vault (the OS keychain), or (tests) a store in memory.
@@ -3418,11 +3560,20 @@ fn other_identity_text(label: &str) -> String {
     )
 }
 
-/// The card's note when the vault didn't release the saved password. Never names the hosts.
-fn saved_error_text(e: &myxterm_vault::Error, label: &str) -> String {
+/// The card's note when "Trust once" accepted the certificate and the route doesn't release the saved password.
+fn trust_once_text(label: &str) -> String {
+    format!(
+        "The saved password \u{201c}{label}\u{201d} isn't used: the certificate is trusted for this connection only."
+    )
+}
+
+/// The card's note when the vault didn't release the saved password (`trust_once`: the certificate was accepted for
+/// this connection only). Never names the hosts.
+fn saved_error_text(e: &myxterm_vault::Error, label: &str, trust_once: bool) -> String {
     use myxterm_vault::Error;
     match e {
         Error::NotThisIdentity { .. } => other_identity_text(label),
+        Error::Unencrypted { .. } if trust_once => trust_once_text(label),
         Error::Unencrypted { prod: true, .. } => {
             "The saved password can't be used: PROD never sends it over an unencrypted connection.".into()
         }
@@ -3439,6 +3590,14 @@ fn saved_error_text(e: &myxterm_vault::Error, label: &str) -> String {
             )
         }
     }
+}
+
+/// "Forget saved password" when this session stopped using it but the OS store kept the record.
+pub(crate) fn not_removed_text(label: &str, store: &str, why: &str) -> String {
+    format!(
+        "This session no longer uses the saved password \u{201c}{label}\u{201d}, but it couldn't be removed from the {store} ({}). Remove it on the Credentials page.",
+        why.trim().trim_end_matches('.')
+    )
 }
 
 /// What "Forget saved password" did: removed it from the OS store (`others` 0) or stopped this session using it.
@@ -4117,7 +4276,7 @@ impl VncView {
                         .child(chrome::note(warning, color::WARN)),
                 )
             }
-            Remember::TrustOnce => body.child(chrome::note(
+            Remember::TrustOnce { .. } => body.child(chrome::note(
                 "The certificate is trusted for this connection only, so the password isn't remembered.",
                 color::TEXT_TERTIARY,
             )),
@@ -7670,19 +7829,15 @@ mod tests {
         assert!(password_focused(&vnc, cx));
     }
 
-    /// Blocking test 8: after "Trust once" the card has no Remember tick; a saved password shows ticked and is sent
-    /// only on Sign in.
-    #[gpui::test]
-    fn trust_once_offers_no_tick_and_sends_only_on_sign_in(cx: &mut TestAppContext) {
-        let lab = Lab::new("trust-once");
-        let keys = keyring(&lab);
-        let id = remembered(&keys, DESK, "pw-saved", false);
-        let (vnc, cx) = keyed(cx, &lab, with_credential(false, &id), &keys);
-        let h = lab.helper(0);
-        feed(&h, &vnc, cx, [offer(security::VENCRYPT, &[19])]);
+    /// The tab's first attempt meets an unknown certificate and the user picks "Trust once"; the second attempt
+    /// asks for the password. Returns the second helper.
+    fn trusted_once(lab: &Lab, vnc: &Entity<VncView>, cx: &mut VisualTestContext) -> Rc<Helper> {
+        let first = lab.dialled() - 1;
+        let h = lab.helper(first);
+        feed(&h, vnc, cx, [offer(security::VENCRYPT, &[19])]);
         feed(
             &h,
-            &vnc,
+            vnc,
             cx,
             [
                 subtype(security::X509_VNC),
@@ -7691,11 +7846,11 @@ mod tests {
         );
         cx.update(|window, cx| vnc.update(cx, |v, cx| v.trust(false, window, cx)));
         cx.run_until_parked();
-        let h = lab.helper(1);
-        feed(&h, &vnc, cx, [offer(security::VENCRYPT, &[19])]);
+        let h = lab.helper(first + 1);
+        feed(&h, vnc, cx, [offer(security::VENCRYPT, &[19])]);
         feed(
             &h,
-            &vnc,
+            vnc,
             cx,
             [
                 subtype(security::X509_VNC),
@@ -7703,9 +7858,24 @@ mod tests {
                 asks(CredentialKind::Password),
             ],
         );
+        h
+    }
+
+    /// Blocking test 8: after "Trust once" the card has no Remember tick; a saved password shows ticked and is sent
+    /// only on Sign in, and only as the route without TLS allows: on a direct route a credential marked "May be
+    /// sent unencrypted" is sent.
+    #[gpui::test]
+    fn trust_once_offers_no_tick_and_sends_only_on_sign_in(cx: &mut TestAppContext) {
+        let lab = Lab::new("trust-once");
+        let keys = keyring(&lab);
+        let id = remembered(&keys, DESK, "pw-saved", true);
+        let (vnc, cx) = keyed(cx, &lab, with_credential(false, &id), &keys);
+        let h = trusted_once(&lab, &vnc, cx);
         assert_eq!(
             cx.update(|_, cx| vnc.read(cx).remember_offer),
-            Remember::TrustOnce
+            Remember::TrustOnce {
+                release: Some(false)
+            }
         );
         assert!(!cx.update(|_, cx| vnc.read(cx).remember_tick_shown()));
         assert!(cx.update(|_, cx| vnc.read(cx).using_saved()));
@@ -7713,6 +7883,185 @@ mod tests {
         assert!(focused(&vnc, cx, 0), "Sign in is focused");
         press_enter(cx);
         assert_eq!(passwords(&h), ["pw-saved"]);
+        // A second question in the same attempt: no row again (sent on a press counts as answered).
+        cx.update(|_, cx| {
+            vnc.update(cx, |v, cx| {
+                v.phase = Phase::Password(CredentialKind::Password);
+                v.ask_saved(CredentialKind::Password, 9, cx);
+            })
+        });
+        assert_eq!(cx.update(|_, cx| vnc.read(cx).saved_use), SavedUse::None);
+        assert_eq!(passwords(&h).len(), 1);
+    }
+
+    /// Blocking test 8, the other half: a once-trusted certificate authenticates nobody, so a password saved without
+    /// "May be sent unencrypted" is not sent on a direct route even on Sign in, and PROD shows no row at all; the
+    /// card says why.
+    #[gpui::test]
+    fn trust_once_never_sends_an_unflagged_password_on_a_direct_route(cx: &mut TestAppContext) {
+        let lab = Lab::new("trust-once-unflagged");
+        let keys = keyring(&lab);
+        let id = remembered(&keys, DESK, "pw-saved", false);
+        let (vnc, cx) = keyed(cx, &lab, with_credential(false, &id), &keys);
+        let h = trusted_once(&lab, &vnc, cx);
+        assert!(cx.update(|_, cx| vnc.read(cx).using_saved()));
+        press_enter(cx);
+        assert!(passwords(&h).is_empty(), "the vault refuses it");
+        assert!(matches!(phase(&vnc, cx), Phase::Password(_)));
+        assert_eq!(note(&vnc, cx), Some(trust_once_text("VNC vnc lab")));
+        assert!(password_focused(&vnc, cx));
+
+        let lab = Lab::new("trust-once-prod");
+        let keys = keyring(&lab);
+        let id = remembered(&keys, DESK, "pw-saved", true);
+        let (vnc, cx) = keyed(&mut cx.cx, &lab, with_credential(true, &id), &keys);
+        let h = trusted_once(&lab, &vnc, cx);
+        assert_eq!(
+            cx.update(|_, cx| vnc.read(cx).remember_offer),
+            Remember::TrustOnce { release: None }
+        );
+        assert!(cx.update(|_, cx| vnc.read(cx).saved_row().is_none()));
+        assert_eq!(note(&vnc, cx), Some(trust_once_text("VNC vnc lab")));
+        assert!(passwords(&h).is_empty());
+    }
+
+    /// Review B2: with a refused mark, "Trust once" and a plain route whose credential lacks "May be sent
+    /// unencrypted" show no Update tick and hold nothing; the old secret still answers its own identity.
+    #[gpui::test]
+    fn a_refused_password_is_not_updated_where_remember_stores_nothing(cx: &mut TestAppContext) {
+        let lab = Lab::new("refused-trust-once");
+        let keys = keyring(&lab);
+        let id = remembered(&keys, DESK, "pw-old", false);
+        crate::ssh_tab::mark_rejected(&id);
+        let (vnc, cx) = keyed(cx, &lab, with_credential(false, &id), &keys);
+        let h = trusted_once(&lab, &vnc, cx);
+        assert_eq!(cx.update(|_, cx| vnc.read(cx).saved_use), SavedUse::Refused);
+        assert!(!cx.update(|_, cx| vnc.read(cx).remember_tick_shown()));
+        cx.update(|_, cx| vnc.update(cx, |v, _| v.update_saved = true));
+        cx.simulate_input("pw-new");
+        press_enter(cx);
+        assert_eq!(passwords(&h), ["pw-new"]);
+        assert!(!holds(&vnc, cx), "nothing held");
+        feed(&h, &vnc, cx, [up(Auth::X509Vnc)]);
+        assert_eq!(keys.lock().unwrap().list().len(), 1);
+        crate::ssh_tab::clear_rejected(&id);
+        assert_eq!(released(&keys, &id, DESK, true).as_deref(), Some("pw-old"));
+
+        let lab = Lab::new("refused-plain");
+        let keys = keyring(&lab);
+        let id = remembered(&keys, DESK, "pw-old", false);
+        crate::ssh_tab::mark_rejected(&id);
+        let (vnc, cx) = keyed(&mut cx.cx, &lab, with_credential(false, &id), &keys);
+        let h = lab.helper(0);
+        plain_asks(&h, &vnc, cx);
+        assert_eq!(cx.update(|_, cx| vnc.read(cx).saved_use), SavedUse::Refused);
+        assert!(!cx.update(|_, cx| vnc.read(cx).remember_tick_shown()));
+        cx.update(|_, cx| vnc.update(cx, |v, _| v.update_saved = true));
+        cx.simulate_input("pw-new");
+        press_enter(cx);
+        assert!(!holds(&vnc, cx), "nothing held");
+        feed(&h, &vnc, cx, [up(Auth::VncAuth)]);
+        crate::ssh_tab::clear_rejected(&id);
+        assert_eq!(keys.lock().unwrap().list().len(), 1);
+        assert_eq!(released(&keys, &id, DESK, true).as_deref(), Some("pw-old"));
+    }
+
+    /// Review N3: the card outlived the server and its answer restarts the attempt, but the saved password's
+    /// standing changed meanwhile (updated in another tab): the new attempt decides again instead of sending what
+    /// the old card chose.
+    #[gpui::test]
+    fn a_restarted_attempt_decides_the_saved_password_again(cx: &mut TestAppContext) {
+        let lab = Lab::new("restart-saved");
+        let keys = keyring(&lab);
+        let id = remembered(&keys, DESK, "pw-saved", false);
+        crate::ssh_tab::mark_rejected(&id);
+        let (vnc, cx) = keyed(cx, &lab, with_credential(false, &id), &keys);
+        let h0 = lab.helper(0);
+        tls_asks(&h0, &vnc, cx);
+        assert_eq!(cx.update(|_, cx| vnc.read(cx).saved_use), SavedUse::Refused);
+        cx.simulate_input("pw-typed");
+        feed(&h0, &vnc, cx, [closed_under_card()]);
+        exits(&h0, &vnc, cx);
+        crate::ssh_tab::clear_rejected(&id);
+        press_enter(cx);
+        let h1 = lab.helper(1);
+        tls_asks(&h1, &vnc, cx);
+        assert_eq!(
+            passwords(&h1),
+            ["pw-saved"],
+            "the new decision: sent by itself"
+        );
+    }
+
+    /// Review N4: Remember on a session that already has a password for this identity updates it (no second
+    /// credential); one saved without "May be sent unencrypted", remembered again with it on a plain route, is
+    /// replaced by a new one and removed.
+    #[gpui::test]
+    fn remember_with_a_saved_password_updates_it_instead_of_adding_one(cx: &mut TestAppContext) {
+        let lab = Lab::new("remember-update");
+        let keys = keyring(&lab);
+        let id = remembered(&keys, DESK, "pw-old", false);
+        // PROD shows the saved row: untick it, type a new password, Remember.
+        let (vnc, cx) = keyed(cx, &lab, with_credential(true, &id), &keys);
+        let h = lab.helper(0);
+        tls_asks(&h, &vnc, cx);
+        assert!(cx.update(|_, cx| vnc.read(cx).using_saved()));
+        cx.update(|window, cx| {
+            vnc.update(cx, |v, _| {
+                v.use_saved = false;
+                v.remember = true;
+            });
+            let f = vnc.read(cx).password.read(cx).focus_handle(cx);
+            window.focus(&f, cx);
+        });
+        assert!(cx.update(|_, cx| vnc.read(cx).remember_tick_shown()));
+        cx.simulate_input("pw-new");
+        press_enter(cx);
+        assert_eq!(passwords(&h), ["pw-new"]);
+        feed(&h, &vnc, cx, [up(Auth::X509Vnc)]);
+        let list: Vec<String> = keys
+            .lock()
+            .unwrap()
+            .list()
+            .iter()
+            .map(|r| r.id.clone())
+            .collect();
+        assert_eq!(list, std::slice::from_ref(&id), "the same credential");
+        assert_eq!(released(&keys, &id, DESK, true).as_deref(), Some("pw-new"));
+
+        // Off PROD on a plain route the vault refuses this TLS-only password; Remember with both ticks replaces it.
+        std::fs::remove_file(lab.records()).ok();
+        let (vnc, cx) = keyed(&mut cx.cx, &lab, with_credential(false, &id), &keys);
+        let h = lab.helper(lab.dialled() - 1);
+        plain_asks(&h, &vnc, cx);
+        assert!(passwords(&h).is_empty());
+        assert!(note(&vnc, cx).is_some());
+        cx.simulate_input("pw-plain");
+        cx.update(|_, cx| {
+            vnc.update(cx, |v, _| {
+                v.remember = true;
+                v.remember_plain = true;
+            })
+        });
+        press_enter(cx);
+        feed(&h, &vnc, cx, [up(Auth::VncAuth)]);
+        let list: Vec<String> = keys
+            .lock()
+            .unwrap()
+            .list()
+            .iter()
+            .map(|r| r.id.clone())
+            .collect();
+        assert_eq!(list.len(), 1, "the old one is removed");
+        assert_ne!(list[0], id);
+        assert_eq!(
+            released(&keys, &list[0], DESK, false).as_deref(),
+            Some("pw-plain")
+        );
+        assert_eq!(
+            cx.update(|_, cx| vnc.read(cx).entry.credential.clone()),
+            Some(list[0].clone())
+        );
     }
 
     /// Blocking test 9: on PROD the saved password is sent only on Sign in; refused, "Update" starts unticked.
@@ -7881,7 +8230,7 @@ mod tests {
         assert_eq!(events.borrow().as_slice(), std::slice::from_ref(&id));
         cx.update(|_, cx| {
             vnc.update(cx, |v, cx| {
-                v.forgot(Ok(forgot_text("VNC lab", 0, "Keychain")), cx)
+                v.forgot(forgot_text("VNC lab", 0, "Keychain"), true, false, cx)
             })
         });
         match phase(&vnc, cx) {
@@ -7929,18 +8278,22 @@ mod tests {
     /// password or the scope string, and the view has no logging at all.
     #[test]
     fn the_password_and_its_scope_are_never_shown_or_logged() {
-        let hold = Hold::New(myxterm_vault::remember::Held::new_identity(
-            myxterm_vault::Secret::from_slice(b"pw-6b1f"),
-            None,
-            "vnc@bastion.example:22/127.0.0.1:5900",
-            "VNC lab",
-            false,
-        ));
+        let hold = Hold::Remember(Remember_ {
+            secret: myxterm_vault::Secret::from_slice(b"pw-6b1f"),
+            user: None,
+            identity: "vnc@bastion.example:22/127.0.0.1:5900".into(),
+            label: "VNC lab".into(),
+            encrypted: true,
+            prod: false,
+            existing: Some(("c-1".into(), "VNC lab".into())),
+        });
         let update = Hold::Update(myxterm_vault::remember::HeldUpdate::new_identity(
             "c-1",
             "VNC lab",
             "vnc@bastion.example:22/127.0.0.1:5900",
             myxterm_vault::Secret::from_slice(b"pw-6b1f"),
+            true,
+            false,
         ));
         for shown in [format!("{hold:?}"), format!("{update:?}")] {
             assert!(
@@ -7955,7 +8308,10 @@ mod tests {
             saved_error_text(
                 &myxterm_vault::Error::NotThisIdentity { id: "c-1".into() },
                 "VNC lab",
+                false,
             ),
+            trust_once_text("VNC lab"),
+            not_removed_text("VNC lab", "Keychain", "locked"),
             forgot_text("VNC lab", 0, "Keychain"),
         ] {
             assert!(!text.contains("vnc/") && !text.contains("vnc@"), "{text}");
