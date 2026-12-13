@@ -1067,8 +1067,9 @@ impl Sess {
             Command::Visible { shown, epoch } => {
                 if !shown {
                     self.release();
-                    // The offer is for the tab the user pasted in, while it is shown.
-                    self.ext.offer = None;
+                    // The offer is for the tab the user pasted in, while it is shown. Withdrawn, so the remote's
+                    // paste does not wait for it, and reported, so the app sends the text again on the next paste.
+                    self.withdraw_offer();
                 }
                 if let Some(a) = pace.set_visible(shown, epoch, now) {
                     self.ask(a);
@@ -1144,7 +1145,7 @@ impl Sess {
     }
 
     /// The extended clipboard's messages from the server.
-    fn ext_event(&mut self, e: update::Event) {
+    fn ext_event(&mut self, e: update::Event, now: std::time::Instant) {
         match e {
             update::Event::ClipCaps { flags, text_max } => {
                 // The decoder reports only the first: one reply, never another.
@@ -1162,13 +1163,19 @@ impl Sess {
                 self.ext.notified = ask;
             }
             update::Event::ClipRequest { text } => {
-                // One request with text answers the offer; any other is ignored. Not gated on input: the text was
-                // released to this server by the paste already.
-                if text
+                // One request with text answers the offer while it lasts; any other is ignored. Not gated on
+                // input: the text was released to this server by the paste already. The timer withdraws a lapsed
+                // offer; a request read in the same turn after its deadline is not answered.
+                if glue::answers_request(text, self.offer_deadline(), now)
                     && let Some((t, _)) = self.ext.offer.take()
-                    && messages::ext_clipboard_provide(t.as_str().as_bytes(), &mut self.wbuf)
                 {
-                    self.wbuf_secret = true;
+                    if messages::ext_clipboard_provide(t.as_str().as_bytes(), &mut self.wbuf) {
+                        self.wbuf_secret = true;
+                    } else {
+                        // No room this turn (not reached in normal turns): withdrawn as if lapsed.
+                        self.push(&messages::ext_clipboard_notify(false));
+                        self.ext.lapsed = true;
+                    }
                 }
             }
             update::Event::ClipProvide(p) => {
@@ -1192,18 +1199,30 @@ impl Sess {
         self.ext.offer.as_ref().map(|(_, at)| *at)
     }
 
-    /// An offer that waited [`OFFER`] unasked is withdrawn (a notify with no formats, so the remote's paste does
-    /// not wait for it) and dropped.
+    /// An offer that waited [`OFFER`] unasked is withdrawn.
     fn offer_due(&mut self, now: std::time::Instant) {
         if self.offer_deadline().is_some_and(|at| at <= now) {
-            self.ext.offer = None;
-            self.ext.lapsed = true;
+            self.withdraw_offer();
+        }
+    }
+
+    /// An open offer is dropped (wiped), withdrawn with a notify with no formats (so the remote's paste does not
+    /// wait for it) and reported to the app (`ClipOfferLapsed`).
+    fn withdraw_offer(&mut self) {
+        if self.ext.offer.take().is_some() {
             self.push(&messages::ext_clipboard_notify(false));
+            self.ext.lapsed = true;
         }
     }
 
     /// Server bytes: decoded into the canvas; damage is written as strips at each update's end.
-    fn server(&mut self, mut data: &[u8], pace: &mut Pace, out: &mut Out) -> Result<(), End> {
+    fn server(
+        &mut self,
+        mut data: &[u8],
+        pace: &mut Pace,
+        out: &mut Out,
+        now: std::time::Instant,
+    ) -> Result<(), End> {
         loop {
             let (w, h) = self.size();
             let n = usize::from(w)
@@ -1310,7 +1329,7 @@ impl Sess {
                 e @ (update::Event::ClipCaps { .. }
                 | update::Event::ClipRequest { .. }
                 | update::Event::ClipNotify { .. }
-                | update::Event::ClipProvide(_)) => self.ext_event(e),
+                | update::Event::ClipProvide(_)) => self.ext_event(e, now),
             }
         }
     }
@@ -1432,7 +1451,7 @@ async fn session(
             out.small(tag::REFRESHED, &e.to_le_bytes());
         }
         let rest = buf.get(pos..len).unwrap_or(&[]).to_vec();
-        if let Err(e) = s.server(&rest, pace, out) {
+        if let Err(e) = s.server(&rest, pace, out, std::time::Instant::now()) {
             return finish(&mut conn, &mut s, e).await;
         }
         s.notices(out);
@@ -1476,7 +1495,7 @@ async fn session(
                     if let Some(e) = pace.bytes() {
                         out.small(tag::REFRESHED, &e.to_le_bytes());
                     }
-                    s.server(buf.get(..n).unwrap_or(&[]), pace, out)
+                    s.server(buf.get(..n).unwrap_or(&[]), pace, out, std::time::Instant::now())
                 }
                 Err(e) => Err(Fail::new(FailPhase::Session, FailKind::Network, &[net_code(&e)]).into()),
             },

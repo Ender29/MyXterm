@@ -1727,9 +1727,12 @@ impl VncView {
             // Read from the sequence when text is sent.
             Event::ClipboardCaps(_) => {}
             Event::ClipOfferLapsed => {
-                // The remote never took the text: the next paste of it sends it again.
+                // The remote never took the text (it lapsed, or the tab was hidden): the next paste of it sends it
+                // again. A hidden tab shows no notice.
                 self.last_sent = None;
-                self.notice = Some((OFFER_LAPSED.into(), true));
+                if self.visible {
+                    self.notice = Some((OFFER_LAPSED.into(), true));
+                }
                 cx.notify();
             }
             // Input waits for the picture: `refreshing()` and `input_on()` read the sequence.
@@ -2423,7 +2426,12 @@ impl VncView {
         self.remote_held = None;
         self.remote_available = false;
         match state {
-            RemoteClip::NoText => {}
+            // The answer to a button pull, or news after it, has no text: the pull ends and says so.
+            RemoteClip::NoText => {
+                if self.pull.take().is_some() {
+                    self.notice = Some((PULL_UNANSWERED.into(), true));
+                }
+            }
             RemoteClip::TooLarge => {
                 self.pull = None;
                 self.notice = Some((REMOTE_TOO_LARGE.into(), true));
@@ -5130,6 +5138,53 @@ mod tests {
         cx.update(|window, cx| vnc.update(cx, |v, cx| v.send_clipboard(window, cx)));
         assert_eq!(texts(&h), 3, "never taken: sent again");
         assert_eq!(requests(&h), 0);
+    }
+
+    /// An offer withdrawn by a hide (`ClipOfferLapsed` while hidden) ends the echo guard
+    /// without a notice: back in the tab, the same paste sends the text again.
+    #[gpui::test]
+    fn an_offer_withdrawn_by_a_hide_is_sent_again_on_the_next_paste(cx: &mut TestAppContext) {
+        let lab = Lab::new("ext-hide");
+        let (vnc, cx) = connected(cx, &lab, false);
+        let h = lab.helper(0);
+        caps(&h, &vnc, cx, 0);
+        click(&vnc, cx);
+        set_clipboard(cx, "Привет");
+        let n = h.sent.borrow().len();
+        cx.simulate_keystrokes("ctrl-v");
+        assert_eq!(log(&h, n)[0], "text \"Привет\"");
+        show(&vnc, cx, false);
+        cx.update(|_, cx| vnc.update(cx, |v, _| v.notice = None));
+        feed(&h, &vnc, cx, [Event::ClipOfferLapsed]);
+        assert_eq!(notice(&vnc, cx), None, "no notice while hidden");
+        show(&vnc, cx, true);
+        feed(&h, &vnc, cx, [Event::Refreshed { epoch: 1 }]);
+        click(&vnc, cx);
+        let n = h.sent.borrow().len();
+        cx.simulate_keystrokes("ctrl-v");
+        let got = log(&h, n);
+        assert_eq!(got[0], "text \"Привет\"", "{got:?}");
+        assert_eq!(texts(&h), 2);
+    }
+
+    /// A button pull answered with no text (or news without text after it) ends the pull
+    /// with its notice; text arriving after that is not written as if asked for.
+    #[gpui::test]
+    fn a_pull_answered_without_text_says_so_and_ends(cx: &mut TestAppContext) {
+        let lab = Lab::new("ext-pull-empty");
+        let (vnc, cx) = connected(cx, &lab, false);
+        let h = lab.helper(0);
+        caps(&h, &vnc, cx, 0);
+        set_clipboard(cx, "local");
+        feed(&h, &vnc, cx, [AVAILABLE]);
+        click_on("vnc-copy-remote", cx);
+        assert_eq!(requests(&h), 1);
+        feed(&h, &vnc, cx, [Event::RemoteClipboard(RemoteClip::NoText)]);
+        assert_eq!(notice(&vnc, cx).as_deref(), Some(PULL_UNANSWERED));
+        assert!(cx.update(|_, cx| vnc.read(cx).pull.is_none()));
+        feed(&h, &vnc, cx, [remote_copied(b"later")]);
+        assert_eq!(clipboard(cx).as_deref(), Some("local"));
+        assert_eq!(held(&vnc, cx).as_deref(), Some("later"));
     }
 
     #[gpui::test]

@@ -642,9 +642,26 @@ pub fn decode_fail(e: DecodeError) -> Fail {
     Fail::new(s, K::Protocol, &[code])
 }
 
+/// Whether a server's request is answered from an offer (text announced by notify, kept until `deadline`): only a
+/// request for text, and only before the deadline, even when the timer that withdraws the offer has not run yet.
+pub fn answers_request(text: bool, deadline: Option<Instant>, now: Instant) -> bool {
+    text && deadline.is_some_and(|at| at > now)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_request_is_answered_only_for_text_before_the_deadline() {
+        let now = Instant::now();
+        let later = now + Duration::from_secs(1);
+        assert!(answers_request(true, Some(later), now));
+        assert!(!answers_request(false, Some(later), now), "no text bit");
+        assert!(!answers_request(true, None, now), "no offer");
+        assert!(!answers_request(true, Some(now), now), "at the deadline");
+        assert!(!answers_request(true, Some(now), later), "after it");
+    }
 
     fn at(t0: Instant, ms: u64) -> Instant {
         t0 + Duration::from_millis(ms)

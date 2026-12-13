@@ -1247,8 +1247,8 @@ fn the_notify_path_answers_one_request_with_text() {
     );
 }
 
-/// Blocking test 21: an offer nobody asked for is withdrawn at 10 s (a notify with no formats) and reported; a hide
-/// and server news each wipe an offer, so a request after them gets nothing.
+/// Blocking test 21: an offer nobody asked for is withdrawn at 10 s (a notify with no formats) and reported; server
+/// news wipes an offer, and a hide withdraws and reports it at once, so a request after either gets nothing.
 #[test]
 fn an_offer_lapses_at_10_s_and_hide_or_server_news_wipe_it() {
     let (to_srv, from_test) = channel::<()>();
@@ -1283,9 +1283,16 @@ fn an_offer_lapses_at_10_s_and_hide_or_server_news_wipe_it() {
         let mut want = messages::key_event(true, 0x61).to_vec();
         want.extend_from_slice(&messages::key_event(false, 0x61));
         assert_eq!(read_n(&mut s, want.len()), want, "only the marker key");
-        // 3. A hide after the offer.
+        // 3. A hide after the offer: withdrawn at once, then a request gets nothing.
         assert_eq!(read_n(&mut s, 12), ext_clipboard_notify(true));
         to_test.send(()).unwrap();
+        let at = Instant::now();
+        assert_eq!(
+            read_n(&mut s, 12),
+            ext_clipboard_notify(false),
+            "the hide withdraws the offer"
+        );
+        assert!(at.elapsed() < Duration::from_secs(5), "{:?}", at.elapsed());
         from_test.recv().unwrap(); // hidden
         s.write_all(&server_ext(x::REQUEST | x::TEXT, &[])).unwrap();
         assert!(
@@ -1318,7 +1325,9 @@ fn an_offer_lapses_at_10_s_and_hide_or_server_news_wipe_it() {
         shown: false,
         epoch: 0,
     });
-    std::thread::sleep(Duration::from_millis(300));
+    app.next("the hide's ClipOfferLapsed", |u| {
+        matches!(u, Update::Event(Event::ClipOfferLapsed))
+    });
     to_srv.send(()).unwrap();
     srv.join().unwrap();
     assert_eq!(
@@ -1326,7 +1335,8 @@ fn an_offer_lapses_at_10_s_and_hide_or_server_news_wipe_it() {
             .iter()
             .filter(|u| matches!(u, Update::Event(Event::ClipOfferLapsed)))
             .count(),
-        1
+        2,
+        "the lapse and the hide"
     );
 }
 
