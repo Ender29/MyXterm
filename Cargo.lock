@@ -2854,7 +2854,6 @@ dependencies = [
 [[package]]
 name = "gpui_windows"
 version = "0.1.0"
-source = "git+https://github.com/zed-industries/zed?rev=46375fbf64574f01dc08fd2d2998aa7bbb7f0377#46375fbf64574f01dc08fd2d2998aa7bbb7f0377"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -4266,10 +4265,12 @@ name = "myxterm-tunnels"
 version = "0.1.0"
 dependencies = [
  "myxterm-paths",
+ "myxterm-remote-display",
  "myxterm-sessions",
  "nix 0.31.4",
  "serde",
  "toml 0.9.12+spec-1.1.0",
+ "win32job",
 ]
 
 [[package]]
