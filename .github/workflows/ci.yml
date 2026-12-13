@@ -112,9 +112,10 @@ jobs:
         run: cargo xtask flatpak-symbols
       # UPD-001 release gate, process level: the app's start-up path (early_start, Updater::new) and the call its launch
       # and daily timers make run in one test process under strace, with a fresh HOME and HTTPS_PROXY at a closed
-      # loopback port. No connect() of any kind (DNS included) may happen before the consent marker; at least one must
-      # happen after "Turn on" (positive control), and none ever leaves the machine.
-      - name: Zero network before consent (strace)
+      # loopback port. Checks are on by default: no connect() of any kind (DNS included) may happen before the launch
+      # marker (start-up, explicit Off, policy off, preset installs); at least one must happen after it (the launch
+      # check, positive control), and none ever leaves the machine.
+      - name: Zero network before the launch check (strace)
         run: |
           sudo apt-get install -y -qq --no-install-recommends strace
           bin=$(cargo test -p myxterm-desktop --locked --no-run --message-format=json 2>/dev/null \
@@ -124,11 +125,11 @@ jobs:
           home=$(mktemp -d)
           env -i PATH=/usr/bin:/bin HOME="$home" MYXTERM_ZERO_NET_HOME="$home" HTTPS_PROXY=http://127.0.0.1:9 \
             strace -f -qq -e trace=connect,mkdir,mkdirat -o "$RUNNER_TEMP/zero-net.strace" \
-            "$bin" updates::tests::startup_makes_no_connection_before_consent --exact --ignored --test-threads=1
+            "$bin" updates::tests::startup_connects_only_for_the_launch_check_and_never_when_off --exact --ignored --test-threads=1
           python3 -I - "$RUNNER_TEMP/zero-net.strace" <<'PY'
           import sys
           lines = open(sys.argv[1]).read().splitlines()
-          mark = next((i for i, l in enumerate(lines) if "CONSENT-MARKER" in l and "mkdir" in l), None)
+          mark = next((i for i, l in enumerate(lines) if "LAUNCH-MARKER" in l and "mkdir" in l), None)
           inet = [(i, l) for i, l in enumerate(lines) if "connect(" in l and "AF_INET" in l]
           before = [l for i, l in inet if mark is None or i < mark]
           after = [l for i, l in inet if mark is not None and i > mark]

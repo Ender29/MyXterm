@@ -4522,11 +4522,11 @@ fact = true
 src = "Does MyXterm collect telemetry?"
 tgt = "¿Recoge MyXterm telemetría?"
 
-[segments.7011b79ce8f6]
+[segments.52d0f2bf20c8]
 pages = ["faq", "free"]
 fact = true
-src = "No. There is no telemetry, no account and no cloud service, and it works offline. The update check is off until you agree to it; then it looks for signed release information on GitHub, with no tracking. Preview builds are never offered as updates."
-tgt = "No. No hay telemetría, ni cuenta, ni servicio en la nube, y funciona sin conexión. La comprobación de actualizaciones está desactivada hasta que se acepta; entonces busca información de versiones firmada en GitHub, sin rastreo. Las versiones preliminares nunca se ofrecen como actualizaciones."
+src = "No. There is no telemetry, no account and no cloud service, and it works offline. The update check is on by default and can be turned off in Settings; it looks for signed release information on GitHub at launch and once a day, with no tracking and no identifiers. Preview builds are never offered as updates."
+tgt = "No. No hay telemetría, ni cuenta, ni servicio en la nube, y funciona sin conexión. La comprobación de actualizaciones está activada por defecto y se puede desactivar en Ajustes; busca información de versiones firmada en GitHub al iniciar y una vez al día, sin rastreo y sin identificadores. Las versiones preliminares nunca se ofrecen como actualizaciones."
 
 [segments.e81f36429ca4]
 pages = ["faq"]
@@ -4940,11 +4940,11 @@ fact = true
 src = "Searchable settings, toasts, JetBrains Mono bundled"
 tgt = "Ajustes con búsqueda, notificaciones emergentes, JetBrains Mono incluida"
 
-[segments.8452e25595c8]
+[segments.d3420dc7a7a7]
 pages = ["roadmap"]
 fact = true
-src = "Update check that asks first, with signed update notices; portable mode for the Windows .zip and Linux .tar.gz"
-tgt = "Comprobación de actualizaciones que pregunta antes, con avisos de actualización firmados; modo portátil para el .zip de Windows y el .tar.gz de Linux"
+src = "Update check (on by default, can be turned off), with signed update notices; portable mode for the Windows .zip and Linux .tar.gz"
+tgt = "Comprobación de actualizaciones (activada por defecto, se puede desactivar), con avisos de actualización firmados; modo portátil para el .zip de Windows y el .tar.gz de Linux"
 
 [segments.68a8dca6af5c]
 pages = ["roadmap"]
@@ -5192,11 +5192,11 @@ fact = true
 src = '''<strong>More connections:</strong> SSH tunnels, serial consoles, Telnet, mosh <span class="st st-partial">partial</span> <span class="id">TUN-001</span> <span class="id">SER-001</span> <span class="id">PROTO-001</span> <span class="id">PROTO-002</span>; RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
 tgt = '''<strong>Más conexiones:</strong> túneles SSH, consolas serie, Telnet, mosh <span class="st st-partial">parcial</span> <span class="id">TUN-001</span> <span class="id">SER-001</span> <span class="id">PROTO-001</span> <span class="id">PROTO-002</span>; RDP en una pestaña integrada por defecto <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC, y RDP si se elige, en el cliente del sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>'''
 
-[segments.795f34285862]
+[segments.42b51da5301e]
 pages = ["roadmap"]
 fact = true
-src = "<strong>App:</strong> dark, light and high-contrast themes, the command palette, a network toolbox, update checks that ask first, portable mode"
-tgt = "<strong>Aplicación:</strong> temas oscuro, claro y de alto contraste, la paleta de comandos, una caja de herramientas de red, búsqueda de actualizaciones que pregunta antes, modo portátil"
+src = "<strong>App:</strong> dark, light and high-contrast themes, the command palette, a network toolbox, update checks that are on by default and can be turned off, portable mode"
+tgt = "<strong>Aplicación:</strong> temas oscuro, claro y de alto contraste, la paleta de comandos, una caja de herramientas de red, búsqueda de actualizaciones (activada por defecto, se puede desactivar), modo portátil"
 
 [segments.97c827d8fa90]
 pages = ["roadmap"]
@@ -6031,11 +6031,11 @@ fact = true
 src = "Your sessions and settings stay in a local folder on your computer; secrets are stored only in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service)."
 tgt = "Las sesiones y los ajustes se quedan en una carpeta local del equipo; los secretos se guardan solo en el llavero del sistema operativo (Llavero de macOS, Administrador de credenciales de Windows, Secret Service de Linux)."
 
-[segments.8972f834031e]
+[segments.9e201e799340]
 pages = ["privacy"]
 fact = true
-src = '''The check for new versions asks for your consent first and makes no network connection until you answer. Once on, it reads two small signed files (<code>latest.json</code> and its signature) from GitHub, or from myxterm.org if GitHub has none: no cookies, no identifiers, no version or system details, a generic user agent. GitHub sees your IP address, as with any download. It can be turned off at any time, and organisations can point it at their own mirror (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">update system design</a>). Until the project's signing keys exist, released builds make no update check at all.'''
-tgt = '''La comprobación de nuevas versiones pide primero su consentimiento y no hace ninguna conexión de red hasta que responda. Una vez activada, lee dos pequeños archivos firmados (<code>latest.json</code> y su firma) de GitHub, o de myxterm.org si GitHub no los tiene: sin cookies, sin identificadores, sin datos de versión ni del sistema, con un agente de usuario genérico. GitHub ve su dirección IP, como en cualquier descarga. Se puede desactivar en cualquier momento, y las organizaciones pueden dirigirla a su propio espejo (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">diseño del sistema de actualizaciones</a>). Mientras no existan las claves de firma del proyecto, las versiones publicadas no buscan actualizaciones en absoluto.'''
+src = '''The check for new versions is on by default. About 10 to 60 seconds after the window appears, and then once a day, it reads two small signed files (<code>latest.json</code> and its signature) from GitHub, or from myxterm.org if GitHub has none: no cookies, no identifiers, no version or system details, a generic user agent. GitHub sees your IP address, as with any download. It can be turned off at any time, and organisations can point it at their own mirror (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">update system design</a>). It stays off, with no network connection, in offline mode, when an organisation policy turns it off, and for installs whose package manager handles updates (.deb, .rpm, Flatpak, Microsoft Store, Scoop). The first launch shows a one-line notice with Turn off and OK; it can be turned off any time in Settings &gt; Updates, and an explicit off is never switched back on. Downloading and installing an update is never automatic: that stays opt-in.'''
+tgt = '''La comprobación de nuevas versiones está activada por defecto. Entre 10 y 60 segundos después de que aparezca la ventana, y luego una vez al día, lee dos pequeños archivos firmados (<code>latest.json</code> y su firma) de GitHub, o de myxterm.org si GitHub no los tiene: sin cookies, sin identificadores, sin datos de versión ni del sistema, con un agente de usuario genérico. GitHub ve su dirección IP, como en cualquier descarga. Se puede desactivar en cualquier momento, y las organizaciones pueden dirigirla a su propio espejo (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">diseño del sistema de actualizaciones</a>). Se mantiene desactivada, sin ninguna conexión de red, en modo sin conexión, cuando una política de la organización la desactiva y en las instalaciones cuyo gestor de paquetes se ocupa de las actualizaciones (.deb, .rpm, Flatpak, Microsoft Store, Scoop). El primer inicio muestra un aviso de una línea con «Turn off» y «OK»; se puede desactivar en cualquier momento en Settings &gt; Updates, y un «desactivado» explícito nunca se vuelve a activar. Descargar e instalar una actualización nunca es automático: sigue siendo opcional.'''
 
 [segments.ef0bb8401ab1]
 pages = ["privacy"]
@@ -10669,11 +10669,11 @@ fact = true
 src = "<strong>No accounts.</strong> Download, install, connect. Your sessions stay in a local file and your secrets in the OS keychain."
 tgt = "<strong>Sin cuentas.</strong> Descargar, instalar, conectar. Sus sesiones quedan en un archivo local y sus secretos en el llavero del sistema operativo."
 
-[segments.da6a13b5dfed]
+[segments.6ffe8b959641]
 pages = ["free"]
 fact = true
-src = "<strong>No ads and no mandatory telemetry.</strong> The app sends no usage data. The check for new versions asks for your consent first and can be turned off."
-tgt = "<strong>Sin anuncios y sin telemetría obligatoria.</strong> La aplicación no envía datos de uso. La comprobación de nuevas versiones pide antes su consentimiento y se puede desactivar."
+src = "<strong>No ads and no mandatory telemetry.</strong> The app sends no usage data. The check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
+tgt = "<strong>Sin anuncios y sin telemetría obligatoria.</strong> La aplicación no envía datos de uso. La comprobación de nuevas versiones (un pequeño archivo firmado de GitHub, al iniciar y una vez al día) está activada por defecto y se puede desactivar en Ajustes."
 
 [segments.cc9c8ee6f141]
 pages = ["free"]
@@ -11117,11 +11117,11 @@ fact = true
 src = "<strong>macOS, Windows and Linux.</strong> One native app on all three systems."
 tgt = "<strong>macOS, Windows y Linux.</strong> Una sola aplicación nativa en los tres sistemas."
 
-[segments.7a24a82126b4]
+[segments.8b016314aa3f]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
-src = "<strong>No ads and no telemetry.</strong> The app sends no usage data; the check for new versions asks first and can be turned off."
-tgt = "<strong>Sin anuncios y sin telemetría.</strong> La aplicación no envía datos de uso; la comprobación de nuevas versiones pregunta antes y se puede desactivar."
+src = "<strong>No ads and no telemetry.</strong> The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
+tgt = "<strong>Sin anuncios y sin telemetría.</strong> La aplicación no envía datos de uso; la comprobación de nuevas versiones (un pequeño archivo firmado de GitHub, al iniciar y una vez al día) está activada por defecto y se puede desactivar en Ajustes."
 
 [segments.e3e340735312]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
@@ -13757,11 +13757,11 @@ fact = true
 src = "Searchable settings, toasts, JetBrains Mono bundled."
 tgt = "Ajustes con búsqueda, notificaciones emergentes, JetBrains Mono incluida."
 
-[segments.2d038664eead]
+[segments.c3e3e5d7c221]
 pages = ["docs/features"]
 fact = true
-src = "An update check that is off until you agree; preview builds are never offered as updates."
-tgt = "Una comprobación de actualizaciones desactivada hasta que se acepta; las versiones preliminares nunca se ofrecen como actualizaciones."
+src = "An update check that is on by default and can be turned off; preview builds are never offered as updates."
+tgt = "Una comprobación de actualizaciones activada por defecto y que se puede desactivar; las versiones preliminares nunca se ofrecen como actualizaciones."
 
 [segments.45cc459bb068]
 pages = ["docs/features"]
@@ -13901,11 +13901,11 @@ fact = true
 src = "APP-006"
 tgt = "APP-006"
 
-[segments.ad988e9a5fb7]
+[segments.428bb3257324]
 pages = ["docs/features"]
 fact = true
-src = "First-run screen (no account) with update consent and import offers"
-tgt = "Pantalla de primer inicio (sin cuenta) con consentimiento para actualizaciones y ofertas de importación"
+src = "First-run screen (no account) with update-check notice and import offers"
+tgt = "Pantalla de primer inicio (sin cuenta) con aviso sobre la comprobación de actualizaciones y ofertas de importación"
 
 [segments.e578f794b3e9]
 pages = ["docs/features"]
@@ -16487,11 +16487,11 @@ fact = true
 src = "UPD-001"
 tgt = "UPD-001"
 
-[segments.7205c39bb4d5]
+[segments.972fdacf7d42]
 pages = ["docs/features"]
 fact = true
-src = "Update checker: consent, signed metadata (two-key), mirrors, no tracking"
-tgt = "Comprobación de actualizaciones: consentimiento, metadatos firmados (dos claves), réplicas, sin rastreo"
+src = "Update checker: on by default, signed metadata (two-key), mirrors, no tracking"
+tgt = "Comprobación de actualizaciones: activada por defecto, metadatos firmados (dos claves), réplicas, sin rastreo"
 
 [segments.11da20a8b4a5]
 pages = ["docs/features"]
@@ -17067,11 +17067,11 @@ fact = true
 src = "<strong>Never reinvent crypto.</strong>"
 tgt = "<strong>Nunca reinventar la criptografía.</strong>"
 
-[segments.72a388ab1eea]
+[segments.ebad6b517bc0]
 pages = ["docs/security"]
 fact = true
-src = "<strong>No telemetry, no accounts, no mandatory cloud.</strong> A future update check uses signed metadata, no tracking, and is off in offline mode."
-tgt = "<strong>Sin telemetría, sin cuentas, sin nube obligatoria.</strong> La futura comprobación de actualizaciones usará metadatos firmados, sin rastreo, y estará desactivada en el modo sin conexión."
+src = "<strong>No telemetry, no accounts, no mandatory cloud.</strong> The update check is on by default and uses signed metadata and no tracking; it is off in offline mode."
+tgt = "<strong>Sin telemetría, sin cuentas, sin nube obligatoria.</strong> La comprobación de actualizaciones está activada por defecto y usa metadatos firmados y sin rastreo; en el modo sin conexión está desactivada."
 
 [segments.1b4b8223ef96]
 pages = ["docs/security"]
@@ -25480,11 +25480,11 @@ pages = ["articles/is-myxterm-safe-to-install"]
 src = "What the app sends"
 tgt = "Qué envía la aplicación"
 
-[segments.f4ec2d0bffbf]
+[segments.800209ee60b4]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = '''Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions asks for your consent first, and then reads only two small signed files. The source code of every build is on <a href="https://github.com/adramelech/MyXterm">GitHub</a>, so none of this has to be taken on trust. Details: <a href="/privacy">privacy</a> and the <a href="/docs/security">security model</a>.'''
-tgt = '''La seguridad también depende de lo que hace un programa una vez arrancado. MyXterm es gratuito bajo Apache-2.0, en una sola edición. No tiene cuenta, ni telemetría, ni servicio en la nube. Las contraseñas van solo al llavero del sistema o a un archivo de bóveda cifrada que se activa por elección propia. La comprobación de nuevas versiones pide permiso primero y después solo lee dos pequeños archivos firmados. El código fuente de cada compilación está en <a href="https://github.com/adramelech/MyXterm">GitHub</a>, así que nada de esto hay que creerlo a ciegas. Detalles: <a href="/privacy">privacidad</a> y el <a href="/docs/security">modelo de seguridad</a>.'''
+src = '''Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions is on by default (at launch and once a day) and reads only two small signed files; you can turn it off in Settings. The source code of every build is on <a href="https://github.com/adramelech/MyXterm">GitHub</a>, so none of this has to be taken on trust. Details: <a href="/privacy">privacy</a> and the <a href="/docs/security">security model</a>.'''
+tgt = '''La seguridad también depende de lo que hace un programa una vez arrancado. MyXterm es gratuito bajo Apache-2.0, en una sola edición. No tiene cuenta, ni telemetría, ni servicio en la nube. Las contraseñas van solo al llavero del sistema o a un archivo de bóveda cifrada que se activa por elección propia. La comprobación de nuevas versiones está activada por defecto (al iniciar y una vez al día) y solo lee dos pequeños archivos firmados; se puede desactivar en Ajustes. El código fuente de cada compilación está en <a href="https://github.com/adramelech/MyXterm">GitHub</a>, así que nada de esto hay que creerlo a ciegas. Detalles: <a href="/privacy">privacidad</a> y el <a href="/docs/security">modelo de seguridad</a>.'''
 
 [segments.995cbe755f3e]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -25551,11 +25551,11 @@ fact = true
 src = "Does MyXterm collect any data?"
 tgt = "¿MyXterm recopila algún dato?"
 
-[segments.eeff36474b2b]
+[segments.4fe5e9d0560b]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = "The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which asks for your consent first and sends no identifiers. The website counts visits with analytics, which you can opt out of."
-tgt = "La aplicación no tiene telemetría ni cuenta. La única petición de red que hace por su cuenta es la comprobación de nuevas versiones, que pide permiso primero y no envía identificadores. El sitio web cuenta las visitas con analítica, que se puede rechazar."
+src = "The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which is on by default, can be turned off in Settings and sends no identifiers. The website counts visits with analytics, which you can opt out of."
+tgt = "La aplicación no tiene telemetría ni cuenta. La única petición de red que hace por su cuenta es la comprobación de nuevas versiones, que está activada por defecto, se puede desactivar en Ajustes y no envía identificadores. El sitio web cuenta las visitas con analítica, que se puede rechazar."
 
 [segments.66647ac53cbc]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -28133,11 +28133,11 @@ fact = true
 src = '''<strong>Secrets in the OS keychain.</strong> macOS Keychain, Windows Credential Manager or the Linux Secret Service <span class="st st-partial">partial</span> <span class="id">VAULT-001</span>.'''
 tgt = '''<strong>Secretos en el llavero del sistema operativo.</strong> Llavero de macOS, Administrador de credenciales de Windows o Secret Service de Linux <span class="st st-partial">parcial</span> <span class="id">VAULT-001</span>.'''
 
-[segments.bbb564a709cb]
+[segments.73d7cc813ef2]
 pages = ["articles/termius-without-account-or-subscription"]
 fact = true
-src = '''<strong>No telemetry.</strong> The app connects only where you tell it to. The check for new versions asks for your consent first, sends no identifiers and can be turned off <span class="st st-partial">partial</span> <span class="id">UPD-001</span>.'''
-tgt = '''<strong>Sin telemetría.</strong> La aplicación solo se conecta adonde se le indica. La comprobación de nuevas versiones pide consentimiento primero, no envía identificadores y se puede desactivar <span class="st st-partial">parcial</span> <span class="id">UPD-001</span>.'''
+src = '''<strong>No telemetry.</strong> The app connects only where you tell it to. The check for new versions is on by default, sends no identifiers and can be turned off <span class="st st-partial">partial</span> <span class="id">UPD-001</span>.'''
+tgt = '''<strong>Sin telemetría.</strong> La aplicación solo se conecta adonde se le indica. La comprobación de nuevas versiones está activada por defecto, no envía identificadores y se puede desactivar <span class="st st-partial">parcial</span> <span class="id">UPD-001</span>.'''
 
 [segments.a7d3f85f77d3]
 pages = ["articles/termius-without-account-or-subscription"]

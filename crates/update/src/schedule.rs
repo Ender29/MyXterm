@@ -1,7 +1,10 @@
 //! When a check may run (UPDATE_SYSTEM.md "Consent and timing"). Pure: every time is passed in.
 //!
-//! - **Consent first**: until the first-run question is answered the state is [`Consent::Undecided`] and nothing
-//!   automatic happens. A manual "Check now" is the user asking, so it is allowed in any consent state.
+//! - **On by default** (owner decision 2026-12-12): a copy that updates through MyXterm itself (not preset by policy
+//!   or packaging: [`Environment::default_on`]) checks while the user hasn't chosen ([`Consent::Undecided`]); the
+//!   first such launch shows a one-line disclosure with "Turn off". An explicit Off is never flipped. Where policy or
+//!   packaging decides, Undecided still means no automatic checks. A manual "Check now" is the user asking, so it is
+//!   allowed in any consent state.
 //! - **Automatic**: 10–60 s after the first frame if the last success is older than 6 h ("At launch and daily"),
 //!   then one timer for the next due time. **Hard floor 1 h** between automatic attempts, measured from the last
 //!   *attempt* (persisted before the request leaves), so a crash loop can't turn into a request loop.
@@ -133,6 +136,19 @@ pub struct Environment {
     pub policy_off: bool,
     /// The checker isn't in this build, or there are no signing keys.
     pub unavailable: bool,
+    /// Automatic checks are on unless the user turned them off: this copy updates through MyXterm, not through a
+    /// package manager, the Store or Flatpak, and no policy sets checks (owner decision 2026-12-12). With it, an
+    /// unanswered [`Consent::Undecided`] schedules like [`Consent::On`]. `false` (the default) keeps the old rule:
+    /// nothing automatic until the user says yes.
+    pub default_on: bool,
+}
+
+/// The consent in force: [`Consent::Undecided`] counts as [`Consent::On`] where checks are on by default.
+pub fn effective(consent: Consent, env: Environment) -> Consent {
+    match consent {
+        Consent::Undecided if env.default_on => Consent::On,
+        c => c,
+    }
 }
 
 /// Proof that the schedule allowed one request. Only this module can make one (`Seal` is private).
@@ -195,7 +211,7 @@ fn refused(
     if trigger == Trigger::Manual {
         return None;
     }
-    match consent {
+    match effective(consent, env) {
         Consent::Undecided => Some("You have not chosen yet."),
         Consent::Off => Some("Update checks are off."),
         Consent::On if freq.interval().is_none() => Some("Checks run only when you ask."),
@@ -279,82 +295,20 @@ pub fn launch_delay(seed: u64) -> Duration {
     Duration::from_secs(10 + seed % 51)
 }
 
-/// The first later ask: this long after the first launch (Fable review F3: launches are the wrong clock; a user who
-/// keeps the app open for weeks launches it rarely, one who opens it ten times a day launches it constantly).
-pub const STRIP_LATER_FIRST: Secs = 30 * DAY;
-/// The second later ask: this long after the first one. Then never.
-pub const STRIP_LATER_NEXT: Secs = 90 * DAY;
-/// How many later asks there are after launches 1 and 5.
-pub const STRIP_LATER_MAX: u32 = 2;
+/// How many launches show the "update checks are on" disclosure at most (fewer when the user answers it).
+pub const DISCLOSURE_SHOWS: u32 = 2;
 
-/// When the first-run question was asked beyond launches 1 and 5 (persisted in the state).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct StripAsks {
-    /// The first launch this profile recorded (a profile from before this field: its first launch since then).
-    pub first_launch: Option<Secs>,
-    /// Later asks already made (at most [`STRIP_LATER_MAX`]).
-    pub later: u32,
-    /// When the last later ask was made.
-    pub last_later: Option<Secs>,
-}
-
-/// Why the strip shows at this launch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Strip {
-    No,
-    /// Launch 1 or 5.
-    Launch,
-    /// A time-gated later ask (record it with [`StripAsks::asked_later`]).
-    Later,
-}
-
-impl StripAsks {
-    /// Call once per launch, before [`consent_strip`].
-    pub fn note_launch(&mut self, now: Secs) {
-        if self.first_launch.is_none_or(|t| t > now) {
-            self.first_launch = Some(now);
-        }
-    }
-
-    /// A later ask was shown at `now`.
-    pub fn asked_later(&mut self, now: Secs) {
-        self.later = (self.later + 1).min(STRIP_LATER_MAX);
-        self.last_later = Some(now);
-    }
-
-    fn later_due(&self, now: Secs) -> bool {
-        let since = |t: Option<Secs>, gap: Secs| t.is_some_and(|t| now >= t && now - t >= gap);
-        match self.later {
-            0 => since(self.first_launch, STRIP_LATER_FIRST),
-            1 => since(self.last_later, STRIP_LATER_NEXT),
-            _ => false,
-        }
-    }
-}
-
-/// Whether to show the first-run consent strip, evaluated at launch only (no timer): undecided and not preset by
-/// policy or packaging, at the first and the fifth launch, then at most twice more: at the first launch 30 days or
-/// more after the first one, then 90 days or more after that ask; then never. Left unanswered, the question used to
-/// stop after launch 5 and automatic checks never started (owner report); unbounded repetition would be nagging.
-/// After the last ask the build-age notice and the Updates page's question after "Check now" carry it. Any answer
-/// ends it for good. A clock set back never brings a later ask early.
-pub fn consent_strip(
-    consent: Consent,
-    launches: u32,
-    preset: bool,
-    asks: &StripAsks,
-    now: Secs,
-) -> Strip {
-    if consent != Consent::Undecided || preset {
-        Strip::No
-    } else if launches == 1 || launches == 5 {
-        Strip::Launch
-    } else if asks.later_due(now) {
-        Strip::Later
-    } else {
-        Strip::No
-    }
+/// Whether to show the one-line disclosure "update checks are on … [Turn off] [OK]" at this launch: checks are on by
+/// default here and the user hasn't chosen, nothing forbids checks (so the line is true), and it was shown on fewer
+/// than [`DISCLOSURE_SHOWS`] launches (OK or Turn off ends it at once). It informs; it asks nothing, and it never
+/// shows where policy or packaging decides.
+pub fn show_disclosure(consent: Consent, env: Environment, shown: u32) -> bool {
+    consent == Consent::Undecided
+        && env.default_on
+        && !env.offline
+        && !env.policy_off
+        && !env.unavailable
+        && shown < DISCLOSURE_SHOWS
 }
 
 /// The build-age notice (no network): at 180 days old with checks off or undecided, then every 90 days.
@@ -384,6 +338,7 @@ mod tests {
         matches!(g, Gate::Allowed(_))
     }
 
+    /// Where policy or packaging decides (`default_on` false), nothing automatic happens before consent.
     #[test]
     fn nothing_automatic_happens_before_consent() {
         let s = Schedule::default();
@@ -568,90 +523,102 @@ mod tests {
         ));
     }
 
-    /// Simulates one launch a day (or `per_day` launches a day) and returns the launch numbers that showed the strip.
-    fn strip_launches(per_day: u32, days: u32) -> Vec<(u32, Secs)> {
-        let mut asks = StripAsks::default();
-        let mut shown = Vec::new();
-        let mut launches = 0u32;
-        for d in 0..days {
-            for k in 0..per_day {
-                let now = T0 + Secs::from(d) * DAY + Secs::from(k) * HOUR;
-                launches = (launches + 1).min(1000);
-                asks.note_launch(now);
-                match consent_strip(Consent::Undecided, launches, false, &asks, now) {
-                    Strip::No => {}
-                    Strip::Launch => shown.push((launches, (now - T0) / DAY)),
-                    Strip::Later => {
-                        asks.asked_later(now);
-                        shown.push((launches, (now - T0) / DAY));
-                    }
-                }
-            }
+    const DEFAULT_ON: Environment = Environment {
+        offline: false,
+        policy_off: false,
+        unavailable: false,
+        default_on: true,
+    };
+
+    #[test]
+    fn checks_are_on_by_default_unless_turned_off_or_decided_by_policy_or_packaging() {
+        let s = Schedule::default();
+        let u = Consent::Undecided;
+        // Not chosen, default on: the launch check (10–60 s after the first frame) and the daily timer run.
+        assert!(ok(&gate(u, DAILY, &s, DEFAULT_ON, Trigger::Launch, T0)));
+        assert!(ok(&gate(u, DAILY, &s, DEFAULT_ON, Trigger::Timer, T0)));
+        assert_eq!(next_due(u, DAILY, &s, DEFAULT_ON), Some(Secs::MIN));
+        assert_eq!(effective(u, DEFAULT_ON), Consent::On);
+        // The 1 h floor and the 6 h launch rule are the same as for an explicit On.
+        let mut s2 = Schedule::default();
+        s2.attempt(T0, Trigger::Launch);
+        s2.succeeded(T0);
+        assert!(matches!(
+            gate(u, DAILY, &s2, DEFAULT_ON, Trigger::Launch, T0 + 5 * HOUR),
+            Gate::NotYet(_)
+        ));
+        // An explicit Off is never flipped.
+        assert_eq!(effective(Consent::Off, DEFAULT_ON), Consent::Off);
+        for t in [Trigger::Launch, Trigger::Timer] {
+            assert!(matches!(
+                gate(Consent::Off, DAILY, &s, DEFAULT_ON, t, T0),
+                Gate::Refused(_)
+            ));
         }
-        shown
+        assert_eq!(next_due(Consent::Off, DAILY, &s, DEFAULT_ON), None);
+        // Offline, policy off, no checker or keys: nothing, default or not.
+        for env in [
+            Environment {
+                offline: true,
+                ..DEFAULT_ON
+            },
+            Environment {
+                policy_off: true,
+                ..DEFAULT_ON
+            },
+            Environment {
+                unavailable: true,
+                ..DEFAULT_ON
+            },
+        ] {
+            for t in [Trigger::Launch, Trigger::Timer, Trigger::Manual] {
+                assert!(matches!(gate(u, DAILY, &s, env, t, T0), Gate::Refused(_)));
+            }
+            assert_eq!(next_due(u, DAILY, &s, env), None);
+        }
+        // Preset installs (deb, rpm, Flatpak, Store, Scoop, a policy that sets checks): not default on, so an
+        // unanswered question still means no automatic check.
+        let preset = Environment::default();
+        for t in [Trigger::Launch, Trigger::Timer] {
+            assert!(matches!(
+                gate(u, DAILY, &s, preset, t, T0),
+                Gate::Refused(_)
+            ));
+        }
+        assert_eq!(next_due(u, DAILY, &s, preset), None);
+        assert_eq!(effective(u, preset), Consent::Undecided);
     }
 
     #[test]
-    fn the_consent_strip_shows_at_launch_1_and_5_then_twice_by_time_then_never() {
-        // One launch a day for three years: launch 1, 5, day 30, day 120, then never.
-        assert_eq!(
-            strip_launches(1, 3 * 365),
-            [(1, 0), (5, 4), (31, 30), (121, 120)]
-        );
-        // Ten launches a day: still only four asks in total (no nagging for frequent launchers).
-        assert_eq!(
-            strip_launches(10, 400),
-            [(1, 0), (5, 0), (301, 30), (1000, 120)]
-        );
-        // The app kept open for months: few launches, the time-gated asks still come.
-        let mut asks = StripAsks::default();
-        asks.note_launch(T0);
-        assert_eq!(
-            consent_strip(Consent::Undecided, 2, false, &asks, T0 + 29 * DAY),
-            Strip::No
-        );
-        assert_eq!(
-            consent_strip(Consent::Undecided, 2, false, &asks, T0 + 45 * DAY),
-            Strip::Later
-        );
-        asks.asked_later(T0 + 45 * DAY);
-        assert_eq!(
-            consent_strip(Consent::Undecided, 3, false, &asks, T0 + 100 * DAY),
-            Strip::No
-        );
-        assert_eq!(
-            consent_strip(Consent::Undecided, 3, false, &asks, T0 + 135 * DAY),
-            Strip::Later
-        );
-        asks.asked_later(T0 + 135 * DAY);
-        assert_eq!(asks.later, STRIP_LATER_MAX);
-        assert_eq!(
-            consent_strip(Consent::Undecided, 4, false, &asks, T0 + 3000 * DAY),
-            Strip::No,
+    fn the_checks_on_disclosure_shows_on_two_launches_at_most_and_only_where_it_is_true() {
+        let u = Consent::Undecided;
+        assert!(show_disclosure(u, DEFAULT_ON, 0));
+        assert!(show_disclosure(u, DEFAULT_ON, 1));
+        assert!(
+            !show_disclosure(u, DEFAULT_ON, DISCLOSURE_SHOWS),
             "then never"
         );
-        // Answered, or decided by policy / package: never.
-        let mut fresh = StripAsks::default();
-        fresh.note_launch(T0);
-        for (n, at) in [(1, T0), (5, T0), (6, T0 + 40 * DAY)] {
-            for c in [Consent::On, Consent::Off] {
-                assert_eq!(consent_strip(c, n, false, &fresh, at), Strip::No);
-            }
-            assert_eq!(
-                consent_strip(Consent::Undecided, n, true, &fresh, at),
-                Strip::No,
-                "policy / package preset"
-            );
+        // Chosen either way: nothing to disclose.
+        assert!(!show_disclosure(Consent::On, DEFAULT_ON, 0));
+        assert!(!show_disclosure(Consent::Off, DEFAULT_ON, 0));
+        // Checks aren't on here: the line would be false.
+        for env in [
+            Environment::default(),
+            Environment {
+                offline: true,
+                ..DEFAULT_ON
+            },
+            Environment {
+                policy_off: true,
+                ..DEFAULT_ON
+            },
+            Environment {
+                unavailable: true,
+                ..DEFAULT_ON
+            },
+        ] {
+            assert!(!show_disclosure(u, env, 0), "{env:?}");
         }
-        // A clock set back never brings a later ask early, and a first launch "in the future" is reset.
-        let mut back = StripAsks::default();
-        back.note_launch(T0 + 400 * DAY);
-        back.note_launch(T0);
-        assert_eq!(back.first_launch, Some(T0));
-        assert_eq!(
-            consent_strip(Consent::Undecided, 7, false, &back, T0 + 10 * DAY),
-            Strip::No
-        );
     }
 
     #[test]
