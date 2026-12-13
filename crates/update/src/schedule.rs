@@ -1,7 +1,10 @@
 //! When a check may run (UPDATE_SYSTEM.md "Consent and timing"). Pure: every time is passed in.
 //!
-//! - **Consent first**: until the first-run question is answered the state is [`Consent::Undecided`] and nothing
-//!   automatic happens. A manual "Check now" is the user asking, so it is allowed in any consent state.
+//! - **On by default** (owner decision 2026-12-12): a copy that updates through MyXterm itself (not preset by policy
+//!   or packaging: [`Environment::default_on`]) checks while the user hasn't chosen ([`Consent::Undecided`]); the
+//!   first such launch shows a one-line disclosure with "Turn off". An explicit Off is never flipped. Where policy or
+//!   packaging decides, Undecided still means no automatic checks. A manual "Check now" is the user asking, so it is
+//!   allowed in any consent state.
 //! - **Automatic**: 10–60 s after the first frame if the last success is older than 6 h ("At launch and daily"),
 //!   then one timer for the next due time. **Hard floor 1 h** between automatic attempts, measured from the last
 //!   *attempt* (persisted before the request leaves), so a crash loop can't turn into a request loop.
@@ -133,6 +136,19 @@ pub struct Environment {
     pub policy_off: bool,
     /// The checker isn't in this build, or there are no signing keys.
     pub unavailable: bool,
+    /// Automatic checks are on unless the user turned them off: this copy updates through MyXterm, not through a
+    /// package manager, the Store or Flatpak, and no policy sets checks (owner decision 2026-12-12). With it, an
+    /// unanswered [`Consent::Undecided`] schedules like [`Consent::On`]. `false` (the default) keeps the old rule:
+    /// nothing automatic until the user says yes.
+    pub default_on: bool,
+}
+
+/// The consent in force: [`Consent::Undecided`] counts as [`Consent::On`] where checks are on by default.
+pub fn effective(consent: Consent, env: Environment) -> Consent {
+    match consent {
+        Consent::Undecided if env.default_on => Consent::On,
+        c => c,
+    }
 }
 
 /// Proof that the schedule allowed one request. Only this module can make one (`Seal` is private).
@@ -195,7 +211,7 @@ fn refused(
     if trigger == Trigger::Manual {
         return None;
     }
-    match consent {
+    match effective(consent, env) {
         Consent::Undecided => Some("You have not chosen yet."),
         Consent::Off => Some("Update checks are off."),
         Consent::On if freq.interval().is_none() => Some("Checks run only when you ask."),
@@ -279,10 +295,20 @@ pub fn launch_delay(seed: u64) -> Duration {
     Duration::from_secs(10 + seed % 51)
 }
 
-/// Whether to show the first-run consent strip: undecided, not preset by policy or packaging, and this is the
-/// first launch, or the fifth (it returns once if the first was left unanswered, then never).
-pub fn show_consent_strip(consent: Consent, launches: u32, preset: bool) -> bool {
-    consent == Consent::Undecided && !preset && (launches == 1 || launches == 5)
+/// How many launches show the "update checks are on" disclosure at most (fewer when the user answers it).
+pub const DISCLOSURE_SHOWS: u32 = 2;
+
+/// Whether to show the one-line disclosure "update checks are on … [Turn off] [OK]" at this launch: checks are on by
+/// default here and the user hasn't chosen, nothing forbids checks (so the line is true), and it was shown on fewer
+/// than [`DISCLOSURE_SHOWS`] launches (OK or Turn off ends it at once). It informs; it asks nothing, and it never
+/// shows where policy or packaging decides.
+pub fn show_disclosure(consent: Consent, env: Environment, shown: u32) -> bool {
+    consent == Consent::Undecided
+        && env.default_on
+        && !env.offline
+        && !env.policy_off
+        && !env.unavailable
+        && shown < DISCLOSURE_SHOWS
 }
 
 /// The build-age notice (no network): at 180 days old with checks off or undecided, then every 90 days.
@@ -312,6 +338,7 @@ mod tests {
         matches!(g, Gate::Allowed(_))
     }
 
+    /// Where policy or packaging decides (`default_on` false), nothing automatic happens before consent.
     #[test]
     fn nothing_automatic_happens_before_consent() {
         let s = Schedule::default();
@@ -496,18 +523,102 @@ mod tests {
         ));
     }
 
+    const DEFAULT_ON: Environment = Environment {
+        offline: false,
+        policy_off: false,
+        unavailable: false,
+        default_on: true,
+    };
+
     #[test]
-    fn the_consent_strip_shows_on_the_first_and_fifth_launch_only() {
-        let shown: Vec<u32> = (1..=12)
-            .filter(|&n| show_consent_strip(Consent::Undecided, n, false))
-            .collect();
-        assert_eq!(shown, [1, 5]);
-        assert!(!show_consent_strip(Consent::On, 1, false));
-        assert!(!show_consent_strip(Consent::Off, 5, false));
+    fn checks_are_on_by_default_unless_turned_off_or_decided_by_policy_or_packaging() {
+        let s = Schedule::default();
+        let u = Consent::Undecided;
+        // Not chosen, default on: the launch check (10–60 s after the first frame) and the daily timer run.
+        assert!(ok(&gate(u, DAILY, &s, DEFAULT_ON, Trigger::Launch, T0)));
+        assert!(ok(&gate(u, DAILY, &s, DEFAULT_ON, Trigger::Timer, T0)));
+        assert_eq!(next_due(u, DAILY, &s, DEFAULT_ON), Some(Secs::MIN));
+        assert_eq!(effective(u, DEFAULT_ON), Consent::On);
+        // The 1 h floor and the 6 h launch rule are the same as for an explicit On.
+        let mut s2 = Schedule::default();
+        s2.attempt(T0, Trigger::Launch);
+        s2.succeeded(T0);
+        assert!(matches!(
+            gate(u, DAILY, &s2, DEFAULT_ON, Trigger::Launch, T0 + 5 * HOUR),
+            Gate::NotYet(_)
+        ));
+        // An explicit Off is never flipped.
+        assert_eq!(effective(Consent::Off, DEFAULT_ON), Consent::Off);
+        for t in [Trigger::Launch, Trigger::Timer] {
+            assert!(matches!(
+                gate(Consent::Off, DAILY, &s, DEFAULT_ON, t, T0),
+                Gate::Refused(_)
+            ));
+        }
+        assert_eq!(next_due(Consent::Off, DAILY, &s, DEFAULT_ON), None);
+        // Offline, policy off, no checker or keys: nothing, default or not.
+        for env in [
+            Environment {
+                offline: true,
+                ..DEFAULT_ON
+            },
+            Environment {
+                policy_off: true,
+                ..DEFAULT_ON
+            },
+            Environment {
+                unavailable: true,
+                ..DEFAULT_ON
+            },
+        ] {
+            for t in [Trigger::Launch, Trigger::Timer, Trigger::Manual] {
+                assert!(matches!(gate(u, DAILY, &s, env, t, T0), Gate::Refused(_)));
+            }
+            assert_eq!(next_due(u, DAILY, &s, env), None);
+        }
+        // Preset installs (deb, rpm, Flatpak, Store, Scoop, a policy that sets checks): not default on, so an
+        // unanswered question still means no automatic check.
+        let preset = Environment::default();
+        for t in [Trigger::Launch, Trigger::Timer] {
+            assert!(matches!(
+                gate(u, DAILY, &s, preset, t, T0),
+                Gate::Refused(_)
+            ));
+        }
+        assert_eq!(next_due(u, DAILY, &s, preset), None);
+        assert_eq!(effective(u, preset), Consent::Undecided);
+    }
+
+    #[test]
+    fn the_checks_on_disclosure_shows_on_two_launches_at_most_and_only_where_it_is_true() {
+        let u = Consent::Undecided;
+        assert!(show_disclosure(u, DEFAULT_ON, 0));
+        assert!(show_disclosure(u, DEFAULT_ON, 1));
         assert!(
-            !show_consent_strip(Consent::Undecided, 1, true),
-            "policy / package preset"
+            !show_disclosure(u, DEFAULT_ON, DISCLOSURE_SHOWS),
+            "then never"
         );
+        // Chosen either way: nothing to disclose.
+        assert!(!show_disclosure(Consent::On, DEFAULT_ON, 0));
+        assert!(!show_disclosure(Consent::Off, DEFAULT_ON, 0));
+        // Checks aren't on here: the line would be false.
+        for env in [
+            Environment::default(),
+            Environment {
+                offline: true,
+                ..DEFAULT_ON
+            },
+            Environment {
+                policy_off: true,
+                ..DEFAULT_ON
+            },
+            Environment {
+                unavailable: true,
+                ..DEFAULT_ON
+            },
+        ] {
+            assert!(!show_disclosure(u, env, 0), "{env:?}");
+        }
     }
 
     #[test]

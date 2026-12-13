@@ -3153,11 +3153,11 @@ fact = true
 src = "MyXterm is not there yet if"
 tgt = "MyXterm ist noch nicht so weit, wenn"
 
-[segments.24094454a887]
+[segments.0a3ed75b676a]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = "you need a built-in X server (MyXterm forwards X11 to the one on your system, such as XQuartz, Xorg or VcXsrv), or embedded VNC, macros, plugins or embedded network servers: in MyXterm those are planned, not built, and the built-in RDP tab is still partial"
-tgt = "Sie einen eingebauten X-Server brauchen (MyXterm leitet X11 an den Server auf Ihrem System weiter, etwa XQuartz, Xorg oder VcXsrv), oder eingebettetes VNC, Makros, Plugins oder eingebettete Netzwerkserver: In MyXterm sind diese geplant, nicht gebaut, und der integrierte RDP-Tab ist noch teilweise umgesetzt"
+src = "you need a built-in X server (MyXterm forwards X11 to the one on your system, such as XQuartz, Xorg or VcXsrv), or macros, plugins or embedded network servers: in MyXterm those are planned, not built; embedded VNC is in progress and not yet in a release, and the built-in RDP tab is still partial"
+tgt = "Sie einen eingebauten X-Server brauchen (MyXterm leitet X11 an den Server auf Ihrem System weiter, etwa XQuartz, Xorg oder VcXsrv), oder Makros, Plugins oder eingebettete Netzwerkserver: In MyXterm sind diese geplant, nicht gebaut; eingebettetes VNC ist in Arbeit und noch in keinem Release, und der integrierte RDP-Tab ist noch teilweise umgesetzt"
 
 [segments.d4d54d74deed]
 pages = ["mobaxterm-alternative"]
@@ -3971,11 +3971,11 @@ fact = true
 src = "<strong>No mobile apps and no sync.</strong> Termius, Royal TS and Remote Desktop Manager list iOS and Android apps; MyXterm is desktop-only and has no sync between devices or shared team vault."
 tgt = "<strong>Keine mobilen Apps und keine Synchronisierung.</strong> Termius, Royal TS und Remote Desktop Manager führen Apps für iOS und Android; MyXterm gibt es nur für den Desktop, ohne Synchronisierung zwischen Geräten und ohne gemeinsamen Team-Vault."
 
-[segments.0eeb0b83d663]
+[segments.8364d066d481]
 pages = ["termius-securecrt-alternative"]
 fact = true
-src = "<strong>Remote desktop.</strong> RDP and VNC sessions live in the same tree. RDP opens in a built-in tab by default, which is still partial; VNC, and RDP when you choose, open in the system client (Windows App or Remote Desktop Connection, Remmina, FreeRDP, Screen Sharing). An embedded VNC viewer is planned."
-tgt = "<strong>Remote Desktop.</strong> RDP- und VNC-Sessions liegen im selben Baum. RDP öffnet sich standardmäßig in einem integrierten Tab, der noch teilweise umgesetzt ist; VNC und, wenn Sie es wählen, RDP öffnen sich im Client des Systems (Windows App oder Remotedesktopverbindung, Remmina, FreeRDP, Bildschirmfreigabe). Ein eingebetteter VNC-Viewer ist geplant."
+src = "<strong>Remote desktop.</strong> RDP and VNC sessions live in the same tree. RDP opens in a built-in tab by default, which is still partial; VNC, and RDP when you choose, open in the system client (Windows App or Remote Desktop Connection, Remmina, FreeRDP, Screen Sharing). An embedded VNC viewer is in progress and not yet in a release."
+tgt = "<strong>Remote Desktop.</strong> RDP- und VNC-Sessions liegen im selben Baum. RDP öffnet sich standardmäßig in einem integrierten Tab, der noch teilweise umgesetzt ist; VNC und, wenn Sie es wählen, RDP öffnen sich im Client des Systems (Windows App oder Remotedesktopverbindung, Remmina, FreeRDP, Bildschirmfreigabe). Ein eingebetteter VNC-Viewer ist in Arbeit und noch in keinem Release."
 
 [segments.ff56b05cae05]
 pages = ["termius-securecrt-alternative"]
@@ -4059,11 +4059,11 @@ fact = true
 src = "Does MyXterm replace Royal TS or Remote Desktop Manager?"
 tgt = "Ersetzt MyXterm Royal TS oder Remote Desktop Manager?"
 
-[segments.4b8850a24590]
+[segments.1f56b9c4ff8d]
 pages = ["termius-securecrt-alternative"]
 fact = true
-src = "Not yet for remote-desktop-heavy work. MyXterm keeps RDP and VNC sessions in the same tree; RDP opens in a built-in tab that is still partial, VNC in the system client, and an embedded VNC viewer is planned. It has no team sharing. Royal TS import is planned."
-tgt = "Noch nicht für Arbeit, die überwiegend aus Remote Desktop besteht. MyXterm hält RDP- und VNC-Sessions im selben Baum; RDP öffnet sich in einem integrierten Tab, der noch teilweise umgesetzt ist, VNC im Client des Systems, und ein eingebetteter VNC-Viewer ist geplant. Es hat kein Teilen im Team. Ein Import aus Royal TS ist geplant."
+src = "Not yet for remote-desktop-heavy work. MyXterm keeps RDP and VNC sessions in the same tree; RDP opens in a built-in tab that is still partial, VNC in the system client, and an embedded VNC viewer is in progress (not yet in a release). It has no team sharing. Royal TS import is planned."
+tgt = "Noch nicht für Arbeit, die überwiegend aus Remote Desktop besteht. MyXterm hält RDP- und VNC-Sessions im selben Baum; RDP öffnet sich in einem integrierten Tab, der noch teilweise umgesetzt ist, VNC im Client des Systems, und ein eingebetteter VNC-Viewer ist in Arbeit (noch in keinem Release). Es hat kein Teilen im Team. Ein Import aus Royal TS ist geplant."
 
 [segments.caf85b0888d7]
 pages = ["termius-securecrt-alternative", "alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "docs/guides/manage-many-ssh-sessions", "docs/guides/network-engineer-ssh-serial-telnet", "articles/macos-app-is-damaged", "articles/windows-build-did-not-start", "articles/what-is-a-connection-manager", "articles/terminals-and-ssh-clients-2026", "articles/free-ssh-connection-manager", "articles/is-myxterm-safe-to-install", "articles/ssh-flow-control", "articles/free-ssh-client-windows", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/move-mobaxterm-sessions-to-mac-linux", "articles/termius-without-account-or-subscription", "articles/free-rdp-client-mac", "articles/securecrt-alternatives-network-engineers", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-no-matching-host-key-type-ssh-rsa", "articles/openssh-post-quantum-key-exchange-warning", "articles/putty-alternatives-fake-putty-downloads", "articles/x11-forwarding-macos-26-xquartz", "articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos", "articles/ssh-jump-host-proxyjump"]
@@ -4524,11 +4524,11 @@ fact = true
 src = "Does MyXterm collect telemetry?"
 tgt = "Sammelt MyXterm Telemetrie?"
 
-[segments.7011b79ce8f6]
+[segments.52d0f2bf20c8]
 pages = ["faq", "free"]
 fact = true
-src = "No. There is no telemetry, no account and no cloud service, and it works offline. The update check is off until you agree to it; then it looks for signed release information on GitHub, with no tracking. Preview builds are never offered as updates."
-tgt = "Nein. Es gibt keine Telemetrie, kein Konto und keinen Cloud-Dienst, und es funktioniert offline. Die Update-Prüfung ist aus, bis Sie ihr zustimmen; dann sucht sie auf GitHub nach signierten Release-Informationen, ohne Tracking. Vorschau-Builds werden nie als Update angeboten."
+src = "No. There is no telemetry, no account and no cloud service, and it works offline. The update check is on by default and can be turned off in Settings; it looks for signed release information on GitHub at launch and once a day, with no tracking and no identifiers. Preview builds are never offered as updates."
+tgt = "Nein. Es gibt keine Telemetrie, kein Konto und keinen Cloud-Dienst, und es funktioniert offline. Die Update-Prüfung ist standardmäßig an und lässt sich in den Einstellungen abschalten; sie sucht beim Start und einmal täglich auf GitHub nach signierten Release-Informationen, ohne Tracking und ohne Kennungen. Vorschau-Builds werden nie als Update angeboten."
 
 [segments.e81f36429ca4]
 pages = ["faq"]
@@ -4942,11 +4942,11 @@ fact = true
 src = "Searchable settings, toasts, JetBrains Mono bundled"
 tgt = "Durchsuchbare Einstellungen, Toasts, JetBrains Mono mitgeliefert"
 
-[segments.8452e25595c8]
+[segments.d3420dc7a7a7]
 pages = ["roadmap"]
 fact = true
-src = "Update check that asks first, with signed update notices; portable mode for the Windows .zip and Linux .tar.gz"
-tgt = "Update-Prüfung, die vorher fragt, mit signierten Update-Hinweisen; portabler Modus für das Windows-.zip und das Linux-.tar.gz"
+src = "Update check (on by default, can be turned off), with signed update notices; portable mode for the Windows .zip and Linux .tar.gz"
+tgt = "Update-Prüfung (standardmäßig an, abschaltbar), mit signierten Update-Hinweisen; portabler Modus für das Windows-.zip und das Linux-.tar.gz"
 
 [segments.68a8dca6af5c]
 pages = ["roadmap"]
@@ -5194,11 +5194,11 @@ fact = true
 src = '''<strong>More connections:</strong> SSH tunnels, serial consoles, Telnet, mosh <span class="st st-partial">partial</span> <span class="id">TUN-001</span> <span class="id">SER-001</span> <span class="id">PROTO-001</span> <span class="id">PROTO-002</span>; RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
 tgt = '''<strong>Weitere Verbindungen:</strong> SSH-Tunnel, serielle Konsolen, Telnet, mosh <span class="st st-partial">teilweise</span> <span class="id">TUN-001</span> <span class="id">SER-001</span> <span class="id">PROTO-001</span> <span class="id">PROTO-002</span>; RDP standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC und, wenn Sie es wählen, RDP im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>'''
 
-[segments.795f34285862]
+[segments.42b51da5301e]
 pages = ["roadmap"]
 fact = true
-src = "<strong>App:</strong> dark, light and high-contrast themes, the command palette, a network toolbox, update checks that ask first, portable mode"
-tgt = "<strong>App:</strong> dunkles, helles und kontrastreiches Theme, die Befehlspalette, eine Netzwerk-Toolbox, Update-Prüfungen, die vorher fragen, ein portabler Modus"
+src = "<strong>App:</strong> dark, light and high-contrast themes, the command palette, a network toolbox, update checks that are on by default and can be turned off, portable mode"
+tgt = "<strong>App:</strong> dunkles, helles und kontrastreiches Theme, die Befehlspalette, eine Netzwerk-Toolbox, Update-Prüfungen (standardmäßig an, abschaltbar), ein portabler Modus"
 
 [segments.97c827d8fa90]
 pages = ["roadmap"]
@@ -5584,11 +5584,11 @@ fact = true
 src = "Next: work starts 11 December 2026 (target 0.1.x or 0.2)"
 tgt = "Als Nächstes: Arbeitsbeginn am 11. Dezember 2026 (Ziel 0.1.x oder 0.2)"
 
-[segments.599121121df2]
+[segments.398117cdd85b]
 pages = ["roadmap"]
 fact = true
-src = '''A built-in VNC client in a tab <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>; today VNC sessions open in the system VNC app'''
-tgt = '''Ein eingebauter VNC-Client in einem Tab <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>; heute öffnen sich VNC-Sessions in der VNC-App des Systems'''
+src = '''A built-in VNC client in a tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; today VNC sessions open in the system VNC app'''
+tgt = '''Ein eingebauter VNC-Client in einem Tab <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>; heute öffnen sich VNC-Sessions in der VNC-App des Systems'''
 
 [segments.5313e5bf1714]
 pages = ["roadmap"]
@@ -5674,11 +5674,11 @@ fact = true
 src = "Remote desktop"
 tgt = "Remotedesktop"
 
-[segments.41cfaa8d9361]
+[segments.92c953a34af7]
 pages = ["roadmap"]
 fact = true
-src = '''A built-in VNC client in a tab (next, see above) <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>'''
-tgt = '''Ein eingebauter VNC-Client in einem Tab (als Nächstes, siehe oben) <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>'''
+src = '''A built-in VNC client in a tab (next, see above) <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
+tgt = '''Ein eingebauter VNC-Client in einem Tab (als Nächstes, siehe oben) <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>'''
 
 [segments.ee8ab694e219]
 pages = ["roadmap"]
@@ -6033,11 +6033,11 @@ fact = true
 src = "Your sessions and settings stay in a local folder on your computer; secrets are stored only in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service)."
 tgt = "Ihre Sessions und Einstellungen bleiben in einem lokalen Ordner auf Ihrem Computer; Geheimnisse werden nur im Schlüsselbund des Betriebssystems gespeichert (macOS-Schlüsselbund, Windows-Anmeldeinformationsverwaltung, Secret Service unter Linux)."
 
-[segments.8972f834031e]
+[segments.9e201e799340]
 pages = ["privacy"]
 fact = true
-src = '''The check for new versions asks for your consent first and makes no network connection until you answer. Once on, it reads two small signed files (<code>latest.json</code> and its signature) from GitHub, or from myxterm.org if GitHub has none: no cookies, no identifiers, no version or system details, a generic user agent. GitHub sees your IP address, as with any download. It can be turned off at any time, and organisations can point it at their own mirror (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">update system design</a>). Until the project's signing keys exist, released builds make no update check at all.'''
-tgt = '''Die Prüfung auf neue Versionen fragt zuerst nach Ihrer Einwilligung und baut keine Netzwerkverbindung auf, bevor Sie geantwortet haben. Eingeschaltet liest sie zwei kleine signierte Dateien (<code>latest.json</code> und ihre Signatur) von GitHub, oder von myxterm.org, wenn GitHub keine hat: keine Cookies, keine Kennungen, keine Versions- oder Systemangaben, ein allgemeiner User-Agent. GitHub sieht Ihre IP-Adresse, wie bei jedem Download. Sie lässt sich jederzeit ausschalten, und Organisationen können sie auf einen eigenen Spiegelserver lenken (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">Entwurf des Update-Systems</a>). Solange die Signaturschlüssel des Projekts nicht existieren, prüfen veröffentlichte Builds überhaupt nicht auf Updates.'''
+src = '''The check for new versions is on by default. About 10 to 60 seconds after the window appears, and then once a day, it reads two small signed files (<code>latest.json</code> and its signature) from GitHub, or from myxterm.org if GitHub has none: no cookies, no identifiers, no version or system details, a generic user agent. GitHub sees your IP address, as with any download. It can be turned off at any time, and organisations can point it at their own mirror (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">update system design</a>). It stays off, with no network connection, in offline mode, when an organisation policy turns it off, and for installs whose package manager handles updates (.deb, .rpm, Flatpak, Microsoft Store, Scoop). The first launch shows a one-line notice with Turn off and OK; it can be turned off any time in Settings &gt; Updates, and an explicit off is never switched back on. Downloading and installing an update is never automatic: that stays opt-in.'''
+tgt = '''Die Prüfung auf neue Versionen ist standardmäßig eingeschaltet. Etwa 10 bis 60 Sekunden nach dem Erscheinen des Fensters und danach einmal täglich liest sie zwei kleine signierte Dateien (<code>latest.json</code> und ihre Signatur) von GitHub, oder von myxterm.org, wenn GitHub keine hat: keine Cookies, keine Kennungen, keine Versions- oder Systemangaben, ein allgemeiner User-Agent. GitHub sieht Ihre IP-Adresse, wie bei jedem Download. Sie lässt sich jederzeit ausschalten, und Organisationen können sie auf einen eigenen Spiegelserver lenken (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/UPDATE_SYSTEM.md">Entwurf des Update-Systems</a>). Ausgeschaltet bleibt sie, ganz ohne Netzwerkverbindung, im Offline-Modus, wenn eine Organisationsrichtlinie sie abschaltet, und bei Installationen, deren Paketverwaltung die Updates übernimmt (.deb, .rpm, Flatpak, Microsoft Store, Scoop). Beim ersten Start erscheint ein einzeiliger Hinweis mit „Turn off“ und „OK“; abschalten lässt sie sich jederzeit unter Settings &gt; Updates, und ein ausdrückliches Aus wird nie wieder eingeschaltet. Ein Update herunterzuladen und zu installieren geschieht nie automatisch: das bleibt Ihre Entscheidung.'''
 
 [segments.ef0bb8401ab1]
 pages = ["privacy"]
@@ -8409,11 +8409,11 @@ pages = ["royal-ts-alternative"]
 src = "Who should stay with Royal TS"
 tgt = "Wer bei Royal TS bleiben sollte"
 
-[segments.aeea57cde46b]
+[segments.0030f6bc94ca]
 pages = ["royal-ts-alternative", "royal-ts-license-key"]
 fact = true
-src = "<strong>Most of your day is RDP or VNC.</strong> Royal TS embeds those sessions; MyXterm's own RDP tab is the default but still partial, and VNC goes to the system client."
-tgt = "<strong>Ihr Tag besteht vor allem aus RDP oder VNC.</strong> Royal TS bettet diese Sessions ein; der eigene RDP-Tab von MyXterm ist Standard, aber noch teilweise umgesetzt, und VNC geht an den Client des Systems."
+src = "<strong>Most of your day is RDP or VNC.</strong> Royal TS embeds those sessions; MyXterm's own RDP tab is the default but still partial, and VNC goes to the system client until the built-in VNC tab, in progress, is released."
+tgt = "<strong>Ihr Tag besteht vor allem aus RDP oder VNC.</strong> Royal TS bettet diese Sessions ein; der eigene RDP-Tab von MyXterm ist Standard, aber noch teilweise umgesetzt, und VNC geht an den Client des Systems, bis der integrierte VNC-Tab, der in Arbeit ist, veröffentlicht wird."
 
 [segments.414989bb69c5]
 pages = ["royal-ts-alternative", "royal-ts-license-key"]
@@ -8463,11 +8463,11 @@ fact = true
 src = "<strong>Secrets only in the OS keychain.</strong> No document file holds them."
 tgt = "<strong>Geheimnisse nur im Schlüsselbund des Betriebssystems.</strong> Keine Dokumentdatei enthält sie."
 
-[segments.f586f4baec82]
+[segments.ccc60db769b6]
 pages = ["royal-ts-alternative"]
 fact = true
-src = '''<strong>Remote desktop:</strong> RDP opens in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>, and embedded VNC <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>; VNC, and RDP when you choose, open in Windows App or Remote Desktop Connection, Remmina, FreeRDP or Screen Sharing.'''
-tgt = '''<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>, und eingebettetes VNC <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>; VNC und, wenn Sie es wählen, RDP öffnen sich in Windows App oder Remotedesktopverbindung, Remmina, FreeRDP oder Bildschirmfreigabe.'''
+src = '''<strong>Remote desktop:</strong> RDP opens in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>, and embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; VNC, and RDP when you choose, open in Windows App or Remote Desktop Connection, Remmina, FreeRDP or Screen Sharing.'''
+tgt = '''<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>, und eingebettetes VNC <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>; VNC und, wenn Sie es wählen, RDP öffnen sich in Windows App oder Remotedesktopverbindung, Remmina, FreeRDP oder Bildschirmfreigabe.'''
 
 [segments.6717af4194ea]
 pages = ["royal-ts-alternative"]
@@ -8767,11 +8767,11 @@ fact = true
 src = "<strong>You need breadth</strong>: many protocols, ticketing or identity-provider integrations, privileged-access features."
 tgt = "<strong>Sie brauchen Breite</strong>: viele Protokolle, Integrationen mit Ticketsystemen oder Identitätsanbietern, Funktionen für privilegierten Zugriff."
 
-[segments.db28a674cf36]
+[segments.578f2b2aaf33]
 pages = ["remote-desktop-manager-alternative", "remote-desktop-manager-license-key"]
 fact = true
-src = "<strong>Remote desktop is central.</strong> MyXterm doesn't embed VNC yet, and its built-in RDP tab, the default, is still partial."
-tgt = "<strong>Remote Desktop steht im Mittelpunkt.</strong> MyXterm bettet VNC noch nicht ein, und sein integrierter RDP-Tab, der Standard, ist noch teilweise umgesetzt."
+src = "<strong>Remote desktop is central.</strong> No released MyXterm embeds VNC yet (a built-in VNC tab is in progress), and its built-in RDP tab, the default, is still partial."
+tgt = "<strong>Remote Desktop steht im Mittelpunkt.</strong> Keine veröffentlichte MyXterm-Version bettet VNC bisher ein (ein integrierter VNC-Tab ist in Arbeit), und der integrierte RDP-Tab, der Standard, ist noch teilweise umgesetzt."
 
 [segments.2324961d27c5]
 pages = ["remote-desktop-manager-alternative", "remote-desktop-manager-license-key"]
@@ -8815,11 +8815,11 @@ fact = true
 src = '''<strong>Teams:</strong> no shared repository, no permissions, no audit trail for a team. A local, append-only audit log of app actions is <span class="st st-planned">planned</span> <span class="id">SAFE-102</span>.'''
 tgt = '''<strong>Teams:</strong> kein geteiltes Repository, keine Berechtigungen, kein Audit-Trail für ein Team. Ein lokales Audit-Log der App-Aktionen, an das nur angehängt wird, ist <span class="st st-planned">geplant</span> <span class="id">SAFE-102</span>.'''
 
-[segments.348526db4316]
+[segments.00c265e2d614]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
-src = '''<strong>Remote desktop:</strong> RDP opens in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; embedded VNC <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>.'''
-tgt = '''<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; eingebettetes VNC <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>.'''
+src = '''<strong>Remote desktop:</strong> RDP opens in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>.'''
+tgt = '''<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; eingebettetes VNC <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>.'''
 
 [segments.fe8ed88eb959]
 pages = ["remote-desktop-manager-alternative"]
@@ -9438,11 +9438,11 @@ fact = true
 src = '''RDP and VNC inside the app <a href="#s-mrem" class="src">[1]</a>'''
 tgt = '''RDP und VNC innerhalb der App <a href="#s-mrem" class="src">[1]</a>'''
 
-[segments.f971d37fcf5d]
+[segments.8d00f40e8e58]
 pages = ["mremoteng-alternative"]
 fact = true
-src = '''RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>'''
-tgt = '''RDP standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC und, wenn Sie es wählen, RDP im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; eingebettetes VNC <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>'''
+src = '''RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
+tgt = '''RDP standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC und, wenn Sie es wählen, RDP im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; eingebettetes VNC <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>'''
 
 [segments.ed322abc98e9]
 pages = ["mremoteng-alternative", "windterm-alternative"]
@@ -9479,11 +9479,11 @@ pages = ["mremoteng-alternative"]
 src = "Who should stay with mRemoteNG"
 tgt = "Wer bei mRemoteNG bleiben sollte"
 
-[segments.54a54f9b6beb]
+[segments.c8394f1a7dd6]
 pages = ["mremoteng-alternative"]
 fact = true
-src = "<strong>Remote desktop is most of your day.</strong> mRemoteNG embeds RDP and VNC; MyXterm's own RDP tab is still partial, and it hands VNC to the system client."
-tgt = "<strong>Remote Desktop ist der größte Teil Ihres Tages.</strong> mRemoteNG bettet RDP und VNC ein; der eigene RDP-Tab von MyXterm ist noch teilweise umgesetzt, und VNC übergibt es an den Client des Systems."
+src = "<strong>Remote desktop is most of your day.</strong> mRemoteNG embeds RDP and VNC; MyXterm's own RDP tab is still partial, and released versions hand VNC to the system client (a built-in VNC tab is in progress)."
+tgt = "<strong>Remote Desktop ist der größte Teil Ihres Tages.</strong> mRemoteNG bettet RDP und VNC ein; der eigene RDP-Tab von MyXterm ist noch teilweise umgesetzt, und veröffentlichte Versionen übergeben VNC an den Client des Systems (ein integrierter VNC-Tab ist in Arbeit)."
 
 [segments.8766bc54bf1c]
 pages = ["mremoteng-alternative"]
@@ -9539,11 +9539,11 @@ fact = true
 src = "<strong>Production marking.</strong> A non-hideable identity strip, PROD in words, a paste guard that asks on PROD before any paste with a line break, and a second confirmation before risky actions."
 tgt = "<strong>Kennzeichnung der Produktion.</strong> Ein nicht ausblendbarer Identitätsstreifen, PROD in Worten, ein Einfügeschutz, der bei PROD vor jedem Einfügen mit Zeilenumbruch fragt, und eine zweite Bestätigung vor riskanten Aktionen."
 
-[segments.b0ba7d694e2a]
+[segments.5adde34c1e21]
 pages = ["mremoteng-alternative"]
 fact = true
-src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial, and embedded VNC is planned; VNC, and RDP when you choose, open in Windows App or Remote Desktop Connection, Remmina, FreeRDP or Screen Sharing."
-tgt = "<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab, der noch teilweise umgesetzt ist, und eingebettetes VNC ist geplant; VNC und, wenn Sie es wählen, RDP öffnen sich in Windows App oder Remotedesktopverbindung, Remmina, FreeRDP oder Bildschirmfreigabe."
+src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial, and embedded VNC is in progress (not yet in a release); VNC, and RDP when you choose, open in Windows App or Remote Desktop Connection, Remmina, FreeRDP or Screen Sharing."
+tgt = "<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab, der noch teilweise umgesetzt ist, und eingebettetes VNC ist in Arbeit (noch in keinem Release); VNC und, wenn Sie es wählen, RDP öffnen sich in Windows App oder Remotedesktopverbindung, Remmina, FreeRDP oder Bildschirmfreigabe."
 
 [segments.9b5800b2b2eb]
 pages = ["mremoteng-alternative"]
@@ -9779,11 +9779,11 @@ fact = true
 src = '''RDP, VNC and SPICE inside the app <a href="#s-remmina" class="src">[1]</a>'''
 tgt = '''RDP, VNC und SPICE innerhalb der App <a href="#s-remmina" class="src">[1]</a>'''
 
-[segments.24f027460ac3]
+[segments.274d0f5bb551]
 pages = ["remmina-alternative"]
 fact = true
-src = '''RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>; on Linux the system client is Remmina or FreeRDP'''
-tgt = '''RDP standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC und, wenn Sie es wählen, RDP im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; eingebettetes VNC <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>; unter Linux ist der Client des Systems Remmina oder FreeRDP'''
+src = '''RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; on Linux the system client is Remmina or FreeRDP'''
+tgt = '''RDP standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC und, wenn Sie es wählen, RDP im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; eingebettetes VNC <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>; unter Linux ist der Client des Systems Remmina oder FreeRDP'''
 
 [segments.a92bc0201803]
 pages = ["remmina-alternative"]
@@ -9802,11 +9802,11 @@ pages = ["remmina-alternative"]
 src = "Who should stay with Remmina"
 tgt = "Wer bei Remmina bleiben sollte"
 
-[segments.091ff5db245c]
+[segments.8a7db731478b]
 pages = ["remmina-alternative"]
 fact = true
-src = "<strong>Your day is remote desktops.</strong> Remmina embeds RDP, VNC and SPICE and is released and packaged for many distributions; MyXterm's own RDP tab is still partial, and it has no VNC or SPICE viewer of its own."
-tgt = "<strong>Ihr Tag besteht aus Remote-Desktops.</strong> Remmina bettet RDP, VNC und SPICE ein und ist veröffentlicht und für viele Distributionen paketiert; der eigene RDP-Tab von MyXterm ist noch teilweise umgesetzt, und einen eigenen VNC- oder SPICE-Viewer hat es nicht."
+src = "<strong>Your day is remote desktops.</strong> Remmina embeds RDP, VNC and SPICE and is released and packaged for many distributions; MyXterm's own RDP tab is still partial, its own VNC viewer is in progress and not yet in a release, and it has no SPICE viewer of its own."
+tgt = "<strong>Ihr Tag besteht aus Remote-Desktops.</strong> Remmina bettet RDP, VNC und SPICE ein und ist veröffentlicht und für viele Distributionen paketiert; der eigene RDP-Tab von MyXterm ist noch teilweise umgesetzt, der eigene VNC-Viewer ist in Arbeit und noch in keinem Release, und einen eigenen SPICE-Viewer hat es nicht."
 
 [segments.a8488bdd6bbf]
 pages = ["remmina-alternative"]
@@ -9862,11 +9862,11 @@ fact = true
 src = "<strong>Remmina and MyXterm work together.</strong> On Linux, an RDP session in MyXterm opens in Remmina when it is installed (FreeRDP otherwise), with the password never on the command line."
 tgt = "<strong>Remmina und MyXterm arbeiten zusammen.</strong> Unter Linux öffnet sich eine RDP-Session aus MyXterm in Remmina, wenn es installiert ist (sonst in FreeRDP), und das Passwort steht nie auf der Befehlszeile."
 
-[segments.8e3775b70356]
+[segments.0442b197c393]
 pages = ["remmina-alternative"]
 fact = true
-src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; embedded VNC is planned, so a VNC desktop opens in the system client."
-tgt = "<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab, der noch teilweise umgesetzt ist; eingebettetes VNC ist geplant, daher öffnet sich ein VNC-Desktop im Client des Systems."
+src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; embedded VNC is in progress and not yet in a release, so a VNC desktop opens in the system client."
+tgt = "<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab, der noch teilweise umgesetzt ist; eingebettetes VNC ist in Arbeit und noch in keinem Release, daher öffnet sich ein VNC-Desktop im Client des Systems."
 
 [segments.830bfa69db2c]
 pages = ["remmina-alternative"]
@@ -10371,11 +10371,11 @@ fact = true
 src = '''SSH, SFTP, FTP, Telnet, serial, RDP, VNC and Spice <a href="#s-electerm" class="src">[1]</a>'''
 tgt = '''SSH, SFTP, FTP, Telnet, seriell, RDP, VNC und Spice <a href="#s-electerm" class="src">[1]</a>'''
 
-[segments.bd1e41d15c16]
+[segments.7e79af06c31d]
 pages = ["electerm-alternative"]
 fact = true
-src = '''SSH <span class="st st-partial">partial</span> <span class="id">SSH-001</span>, SFTP <span class="st st-partial">partial</span> <span class="id">SFTP-001</span>, serial <span class="st st-partial">partial</span> <span class="id">SER-001</span>, Telnet <span class="st st-partial">partial</span> <span class="id">PROTO-001</span>, mosh <span class="st st-partial">partial</span> <span class="id">PROTO-002</span>; FTP/FTPS client <span class="st st-partial">partial</span> <span class="id">PROTO-006</span>, not yet in the Files panel; RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>'''
-tgt = '''SSH <span class="st st-partial">teilweise</span> <span class="id">SSH-001</span>, SFTP <span class="st st-partial">teilweise</span> <span class="id">SFTP-001</span>, seriell <span class="st st-partial">teilweise</span> <span class="id">SER-001</span>, Telnet <span class="st st-partial">teilweise</span> <span class="id">PROTO-001</span>, mosh <span class="st st-partial">teilweise</span> <span class="id">PROTO-002</span>; FTP/FTPS-Client <span class="st st-partial">teilweise</span> <span class="id">PROTO-006</span>, noch nicht im Files-Panel; RDP standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC und, wenn Sie es wählen, RDP im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; eingebettetes VNC <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>'''
+src = '''SSH <span class="st st-partial">partial</span> <span class="id">SSH-001</span>, SFTP <span class="st st-partial">partial</span> <span class="id">SFTP-001</span>, serial <span class="st st-partial">partial</span> <span class="id">SER-001</span>, Telnet <span class="st st-partial">partial</span> <span class="id">PROTO-001</span>, mosh <span class="st st-partial">partial</span> <span class="id">PROTO-002</span>; FTP/FTPS client <span class="st st-partial">partial</span> <span class="id">PROTO-006</span>, not yet in the Files panel; RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
+tgt = '''SSH <span class="st st-partial">teilweise</span> <span class="id">SSH-001</span>, SFTP <span class="st st-partial">teilweise</span> <span class="id">SFTP-001</span>, seriell <span class="st st-partial">teilweise</span> <span class="id">SER-001</span>, Telnet <span class="st st-partial">teilweise</span> <span class="id">PROTO-001</span>, mosh <span class="st st-partial">teilweise</span> <span class="id">PROTO-002</span>; FTP/FTPS-Client <span class="st st-partial">teilweise</span> <span class="id">PROTO-006</span>, noch nicht im Files-Panel; RDP standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC und, wenn Sie es wählen, RDP im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; eingebettetes VNC <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>'''
 
 [segments.8d261a372fde]
 pages = ["electerm-alternative", "articles/free-ssh-connection-manager"]
@@ -10436,11 +10436,11 @@ pages = ["electerm-alternative"]
 src = "Who should stay with electerm"
 tgt = "Wer bei electerm bleiben sollte"
 
-[segments.03e513cedee1]
+[segments.f2390d4b9cd0]
 pages = ["electerm-alternative"]
 fact = true
-src = "<strong>You want SSH, SFTP, FTP, RDP and VNC in one app today.</strong> electerm lists all of them; MyXterm's own RDP tab is still partial, it hands VNC to the system client, and its FTP client isn't in the Files panel yet."
-tgt = "<strong>Sie möchten SSH, SFTP, FTP, RDP und VNC heute in einer App.</strong> electerm führt all das auf; der eigene RDP-Tab von MyXterm ist noch teilweise umgesetzt, VNC übergibt es an den Client des Systems, und sein FTP-Client ist noch nicht im Files-Panel."
+src = "<strong>You want SSH, SFTP, FTP, RDP and VNC in one app today.</strong> electerm lists all of them; MyXterm's own RDP tab is still partial, it hands VNC to the system client (a built-in VNC tab is in progress, not yet in a release), and its FTP client isn't in the Files panel yet."
+tgt = "<strong>Sie möchten SSH, SFTP, FTP, RDP und VNC heute in einer App.</strong> electerm führt all das auf; der eigene RDP-Tab von MyXterm ist noch teilweise umgesetzt, VNC übergibt es an den Client des Systems (ein integrierter VNC-Tab ist in Arbeit, noch in keinem Release), und sein FTP-Client ist noch nicht im Files-Panel."
 
 [segments.665c0978b1a2]
 pages = ["electerm-alternative"]
@@ -10484,11 +10484,11 @@ fact = true
 src = "<strong>Production marking.</strong> A non-hideable identity strip, PROD in words, and a paste guard that asks on PROD before any paste with a line break."
 tgt = "<strong>Kennzeichnung der Produktion.</strong> Ein nicht ausblendbarer Identitätsstreifen, PROD in Worten und ein Einfügeschutz, der bei PROD vor jedem Einfügen mit Zeilenumbruch fragt."
 
-[segments.72d1432d8573]
+[segments.1625a04e37e3]
 pages = ["electerm-alternative"]
 fact = true
-src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; embedded VNC is planned, and SPICE is planned through an external client."
-tgt = "<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab, der noch teilweise umgesetzt ist; eingebettetes VNC ist geplant, und SPICE ist über einen externen Client geplant."
+src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; embedded VNC is in progress (not yet in a release), and SPICE is planned through an external client."
+tgt = "<strong>Remote Desktop:</strong> RDP öffnet sich standardmäßig in einem integrierten Tab, der noch teilweise umgesetzt ist; eingebettetes VNC ist in Arbeit (noch in keinem Release), und SPICE ist über einen externen Client geplant."
 
 [segments.cc64689409f3]
 pages = ["electerm-alternative"]
@@ -10671,11 +10671,11 @@ fact = true
 src = "<strong>No accounts.</strong> Download, install, connect. Your sessions stay in a local file and your secrets in the OS keychain."
 tgt = "<strong>Keine Konten.</strong> Herunterladen, installieren, verbinden. Ihre Sessions liegen in einer lokalen Datei, Ihre Geheimnisse im Schlüsselbund des Betriebssystems."
 
-[segments.da6a13b5dfed]
+[segments.6ffe8b959641]
 pages = ["free"]
 fact = true
-src = "<strong>No ads and no mandatory telemetry.</strong> The app sends no usage data. The check for new versions asks for your consent first and can be turned off."
-tgt = "<strong>Keine Werbung und keine Pflicht-Telemetrie.</strong> Die App sendet keine Nutzungsdaten. Die Suche nach neuen Versionen fragt zuerst um Ihre Zustimmung und lässt sich abschalten."
+src = "<strong>No ads and no mandatory telemetry.</strong> The app sends no usage data. The check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
+tgt = "<strong>Keine Werbung und keine Pflicht-Telemetrie.</strong> Die App sendet keine Nutzungsdaten. Die Suche nach neuen Versionen (eine kleine signierte Datei von GitHub, beim Start und einmal täglich) ist standardmäßig eingeschaltet und lässt sich in den Einstellungen abschalten."
 
 [segments.cc9c8ee6f141]
 pages = ["free"]
@@ -10734,11 +10734,11 @@ fact = true
 src = "<strong>Terminal and files:</strong> SSH with a built-in engine or the system OpenSSH, SFTP in a Files dock and a two-panel Commander, tunnels, serial consoles, Telnet and mosh."
 tgt = "<strong>Terminal und Dateien:</strong> SSH mit eingebauter Engine oder dem OpenSSH des Systems, SFTP in einem Files-Dock und einem Commander mit zwei Bereichen, Tunnel, serielle Konsolen, Telnet und mosh."
 
-[segments.e5eb5c690499]
+[segments.05415a3010d4]
 pages = ["free"]
 fact = true
-src = "<strong>Remote desktop and X11:</strong> RDP in a built-in tab (experimental), VNC through the system VNC client (a built-in VNC tab is on the roadmap) and X11 forwarding (partial)."
-tgt = "<strong>Remotedesktop und X11:</strong> RDP in einem eingebauten Tab (experimentell), VNC über den VNC-Client des Systems (ein eingebauter VNC-Tab steht auf der Roadmap) und X11-Forwarding (teilweise)."
+src = "<strong>Remote desktop and X11:</strong> RDP in a built-in tab (experimental), VNC through the system VNC client (a built-in VNC tab is in progress, not yet in a release) and X11 forwarding (partial)."
+tgt = "<strong>Remotedesktop und X11:</strong> RDP in einem eingebauten Tab (experimentell), VNC über den VNC-Client des Systems (ein eingebauter VNC-Tab ist in Arbeit, noch in keinem Release) und X11-Forwarding (teilweise)."
 
 [segments.48a677ebbc4a]
 pages = ["free"]
@@ -11119,11 +11119,11 @@ fact = true
 src = "<strong>macOS, Windows and Linux.</strong> One native app on all three systems."
 tgt = "<strong>macOS, Windows und Linux.</strong> Eine native App auf allen drei Systemen."
 
-[segments.7a24a82126b4]
+[segments.8b016314aa3f]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
-src = "<strong>No ads and no telemetry.</strong> The app sends no usage data; the check for new versions asks first and can be turned off."
-tgt = "<strong>Keine Werbung und keine Telemetrie.</strong> Die App sendet keine Nutzungsdaten; die Suche nach neuen Versionen fragt zuerst und lässt sich abschalten."
+src = "<strong>No ads and no telemetry.</strong> The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
+tgt = "<strong>Keine Werbung und keine Telemetrie.</strong> Die App sendet keine Nutzungsdaten; die Suche nach neuen Versionen (eine kleine signierte Datei von GitHub, beim Start und einmal täglich) ist standardmäßig eingeschaltet und lässt sich in den Einstellungen abschalten."
 
 [segments.e3e340735312]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
@@ -11250,11 +11250,11 @@ fact = true
 src = '''RDP, VNC and XDMCP <a href="#s-moba-dl" class="src">[1]</a>'''
 tgt = '''RDP, VNC und XDMCP <a href="#s-moba-dl" class="src">[1]</a>'''
 
-[segments.c185bfb00aea]
+[segments.5599fedb0ec8]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
-src = '''RDP in a built-in tab, experimental <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC opens in the system VNC client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>, and a built-in VNC tab is on the roadmap <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>'''
-tgt = '''RDP in einem eingebauten Tab, experimentell <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC öffnet sich im VNC-Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>, und ein eingebauter VNC-Tab steht auf der Roadmap <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>'''
+src = '''RDP in a built-in tab, experimental <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC opens in the system VNC client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>, and a built-in VNC tab is on the roadmap <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
+tgt = '''RDP in einem eingebauten Tab, experimentell <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC öffnet sich im VNC-Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>, und ein eingebauter VNC-Tab steht auf der Roadmap <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>'''
 
 [segments.f472dec77782]
 pages = ["mobaxterm-license-key"]
@@ -13759,11 +13759,11 @@ fact = true
 src = "Searchable settings, toasts, JetBrains Mono bundled."
 tgt = "Durchsuchbare Einstellungen, Toasts, mitgelieferte JetBrains Mono."
 
-[segments.2d038664eead]
+[segments.c3e3e5d7c221]
 pages = ["docs/features"]
 fact = true
-src = "An update check that is off until you agree; preview builds are never offered as updates."
-tgt = "Eine Update-Prüfung, die aus ist, bis Sie zustimmen; Vorschau-Builds werden nie als Update angeboten."
+src = "An update check that is on by default and can be turned off; preview builds are never offered as updates."
+tgt = "Eine Update-Prüfung, die standardmäßig an ist und sich abschalten lässt; Vorschau-Builds werden nie als Update angeboten."
 
 [segments.45cc459bb068]
 pages = ["docs/features"]
@@ -13903,11 +13903,11 @@ fact = true
 src = "APP-006"
 tgt = "APP-006"
 
-[segments.ad988e9a5fb7]
+[segments.428bb3257324]
 pages = ["docs/features"]
 fact = true
-src = "First-run screen (no account) with update consent and import offers"
-tgt = "Startbildschirm beim ersten Start (ohne Konto) mit Zustimmung zu Updates und Import-Angeboten"
+src = "First-run screen (no account) with update-check notice and import offers"
+tgt = "Startbildschirm beim ersten Start (ohne Konto) mit Hinweis auf die Update-Prüfung und Import-Angeboten"
 
 [segments.e578f794b3e9]
 pages = ["docs/features"]
@@ -16489,11 +16489,11 @@ fact = true
 src = "UPD-001"
 tgt = "UPD-001"
 
-[segments.7205c39bb4d5]
+[segments.972fdacf7d42]
 pages = ["docs/features"]
 fact = true
-src = "Update checker: consent, signed metadata (two-key), mirrors, no tracking"
-tgt = "Update-Prüfung: Zustimmung, signierte Metadaten (zwei Schlüssel), Spiegelserver, kein Tracking"
+src = "Update checker: on by default, signed metadata (two-key), mirrors, no tracking"
+tgt = "Update-Prüfung: standardmäßig an, signierte Metadaten (zwei Schlüssel), Spiegelserver, kein Tracking"
 
 [segments.11da20a8b4a5]
 pages = ["docs/features"]
@@ -17069,11 +17069,11 @@ fact = true
 src = "<strong>Never reinvent crypto.</strong>"
 tgt = "<strong>Kryptografie nie neu erfinden.</strong>"
 
-[segments.72a388ab1eea]
+[segments.ebad6b517bc0]
 pages = ["docs/security"]
 fact = true
-src = "<strong>No telemetry, no accounts, no mandatory cloud.</strong> A future update check uses signed metadata, no tracking, and is off in offline mode."
-tgt = "<strong>Keine Telemetrie, keine Konten, keine verpflichtende Cloud.</strong> Eine künftige Update-Prüfung verwendet signierte Metadaten, kein Tracking und ist im Offline-Modus aus."
+src = "<strong>No telemetry, no accounts, no mandatory cloud.</strong> The update check is on by default and uses signed metadata and no tracking; it is off in offline mode."
+tgt = "<strong>Keine Telemetrie, keine Konten, keine verpflichtende Cloud.</strong> Die Update-Prüfung ist standardmäßig an und verwendet signierte Metadaten und kein Tracking; im Offline-Modus ist sie aus."
 
 [segments.1b4b8223ef96]
 pages = ["docs/security"]
@@ -23069,11 +23069,11 @@ fact = true
 src = '''Imports from <code>~/.ssh/config</code>, MobaXterm, PuTTY and SecureCRT <span class="st st-partial">partial</span> <span class="id">SSH-011</span> <span class="id">SESS-005</span> <span class="id">SESS-006</span> <span class="id">SESS-008</span>; export and backup <span class="st st-planned">planned</span> <span class="id">SESS-007</span>.'''
 tgt = '''Import aus <code>~/.ssh/config</code>, MobaXterm, PuTTY und SecureCRT <span class="st st-partial">teilweise</span> <span class="id">SSH-011</span> <span class="id">SESS-005</span> <span class="id">SESS-006</span> <span class="id">SESS-008</span>; Export und Backup <span class="st st-planned">geplant</span> <span class="id">SESS-007</span>.'''
 
-[segments.5bbb88b27fc8]
+[segments.0e70d528db2d]
 pages = ["articles/what-is-a-connection-manager"]
 fact = true
-src = '''RDP sessions open in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC sessions, and RDP when you choose, open in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>.'''
-tgt = '''RDP-Sessions öffnen sich standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC-Sessions und, wenn Sie es wählen, RDP öffnen sich im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; eingebettetes VNC <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>.'''
+src = '''RDP sessions open in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC sessions, and RDP when you choose, open in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>.'''
+tgt = '''RDP-Sessions öffnen sich standardmäßig in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC-Sessions und, wenn Sie es wählen, RDP öffnen sich im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; eingebettetes VNC <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>.'''
 
 [segments.90b06eda8321]
 pages = ["articles/what-is-a-connection-manager"]
@@ -24520,11 +24520,11 @@ fact = true
 src = '''Most SSH people still look after a few Windows servers. MobaXterm, Royal TS, mRemoteNG, Remmina and electerm show RDP and VNC inside the app <a href="#s-moba" class="src">[1]</a> <a href="#s-royal" class="src">[6]</a> <a href="#s-mremoteng" class="src">[9]</a> <a href="#s-remmina" class="src">[14]</a> <a href="#s-electerm" class="src">[13]</a>. SecureCRT and Xshell list RDP, SecureCRT on Windows only <a href="#s-crt" class="src">[5]</a> <a href="#s-xshell" class="src">[11]</a>. PuTTY, Tabby and WindTerm list no remote desktop protocol.'''
 tgt = '''Die meisten SSH-Leute betreuen trotzdem ein paar Windows-Server. MobaXterm, Royal TS, mRemoteNG, Remmina und electerm zeigen RDP und VNC innerhalb der App <a href="#s-moba" class="src">[1]</a> <a href="#s-royal" class="src">[6]</a> <a href="#s-mremoteng" class="src">[9]</a> <a href="#s-remmina" class="src">[14]</a> <a href="#s-electerm" class="src">[13]</a>. SecureCRT und Xshell nennen RDP, SecureCRT nur unter Windows <a href="#s-crt" class="src">[5]</a> <a href="#s-xshell" class="src">[11]</a>. PuTTY, Tabby und WindTerm nennen kein Remote-Desktop-Protokoll.'''
 
-[segments.53a13356f3b7]
+[segments.4c147f551115]
 pages = ["articles/free-ssh-connection-manager"]
 fact = true
-src = '''<strong>MyXterm:</strong> saved RDP sessions open in a built-in RDP tab by default, with copy and paste of text and files; the system's own RDP app stays an option <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>. A session that goes through an SSH tunnel still needs the system app. VNC sessions open in the system viewer <span class="st st-partial">partial</span> <span class="id">SESS-111</span>, and a built-in VNC client is <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>.'''
-tgt = '''<strong>MyXterm:</strong> Gespeicherte RDP-Sessions öffnen sich standardmäßig in einem eingebauten RDP-Tab, mit Kopieren und Einfügen von Text und Dateien; die RDP-App des Systems bleibt eine Option <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>. Eine Session durch einen SSH-Tunnel braucht weiterhin die System-App. VNC-Sessions öffnen sich im Viewer des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>, ein eingebauter VNC-Client ist <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>.'''
+src = '''<strong>MyXterm:</strong> saved RDP sessions open in a built-in RDP tab by default, with copy and paste of text and files; the system's own RDP app stays an option <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>. A session that goes through an SSH tunnel still needs the system app. VNC sessions open in the system viewer <span class="st st-partial">partial</span> <span class="id">SESS-111</span>, and a built-in VNC client is <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>.'''
+tgt = '''<strong>MyXterm:</strong> Gespeicherte RDP-Sessions öffnen sich standardmäßig in einem eingebauten RDP-Tab, mit Kopieren und Einfügen von Text und Dateien; die RDP-App des Systems bleibt eine Option <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>. Eine Session durch einen SSH-Tunnel braucht weiterhin die System-App. VNC-Sessions öffnen sich im Viewer des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>, ein eingebauter VNC-Client ist <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>.'''
 
 [segments.d6ffc74cab7d]
 pages = ["articles/free-ssh-connection-manager"]
@@ -25482,11 +25482,11 @@ pages = ["articles/is-myxterm-safe-to-install"]
 src = "What the app sends"
 tgt = "Was die App sendet"
 
-[segments.f4ec2d0bffbf]
+[segments.800209ee60b4]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = '''Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions asks for your consent first, and then reads only two small signed files. The source code of every build is on <a href="https://github.com/adramelech/MyXterm">GitHub</a>, so none of this has to be taken on trust. Details: <a href="/privacy">privacy</a> and the <a href="/docs/security">security model</a>.'''
-tgt = '''Sicherheit hängt auch davon ab, was ein Programm nach dem Start tut. MyXterm ist kostenlos unter Apache-2.0, in einer einzigen Edition. Es hat kein Konto, keine Telemetrie und keinen Cloud-Dienst. Passwörter landen nur im Schlüsselbund des Systems oder in einer verschlüsselten Vault-Datei, die Sie selbst aktivieren. Die Prüfung auf neue Versionen fragt zuerst nach Ihrer Zustimmung und liest dann nur zwei kleine signierte Dateien. Der Quellcode jedes Builds liegt auf <a href="https://github.com/adramelech/MyXterm">GitHub</a>, nichts davon müssen Sie also einfach glauben. Details: <a href="/privacy">Datenschutz</a> und das <a href="/docs/security">Sicherheitsmodell</a>.'''
+src = '''Safety is also about what a program does after it starts. MyXterm is free under Apache-2.0, in one edition. It has no account, no telemetry and no cloud service. Passwords go only to the system keychain or to an encrypted vault file you opt into. The check for new versions is on by default (at launch and once a day) and reads only two small signed files; you can turn it off in Settings. The source code of every build is on <a href="https://github.com/adramelech/MyXterm">GitHub</a>, so none of this has to be taken on trust. Details: <a href="/privacy">privacy</a> and the <a href="/docs/security">security model</a>.'''
+tgt = '''Sicherheit hängt auch davon ab, was ein Programm nach dem Start tut. MyXterm ist kostenlos unter Apache-2.0, in einer einzigen Edition. Es hat kein Konto, keine Telemetrie und keinen Cloud-Dienst. Passwörter landen nur im Schlüsselbund des Systems oder in einer verschlüsselten Vault-Datei, die Sie selbst aktivieren. Die Prüfung auf neue Versionen ist standardmäßig eingeschaltet (beim Start und einmal täglich) und liest nur zwei kleine signierte Dateien; in den Einstellungen lässt sie sich abschalten. Der Quellcode jedes Builds liegt auf <a href="https://github.com/adramelech/MyXterm">GitHub</a>, nichts davon müssen Sie also einfach glauben. Details: <a href="/privacy">Datenschutz</a> und das <a href="/docs/security">Sicherheitsmodell</a>.'''
 
 [segments.995cbe755f3e]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -25553,11 +25553,11 @@ fact = true
 src = "Does MyXterm collect any data?"
 tgt = "Sammelt MyXterm irgendwelche Daten?"
 
-[segments.eeff36474b2b]
+[segments.4fe5e9d0560b]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = "The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which asks for your consent first and sends no identifiers. The website counts visits with analytics, which you can opt out of."
-tgt = "Die App hat keine Telemetrie und kein Konto. Die einzige Netzwerkanfrage, die sie von sich aus stellt, ist die Prüfung auf neue Versionen; sie fragt zuerst nach Ihrer Zustimmung und sendet keine Kennungen. Die Website zählt Besuche mit einer Analyse, der Sie widersprechen können."
+src = "The app has no telemetry and no account. The only network request it makes on its own is the check for new versions, which is on by default, can be turned off in Settings and sends no identifiers. The website counts visits with analytics, which you can opt out of."
+tgt = "Die App hat keine Telemetrie und kein Konto. Die einzige Netzwerkanfrage, die sie von sich aus stellt, ist die Prüfung auf neue Versionen; sie ist standardmäßig eingeschaltet, lässt sich in den Einstellungen abschalten und sendet keine Kennungen. Die Website zählt Besuche mit einer Analyse, der Sie widersprechen können."
 
 [segments.66647ac53cbc]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -26097,11 +26097,11 @@ pages = ["articles/free-ssh-client-windows"]
 src = "Most Linux admins still have a few Windows servers. Having RDP in a tab of the same window, next to the SSH sessions, saves a trip to another program."
 tgt = "Die meisten Linux-Admins haben noch ein paar Windows-Server. RDP in einem Tab desselben Fensters, neben den SSH-Sessions, erspart den Wechsel in ein anderes Programm."
 
-[segments.8f2e0cde00f4]
+[segments.47d9c86ff246]
 pages = ["articles/free-ssh-client-windows"]
 fact = true
-src = '''<strong>MyXterm:</strong> saved RDP sessions open in a built-in RDP tab by default, with copy and paste of text and files; the system's own RDP app stays an option <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>. VNC sessions open in the system viewer <span class="st st-partial">partial</span> <span class="id">SESS-111</span>, and a built-in VNC client is <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>.'''
-tgt = '''<strong>MyXterm:</strong> Gespeicherte RDP-Sessions öffnen sich standardmäßig in einem integrierten RDP-Tab, mit Kopieren und Einfügen von Text und Dateien; die RDP-App des Systems bleibt als Option <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>. VNC-Sessions öffnen sich im Viewer des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>, ein integrierter VNC-Client ist <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>.'''
+src = '''<strong>MyXterm:</strong> saved RDP sessions open in a built-in RDP tab by default, with copy and paste of text and files; the system's own RDP app stays an option <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>. VNC sessions open in the system viewer <span class="st st-partial">partial</span> <span class="id">SESS-111</span>, and a built-in VNC client is <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>.'''
+tgt = '''<strong>MyXterm:</strong> Gespeicherte RDP-Sessions öffnen sich standardmäßig in einem integrierten RDP-Tab, mit Kopieren und Einfügen von Text und Dateien; die RDP-App des Systems bleibt als Option <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>. VNC-Sessions öffnen sich im Viewer des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>, ein integrierter VNC-Client ist <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>.'''
 
 [segments.eddde4fec815]
 pages = ["articles/free-ssh-client-windows"]
@@ -27176,11 +27176,11 @@ fact = true
 src = '''Built-in tab <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>'''
 tgt = '''Integrierter Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>'''
 
-[segments.13bfb4c84b82]
+[segments.08f853b78408]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = '''Opens Screen Sharing <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; in a tab <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>'''
-tgt = '''Öffnet die Bildschirmfreigabe <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; im Tab <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>'''
+src = '''Opens Screen Sharing <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; in a tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
+tgt = '''Öffnet die Bildschirmfreigabe <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span>; im Tab <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>'''
 
 [segments.a62b6569097c]
 pages = ["articles/mobaxterm-for-mac"]
@@ -27264,11 +27264,11 @@ fact = true
 src = '''<strong>No X server inside.</strong> MobaXterm embeds one <a href="#s-moba" class="src">[1]</a>; MyXterm needs XQuartz installed.'''
 tgt = '''<strong>Kein eingebauter X-Server.</strong> MobaXterm bringt einen mit <a href="#s-moba" class="src">[1]</a>; MyXterm braucht ein installiertes XQuartz.'''
 
-[segments.9eb6d4e435d9]
+[segments.2b79d3dcc36e]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = '''<strong>No VNC in a tab.</strong> <span class="st st-planned">planned</span> <span class="id">PROTO-004</span>'''
-tgt = '''<strong>Kein VNC im Tab.</strong> <span class="st st-planned">geplant</span> <span class="id">PROTO-004</span>'''
+src = '''<strong>No VNC in a tab.</strong> <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
+tgt = '''<strong>Kein VNC im Tab.</strong> <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span>'''
 
 [segments.dc3f75b9ff6d]
 pages = ["articles/mobaxterm-for-mac"]
@@ -28135,11 +28135,11 @@ fact = true
 src = '''<strong>Secrets in the OS keychain.</strong> macOS Keychain, Windows Credential Manager or the Linux Secret Service <span class="st st-partial">partial</span> <span class="id">VAULT-001</span>.'''
 tgt = '''<strong>Geheimnisse im Schlüsselbund des Betriebssystems.</strong> macOS-Schlüsselbund, Windows-Anmeldeinformationsverwaltung oder der Secret Service von Linux <span class="st st-partial">teilweise</span> <span class="id">VAULT-001</span>.'''
 
-[segments.bbb564a709cb]
+[segments.73d7cc813ef2]
 pages = ["articles/termius-without-account-or-subscription"]
 fact = true
-src = '''<strong>No telemetry.</strong> The app connects only where you tell it to. The check for new versions asks for your consent first, sends no identifiers and can be turned off <span class="st st-partial">partial</span> <span class="id">UPD-001</span>.'''
-tgt = '''<strong>Keine Telemetrie.</strong> Die App verbindet sich nur dorthin, wohin Sie es ihr sagen. Die Prüfung auf neue Versionen fragt zuerst nach Ihrer Zustimmung, sendet keine Kennungen und lässt sich abschalten <span class="st st-partial">teilweise</span> <span class="id">UPD-001</span>.'''
+src = '''<strong>No telemetry.</strong> The app connects only where you tell it to. The check for new versions is on by default, sends no identifiers and can be turned off <span class="st st-partial">partial</span> <span class="id">UPD-001</span>.'''
+tgt = '''<strong>Keine Telemetrie.</strong> Die App verbindet sich nur dorthin, wohin Sie es ihr sagen. Die Prüfung auf neue Versionen ist standardmäßig eingeschaltet, sendet keine Kennungen und lässt sich abschalten <span class="st st-partial">teilweise</span> <span class="id">UPD-001</span>.'''
 
 [segments.a7d3f85f77d3]
 pages = ["articles/termius-without-account-or-subscription"]

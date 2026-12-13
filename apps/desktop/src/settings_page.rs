@@ -1174,24 +1174,31 @@ impl Workspace {
                         .child(crate::credentials_view::store_name_title())
                 })
                 .into_any_element(),
-            "updates" => div()
-                .flex()
-                .items_center()
-                .gap_3()
-                .child(div().text_color(c(color::TEXT_SECONDARY)).child(
-                    match self.upd.state.consent {
-                        myxterm_update::schedule::Consent::Undecided => "Not chosen".to_string(),
-                        myxterm_update::schedule::Consent::Off => "Off".to_string(),
-                        myxterm_update::schedule::Consent::On => {
-                            self.upd.state.frequency.label().to_string()
-                        }
-                    },
-                ))
-                .child(
-                    Self::button_kind("set-updates", "", "Open Updates", ButtonKind::Secondary)
-                        .on_click(cx.listener(|ws, _, window, cx| ws.open_updates(window, cx))),
-                )
-                .into_any_element(),
+            "updates" => {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .child(div().text_color(c(color::TEXT_SECONDARY)).child(
+                        match self.upd.consent() {
+                            myxterm_update::schedule::Consent::Undecided => {
+                                "Not chosen".to_string()
+                            }
+                            myxterm_update::schedule::Consent::Off => "Off".to_string(),
+                            myxterm_update::schedule::Consent::On if self.upd.on_by_default() => {
+                                format!("{} (default)", self.upd.state.frequency.label())
+                            }
+                            myxterm_update::schedule::Consent::On => {
+                                self.upd.state.frequency.label().to_string()
+                            }
+                        },
+                    ))
+                    .child(
+                        Self::button_kind("set-updates", "", "Open Updates", ButtonKind::Secondary)
+                            .on_click(cx.listener(|ws, _, window, cx| ws.open_updates(window, cx))),
+                    )
+                    .into_any_element()
+            }
             "environment_labels" => div()
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(

@@ -34,7 +34,7 @@ pub const RELEASES_API_MAX: usize = 2 * 1024 * 1024;
 pub struct Policy {
     /// Base URLs (`https://mirror.corp/myxterm/`) serving `latest.json` + `.minisig` and the artifacts.
     pub mirrors: Vec<String>,
-    /// `"off"`: no checks at all; `"manual"`: only "Check now"; `"on"`: preset consent (no first-run question).
+    /// `"off"`: no checks at all; `"manual"`: only "Check now"; `"on"`: preset consent (no first-run notice).
     pub checks: Option<String>,
     /// `false`: the "Include preview builds" switch is locked off.
     pub allow_previews: Option<bool>,

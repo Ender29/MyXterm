@@ -2,20 +2,24 @@
 
 Status: **v1.0, agreed in design review (DES-002 R1, UPDATE_REVIEW_R1)**. Two items need the owner (see the end of this file).
 Owner request (2026-11-27): "every run, the application can check for a new version on the website or git".
-UI element specs (first-run choice, indicator, Updates tab, restart sheet, rollback/revert, build-age notice, settings): DES-002 §5.
+UI element specs (first-run notice, indicator, Updates tab, restart sheet, rollback/revert, build-age notice, settings): DES-002 §5.
 
 ## Goals
 1. Users learn about new versions, especially security fixes, without any account, tracking or nagging.
 2. Updating is safe: signed, verified, atomic, reversible, and never touches live sessions without consent.
 3. Zero cost to speed: nothing before first frame; one scheduled OS timer per day; idle UI thread wakeups stay at zero.
 4. Works everywhere: home, corporate (mirror, policy), air-gapped (zero network calls).
-5. Claim we can test literally: **a fresh install makes zero network connections the user did not ask for.**
+5. Claim we can test literally: **a fresh install connects to nothing before the launch check (first frame + 10–60 s), and to nothing at all when checks are off, offline, turned off by policy, or left to a package manager.** (Owner decision 2026-12-12: the check is on by default; it was off until the user agreed.)
 
 ## Consent and timing (DES-002 §3a/3b)
-- **First run asks once, non-blocking**, in the first-run strip: "Check for updates daily? Fetches one small file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download. [Turn on] [Keep off] [Details]". "Turn on" is the primary button. Focus is never taken.
-- Until answered, the state is **undecided = no calls**. If dismissed unanswered, the question returns once on the 5th launch, then never. Policy can preset on/off/mirror; distro-package and Flatpak builds never ask.
-- **"Every run" honored**: once enabled, each launch is a chance to check; a check runs 10–60 s (random) after first frame if the last success is older than 6 h. While running, one OS timer is armed for the next due time (24 h), re-evaluated on wake. Hard floor of 1 h for anything automatic; manual "Check now" at most once a minute. Failure backoff 1 h → 6 h → 24 h, silent.
-- Setting values: At launch and daily (default once on) · Daily · Weekly · Only when I ask · Off.
+- **On by default** (owner decision 2026-12-12): a copy that updates through MyXterm itself checks at launch and daily while the user hasn't chosen (`Consent::Undecided` schedules like On where `Environment::default_on`). An explicit Off is never flipped. Download and install are not automatic ("When an update is found: Tell me" stays the default).
+  - Why no migration of stored `undecided` to `on`: the stored value keeps meaning "never chosen". The default is computed at each launch from the install kind and policy, so a preset install sharing a profile (portable build, then the .deb) stays off, a later change of the default needs no second migration, and an explicit Off is untouched by construction.
+- **Disclosure, not a question**: the first launches where checks are on by default show a toast bottom-right in the normal toast stack, so it never covers a pane's identity strip and never resizes a terminal; it never takes focus (its close button is a Tab stop, as on every toast, and counts as OK): "MyXterm checks GitHub for new versions at launch and once a day. [Turn off] [OK] [Details]". It has no timer, is never pushed out by other toasts and stays until answered. Details opens the Updates page, whose status says what a check sends ("Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."). At most two launches; OK, Turn off, Details or a frequency chosen on the Updates page ends it (`disclosure_shown` in the state). Turn off sets Off and drops the pending check.
+- **Still off, no network**: offline, policy off (or locked), no checker or signing keys in the build, and preset installs (deb, rpm, Flatpak, Microsoft Store, Scoop, or a policy that sets `checks`): there an undecided state still means no automatic check, and no notice is shown. The Updates page and Settings show an on-by-default state as "On by default" / "(default)" with Turn off.
+- A manual "Check now" checks once and never changes consent.
+- When any check finds a version the user has not been told about (and has not skipped or snoozed), a non-modal toast says so, with **Details** only (opens the Updates tab on click; installing stays on the card, next to the signature line). It takes no focus and is never pushed out by other toasts. Its 15 s count only while the window is active and the pointer is not on it; the user counts as told after that, or on Details or its close button. Otherwise a later check shows it again, at most 3 times per version (`toast` record in the state, keyed by version and severity, so a release re-signed as a security release is announced once more). A security release's toast stays until closed. No toast while the Updates tab is the active tab.
+- **"Every run" honored**: while on, each launch is a chance to check; a check runs 10–60 s (random) after first frame if the last success is older than 6 h. While running, one OS timer is armed for the next due time (24 h), re-evaluated on wake. Hard floor of 1 h for anything automatic; manual "Check now" at most once a minute. Failure backoff 1 h → 6 h → 24 h, silent.
+- Setting values: At launch and daily (default) · Daily · Weekly · Only when I ask · Off.
 - Uses the system proxy; never routes through a session tunnel, SOCKS forward or jump host; never shows a proxy-auth prompt from a background check. No check while the OS reports no network.
 - **Build-age notice** (no network): when the compiled-in build date is older than 180 days (to be tuned to the release cadence) and checks are off or undecided, a quiet local notice suggests checking manually.
 

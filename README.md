@@ -48,6 +48,10 @@ updates; `scoop uninstall --purge myxterm` removes it together with the program.
 newest release, release candidates included, for testers. The bucket is
 [adramelech/scoop-bucket](https://github.com/adramelech/scoop-bucket).
 
+**AUR (Arch Linux):** `yay -S myxterm` (or any AUR helper) builds the tagged release from source. The
+[`myxterm` package](https://aur.archlinux.org/packages/myxterm) is maintained by a community member, not by this
+project; its in-app update check is compiled out because pacman delivers updates.
+
 ## Why MyXterm
 
 Network, security and systems engineers spend all day in terminals, often on production devices. The tools they use
@@ -148,7 +152,7 @@ Each item works on macOS today. Most are partial against their full spec
 - Dark, light and high-contrast themes.
 - A command bar that can be pinned or hidden, menus generated from one command table, a command palette.
 - Searchable settings, toasts, JetBrains Mono bundled.
-- An update check that is off until you agree; portable mode for the Windows `.zip` and the Linux `.tar.gz` (on macOS: a
+- An update check, on by default (a small signed file from GitHub at launch and once a day; no identifiers; turn it off in Settings; downloading and installing stay your choice); portable mode for the Windows `.zip` and the Linux `.tar.gz` (on macOS: a
   `MyXterm.portable` file next to `MyXterm.app`, see [where MyXterm keeps your files](docs/user/DATA_LOCATIONS.md)).
 
 See the [roadmap](ROADMAP.md) for what's next: workspaces, snippets and macros, FTP/FTPS in the app, signed releases
