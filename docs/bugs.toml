@@ -4996,7 +4996,7 @@ report_date = "2026-12-13"
 affected_version = "0.1.2 and earlier, preview-2a6c4cf"
 verification = "confirmed"
 severity = "high"
-status = "fixed"
+status = "open"
 regression = "REG-194"
 # Not reproduced here (no Windows 10 1809 machine); the fix follows the reporter's video and Windows' own rules.
 # GPUI's Windows backend answers every WM_MOUSEACTIVATE with MA_ACTIVATE. Windows' default is MA_NOACTIVATE for a left
@@ -5008,6 +5008,12 @@ regression = "REG-194"
 # foreground (the press is its own input) and a capture left from an earlier press is released.
 # MYXTERM_DEBUG_WINDOW_LOG=<file> logs the activation messages and the foreground/active/focus/capture windows for a
 # case that still fails. BUG-130 (the top row using a move call that does nothing on Windows) stays fixed separately.
+# 2026-12-13, retest of preview-b05341c: still fails, so open again. The reporter's log shows that a press on the
+# caption of the already active window never reaches it (no WM_NCLBUTTONDOWN): the app is deactivated instead
+# (WM_NCACTIVATE 0, WM_ACTIVATE 0, WM_ACTIVATEAPP 0). After activation from the taskbar thumbnail the same press
+# arrives and the move works. He starts MyXterm from Far inside ConEmu (the foreground window at start is ConEmu's
+# VirtualConsoleClass); ConEmu injects ConEmuHk into child processes. The press is taken by another window: the log
+# now names the window under the cursor and the windows above this one when activation is lost. Not reproduced yet.
 
 [[regression]]
 id = "REG-194"

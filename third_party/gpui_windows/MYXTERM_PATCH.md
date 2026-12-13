@@ -53,8 +53,12 @@ MyXterm project" line (Apache-2.0 section 4(b)).
    a mouse capture still held from an earlier press is released. `MYXTERM_DEBUG_WINDOW_LOG=<file>` appends the
    activation, focus, capture, press and move-loop messages, with the foreground, active, focus and capture windows
    (class names and process ids, never titles), for a case that still fails on a user's machine; nothing is logged
-   without it. Unit tests (`myxterm_caption_tests`, Windows CI): the `WM_MOUSEACTIVATE` answer and the logged
-   messages. Drop it once upstream treats caption presses this way.
+   without it. When the window is shown and whenever it loses activation, the log also names the window under the
+   cursor, the foreground thread's active/capture/move windows and the visible windows above this one that overlap
+   it (class, process, rectangle, extended style, cloaked), and at show whether ConEmu's injected ConEmuHk library is
+   loaded: the reporter's second log showed a caption press that never reached the window. Unit tests
+   (`myxterm_caption_tests`, Windows CI): the `WM_MOUSEACTIVATE` answer, the logged messages and when the extra
+   lines are written. Drop it once upstream treats caption presses this way and #287 is understood.
 
 ## Re-vendoring
 
