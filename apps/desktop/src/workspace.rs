@@ -551,6 +551,9 @@ pub struct Workspace {
     mouse_paste: crate::app_settings::MousePaste,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
     ctrl_page_tabs: bool,
+    /// "Confirm closing live sessions" (issue #227), on by default. Off: non-PROD live sessions close without the
+    /// close sheet (see [`Self::close_asks`]).
+    confirm_close: bool,
     /// Session logging preferences (TERM-014).
     log_settings: crate::app_settings::LogSettings,
     /// The Settings page's log folder and file name fields (created with the page).
@@ -908,6 +911,7 @@ impl Workspace {
                 crate::terminal_view::set_ctrl_page_tabs(settings.ctrl_page_switches_tabs);
                 settings.ctrl_page_switches_tabs
             },
+            confirm_close: settings.confirm_close_live,
             log_settings: settings.logging.clone(),
             log_inputs: None,
             store,
@@ -2420,6 +2424,19 @@ impl Workspace {
                                     "tab to Close, then ↩ · esc cancels"
                                 }),
                         )
+                        // Issue #227: where the question can be turned off (never for PROD, a quit or a Disconnect,
+                        // which keep asking whatever the setting says).
+                        .when(
+                            !prod && !self.pending_quit && !self.pending_disconnect,
+                            |d| {
+                                d.child(
+                                    div()
+                                        .text_size(px(size::CAPTION))
+                                        .text_color(c(color::TEXT_TERTIARY))
+                                        .child(CLOSE_SETTING_HINT),
+                                )
+                            },
+                        )
                         .child(
                             div()
                                 .flex()
@@ -2965,6 +2982,14 @@ impl Workspace {
     /// that isn't idle at its prompt (S3.01). Asked once per close request, never while drawing; the local shells are
     /// checked together (one `ps` on macOS) and only when nothing else already decided it.
     fn close_asks(&self, tabs: &[usize], cx: &App) -> bool {
+        if !self.confirm_close {
+            // "Confirm closing live sessions" off (issue #227): only a live PROD session or a running Run on hosts
+            // still asks (UI_SPEC §5); other live sessions close at once.
+            return tabs.iter().any(|&i| {
+                let (live, prod) = self.live_panes(i, cx);
+                live > 0 && (prod || matches!(self.tabs.get(i), Some(Tab::RunOn(_))))
+            });
+        }
         let mut shells = Vec::new();
         for &i in tabs {
             let (live, _) = self.live_panes(i, cx);
@@ -6765,6 +6790,7 @@ impl Workspace {
             copy_on_select: self.copy_on_select,
             mouse_paste: self.mouse_paste,
             ctrl_page_switches_tabs: self.ctrl_page_tabs,
+            confirm_close_live: self.confirm_close,
             recent: self.recent.clone(),
             logging: self.log_settings.clone(),
             collapsed_folders: self.tree.collapsed_for_settings(),
@@ -9392,6 +9418,9 @@ mod tests {
     }
 }
 
+/// Under the close sheet of a non-PROD close (issue #227).
+const CLOSE_SETTING_HINT: &str = "To close without this question: Settings > Terminal > Confirm closing live sessions (PROD always asks).";
+
 /// The Hosts page as a user sees it: the real workspace in GPUI's test window, with saved sessions in a throw-away
 /// profile (HOME and the config folders of the test process point at a temporary directory; nextest runs each test
 /// in its own process).
@@ -10167,6 +10196,53 @@ mod close_guard_ui_tests {
         let i = index(ws, cx, key).expect("open");
         ws.update_in(cx, |ws, window, cx| ws.close(i, window, cx));
         cx.run_until_parked();
+    }
+
+    #[test]
+    fn confirm_close_off_skips_the_sheet_except_for_prod() {
+        in_profile("workspace::close_guard_ui_tests::confirm_close_off_child");
+    }
+
+    /// Issue #227 (TERM-105): with "Confirm closing live sessions" on (the default) a live tab asks; turned off, a
+    /// live non-PROD tab closes at once, a live PROD tab still asks (UI_SPEC §5), and the choice is saved.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by confirm_close_off_skips_the_sheet_except_for_prod"]
+    fn confirm_close_off_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (lab, lab2, prod) = ws.update(cx, |ws, cx| {
+            (
+                live_tab(ws, "lab-1", Some("lab"), cx),
+                live_tab(ws, "lab-2", None, cx),
+                live_tab(ws, "db-1", Some("prod"), cx),
+            )
+        });
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.confirm_close), "on by default");
+        close_at(&ws, cx, lab);
+        assert!(sheet(&ws, cx).is_some(), "on: a live tab asks");
+        ws.update_in(cx, |ws, window, cx| {
+            ws.pending_close = None;
+            ws.activate(ws.active, window, cx);
+            // The Settings switch's own handler.
+            ws.confirm_close = false;
+            ws.save_settings();
+        });
+        cx.run_until_parked();
+        assert!(
+            !crate::app_settings::load().0.confirm_close_live,
+            "the choice is saved"
+        );
+        close_at(&ws, cx, lab);
+        assert!(sheet(&ws, cx).is_none(), "off: no sheet");
+        assert_eq!(index(&ws, cx, lab), None, "the live LAB tab closed at once");
+        close_at(&ws, cx, lab2);
+        assert_eq!(index(&ws, cx, lab2), None, "and an untagged one");
+        close_at(&ws, cx, prod);
+        let (_, is_prod) = sheet(&ws, cx).expect("PROD always asks");
+        assert!(is_prod);
+        assert!(index(&ws, cx, prod).is_some(), "not closed before Close");
+        confirm(&ws, cx);
+        assert_eq!(index(&ws, cx, prod), None);
     }
 
     #[test]
