@@ -980,13 +980,13 @@ impl VncView {
     }
 
     /// Tests: the fake ssh and the tunnel's timing.
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) fn set_ssh_for_test(&mut self, program: PathBuf, limits: Limits) {
         self.ssh_for_test = Some((program, limits));
     }
 
     /// Tests: whether this install counts as portable.
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) fn set_portable_for_test(&mut self, portable: bool) {
         self.portable_for_test = Some(portable);
     }
@@ -4670,6 +4670,7 @@ mod tests {
         (vnc, cx)
     }
 
+    #[cfg(unix)]
     fn ended_card_of(vnc: &Entity<VncView>, cx: &mut VisualTestContext) -> (Card, Option<String>) {
         match phase(vnc, cx) {
             Phase::Ended { card, detail } => (card, detail),
@@ -4922,6 +4923,7 @@ mod tests {
     }
 
     /// Ends the attempt on helper `h` with the "Connect without TLS" card (the server offers VeNCrypt without X.509).
+    #[cfg(unix)]
     fn to_without_tls_card(h: &Helper, vnc: &Entity<VncView>, cx: &mut VisualTestContext) {
         feed(h, vnc, cx, [offer(security::VENCRYPT, &[19, 2])]);
         feed(
@@ -4934,6 +4936,7 @@ mod tests {
         assert!(card.buttons.contains(&Button::ConnectWithoutTls));
     }
 
+    #[cfg(unix)]
     fn assert_route_changed(vnc: &Entity<VncView>, cx: &mut VisualTestContext) {
         let (card, _) = ended_card_of(vnc, cx);
         assert_eq!(card.title, "The session was changed");
