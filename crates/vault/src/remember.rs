@@ -24,7 +24,7 @@
 //!   so there is never a duplicate;
 //! - only a keychain-stored login password is replaced: a key passphrase or a password-manager source is refused.
 
-use crate::credentials::{CredentialStore, Kind, Remember, RememberIdentity};
+use crate::credentials::{CredentialStore, Kind, Remember, RememberIdentity, ScopeKind};
 use crate::{Error, Result, Secret, SecretStore};
 
 /// The checkbox starts unticked, on every protocol and environment (PROD included).
@@ -53,7 +53,8 @@ pub fn shared_text(sessions: usize) -> Option<String> {
 
 /// Replaces the secret of the keychain-stored login password `id` in place and returns its label. The id stays the
 /// same, so every session that uses it signs in with the new password; the rejected mark goes with the old secret.
-/// Refused (nothing written) for an unknown id, a key passphrase, and a secret that lives in a password manager.
+/// Refused (nothing written) for an unknown id, a key passphrase, a secret that lives in a password manager, and a
+/// VNC credential ([`Error::IdentityOnly`]).
 pub fn replace_password<S: SecretStore>(
     store: &mut CredentialStore<S>,
     id: &str,
@@ -74,6 +75,10 @@ pub fn replace_password<S: SecretStore>(
         )));
     }
     let label = row.label.clone();
+    // A VNC credential is never overwritten with another protocol's password (the keychain record decides).
+    if store.details(id)?.scope_kind == ScopeKind::Identity {
+        return Err(Error::IdentityOnly { id: id.to_string() });
+    }
     // `rotate` also refuses a keychain record whose secret lives in a password manager.
     store.rotate(id, secret)?;
     Ok(label)
@@ -270,13 +275,14 @@ impl Held {
         }
     }
 
-    /// Whether this holds a VNC password ([`Held::new_identity`]); then [`Held::host`] is the identity.
+    /// Whether this holds a VNC password ([`Held::new_identity`]).
     pub fn is_identity(&self) -> bool {
         self.identity
     }
 
+    /// The host the password was typed for; empty for a VNC password (its identity is never handed out).
     pub fn host(&self) -> &str {
-        &self.host
+        if self.identity { "" } else { &self.host }
     }
 
     pub fn label(&self) -> &str {
@@ -448,6 +454,7 @@ mod tests {
             false,
         );
         assert!(held.is_identity());
+        assert_eq!(held.host(), "", "the identity isn't handed out");
         let shown = format!("{held:?}");
         assert!(!shown.contains("desk.example") && !shown.contains("vnc-pw"));
         let (id, label) = held.store(&mut s).expect("store");
@@ -474,6 +481,46 @@ mod tests {
         let as_host = Held::new(Secret::from_slice(b"pw"), None, &ident, "x", false);
         assert!(matches!(as_host.store(&mut s), Err(Error::Invalid(_))));
         assert_eq!(s.list().len(), 1);
+    }
+
+    /// Review B1: "Update the saved password" from a host protocol never writes into a VNC credential; it keeps its
+    /// secret.
+    #[test]
+    fn an_update_never_writes_a_host_password_into_a_vnc_credential() {
+        let p = tmp("vnc-update");
+        let mut s = CredentialStore::load(&p, MemoryStore::new()).expect("load");
+        let ident = crate::vnc_identity("desk.example", 5900, None).expect("identity");
+        let id = Held::new_identity(
+            Secret::from_slice(b"vnc-pw"),
+            None,
+            &ident,
+            "VNC Desk",
+            false,
+        )
+        .store(&mut s)
+        .expect("store")
+        .0;
+        s.mark_rejected(&id);
+        let e = HeldUpdate::new(&id, "VNC Desk", Secret::from_slice(b"ssh-pw"))
+            .store(&mut s)
+            .expect_err("HeldUpdate");
+        assert!(matches!(e, Error::IdentityOnly { .. }), "{e}");
+        let e = replace_password(&mut s, &id, &Secret::from_slice(b"rdp-pw")).expect_err("replace");
+        assert!(matches!(e, Error::IdentityOnly { .. }), "{e}");
+        assert!(s.is_rejected(&id), "the mark stays with the old secret");
+        s.confirm(&id);
+        let to = crate::IdentityDestination {
+            identity: &ident,
+            encrypted: true,
+            prod: false,
+        };
+        assert_eq!(
+            s.release_identity(&id, &to)
+                .expect("release")
+                .secret
+                .expose(),
+            b"vnc-pw"
+        );
     }
 
     #[test]

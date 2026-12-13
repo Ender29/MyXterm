@@ -458,7 +458,8 @@ pub fn default_label(username: Option<&str>, host: &str, port: Option<u16>) -> S
 pub struct PendingRelease {
     pub id: String,
     pub label: String,
-    /// The host the secret is for (inside the credential's scope); for a VNC credential its identity.
+    /// The host the secret is for (inside the credential's scope). Empty for a VNC credential: its identity is never
+    /// handed out.
     pub host: String,
     pub username: Option<String>,
     pub kind: Kind,
@@ -468,15 +469,21 @@ pub struct PendingRelease {
     pub executable: Option<ExecIdentity>,
     stored: Option<Secret>,
     generation: u64,
-    /// Prepared by [`CredentialStore::prepare_release_identity`]: `host` is the identity.
-    identity: bool,
+    /// Prepared by [`CredentialStore::prepare_release_identity`]: the identity it was prepared for (`host` is
+    /// empty then).
+    identity: Option<String>,
+    /// The destination's channel, PROD flag and exact-scope demand, for the re-check in
+    /// [`CredentialStore::finish_release`].
+    encrypted: bool,
+    prod: bool,
+    exact_scope: bool,
 }
 
 impl std::fmt::Debug for PendingRelease {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut d = f.debug_struct("PendingRelease");
         d.field("id", &self.id).field("label", &self.label);
-        if self.identity {
+        if self.identity.is_some() {
             d.field("host", &"<identity>");
         } else {
             d.field("host", &self.host);
@@ -496,7 +503,7 @@ impl PendingRelease {
 
     /// What the card says before a fetch: "Fetch op://Network/core-sw/password from 1Password for netops@sw1".
     pub fn card_text(&self) -> String {
-        if self.identity {
+        if self.identity.is_some() {
             return format!(
                 "Use the stored secret of \u{201c}{}\u{201d} for this VNC server",
                 self.label
@@ -1155,13 +1162,14 @@ impl<S: SecretStore> CredentialStore<S> {
     /// [`CredentialStore::prepare_release`] for an explicit [`Destination`] (channel encryption, PROD).
     pub fn prepare_release_to(&self, id: &str, to: &Destination<'_>) -> Result<PendingRelease> {
         let host = to.host;
-        if self.rejected.contains(id) {
-            return Err(Error::Rejected(id.to_string()));
-        }
         let (entry, rec) = self.record(id)?;
-        // A VNC credential never goes to a host, whatever its patterns would say.
+        // A VNC credential never goes to a host, whatever its patterns would say. Checked before the rejected mark,
+        // so a host protocol never sees "rejected" for it (and never offers to update it with its own password).
         if rec.scope_kind != ScopeKind::Hosts {
             return Err(Error::IdentityOnly { id: id.to_string() });
+        }
+        if self.rejected.contains(id) {
+            return Err(Error::Rejected(id.to_string()));
         }
         if !scope_allows(&rec.hosts, host) {
             return Err(Error::HostNotAllowed {
@@ -1218,7 +1226,10 @@ impl<S: SecretStore> CredentialStore<S> {
             source: rec.source,
             executable,
             generation: self.generation,
-            identity: false,
+            identity: None,
+            encrypted: to.encrypted,
+            prod: to.prod,
+            exact_scope: to.exact_scope,
         })
     }
 
@@ -1262,14 +1273,17 @@ impl<S: SecretStore> CredentialStore<S> {
         Ok(PendingRelease {
             id: id.to_string(),
             label: entry.label,
-            host: to.identity.to_string(),
+            host: String::new(),
             username: rec.username,
             kind: rec.kind,
             stored: Some(rec.secret),
             source: None,
             executable: None,
             generation: self.generation,
-            identity: true,
+            identity: Some(to.identity.to_string()),
+            encrypted: to.encrypted,
+            prod: to.prod,
+            exact_scope: false,
         })
     }
 
@@ -1293,17 +1307,26 @@ impl<S: SecretStore> CredentialStore<S> {
     /// credential still has the same scope, source and user name. Only then is the secret handed out.
     pub fn finish_release(&self, pending: PendingRelease, secret: Secret) -> Result<Release> {
         if pending.generation != self.generation {
-            let again = if pending.identity {
-                self.prepare_release_identity(
+            // The same destination as at prepare time: a credential changed meanwhile (e.g. "Stop allowing
+            // unencrypted") is judged by the channel it would actually go over.
+            let again = match &pending.identity {
+                Some(identity) => self.prepare_release_identity(
                     &pending.id,
                     &IdentityDestination {
-                        identity: &pending.host,
-                        encrypted: true,
-                        prod: false,
+                        identity,
+                        encrypted: pending.encrypted,
+                        prod: pending.prod,
                     },
-                )?
-            } else {
-                self.prepare_release(&pending.id, &pending.host)?
+                )?,
+                None => self.prepare_release_to(
+                    &pending.id,
+                    &Destination {
+                        host: &pending.host,
+                        encrypted: pending.encrypted,
+                        prod: pending.prod,
+                        exact_scope: pending.exact_scope,
+                    },
+                )?,
             };
             if again.source != pending.source || again.username != pending.username {
                 return Err(Error::Inconsistent(pending.id));
@@ -3638,5 +3661,99 @@ mod tests {
             identity_only_text("VNC Desk"),
             "The saved password \"VNC Desk\" belongs to a VNC server and isn't used here."
         );
+    }
+
+    /// Review B1: a VNC credential with a rejected mark is still `IdentityOnly` on every host path (a host protocol
+    /// never sees "rejected" and never offers to update it); the identity path still reports the mark.
+    #[test]
+    fn a_rejected_vnc_credential_is_identity_only_on_host_paths() {
+        let p = tmp("vnc-rejected");
+        let mut s = CredentialStore::load(&p, MemoryStore::new()).expect("load");
+        let id = remember_vnc(&mut s, &direct(), false, b"vnc-pw");
+        s.mark_rejected(&id);
+        for host in [SERVER, "db1.example"] {
+            let to = Destination {
+                host,
+                encrypted: true,
+                prod: false,
+                exact_scope: false,
+            };
+            for e in [
+                s.release_to(&id, &to).expect_err("release_to"),
+                s.prepare_release_to(&id, &to)
+                    .expect_err("prepare_release_to"),
+                s.prepare_release(&id, host).expect_err("prepare_release"),
+                s.release_for_host(&id, host).expect_err("release_for_host"),
+            ] {
+                assert!(matches!(e, Error::IdentityOnly { .. }), "{e}");
+                no_leak_err(&e);
+            }
+        }
+        assert!(matches!(
+            s.release_identity(&id, &to_identity(&direct())),
+            Err(Error::Rejected(_))
+        ));
+    }
+
+    /// Review N2: `finish_release` re-checks with the destination it was prepared for, so "Stop allowing
+    /// unencrypted" between prepare and finish stops an unencrypted release (identity and host paths).
+    #[test]
+    fn finish_release_rechecks_the_channel_it_was_prepared_for() {
+        let p = tmp("vnc-finish");
+        let mut s = CredentialStore::load(&p, MemoryStore::new()).expect("load");
+        let ident = direct();
+        let vnc = remember_vnc(&mut s, &ident, true, b"vnc-pw");
+        let plain = IdentityDestination {
+            identity: &ident,
+            encrypted: false,
+            prod: false,
+        };
+        let pending = s.prepare_release_identity(&vnc, &plain).expect("prepare");
+        // Review N3: the identity isn't handed out.
+        assert!(pending.host.is_empty());
+        let mut c = s.details(&vnc).expect("details");
+        c.allow_unencrypted = false;
+        s.update(&vnc, c).expect("stop allowing unencrypted");
+        let e = s
+            .finish_release(pending, Secret::from_slice(b"vnc-pw"))
+            .expect_err("re-checked");
+        assert!(matches!(e, Error::Unencrypted { prod: false, .. }), "{e}");
+        no_leak_err(&e);
+        // Encrypted, the same change doesn't stop it.
+        let pending = s
+            .prepare_release_identity(&vnc, &to_identity(&ident))
+            .expect("prepare");
+        s.rename(&vnc, "VNC Desk 2").expect("rename");
+        assert!(
+            s.finish_release(pending, Secret::from_slice(b"vnc-pw"))
+                .is_ok()
+        );
+
+        let ftp = s
+            .remember(
+                &Remember {
+                    label: "u@ftp.example",
+                    username: Some("u"),
+                    host: "ftp.example",
+                    allow_unencrypted: true,
+                },
+                &Secret::from_slice(b"ftp-pw"),
+            )
+            .expect("remember");
+        let to = Destination {
+            host: "ftp.example",
+            encrypted: false,
+            prod: false,
+            exact_scope: true,
+        };
+        let pending = s.prepare_release_to(&ftp, &to).expect("prepare");
+        assert_eq!(pending.host, "ftp.example");
+        let mut c = s.details(&ftp).expect("details");
+        c.allow_unencrypted = false;
+        s.update(&ftp, c).expect("stop allowing unencrypted");
+        assert!(matches!(
+            s.finish_release(pending, Secret::from_slice(b"ftp-pw")),
+            Err(Error::Unencrypted { prod: false, .. })
+        ));
     }
 }
