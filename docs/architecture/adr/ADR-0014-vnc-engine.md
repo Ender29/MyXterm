@@ -142,6 +142,39 @@ marked otherwise; every test that depends on one cites it.
    successful SecurityResult, never auto-used on a direct connection without TLS unless the credential carries the
    vault's "may be sent unencrypted" flag, never offered for PROD without TLS. A SecurityResult without TLS is
    unauthenticated: the Remember text says a password used on such a route is exposed to anyone on the path.
+   - *Amended 2026-12-13 (Remember password in the tab)*:
+     - *Scope*: a remembered VNC password is an identity credential of the vault, scoped to exactly one string,
+       `vnc[@via-host:port]/host:port`: the pin scope of point 8, `/`, then the server (lower-cased as the pin key
+       spells it, an IPv6 literal in brackets). The vault releases it only through `release_identity` for that
+       string, compared byte for byte; no host credential answers a VNC identity (not one for the same name, not
+       an any-host or `*` one) and the VNC credential answers no host. Two tunnels to the same `127.0.0.1:5900`
+       are two identities; a via or host that can't be part of the key gets no Remember and no saved password.
+     - *One table* (`policy::remember`, a table test over every route, security type, certificate verdict, PROD
+       and saved, no default arm): offered, unticked, for VNC auth, X509Vnc and X509Plain on a saved session.
+       *Encrypted* is TLS with a certificate this computer trusts or the pinned one, or (without TLS) an SSH tunnel
+       that ends on the VNC server's own machine (for PROD only a loopback literal target, as point 5 says). Not
+       offered after "Trust once" (and a saved password is then sent only on the user's Sign in), with TLS but no verdict, for an
+       unsaved connection, and never for PROD without encryption. On an unencrypted route the card adds a second
+       tick, "May be sent unencrypted", with the DES warning; nothing is stored unless both are ticked, and that
+       tick is the vault's flag the release checks.
+     - *Stored* only after `Connected` of the attempt the password was typed in, through the vault's held-secret
+       flow as RDP does; a wrong password, Cancel, a certificate card, a helper exit or a timeout wipes it.
+     - *Auto-use*: the saved password answers a question by itself at most once per attempt, bound to the
+       attempt and the question's nonce; never on PROD (the card shows "Use the saved password" ticked and Sign
+       in focused: one Enter), never after "Trust once", never when the session's identity changed, never when the
+       vault refuses (the card says why and asks).
+     - *Refused*: a failed SecurityResult answering the response made with the saved password marks it refused
+       for this run (a lockout, a drop or a timeout does not) and ends with Reconnect (focused), "Forget saved
+       password" and Close: the tab never tries again, because repeated failures lock VNC servers. "Update the
+       saved password" writes the new secret only through `replace_identity_password`, the same byte-exact
+       identity check, after the next successful sign-in. Forget removes the credential when no other saved
+       session uses it, otherwise only unassigns it from this session.
+     - The password, the DES response and the identity string are never logged, shown or exported.
+     - *Residual*: VNC auth through a tunnel or in the clear does not authenticate the server. Whoever answers
+       gets a DES challenge response, which is enough to recover a password of at most 8 bytes offline. Through a
+       tunnel that ends on the VNC server's machine "whoever answers" is limited to that SSH host, which is why the
+       table counts it as encrypted; on a plain direct route it is anyone on the path, which is why auto-use there
+       needs the explicit "May be sent unencrypted" tick.
 10. **Untrusted server data and limits.** The VNC_TAB_R1 M4 table is adopted as written (framebuffer default cap
     3840x2160, hard 8192x4320 pixels; per-update decoded area ≤ 4 × framebuffer and a cap on rects per update,
     zero-area ones included, for LastRect streams; rect maths checked; RRE/Hextile/ZRLE limits; cursor ≤ 256x256;
