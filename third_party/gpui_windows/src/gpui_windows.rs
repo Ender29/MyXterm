@@ -1,3 +1,4 @@
+// Modified by the MyXterm project: adds `myxterm_caption` (BUG-136), see MYXTERM_PATCH.md.
 #![cfg(target_os = "windows")]
 
 mod clipboard;
@@ -12,6 +13,8 @@ mod dispatcher;
 mod display;
 mod events;
 mod keyboard;
+// Modified by the MyXterm project: title-bar presses and activation diagnostics (BUG-136), see MYXTERM_PATCH.md.
+mod myxterm_caption;
 mod platform;
 mod system_notifications;
 mod system_settings;

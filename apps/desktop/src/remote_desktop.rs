@@ -1262,8 +1262,10 @@ mod tests {
         ] {
             assert!(valid_desktop_user(ok), "{ok}");
             assert!(
-                !crate::connect::valid_user(ok) || ok == "ops",
-                "SSH rules unchanged: {ok}"
+                // SSH names stay stricter (no spaces, other scripts or quotes); `@` is allowed there too since
+                // issue #261.
+                !crate::connect::valid_user(ok) || ok == "ops" || ok == "john.smith@corp.example",
+                "SSH rules stay stricter: {ok}"
             );
             let t = rdp("win01.example", Some(ok));
             assert_eq!(t.user.as_deref(), Some(ok));

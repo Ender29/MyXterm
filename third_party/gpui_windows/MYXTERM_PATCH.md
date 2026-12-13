@@ -42,6 +42,20 @@ MyXterm project" line (Apache-2.0 section 4(b)).
    default. Unit tests (`myxterm_text_smoothing_tests`, Windows CI): the decision, and that a Consolas glyph rasterized
    with smoothing off has only 0 and 255 coverage while with smoothing on it has antialiased edges.
 
+3. **`src/myxterm_caption.rs` (new), `src/events.rs`, `src/window.rs`, `src/gpui_windows.rs`: moving the window by
+   its title bar** (issue [#287](https://github.com/adramelech/MyXterm/issues/287), BUG-136). On Windows 10 1809 the
+   window could not be moved by its title bar until it had been minimized and restored from the taskbar: each press on
+   the caption drew it inactive and nothing moved. Upstream answers every `WM_MOUSEACTIVATE` with `MA_ACTIVATE`;
+   Windows' own default is `MA_NOACTIVATE` for a left press on `HTCAPTION`, with the activation done by
+   `DefWindowProc` while it handles the press, before it starts the move. The patch keeps Windows' answer for a left
+   press on the caption (every other press is still activated eagerly). Before such a press reaches the app or
+   `DefWindowProc`, the window takes the foreground if it doesn't have it (the press is the thread's own input) and
+   a mouse capture still held from an earlier press is released. `MYXTERM_DEBUG_WINDOW_LOG=<file>` appends the
+   activation, focus, capture, press and move-loop messages, with the foreground, active, focus and capture windows
+   (class names and process ids, never titles), for a case that still fails on a user's machine; nothing is logged
+   without it. Unit tests (`myxterm_caption_tests`, Windows CI): the `WM_MOUSEACTIVATE` answer and the logged
+   messages. Drop it once upstream treats caption presses this way.
+
 ## Re-vendoring
 
 When GPUI's revision changes in `apps/desktop/Cargo.toml`: set `ZED_REV` in `scripts/vendor/gpui_windows.env`, copy the
