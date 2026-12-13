@@ -4870,3 +4870,59 @@ title = "Ctrl + wheel zooms the pane under the pointer, one step per notch, and 
 expected = "One notch (3 lines on Windows/Linux; on macOS any line event, whose size AppKit accelerates) is one zoom step; thirds of a notch and trackpad pixels (48 px per step) add up; a turn back starts over; the range stops at the largest size like Ctrl+=; Ctrl+0 resets; mc (1002 + 1006) receives nothing for Ctrl + wheel and still gets 64/65 for the plain wheel."
 status = "passing"
 test = "myxterm-desktop: terminal_view::tests::wheel_zoom_steps_add_up_to_one_per_notch, terminal_view::mouse_report_tests::ctrl_wheel_zooms_the_pane_and_reaches_no_program, term_settings::tests::the_size_help_names_the_bound_zoom_chords"
+
+[[bug]]
+id = "BUG-129"
+title = "With the command bar unpinned, the window could not be moved on macOS (and Linux with client-side decorations)"
+source = "Habr comment by bankinobi on the 'week after release' article, 2026-12-13: 'is it by design that the window can only be moved with Menus and commands on?'"
+report_date = "2026-12-13"
+affected_version = "0.1.2 and earlier"
+verification = "unverified"
+severity = "medium"
+status = "fixed"
+regression = "REG-186"
+# Root cause: on macOS the title bar is transparent and on GNOME Wayland the app draws its own decorations, so the
+# only place that called `start_window_move()` was the command bar's empty space (`cb-drag`). Unpinning the bar
+# (the "Menus and commands" toggle) removed it, and the tab bar's empty end had no drag handler. Windows and X11
+# keep the OS title bar, so they were not affected. Fix: the drag/double-click behaviour moved into
+# `Workspace::window_drag_area` and is also used by a spacer at the tab bar's empty end (`tb-drag`), kept at least
+# MIN_DRAG (48 px) wide while the bar is unpinned; ☰ and drawn window controls sit outside it, so pressing them
+# never arms a window drag. Not checked by hand.
+
+[[regression]]
+id = "REG-186"
+title = "With the command bar unpinned, the tab bar's empty end is a window drag area of at least 48 px"
+expected = "Pinned: the command bar's drag space is present and at least 48 px wide. Unpinned, at 1024x700 and 720x450: the command bar's drag space is gone and the tab bar's drag space is present, at least 48 px wide and of non-zero height."
+status = "passing"
+test = "myxterm-desktop: workspace::window_drag_ui_tests::the_window_can_be_grabbed_with_the_command_bar_unpinned"
+
+
+[[bug]]
+id = "BUG-130"
+title = "Windows: the window could not be moved by MyXterm's own top row (command bar, tab bar end)"
+source = "GitHub issue #287 (Windows 10 1809, portable 0.1.2): 'impossible to drag/move the MyXterm window using the mouse; clicking the custom title bar makes the window lose focus'"
+report_date = "2026-12-13"
+affected_version = "0.1.2 and earlier"
+verification = "unverified"
+severity = "medium"
+status = "fixed"
+regression = "REG-187"
+# Root cause: the command bar's empty space (and, since BUG-129, the tab bar's empty end) moved the window by calling
+# GPUI's `Window::start_window_move()` after a press and a move. GPUI's Windows backend does not implement it (the
+# `PlatformWindow` default does nothing; only macOS, X11 and Wayland do), so on Windows those areas never moved the
+# window, on any Windows version. GPUI's Windows way is to mark an element as `WindowControlArea::Drag`: the backend
+# answers `HTCAPTION` to `WM_NCHITTEST` there (also with the OS title bar kept, `hide_title_bar` false), and Windows
+# runs its own move loop, Aero Snap, double-click maximize and the right-click system menu (Zed's title bar does the
+# same). Fix: `Workspace::window_drag_area` marks the areas as Drag on Windows and keeps its own press/move/
+# double-click handlers only on macOS and Linux (`DragAreaBehaviour`); on Windows a second double-click handler
+# would maximize and restore at once. The vendored gpui_windows needed no change. The OS title bar itself is present
+# on Windows (the window is created as an overlapped window, which always gets a caption; `appears_transparent` is
+# false there, so the backend leaves WM_NCCALCSIZE to Windows). The reported focus loss was not reproduced and is not
+# explained by the code; it is asked about on the issue. Not checked by hand on Windows 10 1809 or any Windows.
+
+[[regression]]
+id = "REG-187"
+title = "On Windows the window drag areas are the OS caption; elsewhere the app's handlers move the window"
+expected = "Windows: the command bar's empty space and the tab bar's empty end are marked WindowControlArea::Drag (HTCAPTION) and have no start_window_move or double-click handler of their own. macOS/Linux: the press/move handlers and the double-click zoom stay, and the marking is not used."
+status = "passing"
+test = "myxterm-desktop: workspace::command_bar::drag_area_tests::windows_moves_the_window_by_the_native_caption"

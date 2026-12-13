@@ -10700,3 +10700,53 @@ pub(crate) mod quit_tests {
         drop(logger);
     }
 }
+
+#[cfg(test)]
+mod window_drag_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use gpui::{Modifiers, TestAppContext, px};
+
+    /// The command bar's MIN_DRAG: the least empty space kept for grabbing the window.
+    const MIN_DRAG: f32 = 48.0;
+
+    #[test]
+    fn the_window_can_be_grabbed_with_the_command_bar_unpinned() {
+        in_profile("workspace::window_drag_ui_tests::grab_child");
+    }
+
+    /// REG-186 (BUG-129, Habr report): with the command bar unpinned ("Menus and commands" hidden), macOS and
+    /// client-side-decorated Linux windows had nothing left to drag the window by. The tab bar's empty end now
+    /// moves the window, and keeps at least MIN_DRAG of room for it, also in a narrow window.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_window_can_be_grabbed_with_the_command_bar_unpinned"]
+    fn grab_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+        let bar = cx
+            .debug_bounds("cb-drag")
+            .expect("pinned: the command bar's drag space");
+        assert!(bar.size.width >= px(MIN_DRAG), "pinned: {bar:?}");
+
+        ws.update(cx, |ws, cx| {
+            ws.bar_pinned = false;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        for (w, h) in [(1024.0, 700.0), (720.0, 450.0)] {
+            cx.simulate_resize(gpui::size(px(w), px(h)));
+            cx.run_until_parked();
+            cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+            assert!(
+                cx.debug_bounds("cb-drag").is_none(),
+                "{w}x{h}: the command bar is hidden"
+            );
+            let strip = cx
+                .debug_bounds("tb-drag")
+                .expect("unpinned: the tab bar's drag space");
+            assert!(
+                strip.size.width >= px(MIN_DRAG) && strip.size.height > px(0.0),
+                "{w}x{h}: {strip:?}"
+            );
+        }
+    }
+}
