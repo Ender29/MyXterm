@@ -182,6 +182,7 @@ enum Group {
     Flow,
     Via,
     OpenIn,
+    Become,
     KeepAlive,
     SignIn,
     Env,
@@ -210,6 +211,7 @@ impl Group {
             Group::Flow => "g-flow",
             Group::Via => "g-via",
             Group::OpenIn => "g-open-in",
+            Group::Become => "g-become",
             Group::KeepAlive => "g-keep-alive",
             Group::SignIn => "g-sign-in",
             Group::Env => "g-env",
@@ -345,6 +347,11 @@ struct Shape {
 
 /// The editor's Tab order: every control of the visible form in visual order (header, type row, basic settings,
 /// sign-in, name and environment, page tabs, the page, footer). Tab wraps from the last to the first.
+/// Issue #292: the remote commands "Become root" sets.
+const BECOME_SU: &str = "su -";
+const BECOME_SUDO: &str = "sudo -i";
+const BECOME_NOTE: &str = "Runs instead of the login shell, so leaving root ends the session. su asks for the root password, sudo for yours, in the tab: type it there. MyXterm doesn't store or send that password. Needs system OpenSSH (not the built-in engine).";
+
 fn tab_order(s: &Shape) -> Vec<Stop> {
     use Button as B;
     use Check as C;
@@ -431,6 +438,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             if s.kind == Kind::Ssh {
                 o.extend([
                     Stop::from(F::RemoteCmd),
+                    G::Become.into(),
                     F::Keepalive.into(),
                     C::Compress.into(),
                     C::X11.into(),
@@ -2500,6 +2508,60 @@ impl SessionEditor {
         .detach();
     }
 
+    /// Issue #292: "Become root" fills the remote command with `su -` or `sudo -i`. The prompt that follows is the
+    /// real one from su or sudo, answered in the tab; MyXterm never types that password.
+    fn become_choices(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let current = self.remote_cmd.read(cx).text();
+        let current = current.trim();
+        let mut items = Vec::new();
+        for (key, label, cmd) in [
+            ("become-none", "No", ""),
+            ("become-su", "su -", BECOME_SU),
+            ("become-sudo", "sudo -i", BECOME_SUDO),
+        ] {
+            let on = if cmd.is_empty() {
+                current != BECOME_SU && current != BECOME_SUDO
+            } else {
+                current == cmd
+            };
+            items.push((
+                Self::chip(key.into(), label.to_string(), on, cx),
+                on,
+                pick(move |this, _, cx| {
+                    let now = this.remote_cmd.read(cx).text();
+                    // "No" clears only a command it set; a custom one stays.
+                    if !cmd.is_empty() || matches!(now.trim(), BECOME_SU | BECOME_SUDO) {
+                        this.remote_cmd.update(cx, |t, cx| t.set_text(cmd, cx));
+                    }
+                }),
+            ));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .pl(px(162.0))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_size(px(size::UI_SECONDARY))
+                            .text_color(c(color::TEXT_SECONDARY))
+                            .child("Become root after sign-in"),
+                    )
+                    .child(self.choices(Group::Become, div().flex().gap_1(), items, cx)),
+            )
+            .child(
+                div()
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(color::TEXT_TERTIARY))
+                    .child(BECOME_NOTE),
+            )
+    }
+
     fn page_body(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let body = div().flex().flex_col().gap_1().pt_3();
         match self.page {
@@ -2529,6 +2591,7 @@ impl SessionEditor {
                 })
                 .when(self.kind == Kind::Ssh, |d| d
                 .child(Self::row("Remote command", self.input(Field::RemoteCmd), None))
+                .child(self.become_choices(cx))
                 .child(Self::row("Keepalive (s)", div().w(px(96.0)).child(self.input(Field::Keepalive)), Some("sends a probe when idle")))
                 .child(
                     div()
@@ -5151,6 +5214,7 @@ mod tests {
                     f(F::Key),
                     b(B::PickKey),
                     f(F::RemoteCmd),
+                    g(G::Become),
                     f(F::Keepalive),
                     c(C::Compress),
                     c(C::X11),
@@ -5547,6 +5611,7 @@ mod tests {
                 G::Flow,
                 G::Via,
                 G::OpenIn,
+                G::Become,
                 G::KeepAlive,
                 G::SignIn,
                 G::Env,
@@ -5968,6 +6033,46 @@ mod env_custom_ui_tests {
         assert!(
             !cx.update(|_, cx| ed.read(cx).tls_forget_shown(cx)),
             "never for a saved PROD session"
+        );
+    }
+
+    /// Issue #292: Become root sets the remote command to `su -` or `sudo -i`; "No" clears only what it set.
+    #[gpui::test]
+    fn become_root_sets_the_remote_command(cx: &mut TestAppContext) {
+        let (ed, cx) = open(cx, None);
+        ed.update(cx, |e, cx| {
+            e.page = Page::Advanced;
+            // A remote command needs system OpenSSH (the built-in engine, Windows' default, refuses it).
+            e.engine = myxterm_sessions::Engine::System;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let saved = |ed: &Entity<SessionEditor>, cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("the form is valid")
+                .ssh
+                .remote_command
+        };
+        assert_eq!(saved(&ed, cx), None);
+        focus(&ed, Stop::Group(Group::Become), cx);
+        cx.simulate_keystrokes("right");
+        assert_eq!(saved(&ed, cx).as_deref(), Some("su -"));
+        cx.simulate_keystrokes("right");
+        assert_eq!(saved(&ed, cx).as_deref(), Some("sudo -i"));
+        cx.simulate_keystrokes("home");
+        assert_eq!(saved(&ed, cx), None, "No clears what Become root set");
+        let field = ed.read_with(cx, |e, _| e.remote_cmd.clone());
+        cx.update(|_, cx| field.update(cx, |t, cx| t.set_text("tmux attach", cx)));
+        cx.simulate_keystrokes("end");
+        assert_eq!(saved(&ed, cx).as_deref(), Some("sudo -i"));
+        cx.update(|_, cx| field.update(cx, |t, cx| t.set_text("tmux attach", cx)));
+        cx.run_until_parked();
+        focus(&ed, Stop::Group(Group::Become), cx);
+        cx.simulate_keystrokes("home");
+        assert_eq!(
+            saved(&ed, cx).as_deref(),
+            Some("tmux attach"),
+            "a custom command stays"
         );
     }
 
