@@ -1378,8 +1378,8 @@ impl Workspace {
                 p.anchor == id && matches!(self.tree.rows.get(i), Some(Row::Session { .. }))
             })
             .map(|p| p.after);
-        let (k_menu, k_drag, k_release) = (key.clone(), key.clone(), key);
-        let menu_id = id.clone();
+        let (k_menu, k_drag, k_middle, k_release) = (key.clone(), key.clone(), key.clone(), key);
+        let (menu_id, middle_id) = (id.clone(), id.clone());
         div()
             .id(("session-row", i))
             .debug_selector(move || format!("session-row-{i}"))
@@ -1450,6 +1450,20 @@ impl Workspace {
                         window.prevent_default();
                     }
                     cx.notify();
+                }),
+            )
+            // Middle-click opens the session in a new tab, like a link in a browser (SESS-104, issue #259). The
+            // opened tab keeps the keyboard, as after a double-click (BUG-078).
+            .on_mouse_down(
+                MouseButton::Middle,
+                cx.listener(move |ws, _: &MouseDownEvent, window, cx| {
+                    if !k_middle.as_ref().is_some_and(|k| ws.tree.sel.contains(k)) {
+                        ws.tree.sel.clear();
+                    }
+                    ws.set_cursor(k_middle.clone());
+                    ws.middle_open(&middle_id, window, cx);
+                    window.prevent_default();
+                    cx.stop_propagation();
                 }),
             )
             .on_click(cx.listener(move |ws, _, _, cx| {

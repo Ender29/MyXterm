@@ -13215,6 +13215,54 @@ fact = true
 src = "To scroll back through earlier output, use the mouse wheel, drag the scrollbar at the right edge of the pane (it shows while you scroll or point at it), or press <kbd>Shift+PgUp</kbd> / <kbd>Shift+PgDn</kbd>. In full-screen programs such as vim or htop these keys go to the program."
 tgt = "Щоб прокрутити назад до попереднього виводу, використовуйте коліщатко миші, перетягніть смугу прокручування біля правого краю панелі (вона з'являється, поки ви прокручуєте або наводите на неї вказівник) або натисніть <kbd>Shift+PgUp</kbd> / <kbd>Shift+PgDn</kbd>. У повноекранних програмах, таких як vim або htop, ці клавіші отримує програма."
 
+[segments.e14887ae9719]
+pages = ["docs/getting-started"]
+fact = true
+src = "Copy and paste in the terminal"
+tgt = "Копіювання та вставлення в терміналі"
+
+[segments.8b9f13cc60a4]
+pages = ["docs/getting-started"]
+fact = true
+src = "On the Mac, copy and paste with <kbd>⌘C</kbd> and <kbd>⌘V</kbd>. On Windows and Linux, use <kbd>Ctrl+Shift+C</kbd> and <kbd>Ctrl+Shift+V</kbd> (or <kbd>Ctrl+Insert</kbd> and <kbd>Shift+Insert</kbd>). There, plain <kbd>Ctrl+C</kbd> and <kbd>Ctrl+V</kbd> go to the program, as in other Linux terminals: <kbd>Ctrl+C</kbd> interrupts the command that is running. A paste of several lines or with hidden characters waits for Enter; in a PROD session, so does any paste with a line break."
+tgt = "На Mac копіюйте та вставляйте клавішами <kbd>⌘C</kbd> і <kbd>⌘V</kbd>. У Windows і Linux — <kbd>Ctrl+Shift+C</kbd> і <kbd>Ctrl+Shift+V</kbd> (або <kbd>Ctrl+Insert</kbd> і <kbd>Shift+Insert</kbd>). Там звичайні <kbd>Ctrl+C</kbd> і <kbd>Ctrl+V</kbd> ідуть програмі, як в інших терміналах Linux: <kbd>Ctrl+C</kbd> перериває команду, що виконується. Вставлення кількох рядків або з прихованими символами чекає на Enter; у PROD-сесії так само чекає будь-яке вставлення з переведенням рядка."
+
+[segments.0da454807c99]
+pages = ["docs/getting-started"]
+fact = true
+src = '''Settings &gt; Terminal has four more options, all off by default <span class="st st-partial">partial</span> <span class="id">TERM-124</span> <span class="st st-partial">partial</span> <span class="id">TERM-127</span>:'''
+tgt = '''У Settings &gt; Terminal є ще чотири параметри, усі типово вимкнені <span class="st st-partial">partial</span> <span class="id">TERM-124</span> <span class="st st-partial">partial</span> <span class="id">TERM-127</span>:'''
+
+[segments.b93fa9437e5f]
+pages = ["docs/getting-started"]
+fact = true
+src = "<strong>Copy on select</strong>: text you select with the mouse goes to the clipboard when you release the button, as in PuTTY."
+tgt = "<strong>Copy on select</strong>: текст, виділений мишею, потрапляє до буфера обміну, коли ви відпускаєте кнопку, як у PuTTY."
+
+[segments.5bb67c874964]
+pages = ["docs/getting-started"]
+fact = true
+src = "<strong>Paste with the mouse</strong>: a right click, a middle click or either pastes the clipboard."
+tgt = "<strong>Paste with the mouse</strong>: правий клік, середній клік або будь-який із них вставляє вміст буфера обміну."
+
+[segments.fae3403ecfcc]
+pages = ["docs/getting-started"]
+fact = true
+src = "<strong>Ctrl+C copies the selection</strong> (Windows and Linux): with text selected, <kbd>Ctrl+C</kbd> copies it instead of interrupting, and the selection goes away. With nothing selected, <kbd>Ctrl+C</kbd> interrupts as always. So when text is selected and you need to stop a command, press <kbd>Ctrl+C</kbd> twice: the first press copies, the second interrupts."
+tgt = "<strong>Ctrl+C copies the selection</strong> (Windows і Linux): якщо текст виділено, <kbd>Ctrl+C</kbd> копіює його замість переривання, і виділення знімається. Без виділення <kbd>Ctrl+C</kbd> перериває, як завжди. Тож якщо текст виділено, а команду треба зупинити, натисніть <kbd>Ctrl+C</kbd> двічі: перше натискання копіює, друге перериває."
+
+[segments.9d6e536fe775]
+pages = ["docs/getting-started"]
+fact = true
+src = "<strong>Ctrl+V pastes</strong> (Windows and Linux): <kbd>Ctrl+V</kbd> pastes as <kbd>Ctrl+Shift+V</kbd> does, through the same Enter check. It is a separate option because programs use <kbd>Ctrl+V</kbd> too: vim for block selection, and shells to type the next key as it is. With it on, they no longer get it."
+tgt = "<strong>Ctrl+V pastes</strong> (Windows і Linux): <kbd>Ctrl+V</kbd> вставляє так само, як <kbd>Ctrl+Shift+V</kbd>, з тією ж перевіркою перед Enter. Це окремий параметр, бо <kbd>Ctrl+V</kbd> потрібен і програмам: vim — для блочного виділення, оболонкам — щоб ввести наступну клавішу як є. Коли його ввімкнено, вони її більше не отримують."
+
+[segments.18ab0df71e84]
+pages = ["docs/getting-started"]
+fact = true
+src = "In PROD sessions these options never apply. <kbd>Ctrl+C</kbd> always interrupts, <kbd>Ctrl+V</kbd> always goes to the program, and the mouse never pastes. The selection stays, and a note at the top of the pane names <kbd>Ctrl+Shift+C</kbd> or <kbd>Ctrl+Shift+V</kbd>."
+tgt = "У PROD-сесіях ці параметри не діють ніколи. <kbd>Ctrl+C</kbd> завжди перериває, <kbd>Ctrl+V</kbd> завжди йде програмі, а миша ніколи не вставляє. Виділення лишається, а примітка вгорі панелі називає <kbd>Ctrl+Shift+C</kbd> або <kbd>Ctrl+Shift+V</kbd>."
+
 [segments.23557a27dcea]
 pages = ["docs/getting-started"]
 fact = true
@@ -13561,6 +13609,12 @@ pages = ["docs/features"]
 fact = true
 src = "Scrollback search, a paste guard (asks before multi-line pastes; on PROD before any paste with a line break), working-directory tracking, per-pane font zoom."
 tgt = "Пошук у буфері прокручування, захист вставлення (питає перед багаторядковим вставленням, а для PROD&nbsp;— перед будь-яким вставленням із розривом рядка), відстеження робочого каталогу, масштаб шрифту окремо для кожної панелі."
+
+[segments.51a90193bdbc]
+pages = ["docs/features"]
+fact = true
+src = '''Copy and paste with <kbd>Ctrl+Shift+C</kbd> / <kbd>Ctrl+Shift+V</kbd> (⌘C / ⌘V on the Mac); optional copy on select, paste with a mouse button and, on Windows and Linux, <kbd>Ctrl+C</kbd> copies a selection and <kbd>Ctrl+V</kbd> pastes. None of the options apply in PROD sessions (<a href="/docs/getting-started#copy-paste">how it works</a>).'''
+tgt = '''Копіювання та вставлення клавішами <kbd>Ctrl+Shift+C</kbd> / <kbd>Ctrl+Shift+V</kbd> (⌘C / ⌘V на Mac); за бажанням — копіювання під час виділення, вставлення кнопкою миші та, у Windows і Linux, копіювання виділення через <kbd>Ctrl+C</kbd> і вставлення через <kbd>Ctrl+V</kbd>. У PROD-сесіях жоден із цих параметрів не діє (<a href="/docs/getting-started#copy-paste">як це працює</a>).'''
 
 [segments.60fef63c1a6f]
 pages = ["docs/features"]
