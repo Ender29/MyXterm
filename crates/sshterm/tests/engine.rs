@@ -313,6 +313,27 @@ fn shell_echo_resize_and_password_card_through_a_session_grid() {
     });
 }
 
+/// Issue #292: a session's remote command (`sudo -i`) runs on the PTY instead of the login shell, through the whole
+/// built-in engine, as `ssh -t` does with system OpenSSH.
+#[test]
+fn a_remote_command_replaces_the_login_shell() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.command = Some("sudo -i".into());
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let _log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+
+    wait_for("the command ran", || {
+        session_text(&session).contains("ran: sudo -i")
+    });
+    assert_eq!(server.count("exec:sudo -i"), 1, "{:?}", server.events());
+    assert_eq!(server.count("pty:xterm-256color:100x30"), 1);
+    assert_eq!(server.count("shell"), 0, "no login shell");
+}
+
 #[test]
 fn changed_host_key_is_a_hard_stop_with_nothing_sent() {
     let server = password_server(RIGHT);

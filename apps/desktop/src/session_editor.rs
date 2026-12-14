@@ -821,7 +821,7 @@ const X11_HINT: &str = "Untrusted (the default) limits what remote X programs ca
 fn engine_hint(e: Engine) -> &'static str {
     match e {
         Engine::Builtin => {
-            "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding or remote command yet."
+            "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
         }
         Engine::System if cfg!(windows) => {
             "Off: the system ssh in the terminal. Windows OpenSSH can't share the connection, so Files signs in again."

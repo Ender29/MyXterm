@@ -942,3 +942,42 @@ async fn deploy_on_a_host_without_the_script_is_an_error() {
         .unwrap_err();
     assert!(err.contains("exit 7"), "{err}");
 }
+
+/// Issue #292: a saved session's remote command runs on a PTY instead of the login shell, as `ssh -t host cmd` does:
+/// the PTY request comes first, then `exec` with the command verbatim, and no shell request.
+#[tokio::test]
+async fn a_remote_command_runs_on_a_pty_instead_of_the_shell() {
+    let (server, c, _d) = key_server(31).await;
+    let conn = connect(c, ScriptBroker::new(vec![])).await.unwrap();
+    let mut shell = conn
+        .open_command(Pty::new("xterm-256color", 100, 30), "sudo -i")
+        .await
+        .unwrap();
+    let mut got = Vec::new();
+    while !got.ends_with(b"ran: sudo -i\n") {
+        match tokio::time::timeout(Duration::from_secs(5), shell.recv())
+            .await
+            .unwrap()
+        {
+            Some(ChannelEvent::Data(d)) => got.extend_from_slice(&d),
+            Some(_) => {}
+            None => break,
+        }
+    }
+    assert!(got.ends_with(b"ran: sudo -i\n"), "{got:?}");
+    assert_eq!(server.count("pty:xterm-256color:100x30"), 1);
+    assert_eq!(server.count("exec:sudo -i"), 1);
+    assert_eq!(server.count("shell"), 0, "no login shell");
+    let log = server.events();
+    let pty = log.iter().position(|l| l.starts_with("pty:")).unwrap();
+    let exec = log.iter().position(|l| l.starts_with("exec:")).unwrap();
+    assert!(pty < exec, "the PTY before the command: {log:?}");
+    for bad in ["", "  ", "a\0b"] {
+        assert!(
+            conn.open_command(Pty::new("xterm", 80, 24), bad)
+                .await
+                .is_err(),
+            "{bad:?}"
+        );
+    }
+}

@@ -974,9 +974,6 @@ pub fn builtin_unsupported(o: &SshOptions) -> Option<String> {
     if o.agent_forwarding {
         v.push("agent forwarding");
     }
-    if o.remote_command.is_some() {
-        v.push("a remote command");
-    }
     (!v.is_empty()).then(|| {
         format!(
             "the built-in SSH engine doesn't support {} yet: turn {} off or untick \"Built-in SSH engine\"",
@@ -1087,6 +1084,8 @@ impl SshTarget {
         };
         t.keepalive = secs(self.options.keepalive_secs);
         t.timeout = secs(self.options.connect_timeout_secs);
+        // Issue #292: runs on the PTY instead of the login shell, as with `ssh -t` (already checked by `clean_text`).
+        t.command = self.options.remote_command.clone();
         if let Some(term) = &self.term {
             t.term = term.clone();
         }
@@ -1284,10 +1283,16 @@ mod tests {
         let mut no_user = parse("db.lab").expect("ok");
         assert_eq!(no_user.builtin(Some("me")).unwrap().hop.user, "me");
         assert!(no_user.builtin(None).is_err());
-        no_user.options.agent_forwarding = true;
+        // Issue #292: the built-in engine runs a remote command on the PTY, as `ssh -t` does.
         no_user.options.remote_command = Some("sudo -i".into());
+        assert_eq!(
+            no_user.builtin(Some("me")).unwrap().command.as_deref(),
+            Some("sudo -i")
+        );
+        no_user.options.agent_forwarding = true;
         let e = no_user.builtin(Some("me")).unwrap_err();
-        assert!(e.contains("agent forwarding, a remote command"), "{e}");
+        assert!(e.contains("agent forwarding yet"), "{e}");
+        assert!(!e.contains("remote command"), "{e}");
         // X11 is supported by the built-in engine now (SSH-018).
         let mut x = parse("db.lab").expect("ok");
         x.options.x11 = true;

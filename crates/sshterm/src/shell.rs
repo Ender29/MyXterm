@@ -36,6 +36,7 @@ pub fn stream_spec_linked(
     let label = target.label();
     let term = target.term.clone();
     let x11 = target.x11;
+    let command = target.command.clone();
     let hop_count = target.jumps.len() + 1;
     let target_label = HopLabel {
         index: hop_count - 1,
@@ -68,7 +69,7 @@ pub fn stream_spec_linked(
                 b.progress(target_label, Step::OpeningShell);
                 let pty = Pty::new(term, u32::from(initial.0), u32::from(initial.1));
                 let shell = tokio::select! {
-                    r = open_shell(&conn, pty, x11, &b) => r,
+                    r = open_shell(&conn, pty, x11, command.as_deref(), &b) => r,
                     () = b.pane_closed() => return Err(io::Error::new(ErrorKind::Interrupted, "cancelled: the tab was closed")),
                 };
                 match shell {
@@ -147,14 +148,22 @@ fn x11_forwarding(mode: X11Mode, broker: &Arc<UiBroker>) -> Result<X11Forwarding
 }
 
 /// Opens the shell, with X11 forwarding when the session asks for it. X11 problems become a note, never a failure.
+/// With a remote command, that command runs on the PTY instead of the login shell (issue #292).
 async fn open_shell(
     conn: &Connection,
     pty: Pty,
     x11: Option<Result<X11Forwarding, X11Unavailable>>,
+    command: Option<&str>,
     b: &UiBroker,
 ) -> myxterm_ssh::Result<myxterm_ssh::Shell> {
+    let plain = |pty| async move {
+        match command {
+            None => conn.open_shell(pty).await,
+            Some(c) => conn.open_command(pty, c).await,
+        }
+    };
     match x11 {
-        None => conn.open_shell(pty).await,
+        None => plain(pty).await,
         Some(Err(why)) => {
             let action = why.start_xquartz.then_some(NoteAction::StartXQuartz);
             b.note_with(
@@ -162,10 +171,13 @@ async fn open_shell(
                 X11Outcome::Unavailable(why.reason).line(),
                 action,
             );
-            conn.open_shell(pty).await
+            plain(pty).await
         }
         Some(Ok(f)) => {
-            let (shell, outcome) = conn.open_shell_x11(pty, &f).await?;
+            let (shell, outcome) = match command {
+                None => conn.open_shell_x11(pty, &f).await?,
+                Some(c) => conn.open_command_x11(pty, &f, c).await?,
+            };
             let level = match &outcome {
                 X11Outcome::Active {
                     cookie: true,
