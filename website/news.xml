@@ -37,6 +37,57 @@
 &lt;p&gt;As of 28 November 2026 the built-in engine is marked partial in &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt; (SSH-001, SSH-013). Automatic reconnect and certificate-based host keys are not there yet.&lt;/p&gt;</content>
   </entry>
   <entry>
+    <title>MyXterm 0.1.3: Windows 10 1809 title bar, fonts and your own colours</title>
+    <id>tag:myxterm.org,2026-12-14:news/myxterm-0-1-3</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/news/myxterm-0-1-3"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>MyXterm 0.1.3 fixes the title bar on Windows 10 1809, adds a font picker with Cascadia Mono and your own terminal colours, and opens VNC in a MyXterm tab.</summary>
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.3&quot;&gt;MyXterm v0.1.3&lt;/a&gt; is published on GitHub. It brings what users asked for after &lt;a href=&quot;https://myxterm.org/news/myxterm-0-1-2-mouse-and-jump-hosts&quot;&gt;0.1.2&lt;/a&gt;. Thank you to everyone who wrote and reported.&lt;/p&gt;
+&lt;h2 id=&quot;added&quot;&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;A font picker&lt;/strong&gt; in Settings &amp;gt; Terminal, with a font size and colour schemes. On Windows, Consolas and Cascadia Mono are listed first (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/311&quot;&gt;#311&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Your own 16 ANSI colours&lt;/strong&gt;, for programs such as Midnight Commander whose blue panels were hard to read (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/238&quot;&gt;#238&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ctrl+C copies and Ctrl+V pastes&lt;/strong&gt;, if you want, on Windows and Linux. Both options are off by default (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/302&quot;&gt;#302&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Close tabs without the question&lt;/strong&gt;, except sessions marked PROD (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/227&quot;&gt;#227&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The paste question shows the text you paste&lt;/strong&gt;, line by line (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/226&quot;&gt;#226&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Middle-click a saved session&lt;/strong&gt; to open it in a new tab (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/259&quot;&gt;#259&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Arrange saved sessions by hand&lt;/strong&gt;, by dragging or with Alt+Up and Alt+Down (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/228&quot;&gt;#228&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;RDP keep-alive&lt;/strong&gt;: an RDP tab can keep the remote from locking while you are away (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/288&quot;&gt;#288&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Become root after sign-in&lt;/strong&gt; (&lt;code&gt;su -&lt;/code&gt; or &lt;code&gt;sudo -i&lt;/code&gt;), with both SSH engines (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/292&quot;&gt;#292&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A terminal type per session&lt;/strong&gt;, such as &lt;code&gt;vt100&lt;/code&gt; for old network gear.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ctrl + mouse wheel zoom&lt;/strong&gt; in a terminal pane (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/278&quot;&gt;#278&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;VNC in a MyXterm tab&lt;/strong&gt;, now the default, also through an SSH tunnel.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Update checks are on by default&lt;/strong&gt;, and a found update is announced with a notice.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A Chocolatey package&lt;/strong&gt;, &lt;code&gt;choco install myxterm&lt;/code&gt;. It waits for Chocolatey&#x27;s moderation, so it is not found yet.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/settings-terminal.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/settings-terminal.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Font picker and your own colours&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/custom-palette.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/custom-palette.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Your own colours in a terminal&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/paste-confirm.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/paste-confirm.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;The paste preview&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/become-root.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/become-root.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Become root with sudo -i&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;fixed&quot;&gt;Fixed&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;On Windows 10 1809 and other releases before 2004, the window could not be moved, resized, minimized or closed with the mouse (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/287&quot;&gt;#287&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/221&quot;&gt;#221&lt;/a&gt;). It can again, and a user confirmed it on 1809. On every Windows version, MyXterm&#x27;s top row now moves the window too.&lt;/li&gt;
+&lt;li&gt;MyXterm remembers the Hosts view, a Files panel you closed and a hidden Sessions sidebar (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/212&quot;&gt;#212&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Dragging a selection past the edge of the terminal now scrolls it (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Ctrl+PgUp and Ctrl+PgDn can reach programs such as vim and tmux, with an option to keep switching tabs (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;SSH user names may contain &lt;code&gt;@&lt;/code&gt;, as in &lt;code&gt;admin@target&lt;/code&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/261&quot;&gt;#261&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;On Windows, terminal text is sharp when font smoothing is off (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/277&quot;&gt;#277&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The &lt;a href=&quot;https://myxterm.org/docs/changelog#v0.1.3&quot;&gt;release notes&lt;/a&gt; have every entry.&lt;/p&gt;
+&lt;h2 id=&quot;not-tested-yet&quot;&gt;Not tested yet&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Tried by hand on Windows 11: Cascadia Mono, your own colours, the paste preview and become root.&lt;/li&gt;
+&lt;li&gt;Automated tests only so far: closing without the question, middle-click, Ctrl+C and Ctrl+V, Ctrl+PgUp and Ctrl+PgDn, the remembered view and panels, the session order, RDP keep-alive, &lt;code&gt;@&lt;/code&gt; in user names, Ctrl + wheel zoom, sharp text, the font picker on Linux and the update notice.&lt;/li&gt;
+&lt;li&gt;The selection scroll (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;): a user reported that it works; extending a selection with Shift+click is not confirmed yet.&lt;/li&gt;
+&lt;li&gt;VNC in a tab: tried by hand on macOS only. Through an SSH tunnel, automated tests only.&lt;/li&gt;
+&lt;li&gt;The release build passed a smoke test on Windows 11, Windows 10 1809 and Rocky Linux 9. macOS: notarized, not tried by hand.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;update&quot;&gt;Update&lt;/h2&gt;
+&lt;p&gt;Take 0.1.3 from the &lt;a href=&quot;https://myxterm.org/download&quot;&gt;download page&lt;/a&gt;. Check each download against &lt;code&gt;SHA256SUMS&lt;/code&gt; (&lt;a href=&quot;https://myxterm.org/articles/is-myxterm-safe-to-install&quot;&gt;how&lt;/a&gt;).&lt;/p&gt;
+&lt;p&gt;Something still wrong or missing? Start a discussion in &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; or &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;open an issue&lt;/a&gt;. We usually answer within hours, at most a few days.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>What users asked for since 0.1.2, and what we did</title>
     <id>tag:myxterm.org,2026-12-13:news/user-requests-after-0-1-2</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/news/user-requests-after-0-1-2"/>

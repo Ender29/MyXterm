@@ -21,7 +21,7 @@ guard; SSH via system OpenSSH or the built-in engine (password, MFA, keys, agent
 stop); SFTP Files panel bound to the tab's connection, two-panel Commander, SHA-256-verified transfers; 10k-session
 store; imports from MobaXterm (SSH), PuTTY, SecureCRT, OpenSSH config; secrets in the OS keychain or
 1Password/Bitwarden/KeePassXC; tunnels, serial, Telnet, mosh; RDP in a built-in tab by default (the system client as an
-option), VNC in the system client; themes incl. high contrast, command
+option), VNC in a built-in tab by default (system client as an option); themes incl. high contrast, command
 palette, network toolbox, consented update checks, portable mode. Landed 2026-11-29: ML-KEM key exchange first
 (SSH-106), guarded OSC 52 clipboard, Cmd/Ctrl-click on web addresses, `rdp://` in Connect; SOCKS5/HTTP
 CONNECT/ProxyCommand proxies (SSH-010, #38); Run on N hosts with preview, canary, PROD ticks, audit record and TSV/JSON
@@ -75,11 +75,11 @@ built-in RDP tab by default, so Microsoft's app is not needed on a Mac (Discussi
 RC2: change or forget a stored password (#87, PR #101); custom environment labels with a production-like flag (#86, PR #105). Git
 integration (#66) comes with the plugin system (PLUG-001); Git works in a terminal tab today.
 
-**What users asked for after 0.1.0 (GitHub issues and comments on the launch posts; state on 2026-12-12):** fixed in
+**What users asked for after 0.1.0 (GitHub issues and comments on the launch posts; state on 2026-12-14):** fixed in
 0.1.1: a terminal scrollbar and Shift+PgUp / Shift+PgDn scrollback (#175). Fixed in 0.1.2: Settings and the other
 tool pages scroll when they are taller than the window (#175, #203, PR #200); RDP to servers with RDS licensing and
-RDP/VNC sessions in the MobaXterm import (PR #199). Planned: rebinding shortcuts in Settings, and Ctrl+PgUp / Ctrl+PgDn
-reaching programs such as vim instead of switching tabs (#201, APP-009); a command history panel with a filter and
+RDP/VNC sessions in the MobaXterm import (PR #199). Fixed in 0.1.3: Ctrl+PgUp / Ctrl+PgDn reaching programs such as vim
+instead of switching tabs (#201, BUG-135). Planned: rebinding shortcuts in Settings (APP-009); a command history panel with a filter and
 double-click to paste (#202, TERM-125); a shared sessions folder or file that a team loads its connections from
 (TEAM-001, SESS-108); XMODEM/YMODEM for serial console gear, next to today's ZMODEM (XFER-101); snippets and macros
 (AUTO-001).
@@ -89,10 +89,9 @@ double-click to paste (#202, TERM-125); a shared sessions folder or file that a 
 text colours in Dark and High Contrast (#219); the Files panel follows `cd` on Linux servers without shell setup (#207);
 sessions imported from MobaXterm that use a stored credential (#208, PR #211); a jump host set by ProxyCommand in
 ~/.ssh/config (#205); the Microsoft Store package (PR #209); typing on a Windows COM port no longer waits for the port's
-pending read (#217, BUG-106; not yet tried with a real COM port). Planned: choosing the terminal and interface fonts (#212); moving tabs by drag and drop and with the keyboard
-(#213); a per-session terminal type such as `vt100` for old network gear (#220); a default terminal font size (#225); the
-clipboard text shown in the multi-line paste confirmation (#226); an option to close active sessions without asking,
-except PROD (#227); dragging saved sessions into a custom order (#228); WinGet (#215, submitted as
+pending read (#217, BUG-106; not yet tried with a real COM port). **Fixed in 0.1.3 (released 2026-12-14; mostly automated tests only, see the release notes):** the terminal font and font size (font picker, #212, #225, #311); a per-session terminal type such as `vt100` (#220); the clipboard text shown in the multi-line paste confirmation (#226); an option to close active sessions without asking,
+except PROD (#227); dragging saved sessions into a custom order (#228); the Hosts view, a closed Files panel and a hidden sidebar remembered (#212); the Windows 10 1809 window, movable again (#287, #221). Planned: the interface font (#212); moving tabs by drag and drop and with the keyboard
+(#213); WinGet (#215, submitted as
 microsoft/winget-pkgs#500542).
 **From user feedback (Pikabu post, 2026-12-08/09):** fixed in 0.1.2 (#199): RDP to Windows Server with RDS licensing
 failed during the licensing exchange ("invalid securityHeaderFlags", BUG-096; upstream IronRDP fix backported; checked by
@@ -118,11 +117,12 @@ about the next RC with default settings (#136); fixed in 0.1.0: Alt+Shift chords
 **Planned (rough dates; dates may move):** done 2026-12-03: RC1; done 2026-12-04: RC2, RC3, RC4 and RC5; done 2026-12-06: 0.1.0, the
 first stable release; done 2026-12-07: 0.1.1 (a scrollbar and Shift+PgUp / Shift+PgDn scrollback in the terminal, #175); done
 2026-12-12: 0.1.2 (mouse in terminal programs, ~/.ssh/config jump hosts, follow terminal folder, MobaXterm RDP/VNC import, window
-size and place, RDS licensing). December 2026: a test of signed in-app updates on installed copies (keys built in since RC1 by #94);
+size and place, RDS licensing); done 2026-12-14: 0.1.3 (Windows 10 1809 window, font picker, custom colours, opt-in Ctrl+C / Ctrl+V,
+remembered layout, manual session order, become root after sign-in, RDP keep-alive, VNC in a tab). December 2026: a test of signed in-app updates on installed copies (keys built in since RC1 by #94);
 the Microsoft Store listing (submitted 2026-12-04, in certification); Homebrew casks `myxterm` (stable) and `myxterm@rc`; no
 Mac App Store (the sandbox blocks shells, ssh-agent, serial ports and ~/.ssh). Done in December 2026: a separate Intel (x86_64)
-macOS package, added to v0.1.0. Next, work starts Friday 2026-12-11 (target 0.1.x/0.2): a built-in VNC client in a tab (PROTO-004); VNC opens in
-the system client today. 2027: the plugin system (PLUG-001) with Git, an encrypted vault UI. Dates are targets, not promises.
+macOS package, added to v0.1.0. Done in 0.1.3: a built-in VNC client in a tab (PROTO-004), the default; the VNC clipboard, file transfer and a remembered
+VNC password are not there yet. 2027: the plugin system (PLUG-001) with Git, an encrypted vault UI. Dates are targets, not promises.
 
 **Toward 1.0 (after 0.1.0; no date yet):** 0.1.x and 0.2 releases fix what users report. 1.0 needs: code-signed Windows
 packages (Authenticode; the Store version is signed by Microsoft) and signed Linux packages or repositories; an external
@@ -147,7 +147,7 @@ distribution are decided in its ADR, with a design review, before any code.
 **Later (no dates).** All of this is planned, with no date and no promise; it is built gradually, in the order users ask for it.
 Every item stays free, with no account, no mandatory cloud and no telemetry; anything that uses a network is off until the user
 turns it on. Public version: [myxterm.org/roadmap](https://myxterm.org/roadmap#later).
-- Remote desktop: built-in VNC tab (PROTO-004, next); Apple Remote Desktop (PROTO-109).
+- Remote desktop: built-in VNC tab (PROTO-004, in 0.1.3, still in progress); Apple Remote Desktop (PROTO-109).
 - More protocols and file transfer: SCP as a regular choice (SFTP-002, fallback today); FTP/FTPS in the Files panel (PROTO-006,
   backend exists); WebDAV (PROTO-110); S3-compatible storage (PROTO-007); WinRM (PROTO-111).
 - Containers and virtualisation: Docker and Kubernetes exec (PROTO-104), logs, inventory and port forwarding (CONT-001);
