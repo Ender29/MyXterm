@@ -9,6 +9,24 @@
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
+    <title>Три нові статті: MobaXterm у Windows, ключі MobaXterm і ліцензії SecureCRT</title>
+    <id>tag:myxterm.org,2026-12-14:uk/news/windows-mobaxterm-securecrt-guides</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/windows-mobaxterm-securecrt-guides"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>Нові статті: як перейти з MobaXterm у Windows, як працює ключ MobaXterm Professional і чи існує безкоштовна ліцензія SecureCRT.</summary>
+    <content type="html">&lt;p&gt;Пошукові запити добре показують, що люди хочуть знати, перш ніж змінити інструмент. Три запитання траплялися так часто, що ми написали статтю на кожне, усіма сімома мовами сайту.&lt;/p&gt;
+&lt;h2 id=&quot;аналог-mobaxterm-для-windows&quot;&gt;Аналог MobaXterm для Windows&lt;/h2&gt;
+&lt;p&gt;Стаття &lt;a href=&quot;https://myxterm.org/uk/articles/mobaxterm-alternative-windows&quot;&gt;Аналог MobaXterm для Windows: що перевірити перед переходом&lt;/a&gt; починається з того, що MobaXterm робить для вас: вкладки, SFTP, RDP, serial, X-сервер і Unix-команди в локальному терміналі. Далі в ній показано, звідки можна взяти кожну з цих функцій у Windows, наведено список того, що перевірити в будь-якій альтернативі, і названо звичних кандидатів. Там також прямо сказано, чого MyXterm поки не вміє: вбудованого X-сервера й макросів немає, а у вкладці RDP немає шлюзу, другого монітора й переспрямування дисків і звуку.&lt;/p&gt;
+&lt;h2 id=&quot;як-працює-ключ-mobaxterm-professional&quot;&gt;Як працює ключ MobaXterm Professional&lt;/h2&gt;
+&lt;p&gt;Стаття &lt;a href=&quot;https://myxterm.org/uk/articles/mobaxterm-professional-license-key&quot;&gt;Ліцензійний ключ MobaXterm Professional&lt;/a&gt; на основі власних сторінок і умов Mobatek пояснює, як надається ключ, що ліцензія видається на користувача, а не на комп’ютер, що означає рік оновлень і чому зламаний ключ або keygen — погана ідея на комп’ютері, де зберігаються ваші SSH-ключі.&lt;/p&gt;
+&lt;h2 id=&quot;чи-є-безкоштовна-ліцензія-securecrt&quot;&gt;Чи є безкоштовна ліцензія SecureCRT?&lt;/h2&gt;
+&lt;p&gt;Стаття &lt;a href=&quot;https://myxterm.org/uk/articles/securecrt-free-license&quot;&gt;Чи є безкоштовна ліцензія SecureCRT?&lt;/a&gt; розповідає про 30-денний ознайомчий період і ціни VanDyke, пояснює, чому ключі SecureCRT, опубліковані на GitHub, не є ліцензією, як відрізнити справжній проєкт із відкритим кодом від звалища ключів і які безкоштовні SSH-клієнти можна взяти з GitHub.&lt;/p&gt;
+&lt;p&gt;Усі три статті дотримуються того самого правила, що й решта сайту: факти про інші продукти взято зі сторінок їхніх виробників, із датою, коли ми їх прочитали, а факти про MyXterm — з репозиторію, разом із тим, що ще не перевірено. Сам MyXterm залишається безкоштовним: одна редакція і жодного ліцензійного ключа.&lt;/p&gt;
+&lt;h2 id=&quot;напишіть-нам&quot;&gt;Напишіть нам&lt;/h2&gt;
+&lt;p&gt;Ми десь помилилися або ви хотіли б прочитати статтю на іншу тему? Почніть обговорення в &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; або &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;створіть завдання&lt;/a&gt;. Зазвичай ми відповідаємо за кілька годин, щонайбільше за кілька днів.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>Два SSH-рушії і картка ключа хоста</title>
     <id>tag:myxterm.org,2026-12-14:uk/news/two-ssh-engines</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/two-ssh-engines"/>
