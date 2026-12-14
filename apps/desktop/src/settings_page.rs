@@ -24,7 +24,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 39] = [
+pub(crate) const SETTINGS: [SettingDef; 40] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -119,6 +119,28 @@ pub(crate) const SETTINGS: [SettingDef; 39] = [
             "ansi",
             "light",
             "dark",
+        ],
+        needs: Needs::Now,
+    },
+    // Issue #238.
+    SettingDef {
+        id: "terminal_colors",
+        section: "Terminal",
+        label: "Custom colours",
+        help: "Your own 16 ANSI colours over the scheme, for programs such as Midnight Commander. Paste #RRGGBB colours (16, then optionally foreground, background and cursor), or a script that sets them, and press Enter. Empty: the scheme's colours.",
+        synonyms: &[
+            "colour",
+            "color",
+            "colors",
+            "palette",
+            "ansi",
+            "16 colours",
+            "vga",
+            "classic",
+            "mc",
+            "midnight commander",
+            "contrast",
+            "custom",
         ],
         needs: Needs::Now,
     },
@@ -686,6 +708,7 @@ impl Workspace {
             "terminal_font" => self.term_look.font != d.terminal_font,
             "terminal_font_size" => self.term_look.size != d.terminal_font_size,
             "terminal_scheme" => self.term_look.scheme != d.terminal_scheme,
+            "terminal_colors" => self.term_look.colors.is_some(),
             _ => false,
         }
     }
@@ -736,6 +759,7 @@ impl Workspace {
             "terminal_font" => return self.set_term_font(d.terminal_font, cx),
             "terminal_font_size" => return self.set_term_size(d.terminal_font_size, cx),
             "terminal_scheme" => return self.set_term_scheme(d.terminal_scheme, cx),
+            "terminal_colors" => return self.set_term_colors(None, cx),
             "highlight_output" => {
                 self.highlight = d.highlight_output;
                 crate::terminal_view::set_highlight(self.highlight);
@@ -1431,6 +1455,7 @@ impl Workspace {
             "terminal_font" => self.term_font_control(locked.is_none(), cx),
             "terminal_font_size" => self.term_size_control(locked.is_none(), cx),
             "terminal_scheme" => self.term_scheme_control(locked.is_none(), cx),
+            "terminal_colors" => self.term_colors_control(locked.is_none(), cx),
             "terminal_type" => div()
                 .font_family(theme::MONO_FONT)
                 .text_color(c(color::TEXT_SECONDARY))
@@ -1684,7 +1709,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 39] = [
+const SETTING_RESET_IDS: [&str; 40] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -1692,6 +1717,7 @@ const SETTING_RESET_IDS: [&str; 39] = [
     "reset-term-font",
     "reset-term-size",
     "reset-term-scheme",
+    "reset-term-colors",
     "reset-term-type",
     "reset-log",
     "reset-log-folder",
@@ -1876,7 +1902,7 @@ mod tests {
             .iter()
             .filter(|d| d.section == "Terminal")
             .map(|d| d.id)
-            .take(4)
+            .take(5)
             .collect();
         assert_eq!(
             rows,
@@ -1884,6 +1910,7 @@ mod tests {
                 "terminal_font",
                 "terminal_font_size",
                 "terminal_scheme",
+                "terminal_colors",
                 "terminal_type"
             ]
         );
@@ -1896,6 +1923,8 @@ mod tests {
         };
         for (q, id) in [
             ("blurry", "terminal_font"),
+            ("midnight commander", "terminal_colors"),
+            ("vga", "terminal_colors"),
             ("Consolas", "terminal_font"),
             ("ClearType", "terminal_font"),
             ("zoom", "terminal_font_size"),

@@ -59,6 +59,8 @@ pub struct TerminalLook {
     pub generation: u32,
     pub size: f32,
     pub scheme: Option<myxterm_terminal::Scheme>,
+    /// Settings → Terminal → Custom colours over the scheme (issue #238).
+    pub colors: Option<myxterm_terminal::ColorOverrides>,
 }
 
 impl gpui::Global for TerminalLook {}
@@ -70,6 +72,7 @@ impl Default for TerminalLook {
             generation: 0,
             size: size::TERMINAL_FONT,
             scheme: None,
+            colors: None,
         }
     }
 }
@@ -78,6 +81,15 @@ impl TerminalLook {
     /// The scheme in effect under theme `t`.
     pub fn scheme_for(&self, t: Theme) -> myxterm_terminal::Scheme {
         self.scheme.unwrap_or_else(|| theme_scheme(t))
+    }
+
+    /// The palette in effect under theme `t`: the scheme, with the custom colours on top.
+    pub fn palette_for(&self, t: Theme) -> myxterm_terminal::Palette {
+        let p = self.scheme_for(t).palette();
+        match &self.colors {
+            Some(o) => p.with_overrides(o),
+            None => p,
+        }
     }
 
     /// `size` clamped to the terminal range.

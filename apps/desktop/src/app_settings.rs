@@ -254,6 +254,11 @@ pub struct Settings {
     /// Settings → Terminal → Colour scheme.
     #[serde(default, skip_serializing_if = "is_auto_scheme")]
     pub terminal_scheme: TerminalScheme,
+    /// Settings → Terminal → Custom colours (issue #238): `#RRGGBB` words over the scheme, 16 ANSI colours and
+    /// optionally foreground, background and cursor (see `myxterm_terminal::ColorOverrides::parse`). Empty: the
+    /// scheme's own colours.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub terminal_colors: Vec<String>,
 }
 
 fn is_auto_scheme(s: &TerminalScheme) -> bool {
@@ -474,6 +479,7 @@ impl Default for Settings {
             terminal_font: None,
             terminal_font_size: default_terminal_font_size(),
             terminal_scheme: TerminalScheme::Auto,
+            terminal_colors: Vec::new(),
         }
     }
 }
@@ -826,6 +832,19 @@ mod tests {
         let back = toml::to_string(&s).expect("ser");
         assert!(back.contains("rdp_client = \"system\""), "{back}");
         assert!(!back.contains("rdp_in_tab"));
+    }
+
+    /// Issue #238: custom colours are absent until set, and round-trip as `#RRGGBB` words.
+    #[test]
+    fn custom_terminal_colours_round_trip() {
+        assert!(Settings::default().terminal_colors.is_empty());
+        let text = toml::to_string(&Settings::default()).expect("ser");
+        assert!(!text.contains("terminal_colors"), "{text}");
+        let s: Settings =
+            toml::from_str("terminal_colors = [\"#000000\", \"#BB0000\"]").expect("de");
+        assert_eq!(s.terminal_colors, ["#000000", "#BB0000"]);
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert_eq!(back.terminal_colors, s.terminal_colors);
     }
 
     /// Issue #201: Ctrl+PgUp / Ctrl+PgDn switch tabs unless turned off; an older file keeps them on.

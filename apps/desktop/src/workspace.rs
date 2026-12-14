@@ -6846,6 +6846,11 @@ impl Workspace {
             terminal_font: self.term_look.font.clone(),
             terminal_font_size: self.term_look.size,
             terminal_scheme: self.term_look.scheme,
+            terminal_colors: self
+                .term_look
+                .colors
+                .map(|c| c.to_words())
+                .unwrap_or_default(),
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));
@@ -10593,6 +10598,68 @@ mod settings_scroll_ui_tests {
             s.handle.offset().y < px(0.0),
             "the wheel moves the settings page"
         );
+    }
+
+    #[test]
+    fn custom_terminal_colours_apply_from_the_settings_field() {
+        in_profile("workspace::settings_scroll_ui_tests::custom_colours_child");
+    }
+
+    /// Issue #238: the reporter's palette script pasted into Settings > Terminal > Custom colours and Enter: every
+    /// pane's palette gets the colours (foreground, background and cursor too) and they are saved. A list that isn't
+    /// 16 to 19 colours keeps the colours in use and says why; an empty field goes back to the scheme's colours.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by custom_terminal_colours_apply_from_the_settings_field"]
+    fn custom_colours_child(cx: &mut TestAppContext) {
+        use myxterm_terminal::{CLASSIC_COLORS, ColorOverrides};
+        let (ws, cx) = open(cx, 0);
+        ws.update_in(cx, |ws, window, cx| ws.open_settings(window, cx));
+        cx.run_until_parked();
+        let input = ws
+            .read_with(cx, |ws, _| ws.term_ui.colors_input.clone())
+            .expect("the colours field");
+        let enter = |text: &str, cx: &mut VisualTestContext| {
+            input.update_in(cx, |i, window, cx| {
+                i.set_text(text, cx);
+                window.focus(&i.focus_handle(cx), cx);
+            });
+            cx.run_until_parked();
+            cx.simulate_keystrokes("enter");
+            cx.run_until_parked();
+        };
+        let script = "colors=( '#000000' '#BB0000' '#00BB00' '#BBBB00' '#0000BB' '#BB00BB' '#00BBBB' '#BBBBBB' \
+                      '#555555' '#FF5555' '#55FF55' '#FFFF55' '#5555FF' '#FF55FF' '#55FFFF' '#FFFFFF' ) \
+                      printf '\\033]10;#BBBBBB\\007' printf '\\033]11;#000000\\007' printf '\\033]12;#00FF00\\007'";
+        enter(script, cx);
+        let classic = ColorOverrides::from_list(&CLASSIC_COLORS);
+        let look = |cx: &mut VisualTestContext| {
+            ws.read_with(cx, |_, cx| crate::theme::terminal_look(cx).colors)
+        };
+        assert_eq!(look(cx), Some(classic), "applied to the panes' look");
+        let p = ws.read_with(cx, |_, cx| {
+            crate::theme::terminal_look(cx).palette_for(crate::theme::theme())
+        });
+        assert_eq!(
+            (p.ansi[4], p.background, p.cursor),
+            (0x0000BB, 0x000000, 0x00FF00)
+        );
+        assert_eq!(
+            crate::app_settings::load().0.terminal_colors.len(),
+            19,
+            "saved"
+        );
+        // Two colours: refused with a reason, the colours in use stay.
+        enter("#112233 #445566", cx);
+        assert_eq!(look(cx), Some(classic));
+        assert!(
+            ws.read_with(cx, |ws, _| ws.term_ui.colors_error.clone())
+                .is_some_and(|e| e.contains("Found 2 colours")),
+        );
+        // Empty: the scheme's own colours again, and the error is gone.
+        enter("", cx);
+        assert_eq!(look(cx), None);
+        assert!(ws.read_with(cx, |ws, _| ws.term_ui.colors_error.is_none()));
+        assert!(crate::app_settings::load().0.terminal_colors.is_empty());
     }
 
     #[test]
