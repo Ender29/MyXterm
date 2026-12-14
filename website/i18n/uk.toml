@@ -5753,6 +5753,12 @@ fact = true
 src = '''Apple Remote Desktop (screen sharing) sessions <span class="st st-planned">planned</span> <span class="id">PROTO-109</span>'''
 tgt = '''Сесії Apple Remote Desktop (спільний доступ до екрана) <span class="st st-planned">заплановано</span> <span class="id">PROTO-109</span>'''
 
+[segments.0934bfa40feb]
+pages = ["roadmap"]
+fact = true
+src = '''RDP device redirection: sound from the remote computer, microphone, local folders as drives, and printers; each off by default, chosen per session and shown while it is on. Until then, choose the system RDP app in Settings if you need sound <span class="st st-planned">planned</span> <span class="id">PROTO-107</span>'''
+tgt = '''Перенаправлення пристроїв у RDP: звук із віддаленого комп’ютера, мікрофон, локальні папки як диски та принтери; кожне вимкнене за замовчуванням, вмикається для окремої сесії й видиме, поки працює. Доки його немає, для звуку виберіть у налаштуваннях системний RDP-клієнт <span class="st st-planned">заплановано</span> <span class="id">PROTO-107</span>'''
+
 [segments.b68dfda0d79f]
 pages = ["roadmap"]
 fact = true
