@@ -5061,11 +5061,11 @@ fact = true
 src = "Done (in 0.1.3)"
 tgt = "Fait (dans 0.1.3)"
 
-[segments.c85b081ea0f8]
+[segments.ceca322107d6]
 pages = ["roadmap"]
 fact = true
-src = '''What users asked for after 0.1.2, published on 14 December 2026 (<a href="/news/myxterm-0-1-3">news</a>, <a href="/docs/changelog#v0.1.3">release notes</a>). Most of it has automated tests only so far; the release notes say what was checked by hand.'''
-tgt = '''Ce que les utilisateurs ont demandé après la 0.1.2, publié le 14 décembre 2026 (<a href="/news/myxterm-0-1-3">actualité</a>, <a href="/docs/changelog#v0.1.3">notes de version</a>). L’essentiel n’a pour l’instant que des tests automatisés ; les notes de version indiquent ce qui a été vérifié à la main.'''
+src = '''What users asked for after 0.1.2, published on 14 December 2026 (<a href="/docs/changelog#v0.1.3">release notes</a>). Most of it has automated tests only so far; the release notes say what was checked by hand.'''
+tgt = '''Ce que les utilisateurs ont demandé après la 0.1.2, publié le 14 décembre 2026 (<a href="/docs/changelog#v0.1.3">notes de version</a>). L’essentiel n’a pour l’instant que des tests automatisés ; les notes de version indiquent ce qui a été vérifié à la main.'''
 
 [segments.55b0d84aa78f]
 pages = ["roadmap"]
@@ -5625,11 +5625,11 @@ fact = true
 src = "14 December 2026 (done)"
 tgt = "14 décembre 2026 (fait)"
 
-[segments.1f51e2d201eb]
+[segments.29828070b643]
 pages = ["roadmap"]
 fact = true
-src = '''0.1.3: the Windows 10 1809 window, a remembered Hosts view, Files panel and sidebar, a font picker and your own terminal colours, opt-in Ctrl+C / Ctrl+V, closing without the question, paste preview, manual session order, become root after sign-in, RDP keep-alive, and VNC in a MyXterm tab (<a href="/news/myxterm-0-1-3">news</a>, <a href="/docs/changelog#v0.1.3">release notes</a>)'''
-tgt = '''0.1.3 : la fenêtre de Windows 10 1809, une vue Hosts, un panneau Files et une barre latérale mémorisés, un sélecteur de police et vos propres couleurs de terminal, Ctrl+C / Ctrl+V sur option, fermeture sans la question, aperçu du collage, ordre manuel des sessions, devenir root après la connexion, keep-alive RDP et VNC dans un onglet MyXterm (<a href="/news/myxterm-0-1-3">actualité</a>, <a href="/docs/changelog#v0.1.3">notes de version</a>)'''
+src = '''0.1.3: the Windows 10 1809 window, a remembered Hosts view, Files panel and sidebar, a font picker and your own terminal colours, opt-in Ctrl+C / Ctrl+V, closing without the question, paste preview, manual session order, become root after sign-in, RDP keep-alive, and VNC in a MyXterm tab (<a href="/docs/changelog#v0.1.3">release notes</a>)'''
+tgt = '''0.1.3 : la fenêtre de Windows 10 1809, une vue Hosts, un panneau Files et une barre latérale mémorisés, un sélecteur de police et vos propres couleurs de terminal, Ctrl+C / Ctrl+V sur option, fermeture sans la question, aperçu du collage, ordre manuel des sessions, devenir root après la connexion, keep-alive RDP et VNC dans un onglet MyXterm (<a href="/docs/changelog#v0.1.3">notes de version</a>)'''
 
 [segments.7c05274264fb]
 pages = ["roadmap"]
@@ -17700,11 +17700,11 @@ fact = true
 src = "0.1.3"
 tgt = "0.1.3"
 
-[segments.0206c8365c14]
+[segments.7b602621d3ac]
 pages = ["docs/changelog"]
 fact = true
-src = '''<time/> · <a href="/news/myxterm-0-1-3">News post</a> · <a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.3">GitHub release v0.1.3</a> · <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">Full entries</a>'''
-tgt = '''<time/> · <a href="/news/myxterm-0-1-3">Article d’actualité</a> · <a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.3">Version GitHub v0.1.3</a> · <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">Entrées complètes</a>'''
+src = '''<time/> · <a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.3">GitHub release v0.1.3</a> · <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">Full entries</a>'''
+tgt = '''<time/> · <a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.3">Version GitHub v0.1.3</a> · <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">Entrées complètes</a>'''
 
 [segments.e1b228d2a89f]
 pages = ["docs/changelog"]
