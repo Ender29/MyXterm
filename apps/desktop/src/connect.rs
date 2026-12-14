@@ -1023,6 +1023,15 @@ impl SshTarget {
         })))
     }
 
+    /// The session's remote command, if it has one that isn't blank: it runs instead of the login shell (issue #292).
+    pub fn remote_command(&self) -> Option<&str> {
+        self.options
+            .remote_command
+            .as_deref()
+            .map(str::trim)
+            .filter(|c| !c.is_empty())
+    }
+
     pub fn is_builtin(&self) -> bool {
         self.options.engine == myxterm_sessions::Engine::Builtin
     }
@@ -1085,7 +1094,7 @@ impl SshTarget {
         t.keepalive = secs(self.options.keepalive_secs);
         t.timeout = secs(self.options.connect_timeout_secs);
         // Issue #292: runs on the PTY instead of the login shell, as with `ssh -t` (already checked by `clean_text`).
-        t.command = self.options.remote_command.clone();
+        t.command = self.remote_command().map(str::to_string);
         if let Some(term) = &self.term {
             t.term = term.clone();
         }
@@ -1289,6 +1298,16 @@ mod tests {
             no_user.builtin(Some("me")).unwrap().command.as_deref(),
             Some("sudo -i")
         );
+        // Sent verbatim: quotes, separators, substitutions, `%` and non-ASCII are the remote shell's business.
+        let odd = r#"echo 'a "b"'; printf %s $(date +%F) ≠ ü"#;
+        no_user.options.remote_command = Some(odd.into());
+        assert_eq!(
+            no_user.builtin(Some("me")).unwrap().command.as_deref(),
+            Some(odd)
+        );
+        // A blank command is no command: the login shell, not a failed connection.
+        no_user.options.remote_command = Some("   ".into());
+        assert_eq!(no_user.builtin(Some("me")).unwrap().command, None);
         no_user.options.agent_forwarding = true;
         let e = no_user.builtin(Some("me")).unwrap_err();
         assert!(e.contains("agent forwarding yet"), "{e}");

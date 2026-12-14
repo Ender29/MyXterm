@@ -37,6 +37,7 @@ pub fn stream_spec_linked(
     let term = target.term.clone();
     let x11 = target.x11;
     let command = target.command.clone();
+    let runs_command = command.is_some();
     let hop_count = target.jumps.len() + 1;
     let target_label = HopLabel {
         index: hop_count - 1,
@@ -76,7 +77,7 @@ pub fn stream_spec_linked(
                     Ok(s) => Ok((conn, s)),
                     Err(e) => {
                         b.failed(&e);
-                        Err(io::Error::other(format!("couldn't open a shell: {e}")))
+                        Err(io::Error::other(open_failed(runs_command, &e)))
                     }
                 }
             })?;
@@ -106,6 +107,7 @@ pub fn stream_spec_linked(
                     close: close_rx,
                     cur: Bytes::new(),
                     exit: None,
+                    command: runs_command,
                 }),
                 writer: Box::new(ShellWrite {
                     tx: writer,
@@ -144,6 +146,28 @@ fn x11_forwarding(mode: X11Mode, broker: &Arc<UiBroker>) -> Result<X11Forwarding
             reason,
             start_xquartz: can_start_xquartz,
         }),
+    }
+}
+
+/// Why the shell (or the session's remote command) couldn't be opened, as the pane shows it.
+fn open_failed(command: bool, e: &myxterm_ssh::Error) -> String {
+    match (command, e) {
+        (false, e) => format!("couldn't open a shell: {e}"),
+        (true, myxterm_ssh::Error::RequestRefused(_)) => {
+            "couldn't run the session's remote command: the server \
+            refused it (clear Remote command in Edit session > Advanced to get the login shell)"
+                .into()
+        }
+        (true, e) => format!("couldn't run the session's remote command: {e}"),
+    }
+}
+
+/// How the remote side ended, from its exit status.
+fn exit_reason(command: bool, status: u32) -> String {
+    match (command, status) {
+        (true, 0) => "the remote command ended".into(),
+        (true, s) => format!("the remote command exited with status {s}"),
+        (false, s) => format!("the remote shell exited with status {s}"),
     }
 }
 
@@ -302,6 +326,8 @@ struct ShellRead {
     close: watch::Receiver<bool>,
     cur: Bytes,
     exit: Option<String>,
+    /// The session's remote command runs instead of the login shell: the exit reason names it.
+    command: bool,
 }
 
 impl Read for ShellRead {
@@ -336,10 +362,11 @@ impl Read for ShellRead {
                 Got::TimedOut => return Err(ErrorKind::TimedOut.into()),
                 Got::Event(Some(ChannelEvent::Data(d) | ChannelEvent::Stderr(d))) => self.cur = d,
                 Got::Event(Some(ChannelEvent::ExitStatus(s))) => {
-                    self.exit = Some(format!("the remote shell exited with status {s}"));
+                    self.exit = Some(exit_reason(self.command, s));
                 }
                 Got::Event(Some(ChannelEvent::ExitSignal { signal, .. })) => {
-                    self.exit = Some(format!("the remote shell was killed by {signal}"));
+                    let what = if self.command { "command" } else { "shell" };
+                    self.exit = Some(format!("the remote {what} was killed by {signal}"));
                 }
                 Got::Event(Some(ChannelEvent::Eof)) => {}
                 Got::Event(None) => {

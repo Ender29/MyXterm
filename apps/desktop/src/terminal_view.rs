@@ -597,6 +597,10 @@ fn chars(bytes: &[u8]) -> usize {
     String::from_utf8_lossy(bytes).chars().count()
 }
 
+/// The pane's note for keys typed while a session with a remote command connects (shown once: notes are unique).
+const REMOTE_COMMAND_TYPE_AHEAD: &str = "Keys typed while connecting were not sent: this session runs its remote \
+     command instead of the login shell, and it may ask for a password first.";
+
 /// The pane's note for type-ahead that was dropped.
 fn type_ahead_note(n: usize) -> String {
     format!(
@@ -710,10 +714,44 @@ fn push_note(notes: &mut Vec<Note>, n: Note) {
 /// The notes a pane starts with: for a system-ssh tab whose X11 can't work because XQuartz isn't running, an offer to
 /// start it (the X11 status itself is the dim line in the terminal). The built-in engine sends its own.
 fn initial_notes(identity: &Identity) -> Vec<Note> {
-    match identity {
+    let mut notes = match identity {
         Identity::Ssh(t) if !t.is_builtin() && t.system_x11().start_xquartz => vec![xquartz_note()],
         _ => Vec::new(),
+    };
+    notes.extend(remote_command_note(identity, false));
+    notes
+}
+
+/// The session's remote command, when it has one: it runs instead of the login shell (issue #292).
+fn remote_command(identity: &Identity) -> Option<&str> {
+    match identity {
+        Identity::Ssh(t) => t.remote_command(),
+        _ => None,
     }
+}
+
+/// Names the command that runs instead of the login shell, on both engines, so a session from an import or a shared
+/// file never starts one unseen (BUILTIN_REMOTE_CMD_R1 M2). A warning on PROD (UI_SPEC §5).
+fn remote_command_note(identity: &Identity, prod: bool) -> Option<Note> {
+    const SHOWN: usize = 120;
+    let cmd = remote_command(identity)?;
+    let mut shown: String = cmd
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(SHOWN)
+        .collect();
+    if cmd.chars().count() > SHOWN {
+        shown.push('…');
+    }
+    Some(Note {
+        level: if prod {
+            NoteLevel::Warn
+        } else {
+            NoteLevel::Info
+        },
+        text: format!("This session runs its remote command instead of the login shell: {shown}"),
+        action: None,
+    })
 }
 
 fn xquartz_note() -> Note {
@@ -1016,6 +1054,16 @@ impl TerminalView {
     ) {
         self.link.bind(session, prod);
         self.environment = environment;
+        self.relevel_command_note();
+    }
+
+    /// The remote-command note follows the pane's PROD state (a warning on PROD).
+    fn relevel_command_note(&mut self) {
+        if let Some(n) = remote_command_note(&self.identity, self.link.prod()) {
+            for note in self.notes.iter_mut().filter(|o| o.text == n.text) {
+                note.level = n.level;
+            }
+        }
     }
 
     /// The bound session's PROD state and environment as they are now (BUG-072): the workspace calls this for every
@@ -1033,6 +1081,7 @@ impl TerminalView {
         }
         self.link.set_prod(prod);
         self.environment = environment;
+        self.relevel_command_note();
         if prod {
             self.saved_password = None;
         }
@@ -1251,6 +1300,7 @@ impl TerminalView {
         self.title = identity.default_title();
         self.notes = initial_notes(&identity);
         self.identity = identity;
+        self.relevel_command_note();
         self.exited = false;
         self.cwd = None;
         self.break_note = None;
@@ -1441,9 +1491,19 @@ impl TerminalView {
     }
 
     /// Keys typed while [`Self::input_blocked`]: kept for the shell while the engine connects without a card
-    /// (BUG-083); otherwise dropped. Returns whether they were kept.
+    /// (BUG-083); otherwise dropped. Returns whether they were kept. Never kept when the session runs a remote command:
+    /// its first reader is that command (for `sudo -i` / `su -`, a password prompt), not a shell
+    /// (BUILTIN_REMOTE_CMD_R1 M1).
     fn hold_type_ahead(&mut self, bytes: &[u8], cx: &mut Context<Self>) -> bool {
         let fate = self.auth.as_ref().map(|a| a.read(cx).type_ahead());
+        if !self.exited
+            && fate == Some(TypeAheadFate::Hold)
+            && remote_command(&self.identity).is_some()
+        {
+            self.drop_type_ahead(cx);
+            self.add_note(NoteLevel::Info, REMOTE_COMMAND_TYPE_AHEAD.into(), cx);
+            return false;
+        }
         if self.exited || fate != Some(TypeAheadFate::Hold) {
             self.drop_type_ahead(cx);
             return false;
@@ -6935,6 +6995,88 @@ mod type_ahead_tests {
                 .any(|t| t.starts_with("6 typed characters were not sent")),
             "{n:?}"
         );
+    }
+
+    fn sudo_target() -> crate::connect::SshTarget {
+        let mut t = crate::connect::parse("ops@127.0.0.1").expect("target");
+        t.options.remote_command = Some("sudo -i".into());
+        t
+    }
+
+    /// BUILTIN_REMOTE_CMD_R1 M1: with a remote command, the first reader is that command (for `sudo -i`, a password
+    /// prompt), so keys typed while connecting are never sent, even without a card.
+    #[gpui::test]
+    fn a_remote_command_never_gets_type_ahead(cx: &mut TestAppContext) {
+        let (term, wire, tx, cx) = pane(cx);
+        term.update(cx, |t, _| t.identity = Identity::Ssh(sudo_target()));
+        type_line(&term, cx, "hunter2", true);
+        settle(cx);
+        tx.try_send(connected()).expect("queue");
+        settle(cx);
+        assert_eq!(wire.text(), "", "nothing typed early reaches the command");
+        assert!(term.read_with(cx, |t, _| t.type_ahead.is_empty()));
+        let n = notes(&term, cx);
+        assert_eq!(
+            n.iter()
+                .filter(|t| **t == REMOTE_COMMAND_TYPE_AHEAD)
+                .count(),
+            1,
+            "said once: {n:?}"
+        );
+        // Once open, typing goes to the command as usual.
+        type_line(&term, cx, "x", false);
+        settle(cx);
+        assert_eq!(wire.text(), "x");
+    }
+
+    /// BUILTIN_REMOTE_CMD_R1 M2: the pane names the command that runs instead of the login shell, and the note is a
+    /// warning while the pane is PROD.
+    #[test]
+    fn the_pane_names_the_remote_command() {
+        let id = Identity::Ssh(sudo_target());
+        let n = initial_notes(&id);
+        let note = n
+            .iter()
+            .find(|n| n.text.contains("instead of the login shell: sudo -i"))
+            .expect("named");
+        assert_eq!(note.level, NoteLevel::Info);
+        assert_eq!(
+            remote_command_note(&id, true).expect("note").level,
+            NoteLevel::Warn
+        );
+        let plain = Identity::Ssh(crate::connect::parse("ops@127.0.0.1").expect("target"));
+        assert!(remote_command_note(&plain, true).is_none());
+        let mut blank = sudo_target();
+        blank.options.remote_command = Some("  ".into());
+        assert!(remote_command_note(&Identity::Ssh(blank), false).is_none());
+        let mut long = sudo_target();
+        long.options.remote_command = Some("y".repeat(300));
+        let text = remote_command_note(&Identity::Ssh(long), false)
+            .expect("note")
+            .text;
+        assert!(
+            text.ends_with('…') && text.matches('y').count() == 120,
+            "{text}"
+        );
+    }
+
+    #[gpui::test]
+    fn the_command_note_follows_prod(cx: &mut TestAppContext) {
+        let (term, _wire, _tx, cx) = pane(cx);
+        term.update(cx, |t, cx| {
+            t.identity = Identity::Ssh(sudo_target());
+            t.notes = initial_notes(&t.identity);
+            t.bind_session(Some("s1".into()), true, None);
+            let level = |t: &TerminalView| {
+                t.notes
+                    .iter()
+                    .find(|n| n.text.contains("remote command"))
+                    .map(|n| n.level)
+            };
+            assert_eq!(level(t), Some(NoteLevel::Warn));
+            t.rebind_safety(false, None, cx);
+            assert_eq!(level(t), Some(NoteLevel::Info));
+        });
     }
 }
 

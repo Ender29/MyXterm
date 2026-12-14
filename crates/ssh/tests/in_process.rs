@@ -972,7 +972,8 @@ async fn a_remote_command_runs_on_a_pty_instead_of_the_shell() {
     let pty = log.iter().position(|l| l.starts_with("pty:")).unwrap();
     let exec = log.iter().position(|l| l.starts_with("exec:")).unwrap();
     assert!(pty < exec, "the PTY before the command: {log:?}");
-    for bad in ["", "  ", "a\0b"] {
+    let long = "x".repeat(1025);
+    for bad in ["", "  ", "a\0b", "a\nb", "a\rb", "a\x1bb", long.as_str()] {
         assert!(
             conn.open_command(Pty::new("xterm", 80, 24), bad)
                 .await
@@ -980,4 +981,21 @@ async fn a_remote_command_runs_on_a_pty_instead_of_the_shell() {
             "{bad:?}"
         );
     }
+    assert_eq!(
+        server.count("exec:"),
+        1,
+        "nothing refused reached the server"
+    );
+
+    // A server that refuses the command: an error, and no login shell instead.
+    let refused = conn
+        .open_command(Pty::new("xterm", 80, 24), "refuse")
+        .await
+        .err()
+        .expect("refused");
+    assert!(
+        matches!(refused, myxterm_ssh::Error::RequestRefused(_)),
+        "{refused:?}"
+    );
+    assert_eq!(server.count("shell"), 0, "no shell fallback");
 }

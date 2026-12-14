@@ -476,11 +476,24 @@ impl std::fmt::Debug for Connection {
     }
 }
 
-/// A remote command for [`Connection::open_command`]: not empty, no NUL (it ends the string on the server side).
+/// The longest remote command [`Connection::open_command`] sends (the session editor's limit).
+pub const MAX_COMMAND: usize = 1024;
+
+/// A remote command for [`Connection::open_command`]: not empty, at most [`MAX_COMMAND`] bytes, and no control
+/// characters (a line break would start a second command; NUL ends the string on the server side). The callers check
+/// this too; this is the last line before the wire.
 fn check_command(command: &str) -> Result<()> {
-    if command.trim().is_empty() || command.contains('\0') {
+    if command.trim().is_empty() {
+        return Err(Error::Channel("the remote command is empty".into()));
+    }
+    if command.len() > MAX_COMMAND {
+        return Err(Error::Channel(format!(
+            "the remote command is longer than {MAX_COMMAND} bytes"
+        )));
+    }
+    if command.chars().any(char::is_control) {
         return Err(Error::Channel(
-            "the remote command is empty or contains a NUL character".into(),
+            "the remote command contains a control character".into(),
         ));
     }
     Ok(())
