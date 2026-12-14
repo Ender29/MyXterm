@@ -4658,6 +4658,11 @@ fact = true
 src = '''<a href="#today">What works today</a>'''
 tgt = '''<a href="#today">Ce qui fonctionne aujourd’hui</a>'''
 
+[segments.acc0d1d80bf4]
+pages = ["roadmap"]
+src = '''<a href="#done-0-1-3">Done (in 0.1.3)</a>'''
+tgt = '''<a href="#done-0-1-3">Fait (dans 0.1.3)</a>'''
+
 [segments.7575089ee630]
 pages = ["roadmap"]
 src = '''<a href="#done-0-1-2">Done (in 0.1.2)</a>'''
@@ -4906,11 +4911,11 @@ fact = true
 src = "Run one command on many hosts: preview, canary host first, PROD last"
 tgt = "Exécuter une commande sur de nombreux hôtes&nbsp;: aperçu, hôte canari d’abord, PROD en dernier"
 
-[segments.4be71686323d]
+[segments.f6d19e6b32c1]
 pages = ["roadmap"]
 fact = true
-src = "RDP in a built-in tab by default, the system RDP app as an option; VNC in the system client; no password on a command line"
-tgt = "RDP dans un onglet intégré par défaut, l’application RDP du système en option ; VNC dans le client du système ; aucun mot de passe sur une ligne de commande"
+src = "RDP in a built-in tab by default, the system RDP app as an option; VNC in a built-in tab by default, the system VNC client as an option; no password on a command line"
+tgt = "RDP dans un onglet intégré par défaut, l’application RDP du système en option ; VNC dans un onglet intégré par défaut, le client VNC du système en option ; aucun mot de passe sur une ligne de commande"
 
 [segments.d2d3e7908677]
 pages = ["roadmap"]
@@ -5049,6 +5054,66 @@ pages = ["roadmap"]
 fact = true
 src = '''<a href="/docs/features">Full feature status, feature by feature</a>'''
 tgt = '''<a href="/docs/features">État complet, fonction par fonction</a>'''
+
+[segments.7403cb4934a4]
+pages = ["roadmap"]
+fact = true
+src = "Done (in 0.1.3)"
+tgt = "Fait (dans 0.1.3)"
+
+[segments.c85b081ea0f8]
+pages = ["roadmap"]
+fact = true
+src = '''What users asked for after 0.1.2, published on 14 December 2026 (<a href="/news/myxterm-0-1-3">news</a>, <a href="/docs/changelog#v0.1.3">release notes</a>). Most of it has automated tests only so far; the release notes say what was checked by hand.'''
+tgt = '''Ce que les utilisateurs ont demandé après la 0.1.2, publié le 14 décembre 2026 (<a href="/news/myxterm-0-1-3">actualité</a>, <a href="/docs/changelog#v0.1.3">notes de version</a>). L’essentiel n’a pour l’instant que des tests automatisés ; les notes de version indiquent ce qui a été vérifié à la main.'''
+
+[segments.55b0d84aa78f]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Windows:</strong> the window can be moved, resized, minimized and closed with the mouse again on Windows 10 1809 and other releases before 2004 (<a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>), and MyXterm's top row moves it on every Windows version (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>); terminal text is sharp when font smoothing is off (<a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>)'''
+tgt = '''<strong>Windows :</strong> la fenêtre peut de nouveau être déplacée, redimensionnée, réduite et fermée à la souris sous Windows 10 1809 et les autres versions antérieures à 2004 (<a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>), et la rangée du haut de MyXterm la déplace sur toutes les versions de Windows (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>) ; le texte du terminal est net quand le lissage des polices est désactivé (<a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>)'''
+
+[segments.00bdad7cddb6]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Remembered layout:</strong> the Hosts view (List or Cards), a closed Files panel and a hidden Sessions sidebar come back after a restart (<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>)'''
+tgt = '''<strong>Disposition mémorisée :</strong> la vue Hosts (List ou Cards), un panneau Files fermé et une barre latérale Sessions masquée reviennent après un redémarrage (<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>)'''
+
+[segments.dac93037b415]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Terminal settings:</strong> a font picker with Consolas and Cascadia Mono first on Windows, a font size and colour schemes (<a href="https://github.com/adramelech/MyXterm/issues/311">#311</a>, <a href="https://github.com/adramelech/MyXterm/issues/225">#225</a>); your own 16 ANSI colours (<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>); a terminal type per session such as <code>vt100</code> (<a href="https://github.com/adramelech/MyXterm/issues/220">#220</a>); Ctrl + wheel zoom (<a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>)'''
+tgt = '''<strong>Réglages du terminal :</strong> un sélecteur de police avec Consolas et Cascadia Mono en premier sous Windows, une taille de police et des schémas de couleurs (<a href="https://github.com/adramelech/MyXterm/issues/311">#311</a>, <a href="https://github.com/adramelech/MyXterm/issues/225">#225</a>) ; vos propres 16 couleurs ANSI (<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>) ; un type de terminal par session, par exemple <code>vt100</code> (<a href="https://github.com/adramelech/MyXterm/issues/220">#220</a>) ; zoom avec Ctrl + molette (<a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>)'''
+
+[segments.964af50d8b30]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Keys and mouse:</strong> opt-in Ctrl+C copies and Ctrl+V pastes on Windows and Linux (<a href="https://github.com/adramelech/MyXterm/issues/302">#302</a>); Ctrl+PgUp / Ctrl+PgDn can reach vim, tmux and mc (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>); dragging a selection past the edge scrolls the terminal (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>); a middle-click opens a saved session in a new tab (<a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>)'''
+tgt = '''<strong>Touches et souris :</strong> Ctrl+C copie et Ctrl+V colle sur option sous Windows et Linux (<a href="https://github.com/adramelech/MyXterm/issues/302">#302</a>) ; Ctrl+PgUp / Ctrl+PgDn peuvent atteindre vim, tmux et mc (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>) ; faire glisser une sélection au-delà du bord fait défiler le terminal (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>) ; un clic du milieu ouvre une session enregistrée dans un nouvel onglet (<a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>)'''
+
+[segments.6576e5c9f7e4]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Safer and faster to close and paste:</strong> the paste question shows the text (<a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>); closing a live tab without the question, except PROD (<a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>)'''
+tgt = '''<strong>Fermer et coller plus sûrement et plus vite :</strong> la question de collage montre le texte (<a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>) ; fermer un onglet actif sans la question, sauf PROD (<a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>)'''
+
+[segments.70f6d797a66c]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Sessions:</strong> arrange saved sessions by hand (<a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>); SSH user names with <code>@</code> (<a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>); become root after sign-in with <code>su -</code> or <code>sudo -i</code> on both SSH engines (<a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>)'''
+tgt = '''<strong>Sessions :</strong> ordonner les sessions enregistrées à la main (<a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>) ; noms d’utilisateur SSH avec <code>@</code> (<a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>) ; devenir root après la connexion avec <code>su -</code> ou <code>sudo -i</code> sur les deux moteurs SSH (<a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>)'''
+
+[segments.bba2ff8c1407]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>RDP and VNC:</strong> RDP keep-alive (<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>); VNC opens in a MyXterm tab by default, also through an SSH tunnel, tried by hand on macOS only'''
+tgt = '''<strong>RDP et VNC :</strong> keep-alive RDP (<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>) ; VNC s’ouvre par défaut dans un onglet MyXterm, y compris à travers un tunnel SSH, essayé à la main sous macOS seulement'''
+
+[segments.4801083c057e]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Updates and packages:</strong> update checks are on by default and a found update is announced; a Chocolatey package (<code>choco install myxterm</code>) waits for Chocolatey's moderation"
+tgt = "<strong>Mises à jour et paquets :</strong> la recherche de mises à jour est activée par défaut et une mise à jour trouvée est annoncée ; un paquet Chocolatey (<code>choco install myxterm</code>) attend la modération de Chocolatey"
 
 [segments.2712c9aa1157]
 pages = ["roadmap"]
@@ -5338,11 +5403,11 @@ fact = true
 src = "After 0.1.0"
 tgt = "Après la 0.1.0"
 
-[segments.5a5bd0fbd80d]
+[segments.fd37b31b9111]
 pages = ["roadmap"]
 fact = true
-src = "What users asked for in GitHub issues and in comments on the launch posts, with its state on 12 December 2026."
-tgt = "Ce que les utilisateurs ont demandé dans les issues GitHub et dans les commentaires des annonces de lancement, avec leur état au 12 décembre 2026."
+src = "What users asked for in GitHub issues and in comments on the launch posts, with its state on 14 December 2026."
+tgt = "Ce que les utilisateurs ont demandé dans les tickets GitHub et dans les commentaires des annonces de lancement, avec leur état au 14 décembre 2026."
 
 [segments.0bce59b244dd]
 pages = ["roadmap"]
@@ -5362,11 +5427,11 @@ fact = true
 src = "RDP to servers with Remote Desktop licensing, and RDP and VNC sessions in the MobaXterm import: fixed in 0.1.2"
 tgt = "RDP vers des serveurs avec licences Bureau à distance, et sessions RDP et VNC dans l’import MobaXterm : corrigé dans la 0.1.2"
 
-[segments.fbc3e6efdc19]
+[segments.19b9286c9d8b]
 pages = ["roadmap"]
 fact = true
-src = '''Rebind keyboard shortcuts in Settings, and let Ctrl+PgUp / Ctrl+PgDn reach programs such as vim instead of switching tabs (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): planned'''
-tgt = '''Réattribuer les raccourcis clavier dans les réglages, et laisser Ctrl+Page préc. / Ctrl+Page suiv. atteindre des programmes comme vim au lieu de changer d’onglet (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>) : prévu'''
+src = '''Rebind keyboard shortcuts in Settings, and let Ctrl+PgUp / Ctrl+PgDn reach programs such as vim instead of switching tabs (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): Ctrl+PgUp / Ctrl+PgDn fixed in 0.1.3; rebinding shortcuts planned'''
+tgt = '''Réattribuer les raccourcis clavier dans les réglages, et laisser Ctrl+PgUp / Ctrl+PgDn atteindre des programmes comme vim au lieu de changer d’onglet (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>) : Ctrl+PgUp / Ctrl+PgDn corrigés dans la 0.1.3 ; réattribution des raccourcis prévue'''
 
 [segments.05b9a1b474f4]
 pages = ["roadmap"]
@@ -5554,6 +5619,18 @@ fact = true
 src = '''0.1.2: the mouse in mc, htop, vim and tmux, jump hosts from <code>~/.ssh/config</code>, follow terminal folder without OSC 7, the MobaXterm import of RDP and VNC sessions, the window's size and place, and RDP to servers with Remote Desktop licensing (<a href="/docs/changelog#v0.1.2">release notes</a>)'''
 tgt = '''0.1.2 : la souris dans mc, htop, vim et tmux, les hôtes de rebond de <code>~/.ssh/config</code>, Follow terminal folder sans OSC 7, l’import des sessions RDP et VNC de MobaXterm, la taille et la position de la fenêtre, et le RDP vers des serveurs avec licences Bureau à distance (<a href="/docs/changelog#v0.1.2">notes de version</a>)'''
 
+[segments.08b31450553b]
+pages = ["roadmap"]
+fact = true
+src = "14 December 2026 (done)"
+tgt = "14 décembre 2026 (fait)"
+
+[segments.1f51e2d201eb]
+pages = ["roadmap"]
+fact = true
+src = '''0.1.3: the Windows 10 1809 window, a remembered Hosts view, Files panel and sidebar, a font picker and your own terminal colours, opt-in Ctrl+C / Ctrl+V, closing without the question, paste preview, manual session order, become root after sign-in, RDP keep-alive, and VNC in a MyXterm tab (<a href="/news/myxterm-0-1-3">news</a>, <a href="/docs/changelog#v0.1.3">release notes</a>)'''
+tgt = '''0.1.3 : la fenêtre de Windows 10 1809, une vue Hosts, un panneau Files et une barre latérale mémorisés, un sélecteur de police et vos propres couleurs de terminal, Ctrl+C / Ctrl+V sur option, fermeture sans la question, aperçu du collage, ordre manuel des sessions, devenir root après la connexion, keep-alive RDP et VNC dans un onglet MyXterm (<a href="/news/myxterm-0-1-3">actualité</a>, <a href="/docs/changelog#v0.1.3">notes de version</a>)'''
+
 [segments.7c05274264fb]
 pages = ["roadmap"]
 fact = true
@@ -5577,18 +5654,6 @@ pages = ["roadmap"]
 fact = true
 src = "A separate package for Intel Macs (x86_64), added to the v0.1.0 release; so far it has only been started in CI, not tried by hand"
 tgt = "Un paquet distinct pour les Mac Intel (x86_64), ajouté à la version v0.1.0 ; pour l’instant, il n’a été lancé qu’en CI, pas essayé à la main"
-
-[segments.7978a5a091e5]
-pages = ["roadmap"]
-fact = true
-src = "Next: work starts 11 December 2026 (target 0.1.x or 0.2)"
-tgt = "Ensuite : le travail commence le 11 décembre 2026 (objectif 0.1.x ou 0.2)"
-
-[segments.398117cdd85b]
-pages = ["roadmap"]
-fact = true
-src = '''A built-in VNC client in a tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; today VNC sessions open in the system VNC app'''
-tgt = '''Un client VNC intégré dans un onglet <span class="st st-in_progress">en cours</span> <span class="id">PROTO-004</span> ; aujourd’hui, les sessions VNC s’ouvrent dans l’app VNC du système'''
 
 [segments.5313e5bf1714]
 pages = ["roadmap"]
@@ -5674,11 +5739,11 @@ fact = true
 src = "Remote desktop"
 tgt = "Bureau à distance"
 
-[segments.92c953a34af7]
+[segments.e6ddfadefb48]
 pages = ["roadmap"]
 fact = true
-src = '''A built-in VNC client in a tab (next, see above) <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
-tgt = '''Un client VNC intégré dans un onglet (la suite, voir plus haut) <span class="st st-in_progress">en cours</span> <span class="id">PROTO-004</span>'''
+src = '''A built-in VNC client in a tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>: opens by default since 0.1.3; the clipboard, file transfer and a remembered VNC password are not there yet'''
+tgt = '''Un client VNC intégré dans un onglet <span class="st st-in_progress">en cours</span> <span class="id">PROTO-004</span> : s’ouvre par défaut depuis la 0.1.3 ; le presse-papiers, le transfert de fichiers et un mot de passe VNC mémorisé n’y sont pas encore'''
 
 [segments.ee8ab694e219]
 pages = ["roadmap"]
@@ -7598,11 +7663,11 @@ fact = true
 src = '''VBScript, JScript, PerlScript or Python <a href="#s-crt" class="src">[1]</a>'''
 tgt = '''VBScript, JScript, PerlScript ou Python <a href="#s-crt" class="src">[1]</a>'''
 
-[segments.64c9e93f38c8]
+[segments.b38c5e368bb5]
 pages = ["securecrt-alternative"]
 fact = true
-src = '''No scripting yet. Snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>, login scripts <span class="st st-planned">planned</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>'''
-tgt = '''Pas encore de scripts. Extraits et macros <span class="st st-planned">prévu</span> <span class="id">AUTO-001</span>, scripts de connexion <span class="st st-planned">prévu</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">partiel</span> <span class="id">AUTO-002</span>'''
+src = '''No scripting yet. Snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>, login scripts <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>'''
+tgt = '''Pas encore de scripts. Extraits et macros <span class="st st-planned">prévu</span> <span class="id">AUTO-001</span>, scripts de connexion <span class="st st-partial">partiel</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">partiel</span> <span class="id">AUTO-002</span>'''
 
 [segments.0906fc7b7604]
 pages = ["securecrt-alternative"]
@@ -9049,11 +9114,11 @@ fact = true
 src = '''SSH2 client with a connection manager; X11 and port forwarding; automatic jump hosts; agent forwarding incl. Pageant; login scripts <a href="#s-tabby" class="src">[1]</a>'''
 tgt = '''Client SSH2 avec gestionnaire de connexions&nbsp;; redirection X11 et de ports&nbsp;; hôtes de rebond automatiques&nbsp;; redirection d’agent, Pageant compris&nbsp;; scripts de connexion <a href="#s-tabby" class="src">[1]</a>'''
 
-[segments.f0330eab2051]
+[segments.d4450fee1a0b]
 pages = ["tabby-alternative"]
 fact = true
-src = '''SSH-2 with ProxyJump chains <span class="st st-partial">partial</span> <span class="id">SSH-009</span>, ssh-agent <span class="st st-partial">partial</span> <span class="id">SSH-005</span>; port forwarding engine <span class="st st-partial">partial</span> <span class="id">TUN-001</span>; agent forwarding <span class="st st-partial">partial</span> <span class="id">SSH-017</span>; X11 forwarding <span class="st st-partial">partial</span> <span class="id">SSH-018</span>; login scripts <span class="st st-planned">planned</span> <span class="id">AUTO-107</span>'''
-tgt = '''SSH-2 avec chaînes ProxyJump <span class="st st-partial">partiel</span> <span class="id">SSH-009</span>, ssh-agent <span class="st st-partial">partiel</span> <span class="id">SSH-005</span>&nbsp;; moteur de redirection de ports <span class="st st-partial">partiel</span> <span class="id">TUN-001</span>&nbsp;; redirection d’agent <span class="st st-partial">partiel</span> <span class="id">SSH-017</span>&nbsp;; redirection X11 <span class="st st-partial">partiel</span> <span class="id">SSH-018</span>&nbsp;; scripts de connexion <span class="st st-planned">prévu</span> <span class="id">AUTO-107</span>'''
+src = '''SSH-2 with ProxyJump chains <span class="st st-partial">partial</span> <span class="id">SSH-009</span>, ssh-agent <span class="st st-partial">partial</span> <span class="id">SSH-005</span>; port forwarding engine <span class="st st-partial">partial</span> <span class="id">TUN-001</span>; agent forwarding <span class="st st-partial">partial</span> <span class="id">SSH-017</span>; X11 forwarding <span class="st st-partial">partial</span> <span class="id">SSH-018</span>; login scripts <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>'''
+tgt = '''SSH-2 avec chaînes ProxyJump <span class="st st-partial">partiel</span> <span class="id">SSH-009</span>, ssh-agent <span class="st st-partial">partiel</span> <span class="id">SSH-005</span>&nbsp;; moteur de redirection de ports <span class="st st-partial">partiel</span> <span class="id">TUN-001</span>&nbsp;; redirection d’agent <span class="st st-partial">partiel</span> <span class="id">SSH-017</span>&nbsp;; redirection X11 <span class="st st-partial">partiel</span> <span class="id">SSH-018</span>&nbsp;; scripts de connexion <span class="st st-partial">partiel</span> <span class="id">AUTO-107</span>'''
 
 [segments.d8707d411d99]
 pages = ["tabby-alternative"]
@@ -9144,11 +9209,11 @@ fact = true
 src = "<strong>You live in plugins and themes.</strong> Tabby has a plugin ecosystem; MyXterm has none yet."
 tgt = "<strong>Vous vivez de plugins et de thèmes.</strong> Tabby a un écosystème de plugins&nbsp;; MyXterm n’en a pas encore."
 
-[segments.fbd932cd83ab]
+[segments.0b400928bdcd]
 pages = ["tabby-alternative"]
 fact = true
-src = "<strong>You need login scripts today.</strong> In MyXterm they are planned."
-tgt = "<strong>Il vous faut dès aujourd’hui des scripts de connexion.</strong> Dans MyXterm, ils sont prévus."
+src = "<strong>You need login scripts today.</strong> In MyXterm they are partial: a session can run a remote command or become root after sign-in; full login scripts are planned."
+tgt = "<strong>Vous avez besoin de scripts de connexion dès aujourd’hui.</strong> Dans MyXterm, ils sont partiels : une session peut exécuter une commande distante ou devenir root après la connexion ; de vrais scripts de connexion sont prévus."
 
 [segments.8a0d5dfc66e6]
 pages = ["tabby-alternative"]
@@ -17557,6 +17622,12 @@ fact = true
 src = '''<a href="#unreleased">Unreleased (preview builds)</a>'''
 tgt = '''<a href="#unreleased">Non publié (préversions)</a>'''
 
+[segments.ae783d5db3dd]
+pages = ["docs/changelog"]
+fact = true
+src = '''<a href="#v0.1.3">0.1.3, <time/></a>'''
+tgt = '''<a href="#v0.1.3">0.1.3, <time/></a>'''
+
 [segments.d1b86bd97fe5]
 pages = ["docs/changelog"]
 fact = true
@@ -17623,6 +17694,246 @@ fact = true
 src = '''Changes merged after 0.1.2 are listed under Unreleased in <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md#unreleased">CHANGELOG.md</a>. Until the next release they are only in the unsigned preview builds on <a href="https://github.com/adramelech/MyXterm/releases">GitHub Releases</a>.'''
 tgt = '''Les modifications fusionnées après 0.1.2 sont listées sous Unreleased dans <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md#unreleased">CHANGELOG.md</a>. Jusqu’à la prochaine version, elles ne se trouvent que dans les préversions non signées sur <a href="https://github.com/adramelech/MyXterm/releases">GitHub Releases</a>.'''
 
+[segments.dbf0978ec2b5]
+pages = ["docs/changelog"]
+fact = true
+src = "0.1.3"
+tgt = "0.1.3"
+
+[segments.0206c8365c14]
+pages = ["docs/changelog"]
+fact = true
+src = '''<time/> · <a href="/news/myxterm-0-1-3">News post</a> · <a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.3">GitHub release v0.1.3</a> · <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">Full entries</a>'''
+tgt = '''<time/> · <a href="/news/myxterm-0-1-3">Article d’actualité</a> · <a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.3">Version GitHub v0.1.3</a> · <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">Entrées complètes</a>'''
+
+[segments.e1b228d2a89f]
+pages = ["docs/changelog"]
+fact = true
+src = '''What users asked for after 0.1.2: the window can be moved, resized, minimized and closed with the mouse again on Windows 10 1809 (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>), MyXterm remembers the Hosts view, the Files panel and a hidden sidebar (<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>), Settings &gt; Terminal gets a font picker (<a href="https://github.com/adramelech/MyXterm/issues/311">#311</a>) and your own ANSI colours (<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>), VNC opens in a MyXterm tab by default, and update checks are on by default.'''
+tgt = '''Ce que les utilisateurs ont demandé après la 0.1.2 : la fenêtre peut de nouveau être déplacée, redimensionnée, réduite et fermée à la souris sous Windows 10 1809 (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>), MyXterm mémorise la vue Hosts, le panneau Files et une barre latérale masquée (<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>), Settings &gt; Terminal gagne un sélecteur de police (<a href="https://github.com/adramelech/MyXterm/issues/311">#311</a>) et vos propres couleurs ANSI (<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>), VNC s’ouvre par défaut dans un onglet MyXterm, et la recherche de mises à jour est activée par défaut.'''
+
+[segments.a3c71b90162b]
+pages = ["docs/changelog"]
+fact = true
+src = "Known limitations"
+tgt = "Limites connues"
+
+[segments.e1c07f74bb91]
+pages = ["docs/changelog"]
+fact = true
+src = '''The known limitations of <a href="#v0.1.0-limitations">0.1.0</a> still apply.'''
+tgt = '''Les limites connues de la <a href="#v0.1.0-limitations">0.1.0</a> s’appliquent toujours.'''
+
+[segments.130d066f7d2e]
+pages = ["docs/changelog"]
+fact = true
+src = '''Covered by automated tests only, not checked by hand yet: the custom colours (<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>), the paste preview (<a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>), closing without the question (<a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>), middle-click (<a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>), Ctrl+C / Ctrl+V (<a href="https://github.com/adramelech/MyXterm/issues/302">#302</a>), Ctrl+PgUp / Ctrl+PgDn (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>), the remembered sidebar, Files panel and Hosts view (<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>), the manual session order (<a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>), RDP keep-alive (<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>), the remote command on the built-in SSH engine (<a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>), <code>@</code> in user names against a real bastion (<a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>), Ctrl + wheel zoom (<a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>), the sharp text with smoothing off (<a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>), the font picker on Windows and Linux, the update notice and the window's top row on Windows (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>). The Windows 10 1809 fix (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>) was checked on a test machine with an automated mouse drag, and a user confirmed it on 1809. A user reported that dragging a selection past the edge scrolls (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>); Shift+click to extend has not been confirmed yet.'''
+tgt = '''Couvert par des tests automatisés seulement, pas encore vérifié à la main : les couleurs personnalisées (<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>), l’aperçu du collage (<a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>), la fermeture sans la question (<a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>), le clic du milieu (<a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>), Ctrl+C / Ctrl+V (<a href="https://github.com/adramelech/MyXterm/issues/302">#302</a>), Ctrl+PgUp / Ctrl+PgDn (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>), la barre latérale, le panneau Files et la vue Hosts mémorisés (<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>), l’ordre manuel des sessions (<a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>), le keep-alive RDP (<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>), la commande distante sur le moteur SSH intégré (<a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>), <code>@</code> dans les noms d’utilisateur face à un vrai bastion (<a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>), le zoom Ctrl + molette (<a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>), le texte net avec le lissage désactivé (<a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>), le sélecteur de police sous Windows et Linux, la notification de mise à jour et la rangée du haut de la fenêtre sous Windows (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>). Le correctif de Windows 10 1809 (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>) a été vérifié sur une machine de test avec un glisser de souris automatisé, et un utilisateur l’a confirmé sous 1809. Un utilisateur a signalé que faire glisser une sélection au-delà du bord fait défiler (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>) ; l’extension avec Shift+clic n’est pas encore confirmée.'''
+
+[segments.12e563f39b46]
+pages = ["docs/changelog"]
+fact = true
+src = "VNC in a MyXterm tab was tried by hand on macOS against TigerVNC (no security, VNC password, VeNCrypt with a self-signed certificate), not yet on Windows or Linux. Through an SSH tunnel it has automated tests only, and it is refused for SSH sessions with a proxy, and for jump hosts on Windows and in the portable version. Not yet: the VNC clipboard, file transfer and a remembered VNC password."
+tgt = "VNC dans un onglet MyXterm a été essayé à la main sous macOS face à TigerVNC (sans sécurité, mot de passe VNC, VeNCrypt avec un certificat auto-signé), pas encore sous Windows ni Linux. À travers un tunnel SSH, il n’a que des tests automatisés, et il est refusé pour les sessions SSH avec un proxy, ainsi que pour les hôtes de rebond sous Windows et dans la version portable. Pas encore : le presse-papiers VNC, le transfert de fichiers et un mot de passe VNC mémorisé."
+
+[segments.f0da94dcc026]
+pages = ["docs/changelog"]
+fact = true
+src = "The Chocolatey package waits for Chocolatey's moderation; until a moderator approves it, <code>choco install myxterm</code> does not find it."
+tgt = "Le paquet Chocolatey attend la modération de Chocolatey ; tant qu’un modérateur ne l’a pas approuvé, <code>choco install myxterm</code> ne le trouve pas."
+
+[segments.6be0de1276ee]
+pages = ["docs/changelog"]
+fact = true
+src = "A sessions file with a terminal type set can't be read by 0.1.2 or older (they show an error and never overwrite the file); remove the <code>term = …</code> lines or keep 0.1.3."
+tgt = "Un fichier de sessions où un type de terminal est défini ne peut pas être lu par la 0.1.2 ou antérieure (elles affichent une erreur et n’écrasent jamais le fichier) ; supprimez les lignes <code>term = …</code> ou gardez la 0.1.3."
+
+[segments.6b02e0d363a4]
+pages = ["docs/changelog"]
+fact = true
+src = "Added"
+tgt = "Ajouts"
+
+[segments.a7a997d4f608]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Font, size and colours</strong> in Settings &gt; Terminal: a font picker (any fixed-width font; Consolas and Cascadia Mono first on Windows), a font size from 8 to 32 and colour schemes (TERM-126, <a href="https://github.com/adramelech/MyXterm/issues/311">#311</a>).'''
+tgt = '''<strong>Police, taille et couleurs</strong> dans Settings &gt; Terminal : un sélecteur de police (toute police à chasse fixe ; Consolas et Cascadia Mono en premier sous Windows), une taille de police de 8 à 32 et des schémas de couleurs (TERM-126, <a href="https://github.com/adramelech/MyXterm/issues/311">#311</a>).'''
+
+[segments.16f6a0338a61]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Your own terminal colours:</strong> 16 ANSI colours over the scheme, pasted as <code>#RRGGBB</code> or set by a script (TERM-126, <a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>).'''
+tgt = '''<strong>Vos propres couleurs de terminal :</strong> 16 couleurs ANSI par-dessus le schéma, collées sous la forme <code>#RRGGBB</code> ou définies par un script (TERM-126, <a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>).'''
+
+[segments.334cc6f21d56]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Ctrl+C copies, Ctrl+V pastes</strong> on Windows and Linux, two options, both off by default (TERM-127, <a href="https://github.com/adramelech/MyXterm/issues/302">#302</a>).'''
+tgt = '''<strong>Ctrl+C copie, Ctrl+V colle</strong> sous Windows et Linux, deux options, toutes deux désactivées par défaut (TERM-127, <a href="https://github.com/adramelech/MyXterm/issues/302">#302</a>).'''
+
+[segments.c7320c2bb7b1]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Close tabs without the question:</strong> "Confirm closing live sessions" can be turned off; PROD sessions still ask (TERM-105, <a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>).'''
+tgt = '''<strong>Fermer des onglets sans la question :</strong> « Confirm closing live sessions » peut être désactivé ; les sessions PROD demandent toujours (TERM-105, <a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>).'''
+
+[segments.ceb9e41100d4]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>The paste question shows what you paste,</strong> with line numbers and visible line breaks, tabs and control characters (TERM-009, <a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>).'''
+tgt = '''<strong>La question de collage montre ce que vous collez,</strong> avec les numéros de ligne et les sauts de ligne, tabulations et caractères de contrôle rendus visibles (TERM-009, <a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>).'''
+
+[segments.5ac1a05ba094]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Middle-click a saved session</strong> to open it in a new tab (SESS-104, <a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>).'''
+tgt = '''<strong>Un clic du milieu sur une session enregistrée</strong> l’ouvre dans un nouvel onglet (SESS-104, <a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>).'''
+
+[segments.75925306dfac]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Arrange saved sessions by hand</strong> by dragging or with Alt+Up / Alt+Down (SESS-122, <a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>).'''
+tgt = '''<strong>Ordonner les sessions enregistrées à la main</strong> par glisser-déposer ou avec Alt+Up / Alt+Down (SESS-122, <a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>).'''
+
+[segments.bb8ca9f367d9]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>RDP keep-alive:</strong> Edit session &gt; Keep alive moves the remote pointer one pixel and back after 1 to 29 idle minutes; no keys or clicks are sent (PROTO-003, <a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>).'''
+tgt = '''<strong>Keep-alive RDP :</strong> Edit session &gt; Keep alive déplace le pointeur distant d’un pixel puis le ramène après 1 à 29 minutes d’inactivité ; aucune touche ni aucun clic n’est envoyé (PROTO-003, <a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>).'''
+
+[segments.36e5bf1756a6]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Remote command with the built-in SSH engine,</strong> and <strong>Become root after sign-in</strong> (<code>su -</code> or <code>sudo -i</code>) with both engines. MyXterm never stores or sends the password (AUTO-107, <a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>).'''
+tgt = '''<strong>Commande distante avec le moteur SSH intégré,</strong> et <strong>Become root after sign-in</strong> (<code>su -</code> ou <code>sudo -i</code>) avec les deux moteurs. MyXterm ne stocke ni n’envoie jamais le mot de passe (AUTO-107, <a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>).'''
+
+[segments.95b7970fdca8]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Terminal type per session:</strong> xterm-256color (default), xterm, vt220, vt100 or another name (TERM-126)."
+tgt = "<strong>Type de terminal par session :</strong> xterm-256color (par défaut), xterm, vt220, vt100 ou un autre nom (TERM-126)."
+
+[segments.8770a3bba992]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Zoom with Ctrl + mouse wheel</strong> over a terminal pane, also over programs that use the mouse (TERM-103, <a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>).'''
+tgt = '''<strong>Zoom avec Ctrl + molette</strong> sur un volet de terminal, y compris sur les programmes qui utilisent la souris (TERM-103, <a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>).'''
+
+[segments.c5aa611344d5]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Chocolatey package</strong> (<code>choco install myxterm</code>): installs the release's MSI after checking its SHA-256 from <code>SHA256SUMS</code>; waiting for moderation."
+tgt = "<strong>Paquet Chocolatey</strong> (<code>choco install myxterm</code>) : installe le MSI de la version après avoir vérifié son SHA-256 d’après <code>SHA256SUMS</code> ; en attente de modération."
+
+[segments.9df2c7ed6312]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>Windows window diagnostics log:</strong> <code>MYXTERM_DEBUG_WINDOW_LOG=&lt;file&gt;</code> writes the window's activation, focus and title-bar messages (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>).'''
+tgt = '''<strong>Journal de diagnostic de la fenêtre sous Windows :</strong> <code>MYXTERM_DEBUG_WINDOW_LOG=&lt;file&gt;</code> écrit les messages d’activation, de focus et de barre de titre de la fenêtre (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>).'''
+
+[segments.a4af8fa32e71]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>VNC in a MyXterm tab</strong> (PROTO-004): the protocol library, the helper process <code>myxterm-vnc-engine</code> (in every package), the tab itself and VNC options in the session editor."
+tgt = "<strong>VNC dans un onglet MyXterm</strong> (PROTO-004) : la bibliothèque de protocole, le processus auxiliaire <code>myxterm-vnc-engine</code> (dans chaque paquet), l’onglet lui-même et les options VNC dans l’éditeur de session."
+
+[segments.2a6141e43be0]
+pages = ["docs/changelog"]
+fact = true
+src = "Changed"
+tgt = "Modifications"
+
+[segments.e6aa1bc8781d]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Update checks are on by default:</strong> MyXterm looks for new versions at launch and once a day. It fetches a small signed file from github.com and sends no identifiers, version or system details. The first launch says so in a notice."
+tgt = "<strong>La recherche de mises à jour est activée par défaut :</strong> MyXterm cherche de nouvelles versions au lancement et une fois par jour. Il récupère un petit fichier signé sur github.com et n’envoie aucun identifiant, ni détail sur la version ou le système. Le premier lancement l’indique dans une notification."
+
+[segments.85dedee192fa]
+pages = ["docs/changelog"]
+fact = true
+src = '''<strong>VNC sessions open in a MyXterm tab by default,</strong> like RDP, also through an SSH tunnel with your keys or agent. A PROD session to a VNC server without TLS no longer opens; for other sessions, a server without TLS asks once per host and port. Settings &gt; Remote desktop &gt; "VNC client" can send sessions to the system VNC app instead (PROTO-004).'''
+tgt = "<strong>Les sessions VNC s’ouvrent par défaut dans un onglet MyXterm,</strong> comme RDP, y compris à travers un tunnel SSH avec vos clés ou votre agent. Une session PROD vers un serveur VNC sans TLS ne s’ouvre plus ; pour les autres sessions, un serveur sans TLS demande une fois par hôte et port. Settings &gt; Remote desktop &gt; « VNC client » peut envoyer les sessions vers l’application VNC du système à la place (PROTO-004)."
+
+[segments.1246fc93bca0]
+pages = ["docs/changelog"]
+fact = true
+src = "Fixed"
+tgt = "Corrections"
+
+[segments.f7e5d0658811]
+pages = ["docs/changelog"]
+fact = true
+src = '''Windows 10 releases before 2004, such as 1809: a press on the title bar fell through to the desktop, so the window could not be moved with the mouse. MyXterm now draws without DirectComposition there, and the window can be moved, resized, minimized and closed with the mouse again; a user confirmed it on 1809 (BUG-136, <a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>).'''
+tgt = '''Versions de Windows 10 antérieures à 2004, comme la 1809 : un appui sur la barre de titre traversait jusqu’au bureau, la fenêtre ne pouvait donc pas être déplacée. MyXterm dessine désormais sans DirectComposition dans ce cas, et la fenêtre peut de nouveau être déplacée, redimensionnée, réduite et fermée à la souris ; un utilisateur l’a confirmé sous 1809 (BUG-136, <a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>).'''
+
+[segments.1ca4a1e315cc]
+pages = ["docs/changelog"]
+fact = true
+src = '''Windows: the empty part of MyXterm's top row and tab bar now moves the window, with Snap, double-click to maximize and the window menu on right-click (BUG-130, <a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>). The window could also not be moved with "Menus and commands" hidden on macOS and on Linux with MyXterm's own frame (BUG-129).'''
+tgt = '''Windows : la partie vide de la rangée du haut et de la barre d’onglets de MyXterm déplace désormais la fenêtre, avec Snap, le double-clic pour agrandir et le menu de la fenêtre au clic droit (BUG-130, <a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>). La fenêtre ne pouvait pas non plus être déplacée avec « Menus and commands » masqué sous macOS et sous Linux avec le cadre propre à MyXterm (BUG-129).'''
+
+[segments.a563bc4d3fc4]
+pages = ["docs/changelog"]
+fact = true
+src = '''The Sessions sidebar stays hidden after a restart (BUG-137), the Files panel no longer reopens after you close it (BUG-134) and the Hosts page remembers List or Cards (BUG-133, <a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>).'''
+tgt = '''La barre latérale Sessions reste masquée après un redémarrage (BUG-137), le panneau Files ne se rouvre plus après que vous l’avez fermé (BUG-134) et la page Hosts retient List ou Cards (BUG-133, <a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>).'''
+
+[segments.7959fa18f19c]
+pages = ["docs/changelog"]
+fact = true
+src = '''SSH user names with <code>@</code>, such as <code>admin@target</code> for bastion and PAM gateways, were refused; they now work in quick connect, the session editor, jump hosts and tunnels (BUG-132, <a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>).'''
+tgt = '''Les noms d’utilisateur SSH avec <code>@</code>, comme <code>admin@target</code> pour les bastions et les passerelles PAM, étaient refusés ; ils fonctionnent désormais dans la connexion rapide, l’éditeur de session, les hôtes de rebond et les tunnels (BUG-132, <a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>).'''
+
+[segments.84a3248a0486]
+pages = ["docs/changelog"]
+fact = true
+src = '''Ctrl+PgUp / Ctrl+PgDn can go to the program: Settings &gt; Terminal "Ctrl+PgUp / Ctrl+PgDn switch tabs" is on by default; off, the keys reach vim, tmux and mc (BUG-135, <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).'''
+tgt = '''Ctrl+PgUp / Ctrl+PgDn peuvent aller au programme : l’option « Ctrl+PgUp / Ctrl+PgDn switch tabs » de Settings &gt; Terminal est activée par défaut ; désactivée, les touches atteignent vim, tmux et mc (BUG-135, <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).'''
+
+[segments.3e7838a0a716]
+pages = ["docs/changelog"]
+fact = true
+src = '''Dragging a selection above or below the terminal now scrolls it, also into the scrollback (BUG-131, <a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>).'''
+tgt = '''Faire glisser une sélection au-dessus ou au-dessous du terminal le fait maintenant défiler, y compris dans l’historique de défilement (BUG-131, <a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>).'''
+
+[segments.7a8eb245dfd5]
+pages = ["docs/changelog"]
+fact = true
+src = '''Windows: terminal text is sharp when font smoothing is off (BUG-128, <a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>).'''
+tgt = '''Windows : le texte du terminal est net quand le lissage des polices est désactivé (BUG-128, <a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>).'''
+
+[segments.83f6c07524d8]
+pages = ["docs/changelog"]
+fact = true
+src = "Updates: the install button is no longer hidden below the release notes, and a found update is announced with a notice."
+tgt = "Mises à jour : le bouton d’installation n’est plus caché sous les notes de version, et une mise à jour trouvée est annoncée par une notification."
+
+[segments.5c9b7a4e6183]
+pages = ["docs/changelog"]
+fact = true
+src = "The Terminal section of Settings named the wrong zoom shortcuts on Windows and Linux; they are Ctrl+= / Ctrl+- / Ctrl+0."
+tgt = "La section Terminal de Settings indiquait de mauvais raccourcis de zoom sous Windows et Linux ; ce sont Ctrl+= / Ctrl+- / Ctrl+0."
+
+[segments.4c5e3b2dde58]
+pages = ["docs/changelog"]
+fact = true
+src = "The RDP and VNC certificate card explains an untrusted certificate in words instead of the TLS library's error text."
+tgt = "La fiche de certificat RDP et VNC explique un certificat non approuvé avec des mots, au lieu du texte d’erreur de la bibliothèque TLS."
+
+[segments.8f6fb4eb7f42]
+pages = ["docs/changelog"]
+fact = true
+src = "Security"
+tgt = "Sécurité"
+
+[segments.bbbdfb62d50d]
+pages = ["docs/changelog"]
+fact = true
+src = "The RDP engine no longer writes its memory to disk on a crash: it turns core dumps off before it reads anything from the app (on Linux it also refuses debugger attachment from other processes of the same user), and an internal error on any of its threads ends the helper at once."
+tgt = "Le moteur RDP n’écrit plus sa mémoire sur le disque en cas de plantage : il désactive les core dumps avant de lire quoi que ce soit venant de l’application (sous Linux, il refuse aussi l’attachement d’un débogueur par d’autres processus du même utilisateur), et une erreur interne sur l’un de ses threads arrête aussitôt le programme auxiliaire."
+
 [segments.54a46c644c4e]
 pages = ["docs/changelog"]
 fact = true
@@ -17640,18 +17951,6 @@ pages = ["docs/changelog"]
 fact = true
 src = "Fixes for what users reported after 0.1.0 and 0.1.1: the mouse in terminal programs, jump hosts from <code>~/.ssh/config</code>, the Files panel following the terminal folder, the MobaXterm import, scrolling tool pages, the window's size and place, the Tunnels page in dark themes, typing on a Windows COM port, and RDP to servers with Remote Desktop licensing. The Microsoft Store version now needs Windows 11."
 tgt = "Correctifs pour ce que des utilisateurs ont signalé après la 0.1.0 et la 0.1.1 : la souris dans les programmes du terminal, les hôtes de rebond de <code>~/.ssh/config</code>, le panneau Fichiers qui suit le dossier du terminal, l’import MobaXterm, le défilement des pages d’outils, la taille et la position de la fenêtre, la page Tunnels dans les thèmes sombres, la saisie sur un port COM sous Windows et le RDP vers des serveurs avec licences Bureau à distance. La version du Microsoft Store exige désormais Windows 11."
-
-[segments.a3c71b90162b]
-pages = ["docs/changelog"]
-fact = true
-src = "Known limitations"
-tgt = "Limites connues"
-
-[segments.e1c07f74bb91]
-pages = ["docs/changelog"]
-fact = true
-src = '''The known limitations of <a href="#v0.1.0-limitations">0.1.0</a> still apply.'''
-tgt = '''Les limites connues de la <a href="#v0.1.0-limitations">0.1.0</a> s’appliquent toujours.'''
 
 [segments.162d05422692]
 pages = ["docs/changelog"]
@@ -17671,12 +17970,6 @@ fact = true
 src = "Covered by automated tests only, not checked by hand: serial on Windows with a real COM port; Shift+wheel; the RDP modifier keys; the socket folder fix; the first-window fit on small screens; Shift+drag selection over mc, htop, vim and tmux; the tool-page scrollbar on Windows and macOS. No imported <code>~/.ssh/config</code> host was connected through a real jump host. Follow terminal folder was not checked on Check Point, and the Tunnels colours not fully on Linux. The Store package has not been checked by installing it from the Store."
 tgt = "Couvert par des tests automatiques seulement, sans vérification à la main : le port série sous Windows avec un vrai port COM ; Shift+molette ; les touches de modification en RDP ; le correctif du dossier des sockets ; l’ajustement de la première fenêtre aux petits écrans ; la sélection avec Shift+glisser dans mc, htop, vim et tmux ; la barre de défilement des pages d’outils sous Windows et macOS. Aucun hôte importé de <code>~/.ssh/config</code> n’a été connecté à travers un vrai hôte de rebond. Follow terminal folder n’a pas été vérifié sur Check Point, ni les couleurs de Tunnels entièrement sous Linux. Le paquet du Store n’a pas été vérifié en l’installant depuis le Store."
 
-[segments.6b02e0d363a4]
-pages = ["docs/changelog"]
-fact = true
-src = "Added"
-tgt = "Ajouts"
-
 [segments.2e21065240f5]
 pages = ["docs/changelog"]
 fact = true
@@ -17695,23 +17988,11 @@ fact = true
 src = "<strong>RDP and VNC sessions in the MobaXterm import</strong>, with host, port, user name (RDP), folder and comment. Sessions reached through an SSH gateway or an RD Gateway are skipped with the reason; admin-console mode, a remote command, VNC view-only and proxy settings are listed as not applied. Passwords are still never imported (BUG-097)."
 tgt = "<strong>Sessions RDP et VNC dans l’import MobaXterm</strong>, avec hôte, port, nom d’utilisateur (RDP), dossier et commentaire. Les sessions atteintes par une passerelle SSH ou une RD Gateway sont ignorées avec la raison ; le mode console d’administration, une commande distante, le VNC en lecture seule et les réglages de proxy sont listés comme non appliqués. Les mots de passe ne sont toujours jamais importés (BUG-097)."
 
-[segments.2a6141e43be0]
-pages = ["docs/changelog"]
-fact = true
-src = "Changed"
-tgt = "Modifications"
-
 [segments.a47f1ac5daa7]
 pages = ["docs/changelog"]
 fact = true
 src = '''<strong>Microsoft Store package:</strong> keeps Windows' file and registry virtualization on and excludes only <code>%APPDATA%\MyXterm</code> and <code>%LOCALAPPDATA%\MyXterm</code>, as the Store's policy asks, so sessions and settings stay in the same folders as with the .msi and zip. That needs Windows 11; on Windows 10 use the .msi, zip or winget package (APP-102, <a href="https://github.com/adramelech/MyXterm/pull/209">#209</a>).'''
 tgt = '''<strong>Paquet Microsoft Store :</strong> garde activée la virtualisation des fichiers et du registre de Windows et n’exclut que <code>%APPDATA%\MyXterm</code> et <code>%LOCALAPPDATA%\MyXterm</code>, comme l’exige la politique du Store, de sorte que les sessions et les réglages restent dans les mêmes dossiers qu’avec le .msi et le zip. Cela exige Windows 11 ; sous Windows 10, utilisez le paquet .msi, zip ou winget (APP-102, <a href="https://github.com/adramelech/MyXterm/pull/209">#209</a>).'''
-
-[segments.1246fc93bca0]
-pages = ["docs/changelog"]
-fact = true
-src = "Fixed"
-tgt = "Corrections"
 
 [segments.dc19b16e0d1b]
 pages = ["docs/changelog"]
@@ -17796,12 +18077,6 @@ pages = ["docs/changelog"]
 fact = true
 src = "RDP tab: Shift, Ctrl, Alt or Win could stay held on the remote computer after a capital typed with Caps Lock or text from auto-type, dictation or automation tools; each such modifier is now released right after its key, and every click and wheel turn first gives the remote exactly the modifiers you hold (BUG-121)."
 tgt = "Onglet RDP : Shift, Ctrl, Alt ou Win pouvaient rester enfoncées sur l’ordinateur distant après une majuscule tapée avec Verr. Maj ou du texte venant de la saisie automatique, de la dictée ou d’outils d’automatisation ; chaque modificateur de ce type est maintenant relâché juste après sa touche, et chaque clic et chaque cran de molette donnent d’abord à l’ordinateur distant exactement les modificateurs que vous tenez (BUG-121)."
-
-[segments.8f6fb4eb7f42]
-pages = ["docs/changelog"]
-fact = true
-src = "Security"
-tgt = "Sécurité"
 
 [segments.ab4900297a6a]
 pages = ["docs/changelog"]
@@ -21217,11 +21492,11 @@ fact = true
 src = "Send the pager command after login"
 tgt = "Envoyer la commande de pagination après la connexion"
 
-[segments.53cceb9b3da2]
+[segments.fd3c74e0a177]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
 fact = true
-src = '''Login scripts <span class="st st-planned">planned</span> <span class="id">AUTO-107</span>'''
-tgt = '''Scripts de connexion <span class="st st-planned">prévu</span> <span class="id">AUTO-107</span>'''
+src = '''Login scripts <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>'''
+tgt = '''Scripts de connexion <span class="st st-partial">partiel</span> <span class="id">AUTO-107</span>'''
 
 [segments.8a41901b4956]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
@@ -29168,11 +29443,11 @@ pages = ["articles/securecrt-alternatives-network-engineers"]
 src = "If any of these is part of your day, MyXterm is not ready to replace SecureCRT for you."
 tgt = "Si l’un de ces points fait partie de votre quotidien, MyXterm n’est pas prêt à remplacer SecureCRT pour vous."
 
-[segments.703b3cbb5d95]
+[segments.50ce4f995936]
 pages = ["articles/securecrt-alternatives-network-engineers"]
 fact = true
-src = '''<strong>No scripting.</strong> There is no Python or other scripting interface. A command-line launcher <span class="st st-planned">planned</span> <span class="id">API-101</span>, snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span> and login scripts that wait for a prompt and send the pager command <span class="st st-planned">planned</span> <span class="id">AUTO-107</span> are on the roadmap, not built.'''
-tgt = '''<strong>Pas de scripts.</strong> Il n’y a aucune interface de script, Python ou autre. Un lanceur en ligne de commande <span class="st st-planned">prévu</span> <span class="id">API-101</span>, des extraits et macros <span class="st st-planned">prévu</span> <span class="id">AUTO-001</span> et des scripts de connexion qui attendent une invite et envoient la commande du pager <span class="st st-planned">prévu</span> <span class="id">AUTO-107</span> sont sur la feuille de route, pas développés.'''
+src = '''<strong>No scripting.</strong> There is no Python or other scripting interface. A command-line launcher <span class="st st-planned">planned</span> <span class="id">API-101</span>, snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span> and login scripts that wait for a prompt and send the pager command <span class="st st-partial">partial</span> <span class="id">AUTO-107</span> are on the roadmap, not built.'''
+tgt = '''<strong>Pas de scripts.</strong> Il n’y a aucune interface de script, Python ou autre. Un lanceur en ligne de commande <span class="st st-planned">prévu</span> <span class="id">API-101</span>, des extraits et macros <span class="st st-planned">prévu</span> <span class="id">AUTO-001</span> et des scripts de connexion qui attendent une invite et envoient la commande du pager <span class="st st-partial">partiel</span> <span class="id">AUTO-107</span> sont sur la feuille de route, pas développés.'''
 
 [segments.90f10fbcb58b]
 pages = ["articles/securecrt-alternatives-network-engineers"]

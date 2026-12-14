@@ -5,9 +5,83 @@
   <id>tag:myxterm.org,2026:news-uk</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/uk/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news"/>
-  <updated>2026-12-13T00:00:00Z</updated>
+  <updated>2026-12-14T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Два SSH-рушії і картка ключа хоста</title>
+    <id>tag:myxterm.org,2026-12-14:uk/news/two-ssh-engines</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/two-ssh-engines"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>MyXterm уміє запускати системний OpenSSH або власний вбудований рушій. Як вибрати, що перевіряє вбудований рушій і як працює вхід прямо в панелі.</summary>
+    <content type="html">&lt;p&gt;&lt;img src=&quot;https://myxterm.org/assets/crops/editor-detail.png&quot; alt=&quot;Редактор сесії з вибраним PROD, полями SSH і попереднім переглядом команди.&quot;&gt;&lt;/p&gt;
+&lt;p&gt;MyXterm має два способи встановити SSH-підключення, і ви вибираєте один для кожної сесії. Обидва з’явилися 27 листопада 2026 р.&lt;/p&gt;
+&lt;h2 id=&quot;системний-openssh&quot;&gt;Системний OpenSSH&lt;/h2&gt;
+&lt;p&gt;За замовчуванням на macOS і Linux вкладка SSH запускає ваш власний &lt;code&gt;ssh&lt;/code&gt;. Ваші &lt;code&gt;~/.ssh/config&lt;/code&gt;, агент і known_hosts працюють так само, як у будь-якому іншому терміналі. MyXterm запускає його з керувальним сокетом, тож розділені панелі, дубльовані вкладки й панель Files використовують те саме підключення, і входити треба лише раз.&lt;/p&gt;
+&lt;h2 id=&quot;вбудований-рушій&quot;&gt;Вбудований рушій&lt;/h2&gt;
+&lt;p&gt;Другий рушій — власний рушій MyXterm на основі бібліотеки Rust russh (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/0201703&quot;&gt;0201703&lt;/a&gt;). Причини цього вибору описано в &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0004-native-ssh-russh.md&quot;&gt;ADR-0004&lt;/a&gt;. Його вмикає прапорець «Built-in SSH engine» у розділі Advanced SSH редактора сесії (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c206ae0&quot;&gt;c206ae0&lt;/a&gt;). У Windows він використовується за замовчуванням, бо вбудований там OpenSSH не вміє ділити одне підключення між панелями.&lt;/p&gt;
+&lt;p&gt;Що він робить:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Перевірки known_hosts на кожному переході&lt;/strong&gt; ланцюжка jump-хостів: звичайні й хешовані записи, &lt;code&gt;[host]:port&lt;/code&gt;, шаблони та &lt;code&gt;@revoked&lt;/code&gt;. Змінений, відкликаний або нечитабельний ключ — жорстка зупинка. Показуються обидва відбитки, єдина кнопка — Disconnect, і цьому серверу нічого не надсилається.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Брокер автентифікації&lt;/strong&gt;, який пробує агент, потім файли ключів, потім пароль, потім keyboard-interactive, використовуючи лише методи, які пропонує сервер. Кожне запитання ставиться один раз на перехід, а неправильний пароль ніколи не надсилається повторно сам собою.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Jump-хости&lt;/strong&gt; (ланцюжки ProxyJump), оболонка в PTY зі зміною розміру, exec, SFTP і локальні переспрямування портів.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Параметри, яких він ще не підтримує (X11, переспрямування агента й віддалена команда), редактор відхиляє, а не мовчки ігнорує.&lt;/p&gt;
+&lt;h2 id=&quot;вхід-прямо-в-панелі&quot;&gt;Вхід прямо в панелі&lt;/h2&gt;
+&lt;p&gt;З вбудованим рушієм кожне запитання з’являється карткою всередині тієї панелі, яка його поставила, і ніколи окремим вікном (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/fef3cb5&quot;&gt;fef3cb5&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c767083&quot;&gt;c767083&lt;/a&gt;). Панель показує, що відбувається: підключення, перевірка ключа хоста, вхід, відкриття оболонки.&lt;/p&gt;
+&lt;p&gt;Картка ключа хоста показує відбиток і перехід, до якого він належить, з кнопками Trust and save, Trust once і Cancel. У продакшн-сесії в неї немає дії за замовчуванням для Enter. Картки пароля й парольної фрази мають приховане поле, яке очищується після використання. Текст keyboard-interactive подано з позначкою «від сервера, не перевірено».&lt;/p&gt;
+&lt;p&gt;Картка у фоновій вкладці чекає там і ставить на вкладку значок. Вона ніколи не забирає фокус із вкладки, у якій ви друкуєте. Усе, що введено в термінал до відкриття оболонки, відкидається, а не надсилається пізніше.&lt;/p&gt;
+&lt;h2 id=&quot;тести&quot;&gt;Тести&lt;/h2&gt;
+&lt;p&gt;Разом із рушієм з’явилися 22 модульні тести, 17 тестів проти SSH-сервера в тому самому процесі та 9 тестів проти тестових серверів у Docker. Серед них — файли known_hosts, які OpenSSH читає й записує в обидва боки. Результатам на публічних серверах буде присвячено окрему публікацію.&lt;/p&gt;
+&lt;p&gt;Станом на 28 листопада 2026 р. вбудований рушій позначено як частково реалізований у &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt; (SSH-001, SSH-013). Автоматичного повторного підключення й ключів хоста на основі сертифікатів поки немає.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>MyXterm 0.1.3: заголовок вікна в Windows 10 1809, шрифти та власні кольори</title>
+    <id>tag:myxterm.org,2026-12-14:uk/news/myxterm-0-1-3</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/myxterm-0-1-3"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>MyXterm 0.1.3 лагодить заголовок вікна в Windows 10 1809, додає вибір шрифту з Cascadia Mono і власні кольори термінала, а VNC відкриває у вкладці MyXterm.</summary>
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.3&quot;&gt;MyXterm v0.1.3&lt;/a&gt; опубліковано на GitHub. У ньому те, про що просили користувачі після &lt;a href=&quot;https://myxterm.org/uk/news/myxterm-0-1-2-mouse-and-jump-hosts&quot;&gt;0.1.2&lt;/a&gt;. Дякуємо всім, хто писав і повідомляв про проблеми.&lt;/p&gt;
+&lt;h2 id=&quot;додано&quot;&gt;Додано&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Вибір шрифту&lt;/strong&gt; в Налаштування &amp;gt; Термінал, із розміром шрифту та кольоровими схемами. У Windows Consolas і Cascadia Mono стоять у списку першими (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/311&quot;&gt;#311&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Власні 16 кольорів ANSI&lt;/strong&gt; для програм на кшталт Midnight Commander, чиї сині панелі погано читалися (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/238&quot;&gt;#238&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ctrl+C копіює, Ctrl+V вставляє&lt;/strong&gt; — якщо ви цього хочете, у Windows і Linux. Обидва параметри типово вимкнені (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/302&quot;&gt;#302&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Закриття вкладок без запитання&lt;/strong&gt;, крім сесій із позначкою PROD (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/227&quot;&gt;#227&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Запитання під час вставлення показує вставлюваний текст&lt;/strong&gt; рядок за рядком (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/226&quot;&gt;#226&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Клацання середньою кнопкою по збереженій сесії&lt;/strong&gt; відкриває її в новій вкладці (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/259&quot;&gt;#259&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Порядок збережених сесій задається вручну&lt;/strong&gt;: перетягуванням або Alt+Вгору й Alt+Вниз (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/228&quot;&gt;#228&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Keep-alive для RDP&lt;/strong&gt;: вкладка RDP може не давати віддаленому комп’ютеру заблокуватися, поки вас немає (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/288&quot;&gt;#288&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Стати root після входу&lt;/strong&gt; (&lt;code&gt;su -&lt;/code&gt; або &lt;code&gt;sudo -i&lt;/code&gt;) з обома SSH-рушіями (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/292&quot;&gt;#292&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Власний тип термінала для кожної сесії&lt;/strong&gt;, наприклад &lt;code&gt;vt100&lt;/code&gt; для старого мережевого обладнання.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Масштаб Ctrl + колесо миші&lt;/strong&gt; в панелі термінала (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/278&quot;&gt;#278&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;VNC у вкладці MyXterm&lt;/strong&gt; — тепер типово, зокрема через SSH-тунель.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Перевірка оновлень типово ввімкнена&lt;/strong&gt;, а знайдене оновлення показується сповіщенням.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Пакет Chocolatey&lt;/strong&gt;, &lt;code&gt;choco install myxterm&lt;/code&gt;. Він чекає на модерацію в Chocolatey, тому поки не знаходиться.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;виправлено&quot;&gt;Виправлено&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;У Windows 10 1809 та інших версіях до 2004 вікно не можна було пересувати, змінювати йому розмір, згортати й закривати мишею (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/287&quot;&gt;#287&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/221&quot;&gt;#221&lt;/a&gt;). Тепер можна знову, і користувач підтвердив це на 1809. В усіх версіях Windows, крім того, верхній рядок MyXterm рухає вікно.&lt;/li&gt;
+&lt;li&gt;MyXterm запам’ятовує вигляд списку хостів, закриту панель «Файли» та приховану бічну панель сесій (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/212&quot;&gt;#212&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Якщо тягнути виділення за край термінала, він тепер прокручується (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Ctrl+PgUp і Ctrl+PgDn доходять до програм на кшталт vim і tmux; є параметр, щоб вони й далі перемикали вкладки (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Імена користувачів SSH можуть містити &lt;code&gt;@&lt;/code&gt;, наприклад &lt;code&gt;admin@target&lt;/code&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/261&quot;&gt;#261&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;У Windows текст термінала чіткий, коли згладжування шрифтів вимкнено (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/277&quot;&gt;#277&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;У &lt;a href=&quot;https://myxterm.org/uk/docs/changelog#v0.1.3&quot;&gt;примітках до випуску&lt;/a&gt; є всі записи.&lt;/p&gt;
+&lt;h2 id=&quot;що-ще-не-перевірено&quot;&gt;Що ще не перевірено&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Більшість наведеного перевірено лише автоматичними тестами й уручну ще не пробувалася: кольори, попередній перегляд вставлення, закриття без запитання, клацання середньою кнопкою, Ctrl+C і Ctrl+V, Ctrl+PgUp і Ctrl+PgDn, запам’ятовані вигляд і панелі, порядок сесій, keep-alive для RDP, перехід у root, &lt;code&gt;@&lt;/code&gt; в іменах користувачів, масштаб Ctrl + колесо, чіткий текст, вибір шрифту в Windows і Linux та сповіщення про оновлення.&lt;/li&gt;
+&lt;li&gt;Прокручування під час виділення (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;): користувач повідомив, що воно працює; розширення виділення через Shift+клацання ще не підтверджено.&lt;/li&gt;
+&lt;li&gt;VNC у вкладці: уручну пробували лише на macOS. Через SSH-тунель — лише автоматичні тести.&lt;/li&gt;
+&lt;li&gt;Димовий тест зібраного випуску: див. &lt;a href=&quot;https://myxterm.org/uk/docs/changelog#v0.1.3&quot;&gt;примітки до випуску&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;оновлення&quot;&gt;Оновлення&lt;/h2&gt;
+&lt;p&gt;Завантажте 0.1.3 зі &lt;a href=&quot;https://myxterm.org/uk/download&quot;&gt;сторінки завантаження&lt;/a&gt;. Звіряйте кожен файл із &lt;code&gt;SHA256SUMS&lt;/code&gt; (&lt;a href=&quot;https://myxterm.org/uk/articles/is-myxterm-safe-to-install&quot;&gt;як&lt;/a&gt;).&lt;/p&gt;
+&lt;p&gt;Щось досі не так або чогось бракує? Почніть обговорення в &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; або &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;створіть завдання&lt;/a&gt;. Зазвичай ми відповідаємо за кілька годин, щонайбільше за кілька днів.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Про що просили користувачі після 0.1.2 і що ми зробили</title>
     <id>tag:myxterm.org,2026-12-13:uk/news/user-requests-after-0-1-2</id>
