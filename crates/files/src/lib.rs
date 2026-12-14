@@ -17,6 +17,7 @@
 
 #![forbid(unsafe_code)]
 
+mod edit;
 mod ftp;
 pub mod ftp_signin;
 pub mod local;
@@ -25,6 +26,8 @@ mod scp;
 mod sftp;
 mod tree;
 
+pub use edit::{EditAnswer, EditBaseline, EditQuestionKind, MAX_EDIT_BYTES};
+use edit::{EditApprovals, EditShown};
 pub use remote::{Caps, HashCap, NoclobberCommit};
 use remote::{ErrorKind, FsError, Meta, NoHash, RemoteFs, Seal};
 use russh_sftp::client::SftpSession;
@@ -238,6 +241,35 @@ pub enum Event {
         generation: u64,
         items: u64,
         truncated: bool,
+    },
+    /// [`Files::download_edit`] finished: `local` is the private copy (0600 on Unix), `baseline` what the server's file
+    /// was (canonical path, size, time, owner, mode, SHA-256 of the bytes copied). Keep the baseline for
+    /// [`Files::upload_edit`].
+    EditDownloaded {
+        id: u64,
+        name: String,
+        local: String,
+        baseline: EditBaseline,
+        verified: Verified,
+    },
+    /// [`Files::upload_edit`] replaced (or created again) the server's file with the local copy. `baseline` is the new
+    /// one, from our own temporary file before the rename and the SHA-256 we sent (R1 M3): pass it to the next save.
+    EditUploaded {
+        id: u64,
+        name: String,
+        baseline: EditBaseline,
+        verified: Verified,
+        commit: Commit,
+    },
+    /// An edit upload stopped before replacing anything and waits for [`Files::answer_edit`] (or [`Files::cancel`]).
+    /// Never answered by a conflict policy or an "apply to all" answer. `path` is the server path the save is for;
+    /// `detail` a sentence naming what was found. [`EditQuestionKind::Retargeted`] accepts only "keep".
+    EditQuestion {
+        id: u64,
+        name: String,
+        kind: EditQuestionKind,
+        path: String,
+        detail: String,
     },
 }
 
@@ -557,6 +589,11 @@ enum Answer {
         apply_all: bool,
     },
     Cancel(u64),
+    /// The user answered an [`Event::EditQuestion`].
+    Edit {
+        id: u64,
+        answer: EditAnswer,
+    },
 }
 
 /// The user's answer and the (size, mtime) of the existing file the question showed: the answer only applies while
@@ -585,12 +622,29 @@ enum TransferRequest {
         /// Write straight onto the final name (R1 B6), only when the user chose it after [`Event::NeedsDirectWrite`].
         direct: bool,
     },
+    /// [`Files::download_edit`]: one regular file to exactly `local_file`.
+    EditDownload {
+        id: u64,
+        remote: String,
+        local_file: PathBuf,
+    },
+    /// [`Files::upload_edit`]: `local` onto `baseline.path`, checked against the baseline; `approvals` are the user's
+    /// answers to its questions so far.
+    EditUpload {
+        id: u64,
+        local: PathBuf,
+        baseline: Box<EditBaseline>,
+        approvals: EditApprovals,
+    },
 }
 
 impl TransferRequest {
     fn id(&self) -> u64 {
         match self {
-            TransferRequest::Download { id, .. } | TransferRequest::Upload { id, .. } => *id,
+            TransferRequest::Download { id, .. }
+            | TransferRequest::Upload { id, .. }
+            | TransferRequest::EditDownload { id, .. }
+            | TransferRequest::EditUpload { id, .. } => *id,
         }
     }
 
@@ -599,31 +653,45 @@ impl TransferRequest {
             TransferRequest::Download { folder, .. } | TransferRequest::Upload { folder, .. } => {
                 *folder
             }
+            TransferRequest::EditDownload { .. } | TransferRequest::EditUpload { .. } => None,
         }
     }
 
     fn mode(&self) -> Mode {
         match self {
             TransferRequest::Download { mode, .. } | TransferRequest::Upload { mode, .. } => *mode,
+            TransferRequest::EditDownload { .. } | TransferRequest::EditUpload { .. } => Mode::Copy,
         }
     }
 
     fn name(&self) -> String {
         match self {
-            TransferRequest::Download { remote, .. } => basename(remote),
+            TransferRequest::Download { remote, .. }
+            | TransferRequest::EditDownload { remote, .. } => basename(remote),
             TransferRequest::Upload { local, .. } => local
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default(),
+            // The server's name, never the local copy's (R1 B2).
+            TransferRequest::EditUpload { baseline, .. } => basename(&baseline.path),
         }
     }
 
+    /// Sets the answer to a conflict question. Edit transfers take no conflict answers (R1 M1).
     fn set_answer(&mut self, choice: Option<Given>) {
         match self {
             TransferRequest::Download { answer, .. } | TransferRequest::Upload { answer, .. } => {
                 *answer = choice
             }
+            TransferRequest::EditDownload { .. } | TransferRequest::EditUpload { .. } => {}
         }
+    }
+
+    fn is_edit(&self) -> bool {
+        matches!(
+            self,
+            TransferRequest::EditDownload { .. } | TransferRequest::EditUpload { .. }
+        )
     }
 }
 
@@ -909,6 +977,9 @@ enum Stop {
         target: String,
         reason: String,
     },
+    /// An edit upload sent an [`Event::EditQuestion`] about this and waits aside for [`Files::answer_edit`]. Nothing
+    /// has been committed.
+    Ask(Box<EditShown>),
 }
 
 impl From<String> for Stop {
@@ -1133,6 +1204,49 @@ impl Files {
             direct: true,
         }));
         id
+    }
+
+    /// Copies one regular remote file to exactly `local_file` for editing in a local editor (SFTP-006). `local_file`
+    /// must not exist: it is created exclusively, mode 0600 on Unix (never the remote mode). A link is resolved and
+    /// the canonical path reported, folders and special files are refused, and so are files over [`MAX_EDIT_BYTES`]
+    /// (by the size when opened and by the bytes that arrive). Ends with [`Event::EditDownloaded`] carrying the
+    /// [`EditBaseline`], or `TransferFailed` (the local file is then removed). FTP and SCP refuse it.
+    pub fn download_edit(&self, remote_path: impl Into<String>, local_file: PathBuf) -> u64 {
+        let id = self.next_id(self.next_batch());
+        let _ = self
+            .tx
+            .send(Request::Transfer(TransferRequest::EditDownload {
+                id,
+                remote: remote_path.into(),
+                local_file,
+            }));
+        id
+    }
+
+    /// Saves the edited local copy `local_file` back onto `baseline.path` (never onto a name taken from the local file).
+    /// Ignores the conflict policy and "apply to all" answers: whenever the server's file is not the baseline any more
+    /// (changed, missing, a link or resolving elsewhere now) or its owner would change, it asks with
+    /// [`Event::EditQuestion`] and waits for [`Files::answer_edit`]. Written through a temporary file and a checked
+    /// rename, from a snapshot of the local copy; ends with [`Event::EditUploaded`] (the new baseline),
+    /// `TransferSkipped` (answered "keep"), `TransferFailed` or `TransferCancelled`. The local copy is never changed.
+    /// FTP and SCP refuse it (no checked replace there).
+    pub fn upload_edit(&self, local_file: PathBuf, baseline: EditBaseline) -> u64 {
+        let id = self.next_id(self.next_batch());
+        let _ = self.tx.send(Request::Transfer(TransferRequest::EditUpload {
+            id,
+            local: local_file,
+            baseline: Box::new(baseline),
+            approvals: EditApprovals::default(),
+        }));
+        id
+    }
+
+    /// Answers [`Event::EditQuestion`] for `id`. [`EditAnswer::Proceed`] goes on only while the server still shows
+    /// what the question showed (else it asks again) and is ignored for [`EditQuestionKind::Retargeted`];
+    /// [`EditAnswer::Keep`] ends the transfer with nothing written. Unknown ids, and ids of ordinary conflicts, are
+    /// ignored.
+    pub fn answer_edit(&self, id: u64, answer: EditAnswer) {
+        let _ = self.tx.send(Request::Answer(Answer::Edit { id, answer }));
     }
 
     /// Cancels a queued or running transfer (or one waiting on a conflict): it ends with `TransferCancelled` and
@@ -2417,6 +2531,8 @@ struct Done {
     commit: Commit,
     /// (size, mtime) of the source as it was copied: a move removes the source only while it is still exactly that.
     source: (u64, Option<u32>),
+    /// Edit transfers: the baseline to report (downloaded, or the new one after an edit upload).
+    edit: Option<EditBaseline>,
 }
 
 /// Suffix of the temporary file a transfer writes before it is moved into place.
@@ -3474,6 +3590,7 @@ async fn download<F: RemoteFs>(
         verified,
         commit: Commit::Local,
         source: (total, meta.mtime),
+        edit: None,
     })
 }
 
@@ -3748,6 +3865,7 @@ async fn upload<F: RemoteFs>(
             verified,
             commit,
             source: (total, local_mtime),
+            edit: None,
         }),
         Err(e) => {
             fs.abort(&mut dst).await;
@@ -3869,6 +3987,7 @@ async fn upload_in_place<F: RemoteFs>(
             verified,
             commit: Commit::Direct,
             source: (total, source.mtime),
+            edit: None,
         }),
         Err(e) => {
             fs.abort(&mut dst).await;
@@ -5514,6 +5633,8 @@ mod tests {
         sink_opened: AtomicBool,
         /// What `server_software` answers.
         software: Option<String>,
+        /// Refuse every command (an SFTP-only account: no checksum helper).
+        no_exec: AtomicBool,
     }
 
     impl FakeChannels {
@@ -5527,6 +5648,7 @@ mod tests {
                 fail_after_sink: AtomicBool::new(false),
                 sink_opened: AtomicBool::new(false),
                 software: None,
+                no_exec: AtomicBool::new(false),
             })
         }
     }
@@ -5589,6 +5711,9 @@ mod tests {
             max_stdout: usize,
         ) -> BoxFuture<'_, Result<CommandOutput, String>> {
             self.execs.fetch_add(1, Ordering::Relaxed);
+            if self.no_exec.load(Ordering::Relaxed) {
+                return Box::pin(std::future::ready(Err("refused by the test".to_string())));
+            }
             Box::pin(async move {
                 let (prog, args) = match argv[0].as_str() {
                     "sh" => ("/bin/sh", &argv[1..]),
@@ -6075,5 +6200,592 @@ mod tests {
         h.files.download(format!("{}/sub", h.remote()), h.local());
         assert!(matches!(h.next(), Event::TransferFailed { .. }));
         assert_eq!(std::fs::read_dir(h.local()).expect("ls").count(), 0);
+    }
+
+    // ---- SFTP-006: edit in a local editor, safe save (SFTP_EDIT_R1) ----
+
+    impl Harness {
+        fn edit_down(&self, remote: &str, local: &Path) -> EditBaseline {
+            self.files.download_edit(remote, local.to_path_buf());
+            match self.next() {
+                Event::EditDownloaded {
+                    local: at,
+                    baseline,
+                    ..
+                } => {
+                    assert_eq!(
+                        at,
+                        local.display().to_string(),
+                        "exactly the path asked for"
+                    );
+                    baseline
+                }
+                other => panic!("expected EditDownloaded, got {other:?}"),
+            }
+        }
+
+        fn edit_up(&self) -> (EditBaseline, Verified) {
+            match self.next() {
+                Event::EditUploaded {
+                    baseline, verified, ..
+                } => (baseline, verified),
+                other => panic!("expected EditUploaded, got {other:?}"),
+            }
+        }
+
+        fn edit_question(&self) -> (u64, EditQuestionKind, String) {
+            match self.next() {
+                Event::EditQuestion { id, kind, path, .. } => (id, kind, path),
+                other => panic!("expected EditQuestion, got {other:?}"),
+            }
+        }
+
+        fn failed(&self) -> String {
+            match self.next() {
+                Event::TransferFailed { message, .. } => message,
+                other => panic!("expected TransferFailed, got {other:?}"),
+            }
+        }
+
+        /// A fresh local folder for one edited file (as the app's private per-file folder).
+        fn edit_dir(&self, tag: &str) -> PathBuf {
+            let d = self.dir.join("edit").join(tag);
+            std::fs::create_dir_all(&d).expect("mkdir");
+            d
+        }
+
+        /// Names in a local folder.
+        fn names_in(dir: &Path) -> Vec<String> {
+            let mut v: Vec<String> = std::fs::read_dir(dir)
+                .expect("ls")
+                .filter_map(Result::ok)
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect();
+            v.sort();
+            v
+        }
+    }
+
+    #[cfg(unix)]
+    fn my_ids(dir: &Path) -> (u32, u32) {
+        use std::os::unix::fs::MetadataExt;
+        let probe = dir.join("ids-probe");
+        std::fs::write(&probe, b"").expect("write");
+        let m = std::fs::metadata(&probe).expect("stat");
+        let _ = std::fs::remove_file(&probe);
+        (m.uid(), m.gid())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn edit_download_is_private_exact_and_names_the_real_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let Some(h) = Harness::start("edit-down") else {
+            return;
+        };
+        let real = h.dir.join("remote/deploy.sh");
+        std::fs::write(&real, b"#!/bin/sh\necho hi\n").expect("write");
+        std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        set_mtime(&real, 1_600_000_000);
+        std::os::unix::fs::symlink("deploy.sh", h.dir.join("remote/current.sh")).expect("link");
+        // A link is resolved and reported as the real file (R1 B4/M7), never followed silently.
+        let local = h.edit_dir("a").join("current.sh");
+        let b = h.edit_down(&format!("{}/current.sh", h.remote()), &local);
+        assert_eq!(b.path, real.display().to_string(), "canonical path");
+        assert_eq!(b.size, 18);
+        assert_eq!(b.mtime, Some(1_600_000_000));
+        assert_eq!(b.sha256, sha256_hex(b"#!/bin/sh\necho hi\n"));
+        assert_eq!(b.permissions.map(|p| p & 0o777), Some(0o755));
+        let (uid, gid) = my_ids(&h.dir);
+        assert_eq!((b.uid, b.gid), (Some(uid), Some(gid)));
+        assert_eq!(
+            std::fs::read(&local).expect("read"),
+            b"#!/bin/sh\necho hi\n"
+        );
+        // 0600 whatever the remote mode: a remote script never lands executable (R1 B1, M9).
+        let mode = std::fs::metadata(&local)
+            .expect("stat")
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600);
+        // Exclusive create: an existing local file is never overwritten, and it isn't removed either.
+        std::fs::write(&local, b"my edits").expect("write");
+        h.files
+            .download_edit(format!("{}/deploy.sh", h.remote()), local.clone());
+        let m = h.failed();
+        assert!(m.contains("couldn't create"), "{m}");
+        assert_eq!(std::fs::read(&local).expect("read"), b"my edits");
+    }
+
+    #[test]
+    fn edit_download_refuses_folders_special_files_and_files_over_8_mib() {
+        let Some(h) = Harness::start("edit-refuse") else {
+            return;
+        };
+        std::fs::create_dir_all(h.dir.join("remote/conf.d")).expect("mkdir");
+        let d = h.edit_dir("r");
+        h.files
+            .download_edit(format!("{}/conf.d", h.remote()), d.join("conf.d"));
+        let m = h.failed();
+        assert!(m.contains("is a folder"), "{m}");
+        // By the server's real size, before anything is written locally.
+        let big = h.dir.join("remote/big.log");
+        std::fs::File::create(&big)
+            .and_then(|f| f.set_len(MAX_EDIT_BYTES + 1))
+            .expect("sparse file");
+        h.files
+            .download_edit(format!("{}/big.log", h.remote()), d.join("big.log"));
+        let m = h.failed();
+        assert!(
+            m.contains("too large to edit") && m.contains("8 MiB"),
+            "{m}"
+        );
+        h.files
+            .download_edit(format!("{}/missing.txt", h.remote()), d.join("missing.txt"));
+        h.failed();
+        assert!(
+            Harness::names_in(&d).is_empty(),
+            "{:?}",
+            Harness::names_in(&d)
+        );
+    }
+
+    #[test]
+    fn edit_upload_lands_on_its_own_remote_path_and_reports_our_baseline() {
+        let Some(h) = Harness::start("edit-up") else {
+            return;
+        };
+        // REG-044: two files with one name in two folders.
+        for sub in ["a", "b"] {
+            std::fs::create_dir_all(h.dir.join("remote").join(sub)).expect("mkdir");
+            std::fs::write(
+                h.dir.join("remote").join(sub).join("nginx.conf"),
+                format!("server {sub}\n"),
+            )
+            .expect("write");
+        }
+        let la = h.edit_dir("1").join("nginx.conf");
+        let lb = h.edit_dir("2").join("nginx.conf");
+        let ba = h.edit_down(&format!("{}/a/nginx.conf", h.remote()), &la);
+        let bb = h.edit_down(&format!("{}/b/nginx.conf", h.remote()), &lb);
+        std::fs::write(&la, b"server a edited\n").expect("write");
+        std::fs::write(&lb, b"server b edited, longer\n").expect("write");
+        h.files.upload_edit(lb.clone(), bb.clone());
+        let (nb, verified) = h.edit_up();
+        h.files.upload_edit(la.clone(), ba.clone());
+        let (na, _) = h.edit_up();
+        assert_eq!(h.remote_file("a/nginx.conf"), b"server a edited\n");
+        assert_eq!(h.remote_file("b/nginx.conf"), b"server b edited, longer\n");
+        assert_eq!(
+            verified,
+            Verified::Sha256(sha256_hex(b"server b edited, longer\n"))
+        );
+        // R1 M3: the new baseline is our own upload (and matches the file as it now is).
+        for (n, local, old) in [(&na, &la, &ba), (&nb, &lb, &bb)] {
+            let data = std::fs::read(local).expect("read");
+            assert_eq!(n.path, old.path);
+            assert_eq!(n.sha256, sha256_hex(&data));
+            assert_eq!(n.size, data.len() as u64);
+            let m = std::fs::metadata(&n.path).expect("stat");
+            assert_eq!(n.mtime, mtime_secs(&m));
+            assert_eq!(
+                (n.uid, n.gid, n.permissions),
+                (old.uid, old.gid, old.permissions)
+            );
+        }
+        // The snapshot is gone and nothing else was left beside the copy or on the server.
+        assert_eq!(
+            Harness::names_in(la.parent().expect("dir")),
+            vec!["nginx.conf"]
+        );
+        assert!(h.leftovers().is_empty());
+        for sub in ["a", "b"] {
+            assert_eq!(
+                Harness::names_in(&h.dir.join("remote").join(sub)),
+                vec!["nginx.conf"]
+            );
+        }
+        // The next save checks against our own upload: it goes straight through.
+        std::fs::write(&la, b"server a, second save\n").expect("write");
+        h.files.upload_edit(la.clone(), na);
+        h.edit_up();
+        assert_eq!(h.remote_file("a/nginx.conf"), b"server a, second save\n");
+
+        // R1 B2: the remote name never comes from the local file name (Windows would store these as `_aux.conf`
+        // and `a_b.txt`).
+        for (remote, local) in [("aux.conf", "_aux.conf"), ("a:b.txt", "a_b.txt")] {
+            std::fs::write(h.dir.join("remote").join(remote), b"original\n").expect("write");
+            let l = h.edit_dir(remote).join(local);
+            let b = h.edit_down(&format!("{}/{remote}", h.remote()), &l);
+            std::fs::write(&l, b"edited\n").expect("write");
+            h.files.upload_edit(l, b);
+            let (nb, _) = h.edit_up();
+            assert_eq!(nb.path, format!("{}/{remote}", h.remote()));
+            assert_eq!(h.remote_file(remote), b"edited\n");
+            assert!(
+                !h.dir.join("remote").join(local).exists(),
+                "{local} must not be created on the server"
+            );
+        }
+    }
+
+    #[test]
+    fn edit_upload_asks_when_the_server_copy_changed_whatever_the_policy() {
+        let Some(h) = Harness::start("edit-changed") else {
+            return;
+        };
+        // R1 M1: a policy (or an "apply to all") never answers an edit question.
+        for (i, policy) in [
+            ConflictPolicy::Ask,
+            ConflictPolicy::Overwrite,
+            ConflictPolicy::NewerOnly,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            h.files.set_conflict_policy(policy);
+            let name = format!("app{i}.conf");
+            let remote = h.dir.join("remote").join(&name);
+            std::fs::write(&remote, b"key = 1\n").expect("write");
+            set_mtime(&remote, 1_600_000_000);
+            let local = h.edit_dir(&name).join(&name);
+            let b = h.edit_down(&remote.display().to_string(), &local);
+            std::fs::write(&local, b"key = mine\n").expect("write");
+
+            // REG-010: someone else saved meanwhile (another size).
+            std::fs::write(&remote, b"key = theirs, longer\n").expect("write");
+            h.files.upload_edit(local.clone(), b.clone());
+            let (id, kind, path) = h.edit_question();
+            assert_eq!(path, remote.display().to_string());
+            assert!(
+                matches!(kind, EditQuestionKind::Changed { size: 21, .. }),
+                "{policy:?}: {kind:?}"
+            );
+            h.files.answer_edit(id, EditAnswer::Keep);
+            assert_eq!(h.skipped(), id);
+            assert_eq!(
+                h.remote_file(&name),
+                b"key = theirs, longer\n",
+                "{policy:?}"
+            );
+            assert_eq!(std::fs::read(&local).expect("read"), b"key = mine\n");
+
+            // Same size, same second: only the SHA-256 tells (R1 M2).
+            std::fs::write(&remote, b"key = 2\n").expect("write");
+            set_mtime(&remote, 1_600_000_000);
+            h.files.upload_edit(local.clone(), b.clone());
+            let (id, kind, _) = h.edit_question();
+            match &kind {
+                EditQuestionKind::Changed {
+                    size: 8,
+                    mtime: Some(1_600_000_000),
+                    sha256: Some(sha),
+                } => assert_eq!(*sha, sha256_hex(b"key = 2\n")),
+                other => panic!("{policy:?}: expected Changed by hash, got {other:?}"),
+            }
+            // A "proceed" applies only to what the question showed: it changed again, so it asks again.
+            std::fs::write(&remote, b"key = 3\n").expect("write");
+            set_mtime(&remote, 1_600_000_000);
+            h.files.answer_edit(id, EditAnswer::Proceed);
+            let (id2, kind, _) = h.edit_question();
+            assert_eq!(id2, id);
+            assert!(matches!(
+                kind,
+                EditQuestionKind::Changed {
+                    sha256: Some(_),
+                    ..
+                }
+            ));
+            // A conflict answer (even "apply to all") is ignored for an edit question.
+            h.files.resolve(id, ConflictChoice::Overwrite, true);
+            h.files.answer_edit(id, EditAnswer::Proceed);
+            let (_, verified) = h.edit_up();
+            assert_eq!(verified, Verified::Sha256(sha256_hex(b"key = mine\n")));
+            assert_eq!(h.remote_file(&name), b"key = mine\n");
+        }
+        assert!(h.leftovers().is_empty(), "{:?}", h.leftovers());
+    }
+
+    #[test]
+    fn edit_upload_of_a_deleted_file_asks_and_never_recreates_it_silently() {
+        let Some(h) = Harness::start("edit-missing") else {
+            return;
+        };
+        let remote = h.dir.join("remote/rotated.log");
+        std::fs::write(&remote, b"old\n").expect("write");
+        let local = h.edit_dir("m").join("rotated.log");
+        let b = h.edit_down(&remote.display().to_string(), &local);
+        std::fs::write(&local, b"new\n").expect("write");
+        std::fs::remove_file(&remote).expect("rm");
+        h.files.upload_edit(local.clone(), b.clone());
+        let (id, kind, _) = h.edit_question();
+        assert_eq!(kind, EditQuestionKind::Missing);
+        h.files.answer_edit(id, EditAnswer::Keep);
+        assert_eq!(h.skipped(), id);
+        assert!(!remote.exists(), "not created again without asking (R1 B4)");
+        // Asked again, and this time created again.
+        h.files.upload_edit(local.clone(), b);
+        let (id, kind, _) = h.edit_question();
+        assert_eq!(kind, EditQuestionKind::Missing);
+        h.files.answer_edit(id, EditAnswer::Proceed);
+        let (nb, _) = h.edit_up();
+        assert_eq!(std::fs::read(&remote).expect("read"), b"new\n");
+        assert_eq!(nb.sha256, sha256_hex(b"new\n"));
+        assert!(h.leftovers().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn edit_upload_never_writes_through_a_path_that_now_leads_elsewhere() {
+        let Some(h) = Harness::start("edit-retarget") else {
+            return;
+        };
+        // 1. The file itself was replaced by a link.
+        let remote = h.dir.join("remote/site.conf");
+        let other = h.dir.join("remote/other.conf");
+        std::fs::write(&remote, b"site\n").expect("write");
+        std::fs::write(&other, b"other\n").expect("write");
+        let local = h.edit_dir("l").join("site.conf");
+        let b = h.edit_down(&remote.display().to_string(), &local);
+        std::fs::write(&local, b"mine\n").expect("write");
+        std::fs::remove_file(&remote).expect("rm");
+        std::os::unix::fs::symlink("other.conf", &remote).expect("link");
+        h.files.upload_edit(local.clone(), b);
+        let (id, kind, path) = h.edit_question();
+        assert_eq!(path, remote.display().to_string());
+        assert_eq!(
+            kind,
+            EditQuestionKind::Retargeted {
+                now: other.display().to_string()
+            }
+        );
+        // "Proceed" can't follow it: the question stays until "keep".
+        h.files.answer_edit(id, EditAnswer::Proceed);
+        h.files.answer_edit(id, EditAnswer::Keep);
+        assert_eq!(h.skipped(), id);
+        assert_eq!(std::fs::read(&other).expect("read"), b"other\n");
+        assert!(
+            std::fs::symlink_metadata(&remote)
+                .expect("lstat")
+                .file_type()
+                .is_symlink()
+        );
+
+        // 2. A folder on the way is a link now (a `releases/1` swapped for a link elsewhere).
+        std::fs::create_dir_all(h.dir.join("remote/releases/1")).expect("mkdir");
+        let app = h.dir.join("remote/releases/1/app.conf");
+        std::fs::write(&app, b"v1\n").expect("write");
+        let local = h.edit_dir("r").join("app.conf");
+        let b = h.edit_down(&app.display().to_string(), &local);
+        std::fs::write(&local, b"mine\n").expect("write");
+        std::fs::rename(
+            h.dir.join("remote/releases/1"),
+            h.dir.join("remote/releases/0"),
+        )
+        .expect("mv");
+        std::os::unix::fs::symlink("0", h.dir.join("remote/releases/1")).expect("link");
+        h.files.upload_edit(local.clone(), b);
+        let (id, kind, _) = h.edit_question();
+        assert_eq!(
+            kind,
+            EditQuestionKind::Retargeted {
+                now: h
+                    .dir
+                    .join("remote/releases/0/app.conf")
+                    .display()
+                    .to_string()
+            }
+        );
+        h.files.answer_edit(id, EditAnswer::Keep);
+        assert_eq!(h.skipped(), id);
+        assert_eq!(
+            std::fs::read(h.dir.join("remote/releases/0/app.conf")).expect("read"),
+            b"v1\n"
+        );
+
+        // 3. A folder is there now.
+        let remote = h.dir.join("remote/now-a-dir");
+        std::fs::write(&remote, b"x\n").expect("write");
+        let local = h.edit_dir("d").join("now-a-dir");
+        let b = h.edit_down(&remote.display().to_string(), &local);
+        std::fs::remove_file(&remote).expect("rm");
+        std::fs::create_dir(&remote).expect("mkdir");
+        h.files.upload_edit(local, b);
+        let (id, kind, _) = h.edit_question();
+        assert!(
+            matches!(kind, EditQuestionKind::Retargeted { .. }),
+            "{kind:?}"
+        );
+        // A cancel ends it too.
+        h.files.cancel(id);
+        assert!(matches!(h.next(), Event::TransferCancelled { .. }));
+        assert!(h.leftovers().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn edit_upload_asks_before_the_owner_would_change() {
+        let Some(h) = Harness::start("edit-owner") else {
+            return;
+        };
+        let (uid, gid) = my_ids(&h.dir);
+        if uid == 0 {
+            eprintln!("running as root: the old owner can always be kept; owner test skipped");
+            return;
+        }
+        let remote = h.dir.join("remote/www.conf");
+        std::fs::write(&remote, b"listen 80\n").expect("write");
+        let local = h.edit_dir("o").join("www.conf");
+        let mut b = h.edit_down(&remote.display().to_string(), &local);
+        // As if another user owned it: the server won't let us give the new file to them.
+        b.uid = Some(uid + 1);
+        std::fs::write(&local, b"listen 8080\n").expect("write");
+        h.files.upload_edit(local.clone(), b.clone());
+        let (id, kind, _) = h.edit_question();
+        assert_eq!(
+            kind,
+            EditQuestionKind::OwnerChange {
+                from: (Some(uid + 1), Some(gid)),
+                to: (Some(uid), Some(gid)),
+            }
+        );
+        h.files.answer_edit(id, EditAnswer::Keep);
+        assert_eq!(h.skipped(), id);
+        assert_eq!(h.remote_file("www.conf"), b"listen 80\n");
+        assert!(h.leftovers().is_empty(), "the temporary file was removed");
+        h.files.upload_edit(local, b);
+        let (id, _, _) = h.edit_question();
+        h.files.answer_edit(id, EditAnswer::Proceed);
+        let (nb, _) = h.edit_up();
+        assert_eq!(nb.uid, Some(uid), "the new baseline is the real owner");
+        assert_eq!(h.remote_file("www.conf"), b"listen 8080\n");
+        assert!(h.leftovers().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_edit_upload_leaves_the_local_copy_untouched() {
+        use std::os::unix::fs::PermissionsExt;
+        let Some(h) = Harness::start("edit-fail") else {
+            return;
+        };
+        let sub = h.dir.join("remote/locked");
+        std::fs::create_dir_all(&sub).expect("mkdir");
+        let remote = sub.join("hosts");
+        std::fs::write(&remote, b"127.0.0.1 localhost\n").expect("write");
+        let local = h.edit_dir("f").join("hosts");
+        let b = h.edit_down(&remote.display().to_string(), &local);
+        std::fs::write(&local, b"edited hosts\n").expect("write");
+        set_mtime(&local, 1_650_000_000);
+        // No temporary file can be created next to it (the file itself is writable): R1 M11.
+        std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o555)).expect("chmod");
+        if std::fs::write(sub.join("probe"), b"").is_ok() {
+            std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+            eprintln!("running as root: folder permissions don't apply; test skipped");
+            return;
+        }
+        h.files.upload_edit(local.clone(), b);
+        let m = h.failed();
+        std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        assert!(m.contains("couldn't create"), "{m}");
+        assert_eq!(std::fs::read(&local).expect("read"), b"edited hosts\n");
+        let lm = std::fs::metadata(&local).expect("stat");
+        assert_eq!(mtime_secs(&lm), Some(1_650_000_000));
+        assert_eq!(
+            Harness::names_in(local.parent().expect("dir")),
+            vec!["hosts"]
+        );
+        assert_eq!(
+            std::fs::read(&remote).expect("read"),
+            b"127.0.0.1 localhost\n"
+        );
+    }
+
+    #[test]
+    fn edit_compare_reads_the_file_when_the_server_has_no_checksum_command() {
+        let Some(server) = sftp_server() else {
+            return;
+        };
+        let ch = FakeChannels::new(server, true, true);
+        ch.no_exec.store(true, Ordering::Relaxed);
+        let h = channels_harness("edit-noexec", ch);
+        assert!(matches!(h.next(), Event::Ready { .. }));
+        let remote = h.dir.join("remote/motd");
+        std::fs::write(&remote, b"hello\n").expect("write");
+        set_mtime(&remote, 1_600_000_000);
+        let local = h.edit_dir("n").join("motd");
+        h.files
+            .download_edit(remote.display().to_string(), local.clone());
+        let b = match h.next() {
+            Event::EditDownloaded {
+                baseline, verified, ..
+            } => {
+                assert!(
+                    matches!(
+                        verified,
+                        Verified::Size {
+                            checksum_unavailable: Some(_)
+                        }
+                    ),
+                    "{verified:?}"
+                );
+                baseline
+            }
+            other => panic!("expected EditDownloaded, got {other:?}"),
+        };
+        assert_eq!(b.sha256, sha256_hex(b"hello\n"));
+        std::fs::write(&local, b"bye!!\n").expect("write");
+        // Same size, same second: the re-read catches it.
+        std::fs::write(&remote, b"HELLO\n").expect("write");
+        set_mtime(&remote, 1_600_000_000);
+        h.files.upload_edit(local.clone(), b.clone());
+        let (id, kind, _) = h.edit_question();
+        assert_eq!(
+            kind,
+            EditQuestionKind::Changed {
+                size: 6,
+                mtime: Some(1_600_000_000),
+                sha256: Some(sha256_hex(b"HELLO\n")),
+            }
+        );
+        h.files.answer_edit(id, EditAnswer::Keep);
+        h.skipped();
+        // Unchanged: it goes through, and the new baseline carries the hash we sent.
+        std::fs::write(&remote, b"hello\n").expect("write");
+        set_mtime(&remote, 1_600_000_000);
+        h.files.upload_edit(local, b);
+        let (nb, _) = h.edit_up();
+        assert_eq!(nb.sha256, sha256_hex(b"bye!!\n"));
+        assert_eq!(std::fs::read(&remote).expect("read"), b"bye!!\n");
+    }
+
+    #[test]
+    fn scp_mode_refuses_edit_transfers() {
+        let Some(h) = scp_harness("edit-scp") else {
+            return;
+        };
+        std::fs::write(h.dir.join("remote/a.conf"), b"x").expect("write");
+        let local = h.local().join("a.conf");
+        h.files
+            .download_edit(format!("{}/a.conf", h.remote()), local.clone());
+        let m = h.failed();
+        assert!(m.contains("needs SFTP"), "{m}");
+        assert!(!local.exists());
+        std::fs::write(&local, b"y").expect("write");
+        let baseline = EditBaseline {
+            path: format!("{}/a.conf", h.remote()),
+            size: 1,
+            mtime: None,
+            sha256: sha256_hex(b"x"),
+            uid: None,
+            gid: None,
+            permissions: None,
+        };
+        h.files.upload_edit(local.clone(), baseline);
+        let m = h.failed();
+        assert!(m.contains("needs SFTP"), "{m}");
+        assert_eq!(h.remote_file("a.conf"), b"x");
+        assert_eq!(std::fs::read(&local).expect("read"), b"y");
     }
 }
