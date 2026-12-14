@@ -394,6 +394,8 @@ pub enum TerminalEvent {
     },
     /// A pane action from the identity strip (APP_REVIEW_R1 #5), acting on this pane.
     Pane(PaneAction),
+    /// TERM-125: the user ran this command line here (echo-checked; see `cmd_history`). The workspace records it.
+    Command(String),
 }
 
 /// The identity strip's pane buttons (APP_REVIEW_R1 #5). The workspace runs them through the same split and close
@@ -438,6 +440,8 @@ pub struct TerminalView {
     ),
     identity: Identity,
     title: String,
+    /// TERM-125: the line being typed, followed for the command history.
+    line_buf: crate::cmd_history::LineBuffer,
     exited: bool,
     /// The size this pane draws at: Settings → Terminal's base size plus this pane's own `zoom`, clamped (TERM-103).
     font_size: f32,
@@ -918,6 +922,7 @@ impl TerminalView {
             palette_key: (crate::theme::theme(), None, None),
             identity,
             title,
+            line_buf: Default::default(),
             exited: false,
             font_size: size::TERMINAL_FONT,
             zoom: 0.0,
@@ -1159,6 +1164,7 @@ impl TerminalView {
                     match result {
                         Ok(secret) if !v.exited => {
                             v.session.scroll_to_bottom();
+                            v.line_buf.poison();
                             v.session.write(saved_password_bytes(secret.expose()));
                             (
                                 format!("Sent the saved password of \u{201c}{label}\u{201d}"),
@@ -1524,6 +1530,7 @@ impl TerminalView {
                 let (bytes, over) = self.type_ahead.take();
                 if !bytes.is_empty() {
                     self.session.scroll_to_bottom();
+                    self.line_buf.poison();
                     self.session.write(bytes);
                 }
                 if over > 0 {
@@ -1607,6 +1614,7 @@ impl TerminalView {
             return;
         }
         self.session.scroll_to_bottom();
+        self.line_buf.poison();
         self.session.write(bytes.to_vec());
         cx.notify();
     }
@@ -1632,6 +1640,7 @@ impl TerminalView {
             return;
         }
         self.session.scroll_to_bottom();
+        self.line_buf.poison();
         self.session.paste(text);
         cx.notify();
     }
@@ -1651,7 +1660,20 @@ impl TerminalView {
         }
         self.typed_at = Some(std::time::Instant::now());
         let submitted = bytes.contains(&b'\r');
+        // TERM-125: follow the line; at Enter, record it only if the terminal shows it (the echo check), read before
+        // the write so the Enter itself can't change the row.
+        let session = &self.session;
+        let finished = self.line_buf.feed(&bytes, || session.cursor_point());
+        let command = finished.and_then(|f| {
+            let screen = self
+                .session
+                .line_before_cursor(crate::cmd_history::MAX_LINE)?;
+            crate::cmd_history::decide(&f, &screen)
+        });
         self.session.write(bytes);
+        if let Some(command) = command {
+            cx.emit(TerminalEvent::Command(command));
+        }
         if submitted {
             cx.emit(TerminalEvent::Submitted);
         }
@@ -1669,6 +1691,8 @@ impl TerminalView {
         if self.broadcast {
             cx.emit(TerminalEvent::Pasted(text.to_string()));
         }
+        let session = &self.session;
+        self.line_buf.paste(text, || session.cursor_point());
         self.session.paste(text);
     }
 
@@ -1970,6 +1994,7 @@ impl TerminalView {
                         // Already sent to the other panes by the one it came from: this pane only.
                         if !self.exited && !self.input_blocked(cx) {
                             self.session.scroll_to_bottom();
+                            self.line_buf.poison();
                             self.session.paste(&text);
                         }
                     } else {
@@ -2377,6 +2402,7 @@ impl TerminalView {
         }
         if let Some(r) = mouse::encode(&ev, mode.encoding) {
             self.settle_type_ahead(cx);
+            self.line_buf.poison();
             self.session.write(r.as_bytes().to_vec());
         }
     }
@@ -2837,6 +2863,7 @@ impl TerminalView {
             self.mouse_cell = Some((col, row));
             if let Some(r) = mouse::encode(&report, mode.encoding) {
                 self.settle_type_ahead(cx);
+                self.line_buf.poison();
                 self.session.write(r.as_bytes().repeat(n));
             }
             return;
@@ -2848,6 +2875,7 @@ impl TerminalView {
             }
             // Alternate screen (vim, less) with 1007 on, as xterm and alacritty do: the wheel becomes cursor keys.
             let key = mouse::alternate_scroll_key(up, mode.app_cursor);
+            self.line_buf.poison();
             self.session.write(key.repeat(n));
         } else {
             self.session.scroll(lines as i32);
@@ -3190,6 +3218,23 @@ impl TerminalView {
     }
 
     /// The one way clipboard text reaches the session, whatever asked for it (the Paste action or a mouse button).
+    /// TERM-125: a command from the history sheet, through the paste path (paste guard, PROD rules), never with
+    /// Enter. Refused, with the reason, when this pane can't take input now.
+    pub(crate) fn insert_command(
+        &mut self,
+        text: &str,
+        cx: &mut Context<Self>,
+    ) -> Result<(), &'static str> {
+        if self.exited {
+            return Err("That terminal has ended: nothing was inserted.");
+        }
+        if self.input_blocked(cx) || self.link_card.is_some() || self.link_focus.is_some() {
+            return Err("That terminal can't take input right now: nothing was inserted.");
+        }
+        self.paste_text(Some(text.to_string()), cx);
+        Ok(())
+    }
+
     fn paste_text(&mut self, text: Option<String>, cx: &mut Context<Self>) {
         let Some(text) = text else {
             return;
@@ -6751,7 +6796,7 @@ mod type_ahead_tests {
 
     /// What the remote shell received.
     #[derive(Clone, Default)]
-    struct Wire(Arc<Mutex<Vec<u8>>>);
+    pub(super) struct Wire(Arc<Mutex<Vec<u8>>>);
     impl std::io::Write for Wire {
         fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
             self.0.lock().expect("wire").extend_from_slice(buf);
@@ -6762,7 +6807,7 @@ mod type_ahead_tests {
         }
     }
     impl Wire {
-        fn text(&self) -> String {
+        pub(super) fn text(&self) -> String {
             String::from_utf8_lossy(&self.0.lock().expect("wire")).into_owned()
         }
     }
@@ -6806,7 +6851,7 @@ mod type_ahead_tests {
     }
 
     /// A focused built-in-engine pane whose stream is open at once; the sign-in pane says when the shell is.
-    fn pane(
+    pub(super) fn pane(
         cx: &mut TestAppContext,
     ) -> (
         Entity<TerminalView>,
@@ -6843,14 +6888,14 @@ mod type_ahead_tests {
     }
 
     /// The session's writer thread is a real thread: give it time (to write, or to show nothing comes).
-    fn settle(cx: &mut VisualTestContext) {
+    pub(super) fn settle(cx: &mut VisualTestContext) {
         for _ in 0..20 {
             std::thread::sleep(Duration::from_millis(10));
             cx.run_until_parked();
         }
     }
 
-    fn connected() -> Request {
+    pub(super) fn connected() -> Request {
         Request::Connected(Connected { hops: Vec::new() })
     }
 
@@ -8683,6 +8728,142 @@ mod ctrl_page_tests {
         let off = terminal_key_context(false);
         assert!(on.contains("Terminal") && !on.contains(CTRL_PAGE_TO_PROGRAM));
         assert!(off.contains("Terminal") && off.contains(CTRL_PAGE_TO_PROGRAM));
+    }
+}
+
+/// TERM-125 (issue #202): what the command history may record from a pane, and the sheet putting one back.
+#[cfg(test)]
+mod command_history_tests {
+    use super::type_ahead_tests::{connected, pane, settle};
+    use super::*;
+    use gpui::TestAppContext;
+
+    /// Review CMD_HISTORY_R1 B3: every write that bypasses `typed()` / `pasted()` marks the line unsure first, so a
+    /// new raw write without it fails here.
+    #[test]
+    fn every_raw_write_poisons_the_line_buffer() {
+        let src = include_str!("terminal_view.rs");
+        let code = src.split("#[cfg(test)]\nmod ").next().unwrap_or(src);
+        let lines: Vec<&str> = code.lines().collect();
+        let mut fn_name = "";
+        let mut seen = 0;
+        for (i, l) in lines.iter().enumerate() {
+            let t = l.trim_start();
+            if let Some(rest) = ["fn ", "pub fn ", "pub(crate) fn ", "pub(super) fn "]
+                .iter()
+                .find_map(|p| t.strip_prefix(p))
+            {
+                fn_name = rest.split(['(', '<']).next().unwrap_or("");
+            }
+            if !(t.contains("session.write(") || t.contains("session.paste(")) {
+                continue;
+            }
+            seen += 1;
+            if matches!(fn_name, "typed" | "pasted") {
+                continue;
+            }
+            let before = lines[i.saturating_sub(3)..i].join("\n");
+            assert!(
+                before.contains("line_buf.poison()"),
+                "line {}: a raw write in fn {fn_name} without line_buf.poison()",
+                i + 1
+            );
+        }
+        assert!(seen >= 10, "the scan found the writes ({seen})");
+    }
+
+    /// Typed keys reach the line buffer; a line the terminal never showed (no echo) is not recorded.
+    #[gpui::test]
+    fn a_line_without_its_echo_is_not_recorded(cx: &mut TestAppContext) {
+        let (term, wire, tx, cx) = pane(cx);
+        tx.try_send(connected()).expect("queue");
+        settle(cx);
+        let got = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+        let sink = got.clone();
+        cx.update(|_, cx| {
+            cx.subscribe(&term, move |_, ev: &TerminalEvent, _| {
+                if let TerminalEvent::Command(c) = ev {
+                    sink.borrow_mut().push(c.clone());
+                }
+            })
+            .detach()
+        });
+        term.update(cx, |t, cx| t.typed(b"hunter2".to_vec(), cx));
+        term.read_with(cx, |t, _| {
+            assert!(t.session.cursor_point().is_some(), "the main screen");
+        });
+        term.update(cx, |t, cx| t.typed(b"\r".to_vec(), cx));
+        settle(cx);
+        assert_eq!(wire.text(), "hunter2\r");
+        assert!(got.borrow().is_empty(), "{:?}", got.borrow());
+    }
+
+    /// The sheet: the filter narrows the list, Enter puts the command into the pane it was opened from, without
+    /// Enter; a closed pane gets nothing and says so.
+    #[gpui::test]
+    fn the_sheet_inserts_the_chosen_command_without_running_it(cx: &mut TestAppContext) {
+        let (term, wire, tx, cx) = pane(cx);
+        tx.try_send(connected()).expect("queue");
+        settle(cx);
+        cx.update(|_, cx| {
+            cx.bind_keys(crate::text_input::key_bindings());
+            for t in ["ls -la", "git status", "uptime"] {
+                crate::cmd_history::record(t, "s1".into(), "web1".into(), false, cx);
+            }
+            crate::cmd_history::record("whoami", "s2".into(), "db".into(), true, cx);
+        });
+        let target = term.downgrade();
+        let sheet = cx.update(|window, cx| {
+            cx.new(|cx| {
+                crate::cmd_history::HistorySheet::new(target, "s1".into(), false, window, cx)
+            })
+        });
+        let closed = std::rc::Rc::new(std::cell::Cell::new(false));
+        let c2 = closed.clone();
+        cx.update(|_, cx| {
+            cx.subscribe(&sheet, move |_, _: &crate::cmd_history::SheetEvent, _| {
+                c2.set(true)
+            })
+            .detach()
+        });
+        cx.update(|window, cx| {
+            window.replace_root(cx, |_, _| SheetHost(term.clone(), sheet.clone()));
+        });
+        cx.run_until_parked();
+        cx.simulate_input("GIT");
+        cx.run_until_parked();
+        cx.simulate_keystrokes("enter");
+        settle(cx);
+        assert_eq!(wire.text(), "git status", "inserted, not run");
+        assert!(closed.get());
+    }
+
+    /// A pane that has ended takes nothing from the sheet.
+    #[gpui::test]
+    fn an_ended_pane_takes_nothing(cx: &mut TestAppContext) {
+        let (term, wire, tx, cx) = pane(cx);
+        tx.try_send(connected()).expect("queue");
+        settle(cx);
+        let r = term.update(cx, |t, cx| {
+            t.exited = true;
+            t.insert_command("ls", cx)
+        });
+        assert!(r.is_err());
+        assert_eq!(wire.text(), "");
+    }
+
+    /// The pane with the sheet over it, as the workspace draws them.
+    struct SheetHost(
+        Entity<TerminalView>,
+        Entity<crate::cmd_history::HistorySheet>,
+    );
+    impl Render for SheetHost {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .size_full()
+                .child(self.0.clone())
+                .child(self.1.clone())
+        }
     }
 }
 

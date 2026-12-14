@@ -6,6 +6,9 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+### Added
+- **Command history (issue #202, TERM-125)**: Tools > Command history… (menu bar and command box) lists the commands you ran in the terminal, newest first, with a filter (every word must match, case ignored). Enter or a double-click puts the command into the terminal you opened it from, through the paste check, without running it; ⌘C (Ctrl+Shift+C) copies it, Delete removes it. "This session" is the default; "All sessions" shows where each command came from and marks PROD ones, and inserting a command from another session into a PROD terminal says so. Only lines the terminal showed as you typed them are kept, so text typed at a password prompt that doesn't echo is never recorded; lines at secret prompts (password, passphrase, token, key, PIN, code), lines that look like they carry a secret (`-pX`, `--password`, `*_TOKEN=`, `Authorization:`, `user:pass@` in a URL) and lines that start with a space are skipped too. This is best effort: use Pause recording, Delete or Clear all for anything else. Kept in memory only (at most 1000 commands) and gone when you quit. Lines edited with arrow keys, Tab completion or shell history are not recorded in this first version. No shortcut yet. Covered by automated tests; not yet checked by hand.
+
 ### Fixed
 - **Opening a dropped session again reconnects it (issue #327, BUG-140)**: after "Connection lost", double-clicking the session in the sidebar (or opening it from the Hosts page) only switched to the dead tab. It now reconnects that tab in place, as the Reconnect bar under the pane does; a PROD session asks for a second open (or R in the pane). A session whose tab is still connected is only shown, as before; Shift+double-click still opens another tab. Covered by automated tests; not yet checked by hand.
 
