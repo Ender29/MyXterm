@@ -312,6 +312,109 @@ impl Scheme {
     }
 }
 
+/// The user's own colours over the chosen scheme (issue #238, Settings → Terminal → Custom colours): the 16 ANSI
+/// colours, and optionally the foreground, background and cursor. `Copy` and small, so a pane compares it every frame
+/// without allocating.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ColorOverrides {
+    pub ansi: [u32; 16],
+    pub foreground: Option<u32>,
+    pub background: Option<u32>,
+    pub cursor: Option<u32>,
+}
+
+/// The classic VGA / xterm colours (black background), the usual fix for Midnight Commander's blue panels; the
+/// colours of issue #238. Foreground, background and cursor follow.
+pub const CLASSIC_COLORS: [u32; 19] = [
+    0x000000, 0xBB0000, 0x00BB00, 0xBBBB00, 0x0000BB, 0xBB00BB, 0x00BBBB, 0xBBBBBB, 0x555555,
+    0xFF5555, 0x55FF55, 0xFFFF55, 0x5555FF, 0xFF55FF, 0x55FFFF, 0xFFFFFF, 0xBBBBBB, 0x000000,
+    0x00FF00,
+];
+
+impl ColorOverrides {
+    /// Reads colours from free text: every `#RRGGBB` or bare 6-digit hex word, in order. 16 are the ANSI colours;
+    /// 17, 18 or 19 add the foreground, background and cursor. So a pasted list, a settings line or a script of
+    /// `printf '\033]4;%d;%s\007'` lines with `\033]10;…` / `11` / `12` after them all work. Nothing found: `Ok(None)`.
+    pub fn parse(text: &str) -> Result<Option<ColorOverrides>, String> {
+        // With any `#` in the text only `#RRGGBB` counts (a script's numbers such as 100000 are not colours);
+        // without one, every 6-digit hex word does (`BB0000 00BB00 …`).
+        let hashed = text.contains('#');
+        let found: Vec<u32> = text
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '#')
+            .filter_map(|w| {
+                let hex = match w.strip_prefix('#') {
+                    Some(h) => h,
+                    None if hashed => return None,
+                    None => w,
+                };
+                if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+                    return None;
+                }
+                u32::from_str_radix(hex, 16).ok()
+            })
+            .collect();
+        match found.len() {
+            0 => Ok(None),
+            16..=19 => Ok(Some(ColorOverrides::from_list(&found))),
+            n => Err(format!(
+                "Found {n} colour{}: give 16 (ANSI 0 to 15), then optionally the foreground, background and cursor.",
+                if n == 1 { "" } else { "s" }
+            )),
+        }
+    }
+
+    /// From 16 to 19 colours in order (see [`Self::parse`]); extra ones are ignored, missing ANSI ones are black.
+    pub fn from_list(c: &[u32]) -> ColorOverrides {
+        let mut ansi = [0u32; 16];
+        for (a, v) in ansi.iter_mut().zip(c) {
+            *a = *v;
+        }
+        ColorOverrides {
+            ansi,
+            foreground: c.get(16).copied(),
+            background: c.get(17).copied(),
+            cursor: c.get(18).copied(),
+        }
+    }
+
+    /// The colours as `#RRGGBB` words, in the order [`Self::parse`] reads them.
+    pub fn to_words(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.ansi.iter().map(|c| format!("#{c:06X}")).collect();
+        for c in [self.foreground, self.background, self.cursor] {
+            match c {
+                Some(c) => out.push(format!("#{c:06X}")),
+                None => break,
+            }
+        }
+        out
+    }
+}
+
+impl Palette {
+    /// This palette with the user's colours on top (see [`ColorOverrides`]). Black text is ANSI black, as in
+    /// xterm (Midnight Commander draws black text on cyan); the character under a block cursor is black or white,
+    /// whichever reads better on the cursor.
+    pub fn with_overrides(mut self, o: &ColorOverrides) -> Palette {
+        self.ansi = o.ansi;
+        self.black_text = o.ansi[0];
+        if let Some(f) = o.foreground {
+            self.foreground = f;
+        }
+        if let Some(b) = o.background {
+            self.background = b;
+        }
+        if let Some(cur) = o.cursor {
+            self.cursor = cur;
+            self.cursor_text = if contrast_ratio(cur, 0x000000) >= contrast_ratio(cur, 0xFFFFFF) {
+                0x000000
+            } else {
+                0xFFFFFF
+            };
+        }
+        self
+    }
+}
+
 /// WCAG 2.x relative luminance of a `0xRRGGBB` colour.
 pub fn relative_luminance(c: u32) -> f64 {
     let lin = |v: u32| {
@@ -425,6 +528,71 @@ impl Palette {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #238: the reporter's script, pasted as is, gives the 16 colours and the foreground, background and
+    /// cursor it sets with OSC 10 / 11 / 12.
+    #[test]
+    fn custom_colours_come_from_a_pasted_list_or_script() {
+        let script = "colors=(\n    '#000000'\n    '#BB0000'\n    '#00BB00'\n    '#BBBB00'\n    '#0000BB'\n    '#BB00BB'\n    '#00BBBB'\n    '#BBBBBB'\n    '#555555'\n    '#FF5555'\n    '#55FF55'\n    '#FFFF55'\n    '#5555FF'\n    '#FF55FF'\n    '#55FFFF'\n    '#FFFFFF'\n)\nfor i in \"${!colors[@]}\"; do\n    printf '\\033]4;%d;%s\\007' \"$i\" \"${colors[$i]}\"\ndone\nprintf '\\033]10;#BBBBBB\\007'\nprintf '\\033]11;#000000\\007'\nprintf '\\033]12;#00FF00\\007'\n";
+        let o = ColorOverrides::parse(script).expect("ok").expect("colours");
+        assert_eq!(o, ColorOverrides::from_list(&CLASSIC_COLORS));
+        assert_eq!(o.ansi[4], 0x0000BB);
+        assert_eq!(
+            (o.foreground, o.background, o.cursor),
+            (Some(0xBBBBBB), Some(0), Some(0x00FF00))
+        );
+        // Bare hex words, 16 of them: no foreground, background or cursor.
+        let bare = "000000 BB0000 00BB00 BBBB00 0000BB BB00BB 00BBBB BBBBBB 555555 FF5555 55FF55 FFFF55 5555FF FF55FF 55FFFF FFFFFF";
+        let o = ColorOverrides::parse(bare).expect("ok").expect("colours");
+        assert_eq!(o.ansi[8], 0x555555);
+        assert_eq!(o.foreground, None);
+        // The words round-trip.
+        let words = ColorOverrides::from_list(&CLASSIC_COLORS)
+            .to_words()
+            .join(" ");
+        assert_eq!(
+            ColorOverrides::parse(&words).expect("ok"),
+            Some(ColorOverrides::from_list(&CLASSIC_COLORS))
+        );
+        assert_eq!(
+            ColorOverrides::parse("  ").expect("ok"),
+            None,
+            "empty: the scheme's own colours"
+        );
+        assert!(
+            ColorOverrides::parse("#112233 #445566").is_err(),
+            "2 colours"
+        );
+        assert!(
+            ColorOverrides::parse(&"#112233 ".repeat(20)).is_err(),
+            "20 colours"
+        );
+    }
+
+    #[test]
+    fn overrides_replace_the_ansi_colours_and_keep_the_rest_of_the_scheme() {
+        let night = Palette::dark();
+        let o = ColorOverrides::from_list(&CLASSIC_COLORS[..16]);
+        let p = night.clone().with_overrides(&o);
+        assert_eq!(p.ansi, o.ansi);
+        assert_eq!(
+            p.black_text, 0x000000,
+            "black text is ANSI black, as in xterm"
+        );
+        assert_eq!(
+            (p.foreground, p.background, p.cursor),
+            (night.foreground, night.background, night.cursor)
+        );
+        assert_eq!(p.selection, night.selection);
+        let p = night.with_overrides(&ColorOverrides::from_list(&CLASSIC_COLORS));
+        assert_eq!(
+            (p.foreground, p.background, p.cursor),
+            (0xBBBBBB, 0x000000, 0x00FF00)
+        );
+        assert_eq!(p.cursor_text, 0x000000, "black reads better on green");
+        // mc's panel: white text on the blue background is readable again (it was light blue in Night).
+        assert!(contrast_ratio(p.ansi[7], p.ansi[4]) > 4.5);
+    }
 
     #[test]
     fn cube_and_grey_ramp() {

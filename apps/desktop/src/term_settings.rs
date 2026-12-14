@@ -14,6 +14,9 @@ pub(crate) struct TermLook {
     pub font: Option<String>,
     pub size: u8,
     pub scheme: TerminalScheme,
+    /// Custom colours over the scheme (issue #238); `None`: the scheme's own. A stored list that doesn't read as
+    /// 16 to 19 colours counts as none (the row shows the stored text so it can be fixed).
+    pub colors: Option<myxterm_terminal::ColorOverrides>,
 }
 
 impl TermLook {
@@ -22,6 +25,9 @@ impl TermLook {
             font: s.terminal_font.clone().filter(|f| !f.trim().is_empty()),
             size: s.terminal_font_size,
             scheme: s.terminal_scheme,
+            colors: myxterm_terminal::ColorOverrides::parse(&s.terminal_colors.join(" "))
+                .ok()
+                .flatten(),
         }
     }
 
@@ -46,6 +52,9 @@ pub(crate) enum FontScan {
 
 pub(crate) struct TermUi {
     pub size_input: Option<Entity<TextInput>>,
+    /// Custom colours (issue #238): the field, and why the last text was refused.
+    pub colors_input: Option<Entity<TextInput>>,
+    pub colors_error: Option<String>,
     pub picker: Option<(PickerFor, Entity<ListPicker>)>,
     pub scan: FontScan,
     /// The stored family as measured when applied: `None` = bundled; `Some(None)` = not installed here;
@@ -63,6 +72,8 @@ impl TermUi {
     pub fn new(cx: &mut App) -> TermUi {
         TermUi {
             size_input: None,
+            colors_input: None,
+            colors_error: None,
             picker: None,
             scan: FontScan::NotStarted,
             font_state: None,
@@ -199,8 +210,49 @@ impl Workspace {
             generation: self.term_ui.generation,
             size: self.term_look.size_px(),
             scheme: self.term_look.scheme.fixed(),
+            colors: self.term_look.colors,
         });
         cx.refresh_windows();
+    }
+
+    /// Sets the custom colours (issue #238), every pane takes them on its next frame. `None`: the scheme's own.
+    pub(super) fn set_term_colors(
+        &mut self,
+        colors: Option<myxterm_terminal::ColorOverrides>,
+        cx: &mut Context<Self>,
+    ) {
+        self.term_ui.colors_error = None;
+        let text = colors.map(|c| c.to_words().join(" ")).unwrap_or_default();
+        if let Some(input) = self.term_ui.colors_input.clone()
+            && input.read(cx).text() != text
+        {
+            input.update(cx, |i, cx| i.set_text(&text, cx));
+        }
+        if self.term_look.colors != colors {
+            self.term_look.colors = colors;
+            let mut look = theme::terminal_look(cx).clone();
+            look.colors = colors;
+            cx.set_global(look);
+            cx.refresh_windows();
+            self.save_settings();
+        }
+        cx.notify();
+    }
+
+    /// Commits what the colours field holds (Enter, leaving the field): 16 to 19 colours apply, an empty field goes
+    /// back to the scheme's colours, anything else keeps the colours in use and says what is wrong.
+    pub(super) fn commit_term_colors(&mut self, cx: &mut Context<Self>) {
+        let Some(input) = self.term_ui.colors_input.clone() else {
+            return;
+        };
+        let text = input.read(cx).text();
+        match myxterm_terminal::ColorOverrides::parse(&text) {
+            Ok(colors) => self.set_term_colors(colors, cx),
+            Err(e) => {
+                self.term_ui.colors_error = Some(e);
+                cx.notify();
+            }
+        }
     }
 
     pub(super) fn set_term_font(&mut self, family: Option<String>, cx: &mut Context<Self>) {
@@ -268,6 +320,25 @@ impl Workspace {
             .subs
             .push(cx.on_blur(&focus, window, |ws, _, cx| ws.commit_term_size(cx)));
         self.term_ui.size_input = Some(input);
+        let now = self
+            .term_look
+            .colors
+            .map(|c| c.to_words().join(" "))
+            .unwrap_or_default();
+        let colors = cx.new(|cx| {
+            TextInput::new(
+                "#000000 #BB0000 #00BB00 … (16 colours, then foreground, background, cursor)",
+                &now,
+                cx,
+            )
+            .mono()
+            .max_len(8192)
+        });
+        let focus = colors.read(cx).focus_handle(cx);
+        self.term_ui
+            .subs
+            .push(cx.on_blur(&focus, window, |ws, _, cx| ws.commit_term_colors(cx)));
+        self.term_ui.colors_input = Some(colors);
     }
 
     pub(super) fn open_term_picker(
@@ -641,6 +712,85 @@ impl Workspace {
                                 )),
                             )
                         }),
+                )
+            })
+            .into_any_element()
+    }
+}
+
+impl Workspace {
+    /// Settings → Terminal → Custom colours (issue #238): the field (paste a list of colours or a palette script),
+    /// the 16 colours in use as swatches, and a Classic VGA button.
+    pub(super) fn term_colors_control(
+        &self,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let in_use = self.term_look.colors;
+        let swatches = in_use.map(|o| {
+            let mut row = div().flex().flex_wrap().gap(px(2.0));
+            for (i, col) in o.ansi.iter().enumerate() {
+                row = row.child(
+                    div()
+                        .id(("term-color-swatch", i))
+                        .size(px(16.0))
+                        .rounded(px(3.0))
+                        .border_1()
+                        .border_color(c(color::BORDER))
+                        .bg(gpui::rgb(*col))
+                        .tooltip(crate::files_panel::tip(
+                            format!("ANSI {i}: #{col:06X}"),
+                            &[],
+                        )),
+                );
+            }
+            row
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .w(px(crate::list_picker::WIDTH))
+            .max_w_full()
+            .when(!enabled, |d| d.opacity(0.45))
+            .child(
+                div()
+                    .id("set-term-colors")
+                    .on_key_down(cx.listener(|ws, ev: &KeyDownEvent, _, cx| {
+                        if ev.keystroke.key == "enter" {
+                            ws.commit_term_colors(cx);
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .when(enabled, |d| d.children(self.term_ui.colors_input.clone())),
+            )
+            .when_some(self.term_ui.colors_error.clone(), |d, e| {
+                d.child(
+                    div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::ERROR))
+                        .child(e),
+                )
+            })
+            .children(swatches)
+            .when(enabled, |d| {
+                d.child(
+                    div().flex().child(
+                        Self::button_kind(
+                            "set-term-colors-classic",
+                            "contrast",
+                            "Classic VGA colours",
+                            ButtonKind::Secondary,
+                        )
+                        .on_click(cx.listener(|ws, _, _, cx| {
+                            ws.set_term_colors(
+                                Some(myxterm_terminal::ColorOverrides::from_list(
+                                    &myxterm_terminal::CLASSIC_COLORS,
+                                )),
+                                cx,
+                            )
+                        })),
+                    ),
                 )
             })
             .into_any_element()

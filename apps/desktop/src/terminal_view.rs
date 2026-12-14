@@ -431,7 +431,11 @@ pub struct TerminalView {
     typed_at: Option<std::time::Instant>,
     palette: Palette,
     /// The theme and the chosen scheme `palette` was built for (TERM-126): rebuilt only when either changes.
-    palette_key: (crate::theme::Theme, Option<myxterm_terminal::Scheme>),
+    palette_key: (
+        crate::theme::Theme,
+        Option<myxterm_terminal::Scheme>,
+        Option<myxterm_terminal::ColorOverrides>,
+    ),
     identity: Identity,
     title: String,
     exited: bool,
@@ -664,6 +668,31 @@ pub(crate) fn prod_paste_note(mac: bool) -> StripNote {
     }
 }
 
+/// Ctrl+C or Ctrl+V in a PROD pane with "Ctrl+C copies the selection" / "Ctrl+V pastes" on (TERM-127, UI_SPEC §5):
+/// the key went to the program as always (^C interrupts), and this says which key copies or pastes there. Built like
+/// [`prod_paste_note`], so the key is never cut.
+pub(crate) fn prod_ctrl_note(paste: bool) -> StripNote {
+    let (what, tail, short) = if paste {
+        (
+            "Ctrl+V pastes",
+            "use Ctrl+Shift+V",
+            "Ctrl+V paste off in PROD:",
+        )
+    } else {
+        (
+            "Ctrl+C copies",
+            "use Ctrl+Shift+C",
+            "Ctrl+C copy off in PROD:",
+        )
+    };
+    StripNote {
+        text: format!("{what} only outside PROD sessions: {tail}"),
+        err: true,
+        keep: tail.len(),
+        short: Some(short),
+    }
+}
+
 /// Pane notes kept at most.
 const MAX_NOTES: usize = 4;
 
@@ -729,6 +758,8 @@ struct PaneLog {
 struct PendingPaste {
     text: String,
     check: crate::paste_guard::PasteCheck,
+    /// What the card shows of the text (issue #226), built once when the card opens.
+    preview: crate::paste_guard::Preview,
     /// Asked because the pane is PROD (a line break in any paste).
     prod: bool,
     /// Mirrored here by multi-input from another pane.
@@ -846,7 +877,7 @@ impl TerminalView {
             focus: cx.focus_handle(),
             typed_at: None,
             palette: crate::theme::terminal_palette(),
-            palette_key: (crate::theme::theme(), None),
+            palette_key: (crate::theme::theme(), None, None),
             identity,
             title,
             exited: false,
@@ -1522,6 +1553,7 @@ impl TerminalView {
         if prod && check.needs_confirm(true) {
             self.pending_paste = Some(PendingPaste {
                 text: text.to_string(),
+                preview: crate::paste_guard::preview(text),
                 check,
                 prod,
                 mirrored: true,
@@ -1842,7 +1874,7 @@ impl TerminalView {
             k.modifiers.control,
             k.modifiers.shift,
             k.modifiers.alt,
-            cfg!(target_os = "macos"),
+            mac_keys(),
         ) {
             match chord {
                 ClipChord::Copy => self.copy(&Copy, window, cx),
@@ -1930,6 +1962,54 @@ impl TerminalView {
         }
         if self.marked.is_some() {
             return; // An IME composition is in progress: every key belongs to the input method.
+        }
+        // "Ctrl+C copies the selection" / "Ctrl+V pastes" (TERM-127), Windows and Linux, both opt-in.
+        let selection = (k.key.eq_ignore_ascii_case("c") && ctrl_c_copies())
+            .then(|| self.session.selection_text())
+            .flatten();
+        match ctrl_clip(
+            &k.key,
+            k.modifiers.control,
+            k.modifiers.shift,
+            k.modifiers.alt,
+            mac_keys(),
+            ClipSettings {
+                copies: ctrl_c_copies(),
+                pastes: ctrl_v_pastes(),
+            },
+            selection.is_some(),
+            self.link.prod(),
+        ) {
+            None => {}
+            Some(CtrlClip::Copy) => {
+                // Copied and deselected, nothing sent: the next Ctrl+C has no selection and interrupts.
+                if let Some(text) = selection {
+                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                }
+                self.session.selection_clear();
+                cx.stop_propagation();
+                cx.notify();
+                return;
+            }
+            Some(CtrlClip::Paste) => {
+                self.paste(&Paste, window, cx);
+                cx.stop_propagation();
+                return;
+            }
+            Some(CtrlClip::ProdCopy) => {
+                // PROD (UI_SPEC §5): ^C goes to the program as always and the selection stays, to copy with the
+                // key the note names.
+                self.break_note = Some(prod_ctrl_note(false));
+                self.session.scroll_to_bottom();
+                self.typed(vec![0x03], cx);
+                cx.stop_propagation();
+                cx.notify();
+                return;
+            }
+            Some(CtrlClip::ProdPaste) => {
+                // ^V goes to the program below, as with the setting off.
+                self.break_note = Some(prod_ctrl_note(true));
+            }
         }
         let mods = Mods {
             ctrl: k.modifiers.control,
@@ -3055,6 +3135,7 @@ impl TerminalView {
         let prod = self.link.prod();
         if check.needs_confirm(prod) {
             self.pending_paste = Some(PendingPaste {
+                preview: crate::paste_guard::preview(&text),
                 text,
                 check,
                 prod,
@@ -3826,6 +3907,13 @@ impl TerminalView {
         } else {
             return None;
         };
+        // The paste's own text (issue #226), under a link card never.
+        let preview = self
+            .link_card
+            .is_none()
+            .then_some(self.pending_paste.as_ref())
+            .flatten()
+            .map(|p| crate::paste_guard::preview_element(&p.preview));
         Some(
             div()
                 .absolute()
@@ -3863,6 +3951,7 @@ impl TerminalView {
                                     .child(t),
                             )
                         })
+                        .when_some(preview, |d, p| d.child(p))
                         .child(
                             div()
                                 .pt_1()
@@ -3981,13 +4070,12 @@ impl Render for TerminalView {
         // Follow the app theme and Settings → Terminal (cheap: compares two bytes and a counter; rebuilds the palette,
         // or takes the new font, only after a change).
         let look = crate::theme::terminal_look(cx);
-        let key = (crate::theme::theme(), look.scheme);
-        let scheme = look.scheme_for(key.0);
+        let key = (crate::theme::theme(), look.scheme, look.colors);
         let (look_generation, base) = (look.generation, look.size);
         let new_font = (self.look_generation != Some(look_generation)).then(|| look.font.clone());
         if self.palette_key != key {
             self.palette_key = key;
-            self.palette = scheme.palette();
+            self.palette = look.palette_for(key.0);
         }
         if let Some(font) = new_font {
             self.font = font;
@@ -4466,6 +4554,91 @@ fn terminal_key_context(ctrl_page_tabs: bool) -> gpui::KeyContext {
         kc.add(CTRL_PAGE_TO_PROGRAM);
     }
     kc
+}
+
+/// "Ctrl+C copies the selection" and "Ctrl+V pastes" (TERM-127), app-wide, both off by default.
+static CTRL_C_COPIES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static CTRL_V_PASTES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn set_ctrl_c_copies(on: bool) {
+    CTRL_C_COPIES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn ctrl_c_copies() -> bool {
+    CTRL_C_COPIES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub(crate) fn set_ctrl_v_pastes(on: bool) {
+    CTRL_V_PASTES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn ctrl_v_pastes() -> bool {
+    CTRL_V_PASTES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests on a Mac drive the Windows and Linux key handling (TERM-127) with this.
+    static PC_KEYS_IN_TEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the keys follow macOS (⌘C / ⌘V; plain Ctrl+C and Ctrl+V always go to the program).
+fn mac_keys() -> bool {
+    #[cfg(test)]
+    if PC_KEYS_IN_TEST.with(|c| c.get()) {
+        return false;
+    }
+    cfg!(target_os = "macos")
+}
+
+#[derive(Debug, Clone, Copy)]
+struct ClipSettings {
+    copies: bool,
+    pastes: bool,
+}
+
+/// What a plain Ctrl+C or Ctrl+V does with the TERM-127 settings, when not just its usual ^C / ^V.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CtrlClip {
+    /// Copy the selection, clear it, send nothing.
+    Copy,
+    /// Paste through the paste guard, as Ctrl+Shift+V does.
+    Paste,
+    /// PROD pane with a selection: ^C goes to the program, the selection stays, a note names Ctrl+Shift+C.
+    ProdCopy,
+    /// PROD pane: ^V goes to the program, a note names Ctrl+Shift+V.
+    ProdPaste,
+}
+
+/// Plain Ctrl+C / Ctrl+V on Windows and Linux (TERM-127). `None`: the key goes to the program as usual (^C / ^V), which
+/// is always the case on macOS, with the settings off, and for Ctrl+C with nothing selected.
+#[allow(clippy::too_many_arguments)]
+fn ctrl_clip(
+    key: &str,
+    ctrl: bool,
+    shift: bool,
+    alt: bool,
+    mac: bool,
+    on: ClipSettings,
+    selected: bool,
+    prod: bool,
+) -> Option<CtrlClip> {
+    if mac || !ctrl || shift || alt {
+        return None;
+    }
+    match key.to_ascii_lowercase().as_str() {
+        "c" if on.copies && selected => Some(if prod {
+            CtrlClip::ProdCopy
+        } else {
+            CtrlClip::Copy
+        }),
+        "v" if on.pastes => Some(if prod {
+            CtrlClip::ProdPaste
+        } else {
+            CtrlClip::Paste
+        }),
+        _ => None,
+    }
 }
 
 pub(crate) fn set_copy_on_select(on: bool) {
@@ -7968,6 +8141,49 @@ mod mouse_report_tests {
         settle(cx);
     }
 
+    /// Issue #226: the paste card shows the text it is about to send, in a scrolling box of bounded height, and the
+    /// terminal keeps its size (an overlay never resizes it). A 500-line paste draws no taller a card than a short one
+    /// and sends nothing before Enter.
+    #[gpui::test]
+    fn the_paste_card_previews_the_text_in_a_bounded_box(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx, b"");
+        let grid = term.read_with(cx, |t, _| t.grid_size());
+        let text: String = (1..=500).map(|i| format!("echo line {i}\n")).collect();
+        term.update(cx, |t, cx| t.paste_text(Some(text), cx));
+        settle(cx);
+        let card = cx.debug_bounds("pane-card").expect("paste card drawn");
+        let preview = cx
+            .debug_bounds("paste-preview")
+            .expect("the preview is on the card");
+        assert!(card.contains(&preview.center()), "{card:?} {preview:?}");
+        assert!(
+            preview.size.height <= px(202.0),
+            "bounded: {:?}",
+            preview.size
+        );
+        assert_eq!(term.read_with(cx, |t, _| t.grid_size()), grid, "no resize");
+        let shown = term.read_with(cx, |t, _| {
+            t.pending_paste
+                .as_ref()
+                .map(|p| (p.preview.lines.len(), p.preview.more_lines))
+        });
+        assert_eq!(
+            shown,
+            Some((
+                crate::paste_guard::PREVIEW_LINES,
+                500 - crate::paste_guard::PREVIEW_LINES
+            ))
+        );
+        assert_eq!(sent(&wire), "", "nothing before Enter");
+        cx.simulate_keystrokes("escape");
+        settle(cx);
+        assert!(
+            cx.debug_bounds("paste-preview").is_none(),
+            "gone with the card"
+        );
+        assert_eq!(sent(&wire), "", "and nothing after Esc");
+    }
+
     /// Review F6: a press, a right press and a wheel turn on an overlay drawn over the grid are never reported to
     /// the program under it: the find bar, the link plate (which can cover the link it describes) and the paste
     /// card. (The link card shares the paste card's element; the sign-in card and ZMODEM card occlude too.)
@@ -8316,5 +8532,293 @@ mod ctrl_page_tests {
         let off = terminal_key_context(false);
         assert!(on.contains("Terminal") && !on.contains(CTRL_PAGE_TO_PROGRAM));
         assert!(off.contains("Terminal") && off.contains(CTRL_PAGE_TO_PROGRAM));
+    }
+}
+
+#[cfg(test)]
+mod ctrl_clip_tests {
+    use super::scrollbar_tests::{Wire, settle, test_stream};
+    use super::*;
+    use gpui::{TestAppContext, VisualTestContext};
+
+    const OFF: ClipSettings = ClipSettings {
+        copies: false,
+        pastes: false,
+    };
+    const ON: ClipSettings = ClipSettings {
+        copies: true,
+        pastes: true,
+    };
+
+    /// The four Ctrl+C cases (with and without a selection, PROD or not) and the Ctrl+V ones: only the settings, never
+    /// macOS, and never a chord with Shift or Alt (Ctrl+Shift+C / V stay the clipboard keys, Ctrl+Alt is AltGr).
+    #[test]
+    fn ctrl_c_and_ctrl_v_follow_the_settings_the_selection_and_prod() {
+        use CtrlClip::*;
+        let pc =
+            |key, on, selected, prod| ctrl_clip(key, true, false, false, false, on, selected, prod);
+        // Off (the default): the keys go to the program, selection or not.
+        for selected in [false, true] {
+            for prod in [false, true] {
+                assert_eq!(pc("c", OFF, selected, prod), None);
+                assert_eq!(pc("v", OFF, selected, prod), None);
+            }
+        }
+        // On, Ctrl+C.
+        assert_eq!(
+            pc("c", ON, true, false),
+            Some(Copy),
+            "selection, not PROD: copy"
+        );
+        assert_eq!(pc("c", ON, false, false), None, "no selection: ^C");
+        assert_eq!(
+            pc("c", ON, true, true),
+            Some(ProdCopy),
+            "PROD: ^C, with a note"
+        );
+        assert_eq!(pc("c", ON, false, true), None, "PROD, no selection: ^C");
+        assert_eq!(pc("C", ON, true, false), Some(Copy), "Caps Lock");
+        // On, Ctrl+V.
+        assert_eq!(pc("v", ON, false, false), Some(Paste));
+        assert_eq!(pc("v", ON, true, false), Some(Paste));
+        assert_eq!(pc("v", ON, false, true), Some(ProdPaste));
+        // Each setting on its own.
+        let copies = ClipSettings {
+            copies: true,
+            pastes: false,
+        };
+        assert_eq!(pc("c", copies, true, false), Some(Copy));
+        assert_eq!(pc("v", copies, false, false), None);
+        // Other chords and macOS: untouched.
+        for (shift, alt) in [(true, false), (false, true)] {
+            assert_eq!(
+                ctrl_clip("c", true, shift, alt, false, ON, true, false),
+                None
+            );
+            assert_eq!(
+                ctrl_clip("v", true, shift, alt, false, ON, true, false),
+                None
+            );
+        }
+        assert_eq!(
+            ctrl_clip("c", false, false, false, false, ON, true, false),
+            None
+        );
+        assert_eq!(
+            ctrl_clip("c", true, false, false, true, ON, true, false),
+            None
+        );
+        assert_eq!(
+            ctrl_clip("v", true, false, false, true, ON, false, false),
+            None
+        );
+        assert_eq!(pc("x", ON, true, false), None);
+    }
+
+    #[test]
+    fn the_prod_note_keeps_the_key() {
+        for paste in [false, true] {
+            let n = prod_ctrl_note(paste);
+            let key = if paste {
+                "Ctrl+Shift+V"
+            } else {
+                "Ctrl+Shift+C"
+            };
+            assert_eq!(n.parts().1, format!("use {key}"), "{}", n.text);
+            assert!(n.text.contains("only outside PROD"), "{}", n.text);
+        }
+    }
+
+    /// Both settings on and the Windows / Linux keys for one test; everything back to the defaults afterwards, also when
+    /// the test fails.
+    /// The settings are app-wide: one test at a time holds them.
+    struct PcKeys(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    impl PcKeys {
+        fn on(copies: bool, pastes: bool) -> PcKeys {
+            let held = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+            PC_KEYS_IN_TEST.with(|c| c.set(true));
+            set_ctrl_c_copies(copies);
+            set_ctrl_v_pastes(pastes);
+            PcKeys(held)
+        }
+    }
+    impl Drop for PcKeys {
+        fn drop(&mut self) {
+            PC_KEYS_IN_TEST.with(|c| c.set(false));
+            set_ctrl_c_copies(false);
+            set_ctrl_v_pastes(false);
+        }
+    }
+
+    struct Host(Entity<TerminalView>);
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().child(self.0.clone())
+        }
+    }
+
+    fn pane(cx: &mut TestAppContext) -> (Entity<TerminalView>, Wire, &mut VisualTestContext) {
+        cx.update(|cx| cx.bind_keys(crate::key_bindings_for(false)));
+        let (spec, wire, _feed) = test_stream();
+        let (host, cx) = cx.add_window_view(|window, cx| {
+            let term = TerminalView::open_stream_seeded(
+                spec,
+                Identity::Telnet {
+                    host: "127.0.0.1".into(),
+                    port: 23,
+                },
+                b"hello world\r\n",
+                cx,
+            )
+            .expect("view");
+            window.focus(&term.focus_handle(cx), cx);
+            Host(term)
+        });
+        cx.simulate_resize(gpui::size(px(800.0), px(600.0)));
+        cx.run_until_parked();
+        let term = host.read_with(cx, |h, _| h.0.clone());
+        (term, wire, cx)
+    }
+
+    fn take(wire: &Wire) -> String {
+        String::from_utf8_lossy(&std::mem::take(&mut *wire.0.lock().expect("wire"))).into_owned()
+    }
+
+    /// Selects the first word on screen and returns its text.
+    fn select(term: &Entity<TerminalView>, cx: &mut VisualTestContext) -> String {
+        term.update(cx, |t, _| {
+            t.session.selection_start(0, 0, SelectKind::Simple);
+            t.session.selection_update(3, 0);
+            t.session.selection_text().expect("selected text")
+        })
+    }
+
+    fn clipboard(cx: &mut VisualTestContext) -> Option<String> {
+        cx.update(|_, cx| cx.read_from_clipboard().and_then(|i| i.text()))
+    }
+
+    fn set_clipboard(cx: &mut VisualTestContext, text: &str) {
+        cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string(text.into())));
+    }
+
+    fn selected(term: &Entity<TerminalView>, cx: &mut VisualTestContext) -> bool {
+        term.read_with(cx, |t, _| t.session.has_selection())
+    }
+
+    fn note(term: &Entity<TerminalView>, cx: &mut VisualTestContext) -> Option<StripNote> {
+        term.read_with(cx, |t, _| t.break_note.clone())
+    }
+
+    /// Issue #302: with the setting on, Ctrl+C with a selection copies it, clears it and sends nothing, so the second
+    /// Ctrl+C interrupts. Off: Ctrl+C is ^C even with a selection, and the clipboard is left alone.
+    #[gpui::test]
+    fn ctrl_c_copies_the_selection_and_the_second_press_interrupts(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _keys = PcKeys::on(true, false);
+        settle(cx);
+        take(&wire);
+        let text = select(&term, cx);
+        cx.simulate_keystrokes("ctrl-c");
+        settle(cx);
+        assert_eq!(clipboard(cx).as_deref(), Some(text.as_str()), "copied");
+        assert_eq!(take(&wire), "", "nothing sent");
+        assert!(!selected(&term, cx), "the selection is cleared");
+        cx.simulate_keystrokes("ctrl-c");
+        settle(cx);
+        assert_eq!(take(&wire), "\x03", "the second press interrupts");
+
+        set_ctrl_c_copies(false);
+        set_clipboard(cx, "kept");
+        select(&term, cx);
+        cx.simulate_keystrokes("ctrl-c");
+        settle(cx);
+        assert_eq!(take(&wire), "\x03", "off: ^C");
+        assert_eq!(
+            clipboard(cx).as_deref(),
+            Some("kept"),
+            "off: nothing copied"
+        );
+    }
+
+    /// UI_SPEC §5: in a PROD pane Ctrl+C is always ^C. The selection stays and a note names Ctrl+Shift+C; without a
+    /// selection there is no note.
+    #[gpui::test]
+    fn ctrl_c_always_interrupts_in_prod(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _keys = PcKeys::on(true, true);
+        term.update(cx, |t, _| t.link.set_prod(true));
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "kept");
+        select(&term, cx);
+        cx.simulate_keystrokes("ctrl-c");
+        settle(cx);
+        assert_eq!(take(&wire), "\x03");
+        assert!(selected(&term, cx), "the selection stays");
+        assert_eq!(clipboard(cx).as_deref(), Some("kept"), "nothing copied");
+        assert_eq!(note(&term, cx), Some(prod_ctrl_note(false)));
+
+        term.update(cx, |t, _| {
+            t.session.selection_clear();
+            t.break_note = None;
+        });
+        cx.simulate_keystrokes("ctrl-c");
+        settle(cx);
+        assert_eq!(take(&wire), "\x03");
+        assert_eq!(note(&term, cx), None, "no selection: no note");
+    }
+
+    /// "Ctrl+V pastes": on, through the paste path; off, ^V for vim and the shell; PROD, ^V and a note.
+    #[gpui::test]
+    fn ctrl_v_pastes_only_when_turned_on_and_never_in_prod(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _keys = PcKeys::on(false, false);
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "echo hi");
+        cx.simulate_keystrokes("ctrl-v");
+        settle(cx);
+        assert_eq!(take(&wire), "\x16", "off: ^V");
+
+        set_ctrl_v_pastes(true);
+        cx.simulate_keystrokes("ctrl-v");
+        settle(cx);
+        assert_eq!(take(&wire), "echo hi", "on: pasted");
+
+        set_clipboard(cx, "one\ntwo");
+        cx.simulate_keystrokes("ctrl-v");
+        settle(cx);
+        assert_eq!(take(&wire), "", "several lines wait for Enter");
+        assert!(term.read_with(cx, |t, _| t.pending_paste.is_some()));
+        cx.simulate_keystrokes("escape");
+        settle(cx);
+
+        term.update(cx, |t, _| t.link.set_prod(true));
+        set_clipboard(cx, "echo hi");
+        cx.simulate_keystrokes("ctrl-v");
+        settle(cx);
+        assert_eq!(take(&wire), "\x16", "PROD: ^V");
+        assert_eq!(note(&term, cx), Some(prod_ctrl_note(true)));
+    }
+
+    /// Ctrl+Shift+C and Ctrl+Shift+V do what they always did with both settings on: copy (the selection stays) and
+    /// paste.
+    #[gpui::test]
+    fn ctrl_shift_c_and_v_are_unchanged(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _keys = PcKeys::on(true, true);
+        settle(cx);
+        take(&wire);
+        let text = select(&term, cx);
+        cx.simulate_keystrokes("ctrl-shift-c");
+        settle(cx);
+        assert_eq!(clipboard(cx).as_deref(), Some(text.as_str()));
+        assert_eq!(take(&wire), "");
+        assert!(selected(&term, cx), "Ctrl+Shift+C keeps the selection");
+        set_clipboard(cx, "echo hi");
+        cx.simulate_keystrokes("ctrl-shift-v");
+        settle(cx);
+        assert_eq!(take(&wire), "echo hi");
     }
 }
