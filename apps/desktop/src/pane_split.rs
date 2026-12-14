@@ -520,6 +520,15 @@ impl Workspace {
         }
     }
 
+    /// "Confirm closing live sessions" off (issue #227): a live split pane closes without the sheet unless its session
+    /// is PROD.
+    fn pane_closes_unasked(&self, view: &Entity<TerminalView>) -> bool {
+        !self.confirm_close
+            && !self.tabs.iter().any(|t| {
+                matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == view && self.pane_is_prod(p)))
+            })
+    }
+
     /// Closes the pane holding `view`, asking first while its session is live (the same close sheet as a tab:
     /// it names the host, and a PROD pane has no keyboard default). The only pane of a tab closes the tab.
     pub(super) fn request_close_pane(
@@ -546,7 +555,7 @@ impl Workspace {
         };
         if !split {
             self.request_close(vec![ti], window, cx);
-        } else if view.read(cx).exited() || idle_shell() {
+        } else if view.read(cx).exited() || idle_shell() || self.pane_closes_unasked(&view) {
             self.close_pane_of(&view, window, cx);
         } else {
             self.menu = None;

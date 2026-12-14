@@ -210,6 +210,19 @@ pub struct Settings {
     /// go to the program (ESC [5;5~ / ESC [6;5~, vim -p tabs), and tabs switch with Ctrl+Tab / Ctrl+Shift+Tab.
     #[serde(default = "yes")]
     pub ctrl_page_switches_tabs: bool,
+    /// "Confirm closing live sessions" (TERM-105, issue #227). On by default. Off: a tab or split pane whose live
+    /// sessions are all non-PROD closes without the close sheet. PROD sessions, a running Run on hosts and quitting
+    /// still ask (UI_SPEC §5).
+    #[serde(default = "yes")]
+    pub confirm_close_live: bool,
+    /// "Ctrl+C copies the selection" (TERM-127, Windows Terminal style; Windows and Linux). Off by default. On: Ctrl+C
+    /// with a selection copies it and sends nothing, so the next Ctrl+C interrupts; never in a PROD pane.
+    #[serde(default)]
+    pub ctrl_c_copies: bool,
+    /// "Ctrl+V pastes" (TERM-127; Windows and Linux). Off by default: Ctrl+V is vim's block selection and the
+    /// shell's literal next character. Never in a PROD pane.
+    #[serde(default)]
+    pub ctrl_v_pastes: bool,
     /// "Clipboard in RDP tabs" (docs/design/RDP_CLIPBOARD.md §6). Off: the clipboard channel isn't registered.
     #[serde(default = "yes")]
     pub rdp_clipboard: bool,
@@ -244,6 +257,11 @@ pub struct Settings {
     /// Settings → Files → Edit with (SFTP-006): the text editor command for remote files; empty = the system's.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub files_edit_with: String,
+    /// Settings → Terminal → Custom colours (issue #238): `#RRGGBB` words over the scheme, 16 ANSI colours and
+    /// optionally foreground, background and cursor (see `myxterm_terminal::ColorOverrides::parse`). Empty: the
+    /// scheme's own colours.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub terminal_colors: Vec<String>,
 }
 
 fn is_auto_scheme(s: &TerminalScheme) -> bool {
@@ -453,6 +471,9 @@ impl Default for Settings {
             copy_on_select: false,
             mouse_paste: MousePaste::Off,
             ctrl_page_switches_tabs: true,
+            confirm_close_live: true,
+            ctrl_c_copies: false,
+            ctrl_v_pastes: false,
             rdp_clipboard: true,
             restore_last_session: false,
             option_as_meta: OptionAsMeta::Off,
@@ -462,6 +483,7 @@ impl Default for Settings {
             terminal_font_size: default_terminal_font_size(),
             terminal_scheme: TerminalScheme::Auto,
             files_edit_with: String::new(),
+            terminal_colors: Vec::new(),
         }
     }
 }
@@ -816,6 +838,19 @@ mod tests {
         assert!(!back.contains("rdp_in_tab"));
     }
 
+    /// Issue #238: custom colours are absent until set, and round-trip as `#RRGGBB` words.
+    #[test]
+    fn custom_terminal_colours_round_trip() {
+        assert!(Settings::default().terminal_colors.is_empty());
+        let text = toml::to_string(&Settings::default()).expect("ser");
+        assert!(!text.contains("terminal_colors"), "{text}");
+        let s: Settings =
+            toml::from_str("terminal_colors = [\"#000000\", \"#BB0000\"]").expect("de");
+        assert_eq!(s.terminal_colors, ["#000000", "#BB0000"]);
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert_eq!(back.terminal_colors, s.terminal_colors);
+    }
+
     /// Issue #201: Ctrl+PgUp / Ctrl+PgDn switch tabs unless turned off; an older file keeps them on.
     #[test]
     fn ctrl_page_tab_keys_are_on_by_default_and_round_trip() {
@@ -828,7 +863,33 @@ mod tests {
         assert!(!back.ctrl_page_switches_tabs);
     }
 
+    /// Issue #227: closing a live session asks unless turned off; an older file keeps asking.
+    #[test]
+    fn closing_live_sessions_asks_by_default_and_round_trips() {
+        assert!(Settings::default().confirm_close_live);
+        let s: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(s.confirm_close_live);
+        let s: Settings = toml::from_str("confirm_close_live = false").expect("off");
+        assert!(!s.confirm_close_live);
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert!(!back.confirm_close_live);
+    }
+
     /// Discussion #90: copy on select and mouse paste are opt-in on every OS and round-trip.
+    #[test]
+    fn ctrl_c_copies_and_ctrl_v_pastes_are_off_by_default_and_round_trip() {
+        let d = Settings::default();
+        assert!(!d.ctrl_c_copies && !d.ctrl_v_pastes);
+        let s: Settings = toml::from_str("").expect("empty");
+        assert!(!s.ctrl_c_copies && !s.ctrl_v_pastes);
+        let s: Settings = toml::from_str("ctrl_c_copies = true\nctrl_v_pastes = true").expect("on");
+        assert!(s.ctrl_c_copies && s.ctrl_v_pastes);
+        let back = toml::to_string(&s).expect("serialize");
+        assert!(back.contains("ctrl_c_copies = true"), "{back}");
+        let again: Settings = toml::from_str(&back).expect("parse");
+        assert!(again.ctrl_c_copies && again.ctrl_v_pastes);
+    }
+
     #[test]
     fn copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip() {
         let d = Settings::default();

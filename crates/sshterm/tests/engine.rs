@@ -313,6 +313,55 @@ fn shell_echo_resize_and_password_card_through_a_session_grid() {
     });
 }
 
+/// Issue #292: a session's remote command (`sudo -i`) runs on the PTY instead of the login shell, through the whole
+/// built-in engine, as `ssh -t` does with system OpenSSH.
+#[test]
+fn a_remote_command_replaces_the_login_shell() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.command = Some("sudo -i".into());
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let _log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+
+    wait_for("the command ran", || {
+        session_text(&session).contains("ran: sudo -i")
+    });
+    assert_eq!(server.count("exec:sudo -i"), 1, "{:?}", server.events());
+    assert_eq!(server.count("pty:xterm-256color:100x30"), 1);
+    assert_eq!(server.count("shell"), 0, "no login shell");
+    // The test server's command exits with status 7: the pane says the command ended, not "the remote shell".
+    wait_for("the command's exit", || session.exit_reason().is_some());
+    let reason = session.exit_reason().unwrap();
+    assert!(
+        reason.contains("the remote command exited with status 7"),
+        "{reason}"
+    );
+}
+
+/// A server that refuses the session's remote command: the pane names the command and how to get the shell back.
+#[test]
+fn a_refused_remote_command_says_how_to_get_the_shell() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.command = Some("refuse".into());
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let _log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("refused", || session.exit_reason().is_some());
+    let reason = session.exit_reason().unwrap();
+    assert!(
+        reason.contains("couldn't run the session's remote command")
+            && reason.contains("clear Remote command"),
+        "{reason}"
+    );
+    assert_eq!(server.count("shell"), 0, "no shell fallback");
+}
+
 #[test]
 fn changed_host_key_is_a_hard_stop_with_nothing_sent() {
     let server = password_server(RIGHT);

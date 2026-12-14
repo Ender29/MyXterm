@@ -243,6 +243,25 @@ pub(crate) fn card_tab(stops: &[CardStop], from: Option<CardStop>, back: bool) -
     crate::session_editor::step(stops.len(), at, !back).map(|i| stops[i])
 }
 
+/// Whether a keep-alive wake sends its nudge (issue #288): only while connected, idle for the whole interval, and
+/// never in the middle of a drag.
+fn keep_alive_due(connected: bool, button_held: bool, idle: bool) -> bool {
+    connected && !button_held && idle
+}
+
+/// The keep-alive nudge (issue #288): the pointer one pixel aside and back to where it was (the desktop's centre if
+/// it never moved). Pointer moves only: never a key, never a click.
+fn keep_alive_nudge(pointer: Option<(u16, u16)>, remote: (u16, u16)) -> [Command; 2] {
+    let (w, h) = (remote.0.max(2), remote.1.max(1));
+    let (x, y) = pointer.unwrap_or((w / 2, h / 2));
+    let (x, y) = (x.min(w - 1), y.min(h - 1));
+    let aside = if x + 1 < w { x + 1 } else { x - 1 };
+    [
+        Command::MouseMove { x: aside, y },
+        Command::MouseMove { x, y },
+    ]
+}
+
 fn button_index(b: MouseButton) -> Option<u8> {
     Some(match b {
         MouseButton::Left => 0,
@@ -789,6 +808,14 @@ pub struct RdpView {
     remote_echo: Option<u64>,
     /// When input last went to the remote from this pane.
     last_input: Option<Instant>,
+    /// Keep-alive (issue #288): the session's interval, when any input (a pointer move included) last went to the
+    /// remote, where the remote pointer is, the timer (only while one is set and the tab is connected) and how many
+    /// nudges were sent.
+    keep_alive: Option<u16>,
+    last_sent: Option<Instant>,
+    last_pointer: Option<(u16, u16)>,
+    keep_alive_task: Option<Task<()>>,
+    keep_alive_nudges: u32,
     /// Remote text held because it arrived without recent input (see [`RemoteCopy::Hold`]).
     remote_held: Option<Zeroizing<String>>,
     /// A multi-line paste into a PROD host waiting for its confirming second press: (text hash, asked at).
@@ -1036,6 +1063,11 @@ impl RdpView {
             clip_offered: None,
             remote_echo: None,
             last_input: None,
+            keep_alive: entry.desktop.keep_alive(),
+            last_sent: None,
+            last_pointer: None,
+            keep_alive_task: None,
+            keep_alive_nudges: 0,
             remote_held: None,
             prod_paste: None,
             clip_files: false,
@@ -1169,6 +1201,12 @@ impl RdpView {
         #[cfg(test)]
         self.sent_for_test
             .extend(cmds.iter().map(|c| format!("{c:?}")));
+        self.last_sent = Some(Instant::now());
+        for c in cmds {
+            if let Command::MouseMove { x, y } = c {
+                self.last_pointer = Some((*x, *y));
+            }
+        }
         if self.client.is_none() {
             return;
         }
@@ -1184,6 +1222,44 @@ impl RdpView {
         if self.flush_outbox() {
             let _ = self.drain.unbounded_send(());
         }
+    }
+
+    /// Keep-alive (issue #288): starts the session's timer once the desktop is up. It wakes once per interval, so an
+    /// idle tab costs one wake-up every few minutes, only for a session that asked for it.
+    fn start_keep_alive(&mut self, cx: &mut Context<Self>) {
+        let Some(mins) = self.keep_alive else {
+            return;
+        };
+        if self.keep_alive_task.is_some() {
+            return;
+        }
+        let every = std::time::Duration::from_secs(u64::from(mins) * 60);
+        self.keep_alive_task = Some(cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(every).await;
+                if this
+                    .update(cx, |v, cx| v.keep_alive_tick(every, cx))
+                    .is_err()
+                {
+                    return;
+                }
+            }
+        }));
+    }
+
+    /// One keep-alive wake: a nudge when the desktop is up, no button is held and nothing went to the remote for a
+    /// whole interval (the user's own input keeps it awake by itself). Hidden tabs too: a remote that locks while
+    /// you look at another tab is what this is for.
+    fn keep_alive_tick(&mut self, every: std::time::Duration, cx: &mut Context<Self>) {
+        let connected = matches!(self.phase, Phase::Connected);
+        let idle = self.last_sent.is_none_or(|t| t.elapsed() >= every);
+        if !keep_alive_due(connected, self.buttons != 0, idle) {
+            return;
+        }
+        let cmds = keep_alive_nudge(self.last_pointer, self.remote);
+        self.send(&cmds);
+        self.keep_alive_nudges += 1;
+        cx.notify();
     }
 
     /// Offers the backlog to the helper. True while some of it still waits.
@@ -2599,6 +2675,7 @@ impl RdpView {
                     self.handovers += 1;
                     self.phase = Phase::Connected;
                     self.remote = (width, height);
+                    self.start_keep_alive(cx);
                     self.resize_unavailable = false;
                     if !self.visible {
                         self.send(&[Command::Visible(false)]);
@@ -2620,6 +2697,7 @@ impl RdpView {
                     self.phase = Phase::Connected;
                     self.remote = (width, height);
                     self.nla = nla;
+                    self.start_keep_alive(cx);
                     self.handovers = 0;
                     if !self.visible {
                         self.send(&[Command::Visible(false)]);
@@ -3068,6 +3146,26 @@ impl RdpView {
                             .child("RDP · built-in"),
                     )
                     .child(crate::workspace::plate(sec_text.into(), sec_col, sec_warn))
+                    // Issue #288: a session that keeps its remote awake says so, always (on PROD too, in the
+                    // warning colour: it was set on purpose there, and stays visible).
+                    .when_some(self.keep_alive, |d, m| {
+                        d.child(
+                            crate::workspace::plate(
+                                format!("keep-alive · {m} min"),
+                                if self.prod { color::WARN } else { color::TEXT_TERTIARY },
+                                false,
+                            )
+                            .id("rdp-keep-alive")
+                            .tooltip(crate::files_panel::tip(
+                                format!(
+                                    "Every {m} min without input, the remote pointer moves one pixel and back, so the \
+                                     remote session doesn't lock or log off. No keys are sent. Edit the session to \
+                                     turn it off."
+                                ),
+                                &[],
+                            )),
+                        )
+                    })
                     .when(self.resize_unavailable && connected, |d| {
                         d.child(
                             div()
@@ -3989,7 +4087,10 @@ impl EntityInputHandler for RdpView {
 
 #[cfg(test)]
 mod tests {
-    use super::{RemoteCopy, clipboard_chord, is_paste, remote_copy};
+    use super::Command;
+    use super::{
+        RemoteCopy, clipboard_chord, is_paste, keep_alive_due, keep_alive_nudge, remote_copy,
+    };
     use myxterm_rdp::input::Mods;
     use std::time::Duration;
 
@@ -4000,6 +4101,53 @@ mod tests {
             shift,
             platform,
         }
+    }
+
+    /// Issue #288: the nudge fires only while connected, idle and with no button held.
+    #[test]
+    fn keep_alive_waits_for_idle_and_never_interrupts_a_drag() {
+        assert!(keep_alive_due(true, false, true));
+        assert!(
+            !keep_alive_due(false, false, true),
+            "not before the desktop is up"
+        );
+        assert!(
+            !keep_alive_due(true, true, true),
+            "never in the middle of a drag"
+        );
+        assert!(
+            !keep_alive_due(true, false, false),
+            "the user's own input keeps it awake"
+        );
+    }
+
+    /// Issue #288: one pixel aside and back to where the pointer was; the centre when it never moved; inward at the
+    /// right edge; pointer moves only.
+    #[test]
+    fn the_keep_alive_nudge_moves_one_pixel_and_back() {
+        let mv = |x, y| Command::MouseMove { x, y };
+        assert_eq!(
+            format!("{:?}", keep_alive_nudge(Some((100, 50)), (1280, 720))),
+            format!("{:?}", [mv(101, 50), mv(100, 50)])
+        );
+        assert_eq!(
+            format!("{:?}", keep_alive_nudge(None, (1280, 720))),
+            format!("{:?}", [mv(641, 360), mv(640, 360)])
+        );
+        assert_eq!(
+            format!("{:?}", keep_alive_nudge(Some((1279, 719)), (1280, 720))),
+            format!("{:?}", [mv(1278, 719), mv(1279, 719)])
+        );
+        assert_eq!(
+            format!("{:?}", keep_alive_nudge(Some((5000, 5000)), (1280, 720))),
+            format!("{:?}", [mv(1278, 719), mv(1279, 719)]),
+            "a stale pointer past a resized desktop is clamped"
+        );
+        assert_eq!(
+            format!("{:?}", keep_alive_nudge(None, (0, 0))),
+            format!("{:?}", [mv(0, 0), mv(1, 0)]),
+            "a zero-sized desktop does not underflow"
+        );
     }
 
     /// BUG-070: a Disconnect while a paste is still waiting to be typed kills the helper instead of queueing a
@@ -5224,6 +5372,49 @@ mod pane_ui_tests {
         cx.simulate_mouse_down(at, MouseButton::Left, gpui::Modifiers::none());
         cx.simulate_mouse_up(at, MouseButton::Left, gpui::Modifiers::none());
         cx.run_until_parked();
+    }
+
+    /// Issue #288: a session with keep-alive nudges an idle desktop once per wake, and leaves it alone right after
+    /// the user's own input or while a button is held. Off by default: no session sets it unless asked.
+    #[gpui::test]
+    fn keep_alive_nudges_only_an_idle_desktop(cx: &mut TestAppContext) {
+        let (rdp, _, cx) = connected(cx);
+        let every = std::time::Duration::from_secs(240);
+        let tick = |rdp: &Entity<RdpView>, cx: &mut VisualTestContext| {
+            cx.update(|_, cx| rdp.update(cx, |v, cx| v.keep_alive_tick(every, cx)));
+        };
+        assert_eq!(
+            cx.update(|_, cx| rdp.read(cx).keep_alive),
+            None,
+            "off by default"
+        );
+        sent(&rdp, cx);
+        cx.update(|_, cx| rdp.update(cx, |v, _| v.last_sent = None));
+        tick(&rdp, cx);
+        let s = sent(&rdp, cx);
+        assert_eq!(s.len(), 2, "{s:?}");
+        assert!(
+            s.iter().all(|c| c.starts_with("MouseMove")),
+            "pointer moves only: {s:?}"
+        );
+        assert!(
+            s[1].contains("x: 640") && s[1].contains("y: 360"),
+            "back to the centre: {s:?}"
+        );
+        tick(&rdp, cx);
+        assert!(
+            sent(&rdp, cx).is_empty(),
+            "the nudge itself counts as input for the next interval"
+        );
+        cx.update(|_, cx| {
+            rdp.update(cx, |v, _| {
+                v.last_sent = None;
+                v.buttons = 1;
+            })
+        });
+        tick(&rdp, cx);
+        assert!(sent(&rdp, cx).is_empty(), "never during a drag");
+        assert_eq!(cx.update(|_, cx| rdp.read(cx).keep_alive_nudges), 1);
     }
 
     #[gpui::test]
