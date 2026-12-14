@@ -11,6 +11,7 @@ mod assets;
 mod auth_card;
 mod backends;
 mod close_sheet;
+mod cmd_history;
 mod cold;
 mod commander;
 mod connect;
@@ -39,6 +40,7 @@ mod remote_desktop;
 mod remote_view;
 mod run_on;
 mod run_on_view;
+mod secret_hint;
 mod secure_input;
 mod self_check;
 mod session_editor;
@@ -151,6 +153,7 @@ actions!(
         PrevPrompt,
         NextPrompt,
         CopyLastOutput,
+        CommandHistory,
         FocusLinks,
         SaveWorkspace,
         SaveTemplate,

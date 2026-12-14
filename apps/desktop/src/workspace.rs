@@ -497,6 +497,11 @@ pub struct Workspace {
         Entity<crate::password_change::PasswordSheet>,
         Option<FocusHandle>,
     )>,
+    /// TERM-125: the Command history sheet, and what had focus before it.
+    history_sheet: Option<(
+        Entity<crate::cmd_history::HistorySheet>,
+        Option<FocusHandle>,
+    )>,
     /// The close sheet is a Disconnect confirmation for the one tab in `pending_close` (the tab stays).
     pending_disconnect: bool,
     /// Where each drawn tab pill is (for the keyboard route: the menu opens under the tab).
@@ -879,6 +884,7 @@ impl Workspace {
             menu_section: crate::tab_menu::Section::Main,
             menu_password: None,
             pw_sheet: None,
+            history_sheet: None,
             pending_disconnect: false,
             tab_bounds: Default::default(),
             tab_names: std::collections::HashMap::new(),
@@ -1812,6 +1818,10 @@ impl Workspace {
                     label,
                 } => ws.assign_remembered(session, credential, label, cx),
                 TerminalEvent::Pane(a) => ws.pane_action(view, *a, window, cx),
+                TerminalEvent::Command(cmd) => {
+                    let (source, label, prod) = ws.history_source(view, cx);
+                    crate::cmd_history::record(cmd, source, label, prod, cx);
+                }
             },
         );
         self._subs.push(sub);
@@ -4777,6 +4787,9 @@ impl Render for Workspace {
                     ws.open_workspaces_page(window, cx)
                 }),
             )
+            .on_action(
+                cx.listener(|ws, _: &CommandHistory, window, cx| ws.open_history(window, cx)),
+            )
             .on_action(cx.listener(|ws, _: &ConnectColdTabs, window, cx| {
                 ws.connect_all_eligible(window, cx)
             }))
@@ -4974,6 +4987,9 @@ impl Render for Workspace {
             .children(edges)
             .when_some(self.editor.clone(), |d, e| d.child(e))
             .when_some(self.pw_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
+                d.child(s)
+            })
+            .when_some(self.history_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
                 d.child(s)
             })
             .when_some(self.close_box(cx), |d, b| d.child(b))
@@ -7039,6 +7055,79 @@ impl Workspace {
         );
         self._subs.push(sub);
         self.pw_sheet = Some((sheet, ret));
+        cx.notify();
+    }
+
+    /// TERM-125: where pane `view`'s commands are filed: the saved session (id, name, PROD) or the pane itself.
+    fn history_source(
+        &self,
+        view: &Entity<TerminalView>,
+        cx: &App,
+    ) -> (std::sync::Arc<str>, std::sync::Arc<str>, bool) {
+        let entry = self
+            .tabs
+            .iter()
+            .filter_map(|t| match t {
+                Tab::Terminal(t) => t.panes.iter().find(|p| &p.view == view),
+                _ => None,
+            })
+            .next()
+            .and_then(|p| p.session.as_deref())
+            .and_then(|id| self.entry_by_id(id));
+        match entry {
+            Some(e) => (
+                e.id.as_str().into(),
+                e.name.as_str().into(),
+                e.environment
+                    .as_deref()
+                    .is_some_and(myxterm_sessions::is_prod_env),
+            ),
+            None => (
+                format!("pane-{}", view.entity_id()).into(),
+                view.read(cx).title().into(),
+                false,
+            ),
+        }
+    }
+
+    /// TERM-125: the Command history sheet for the terminal that has the keyboard (the focused pane of the active
+    /// terminal tab). A command goes back to that pane only.
+    fn open_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.menu = None;
+        self.palette = None;
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+            self.banner =
+                Some("Command history opens on a terminal tab: switch to one first.".into());
+            cx.notify();
+            return;
+        };
+        let Some(view) = t.panes.get(t.focused).map(|p| p.view.clone()) else {
+            return;
+        };
+        let (source, _, prod) = self.history_source(&view, cx);
+        let ret = window.focused(cx).filter(|h| *h != self.menu_focus);
+        let target = view.downgrade();
+        let sheet =
+            cx.new(|cx| crate::cmd_history::HistorySheet::new(target, source, prod, window, cx));
+        let sub = cx.subscribe_in(
+            &sheet,
+            window,
+            |ws, _, ev: &crate::cmd_history::SheetEvent, window, cx| {
+                let crate::cmd_history::SheetEvent::Closed { note } = ev;
+                if let Some(n) = note {
+                    ws.info = Some(n.clone());
+                }
+                if let Some((_, ret)) = ws.history_sheet.take() {
+                    match ret {
+                        Some(f) => window.focus(&f, cx),
+                        None => ws.refocus_active(window, cx),
+                    }
+                }
+                cx.notify();
+            },
+        );
+        self._subs.push(sub);
+        self.history_sheet = Some((sheet, ret));
         cx.notify();
     }
 

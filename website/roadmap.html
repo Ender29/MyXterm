@@ -67,10 +67,10 @@
     <div class="wrap">
       <h1>Roadmap</h1>
 
-      <p data-i18n="fact" class="lede">MyXterm is a free, open-source SSH client and connection manager for macOS, Linux and Windows. <data class="rel" value="v0.1.2">v0.1.2</data>, the latest stable release, is out; its <a href="/docs/changelog#v0.1.0-limitations">known limitations</a> are listed in the release notes. This page says what works in the current builds, what is in review now, what the first users asked for and what comes next. The dates in the plan are rough and may move, and every feature is free.</p>
+      <p data-i18n="fact" class="lede">MyXterm is a free, open-source SSH client and connection manager for macOS, Linux and Windows. <data class="rel" value="v0.1.3">v0.1.3</data>, the latest stable release, is out; its <a href="/docs/changelog#v0.1.0-limitations">known limitations</a> are listed in the release notes. This page says what works in the current builds, what is in review now, what the first users asked for and what comes next. The dates in the plan are rough and may move, and every feature is free.</p>
       <p data-i18n="fact">Status as of <time datetime="2026-12-07">2026-12-07</time>. The status next to each item comes from the <a href="/docs/features">feature list</a>; <q>partial</q> means it works but not yet everything in its specification does.</p>
 
-      <nav class="faq-index" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#today">What works today</a></li><li><a href="#done-0-1-2">Done (in 0.1.2)</a></li><li><a href="#done-0-1-1">Done (in 0.1.1)</a></li><li><a href="#done">Done (in 0.1.0)</a></li><li><a href="#review">In review now</a></li><li><a href="#feedback">From user feedback</a></li><li><a href="#rc">Found in release-candidate testing</a></li><li><a href="#when">What's next and when</a></li><li><a href="#next">Next</a></li><li><a href="#later">Later (no dates)</a></li><li><a href="#wont">What we won't do</a></li></ul></nav>
+      <nav class="faq-index" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#today">What works today</a></li><li><a href="#done-0-1-3">Done (in 0.1.3)</a></li><li><a href="#done-0-1-2">Done (in 0.1.2)</a></li><li><a href="#done-0-1-1">Done (in 0.1.1)</a></li><li><a href="#done">Done (in 0.1.0)</a></li><li><a href="#review">In review now</a></li><li><a href="#feedback">From user feedback</a></li><li><a href="#rc">Found in release-candidate testing</a></li><li><a href="#when">What's next and when</a></li><li><a href="#next">Next</a></li><li><a href="#later">Later (no dates)</a></li><li><a href="#wont">What we won't do</a></li></ul></nav>
 
       <section data-i18n="fact" aria-labelledby="today">
         <div class="section-head">
@@ -127,7 +127,7 @@
               <li>SSH tunnels (local, remote, SOCKS), loopback by default</li>
               <li>Serial consoles, Telnet (marked unencrypted), mosh</li>
               <li>Run one command on many hosts: preview, canary host first, PROD last</li>
-              <li>RDP in a built-in tab by default, the system RDP app as an option; VNC in the system client; no password on a command line</li>
+              <li>RDP in a built-in tab by default, the system RDP app as an option; VNC in a built-in tab by default, the system VNC client as an option; no password on a command line</li>
               <li>Network toolbox: ping, traceroute, DNS, TCP port check, Wake-on-LAN</li>
             </ul>
           </div>
@@ -153,14 +153,29 @@
         <h3 id="numbers">Feature status in numbers</h3>
         <p>Every feature is tracked with acceptance criteria in <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a>. These numbers are counted from that file each time the site is built.</p>
         <dl class="facts">
-          <dt>Tracked features</dt><dd><data class="fcount" value="total">232</data></dd>
+          <dt>Tracked features</dt><dd><data class="fcount" value="total">233</data></dd>
           <dt>Implemented</dt><dd><data class="fcount" value="implemented">4</data></dd>
-          <dt>Partial</dt><dd><data class="fcount" value="partial">78</data> (they work, but not yet everything in their specification does)</dd>
+          <dt>Partial</dt><dd><data class="fcount" value="partial">81</data> (they work, but not yet everything in their specification does)</dd>
           <dt>In progress</dt><dd><data class="fcount" value="in_progress">2</data></dd>
-          <dt>Planned</dt><dd><data class="fcount" value="planned">148</data></dd>
+          <dt>Planned</dt><dd><data class="fcount" value="planned">146</data></dd>
           <dt>Verified</dt><dd><data class="fcount" value="verified">0</data> (implemented, and the tests pass on every system the feature applies to)</dd>
         </dl>
         <p><a href="/docs/features">Full feature status, feature by feature</a></p>
+      </section>
+
+      <section data-i18n="fact" aria-labelledby="done-0-1-3">
+        <h2 id="done-0-1-3">Done (in 0.1.3)</h2>
+        <p>What users asked for after 0.1.2, published on 14 December 2026 (<a href="/docs/changelog#v0.1.3">release notes</a>). Most of it has automated tests only so far; the release notes say what was checked by hand.</p>
+        <ul>
+          <li><strong>Windows:</strong> the window can be moved, resized, minimized and closed with the mouse again on Windows 10 1809 and other releases before 2004 (<a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>), and MyXterm's top row moves it on every Windows version (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>); terminal text is sharp when font smoothing is off (<a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>)</li>
+          <li><strong>Remembered layout:</strong> the Hosts view (List or Cards), a closed Files panel and a hidden Sessions sidebar come back after a restart (<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>)</li>
+          <li><strong>Terminal settings:</strong> a font picker with Consolas and Cascadia Mono first on Windows, a font size and colour schemes (<a href="https://github.com/adramelech/MyXterm/issues/311">#311</a>, <a href="https://github.com/adramelech/MyXterm/issues/225">#225</a>); your own 16 ANSI colours (<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>); a terminal type per session such as <code>vt100</code> (<a href="https://github.com/adramelech/MyXterm/issues/220">#220</a>); Ctrl + wheel zoom (<a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>)</li>
+          <li><strong>Keys and mouse:</strong> opt-in Ctrl+C copies and Ctrl+V pastes on Windows and Linux (<a href="https://github.com/adramelech/MyXterm/issues/302">#302</a>); Ctrl+PgUp / Ctrl+PgDn can reach vim, tmux and mc (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>); dragging a selection past the edge scrolls the terminal (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>); a middle-click opens a saved session in a new tab (<a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>)</li>
+          <li><strong>Safer and faster to close and paste:</strong> the paste question shows the text (<a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>); closing a live tab without the question, except PROD (<a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>)</li>
+          <li><strong>Sessions:</strong> arrange saved sessions by hand (<a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>); SSH user names with <code>@</code> (<a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>); become root after sign-in with <code>su -</code> or <code>sudo -i</code> on both SSH engines (<a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>)</li>
+          <li><strong>RDP and VNC:</strong> RDP keep-alive (<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>); VNC opens in a MyXterm tab by default, also through an SSH tunnel, tried by hand on macOS only</li>
+          <li><strong>Updates and packages:</strong> update checks are on by default and a found update is announced; a Chocolatey package (<code>choco install myxterm</code>) waits for Chocolatey's moderation</li>
+        </ul>
       </section>
 
       <section data-i18n="fact" aria-labelledby="done-0-1-2">
@@ -234,12 +249,12 @@
         </ul>
         <p>Git integration (<a href="https://github.com/adramelech/MyXterm/discussions/66">#66</a>) is planned together with the plugin system. Until then, Git works in any terminal tab.</p>
         <h3 id="feedback-0-1">After 0.1.0</h3>
-        <p>What users asked for in GitHub issues and in comments on the launch posts, with its state on 12 December 2026.</p>
+        <p>What users asked for in GitHub issues and in comments on the launch posts, with its state on 14 December 2026.</p>
         <ul>
           <li>A scrollbar in the terminal and Shift+PgUp / Shift+PgDn scrollback (<a href="https://github.com/adramelech/MyXterm/issues/175">#175</a>): fixed in 0.1.1</li>
           <li>Settings and the other tool pages scroll when they are taller than the window (<a href="https://github.com/adramelech/MyXterm/issues/203">#203</a>): fixed in 0.1.2</li>
           <li>RDP to servers with Remote Desktop licensing, and RDP and VNC sessions in the MobaXterm import: fixed in 0.1.2</li>
-          <li>Rebind keyboard shortcuts in Settings, and let Ctrl+PgUp / Ctrl+PgDn reach programs such as vim instead of switching tabs (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): planned</li>
+          <li>Rebind keyboard shortcuts in Settings, and let Ctrl+PgUp / Ctrl+PgDn reach programs such as vim instead of switching tabs (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): Ctrl+PgUp / Ctrl+PgDn fixed in 0.1.3; rebinding shortcuts planned</li>
           <li>A command history panel with a filter, where a double-click pastes a command (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): planned</li>
           <li>A shared sessions folder or file that a whole team loads its connections from: planned</li>
           <li>XMODEM and YMODEM for serial console equipment, next to today's ZMODEM: planned</li>
@@ -279,10 +294,10 @@
               <tr><th scope="row">December 2026 (done)</th><td>0.1.0, the first stable release: release candidates update to it by themselves, and Homebrew <code>adramelech/tap/myxterm</code> and Scoop <code>myxterm/myxterm</code> install it (<a href="/docs/changelog#v0.1.0">release notes</a>)</td></tr>
               <tr><th scope="row">7 December 2026 (done)</th><td>0.1.1: a scrollbar and Shift+PgUp / Shift+PgDn scrollback in the terminal, no blank history on a new Windows tab, and a scrollbar thumb that follows a held drag (<a href="/news/myxterm-0-1-1-terminal-scrollbar">news</a>, <a href="/docs/changelog#v0.1.1">release notes</a>)</td></tr>
               <tr><th scope="row">12 December 2026 (done)</th><td>0.1.2: the mouse in mc, htop, vim and tmux, jump hosts from <code>~/.ssh/config</code>, follow terminal folder without OSC 7, the MobaXterm import of RDP and VNC sessions, the window's size and place, and RDP to servers with Remote Desktop licensing (<a href="/docs/changelog#v0.1.2">release notes</a>)</td></tr>
+              <tr><th scope="row">14 December 2026 (done)</th><td>0.1.3: the Windows 10 1809 window, a remembered Hosts view, Files panel and sidebar, a font picker and your own terminal colours, opt-in Ctrl+C / Ctrl+V, closing without the question, paste preview, manual session order, become root after sign-in, RDP keep-alive, and VNC in a MyXterm tab (<a href="/docs/changelog#v0.1.3">release notes</a>)</td></tr>
               <tr><th scope="row">December 2026</th><td>The Microsoft Store listing: 0.1.0-rc.5 was submitted on 4 December and is waiting for certification (Microsoft's review usually takes one to three business days); MyXterm is not in the Store yet (<a href="/news/store-submission-and-windows-11">news</a>)</td></tr>
               <tr><th scope="row">December 2026</th><td>A test of signed update notifications inside the app: every release candidate has the update signing keys built in (<a href="https://github.com/adramelech/MyXterm/pull/94">#94</a>), so it can be told about a newer one</td></tr>
               <tr><th scope="row">December 2026 (done)</th><td>A separate package for Intel Macs (x86_64), added to the v0.1.0 release; so far it has only been started in CI, not tried by hand</td></tr>
-              <tr><th scope="row">Next: work starts 11 December 2026 (target 0.1.x or 0.2)</th><td>A built-in VNC client in a tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; today VNC sessions open in the system VNC app</td></tr>
               <tr><th scope="row">2027</th><td>The plugin system <span class="st st-planned">planned</span> <span class="id">PLUG-001</span>, and Git integration with it; a screen for the encrypted vault</td></tr>
               <tr><th scope="row">After 0.1.0 (no date yet)</th><td>Toward 1.0: code-signed Windows packages and signed Linux packages; an external security review; performance and long-running soak results within the <a href="https://github.com/adramelech/MyXterm/blob/main/docs/performance/PERFORMANCE_BUDGET.md">performance budget</a>; an update installed from inside the app, tested on every system; and about four weeks of public use of a stable release without an open critical or high bug</td></tr>
             </tbody>
@@ -307,7 +322,7 @@
         <p>Everything here is planned, with no date and no promise. We build it gradually, in the order people ask for it. All of it stays free, with no account, no required cloud and no telemetry; anything that talks to a network is off until you turn it on.</p>
         <h3>Remote desktop</h3>
         <ul>
-          <li>A built-in VNC client in a tab (next, see above) <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span></li>
+          <li>A built-in VNC client in a tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>: opens by default since 0.1.3; the clipboard, file transfer and a remembered VNC password are not there yet</li>
           <li>Apple Remote Desktop (screen sharing) sessions <span class="st st-planned">planned</span> <span class="id">PROTO-109</span></li>
         </ul>
         <h3>More protocols and file transfer</h3>
@@ -412,7 +427,7 @@
       <p>&copy; 2026 Pavel Stegnii and MyXterm contributors &middot; Licensed under <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> &middot; Developed by Pavel Stegnii, <a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
       <p data-i18n="fact">MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm. MobaXterm is a trademark of Mobatek. This site uses Google Analytics, which sets cookies, to count visits (<a href="/privacy#analytics">privacy and opt-out</a>); the download and releases pages also ask the public GitHub API for the release list.</p>
       <p>Apple and macOS are trademarks of Apple Inc. Windows is a trademark of Microsoft Corporation. Linux is a registered trademark of Linus Torvalds. Apple and Linux icons from <a href="https://simpleicons.org/">Simple Icons</a> (CC0); the Windows icon is a generic window drawn for this site.</p>
-      <p class="updated footer-updated" data-content="bca7c66ca06b">Last updated <time datetime="2026-12-13">2026-12-13</time></p>
+      <p class="updated footer-updated" data-content="a6cbb2745735">Last updated <time datetime="2026-12-14">2026-12-14</time></p>
     </div>
   </footer>
 </body>
