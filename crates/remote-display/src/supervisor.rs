@@ -244,6 +244,30 @@ pub fn push_latest<E>(shared: &Mutex<Shared<E>>, slot: u8, ev: E) -> bool {
     true
 }
 
+/// How a helper is started: `--engine`, the pipe on stdin and stdout, stderr dropped, an allow-listed environment.
+/// On Windows also CREATE_NO_WINDOW: the helper is a console program and the app is not, so without the flag Windows
+/// opens a console window for every session (issue #324). The pipes don't need a console.
+pub(crate) fn engine_command(engine: &Path) -> Process {
+    let mut cmd = Process::new(engine);
+    cmd.arg("--engine")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        // A panic message from the protocol code can carry server bytes or the user name: not into the app's log.
+        .stderr(Stdio::null())
+        .env_clear()
+        .envs(child_env(std::env::vars_os(), cfg!(windows)));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
+/// Win32 `CREATE_NO_WINDOW`.
+#[cfg(windows)]
+pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 impl<P: Protocol> Client<P> {
     /// Starts the helper at `engine` and asks it to connect. `notify` is called (from the reader thread) when there
     /// is something new to [`Client::poll`]; it is not called again until the UI has polled.
@@ -274,15 +298,7 @@ impl<P: Protocol> Client<P> {
         notify: Box<dyn Fn() + Send + Sync>,
         wire: Option<Arc<Wire>>,
     ) -> std::io::Result<Client<P>> {
-        let mut child = Process::new(engine)
-            .arg("--engine")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            // A panic message from the protocol code can carry server bytes or the user name: not into the app's log.
-            .stderr(Stdio::null())
-            .env_clear()
-            .envs(child_env(std::env::vars_os(), cfg!(windows)))
-            .spawn()?;
+        let mut child = engine_command(engine).spawn()?;
         // Windows: the helper dies with the job when the app's handle closes, also if the app is killed.
         #[cfg(windows)]
         let job = {

@@ -212,8 +212,12 @@ fn proxy_exec(exe: &Path) -> Result<String, String> {
 fn rdp_engine() -> Result<String, String> {
     let engine = myxterm_rdp::engine_path()
         .ok_or_else(|| format!("{} is not next to the executable", myxterm_rdp::ENGINE_NAME))?;
-    let out = Command::new(&engine)
-        .stdin(Stdio::null())
+    let mut cmd = Command::new(&engine);
+    cmd.stdin(Stdio::null());
+    // CREATE_NO_WINDOW: a console helper started from the GUI app would otherwise flash a console window (#324).
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
+    let out = cmd
         .output()
         .map_err(|e| format!("can't start {}: {e}", engine.display()))?;
     let err = String::from_utf8_lossy(&out.stderr);
