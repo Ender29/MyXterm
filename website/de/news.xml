@@ -5,9 +5,37 @@
   <id>tag:myxterm.org,2026:news-de</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/de/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/de/news"/>
-  <updated>2026-12-13T00:00:00Z</updated>
+  <updated>2026-12-14T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Zwei SSH-Engines und die Host-Key-Karte</title>
+    <id>tag:myxterm.org,2026-12-14:de/news/two-ssh-engines</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/de/news/two-ssh-engines"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>MyXterm nutzt Ihr System-OpenSSH oder eine eigene eingebaute Engine. Wie Sie wählen, was die eingebaute Engine prüft und wie die Anmeldung im Bereich abläuft.</summary>
+    <content type="html">&lt;p&gt;&lt;img src=&quot;https://myxterm.org/assets/crops/editor-detail.png&quot; alt=&quot;Session-Editor mit ausgewähltem PROD, SSH-Feldern und Befehlsvorschau.&quot;&gt;&lt;/p&gt;
+&lt;p&gt;MyXterm kennt zwei Wege, eine SSH-Verbindung aufzubauen, und Sie wählen einen pro Session. Beide kamen am 27. November 2026 hinzu.&lt;/p&gt;
+&lt;h2 id=&quot;system-openssh&quot;&gt;System-OpenSSH&lt;/h2&gt;
+&lt;p&gt;Unter macOS und Linux startet ein SSH-Tab standardmäßig Ihr eigenes &lt;code&gt;ssh&lt;/code&gt;. Ihre &lt;code&gt;~/.ssh/config&lt;/code&gt;, Ihr Agent und known_hosts funktionieren genau wie in jedem anderen Terminal. MyXterm startet es mit einem Control-Socket, sodass geteilte Bereiche, duplizierte Tabs und das Files-Panel dieselbe Verbindung nutzen und Sie sich nur einmal anmelden.&lt;/p&gt;
+&lt;h2 id=&quot;die-eingebaute-engine&quot;&gt;Die eingebaute Engine&lt;/h2&gt;
+&lt;p&gt;Die zweite Engine ist MyXterms eigene, gebaut auf der Rust-Bibliothek russh (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/0201703&quot;&gt;0201703&lt;/a&gt;). Die Gründe für diese Wahl stehen in &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0004-native-ssh-russh.md&quot;&gt;ADR-0004&lt;/a&gt;. Sie schalten sie im Session-Editor unter Advanced SSH mit dem Kontrollkästchen „Built-in SSH engine“ ein (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c206ae0&quot;&gt;c206ae0&lt;/a&gt;). Unter Windows ist sie die Vorgabe, weil das mitgelieferte OpenSSH eine Verbindung nicht zwischen Bereichen teilen kann.&lt;/p&gt;
+&lt;p&gt;Was sie tut:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;known_hosts-Prüfungen bei jedem Hop&lt;/strong&gt; einer Jump-Kette: einfache und gehashte Einträge, &lt;code&gt;[host]:port&lt;/code&gt;, Platzhalter und &lt;code&gt;@revoked&lt;/code&gt;. Ein geänderter, widerrufener oder unlesbarer Schlüssel führt zum harten Abbruch. Beide Fingerprints werden angezeigt, die einzige Schaltfläche ist Disconnect, und an diesen Server wird nichts gesendet.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ein Auth-Broker&lt;/strong&gt;, der zuerst den Agent versucht, dann Schlüsseldateien, dann ein Passwort, dann keyboard-interactive, und zwar nur mit den Methoden, die der Server anbietet. Jede Abfrage kommt einmal pro Hop, und ein falsches Passwort wird nie von selbst erneut gesendet.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Jump-Hosts&lt;/strong&gt; (ProxyJump-Ketten), eine PTY-Shell mit Größenänderung, exec, SFTP und lokale Weiterleitungen.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Optionen, die sie noch nicht unterstützt (X11, Agent Forwarding und ein Remote-Befehl), werden im Editor abgelehnt, statt stillschweigend ignoriert zu werden.&lt;/p&gt;
+&lt;h2 id=&quot;anmeldung-im-bereich&quot;&gt;Anmeldung im Bereich&lt;/h2&gt;
+&lt;p&gt;Mit der eingebauten Engine erscheint jede Frage als Karte in dem Bereich, der sie stellt, nie als eigenes Fenster (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/fef3cb5&quot;&gt;fef3cb5&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c767083&quot;&gt;c767083&lt;/a&gt;). Der Bereich zeigt seinen Fortschritt: Verbinden, Host-Key prüfen, Anmelden, Shell öffnen.&lt;/p&gt;
+&lt;p&gt;Die Host-Key-Karte zeigt den Fingerprint und den Hop, zu dem er gehört, mit Trust and save, Trust once und Cancel. Bei einer Produktiv-Session hat sie keine Enter-Vorgabe. Passwort- und Passphrase-Karten verwenden ein maskiertes Feld, das nach Gebrauch gelöscht wird. Text aus keyboard-interactive ist als „vom Server, nicht verifiziert“ gekennzeichnet.&lt;/p&gt;
+&lt;p&gt;Eine Karte in einem Hintergrund-Tab wartet dort und setzt ein Abzeichen auf den Tab. Sie nimmt dem Tab, in dem Sie gerade tippen, nie den Fokus. Was vor dem Öffnen der Shell ins Terminal getippt wird, wird verworfen und nicht später gesendet.&lt;/p&gt;
+&lt;h2 id=&quot;tests&quot;&gt;Tests&lt;/h2&gt;
+&lt;p&gt;Die Engine kam mit 22 Unit-Tests, 17 Tests gegen einen SSH-Server im selben Prozess und 9 Tests gegen Docker-Testserver. Dazu gehören known_hosts-Dateien, die OpenSSH in beide Richtungen liest und schreibt. Ergebnisse gegen öffentliche Server bekommen später einen eigenen Beitrag.&lt;/p&gt;
+&lt;p&gt;Stand 28. November 2026 ist die eingebaute Engine in &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt; als teilweise umgesetzt markiert (SSH-001, SSH-013). Automatisches Wiederverbinden und zertifikatsbasierte Host-Keys fehlen noch.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Was Nutzer seit 0.1.2 gewünscht haben und was wir getan haben</title>
     <id>tag:myxterm.org,2026-12-13:de/news/user-requests-after-0-1-2</id>

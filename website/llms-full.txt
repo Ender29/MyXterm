@@ -204,10 +204,10 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 
 | Tier | Total | Planned | In progress | Partial | Implemented | Verified |
 |---|---|---|---|---|---|---|
-| P0 (v1.0) | 96 | 31 | 1 | 64 | 0 | 0 |
-| P1 | 78 | 62 | 0 | 12 | 4 | 0 |
-| P2 | 58 | 55 | 1 | 2 | 0 | 0 |
-| All | 232 | 148 | 2 | 78 | 4 | 0 |
+| P0 (v1.0) | 96 | 30 | 1 | 65 | 0 | 0 |
+| P1 | 78 | 61 | 0 | 13 | 4 | 0 |
+| P2 | 59 | 55 | 1 | 3 | 0 | 0 |
+| All | 233 | 146 | 2 | 81 | 4 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -822,7 +822,7 @@ SecureCRT column: VanDyke's product and pricing pages, read on 28 November 2026.
 | Platforms | Windows, macOS and Linux; VanDyke also lists SecureCRT for iOS [1] | macOS, Windows and Linux desktop [partial] `APP-001` |
 | Price | $119 per licence with 1 year of updates, $190 with 3 years; volume tiers; SecureCRT + SecureFX bundle $129 or $206 [2]; 30-day evaluation [1] | Free, Apache-2.0, no licence keys |
 | Protocols | SSH2, SSH1, Telnet, Telnet/TLS, serial, RDP (Windows only) and others [1] | SSH-2, Telnet, serial, mosh [partial] `SSH-013` `PROTO-001` `SER-001` `PROTO-002`; RDP in a built-in tab [partial] `PROTO-003`, VNC in the system client [partial] `SESS-111`. SSH-1 is refused by design |
-| Scripting | VBScript, JScript, PerlScript or Python [1] | No scripting yet. Snippets and macros [planned] `AUTO-001`, login scripts [planned] `AUTO-107`, Run on N hosts [partial] `AUTO-002` |
+| Scripting | VBScript, JScript, PerlScript or Python [1] | No scripting yet. Snippets and macros [planned] `AUTO-001`, login scripts [partial] `AUTO-107`, Run on N hosts [partial] `AUTO-002` |
 | Tabs and workspaces | Tabs, tab groups, snapshots (saved workspaces), cloned sessions [1] | Tabs [partial] `TERM-003`, up to 9 split panes [partial] `TERM-004`; saved workspaces [partial] `WS-001` |
 | Commands to many sessions | Command Manager and button bar [1] | Typing into every pane of a tab, production panes excluded unless confirmed [partial] `AUTO-003` |
 | Highlighting | Keyword highlighting, with regular expressions [1] | Built-in rule sets incl. network devices and Linux syslog [partial] `TERM-015` |
@@ -1170,7 +1170,7 @@ Tabby column: its GitHub repository, README and releases, read on 28 November 20
 | Licence | MIT [1] | Apache-2.0 |
 | Built with | Electron (listed in its `package.json`) [2] | Rust, with a GPU-rendered native interface |
 | Release state | v1.0.238, published 7 October 2026 [3] | Stable release v0.1.2 |
-| SSH | SSH2 client with a connection manager; X11 and port forwarding; automatic jump hosts; agent forwarding incl. Pageant; login scripts [1] | SSH-2 with ProxyJump chains [partial] `SSH-009`, ssh-agent [partial] `SSH-005`; port forwarding engine [partial] `TUN-001`; agent forwarding [partial] `SSH-017`; X11 forwarding [partial] `SSH-018`; login scripts [planned] `AUTO-107` |
+| SSH | SSH2 client with a connection manager; X11 and port forwarding; automatic jump hosts; agent forwarding incl. Pageant; login scripts [1] | SSH-2 with ProxyJump chains [partial] `SSH-009`, ssh-agent [partial] `SSH-005`; port forwarding engine [partial] `TUN-001`; agent forwarding [partial] `SSH-017`; X11 forwarding [partial] `SSH-018`; login scripts [partial] `AUTO-107` |
 | Secrets | Integrated encrypted container for SSH secrets and configuration [1] | OS keychain only, no file fallback [partial] `VAULT-001` |
 | Files | Zmodem transfers from and to SSH sessions [1] | SFTP Files dock and two-panel Commander on the tab's connection [partial] `SFTP-003` `SFTP-005`; ZMODEM [partial] `XFER-101` |
 | Serial and Telnet | Integrated serial terminal; Telnet client [1] | Serial with vendor presets and BREAK; Telnet [partial] `SER-001` `PROTO-001` |
@@ -1180,7 +1180,7 @@ Tabby column: its GitHub repository, README and releases, read on 28 November 20
 
 - **You want a general-purpose terminal with a longer release history** (Tabby is at v1.0.238). MyXterm has only its first stable release.
 - **You live in plugins and themes.** Tabby has a plugin ecosystem; MyXterm has none yet.
-- **You need login scripts today.** In MyXterm they are planned.
+- **You need login scripts today.** MyXterm has only a first step in development, “Become root after sign-in”. Scripts that wait for a prompt are not built yet.
 - **You want a browser version.** Tabby offers a web app, also self-hostable; MyXterm is desktop-only.
 
 ### Where MyXterm differs
@@ -3310,7 +3310,7 @@ MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for 
 | Bulk commands | Preview, canary, per-device results | Run command on hosts with a canary and grouped results [partial] `AUTO-002`; broadcast input across split panes [partial] `AUTO-003` |
 | Evidence | Logs with timestamps and name templates; loud failure | Session logging [partial] `TERM-014`; keyword highlighting [partial] `TERM-015` |
 | Files | SFTP, SCP fallback, ZMODEM | SFTP on the tab's connection [partial] `SFTP-003`; SCP mode for devices without SFTP [partial] `SFTP-002`; ZMODEM [partial] `XFER-101` |
-| Login steps | Send the pager command after login | Login scripts [planned] `AUTO-107` |
+| Login steps | Send the pager command after login | Login scripts [partial] `AUTO-107` |
 | GUI tools | X11 forwarding, untrusted by default | X11 forwarding [partial] `SSH-018` |
 
 If you're still choosing a tool, start with [what a connection manager is](https://myxterm.org/articles/what-is-a-connection-manager) and how to [organise a large inventory](https://myxterm.org/docs/guides/manage-many-ssh-sessions). The tool pages compare MyXterm with what network teams use today: [SecureCRT](https://myxterm.org/securecrt-alternative), [PuTTY](https://myxterm.org/putty-alternative), [Xshell](https://myxterm.org/xshell-alternative), [MobaXterm](https://myxterm.org/mobaxterm-alternative), [WindTerm](https://myxterm.org/windterm-alternative), [Tabby](https://myxterm.org/tabby-alternative), [mRemoteNG](https://myxterm.org/mremoteng-alternative) and [electerm](https://myxterm.org/electerm-alternative).
@@ -4915,7 +4915,7 @@ This is the part we care about most. Every remote pane carries an identity strip
 
 If any of these is part of your day, MyXterm is not ready to replace SecureCRT for you.
 
-- **No scripting.** There is no Python or other scripting interface. A command-line launcher [planned] `API-101`, snippets and macros [planned] `AUTO-001` and login scripts that wait for a prompt and send the pager command [planned] `AUTO-107` are on the roadmap, not built.
+- **No scripting.** There is no Python or other scripting interface. A command-line launcher [planned] `API-101` and snippets and macros [planned] `AUTO-001` are on the roadmap, not built. Login scripts that wait for a prompt and send the pager command are only started [partial] `AUTO-107`: a first step, “Become root after sign-in”, is in development, and the scripts themselves are not built.
 - **No button bar or Command Manager.** Run command on hosts covers one-off commands, but there is no saved, clickable command list yet.
 - **Old devices:** no Telnet/TLS and no SSH-1. The order of SSH algorithms can be set per session [partial] `SSH-106`; a per-host opt-in for legacy algorithms is [planned] `SSH-015`.
 - **Telnet through a jump host** is [planned] `TUN-101`, and so is a paste delay for slow consoles [planned] `TERM-104`. XMODEM and YMODEM aren't there; only ZMODEM.
@@ -6447,6 +6447,79 @@ All read on 7 December 2026. Addresses in the examples are documentation and pri
 4. OpenSSH, `scp` and `sftp` manual pages (`-J`): [man.openbsd.org/scp](https://man.openbsd.org/scp), [man.openbsd.org/sftp](https://man.openbsd.org/sftp)
 5. OpenSSH, `sshd_config` manual page (`AllowTcpForwarding`, `PermitOpen`, `Match`): [man.openbsd.org/sshd_config](https://man.openbsd.org/sshd_config)
 6. MyXterm: SSH-009 and SSH-010 in [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml), the jump host entries in [CHANGELOG.md](https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md), and [apps/desktop/src/connect.rs](https://github.com/adramelech/MyXterm/blob/main/apps/desktop/src/connect.rs)
+
+## How to avoid running a command on the wrong production server: prompts, markers, paste checks: How to avoid running a command on the wrong production server: habits and settings that work
+
+URL: https://myxterm.org/articles/wrong-production-server-ssh · Last updated: 2026-12-14
+
+By Pavel Stegnii · Published 2026-12-14 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** Make the host impossible to miss, make production look different in words and not only in colour, and put one deliberate step between a keypress and a destructive command. In practice: a prompt that names the host, a visible production marker, no typing into several windows at once, and a check before multi-line pastes. Tools can help, but the habits matter more.
+
+Most terminal accidents are not exotic. Someone runs `reboot`, `rm -rf` or a database migration in the right window of the wrong environment. With ten or a hundred tabs open, all with the same black background, it takes one misplaced click. This article lists what reduces the risk, first without any special software and then in MyXterm.
+
+### A prompt that names the host
+
+The prompt is the last line of defence, because it is the thing you read right before you press Enter. Make it say the host name and the environment, and keep it the same on every server. In bash that is one line in `~/.bashrc` on the server:
+
+```
+PS1='[\u@\h PROD \w]\$ '
+```
+
+Use the real host name, not an alias that exists only on your laptop, and put the environment word in the prompt itself. A coloured prompt helps, but some people can't tell red from green, and colours look different on every screen. Words work for everyone.
+
+### Mark production in words, outside the shell too
+
+A prompt only protects you after you have connected and looked. Put the marker where you choose the host as well: a tag in the name of the saved session (`PROD-db1`), a separate folder for production, and a window or tab title that shows the environment. Then the mistake is visible before you press Enter on a host list, not after.
+
+- Name sessions so that production and staging differ in the first characters, because tab titles get cut short.
+- Keep production in its own folder, and don't use “open all” on a folder that mixes environments.
+- Check the host key warning properly. A changed key on a production host is a reason to stop and ask, never to click through.
+
+### Pasting and typing into many windows
+
+Two features turn one mistake into many. The first is pasting text with a line break: the terminal runs every line as soon as it arrives, so a snippet copied from a wiki can execute before you have read it. Terminals that support bracketed paste (a mode a shell can switch on, described in the xterm control sequences [1]) let the shell hold pasted text for you to review, but a program that doesn't enable it gets the lines straight away. Paste long commands into an editor first, or into a file you read with `less`.
+
+The second is typing into several sessions at once. It is a good way to patch twenty identical test servers, and a bad one when the group contains production. Keep a separate group for production and don't mix it with the rest. For running one command on many hosts with output per host, see [run a command on multiple servers](https://myxterm.org/articles/run-command-on-multiple-servers).
+
+### Habits for risky commands
+
+1. **Look at the prompt, then type.** Make it a reflex before anything that changes state.
+2. **Dry run first.** Many tools have one: `rsync -n`, `apt-get -s`, `terraform plan`, `kubectl diff`. Read the output on the right host.
+3. **Print before you delete.** Run `ls` or `find` with the same pattern, then replace it with `rm` or `-delete`.
+4. **Check which host you are on.** `hostname` and `whoami` cost two seconds. They are worth it before a reboot, a database restart or a firewall change.
+5. **Use a different account or role for production.** If production needs `sudo` with its own password, a stray command in a staging tab cannot touch it.
+6. **Close what you don't need.** A tab that is still open next week will be used by mistake.
+
+### What MyXterm does
+
+MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for macOS, Linux and Windows. **v0.1.2 is the first stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.**
+
+Production safety runs through the whole interface. It is a rule that each feature has to follow, and it is still marked [partial] `TERM-017` [2]:
+
+- **An identity strip on every pane.** It cannot be hidden. It starts with a filled plate that says PROD, STG, LAB or your own label, followed by the host and the jump hosts. In a split tab each pane has its own strip, and the tab shows the most severe environment among its panes.
+- **Your own labels.** You can define labels with a colour, and a label marked production-like gets every production safeguard.
+- **Selecting is not connecting.** On the Hosts page a single click only selects a card. Selecting a production host shows “Connect to PROD” in words in the status bar, and the command palette never preselects a production host.
+- **Confirmations that Enter can't pass.** On production, closing a tab with a live session, overwriting or deleting files in the Files panel, and trusting a new host key have no Enter default. You press the button on purpose, and most of them need a second press.
+- **A reconnect needs two presses.** A dropped production pane doesn't reconnect on a reflexive Enter.
+- **The paste guard.** Pasting text with a line break into a production pane asks first. [partial] `TERM-009`.
+- **Multi-input skips production.** Typing into every pane of a tab leaves PROD panes out until you include them with a second, deliberate click.
+- **Edits to a production session are shown.** Changing where it connects, turning agent forwarding on or lowering its environment shows the exact change and needs a second Save.
+
+For the details of each rule, see the [production safety post](https://myxterm.org/news/production-safety). If you keep many hosts, [managing many SSH sessions](https://myxterm.org/docs/guides/manage-many-ssh-sessions) shows how folders and labels fit together.
+
+### What MyXterm doesn't do yet
+
+- **No policy file yet.** A policy that forces rules on production panes, for example session logging, is planned `SAFE-001`. Today the safeguards above are built in.
+- **Not tested by hand everywhere.** The safeguards are covered by automated tests, but they have not all been checked by hand on every OS. Try them on your own system before you rely on them.
+- **A label is only as good as you make it.** MyXterm marks a session as production only if you have tagged it. An untagged production host looks like any other.
+
+### Sources
+
+Read on 14 December 2026. MyXterm statuses are from [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) on the same day; “partial” means it works in the app but does not meet its full acceptance criteria yet.
+
+1. XTerm Control Sequences, bracketed paste mode: [invisible-island.net/xterm/ctlseqs](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html)
+2. MyXterm: TERM-009, TERM-017 and SAFE-001 in [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml), and [UI_SPEC.md](https://github.com/adramelech/MyXterm/blob/main/docs/design/UI_SPEC.md)
 
 ---
 

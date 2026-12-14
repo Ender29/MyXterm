@@ -782,6 +782,7 @@ SITEMAP_PAGES = [
     ("articles/myxterm-on-linux", "articles/myxterm-on-linux.html"),
     ("articles/myxterm-on-macos", "articles/myxterm-on-macos.html"),
     ("articles/ssh-jump-host-proxyjump", "articles/ssh-jump-host-proxyjump.html"),
+    ("articles/wrong-production-server-ssh", "articles/wrong-production-server-ssh.html"),
 ]
 
 

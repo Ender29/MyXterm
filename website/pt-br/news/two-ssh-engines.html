@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>Dois motores SSH e o cartão da chave de host · Notícias do MyXterm</title>
+  <meta name="description" content="O MyXterm pode usar o OpenSSH do seu sistema ou o próprio motor integrado. Como escolher, o que o motor integrado verifica e como funciona o login no painel.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="Notícias do MyXterm" href="/pt-br/news.xml">
+  <link rel="canonical" href="https://myxterm.org/pt-br/news/two-ssh-engines">
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/news/two-ssh-engines">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/news/two-ssh-engines">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/news/two-ssh-engines">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/news/two-ssh-engines">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/news/two-ssh-engines">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/news/two-ssh-engines">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/news/two-ssh-engines">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/news/two-ssh-engines">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Dois motores SSH e o cartão da chave de host">
+  <meta property="og:description" content="O MyXterm pode usar o OpenSSH do seu sistema ou o próprio motor integrado. Como escolher, o que o motor integrado verifica e como funciona o login no painel.">
+  <meta property="og:url" content="https://myxterm.org/pt-br/news/two-ssh-engines">
+  <meta property="og:image" content="https://myxterm.org/assets/crops/editor-detail.png">
+  <meta property="og:image:width" content="680">
+  <meta property="og:image:height" content="700">
+  <meta property="og:image:alt" content="Editor de sessão com PROD selecionado, campos SSH e prévia do comando.">
+  <meta property="article:published_time" content="2026-12-14">
+  <meta property="article:author" content="https://github.com/adramelech">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Dois motores SSH e o cartão da chave de host">
+  <meta name="twitter:description" content="O MyXterm pode usar o OpenSSH do seu sistema ou o próprio motor integrado. Como escolher, o que o motor integrado verifica e como funciona o login no painel.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/crops/editor-detail.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Dois motores SSH e o cartão da chave de host", "description": "O MyXterm pode usar o OpenSSH do seu sistema ou o próprio motor integrado. Como escolher, o que o motor integrado verifica e como funciona o login no painel.", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "url": "https://myxterm.org/pt-br/news/two-ssh-engines", "mainEntityOfPage": "https://myxterm.org/pt-br/news/two-ssh-engines", "inLanguage": "pt-BR", "image": "https://myxterm.org/assets/crops/editor-detail.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Notícias", "item": "https://myxterm.org/pt-br/news"}, {"@type": "ListItem", "position": 2, "name": "Dois motores SSH e o cartão da chave de host", "item": "https://myxterm.org/pt-br/news/two-ssh-engines"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/pt-br/">MyXterm</a>
+      <nav class="site-nav" aria-label="Principal">
+        <ul>
+          <li><a href="/pt-br/docs/">Documentação</a></li>
+          <li><a href="/pt-br/articles/">Artigos</a></li>
+          <li><a href="/pt-br/alternatives">Comparação</a></li>
+          <li><a href="/pt-br/faq">Perguntas</a></li>
+          <li><a href="/pt-br/roadmap">Roadmap</a></li>
+          <li><a href="/pt-br/news" aria-current="page">Novidades</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Tema: sistema" title="Tema: sistema" data-label-light="Tema: claro" data-label-dark="Tema: escuro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="Idioma: Português (Brasil) PT-BR"><span class="lang-name" lang="pt-BR">Português (Brasil)</span><span class="lang-code" aria-hidden="true">PT-BR</span></summary><nav aria-label="Idioma"><a class="lang-link" href="/news/two-ssh-engines" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/news/two-ssh-engines" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/news/two-ssh-engines" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/news/two-ssh-engines" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/ru/news/two-ssh-engines" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/news/two-ssh-engines" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/pt-br/download">Baixar</a>
+      <details class="mobile-menu"><summary>Menu</summary><nav aria-label="Menu principal (celular)"><a href="/pt-br/docs/">Documentação</a><a href="/pt-br/articles/">Artigos</a><a href="/pt-br/alternatives">Comparação</a><a href="/pt-br/faq">Perguntas</a><a href="/pt-br/roadmap">Roadmap</a><a href="/pt-br/news">Novidades</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="Tema: sistema" title="Tema: sistema" data-label-light="Tema: claro" data-label-dark="Tema: escuro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">A interface do aplicativo e o rastreador de issues no GitHub estão em inglês. As issues são lidas em inglês (em russo também são aceitas).</p>
+      <p class="breadcrumbs"><a href="/pt-br/news">Notícias</a> / Dois motores SSH e o cartão da chave de host</p>
+      <article class="doc post">
+<h1>Dois motores SSH e o cartão da chave de host</h1>
+<p class="doc-meta">Publicado em <time datetime="2026-12-14">14 de dezembro de 2026</time> · <a href="/pt-br/news.xml">feed Atom</a></p>
+<figure class="detail-figure post-figure"><a class="zoom detail-frame" href="/assets/shots1120/editor-dark.png" aria-label="Ver a imagem inteira: Editor de sessão com PROD selecionado, campos SSH e prévia do comando."><img src="/assets/crops/editor-detail.png" width="680" height="700" decoding="async" alt="Editor de sessão com PROD selecionado, campos SSH e prévia do comando."></a><figcaption>O editor de sessões. Dados de demonstração sintéticos.</figcaption></figure>
+<p>O MyXterm tem duas formas de fazer uma conexão SSH, e você escolhe uma por sessão. As duas chegaram em 27 de novembro de 2026.</p>
+<h2 id="openssh-do-sistema">OpenSSH do sistema</h2>
+<p>Por padrão, no macOS e no Linux, uma aba SSH executa o seu próprio <code>ssh</code>. Seu <code>~/.ssh/config</code>, o agente e o known_hosts funcionam exatamente como em qualquer outro terminal. O MyXterm o inicia com um socket de controle, então painéis divididos, abas duplicadas e o painel Files usam a mesma conexão, e você faz login uma vez só.</p>
+<h2 id="o-motor-integrado">O motor integrado</h2>
+<p>O segundo motor é do próprio MyXterm, construído sobre a biblioteca Rust russh (<a href="https://github.com/adramelech/MyXterm/commit/0201703">0201703</a>). Os motivos dessa escolha estão no <a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0004-native-ssh-russh.md">ADR-0004</a>. Você o ativa com a caixa "Built-in SSH engine" em Advanced SSH no editor de sessões (<a href="https://github.com/adramelech/MyXterm/commit/c206ae0">c206ae0</a>). Ele é o padrão no Windows, onde o OpenSSH que vem com o sistema não consegue compartilhar uma conexão entre painéis.</p>
+<p>O que ele faz:</p>
+<ul>
+<li><strong>Verificação do known_hosts em cada salto</strong> de uma cadeia de jump hosts: entradas simples e com hash, <code>[host]:port</code>, curingas e <code>@revoked</code>. Uma chave alterada, revogada ou ilegível bloqueia a conexão. As duas impressões digitais aparecem, o único botão é Disconnect, e nada é enviado àquele servidor.</li>
+<li><strong>Um gerenciador de autenticação</strong> que tenta o agente, depois arquivos de chave, depois senha, depois keyboard-interactive, usando só os métodos que o servidor oferece. Cada pergunta é feita uma vez por salto, e uma senha errada nunca é reenviada sozinha.</li>
+<li><strong>Jump hosts</strong> (cadeias ProxyJump), shell com PTY e redimensionamento, exec, SFTP e encaminhamentos locais.</li>
+</ul>
+<p>As opções que ele ainda não suporta (X11, encaminhamento do agente e comando remoto) são recusadas no editor em vez de serem ignoradas em silêncio.</p>
+<h2 id="login-dentro-do-painel">Login dentro do painel</h2>
+<p>Com o motor integrado, cada pergunta aparece como um cartão dentro do painel que a fez, nunca como uma janela separada (<a href="https://github.com/adramelech/MyXterm/commit/fef3cb5">fef3cb5</a>, <a href="https://github.com/adramelech/MyXterm/commit/c767083">c767083</a>). O painel mostra o andamento: conectando, verificando a chave de host, fazendo login, abrindo o shell.</p>
+<p>O cartão da chave de host mostra a impressão digital e o salto a que ela pertence, com Trust and save, Trust once e Cancel. Em uma sessão de produção, ele não tem Enter como padrão. Os cartões de senha e frase secreta usam um campo mascarado que é apagado depois do uso. O texto de keyboard-interactive aparece marcado como "from the server, not verified".</p>
+<p>Um cartão em uma aba de fundo espera ali e coloca um indicador na aba. Ele nunca tira o foco da aba em que você está digitando. Qualquer coisa digitada no terminal antes de o shell abrir é descartada, não enviada depois.</p>
+<h2 id="testes">Testes</h2>
+<p>O motor veio com 22 testes unitários, 17 testes contra um servidor SSH em processo e 9 testes contra servidores de teste em Docker. Entre eles estão arquivos known_hosts lidos e gravados pelo OpenSSH nas duas direções. Os resultados contra servidores públicos ganham uma publicação própria mais adiante.</p>
+<p>Em 28 de novembro de 2026, o motor integrado está marcado como parcial em <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> (SSH-001, SSH-013). Reconexão automática e chaves de host baseadas em certificado ainda não existem.</p>
+<nav class="post-nav" aria-label="Mais notícias"><a href="/pt-br/news/user-requests-after-0-1-2" rel="prev">Anterior: O que os usuários pediram desde a 0.1.2 e o que fizemos</a> <a href="/pt-br/news">Todas as notícias</a></nav>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>Grátis e de código aberto para sempre. Sem contas. Sem telemetria.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="Site">
+          <h2 class="footer-h">Site</h2>
+          <ul>
+            <li><a href="/pt-br/download">Download</a></li>
+            <li><a href="/pt-br/docs/">Documentação</a></li>
+            <li><a href="/pt-br/alternatives">Comparação</a></li>
+            <li><a href="/pt-br/free">Grátis para sempre</a></li>
+            <li><a href="/pt-br/mobaxterm-alternative">Alternativa ao MobaXterm</a></li>
+            <li><a href="/pt-br/docs/guides/">Guias</a></li>
+            <li><a href="/pt-br/termius-securecrt-alternative">Alternativa ao Termius e ao SecureCRT</a></li>
+            <li><a href="/pt-br/faq">Perguntas</a></li>
+            <li><a href="/pt-br/news">Novidades</a></li>
+            <li><a href="/pt-br/docs/changelog">Notas de versão</a></li>
+            <li><a href="/pt-br/roadmap">Roadmap</a></li>
+            <li><a href="/pt-br/docs/security">Segurança</a></li>
+            <li><a href="/pt-br/privacy">Privacidade</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">Repositório</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">Discussões</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">Política de segurança</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="Idioma">
+          <h2 class="footer-h">Idioma</h2>
+          <ul><li><a href="/news/two-ssh-engines" hreflang="en" lang="en">English</a></li><li><a href="/de/news/two-ssh-engines" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/news/two-ssh-engines" hreflang="es" lang="es">Español</a></li><li><a href="/fr/news/two-ssh-engines" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/news/two-ssh-engines" hreflang="pt-BR" lang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="/ru/news/two-ssh-engines" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/news/two-ssh-engines" hreflang="uk" lang="uk">Українська</a></li></ul>
+          <p class="small lang-credits">Esta tradução ainda não foi revisada por um falante nativo. Ajude a melhorá-la no GitHub: <a href="/pt-br/docs/contributing#translations">como ajudar com a tradução</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii e colaboradores do MyXterm · Licenciado sob <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> · Desenvolvido por Pavel Stegnii, <a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">O MyXterm é um projeto independente e não tem vínculo com a Mobatek nem com o MobaXterm. MobaXterm é uma marca registrada da Mobatek. Este site usa o Google Analytics, que define cookies, para contar visitas (<a href="/pt-br/privacy#analytics">privacidade e desativação</a>); as páginas de download e de releases também consultam a API pública do GitHub para obter a lista de releases.</p>
+      <p>Apple e macOS são marcas registradas da Apple Inc. Windows é uma marca registrada da Microsoft Corporation. Linux é uma marca registrada de Linus Torvalds. Ícones da Apple e do Linux do <a href="https://simpleicons.org/">Simple Icons</a> (CC0); o ícone do Windows é uma janela genérica desenhada para este site.</p>
+      <p class="updated footer-updated">Última atualização: <time datetime="2026-12-14">14/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

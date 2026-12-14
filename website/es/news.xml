@@ -5,9 +5,37 @@
   <id>tag:myxterm.org,2026:news-es</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/es/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/es/news"/>
-  <updated>2026-12-13T00:00:00Z</updated>
+  <updated>2026-12-14T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Dos motores SSH y la tarjeta de clave de host</title>
+    <id>tag:myxterm.org,2026-12-14:es/news/two-ssh-engines</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/es/news/two-ssh-engines"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>MyXterm puede usar el OpenSSH del sistema o su propio motor integrado. Cómo elegir, qué comprueba el motor integrado y cómo se inicia sesión en el panel.</summary>
+    <content type="html">&lt;p&gt;&lt;img src=&quot;https://myxterm.org/assets/crops/editor-detail.png&quot; alt=&quot;Editor de sesiones con PROD seleccionado, campos SSH y vista previa del comando.&quot;&gt;&lt;/p&gt;
+&lt;p&gt;MyXterm tiene dos formas de establecer una conexión SSH, y se elige una por sesión. Ambas llegaron el 27 de noviembre de 2026.&lt;/p&gt;
+&lt;h2 id=&quot;el-openssh-del-sistema&quot;&gt;El OpenSSH del sistema&lt;/h2&gt;
+&lt;p&gt;Por defecto en macOS y Linux, una pestaña SSH ejecuta el &lt;code&gt;ssh&lt;/code&gt; propio del sistema. El &lt;code&gt;~/.ssh/config&lt;/code&gt;, el agente y known_hosts funcionan exactamente igual que en cualquier otro terminal. MyXterm lo inicia con un socket de control, de modo que los paneles divididos, las pestañas duplicadas y el panel Files usan la misma conexión y basta con iniciar sesión una vez.&lt;/p&gt;
+&lt;h2 id=&quot;el-motor-integrado&quot;&gt;El motor integrado&lt;/h2&gt;
+&lt;p&gt;El segundo motor es el de MyXterm, construido sobre la biblioteca de Rust russh (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/0201703&quot;&gt;0201703&lt;/a&gt;). Los motivos de esa elección están en &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0004-native-ssh-russh.md&quot;&gt;ADR-0004&lt;/a&gt;. Se activa con la casilla «Built-in SSH engine», en Advanced SSH dentro del editor de sesiones (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c206ae0&quot;&gt;c206ae0&lt;/a&gt;). Es el motor por defecto en Windows, donde el OpenSSH incluido no puede compartir una conexión entre paneles.&lt;/p&gt;
+&lt;p&gt;Lo que hace:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Comprobaciones de known_hosts en cada salto&lt;/strong&gt; de una cadena: entradas simples y con hash, &lt;code&gt;[host]:port&lt;/code&gt;, comodines y &lt;code&gt;@revoked&lt;/code&gt;. Una clave cambiada, revocada o ilegible detiene la conexión sin excepciones. Se muestran las dos huellas digitales, el único botón es Disconnect y no se envía nada a ese servidor.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Un intermediario de autenticación&lt;/strong&gt; que prueba el agente, después los archivos de clave, después una contraseña y después keyboard-interactive, usando solo los métodos que ofrece el servidor. Cada pregunta se hace una vez por salto, y una contraseña incorrecta nunca se vuelve a enviar por sí sola.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Hosts de salto&lt;/strong&gt; (cadenas ProxyJump), un shell PTY con cambio de tamaño, exec, SFTP y reenvíos locales.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Las opciones que aún no admite (X11, reenvío del agente y un comando remoto) se rechazan en el editor en lugar de ignorarse en silencio.&lt;/p&gt;
+&lt;h2 id=&quot;inicio-de-sesión-dentro-del-panel&quot;&gt;Inicio de sesión dentro del panel&lt;/h2&gt;
+&lt;p&gt;Con el motor integrado, cada pregunta aparece como una tarjeta dentro del panel que la hizo, nunca como una ventana aparte (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/fef3cb5&quot;&gt;fef3cb5&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c767083&quot;&gt;c767083&lt;/a&gt;). El panel muestra su avance: conectando, verificando la clave de host, iniciando sesión, abriendo el shell.&lt;/p&gt;
+&lt;p&gt;La tarjeta de clave de host muestra la huella digital y el salto al que pertenece, con Trust and save, Trust once y Cancel. En una sesión de producción no tiene Enter por defecto. Las tarjetas de contraseña y frase de paso usan un campo enmascarado que se borra tras usarse. El texto de keyboard-interactive aparece enmarcado como «del servidor, sin verificar».&lt;/p&gt;
+&lt;p&gt;Una tarjeta en una pestaña en segundo plano espera allí y pone una insignia en la pestaña. Nunca quita el foco a la pestaña en la que se está escribiendo. Lo que se escriba en el terminal antes de que se abra el shell se descarta; no se envía más tarde.&lt;/p&gt;
+&lt;h2 id=&quot;pruebas&quot;&gt;Pruebas&lt;/h2&gt;
+&lt;p&gt;El motor llegó con 22 pruebas unitarias, 17 pruebas contra un servidor SSH dentro del proceso y 9 pruebas contra servidores de prueba en Docker. Entre ellas hay archivos known_hosts leídos y escritos por OpenSSH en ambos sentidos. Los resultados contra servidores públicos tendrán su propia publicación más adelante.&lt;/p&gt;
+&lt;p&gt;A 28 de noviembre de 2026 el motor integrado figura como parcial en &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt; (SSH-001, SSH-013). La reconexión automática y las claves de host basadas en certificados todavía no están.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Lo que pidieron los usuarios desde 0.1.2 y lo que hicimos</title>
     <id>tag:myxterm.org,2026-12-13:es/news/user-requests-after-0-1-2</id>
