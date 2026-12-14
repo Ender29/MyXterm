@@ -423,7 +423,7 @@ status = "partial"
 test_status = "none"
 mobaxterm = "both"
 source = "UI_SPEC §5"
-notes = "v0.1: multi-line and hidden-character pastes need Enter to confirm"
+notes = "v0.1: multi-line and hidden-character pastes need Enter to confirm | 2026-12-13 (issue #226): the card previews the text: one numbered row per line, line breaks (↵, ␍, ␋, ␌, NEL, LS, PS), tabs (⇥) and hidden/control characters (control pictures, U+XXXX) as accent-coloured markers, a trailing newline visible; at most 200 lines x 300 characters laid out, the rest counted; a scroll box of at most 200 px, no terminal resize; built once when the card opens, never logged. Tests paste_guard::tests::the_preview_* and preview_lines_agree_with_the_check (proptest), terminal_view the_paste_card_previews_the_text_in_a_bounded_box. Not checked by hand."
 acceptance = '''
 1. A multi-line paste into a PROD pane always shows a confirmation with line count and preview, and no user setting can turn this off for PROD (UI_SPEC §5); right-click paste is off by default on PROD panes. [all]
 2. When the remote app enabled mode 2004 the pasted bytes are wrapped in ESC[200~ ... ESC[201~; an ESC[201~ embedded in clipboard content cannot end the bracket early (ambiguity: neutralising embedded end markers is read as part of "honour bracketed paste"). [all]
@@ -1958,8 +1958,8 @@ id = "TERM-105"
 name = "Close guards: confirm closing a tab/window with a running process or live remote session; per-session 'prevent close' flag"
 area = "terminal"
 tier = "P0"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "both"
 source = "https://mobaxterm.mobatek.net/documentation.html#3_2"
 acceptance = '''
@@ -1969,7 +1969,7 @@ acceptance = '''
 Regression requirements: REG-057
 '''
 wave = 2
-notes = "MobaXterm 'Show confirmation on terminal exit' and telnet 'Prevent MobaXterm from closing' (docs §3.2, §4.2)."
+notes = "MobaXterm 'Show confirmation on terminal exit' and telnet 'Prevent MobaXterm from closing' (docs §3.2, §4.2). | Close sheet for live tabs, panes and quit exists (criteria 1 and 3, workspace::close_guard_ui_tests). 2026-12-13 (issue #227): Settings > Terminal > \"Confirm closing live sessions\" (default on); off, a non-PROD live tab or split pane closes without the sheet; PROD, a running Run on hosts, Disconnect and quit still ask; the sheet names the setting on non-PROD closes. Test confirm_close_off_skips_the_sheet_except_for_prod. Still missing: per-session prevent-close flag (criterion 2)."
 
 [[feature]]
 id = "TERM-106"
@@ -2242,7 +2242,7 @@ acceptance = '''
 Regression requirements: REG-050
 '''
 wave = 2
-notes = "MobaXterm 26.1 green dots + jump-to-tab. | v0.2: green dot for open sessions; opening an open session focuses its tab (Shift opens another)"
+notes = "MobaXterm 26.1 green dots + jump-to-tab. | v0.2: green dot for open sessions; opening an open session focuses its tab (Shift opens another) | 2026-12-13 (issue #259): middle-click on a sidebar row, Hosts card or Hosts list row opens the session in a new tab even when it is open (like Shift+double-click), new tab in front; test workspace::middle_click_ui_tests (real workspace, throw-away profile). Not checked by hand."
 
 [[feature]]
 id = "SESS-105"
@@ -3208,6 +3208,24 @@ acceptance = '''
 2. With "Copy on select" on, a finished mouse selection is on the clipboard at button release; a plain click leaves the clipboard alone. [all]
 3. A mouse paste goes through the paste guard: multi-line or hidden-character text waits for Enter. [all]
 4. A mouse button never pastes into a PROD pane, whatever the setting (UI_SPEC §5). [all]
+'''
+
+[[feature]]
+id = "TERM-127"
+name = "Ctrl+C copies the selection and Ctrl+V pastes (Windows Terminal style), both opt-in, never in PROD"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #302 (follow-up to TERM-124)"
+notes = "2026-12-13: Settings > Terminal > \"Ctrl+C copies the selection\" and \"Ctrl+V pastes\", both off by default, Windows and Linux only (hidden on macOS, where the keys always reach the program). Ctrl+C with a selection copies it, clears it and sends nothing, so the next Ctrl+C interrupts; without a selection it is ^C. Ctrl+V goes through the same paste path as Ctrl+Shift+V (paste guard). In a PROD pane both keys go to the program as ^C / ^V, the selection stays and a strip note names Ctrl+Shift+C / Ctrl+Shift+V (UI_SPEC §5). Ctrl+V is a separate setting rather than part of the Ctrl+C one: vim's block selection and the shell's literal next character use it. Decision in terminal_view::ctrl_clip. Tests: ctrl_c_and_ctrl_v_follow_the_settings_the_selection_and_prod, ctrl_c_copies_the_selection_and_the_second_press_interrupts, ctrl_c_always_interrupts_in_prod, ctrl_v_pastes_only_when_turned_on_and_never_in_prod, ctrl_shift_c_and_v_are_unchanged, the_prod_note_keeps_the_key, ctrl_c_copies_and_ctrl_v_pastes_are_off_by_default_and_round_trip. Not tested: real key events in the running app on Windows and Linux."
+acceptance = '''
+1. Both settings are off by default on every OS, round-trip through settings.toml, and their rows are hidden on macOS. [all]
+2. On, with a selection: Ctrl+C copies it, clears it and sends nothing; a second Ctrl+C sends ^C. Without a selection Ctrl+C sends ^C. [windows, linux]
+3. On: Ctrl+V pastes through the paste guard; off, Ctrl+V sends ^V. [windows, linux]
+4. In a PROD pane Ctrl+C always sends ^C and Ctrl+V ^V, whatever the settings; a selection stays and a note names Ctrl+Shift+C / Ctrl+Shift+V (UI_SPEC §5). [windows, linux]
+5. Ctrl+Shift+C / Ctrl+Shift+V and Ctrl+Insert / Shift+Insert are unchanged. [windows, linux]
 '''
 
 [[feature]]

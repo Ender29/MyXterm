@@ -24,7 +24,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 37] = [
+pub(crate) const SETTINGS: [SettingDef; 40] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -321,6 +321,59 @@ pub(crate) const SETTINGS: [SettingDef; 37] = [
             "next tab",
             "previous tab",
             "vim",
+            "shortcut",
+            "keyboard",
+        ],
+        needs: Needs::Now,
+    },
+    // Issue #227. PROD sessions always ask (UI_SPEC §5), whatever this says.
+    SettingDef {
+        id: "confirm_close",
+        section: "Terminal",
+        label: "Confirm closing live sessions",
+        help: "On: closing a tab or split pane with a connected session or a running program asks first. Off: it closes at once. PROD sessions, a running Run on hosts and quitting MyXterm always ask.",
+        synonyms: &[
+            "close",
+            "close tab",
+            "confirm",
+            "confirmation",
+            "ask",
+            "don't ask",
+            "warning",
+            "disconnect",
+            "prompt",
+        ],
+        needs: Needs::Now,
+    },
+    // TERM-127 (issue #302): Windows Terminal-style Ctrl+C / Ctrl+V, opt-in, Windows and Linux only (on macOS ⌘C / ⌘V
+    // copy and paste, and Ctrl+C / Ctrl+V always reach the program).
+    SettingDef {
+        id: "ctrl_c_copies",
+        section: "Terminal",
+        label: "Ctrl+C copies the selection",
+        help: "With text selected, Ctrl+C copies it instead of interrupting the program, and the selection goes away, so pressing Ctrl+C again interrupts. Never in PROD sessions: there Ctrl+C always interrupts; copy with Ctrl+Shift+C.",
+        synonyms: &[
+            "ctrl+c",
+            "copy",
+            "interrupt",
+            "selection",
+            "clipboard",
+            "windows terminal",
+            "shortcut",
+            "keyboard",
+        ],
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "ctrl_v_pastes",
+        section: "Terminal",
+        label: "Ctrl+V pastes",
+        help: "Ctrl+V pastes the clipboard as Ctrl+Shift+V does; several lines or hidden characters still wait for Enter. Off by default: vim uses Ctrl+V for block selection and the shell for typing the next key as is. Never in PROD sessions: there Ctrl+V goes to the program; paste with Ctrl+Shift+V.",
+        synonyms: &[
+            "ctrl+v",
+            "paste",
+            "clipboard",
+            "windows terminal",
             "shortcut",
             "keyboard",
         ],
@@ -631,6 +684,9 @@ impl Workspace {
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
             "mouse_paste" => self.mouse_paste != d.mouse_paste,
             "ctrl_page_tabs" => self.ctrl_page_tabs != d.ctrl_page_switches_tabs,
+            "confirm_close" => self.confirm_close != d.confirm_close_live,
+            "ctrl_c_copies" => self.ctrl_c_copies != d.ctrl_c_copies,
+            "ctrl_v_pastes" => self.ctrl_v_pastes != d.ctrl_v_pastes,
             "recent" => !self.recent.is_empty(),
             "log_sessions" => self.log_settings.enabled != d.logging.enabled,
             "log_folder" => self.log_settings.folder != d.logging.folder,
@@ -678,6 +734,15 @@ impl Workspace {
                 self.ctrl_page_tabs = d.ctrl_page_switches_tabs;
                 crate::terminal_view::set_ctrl_page_tabs(self.ctrl_page_tabs);
                 window.refresh();
+            }
+            "confirm_close" => self.confirm_close = d.confirm_close_live,
+            "ctrl_c_copies" => {
+                self.ctrl_c_copies = d.ctrl_c_copies;
+                crate::terminal_view::set_ctrl_c_copies(self.ctrl_c_copies);
+            }
+            "ctrl_v_pastes" => {
+                self.ctrl_v_pastes = d.ctrl_v_pastes;
+                crate::terminal_view::set_ctrl_v_pastes(self.ctrl_v_pastes);
             }
             "rdp_clipboard" => {
                 self.rdp_clipboard = d.rdp_clipboard;
@@ -934,6 +999,34 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "ctrl_c_copies" => self
+                .switch(
+                    "set-ctrl-c-copies",
+                    self.ctrl_c_copies,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.ctrl_c_copies = !ws.ctrl_c_copies;
+                        crate::terminal_view::set_ctrl_c_copies(ws.ctrl_c_copies);
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "ctrl_v_pastes" => self
+                .switch(
+                    "set-ctrl-v-pastes",
+                    self.ctrl_v_pastes,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.ctrl_v_pastes = !ws.ctrl_v_pastes;
+                        crate::terminal_view::set_ctrl_v_pastes(ws.ctrl_v_pastes);
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "ctrl_page_tabs" => self
                 .switch(
                     "set-ctrl-page-tabs",
@@ -945,6 +1038,19 @@ impl Workspace {
                         crate::terminal_view::set_ctrl_page_tabs(ws.ctrl_page_tabs);
                         ws.save_settings();
                         w.refresh();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "confirm_close" => self
+                .switch(
+                    "set-confirm-close",
+                    self.confirm_close,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.confirm_close = !ws.confirm_close;
+                        ws.save_settings();
                         cx.notify();
                     },
                 )
@@ -1595,13 +1701,15 @@ impl Workspace {
     }
 }
 
-/// Rows that mean nothing on this platform stay out of the page: Ctrl+PgUp / Ctrl+PgDn switch no tabs on macOS.
+/// Rows that mean nothing on this platform stay out of the page: on macOS Ctrl+PgUp / Ctrl+PgDn switch no tabs, and
+/// ⌘C / ⌘V copy and paste while Ctrl+C / Ctrl+V always reach the program (TERM-127).
 fn shown_here(d: &SettingDef) -> bool {
-    !(crate::platform::IS_MAC && d.id == "ctrl_page_tabs")
+    !(crate::platform::IS_MAC
+        && matches!(d.id, "ctrl_page_tabs" | "ctrl_c_copies" | "ctrl_v_pastes"))
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 37] = [
+const SETTING_RESET_IDS: [&str; 40] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -1625,6 +1733,9 @@ const SETTING_RESET_IDS: [&str; 37] = [
     "reset-copy-on-select",
     "reset-mouse-paste",
     "reset-ctrl-page-tabs",
+    "reset-confirm-close",
+    "reset-ctrl-c-copies",
+    "reset-ctrl-v-pastes",
     "reset-option-meta",
     "reset-files",
     "reset-env-labels",
