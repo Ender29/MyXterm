@@ -16,6 +16,30 @@
     <summary>Run a command on the wrong server? Prompts, production markers, paste checks and no multi-input on PROD that prevent it, and how MyXterm helps.</summary>
   </entry>
   <entry>
+    <title>Is there a free SecureCRT license? The trial, keys on GitHub, and free options</title>
+    <id>tag:myxterm.org,2026-12-14:articles/securecrt-free-license</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/securecrt-free-license"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>Is there a free SecureCRT license? VanDyke&#x27;s 30-day trial, why SecureCRT keys on GitHub are pirated and risky, and open-source clients on GitHub.</summary>
+  </entry>
+  <entry>
+    <title>MobaXterm Professional license key: how the licence works, and why not to use a cracked one</title>
+    <id>tag:myxterm.org,2026-12-14:articles/mobaxterm-professional-license-key</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/mobaxterm-professional-license-key"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>Where a MobaXterm Professional key comes from, what it unlocks, how the per-user licence and updates work, and why a cracked key is a bad idea.</summary>
+  </entry>
+  <entry>
+    <title>A MobaXterm alternative for Windows: what to check before you switch</title>
+    <id>tag:myxterm.org,2026-12-14:articles/mobaxterm-alternative-windows</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/mobaxterm-alternative-windows"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>Leaving MobaXterm on Windows? What an alternative needs: tabs, SFTP, RDP, serial, X11, a portable build and session import, and where MyXterm stands.</summary>
+  </entry>
+  <entry>
     <title>SSH jump hosts and ProxyJump explained: -J, ~/.ssh/config and the errors you meet</title>
     <id>tag:myxterm.org,2026-12-07:articles/ssh-jump-host-proxyjump</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/ssh-jump-host-proxyjump"/>

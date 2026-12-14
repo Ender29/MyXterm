@@ -9,6 +9,24 @@
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
+    <title>Three new guides: MobaXterm on Windows, MobaXterm keys and SecureCRT licences</title>
+    <id>tag:myxterm.org,2026-12-14:news/windows-mobaxterm-securecrt-guides</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/news/windows-mobaxterm-securecrt-guides"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>New articles on switching from MobaXterm on Windows, how a MobaXterm Professional key works, and whether there is a free SecureCRT license.</summary>
+    <content type="html">&lt;p&gt;Search results show what people want to know before they change tools. Three questions came up often enough that we wrote an article for each, in all seven languages of the site.&lt;/p&gt;
+&lt;h2 id=&quot;a-mobaxterm-alternative-for-windows&quot;&gt;A MobaXterm alternative for Windows&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/articles/mobaxterm-alternative-windows&quot;&gt;A MobaXterm alternative for Windows: what to check before you switch&lt;/a&gt; starts with what MobaXterm does for you: tabs, SFTP, RDP, serial, the X server and the Unix commands in its local terminal. It then shows where each piece can come from on Windows, gives a checklist for any alternative and names the usual candidates. It also says plainly what MyXterm doesn&#x27;t do yet: there is no built-in X server, no macros, and the RDP tab has no gateway, no second monitor and no drive or sound redirection.&lt;/p&gt;
+&lt;h2 id=&quot;how-a-mobaxterm-professional-key-works&quot;&gt;How a MobaXterm Professional key works&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/articles/mobaxterm-professional-license-key&quot;&gt;MobaXterm Professional license key&lt;/a&gt; explains, from Mobatek&#x27;s own pages and terms, how the key is delivered, that the licence is per user and not per computer, what the year of updates means, and why a cracked key or keygen is a bad idea on the computer that holds your SSH keys.&lt;/p&gt;
+&lt;h2 id=&quot;is-there-a-free-securecrt-license&quot;&gt;Is there a free SecureCRT license?&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/articles/securecrt-free-license&quot;&gt;Is there a free SecureCRT license?&lt;/a&gt; covers VanDyke&#x27;s 30-day evaluation and prices, why SecureCRT keys published on GitHub are not a licence, how to tell a real open-source project from a key dump, and which free SSH clients you can get from GitHub.&lt;/p&gt;
+&lt;p&gt;All three follow the same rule as the rest of the site: facts about other products come from their vendors&#x27; pages, with the date we read them, and facts about MyXterm come from the repository, with what is not tested yet. MyXterm itself stays free, with one edition and no license key.&lt;/p&gt;
+&lt;h2 id=&quot;tell-us&quot;&gt;Tell us&lt;/h2&gt;
+&lt;p&gt;Did we get something wrong, or is there a question you would like an article on? Start a discussion in &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; or &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;open an issue&lt;/a&gt;. We usually answer within hours, at most a few days.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>Two SSH engines and the host-key card</title>
     <id>tag:myxterm.org,2026-12-14:news/two-ssh-engines</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/news/two-ssh-engines"/>
