@@ -42,8 +42,9 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Start", "item": "https://myxterm.org/de/"}, {"@type": "ListItem", "position": 2, "name": "Alternativen", "item": "https://myxterm.org/de/alternatives"}, {"@type": "ListItem", "position": 3, "name": "Termius-Alternative", "item": "https://myxterm.org/de/termius-alternative"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ist MyXterm eine kostenlose Alternative zu Termius?", "acceptedAnswer": {"@type": "Answer", "text": "Für SSH und SFTP am Desktop ja: MyXterm ist für alle kostenlos unter Apache-2.0, ohne Konto und ohne kostenpflichtigen Plan. Es hat keine mobilen Apps und keinen Sync, und die meisten seiner Funktionen sind erst teilweise umgesetzt, daher ist Termius heute ausgereifter."}}, {"@type": "Question", "name": "Braucht MyXterm ein Konto?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. Es gibt keine Registrierung, keine Anmeldung und keinen MyXterm-Server. Sessions werden auf Ihrem Computer gespeichert, gespeicherte Geheimnisse im Schlüsselbund Ihres Betriebssystems."}}, {"@type": "Question", "name": "Synchronisiert MyXterm Hosts zwischen Geräten?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. MyXterm hat keinen Sync und keinen Cloud-Vault. Schreibgeschützte, geteilte Session-Listen über HTTPS oder SFTP sind geplant, aber kein Gerätesync."}}, {"@type": "Question", "name": "Gibt es MyXterm als App für iPhone oder Android?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. MyXterm ist eine Desktop-App für macOS, Windows und Linux, und mobile Apps sind nicht geplant."}}, {"@type": "Question", "name": "Kann ich meine Termius-Hosts in MyXterm importieren?", "acceptedAnswer": {"@type": "Answer", "text": "Nicht direkt; einen Termius-Import gibt es nicht. Wenn Ihre Hosts auch in ~/.ssh/config stehen, importiert MyXterm diese Datei. Import aus CSV und JSON ist geplant."}}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ist MyXterm eine kostenlose Alternative zu Termius?", "acceptedAnswer": {"@type": "Answer", "text": "Für SSH und SFTP am Desktop ja: MyXterm ist für alle kostenlos unter Apache-2.0, ohne Konto und ohne kostenpflichtigen Plan. Es hat keine mobilen Apps und keinen Sync, und die meisten seiner Funktionen sind erst teilweise umgesetzt, daher ist Termius heute ausgereifter."}}, {"@type": "Question", "name": "Braucht MyXterm ein Konto?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. Es gibt keine Registrierung, keine Anmeldung und keinen MyXterm-Server. Sessions werden auf Ihrem Computer gespeichert, gespeicherte Geheimnisse im Schlüsselbund Ihres Betriebssystems."}}, {"@type": "Question", "name": "Synchronisiert MyXterm Hosts zwischen Geräten?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. MyXterm hat keinen Sync und keinen Cloud-Vault. Schreibgeschützte, geteilte Session-Listen über HTTPS oder SFTP sind geplant, aber kein Gerätesync."}}, {"@type": "Question", "name": "Gibt es MyXterm als App für iPhone oder Android?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. MyXterm ist eine Desktop-App für macOS, Windows und Linux. Mobile Apps stehen als geplant auf der Roadmap, ohne Termin, und davon ist noch nichts gebaut."}}, {"@type": "Question", "name": "Kann ich meine Termius-Hosts in MyXterm importieren?", "acceptedAnswer": {"@type": "Answer", "text": "Nicht direkt; einen Termius-Import gibt es nicht. Wenn Ihre Hosts auch in ~/.ssh/config stehen, importiert MyXterm diese Datei. Import aus CSV und JSON ist geplant."}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics ist in diesem Browser eingeschaltet.", "analytics_off": "Sie haben widersprochen: Google Analytics ist in diesem Browser ausgeschaltet.", "analytics_gpc": "Ihr Browser sendet Global Privacy Control, daher ist Google Analytics ausgeschaltet.", "analytics_opt_out": "Analytics deaktivieren", "analytics_opt_in": "Analytics wieder einschalten"}</script>
 </head>
 <body>
@@ -90,14 +91,21 @@
             <tr><th scope="row">Kostenloser Tarif</th><td data-label="Termius">Starter: lokaler Vault, SSH und SFTP, intelligente Autovervollständigung, Portweiterleitung <a class="src" href="#s-termius-pricing">[2]</a></td><td data-label="MyXterm">Alles, was die App kann; einen anderen Tarif gibt es nicht</td></tr>
             <tr><th scope="row">Sync und Vault</th><td data-label="Termius">Sync zwischen Mobilgeräten und Desktop sowie ein persönlicher Cloud-Vault in Pro; Team-Vaults in Team und Business <a class="src" href="#s-termius-pricing">[2]</a>; Vaults werden als Ende-zu-Ende-verschlüsselt beschrieben <a class="src" href="#s-termius">[1]</a></td><td data-label="MyXterm">Kein Sync und keine Cloud. Sessions in einer lokalen Datei, Geheimnisse im Schlüsselbund des Betriebssystems <span class="st st-partial">teilweise</span> <span class="id">SESS-001</span> <span class="id">VAULT-001</span></td></tr>
             <tr><th scope="row">Dateiübertragung</th><td data-label="Termius">SFTP in jedem Plan <a class="src" href="#s-termius-pricing">[2]</a></td><td data-label="MyXterm">Files-Dock über die eigene Verbindung des Tabs und ein zweispaltiger Commander <span class="st st-partial">teilweise</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span></td></tr>
-            <tr><th scope="row">Weitere Session-Typen</th><td data-label="Termius">Hier nicht verglichen</td><td data-label="MyXterm">Telnet, seriell, mosh, lokale Shells <span class="st st-partial">teilweise</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span> <span class="id">TERM-111</span>; RDP in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>, VNC im Client des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span></td></tr>
+            <tr><th scope="row">Weitere Session-Typen</th><td data-label="Termius">Hier nicht verglichen</td><td data-label="MyXterm">Telnet, seriell, mosh, lokale Shells <span class="st st-partial">teilweise</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span> <span class="id">TERM-111</span>; RDP in einem integrierten Tab <span class="st st-partial">teilweise</span> <span class="id">PROTO-003</span>; VNC in einem integrierten Tab <span class="st st-in_progress">in Arbeit</span> <span class="id">PROTO-004</span> oder in der VNC-App des Systems <span class="st st-partial">teilweise</span> <span class="id">SESS-111</span></td></tr>
+            <tr><th scope="row">Terminal-Einstellungen</th><td data-label="Termius">Hier nicht verglichen</td><td data-label="MyXterm">Jede auf dem Computer installierte Festbreitenschrift, Größe, Farbschemata und eigene 16 ANSI-Farben; ein Terminaltyp pro Session, etwa vt100 <span class="st st-partial">teilweise</span> <span class="id">TERM-126</span></td></tr>
+            <tr><th scope="row">Sicheres Einfügen</th><td data-label="Termius">Hier nicht verglichen</td><td data-label="MyXterm">Einfügen mit Zeilenumbruch oder versteckten Zeichen wartet auf Enter und zeigt den Text Zeile für Zeile; bei PROD immer an <span class="st st-partial">teilweise</span> <span class="id">TERM-009</span></td></tr>
           </tbody>
         </table>
       </div>
 
+      <div class="grid-2">
+        <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/paste-confirm.png"><img src="/assets/news/0.1.3/paste-confirm.png" width="1120" height="730" loading="lazy" decoding="async" alt="Ein SSH-Tab mit der Karte Confirm paste: drei nummerierte Befehlszeilen, jeder Zeilenumbruch markiert, Enter zum Einfügen und Esc zum Abbrechen."></a><figcaption>Mehrzeiliges Einfügen wartet auf Enter und zeigt, was gesendet wird. Windows 11, fiktive Demodaten. <span class="view-hint">Ganzes Fenster ansehen</span></figcaption></figure>
+        <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/custom-palette.png"><img src="/assets/news/0.1.3/custom-palette.png" width="1120" height="730" loading="lazy" decoding="async" alt="Ein SSH-Tab mit den 16 ANSI-Farben als nummerierte Blöcke über einer Verzeichnisliste, in Farben aus den Einstellungen."></a><figcaption>Eigene 16 Terminalfarben in einer SSH-Session. Windows 11, fiktive Demodaten. <span class="view-hint">Ganzes Fenster ansehen</span></figcaption></figure>
+      </div>
+
       <h2 id="stay">Wer bei Termius bleiben sollte</h2>
       <ul data-i18n="fact">
-        <li><strong>Sie arbeiten per SSH vom Smartphone oder Tablet.</strong> Termius führt Apps für iOS und Android; MyXterm hat keine, und es sind keine geplant.</li>
+        <li><strong>Sie arbeiten per SSH vom Smartphone oder Tablet.</strong> Termius führt Apps für iOS und Android. MyXterm hat keine; mobile Apps sind geplant, ohne Termin.</li>
         <li><strong>Sie möchten Ihre Hosts auf jedem Gerät.</strong> Termius Pro führt Sync zwischen Mobilgeräten und Desktop. MyXterm hat keinen Sync.</li>
         <li><strong>Ihr Team teilt einen Vault.</strong> Termius Team und Business führen Team-Vaults. MyXterm hat keinen geteilten Vault.</li>
         <li><strong>Sie möchten jetzt ein vollständigeres Produkt.</strong> Die meisten Funktionen von MyXterm sind gemessen an ihrer vollständigen Spezifikation erst teilweise umgesetzt (<a href="/de/docs/features">Funktionsstatus</a>).</li>
@@ -119,7 +127,7 @@
         <li><strong>Autovervollständigung:</strong> Termius führt im kostenlosen Plan eine intelligente Autovervollständigung. MyXterm hat nichts Vergleichbares; ein optionaler lokaler Assistent, standardmäßig aus, ist <span class="st st-planned">geplant</span> <span class="id">AI-001</span>.</li>
         <li><strong>Snippets:</strong> <span class="st st-planned">geplant</span> <span class="id">AUTO-001</span>.</li>
         <li><strong>Port-Weiterleitung:</strong> Ein Tab Tunnels führt gespeicherte lokale, Remote- und SOCKS-Weiterleitungen aus, aber noch nicht alles aus seiner Spezifikation <span class="st st-partial">teilweise</span> <span class="id">TUN-001</span>.</li>
-        <li><strong>Reife:</strong> erstes stabiles Release, unter macOS signiert und notarisiert, unter Windows und Linux aber nicht codesigniert; der Windows-Build nur unter Windows Server 2022 von Hand geprüft (er startet und besteht seinen Selbsttest), unter Windows 10 oder 11 noch nicht, und die Linux-Pakete nur in der CI auf ihre Installation getestet; kein Sicherheitsaudit durch Dritte.</li>
+        <li><strong>Reife:</strong> stabile Releases erst seit dem 6.&nbsp;Dezember 2026; unter macOS signiert und notarisiert, unter Windows und Linux nicht codesigniert; die meisten Änderungen in 0.1.3 haben bisher nur automatisierte Tests; kein Sicherheitsaudit durch Dritte.</li>
       </ul>
 
       <h2 id="move">Hosts von Termius übernehmen</h2>
@@ -146,7 +154,7 @@
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-termius-4">
         <h3 id="faq-termius-4">Gibt es MyXterm als App für iPhone oder Android?</h3>
-        <p>Nein. MyXterm ist eine Desktop-App für macOS, Windows und Linux, und mobile Apps sind nicht geplant.</p>
+        <p>Nein. MyXterm ist eine Desktop-App für macOS, Windows und Linux. Mobile Apps stehen als geplant auf der Roadmap, ohne Termin, und davon ist noch nichts gebaut.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-termius-5">
         <h3 id="faq-termius-5">Kann ich meine Termius-Hosts in MyXterm importieren?</h3>
@@ -154,7 +162,7 @@
       </section>
 
       <h2 id="sources">Quellen</h2>
-      <p data-i18n="fact" class="small muted">Alles gelesen am 28.&nbsp;November 2026. Hersteller ändern ihre Seiten, Preise und Lizenzen; prüfen Sie die Quelle, bevor Sie sich entscheiden. Die MyXterm-Status stammen aus <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> vom selben Tag, mit der Feature-ID; <q>teilweise</q> bedeutet, dass die Funktion in der App läuft, aber ihre Abnahmekriterien noch nicht vollständig erfüllt.</p>
+      <p data-i18n="fact" class="small muted">Alles gelesen am 28.&nbsp;November 2026. Hersteller ändern ihre Seiten, Preise und Lizenzen; prüfen Sie die Quelle, bevor Sie sich entscheiden. Die MyXterm-Status stammen aus <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>, aktualisiert am 14.&nbsp;Dezember 2026 für Release 0.1.3, mit der Feature-ID; <q>teilweise</q> bedeutet, dass die Funktion in der App läuft, aber ihre Abnahmekriterien noch nicht vollständig erfüllt.</p>
       <ol data-i18n="fact" class="small">
         <li id="s-termius">Startseite von Termius: <a href="https://termius.com/">termius.com</a></li>
         <li id="s-termius-pricing">Preise von Termius: <a href="https://termius.com/pricing">termius.com/pricing</a></li>
@@ -168,7 +176,7 @@
         <li><a href="/de/tabby-alternative">Tabby-Alternative</a>, ein weiterer plattformübergreifender SSH-Client</li>
         <li><a href="/de/termius-pro-free">Termius Pro kostenlos?</a> Was die einzelnen Termius-Tarife kosten und was MyXterm ohne Abo abdeckt</li>
       </ul>
-      <p data-i18n="fact" class="updated">Zuletzt aktualisiert: <time datetime="2026-12-05">05.12.2026</time></p>
+      <p data-i18n="fact" class="updated">Zuletzt aktualisiert: <time datetime="2026-12-14">14.12.2026</time></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -216,7 +224,7 @@
       <p data-i18n="fact">MyXterm ist ein unabhängiges Projekt und steht in keiner Verbindung zu Mobatek oder MobaXterm. MobaXterm ist eine Marke von Mobatek. Diese Website nutzt Google Analytics, das Cookies setzt, um Besuche zu zählen (<a href="/de/privacy#analytics">Datenschutz und Opt-out</a>); die Download- und Release-Seiten fragen außerdem die Release-Liste bei der öffentlichen GitHub-API ab.</p>
       <p>Termius ist eine Marke ihres Inhabers; MyXterm ist mit ihm weder verbunden noch von ihm unterstützt oder gesponsert. Der Name wird nur genannt, um Kompatibilität und Unterschiede zu beschreiben.</p>
       <p>Apple und macOS sind Marken von Apple Inc. Windows ist eine Marke der Microsoft Corporation. Linux ist eine eingetragene Marke von Linus Torvalds. Apple- und Linux-Symbole von <a href="https://simpleicons.org/">Simple Icons</a> (CC0); das Windows-Symbol ist ein allgemeines Fenster, das für diese Website gezeichnet wurde.</p>
-      <p class="updated footer-updated">Zuletzt aktualisiert: <time datetime="2026-12-05">05.12.2026</time></p>
+      <p class="updated footer-updated">Zuletzt aktualisiert: <time datetime="2026-12-14">14.12.2026</time></p>
     </div>
   </footer>
 </body>
