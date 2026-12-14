@@ -450,6 +450,27 @@ pub struct DesktopOptions {
     /// becomes unreadable for an older build when the user really set it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub require_tls: bool,
+    /// RDP in a tab (issue #288): every this many minutes without input, nudge the remote pointer one pixel and
+    /// back, so the remote session doesn't lock or log off on its idle timeout. `None`: off (the default). Never
+    /// a key. Written only when set. Values are clamped to [`KEEP_ALIVE_MINS`] when used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_alive_mins: Option<u16>,
+}
+
+/// The keep-alive intervals the session editor offers, in minutes (issue #288). A hand-edited value is clamped to
+/// the first and last.
+pub const KEEP_ALIVE_MINS: [u16; 5] = [1, 4, 9, 14, 29];
+
+impl DesktopOptions {
+    /// The keep-alive interval in effect, in minutes, clamped to the offered range; `None`: off.
+    pub fn keep_alive(&self) -> Option<u16> {
+        self.keep_alive_mins.filter(|m| *m > 0).map(|m| {
+            m.clamp(
+                KEEP_ALIVE_MINS[0],
+                KEEP_ALIVE_MINS[KEEP_ALIVE_MINS.len() - 1],
+            )
+        })
+    }
 }
 
 /// What the file may hold: [`DesktopOptions`] plus keys only read for older files.
@@ -470,6 +491,8 @@ struct DesktopOptionsFile {
     legacy_graphics: bool,
     #[serde(default)]
     require_tls: bool,
+    #[serde(default)]
+    keep_alive_mins: Option<u16>,
     /// Before RDP_TLS_GFX: "allow TLS without NLA". It maps to `prefer`, which is the default now; an explicit `nla`
     /// beside it wins (both present: the stricter one, since `tls_without_nla` can only loosen).
     #[serde(default)]
@@ -491,6 +514,7 @@ impl From<DesktopOptionsFile> for DesktopOptions {
             nla,
             legacy_graphics: f.legacy_graphics,
             require_tls: f.require_tls,
+            keep_alive_mins: f.keep_alive_mins,
         }
     }
 }
@@ -654,6 +678,10 @@ pub struct Entry {
     /// changes; MyXterm always emulates xterm. Checked by [`valid_term`]; written only when set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub term: Option<String>,
+    /// Place inside its folder when the user arranged that folder by hand (issue #228): sessions with a place come
+    /// first in that order, the rest follow by name. Absent = by name. Cleared when the session leaves the folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<u32>,
     #[serde(skip)]
     pub origin: Origin,
 }
@@ -920,6 +948,15 @@ pub enum Op {
     DeleteSessions(Vec<String>),
     /// Rename one session (the tree's F2), undoable like the rest (RC1 S12.02). The name is trimmed; empty is refused.
     RenameSession { id: String, name: String },
+    /// Arrange a folder by hand (issue #228): `ids` is the folder's order as shown. Listed sessions that are
+    /// elsewhere move into it; each listed session takes its place; any other session in the folder (one another
+    /// window added meanwhile) loses its place and follows by name.
+    Arrange {
+        folder: Vec<String>,
+        ids: Vec<String>,
+    },
+    /// Back to name order in one folder (issue #228): every session in it loses its place.
+    SortByName(Vec<String>),
     /// Several operations as one: one write and one undo (a multi-selection move). If any part is refused,
     /// nothing changes.
     Batch(Vec<Op>),
@@ -1344,10 +1381,40 @@ impl Store {
                 for e in &mut self.entries {
                     if ids.contains(&e.id) && e.folder != folder {
                         e.folder = folder.clone();
+                        // Arrives after the arranged sessions, by name (issue #228).
+                        e.order = None;
                         n += 1;
                     }
                 }
                 n > 0
+            }
+            Op::Arrange { folder, ids } => {
+                if !self.folder_exists(&folder) {
+                    return invalid("The target folder no longer exists.");
+                }
+                let mut changed = false;
+                for e in &mut self.entries {
+                    let place = ids.iter().position(|id| *id == e.id).map(|p| p as u32);
+                    if place.is_some() && e.folder != folder {
+                        e.folder = folder.clone();
+                        changed = true;
+                    }
+                    if e.folder == folder && e.order != place {
+                        e.order = place;
+                        changed = true;
+                    }
+                }
+                changed
+            }
+            Op::SortByName(folder) => {
+                let mut changed = false;
+                for e in &mut self.entries {
+                    if e.folder == folder && e.order.is_some() {
+                        e.order = None;
+                        changed = true;
+                    }
+                }
+                changed
             }
             Op::MoveFolder { path, parent } => {
                 if path.is_empty() || !self.folder_exists(&path) {
@@ -1414,6 +1481,10 @@ impl Store {
                 }
                 for e in &mut self.entries {
                     if e.folder.starts_with(&path) {
+                        // The folder's own sessions join the parent's: they follow its arranged ones by name.
+                        if e.folder == path {
+                            e.order = None;
+                        }
                         e.folder.remove(at);
                     }
                 }
@@ -1755,6 +1826,97 @@ mod tests {
         assert!(matches!(r, Err(Error::Invalid(_))), "{r:?}");
         assert_eq!(s.rename_folder(&path(&["A"]), "C").expect("rename"), 1);
         assert!(s.folders().contains(&path(&["C"])) && !s.folders().contains(&path(&["A"])));
+    }
+
+    /// Issue #228: a hand-made order is kept in the file, survives a reload, is undoable, and is dropped by
+    /// a move out of the folder, by ungrouping it, or by "Sort by name".
+    #[test]
+    fn a_hand_made_order_is_saved_moved_and_cleared() {
+        let mut s = store_with(
+            "arrange",
+            &[
+                ("a", &["A"], None),
+                ("b", &["A"], None),
+                ("c", &["A"], None),
+                ("d", &["B"], None),
+            ],
+        );
+        let id = |s: &Store, n: &str| {
+            s.entries()
+                .iter()
+                .find(|e| e.name == n)
+                .expect(n)
+                .id
+                .clone()
+        };
+        let order = |s: &Store, n: &str| s.entries().iter().find(|e| e.name == n).expect(n).order;
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(!text.contains("order"), "absent until arranged: {text}");
+        // c first, then d (moved in from B), then a; b was not listed (another window added it): no place.
+        let ids = vec![id(&s, "c"), id(&s, "d"), id(&s, "a")];
+        let undo = s
+            .apply(Op::Arrange {
+                folder: path(&["A"]),
+                ids,
+            })
+            .expect("arrange")
+            .expect("changed");
+        let again = Store::load(s.path()).expect("reload");
+        assert_eq!(
+            ["c", "d", "a", "b"].map(|n| order(&again, n)),
+            [Some(0), Some(1), Some(2), None]
+        );
+        assert_eq!(
+            again
+                .entries()
+                .iter()
+                .find(|e| e.name == "d")
+                .unwrap()
+                .folder,
+            path(&["A"])
+        );
+        s.undo(undo).expect("undo");
+        assert_eq!(["a", "b", "c", "d"].map(|n| order(&s, n)), [None; 4]);
+        assert_eq!(
+            s.entries().iter().find(|e| e.name == "d").unwrap().folder,
+            path(&["B"])
+        );
+
+        let ids = vec![id(&s, "b"), id(&s, "a"), id(&s, "c")];
+        s.apply(Op::Arrange {
+            folder: path(&["A"]),
+            ids: ids.clone(),
+        })
+        .expect("arrange");
+        assert!(
+            s.apply(Op::Arrange {
+                folder: path(&["A"]),
+                ids
+            })
+            .expect("same")
+            .is_none(),
+            "the same order again writes nothing"
+        );
+        s.move_to(&[id(&s, "a")], &path(&["B"])).expect("move");
+        assert_eq!(
+            order(&s, "a"),
+            None,
+            "a move out of the folder drops the place"
+        );
+        assert_eq!(order(&s, "b"), Some(0));
+        s.apply(Op::SortByName(path(&["A"]))).expect("sort");
+        assert_eq!(["b", "c"].map(|n| order(&s, n)), [None, None]);
+        s.apply(Op::Arrange {
+            folder: path(&["B"]),
+            ids: vec![id(&s, "a"), id(&s, "d")],
+        })
+        .expect("arrange B");
+        s.apply(Op::Ungroup(path(&["B"]))).expect("ungroup");
+        assert_eq!(
+            ["a", "d"].map(|n| order(&s, n)),
+            [None, None],
+            "ungrouped: by name at the top level"
+        );
     }
 
     #[test]
@@ -2453,6 +2615,37 @@ mod tests {
         assert_eq!(d.embed, Some(false));
         assert_eq!(d.nla, RdpNla::Require);
         assert!(d.legacy_graphics);
+    }
+
+    /// Issue #288: the RDP keep-alive is off and absent by default, round-trips, and a hand-edited value is clamped.
+    #[test]
+    fn rdp_keep_alive_round_trips_and_is_absent_by_default() {
+        let p = tmp("rdp-keep-alive");
+        let mut s = Store::load(&p).expect("load");
+        let mut rdp = entry("desk", "desk01.lab.example", None, None);
+        rdp.kind = Kind::Rdp;
+        let plain = s.add(rdp.clone()).expect("add");
+        assert!(
+            !std::fs::read_to_string(&p)
+                .expect("read")
+                .contains("keep_alive")
+        );
+        rdp.desktop.keep_alive_mins = Some(4);
+        let id = s.add(rdp).expect("add");
+        assert!(
+            std::fs::read_to_string(&p)
+                .expect("read")
+                .contains("keep_alive_mins = 4")
+        );
+        let r = Store::load(&p).expect("reload");
+        assert_eq!(r.get(&id).expect("rdp").desktop.keep_alive(), Some(4));
+        assert_eq!(r.get(&plain).expect("rdp").desktop.keep_alive(), None);
+        let d = |m| DesktopOptions {
+            keep_alive_mins: Some(m),
+            ..DesktopOptions::default()
+        };
+        assert_eq!(d(0).keep_alive(), None, "0 is off");
+        assert_eq!(d(1000).keep_alive(), Some(29));
     }
 
     /// PROTO-004: `require_tls` is written only when ticked and reads back.

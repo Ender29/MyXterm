@@ -512,6 +512,11 @@ impl server::Handler for Handler {
             ));
             return Ok(());
         }
+        if cmd == "refuse" {
+            // Like a server whose policy refuses exec (a restricted appliance, some ForceCommand setups).
+            session.channel_failure(channel)?;
+            return Ok(());
+        }
         session.channel_success(channel)?;
         if cmd == "hang-after-exit" {
             // Like sshd with a background child holding the pipes: the exit status arrives, the channel stays open.

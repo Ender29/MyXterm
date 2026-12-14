@@ -182,6 +182,8 @@ enum Group {
     Flow,
     Via,
     OpenIn,
+    Become,
+    KeepAlive,
     SignIn,
     Env,
     Pages,
@@ -209,6 +211,8 @@ impl Group {
             Group::Flow => "g-flow",
             Group::Via => "g-via",
             Group::OpenIn => "g-open-in",
+            Group::Become => "g-become",
+            Group::KeepAlive => "g-keep-alive",
             Group::SignIn => "g-sign-in",
             Group::Env => "g-env",
             Group::Pages => "g-pages",
@@ -343,6 +347,11 @@ struct Shape {
 
 /// The editor's Tab order: every control of the visible form in visual order (header, type row, basic settings,
 /// sign-in, name and environment, page tabs, the page, footer). Tab wraps from the last to the first.
+/// Issue #292: the remote commands "Become root" sets.
+const BECOME_SU: &str = "su -";
+const BECOME_SUDO: &str = "sudo -i";
+const BECOME_NOTE: &str = "Runs instead of the login shell, so leaving root ends the session. su asks for the root password, sudo for yours, in the tab: type it there. MyXterm doesn't store or send that password. Works with both SSH engines.";
+
 fn tab_order(s: &Shape) -> Vec<Stop> {
     use Button as B;
     use Check as C;
@@ -370,6 +379,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
                     G::OpenIn.into(),
                     C::RequireNla.into(),
                     C::LegacyGraphics.into(),
+                    G::KeepAlive.into(),
                 ]);
             } else {
                 o.push(G::OpenIn.into());
@@ -428,6 +438,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             if s.kind == Kind::Ssh {
                 o.extend([
                     Stop::from(F::RemoteCmd),
+                    G::Become.into(),
                     F::Keepalive.into(),
                     C::Compress.into(),
                     C::X11.into(),
@@ -723,6 +734,8 @@ pub struct SessionEditor {
     require_nla: bool,
     /// RDP in a tab: no graphics pipeline (bitmap updates only).
     legacy_graphics: bool,
+    /// RDP in a tab: keep-alive interval in minutes (issue #288), None = off.
+    keep_alive: Option<u16>,
     /// VNC in a tab: TLS only (sessions.toml `require_tls`).
     require_tls: bool,
     /// VNC: what was recorded for (via, host, port) when the editor opened, when the tunnel hosts arrived or after
@@ -816,7 +829,7 @@ const X11_HINT: &str = "Untrusted (the default) limits what remote X programs ca
 fn engine_hint(e: Engine) -> &'static str {
     match e {
         Engine::Builtin => {
-            "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding or remote command yet."
+            "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
         }
         Engine::System if cfg!(windows) => {
             "Off: the system ssh in the terminal. Windows OpenSSH can't share the connection, so Files signs in again."
@@ -1239,6 +1252,7 @@ impl SessionEditor {
             embed: base.desktop.embed,
             require_nla: base.desktop.nla == myxterm_sessions::RdpNla::Require,
             legacy_graphics: base.desktop.legacy_graphics,
+            keep_alive: base.desktop.keep_alive(),
             require_tls: base.desktop.require_tls,
             // A tunnelled identity needs the via session's host: read once the tunnel hosts arrive.
             vnc_tls_known: (base.kind == Kind::Vnc
@@ -1584,6 +1598,7 @@ impl SessionEditor {
                         myxterm_sessions::RdpNla::Prefer
                     },
                     legacy_graphics: rdp && self.legacy_graphics,
+                    keep_alive_mins: self.keep_alive.filter(|_| rdp),
                     // The user's own tick only: a lock derived from PROD or the TLS record is never written here.
                     require_tls: !rdp && self.require_tls,
                 };
@@ -2493,6 +2508,60 @@ impl SessionEditor {
         .detach();
     }
 
+    /// Issue #292: "Become root" fills the remote command with `su -` or `sudo -i`. The prompt that follows is the
+    /// real one from su or sudo, answered in the tab; MyXterm never types that password.
+    fn become_choices(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let current = self.remote_cmd.read(cx).text();
+        let current = current.trim();
+        let mut items = Vec::new();
+        for (key, label, cmd) in [
+            ("become-none", "No", ""),
+            ("become-su", "su -", BECOME_SU),
+            ("become-sudo", "sudo -i", BECOME_SUDO),
+        ] {
+            let on = if cmd.is_empty() {
+                current != BECOME_SU && current != BECOME_SUDO
+            } else {
+                current == cmd
+            };
+            items.push((
+                Self::chip(key.into(), label.to_string(), on, cx),
+                on,
+                pick(move |this, _, cx| {
+                    let now = this.remote_cmd.read(cx).text();
+                    // "No" clears only a command it set; a custom one stays.
+                    if !cmd.is_empty() || matches!(now.trim(), BECOME_SU | BECOME_SUDO) {
+                        this.remote_cmd.update(cx, |t, cx| t.set_text(cmd, cx));
+                    }
+                }),
+            ));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .pl(px(162.0))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_size(px(size::UI_SECONDARY))
+                            .text_color(c(color::TEXT_SECONDARY))
+                            .child("Become root after sign-in"),
+                    )
+                    .child(self.choices(Group::Become, div().flex().gap_1(), items, cx)),
+            )
+            .child(
+                div()
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(color::TEXT_TERTIARY))
+                    .child(BECOME_NOTE),
+            )
+    }
+
     fn page_body(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let body = div().flex().flex_col().gap_1().pt_3();
         match self.page {
@@ -2522,6 +2591,7 @@ impl SessionEditor {
                 })
                 .when(self.kind == Kind::Ssh, |d| d
                 .child(Self::row("Remote command", self.input(Field::RemoteCmd), None))
+                .child(self.become_choices(cx))
                 .child(Self::row("Keepalive (s)", div().w(px(96.0)).child(self.input(Field::Keepalive)), Some("sends a probe when idle")))
                 .child(
                     div()
@@ -4057,6 +4127,7 @@ impl SessionEditor {
                     |t| t.legacy_graphics = !t.legacy_graphics,
                     cx,
                 ))
+                .child(self.keep_alive_choices(cx))
             } else {
                 self.vnc_security(open, cx)
             }
@@ -4150,6 +4221,55 @@ impl SessionEditor {
     }
 
     /// VNC in a tab: Require TLS (ticked and locked when PROD or a record decides it) and "Forget TLS record…".
+    /// RDP keep-alive (issue #288): off, or one of a few intervals just under the usual idle locks (5, 10, 15
+    /// and 30 minutes). Applies to the MyXterm tab only; the system app has its own settings.
+    fn keep_alive_choices(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let mut items = vec![{
+            let on = self.keep_alive.is_none();
+            (
+                Self::chip("keep-alive-off".into(), "Off".to_string(), on, cx),
+                on,
+                pick(|this, _, _| this.keep_alive = None),
+            )
+        }];
+        for m in myxterm_sessions::KEEP_ALIVE_MINS {
+            let on = self.keep_alive == Some(m);
+            items.push((
+                Self::chip(format!("keep-alive-{m}").into(), format!("{m} min"), on, cx),
+                on,
+                pick(move |this, _, _| this.keep_alive = Some(m)),
+            ));
+        }
+        let note = if self.editor_prod() && self.keep_alive.is_some() {
+            (
+                color::WARN,
+                "PROD: the remote stays signed in while you are away. Lock your own computer when you leave it.",
+            )
+        } else {
+            (
+                color::TEXT_TERTIARY,
+                "While the tab is idle, moves the remote pointer one pixel and back at this interval so the remote doesn't lock or sign you out. No keys are sent. MyXterm tab only.",
+            )
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .child(Self::label("Keep alive"))
+            .child(self.choices(
+                Group::KeepAlive,
+                div().flex().flex_wrap().gap_1(),
+                items,
+                cx,
+            ))
+            .child(
+                div()
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(note.0))
+                    .child(note.1),
+            )
+    }
+
     fn vnc_security(&self, mut col: gpui::Div, cx: &mut Context<Self>) -> gpui::Div {
         // A PROD session sent to the system app is a stated decision: MyXterm can't check its encryption there
         // (VNC-DEFAULT B1).
@@ -5094,6 +5214,7 @@ mod tests {
                     f(F::Key),
                     b(B::PickKey),
                     f(F::RemoteCmd),
+                    g(G::Become),
                     f(F::Keepalive),
                     c(C::Compress),
                     c(C::X11),
@@ -5160,6 +5281,7 @@ mod tests {
                     g(G::OpenIn),
                     c(C::RequireNla),
                     c(C::LegacyGraphics),
+                    g(G::KeepAlive),
                     g(G::SignIn),
                     f(F::Name),
                     g(G::Env),
@@ -5489,6 +5611,8 @@ mod tests {
                 G::Flow,
                 G::Via,
                 G::OpenIn,
+                G::Become,
+                G::KeepAlive,
                 G::SignIn,
                 G::Env,
                 G::Pages,
@@ -5909,6 +6033,85 @@ mod env_custom_ui_tests {
         assert!(
             !cx.update(|_, cx| ed.read(cx).tls_forget_shown(cx)),
             "never for a saved PROD session"
+        );
+    }
+
+    /// Issue #292: Become root sets the remote command to `su -` or `sudo -i`; "No" clears only what it set.
+    #[gpui::test]
+    fn become_root_sets_the_remote_command(cx: &mut TestAppContext) {
+        let (ed, cx) = open(cx, None);
+        ed.update(cx, |e, cx| {
+            // The platform's default engine: both run a remote command (the built-in one since issue #292's follow-up).
+            e.page = Page::Advanced;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let saved = |ed: &Entity<SessionEditor>, cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("the form is valid")
+                .ssh
+                .remote_command
+        };
+        assert_eq!(saved(&ed, cx), None);
+        focus(&ed, Stop::Group(Group::Become), cx);
+        cx.simulate_keystrokes("right");
+        assert_eq!(saved(&ed, cx).as_deref(), Some("su -"));
+        cx.simulate_keystrokes("right");
+        assert_eq!(saved(&ed, cx).as_deref(), Some("sudo -i"));
+        cx.simulate_keystrokes("home");
+        assert_eq!(saved(&ed, cx), None, "No clears what Become root set");
+        let field = ed.read_with(cx, |e, _| e.remote_cmd.clone());
+        cx.update(|_, cx| field.update(cx, |t, cx| t.set_text("tmux attach", cx)));
+        cx.simulate_keystrokes("end");
+        assert_eq!(saved(&ed, cx).as_deref(), Some("sudo -i"));
+        cx.update(|_, cx| field.update(cx, |t, cx| t.set_text("tmux attach", cx)));
+        cx.run_until_parked();
+        focus(&ed, Stop::Group(Group::Become), cx);
+        cx.simulate_keystrokes("home");
+        assert_eq!(
+            saved(&ed, cx).as_deref(),
+            Some("tmux attach"),
+            "a custom command stays"
+        );
+    }
+
+    /// Issue #288: RDP keep-alive is off for a new session, a chip saves the interval, Off clears it, and a session
+    /// turned into VNC drops it.
+    #[gpui::test]
+    fn rdp_keep_alive_is_picked_in_the_editor_and_saved(cx: &mut TestAppContext) {
+        let mut e = myxterm_sessions::entry("desk", "192.0.2.10", Some("admin"), None);
+        e.kind = Kind::Rdp;
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        let saved = |ed: &Entity<SessionEditor>, cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("the form is valid")
+                .desktop
+                .keep_alive()
+        };
+        assert_eq!(saved(&ed, cx), None, "off by default");
+        assert!(
+            cx.update(|_, cx| tab_order(&ed.read(cx).shape(cx)))
+                .contains(&Stop::Group(Group::KeepAlive))
+        );
+        focus(&ed, Stop::Group(Group::KeepAlive), cx);
+        cx.simulate_keystrokes("right right right");
+        assert_eq!(saved(&ed, cx), Some(9), "Off, 1, 4, 9");
+        cx.simulate_keystrokes("end");
+        assert_eq!(saved(&ed, cx), Some(29));
+        cx.simulate_keystrokes("home");
+        assert_eq!(saved(&ed, cx), None);
+        ed.update(cx, |e, _| {
+            e.keep_alive = Some(4);
+            e.kind = Kind::Vnc;
+        });
+        assert_eq!(saved(&ed, cx), None, "VNC has no keep-alive");
+        assert!(
+            !cx.update(|_, cx| tab_order(&ed.read(cx).shape(cx)))
+                .contains(&Stop::Group(Group::KeepAlive))
         );
     }
 
