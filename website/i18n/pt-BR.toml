@@ -302,11 +302,11 @@ pages = ["index"]
 src = '''<a href="https://github.com/adramelech/MyXterm" class="text-action">View on GitHub</a> · <a href="/download#build">Build from source</a>'''
 tgt = '''<a href="https://github.com/adramelech/MyXterm" class="text-action">Ver no GitHub</a> · <a href="/download#build">Compilar a partir do código-fonte</a>'''
 
-[segments.adfbd22ce5a8]
+[segments.f04297e78791]
 pages = ["index"]
 fact = true
-src = '''<data/> <data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux; 0.1.1 is covered by automated tests only, and 0.1.2's fixes were partly checked by hand on all three. <a href="/docs/changelog#v0.1.0-limitations">Known limitations</a>'''
-tgt = '''<data/> <data/> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código. Os releases até a 0.1.0 foram testados manualmente no macOS (Apple silicon), no Windows 11 / Windows Server 2022 e no Linux; a 0.1.1 só é coberta por testes automatizados, e as correções da 0.1.2 foram conferidas à mão em parte nos três. <a href="/docs/changelog#v0.1.0-limitations">Limitações conhecidas</a>'''
+src = '''<data/> <data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux; 0.1.1 is covered by automated tests only, 0.1.2's fixes were partly checked by hand on all three, and most of 0.1.3's changes have automated tests only so far. <a href="/docs/changelog#v0.1.0-limitations">Known limitations</a>'''
+tgt = '''<data/> <data/> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código. Os releases até a 0.1.0 foram testados manualmente no macOS (Apple silicon), no Windows 11 / Windows Server 2022 e no Linux; a 0.1.1 só é coberta por testes automatizados, as correções da 0.1.2 foram conferidas à mão em parte nos três, e a maioria das mudanças da 0.1.3 por enquanto só tem testes automatizados. <a href="/docs/changelog#v0.1.0-limitations">Limitações conhecidas</a>'''
 
 [segments.ca4124417678]
 pages = ["index"]
@@ -544,10 +544,10 @@ pages = ["index"]
 src = "Remote desktop in a tab"
 tgt = "Área de trabalho remota em uma aba"
 
-[segments.01793467388b]
+[segments.cacf8c236b30]
 pages = ["index"]
-src = "RDP sessions open in a MyXterm tab with an identity strip like any SSH pane, so a Mac needs no Microsoft app. VNC opens in the system viewer."
-tgt = "As sessões RDP abrem em uma aba do MyXterm com faixa de identidade, como qualquer painel SSH, então um Mac não precisa de nenhum app da Microsoft. O VNC abre no visualizador do sistema."
+src = "RDP sessions open in a MyXterm tab with an identity strip like any SSH pane, so a Mac needs no Microsoft app. Since 0.1.3, VNC sessions open in a tab too (tried by hand on macOS so far)."
+tgt = "As sessões RDP abrem em uma aba do MyXterm com faixa de identidade, como qualquer painel SSH, então um Mac não precisa de nenhum app da Microsoft. Desde a 0.1.3, as sessões VNC também abrem em uma aba (até agora testado à mão só no macOS)."
 
 [segments.9ba80b8958ad]
 pages = ["index"]
@@ -760,11 +760,11 @@ fact = true
 src = "More than SSH"
 tgt = "Mais do que SSH"
 
-[segments.30a7072324f1]
+[segments.a07886e51353]
 pages = ["index"]
 fact = true
-src = "Tunnels, serial consoles, Telnet, mosh, RDP in a built-in tab, VNC through the system client, and one command on many hosts."
-tgt = "Túneis, consoles seriais, Telnet, mosh, RDP em uma aba integrada, VNC pelo cliente do sistema e um comando em vários hosts de uma vez."
+src = "Tunnels, serial consoles, Telnet, mosh, ZMODEM, RDP and VNC in built-in tabs, and one command on many hosts."
+tgt = "Túneis, consoles seriais, Telnet, mosh, ZMODEM, RDP e VNC em abas integradas e um comando em vários hosts de uma vez."
 
 [segments.485ca594ccc9]
 pages = ["index"]
@@ -838,11 +838,11 @@ fact = true
 src = "Does it import MobaXterm sessions?"
 tgt = "Ele importa sessões do MobaXterm?"
 
-[segments.ba788006d581]
+[segments.e497e0e4c1fe]
 pages = ["index"]
 fact = true
-src = "Yes: SSH sessions and folders, without reading saved passwords."
-tgt = "Sim: sessões SSH e pastas, sem ler as senhas salvas."
+src = "Yes: SSH, RDP and VNC sessions and folders, without reading saved passwords."
+tgt = "Sim: sessões SSH, RDP e VNC e pastas, sem ler as senhas salvas."
 
 [segments.5bcfe254b203]
 pages = ["index"]
@@ -874,11 +874,11 @@ fact = true
 src = "What"
 tgt = "O que é"
 
-[segments.7c2f8841d549]
+[segments.ffa76e3e98d6]
 pages = ["index"]
 fact = true
-src = "Terminal, SSH, SFTP, tunnels, serial consoles, Telnet, mosh, RDP in a built-in tab, VNC through the system client and network tools in one desktop app"
-tgt = "Terminal, SSH, SFTP, túneis, consoles seriais, Telnet, mosh, RDP em uma aba integrada, VNC pelo cliente do sistema e ferramentas de rede em um único aplicativo de desktop"
+src = "Terminal, SSH, SFTP, tunnels, serial consoles, Telnet, mosh, RDP and VNC in built-in tabs and network tools in one desktop app"
+tgt = "Terminal, SSH, SFTP, túneis, consoles seriais, Telnet, mosh, RDP e VNC em abas integradas e ferramentas de rede em um único aplicativo de desktop"
 
 [segments.ca15ebc05a3c]
 pages = ["index", "download-linux"]
@@ -922,11 +922,11 @@ fact = true
 src = "Platforms"
 tgt = "Plataformas"
 
-[segments.b2561f058775]
+[segments.f76391ac1c93]
 pages = ["index"]
 fact = true
-src = "macOS (Apple silicon and Intel, a separate build for each), Windows 10/11 x64, Linux x64. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux, 0.1.1 by automated tests only, 0.1.2's fixes partly by hand; packages are built and tested in CI"
-tgt = "macOS (Apple silicon e Intel, um build separado para cada um), Windows 10/11 x64, Linux x64. Releases até a 0.1.0 testados manualmente no macOS (Apple silicon), no Windows 11 / Windows Server 2022 e no Linux, a 0.1.1 só por testes automatizados, as correções da 0.1.2 em parte à mão; os pacotes são gerados e testados no CI"
+src = "macOS (Apple silicon and Intel, a separate build for each), Windows 10/11 x64, Linux x64. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux, 0.1.1 by automated tests only, 0.1.2's fixes partly by hand, 0.1.3 mostly by automated tests; packages are built and tested in CI"
+tgt = "macOS (Apple silicon e Intel, um build separado para cada um), Windows 10/11 x64, Linux x64. Releases até a 0.1.0 testados manualmente no macOS (Apple silicon), no Windows 11 / Windows Server 2022 e no Linux, a 0.1.1 só por testes automatizados, as correções da 0.1.2 em parte à mão, a 0.1.3 principalmente por testes automatizados; os pacotes são gerados e testados no CI"
 
 [segments.920e413c7d41]
 pages = ["index", "download", "docs/getting-started", "docs/features"]
@@ -3140,11 +3140,11 @@ fact = true
 src = "you want production hosts marked in words, and a file browser bound to the exact connection"
 tgt = "você quer hosts de produção marcados por escrito e um navegador de arquivos vinculado à conexão exata"
 
-[segments.58415550f012]
+[segments.7be44299c575]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = "you are fine with a first stable release that is still partial in many areas"
-tgt = "você aceita um primeiro release estável que ainda é parcial em muitas áreas"
+src = "you are fine with a young app, stable since December 2026, that is still partial in many areas"
+tgt = "você aceita um app jovem, estável desde dezembro de 2026, que ainda é parcial em muitas áreas"
 
 [segments.c9d609a299ff]
 pages = ["mobaxterm-alternative"]
@@ -3152,11 +3152,11 @@ fact = true
 src = "MyXterm is not there yet if"
 tgt = "O MyXterm ainda não atende se"
 
-[segments.0a3ed75b676a]
+[segments.b15b114a42b7]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = "you need a built-in X server (MyXterm forwards X11 to the one on your system, such as XQuartz, Xorg or VcXsrv), or macros, plugins or embedded network servers: in MyXterm those are planned, not built; embedded VNC is in progress and not yet in a release, and the built-in RDP tab is still partial"
-tgt = "você precisa de um servidor X embutido (o MyXterm encaminha o X11 para o que já existe no seu sistema, como XQuartz, Xorg ou VcXsrv), ou de macros, plugins ou servidores de rede embutidos: no MyXterm isso está planejado, não implementado; o VNC embutido está em andamento e ainda não está em nenhuma versão lançada, e a aba RDP integrada ainda é parcial"
+src = "you need a built-in X server (MyXterm forwards X11 to the one on your system, such as XQuartz, Xorg or VcXsrv), or macros, plugins or embedded network servers: in MyXterm those are planned, not built. The built-in RDP tab is still partial, and the built-in VNC tab, new in 0.1.3, has been tried by hand on macOS only and has no clipboard or file transfer yet"
+tgt = "você precisa de um servidor X embutido (o MyXterm encaminha o X11 para o que já existe no seu sistema, como XQuartz, Xorg ou VcXsrv), ou de macros, plugins ou servidores de rede embutidos: no MyXterm isso está planejado, não implementado. A aba RDP integrada ainda é parcial, e a aba VNC integrada, nova na 0.1.3, só foi testada à mão no macOS e ainda não tem área de transferência nem transferência de arquivos"
 
 [segments.d4d54d74deed]
 pages = ["mobaxterm-alternative"]
@@ -3175,11 +3175,11 @@ pages = ["mobaxterm-alternative"]
 src = "Feature comparison"
 tgt = "Comparação de recursos"
 
-[segments.442469f8b23b]
+[segments.1dc0e2795997]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as read on 2026-11-27 (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/research/MOBAXTERM_FEATURE_MATRIX.md">research notes</a>). It may have changed since. MyXterm column: the status in <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> at commit <code>6fb53aa</code>, with the feature ID. <q>Partial</q> means it works in the app but does not meet its full acceptance criteria yet.'''
-tgt = '''Coluna MobaXterm: o que as próprias páginas da Mobatek dizem, cada célula com link para a página, conforme lido em 27/11/2026 (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/research/MOBAXTERM_FEATURE_MATRIX.md">notas de pesquisa</a>). Pode ter mudado desde então. Coluna MyXterm: o status em <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> no commit <code>6fb53aa</code>, com o ID do recurso. <q>Parcial</q> significa que funciona no aplicativo, mas ainda não cumpre todos os critérios de aceitação.'''
+src = '''MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as read on 2026-11-27 (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/research/MOBAXTERM_FEATURE_MATRIX.md">research notes</a>). It may have changed since. MyXterm column: release 0.1.3 (14 December 2026) and the status in <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> at commit <code>efdcab4</code>, with the feature ID. <q>Partial</q> means it works in the app but does not meet its full acceptance criteria yet.'''
+tgt = '''Coluna MobaXterm: o que as próprias páginas da Mobatek dizem, cada célula com link para a página, conforme lido em 27/11/2026 (<a href="https://github.com/adramelech/MyXterm/blob/main/docs/research/MOBAXTERM_FEATURE_MATRIX.md">notas de pesquisa</a>). Pode ter mudado desde então. Coluna MyXterm: o release 0.1.3 (14/12/2026) e o status em <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> no commit <code>efdcab4</code>, com o ID do recurso. <q>Parcial</q> significa que funciona no aplicativo, mas ainda não cumpre todos os critérios de aceitação.'''
 
 [segments.a6322ebc20fc]
 pages = ["mobaxterm-alternative"]
@@ -3217,11 +3217,11 @@ fact = true
 src = '''A Windows application; its changelog mentions running it on macOS or Linux through Wine, PlayOnMac or CrossOver. <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v20.4, v21.0</a>'''
 tgt = '''Um aplicativo para Windows; o changelog menciona executá-lo no macOS ou no Linux via Wine, PlayOnMac ou CrossOver. <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v20.4, v21.0</a>'''
 
-[segments.154e77323b36]
+[segments.4218002e969d]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''Native on macOS, Windows and Linux. Developed and run on macOS (Apple silicon); a Windows preview started on a clean Windows Server 2022; Linux builds in CI, not tested by hand yet <span class="st st-partial">partial</span> <span class="id">APP-001</span>'''
-tgt = '''Nativo no macOS, Windows e Linux. Desenvolvido e executado no macOS (Apple silicon); uma prévia para Windows foi iniciada em um Windows Server 2022 limpo; no Linux, compila no CI, ainda sem testes manuais <span class="st st-partial">parcial</span> <span class="id">APP-001</span>'''
+src = '''Native on macOS (Apple silicon and Intel), Windows 10 and 11 (x64) and Linux (x64). Releases are tested on macOS (Apple silicon), Windows 11 and Ubuntu Linux; the 0.1.3 build also passed a start-up check on Windows 10 1809 and Rocky Linux 9. The Intel Mac package has only been started in CI <span class="st st-partial">partial</span> <span class="id">APP-001</span>'''
+tgt = '''Nativo no macOS (Apple silicon e Intel), no Windows 10 e 11 (x64) e no Linux (x64). Os releases são testados no macOS (Apple silicon), no Windows 11 e no Ubuntu Linux; o build da 0.1.3 também passou por um teste de inicialização no Windows 10 1809 e no Rocky Linux 9. O pacote para Mac Intel só foi iniciado no CI <span class="st st-partial">parcial</span> <span class="id">APP-001</span>'''
 
 [segments.6ff982863cfc]
 pages = ["mobaxterm-alternative"]
@@ -3271,11 +3271,11 @@ fact = true
 src = '''Installer and portable editions. <a href="https://mobaxterm.mobatek.net/download.html" class="src">download page</a>'''
 tgt = '''Edições com instalador e portátil. <a href="https://mobaxterm.mobatek.net/download.html" class="src">página de download</a>'''
 
-[segments.a4a8b8223075]
+[segments.ee14c710a1f5]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''<data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. Installers and packages <span class="st st-partial">partial</span> <span class="id">APP-102</span>; portable mode <span class="st st-implemented">implemented</span> <span class="id">APP-101</span>'''
-tgt = '''<data/> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código. Instaladores e pacotes <span class="st st-partial">parcial</span> <span class="id">APP-102</span>; modo portátil <span class="st st-implemented">implementado</span> <span class="id">APP-101</span>'''
+src = '''<data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. macOS .dmg and .zip; Windows .msi and .zip, also through Scoop; Linux .deb, .rpm, AppImage and .tar.gz <span class="st st-partial">partial</span> <span class="id">APP-102</span>; portable mode <span class="st st-implemented">implemented</span> <span class="id">APP-101</span>'''
+tgt = '''<data/> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código. macOS: .dmg e .zip; Windows: .msi e .zip, também pelo Scoop; Linux: .deb, .rpm, AppImage e .tar.gz <span class="st st-partial">parcial</span> <span class="id">APP-102</span>; modo portátil <span class="st st-implemented">implementado</span> <span class="id">APP-101</span>'''
 
 [segments.7c76efa3b4d4]
 pages = ["mobaxterm-alternative"]
@@ -3307,11 +3307,11 @@ fact = true
 src = '''SSH, Telnet, Rsh, XDMCP, RDP, VNC, FTP, SFTP, Serial, File, Shell, Browser, Mosh, AWS S3, WSL. <a href="https://mobaxterm.mobatek.net/documentation.html#1_2" class="src">documentation §1.2</a>'''
 tgt = '''SSH, Telnet, Rsh, XDMCP, RDP, VNC, FTP, SFTP, Serial, File, Shell, Browser, Mosh, AWS S3, WSL. <a href="https://mobaxterm.mobatek.net/documentation.html#1_2" class="src">documentação §1.2</a>'''
 
-[segments.a9a4930b1c46]
+[segments.325d73121982]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''SSH <span class="id">SSH-013</span>, Telnet <span class="id">PROTO-001</span>, serial <span class="id">SER-001</span>, mosh <span class="id">PROTO-002</span>, local shells <span class="id">TERM-111</span> <span class="st st-partial">partial</span>; RDP in a built-in tab <span class="id">PROTO-003</span> <span class="st st-partial">partial</span>; VNC in the system client <span class="id">SESS-111</span> <span class="st st-partial">partial</span>; FTP/FTPS engine only, not in the app yet <span class="id">PROTO-006</span>; S3 <span class="st st-planned">planned</span> <span class="id">PROTO-007</span>'''
-tgt = '''SSH <span class="id">SSH-013</span>, Telnet <span class="id">PROTO-001</span>, serial <span class="id">SER-001</span>, mosh <span class="id">PROTO-002</span>, shells locais <span class="id">TERM-111</span> <span class="st st-partial">parcial</span>; RDP em uma aba integrada <span class="id">PROTO-003</span> <span class="st st-partial">parcial</span>; VNC no cliente do sistema <span class="id">SESS-111</span> <span class="st st-partial">parcial</span>; FTP/FTPS só no motor, ainda não no aplicativo <span class="id">PROTO-006</span>; S3 <span class="st st-planned">planejado</span> <span class="id">PROTO-007</span>'''
+src = '''SSH <span class="id">SSH-013</span>, Telnet <span class="id">PROTO-001</span>, serial <span class="id">SER-001</span>, mosh <span class="id">PROTO-002</span>, local shells <span class="id">TERM-111</span> <span class="st st-partial">partial</span>; RDP in a built-in tab, with an optional keep-alive so the remote doesn't lock <span class="id">PROTO-003</span> <span class="st st-partial">partial</span>; VNC in a built-in tab, the default since 0.1.3, also through an SSH tunnel, tried by hand on macOS only so far <span class="id">PROTO-004</span> <span class="st st-in_progress">in progress</span>, or in the system VNC app <span class="id">SESS-111</span> <span class="st st-partial">partial</span>; FTP/FTPS engine only, not in the app yet <span class="id">PROTO-006</span>; S3 <span class="st st-planned">planned</span> <span class="id">PROTO-007</span>'''
+tgt = '''SSH <span class="id">SSH-013</span>, Telnet <span class="id">PROTO-001</span>, serial <span class="id">SER-001</span>, mosh <span class="id">PROTO-002</span>, shells locais <span class="id">TERM-111</span> <span class="st st-partial">parcial</span>; RDP em uma aba integrada, com keep-alive opcional para o computador remoto não bloquear <span class="id">PROTO-003</span> <span class="st st-partial">parcial</span>; VNC em uma aba integrada, o padrão desde a 0.1.3, também por um túnel SSH, testado à mão só no macOS até agora <span class="id">PROTO-004</span> <span class="st st-in_progress">em andamento</span>, ou no app VNC do sistema <span class="id">SESS-111</span> <span class="st st-partial">parcial</span>; FTP/FTPS só no motor, ainda não no aplicativo <span class="id">PROTO-006</span>; S3 <span class="st st-planned">planejado</span> <span class="id">PROTO-007</span>'''
 
 [segments.5d591808c2ce]
 pages = ["mobaxterm-alternative"]
@@ -3325,11 +3325,11 @@ fact = true
 src = '''Split into 2 terminals (vertical or horizontal) or 4. <a href="https://mobaxterm.mobatek.net/documentation.html#2_1" class="src">documentation §2.1</a>'''
 tgt = '''Divide em 2 terminais (vertical ou horizontal) ou em 4. <a href="https://mobaxterm.mobatek.net/documentation.html#2_1" class="src">documentação §2.1</a>'''
 
-[segments.e233c0688d1f]
+[segments.4b94e26de6b8]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''Up to 9 panes per tab in columns, rows or grid <span class="st st-partial">partial</span> <span class="id">TERM-004</span>'''
-tgt = '''Até 9 painéis por aba, em colunas, linhas ou grade <span class="st st-partial">parcial</span> <span class="id">TERM-004</span>'''
+src = '''Up to 9 panes per tab in columns, rows or grid; drag a divider to resize <span class="st st-partial">partial</span> <span class="id">TERM-004</span>'''
+tgt = '''Até 9 painéis por aba, em colunas, linhas ou grade; arraste o divisor para redimensionar <span class="st st-partial">parcial</span> <span class="id">TERM-004</span>'''
 
 [segments.f50d17f5a24b]
 pages = ["mobaxterm-alternative", "docs/guides/manage-many-ssh-sessions"]
@@ -3379,11 +3379,11 @@ fact = true
 src = '''SSH browser with an option to follow the terminal's folder (<q>Follow SSH path</q>). <a href="https://mobaxterm.mobatek.net/documentation.html#4_1" class="src">documentation §4.1</a>'''
 tgt = '''Navegador SSH com a opção de seguir a pasta do terminal (<q>Follow SSH path</q>). <a href="https://mobaxterm.mobatek.net/documentation.html#4_1" class="src">documentação §4.1</a>'''
 
-[segments.a8281107d97d]
+[segments.bc2403dcdb89]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''Files dock bound to the tab's own connection; follows the terminal folder only on the same host (OSC 7); two-panel Commander <span class="st st-partial">partial</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>'''
-tgt = '''Painel Files vinculado à própria conexão da aba; segue a pasta do terminal somente no mesmo host (OSC 7); Commander de dois painéis <span class="st st-partial">parcial</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>'''
+src = '''Files dock bound to the tab's own connection; follows the terminal folder only on the same host (by OSC 7, or on Linux servers by asking the server); two-panel Commander <span class="st st-partial">partial</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>'''
+tgt = '''Painel Files vinculado à própria conexão da aba; segue a pasta do terminal somente no mesmo host (por OSC 7 ou, em servidores Linux, perguntando ao servidor); Commander de dois painéis <span class="st st-partial">parcial</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>'''
 
 [segments.b4f958825275]
 pages = ["mobaxterm-alternative", "mobaxterm-license-key", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac"]
@@ -3451,11 +3451,11 @@ fact = true
 src = '''Recorded macros; Home edition limited to 4. <a href="https://mobaxterm.mobatek.net/download.html" class="src">download page</a>'''
 tgt = '''Macros gravadas; edição Home limitada a 4. <a href="https://mobaxterm.mobatek.net/download.html" class="src">página de download</a>'''
 
-[segments.99468ada7981]
+[segments.c855b03f73dd]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''Snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>'''
-tgt = '''Snippets e macros <span class="st st-planned">planejado</span> <span class="id">AUTO-001</span>'''
+src = '''Snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>. A session can run a remote command instead of the login shell, or become root after sign-in (<code>su -</code> or <code>sudo -i</code>), the first part of login scripts <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>'''
+tgt = '''Snippets e macros <span class="st st-planned">planejado</span> <span class="id">AUTO-001</span>. Uma sessão pode rodar um comando remoto no lugar do shell de login, ou virar root depois do login (<code>su -</code> ou <code>sudo -i</code>), a primeira parte dos scripts de login <span class="st st-partial">parcial</span> <span class="id">AUTO-107</span>'''
 
 [segments.987b18261435]
 pages = ["mobaxterm-alternative", "mobaxterm-license-key"]
@@ -3565,6 +3565,132 @@ fact = true
 src = '''<span class="st st-planned">planned</span> <span class="id">PLUG-001</span>'''
 tgt = '''<span class="st st-planned">planejado</span> <span class="id">PLUG-001</span>'''
 
+[segments.bde99a282030]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "Terminal font and colours"
+tgt = "Fonte e cores do terminal"
+
+[segments.ee21281fd706]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Font choice and size, colour schemes you can customise. <a href="https://mobaxterm.mobatek.net/documentation.html#3_2" class="src">documentation §3.2</a>'''
+tgt = '''Escolha de fonte e tamanho, esquemas de cores personalizáveis. <a href="https://mobaxterm.mobatek.net/documentation.html#3_2" class="src">documentação §3.2</a>'''
+
+[segments.b229ba5e92da]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Any fixed-width font installed on the computer (JetBrains Mono built in), size 8 to 32, colour schemes separate from the app theme, and your own 16 ANSI colours <span class="st st-partial">partial</span> <span class="id">TERM-126</span>; per-pane zoom with keys or Ctrl + mouse wheel <span class="st st-partial">partial</span> <span class="id">TERM-103</span>'''
+tgt = '''Qualquer fonte de largura fixa instalada no computador (JetBrains Mono vem embutida), tamanho de 8 a 32, esquemas de cores independentes do tema do app e suas próprias 16 cores ANSI <span class="st st-partial">parcial</span> <span class="id">TERM-126</span>; zoom por painel com teclas ou Ctrl + roda do mouse <span class="st st-partial">parcial</span> <span class="id">TERM-103</span>'''
+
+[segments.1172cbb66ef6]
+pages = ["mobaxterm-alternative", "securecrt-alternative"]
+fact = true
+src = "Terminal type"
+tgt = "Tipo de terminal"
+
+[segments.8913ab1a15e8]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Terminal types such as xterm and linux. <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v9.0, v22.3</a>'''
+tgt = '''Tipos de terminal como xterm e linux. <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v9.0, v22.3</a>'''
+
+[segments.28705074140a]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Set per session: xterm-256color (default), xterm, vt220, vt100 or another name, for old network gear that prints stray characters <span class="st st-partial">partial</span> <span class="id">TERM-126</span>'''
+tgt = '''Definido por sessão: xterm-256color (padrão), xterm, vt220, vt100 ou outro nome, para equipamentos de rede antigos que mostram caracteres estranhos <span class="st st-partial">parcial</span> <span class="id">TERM-126</span>'''
+
+[segments.598f03ce59a6]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "Copy and paste"
+tgt = "Copiar e colar"
+
+[segments.3d471eb1c4b1]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Copy on select, paste with a right-click or Shift+Insert; a warning before pasting several lines. <a href="https://mobaxterm.mobatek.net/documentation.html#3_2" class="src">documentation §3.2</a>'''
+tgt = '''Copiar ao selecionar, colar com clique direito ou Shift+Insert; um aviso antes de colar várias linhas. <a href="https://mobaxterm.mobatek.net/documentation.html#3_2" class="src">documentação §3.2</a>'''
+
+[segments.5ea1d3839244]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''A paste with a line break or hidden characters waits for Enter and shows the text line by line, with line numbers and hidden characters marked; always on for PROD <span class="st st-partial">partial</span> <span class="id">TERM-009</span>. On Windows and Linux, Ctrl+C can copy a selection and Ctrl+V paste: off by default, never in PROD sessions <span class="st st-implemented">implemented</span> <span class="id">TERM-127</span>'''
+tgt = '''Uma colagem com quebra de linha ou caracteres ocultos espera o Enter e mostra o texto linha por linha, com números de linha e os caracteres ocultos marcados; sempre ligado em PROD <span class="st st-partial">parcial</span> <span class="id">TERM-009</span>. No Windows e no Linux, Ctrl+C pode copiar uma seleção e Ctrl+V colar: desligado por padrão, nunca em sessões PROD <span class="st st-implemented">implementado</span> <span class="id">TERM-127</span>'''
+
+[segments.f07db233037d]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "Session tree"
+tgt = "Árvore de sessões"
+
+[segments.06e0c24970f3]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Open sessions marked in the tree; a click jumps to the tab. <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v26.1</a>'''
+tgt = '''Sessões abertas marcadas na árvore; um clique leva à aba. <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v26.1</a>'''
+
+[segments.2a0c25616829]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Open sessions marked; opening one jumps to its tab, a middle-click opens another tab <span class="st st-partial">partial</span> <span class="id">SESS-104</span>; sessions in a folder can be arranged by hand (drag, or Alt+Up / Alt+Down) <span class="st st-partial">partial</span> <span class="id">SESS-122</span>'''
+tgt = '''Sessões abertas marcadas; abrir uma leva à sua aba, um clique com o botão do meio abre outra aba <span class="st st-partial">parcial</span> <span class="id">SESS-104</span>; as sessões de uma pasta podem ser organizadas à mão (arrastando, ou Alt+Seta para cima / Alt+Seta para baixo) <span class="st st-partial">parcial</span> <span class="id">SESS-122</span>'''
+
+[segments.438fd367d118]
+pages = ["mobaxterm-alternative", "articles/myxterm-on-macos"]
+fact = true
+src = "Serial consoles"
+tgt = "Consoles seriais"
+
+[segments.d4eca5ae27f7]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''COM port, speeds up to 230400 or custom, ports detected. <a href="https://mobaxterm.mobatek.net/documentation.html#1_2" class="src">documentation §1.2</a>'''
+tgt = '''Porta COM, velocidades até 230400 ou personalizadas, portas detectadas. <a href="https://mobaxterm.mobatek.net/documentation.html#1_2" class="src">documentação §1.2</a>'''
+
+[segments.f9e098cdf7a5]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Line settings, BREAK, presets for Cisco, Juniper, Arista and FortiGate <span class="st st-partial">partial</span> <span class="id">SER-001</span>'''
+tgt = '''Configurações de linha, BREAK, presets para Cisco, Juniper, Arista e FortiGate <span class="st st-partial">parcial</span> <span class="id">SER-001</span>'''
+
+[segments.f400bb97ec46]
+pages = ["mobaxterm-alternative", "docs/guides/network-engineer-ssh-serial-telnet"]
+fact = true
+src = "ZMODEM"
+tgt = "ZMODEM"
+
+[segments.b31bba26be7e]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''ZMODEM transfers in the terminal (rz/sz). <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v8.6</a>'''
+tgt = '''Transferências ZMODEM no terminal (rz/sz). <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v8.6</a>'''
+
+[segments.3a6ec0cfc179]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''ZMODEM (rz/sz) in SSH, Telnet and serial terminals; XMODEM and YMODEM not yet <span class="st st-partial">partial</span> <span class="id">XFER-101</span>'''
+tgt = '''ZMODEM (rz/sz) em terminais SSH, Telnet e serial; XMODEM e YMODEM ainda não <span class="st st-partial">parcial</span> <span class="id">XFER-101</span>'''
+
+[segments.22e2bada8f1c]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "Updates"
+tgt = "Atualizações"
+
+[segments.f6a4edd882fe]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Check for updates from the menu. <a href="https://mobaxterm.mobatek.net/documentation.html#6_1" class="src">documentation §6.1</a>'''
+tgt = '''Verificar atualizações pelo menu. <a href="https://mobaxterm.mobatek.net/documentation.html#6_1" class="src">documentação §6.1</a>'''
+
+[segments.7d60e1259fc5]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''Looks for a signed file on GitHub at launch and once a day, on by default, can be turned off; installs only when you choose <span class="st st-partial">partial</span> <span class="id">UPD-001</span>'''
+tgt = '''Procura um arquivo assinado no GitHub ao abrir e uma vez por dia, ligado por padrão, pode ser desligado; só instala quando você escolhe <span class="st st-partial">parcial</span> <span class="id">UPD-001</span>'''
+
 [segments.d0d5764c15b3]
 pages = ["mobaxterm-alternative"]
 fact = true
@@ -3594,6 +3720,36 @@ pages = ["mobaxterm-alternative"]
 fact = true
 src = '''Temporary file, atomic rename, SHA-256 check before success <span class="st st-partial">partial</span> <span class="id">XFER-002</span>'''
 tgt = '''Arquivo temporário, renomeação atômica, verificação SHA-256 antes de confirmar o sucesso <span class="st st-partial">parcial</span> <span class="id">XFER-002</span>'''
+
+[segments.9a5d81b4a5f3]
+pages = ["mobaxterm-alternative"]
+src = "What it looks like"
+tgt = "Como ele é"
+
+[segments.18f7c9e0a866]
+pages = ["mobaxterm-alternative"]
+src = "MyXterm 0.1.3 on Windows 11, with synthetic demo hosts. Select a picture to see the whole window."
+tgt = "MyXterm 0.1.3 no Windows 11, com hosts de demonstração sintéticos. Selecione uma imagem para ver a janela inteira."
+
+[segments.eafc48c464db]
+pages = ["mobaxterm-alternative", "securecrt-alternative"]
+src = "Settings, Terminal: the font picker set to Cascadia Mono, font size 13, the colour scheme, a field for your own 16 colours and the terminal type."
+tgt = "Configurações, Terminal: o seletor de fonte em Cascadia Mono, tamanho de fonte 13, o esquema de cores, um campo para suas próprias 16 cores e o tipo de terminal."
+
+[segments.21dc5105fd43]
+pages = ["mobaxterm-alternative"]
+src = '''Settings &gt; Terminal: font, size, colour scheme, your own colours and the terminal type. <span class="view-hint">View full window</span>'''
+tgt = '''Configurações &gt; Terminal: fonte, tamanho, esquema de cores, suas próprias cores e o tipo de terminal. <span class="view-hint">Ver a janela completa</span>'''
+
+[segments.26dc3ee844fc]
+pages = ["mobaxterm-alternative", "termius-alternative"]
+src = "An SSH tab with the Confirm paste card: three numbered command lines, each line break marked, Enter to paste and Esc to cancel."
+tgt = "Uma aba SSH com o cartão Confirm paste: três linhas de comando numeradas, cada quebra de linha marcada, Enter para colar e Esc para cancelar."
+
+[segments.719c1e1da109]
+pages = ["mobaxterm-alternative"]
+src = '''A multi-line paste waits for Enter and shows what will be sent. <span class="view-hint">View full window</span>'''
+tgt = '''Uma colagem de várias linhas espera o Enter e mostra o que será enviado. <span class="view-hint">Ver a janela completa</span>'''
 
 [segments.4a7ed19ff5f8]
 pages = ["mobaxterm-alternative"]
@@ -5750,6 +5906,12 @@ fact = true
 src = '''Apple Remote Desktop (screen sharing) sessions <span class="st st-planned">planned</span> <span class="id">PROTO-109</span>'''
 tgt = '''Sessões do Apple Remote Desktop (compartilhamento de tela) <span class="st st-planned">planejado</span> <span class="id">PROTO-109</span>'''
 
+[segments.0934bfa40feb]
+pages = ["roadmap"]
+fact = true
+src = '''RDP device redirection: sound from the remote computer, microphone, local folders as drives, and printers; each off by default, chosen per session and shown while it is on. Until then, choose the system RDP app in Settings if you need sound <span class="st st-planned">planned</span> <span class="id">PROTO-107</span>'''
+tgt = '''Redirecionamento de dispositivos no RDP: som do computador remoto, microfone, pastas locais como unidades e impressoras; cada um desligado por padrão, escolhido por sessão e indicado enquanto estiver ativo. Até lá, se precisar de som, escolha o app RDP do sistema nas Configurações <span class="st st-planned">planejado</span> <span class="id">PROTO-107</span>'''
+
 [segments.b68dfda0d79f]
 pages = ["roadmap"]
 fact = true
@@ -6192,11 +6354,11 @@ fact = true
 src = '''Enhanced terminal for Windows with X11 server and tabbed SSH client <a href="#s-moba" class="src">[1]</a>. Runs on Windows <a href="#s-moba" class="src">[1]</a>'''
 tgt = '''Terminal avançado para Windows com servidor X11 e cliente SSH com abas <a href="#s-moba" class="src">[1]</a>. Roda no Windows <a href="#s-moba" class="src">[1]</a>'''
 
-[segments.92cf321c89ec]
+[segments.04f3b39af521]
 pages = ["alternatives"]
 fact = true
-src = '''Yes: SSH sessions and folders <span class="st st-partial">partial</span> <span class="id">SESS-005</span>'''
-tgt = '''Sim: sessões SSH e pastas <span class="st st-partial">parcial</span> <span class="id">SESS-005</span>'''
+src = '''Yes: SSH, RDP and VNC sessions and folders <span class="st st-partial">partial</span> <span class="id">SESS-005</span>'''
+tgt = '''Sim: sessões SSH, RDP e VNC e pastas <span class="st st-partial">parcial</span> <span class="id">SESS-005</span>'''
 
 [segments.1679f7c3fa1a]
 pages = ["alternatives"]
@@ -6432,11 +6594,11 @@ fact = true
 src = '''Free, MIT licence <a href="#s-electerm" class="src">[19]</a>'''
 tgt = '''Grátis, licença MIT <a href="#s-electerm" class="src">[19]</a>'''
 
-[segments.453acda2810d]
+[segments.f2ba64827fa4]
 pages = ["alternatives"]
 fact = true
-src = "SSH client and connection manager with SFTP, serial, Telnet, mosh, a built-in RDP tab and a VNC launcher. Runs on macOS, Windows, Linux (desktop only)"
-tgt = "Cliente SSH e gerenciador de conexões com SFTP, serial, Telnet, mosh, uma aba RDP integrada e um inicializador de VNC. Roda no macOS, Windows, Linux (somente desktop)"
+src = "SSH client and connection manager with SFTP, serial, Telnet, mosh, ZMODEM, and RDP and VNC in built-in tabs. Runs on macOS, Windows, Linux (desktop only)"
+tgt = "Cliente SSH e gerenciador de conexões com SFTP, serial, Telnet, mosh, ZMODEM, e RDP e VNC em abas integradas. Roda no macOS, Windows, Linux (somente desktop)"
 
 [segments.205725c66977]
 pages = ["alternatives"]
@@ -7126,7 +7288,7 @@ src = "Yes. MyXterm is free and open source under Apache-2.0, for personal and c
 tgt = "Sim. O MyXterm é grátis e de código aberto sob a Apache-2.0, para uso pessoal e comercial, sem edição paga e sem conta. O PuTTY é grátis sob a licença MIT."
 
 [segments.088f88e716da]
-pages = ["putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative"]
+pages = ["putty-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative"]
 fact = true
 src = '''All read on 28 November 2026. Vendors change their pages, prices and licences; check the source before you decide. MyXterm statuses are from <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> on the same day, with the feature ID; <q>partial</q> means it works in the app but does not meet its full acceptance criteria yet.'''
 tgt = '''Tudo lido em 28 de novembro de 2026. Os fornecedores mudam suas páginas, preços e licenças; confira a fonte antes de decidir. Os status do MyXterm vêm do <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> no mesmo dia, com o ID do recurso; <q>parcial</q> significa que funciona no app, mas ainda não atende a todos os critérios de aceitação.'''
@@ -7335,27 +7497,66 @@ src = "Other session types"
 tgt = "Outros tipos de sessão"
 
 [segments.0a4bef36f343]
-pages = ["termius-alternative", "termius-pro-free", "remote-desktop-manager-license-key"]
+pages = ["termius-alternative", "securecrt-alternative", "termius-pro-free", "remote-desktop-manager-license-key"]
 fact = true
 src = "Not compared here"
 tgt = "Não comparado aqui"
 
-[segments.589b61cf34b5]
+[segments.a339300cfd21]
 pages = ["termius-alternative"]
 fact = true
-src = '''Telnet, serial, mosh, local shells <span class="st st-partial">partial</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span> <span class="id">TERM-111</span>; RDP in a built-in tab <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>, VNC in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
-tgt = '''Telnet, serial, mosh, shells locais <span class="st st-partial">parcial</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span> <span class="id">TERM-111</span>; RDP em uma aba integrada <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>, VNC no cliente do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>'''
+src = '''Telnet, serial, mosh, local shells <span class="st st-partial">partial</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span> <span class="id">TERM-111</span>; RDP in a built-in tab <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC in a built-in tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span> or the system VNC app <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
+tgt = '''Telnet, serial, mosh, shells locais <span class="st st-partial">parcial</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span> <span class="id">TERM-111</span>; RDP em uma aba integrada <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC em uma aba integrada <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span> ou no app VNC do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>'''
+
+[segments.138a36ff109e]
+pages = ["termius-alternative"]
+fact = true
+src = "Terminal settings"
+tgt = "Configurações do terminal"
+
+[segments.227dd0a17149]
+pages = ["termius-alternative"]
+fact = true
+src = '''Any fixed-width font installed on the computer, size, colour schemes and your own 16 ANSI colours; a terminal type per session such as vt100 <span class="st st-partial">partial</span> <span class="id">TERM-126</span>'''
+tgt = '''Qualquer fonte de largura fixa instalada no computador, tamanho, esquemas de cores e suas próprias 16 cores ANSI; um tipo de terminal por sessão, como vt100 <span class="st st-partial">parcial</span> <span class="id">TERM-126</span>'''
+
+[segments.0456c920ed2c]
+pages = ["termius-alternative", "securecrt-alternative"]
+fact = true
+src = "Paste safety"
+tgt = "Colagem segura"
+
+[segments.8615264f5a57]
+pages = ["termius-alternative", "securecrt-alternative"]
+fact = true
+src = '''A paste with a line break or hidden characters waits for Enter and shows the text line by line; always on for PROD <span class="st st-partial">partial</span> <span class="id">TERM-009</span>'''
+tgt = '''Uma colagem com quebra de linha ou caracteres ocultos espera o Enter e mostra o texto linha por linha; sempre ligado em PROD <span class="st st-partial">parcial</span> <span class="id">TERM-009</span>'''
+
+[segments.4cfa7147c800]
+pages = ["termius-alternative"]
+src = '''A multi-line paste waits for Enter and shows what will be sent. Windows 11, synthetic demo data. <span class="view-hint">View full window</span>'''
+tgt = '''Uma colagem de várias linhas espera o Enter e mostra o que será enviado. Windows 11, dados de demonstração sintéticos. <span class="view-hint">Ver a janela completa</span>'''
+
+[segments.6e62980781a4]
+pages = ["termius-alternative"]
+src = "An SSH tab with the 16 ANSI colours shown as numbered blocks above a directory listing, using colours set in Settings."
+tgt = "Uma aba SSH com as 16 cores ANSI em blocos numerados acima de uma listagem de diretórios, com cores definidas nas Configurações."
+
+[segments.a5ece4f4e163]
+pages = ["termius-alternative"]
+src = '''Your own 16 terminal colours in an SSH session. Windows 11, synthetic demo data. <span class="view-hint">View full window</span>'''
+tgt = '''Suas próprias 16 cores de terminal em uma sessão SSH. Windows 11, dados de demonstração sintéticos. <span class="view-hint">Ver a janela completa</span>'''
 
 [segments.bb848a1b9e2d]
 pages = ["termius-alternative"]
 src = "Who should stay with Termius"
 tgt = "Quem deve continuar com o Termius"
 
-[segments.9dad9bbd2fa3]
-pages = ["termius-alternative", "termius-pro-free"]
+[segments.3fe4896b1b0b]
+pages = ["termius-alternative"]
 fact = true
-src = "<strong>You SSH from a phone or tablet.</strong> Termius lists iOS and Android apps; MyXterm has none and none are planned."
-tgt = "<strong>Você usa SSH pelo celular ou tablet.</strong> O Termius lista apps para iOS e Android; o MyXterm não tem nenhum, e nenhum está planejado."
+src = "<strong>You SSH from a phone or tablet.</strong> Termius lists iOS and Android apps. MyXterm has none; mobile apps are planned, with no date."
+tgt = "<strong>Você usa SSH pelo celular ou tablet.</strong> O Termius lista apps para iOS e Android. O MyXterm não tem nenhum; apps para celular estão planejados, sem data."
 
 [segments.a28e4402e93e]
 pages = ["termius-alternative", "termius-pro-free"]
@@ -7435,11 +7636,11 @@ fact = true
 src = '''<strong>Port forwarding:</strong> a Tunnels tab runs saved local, remote and SOCKS forwards, but not yet everything in its specification <span class="st st-partial">partial</span> <span class="id">TUN-001</span>.'''
 tgt = '''<strong>Redirecionamento de portas:</strong> uma aba Tunnels executa redirecionamentos locais, remotos e SOCKS salvos, mas ainda não tudo o que está na especificação <span class="st st-partial">parcial</span> <span class="id">TUN-001</span>.'''
 
-[segments.15fe85d41f16]
-pages = ["termius-alternative", "securecrt-alternative", "tabby-alternative"]
+[segments.638661b7f332]
+pages = ["termius-alternative", "securecrt-alternative"]
 fact = true
-src = "<strong>Maturity:</strong> first stable release, signed and notarized on macOS but not code-signed on Windows and Linux; the Windows build checked by hand only on Windows Server 2022 (it starts and passes its self-check), not yet on Windows 10 or 11, and Linux packages only install-tested in CI; no third-party security audit."
-tgt = "<strong>Maturidade:</strong> primeiro release estável, assinado e notarizado no macOS, mas sem assinatura de código no Windows e no Linux; o build para Windows só verificado manualmente no Windows Server 2022 (inicia e passa no autoteste), ainda não no Windows 10 ou 11, e os pacotes Linux só com a instalação testada na CI; sem auditoria de segurança de terceiros."
+src = "<strong>Maturity:</strong> stable releases only since 6 December 2026; signed and notarized on macOS but not code-signed on Windows and Linux; most changes in 0.1.3 have automated tests only so far; no third-party security audit."
+tgt = "<strong>Maturidade:</strong> releases estáveis só desde 6 de dezembro de 2026; assinado e notarizado no macOS, mas sem assinatura de código no Windows e no Linux; a maioria das mudanças da 0.1.3 por enquanto só tem testes automatizados; sem auditoria de segurança de terceiros."
 
 [segments.3372269f7878]
 pages = ["termius-alternative"]
@@ -7512,11 +7713,11 @@ fact = true
 src = "Is there a MyXterm app for iPhone or Android?"
 tgt = "Existe app do MyXterm para iPhone ou Android?"
 
-[segments.d21e34a86f21]
+[segments.c9e7f0b250e9]
 pages = ["termius-alternative"]
 fact = true
-src = "No. MyXterm is a desktop app for macOS, Windows and Linux, and mobile apps are not planned."
-tgt = "Não. O MyXterm é um app desktop para macOS, Windows e Linux, e apps para celular não estão planejados."
+src = "No. MyXterm is a desktop app for macOS, Windows and Linux. Mobile apps are on the roadmap as planned, with no date, and nothing is built yet."
+tgt = "Não. O MyXterm é um app desktop para macOS, Windows e Linux. Apps para celular estão no roadmap como planejados, sem data, e nada foi construído ainda."
 
 [segments.211f97581480]
 pages = ["termius-alternative"]
@@ -7529,6 +7730,12 @@ pages = ["termius-alternative"]
 fact = true
 src = "Not directly; there is no Termius importer. If your hosts are also in ~/.ssh/config, MyXterm imports that file. CSV and JSON import is planned."
 tgt = "Não diretamente; não existe importador do Termius. Se seus hosts também estão no ~/.ssh/config, o MyXterm importa esse arquivo. A importação de CSV e JSON está planejada."
+
+[segments.c1e0c737cdba]
+pages = ["termius-alternative", "securecrt-alternative"]
+fact = true
+src = '''All read on 28 November 2026. Vendors change their pages, prices and licences; check the source before you decide. MyXterm statuses are from <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>, updated on 14 December 2026 for release 0.1.3, with the feature ID; <q>partial</q> means it works in the app but does not meet its full acceptance criteria yet.'''
+tgt = '''Tudo lido em 28 de novembro de 2026. Os fornecedores mudam suas páginas, preços e licenças; confira a fonte antes de decidir. Os status do MyXterm vêm do <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>, atualizado em 14 de dezembro de 2026 para o release 0.1.3, com o ID do recurso; <q>parcial</q> significa que funciona no app, mas ainda não atende a todos os critérios de aceitação.'''
 
 [segments.21dc943052a5]
 pages = ["termius-alternative"]
@@ -7644,11 +7851,11 @@ fact = true
 src = '''SSH2, SSH1, Telnet, Telnet/TLS, serial, RDP (Windows only) and others <a href="#s-crt" class="src">[1]</a>'''
 tgt = '''SSH2, SSH1, Telnet, Telnet/TLS, serial, RDP (só no Windows) e outros <a href="#s-crt" class="src">[1]</a>'''
 
-[segments.2f185a4d2a99]
+[segments.a7e972566c3f]
 pages = ["securecrt-alternative"]
 fact = true
-src = '''SSH-2, Telnet, serial, mosh <span class="st st-partial">partial</span> <span class="id">SSH-013</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span>; RDP in a built-in tab <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>, VNC in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>. SSH-1 is refused by design'''
-tgt = '''SSH-2, Telnet, serial, mosh <span class="st st-partial">parcial</span> <span class="id">SSH-013</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span>; RDP em uma aba integrada <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>, VNC no cliente do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>. SSH-1 é recusado por design'''
+src = '''SSH-2, Telnet, serial, mosh <span class="st st-partial">partial</span> <span class="id">SSH-013</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span>; RDP in a built-in tab <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC in a built-in tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span> or the system VNC app <span class="st st-partial">partial</span> <span class="id">SESS-111</span>. SSH-1 is refused by design'''
+tgt = '''SSH-2, Telnet, serial, mosh <span class="st st-partial">parcial</span> <span class="id">SSH-013</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span> <span class="id">PROTO-002</span>; RDP em uma aba integrada <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC em uma aba integrada <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span> ou no app VNC do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>. SSH-1 é recusado por design'''
 
 [segments.01846401bd51]
 pages = ["securecrt-alternative", "xshell-alternative", "securecrt-license-key", "xshell-license-key"]
@@ -7662,11 +7869,11 @@ fact = true
 src = '''VBScript, JScript, PerlScript or Python <a href="#s-crt" class="src">[1]</a>'''
 tgt = '''VBScript, JScript, PerlScript ou Python <a href="#s-crt" class="src">[1]</a>'''
 
-[segments.b38c5e368bb5]
+[segments.18b2668f698a]
 pages = ["securecrt-alternative"]
 fact = true
-src = '''No scripting yet. Snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>, login scripts <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>'''
-tgt = '''Ainda sem scripts. Snippets e macros <span class="st st-planned">planejado</span> <span class="id">AUTO-001</span>, scripts de login <span class="st st-partial">parcial</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">parcial</span> <span class="id">AUTO-002</span>'''
+src = '''No scripting yet. Snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>; login scripts, so far only <q>Become root after sign-in</q> (<code>su -</code> or <code>sudo -i</code>) <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>; Run on N hosts <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>'''
+tgt = '''Ainda sem scripts. Snippets e macros <span class="st st-planned">planejado</span> <span class="id">AUTO-001</span>; scripts de login, por enquanto só <q>Become root after sign-in</q> (<code>su -</code> ou <code>sudo -i</code>) <span class="st st-partial">parcial</span> <span class="id">AUTO-107</span>; Run on N hosts <span class="st st-partial">parcial</span> <span class="id">AUTO-002</span>'''
 
 [segments.0906fc7b7604]
 pages = ["securecrt-alternative"]
@@ -7680,11 +7887,11 @@ fact = true
 src = '''Tabs, tab groups, snapshots (saved workspaces), cloned sessions <a href="#s-crt" class="src">[1]</a>'''
 tgt = '''Abas, grupos de abas, snapshots (workspaces salvos), sessões clonadas <a href="#s-crt" class="src">[1]</a>'''
 
-[segments.0d11b6e6c353]
+[segments.aa0bf05f4873]
 pages = ["securecrt-alternative"]
 fact = true
-src = '''Tabs <span class="st st-partial">partial</span> <span class="id">TERM-003</span>, up to 9 split panes <span class="st st-partial">partial</span> <span class="id">TERM-004</span>; saved workspaces <span class="st st-partial">partial</span> <span class="id">WS-001</span>'''
-tgt = '''Abas <span class="st st-partial">parcial</span> <span class="id">TERM-003</span>, até 9 painéis divididos <span class="st st-partial">parcial</span> <span class="id">TERM-004</span>; workspaces salvos <span class="st st-partial">parcial</span> <span class="id">WS-001</span>'''
+src = '''Tabs <span class="st st-partial">partial</span> <span class="id">TERM-003</span>, up to 9 split panes you can resize by dragging <span class="st st-partial">partial</span> <span class="id">TERM-004</span>; saved workspaces <span class="st st-partial">partial</span> <span class="id">WS-001</span>'''
+tgt = '''Abas <span class="st st-partial">parcial</span> <span class="id">TERM-003</span>, até 9 painéis divididos que você redimensiona arrastando <span class="st st-partial">parcial</span> <span class="id">TERM-004</span>; workspaces salvos <span class="st st-partial">parcial</span> <span class="id">WS-001</span>'''
 
 [segments.9f93736a8faf]
 pages = ["securecrt-alternative", "articles/securecrt-alternatives-network-engineers"]
@@ -7722,17 +7929,50 @@ fact = true
 src = '''Built-in rule sets incl. network devices and Linux syslog <span class="st st-partial">partial</span> <span class="id">TERM-015</span>'''
 tgt = '''Conjuntos de regras integrados, incluindo dispositivos de rede e syslog do Linux <span class="st st-partial">parcial</span> <span class="id">TERM-015</span>'''
 
+[segments.c986fefba01d]
+pages = ["securecrt-alternative"]
+fact = true
+src = '''Per session: xterm-256color (default), xterm, vt220, vt100 or another name, for old gear that prints stray characters <span class="st st-partial">partial</span> <span class="id">TERM-126</span>'''
+tgt = '''Por sessão: xterm-256color (padrão), xterm, vt220, vt100 ou outro nome, para equipamentos antigos que mostram caracteres estranhos <span class="st st-partial">parcial</span> <span class="id">TERM-126</span>'''
+
+[segments.551c212de34b]
+pages = ["securecrt-alternative"]
+fact = true
+src = "Fonts and colours"
+tgt = "Fontes e cores"
+
+[segments.e1d7fb97e25a]
+pages = ["securecrt-alternative"]
+fact = true
+src = '''Any fixed-width font installed on the computer, size, colour schemes and your own 16 ANSI colours <span class="st st-partial">partial</span> <span class="id">TERM-126</span>'''
+tgt = '''Qualquer fonte de largura fixa instalada no computador, tamanho, esquemas de cores e suas próprias 16 cores ANSI <span class="st st-partial">parcial</span> <span class="id">TERM-126</span>'''
+
 [segments.1bab93340976]
 pages = ["securecrt-alternative"]
 fact = true
 src = '''SecureFX is a separate product, sold in a bundle <a href="#s-crt-pricing" class="src">[2]</a>'''
 tgt = '''O SecureFX é um produto separado, vendido em pacote <a href="#s-crt-pricing" class="src">[2]</a>'''
 
-[segments.64967ba4aea8]
+[segments.001e6e9687dd]
 pages = ["securecrt-alternative"]
 fact = true
-src = '''SFTP Files dock and Commander in the same app, on the tab's connection <span class="st st-partial">partial</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>'''
-tgt = '''Painel Files SFTP e Commander no mesmo app, na conexão da aba <span class="st st-partial">parcial</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>'''
+src = '''SFTP Files dock and Commander in the same app, on the tab's connection <span class="st st-partial">partial</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>; ZMODEM (rz/sz) in SSH, Telnet and serial terminals <span class="st st-partial">partial</span> <span class="id">XFER-101</span>'''
+tgt = '''Painel Files SFTP e Commander no mesmo app, na conexão da aba <span class="st st-partial">parcial</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>; ZMODEM (rz/sz) em terminais SSH, Telnet e serial <span class="st st-partial">parcial</span> <span class="id">XFER-101</span>'''
+
+[segments.6e6273893ad2]
+pages = ["securecrt-alternative"]
+src = '''Settings &gt; Terminal on Windows 11: font, size, colours and the terminal type. Synthetic demo data. <span class="view-hint">View full window</span>'''
+tgt = '''Configurações &gt; Terminal no Windows 11: fonte, tamanho, cores e tipo de terminal. Dados de demonstração sintéticos. <span class="view-hint">Ver a janela completa</span>'''
+
+[segments.93f50abcaa65]
+pages = ["securecrt-alternative"]
+src = "An SSH tab at a root prompt, with a note that the session runs its remote command instead of the login shell: sudo -i."
+tgt = "Uma aba SSH em um prompt de root, com um aviso de que a sessão roda seu comando remoto no lugar do shell de login: sudo -i."
+
+[segments.3a65489cf4bf]
+pages = ["securecrt-alternative"]
+src = '''A saved session that becomes root with <code>sudo -i</code> after sign-in. Synthetic demo data. <span class="view-hint">View full window</span>'''
+tgt = '''Uma sessão salva que vira root com <code>sudo -i</code> depois do login. Dados de demonstração sintéticos. <span class="view-hint">Ver a janela completa</span>'''
 
 [segments.469ebc4f4e43]
 pages = ["securecrt-alternative"]
@@ -7793,17 +8033,17 @@ fact = true
 src = '''<strong>Secrets in the OS keychain.</strong> Never in a MyXterm file. Session logs to disk with templates and rotation fail loudly when the disk is full instead of losing lines silently <span class="st st-partial">partial</span> <span class="id">TERM-014</span>.'''
 tgt = '''<strong>Segredos no chaveiro do sistema.</strong> Nunca em um arquivo do MyXterm. Os logs de sessão em disco, com modelos e rotação, falham de forma visível quando o disco enche, em vez de perder linhas em silêncio <span class="st st-partial">parcial</span> <span class="id">TERM-014</span>.'''
 
-[segments.ed9ee7351f63]
+[segments.5a0898b2ea85]
 pages = ["securecrt-alternative"]
 fact = true
-src = "<strong>Automation:</strong> no scripting, macros, button bar or login scripts yet."
-tgt = "<strong>Automação:</strong> ainda sem scripts, macros, barra de botões ou scripts de login."
+src = "<strong>Automation:</strong> no scripting, macros or button bar yet; of login scripts, only <q>Become root after sign-in</q> exists so far."
+tgt = "<strong>Automação:</strong> ainda sem scripts, macros ou barra de botões; dos scripts de login, por enquanto só existe <q>Become root after sign-in</q>."
 
-[segments.50b1125d0bd6]
+[segments.39c6dd834bbb]
 pages = ["securecrt-alternative"]
 fact = true
-src = "<strong>Workspaces:</strong> named workspaces save and restore tabs and splits, but not windows, monitor placement or tunnel groups yet, and split panes don't resize yet."
-tgt = "<strong>Workspaces:</strong> workspaces nomeados salvam e restauram abas e divisões, mas ainda não janelas, posição nos monitores nem grupos de túneis, e os painéis divididos ainda não mudam de tamanho."
+src = "<strong>Workspaces:</strong> named workspaces save and restore tabs and splits, but not windows, monitor placement, tunnel groups or split sizes yet."
+tgt = "<strong>Workspaces:</strong> workspaces nomeados salvam e restauram abas e divisões, mas ainda não janelas, posição nos monitores, grupos de túneis nem o tamanho dos painéis."
 
 [segments.1e18f66249f2]
 pages = ["securecrt-alternative"]
@@ -7887,11 +8127,11 @@ fact = true
 src = "Does MyXterm support scripting like SecureCRT?"
 tgt = "O MyXterm tem scripts como o SecureCRT?"
 
-[segments.d228883491c0]
-pages = ["securecrt-alternative", "securecrt-license-key"]
+[segments.90c3e13b3a5e]
+pages = ["securecrt-alternative"]
 fact = true
-src = "Not yet. Snippets and macros and login scripts are planned. Today MyXterm offers typing into all panes of a tab, with production panes excluded unless you confirm, and running one command on many hosts with a preview and a canary host first."
-tgt = "Ainda não. Snippets e macros e scripts de login estão planejados. Hoje o MyXterm oferece digitação em todos os painéis de uma aba, com os painéis de produção de fora, a menos que você confirme, e a execução de um comando em muitos hosts com prévia e primeiro um host canário."
+src = "Not yet. Snippets and macros are planned, and login scripts so far have only their first part: a session can become root right after sign-in with su - or sudo -i. Today MyXterm offers typing into all panes of a tab, with production panes excluded unless you confirm, and running one command on many hosts with a preview and a canary host first."
+tgt = "Ainda não. Snippets e macros estão planejados, e dos scripts de login só existe a primeira parte: uma sessão pode virar root logo depois do login com su - ou sudo -i. Hoje o MyXterm oferece digitação em todos os painéis de uma aba, com os painéis de produção de fora, a menos que você confirme, e a execução de um comando em muitos hosts com prévia e primeiro um host canário."
 
 [segments.24b1142a709b]
 pages = ["securecrt-alternative"]
@@ -7899,11 +8139,11 @@ fact = true
 src = "Is MyXterm good for network engineers?"
 tgt = "O MyXterm é bom para engenheiros de rede?"
 
-[segments.9b0357e772d3]
+[segments.8336f7c4a83d]
 pages = ["securecrt-alternative"]
 fact = true
-src = "It is built with network engineers in mind: serial consoles with vendor presets and BREAK, Telnet for lab gear, keyword highlighting for device output, and production marking. These features are partial, and MyXterm has only its first stable release."
-tgt = "Ele foi feito pensando em engenheiros de rede: consoles seriais com presets de fabricantes e BREAK, Telnet para equipamentos de laboratório, realce de palavras-chave para a saída dos dispositivos e marcação de produção. Esses recursos são parciais, e o MyXterm tem apenas o seu primeiro release estável."
+src = "It is built with network engineers in mind: serial consoles with vendor presets and BREAK, Telnet for lab gear, a terminal type per session (vt100 for old devices), ZMODEM transfers, keyword highlighting for device output, and production marking. These features are partial, and MyXterm is a young project."
+tgt = "Ele foi feito pensando em engenheiros de rede: consoles seriais com presets de fabricantes e BREAK, Telnet para equipamentos de laboratório, um tipo de terminal por sessão (vt100 para dispositivos antigos), transferências ZMODEM, realce de palavras-chave para a saída dos dispositivos e marcação de produção. Esses recursos são parciais, e o MyXterm é um projeto jovem."
 
 [segments.6fe6e12cf704]
 pages = ["securecrt-alternative"]
@@ -9273,6 +9513,12 @@ pages = ["tabby-alternative"]
 fact = true
 src = "<strong>Themes:</strong> dark, light and system themes are in progress; no community theme gallery."
 tgt = "<strong>Temas:</strong> temas escuro, claro e do sistema estão em andamento; sem galeria de temas da comunidade."
+
+[segments.15fe85d41f16]
+pages = ["tabby-alternative"]
+fact = true
+src = "<strong>Maturity:</strong> first stable release, signed and notarized on macOS but not code-signed on Windows and Linux; the Windows build checked by hand only on Windows Server 2022 (it starts and passes its self-check), not yet on Windows 10 or 11, and Linux packages only install-tested in CI; no third-party security audit."
+tgt = "<strong>Maturidade:</strong> primeiro release estável, assinado e notarizado no macOS, mas sem assinatura de código no Windows e no Linux; o build para Windows só verificado manualmente no Windows Server 2022 (inicia e passa no autoteste), ainda não no Windows 10 ou 11, e os pacotes Linux só com a instalação testada na CI; sem auditoria de segurança de terceiros."
 
 [segments.2d4011204421]
 pages = ["tabby-alternative"]
@@ -10798,11 +11044,17 @@ fact = true
 src = "<strong>Terminal and files:</strong> SSH with a built-in engine or the system OpenSSH, SFTP in a Files dock and a two-panel Commander, tunnels, serial consoles, Telnet and mosh."
 tgt = "<strong>Terminal e arquivos:</strong> SSH com motor integrado ou com o OpenSSH do sistema, SFTP em um painel Files e em um Commander de dois painéis, túneis, consoles seriais, Telnet e mosh."
 
-[segments.05415a3010d4]
+[segments.bbadb4d2d87b]
 pages = ["free"]
 fact = true
-src = "<strong>Remote desktop and X11:</strong> RDP in a built-in tab (experimental), VNC through the system VNC client (a built-in VNC tab is in progress, not yet in a release) and X11 forwarding (partial)."
-tgt = "<strong>Área de trabalho remota e X11:</strong> RDP em uma aba integrada (experimental), VNC pelo cliente VNC do sistema (uma aba VNC integrada está em andamento, ainda não em uma versão lançada) e encaminhamento X11 (parcial)."
+src = "<strong>Remote desktop and X11:</strong> RDP in a built-in tab (partial), VNC in a built-in tab (new in 0.1.3 and still in progress, tried by hand on macOS only; the system VNC app remains an option) and X11 forwarding (partial)."
+tgt = "<strong>Área de trabalho remota e X11:</strong> RDP em uma aba integrada (parcial), VNC em uma aba integrada (nova na 0.1.3 e ainda em andamento, testada à mão só no macOS; o app VNC do sistema continua sendo uma opção) e encaminhamento X11 (parcial)."
+
+[segments.015b3077a7c5]
+pages = ["free"]
+fact = true
+src = "<strong>Terminal settings:</strong> any fixed-width font installed on the computer, colour schemes, your own 16 colours, a terminal type per session, ZMODEM transfers and a paste check that shows what you paste."
+tgt = "<strong>Configurações do terminal:</strong> qualquer fonte de largura fixa instalada no computador, esquemas de cores, suas próprias 16 cores, um tipo de terminal por sessão, transferências ZMODEM e uma verificação de colagem que mostra o que você cola."
 
 [segments.48a677ebbc4a]
 pages = ["free"]
@@ -11750,6 +12002,12 @@ fact = true
 src = "VanDyke lists SecureCRT at $119 per license with one year of support and updates, and SecureCRT with SecureFX at $129, as checked on 6 December 2026. Larger quantities cost less per license, and a 30-day evaluation is free."
 tgt = "A VanDyke lista o SecureCRT por US$&nbsp;119 por licença, com um ano de suporte e de atualizações, e o SecureCRT com o SecureFX por US$&nbsp;129, conforme consultado em 6 de dezembro de 2026. Quantidades maiores custam menos por licença, e há uma avaliação grátis de 30 dias."
 
+[segments.d228883491c0]
+pages = ["securecrt-license-key"]
+fact = true
+src = "Not yet. Snippets and macros and login scripts are planned. Today MyXterm offers typing into all panes of a tab, with production panes excluded unless you confirm, and running one command on many hosts with a preview and a canary host first."
+tgt = "Ainda não. Snippets e macros e scripts de login estão planejados. Hoje o MyXterm oferece digitação em todos os painéis de uma aba, com os painéis de produção de fora, a menos que você confirme, e a execução de um comando em muitos hosts com prévia e primeiro um host canário."
+
 [segments.7e962f9fcbb1]
 pages = ["securecrt-license-key"]
 fact = true
@@ -12242,6 +12500,12 @@ tgt = '''Logs de sessão em disco, com modelos e rotação <span class="st st-pa
 pages = ["termius-pro-free"]
 src = "When is Termius the better choice?"
 tgt = "Quando o Termius é a melhor escolha?"
+
+[segments.9dad9bbd2fa3]
+pages = ["termius-pro-free"]
+fact = true
+src = "<strong>You SSH from a phone or tablet.</strong> Termius lists iOS and Android apps; MyXterm has none and none are planned."
+tgt = "<strong>Você usa SSH pelo celular ou tablet.</strong> O Termius lista apps para iOS e Android; o MyXterm não tem nenhum, e nenhum está planejado."
 
 [segments.24b01d52ebf4]
 pages = ["termius-pro-free"]
@@ -21098,11 +21362,6 @@ tgt = "O equipamento busca de um servidor, por exemplo <code>copy running-config
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
 src = "No authentication and no encryption. Run the server only for the transfer, on the management network."
 tgt = "Sem autenticação e sem criptografia. Rode o servidor só durante a transferência, na rede de gerência."
-
-[segments.f400bb97ec46]
-pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
-src = "ZMODEM"
-tgt = "ZMODEM"
 
 [segments.ee206cb0b889]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
@@ -33748,11 +34007,6 @@ tgt = '''As sessões RDP abrem em uma aba do MyXterm por padrão, então nenhum 
 pages = ["articles/myxterm-on-macos"]
 src = '''Remote Desktop in a tab, connected to a Windows 11 lab machine. <span class="view-hint">View full window</span>'''
 tgt = '''Remote Desktop em uma aba, conectado a uma máquina Windows 11 de lab. <span class="view-hint">Ver a janela completa</span>'''
-
-[segments.438fd367d118]
-pages = ["articles/myxterm-on-macos"]
-src = "Serial consoles"
-tgt = "Consoles seriais"
 
 [segments.e56d0f04a1d6]
 pages = ["articles/myxterm-on-macos"]
