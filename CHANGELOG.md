@@ -6,6 +6,9 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+### Added
+- **Command history (issue #202, TERM-125)**: Tools > Command history… (menu bar and command box) lists the commands you ran in the terminal, newest first, with a filter (every word must match, case ignored). Enter or a double-click puts the command into the terminal you opened it from, through the paste check, without running it; ⌘C (Ctrl+Shift+C) copies it, Delete removes it. "This session" is the default; "All sessions" shows where each command came from and marks PROD ones, and inserting a command from another session into a PROD terminal says so. Only lines the terminal showed as you typed them are kept, so text typed at a password prompt that doesn't echo is never recorded; lines at secret prompts (password, passphrase, token, key, PIN, code), lines that look like they carry a secret (`-pX`, `--password`, `*_TOKEN=`, `Authorization:`, `user:pass@` in a URL) and lines that start with a space are skipped too. This is best effort: use Pause recording, Delete or Clear all for anything else. Kept in memory only (at most 1000 commands) and gone when you quit. Lines edited with arrow keys, Tab completion or shell history are not recorded in this first version. No shortcut yet. Covered by automated tests; not yet checked by hand.
+
 ### Fixed
 - **RDP tab: the cursor follows the remote pointer (issue #324, BUG-139)**: over a remote window's border the cursor now turns into the resize arrow, over text into the I-beam and over links into the hand, as in the system's own RDP client. Before, it always stayed an arrow. The remote's busy and move pointers still show the arrow. Covered by automated tests, including Windows 11's own cursor files and an xrdp server; not yet checked by hand.
 
