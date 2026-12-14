@@ -43,6 +43,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 0.1.3: заголовок вікна в Windows 10 1809, шрифти та власні кольори", "description": "MyXterm 0.1.3 лагодить заголовок вікна в Windows 10 1809, додає вибір шрифту з Cascadia Mono і власні кольори термінала, а VNC відкриває у вкладці MyXterm.", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "url": "https://myxterm.org/uk/news/myxterm-0-1-3", "mainEntityOfPage": "https://myxterm.org/uk/news/myxterm-0-1-3", "inLanguage": "uk", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Новини", "item": "https://myxterm.org/uk/news"}, {"@type": "ListItem", "position": 2, "name": "MyXterm 0.1.3: заголовок вікна в Windows 10 1809, шрифти та власні кольори", "item": "https://myxterm.org/uk/news/myxterm-0-1-3"}]}</script>
 </head>
@@ -93,6 +94,10 @@
 <li><strong>Перевірка оновлень типово ввімкнена</strong>, а знайдене оновлення показується сповіщенням.</li>
 <li><strong>Пакет Chocolatey</strong>, <code>choco install myxterm</code>. Він чекає на модерацію в Chocolatey, тому поки не знаходиться.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/settings-terminal.png"><img src="/assets/news/0.1.3/settings-terminal.png" width="1120" height="730" loading="lazy" decoding="async" alt="Вибір шрифту й власні кольори"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/custom-palette.png"><img src="/assets/news/0.1.3/custom-palette.png" width="1120" height="730" loading="lazy" decoding="async" alt="Власні кольори в терміналі"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/paste-confirm.png"><img src="/assets/news/0.1.3/paste-confirm.png" width="1120" height="730" loading="lazy" decoding="async" alt="Попередній перегляд вставлення"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/become-root.png"><img src="/assets/news/0.1.3/become-root.png" width="1120" height="730" loading="lazy" decoding="async" alt="Root через sudo -i"></a></figure>
 <h2 id="виправлено">Виправлено</h2>
 <ul>
 <li>У Windows 10 1809 та інших версіях до 2004 вікно не можна було пересувати, змінювати йому розмір, згортати й закривати мишею (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>). Тепер можна знову, і користувач підтвердив це на 1809. В усіх версіях Windows, крім того, верхній рядок MyXterm рухає вікно.</li>
@@ -105,10 +110,11 @@
 <p>У <a href="/uk/docs/changelog#v0.1.3">примітках до випуску</a> є всі записи.</p>
 <h2 id="що-ще-не-перевірено">Що ще не перевірено</h2>
 <ul>
-<li>Більшість наведеного перевірено лише автоматичними тестами й уручну ще не пробувалася: кольори, попередній перегляд вставлення, закриття без запитання, клацання середньою кнопкою, Ctrl+C і Ctrl+V, Ctrl+PgUp і Ctrl+PgDn, запам’ятовані вигляд і панелі, порядок сесій, keep-alive для RDP, перехід у root, <code>@</code> в іменах користувачів, масштаб Ctrl + колесо, чіткий текст, вибір шрифту в Windows і Linux та сповіщення про оновлення.</li>
+<li>Уручну на Windows 11 перевірено: Cascadia Mono, власні кольори, попередній перегляд вставлення і перехід у root.</li>
+<li>Поки що лише автоматичні тести: закриття без запитання, клацання середньою кнопкою, Ctrl+C і Ctrl+V, Ctrl+PgUp і Ctrl+PgDn, запам’ятовані вигляд і панелі, порядок сесій, keep-alive для RDP, <code>@</code> в іменах користувачів, масштаб Ctrl + колесо, чіткий текст, вибір шрифту в Linux та сповіщення про оновлення.</li>
 <li>Прокручування під час виділення (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>): користувач повідомив, що воно працює; розширення виділення через Shift+клацання ще не підтверджено.</li>
 <li>VNC у вкладці: уручну пробували лише на macOS. Через SSH-тунель — лише автоматичні тести.</li>
-<li>Димовий тест зібраного випуску: див. <a href="/uk/docs/changelog#v0.1.3">примітки до випуску</a>.</li>
+<li>Зібраний випуск пройшов димовий тест на Windows 11, Windows 10 1809 і Rocky Linux 9. macOS: нотаризовано, вручну не перевірялося.</li>
 </ul>
 <h2 id="оновлення">Оновлення</h2>
 <p>Завантажте 0.1.3 зі <a href="/uk/download">сторінки завантаження</a>. Звіряйте кожен файл із <code>SHA256SUMS</code> (<a href="/uk/articles/is-myxterm-safe-to-install">як</a>).</p>

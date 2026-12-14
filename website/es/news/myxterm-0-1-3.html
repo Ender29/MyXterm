@@ -94,6 +94,10 @@
 <li><strong>La búsqueda de actualizaciones viene activada</strong>, y una actualización encontrada se anuncia con un aviso.</li>
 <li><strong>Un paquete de Chocolatey</strong>, <code>choco install myxterm</code>. Espera la moderación de Chocolatey, así que todavía no se encuentra.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/settings-terminal.png"><img src="/assets/news/0.1.3/settings-terminal.png" width="1120" height="730" loading="lazy" decoding="async" alt="Selector de fuente y tus colores"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/custom-palette.png"><img src="/assets/news/0.1.3/custom-palette.png" width="1120" height="730" loading="lazy" decoding="async" alt="Tus colores en un terminal"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/paste-confirm.png"><img src="/assets/news/0.1.3/paste-confirm.png" width="1120" height="730" loading="lazy" decoding="async" alt="La vista previa de pegado"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/become-root.png"><img src="/assets/news/0.1.3/become-root.png" width="1120" height="730" loading="lazy" decoding="async" alt="Root con sudo -i"></a></figure>
 <h2 id="corregido">Corregido</h2>
 <ul>
 <li>En Windows 10 1809 y otras versiones anteriores a la 2004, la ventana no se podía mover, cambiar de tamaño, minimizar ni cerrar con el ratón (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>). Ahora se puede de nuevo, y un usuario lo confirmó en 1809. En todas las versiones de Windows, además, la fila superior de MyXterm mueve la ventana.</li>
@@ -106,10 +110,11 @@
 <p>Las <a href="/es/docs/changelog#v0.1.3">notas de la versión</a> recogen todas las entradas.</p>
 <h2 id="aún-sin-probar">Aún sin probar</h2>
 <ul>
-<li>La mayor parte de lo anterior solo tiene pruebas automáticas y aún no se ha probado a mano: los colores, la vista previa de pegado, cerrar sin preguntar, el clic central, Ctrl+C y Ctrl+V, Ctrl+RePág y Ctrl+AvPág, la vista y los paneles recordados, el orden de las sesiones, el keep-alive de RDP, convertirse en root, <code>@</code> en los nombres de usuario, el zoom con Ctrl + rueda, el texto nítido, el selector de fuente en Windows y Linux y el aviso de actualización.</li>
+<li>Probado a mano en Windows 11: Cascadia Mono, tus colores, la vista previa de pegado y convertirse en root.</li>
+<li>Por ahora solo pruebas automáticas: cerrar sin preguntar, el clic central, Ctrl+C y Ctrl+V, Ctrl+RePág y Ctrl+AvPág, la vista y los paneles recordados, el orden de las sesiones, el keep-alive de RDP, <code>@</code> en los nombres de usuario, el zoom con Ctrl + rueda, el texto nítido, el selector de fuente en Linux y el aviso de actualización.</li>
 <li>El desplazamiento al seleccionar (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>): un usuario comunicó que funciona; ampliar una selección con Shift+clic aún no está confirmado.</li>
 <li>VNC en una pestaña: probado a mano solo en macOS. A través de un túnel SSH, solo pruebas automáticas.</li>
-<li>Prueba de humo de la compilación de la versión: véanse las <a href="/es/docs/changelog#v0.1.3">notas de la versión</a>.</li>
+<li>La compilación pasó una prueba de humo en Windows 11, Windows 10 1809 y Rocky Linux 9. macOS: notarizada, sin probar a mano.</li>
 </ul>
 <h2 id="actualización">Actualización</h2>
 <p>Descargue la 0.1.3 desde la <a href="/es/download">página de descarga</a>. Compruebe cada descarga con <code>SHA256SUMS</code> (<a href="/es/articles/is-myxterm-safe-to-install">cómo</a>).</p>

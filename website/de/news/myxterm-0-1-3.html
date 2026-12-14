@@ -43,6 +43,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 0.1.3: Titelleiste unter Windows 10 1809, Schriften und eigene Farben", "description": "MyXterm 0.1.3 repariert die Titelleiste unter Windows 10 1809, bringt Schriftauswahl und eigene Terminalfarben und öffnet VNC in einem Tab.", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "url": "https://myxterm.org/de/news/myxterm-0-1-3", "mainEntityOfPage": "https://myxterm.org/de/news/myxterm-0-1-3", "inLanguage": "de", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News", "item": "https://myxterm.org/de/news"}, {"@type": "ListItem", "position": 2, "name": "MyXterm 0.1.3: Titelleiste unter Windows 10 1809, Schriften und eigene Farben", "item": "https://myxterm.org/de/news/myxterm-0-1-3"}]}</script>
 </head>
@@ -93,6 +94,10 @@
 <li><strong>Updateprüfung ist standardmäßig an</strong>, und ein gefundenes Update wird mit einem Hinweis angekündigt.</li>
 <li><strong>Ein Chocolatey-Paket</strong>, <code>choco install myxterm</code>. Es wartet auf die Moderation durch Chocolatey und wird deshalb noch nicht gefunden.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/settings-terminal.png"><img src="/assets/news/0.1.3/settings-terminal.png" width="1120" height="730" loading="lazy" decoding="async" alt="Schriftauswahl und eigene Farben"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/custom-palette.png"><img src="/assets/news/0.1.3/custom-palette.png" width="1120" height="730" loading="lazy" decoding="async" alt="Eigene Farben im Terminal"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/paste-confirm.png"><img src="/assets/news/0.1.3/paste-confirm.png" width="1120" height="730" loading="lazy" decoding="async" alt="Die Einfüge-Vorschau"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/become-root.png"><img src="/assets/news/0.1.3/become-root.png" width="1120" height="730" loading="lazy" decoding="async" alt="Root werden mit sudo -i"></a></figure>
 <h2 id="behoben">Behoben</h2>
 <ul>
 <li>Unter Windows 10 1809 und anderen Versionen vor 2004 ließ sich das Fenster mit der Maus nicht verschieben, in der Größe ändern, minimieren oder schließen (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>). Jetzt geht es wieder, und ein Nutzer hat es unter 1809 bestätigt. Unter jeder Windows-Version verschiebt außerdem die obere Zeile von MyXterm das Fenster.</li>
@@ -105,10 +110,11 @@
 <p>Die <a href="/de/docs/changelog#v0.1.3">Release Notes</a> enthalten alle Einträge.</p>
 <h2 id="noch-nicht-getestet">Noch nicht getestet</h2>
 <ul>
-<li>Das meiste davon hat nur automatisierte Tests und wurde noch nicht von Hand ausprobiert: die Farben, die Einfüge-Vorschau, Schließen ohne Rückfrage, Mittelklick, Strg+C und Strg+V, Strg+Bild↑ und Strg+Bild↓, die gemerkte Ansicht und die Panels, die Sitzungsreihenfolge, RDP-Keep-alive, Become root, <code>@</code> in Benutzernamen, Zoom mit Strg + Mausrad, scharfer Text, die Schriftauswahl unter Windows und Linux und der Update-Hinweis.</li>
+<li>Unter Windows 11 von Hand ausprobiert: Cascadia Mono, eigene Farben, die Einfüge-Vorschau und Become root.</li>
+<li>Bisher nur automatisierte Tests: Schließen ohne Rückfrage, Mittelklick, Strg+C und Strg+V, Strg+Bild↑ und Strg+Bild↓, die gemerkte Ansicht und die Panels, die Sitzungsreihenfolge, RDP-Keep-alive, <code>@</code> in Benutzernamen, Zoom mit Strg + Mausrad, scharfer Text, die Schriftauswahl unter Linux und der Update-Hinweis.</li>
 <li>Das Scrollen bei der Auswahl (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>): Ein Nutzer hat gemeldet, dass es funktioniert; das Erweitern einer Auswahl mit Shift+Klick ist noch nicht bestätigt.</li>
 <li>VNC in einem Tab: nur unter macOS von Hand ausprobiert. Durch einen SSH-Tunnel nur automatisierte Tests.</li>
-<li>Smoke-Test des Release-Builds: siehe die <a href="/de/docs/changelog#v0.1.3">Release Notes</a>.</li>
+<li>Der Release-Build hat einen Smoke-Test unter Windows 11, Windows 10 1809 und Rocky Linux 9 bestanden. macOS: notarisiert, nicht von Hand ausprobiert.</li>
 </ul>
 <h2 id="aktualisieren">Aktualisieren</h2>
 <p>Laden Sie 0.1.3 von der <a href="/de/download">Download-Seite</a> herunter. Prüfen Sie jeden Download gegen <code>SHA256SUMS</code> (<a href="/de/articles/is-myxterm-safe-to-install">so geht es</a>).</p>

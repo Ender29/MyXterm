@@ -91,6 +91,10 @@
 <li><strong>Update checks are on by default</strong>, and a found update is announced with a notice.</li>
 <li><strong>A Chocolatey package</strong>, <code>choco install myxterm</code>. It waits for Chocolatey's moderation, so it is not found yet.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/settings-terminal.png"><img src="/assets/news/0.1.3/settings-terminal.png" width="1120" height="730" loading="lazy" decoding="async" alt="Font picker and your own colours"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/custom-palette.png"><img src="/assets/news/0.1.3/custom-palette.png" width="1120" height="730" loading="lazy" decoding="async" alt="Your own colours in a terminal"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/paste-confirm.png"><img src="/assets/news/0.1.3/paste-confirm.png" width="1120" height="730" loading="lazy" decoding="async" alt="The paste preview"></a></figure>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/news/0.1.3/become-root.png"><img src="/assets/news/0.1.3/become-root.png" width="1120" height="730" loading="lazy" decoding="async" alt="Become root with sudo -i"></a></figure>
 <h2 id="fixed">Fixed</h2>
 <ul>
 <li>On Windows 10 1809 and other releases before 2004, the window could not be moved, resized, minimized or closed with the mouse (<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>, <a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>). It can again, and a user confirmed it on 1809. On every Windows version, MyXterm's top row now moves the window too.</li>
@@ -103,10 +107,11 @@
 <p>The <a href="/docs/changelog#v0.1.3">release notes</a> have every entry.</p>
 <h2 id="not-tested-yet">Not tested yet</h2>
 <ul>
-<li>Most of the above has automated tests only and has not been tried by hand yet: the colours, the paste preview, closing without the question, middle-click, Ctrl+C and Ctrl+V, Ctrl+PgUp and Ctrl+PgDn, the remembered view and panels, the session order, RDP keep-alive, become root, <code>@</code> in user names, Ctrl + wheel zoom, sharp text, the font picker on Windows and Linux and the update notice.</li>
+<li>Tried by hand on Windows 11: Cascadia Mono, your own colours, the paste preview and become root.</li>
+<li>Automated tests only so far: closing without the question, middle-click, Ctrl+C and Ctrl+V, Ctrl+PgUp and Ctrl+PgDn, the remembered view and panels, the session order, RDP keep-alive, <code>@</code> in user names, Ctrl + wheel zoom, sharp text, the font picker on Linux and the update notice.</li>
 <li>The selection scroll (<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>): a user reported that it works; extending a selection with Shift+click is not confirmed yet.</li>
 <li>VNC in a tab: tried by hand on macOS only. Through an SSH tunnel, automated tests only.</li>
-<li>Smoke test of the release build: see the <a href="/docs/changelog#v0.1.3">release notes</a>.</li>
+<li>The release build passed a smoke test on Windows 11, Windows 10 1809 and Rocky Linux 9. macOS: notarized, not tried by hand.</li>
 </ul>
 <h2 id="update">Update</h2>
 <p>Take 0.1.3 from the <a href="/download">download page</a>. Check each download against <code>SHA256SUMS</code> (<a href="/articles/is-myxterm-safe-to-install">how</a>).</p>

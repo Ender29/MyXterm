@@ -61,6 +61,10 @@
 &lt;li&gt;&lt;strong&gt;Update checks are on by default&lt;/strong&gt;, and a found update is announced with a notice.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;A Chocolatey package&lt;/strong&gt;, &lt;code&gt;choco install myxterm&lt;/code&gt;. It waits for Chocolatey&#x27;s moderation, so it is not found yet.&lt;/li&gt;
 &lt;/ul&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/settings-terminal.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/settings-terminal.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Font picker and your own colours&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/custom-palette.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/custom-palette.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Your own colours in a terminal&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/paste-confirm.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/paste-confirm.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;The paste preview&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/become-root.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/become-root.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Become root with sudo -i&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;fixed&quot;&gt;Fixed&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;On Windows 10 1809 and other releases before 2004, the window could not be moved, resized, minimized or closed with the mouse (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/287&quot;&gt;#287&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/221&quot;&gt;#221&lt;/a&gt;). It can again, and a user confirmed it on 1809. On every Windows version, MyXterm&#x27;s top row now moves the window too.&lt;/li&gt;
@@ -73,10 +77,11 @@
 &lt;p&gt;The &lt;a href=&quot;https://myxterm.org/docs/changelog#v0.1.3&quot;&gt;release notes&lt;/a&gt; have every entry.&lt;/p&gt;
 &lt;h2 id=&quot;not-tested-yet&quot;&gt;Not tested yet&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;Most of the above has automated tests only and has not been tried by hand yet: the colours, the paste preview, closing without the question, middle-click, Ctrl+C and Ctrl+V, Ctrl+PgUp and Ctrl+PgDn, the remembered view and panels, the session order, RDP keep-alive, become root, &lt;code&gt;@&lt;/code&gt; in user names, Ctrl + wheel zoom, sharp text, the font picker on Windows and Linux and the update notice.&lt;/li&gt;
+&lt;li&gt;Tried by hand on Windows 11: Cascadia Mono, your own colours, the paste preview and become root.&lt;/li&gt;
+&lt;li&gt;Automated tests only so far: closing without the question, middle-click, Ctrl+C and Ctrl+V, Ctrl+PgUp and Ctrl+PgDn, the remembered view and panels, the session order, RDP keep-alive, &lt;code&gt;@&lt;/code&gt; in user names, Ctrl + wheel zoom, sharp text, the font picker on Linux and the update notice.&lt;/li&gt;
 &lt;li&gt;The selection scroll (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;): a user reported that it works; extending a selection with Shift+click is not confirmed yet.&lt;/li&gt;
 &lt;li&gt;VNC in a tab: tried by hand on macOS only. Through an SSH tunnel, automated tests only.&lt;/li&gt;
-&lt;li&gt;Smoke test of the release build: see the &lt;a href=&quot;https://myxterm.org/docs/changelog#v0.1.3&quot;&gt;release notes&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;The release build passed a smoke test on Windows 11, Windows 10 1809 and Rocky Linux 9. macOS: notarized, not tried by hand.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;update&quot;&gt;Update&lt;/h2&gt;
 &lt;p&gt;Take 0.1.3 from the &lt;a href=&quot;https://myxterm.org/download&quot;&gt;download page&lt;/a&gt;. Check each download against &lt;code&gt;SHA256SUMS&lt;/code&gt; (&lt;a href=&quot;https://myxterm.org/articles/is-myxterm-safe-to-install&quot;&gt;how&lt;/a&gt;).&lt;/p&gt;

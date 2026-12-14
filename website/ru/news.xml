@@ -61,6 +61,10 @@
 &lt;li&gt;&lt;strong&gt;Проверка обновлений включена по умолчанию&lt;/strong&gt;, а найденное обновление показывается уведомлением.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Пакет Chocolatey&lt;/strong&gt;, &lt;code&gt;choco install myxterm&lt;/code&gt;. Он ждёт модерации в Chocolatey, поэтому пока не находится.&lt;/li&gt;
 &lt;/ul&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/settings-terminal.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/settings-terminal.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Выбор шрифта и свои цвета&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/custom-palette.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/custom-palette.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Свои цвета в терминале&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/paste-confirm.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/paste-confirm.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Предпросмотр вставки&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/become-root.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/become-root.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Root через sudo -i&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;исправлено&quot;&gt;Исправлено&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;В Windows 10 1809 и других версиях до 2004 окно нельзя было двигать, менять ему размер, сворачивать и закрывать мышью (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/287&quot;&gt;#287&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/221&quot;&gt;#221&lt;/a&gt;). Теперь можно снова, и пользователь подтвердил это на 1809. Во всех версиях Windows, кроме того, верхняя строка MyXterm двигает окно.&lt;/li&gt;
@@ -73,10 +77,11 @@
 &lt;p&gt;В &lt;a href=&quot;https://myxterm.org/ru/docs/changelog#v0.1.3&quot;&gt;примечаниях к выпуску&lt;/a&gt; есть все записи.&lt;/p&gt;
 &lt;h2 id=&quot;что-ещё-не-проверено&quot;&gt;Что ещё не проверено&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;Большая часть перечисленного проверена только автоматическими тестами и вручную ещё не пробовалась: цвета, предпросмотр вставки, закрытие без вопроса, щелчок средней кнопкой, Ctrl+C и Ctrl+V, Ctrl+PgUp и Ctrl+PgDn, запоминаемый вид и панели, порядок сессий, keep-alive для RDP, переход в root, &lt;code&gt;@&lt;/code&gt; в именах пользователей, масштаб Ctrl + колесо, чёткий текст, выбор шрифта в Windows и Linux и уведомление об обновлении.&lt;/li&gt;
+&lt;li&gt;Вручную на Windows 11 проверены: Cascadia Mono, свои цвета, предпросмотр вставки и переход в root.&lt;/li&gt;
+&lt;li&gt;Пока только автоматические тесты: закрытие без вопроса, щелчок средней кнопкой, Ctrl+C и Ctrl+V, Ctrl+PgUp и Ctrl+PgDn, запоминаемый вид и панели, порядок сессий, keep-alive для RDP, &lt;code&gt;@&lt;/code&gt; в именах пользователей, масштаб Ctrl + колесо, чёткий текст, выбор шрифта в Linux и уведомление об обновлении.&lt;/li&gt;
 &lt;li&gt;Прокрутка при выделении (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;): пользователь сообщил, что она работает; расширение выделения через Shift+щелчок пока не подтверждено.&lt;/li&gt;
 &lt;li&gt;VNC во вкладке: вручную пробовали только на macOS. Через SSH-туннель — только автоматические тесты.&lt;/li&gt;
-&lt;li&gt;Дымовой тест собранного выпуска: см. &lt;a href=&quot;https://myxterm.org/ru/docs/changelog#v0.1.3&quot;&gt;примечания к выпуску&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Собранный выпуск прошёл дымовой тест на Windows 11, Windows 10 1809 и Rocky Linux 9. macOS: нотаризован, вручную не проверялся.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;обновление&quot;&gt;Обновление&lt;/h2&gt;
 &lt;p&gt;Скачайте 0.1.3 на &lt;a href=&quot;https://myxterm.org/ru/download&quot;&gt;странице загрузки&lt;/a&gt;. Сверяйте каждый загруженный файл с &lt;code&gt;SHA256SUMS&lt;/code&gt; (&lt;a href=&quot;https://myxterm.org/ru/articles/is-myxterm-safe-to-install&quot;&gt;как это сделать&lt;/a&gt;).&lt;/p&gt;

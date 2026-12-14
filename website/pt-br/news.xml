@@ -61,6 +61,10 @@
 &lt;li&gt;&lt;strong&gt;A verificação de atualizações vem ligada&lt;/strong&gt;, e uma atualização encontrada é anunciada com um aviso.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Um pacote do Chocolatey&lt;/strong&gt;, &lt;code&gt;choco install myxterm&lt;/code&gt;. Ele aguarda a moderação do Chocolatey, então ainda não é encontrado.&lt;/li&gt;
 &lt;/ul&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/settings-terminal.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/settings-terminal.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Seletor de fonte e suas cores&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/custom-palette.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/custom-palette.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Suas cores em um terminal&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/paste-confirm.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/paste-confirm.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;A prévia da colagem&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/news/0.1.3/become-root.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/news/0.1.3/become-root.png&quot; width=&quot;1120&quot; height=&quot;730&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Root com sudo -i&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;corrigido&quot;&gt;Corrigido&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;No Windows 10 1809 e em outras versões anteriores à 2004, a janela não podia ser movida, redimensionada, minimizada nem fechada com o mouse (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/287&quot;&gt;#287&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/221&quot;&gt;#221&lt;/a&gt;). Agora pode de novo, e um usuário confirmou no 1809. Em todas as versões do Windows, a linha superior do MyXterm também move a janela.&lt;/li&gt;
@@ -73,10 +77,11 @@
 &lt;p&gt;As &lt;a href=&quot;https://myxterm.org/pt-br/docs/changelog#v0.1.3&quot;&gt;notas da versão&lt;/a&gt; trazem todas as entradas.&lt;/p&gt;
 &lt;h2 id=&quot;ainda-não-testado&quot;&gt;Ainda não testado&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;A maior parte do acima tem apenas testes automatizados e ainda não foi testada à mão: as cores, a prévia da colagem, fechar sem perguntar, o clique do meio, Ctrl+C e Ctrl+V, Ctrl+PgUp e Ctrl+PgDn, a visualização e os painéis lembrados, a ordem das sessões, o keep-alive de RDP, virar root, &lt;code&gt;@&lt;/code&gt; em nomes de usuário, o zoom com Ctrl + roda, o texto nítido, o seletor de fonte no Windows e no Linux e o aviso de atualização.&lt;/li&gt;
+&lt;li&gt;Testado à mão no Windows 11: Cascadia Mono, suas cores, a prévia da colagem e virar root.&lt;/li&gt;
+&lt;li&gt;Por enquanto só testes automatizados: fechar sem perguntar, o clique do meio, Ctrl+C e Ctrl+V, Ctrl+PgUp e Ctrl+PgDn, a visualização e os painéis lembrados, a ordem das sessões, o keep-alive de RDP, &lt;code&gt;@&lt;/code&gt; em nomes de usuário, o zoom com Ctrl + roda, o texto nítido, o seletor de fonte no Linux e o aviso de atualização.&lt;/li&gt;
 &lt;li&gt;A rolagem ao selecionar (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/275&quot;&gt;#275&lt;/a&gt;): um usuário relatou que funciona; estender uma seleção com Shift+clique ainda não foi confirmado.&lt;/li&gt;
 &lt;li&gt;VNC em uma aba: testado à mão apenas no macOS. Por um túnel SSH, apenas testes automatizados.&lt;/li&gt;
-&lt;li&gt;Teste de fumaça da versão compilada: veja as &lt;a href=&quot;https://myxterm.org/pt-br/docs/changelog#v0.1.3&quot;&gt;notas da versão&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;A versão compilada passou num teste de fumaça no Windows 11, no Windows 10 1809 e no Rocky Linux 9. macOS: notarizada, não testada à mão.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;atualizar&quot;&gt;Atualizar&lt;/h2&gt;
 &lt;p&gt;Baixe a 0.1.3 na &lt;a href=&quot;https://myxterm.org/pt-br/download&quot;&gt;página de download&lt;/a&gt;. Confira cada download com o &lt;code&gt;SHA256SUMS&lt;/code&gt; (&lt;a href=&quot;https://myxterm.org/pt-br/articles/is-myxterm-safe-to-install&quot;&gt;como&lt;/a&gt;).&lt;/p&gt;
