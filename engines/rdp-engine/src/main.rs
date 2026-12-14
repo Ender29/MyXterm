@@ -99,7 +99,7 @@ const RESET_WINDOW: Duration = Duration::from_secs(1);
 
 /// Frames and events to the app (blocking writes: a slow app slows the server down, which is the backpressure).
 struct Out {
-    w: BufWriter<std::io::Stdout>,
+    w: BufWriter<Box<dyn Write + Send>>,
 }
 
 impl Out {
@@ -194,7 +194,7 @@ fn main() {
         Err(_) => std::process::exit(myxterm_helper::exit_code::SETUP),
     };
     let mut out = Out {
-        w: BufWriter::with_capacity(256 << 10, std::io::stdout()),
+        w: BufWriter::with_capacity(256 << 10, Box::new(std::io::stdout())),
     };
     rt.block_on(async {
         tokio::select! {
@@ -1803,11 +1803,12 @@ async fn input(
     Ok(())
 }
 
-/// Tells the app the remote pointer's shape when it changed.
-fn pointer_shape(s: &mut Session, out: &mut Out, shape: PointerShape) {
-    if s.pointer != Some(shape) {
-        s.pointer = Some(shape);
-        let _ = out.event(&Event::Pointer(shape));
+/// Tells the app the remote pointer's shape when it changed. Sent at once: a pointer change over a still window
+/// comes with no picture update, so waiting for the next frame's flush would leave the old shape showing.
+fn pointer_shape(last: &mut Option<PointerShape>, out: &mut Out, shape: PointerShape) {
+    if *last != Some(shape) {
+        *last = Some(shape);
+        let _ = out.event(&Event::Pointer(shape)).and_then(|_| out.flush());
     }
 }
 
@@ -1893,8 +1894,12 @@ async fn process(
                 }
             }
             ActiveStageOutput::ServerRedirection(pdu) => return Ok(Flow::Redirect(pdu)),
-            ActiveStageOutput::PointerDefault => pointer_shape(s, out, PointerShape::Arrow),
-            ActiveStageOutput::PointerHidden => pointer_shape(s, out, PointerShape::Hidden),
+            ActiveStageOutput::PointerDefault => {
+                pointer_shape(&mut s.pointer, out, PointerShape::Arrow)
+            }
+            ActiveStageOutput::PointerHidden => {
+                pointer_shape(&mut s.pointer, out, PointerShape::Hidden)
+            }
             ActiveStageOutput::PointerBitmap(p) => {
                 let shape = proto::classify_pointer(
                     p.width,
@@ -1903,7 +1908,7 @@ async fn process(
                     p.hotspot_y,
                     &p.bitmap_data,
                 );
-                pointer_shape(s, out, shape);
+                pointer_shape(&mut s.pointer, out, shape);
             }
             _ => {}
         }
@@ -2114,6 +2119,42 @@ async fn reactivate(s: &mut Session) -> Result<(), Fail> {
 mod tests {
     use super::*;
     use ironrdp_connector::ConnectorErrorExt as _;
+
+    /// A writer the test can read while `Out` still holds it.
+    #[derive(Clone, Default)]
+    struct Shared(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl Write for Shared {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// BUG-139: a pointer change over a still window comes with no picture update, so it must reach the app at once
+    /// instead of waiting in the buffer for the next frame (seen on the lab: the shape lagged by several moves).
+    #[test]
+    fn a_pointer_change_reaches_the_app_without_a_frame() {
+        let sink = Shared::default();
+        let mut out = Out {
+            w: BufWriter::with_capacity(256 << 10, Box::new(sink.clone())),
+        };
+        let mut last = None;
+        pointer_shape(&mut last, &mut out, PointerShape::ResizeLeftRight);
+        let sent = sink.0.lock().unwrap().clone();
+        assert_eq!(
+            sent,
+            Event::Pointer(PointerShape::ResizeLeftRight)
+                .encode()
+                .to_vec()
+        );
+        // The same shape again sends nothing.
+        pointer_shape(&mut last, &mut out, PointerShape::ResizeLeftRight);
+        assert_eq!(sink.0.lock().unwrap().len(), sent.len());
+    }
 
     fn req(policy: NlaPolicy) -> ConnectRequest {
         ConnectRequest {
