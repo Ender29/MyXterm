@@ -9,6 +9,24 @@
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
+    <title>Três novos guias: MobaXterm no Windows, chaves do MobaXterm e licenças do SecureCRT</title>
+    <id>tag:myxterm.org,2026-12-14:pt-br/news/windows-mobaxterm-securecrt-guides</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/pt-br/news/windows-mobaxterm-securecrt-guides"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>Novos artigos sobre como trocar o MobaXterm no Windows, como funciona a chave do MobaXterm Professional e se existe licença grátis do SecureCRT.</summary>
+    <content type="html">&lt;p&gt;Os resultados de busca mostram o que as pessoas querem saber antes de trocar de ferramenta. Três perguntas apareceram com frequência suficiente para merecerem um artigo cada uma, nos sete idiomas do site.&lt;/p&gt;
+&lt;h2 id=&quot;uma-alternativa-ao-mobaxterm-para-windows&quot;&gt;Uma alternativa ao MobaXterm para Windows&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/pt-br/articles/mobaxterm-alternative-windows&quot;&gt;Uma alternativa ao MobaXterm para Windows: o que conferir antes de migrar&lt;/a&gt; começa pelo que o MobaXterm faz por você: abas, SFTP, RDP, serial, o servidor X e os comandos Unix no terminal local. Depois mostra de onde cada peça pode vir no Windows, traz um checklist para qualquer alternativa e cita os candidatos de sempre. O artigo também diz com clareza o que o MyXterm ainda não faz: não há servidor X integrado nem macros, e a aba RDP não tem gateway, segundo monitor nem redirecionamento de unidades ou de som.&lt;/p&gt;
+&lt;h2 id=&quot;como-funciona-a-chave-do-mobaxterm-professional&quot;&gt;Como funciona a chave do MobaXterm Professional&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/pt-br/articles/mobaxterm-professional-license-key&quot;&gt;Chave de licença do MobaXterm Professional&lt;/a&gt; explica, com base nas páginas e nos termos da própria Mobatek, como a chave é entregue, que a licença é por usuário e não por computador, o que significa o ano de atualizações e por que uma chave crackeada ou um keygen é má ideia no computador que guarda as suas chaves SSH.&lt;/p&gt;
+&lt;h2 id=&quot;existe-licença-grátis-do-securecrt&quot;&gt;Existe licença grátis do SecureCRT?&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/pt-br/articles/securecrt-free-license&quot;&gt;Existe licença grátis do SecureCRT?&lt;/a&gt; trata da avaliação de 30 dias da VanDyke e dos preços, de por que chaves do SecureCRT publicadas no GitHub não são uma licença, de como distinguir um projeto de código aberto de verdade de um depósito de chaves e de quais clientes SSH grátis você pode baixar do GitHub.&lt;/p&gt;
+&lt;p&gt;Os três seguem a mesma regra do resto do site: os fatos sobre outros produtos vêm das páginas dos fornecedores, com a data em que as lemos, e os fatos sobre o MyXterm vêm do repositório, incluindo o que ainda não foi testado. O próprio MyXterm continua grátis, com uma única edição e sem chave de licença.&lt;/p&gt;
+&lt;h2 id=&quot;fale-com-a-gente&quot;&gt;Fale com a gente&lt;/h2&gt;
+&lt;p&gt;Erramos em algo, ou há uma pergunta que merece um artigo? Abra uma discussão no &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; ou &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;abra uma issue&lt;/a&gt;. Costumamos responder em poucas horas, no máximo em alguns dias.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>Dois motores SSH e o cartão da chave de host</title>
     <id>tag:myxterm.org,2026-12-14:pt-br/news/two-ssh-engines</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/pt-br/news/two-ssh-engines"/>
