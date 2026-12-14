@@ -151,19 +151,62 @@ impl Connection {
 
     /// Opens an interactive shell on a PTY.
     pub async fn open_shell(&self, pty: Pty) -> Result<Shell> {
+        self.open_pty(pty, None).await
+    }
+
+    /// Runs `command` on a PTY instead of the login shell, as `ssh -t host 'command'` does (a saved session's remote
+    /// command, issue #292: `sudo -i`, `su -`). The command is one string passed to the remote shell verbatim, like
+    /// OpenSSH's; the session ends when it exits. NUL and an empty command are refused.
+    pub async fn open_command(&self, pty: Pty, command: &str) -> Result<Shell> {
+        check_command(command)?;
+        self.open_pty(pty, Some(command)).await
+    }
+
+    /// [`Connection::open_command`] with X11 forwarding (see [`Connection::open_shell_x11`]).
+    pub async fn open_command_x11(
+        &self,
+        pty: Pty,
+        fwd: &X11Forwarding,
+        command: &str,
+    ) -> Result<(Shell, X11Outcome)> {
+        check_command(command)?;
+        self.open_pty_x11(pty, fwd, Some(command)).await
+    }
+
+    async fn open_pty(&self, pty: Pty, command: Option<&str>) -> Result<Shell> {
         let mut ch = self.session_channel().await?;
         let mut pending = channel::Pending::default();
         ch.request_pty(true, &pty.term, pty.cols, pty.rows, 0, 0, &[])
             .await
             .map_err(|e| Error::Channel(e.to_string()))?;
         channel::wait_reply(&mut ch, &mut pending, "pty", self.request_timeout).await?;
-        ch.request_shell(true)
-            .await
-            .map_err(|e| Error::Channel(e.to_string()))?;
-        channel::wait_reply(&mut ch, &mut pending, "shell", self.request_timeout).await?;
+        self.start(&mut ch, &mut pending, command).await?;
         let (reader, writer) =
             channel::open_halves(ch.into_inner(), pending, self.limits, &self.rt);
         Ok(Shell { reader, writer })
+    }
+
+    /// The last request on a PTY channel: the login shell, or `command`.
+    async fn start(
+        &self,
+        ch: &mut channel::Opening,
+        pending: &mut channel::Pending,
+        command: Option<&str>,
+    ) -> Result<()> {
+        match command {
+            None => {
+                ch.request_shell(true)
+                    .await
+                    .map_err(|e| Error::Channel(e.to_string()))?;
+                channel::wait_reply(ch, pending, "shell", self.request_timeout).await
+            }
+            Some(c) => {
+                ch.exec(true, c)
+                    .await
+                    .map_err(|e| Error::Channel(e.to_string()))?;
+                channel::wait_reply(ch, pending, "command", self.request_timeout).await
+            }
+        }
     }
 
     /// Opens an interactive shell on a PTY with X11 forwarding (SSH-018): the request goes between the PTY and the
@@ -173,6 +216,15 @@ impl Connection {
         &self,
         pty: Pty,
         fwd: &X11Forwarding,
+    ) -> Result<(Shell, X11Outcome)> {
+        self.open_pty_x11(pty, fwd, None).await
+    }
+
+    async fn open_pty_x11(
+        &self,
+        pty: Pty,
+        fwd: &X11Forwarding,
+        command: Option<&str>,
     ) -> Result<(Shell, X11Outcome)> {
         // The xauth run may wait for a socket-activated X server; it needs nothing from the server, so start it now.
         let mut prepared = {
@@ -226,10 +278,7 @@ impl Connection {
                 }
             }
         };
-        ch.request_shell(true)
-            .await
-            .map_err(|e| Error::Channel(e.to_string()))?;
-        channel::wait_reply(&mut ch, &mut pending, "shell", self.request_timeout).await?;
+        self.start(&mut ch, &mut pending, command).await?;
         let end = guard.map(|g| {
             let hook = g.end_hook();
             (hook, Box::new(g) as Box<dyn Send + Sync>)
@@ -425,4 +474,27 @@ impl std::fmt::Debug for Connection {
             .field("hops", &self.hops)
             .finish_non_exhaustive()
     }
+}
+
+/// The longest remote command [`Connection::open_command`] sends (the session editor's limit).
+pub const MAX_COMMAND: usize = 1024;
+
+/// A remote command for [`Connection::open_command`]: not empty, at most [`MAX_COMMAND`] bytes, and no control
+/// characters (a line break would start a second command; NUL ends the string on the server side). The callers check
+/// this too; this is the last line before the wire.
+fn check_command(command: &str) -> Result<()> {
+    if command.trim().is_empty() {
+        return Err(Error::Channel("the remote command is empty".into()));
+    }
+    if command.len() > MAX_COMMAND {
+        return Err(Error::Channel(format!(
+            "the remote command is longer than {MAX_COMMAND} bytes"
+        )));
+    }
+    if command.chars().any(char::is_control) {
+        return Err(Error::Channel(
+            "the remote command contains a control character".into(),
+        ));
+    }
+    Ok(())
 }

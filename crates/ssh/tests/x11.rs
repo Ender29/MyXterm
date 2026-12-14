@@ -163,6 +163,31 @@ async fn echo_works(shell: &mut myxterm_ssh::Shell) {
     }
 }
 
+/// Issue #292: with a remote command, the X11 request still goes between the PTY and the command, and no shell is asked.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_remote_command_gets_x11_between_the_pty_and_the_command() {
+    let s = server(false);
+    let dir = tempfile::tempdir().unwrap();
+    let x = fake_x(dir.path());
+    let conn = connected(&s, dir.path()).await;
+    let (_shell, outcome) = conn
+        .open_command_x11(
+            Pty::new("xterm", 80, 24),
+            &trusted(&x, dir.path()),
+            "sudo -i",
+        )
+        .await
+        .unwrap();
+    assert!(matches!(outcome, X11Outcome::Active { .. }), "{outcome:?}");
+    let ev = s.events();
+    let pos = |p: &str| ev.iter().position(|e| e.starts_with(p)).unwrap();
+    assert!(
+        pos("pty:") < pos("x11-req:") && pos("x11-req:") < pos("exec:sudo -i"),
+        "{ev:?}"
+    );
+    assert_eq!(s.count("shell"), 0, "{ev:?}");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn trusted_forward_swaps_in_the_real_cookie() {
     let s = server(false);

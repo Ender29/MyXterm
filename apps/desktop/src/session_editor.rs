@@ -350,7 +350,7 @@ struct Shape {
 /// Issue #292: the remote commands "Become root" sets.
 const BECOME_SU: &str = "su -";
 const BECOME_SUDO: &str = "sudo -i";
-const BECOME_NOTE: &str = "Runs instead of the login shell, so leaving root ends the session. su asks for the root password, sudo for yours, in the tab: type it there. MyXterm doesn't store or send that password. Needs system OpenSSH (not the built-in engine).";
+const BECOME_NOTE: &str = "Runs instead of the login shell, so leaving root ends the session. su asks for the root password, sudo for yours, in the tab: type it there. MyXterm doesn't store or send that password. Works with both SSH engines.";
 
 fn tab_order(s: &Shape) -> Vec<Stop> {
     use Button as B;
@@ -829,7 +829,7 @@ const X11_HINT: &str = "Untrusted (the default) limits what remote X programs ca
 fn engine_hint(e: Engine) -> &'static str {
     match e {
         Engine::Builtin => {
-            "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding or remote command yet."
+            "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
         }
         Engine::System if cfg!(windows) => {
             "Off: the system ssh in the terminal. Windows OpenSSH can't share the connection, so Files signs in again."
@@ -6041,9 +6041,8 @@ mod env_custom_ui_tests {
     fn become_root_sets_the_remote_command(cx: &mut TestAppContext) {
         let (ed, cx) = open(cx, None);
         ed.update(cx, |e, cx| {
+            // The platform's default engine: both run a remote command (the built-in one since issue #292's follow-up).
             e.page = Page::Advanced;
-            // A remote command needs system OpenSSH (the built-in engine, Windows' default, refuses it).
-            e.engine = myxterm_sessions::Engine::System;
             cx.notify();
         });
         cx.run_until_parked();
