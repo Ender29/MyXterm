@@ -492,6 +492,9 @@ impl Workspace {
         let row = cur.and_then(|i| self.tree.rows.get(i).copied());
         let sec = secondary(&m);
         match k.key.as_str() {
+            "down" | "up" if m.alt && !sec && !m.shift => {
+                self.nudge_session(if k.key == "down" { 1 } else { -1 }, cx);
+            }
             "down" | "up" if !sec => {
                 let d = if k.key == "down" { 1 } else { -1 };
                 if m.shift {
@@ -670,6 +673,10 @@ impl Workspace {
                 self.menu = None;
                 self.ungroup(path, cx);
             }
+            "b" if self.arranged_by_hand(path) => {
+                self.menu = None;
+                self.sort_by_name(path, cx);
+            }
             "d" => {
                 self.menu = None;
                 let key = Key::Folder(path.to_vec());
@@ -745,6 +752,12 @@ impl Workspace {
                     }
                     _ => self.request_delete(vec![id.to_string()], Vec::new(), window, cx),
                 }
+            }
+            "b" if e.origin == myxterm_sessions::Origin::Saved
+                && self.arranged_by_hand(&e.folder) =>
+            {
+                self.menu = None;
+                self.sort_by_name(&e.folder, cx);
             }
             _ => return false,
         }
@@ -1354,12 +1367,39 @@ impl Workspace {
             gpui::SharedString::default()
         };
         let ws_weak = cx.weak_entity();
+        // Issue #228: a drop between sessions draws a line above or below this row (its own folder's row only,
+        // never the Favorites copy).
+        let place_line = self
+            .tree
+            .drag
+            .as_ref()
+            .and_then(|t| t.place.as_ref())
+            .filter(|p| {
+                p.anchor == id && matches!(self.tree.rows.get(i), Some(Row::Session { .. }))
+            })
+            .map(|p| p.after);
         let (k_menu, k_drag, k_middle, k_release) = (key.clone(), key.clone(), key.clone(), key);
         let (menu_id, middle_id) = (id.clone(), id.clone());
         div()
             .id(("session-row", i))
             .debug_selector(move || format!("session-row-{i}"))
             .relative()
+            .when_some(place_line, |d, after| {
+                d.child(
+                    div()
+                        .absolute()
+                        .left(px(indent))
+                        .right_0()
+                        .h(px(2.0))
+                        .when(after, |d| d.bottom_0())
+                        .when(!after, |d| d.top_0())
+                        .bg(c(if theme::tints() {
+                            color::ACCENT
+                        } else {
+                            color::TEXT
+                        })),
+                )
+            })
             .w_full()
             .h(px(ROW_H))
             .flex_none()
@@ -2272,6 +2312,18 @@ impl Workspace {
                 true,
                 cx,
             ))
+            // Issue #228: only while this folder keeps a hand-made order.
+            .when(self.arranged_by_hand(path), |d| {
+                d.child(entry(
+                    "f-sort-name",
+                    "arrow-down",
+                    "Sort by name".into(),
+                    "b",
+                    false,
+                    true,
+                    cx,
+                ))
+            })
             .child(sep())
             .child(entry(
                 "f-delete",
@@ -2394,6 +2446,18 @@ pub(super) struct DropTarget {
     pub to: Option<Vec<String>>,
     /// The drop would move something (not into itself, not onto the current parent).
     pub valid: bool,
+    /// Between two sessions (issue #228): the line is drawn there and the folder takes this order.
+    pub place: Option<Place>,
+}
+
+/// A drop between sessions (issue #228).
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Place {
+    /// The session row the pointer is over, and whether the drop goes below it (else above).
+    pub anchor: String,
+    pub after: bool,
+    /// The folder's sessions (ids) in their new order.
+    pub order: Vec<String>,
 }
 
 impl DropTarget {
@@ -2402,9 +2466,12 @@ impl DropTarget {
         Some(format!("→ {}", place(to)))
     }
 
-    /// The highlighted destination: a folder path, or the empty path for the top level ("Saved" header).
+    /// The highlighted destination: a folder path, or the empty path for the top level ("Saved" header). A drop
+    /// between sessions shows a line instead.
     pub fn highlight(&self) -> Option<&[String]> {
-        self.to.as_deref().filter(|_| self.valid)
+        self.to
+            .as_deref()
+            .filter(|_| self.valid && self.place.is_none())
     }
 }
 
@@ -2740,8 +2807,12 @@ impl Workspace {
         }
     }
 
-    /// Where a drop on row `row` (`None` = below the last row) would go, and whether it would move anything.
-    fn drop_target(&self, row: Option<usize>, payload: &DragPayload) -> DropTarget {
+    /// Where a drop on row `row` (`None` = below the last row) would go, and whether it would move anything. Over a
+    /// session row, sessions (no folders) go above it in its upper half and below it in its lower half (issue #228).
+    fn drop_target(&self, row: Option<usize>, payload: &DragPayload, lower: bool) -> DropTarget {
+        if let Some(t) = self.place_target(row, payload, lower) {
+            return t;
+        }
         let to: Option<Vec<String>> = match row.and_then(|i| self.tree.rows.get(i)) {
             None => Some(Vec::new()),
             Some(Row::Group(Group::Saved, _)) => Some(Vec::new()),
@@ -2762,7 +2833,48 @@ impl Workspace {
                 || folders.iter().any(|f| f[..f.len() - 1] != to[..]);
             !into_itself && moves
         });
-        DropTarget { to, valid }
+        DropTarget {
+            to,
+            valid,
+            place: None,
+        }
+    }
+
+    /// A drop of sessions between sessions of one folder (issue #228); `None` for anything else (folders dragged,
+    /// a row that is not a saved session).
+    fn place_target(
+        &self,
+        row: Option<usize>,
+        payload: &DragPayload,
+        after: bool,
+    ) -> Option<DropTarget> {
+        let Some(Row::Session { entry, .. }) = row.and_then(|i| self.tree.rows.get(i)) else {
+            return None;
+        };
+        let (sessions, folders) = (&payload.1, &payload.2);
+        if sessions.is_empty() || !folders.is_empty() {
+            return None;
+        }
+        let entries = self.saved_entries();
+        let anchor = entries.get(*entry as usize)?;
+        let current: Vec<String> = self
+            .tree
+            .index
+            .sessions_in(&anchor.folder)
+            .iter()
+            .filter_map(|i| entries.get(*i as usize).map(|e| e.id.clone()))
+            .collect();
+        let moved: Vec<String> = sessions.iter().map(|(id, _)| id.clone()).collect();
+        let order = st::arranged(&current, &moved, &anchor.id, after);
+        Some(DropTarget {
+            to: Some(anchor.folder.clone()),
+            valid: order.is_some(),
+            place: order.map(|order| Place {
+                anchor: anchor.id.clone(),
+                after,
+                order,
+            }),
+        })
     }
 
     /// Pointer moves during a tree drag: target and highlight, not-allowed cursor, auto-expand, autoscroll.
@@ -2790,6 +2902,7 @@ impl Workspace {
         let y = f32::from(pos.y - b.origin.y) - off;
         let i = (y / ROW_H).floor().max(0.0) as usize;
         let row = (i < self.tree.rows.len()).then_some(i);
+        let lower = y - i as f32 * ROW_H >= ROW_H / 2.0;
         if self
             .tree
             .drag_payload
@@ -2802,7 +2915,7 @@ impl Workspace {
         let Some(payload) = self.tree.drag_payload.as_ref() else {
             return;
         };
-        let target = self.drop_target(row, payload);
+        let target = self.drop_target(row, payload, lower);
         // Auto-expand: a collapsed folder under the pointer, keyed by path (indices shift on expand).
         match row.and_then(|i| self.tree.rows.get(i).copied()) {
             Some(Row::Folder {
@@ -2911,15 +3024,120 @@ impl Workspace {
         self.tree.drag_payload = None;
         self.disarm_expand();
         self.tree.scroll_speed = 0.0;
-        if let Some(DropTarget {
-            to: Some(to),
-            valid: true,
-        }) = target
-        {
-            let keys = self.drag_keys(&d.origin);
-            self.move_keys(&keys, &to, cx);
+        match target {
+            Some(DropTarget {
+                to: Some(to),
+                valid: true,
+                place: Some(place),
+            }) => {
+                let (moved, _) = self.payload(&self.drag_keys(&d.origin));
+                let moved: Vec<String> = moved.into_iter().map(|(id, _)| id).collect();
+                self.arrange(&to, place.order, &moved, cx);
+            }
+            Some(DropTarget {
+                to: Some(to),
+                valid: true,
+                place: None,
+            }) => {
+                let keys = self.drag_keys(&d.origin);
+                self.move_keys(&keys, &to, cx);
+            }
+            _ => {}
         }
         cx.notify();
+    }
+
+    /// Issue #228: folder `to` takes `order` (session ids as shown); `moved` are the sessions the user moved, some
+    /// perhaps from another folder. One write, one Undo.
+    pub(super) fn arrange(
+        &mut self,
+        to: &[String],
+        order: Vec<String>,
+        moved: &[String],
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let store = self.store.as_ref();
+        let what = match moved {
+            [id] => store
+                .and_then(|s| s.get(id))
+                .map(|e| e.name.clone())
+                .unwrap_or_default(),
+            m => plural(m.len(), "session", "sessions"),
+        };
+        let from_elsewhere = moved.iter().any(|id| {
+            store
+                .and_then(|s| s.get(id))
+                .is_some_and(|e| e.folder != to)
+        });
+        let done = if from_elsewhere {
+            format!("Moved {what} to {}.", place(to))
+        } else {
+            format!("Moved {what}. This folder now keeps your order; its menu has Sort by name.")
+        };
+        if !self.tree_apply_or_say(
+            Op::Arrange {
+                folder: to.to_vec(),
+                ids: order,
+            },
+            done,
+            cx,
+        ) {
+            return false;
+        }
+        if !to.is_empty() {
+            self.set_collapsed(to, false);
+        }
+        true
+    }
+
+    /// Whether sessions directly in `path` keep a hand-made order (issue #228).
+    pub(super) fn arranged_by_hand(&self, path: &[String]) -> bool {
+        self.saved_entries()
+            .iter()
+            .any(|e| e.folder == path && e.order.is_some())
+    }
+
+    /// "Sort by name" (issue #228): the folder's sessions go back to name order. One write, one Undo.
+    pub(super) fn sort_by_name(&mut self, path: &[String], cx: &mut Context<Self>) {
+        let done = format!("Sorted {} by name.", place(path));
+        self.tree_apply_or_say(Op::SortByName(path.to_vec()), done, cx);
+    }
+
+    /// Alt+Up / Alt+Down on a saved session (issue #228): one place up or down inside its folder.
+    fn nudge_session(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let Some(Key::Session(id)) = self.tree.cursor.clone() else {
+            return;
+        };
+        if !matches!(
+            self.cursor_row().and_then(|i| self.tree.rows.get(i)),
+            Some(Row::Session { .. })
+        ) {
+            return;
+        }
+        if let Some(why) = self.arrangement_locked() {
+            self.banner = Some(format!("Can't move: {why}."));
+            cx.notify();
+            return;
+        }
+        let entries = self.saved_entries();
+        let Some(folder) = entries
+            .iter()
+            .find(|e| e.id == id)
+            .map(|e| e.folder.clone())
+        else {
+            return;
+        };
+        let current: Vec<String> = self
+            .tree
+            .index
+            .sessions_in(&folder)
+            .iter()
+            .filter_map(|i| entries.get(*i as usize).map(|e| e.id.clone()))
+            .collect();
+        if let Some(order) = st::nudged(&current, &id, delta) {
+            self.tree.sel.clear();
+            self.arrange(&folder, order, &[id], cx);
+        }
     }
 
     /// Escape during a drag: nothing changes.
@@ -3454,6 +3672,174 @@ mod focus_tests {
         assert_eq!(
             typed_after_double_click(cx, true),
             (String::new(), "ls".to_string(), true)
+        );
+    }
+}
+
+/// Issue #228: saved sessions arranged by hand in the real sidebar, in a throw-away profile.
+#[cfg(test)]
+mod manual_order_ui_tests {
+    use super::super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Entity, Modifiers, TestAppContext, VisualTestContext};
+
+    /// The session names of folder "Imported 0" as the sidebar shows them.
+    fn shown(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Vec<String> {
+        ws.update(cx, |ws, _| {
+            ws.refresh_tree();
+            let f = vec!["Imported 0".to_string()];
+            ws.tree
+                .index
+                .sessions_in(&f)
+                .iter()
+                .map(|i| ws.saved_entries()[*i as usize].name.clone())
+                .collect()
+        })
+    }
+
+    fn row_of(ws: &Entity<Workspace>, name: &str, cx: &mut VisualTestContext) -> usize {
+        ws.update(cx, |ws, _| {
+            ws.refresh_tree();
+            (0..ws.tree.rows.len())
+                .find(|i| {
+                    matches!(ws.tree.rows[*i], Row::Session { entry, .. }
+                        if ws.saved_entries()[entry as usize].name == name)
+                })
+                .expect(name)
+        })
+    }
+
+    fn bounds(
+        ws: &Entity<Workspace>,
+        name: &str,
+        cx: &mut VisualTestContext,
+    ) -> gpui::Bounds<gpui::Pixels> {
+        let i = row_of(ws, name, cx);
+        let selector: &'static str = Box::leak(format!("session-row-{i}").into_boxed_str());
+        cx.debug_bounds(selector).expect(selector)
+    }
+
+    /// A real drag: press on `from`, move, release over `onto` (its upper or lower part).
+    fn drag(
+        ws: &Entity<Workspace>,
+        from: &str,
+        onto: &str,
+        lower: bool,
+        cx: &mut VisualTestContext,
+    ) {
+        let a = bounds(ws, from, cx);
+        let b = bounds(ws, onto, cx);
+        let start = a.center();
+        let end = gpui::point(
+            b.center().x,
+            if lower {
+                b.bottom() - px(3.0)
+            } else {
+                b.top() + px(3.0)
+            },
+        );
+        cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(
+            start + gpui::point(px(0.0), px(4.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        cx.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    fn on_disk() -> Vec<(String, Option<u32>)> {
+        let data = myxterm_sessions::data_dir().expect("data dir");
+        let store = Store::load(data.join("sessions.toml")).expect("reload");
+        let mut v: Vec<(String, Option<u32>)> = store
+            .entries()
+            .iter()
+            .map(|e| (e.name.clone(), e.order))
+            .collect();
+        v.sort();
+        v
+    }
+
+    #[test]
+    fn sessions_are_arranged_by_drag_and_keys() {
+        in_profile("workspace::sidebar_tree::manual_order_ui_tests::arranged_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by sessions_are_arranged_by_drag_and_keys"]
+    fn arranged_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 3);
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            shown(&ws, cx),
+            names(&["imported-000", "imported-001", "imported-002"]),
+            "by name"
+        );
+
+        drag(&ws, "imported-002", "imported-000", false, cx);
+        assert_eq!(
+            shown(&ws, cx),
+            names(&["imported-002", "imported-000", "imported-001"]),
+            "dropped above"
+        );
+        assert_eq!(
+            on_disk(),
+            [
+                ("imported-000".into(), Some(1)),
+                ("imported-001".into(), Some(2)),
+                ("imported-002".into(), Some(0))
+            ],
+            "kept in sessions.toml"
+        );
+
+        drag(&ws, "imported-002", "imported-001", true, cx);
+        assert_eq!(
+            shown(&ws, cx),
+            names(&["imported-000", "imported-001", "imported-002"]),
+            "dropped below"
+        );
+
+        // Alt+Up on the last one, with the tree focused.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.set_cursor(Some(Key::Session(
+                ws.saved_entries()
+                    .iter()
+                    .find(|e| e.name == "imported-002")
+                    .unwrap()
+                    .id
+                    .clone(),
+            )));
+            window.focus(&ws.tree.focus, cx);
+        });
+        cx.simulate_keystrokes("alt-up");
+        assert_eq!(
+            shown(&ws, cx),
+            names(&["imported-000", "imported-002", "imported-001"]),
+            "Alt+Up"
+        );
+        cx.simulate_keystrokes("alt-up alt-up");
+        assert_eq!(
+            shown(&ws, cx),
+            names(&["imported-002", "imported-000", "imported-001"]),
+            "stops at the top"
+        );
+
+        // Back to name order from the folder menu.
+        let f = vec!["Imported 0".to_string()];
+        assert!(ws.read_with(cx, |ws, _| ws.arranged_by_hand(&f)));
+        ws.update_in(cx, |ws, window, cx| {
+            ws.folder_menu_key(&f, "b", window, cx);
+        });
+        assert_eq!(
+            shown(&ws, cx),
+            names(&["imported-000", "imported-001", "imported-002"]),
+            "Sort by name"
+        );
+        assert!(
+            on_disk().iter().all(|(_, o)| o.is_none()),
+            "{:?}",
+            on_disk()
         );
     }
 }

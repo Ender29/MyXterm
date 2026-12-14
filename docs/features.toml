@@ -3134,6 +3134,21 @@ acceptance = '''
 '''
 
 [[feature]]
+id = "SESS-122"
+name = "Manual order of saved sessions inside a folder: drag above or below another session, Alt+Up/Down, kept across restarts"
+area = "sessions"
+tier = "P2"
+status = "partial"
+test_status = "partial"
+source = "GitHub issue #228"
+notes = "2026-12-13 issue #228: dropping saved sessions on the upper or lower half of a session row puts them above or below it (a line shows where; from another folder they move in at that place); Alt+Up / Alt+Down (Option on macOS) moves the session under the cursor one place. The folder then keeps that order: sessions.toml `order` per session (absent = by name), sessions with a place first, the rest (added later) by name; a move out of the folder or Ungroup drops the place; \"Sort by name\" (folder menu, and the session menu for the top level) clears it. One write and one Undo per change; merged per session id with another window's changes. Favorites stay by name. Tests: a_hand_made_order_is_saved_moved_and_cleared (store), a_drop_between_rows_gives_the_new_order, a_session_moves_one_place_and_stops_at_the_ends, arranged_sessions_come_first_then_by_name, sessions_are_arranged_by_drag_and_keys (real drag and keys in the sidebar, throw-away profile). Not verified by hand on any OS; folders themselves stay in name order."
+acceptance = '''
+1. A saved session dragged onto the upper or lower half of another session row lands above or below it; the order survives a restart. [all]
+2. Alt+Up / Alt+Down move the session under the cursor one place inside its folder. [all]
+3. Sort by name returns the folder to name order; new sessions in an arranged folder appear after the arranged ones. [all]
+'''
+
+[[feature]]
 id = "PROTO-105"
 name = "RDP display handling: dynamic resolution on resize, DPI scaling, \"use all monitors\" / selected monitors, full-screen per monitor"
 area = "protocols"
