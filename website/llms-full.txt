@@ -822,7 +822,7 @@ SecureCRT column: VanDyke's product and pricing pages, read on 28 November 2026.
 | Platforms | Windows, macOS and Linux; VanDyke also lists SecureCRT for iOS [1] | macOS, Windows and Linux desktop [partial] `APP-001` |
 | Price | $119 per licence with 1 year of updates, $190 with 3 years; volume tiers; SecureCRT + SecureFX bundle $129 or $206 [2]; 30-day evaluation [1] | Free, Apache-2.0, no licence keys |
 | Protocols | SSH2, SSH1, Telnet, Telnet/TLS, serial, RDP (Windows only) and others [1] | SSH-2, Telnet, serial, mosh [partial] `SSH-013` `PROTO-001` `SER-001` `PROTO-002`; RDP in a built-in tab [partial] `PROTO-003`, VNC in the system client [partial] `SESS-111`. SSH-1 is refused by design |
-| Scripting | VBScript, JScript, PerlScript or Python [1] | No scripting yet. Snippets and macros [planned] `AUTO-001`, login scripts [planned] `AUTO-107`, Run on N hosts [partial] `AUTO-002` |
+| Scripting | VBScript, JScript, PerlScript or Python [1] | No scripting yet. Snippets and macros [planned] `AUTO-001`, login scripts [partial] `AUTO-107`, Run on N hosts [partial] `AUTO-002` |
 | Tabs and workspaces | Tabs, tab groups, snapshots (saved workspaces), cloned sessions [1] | Tabs [partial] `TERM-003`, up to 9 split panes [partial] `TERM-004`; saved workspaces [partial] `WS-001` |
 | Commands to many sessions | Command Manager and button bar [1] | Typing into every pane of a tab, production panes excluded unless confirmed [partial] `AUTO-003` |
 | Highlighting | Keyword highlighting, with regular expressions [1] | Built-in rule sets incl. network devices and Linux syslog [partial] `TERM-015` |
@@ -1170,7 +1170,7 @@ Tabby column: its GitHub repository, README and releases, read on 28 November 20
 | Licence | MIT [1] | Apache-2.0 |
 | Built with | Electron (listed in its `package.json`) [2] | Rust, with a GPU-rendered native interface |
 | Release state | v1.0.238, published 7 October 2026 [3] | Stable release v0.1.2 |
-| SSH | SSH2 client with a connection manager; X11 and port forwarding; automatic jump hosts; agent forwarding incl. Pageant; login scripts [1] | SSH-2 with ProxyJump chains [partial] `SSH-009`, ssh-agent [partial] `SSH-005`; port forwarding engine [partial] `TUN-001`; agent forwarding [partial] `SSH-017`; X11 forwarding [partial] `SSH-018`; login scripts [planned] `AUTO-107` |
+| SSH | SSH2 client with a connection manager; X11 and port forwarding; automatic jump hosts; agent forwarding incl. Pageant; login scripts [1] | SSH-2 with ProxyJump chains [partial] `SSH-009`, ssh-agent [partial] `SSH-005`; port forwarding engine [partial] `TUN-001`; agent forwarding [partial] `SSH-017`; X11 forwarding [partial] `SSH-018`; login scripts [partial] `AUTO-107` |
 | Secrets | Integrated encrypted container for SSH secrets and configuration [1] | OS keychain only, no file fallback [partial] `VAULT-001` |
 | Files | Zmodem transfers from and to SSH sessions [1] | SFTP Files dock and two-panel Commander on the tab's connection [partial] `SFTP-003` `SFTP-005`; ZMODEM [partial] `XFER-101` |
 | Serial and Telnet | Integrated serial terminal; Telnet client [1] | Serial with vendor presets and BREAK; Telnet [partial] `SER-001` `PROTO-001` |
@@ -1180,7 +1180,7 @@ Tabby column: its GitHub repository, README and releases, read on 28 November 20
 
 - **You want a general-purpose terminal with a longer release history** (Tabby is at v1.0.238). MyXterm has only its first stable release.
 - **You live in plugins and themes.** Tabby has a plugin ecosystem; MyXterm has none yet.
-- **You need login scripts today.** In MyXterm they are planned.
+- **You need login scripts today.** MyXterm has only a first step in development, “Become root after sign-in”. Scripts that wait for a prompt are not built yet.
 - **You want a browser version.** Tabby offers a web app, also self-hostable; MyXterm is desktop-only.
 
 ### Where MyXterm differs
@@ -3310,7 +3310,7 @@ MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for 
 | Bulk commands | Preview, canary, per-device results | Run command on hosts with a canary and grouped results [partial] `AUTO-002`; broadcast input across split panes [partial] `AUTO-003` |
 | Evidence | Logs with timestamps and name templates; loud failure | Session logging [partial] `TERM-014`; keyword highlighting [partial] `TERM-015` |
 | Files | SFTP, SCP fallback, ZMODEM | SFTP on the tab's connection [partial] `SFTP-003`; SCP mode for devices without SFTP [partial] `SFTP-002`; ZMODEM [partial] `XFER-101` |
-| Login steps | Send the pager command after login | Login scripts [planned] `AUTO-107` |
+| Login steps | Send the pager command after login | Login scripts [partial] `AUTO-107` |
 | GUI tools | X11 forwarding, untrusted by default | X11 forwarding [partial] `SSH-018` |
 
 If you're still choosing a tool, start with [what a connection manager is](https://myxterm.org/articles/what-is-a-connection-manager) and how to [organise a large inventory](https://myxterm.org/docs/guides/manage-many-ssh-sessions). The tool pages compare MyXterm with what network teams use today: [SecureCRT](https://myxterm.org/securecrt-alternative), [PuTTY](https://myxterm.org/putty-alternative), [Xshell](https://myxterm.org/xshell-alternative), [MobaXterm](https://myxterm.org/mobaxterm-alternative), [WindTerm](https://myxterm.org/windterm-alternative), [Tabby](https://myxterm.org/tabby-alternative), [mRemoteNG](https://myxterm.org/mremoteng-alternative) and [electerm](https://myxterm.org/electerm-alternative).
@@ -4915,7 +4915,7 @@ This is the part we care about most. Every remote pane carries an identity strip
 
 If any of these is part of your day, MyXterm is not ready to replace SecureCRT for you.
 
-- **No scripting.** There is no Python or other scripting interface. A command-line launcher [planned] `API-101`, snippets and macros [planned] `AUTO-001` and login scripts that wait for a prompt and send the pager command [planned] `AUTO-107` are on the roadmap, not built.
+- **No scripting.** There is no Python or other scripting interface. A command-line launcher [planned] `API-101` and snippets and macros [planned] `AUTO-001` are on the roadmap, not built. Login scripts that wait for a prompt and send the pager command are only started [partial] `AUTO-107`: a first step, “Become root after sign-in”, is in development, and the scripts themselves are not built.
 - **No button bar or Command Manager.** Run command on hosts covers one-off commands, but there is no saved, clickable command list yet.
 - **Old devices:** no Telnet/TLS and no SSH-1. The order of SSH algorithms can be set per session [partial] `SSH-106`; a per-host opt-in for legacy algorithms is [planned] `SSH-015`.
 - **Telnet through a jump host** is [planned] `TUN-101`, and so is a paste delay for slow consoles [planned] `TERM-104`. XMODEM and YMODEM aren't there; only ZMODEM.

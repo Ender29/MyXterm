@@ -7599,11 +7599,11 @@ fact = true
 src = '''VBScript, JScript, PerlScript or Python <a href="#s-crt" class="src">[1]</a>'''
 tgt = '''VBScript, JScript, PerlScript oder Python <a href="#s-crt" class="src">[1]</a>'''
 
-[segments.64c9e93f38c8]
+[segments.b38c5e368bb5]
 pages = ["securecrt-alternative"]
 fact = true
-src = '''No scripting yet. Snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>, login scripts <span class="st st-planned">planned</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>'''
-tgt = '''Noch kein Scripting. Snippets und Makros <span class="st st-planned">geplant</span> <span class="id">AUTO-001</span>, Login-Skripte <span class="st st-planned">geplant</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">teilweise</span> <span class="id">AUTO-002</span>'''
+src = '''No scripting yet. Snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>, login scripts <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>'''
+tgt = '''Noch kein Scripting. Snippets und Makros <span class="st st-planned">geplant</span> <span class="id">AUTO-001</span>, Login-Skripte <span class="st st-partial">teilweise</span> <span class="id">AUTO-107</span>, Run on N hosts <span class="st st-partial">teilweise</span> <span class="id">AUTO-002</span>'''
 
 [segments.0906fc7b7604]
 pages = ["securecrt-alternative"]
@@ -9050,11 +9050,11 @@ fact = true
 src = '''SSH2 client with a connection manager; X11 and port forwarding; automatic jump hosts; agent forwarding incl. Pageant; login scripts <a href="#s-tabby" class="src">[1]</a>'''
 tgt = '''SSH2-Client mit Verbindungsmanager; X11- und Portweiterleitung; automatische Jump-Hosts; Agent-Weiterleitung inkl. Pageant; Login-Skripte <a href="#s-tabby" class="src">[1]</a>'''
 
-[segments.f0330eab2051]
+[segments.d4450fee1a0b]
 pages = ["tabby-alternative"]
 fact = true
-src = '''SSH-2 with ProxyJump chains <span class="st st-partial">partial</span> <span class="id">SSH-009</span>, ssh-agent <span class="st st-partial">partial</span> <span class="id">SSH-005</span>; port forwarding engine <span class="st st-partial">partial</span> <span class="id">TUN-001</span>; agent forwarding <span class="st st-partial">partial</span> <span class="id">SSH-017</span>; X11 forwarding <span class="st st-partial">partial</span> <span class="id">SSH-018</span>; login scripts <span class="st st-planned">planned</span> <span class="id">AUTO-107</span>'''
-tgt = '''SSH-2 mit ProxyJump-Ketten <span class="st st-partial">teilweise</span> <span class="id">SSH-009</span>, ssh-agent <span class="st st-partial">teilweise</span> <span class="id">SSH-005</span>; Engine für Port-Weiterleitung <span class="st st-partial">teilweise</span> <span class="id">TUN-001</span>; Agent-Weiterleitung <span class="st st-partial">teilweise</span> <span class="id">SSH-017</span>; X11-Weiterleitung <span class="st st-partial">teilweise</span> <span class="id">SSH-018</span>; Login-Skripte <span class="st st-planned">geplant</span> <span class="id">AUTO-107</span>'''
+src = '''SSH-2 with ProxyJump chains <span class="st st-partial">partial</span> <span class="id">SSH-009</span>, ssh-agent <span class="st st-partial">partial</span> <span class="id">SSH-005</span>; port forwarding engine <span class="st st-partial">partial</span> <span class="id">TUN-001</span>; agent forwarding <span class="st st-partial">partial</span> <span class="id">SSH-017</span>; X11 forwarding <span class="st st-partial">partial</span> <span class="id">SSH-018</span>; login scripts <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>'''
+tgt = '''SSH-2 mit ProxyJump-Ketten <span class="st st-partial">teilweise</span> <span class="id">SSH-009</span>, ssh-agent <span class="st st-partial">teilweise</span> <span class="id">SSH-005</span>; Engine für Port-Weiterleitung <span class="st st-partial">teilweise</span> <span class="id">TUN-001</span>; Agent-Weiterleitung <span class="st st-partial">teilweise</span> <span class="id">SSH-017</span>; X11-Weiterleitung <span class="st st-partial">teilweise</span> <span class="id">SSH-018</span>; Login-Skripte <span class="st st-partial">teilweise</span> <span class="id">AUTO-107</span>'''
 
 [segments.d8707d411d99]
 pages = ["tabby-alternative"]
@@ -9145,11 +9145,11 @@ fact = true
 src = "<strong>You live in plugins and themes.</strong> Tabby has a plugin ecosystem; MyXterm has none yet."
 tgt = "<strong>Sie leben in Plugins und Themes.</strong> Tabby hat ein Plugin-Ökosystem; MyXterm noch keins."
 
-[segments.fbd932cd83ab]
+[segments.f797fe86f052]
 pages = ["tabby-alternative"]
 fact = true
-src = "<strong>You need login scripts today.</strong> In MyXterm they are planned."
-tgt = "<strong>Sie brauchen Login-Skripte schon heute.</strong> In MyXterm sind sie geplant."
+src = "<strong>You need login scripts today.</strong> MyXterm has only a first step in development, <q>Become root after sign-in</q>. Scripts that wait for a prompt are not built yet."
+tgt = "<strong>Sie brauchen heute schon Login-Skripte.</strong> MyXterm hat nur einen ersten Schritt in Entwicklung, <q>Become root after sign-in</q>. Skripte, die auf einen Prompt warten, gibt es noch nicht."
 
 [segments.8a0d5dfc66e6]
 pages = ["tabby-alternative"]
@@ -21218,11 +21218,11 @@ fact = true
 src = "Send the pager command after login"
 tgt = "Pager-Befehl nach dem Login senden"
 
-[segments.53cceb9b3da2]
+[segments.fd3c74e0a177]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
 fact = true
-src = '''Login scripts <span class="st st-planned">planned</span> <span class="id">AUTO-107</span>'''
-tgt = '''Login-Skripte <span class="st st-planned">geplant</span> <span class="id">AUTO-107</span>'''
+src = '''Login scripts <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>'''
+tgt = '''Login-Skripte <span class="st st-partial">teilweise</span> <span class="id">AUTO-107</span>'''
 
 [segments.8a41901b4956]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
@@ -29179,11 +29179,11 @@ pages = ["articles/securecrt-alternatives-network-engineers"]
 src = "If any of these is part of your day, MyXterm is not ready to replace SecureCRT for you."
 tgt = "Wenn einer dieser Punkte zu Ihrem Alltag gehört, ist MyXterm noch nicht so weit, SecureCRT für Sie zu ersetzen."
 
-[segments.703b3cbb5d95]
+[segments.86609a38575b]
 pages = ["articles/securecrt-alternatives-network-engineers"]
 fact = true
-src = '''<strong>No scripting.</strong> There is no Python or other scripting interface. A command-line launcher <span class="st st-planned">planned</span> <span class="id">API-101</span>, snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span> and login scripts that wait for a prompt and send the pager command <span class="st st-planned">planned</span> <span class="id">AUTO-107</span> are on the roadmap, not built.'''
-tgt = '''<strong>Kein Scripting.</strong> Es gibt keine Schnittstelle für Python oder andere Skriptsprachen. Ein Kommandozeilen-Launcher <span class="st st-planned">geplant</span> <span class="id">API-101</span>, Snippets und Makros <span class="st st-planned">geplant</span> <span class="id">AUTO-001</span> sowie Login-Skripte, die auf einen Prompt warten und den Pager-Befehl senden <span class="st st-planned">geplant</span> <span class="id">AUTO-107</span>, stehen auf der Roadmap, sind aber nicht gebaut.'''
+src = '''<strong>No scripting.</strong> There is no Python or other scripting interface. A command-line launcher <span class="st st-planned">planned</span> <span class="id">API-101</span> and snippets and macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span> are on the roadmap, not built. Login scripts that wait for a prompt and send the pager command are only started <span class="st st-partial">partial</span> <span class="id">AUTO-107</span>: a first step, <q>Become root after sign-in</q>, is in development, and the scripts themselves are not built.'''
+tgt = '''<strong>Keine Skripte.</strong> Es gibt keine Python- oder andere Skriptschnittstelle. Ein Kommandozeilen-Starter <span class="st st-planned">geplant</span> <span class="id">API-101</span> sowie Snippets und Makros <span class="st st-planned">geplant</span> <span class="id">AUTO-001</span> stehen auf der Roadmap, sind aber nicht gebaut. Login-Skripte, die auf einen Prompt warten und den Pager-Befehl senden, sind erst begonnen <span class="st st-partial">teilweise</span> <span class="id">AUTO-107</span>: Ein erster Schritt, <q>Become root after sign-in</q>, ist in Entwicklung, die Skripte selbst sind nicht gebaut.'''
 
 [segments.90f10fbcb58b]
 pages = ["articles/securecrt-alternatives-network-engineers"]
