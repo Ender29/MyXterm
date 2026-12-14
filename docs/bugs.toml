@@ -5125,3 +5125,26 @@ title = "Hiding the Sessions sidebar is saved and the next start opens without i
 expected = "Fresh profile, 3 sessions: sidebar shown, sidebar_hidden false. ToggleSidebar: hidden, saved true; a second workspace opened on the same profile starts without the sidebar. ToggleSidebar again: shown, saved false. A settings file without the key keeps the sidebar shown; true round-trips."
 status = "passing"
 test = "myxterm-desktop: workspace::hosts_ui_tests::a_hidden_sidebar_stays_hidden, app_settings::tests::a_hidden_sidebar_round_trips"
+
+[[bug]]
+id = "BUG-138"
+title = "Windows: every RDP or VNC tab opened a console window titled myxterm-rdp-engine (or myxterm-vnc-engine)"
+source = "GitHub issue #324 (alexey-us, 0.1.3, Windows): 'When connecting via RDP, a console window (myxterm-rdp-engine) opens.'"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-197"
+# Root cause: each RDP and VNC tab runs its protocol in a helper (myxterm-rdp-engine / myxterm-vnc-engine), a console
+# program. The supervisor in crates/remote-display started it without CREATE_NO_WINDOW; the app itself is a GUI program
+# with no console to share, so Windows opened a new console window for every helper. Fix: the supervisor's
+# engine_command sets CREATE_NO_WINDOW (the stdin/stdout pipe doesn't need a console), and so does the self-check's
+# helper probe. The other helpers (shells, .rdp launch, nettools, tunnels) already set it.
+
+[[regression]]
+id = "REG-197"
+title = "Opening an RDP tab on Windows shows no console window and the session still works"
+expected = "Windows 11 lab VM, the app started from Explorer (no console of its own): opening an RDP tab to a test server shows the remote desktop, no window titled myxterm-rdp-engine exists, the helper process runs. Not testable from cargo test: a test run inherits cargo's console, so the helper never gets a window of its own either way."
+status = "open"
+test = "by hand on the Windows 11 lab VM with the preview build (no automated test)"
