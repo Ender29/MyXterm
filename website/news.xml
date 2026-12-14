@@ -5,9 +5,37 @@
   <id>tag:myxterm.org,2026:devlog</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/news"/>
-  <updated>2026-12-13T00:00:00Z</updated>
+  <updated>2026-12-14T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Two SSH engines and the host-key card</title>
+    <id>tag:myxterm.org,2026-12-14:news/two-ssh-engines</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/news/two-ssh-engines"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>MyXterm can run your system OpenSSH or its own built-in engine. How to choose, what the built-in engine checks, and how sign-in works inside the pane.</summary>
+    <content type="html">&lt;p&gt;&lt;img src=&quot;https://myxterm.org/assets/crops/editor-detail.png&quot; alt=&quot;Session editor with PROD selected, SSH fields and command preview.&quot;&gt;&lt;/p&gt;
+&lt;p&gt;MyXterm has two ways to make an SSH connection, and you choose one per session. Both landed on 27 November 2026.&lt;/p&gt;
+&lt;h2 id=&quot;system-openssh&quot;&gt;System OpenSSH&lt;/h2&gt;
+&lt;p&gt;By default on macOS and Linux, an SSH tab runs your own &lt;code&gt;ssh&lt;/code&gt;. Your &lt;code&gt;~/.ssh/config&lt;/code&gt;, agent and known_hosts work exactly as they do in any other terminal. MyXterm starts it with a control socket, so split panes, duplicated tabs and the Files panel use the same connection and you sign in once.&lt;/p&gt;
+&lt;h2 id=&quot;the-built-in-engine&quot;&gt;The built-in engine&lt;/h2&gt;
+&lt;p&gt;The second engine is MyXterm&#x27;s own, built on the Rust library russh (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/0201703&quot;&gt;0201703&lt;/a&gt;). The reasons for that choice are in &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0004-native-ssh-russh.md&quot;&gt;ADR-0004&lt;/a&gt;. You turn it on with the &quot;Built-in SSH engine&quot; checkbox under Advanced SSH in the session editor (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c206ae0&quot;&gt;c206ae0&lt;/a&gt;). It is the default on Windows, where the bundled OpenSSH can&#x27;t share one connection between panes.&lt;/p&gt;
+&lt;p&gt;What it does:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;known_hosts checks on every hop&lt;/strong&gt; of a jump chain: plain and hashed entries, &lt;code&gt;[host]:port&lt;/code&gt;, wildcards and &lt;code&gt;@revoked&lt;/code&gt;. A changed, revoked or unreadable key is a hard stop. Both fingerprints are shown, the only button is Disconnect, and nothing is sent to that server.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;An auth broker&lt;/strong&gt; that tries the agent, then key files, then a password, then keyboard-interactive, using only the methods the server offers. Each prompt is asked once per hop, and a wrong password is never sent again by itself.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Jump hosts&lt;/strong&gt; (ProxyJump chains), a PTY shell with resize, exec, SFTP and local forwards.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Options it doesn&#x27;t support yet (X11, agent forwarding and a remote command) are refused in the editor instead of being silently ignored.&lt;/p&gt;
+&lt;h2 id=&quot;sign-in-inside-the-pane&quot;&gt;Sign-in inside the pane&lt;/h2&gt;
+&lt;p&gt;With the built-in engine, every question appears as a card inside the pane that asked it, never as a separate window (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/fef3cb5&quot;&gt;fef3cb5&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c767083&quot;&gt;c767083&lt;/a&gt;). The pane shows its progress: connecting, verifying host key, signing in, opening shell.&lt;/p&gt;
+&lt;p&gt;The host-key card shows the fingerprint and the hop it belongs to, with Trust and save, Trust once and Cancel. On a production session it has no Enter default. Password and passphrase cards use a masked field that is wiped after use. Keyboard-interactive text is framed as &quot;from the server, not verified&quot;.&lt;/p&gt;
+&lt;p&gt;A card in a background tab waits there and puts a badge on the tab. It never takes focus from the tab you are typing in. Anything typed into the terminal before the shell opens is dropped, not sent later.&lt;/p&gt;
+&lt;h2 id=&quot;tests&quot;&gt;Tests&lt;/h2&gt;
+&lt;p&gt;The engine came with 22 unit tests, 17 tests against an in-process SSH server and 9 tests against Docker test servers. Those include known_hosts files read and written by OpenSSH in both directions. Results against public servers get their own post later.&lt;/p&gt;
+&lt;p&gt;As of 28 November 2026 the built-in engine is marked partial in &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt; (SSH-001, SSH-013). Automatic reconnect and certificate-based host keys are not there yet.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>What users asked for since 0.1.2, and what we did</title>
     <id>tag:myxterm.org,2026-12-13:news/user-requests-after-0-1-2</id>

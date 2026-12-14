@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>Не тот боевой сервер: как избежать ошибки | MyXterm</title>
+  <meta name="description" content="Команда ушла не на тот сервер? Приглашение, пометки PROD, проверка вставки и запрет мультивода на PROD помогают; вот что делает MyXterm.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ru/articles/wrong-production-server-ssh">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/wrong-production-server-ssh">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/wrong-production-server-ssh">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/wrong-production-server-ssh">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/wrong-production-server-ssh">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/wrong-production-server-ssh">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/wrong-production-server-ssh">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/wrong-production-server-ssh">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/wrong-production-server-ssh">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Не тот боевой сервер: как избежать ошибки | MyXterm">
+  <meta property="og:description" content="Команда ушла не на тот сервер? Приглашение, пометки PROD, проверка вставки и запрет мультивода на PROD помогают; вот что делает MyXterm.">
+  <meta property="og:url" content="https://myxterm.org/ru/articles/wrong-production-server-ssh">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm на Mac: SSH-сессия, разделённая на две панели, рядом с панелью Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Не тот боевой сервер: как избежать ошибки | MyXterm">
+  <meta name="twitter:description" content="Команда ушла не на тот сервер? Приглашение, пометки PROD, проверка вставки и запрет мультивода на PROD помогают; вот что делает MyXterm.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="Статьи MyXterm" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://myxterm.org/ru/"}, {"@type": "ListItem", "position": 2, "name": "Статьи", "item": "https://myxterm.org/ru/articles/"}, {"@type": "ListItem", "position": 3, "name": "Не тот боевой сервер", "item": "https://myxterm.org/ru/articles/wrong-production-server-ssh"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Как не выполнить команду не на том боевом сервере: привычки и настройки, которые работают", "description": "Команда ушла не на тот сервер? Приглашение, пометки PROD, проверка вставки и запрет мультивода на PROD помогают; вот что делает MyXterm.", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ru/"}, "mainEntityOfPage": "https://myxterm.org/ru/articles/wrong-production-server-ssh", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics включён в этом браузере.", "analytics_off": "Вы отказались: Google Analytics в этом браузере выключен.", "analytics_gpc": "Ваш браузер отправляет сигнал Global Privacy Control, поэтому Google Analytics выключен.", "analytics_opt_out": "Отказаться от аналитики", "analytics_opt_in": "Снова включить аналитику"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к содержимому</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ru/">MyXterm</a>
+      <nav class="site-nav" aria-label="Основное меню">
+        <ul>
+          <li><a href="/ru/docs/">Документация</a></li>
+          <li><a href="/ru/articles/" aria-current="true">Статьи</a></li>
+          <li><a href="/ru/alternatives">Сравнение</a></li>
+          <li><a href="/ru/faq">Вопросы</a></li>
+          <li><a href="/ru/roadmap">Дорожная карта</a></li>
+          <li><a href="/ru/news">Новости</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Тема: системная" title="Тема: системная" data-label-light="Тема: светлая" data-label-dark="Тема: тёмная"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="Язык: Русский RU"><span class="lang-name" lang="ru">Русский</span><span class="lang-code" aria-hidden="true">RU</span></summary><nav aria-label="Язык"><a class="lang-link" href="/articles/wrong-production-server-ssh" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/wrong-production-server-ssh" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/wrong-production-server-ssh" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/wrong-production-server-ssh" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/articles/wrong-production-server-ssh" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/uk/articles/wrong-production-server-ssh" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ru/download">Скачать</a>
+      <details class="mobile-menu"><summary>Меню</summary><nav aria-label="Основное меню (мобильное)"><a href="/ru/docs/">Документация</a><a href="/ru/articles/">Статьи</a><a href="/ru/alternatives">Сравнение</a><a href="/ru/faq">Вопросы</a><a href="/ru/roadmap">Дорожная карта</a><a href="/ru/news">Новости</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="Тема: системная" title="Тема: системная" data-label-light="Тема: светлая" data-label-dark="Тема: тёмная"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">Интерфейс приложения и трекер задач на GitHub&nbsp;— на английском. Задачи мы читаем на английском; можно писать и по-русски.</p>
+      <p class="breadcrumbs"><a href="/ru/">Главная</a> / <a href="/ru/articles/">Статьи</a> / Не тот боевой сервер</p>
+      <article class="doc guide">
+      <h1>Как не выполнить команду не на том боевом сервере: привычки и настройки, которые работают</h1>
+      <p class="guide-meta">Автор: Pavel Stegnii · Опубликовано <time datetime="2026-12-14">14.12.2026</time> · <a href="/ru/articles/">Все статьи</a></p>
+      <div class="tldr">
+        <p><strong>Коротко.</strong> Сделайте так, чтобы хост нельзя было не заметить, помечайте боевую среду словами, а не только цветом, и поставьте один осознанный шаг между нажатием клавиши и разрушительной командой. На практике это приглашение с именем хоста, заметная пометка боевой среды, отказ от ввода сразу в несколько окон и проверка перед многострочной вставкой. Инструменты помогают, но привычки важнее.</p>
+      </div>
+
+      <p>Большинство аварий в терминале вполне обыденны. Кто-то запускает <code>reboot</code>, <code>rm -rf</code> или миграцию базы данных в нужном окне не того окружения. Когда открыто десять или сто вкладок с одинаковым чёрным фоном, хватает одного неточного клика. В статье собрано то, что снижает риск: сначала без специальных программ, затем в MyXterm.</p>
+
+      <nav class="on-this-page" aria-label="На этой странице"><strong>На этой странице</strong><ul><li><a href="#prompt">Приглашение с именем хоста</a></li><li><a href="#marker">Помечайте боевую среду словами</a></li><li><a href="#paste">Вставка и ввод сразу в несколько окон</a></li><li><a href="#habits">Привычки для рискованных команд</a></li><li><a href="#myxterm">Что делает MyXterm</a></li><li><a href="#limits">Чего MyXterm пока не умеет</a></li></ul></nav>
+
+      <h2 id="prompt">Приглашение с именем хоста</h2>
+      <p>Приглашение — последний рубеж защиты: именно его вы читаете перед нажатием Enter. Пусть в нём будут имя хоста и окружение, и пусть оно выглядит одинаково на всех серверах. В bash для этого хватит одной строки в <code>~/.bashrc</code> на сервере:</p>
+      <pre data-i18n="skip"><code>PS1='[\u@\h PROD \w]\$ '</code></pre>
+      <p>Используйте настоящее имя хоста, а не псевдоним, существующий только на вашем ноутбуке, и добавьте слово окружения прямо в приглашение. Цветное приглашение помогает, но некоторые люди не различают красный и зелёный, а цвета на разных экранах выглядят по-разному. Слова понятны всем.</p>
+
+      <h2 id="marker">Помечайте боевую среду словами, и не только в оболочке</h2>
+      <p>Приглашение защищает только после того, как вы подключились и посмотрели на него. Ставьте пометку и там, где выбираете хост: тег в имени сохранённой сессии (<code>PROD-db1</code>), отдельная папка для боевых серверов и заголовок окна или вкладки с названием окружения. Тогда ошибка видна ещё в списке хостов, до нажатия Enter, а не после.</p>
+      <ul>
+        <li>Называйте сессии так, чтобы боевая и тестовая среды различались в первых символах, ведь заголовки вкладок обрезаются.</li>
+        <li>Держите боевые серверы в отдельной папке и не используйте <q>открыть все</q> для папки, где окружения смешаны.</li>
+        <li>Всерьёз относитесь к предупреждению о ключе хоста. Изменившийся ключ боевого хоста — повод остановиться и разобраться, но никогда не повод просто нажать «продолжить».</li>
+      </ul>
+
+      <h2 id="paste">Вставка и ввод сразу в несколько окон</h2>
+      <p>Две возможности превращают одну ошибку во множество. Первая — вставка текста с переводом строки: терминал выполняет каждую строку, как только она поступила, поэтому фрагмент, скопированный из вики, может выполниться раньше, чем вы его прочтёте. Терминалы с режимом «bracketed paste» (его может включить оболочка; он описан в управляющих последовательностях xterm <a class="src" href="#s-xterm">[1]</a>) позволяют оболочке придержать вставленный текст для проверки, но программа, не включившая этот режим, получает строки сразу. Длинные команды сначала вставляйте в редактор или в файл, который читаете через <code>less</code>.</p>
+      <p>Вторая — одновременный ввод в несколько сессий. Так удобно обновлять двадцать одинаковых тестовых серверов и опасно, когда в группе есть боевой. Держите боевые серверы в отдельной группе и не смешивайте их с остальными. Как запустить одну команду на многих хостах с отдельным выводом для каждого, читайте в статье <a href="/ru/articles/run-command-on-multiple-servers">выполнить команду на нескольких серверах</a>.</p>
+
+      <h2 id="habits">Привычки для рискованных команд</h2>
+      <ol>
+        <li><strong>Сначала посмотрите на приглашение, потом печатайте.</strong> Пусть это станет рефлексом перед всем, что меняет состояние.</li>
+        <li><strong>Сначала пробный прогон.</strong> Он есть у многих инструментов: <code>rsync -n</code>, <code>apt-get -s</code>, <code>terraform plan</code>, <code>kubectl diff</code>. Читайте вывод на нужном хосте.</li>
+        <li><strong>Покажите, прежде чем удалять.</strong> Выполните <code>ls</code> или <code>find</code> с тем же шаблоном и только потом замените его на <code>rm</code> или <code>-delete</code>.</li>
+        <li><strong>Проверьте, на каком вы хосте.</strong> <code>hostname</code> и <code>whoami</code> занимают две секунды. Это стоит сделать перед перезагрузкой, перезапуском базы данных или изменением файрвола.</li>
+        <li><strong>Отдельная учётная запись или роль для боевой среды.</strong> Если для боевого сервера нужен <code>sudo</code> с собственным паролем, случайная команда во вкладке тестового окружения до него не доберётся.</li>
+        <li><strong>Закрывайте ненужное.</strong> Вкладку, которая останется открытой на следующей неделе, рано или поздно используют по ошибке.</li>
+      </ol>
+
+      <h2 id="myxterm">Что делает MyXterm</h2>
+      <p data-i18n="fact">MyXterm&nbsp;— бесплатный менеджер подключений и терминал с открытым исходным кодом (Apache-2.0) для macOS, Linux и Windows. <strong><data class="rel" value="v0.1.2">v0.1.2</data>&nbsp;— текущий стабильный релиз. Сборки для macOS подписаны и нотаризованы; сборки для Windows и Linux пока не подписаны.</strong></p>
+      <p data-i18n="fact">Безопасность боевой среды проходит через весь интерфейс. Это правило, которому должна следовать каждая функция, и оно пока помечено как <span class="st st-partial">частично</span> <span class="id">TERM-017</span> <a class="src" href="#s-mx">[2]</a>:</p>
+      <ul data-i18n="fact">
+        <li><strong>Полоса идентификации на каждой панели.</strong> Её нельзя скрыть. Она начинается с закрашенной плашки PROD, STG, LAB или вашей собственной метки, за которой следуют хост и промежуточные хосты. В разделённой вкладке у каждой панели своя полоса, а сама вкладка показывает самое опасное окружение среди её панелей.</li>
+        <li><strong>Собственные метки.</strong> Можно задавать метки с цветом, и метка, помеченная как боевая, получает все защиты боевой среды.</li>
+        <li><strong>Выбрать — не значит подключиться.</strong> На странице Hosts один клик лишь выделяет карточку. При выборе боевого хоста в строке состояния словами написано <q>Connect to PROD</q>, а палитра команд никогда не выбирает боевой хост заранее.</li>
+        <li><strong>Подтверждения, которые нельзя пройти нажатием Enter.</strong> В боевой среде у закрытия вкладки с активной сессией, перезаписи или удаления файлов в панели Files и принятия нового ключа хоста нет кнопки по умолчанию на Enter. Кнопку нужно нажать осознанно, и в большинстве случаев нажать дважды.</li>
+        <li><strong>Для переподключения нужны два нажатия.</strong> Оборвавшаяся боевая панель не переподключается по рефлекторному Enter.</li>
+        <li><strong>Защита при вставке.</strong> Вставка текста с переводом строки в боевую панель сначала запрашивает подтверждение. <span class="st st-partial">частично</span> <span class="id">TERM-009</span>.</li>
+        <li><strong>Мультивод пропускает боевую среду.</strong> При вводе во все панели вкладки панели PROD исключены, пока вы не включите их вторым, осознанным кликом.</li>
+        <li><strong>Правки боевой сессии показываются.</strong> Изменение адреса подключения, включение перенаправления агента или понижение окружения показывает точное изменение и требует второго сохранения.</li>
+      </ul>
+      <p>Подробности каждого правила — в <a href="/ru/news/production-safety">заметке о безопасности боевой среды</a>. Если у вас много хостов, в статье <a href="/ru/docs/guides/manage-many-ssh-sessions">как управлять множеством SSH-сессий</a> показано, как сочетаются папки и метки.</p>
+
+      <h2 id="limits">Чего MyXterm пока не умеет</h2>
+      <ul data-i18n="fact">
+        <li><strong>Файла политик пока нет.</strong> Политика, которая навязывает правила боевым панелям, например запись сессий, запланирована <span class="id">SAFE-001</span>. Сегодня перечисленные защиты встроены в приложение.</li>
+        <li><strong>Не везде проверено вручную.</strong> Защиты покрыты автоматическими тестами, но не все проверены вручную в каждой ОС. Попробуйте их в своей системе, прежде чем на них полагаться.</li>
+        <li><strong>Метка полезна, пока вы её ставите.</strong> MyXterm помечает сессию как боевую, только если вы её пометили. Боевой хост без метки выглядит как любой другой.</li>
+      </ul>
+      <p class="actions"><a class="btn btn-primary" href="/ru/download">Скачать MyXterm</a> <a class="btn" href="/ru/docs/features">Функции и статус</a></p>
+
+      <h2 id="sources">Источники</h2>
+      <p data-i18n="fact" class="small muted">Прочитано 14 декабря 2026 года. Статусы MyXterm взяты из <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> за тот же день; <q>частично</q> означает, что функция работает в приложении, но ещё не выполняет все критерии приёмки.</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-xterm">XTerm Control Sequences, режим bracketed paste: <a href="https://invisible-island.net/xterm/ctlseqs/ctlseqs.html">invisible-island.net/xterm/ctlseqs</a></li>
+        <li id="s-mx">MyXterm: TERM-009, TERM-017 и SAFE-001 в <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>, а также <a href="https://github.com/adramelech/MyXterm/blob/main/docs/design/UI_SPEC.md">UI_SPEC.md</a></li>
+      </ol>
+      <p class="updated">Обновлено <time datetime="2026-12-14">14.12.2026</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>Бесплатно и с открытым кодом навсегда. Без аккаунтов. Без телеметрии.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="Сайт">
+          <h2 class="footer-h">Сайт</h2>
+          <ul>
+            <li><a href="/ru/download">Скачать</a></li>
+            <li><a href="/ru/docs/">Документация</a></li>
+            <li><a href="/ru/alternatives">Сравнение</a></li>
+            <li><a href="/ru/free">Бесплатно навсегда</a></li>
+            <li><a href="/ru/mobaxterm-alternative">Аналог MobaXterm</a></li>
+            <li><a href="/ru/docs/guides/">Руководства</a></li>
+            <li><a href="/ru/articles/">Статьи</a></li>
+            <li><a href="/ru/termius-securecrt-alternative">Аналог Termius и SecureCRT</a></li>
+            <li><a href="/ru/faq">Вопросы</a></li>
+            <li><a href="/ru/news">Новости</a></li>
+            <li><a href="/ru/docs/changelog">Примечания к релизам</a></li>
+            <li><a href="/ru/roadmap">Дорожная карта</a></li>
+            <li><a href="/ru/docs/security">Безопасность</a></li>
+            <li><a href="/ru/privacy">Конфиденциальность</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">Репозиторий</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Задачи (Issues)</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">Обсуждения</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Релизы</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">Политика безопасности</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="Язык">
+          <h2 class="footer-h">Язык</h2>
+          <ul><li><a href="/articles/wrong-production-server-ssh" hreflang="en" lang="en">English</a></li><li><a href="/de/articles/wrong-production-server-ssh" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/wrong-production-server-ssh" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/wrong-production-server-ssh" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/articles/wrong-production-server-ssh" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/wrong-production-server-ssh" hreflang="ru" lang="ru" aria-current="true">Русский</a></li><li><a href="/uk/articles/wrong-production-server-ssh" hreflang="uk" lang="uk">Українська</a></li></ul>
+          <p class="small lang-credits">Этот перевод ещё не проверен носителем языка&nbsp;— помогите улучшить его на GitHub: <a href="/ru/docs/contributing#translations">как помочь с переводом</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii и участники проекта MyXterm · Лицензия <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> · Разработчик Pavel Stegnii, <a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm&nbsp;— независимый проект, не связанный с Mobatek или MobaXterm. MobaXterm&nbsp;— товарный знак Mobatek. Этот сайт использует Google Analytics, который ставит cookie, для подсчёта посещений (<a href="/ru/privacy#analytics">конфиденциальность и отказ</a>); страницы загрузки и релизов также запрашивают список релизов у открытого API GitHub.</p>
+      <p>Rust и Cargo&nbsp;— товарные знаки Rust Foundation. Docker&nbsp;— товарный знак Docker, Inc.</p>
+      <p>Apple и macOS&nbsp;— товарные знаки Apple Inc. Windows&nbsp;— товарный знак Microsoft Corporation. Linux&nbsp;— зарегистрированный товарный знак Линуса Торвальдса. Значки Apple и Linux&nbsp;— из <a href="https://simpleicons.org/">Simple Icons</a> (CC0); значок Windows&nbsp;— обычное окно, нарисованное для этого сайта.</p>
+      <p class="updated footer-updated">Обновлено <time datetime="2026-12-14">14.12.2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

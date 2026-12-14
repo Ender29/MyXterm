@@ -5,9 +5,37 @@
   <id>tag:myxterm.org,2026:news-ru</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/ru/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news"/>
-  <updated>2026-12-13T00:00:00Z</updated>
+  <updated>2026-12-14T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Два SSH-движка и карточка ключа хоста</title>
+    <id>tag:myxterm.org,2026-12-14:ru/news/two-ssh-engines</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news/two-ssh-engines"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>MyXterm запускает системный OpenSSH или собственный встроенный движок. Как выбрать, что проверяет встроенный движок и как устроен вход прямо в панели.</summary>
+    <content type="html">&lt;p&gt;&lt;img src=&quot;https://myxterm.org/assets/crops/editor-detail.png&quot; alt=&quot;Редактор сессии с выбранным PROD, полями SSH и предпросмотром команды.&quot;&gt;&lt;/p&gt;
+&lt;p&gt;В MyXterm есть два способа установить SSH-подключение, и выбирается он для каждой сессии отдельно. Оба появились 27 ноября 2026 г.&lt;/p&gt;
+&lt;h2 id=&quot;системный-openssh&quot;&gt;Системный OpenSSH&lt;/h2&gt;
+&lt;p&gt;По умолчанию на macOS и Linux вкладка SSH запускает ваш собственный &lt;code&gt;ssh&lt;/code&gt;. Ваши &lt;code&gt;~/.ssh/config&lt;/code&gt;, агент и known_hosts работают точно так же, как в любом другом терминале. MyXterm запускает его с управляющим сокетом, поэтому разделённые панели, дублированные вкладки и панель Files используют одно и то же подключение, и входить нужно один раз.&lt;/p&gt;
+&lt;h2 id=&quot;встроенный-движок&quot;&gt;Встроенный движок&lt;/h2&gt;
+&lt;p&gt;Второй движок — собственный, построенный на Rust-библиотеке russh (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/0201703&quot;&gt;0201703&lt;/a&gt;). Причины этого выбора описаны в &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0004-native-ssh-russh.md&quot;&gt;ADR-0004&lt;/a&gt;. Включается он флажком «Built-in SSH engine» в разделе Advanced SSH редактора сессии (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c206ae0&quot;&gt;c206ae0&lt;/a&gt;). В Windows он выбран по умолчанию, потому что поставляемый там OpenSSH не умеет делить одно подключение между панелями.&lt;/p&gt;
+&lt;p&gt;Что он делает:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Проверяет known_hosts на каждом переходе&lt;/strong&gt; цепочки jump-хостов: обычные и хешированные записи, &lt;code&gt;[host]:port&lt;/code&gt;, шаблоны и &lt;code&gt;@revoked&lt;/code&gt;. Изменившийся, отозванный или нечитаемый ключ — жёсткая остановка. Показываются оба отпечатка, единственная кнопка — Disconnect, и этому серверу ничего не отправляется.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Брокер аутентификации&lt;/strong&gt; пробует агент, затем файлы ключей, затем пароль, затем keyboard-interactive — только те методы, которые предлагает сервер. Каждый запрос задаётся один раз на переход, а неверный пароль никогда не отправляется повторно сам.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Jump-хосты&lt;/strong&gt; (цепочки ProxyJump), оболочка в PTY с изменением размера, exec, SFTP и локальные пробросы.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Параметры, которые он пока не поддерживает (X11, проброс агента и удалённая команда), отклоняются в редакторе, а не тихо игнорируются.&lt;/p&gt;
+&lt;h2 id=&quot;вход-прямо-в-панели&quot;&gt;Вход прямо в панели&lt;/h2&gt;
+&lt;p&gt;Со встроенным движком каждый вопрос появляется карточкой внутри той панели, которая его задала, и никогда — отдельным окном (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/fef3cb5&quot;&gt;fef3cb5&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c767083&quot;&gt;c767083&lt;/a&gt;). Панель показывает ход подключения: соединение, проверка ключа хоста, вход, открытие оболочки.&lt;/p&gt;
+&lt;p&gt;Карточка ключа хоста показывает отпечаток и переход, к которому он относится, с кнопками Trust and save, Trust once и Cancel. В боевой сессии у неё нет действия по умолчанию на Enter. Карточки пароля и парольной фразы используют маскированное поле, которое очищается после использования. Текст keyboard-interactive подаётся с пометкой «от сервера, не проверено».&lt;/p&gt;
+&lt;p&gt;Карточка в фоновой вкладке ждёт там и ставит на вкладку значок. Она никогда не забирает фокус у вкладки, в которой вы печатаете. Всё, что введено в терминал до открытия оболочки, отбрасывается, а не отправляется позже.&lt;/p&gt;
+&lt;h2 id=&quot;тесты&quot;&gt;Тесты&lt;/h2&gt;
+&lt;p&gt;Вместе с движком пришли 22 модульных теста, 17 тестов против SSH-сервера внутри процесса и 9 тестов против тестовых серверов в Docker. Среди них — файлы known_hosts, которые OpenSSH читает и записывает в обе стороны. Результатам проверки на публичных серверах будет посвящена отдельная заметка.&lt;/p&gt;
+&lt;p&gt;На 28 ноября 2026 г. встроенный движок отмечен как реализованный частично в &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt; (SSH-001, SSH-013). Автоматического переподключения и ключей хостов на основе сертификатов пока нет.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>О чём просили пользователи после 0.1.2 и что мы сделали</title>
     <id>tag:myxterm.org,2026-12-13:ru/news/user-requests-after-0-1-2</id>

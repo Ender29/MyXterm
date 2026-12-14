@@ -5,9 +5,37 @@
   <id>tag:myxterm.org,2026:news-uk</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/uk/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news"/>
-  <updated>2026-12-13T00:00:00Z</updated>
+  <updated>2026-12-14T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Два SSH-рушії і картка ключа хоста</title>
+    <id>tag:myxterm.org,2026-12-14:uk/news/two-ssh-engines</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/two-ssh-engines"/>
+    <published>2026-12-14T00:00:00Z</published>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>MyXterm уміє запускати системний OpenSSH або власний вбудований рушій. Як вибрати, що перевіряє вбудований рушій і як працює вхід прямо в панелі.</summary>
+    <content type="html">&lt;p&gt;&lt;img src=&quot;https://myxterm.org/assets/crops/editor-detail.png&quot; alt=&quot;Редактор сесії з вибраним PROD, полями SSH і попереднім переглядом команди.&quot;&gt;&lt;/p&gt;
+&lt;p&gt;MyXterm має два способи встановити SSH-підключення, і ви вибираєте один для кожної сесії. Обидва з’явилися 27 листопада 2026 р.&lt;/p&gt;
+&lt;h2 id=&quot;системний-openssh&quot;&gt;Системний OpenSSH&lt;/h2&gt;
+&lt;p&gt;За замовчуванням на macOS і Linux вкладка SSH запускає ваш власний &lt;code&gt;ssh&lt;/code&gt;. Ваші &lt;code&gt;~/.ssh/config&lt;/code&gt;, агент і known_hosts працюють так само, як у будь-якому іншому терміналі. MyXterm запускає його з керувальним сокетом, тож розділені панелі, дубльовані вкладки й панель Files використовують те саме підключення, і входити треба лише раз.&lt;/p&gt;
+&lt;h2 id=&quot;вбудований-рушій&quot;&gt;Вбудований рушій&lt;/h2&gt;
+&lt;p&gt;Другий рушій — власний рушій MyXterm на основі бібліотеки Rust russh (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/0201703&quot;&gt;0201703&lt;/a&gt;). Причини цього вибору описано в &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0004-native-ssh-russh.md&quot;&gt;ADR-0004&lt;/a&gt;. Його вмикає прапорець «Built-in SSH engine» у розділі Advanced SSH редактора сесії (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c206ae0&quot;&gt;c206ae0&lt;/a&gt;). У Windows він використовується за замовчуванням, бо вбудований там OpenSSH не вміє ділити одне підключення між панелями.&lt;/p&gt;
+&lt;p&gt;Що він робить:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Перевірки known_hosts на кожному переході&lt;/strong&gt; ланцюжка jump-хостів: звичайні й хешовані записи, &lt;code&gt;[host]:port&lt;/code&gt;, шаблони та &lt;code&gt;@revoked&lt;/code&gt;. Змінений, відкликаний або нечитабельний ключ — жорстка зупинка. Показуються обидва відбитки, єдина кнопка — Disconnect, і цьому серверу нічого не надсилається.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Брокер автентифікації&lt;/strong&gt;, який пробує агент, потім файли ключів, потім пароль, потім keyboard-interactive, використовуючи лише методи, які пропонує сервер. Кожне запитання ставиться один раз на перехід, а неправильний пароль ніколи не надсилається повторно сам собою.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Jump-хости&lt;/strong&gt; (ланцюжки ProxyJump), оболонка в PTY зі зміною розміру, exec, SFTP і локальні переспрямування портів.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Параметри, яких він ще не підтримує (X11, переспрямування агента й віддалена команда), редактор відхиляє, а не мовчки ігнорує.&lt;/p&gt;
+&lt;h2 id=&quot;вхід-прямо-в-панелі&quot;&gt;Вхід прямо в панелі&lt;/h2&gt;
+&lt;p&gt;З вбудованим рушієм кожне запитання з’являється карткою всередині тієї панелі, яка його поставила, і ніколи окремим вікном (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/fef3cb5&quot;&gt;fef3cb5&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/c767083&quot;&gt;c767083&lt;/a&gt;). Панель показує, що відбувається: підключення, перевірка ключа хоста, вхід, відкриття оболонки.&lt;/p&gt;
+&lt;p&gt;Картка ключа хоста показує відбиток і перехід, до якого він належить, з кнопками Trust and save, Trust once і Cancel. У продакшн-сесії в неї немає дії за замовчуванням для Enter. Картки пароля й парольної фрази мають приховане поле, яке очищується після використання. Текст keyboard-interactive подано з позначкою «від сервера, не перевірено».&lt;/p&gt;
+&lt;p&gt;Картка у фоновій вкладці чекає там і ставить на вкладку значок. Вона ніколи не забирає фокус із вкладки, у якій ви друкуєте. Усе, що введено в термінал до відкриття оболонки, відкидається, а не надсилається пізніше.&lt;/p&gt;
+&lt;h2 id=&quot;тести&quot;&gt;Тести&lt;/h2&gt;
+&lt;p&gt;Разом із рушієм з’явилися 22 модульні тести, 17 тестів проти SSH-сервера в тому самому процесі та 9 тестів проти тестових серверів у Docker. Серед них — файли known_hosts, які OpenSSH читає й записує в обидва боки. Результатам на публічних серверах буде присвячено окрему публікацію.&lt;/p&gt;
+&lt;p&gt;Станом на 28 листопада 2026 р. вбудований рушій позначено як частково реалізований у &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt; (SSH-001, SSH-013). Автоматичного повторного підключення й ключів хоста на основі сертифікатів поки немає.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Про що просили користувачі після 0.1.2 і що ми зробили</title>
     <id>tag:myxterm.org,2026-12-13:uk/news/user-requests-after-0-1-2</id>
