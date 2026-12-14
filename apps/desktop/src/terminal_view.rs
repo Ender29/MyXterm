@@ -8714,6 +8714,7 @@ mod command_history_tests {
                 .child(self.1.clone())
         }
     }
+}
 
 #[cfg(test)]
 mod ctrl_clip_tests {
