@@ -33,7 +33,9 @@ pub use osc7::{
     CwdSlot, MAX_OSC7_LEN, Osc7Scanner, Osc7Watcher, WorkingDir, parse_osc7, parse_osc7_into,
     same_host,
 };
-pub use palette::{Palette, Scheme, contrast_ratio, relative_luminance};
+pub use palette::{
+    CLASSIC_COLORS, ColorOverrides, Palette, Scheme, contrast_ratio, relative_luminance,
+};
 pub use search::{
     FindStatus, GridPoint, MAX_MATCHES, MAX_QUERY_LEN, SearchError, SearchMatch, SearchOptions,
     SearchResults, build_pattern,

@@ -556,6 +556,12 @@ pub struct Workspace {
     mouse_paste: crate::app_settings::MousePaste,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
     ctrl_page_tabs: bool,
+    /// "Confirm closing live sessions" (issue #227), on by default. Off: non-PROD live sessions close without the
+    /// close sheet (see [`Self::close_asks`]).
+    confirm_close: bool,
+    /// "Ctrl+C copies the selection" and "Ctrl+V pastes" (TERM-127), app-wide, both off by default.
+    ctrl_c_copies: bool,
+    ctrl_v_pastes: bool,
     /// Session logging preferences (TERM-014).
     log_settings: crate::app_settings::LogSettings,
     /// The Settings page's log folder and file name fields (created with the page).
@@ -913,6 +919,15 @@ impl Workspace {
             ctrl_page_tabs: {
                 crate::terminal_view::set_ctrl_page_tabs(settings.ctrl_page_switches_tabs);
                 settings.ctrl_page_switches_tabs
+            },
+            confirm_close: settings.confirm_close_live,
+            ctrl_c_copies: {
+                crate::terminal_view::set_ctrl_c_copies(settings.ctrl_c_copies);
+                settings.ctrl_c_copies
+            },
+            ctrl_v_pastes: {
+                crate::terminal_view::set_ctrl_v_pastes(settings.ctrl_v_pastes);
+                settings.ctrl_v_pastes
             },
             log_settings: settings.logging.clone(),
             log_inputs: None,
@@ -2430,6 +2445,19 @@ impl Workspace {
                                     "tab to Close, then ↩ · esc cancels"
                                 }),
                         )
+                        // Issue #227: where the question can be turned off (never for PROD, a quit or a Disconnect,
+                        // which keep asking whatever the setting says).
+                        .when(
+                            !prod && !self.pending_quit && !self.pending_disconnect,
+                            |d| {
+                                d.child(
+                                    div()
+                                        .text_size(px(size::CAPTION))
+                                        .text_color(c(color::TEXT_TERTIARY))
+                                        .child(CLOSE_SETTING_HINT),
+                                )
+                            },
+                        )
                         .child(
                             div()
                                 .flex()
@@ -2975,6 +3003,14 @@ impl Workspace {
     /// that isn't idle at its prompt (S3.01). Asked once per close request, never while drawing; the local shells are
     /// checked together (one `ps` on macOS) and only when nothing else already decided it.
     fn close_asks(&self, tabs: &[usize], cx: &App) -> bool {
+        if !self.confirm_close {
+            // "Confirm closing live sessions" off (issue #227): only a live PROD session or a running Run on hosts
+            // still asks (UI_SPEC §5); other live sessions close at once.
+            return tabs.iter().any(|&i| {
+                let (live, prod) = self.live_panes(i, cx);
+                live > 0 && (prod || matches!(self.tabs.get(i), Some(Tab::RunOn(_))))
+            });
+        }
         let mut shells = Vec::new();
         for &i in tabs {
             let (live, _) = self.live_panes(i, cx);
@@ -3378,6 +3414,16 @@ impl Workspace {
         if let Some(e) = entry {
             self.open_entry(&e, force_new, window, cx);
         }
+    }
+
+    /// A middle-click on a saved session (a sidebar row, a Hosts card or list row) opens it in a new tab, as a
+    /// middle-click opens a link in a browser (SESS-104, issue #259): always a new tab, also when the session is
+    /// already open, like Shift+double-click; the new tab takes focus. Never on a single left click (owner decision
+    /// D2: a stray click must not open a production session); the middle button is a deliberate act.
+    pub(crate) fn middle_open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.selected = Some(id.to_string());
+        self.open_selected(true, window, cx);
+        cx.notify();
     }
 
     /// The one place the host filter changes: both search fields follow, and the selection stays on a match.
@@ -5511,6 +5557,7 @@ impl Workspace {
         let entry = e.clone();
         let edge = card_edge(e.environment.as_deref());
         focusable(div().id(("host-card", key)))
+            .debug_selector(move || format!("host-card-{key}"))
             .w(px(width))
             .h(px(68.0))
             .flex_none()
@@ -5555,6 +5602,14 @@ impl Workspace {
                 cx.listener(move |ws, ev: &MouseDownEvent, _, cx| {
                     ws.selected = Some(id.clone());
                     ws.open_menu(MenuTarget::Session(id.clone()), ev.position, cx)
+                })
+            })
+            .on_mouse_down(MouseButton::Middle, {
+                let id = e.id.clone();
+                cx.listener(move |ws, _: &MouseDownEvent, window, cx| {
+                    ws.middle_open(&id, window, cx);
+                    window.prevent_default();
+                    cx.stop_propagation();
                 })
             })
             .tooltip(crate::files_panel::tip(
@@ -6273,8 +6328,9 @@ impl Workspace {
             .map(|(i, e)| {
                 let selected = self.selected.as_deref() == Some(e.id.as_str());
                 let open = self.is_open(&e.id);
-                let (e1, id2) = (e.clone(), e.id.clone());
+                let (e1, id2, id3) = (e.clone(), e.id.clone(), e.id.clone());
                 focusable(div().id(("home-row", i)))
+                    .debug_selector(move || format!("home-row-{i}"))
                     .w_full()
                     .h(px(32.0))
                     .px_2()
@@ -6300,6 +6356,14 @@ impl Workspace {
                         cx.listener(move |ws, ev: &MouseDownEvent, _, cx| {
                             ws.selected = Some(id2.clone());
                             ws.open_menu(MenuTarget::Session(id2.clone()), ev.position, cx)
+                        }),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Middle,
+                        cx.listener(move |ws, _: &MouseDownEvent, window, cx| {
+                            ws.middle_open(&id3, window, cx);
+                            window.prevent_default();
+                            cx.stop_propagation();
                         }),
                     )
                     // Always reserve the band slot so rows with and without an environment line up. A solid 3 px
@@ -6781,6 +6845,9 @@ impl Workspace {
             copy_on_select: self.copy_on_select,
             mouse_paste: self.mouse_paste,
             ctrl_page_switches_tabs: self.ctrl_page_tabs,
+            confirm_close_live: self.confirm_close,
+            ctrl_c_copies: self.ctrl_c_copies,
+            ctrl_v_pastes: self.ctrl_v_pastes,
             recent: self.recent.clone(),
             logging: self.log_settings.clone(),
             collapsed_folders: self.tree.collapsed_for_settings(),
@@ -6795,6 +6862,11 @@ impl Workspace {
             terminal_font: self.term_look.font.clone(),
             terminal_font_size: self.term_look.size,
             terminal_scheme: self.term_look.scheme,
+            terminal_colors: self
+                .term_look
+                .colors
+                .map(|c| c.to_words())
+                .unwrap_or_default(),
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));
@@ -7243,9 +7315,23 @@ impl Workspace {
                     );
                 }
                 if !read_only {
-                    let (id1, id2, id3, id4, id5) =
-                        (id.clone(), id.clone(), id.clone(), id.clone(), id.clone());
+                    let (id1, id2, id3, id4, id5, id6) = (
+                        id.clone(),
+                        id.clone(),
+                        id.clone(),
+                        id.clone(),
+                        id.clone(),
+                        id.clone(),
+                    );
                     let fav = e.favorite;
+                    // Issue #228: offered while the session's folder (or the top level) keeps a hand-made order.
+                    let sort_folder = self.arranged_by_hand(&e.folder).then(|| {
+                        if e.folder.is_empty() {
+                            "Sort top level by name".to_string()
+                        } else {
+                            "Sort folder by name".to_string()
+                        }
+                    });
                     items = items.child(
                         Self::menu_item(
                             "m-fav",
@@ -7312,6 +7398,24 @@ impl Workspace {
                                 ws.session_menu_key(&id5, "m", window, cx);
                             }))
                             .into_any_element(),
+                        })
+                        .when_some(sort_folder, |d, label| {
+                            d.child(match self.tree_lock_reason() {
+                                Some(why) => sidebar_tree::menu_disabled(
+                                    "m-sort-name",
+                                    "arrow-down",
+                                    label,
+                                    why,
+                                ),
+                                None => sidebar_tree::with_access_key(
+                                    Self::menu_item("m-sort-name", "arrow-down", label, false),
+                                    "b",
+                                )
+                                .on_click(cx.listener(move |ws, _, window, cx| {
+                                    ws.session_menu_key(&id6, "b", window, cx);
+                                }))
+                                .into_any_element(),
+                            })
                         })
                         .child(match self.tree_lock_reason() {
                             Some(why) => sidebar_tree::menu_disabled(
@@ -9481,6 +9585,9 @@ mod tests {
     }
 }
 
+/// Under the close sheet of a non-PROD close (issue #227).
+const CLOSE_SETTING_HINT: &str = "To close without this question: Settings > Terminal > Confirm closing live sessions (PROD always asks).";
+
 /// The Hosts page as a user sees it: the real workspace in GPUI's test window, with saved sessions in a throw-away
 /// profile (HOME and the config folders of the test process point at a temporary directory; nextest runs each test
 /// in its own process).
@@ -9821,6 +9928,118 @@ mod hosts_ui_tests {
             -ROW_H,
             "a tiny window still moves"
         );
+    }
+}
+
+/// SESS-104 (issue #259): a middle-click on a saved session opens it in a new tab, like a link in a browser, from the
+/// Hosts list, the Hosts cards and the Sessions sidebar; a second middle-click opens another tab even though the
+/// session is open. The real workspace in GPUI's test window, in a throw-away profile; the session is Telnet to a
+/// TEST-NET address, so its stream never opens.
+#[cfg(test)]
+mod middle_click_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
+
+    #[test]
+    fn a_middle_click_on_a_saved_session_opens_a_new_tab() {
+        in_profile("workspace::middle_click_ui_tests::middle_click_opens");
+    }
+
+    fn terminals(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> usize {
+        ws.read_with(cx, |ws, _| {
+            ws.tabs
+                .iter()
+                .filter(|t| matches!(t, Tab::Terminal(_)))
+                .count()
+        })
+    }
+
+    fn middle_click(cx: &mut VisualTestContext, selector: &str) {
+        // `debug_bounds` takes a 'static name; a test leaks a few bytes per click.
+        let selector: &'static str = Box::leak(selector.to_string().into_boxed_str());
+        let at = cx
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} on screen"))
+            .center();
+        cx.simulate_mouse_move(at, None, Modifiers::none());
+        cx.simulate_mouse_down(at, MouseButton::Middle, Modifiers::none());
+        cx.simulate_mouse_up(at, MouseButton::Middle, Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    /// Back to the Hosts page (tab 0), as a user would click it.
+    fn hosts(ws: &Entity<Workspace>, cx: &mut VisualTestContext) {
+        ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_middle_click_on_a_saved_session_opens_a_new_tab"]
+    fn middle_click_opens(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let id = ws.update(cx, |ws, cx| {
+            let e = Entry {
+                name: "sw1".into(),
+                host: "192.0.2.7".into(),
+                kind: Kind::Telnet,
+                ..Entry::default()
+            };
+            let id = ws.store.as_mut().expect("store").add(e).expect("add");
+            ws.home_list = Some(true);
+            cx.notify();
+            id
+        });
+        cx.run_until_parked();
+        assert_eq!(terminals(&ws, cx), 0);
+
+        // The Hosts list.
+        middle_click(cx, "home-row-0");
+        assert_eq!(terminals(&ws, cx), 1, "the list row opened a tab");
+        let (active_is_new, open) = ws.read_with(cx, |ws, _| {
+            (ws.active == ws.tabs.len() - 1, ws.is_open(&id))
+        });
+        assert!(
+            active_is_new && open,
+            "the new tab is in front and is the session's"
+        );
+
+        // Again, while that session is open: another tab, not the first one focused.
+        hosts(&ws, cx);
+        middle_click(cx, "home-row-0");
+        assert_eq!(terminals(&ws, cx), 2, "a second tab for the open session");
+
+        // The Hosts cards.
+        ws.update(cx, |ws, cx| {
+            ws.home_list = Some(false);
+            cx.notify();
+        });
+        hosts(&ws, cx);
+        middle_click(cx, "host-card-0");
+        assert_eq!(terminals(&ws, cx), 3, "the card opened a tab");
+
+        // The Sessions sidebar.
+        hosts(&ws, cx);
+        let row = ws
+            .read_with(cx, |ws, _| {
+                (0..ws.tree.rows.len())
+                    .find(|&i| ws.key_at(i) == Some(crate::session_tree::Key::Session(id.clone())))
+            })
+            .expect("the session's sidebar row");
+        middle_click(cx, &format!("session-row-{row}"));
+        assert_eq!(terminals(&ws, cx), 4, "the sidebar row opened a tab");
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.selected.clone()),
+            Some(id),
+            "and the row is the selected one"
+        );
+
+        // A left single click still only selects (owner decision D2).
+        hosts(&ws, cx);
+        let at = cx.debug_bounds("host-card-0").expect("card").center();
+        cx.simulate_click(at, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(terminals(&ws, cx), 4, "a single click opens nothing");
     }
 }
 
@@ -10259,6 +10478,53 @@ mod close_guard_ui_tests {
     }
 
     #[test]
+    fn confirm_close_off_skips_the_sheet_except_for_prod() {
+        in_profile("workspace::close_guard_ui_tests::confirm_close_off_child");
+    }
+
+    /// Issue #227 (TERM-105): with "Confirm closing live sessions" on (the default) a live tab asks; turned off, a
+    /// live non-PROD tab closes at once, a live PROD tab still asks (UI_SPEC §5), and the choice is saved.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by confirm_close_off_skips_the_sheet_except_for_prod"]
+    fn confirm_close_off_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (lab, lab2, prod) = ws.update(cx, |ws, cx| {
+            (
+                live_tab(ws, "lab-1", Some("lab"), cx),
+                live_tab(ws, "lab-2", None, cx),
+                live_tab(ws, "db-1", Some("prod"), cx),
+            )
+        });
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.confirm_close), "on by default");
+        close_at(&ws, cx, lab);
+        assert!(sheet(&ws, cx).is_some(), "on: a live tab asks");
+        ws.update_in(cx, |ws, window, cx| {
+            ws.pending_close = None;
+            ws.activate(ws.active, window, cx);
+            // The Settings switch's own handler.
+            ws.confirm_close = false;
+            ws.save_settings();
+        });
+        cx.run_until_parked();
+        assert!(
+            !crate::app_settings::load().0.confirm_close_live,
+            "the choice is saved"
+        );
+        close_at(&ws, cx, lab);
+        assert!(sheet(&ws, cx).is_none(), "off: no sheet");
+        assert_eq!(index(&ws, cx, lab), None, "the live LAB tab closed at once");
+        close_at(&ws, cx, lab2);
+        assert_eq!(index(&ws, cx, lab2), None, "and an untagged one");
+        close_at(&ws, cx, prod);
+        let (_, is_prod) = sheet(&ws, cx).expect("PROD always asks");
+        assert!(is_prod);
+        assert!(index(&ws, cx, prod).is_some(), "not closed before Close");
+        confirm(&ws, cx);
+        assert_eq!(index(&ws, cx, prod), None);
+    }
+
+    #[test]
     fn no_two_tabs_share_a_key() {
         in_profile("workspace::close_guard_ui_tests::keys_child");
     }
@@ -10453,6 +10719,68 @@ mod settings_scroll_ui_tests {
             s.handle.offset().y < px(0.0),
             "the wheel moves the settings page"
         );
+    }
+
+    #[test]
+    fn custom_terminal_colours_apply_from_the_settings_field() {
+        in_profile("workspace::settings_scroll_ui_tests::custom_colours_child");
+    }
+
+    /// Issue #238: the reporter's palette script pasted into Settings > Terminal > Custom colours and Enter: every
+    /// pane's palette gets the colours (foreground, background and cursor too) and they are saved. A list that isn't
+    /// 16 to 19 colours keeps the colours in use and says why; an empty field goes back to the scheme's colours.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by custom_terminal_colours_apply_from_the_settings_field"]
+    fn custom_colours_child(cx: &mut TestAppContext) {
+        use myxterm_terminal::{CLASSIC_COLORS, ColorOverrides};
+        let (ws, cx) = open(cx, 0);
+        ws.update_in(cx, |ws, window, cx| ws.open_settings(window, cx));
+        cx.run_until_parked();
+        let input = ws
+            .read_with(cx, |ws, _| ws.term_ui.colors_input.clone())
+            .expect("the colours field");
+        let enter = |text: &str, cx: &mut VisualTestContext| {
+            input.update_in(cx, |i, window, cx| {
+                i.set_text(text, cx);
+                window.focus(&i.focus_handle(cx), cx);
+            });
+            cx.run_until_parked();
+            cx.simulate_keystrokes("enter");
+            cx.run_until_parked();
+        };
+        let script = "colors=( '#000000' '#BB0000' '#00BB00' '#BBBB00' '#0000BB' '#BB00BB' '#00BBBB' '#BBBBBB' \
+                      '#555555' '#FF5555' '#55FF55' '#FFFF55' '#5555FF' '#FF55FF' '#55FFFF' '#FFFFFF' ) \
+                      printf '\\033]10;#BBBBBB\\007' printf '\\033]11;#000000\\007' printf '\\033]12;#00FF00\\007'";
+        enter(script, cx);
+        let classic = ColorOverrides::from_list(&CLASSIC_COLORS);
+        let look = |cx: &mut VisualTestContext| {
+            ws.read_with(cx, |_, cx| crate::theme::terminal_look(cx).colors)
+        };
+        assert_eq!(look(cx), Some(classic), "applied to the panes' look");
+        let p = ws.read_with(cx, |_, cx| {
+            crate::theme::terminal_look(cx).palette_for(crate::theme::theme())
+        });
+        assert_eq!(
+            (p.ansi[4], p.background, p.cursor),
+            (0x0000BB, 0x000000, 0x00FF00)
+        );
+        assert_eq!(
+            crate::app_settings::load().0.terminal_colors.len(),
+            19,
+            "saved"
+        );
+        // Two colours: refused with a reason, the colours in use stay.
+        enter("#112233 #445566", cx);
+        assert_eq!(look(cx), Some(classic));
+        assert!(
+            ws.read_with(cx, |ws, _| ws.term_ui.colors_error.clone())
+                .is_some_and(|e| e.contains("Found 2 colours")),
+        );
+        // Empty: the scheme's own colours again, and the error is gone.
+        enter("", cx);
+        assert_eq!(look(cx), None);
+        assert!(ws.read_with(cx, |ws, _| ws.term_ui.colors_error.is_none()));
+        assert!(crate::app_settings::load().0.terminal_colors.is_empty());
     }
 
     #[test]
