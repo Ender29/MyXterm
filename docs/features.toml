@@ -423,7 +423,7 @@ status = "partial"
 test_status = "none"
 mobaxterm = "both"
 source = "UI_SPEC §5"
-notes = "v0.1: multi-line and hidden-character pastes need Enter to confirm"
+notes = "v0.1: multi-line and hidden-character pastes need Enter to confirm | 2026-12-13 (issue #226): the card previews the text: one numbered row per line, line breaks (↵, ␍, ␋, ␌, NEL, LS, PS), tabs (⇥) and hidden/control characters (control pictures, U+XXXX) as accent-coloured markers, a trailing newline visible; at most 200 lines x 300 characters laid out, the rest counted; a scroll box of at most 200 px, no terminal resize; built once when the card opens, never logged. Tests paste_guard::tests::the_preview_* and preview_lines_agree_with_the_check (proptest), terminal_view the_paste_card_previews_the_text_in_a_bounded_box. Not checked by hand."
 acceptance = '''
 1. A multi-line paste into a PROD pane always shows a confirmation with line count and preview, and no user setting can turn this off for PROD (UI_SPEC §5); right-click paste is off by default on PROD panes. [all]
 2. When the remote app enabled mode 2004 the pasted bytes are wrapped in ESC[200~ ... ESC[201~; an ESC[201~ embedded in clipboard content cannot end the bracket early (ambiguity: neutralising embedded end markers is read as part of "honour bracketed paste"). [all]

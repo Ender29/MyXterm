@@ -754,6 +754,8 @@ struct PaneLog {
 struct PendingPaste {
     text: String,
     check: crate::paste_guard::PasteCheck,
+    /// What the card shows of the text (issue #226), built once when the card opens.
+    preview: crate::paste_guard::Preview,
     /// Asked because the pane is PROD (a line break in any paste).
     prod: bool,
     /// Mirrored here by multi-input from another pane.
@@ -1547,6 +1549,7 @@ impl TerminalView {
         if prod && check.needs_confirm(true) {
             self.pending_paste = Some(PendingPaste {
                 text: text.to_string(),
+                preview: crate::paste_guard::preview(text),
                 check,
                 prod,
                 mirrored: true,
@@ -3128,6 +3131,7 @@ impl TerminalView {
         let prod = self.link.prod();
         if check.needs_confirm(prod) {
             self.pending_paste = Some(PendingPaste {
+                preview: crate::paste_guard::preview(&text),
                 text,
                 check,
                 prod,
@@ -3899,6 +3903,13 @@ impl TerminalView {
         } else {
             return None;
         };
+        // The paste's own text (issue #226), under a link card never.
+        let preview = self
+            .link_card
+            .is_none()
+            .then_some(self.pending_paste.as_ref())
+            .flatten()
+            .map(|p| crate::paste_guard::preview_element(&p.preview));
         Some(
             div()
                 .absolute()
@@ -3936,6 +3947,7 @@ impl TerminalView {
                                     .child(t),
                             )
                         })
+                        .when_some(preview, |d, p| d.child(p))
                         .child(
                             div()
                                 .pt_1()
@@ -8124,6 +8136,49 @@ mod mouse_report_tests {
         cx.simulate_mouse_up(p, MouseButton::Right, Modifiers::none());
         wheel(cx, p, 1.0, Modifiers::none());
         settle(cx);
+    }
+
+    /// Issue #226: the paste card shows the text it is about to send, in a scrolling box of bounded height, and the
+    /// terminal keeps its size (an overlay never resizes it). A 500-line paste draws no taller a card than a short one
+    /// and sends nothing before Enter.
+    #[gpui::test]
+    fn the_paste_card_previews_the_text_in_a_bounded_box(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx, b"");
+        let grid = term.read_with(cx, |t, _| t.grid_size());
+        let text: String = (1..=500).map(|i| format!("echo line {i}\n")).collect();
+        term.update(cx, |t, cx| t.paste_text(Some(text), cx));
+        settle(cx);
+        let card = cx.debug_bounds("pane-card").expect("paste card drawn");
+        let preview = cx
+            .debug_bounds("paste-preview")
+            .expect("the preview is on the card");
+        assert!(card.contains(&preview.center()), "{card:?} {preview:?}");
+        assert!(
+            preview.size.height <= px(202.0),
+            "bounded: {:?}",
+            preview.size
+        );
+        assert_eq!(term.read_with(cx, |t, _| t.grid_size()), grid, "no resize");
+        let shown = term.read_with(cx, |t, _| {
+            t.pending_paste
+                .as_ref()
+                .map(|p| (p.preview.lines.len(), p.preview.more_lines))
+        });
+        assert_eq!(
+            shown,
+            Some((
+                crate::paste_guard::PREVIEW_LINES,
+                500 - crate::paste_guard::PREVIEW_LINES
+            ))
+        );
+        assert_eq!(sent(&wire), "", "nothing before Enter");
+        cx.simulate_keystrokes("escape");
+        settle(cx);
+        assert!(
+            cx.debug_bounds("paste-preview").is_none(),
+            "gone with the card"
+        );
+        assert_eq!(sent(&wire), "", "and nothing after Esc");
     }
 
     /// Review F6: a press, a right press and a wheel turn on an overlay drawn over the grid are never reported to
