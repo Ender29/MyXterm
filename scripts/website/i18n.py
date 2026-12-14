@@ -142,6 +142,9 @@ TEMPLATES = {
     "articles/myxterm-on-macos": ("articles/myxterm-on-macos", "articles/myxterm-on-macos.html"),
     "articles/ssh-jump-host-proxyjump": ("articles/ssh-jump-host-proxyjump", "articles/ssh-jump-host-proxyjump.html"),
     "articles/wrong-production-server-ssh": ("articles/wrong-production-server-ssh", "articles/wrong-production-server-ssh.html"),
+    "articles/mobaxterm-alternative-windows": ("articles/mobaxterm-alternative-windows", "articles/mobaxterm-alternative-windows.html"),
+    "articles/mobaxterm-professional-license-key": ("articles/mobaxterm-professional-license-key", "articles/mobaxterm-professional-license-key.html"),
+    "articles/securecrt-free-license": ("articles/securecrt-free-license", "articles/securecrt-free-license.html"),
     "404": (None, "404.html"),
 }
 # Files a language gets next to its pages, written by news.py (posts, feed): i18n.py renders news.html and news.py
