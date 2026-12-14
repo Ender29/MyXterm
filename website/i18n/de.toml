@@ -13214,6 +13214,54 @@ fact = true
 src = "To scroll back through earlier output, use the mouse wheel, drag the scrollbar at the right edge of the pane (it shows while you scroll or point at it), or press <kbd>Shift+PgUp</kbd> / <kbd>Shift+PgDn</kbd>. In full-screen programs such as vim or htop these keys go to the program."
 tgt = "Um durch frühere Ausgaben zurückzublättern, verwenden Sie das Mausrad, ziehen Sie die Bildlaufleiste am rechten Rand des Bereichs (sie erscheint, während Sie scrollen oder darauf zeigen) oder drücken Sie <kbd>Shift+PgUp</kbd> / <kbd>Shift+PgDn</kbd>. In Vollbildprogrammen wie vim oder htop gehen diese Tasten an das Programm."
 
+[segments.e14887ae9719]
+pages = ["docs/getting-started"]
+fact = true
+src = "Copy and paste in the terminal"
+tgt = "Kopieren und Einfügen im Terminal"
+
+[segments.8b9f13cc60a4]
+pages = ["docs/getting-started"]
+fact = true
+src = "On the Mac, copy and paste with <kbd>⌘C</kbd> and <kbd>⌘V</kbd>. On Windows and Linux, use <kbd>Ctrl+Shift+C</kbd> and <kbd>Ctrl+Shift+V</kbd> (or <kbd>Ctrl+Insert</kbd> and <kbd>Shift+Insert</kbd>). There, plain <kbd>Ctrl+C</kbd> and <kbd>Ctrl+V</kbd> go to the program, as in other Linux terminals: <kbd>Ctrl+C</kbd> interrupts the command that is running. A paste of several lines or with hidden characters waits for Enter; in a PROD session, so does any paste with a line break."
+tgt = "Auf dem Mac kopieren und fügen Sie mit <kbd>⌘C</kbd> und <kbd>⌘V</kbd> ein. Unter Windows und Linux mit <kbd>Ctrl+Shift+C</kbd> und <kbd>Ctrl+Shift+V</kbd> (oder <kbd>Ctrl+Insert</kbd> und <kbd>Shift+Insert</kbd>). Dort gehen einfaches <kbd>Ctrl+C</kbd> und <kbd>Ctrl+V</kbd> an das Programm, wie in anderen Linux-Terminals: <kbd>Ctrl+C</kbd> bricht den laufenden Befehl ab. Ein Einfügen mehrerer Zeilen oder mit versteckten Zeichen wartet auf Enter; in einer PROD-Sitzung gilt das für jedes Einfügen mit Zeilenumbruch."
+
+[segments.0da454807c99]
+pages = ["docs/getting-started"]
+fact = true
+src = '''Settings &gt; Terminal has four more options, all off by default <span class="st st-partial">partial</span> <span class="id">TERM-124</span> <span class="st st-partial">partial</span> <span class="id">TERM-127</span>:'''
+tgt = '''Settings &gt; Terminal hat vier weitere Optionen, alle standardmäßig aus <span class="st st-partial">partial</span> <span class="id">TERM-124</span> <span class="st st-partial">partial</span> <span class="id">TERM-127</span>:'''
+
+[segments.b93fa9437e5f]
+pages = ["docs/getting-started"]
+fact = true
+src = "<strong>Copy on select</strong>: text you select with the mouse goes to the clipboard when you release the button, as in PuTTY."
+tgt = "<strong>Copy on select</strong>: Text, den Sie mit der Maus markieren, kommt beim Loslassen der Taste in die Zwischenablage, wie in PuTTY."
+
+[segments.5bb67c874964]
+pages = ["docs/getting-started"]
+fact = true
+src = "<strong>Paste with the mouse</strong>: a right click, a middle click or either pastes the clipboard."
+tgt = "<strong>Paste with the mouse</strong>: ein Rechtsklick, ein Mittelklick oder beides fügt die Zwischenablage ein."
+
+[segments.fae3403ecfcc]
+pages = ["docs/getting-started"]
+fact = true
+src = "<strong>Ctrl+C copies the selection</strong> (Windows and Linux): with text selected, <kbd>Ctrl+C</kbd> copies it instead of interrupting, and the selection goes away. With nothing selected, <kbd>Ctrl+C</kbd> interrupts as always. So when text is selected and you need to stop a command, press <kbd>Ctrl+C</kbd> twice: the first press copies, the second interrupts."
+tgt = "<strong>Ctrl+C copies the selection</strong> (Windows und Linux): Ist Text markiert, kopiert <kbd>Ctrl+C</kbd> ihn, statt abzubrechen, und die Markierung verschwindet. Ohne Markierung bricht <kbd>Ctrl+C</kbd> wie immer ab. Wenn also Text markiert ist und Sie einen Befehl stoppen müssen, drücken Sie <kbd>Ctrl+C</kbd> zweimal: der erste Druck kopiert, der zweite bricht ab."
+
+[segments.9d6e536fe775]
+pages = ["docs/getting-started"]
+fact = true
+src = "<strong>Ctrl+V pastes</strong> (Windows and Linux): <kbd>Ctrl+V</kbd> pastes as <kbd>Ctrl+Shift+V</kbd> does, through the same Enter check. It is a separate option because programs use <kbd>Ctrl+V</kbd> too: vim for block selection, and shells to type the next key as it is. With it on, they no longer get it."
+tgt = "<strong>Ctrl+V pastes</strong> (Windows und Linux): <kbd>Ctrl+V</kbd> fügt ein wie <kbd>Ctrl+Shift+V</kbd>, mit derselben Prüfung vor Enter. Es ist eine eigene Option, weil auch Programme <kbd>Ctrl+V</kbd> nutzen: vim für die Blockauswahl und Shells, um die nächste Taste unverändert einzugeben. Ist sie an, bekommen diese die Taste nicht mehr."
+
+[segments.18ab0df71e84]
+pages = ["docs/getting-started"]
+fact = true
+src = "In PROD sessions these options never apply. <kbd>Ctrl+C</kbd> always interrupts, <kbd>Ctrl+V</kbd> always goes to the program, and the mouse never pastes. The selection stays, and a note at the top of the pane names <kbd>Ctrl+Shift+C</kbd> or <kbd>Ctrl+Shift+V</kbd>."
+tgt = "In PROD-Sitzungen gelten diese Optionen nie. <kbd>Ctrl+C</kbd> bricht immer ab, <kbd>Ctrl+V</kbd> geht immer an das Programm, und die Maus fügt nie ein. Die Markierung bleibt, und ein Hinweis oben im Bereich nennt <kbd>Ctrl+Shift+C</kbd> oder <kbd>Ctrl+Shift+V</kbd>."
+
 [segments.23557a27dcea]
 pages = ["docs/getting-started"]
 fact = true
@@ -13560,6 +13608,12 @@ pages = ["docs/features"]
 fact = true
 src = "Scrollback search, a paste guard (asks before multi-line pastes; on PROD before any paste with a line break), working-directory tracking, per-pane font zoom."
 tgt = "Suche im Scrollback, ein Einfügeschutz (fragt vor mehrzeiligem Einfügen; bei PROD vor jedem Einfügen mit Zeilenumbruch), Verfolgung des Arbeitsverzeichnisses, Schriftzoom pro Bereich."
+
+[segments.51a90193bdbc]
+pages = ["docs/features"]
+fact = true
+src = '''Copy and paste with <kbd>Ctrl+Shift+C</kbd> / <kbd>Ctrl+Shift+V</kbd> (⌘C / ⌘V on the Mac); optional copy on select, paste with a mouse button and, on Windows and Linux, <kbd>Ctrl+C</kbd> copies a selection and <kbd>Ctrl+V</kbd> pastes. None of the options apply in PROD sessions (<a href="/docs/getting-started#copy-paste">how it works</a>).'''
+tgt = '''Kopieren und Einfügen mit <kbd>Ctrl+Shift+C</kbd> / <kbd>Ctrl+Shift+V</kbd> (⌘C / ⌘V auf dem Mac); optional Kopieren beim Markieren, Einfügen mit einer Maustaste und unter Windows und Linux Kopieren einer Markierung mit <kbd>Ctrl+C</kbd> und Einfügen mit <kbd>Ctrl+V</kbd>. In PROD-Sitzungen gilt keine dieser Optionen (<a href="/docs/getting-started#copy-paste">so funktioniert es</a>).'''
 
 [segments.60fef63c1a6f]
 pages = ["docs/features"]

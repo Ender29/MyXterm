@@ -183,6 +183,7 @@ enum Group {
     Via,
     OpenIn,
     Become,
+    KeepAlive,
     SignIn,
     Env,
     Pages,
@@ -211,6 +212,7 @@ impl Group {
             Group::Via => "g-via",
             Group::OpenIn => "g-open-in",
             Group::Become => "g-become",
+            Group::KeepAlive => "g-keep-alive",
             Group::SignIn => "g-sign-in",
             Group::Env => "g-env",
             Group::Pages => "g-pages",
@@ -377,6 +379,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
                     G::OpenIn.into(),
                     C::RequireNla.into(),
                     C::LegacyGraphics.into(),
+                    G::KeepAlive.into(),
                 ]);
             } else {
                 o.push(G::OpenIn.into());
@@ -731,6 +734,8 @@ pub struct SessionEditor {
     require_nla: bool,
     /// RDP in a tab: no graphics pipeline (bitmap updates only).
     legacy_graphics: bool,
+    /// RDP in a tab: keep-alive interval in minutes (issue #288), None = off.
+    keep_alive: Option<u16>,
     /// VNC in a tab: TLS only (sessions.toml `require_tls`).
     require_tls: bool,
     /// VNC: what was recorded for (via, host, port) when the editor opened, when the tunnel hosts arrived or after
@@ -1247,6 +1252,7 @@ impl SessionEditor {
             embed: base.desktop.embed,
             require_nla: base.desktop.nla == myxterm_sessions::RdpNla::Require,
             legacy_graphics: base.desktop.legacy_graphics,
+            keep_alive: base.desktop.keep_alive(),
             require_tls: base.desktop.require_tls,
             // A tunnelled identity needs the via session's host: read once the tunnel hosts arrive.
             vnc_tls_known: (base.kind == Kind::Vnc
@@ -1592,6 +1598,7 @@ impl SessionEditor {
                         myxterm_sessions::RdpNla::Prefer
                     },
                     legacy_graphics: rdp && self.legacy_graphics,
+                    keep_alive_mins: self.keep_alive.filter(|_| rdp),
                     // The user's own tick only: a lock derived from PROD or the TLS record is never written here.
                     require_tls: !rdp && self.require_tls,
                 };
@@ -4120,6 +4127,7 @@ impl SessionEditor {
                     |t| t.legacy_graphics = !t.legacy_graphics,
                     cx,
                 ))
+                .child(self.keep_alive_choices(cx))
             } else {
                 self.vnc_security(open, cx)
             }
@@ -4213,6 +4221,55 @@ impl SessionEditor {
     }
 
     /// VNC in a tab: Require TLS (ticked and locked when PROD or a record decides it) and "Forget TLS record…".
+    /// RDP keep-alive (issue #288): off, or one of a few intervals just under the usual idle locks (5, 10, 15
+    /// and 30 minutes). Applies to the MyXterm tab only; the system app has its own settings.
+    fn keep_alive_choices(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let mut items = vec![{
+            let on = self.keep_alive.is_none();
+            (
+                Self::chip("keep-alive-off".into(), "Off".to_string(), on, cx),
+                on,
+                pick(|this, _, _| this.keep_alive = None),
+            )
+        }];
+        for m in myxterm_sessions::KEEP_ALIVE_MINS {
+            let on = self.keep_alive == Some(m);
+            items.push((
+                Self::chip(format!("keep-alive-{m}").into(), format!("{m} min"), on, cx),
+                on,
+                pick(move |this, _, _| this.keep_alive = Some(m)),
+            ));
+        }
+        let note = if self.editor_prod() && self.keep_alive.is_some() {
+            (
+                color::WARN,
+                "PROD: the remote stays signed in while you are away. Lock your own computer when you leave it.",
+            )
+        } else {
+            (
+                color::TEXT_TERTIARY,
+                "While the tab is idle, moves the remote pointer one pixel and back at this interval so the remote doesn't lock or sign you out. No keys are sent. MyXterm tab only.",
+            )
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .child(Self::label("Keep alive"))
+            .child(self.choices(
+                Group::KeepAlive,
+                div().flex().flex_wrap().gap_1(),
+                items,
+                cx,
+            ))
+            .child(
+                div()
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(note.0))
+                    .child(note.1),
+            )
+    }
+
     fn vnc_security(&self, mut col: gpui::Div, cx: &mut Context<Self>) -> gpui::Div {
         // A PROD session sent to the system app is a stated decision: MyXterm can't check its encryption there
         // (VNC-DEFAULT B1).
@@ -5224,6 +5281,7 @@ mod tests {
                     g(G::OpenIn),
                     c(C::RequireNla),
                     c(C::LegacyGraphics),
+                    g(G::KeepAlive),
                     g(G::SignIn),
                     f(F::Name),
                     g(G::Env),
@@ -5554,6 +5612,7 @@ mod tests {
                 G::Via,
                 G::OpenIn,
                 G::Become,
+                G::KeepAlive,
                 G::SignIn,
                 G::Env,
                 G::Pages,
@@ -6012,6 +6071,46 @@ mod env_custom_ui_tests {
             saved(&ed, cx).as_deref(),
             Some("tmux attach"),
             "a custom command stays"
+        );
+    }
+
+    /// Issue #288: RDP keep-alive is off for a new session, a chip saves the interval, Off clears it, and a session
+    /// turned into VNC drops it.
+    #[gpui::test]
+    fn rdp_keep_alive_is_picked_in_the_editor_and_saved(cx: &mut TestAppContext) {
+        let mut e = myxterm_sessions::entry("desk", "192.0.2.10", Some("admin"), None);
+        e.kind = Kind::Rdp;
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        let saved = |ed: &Entity<SessionEditor>, cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("the form is valid")
+                .desktop
+                .keep_alive()
+        };
+        assert_eq!(saved(&ed, cx), None, "off by default");
+        assert!(
+            cx.update(|_, cx| tab_order(&ed.read(cx).shape(cx)))
+                .contains(&Stop::Group(Group::KeepAlive))
+        );
+        focus(&ed, Stop::Group(Group::KeepAlive), cx);
+        cx.simulate_keystrokes("right right right");
+        assert_eq!(saved(&ed, cx), Some(9), "Off, 1, 4, 9");
+        cx.simulate_keystrokes("end");
+        assert_eq!(saved(&ed, cx), Some(29));
+        cx.simulate_keystrokes("home");
+        assert_eq!(saved(&ed, cx), None);
+        ed.update(cx, |e, _| {
+            e.keep_alive = Some(4);
+            e.kind = Kind::Vnc;
+        });
+        assert_eq!(saved(&ed, cx), None, "VNC has no keep-alive");
+        assert!(
+            !cx.update(|_, cx| tab_order(&ed.read(cx).shape(cx)))
+                .contains(&Stop::Group(Group::KeepAlive))
         );
     }
 
