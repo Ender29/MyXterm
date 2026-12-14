@@ -5906,6 +5906,12 @@ fact = true
 src = '''Apple Remote Desktop (screen sharing) sessions <span class="st st-planned">planned</span> <span class="id">PROTO-109</span>'''
 tgt = '''Sessões do Apple Remote Desktop (compartilhamento de tela) <span class="st st-planned">planejado</span> <span class="id">PROTO-109</span>'''
 
+[segments.0934bfa40feb]
+pages = ["roadmap"]
+fact = true
+src = '''RDP device redirection: sound from the remote computer, microphone, local folders as drives, and printers; each off by default, chosen per session and shown while it is on. Until then, choose the system RDP app in Settings if you need sound <span class="st st-planned">planned</span> <span class="id">PROTO-107</span>'''
+tgt = '''Redirecionamento de dispositivos no RDP: som do computador remoto, microfone, pastas locais como unidades e impressoras; cada um desligado por padrão, escolhido por sessão e indicado enquanto estiver ativo. Até lá, se precisar de som, escolha o app RDP do sistema nas Configurações <span class="st st-planned">planejado</span> <span class="id">PROTO-107</span>'''
+
 [segments.b68dfda0d79f]
 pages = ["roadmap"]
 fact = true
