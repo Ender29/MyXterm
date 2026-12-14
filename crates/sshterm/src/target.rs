@@ -63,6 +63,8 @@ pub struct Target {
     pub proxy: Option<Proxy>,
     /// X11 forwarding for the shell (SSH-018); `None` = off.
     pub x11: Option<X11Mode>,
+    /// Runs instead of the login shell, on the PTY (the session's remote command, issue #292); `None` = the shell.
+    pub command: Option<String>,
 }
 
 impl Target {
@@ -77,6 +79,7 @@ impl Target {
             term: "xterm-256color".into(),
             proxy: None,
             x11: None,
+            command: None,
         }
     }
 
