@@ -6042,6 +6042,8 @@ mod env_custom_ui_tests {
         let (ed, cx) = open(cx, None);
         ed.update(cx, |e, cx| {
             e.page = Page::Advanced;
+            // A remote command needs system OpenSSH (the built-in engine, Windows' default, refuses it).
+            e.engine = myxterm_sessions::Engine::System;
             cx.notify();
         });
         cx.run_until_parked();
