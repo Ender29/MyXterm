@@ -11,14 +11,14 @@ alternative that also runs natively on Mac and Linux.
 [![CI](https://github.com/adramelech/MyXterm/actions/workflows/ci.yml/badge.svg)](https://github.com/adramelech/MyXterm/actions/workflows/ci.yml)
 [![Security](https://github.com/adramelech/MyXterm/actions/workflows/security.yml/badge.svg)](https://github.com/adramelech/MyXterm/actions/workflows/security.yml)
 [![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to/)
-![Status: stable release v0.1.2](https://img.shields.io/badge/status-stable%20v0.1.2-green.svg)
+![Status: stable release v0.1.3](https://img.shields.io/badge/status-stable%20v0.1.3-green.svg)
 ![Rust 1.100](https://img.shields.io/badge/rust-1.100-dea584.svg)
 
 ![MyXterm connection manager: the Hosts page with saved SSH hosts tagged PROD, STG and LAB, dark theme](docs/screenshots/hosts-dark.png)
 
 </div>
 
-> **Status: [v0.1.2](https://github.com/adramelech/MyXterm/releases/tag/v0.1.2) is the latest stable release** (0.1.2 fixes what users reported after 0.1.0: the mouse in mc, htop, vim and tmux, `~/.ssh/config` jump hosts, window size and place, RDP with RDS licensing).
+> **Status: [v0.1.3](https://github.com/adramelech/MyXterm/releases/tag/v0.1.3) is the latest stable release** (0.1.3 fixes the Windows 10 1809 window and adds a font picker, your own terminal colours, opt-in Ctrl+C / Ctrl+V, a remembered layout and VNC in a MyXterm tab).
 > MyXterm runs day to day on macOS (Apple Silicon); Intel Macs have their own package (`myxterm-macos-x86_64-<tag>.dmg`). Builds for Windows, macOS and Linux are on
 > [GitHub Releases](https://github.com/adramelech/MyXterm/releases) and the
 > [download page](https://myxterm.org/download), or build from source. **macOS builds are signed with Developer ID and

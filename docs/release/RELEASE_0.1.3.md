@@ -33,6 +33,34 @@ Follow `docs/release/RELEASE_0.1.0.md` sections 2 to 6 with these differences.
 The candidate (the preview build of the release pull request's merge commit) is installed and started on the lab
 machines before the tag; the results are recorded here by the pages pull request.
 
+Candidate: `preview-93ca422`, the build of merge commit 93ca422a, which is the commit tagged `v0.1.3`. The files
+tested match that pre-release's `SHA256SUMS`. Windows input was real mouse and keyboard events in the console
+session; the SSH target was a lab Linux machine, reached with the built-in engine on Windows (host key checked against
+the server's fingerprint) and system OpenSSH on Linux. Each terminal check wrote a proof file that was then read back.
+
+| Check | Windows 11 `.msi` | Windows 11 `.zip` | Windows 10 1809 `.msi` | Windows 10 1809 `.zip` | Rocky Linux 9 `.rpm` | macOS |
+|---|---|---|---|---|---|---|
+| Installs / unpacks, `--self-check` | pass | pass | pass | pass | pass (dnf) | not verified |
+| Starts, window appears | pass | pass | pass | pass | pass (Xvfb, no desktop) | not verified |
+| Title-bar drag moves the window | pass | pass | pass | pass | n/a (no window manager) | not verified |
+| Maximize / restore / minimize by click | not run | pass | pass | pass | n/a | not verified |
+| Close button | not run | pass (asks first: live session) | pass (exits) | pass (asks first: live session) | n/a | not verified |
+| Settings opens | pass | pass | pass | pass | pass | not verified |
+| Local terminal (proof file) | pass | pass | pass | pass | pass | not verified |
+| SSH to a lab Linux VM (proof file) | pass | pass | pass | pass | pass | not verified |
+| Files panel lists the remote home | pass | pass | pass | pass | pass | not verified |
+
+macOS: the release build's app and `.dmg` were signed with Developer ID, notarized by Apple (Accepted) and stapled
+in CI (`sign-macos`, arm64 and x86_64). It was not started by hand.
+
+Also checked by hand on Windows 11 with the built-in engine: become root (#292) with `sudo -i` (a root shell, and
+"the remote command ended" after `exit`) and `su -` (the password prompt; Ctrl+C ends it), the paste preview (#226),
+Cascadia Mono and custom ANSI colours in a terminal (#311, #238). The news post's screenshots come from this run.
+
+Observations, not blockers: the Files panel shows the listing from when SFTP connected (a file created just before
+needs a refresh); a `sessions.toml` parse error banner draws its text above its box; after a forced kill
+(`taskkill /f`) on Windows the local PowerShell of an open tab keeps running.
+
 ## Not tested by hand (automated tests only)
 
 The custom colours (#238), paste preview (#226), closing without the question (#227), middle-click (#259), Ctrl+C /
