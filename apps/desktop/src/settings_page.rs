@@ -24,7 +24,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 38] = [
+pub(crate) const SETTINGS: [SettingDef; 39] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -301,6 +301,25 @@ pub(crate) const SETTINGS: [SettingDef; 38] = [
             "vim",
             "shortcut",
             "keyboard",
+        ],
+        needs: Needs::Now,
+    },
+    // Issue #227. PROD sessions always ask (UI_SPEC §5), whatever this says.
+    SettingDef {
+        id: "confirm_close",
+        section: "Terminal",
+        label: "Confirm closing live sessions",
+        help: "On: closing a tab or split pane with a connected session or a running program asks first. Off: it closes at once. PROD sessions, a running Run on hosts and quitting MyXterm always ask.",
+        synonyms: &[
+            "close",
+            "close tab",
+            "confirm",
+            "confirmation",
+            "ask",
+            "don't ask",
+            "warning",
+            "disconnect",
+            "prompt",
         ],
         needs: Needs::Now,
     },
@@ -643,6 +662,7 @@ impl Workspace {
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
             "mouse_paste" => self.mouse_paste != d.mouse_paste,
             "ctrl_page_tabs" => self.ctrl_page_tabs != d.ctrl_page_switches_tabs,
+            "confirm_close" => self.confirm_close != d.confirm_close_live,
             "ctrl_c_copies" => self.ctrl_c_copies != d.ctrl_c_copies,
             "ctrl_v_pastes" => self.ctrl_v_pastes != d.ctrl_v_pastes,
             "recent" => !self.recent.is_empty(),
@@ -692,6 +712,7 @@ impl Workspace {
                 crate::terminal_view::set_ctrl_page_tabs(self.ctrl_page_tabs);
                 window.refresh();
             }
+            "confirm_close" => self.confirm_close = d.confirm_close_live,
             "ctrl_c_copies" => {
                 self.ctrl_c_copies = d.ctrl_c_copies;
                 crate::terminal_view::set_ctrl_c_copies(self.ctrl_c_copies);
@@ -993,6 +1014,19 @@ impl Workspace {
                         crate::terminal_view::set_ctrl_page_tabs(ws.ctrl_page_tabs);
                         ws.save_settings();
                         w.refresh();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "confirm_close" => self
+                .switch(
+                    "set-confirm-close",
+                    self.confirm_close,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.confirm_close = !ws.confirm_close;
+                        ws.save_settings();
                         cx.notify();
                     },
                 )
@@ -1650,7 +1684,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 38] = [
+const SETTING_RESET_IDS: [&str; 39] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -1673,6 +1707,7 @@ const SETTING_RESET_IDS: [&str; 38] = [
     "reset-copy-on-select",
     "reset-mouse-paste",
     "reset-ctrl-page-tabs",
+    "reset-confirm-close",
     "reset-ctrl-c-copies",
     "reset-ctrl-v-pastes",
     "reset-option-meta",

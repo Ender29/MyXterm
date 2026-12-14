@@ -210,6 +210,11 @@ pub struct Settings {
     /// go to the program (ESC [5;5~ / ESC [6;5~, vim -p tabs), and tabs switch with Ctrl+Tab / Ctrl+Shift+Tab.
     #[serde(default = "yes")]
     pub ctrl_page_switches_tabs: bool,
+    /// "Confirm closing live sessions" (TERM-105, issue #227). On by default. Off: a tab or split pane whose live
+    /// sessions are all non-PROD closes without the close sheet. PROD sessions, a running Run on hosts and quitting
+    /// still ask (UI_SPEC §5).
+    #[serde(default = "yes")]
+    pub confirm_close_live: bool,
     /// "Ctrl+C copies the selection" (TERM-127, Windows Terminal style; Windows and Linux). Off by default. On: Ctrl+C
     /// with a selection copies it and sends nothing, so the next Ctrl+C interrupts; never in a PROD pane.
     #[serde(default)]
@@ -458,6 +463,7 @@ impl Default for Settings {
             copy_on_select: false,
             mouse_paste: MousePaste::Off,
             ctrl_page_switches_tabs: true,
+            confirm_close_live: true,
             ctrl_c_copies: false,
             ctrl_v_pastes: false,
             rdp_clipboard: true,
@@ -832,6 +838,18 @@ mod tests {
         assert!(!s.ctrl_page_switches_tabs);
         let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
         assert!(!back.ctrl_page_switches_tabs);
+    }
+
+    /// Issue #227: closing a live session asks unless turned off; an older file keeps asking.
+    #[test]
+    fn closing_live_sessions_asks_by_default_and_round_trips() {
+        assert!(Settings::default().confirm_close_live);
+        let s: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(s.confirm_close_live);
+        let s: Settings = toml::from_str("confirm_close_live = false").expect("off");
+        assert!(!s.confirm_close_live);
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert!(!back.confirm_close_live);
     }
 
     /// Discussion #90: copy on select and mouse paste are opt-in on every OS and round-trip.
