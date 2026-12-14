@@ -450,6 +450,27 @@ pub struct DesktopOptions {
     /// becomes unreadable for an older build when the user really set it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub require_tls: bool,
+    /// RDP in a tab (issue #288): every this many minutes without input, nudge the remote pointer one pixel and
+    /// back, so the remote session doesn't lock or log off on its idle timeout. `None`: off (the default). Never
+    /// a key. Written only when set. Values are clamped to [`KEEP_ALIVE_MINS`] when used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_alive_mins: Option<u16>,
+}
+
+/// The keep-alive intervals the session editor offers, in minutes (issue #288). A hand-edited value is clamped to
+/// the first and last.
+pub const KEEP_ALIVE_MINS: [u16; 5] = [1, 4, 9, 14, 29];
+
+impl DesktopOptions {
+    /// The keep-alive interval in effect, in minutes, clamped to the offered range; `None`: off.
+    pub fn keep_alive(&self) -> Option<u16> {
+        self.keep_alive_mins.filter(|m| *m > 0).map(|m| {
+            m.clamp(
+                KEEP_ALIVE_MINS[0],
+                KEEP_ALIVE_MINS[KEEP_ALIVE_MINS.len() - 1],
+            )
+        })
+    }
 }
 
 /// What the file may hold: [`DesktopOptions`] plus keys only read for older files.
@@ -470,6 +491,8 @@ struct DesktopOptionsFile {
     legacy_graphics: bool,
     #[serde(default)]
     require_tls: bool,
+    #[serde(default)]
+    keep_alive_mins: Option<u16>,
     /// Before RDP_TLS_GFX: "allow TLS without NLA". It maps to `prefer`, which is the default now; an explicit `nla`
     /// beside it wins (both present: the stricter one, since `tls_without_nla` can only loosen).
     #[serde(default)]
@@ -491,6 +514,7 @@ impl From<DesktopOptionsFile> for DesktopOptions {
             nla,
             legacy_graphics: f.legacy_graphics,
             require_tls: f.require_tls,
+            keep_alive_mins: f.keep_alive_mins,
         }
     }
 }
@@ -2453,6 +2477,37 @@ mod tests {
         assert_eq!(d.embed, Some(false));
         assert_eq!(d.nla, RdpNla::Require);
         assert!(d.legacy_graphics);
+    }
+
+    /// Issue #288: the RDP keep-alive is off and absent by default, round-trips, and a hand-edited value is clamped.
+    #[test]
+    fn rdp_keep_alive_round_trips_and_is_absent_by_default() {
+        let p = tmp("rdp-keep-alive");
+        let mut s = Store::load(&p).expect("load");
+        let mut rdp = entry("desk", "desk01.lab.example", None, None);
+        rdp.kind = Kind::Rdp;
+        let plain = s.add(rdp.clone()).expect("add");
+        assert!(
+            !std::fs::read_to_string(&p)
+                .expect("read")
+                .contains("keep_alive")
+        );
+        rdp.desktop.keep_alive_mins = Some(4);
+        let id = s.add(rdp).expect("add");
+        assert!(
+            std::fs::read_to_string(&p)
+                .expect("read")
+                .contains("keep_alive_mins = 4")
+        );
+        let r = Store::load(&p).expect("reload");
+        assert_eq!(r.get(&id).expect("rdp").desktop.keep_alive(), Some(4));
+        assert_eq!(r.get(&plain).expect("rdp").desktop.keep_alive(), None);
+        let d = |m| DesktopOptions {
+            keep_alive_mins: Some(m),
+            ..DesktopOptions::default()
+        };
+        assert_eq!(d(0).keep_alive(), None, "0 is off");
+        assert_eq!(d(1000).keep_alive(), Some(29));
     }
 
     /// PROTO-004: `require_tls` is written only when ticked and reads back.
