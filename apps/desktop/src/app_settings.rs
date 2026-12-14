@@ -210,6 +210,19 @@ pub struct Settings {
     /// go to the program (ESC [5;5~ / ESC [6;5~, vim -p tabs), and tabs switch with Ctrl+Tab / Ctrl+Shift+Tab.
     #[serde(default = "yes")]
     pub ctrl_page_switches_tabs: bool,
+    /// "Confirm closing live sessions" (TERM-105, issue #227). On by default. Off: a tab or split pane whose live
+    /// sessions are all non-PROD closes without the close sheet. PROD sessions, a running Run on hosts and quitting
+    /// still ask (UI_SPEC §5).
+    #[serde(default = "yes")]
+    pub confirm_close_live: bool,
+    /// "Ctrl+C copies the selection" (TERM-127, Windows Terminal style; Windows and Linux). Off by default. On: Ctrl+C
+    /// with a selection copies it and sends nothing, so the next Ctrl+C interrupts; never in a PROD pane.
+    #[serde(default)]
+    pub ctrl_c_copies: bool,
+    /// "Ctrl+V pastes" (TERM-127; Windows and Linux). Off by default: Ctrl+V is vim's block selection and the
+    /// shell's literal next character. Never in a PROD pane.
+    #[serde(default)]
+    pub ctrl_v_pastes: bool,
     /// "Clipboard in RDP tabs" (docs/design/RDP_CLIPBOARD.md §6). Off: the clipboard channel isn't registered.
     #[serde(default = "yes")]
     pub rdp_clipboard: bool,
@@ -450,6 +463,9 @@ impl Default for Settings {
             copy_on_select: false,
             mouse_paste: MousePaste::Off,
             ctrl_page_switches_tabs: true,
+            confirm_close_live: true,
+            ctrl_c_copies: false,
+            ctrl_v_pastes: false,
             rdp_clipboard: true,
             restore_last_session: false,
             option_as_meta: OptionAsMeta::Off,
@@ -824,7 +840,33 @@ mod tests {
         assert!(!back.ctrl_page_switches_tabs);
     }
 
+    /// Issue #227: closing a live session asks unless turned off; an older file keeps asking.
+    #[test]
+    fn closing_live_sessions_asks_by_default_and_round_trips() {
+        assert!(Settings::default().confirm_close_live);
+        let s: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(s.confirm_close_live);
+        let s: Settings = toml::from_str("confirm_close_live = false").expect("off");
+        assert!(!s.confirm_close_live);
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert!(!back.confirm_close_live);
+    }
+
     /// Discussion #90: copy on select and mouse paste are opt-in on every OS and round-trip.
+    #[test]
+    fn ctrl_c_copies_and_ctrl_v_pastes_are_off_by_default_and_round_trip() {
+        let d = Settings::default();
+        assert!(!d.ctrl_c_copies && !d.ctrl_v_pastes);
+        let s: Settings = toml::from_str("").expect("empty");
+        assert!(!s.ctrl_c_copies && !s.ctrl_v_pastes);
+        let s: Settings = toml::from_str("ctrl_c_copies = true\nctrl_v_pastes = true").expect("on");
+        assert!(s.ctrl_c_copies && s.ctrl_v_pastes);
+        let back = toml::to_string(&s).expect("serialize");
+        assert!(back.contains("ctrl_c_copies = true"), "{back}");
+        let again: Settings = toml::from_str(&back).expect("parse");
+        assert!(again.ctrl_c_copies && again.ctrl_v_pastes);
+    }
+
     #[test]
     fn copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip() {
         let d = Settings::default();
