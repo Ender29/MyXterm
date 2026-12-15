@@ -1444,9 +1444,11 @@ impl FilesPanel {
         self.probe_now(cx);
     }
 
-    /// One more connect-time question, at the next delay; gives up after [`PROBE_RETRY_DELAYS`].
+    /// One more connect-time question, at the next delay; gives up after [`PROBE_RETRY_DELAYS`]. Also runs after a
+    /// successful answer: right at connect the first answer can name a folder the shell is only about to leave (or
+    /// sshd's own), and the shell's real folder is only there a moment later.
     fn retry_probe(&mut self, cx: &mut Context<Self>) {
-        if !self.follow || self.osc7_seen || self.term_cwd.is_some() {
+        if !self.follow || self.osc7_seen {
             return;
         }
         let Some(delay) = PROBE_RETRY_DELAYS.get(self.probe_retry as usize).copied() else {
@@ -1485,21 +1487,22 @@ impl FilesPanel {
         match t {
             myxterm_files::TermFolder::Here(path) => {
                 self.probe_unknown = false;
-                self.probe_retry = 0;
                 // The answer comes from the bound host's own /proc over the bound connection: it is on this host.
                 let host = self.bound_hosts.first().cloned().unwrap_or_default();
                 self.term_cwd = Some(WorkingDir { host, path });
                 if self.follow || goto {
                     self.go_to_terminal_folder(cx);
                 }
+                // Check again shortly: the login shell may still be changing into its start folder.
+                self.retry_probe(cx);
             }
             myxterm_files::TermFolder::Elsewhere(program) => {
                 self.probe_unknown = false;
-                self.probe_retry = 0;
                 self.term_cwd = Some(WorkingDir {
                     host: format!("via {program}"),
                     path: "/".into(),
                 });
+                self.retry_probe(cx);
             }
             myxterm_files::TermFolder::Unknown => {
                 self.probe_unknown = true;
