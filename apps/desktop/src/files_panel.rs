@@ -897,6 +897,12 @@ impl FilesPanel {
                     _ => self.list.path.clone(), // reconnected: stay where the user was
                 };
                 self.navigate(start, Pending::Browse, cx);
+                // A shell without OSC 7 (most servers) never says where it is. Ask the server once as soon as the
+                // connection is up, so the panel opens in the terminal's folder instead of the home folder;
+                // otherwise the first answer only came after the user pressed Enter in the terminal.
+                if self.follow && !self.osc7_seen {
+                    self.probe_now(cx);
+                }
             }
             Conn::Ready => {}
             Conn::Starting | Conn::Waiting => self.loading = false,
