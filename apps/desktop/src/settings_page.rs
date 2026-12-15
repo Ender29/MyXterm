@@ -411,7 +411,7 @@ pub(crate) const SETTINGS: [SettingDef; 42] = [
         id: "files_follow_terminal",
         section: "Files",
         label: "Follow terminal folder by default",
-        help: "New Files panels start by following the terminal's folder (OSC 7, or the server's /proc when the shell sends none). Switching it in a panel is remembered for that session and wins over this default. A folder reported for another host is never followed.",
+        help: "New Files panels start by following the terminal's folder (OSC 7, or the server's /proc when the shell sends none). Switching it in a panel is remembered for that session and wins over this default. Changing this switch also clears remembered choices that contradict it, and open panels follow at once. A folder reported for another host is never followed.",
         synonyms: &[
             "follow",
             "terminal folder",
@@ -758,7 +758,9 @@ impl Workspace {
             "language" => return self.set_language_choice(d.language, cx),
             "command_bar_pinned" => self.bar_pinned = d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
-            "files_follow_terminal" => self.files_follow_terminal = d.files_follow_terminal,
+            "files_follow_terminal" => {
+                return self.set_files_follow_default(d.files_follow_terminal, cx);
+            }
             "files_auto_open" => self.files_auto = d.files_auto_open,
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
@@ -1133,11 +1135,7 @@ impl Workspace {
                         self.files_follow_terminal,
                         locked.is_none(),
                         cx,
-                        |ws, _, cx| {
-                            ws.files_follow_terminal = !ws.files_follow_terminal;
-                            ws.save_settings();
-                            cx.notify();
-                        },
+                        |ws, _, cx| ws.set_files_follow_default(!ws.files_follow_terminal, cx),
                     ))
                     .when(remembered > 0, |d| {
                         d.child(

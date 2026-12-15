@@ -1374,6 +1374,23 @@ impl FilesPanel {
         }
     }
 
+    /// Switches following without recording a choice: used when the Settings default changes, so open panels
+    /// follow the new default at once instead of waiting for a new panel.
+    pub(crate) fn set_follow(&mut self, on: bool, cx: &mut Context<Self>) {
+        if self.follow == on {
+            return;
+        }
+        self.follow = on;
+        if on {
+            self.go_to_terminal_folder(cx);
+            self.probe_now(cx);
+        } else {
+            self.probe_task = None;
+            self.probe_unknown = false;
+        }
+        cx.notify();
+    }
+
     fn toggle_follow(&mut self, cx: &mut Context<Self>) {
         self.follow = !self.follow;
         cx.emit(FilesEvent::FollowChanged(self.follow));

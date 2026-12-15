@@ -160,6 +160,10 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
     ("Saved passwords", "已保存的密码"),
     ("Check for updates", "检查更新"),
     ("Follow terminal folder by default", "默认跟随终端目录"),
+    (
+        "New Files panels start by following the terminal's folder (OSC 7, or the server's /proc when the shell sends none). Switching it in a panel is remembered for that session and wins over this default. Changing this switch also clears remembered choices that contradict it, and open panels follow at once. A folder reported for another host is never followed.",
+        "新的文件面板会跟随终端所在目录（OSC 7，或 shell 不发送时查询服务器 /proc）。在面板里手动切换会记住该会话的选择，并优先于此默认值。切换此开关会清除与它冲突的会话记忆，已打开的面板立即生效。其他主机上报的目录不会被跟随。",
+    ),
     ("Clearing remembered choices", "清除已记住的选择"),
     // ---- Settings: short help (the rest stays English until translated) ----
     (

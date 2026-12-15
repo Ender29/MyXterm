@@ -2943,6 +2943,46 @@ impl Workspace {
         self.save_settings();
     }
 
+    /// Settings → Files → "Follow terminal folder by default" changed by the user.
+    fn set_files_follow_default(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.files_follow_terminal = on;
+        // The explicit switch is the newest intent: drop memories that contradict it, so switching it on starts
+        // following everywhere instead of being overridden forever by an earlier per-session "off".
+        if on {
+            self.files_follow_off.clear();
+        } else {
+            self.files_follow_on.clear();
+        }
+        self.save_settings();
+        self.apply_files_follow_to_open(cx);
+        cx.notify();
+    }
+
+    /// Applies the current default to Files panels that are already open and have no remembered choice of their own.
+    fn apply_files_follow_to_open(&mut self, cx: &mut Context<Self>) {
+        let default = self.files_follow_terminal;
+        let mut panels: Vec<(Entity<FilesPanel>, String)> = Vec::new();
+        for tab in &self.tabs {
+            let Tab::Terminal(t) = tab else { continue };
+            for pane in &t.panes {
+                let Some(panel) = pane.files.clone() else {
+                    continue;
+                };
+                let Identity::Ssh(target) = pane.view.read(cx).identity().clone() else {
+                    continue;
+                };
+                panels.push((panel, files_follow_key(pane.session.as_deref(), &target)));
+            }
+        }
+        for (panel, key) in panels {
+            let overridden = self.files_follow_on.iter().any(|k| k == &key)
+                || self.files_follow_off.iter().any(|k| k == &key);
+            if !overridden {
+                panel.update(cx, |p, cx| p.set_follow(default, cx));
+            }
+        }
+    }
+
     /// The target key of the pane showing `view` (its saved session's id, else a hash of the destination).
     fn files_follow_key_for(&self, view: &Entity<TerminalView>, cx: &App) -> Option<String> {
         let ti = self.tabs.iter().position(
