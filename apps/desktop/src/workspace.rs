@@ -26,6 +26,8 @@ use myxterm_terminal::{Command, StreamSpec};
 
 /// How long quitting waits for session logs to reach the disk (F-SEC-3).
 const LOG_FLUSH_AT_QUIT: std::time::Duration = std::time::Duration::from_secs(2);
+/// How many targets remember their own "follow the terminal folder" switch (SFTP-003). Oldest keys are dropped.
+const FILES_FOLLOW_MAX: usize = 512;
 const SIDEBAR_W: f32 = 260.0;
 
 /// Sidebar width: 260 px, narrower in small windows (never below 200) so the content keeps room.
@@ -443,6 +445,15 @@ pub struct Workspace {
     /// The palette's host texts and the scored hosts of its last query (scored once per keystroke).
     palette_hosts: std::cell::RefCell<crate::host_index::PaletteHosts>,
     theme_choice: crate::app_settings::ThemeChoice,
+    /// Settings → Appearance → Language (MyXterm's own text only).
+    language: crate::i18n::LanguageChoice,
+    /// Settings → Files → follow the terminal folder by default (SFTP-003).
+    files_follow_terminal: bool,
+    /// Per-target follow choices the user made by hand: keys only, never host names (see [`files_follow_key`]).
+    files_follow_on: Vec<String>,
+    files_follow_off: Vec<String>,
+    /// Settings → Files → "Open with…": extension → program, handed to each new Files panel.
+    open_with: std::collections::BTreeMap<String, String>,
     /// Command bar (DES-006): a layout row when pinned; when unpinned it takes no space and shows as an
     /// overlay only on an explicit request (`bar_peek`), so it never resizes a terminal.
     bar_pinned: bool,
@@ -746,6 +757,74 @@ pub(crate) fn target_from_entry(e: &Entry) -> Result<SshTarget, String> {
     })
 }
 
+/// A stable key for per-target Files preferences (SFTP-003). A saved session uses its id; a temporary target uses a
+/// SHA-256 of user, host and port, so `settings.toml` never holds a host name for this feature. The prefix keeps the
+/// two kinds apart if an id ever looks like a hash.
+pub(crate) fn files_follow_key(session: Option<&str>, target: &SshTarget) -> String {
+    if let Some(id) = session.filter(|id| !id.is_empty()) {
+        return format!("s:{id}");
+    }
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(b"myxterm.files.follow\0");
+    h.update(target.user.as_deref().unwrap_or("").as_bytes());
+    h.update(b"\0");
+    h.update(target.host.as_bytes());
+    h.update(b"\0");
+    h.update(target.port.unwrap_or(22).to_string().as_bytes());
+    let digest = h.finalize();
+    let mut hex = String::with_capacity(32);
+    for b in &digest[..16] {
+        hex.push_str(&format!("{b:02x}"));
+    }
+    format!("t:{hex}")
+}
+
+#[cfg(test)]
+mod files_follow_key_tests {
+    use super::*;
+
+    fn target(user: Option<&str>, host: &str, port: Option<u16>) -> SshTarget {
+        SshTarget {
+            user: user.map(str::to_string),
+            host: host.to_string(),
+            port,
+            jump: None,
+            identity_file: None,
+            options: Default::default(),
+            term: None,
+        }
+    }
+
+    /// AC-5: the key is stable and never carries the host name, the user or the port in the clear.
+    #[test]
+    fn a_temporary_target_is_hashed_not_named() {
+        let t = target(Some("alice"), "prod-db-1.internal", Some(2222));
+        let key = files_follow_key(None, &t);
+        assert!(key.starts_with("t:"), "{key}");
+        assert!(!key.contains("prod-db-1"), "{key}");
+        assert!(!key.contains("alice"), "{key}");
+        assert!(!key.contains("2222"), "{key}");
+        assert_eq!(
+            key,
+            files_follow_key(None, &t),
+            "stable for the same target"
+        );
+        assert_ne!(
+            key,
+            files_follow_key(None, &target(Some("alice"), "prod-db-1.internal", Some(22))),
+            "another port is another target"
+        );
+    }
+
+    #[test]
+    fn a_saved_session_uses_its_id() {
+        let t = target(Some("alice"), "host", None);
+        assert_eq!(files_follow_key(Some("session-1"), &t), "s:session-1");
+        assert!(!files_follow_key(Some(""), &t).starts_with("s:"));
+    }
+}
+
 impl Workspace {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Workspace {
         let side_filter = cx.new(|cx| {
@@ -762,6 +841,8 @@ impl Workspace {
                 .max_len(256)
         });
         let (settings, settings_notice) = crate::app_settings::load();
+        // Before any text is built, so the first frame is already in the chosen language.
+        crate::i18n::set_choice(settings.language);
         let (store, banner) = match myxterm_sessions::data_dir()
             .map(|d| Store::load(d.join("sessions.toml")))
         {
@@ -848,6 +929,11 @@ impl Workspace {
             home_list_scroll: gpui::UniformListScrollHandle::new(),
             palette_hosts: Default::default(),
             theme_choice: settings.theme,
+            language: settings.language,
+            files_follow_terminal: settings.files_follow_terminal,
+            files_follow_on: settings.files_follow_on.clone(),
+            files_follow_off: settings.files_follow_off.clone(),
+            open_with: settings.open_with.clone(),
             bar_pinned: settings.command_bar_pinned,
             bar_labels: settings.command_bar_labels,
             bar_peek: false,
@@ -2730,6 +2816,20 @@ impl Workspace {
                 .and_then(|p| self.session_env(p.session.as_deref())),
             _ => None,
         };
+        // The session's own follow choice (or the Settings default), before the tab is borrowed mutably.
+        let Identity::Ssh(target) = view.read(cx).identity().clone() else {
+            return;
+        };
+        let session = match &self.tabs[ti] {
+            Tab::Terminal(t) => t
+                .panes
+                .iter()
+                .find(|p| &p.view == view)
+                .and_then(|p| p.session.clone()),
+            _ => None,
+        };
+        let follow = self.files_follow_initial(&files_follow_key(session.as_deref(), &target));
+        let open_with = self.open_with.clone();
         let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) else {
             return;
         };
@@ -2739,9 +2839,6 @@ impl Workspace {
         if pane.files.is_some() {
             return;
         }
-        let Identity::Ssh(target) = view.read(cx).identity().clone() else {
-            return;
-        };
         let link = pane.link.clone();
         let cwd = view.read(cx).cwd().cloned();
         let fc = match &pane.conn {
@@ -2753,7 +2850,7 @@ impl Workspace {
             }
         };
         let panel = cx.new(|cx| {
-            let mut panel = FilesPanel::new(fc, &target, cx);
+            let mut panel = FilesPanel::new(fc, &target, follow, open_with.clone(), cx);
             if let Some(wd) = cwd {
                 panel.set_terminal_cwd(wd, cx);
             }
@@ -2802,8 +2899,90 @@ impl Workspace {
                         ws.open_commander_for(&view, window, cx);
                     }
                 }
+                FilesEvent::FollowChanged(on) => {
+                    if let Some(view) = source.upgrade() {
+                        ws.remember_files_follow_for(&view, *on, cx);
+                    }
+                }
+                FilesEvent::RememberProgram { ext, program } => {
+                    ws.open_with.insert(ext.clone(), program.clone());
+                    ws.save_settings();
+                }
             },
         ));
+    }
+
+    /// What a Files panel of this target starts with: the user's own choice for it, else the Settings default.
+    fn files_follow_initial(&self, key: &str) -> bool {
+        if self.files_follow_on.iter().any(|k| k == key) {
+            true
+        } else if self.files_follow_off.iter().any(|k| k == key) {
+            false
+        } else {
+            self.files_follow_terminal
+        }
+    }
+
+    /// Remembers one target's switch. Never changes the default, so a new session still follows Settings.
+    fn remember_files_follow(&mut self, key: String, on: bool) {
+        self.files_follow_on.retain(|k| k != &key);
+        self.files_follow_off.retain(|k| k != &key);
+        if on {
+            self.files_follow_on.push(key);
+        } else {
+            self.files_follow_off.push(key);
+        }
+        // Oldest keys go first; at most FILES_FOLLOW_MAX targets are remembered.
+        while self.files_follow_on.len() + self.files_follow_off.len() > FILES_FOLLOW_MAX {
+            if self.files_follow_off.len() >= self.files_follow_on.len() {
+                self.files_follow_off.remove(0);
+            } else {
+                self.files_follow_on.remove(0);
+            }
+        }
+        self.save_settings();
+    }
+
+    /// The target key of the pane showing `view` (its saved session's id, else a hash of the destination).
+    fn files_follow_key_for(&self, view: &Entity<TerminalView>, cx: &App) -> Option<String> {
+        let ti = self.tabs.iter().position(
+            |t| matches!(t, Tab::Terminal(t) if t.panes.iter().any(|p| &p.view == view)),
+        )?;
+        let session = match &self.tabs[ti] {
+            Tab::Terminal(t) => t
+                .panes
+                .iter()
+                .find(|p| &p.view == view)
+                .and_then(|p| p.session.clone()),
+            _ => None,
+        };
+        let Identity::Ssh(target) = view.read(cx).identity().clone() else {
+            return None;
+        };
+        Some(files_follow_key(session.as_deref(), &target))
+    }
+
+    /// "Follow the terminal folder" was switched by hand in the pane showing `view`.
+    fn remember_files_follow_for(
+        &mut self,
+        view: &Entity<TerminalView>,
+        on: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(key) = self.files_follow_key_for(view, cx) {
+            self.remember_files_follow(key, on);
+        }
+    }
+
+    /// Applies a language choice: the whole app's chrome changes on the next frame, and the choice is remembered.
+    fn set_language_choice(&mut self, choice: crate::i18n::LanguageChoice, cx: &mut Context<Self>) {
+        self.language = choice;
+        crate::i18n::set_choice(choice);
+        // Label widths were measured in the old language; measure again on the next frame.
+        self.bar_metrics = None;
+        self.save_settings();
+        cx.refresh_windows();
+        cx.notify();
     }
 
     /// "Open in Commander" (SFTP-005): a Commander tab over the SFTP connection of the SSH pane showing `view`, bound
@@ -6832,12 +7011,17 @@ impl Workspace {
 
     fn save_settings(&mut self) {
         let s = crate::app_settings::Settings {
+            language: self.language,
             theme: self.theme_choice,
             command_bar_pinned: self.bar_pinned,
             command_bar_labels: self.bar_labels,
             files_auto_open: self.files_auto,
             files_seen: self.files_seen.clone(),
             files_dock_hidden: self.files_hidden,
+            files_follow_terminal: self.files_follow_terminal,
+            files_follow_on: self.files_follow_on.clone(),
+            files_follow_off: self.files_follow_off.clone(),
+            open_with: self.open_with.clone(),
             sidebar_hidden: !self.sidebar_open,
             home_list: self.home_list,
             highlight_output: self.highlight,

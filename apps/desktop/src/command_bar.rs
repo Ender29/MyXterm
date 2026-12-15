@@ -296,17 +296,16 @@ impl Workspace {
                 // Round up and add a pixel: never cut the last glyph.
                 f32::from(line.width).ceil() + 1.0
             };
-            let multi_widest = "Multi-input · 99";
             Metrics {
                 labels: std::array::from_fn(|i| {
                     if BUTTONS[i].cmd == "a-multi" {
-                        measure(multi_widest)
+                        measure(crate::i18n::tr("Multi-input · 99"))
                     } else {
-                        measure(BUTTONS[i].label)
+                        measure(crate::i18n::tr(BUTTONS[i].label))
                     }
                 }),
-                menus: std::array::from_fn(|i| measure(crate::palette::MENUS[i])),
-                search: measure(SEARCH_LABEL),
+                menus: std::array::from_fn(|i| measure(crate::i18n::tr(crate::palette::MENUS[i]))),
+                search: measure(crate::i18n::tr(SEARCH_LABEL)),
             }
         })
     }
@@ -418,10 +417,24 @@ impl Workspace {
                             .text_color(c(color::TEXT_SECONDARY))
                             .when(open, |d| d.bg(c(color::HOVER)).text_color(c(color::TEXT)))
                             .hover(|s| s.bg(c(color::HOVER)).text_color(c(color::TEXT)))
-                            .child(*name)
+                            .child(crate::i18n::tr(name))
                             .on_click(cx.listener(move |ws, ev: &gpui::ClickEvent, _, cx| {
                                 ws.open_menu(MenuTarget::Menu(i), menu_anchor(ev), cx)
-                            })),
+                            }))
+                            // Once a menu is open, sliding along the menu bar switches to the title under the pointer
+                            // (the classic desktop behaviour). With nothing open, a click still opens it, so a
+                            // passing pointer never pulls a menu down.
+                            .on_mouse_move(cx.listener(
+                                move |ws, ev: &gpui::MouseMoveEvent, _, cx| {
+                                    let already = matches!(
+                                        ws.menu.as_ref().map(|m| &m.target),
+                                        Some(MenuTarget::Menu(j)) if *j == i
+                                    );
+                                    if ws.menu.is_some() && !already {
+                                        ws.open_menu(MenuTarget::Menu(i), ev.position, cx);
+                                    }
+                                },
+                            )),
                     );
                 }
             }
@@ -454,14 +467,14 @@ impl Workspace {
             let multi_on = b.cmd == "a-multi" && broadcast;
             let active = dock_open;
             let label: SharedString = if multi_on {
-                format!("Multi-input · {receiving}").into()
+                format!("{} · {receiving}", crate::i18n::tr("Multi-input")).into()
             } else {
-                b.label.into()
+                crate::i18n::tr(b.label).into()
             };
             // Tooltips name what the button acts on (DES-006 Q7).
             let tip_text: SharedString = match (b.cmd, blocked) {
                 ("a-files", _) => files.map(|(_, tip)| tip).unwrap_or_default(),
-                (_, Some(why)) => format!("{}: {}", b.label, why.to_lowercase()),
+                (_, Some(why)) => format!("{}: {}", crate::i18n::tr(b.label), why.to_lowercase()),
                 ("a-connect", _) => format!(
                     "Connect: user@host, an ssh command, or a saved name  {}",
                     crate::platform::key("⌘K", "Ctrl+Shift+K")
@@ -593,7 +606,7 @@ impl Workspace {
                     for k in crate::platform::keys(&["⌘", "K"], &["Ctrl", "⇧", "K"]) {
                         caps = caps.child(keycap(k));
                     }
-                    d.child(SEARCH_LABEL).child(caps)
+                    d.child(crate::i18n::tr(SEARCH_LABEL)).child(caps)
                 })
                 .on_click(cx.listener(|ws, _, window, cx| {
                     ws.bar_peek = false;

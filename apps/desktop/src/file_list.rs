@@ -166,6 +166,16 @@ pub(crate) trait ListHost: Sized + 'static {
         window: &mut Window,
         cx: &mut Context<Self>,
     );
+    /// A row was right-clicked: `position` is where its context menu belongs. Views without a menu ignore it.
+    fn row_right_pressed(
+        &mut self,
+        _side: Side,
+        _index: usize,
+        _position: gpui::Point<gpui::Pixels>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) {
+    }
     /// Files from the OS were dropped on folder row `dir_name` (dock: upload into it).
     fn external_drop(
         &mut self,
@@ -669,6 +679,12 @@ impl FileList {
                 MouseButton::Left,
                 cx.listener(move |host: &mut V, ev: &MouseDownEvent, window, cx| {
                     host.row_pressed(side, row, ev.click_count, ev.modifiers, window, cx);
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |host: &mut V, ev: &MouseDownEvent, window, cx| {
+                    host.row_right_pressed(side, row, ev.position, window, cx);
                 }),
             )
     }

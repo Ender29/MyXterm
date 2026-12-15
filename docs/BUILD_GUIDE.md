@@ -26,6 +26,19 @@ binary switches to portable mode (everything in `data/` beside it; ADR-0010, `do
 next to the bundle instead and keeps its data in `MyXterm Data/` beside it, never inside the bundle (BUG-071). Only
 `crates/paths` may resolve data directories; `crates/paths/tests/only_resolver.rs` enforces it.
 
+On Windows there is a one-step local deploy:
+```powershell
+cargo xtask deploy-local                          # build the fast profile, copy into D:\tools\myxterm
+cargo xtask deploy-local --dest D:\tools\myxterm  # same, with an explicit install path (required off Windows)
+cargo xtask deploy-local --no-backup              # skip the backup of the replaced .exe files
+```
+It builds the `fast` profile (`myxterm.exe`, `myxterm-vnc-engine.exe`, `myxterm-rdp-engine.exe`) and copies exactly
+those three files into the install; a failed build stops the command before anything is copied. Close MyXterm, RDP and
+VNC first: a running program's executable cannot be replaced, and the command reports it instead of killing the
+process. Nothing else in the folder is touched — `data/`, `MyXterm.portable`, the licence files and any other file
+stay as they are. The replaced executables are copied to `<dest>-backup\deploy-<timestamp>\` first (only the newest 3
+batches are kept; `--no-backup` skips it), so a previous version is always one copy away.
+
 ## Profiles
 - `--profile fast`: optimized with debug info. This is the everyday development build.
 - `--release`: fat LTO, `codegen-units = 1`, `panic = "unwind"`. Slow to build; used for benchmarks and releases.

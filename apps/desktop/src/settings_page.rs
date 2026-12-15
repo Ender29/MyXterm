@@ -24,7 +24,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 40] = [
+pub(crate) const SETTINGS: [SettingDef; 42] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -39,6 +39,21 @@ pub(crate) const SETTINGS: [SettingDef; 40] = [
             "appearance",
             "high contrast",
             "night",
+        ],
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "language",
+        section: "Appearance",
+        label: "Language",
+        help: "The system language, or a fixed one for MyXterm's own text.",
+        synonyms: &[
+            "language",
+            "locale",
+            "translation",
+            "中文",
+            "english",
+            "chinese",
         ],
         needs: Needs::Now,
     },
@@ -393,6 +408,22 @@ pub(crate) const SETTINGS: [SettingDef; 40] = [
         needs: Needs::Now,
     },
     SettingDef {
+        id: "files_follow_terminal",
+        section: "Files",
+        label: "Follow terminal folder by default",
+        help: "New Files panels start by following the terminal's folder (OSC 7, or the server's /proc when the shell sends none). Switching it in a panel is remembered for that session and wins over this default. A folder reported for another host is never followed.",
+        synonyms: &[
+            "follow",
+            "terminal folder",
+            "osc7",
+            "sync",
+            "跟随",
+            "目录",
+            "同步",
+        ],
+        needs: Needs::Now,
+    },
+    SettingDef {
         id: "files_auto_open",
         section: "Files",
         label: "Open Files automatically",
@@ -575,11 +606,15 @@ const SECTIONS: [&str; 9] = [
 
 /// Whether `def` matches the search: every word must appear in its label, section, help or synonyms.
 pub(crate) fn matches(def: &SettingDef, query: &str) -> bool {
+    // Chinese queries find a row by its translated label, help and section as well as by English words.
     let hay = format!(
-        "{} {} {} {}",
+        "{} {} {} {} {} {} {}",
         def.label,
         def.section,
         def.help,
+        crate::i18n::tr(def.label),
+        crate::i18n::tr(def.section),
+        crate::i18n::tr(def.help),
         def.synonyms.join(" ")
     )
     .to_lowercase();
@@ -608,7 +643,8 @@ impl Workspace {
         self.env_labels_init(cx);
         self.term_settings_init(window, cx);
         if self.settings_search.is_none() {
-            let input = cx.new(|cx| TextInput::new("Search settings", "", cx).max_len(80));
+            let input =
+                cx.new(|cx| TextInput::new(crate::i18n::tr("Search settings"), "", cx).max_len(80));
             self._subs.push(
                 cx.subscribe(&input, |_, _, _: &crate::text_input::InputEvent, cx| {
                     cx.notify()
@@ -676,8 +712,10 @@ impl Workspace {
         let d = crate::app_settings::Settings::default();
         match id {
             "theme" => self.theme_choice != d.theme,
+            "language" => self.language != d.language,
             "command_bar_pinned" => self.bar_pinned != d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
+            "files_follow_terminal" => self.files_follow_terminal != d.files_follow_terminal,
             "files_auto_open" => self.files_auto != d.files_auto_open,
             "highlight_output" => self.highlight != d.highlight_output,
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
@@ -717,8 +755,10 @@ impl Workspace {
         let d = crate::app_settings::Settings::default();
         match id {
             "theme" => return self.set_theme_choice(d.theme, window, cx),
+            "language" => return self.set_language_choice(d.language, cx),
             "command_bar_pinned" => self.bar_pinned = d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
+            "files_follow_terminal" => self.files_follow_terminal = d.files_follow_terminal,
             "files_auto_open" => self.files_auto = d.files_auto_open,
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
@@ -833,10 +873,12 @@ impl Workspace {
                             .text_size(px(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child("Settings"),
+                            .child(crate::i18n::tr("Settings")),
                     )
                     .child(div().text_color(c(color::TEXT_SECONDARY)).child(
-                        "Saved on this computer in settings.toml. No account, nothing synced.",
+                        crate::i18n::tr(
+                            "Saved on this computer in settings.toml. No account, nothing synced.",
+                        ),
                     )),
             )
             .children(
@@ -877,7 +919,7 @@ impl Workspace {
                             .text_size(px(size::UI_TEXT))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child(section),
+                            .child(crate::i18n::tr(section)),
                     )
                     .child(card)
                     .when(labels_row, |d| {
@@ -887,7 +929,7 @@ impl Workspace {
                                 .text_size(px(size::UI_TEXT))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(c(color::TEXT))
-                                .child("Environment labels"),
+                                .child(crate::i18n::tr("Environment labels")),
                         )
                         .child(self.env_labels_card(cx))
                     }),
@@ -900,7 +942,10 @@ impl Workspace {
                     .flex()
                     .justify_center()
                     .text_color(c(color::TEXT_SECONDARY))
-                    .child(format!("No setting matches “{}”.", query.trim())),
+                    .child(crate::i18n::format(
+                        "No setting matches “{query}”.",
+                        &[("query", query.trim().to_string())],
+                    )),
             );
         }
         // BUG-110: the scroll position lives in `settings_scroll`, which also draws the page's scrollbar.
@@ -931,6 +976,9 @@ impl Workspace {
         let changed = self.setting_changed(id);
         let control: gpui::AnyElement = match id {
             "theme" => self.theme_segments(locked.is_none(), cx).into_any_element(),
+            "language" => self
+                .language_segments(locked.is_none(), cx)
+                .into_any_element(),
             "command_bar_pinned" => self
                 .switch(
                     "set-pin",
@@ -1074,6 +1122,41 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "files_follow_terminal" => {
+                let remembered = self.files_follow_on.len() + self.files_follow_off.len();
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(self.switch(
+                        "set-follow-default",
+                        self.files_follow_terminal,
+                        locked.is_none(),
+                        cx,
+                        |ws, _, cx| {
+                            ws.files_follow_terminal = !ws.files_follow_terminal;
+                            ws.save_settings();
+                            cx.notify();
+                        },
+                    ))
+                    .when(remembered > 0, |d| {
+                        d.child(
+                            Self::button_kind(
+                                "set-follow-forget",
+                                "refresh",
+                                crate::t!("Clear"),
+                                ButtonKind::Ghost,
+                            )
+                            .on_click(cx.listener(|ws, _, _, cx| {
+                                ws.files_follow_on.clear();
+                                ws.files_follow_off.clear();
+                                ws.save_settings();
+                                cx.notify();
+                            })),
+                        )
+                    })
+                    .into_any_element()
+            }
             "files_auto_open" => self
                 .switch(
                     "set-files",
@@ -1468,8 +1551,8 @@ impl Workspace {
         };
         let marker = match def.needs {
             Needs::Now => None,
-            Needs::Reconnect => Some("applies to new sessions"),
-            Needs::Restart => Some("needs a restart"),
+            Needs::Reconnect => Some(crate::i18n::tr("applies to new sessions")),
+            Needs::Restart => Some(crate::i18n::tr("needs a restart")),
         };
         div()
             .min_h(px(56.0))
@@ -1493,7 +1576,7 @@ impl Workspace {
                             .gap_2()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(c(color::TEXT))
-                            .child(def.label)
+                            .child(crate::i18n::tr(def.label))
                             .when_some(marker, |d, m| {
                                 d.child(
                                     div()
@@ -1512,7 +1595,7 @@ impl Workspace {
                                 "terminal_font_size" => {
                                     gpui::SharedString::from(super::term_settings::size_help())
                                 }
-                                _ => gpui::SharedString::from(def.help),
+                                _ => gpui::SharedString::from(crate::i18n::tr(def.help)),
                             }),
                     )
                     .when_some(locked, |d, why| {
@@ -1524,7 +1607,13 @@ impl Workspace {
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::WARN))
                                 .child(icon("lock", 12.0, color::WARN))
-                                .child(format!("Locked by {}: {why}", policy.origin)),
+                                .child(crate::i18n::format(
+                                    "Locked by {origin}: {reason}",
+                                    &[
+                                        ("origin", policy.origin.to_string()),
+                                        ("reason", (*why).to_string()),
+                                    ],
+                                )),
                         )
                     }),
             )
@@ -1533,7 +1622,11 @@ impl Workspace {
                     Self::button_kind(
                         SETTING_RESET_IDS[SETTINGS.iter().position(|s| s.id == id).unwrap_or(0)],
                         "refresh",
-                        if id == "recent" { "Clear" } else { "Reset" },
+                        if id == "recent" {
+                            crate::i18n::tr("Clear")
+                        } else {
+                            crate::i18n::tr("Reset")
+                        },
                         ButtonKind::Ghost,
                     )
                     .on_click(
@@ -1600,6 +1693,57 @@ impl Workspace {
                             color::TEXT_TERTIARY
                         },
                     ))
+                    .child(crate::i18n::tr(label)),
+            );
+        }
+        track
+    }
+
+    /// The language picker: System, 简体中文, English. A change repaints every open window.
+    fn language_segments(&self, enabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        use crate::i18n::LanguageChoice as L;
+        let mut track = div()
+            .flex()
+            .flex_wrap()
+            .p(px(2.0))
+            .gap(px(2.0))
+            .rounded(px(size::R_LG))
+            .bg(c(theme::segment_track()))
+            .when(!enabled, |d| d.opacity(0.45));
+        // Each name in its own language: 简体中文 is recognisable even when the UI is English.
+        for (choice, sid, label) in [
+            (L::System, "set-lang-system", "System (auto)"),
+            (L::ZhCn, "set-lang-zh", "简体中文"),
+            (L::En, "set-lang-en", "English"),
+        ] {
+            debug_assert!(L::ALL.contains(&choice));
+            let on = self.language == choice;
+            track = track.child(
+                focusable(div().id(sid))
+                    .h(px(26.0))
+                    .px(px(10.0))
+                    .flex()
+                    .items_center()
+                    .rounded(px(size::R_MD))
+                    .cursor_pointer()
+                    .text_size(px(size::UI_SECONDARY))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c(if on {
+                        color::TEXT
+                    } else {
+                        color::TEXT_SECONDARY
+                    }))
+                    .when(on, |d| {
+                        d.bg(c(color::RAISED))
+                            .border_1()
+                            .border_color(c(color::BORDER))
+                            .shadow(theme::elevation(1))
+                    })
+                    .when(enabled, |d| {
+                        d.on_click(
+                            cx.listener(move |ws, _, _, cx| ws.set_language_choice(choice, cx)),
+                        )
+                    })
                     .child(label),
             );
         }
@@ -1709,8 +1853,9 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 40] = [
+const SETTING_RESET_IDS: [&str; 42] = [
     "reset-theme",
+    "reset-language",
     "reset-pin",
     "reset-labels",
     "reset-ui-font",
@@ -1737,6 +1882,7 @@ const SETTING_RESET_IDS: [&str; 40] = [
     "reset-ctrl-c-copies",
     "reset-ctrl-v-pastes",
     "reset-option-meta",
+    "reset-follow",
     "reset-files",
     "reset-env-labels",
     "reset-recent",

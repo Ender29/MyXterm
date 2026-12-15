@@ -29,7 +29,7 @@ pub fn commands() -> Vec<Cmd> {
                 id: $id,
                 section: $sec,
                 icon: $icon,
-                label: $label,
+                label: crate::i18n::tr($label),
                 shortcut: $short,
                 action: || Box::new($action),
                 menu: true,

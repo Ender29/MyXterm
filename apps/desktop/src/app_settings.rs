@@ -142,6 +142,9 @@ fn is_default_terminal_font_size(v: &u8) -> bool {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
+    /// Settings → Appearance → Language: MyXterm's own text. Remote output and user data are never translated.
+    #[serde(default)]
+    pub language: crate::i18n::LanguageChoice,
     #[serde(default)]
     pub theme: ThemeChoice,
     /// The command bar is a layout row (pinned) or hidden until asked for (unpinned). Pinned on first run.
@@ -167,6 +170,21 @@ pub struct Settings {
     /// hand, or switching the setting on, clears this.
     #[serde(default)]
     pub files_dock_hidden: bool,
+    /// Settings → Files → "Follow terminal folder by default" (SFTP-003): what a Files panel does before the user
+    /// chooses for that session. Off, as it always was.
+    #[serde(default)]
+    pub files_follow_terminal: bool,
+    /// Sessions (stable ids) or temporary targets (hashed, never host names) whose user switched following ON.
+    /// Only these keys and a boolean are stored: no host, user, path or secret.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files_follow_on: Vec<String>,
+    /// The same for targets the user switched OFF (it overrides the setting above).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files_follow_off: Vec<String>,
+    /// Settings → Files → "Open with…": extension (lowercase, no dot) → program path. Local paths only; a remote
+    /// name never goes in here.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub open_with: std::collections::BTreeMap<String, String>,
     /// The Hosts page layout the user picked (issue #212 item 4): `true` = list, `false` = cards. Not set: cards up
     /// to the card limit, a list above it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -449,12 +467,17 @@ fn yes() -> bool {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
+            language: crate::i18n::LanguageChoice::default(),
             theme: ThemeChoice::default(),
             command_bar_pinned: true,
             command_bar_labels: true,
             files_auto_open: true,
             files_seen: Vec::new(),
             files_dock_hidden: false,
+            files_follow_terminal: false,
+            files_follow_on: Vec::new(),
+            files_follow_off: Vec::new(),
+            open_with: std::collections::BTreeMap::new(),
             home_list: None,
             sidebar_hidden: false,
             highlight_output: true,
@@ -793,6 +816,16 @@ pub fn save(s: &Settings) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn language_defaults_to_system_and_reads_the_new_key() {
+        let s: Settings = toml::from_str("").expect("empty");
+        assert_eq!(s.language, crate::i18n::LanguageChoice::System);
+        let s: Settings = toml::from_str("language = \"zh-CN\"").expect("chinese");
+        assert_eq!(s.language, crate::i18n::LanguageChoice::ZhCn);
+        let s: Settings = toml::from_str("language = \"en\"").expect("english");
+        assert_eq!(s.language, crate::i18n::LanguageChoice::En);
+    }
 
     #[test]
     fn theme_choice_round_trips_and_defaults_to_system() {

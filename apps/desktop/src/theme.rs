@@ -409,14 +409,27 @@ pub const UI_FONT: &str = ".SystemUIFont";
 /// and Linux look like one product. Ligatures are always off (a terminal is a character grid).
 pub const MONO_FONT: &str = "JetBrains Mono";
 
-/// If the bundled face is missing a glyph, or failed to load: the best mono each OS ships.
+/// If the bundled face is missing a glyph, or failed to load: the best mono each OS ships, then a CJK face so
+/// Chinese text in a terminal is drawn instead of boxes (JetBrains Mono and Consolas have no CJK glyphs).
 fn mono_fallbacks() -> Vec<String> {
     let v: &[&str] = if cfg!(target_os = "macos") {
-        &["SF Mono", "Menlo"]
+        &["SF Mono", "Menlo", "PingFang SC", "Heiti SC"]
     } else if cfg!(windows) {
-        &["Cascadia Mono", "Consolas"]
+        &[
+            "Cascadia Mono",
+            "Consolas",
+            "NSimSun",
+            "SimSun",
+            "Microsoft YaHei UI",
+            "Microsoft YaHei",
+        ]
     } else {
-        &["DejaVu Sans Mono", "Noto Sans Mono"]
+        &[
+            "DejaVu Sans Mono",
+            "Noto Sans Mono",
+            "Noto Sans Mono CJK SC",
+            "WenQuanYi Zen Hei Mono",
+        ]
     };
     v.iter().map(|s| s.to_string()).collect()
 }

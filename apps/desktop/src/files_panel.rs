@@ -432,6 +432,12 @@ pub struct FilesPanel {
     target_host: String,
     /// Follow the terminal's folder (OSC 7) while the terminal is on the bound host. Off by default.
     follow: bool,
+    /// Settings → Files → "Open with…": extension → program (a copy; new choices go back through the workspace).
+    open_with: std::collections::BTreeMap<String, String>,
+    /// Downloads that open their file when they finish: transfer id → local path.
+    open_after: std::collections::HashMap<u64, PathBuf>,
+    /// The right-click menu of one row.
+    menu: Option<FileMenu>,
     /// The pane's last OSC 7 report, or what the server's `/proc` said (see [`Self::probe_soon`]).
     term_cwd: Option<WorkingDir>,
     /// The shell sends OSC 7: its reports are used and the server is never asked.
@@ -639,6 +645,16 @@ struct CardNav {
     keys_here: bool,
 }
 
+/// The right-click menu of one row: where it opened, and which entry it acts on.
+#[derive(Debug, Clone)]
+struct FileMenu {
+    at: gpui::Point<gpui::Pixels>,
+    name: String,
+    is_dir: bool,
+    is_symlink: bool,
+    size: u64,
+}
+
 /// The permissions dialog: the bits as checkboxes plus an octal field, kept in sync.
 struct Chmod {
     name: String,
@@ -656,6 +672,11 @@ pub enum FilesEvent {
     SftpChanged,
     /// "Open in Commander" was pressed in the dock header.
     OpenCommander,
+    /// The user switched "follow the terminal folder" (SFTP-003): remembered for this session/target, and kept apart
+    /// from the default new sessions start with.
+    FollowChanged(bool),
+    /// "Open with…" chose a program for `ext`: the workspace saves it in settings.toml.
+    RememberProgram { ext: String, program: String },
 }
 
 impl gpui::EventEmitter<FilesEvent> for FilesPanel {}
@@ -725,10 +746,37 @@ impl ListHost for FilesPanel {
     ) {
         window.focus(&self.list_focus, cx);
         self.path_field = None;
+        self.menu = None;
         self.list.selected = Some(vi);
         if click_count >= 2 {
             self.open(vi, cx);
         }
+        cx.notify();
+    }
+
+    fn row_right_pressed(
+        &mut self,
+        _: Side,
+        vi: usize,
+        position: gpui::Point<gpui::Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.list.is_parent_row(vi) {
+            return;
+        }
+        let Some(e) = self.list.entry_at(vi).cloned() else {
+            return;
+        };
+        window.focus(&self.list_focus, cx);
+        self.list.selected = Some(vi);
+        self.menu = Some(FileMenu {
+            at: position,
+            name: e.name,
+            is_dir: e.is_dir,
+            is_symlink: e.is_symlink,
+            size: e.size,
+        });
         cx.notify();
     }
 
@@ -752,8 +800,14 @@ impl ListHost for FilesPanel {
 
 impl FilesPanel {
     /// A panel showing `fc`, the connection of the SSH pane `target` (created by the workspace and shared with any
-    /// Commander on the same tab).
-    pub fn new(fc: Entity<FileConn>, target: &SshTarget, cx: &mut Context<Self>) -> FilesPanel {
+    /// Commander on the same tab). `follow` is the session's remembered choice, or the Settings default.
+    pub fn new(
+        fc: Entity<FileConn>,
+        target: &SshTarget,
+        follow: bool,
+        open_with: std::collections::BTreeMap<String, String>,
+        cx: &mut Context<Self>,
+    ) -> FilesPanel {
         let subs = vec![
             cx.subscribe(&fc, |p: &mut FilesPanel, _, ev: &ConnEvent, cx| {
                 p.on_conn(ev, cx)
@@ -785,7 +839,10 @@ impl FilesPanel {
             scp_field: None,
             bound_hosts: vec![target.host.clone()],
             target_host: target.host.clone(),
-            follow: false,
+            follow,
+            open_with,
+            open_after: Default::default(),
+            menu: None,
             term_cwd: None,
             osc7_seen: false,
             probe_unknown: false,
@@ -948,6 +1005,13 @@ impl FilesPanel {
             | ConnEvent::NotADirectory { .. }
             | ConnEvent::OperationFailed { .. } => {}
             ConnEvent::TransferEnded(ended) => {
+                // An "Open" finished: the file is complete and verified, so hand it to its program.
+                if !ended.upload
+                    && ended.ok
+                    && let Some(path) = self.open_after.remove(&ended.id)
+                {
+                    self.open_downloaded(path);
+                }
                 let refresh =
                     ended.upload && ended.ok && ended.last_into_dir && ended.dir == self.list.path;
                 if refresh && self.conn == Conn::Ready && !self.loading {
@@ -1009,7 +1073,9 @@ impl FilesPanel {
         } else if e.is_symlink {
             self.navigate(full, Pending::OpenLink, cx);
         } else {
-            self.start_download(full, e.name, e.size, cx);
+            // Like MobaXterm: a double-click brings the file over and opens it with its program. "Download" in the
+            // right-click menu (and the toolbar) copies it to Downloads instead.
+            self.open_locally(e.name, e.size, cx);
         }
     }
 
@@ -1033,6 +1099,113 @@ impl FilesPanel {
         self.fc.update(cx, |c, cx| {
             c.download(vec![(remote, name, size)], downloads_dir(), Mode::Copy, cx)
         });
+    }
+
+    /// The local folder previews are written to, one per bound host: opening a file again replaces the old copy.
+    fn open_cache_dir(&self) -> PathBuf {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.label.hash(&mut h);
+        std::env::temp_dir()
+            .join("myxterm-open")
+            .join(format!("{:016x}", h.finish()))
+    }
+
+    /// Downloads a file into the local preview folder, then opens it with the program chosen for its extension or the
+    /// OS association. Both a double-click and the menu's "Open" come here.
+    fn open_locally(&mut self, name: String, size: u64, cx: &mut Context<Self>) {
+        let Some(remote) = join_remote(&self.list.path, &name) else {
+            return;
+        };
+        // A remote entry is one path component: never let "..", a separator or an absolute name choose a local path.
+        if std::path::Path::new(&name)
+            .file_name()
+            .and_then(|n| n.to_str())
+            != Some(name.as_str())
+        {
+            self.notice = Some(format!("“{name}” isn't a valid file name"));
+            return;
+        }
+        let dir = self.open_cache_dir();
+        if let Err(e) = std::fs::create_dir_all(&dir) {
+            self.notice = Some(format!("Couldn't create {}: {e}", dir.display()));
+            return;
+        }
+        let path = dir.join(&name);
+        // The cache belongs to opening files: an old copy would only trigger a "replace?" question.
+        let _ = std::fs::remove_file(&path);
+        let ids = self.fc.update(cx, |c, cx| {
+            c.download(vec![(remote, name.clone(), size)], dir, Mode::Copy, cx)
+        });
+        if ids.is_empty() {
+            self.notice = Some(format!("Not opening {name}: the connection isn't ready"));
+            return;
+        }
+        for id in ids {
+            self.open_after.insert(id, path.clone());
+        }
+        self.notice = Some(format!("Downloading {name}…"));
+    }
+
+    /// Opens a file that just arrived in the preview folder, or says why it couldn't.
+    fn open_downloaded(&mut self, path: PathBuf) {
+        let program = path
+            .file_name()
+            .and_then(|n| extension_of(&n.to_string_lossy()))
+            .and_then(|ext| self.open_with.get(&ext).cloned());
+        if let Err(e) = crate::platform::launch_local_file(&path, program.as_deref()) {
+            self.notice = Some(format!("Couldn't open {}: {e}", path.display()));
+        }
+    }
+
+    /// "Open with…": choose a program for this file's extension, remember it, then open the file with it.
+    fn choose_program(&mut self, name: String, size: u64, cx: &mut Context<Self>) {
+        let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(crate::i18n::tr("Choose a program").into()),
+        });
+        let name_for_task = name.clone();
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = rx.await else {
+                return;
+            };
+            let Some(program) = paths.first().cloned() else {
+                return;
+            };
+            let _ = this.update(cx, |p, cx| {
+                if let Some(ext) = extension_of(&name_for_task) {
+                    p.open_with
+                        .insert(ext.clone(), program.display().to_string());
+                    cx.emit(FilesEvent::RememberProgram {
+                        ext,
+                        program: program.display().to_string(),
+                    });
+                }
+                p.open_locally(name_for_task, size, cx);
+            });
+        })
+        .detach();
+    }
+
+    /// The menu's "Open": the same as a double-click, and the same binding to the row it was opened for.
+    fn menu_open(&mut self, cx: &mut Context<Self>) {
+        let Some(m) = self.menu.take() else {
+            return;
+        };
+        if m.is_dir || m.is_symlink {
+            if let Some(full) = join_remote(&self.list.path, &m.name) {
+                let pending = if m.is_dir {
+                    Pending::Browse
+                } else {
+                    Pending::OpenLink
+                };
+                self.navigate(full, pending, cx);
+            }
+        } else {
+            self.open_locally(m.name, m.size, cx);
+        }
     }
 
     fn upload_paths(&mut self, paths: Vec<PathBuf>, remote_dir: String, cx: &mut Context<Self>) {
@@ -1203,6 +1376,7 @@ impl FilesPanel {
 
     fn toggle_follow(&mut self, cx: &mut Context<Self>) {
         self.follow = !self.follow;
+        cx.emit(FilesEvent::FollowChanged(self.follow));
         if self.follow {
             self.go_to_terminal_folder(cx);
             self.probe_now(cx);
@@ -1638,6 +1812,12 @@ impl FilesPanel {
     }
 }
 
+/// A file name's extension for "Open with…": lowercase, without the dot. `None` for names without one.
+fn extension_of(name: &str) -> Option<String> {
+    let (stem, ext) = name.rsplit_once('.')?;
+    (!stem.is_empty() && !ext.is_empty()).then(|| ext.to_ascii_lowercase())
+}
+
 /// The user's Downloads folder (`%USERPROFILE%\Downloads` on Windows, `~/Downloads` elsewhere). Local paths are only
 /// ever built with `Path::join`, never by string concatenation; remote paths stay POSIX.
 fn downloads_dir() -> PathBuf {
@@ -1994,11 +2174,11 @@ impl FilesPanel {
                 tool_button("files-follow", "link", true, self.follow)
                     .tooltip(tip(
                         if self.follow && self.probe_unknown {
-                            "Following the terminal folder, but this server doesn't show where the terminal is (Linux /proc or OSC 7 needed: see docs/user/OSC7.md). Click to stop"
+                            crate::i18n::tr("Following the terminal folder, but this server doesn't show where the terminal is (Linux /proc or OSC 7 needed: see docs/user/OSC7.md). Click to stop")
                         } else if self.follow {
-                            "Following the terminal folder (click to stop)"
+                            crate::i18n::tr("Following the terminal folder (click to stop)")
                         } else {
-                            "Follow terminal folder (only on this host)"
+                            crate::i18n::tr("Follow terminal folder (only on this host)")
                         },
                         &[],
                     ))
@@ -3573,6 +3753,104 @@ impl FilesPanel {
     }
 }
 
+impl FilesPanel {
+    /// The row's right-click menu, at the pointer. Clicking a row or choosing an item closes it.
+    fn file_menu(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
+        let m = self.menu.clone()?;
+        if self.conn != Conn::Ready {
+            return None;
+        }
+        let row = |id: &'static str, label: &'static str| {
+            crate::workspace::focusable(div().id(id))
+                .h(px(26.0))
+                .px_3()
+                .flex()
+                .items_center()
+                .rounded(px(size::R_SM))
+                .cursor_pointer()
+                .hover(|s| s.bg(c(color::HOVER)))
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT))
+                .child(label)
+        };
+        let mut menu = div()
+            .w(px(212.0))
+            .p(px(4.0))
+            .flex()
+            .flex_col()
+            .gap(px(1.0))
+            .rounded(px(size::R_MD))
+            .bg(c(color::SURFACE))
+            .border_1()
+            .border_color(c(color::BORDER))
+            .shadow(theme::elevation(2));
+        menu = menu.child(
+            row("fm-open", crate::i18n::tr("Open"))
+                .on_click(cx.listener(|p, _, _, cx| p.menu_open(cx))),
+        );
+        if !m.is_dir {
+            let name = m.name.clone();
+            let size = m.size;
+            menu = menu.child(row("fm-open-with", crate::i18n::tr("Open with…")).on_click(
+                cx.listener(move |p, _, _, cx| {
+                    p.menu = None;
+                    p.choose_program(name.clone(), size, cx);
+                }),
+            ));
+        }
+        if !m.is_dir && !m.is_symlink {
+            let name = m.name.clone();
+            let size = m.size;
+            menu = menu.child(row("fm-download", crate::i18n::tr("Download")).on_click(
+                cx.listener(move |p, _, _, cx| {
+                    p.menu = None;
+                    if let Some(full) = join_remote(&p.list.path, &name) {
+                        p.start_download(full, name.clone(), size, cx);
+                    }
+                }),
+            ));
+        }
+        menu = menu
+            .child(
+                row("fm-rename", crate::i18n::tr("Rename")).on_click(cx.listener(
+                    |p, _, window, cx| {
+                        p.menu = None;
+                        p.begin_rename(window, cx);
+                    },
+                )),
+            )
+            .child(
+                row("fm-delete", crate::i18n::tr("Delete")).on_click(cx.listener(|p, _, _, cx| {
+                    p.menu = None;
+                    p.begin_delete(cx);
+                })),
+            )
+            .child(
+                row("fm-permissions", crate::i18n::tr("Permissions")).on_click(cx.listener(
+                    |p, _, window, cx| {
+                        p.menu = None;
+                        p.begin_chmod(window, cx);
+                    },
+                )),
+            )
+            .child(
+                row("fm-copy-path", crate::i18n::tr("Copy file path")).on_click(cx.listener(
+                    |p, _, _, cx| {
+                        p.menu = None;
+                        p.copy_path(cx);
+                    },
+                )),
+            );
+        // Window coordinates, and flipped when the menu would run past the window edge.
+        Some(
+            gpui::anchored()
+                .position(m.at)
+                .child(menu)
+                .into_any_element(),
+        )
+    }
+}
+
 impl Render for FilesPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_card(window, cx);
@@ -3671,6 +3949,20 @@ impl Render for FilesPanel {
             )
             .child(self.footer())
             .children(self.transfers(cx))
+            .children(self.file_menu(cx))
+    }
+}
+
+#[cfg(test)]
+mod open_with_tests {
+    use super::extension_of;
+
+    #[test]
+    fn extension_is_lowercase_and_requires_a_stem() {
+        assert_eq!(extension_of("app.LOG").as_deref(), Some("log"));
+        assert_eq!(extension_of("archive.tar.gz").as_deref(), Some("gz"));
+        assert_eq!(extension_of(".bashrc"), None, "a dot file has no extension");
+        assert_eq!(extension_of("README"), None);
     }
 }
 

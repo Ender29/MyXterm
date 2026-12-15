@@ -23,6 +23,7 @@ mod files_panel;
 mod host_index;
 #[cfg(test)]
 mod host_index_reference;
+mod i18n;
 mod keys;
 mod keys_view;
 mod list_picker;

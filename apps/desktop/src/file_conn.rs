@@ -727,18 +727,22 @@ impl FileConn {
         local_dir: PathBuf,
         mode: Mode,
         cx: &mut Context<Self>,
-    ) {
-        let Some(f) = self.files() else { return };
+    ) -> Vec<u64> {
+        let Some(f) = self.files() else {
+            return Vec::new();
+        };
         let remotes: Vec<String> = items.iter().map(|(r, _, _)| r.clone()).collect();
         let ids = f.download_batch_as(remotes, local_dir.clone(), mode);
         let started = ids
-            .into_iter()
+            .iter()
+            .copied()
             .zip(items)
             .map(|(id, (_, name, size))| (id, name, size))
             .collect();
         self.transfers
             .started(started, false, mode, local_dir.display().to_string());
         cx.notify();
+        ids
     }
 
     /// Uploads local files or folders into `remote_dir` as one batch.
