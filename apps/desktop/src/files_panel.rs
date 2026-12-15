@@ -444,6 +444,8 @@ pub struct FilesPanel {
     osc7_seen: bool,
     /// The server answered "can't tell" (not Linux, no `/proc`, `sudo -i` …): shown while following.
     probe_unknown: bool,
+    /// How many connect-time retries were already scheduled (a shell that isn't ready yet answers "can't tell" first).
+    probe_retry: u8,
     /// "Go to terminal folder" was pressed before the server answered: go there when it does.
     goto_pending: bool,
     /// The debounced probe after Enter (dropping it cancels it).
@@ -695,6 +697,17 @@ enum TermFolder<'a> {
 /// Enter presses makes one question).
 const PROBE_DELAY: std::time::Duration = std::time::Duration::from_millis(400);
 
+/// How often a folder probe is repeated while the server can't tell yet. At connect the login shell may not have a
+/// foreground process yet, so the first answer is "can't tell"; without retries the panel stayed in the SFTP home
+/// folder until the user pressed Enter in the terminal.
+const PROBE_RETRY_DELAYS: [std::time::Duration; 5] = [
+    std::time::Duration::from_millis(500),
+    std::time::Duration::from_millis(1000),
+    std::time::Duration::from_millis(2000),
+    std::time::Duration::from_millis(4000),
+    std::time::Duration::from_millis(6000),
+];
+
 /// What OSC 7 reports are matched against once the server said its own name: that name, plus the address the user
 /// connected to if it is an IP literal (a typed alias is dropped: it may be a short name a nested host also has).
 fn bound_after_hostname(target_host: &str, hostname: String) -> Vec<String> {
@@ -846,6 +859,7 @@ impl FilesPanel {
             term_cwd: None,
             osc7_seen: false,
             probe_unknown: false,
+            probe_retry: 0,
             goto_pending: false,
             probe_task: None,
             rename: None,
@@ -897,11 +911,11 @@ impl FilesPanel {
                     _ => self.list.path.clone(), // reconnected: stay where the user was
                 };
                 self.navigate(start, Pending::Browse, cx);
-                // A shell without OSC 7 (most servers) never says where it is. Ask the server once as soon as the
-                // connection is up, so the panel opens in the terminal's folder instead of the home folder;
-                // otherwise the first answer only came after the user pressed Enter in the terminal.
+                // A shell without OSC 7 (most servers) never says where it is. Ask the server as soon as the
+                // connection is up, and again while it says "can't tell": the login shell may still be starting.
+                // Before this, the first answer only came after the user pressed Enter in the terminal.
                 if self.follow && !self.osc7_seen {
-                    self.probe_now(cx);
+                    self.probe_with_retries(cx);
                 }
             }
             Conn::Ready => {}
@@ -1389,10 +1403,11 @@ impl FilesPanel {
         self.follow = on;
         if on {
             self.go_to_terminal_folder(cx);
-            self.probe_now(cx);
+            self.probe_with_retries(cx);
         } else {
             self.probe_task = None;
             self.probe_unknown = false;
+            self.probe_retry = 0;
         }
         cx.notify();
     }
@@ -1402,10 +1417,11 @@ impl FilesPanel {
         cx.emit(FilesEvent::FollowChanged(self.follow));
         if self.follow {
             self.go_to_terminal_folder(cx);
-            self.probe_now(cx);
+            self.probe_with_retries(cx);
         } else {
             self.probe_task = None;
             self.probe_unknown = false;
+            self.probe_retry = 0;
         }
     }
 
@@ -1415,6 +1431,32 @@ impl FilesPanel {
         if self.follow && !self.osc7_seen {
             self.probe_soon(cx);
         }
+    }
+
+    /// Asks the server now, and again a few times while it keeps answering "can't tell": right after a connection the
+    /// login shell may not have a foreground process yet, which used to leave the panel in the SFTP home folder until
+    /// the user pressed Enter in the terminal.
+    fn probe_with_retries(&mut self, cx: &mut Context<Self>) {
+        if !self.follow || self.osc7_seen {
+            return;
+        }
+        self.probe_retry = 0;
+        self.probe_now(cx);
+    }
+
+    /// One more connect-time question, at the next delay; gives up after [`PROBE_RETRY_DELAYS`].
+    fn retry_probe(&mut self, cx: &mut Context<Self>) {
+        if !self.follow || self.osc7_seen || self.term_cwd.is_some() {
+            return;
+        }
+        let Some(delay) = PROBE_RETRY_DELAYS.get(self.probe_retry as usize).copied() else {
+            return;
+        };
+        self.probe_retry = self.probe_retry.saturating_add(1);
+        self.probe_task = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(delay).await;
+            let _ = this.update(cx, |p, cx| p.probe_now(cx));
+        }));
     }
 
     /// Asks the server after [`PROBE_DELAY`]; a newer Enter restarts the wait (one question per burst of commands).
@@ -1443,6 +1485,7 @@ impl FilesPanel {
         match t {
             myxterm_files::TermFolder::Here(path) => {
                 self.probe_unknown = false;
+                self.probe_retry = 0;
                 // The answer comes from the bound host's own /proc over the bound connection: it is on this host.
                 let host = self.bound_hosts.first().cloned().unwrap_or_default();
                 self.term_cwd = Some(WorkingDir { host, path });
@@ -1452,12 +1495,17 @@ impl FilesPanel {
             }
             myxterm_files::TermFolder::Elsewhere(program) => {
                 self.probe_unknown = false;
+                self.probe_retry = 0;
                 self.term_cwd = Some(WorkingDir {
                     host: format!("via {program}"),
                     path: "/".into(),
                 });
             }
-            myxterm_files::TermFolder::Unknown => self.probe_unknown = true,
+            myxterm_files::TermFolder::Unknown => {
+                self.probe_unknown = true;
+                // The shell may still be starting: ask again shortly instead of waiting for an Enter.
+                self.retry_probe(cx);
+            }
         }
         cx.notify();
     }
