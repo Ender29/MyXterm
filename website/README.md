@@ -52,12 +52,13 @@ Nothing here is live yet. These are the owner's calls:
    update `privacy.html` first.
 4. **HSTS preload**: `_headers` sends `max-age=31536000` only. Add `includeSubDomains; preload` only if every
    subdomain will be HTTPS-only for good.
-5. **Release state sentence.** The hero, FAQ, comparison, download and docs pages say: "v0.1.0 is the first stable
-   release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet." (plate `0.1.0`,
-   class `plate-ok`; release candidates had "Release candidate v0.1.0-rc.N, no stable release yet." with a `plate-warn`
-   plate `RCN`), and link the version's known limitations (`/docs/changelog#v0.1.0-limitations`). "First stable release"
-   is true of 0.1.0 only: when the next release ships, reword those sentences (for example "<version> is the current
-   stable release") and retranslate them. The version and the plate come from one line, `RELEASE` in
+5. **Release state sentence.** The hero, FAQ, comparison, download and docs pages say: "<version> is the current
+   stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet." (plate
+   `<version>`, class `plate-ok`; release candidates had "Release candidate v0.1.0-rc.N, no stable release yet." with a
+   `plate-warn` plate `RCN`), and link the known limitations (`/docs/changelog#v0.1.0-limitations`). Text that can't
+   carry the version marker (meta descriptions, JSON-LD) says "stable releases since December 2026", never "first
+   stable release": `seo_check.py` fails on that and on other phrases that expire with a release (see "Search and LLM
+   answers"). The version and the plate come from one line, `RELEASE` in
    `scripts/website/release.py`: the pages mark them as `<data class="rel" …>` and `<data class="… rel-plate" …>`, and
    the catalogs hold `<data/>` there, so a new release needs no retranslation. When a release is published (check
    `gh release view <tag> --json isDraft`), set `RELEASE` and run `scripts/website/news.py build`. Write new release
@@ -237,8 +238,9 @@ block of `news.xml` (the devlog block is kept) and `sitemap.xml` (every page in 
 its "Last updated" footer date as `lastmod`, and the `/news/<slug>` lines after `/news`; add a new page there), then re-runs
 `llms.py`, which lists the published posts in `llms.txt`. A post that is not due appears nowhere under `website/`;
 pages of posts that are no longer due are deleted. A post that links to a post published later fails the build.
-Drafts are public in the repository; only the deployed site waits for the date. This README is deployed too
-(`/README.md`), so never name a scheduled post here.
+Drafts are public in the repository; only the deployed site waits for the date. This README is not served:
+`news.py build` deletes it on Cloudflare Pages (`CF_PAGES=1`), `mirror.py` leaves it out of the mirror, and `_headers`
+marks `/README.md` noindex in case it is ever served. Still, it is public on GitHub, so never name a scheduled post here.
 
 **Rules for posts:** describe only work that exists, with a link to the commit or document behind every claim;
 the post's date is its publish day, and the text says when the work landed ("This landed on 28 November 2026");
@@ -362,6 +364,12 @@ keywords in visible text. The facts stay as they are: no claim gets stronger to 
 | `/remmina-alternative` | Remmina alternative | Remmina alternative for SSH; Remmina for Windows or Mac (question form, FAQ) |
 | `/windterm-alternative` | WindTerm alternative | open-source WindTerm alternative; is WindTerm open source (question form, FAQ) |
 | `/electerm-alternative` | electerm alternative | native alternative to electerm; SSH client not built on Electron |
+| `/mobaxterm-license-key` | MobaXterm price (Home vs Professional) | mobaxterm key (once in the H1 or first paragraph of every language); MobaXterm Professional price; free MobaXterm alternative with no license key |
+| `/securecrt-license-key` | SecureCRT price and license | SecureCRT license cost; SecureCRT renewal; links to `/articles/securecrt-free-license` for "SecureCRT free license" |
+| `/xshell-license-key` | Xshell price | Xshell free license for home and school; free Xshell alternative for commercial use |
+| `/royal-ts-license-key` | Royal TS price; Royal TSX price | Royal TS Lite limits (10 connections); free Royal TS alternative |
+| `/remote-desktop-manager-license-key` | Remote Desktop Manager price | RDM Free vs Team; free RDM alternative for SSH |
+| `/termius-pro-free` | is Termius free (first H2 and FAQ) | Termius Pro price; Termius Starter limits; free Termius alternative |
 | `/docs/guides/` | SSH and connection manager guides | none |
 | `/articles/` | MyXterm engineering blog | none |
 | `/articles/is-myxterm-safe-to-install` | is MyXterm safe | signed and notarized Mac app; check notarization with spctl; Windows protected your PC (SmartScreen); Microsoft Store; Homebrew cask; SHA256SUMS |
@@ -378,7 +386,7 @@ keywords in visible text. The facts stay as they are: no claim gets stronger to 
 | `/articles/wrong-production-server-ssh` | ssh wrong server production | run command on wrong server; production safety terminal; prevent mistakes on production host |
 | `/articles/mobaxterm-alternative-windows` | MobaXterm alternative for Windows (switching intent; `/mobaxterm-alternative` keeps the feature comparison, `/articles/free-ssh-client-windows` the Windows client table) | open-source MobaXterm alternative for Windows; MobaXterm replacement with X server, RDP, serial; portable SSH client without admin rights |
 | `/articles/store-ssh-passwords-os-keychain` | store ssh passwords keychain | ssh client saved passwords; macOS Keychain ssh password; Credential Manager vs plain file; Linux Secret Service ssh |
-| `/articles/mobaxterm-professional-license-key` | MobaXterm Professional license key (how the licence works; `/mobaxterm-license-key` keeps the "you don't need a key" comparison, `/articles/is-mobaxterm-free-for-work` the Home licence) | mobaxterm key; MobaXterm Professional per user; MobaXterm license renewal; cracked key risk |
+| `/articles/mobaxterm-professional-license-key` | MobaXterm Professional license key (how the licence works; `/mobaxterm-license-key` keeps the price comparison, `/articles/is-mobaxterm-free-for-work` the Home licence) | mobaxterm key; MobaXterm Professional per user; MobaXterm license renewal; cracked key risk |
 | `/articles/securecrt-free-license` | SecureCRT free license (incl. "securecrt free license github"; `/securecrt-license-key` keeps the price table, `/articles/securecrt-alternatives-network-engineers` the tool comparison) | SecureCRT trial / evaluation; SecureCRT key GitHub; free open-source SSH client on GitHub |
 | `/articles/ssh-tunnel-port-forwarding-mac` | SSH port forwarding on a Mac | ssh tunnel gui mac; ssh -L gui; LocalForward; GatewayPorts |
 | `/articles/mobaxterm-for-mac` | MobaXterm for Mac (question form: is there a MobaXterm for Mac; `/mobaxterm-alternative` keeps the full comparison) | MobaXterm alternative for Mac; free MobaXterm alternative for Mac; X11, RDP, VNC and serial on a Mac |
@@ -400,8 +408,8 @@ translated from this table).
 Never write "free MobaXterm", "MobaXterm clone" or "MobaXterm 2" (NAME_CHECK mitigation 2): MobaXterm is named only
 to describe compatibility. The same goes for every other product: no "free PuTTY", "<product> clone" or "<product> 2", no
 competitor logos, and each `*-alternative` page names its products in the footer trademark line. Comparisons with other products quote the vendor's own page with the date it was read;
-a fact that can't be checked is left out. Schema.org: `keywords` on `SoftwareApplication` is fine; no `alternateName`
-(MyXterm has no other name), no ratings, reviews or download counts.
+a fact that can't be checked is left out. Schema.org: `keywords` on `SoftwareApplication` is fine; `alternateName` only
+for spellings of MyXterm itself ("My Xterm"), never another product's name; no ratings, reviews or download counts.
 
 ## Translations
 
@@ -499,9 +507,17 @@ The goal is to be the accurate, citable source for questions about MyXterm, with
 - Every key page opens with a short self-contained answer (what it is, for whom, price, platforms, status) and a
   dated "Last updated" line; FAQ answers start with the direct answer. The home page has an "At a glance" fact list.
   Everything there must stay verifiable: no "best" or "fastest", no numbers without a source.
-- Structured data: `WebSite` and `SoftwareApplication` on the home page (no rating, review or `softwareVersion` until
-  real ones exist; `sameAs` is only the GitHub repository), `FAQPage` built from the visible FAQ, `BreadcrumbList` on
-  docs pages; `dateModified` only where the date is the page's real last change.
+- Structured data: one `@graph` on the home page with `Organization` (`#org`), the founder `Person` (`#founder`),
+  `WebSite` (`#website`) and `SoftwareApplication` (`#app`), linked by `@id`. `sameAs` lists only profiles the project
+  owns: the GitHub repository, SourceForge, AlternativeTo, Product Hunt, Mastodon and Bluesky (no personal email). No
+  rating, review or download count. `softwareVersion` (with `"releaseNotes": "https://myxterm.org/docs/changelog"`
+  right after it, so `release.py` keeps it current) on the home, `/download`, the three per-system download pages,
+  `/mobaxterm-alternative` and `/ssh-client-mac-linux`. `FAQPage` built from the visible FAQ, `BreadcrumbList` on docs
+  pages; `dateModified` only where the date is the page's real last change.
+- Phrases that expire: `seo_check.py` fails on "first stable release", "no stable release yet", a release-candidate
+  status sentence, "coming soon", ARM64 next to Linux (the Linux packages are x86_64 only) and a VNC tab "on the
+  roadmap" in any English page or `llms*.txt`. History keeps them: the release notes, the roadmap, the news, and the
+  few sentences in `ALLOWED_CONTEXT`. Reword the sentence instead of widening the allowlist.
 - `robots.txt` retains its search crawler allow rules.
 - `llms.txt` and `llms-full.txt` are generated from the published HTML, so they can't drift from it:
 

@@ -167,21 +167,26 @@ feed_subtitle = "Publicações semanais sobre o que já funciona no MyXterm."
 credits_unreviewed = "Esta tradução ainda não foi revisada por um falante nativo. Ajude a melhorá-la no GitHub:"
 credits_help = "como ajudar com a tradução"
 
-[segments.3893cdc19388]
+[segments.1e7c1d0e4fed]
 pages = ["index"]
-src = "Free, open-source SSH and connection manager | MyXterm"
-tgt = "Cliente SSH e gerenciador de conexões grátis | MyXterm"
+src = "MyXterm: free SSH client for Mac, Windows and Linux"
+tgt = "MyXterm: cliente SSH grátis para Mac, Windows e Linux"
 
-[segments.adf6ad7564ef]
+[segments.7c3dbafc1008]
 pages = ["index"]
 fact = true
-src = "MyXterm is a free, open-source SSH client and connection manager for macOS, Linux and Windows: tabs, SFTP, tunnels. No account. First stable release."
-tgt = "MyXterm: cliente SSH e gerenciador de conexões grátis e open source para macOS, Linux e Windows: abas, SFTP, túneis. Sem conta. Primeiro release estável."
+src = "MyXterm is a free, open-source SSH client for macOS, Windows and Linux: tabs, SFTP, tunnels, RDP and VNC in a tab, MobaXterm session import. No account."
+tgt = "MyXterm é um cliente SSH grátis e de código aberto para macOS, Windows e Linux: abas, SFTP, túneis, RDP e VNC, importa o MobaXterm. Sem conta."
 
 [segments.9ac124a568bf]
 pages = ["index", "news"]
 src = "MyXterm news"
 tgt = "Novidades do MyXterm"
+
+[segments.21ba5b1f8b0d]
+pages = ["index", "news", "articles/index", "articles/macos-app-is-damaged", "articles/windows-build-did-not-start", "articles/what-is-a-connection-manager", "articles/terminals-and-ssh-clients-2026", "articles/free-ssh-connection-manager", "articles/is-myxterm-safe-to-install", "articles/ssh-flow-control", "articles/free-ssh-client-windows", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/move-mobaxterm-sessions-to-mac-linux", "articles/termius-without-account-or-subscription", "articles/free-rdp-client-mac", "articles/securecrt-alternatives-network-engineers", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-no-matching-host-key-type-ssh-rsa", "articles/openssh-post-quantum-key-exchange-warning", "articles/putty-alternatives-fake-putty-downloads", "articles/x11-forwarding-macos-26-xquartz", "articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos", "articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/mobaxterm-alternative-windows", "articles/mobaxterm-professional-license-key", "articles/securecrt-free-license", "articles/store-ssh-passwords-os-keychain"]
+src = "MyXterm articles"
+tgt = "Artigos do MyXterm"
 
 [segments.f86db00d4524]
 pages = ["index", "download", "download-windows", "download-macos", "download-linux", "mobaxterm-alternative", "termius-securecrt-alternative", "ssh-client-mac-linux", "faq", "roadmap", "privacy", "alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "free", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "news", "releases", "docs/index", "docs/getting-started", "docs/features", "docs/roadmap", "docs/security", "docs/contributing", "docs/changelog", "docs/guides/index", "docs/guides/manage-many-ssh-sessions", "docs/guides/network-engineer-ssh-serial-telnet", "articles/index", "articles/macos-app-is-damaged", "articles/windows-build-did-not-start", "articles/what-is-a-connection-manager", "articles/terminals-and-ssh-clients-2026", "articles/free-ssh-connection-manager", "articles/is-myxterm-safe-to-install", "articles/ssh-flow-control", "articles/free-ssh-client-windows", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/move-mobaxterm-sessions-to-mac-linux", "articles/termius-without-account-or-subscription", "articles/free-rdp-client-mac", "articles/securecrt-alternatives-network-engineers", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-no-matching-host-key-type-ssh-rsa", "articles/openssh-post-quantum-key-exchange-warning", "articles/putty-alternatives-fake-putty-downloads", "articles/x11-forwarding-macos-26-xquartz", "articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos", "articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/mobaxterm-alternative-windows", "articles/mobaxterm-professional-license-key", "articles/securecrt-free-license", "articles/store-ssh-passwords-os-keychain"]
@@ -278,11 +283,11 @@ pages = ["index", "download", "download-windows", "download-macos", "download-li
 src = '''<a href="/docs/">Docs</a><a href="/articles/">Articles</a><a href="/alternatives">Compare</a><a href="/faq">FAQ</a><a href="/roadmap">Roadmap</a><a href="/news">News</a><a href="https://github.com/adramelech/MyXterm">GitHub</a>'''
 tgt = '''<a href="/docs/">Documentação</a><a href="/articles/">Artigos</a><a href="/alternatives">Comparação</a><a href="/faq">Perguntas</a><a href="/roadmap">Roadmap</a><a href="/news">Novidades</a><a href="https://github.com/adramelech/MyXterm">GitHub</a>'''
 
-[segments.3da40a32fc8e]
+[segments.ead399049db7]
 pages = ["index"]
 fact = true
-src = "Free and open source · First stable release"
-tgt = "Grátis e de código aberto · Primeiro release estável"
+src = "Free and open source · Apache-2.0"
+tgt = "Grátis e de código aberto · Apache-2.0"
 
 [segments.0da521d35abd]
 pages = ["index"]
@@ -897,7 +902,7 @@ src = "Network, security and systems engineers (NOC, SOC, SRE, sysadmins)"
 tgt = "Engenheiros de redes, de segurança e de sistemas (NOC, SOC, SRE, sysadmins)"
 
 [segments.93c91c851e7a]
-pages = ["index", "termius-alternative", "securecrt-alternative", "royal-ts-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/termius-without-account-or-subscription"]
+pages = ["index", "termius-alternative", "securecrt-alternative", "royal-ts-alternative", "mobaxterm-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/termius-without-account-or-subscription"]
 fact = true
 src = "Price"
 tgt = "Preço"
@@ -1126,11 +1131,11 @@ fact = true
 src = "Last updated <time/>"
 tgt = "Última atualização: <time/>"
 
-[segments.86cb07ee5bc8]
-pages = ["index"]
+[segments.dcd7007b0587]
+pages = ["index", "download", "mobaxterm-alternative", "ssh-client-mac-linux"]
 fact = true
-src = "Free, open-source SSH client and connection manager for macOS, Windows and Linux: tabbed terminals, SFTP, tunnels, serial consoles and network tools."
-tgt = "Cliente SSH e gerenciador de conexões grátis e de código aberto para macOS, Windows e Linux: terminais em abas, SFTP, túneis, consoles seriais e ferramentas de rede."
+src = "Free, open-source SSH client and connection manager for macOS, Windows and Linux: tabbed terminals, SFTP, tunnels, serial consoles, and RDP and VNC in a tab."
+tgt = "Cliente SSH e gerenciador de conexões grátis e de código aberto para macOS, Windows e Linux: terminais em abas, SFTP, túneis, consoles seriais, e RDP e VNC em uma aba."
 
 [segments.88d3e0b70583]
 pages = ["index"]
@@ -1138,10 +1143,10 @@ fact = true
 src = "SSH client, SSH connection manager, SFTP client, terminal with tabs, MobaXterm alternative"
 tgt = "cliente SSH, gerenciador de conexões SSH, cliente SFTP, terminal com abas, alternativa ao MobaXterm"
 
-[segments.4ebb5dac135b]
+[segments.81176432207f]
 pages = ["download"]
-src = "Download for Windows, macOS and Linux | MyXterm"
-tgt = "Baixar para Windows, macOS e Linux | MyXterm"
+src = "Download MyXterm: free SSH client for Windows, Mac, Linux"
+tgt = "Baixar MyXterm: cliente SSH grátis para Windows, Mac, Linux"
 
 [segments.6ab014d34b17]
 pages = ["download"]
@@ -1393,11 +1398,11 @@ fact = true
 src = "developed and run on Apple silicon (macOS 26); Intel and older macOS not checked by hand"
 tgt = "desenvolvido e executado em Apple silicon (macOS 26); Intel e versões mais antigas do macOS não verificados manualmente"
 
-[segments.0cd8874a1cc5]
+[segments.cf4e3c814606]
 pages = ["download", "docs/getting-started"]
 fact = true
-src = "Linux (x64, ARM64)"
-tgt = "Linux (x64, ARM64)"
+src = "Linux (x64)"
+tgt = "Linux (x64)"
 
 [segments.ae1de775044f]
 pages = ["download", "docs/getting-started"]
@@ -1469,11 +1474,11 @@ pages = ["download-windows"]
 src = "Free SSH and SFTP client for Windows | MyXterm"
 tgt = "Cliente SSH e SFTP grátis para Windows | MyXterm"
 
-[segments.27895802cac5]
+[segments.e0091dc0d361]
 pages = ["download-windows"]
 fact = true
-src = "MyXterm is a free, open-source SSH and SFTP client with tabs for Windows 10 and 11. Portable .zip, SmartScreen steps, SHA-256 check. First stable release."
-tgt = "MyXterm: cliente SSH e SFTP grátis, open source e com abas para Windows 10 e 11. .zip portátil, passos do SmartScreen, SHA-256. Primeiro release estável."
+src = "MyXterm is a free, open-source SSH and SFTP client with tabs for Windows 10 and 11. Portable .zip, SmartScreen steps, SHA-256 check. No paid edition."
+tgt = "MyXterm: cliente SSH e SFTP grátis, open source e com abas para Windows 10 e 11. .zip portátil, passos do SmartScreen, SHA-256. Sem edição paga."
 
 [segments.30e1eb06c7e5]
 pages = ["download-windows"]
@@ -2036,11 +2041,11 @@ fact = true
 src = "Is MyXterm a free SSH client for Windows?"
 tgt = "O MyXterm é um cliente SSH grátis para Windows?"
 
-[segments.7965bb185603]
+[segments.d19f9b93675d]
 pages = ["download-windows"]
 fact = true
-src = "Yes. MyXterm is free and open source under the Apache License 2.0, with no paid edition, no license key and no account. Its first stable release is out; the Windows files are not code-signed yet."
-tgt = "Sim. O MyXterm é grátis e de código aberto sob a Apache License 2.0, sem edição paga, sem chave de licença e sem conta. O primeiro release estável dele já saiu; os arquivos para Windows ainda não têm assinatura de código."
+src = "Yes. MyXterm is free and open source under the Apache License 2.0, with no paid edition, no license key and no account. Its stable releases started in December 2026; the Windows files are not code-signed yet."
+tgt = "Sim. O MyXterm é grátis e de código aberto sob a Apache License 2.0, sem edição paga, sem chave de licença e sem conta. Os releases estáveis dele começaram em dezembro de 2026; os arquivos para Windows ainda não têm assinatura de código."
 
 [segments.51115f3776a0]
 pages = ["download-windows", "articles/is-myxterm-safe-to-install"]
@@ -3812,10 +3817,10 @@ pages = ["mobaxterm-alternative"]
 src = '''Wondering whether the free Home edition covers you at work? <a href="/articles/is-mobaxterm-free-for-work">Is MobaXterm free for work?</a> sums up what Mobatek's licence allows.'''
 tgt = '''Está em dúvida se a edição Home grátis cobre o seu uso no trabalho? <a href="/articles/is-mobaxterm-free-for-work">O MobaXterm é grátis no trabalho?</a> resume o que a licença da Mobatek permite.'''
 
-[segments.5624120183bc]
+[segments.20814e2f52b7]
 pages = ["mobaxterm-alternative"]
-src = '''Looking for a MobaXterm license key? <a href="/mobaxterm-license-key">You don't need one</a>: what MobaXterm Professional costs, and what MyXterm covers for free.'''
-tgt = '''Procurando uma chave de licença do MobaXterm? <a href="/mobaxterm-license-key">Você não precisa de uma</a>: quanto custa o MobaXterm Professional e o que o MyXterm cobre de graça.'''
+src = '''What MobaXterm Home and Professional cost, and whether you need a license key at all: <a href="/mobaxterm-license-key">MobaXterm price</a>.'''
+tgt = '''Quanto custam o MobaXterm Home e o Professional, e se você precisa mesmo de uma chave de licença: <a href="/mobaxterm-license-key">preço do MobaXterm</a>.'''
 
 [segments.2aaf9a691f2e]
 pages = ["mobaxterm-alternative"]
@@ -3851,7 +3856,7 @@ src = "MyXterm is a free, open-source SSH client and connection manager for macO
 tgt = "O MyXterm é um cliente SSH e gerenciador de conexões grátis e de código aberto para macOS, Linux e Windows. Esta página o coloca ao lado das ferramentas com que ele costuma ser comparado: Termius, SecureCRT, Royal TS, Remote Desktop Manager, PuTTY e Tabby. O que cada fornecedor diz sobre si mesmo é citado do próprio site, com a data da leitura; onde o MyXterm está atrás, a página diz."
 
 [segments.c4a01a7eb843]
-pages = ["termius-securecrt-alternative", "alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "free", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "articles/putty-alternatives-fake-putty-downloads"]
+pages = ["termius-securecrt-alternative", "alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "free", "articles/putty-alternatives-fake-putty-downloads"]
 fact = true
 src = '''<data/> <span><strong><data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Releases are tested on macOS (Apple silicon), Windows 11 and Ubuntu Linux; the Linux packages are also install-tested on 10 distributions</span> <span><a href="/docs/changelog#v0.1.0-limitations">Known limitations</a></span>'''
 tgt = '''<data/> <span><strong><data/> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código.</strong></span> <span>Os releases são testados no macOS (Apple silicon), no Windows 11 e no Ubuntu Linux; os pacotes Linux também têm a instalação testada em 10 distribuições</span> <span><a href="/docs/changelog#v0.1.0-limitations">Limitações conhecidas</a></span>'''
@@ -3872,7 +3877,7 @@ src = '''<a href="#behind">Where it is behind</a>'''
 tgt = '''<a href="#behind">Onde ele está atrás</a>'''
 
 [segments.0453b25cd7ea]
-pages = ["termius-securecrt-alternative", "xshell-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+pages = ["termius-securecrt-alternative", "xshell-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key"]
 src = '''<a href="#move">Moving your sessions</a>'''
 tgt = '''<a href="#move">Migrando suas sessões</a>'''
 
@@ -4118,11 +4123,11 @@ pages = ["termius-securecrt-alternative", "putty-alternative", "termius-alternat
 src = "Where MyXterm is behind today"
 tgt = "Onde o MyXterm está atrás hoje"
 
-[segments.6623c0b3d917]
+[segments.84893a83a85c]
 pages = ["termius-securecrt-alternative"]
 fact = true
-src = '''<strong>Maturity.</strong> MyXterm is at its first stable release: most features are partial against their specification (<a href="/docs/features">feature status</a>), Windows and Linux builds are not code-signed yet (macOS builds are), the Windows build has been checked by hand only on Windows Server 2022 (it starts and passes its self-check, not yet on Windows 10 or 11) and Linux packages only install-tested in CI, and no human or third-party security audit has been done.'''
-tgt = '''<strong>Maturidade.</strong> O MyXterm está no seu primeiro release estável: a maioria dos recursos está parcial em relação à especificação (<a href="/docs/features">status dos recursos</a>), os builds para Windows e Linux ainda não têm assinatura de código (os do macOS têm), o build para Windows só foi verificado manualmente no Windows Server 2022 (inicia e passa no autoteste; ainda não no Windows 10 ou 11), os pacotes Linux só tiveram a instalação testada na CI, e nenhuma auditoria de segurança humana ou de terceiros foi feita.'''
+src = '''<strong>Maturity.</strong> MyXterm has had stable releases only since December 2026: most features are partial against their specification (<a href="/docs/features">feature status</a>), Windows and Linux builds are not code-signed yet (macOS builds are), the Windows build has been checked by hand only on Windows Server 2022 (it starts and passes its self-check, not yet on Windows 10 or 11) and Linux packages only install-tested in CI, and no human or third-party security audit has been done.'''
+tgt = '''<strong>Maturidade.</strong> O MyXterm só tem releases estáveis desde dezembro de 2026: a maioria dos recursos está parcial em relação à especificação (<a href="/docs/features">status dos recursos</a>), os builds para Windows e Linux ainda não têm assinatura de código (os do macOS têm), o build para Windows só foi verificado manualmente no Windows Server 2022 (inicia e passa no autoteste; ainda não no Windows 10 ou 11), os pacotes Linux só tiveram a instalação testada na CI, e nenhuma auditoria de segurança humana ou de terceiros foi feita.'''
 
 [segments.33340cea01c5]
 pages = ["termius-securecrt-alternative"]
@@ -4130,11 +4135,11 @@ fact = true
 src = "<strong>No mobile apps and no sync.</strong> Termius, Royal TS and Remote Desktop Manager list iOS and Android apps; MyXterm is desktop-only and has no sync between devices or shared team vault."
 tgt = "<strong>Sem aplicativos móveis e sem sincronização.</strong> Termius, Royal TS e Remote Desktop Manager listam aplicativos para iOS e Android; o MyXterm é só para desktop e não tem sincronização entre dispositivos nem cofre compartilhado de equipe."
 
-[segments.8364d066d481]
+[segments.baa4096cf2f6]
 pages = ["termius-securecrt-alternative"]
 fact = true
-src = "<strong>Remote desktop.</strong> RDP and VNC sessions live in the same tree. RDP opens in a built-in tab by default, which is still partial; VNC, and RDP when you choose, open in the system client (Windows App or Remote Desktop Connection, Remmina, FreeRDP, Screen Sharing). An embedded VNC viewer is in progress and not yet in a release."
-tgt = "<strong>Área de trabalho remota.</strong> Sessões RDP e VNC ficam na mesma árvore. O RDP abre por padrão em uma aba integrada, ainda parcial; o VNC, e o RDP quando você escolhe, abrem no cliente do sistema (Windows App ou Conexão de Área de Trabalho Remota, Remmina, FreeRDP, Compartilhamento de Tela). Um visualizador VNC embutido está em andamento e ainda não está em nenhuma versão lançada."
+src = "<strong>Remote desktop.</strong> RDP and VNC sessions live in the same tree. RDP opens in a built-in tab by default, which is still partial; VNC opens in a built-in tab by default since 0.1.3, still in progress. Either one can open in the system client instead (Windows App or Remote Desktop Connection, Remmina, FreeRDP, Screen Sharing)."
+tgt = "<strong>Área de trabalho remota.</strong> As sessões RDP e VNC ficam na mesma árvore. O RDP abre por padrão em uma aba integrada, ainda parcial; o VNC abre por padrão em uma aba integrada desde a versão 0.1.3, ainda em andamento. Qualquer um dos dois pode abrir no cliente do sistema (Windows App ou Conexão de Área de Trabalho Remota, Remmina, FreeRDP, Compartilhamento de Tela)."
 
 [segments.ff56b05cae05]
 pages = ["termius-securecrt-alternative"]
@@ -4218,11 +4223,11 @@ fact = true
 src = "Does MyXterm replace Royal TS or Remote Desktop Manager?"
 tgt = "O MyXterm substitui o Royal TS ou o Remote Desktop Manager?"
 
-[segments.1f56b9c4ff8d]
+[segments.aecdc81b5a06]
 pages = ["termius-securecrt-alternative"]
 fact = true
-src = "Not yet for remote-desktop-heavy work. MyXterm keeps RDP and VNC sessions in the same tree; RDP opens in a built-in tab that is still partial, VNC in the system client, and an embedded VNC viewer is in progress (not yet in a release). It has no team sharing. Royal TS import is planned."
-tgt = "Ainda não para trabalho centrado em área de trabalho remota. O MyXterm mantém as sessões RDP e VNC na mesma árvore; o RDP abre em uma aba integrada ainda parcial, o VNC no cliente do sistema, e um visualizador VNC embutido está em andamento (ainda não em uma versão lançada). Ele não tem compartilhamento em equipe. A importação do Royal TS está planejada."
+src = "Not yet for remote-desktop-heavy work. MyXterm keeps RDP and VNC sessions in the same tree; RDP opens in a built-in tab that is still partial, and VNC in a built-in tab that is new in 0.1.3 and still in progress. It has no team sharing. Royal TS import is planned."
+tgt = "Ainda não para trabalho centrado em área de trabalho remota. O MyXterm mantém as sessões RDP e VNC na mesma árvore; o RDP abre em uma aba integrada ainda parcial, e o VNC em uma aba integrada nova na versão 0.1.3 e ainda em andamento. Ele não tem compartilhamento em equipe. A importação do Royal TS está planejada."
 
 [segments.caf85b0888d7]
 pages = ["termius-securecrt-alternative", "alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "docs/guides/manage-many-ssh-sessions", "docs/guides/network-engineer-ssh-serial-telnet", "articles/macos-app-is-damaged", "articles/windows-build-did-not-start", "articles/what-is-a-connection-manager", "articles/terminals-and-ssh-clients-2026", "articles/free-ssh-connection-manager", "articles/is-myxterm-safe-to-install", "articles/ssh-flow-control", "articles/free-ssh-client-windows", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/move-mobaxterm-sessions-to-mac-linux", "articles/termius-without-account-or-subscription", "articles/free-rdp-client-mac", "articles/securecrt-alternatives-network-engineers", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-no-matching-host-key-type-ssh-rsa", "articles/openssh-post-quantum-key-exchange-warning", "articles/putty-alternatives-fake-putty-downloads", "articles/x11-forwarding-macos-26-xquartz", "articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos", "articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/mobaxterm-alternative-windows", "articles/mobaxterm-professional-license-key", "articles/securecrt-free-license", "articles/store-ssh-passwords-os-keychain"]
@@ -4770,11 +4775,11 @@ fact = true
 src = "macOS, Windows and Linux, as one native app. Today it is developed and run on macOS with Apple silicon. Releases are tested on macOS (Apple silicon), Windows 11 and Ubuntu Linux, and the Linux packages are install-tested in CI on 10 distributions. Intel Macs have not been checked yet."
 tgt = "macOS, Windows e Linux, como um único aplicativo nativo. Hoje ele é desenvolvido e executado no macOS com Apple silicon. Os releases são testados no macOS (Apple silicon), no Windows 11 e no Ubuntu Linux, e os pacotes Linux têm a instalação testada na CI em 10 distribuições. Macs com Intel ainda não foram verificados."
 
-[segments.2b0cc5e3380c]
+[segments.b6ca9b46fbac]
 pages = ["faq"]
 fact = true
-src = "Yes, for daily work. MyXterm's first stable release is out. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. Intel Macs have their own package, so far only started in CI; no human or third-party security audit has been done. Most features work but are partial against their full specification, and each comparison page lists where MyXterm is behind. The release notes list its known limitations."
-tgt = "Sim, para o trabalho diário. O primeiro release estável do MyXterm já saiu. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código, então o Windows SmartScreen exibe um aviso. Macs com Intel têm um pacote próprio, até agora só iniciado no CI; nenhuma auditoria de segurança humana ou de terceiros foi feita. A maioria dos recursos funciona, mas é parcial em relação à sua especificação completa, e cada página de comparação lista onde o MyXterm está atrás. As notas de versão listam as limitações conhecidas."
+src = "Yes, for daily work. MyXterm's latest stable release is out. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. Intel Macs have their own package, so far only started in CI; no human or third-party security audit has been done. Most features work but are partial against their full specification, and each comparison page lists where MyXterm is behind. The release notes list its known limitations."
+tgt = "Sim, para o trabalho diário. O release estável mais recente do MyXterm já saiu. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código, então o Windows SmartScreen exibe um aviso. Macs com Intel têm um pacote próprio, até agora só iniciado no CI; nenhuma auditoria de segurança humana ou de terceiros foi feita. A maioria dos recursos funciona, mas é parcial em relação à sua especificação completa, e cada página de comparação lista onde o MyXterm está atrás. As notas de versão listam as limitações conhecidas."
 
 [segments.d100482d4f1c]
 pages = ["faq"]
@@ -6866,7 +6871,7 @@ src = '''electerm repository and README: <a href="https://github.com/electerm/el
 tgt = '''Repositório e README do electerm: <a href="https://github.com/electerm/electerm">github.com/electerm/electerm</a>'''
 
 [segments.af3ced4c4fb4]
-pages = ["alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "free", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+pages = ["alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "free"]
 fact = true
 src = '''Free SSH client downloads for <a href="/download-windows">Windows</a>, <a href="/download-macos">Mac</a> and <a href="/download-linux">Linux</a>, or <a href="/download">all downloads</a>'''
 tgt = '''Downloads do cliente SSH grátis para <a href="/download-windows">Windows</a>, <a href="/download-macos">Mac</a> e <a href="/download-linux">Linux</a>, ou <a href="/download">todos os downloads</a>'''
@@ -7106,11 +7111,11 @@ pages = ["putty-alternative"]
 src = "Who should stay with PuTTY"
 tgt = "Quem deve continuar com o PuTTY"
 
-[segments.ad1e4e613486]
+[segments.ac5f4069c9d2]
 pages = ["putty-alternative"]
 fact = true
-src = '''<strong>You need something proven today.</strong> PuTTY is a released tool at version 0.85 <a href="#s-putty" class="src">[1]</a>; MyXterm has only its first stable release, and no human or third-party security audit.'''
-tgt = '''<strong>Você precisa de algo comprovado hoje.</strong> O PuTTY é uma ferramenta lançada, na versão 0.85 <a href="#s-putty" class="src">[1]</a>; o MyXterm tem apenas o seu primeiro release estável e nenhuma auditoria de segurança humana ou de terceiros.'''
+src = '''<strong>You need something proven today.</strong> PuTTY is a released tool at version 0.85 <a href="#s-putty" class="src">[1]</a>; MyXterm has had stable releases only since December 2026, and no human or third-party security audit.'''
+tgt = '''<strong>Você precisa de algo comprovado hoje.</strong> O PuTTY é uma ferramenta lançada, na versão 0.85 <a href="#s-putty" class="src">[1]</a>; o MyXterm só tem releases estáveis desde dezembro de 2026 e nenhuma auditoria de segurança humana ou de terceiros.'''
 
 [segments.420530756cd0]
 pages = ["putty-alternative"]
@@ -7166,11 +7171,11 @@ fact = true
 src = "<strong>Saved passwords if you want them.</strong> PuTTY doesn't store passwords. MyXterm can, but only in the macOS Keychain, Windows Credential Manager or the Linux Secret Service; there is no file fallback. On Windows and Linux the keychain code is checked in CI, not yet by hand."
 tgt = "<strong>Senhas salvas, se você quiser.</strong> O PuTTY não guarda senhas. O MyXterm pode guardar, mas só no Keychain do macOS, no Gerenciador de Credenciais do Windows ou no Secret Service do Linux; não há fallback em arquivo. No Windows e no Linux, o código do chaveiro é verificado no CI, ainda não manualmente."
 
-[segments.0cc5af074d76]
+[segments.f4d36e715bc0]
 pages = ["putty-alternative"]
 fact = true
-src = "<strong>Maturity.</strong> First stable release: most features are partial against their specification, Windows and Linux builds are not code-signed yet (macOS builds are), the Windows build has been checked by hand only on Windows Server 2022 (it starts and passes its self-check, not yet on Windows 10 or 11) and Linux packages only install-tested in CI, and no human or third-party security audit has been done."
-tgt = "<strong>Maturidade.</strong> Primeiro release estável: a maioria dos recursos é parcial em relação à especificação, os builds para Windows e Linux ainda não têm assinatura de código (os do macOS têm), o build para Windows só foi verificado manualmente no Windows Server 2022 (inicia e passa no autoteste; ainda não no Windows 10 ou 11), os pacotes Linux só tiveram a instalação testada na CI, e nenhuma auditoria de segurança humana ou de terceiros foi feita."
+src = "<strong>Maturity.</strong> Stable releases only since December 2026: most features are partial against their specification, Windows and Linux builds are not code-signed yet (macOS builds are), the Windows build has been checked by hand only on Windows Server 2022 (it starts and passes its self-check, not yet on Windows 10 or 11) and Linux packages only install-tested in CI, and no human or third-party security audit has been done."
+tgt = "<strong>Maturidade.</strong> Releases estáveis só desde dezembro de 2026: a maioria dos recursos é parcial em relação à especificação, os builds para Windows e Linux ainda não têm assinatura de código (os do macOS têm), o build para Windows só foi verificado manualmente no Windows Server 2022 (inicia e passa no autoteste; ainda não no Windows 10 ou 11), os pacotes Linux só tiveram a instalação testada na CI, e nenhuma auditoria de segurança humana ou de terceiros foi feita."
 
 [segments.6bde2e454bab]
 pages = ["putty-alternative"]
@@ -7237,11 +7242,11 @@ fact = true
 src = "Is there a PuTTY alternative for Mac?"
 tgt = "Existe uma alternativa ao PuTTY para Mac?"
 
-[segments.ce11a64da2a6]
+[segments.22d8f268e2e8]
 pages = ["putty-alternative"]
 fact = true
-src = "Yes. MyXterm runs natively on macOS as well as Windows and Linux, and it can import the ~/.putty/sessions folder or a .reg export from Windows. Its first stable release is out; Windows and Linux builds are not code-signed yet. The PuTTY FAQ says the core PuTTY team is unlikely to finish a Mac version."
-tgt = "Sim. O MyXterm roda nativamente no macOS, além de Windows e Linux, e importa a pasta ~/.putty/sessions ou uma exportação .reg do Windows. O primeiro release estável dele já saiu; os builds para Windows e Linux ainda não têm assinatura de código. O FAQ do PuTTY diz que é improvável que a equipe principal do PuTTY conclua uma versão para Mac."
+src = "Yes. MyXterm runs natively on macOS as well as Windows and Linux, and it can import the ~/.putty/sessions folder or a .reg export from Windows. Its stable releases started in December 2026; Windows and Linux builds are not code-signed yet. The PuTTY FAQ says the core PuTTY team is unlikely to finish a Mac version."
+tgt = "Sim. O MyXterm roda nativamente no macOS, além de Windows e Linux, e importa a pasta ~/.putty/sessions ou uma exportação .reg do Windows. Os releases estáveis dele começaram em dezembro de 2026; os builds para Windows e Linux ainda não têm assinatura de código. O FAQ do PuTTY diz que é improvável que a equipe principal do PuTTY conclua uma versão para Mac."
 
 [segments.3891644fec31]
 pages = ["putty-alternative"]
@@ -7395,7 +7400,7 @@ src = '''<a href="#stay">Who should stay with Termius</a>'''
 tgt = '''<a href="#stay">Quem deve continuar com o Termius</a>'''
 
 [segments.bc6d040e734f]
-pages = ["termius-alternative", "tabby-alternative"]
+pages = ["termius-alternative", "tabby-alternative", "termius-pro-free"]
 src = '''<a href="#move">Moving your hosts</a>'''
 tgt = '''<a href="#move">Como trazer seus hosts</a>'''
 
@@ -7747,11 +7752,11 @@ fact = true
 src = '''<a href="/tabby-alternative">Tabby alternative</a>, another cross-platform SSH client'''
 tgt = '''<a href="/tabby-alternative">Alternativa ao Tabby</a>, outro cliente SSH multiplataforma'''
 
-[segments.a273a6d78dce]
+[segments.8259e2fe683b]
 pages = ["termius-alternative"]
 fact = true
-src = '''<a href="/termius-pro-free">Want Termius Pro for free?</a> What each Termius plan costs, and what MyXterm covers with no subscription'''
-tgt = '''<a href="/termius-pro-free">Quer o Termius Pro de graça?</a> Quanto custa cada plano do Termius e o que o MyXterm cobre sem assinatura'''
+src = '''<a href="/termius-pro-free">Is Termius free?</a> What each Termius plan costs, and what MyXterm covers with no subscription'''
+tgt = '''<a href="/termius-pro-free">O Termius é grátis?</a> Quanto custa cada plano do Termius e o que o MyXterm cobre sem assinatura'''
 
 [segments.0fbd5595738c]
 pages = ["termius-alternative"]
@@ -7995,11 +8000,11 @@ fact = true
 src = "<strong>You rely on button bars, the Command Manager or snapshots.</strong> MyXterm has no equivalent yet."
 tgt = "<strong>Você depende de barras de botões, do Command Manager ou de snapshots.</strong> O MyXterm ainda não tem equivalente."
 
-[segments.636cfeacde27]
+[segments.6369ad96c9df]
 pages = ["securecrt-alternative"]
 fact = true
-src = '''<strong>You need vendor support and a mature release.</strong> VanDyke licences include a year of updates and support <a href="#s-crt-pricing" class="src">[2]</a>. MyXterm is an open-source project at its first stable release, with GitHub issues.'''
-tgt = '''<strong>Você precisa de suporte do fornecedor e de um release maduro.</strong> As licenças da VanDyke incluem um ano de atualizações e suporte <a href="#s-crt-pricing" class="src">[2]</a>. O MyXterm é um projeto de código aberto no seu primeiro release estável, com issues no GitHub.'''
+src = '''<strong>You need vendor support and a mature release.</strong> VanDyke licences include a year of updates and support <a href="#s-crt-pricing" class="src">[2]</a>. MyXterm is an open-source project with stable releases only since December 2026, with GitHub issues.'''
+tgt = '''<strong>Você precisa de suporte do fornecedor e de um release maduro.</strong> As licenças da VanDyke incluem um ano de atualizações e suporte <a href="#s-crt-pricing" class="src">[2]</a>. O MyXterm é um projeto de código aberto com releases estáveis só desde dezembro de 2026, com issues no GitHub.'''
 
 [segments.94c07a8f8c87]
 pages = ["securecrt-alternative", "securecrt-license-key"]
@@ -8155,11 +8160,17 @@ fact = true
 src = '''<a href="/xshell-alternative">Xshell alternative</a> and <a href="/putty-alternative">PuTTY alternative</a>'''
 tgt = '''<a href="/xshell-alternative">Alternativa ao Xshell</a> e <a href="/putty-alternative">alternativa ao PuTTY</a>'''
 
-[segments.2f0a1c636d95]
+[segments.e7e4e25d6def]
 pages = ["securecrt-alternative"]
 fact = true
-src = '''<a href="/securecrt-license-key">Looking for a SecureCRT license key?</a> What SecureCRT costs, and what MyXterm covers for free'''
-tgt = '''<a href="/securecrt-license-key">Procurando uma licença do SecureCRT?</a> Quanto custa o SecureCRT e o que o MyXterm cobre de graça'''
+src = '''<a href="/securecrt-license-key">SecureCRT price and license</a>: what SecureCRT costs, and what MyXterm covers for free'''
+tgt = '''<a href="/securecrt-license-key">Preço e licença do SecureCRT</a>: quanto custa o SecureCRT e o que o MyXterm cobre de graça'''
+
+[segments.709ac3bf9c05]
+pages = ["securecrt-alternative", "securecrt-license-key"]
+fact = true
+src = '''<a href="/articles/securecrt-free-license">SecureCRT free license</a>: the 30-day trial and the free options'''
+tgt = '''<a href="/articles/securecrt-free-license">Licença grátis do SecureCRT</a>: o teste de 30 dias e as opções grátis'''
 
 [segments.beced2b3230b]
 pages = ["securecrt-alternative", "securecrt-license-key"]
@@ -8241,7 +8252,7 @@ src = '''Windows 10/11 and Windows Server 2012 to 2022 <a href="#s-xshell-featur
 tgt = '''Windows 10/11 e Windows Server 2012 a 2022 <a href="#s-xshell-features" class="src">[2]</a>'''
 
 [segments.f5ed431168e3]
-pages = ["xshell-alternative"]
+pages = ["xshell-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
 src = '''macOS, Windows and Linux <span class="st st-partial">partial</span> <span class="id">APP-001</span>'''
 tgt = '''macOS, Windows e Linux <span class="st st-partial">parcial</span> <span class="id">APP-001</span>'''
@@ -8437,11 +8448,11 @@ fact = true
 src = "<strong>Tab groups and a compose pane:</strong> not built."
 tgt = "<strong>Grupos de abas e um painel de composição:</strong> não implementados."
 
-[segments.5816571a78df]
+[segments.a310de262e15]
 pages = ["xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative"]
 fact = true
-src = "<strong>Maturity:</strong> first stable release, Windows and Linux builds not code-signed yet, no third-party security audit."
-tgt = "<strong>Maturidade:</strong> primeiro release estável, builds para Windows e Linux ainda sem assinatura de código, sem auditoria de segurança de terceiros."
+src = "<strong>Maturity:</strong> stable releases only since December 2026, Windows and Linux builds not code-signed yet, no third-party security audit."
+tgt = "<strong>Maturidade:</strong> releases estáveis só desde dezembro de 2026, builds para Windows e Linux ainda sem assinatura de código, sem auditoria de segurança de terceiros."
 
 [segments.73557f57ead4]
 pages = ["xshell-alternative"]
@@ -8478,11 +8489,11 @@ fact = true
 src = "Is there an Xshell alternative for Mac?"
 tgt = "Existe uma alternativa ao Xshell para Mac?"
 
-[segments.588a793455f5]
+[segments.d8a0ac4f3bb1]
 pages = ["xshell-alternative"]
 fact = true
-src = "Yes. MyXterm runs natively on macOS, Linux and Windows with tabs, SFTP, serial and Telnet. Its first stable release is out; Windows and Linux builds are not code-signed yet. NetSarang lists Xshell for Windows only."
-tgt = "Sim. O MyXterm roda nativamente no macOS, no Linux e no Windows, com abas, SFTP, serial e Telnet. O primeiro release estável dele já saiu; os builds para Windows e Linux ainda não têm assinatura de código. A NetSarang lista o Xshell só para Windows."
+src = "Yes. MyXterm runs natively on macOS, Linux and Windows with tabs, SFTP, serial and Telnet. Its stable releases started in December 2026; Windows and Linux builds are not code-signed yet. NetSarang lists Xshell for Windows only."
+tgt = "Sim. O MyXterm roda nativamente no macOS, Linux e Windows, com abas, SFTP, serial e Telnet. Os releases estáveis dele começaram em dezembro de 2026; os builds para Windows e Linux ainda não têm assinatura de código. A NetSarang lista o Xshell apenas para Windows."
 
 [segments.fc16d84c6012]
 pages = ["xshell-alternative"]
@@ -8526,11 +8537,11 @@ fact = true
 src = '''<a href="/securecrt-alternative">SecureCRT alternative</a> and <a href="/putty-alternative">PuTTY alternative</a>'''
 tgt = '''<a href="/securecrt-alternative">Alternativa ao SecureCRT</a> e <a href="/putty-alternative">alternativa ao PuTTY</a>'''
 
-[segments.471fe9695857]
+[segments.843c74811a88]
 pages = ["xshell-alternative"]
 fact = true
-src = '''<a href="/xshell-license-key">Looking for an Xshell license?</a> What Xshell costs, and what MyXterm covers for free at work'''
-tgt = '''<a href="/xshell-license-key">Procurando uma licença do Xshell?</a> Quanto custa o Xshell e o que o MyXterm cobre de graça no trabalho'''
+src = '''<a href="/xshell-license-key">Xshell price and free license</a>: what Xshell costs, and what MyXterm covers for free at work'''
+tgt = '''<a href="/xshell-license-key">Preço e licença grátis do Xshell</a>: quanto custa o Xshell e o que o MyXterm cobre de graça no trabalho'''
 
 [segments.522989cc196e]
 pages = ["xshell-alternative"]
@@ -8577,7 +8588,7 @@ src = '''<a href="#stay">Who should stay with Royal TS</a>'''
 tgt = '''<a href="#stay">Quem deve continuar com o Royal TS</a>'''
 
 [segments.983e92370548]
-pages = ["royal-ts-alternative"]
+pages = ["royal-ts-alternative", "royal-ts-license-key"]
 src = '''<a href="#move">Moving your connections</a>'''
 tgt = '''<a href="#move">Como trazer suas conexões</a>'''
 
@@ -8718,7 +8729,7 @@ src = "Who should stay with Royal TS"
 tgt = "Quem deve continuar com o Royal TS"
 
 [segments.0030f6bc94ca]
-pages = ["royal-ts-alternative", "royal-ts-license-key"]
+pages = ["royal-ts-alternative"]
 fact = true
 src = "<strong>Most of your day is RDP or VNC.</strong> Royal TS embeds those sessions; MyXterm's own RDP tab is the default but still partial, and VNC goes to the system client until the built-in VNC tab, in progress, is released."
 tgt = "<strong>A maior parte do seu dia é RDP ou VNC.</strong> O Royal TS embute essas sessões; a aba RDP do próprio MyXterm é o padrão, mas ainda é parcial, e o VNC vai para o cliente do sistema até que a aba VNC integrada, que está em andamento, seja lançada."
@@ -8813,7 +8824,7 @@ src = '''SSH hosts in <code>~/.ssh/config</code> import today <span class="st st
 tgt = '''Hosts SSH no <code>~/.ssh/config</code> já podem ser importados <span class="st st-partial">parcial</span> <span class="id">SSH-011</span>, assim como sessões do MobaXterm, PuTTY e SecureCRT, se você tiver alguma lá.'''
 
 [segments.01213df91dd4]
-pages = ["royal-ts-alternative", "royal-ts-license-key"]
+pages = ["royal-ts-alternative"]
 fact = true
 src = "RDP and VNC sessions can be created in MyXterm. RDP opens in a built-in tab; VNC, and RDP through an SSH tunnel via a saved SSH session, open in the system client."
 tgt = "Sessões RDP e VNC podem ser criadas no MyXterm. O RDP abre em uma aba integrada; o VNC, e o RDP por um túnel SSH via uma sessão SSH salva, abrem no cliente do sistema."
@@ -8884,11 +8895,11 @@ fact = true
 src = '''<a href="/remote-desktop-manager-alternative">Remote Desktop Manager alternative</a>, the other multi-protocol manager'''
 tgt = '''<a href="/remote-desktop-manager-alternative">Alternativa ao Remote Desktop Manager</a>, o outro gerenciador multiprotocolo'''
 
-[segments.677e90d29191]
+[segments.5ae644c61232]
 pages = ["royal-ts-alternative"]
 fact = true
-src = '''<a href="/royal-ts-license-key">Looking for a Royal TS license key?</a> What Royal TS costs, and what MyXterm covers with no connection limit'''
-tgt = '''<a href="/royal-ts-license-key">Procurando uma licença do Royal TS?</a> Quanto custa o Royal TS e o que o MyXterm cobre sem limite de conexões'''
+src = '''<a href="/royal-ts-license-key">Royal TS and Royal TSX price</a>: what Royal TS costs, and what MyXterm covers with no connection limit'''
+tgt = '''<a href="/royal-ts-license-key">Preço do Royal TS e do Royal TSX</a>: quanto custa o Royal TS e o que o MyXterm cobre sem limite de conexões'''
 
 [segments.50e0505a7ec6]
 pages = ["royal-ts-alternative"]
@@ -8935,7 +8946,7 @@ src = '''<a href="#stay">Who should stay with RDM</a>'''
 tgt = '''<a href="#stay">Quem deve continuar com o RDM</a>'''
 
 [segments.dc3fdb5b80b4]
-pages = ["remote-desktop-manager-alternative"]
+pages = ["remote-desktop-manager-alternative", "remote-desktop-manager-license-key"]
 src = '''<a href="#move">Moving your entries</a>'''
 tgt = '''<a href="#move">Como trazer suas entradas</a>'''
 
@@ -9076,7 +9087,7 @@ src = "<strong>You need breadth</strong>: many protocols, ticketing or identity-
 tgt = "<strong>Você precisa de abrangência</strong>: muitos protocolos, integrações com ferramentas de chamados ou provedores de identidade, recursos de acesso privilegiado."
 
 [segments.578f2b2aaf33]
-pages = ["remote-desktop-manager-alternative", "remote-desktop-manager-license-key"]
+pages = ["remote-desktop-manager-alternative"]
 fact = true
 src = "<strong>Remote desktop is central.</strong> No released MyXterm embeds VNC yet (a built-in VNC tab is in progress), and its built-in RDP tab, the default, is still partial."
 tgt = "<strong>A área de trabalho remota é central.</strong> Nenhuma versão lançada do MyXterm embute VNC ainda (uma aba VNC integrada está em andamento), e a aba RDP integrada dele, que é o padrão, ainda é parcial."
@@ -9153,13 +9164,13 @@ src = '''An importer for Remote Desktop Manager (together with mRemoteNG, SuperP
 tgt = '''Um importador para o Remote Desktop Manager (junto com mRemoteNG, SuperPuTTY e PuTTY Connection Manager) está <span class="st st-planned">planejado</span> <span class="id">SESS-107</span>, não implementado. Até lá:'''
 
 [segments.34742978663a]
-pages = ["remote-desktop-manager-alternative", "remote-desktop-manager-license-key"]
+pages = ["remote-desktop-manager-alternative"]
 fact = true
 src = '''SSH hosts in <code>~/.ssh/config</code> import today <span class="st st-partial">partial</span> <span class="id">SSH-011</span>; so do MobaXterm, PuTTY and SecureCRT sessions.'''
 tgt = '''Hosts SSH no <code>~/.ssh/config</code> já podem ser importados <span class="st st-partial">parcial</span> <span class="id">SSH-011</span>; sessões do MobaXterm, PuTTY e SecureCRT também.'''
 
 [segments.f6738ef57f1a]
-pages = ["remote-desktop-manager-alternative", "remote-desktop-manager-license-key"]
+pages = ["remote-desktop-manager-alternative"]
 fact = true
 src = "RDP and VNC entries can be recreated as MyXterm sessions: RDP opens in a built-in tab, VNC in the system client."
 tgt = "Entradas RDP e VNC podem ser recriadas como sessões do MyXterm: o RDP abre em uma aba integrada, o VNC no cliente do sistema."
@@ -9230,11 +9241,11 @@ fact = true
 src = '''<a href="/royal-ts-alternative">Royal TS alternative</a>, the other multi-protocol manager'''
 tgt = '''<a href="/royal-ts-alternative">Alternativa ao Royal TS</a>, o outro gerenciador multiprotocolo'''
 
-[segments.4f1f2f17220d]
+[segments.7fc00d87f968]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
-src = '''<a href="/remote-desktop-manager-license-key">Looking for a Remote Desktop Manager license?</a> What RDM costs, and what MyXterm covers for free'''
-tgt = '''<a href="/remote-desktop-manager-license-key">Procurando uma licença do Remote Desktop Manager?</a> Quanto custa o RDM e o que o MyXterm cobre de graça'''
+src = '''<a href="/remote-desktop-manager-license-key">Remote Desktop Manager price</a>: what RDM costs, and what MyXterm covers for free'''
+tgt = '''<a href="/remote-desktop-manager-license-key">Preço do Remote Desktop Manager</a>: quanto custa o RDM e o que o MyXterm cobre de graça'''
 
 [segments.3fadee9060d8]
 pages = ["remote-desktop-manager-alternative", "remote-desktop-manager-license-key"]
@@ -9440,11 +9451,11 @@ pages = ["tabby-alternative"]
 src = "Who should stay with Tabby"
 tgt = "Quem deve continuar com o Tabby"
 
-[segments.a97b10d1d95a]
+[segments.513723aa8580]
 pages = ["tabby-alternative"]
 fact = true
-src = "<strong>You want a general-purpose terminal with a longer release history</strong> (Tabby is at v1.0.238). MyXterm has only its first stable release."
-tgt = "<strong>Você quer um terminal de uso geral com um histórico de releases mais longo</strong> (o Tabby está na v1.0.238). O MyXterm tem apenas o seu primeiro release estável."
+src = "<strong>You want a general-purpose terminal with a longer release history</strong> (Tabby is at v1.0.238). MyXterm has had stable releases only since December 2026."
+tgt = "<strong>Você quer um terminal de uso geral com um histórico de releases mais longo</strong> (o Tabby está na v1.0.238). O MyXterm só tem releases estáveis desde dezembro de 2026."
 
 [segments.50585d5155f9]
 pages = ["tabby-alternative"]
@@ -9518,11 +9529,11 @@ fact = true
 src = "<strong>Themes:</strong> dark, light and system themes are in progress; no community theme gallery."
 tgt = "<strong>Temas:</strong> temas escuro, claro e do sistema estão em andamento; sem galeria de temas da comunidade."
 
-[segments.15fe85d41f16]
+[segments.f44a6eb9a8aa]
 pages = ["tabby-alternative"]
 fact = true
-src = "<strong>Maturity:</strong> first stable release, signed and notarized on macOS but not code-signed on Windows and Linux; the Windows build checked by hand only on Windows Server 2022 (it starts and passes its self-check), not yet on Windows 10 or 11, and Linux packages only install-tested in CI; no third-party security audit."
-tgt = "<strong>Maturidade:</strong> primeiro release estável, assinado e notarizado no macOS, mas sem assinatura de código no Windows e no Linux; o build para Windows só verificado manualmente no Windows Server 2022 (inicia e passa no autoteste), ainda não no Windows 10 ou 11, e os pacotes Linux só com a instalação testada na CI; sem auditoria de segurança de terceiros."
+src = "<strong>Maturity:</strong> stable releases only since December 2026, signed and notarized on macOS but not code-signed on Windows and Linux; the Windows build checked by hand only on Windows Server 2022 (it starts and passes its self-check), not yet on Windows 10 or 11, and Linux packages only install-tested in CI; no third-party security audit."
+tgt = "<strong>Maturidade:</strong> releases estáveis só desde dezembro de 2026, assinado e notarizado no macOS, mas sem assinatura de código no Windows e no Linux; o build para Windows só verificado manualmente no Windows Server 2022 (inicia e passa no autoteste), ainda não no Windows 10 ou 11, e os pacotes Linux só com a instalação testada na CI; sem auditoria de segurança de terceiros."
 
 [segments.2d4011204421]
 pages = ["tabby-alternative"]
@@ -9559,11 +9570,11 @@ fact = true
 src = "What is the difference between Tabby and MyXterm?"
 tgt = "Qual é a diferença entre o Tabby e o MyXterm?"
 
-[segments.0f7da6dd882a]
+[segments.222c7e9974bd]
 pages = ["tabby-alternative"]
 fact = true
-src = "Both are free, open-source SSH clients for macOS, Windows and Linux. Tabby is a mature, plugin-based terminal built on Electron. MyXterm is a native app in Rust, at its first stable release, focused on large session inventories, SFTP bound to the connection, production marking and secrets in the OS keychain."
-tgt = "Os dois são clientes SSH grátis e de código aberto para macOS, Windows e Linux. O Tabby é um terminal maduro, baseado em plugins e construído sobre o Electron. O MyXterm é um app nativo em Rust, no seu primeiro release estável, focado em inventários grandes de sessões, SFTP vinculado à conexão, marcação de produção e segredos no chaveiro do sistema."
+src = "Both are free, open-source SSH clients for macOS, Windows and Linux. Tabby is a mature, plugin-based terminal built on Electron. MyXterm is a native app in Rust, with stable releases only since December 2026, focused on large session inventories, SFTP bound to the connection, production marking and secrets in the OS keychain."
+tgt = "Os dois são clientes SSH grátis e de código aberto para macOS, Windows e Linux. O Tabby é um terminal maduro, baseado em plugins e construído sobre o Electron. O MyXterm é um app nativo em Rust, com releases estáveis só desde dezembro de 2026, focado em inventários grandes de sessões, SFTP vinculado à conexão, marcação de produção e segredos no chaveiro do sistema."
 
 [segments.b5d54ed6aeb5]
 pages = ["tabby-alternative"]
@@ -9752,11 +9763,11 @@ fact = true
 src = '''RDP and VNC inside the app <a href="#s-mrem" class="src">[1]</a>'''
 tgt = '''RDP e VNC dentro do app <a href="#s-mrem" class="src">[1]</a>'''
 
-[segments.8d00f40e8e58]
+[segments.df3e8c3b1948]
 pages = ["mremoteng-alternative"]
 fact = true
-src = '''RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
-tgt = '''RDP em uma aba integrada por padrão <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC, e RDP quando você escolhe, no cliente do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>; VNC embutido <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>'''
+src = '''RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC in a built-in tab by default since 0.1.3 <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; either one in the system client when you choose <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
+tgt = '''RDP em uma aba integrada por padrão <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC em uma aba integrada por padrão desde a 0.1.3 <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>; qualquer um dos dois no cliente do sistema quando você escolhe <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>'''
 
 [segments.ed322abc98e9]
 pages = ["mremoteng-alternative", "windterm-alternative"]
@@ -9793,11 +9804,11 @@ pages = ["mremoteng-alternative"]
 src = "Who should stay with mRemoteNG"
 tgt = "Quem deve continuar com o mRemoteNG"
 
-[segments.c8394f1a7dd6]
+[segments.42da916a4942]
 pages = ["mremoteng-alternative"]
 fact = true
-src = "<strong>Remote desktop is most of your day.</strong> mRemoteNG embeds RDP and VNC; MyXterm's own RDP tab is still partial, and released versions hand VNC to the system client (a built-in VNC tab is in progress)."
-tgt = "<strong>Área de trabalho remota é a maior parte do seu dia.</strong> O mRemoteNG embute RDP e VNC; a aba RDP do próprio MyXterm ainda é parcial, e as versões lançadas entregam o VNC ao cliente do sistema (uma aba VNC integrada está em andamento)."
+src = "<strong>Remote desktop is most of your day.</strong> mRemoteNG embeds RDP and VNC; MyXterm's own RDP tab is still partial, and its VNC tab, new in 0.1.3, is in progress and tried by hand on macOS only."
+tgt = "<strong>Área de trabalho remota é a maior parte do seu dia.</strong> O mRemoteNG embute RDP e VNC; a aba RDP do próprio MyXterm ainda é parcial, e a aba VNC dele, nova na 0.1.3, está em andamento e só foi testada à mão no macOS."
 
 [segments.8766bc54bf1c]
 pages = ["mremoteng-alternative"]
@@ -9811,11 +9822,11 @@ fact = true
 src = "<strong>You use PowerShell remoting, HTTP or AnyDesk sessions.</strong> MyXterm doesn't open those."
 tgt = "<strong>Você usa sessões de PowerShell remoting, HTTP ou AnyDesk.</strong> O MyXterm não abre esses tipos de sessão."
 
-[segments.35157745603e]
+[segments.08c5a028fb81]
 pages = ["mremoteng-alternative"]
 fact = true
-src = "<strong>You need something proven today.</strong> mRemoteNG has years of use behind it; MyXterm has only its first stable release, and no human or third-party security audit."
-tgt = "<strong>Você precisa de algo comprovado hoje.</strong> O mRemoteNG tem anos de uso; o MyXterm tem apenas o seu primeiro release estável e nenhuma auditoria de segurança humana ou de terceiros."
+src = "<strong>You need something proven today.</strong> mRemoteNG has years of use behind it; MyXterm has had stable releases only since December 2026, and no human or third-party security audit."
+tgt = "<strong>Você precisa de algo comprovado hoje.</strong> O mRemoteNG tem anos de uso; o MyXterm só tem releases estáveis desde dezembro de 2026 e nenhuma auditoria de segurança humana ou de terceiros."
 
 [segments.559ab760ff33]
 pages = ["mremoteng-alternative"]
@@ -9853,11 +9864,11 @@ fact = true
 src = "<strong>Production marking.</strong> A non-hideable identity strip, PROD in words, a paste guard that asks on PROD before any paste with a line break, and a second confirmation before risky actions."
 tgt = "<strong>Marcação de produção.</strong> Uma faixa de identidade que não pode ser ocultada, PROD por escrito, uma proteção de colagem que, em PROD, pergunta antes de qualquer colagem com quebra de linha e uma segunda confirmação antes de ações arriscadas."
 
-[segments.5adde34c1e21]
+[segments.73a25df078c4]
 pages = ["mremoteng-alternative"]
 fact = true
-src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial, and embedded VNC is in progress (not yet in a release); VNC, and RDP when you choose, open in Windows App or Remote Desktop Connection, Remmina, FreeRDP or Screen Sharing."
-tgt = "<strong>Área de trabalho remota:</strong> o RDP abre por padrão em uma aba integrada, ainda parcial, e o VNC embutido está em andamento (ainda não em uma versão lançada); o VNC, e o RDP quando você escolhe, abrem no Windows App ou na Conexão de Área de Trabalho Remota, Remmina, FreeRDP ou Compartilhamento de Tela."
+src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial, and VNC opens in a built-in tab since 0.1.3, still in progress; RDP and VNC, when you choose, open in Windows App or Remote Desktop Connection, Remmina, FreeRDP or Screen Sharing."
+tgt = "<strong>Área de trabalho remota:</strong> o RDP abre por padrão em uma aba integrada, ainda parcial, e o VNC abre em uma aba integrada desde a 0.1.3, ainda em andamento; o RDP e o VNC, quando você escolhe, abrem no Windows App ou na Conexão de Área de Trabalho Remota, Remmina, FreeRDP ou Compartilhamento de Tela."
 
 [segments.9b5800b2b2eb]
 pages = ["mremoteng-alternative"]
@@ -9871,11 +9882,11 @@ fact = true
 src = "<strong>Discovery:</strong> no Active Directory import and no import from a port scan."
 tgt = "<strong>Descoberta:</strong> sem importação do Active Directory e sem importação a partir de uma varredura de portas."
 
-[segments.0495a569066f]
+[segments.6e2b90b9c2a1]
 pages = ["mremoteng-alternative", "windterm-alternative", "electerm-alternative"]
 fact = true
-src = "<strong>Maturity:</strong> first stable release, signed and notarized on macOS but not code-signed on Windows and Linux; the Windows build checked by hand only on Windows Server 2022 (it starts and passes its self-check), not yet on Windows 10 or 11; no third-party security audit."
-tgt = "<strong>Maturidade:</strong> primeiro release estável, assinado e notarizado no macOS, mas sem assinatura de código no Windows e no Linux; o build para Windows só verificado manualmente no Windows Server 2022 (inicia e passa no autoteste), ainda não no Windows 10 ou 11; sem auditoria de segurança de terceiros."
+src = "<strong>Maturity:</strong> stable releases only since December 2026, signed and notarized on macOS but not code-signed on Windows and Linux; the Windows build checked by hand only on Windows Server 2022 (it starts and passes its self-check), not yet on Windows 10 or 11; no third-party security audit."
+tgt = "<strong>Maturidade:</strong> releases estáveis só desde dezembro de 2026, assinado e notarizado no macOS, mas sem assinatura de código no Windows e no Linux; o build para Windows só verificado manualmente no Windows Server 2022 (inicia e passa no autoteste), ainda não no Windows 10 ou 11; sem auditoria de segurança de terceiros."
 
 [segments.60ad410c2ed9]
 pages = ["mremoteng-alternative"]
@@ -9936,11 +9947,11 @@ fact = true
 src = "Does MyXterm do RDP like mRemoteNG?"
 tgt = "O MyXterm faz RDP como o mRemoteNG?"
 
-[segments.2837fd243acf]
+[segments.5400f2d91dae]
 pages = ["mremoteng-alternative"]
 fact = true
-src = "Partly. RDP sessions open in a built-in MyXterm tab by default, with the system client as an option, and that tab is still partial. VNC sessions open in the system client; embedded VNC is planned."
-tgt = "Em parte. As sessões RDP abrem por padrão em uma aba integrada do MyXterm, com o cliente do sistema como opção, e essa aba ainda é parcial. As sessões VNC abrem no cliente do sistema; o VNC embutido está planejado."
+src = "Partly. RDP sessions open in a built-in MyXterm tab by default, with the system client as an option, and that tab is still partial. VNC sessions open in a built-in tab too, new in 0.1.3 and still in progress."
+tgt = "Em parte. As sessões RDP abrem por padrão em uma aba integrada do MyXterm, com o cliente do sistema como opção, e essa aba ainda é parcial. As sessões VNC também abrem em uma aba integrada, nova na 0.1.3 e ainda em andamento."
 
 [segments.2888bb6b6c33]
 pages = ["mremoteng-alternative"]
@@ -10093,11 +10104,11 @@ fact = true
 src = '''RDP, VNC and SPICE inside the app <a href="#s-remmina" class="src">[1]</a>'''
 tgt = '''RDP, VNC e SPICE dentro do app <a href="#s-remmina" class="src">[1]</a>'''
 
-[segments.274d0f5bb551]
+[segments.b643aa7f566b]
 pages = ["remmina-alternative"]
 fact = true
-src = '''RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; on Linux the system client is Remmina or FreeRDP'''
-tgt = '''RDP em uma aba integrada por padrão <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC, e RDP quando você escolhe, no cliente do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>; VNC embutido <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>; no Linux, o cliente do sistema é o Remmina ou o FreeRDP'''
+src = '''RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC in a built-in tab by default since 0.1.3 <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; either one in the system client when you choose <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; on Linux the system client is Remmina or FreeRDP'''
+tgt = '''RDP em uma aba integrada por padrão <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC em uma aba integrada por padrão desde a 0.1.3 <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>; qualquer um dos dois no cliente do sistema quando você escolhe <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>; no Linux, o cliente do sistema é o Remmina ou o FreeRDP'''
 
 [segments.a92bc0201803]
 pages = ["remmina-alternative"]
@@ -10116,11 +10127,11 @@ pages = ["remmina-alternative"]
 src = "Who should stay with Remmina"
 tgt = "Quem deve continuar com o Remmina"
 
-[segments.8a7db731478b]
+[segments.d65659c90967]
 pages = ["remmina-alternative"]
 fact = true
-src = "<strong>Your day is remote desktops.</strong> Remmina embeds RDP, VNC and SPICE and is released and packaged for many distributions; MyXterm's own RDP tab is still partial, its own VNC viewer is in progress and not yet in a release, and it has no SPICE viewer of its own."
-tgt = "<strong>Seu dia é feito de áreas de trabalho remotas.</strong> O Remmina embute RDP, VNC e SPICE e é lançado e empacotado para muitas distribuições; a aba RDP do próprio MyXterm ainda é parcial, o visualizador VNC próprio está em andamento e ainda não está em uma versão lançada, e ele não tem visualizador SPICE próprio."
+src = "<strong>Your day is remote desktops.</strong> Remmina embeds RDP, VNC and SPICE and is released and packaged for many distributions; MyXterm's own RDP tab is still partial, its own VNC tab, new in 0.1.3, is in progress and tried by hand on macOS only, and it has no SPICE viewer of its own."
+tgt = "<strong>Seu dia é feito de áreas de trabalho remotas.</strong> O Remmina embute RDP, VNC e SPICE e é lançado e empacotado para muitas distribuições; a aba RDP do próprio MyXterm ainda é parcial, a aba VNC própria, nova na 0.1.3, está em andamento e só foi testada à mão no macOS, e ele não tem visualizador SPICE próprio."
 
 [segments.a8488bdd6bbf]
 pages = ["remmina-alternative"]
@@ -10176,11 +10187,11 @@ fact = true
 src = "<strong>Remmina and MyXterm work together.</strong> On Linux, an RDP session in MyXterm opens in Remmina when it is installed (FreeRDP otherwise), with the password never on the command line."
 tgt = "<strong>Remmina e MyXterm funcionam juntos.</strong> No Linux, uma sessão RDP no MyXterm abre no Remmina quando ele está instalado (se não estiver, no FreeRDP), e a senha nunca vai para a linha de comando."
 
-[segments.0442b197c393]
+[segments.c779f0abb0fa]
 pages = ["remmina-alternative"]
 fact = true
-src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; embedded VNC is in progress and not yet in a release, so a VNC desktop opens in the system client."
-tgt = "<strong>Área de trabalho remota:</strong> o RDP abre por padrão em uma aba integrada, ainda parcial; o VNC embutido está em andamento e ainda não está em uma versão lançada, então uma área de trabalho VNC abre no cliente do sistema."
+src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; VNC opens in a built-in tab since 0.1.3, still in progress and tried by hand on macOS only; the system client remains an option."
+tgt = "<strong>Área de trabalho remota:</strong> o RDP abre por padrão em uma aba integrada, ainda parcial; o VNC abre em uma aba integrada desde a 0.1.3, ainda em andamento e testada à mão apenas no macOS; o cliente do sistema continua sendo uma opção."
 
 [segments.830bfa69db2c]
 pages = ["remmina-alternative"]
@@ -10439,11 +10450,11 @@ pages = ["windterm-alternative"]
 src = "Who should stay with WindTerm"
 tgt = "Quem deve continuar com o WindTerm"
 
-[segments.88175b73f31b]
+[segments.227d9d06c928]
 pages = ["windterm-alternative"]
 fact = true
-src = '''<strong>You want a tool with a longer release history.</strong> WindTerm has published releases on GitHub since 2019 <a href="#s-windterm-rel" class="src">[2]</a>; MyXterm has only its first stable release.'''
-tgt = '''<strong>Você quer uma ferramenta com um histórico de releases mais longo.</strong> O WindTerm publica releases no GitHub desde 2019 <a href="#s-windterm-rel" class="src">[2]</a>; o MyXterm tem apenas o seu primeiro release estável.'''
+src = '''<strong>You want a tool with a longer release history.</strong> WindTerm has published releases on GitHub since 2019 <a href="#s-windterm-rel" class="src">[2]</a>; MyXterm has had stable releases only since December 2026.'''
+tgt = '''<strong>Você quer uma ferramenta com um histórico de releases mais longo.</strong> O WindTerm publica releases no GitHub desde 2019 <a href="#s-windterm-rel" class="src">[2]</a>; o MyXterm só tem releases estáveis desde dezembro de 2026.'''
 
 [segments.644080107f16]
 pages = ["windterm-alternative"]
@@ -10685,11 +10696,11 @@ fact = true
 src = '''SSH, SFTP, FTP, Telnet, serial, RDP, VNC and Spice <a href="#s-electerm" class="src">[1]</a>'''
 tgt = '''SSH, SFTP, FTP, Telnet, serial, RDP, VNC e Spice <a href="#s-electerm" class="src">[1]</a>'''
 
-[segments.7e79af06c31d]
+[segments.eab9c4f78d1d]
 pages = ["electerm-alternative"]
 fact = true
-src = '''SSH <span class="st st-partial">partial</span> <span class="id">SSH-001</span>, SFTP <span class="st st-partial">partial</span> <span class="id">SFTP-001</span>, serial <span class="st st-partial">partial</span> <span class="id">SER-001</span>, Telnet <span class="st st-partial">partial</span> <span class="id">PROTO-001</span>, mosh <span class="st st-partial">partial</span> <span class="id">PROTO-002</span>; FTP/FTPS client <span class="st st-partial">partial</span> <span class="id">PROTO-006</span>, not yet in the Files panel; RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC, and RDP when you choose, in the system client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; embedded VNC <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
-tgt = '''SSH <span class="st st-partial">parcial</span> <span class="id">SSH-001</span>, SFTP <span class="st st-partial">parcial</span> <span class="id">SFTP-001</span>, serial <span class="st st-partial">parcial</span> <span class="id">SER-001</span>, Telnet <span class="st st-partial">parcial</span> <span class="id">PROTO-001</span>, mosh <span class="st st-partial">parcial</span> <span class="id">PROTO-002</span>; cliente FTP/FTPS <span class="st st-partial">parcial</span> <span class="id">PROTO-006</span>, ainda fora do painel Files; RDP em uma aba integrada por padrão <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC, e RDP quando você escolhe, no cliente do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>; VNC embutido <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>'''
+src = '''SSH <span class="st st-partial">partial</span> <span class="id">SSH-001</span>, SFTP <span class="st st-partial">partial</span> <span class="id">SFTP-001</span>, serial <span class="st st-partial">partial</span> <span class="id">SER-001</span>, Telnet <span class="st st-partial">partial</span> <span class="id">PROTO-001</span>, mosh <span class="st st-partial">partial</span> <span class="id">PROTO-002</span>; FTP/FTPS client <span class="st st-partial">partial</span> <span class="id">PROTO-006</span>, not yet in the Files panel; RDP in a built-in tab by default <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC in a built-in tab by default since 0.1.3 <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; either one in the system client when you choose <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
+tgt = '''SSH <span class="st st-partial">parcial</span> <span class="id">SSH-001</span>, SFTP <span class="st st-partial">parcial</span> <span class="id">SFTP-001</span>, serial <span class="st st-partial">parcial</span> <span class="id">SER-001</span>, Telnet <span class="st st-partial">parcial</span> <span class="id">PROTO-001</span>, mosh <span class="st st-partial">parcial</span> <span class="id">PROTO-002</span>; cliente FTP/FTPS <span class="st st-partial">parcial</span> <span class="id">PROTO-006</span>, ainda fora do painel Files; RDP em uma aba integrada por padrão <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC em uma aba integrada por padrão desde a 0.1.3 <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>; qualquer um dos dois no cliente do sistema quando você escolhe <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>'''
 
 [segments.8d261a372fde]
 pages = ["electerm-alternative", "articles/free-ssh-connection-manager"]
@@ -10750,11 +10761,11 @@ pages = ["electerm-alternative"]
 src = "Who should stay with electerm"
 tgt = "Quem deve continuar com o electerm"
 
-[segments.f2390d4b9cd0]
+[segments.0e39d8f0351b]
 pages = ["electerm-alternative"]
 fact = true
-src = "<strong>You want SSH, SFTP, FTP, RDP and VNC in one app today.</strong> electerm lists all of them; MyXterm's own RDP tab is still partial, it hands VNC to the system client (a built-in VNC tab is in progress, not yet in a release), and its FTP client isn't in the Files panel yet."
-tgt = "<strong>Você quer SSH, SFTP, FTP, RDP e VNC em um único app, hoje.</strong> O electerm lista todos eles; a aba RDP do próprio MyXterm ainda é parcial, ele entrega o VNC ao cliente do sistema (uma aba VNC integrada está em andamento, ainda não em uma versão lançada), e o cliente FTP dele ainda não está no painel Files."
+src = "<strong>You want SSH, SFTP, FTP, RDP and VNC in one app today.</strong> electerm lists all of them; MyXterm's own RDP tab is still partial, its VNC tab, new in 0.1.3, is in progress and tried by hand on macOS only, and its FTP client isn't in the Files panel yet."
+tgt = "<strong>Você quer SSH, SFTP, FTP, RDP e VNC em um único app, hoje.</strong> O electerm lista todos eles; a aba RDP do próprio MyXterm ainda é parcial, a aba VNC dele, nova na 0.1.3, está em andamento e só foi testada à mão no macOS, e o cliente FTP dele ainda não está no painel Files."
 
 [segments.665c0978b1a2]
 pages = ["electerm-alternative"]
@@ -10798,11 +10809,11 @@ fact = true
 src = "<strong>Production marking.</strong> A non-hideable identity strip, PROD in words, and a paste guard that asks on PROD before any paste with a line break."
 tgt = "<strong>Marcação de produção.</strong> Uma faixa de identidade que não pode ser ocultada, PROD por escrito e uma proteção de colagem que, em PROD, pergunta antes de qualquer colagem com quebra de linha."
 
-[segments.1625a04e37e3]
+[segments.06a74ed56961]
 pages = ["electerm-alternative"]
 fact = true
-src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; embedded VNC is in progress (not yet in a release), and SPICE is planned through an external client."
-tgt = "<strong>Área de trabalho remota:</strong> o RDP abre por padrão em uma aba integrada, ainda parcial; o VNC embutido está em andamento (ainda não em uma versão lançada), e o SPICE está planejado por meio de um cliente externo."
+src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; VNC opens in a built-in tab since 0.1.3, still in progress, and SPICE is planned through an external client."
+tgt = "<strong>Área de trabalho remota:</strong> o RDP abre por padrão em uma aba integrada, ainda parcial; o VNC abre em uma aba integrada desde a 0.1.3, ainda em andamento, e o SPICE está planejado por meio de um cliente externo."
 
 [segments.cc64689409f3]
 pages = ["electerm-alternative"]
@@ -10833,11 +10844,11 @@ fact = true
 src = "What is the difference between electerm and MyXterm?"
 tgt = "Qual é a diferença entre o electerm e o MyXterm?"
 
-[segments.252a18fdf960]
+[segments.d9a9f2f5125e]
 pages = ["electerm-alternative"]
 fact = true
-src = "Both are free, open-source SSH and SFTP clients. electerm is a released Electron app that also covers FTP, RDP, VNC and Spice, mobile systems, sync and an AI assistant. MyXterm is a native app in Rust, at its first stable release, focused on large session inventories, SFTP bound to the connection, production marking and secrets in the OS keychain."
-tgt = "Os dois são clientes SSH e SFTP grátis e de código aberto. O electerm é um app Electron já lançado que também cobre FTP, RDP, VNC e Spice, sistemas móveis, sincronização e um assistente inteligente. O MyXterm é um app nativo em Rust, no seu primeiro release estável, focado em inventários grandes de sessões, SFTP vinculado à conexão, marcação de produção e segredos no chaveiro do sistema."
+src = "Both are free, open-source SSH and SFTP clients. electerm is a released Electron app that also covers FTP, RDP, VNC and Spice, mobile systems, sync and an AI assistant. MyXterm is a native app in Rust, with stable releases only since December 2026, focused on large session inventories, SFTP bound to the connection, production marking and secrets in the OS keychain."
+tgt = "Os dois são clientes SSH e SFTP grátis e de código aberto. O electerm é um app Electron já lançado que também cobre FTP, RDP, VNC e Spice, sistemas móveis, sincronização e um assistente inteligente. O MyXterm é um app nativo em Rust, com releases estáveis só desde dezembro de 2026, focado em inventários grandes de sessões, SFTP vinculado à conexão, marcação de produção e segredos no chaveiro do sistema."
 
 [segments.763936b7e73b]
 pages = ["electerm-alternative"]
@@ -10952,7 +10963,7 @@ src = '''<a href="#paid">Paid tools compared</a>'''
 tgt = '''<a href="#paid">Ferramentas pagas comparadas</a>'''
 
 [segments.12814a47c62d]
-pages = ["free", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+pages = ["free"]
 src = '''<a href="#download">Download</a>'''
 tgt = '''<a href="#download">Baixar</a>'''
 
@@ -11079,7 +11090,7 @@ src = "<strong>Secrets:</strong> only in the OS keychain, never in a MyXterm fil
 tgt = "<strong>Segredos:</strong> somente no chaveiro do sistema, nunca em um arquivo do MyXterm."
 
 [segments.bacae5f8591d]
-pages = ["free", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+pages = ["free"]
 fact = true
 src = "MyXterm is young: <data/> is its latest stable release. The macOS app is signed and notarized, for Apple silicon and for Intel (the Intel package has so far only been started in CI, not tried by hand). The Windows .zip and .msi on GitHub and the Linux packages are not code-signed; a Microsoft Store version is waiting for certification. Most features are partial against their full specification, and no third-party security audit has been done."
 tgt = "O MyXterm é jovem: <data/> é o seu release estável mais recente. O app para macOS é assinado e notarizado, para Apple silicon e para Intel (o pacote para Intel até agora só foi iniciado no CI, ainda não foi testado à mão). O .zip e o .msi do Windows no GitHub e os pacotes Linux não têm assinatura de código; uma versão na Microsoft Store aguarda certificação. A maioria dos recursos é parcial em relação à sua especificação completa, e nenhuma auditoria de segurança de terceiros foi feita."
@@ -11232,13 +11243,13 @@ src = "Yes. MyXterm costs nothing for personal or commercial use, with every fea
 tgt = "Sim. O MyXterm não custa nada para uso pessoal ou comercial, com todos os recursos em uma única edição. O código-fonte está no GitHub sob a Apache-2.0."
 
 [segments.48ebb1bd2c6d]
-pages = ["free", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+pages = ["free", "mobaxterm-license-key"]
 fact = true
 src = "Do I need a license key for MyXterm?"
 tgt = "Preciso de uma chave de licença para o MyXterm?"
 
 [segments.c897e0aa0978]
-pages = ["free", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+pages = ["free", "mobaxterm-license-key"]
 fact = true
 src = "No. MyXterm has no license keys, no activation and no account. Every feature is in the one free edition, for personal and commercial use, under the Apache-2.0 license."
 tgt = "Não. O MyXterm não tem chaves de licença, ativação nem conta. Todos os recursos estão na única edição grátis, para uso pessoal e comercial, sob a licença Apache-2.0."
@@ -11284,43 +11295,43 @@ pages = ["free"]
 src = "MobaXterm, SecureCRT, Xshell, Termius, Royal TS and Remote Desktop Manager are trademarks of their owners; MyXterm is not affiliated with, endorsed by or sponsored by any of them. They are named only to describe compatibility and differences."
 tgt = "MobaXterm, SecureCRT, Xshell, Termius, Royal TS e Remote Desktop Manager são marcas de seus respectivos donos; o MyXterm não é afiliado a nenhum deles, nem endossado ou patrocinado por eles. Eles são citados apenas para descrever compatibilidade e diferenças."
 
-[segments.72d69c856caa]
+[segments.c9ac0974125c]
 pages = ["mobaxterm-license-key"]
-src = "MobaXterm license key? Free alternative, no key | MyXterm"
-tgt = "Chave de licença do MobaXterm? Alternativa grátis | MyXterm"
+src = "MobaXterm price: Home vs Professional, and a free option"
+tgt = "MobaXterm preço: Home vs Professional e opção grátis"
 
-[segments.5b89de7b857c]
+[segments.2c506482b8d0]
 pages = ["mobaxterm-license-key"]
 fact = true
-src = "Looking for a MobaXterm key? MyXterm is a free, open-source alternative for Windows, macOS and Linux: no license key, no paid edition, imports sessions."
-tgt = "Procura uma chave do MobaXterm? O MyXterm é uma alternativa grátis e de código aberto para Windows, macOS e Linux: sem chave de licença, importa sessões."
+src = "MobaXterm Home is free with limits; Professional costs $69 or 49€ per user. MyXterm is a free, open-source alternative that needs no license key."
+tgt = "O MobaXterm Home é grátis com limites; o Professional custa $69 ou 49€ por usuário. O MyXterm é uma alternativa grátis e aberta, sem chave de licença."
 
-[segments.e981e5ad6916]
+[segments.971580eceefe]
 pages = ["mobaxterm-license-key"]
 fact = true
-src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / MobaXterm license key'''
-tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Licença do MobaXterm'''
+src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / MobaXterm price'''
+tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Preço do MobaXterm'''
 
-[segments.f571415915d2]
+[segments.2127e26bcef8]
 pages = ["mobaxterm-license-key"]
-src = "Looking for a MobaXterm license key? You don't need one"
-tgt = "Procurando uma chave de licença do MobaXterm? Você não precisa de uma"
+src = "MobaXterm price: Home, Professional, and a free option with no license key"
+tgt = "Preço do MobaXterm: Home, Professional e uma opção grátis sem chave de licença"
 
-[segments.f6d71a0aefa4]
+[segments.c2e05cb0b6a0]
 pages = ["mobaxterm-license-key"]
 fact = true
-src = "If you searched for a MobaXterm key, crack or keygen, here is the short answer: you don't need one. MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager for Windows, macOS and Linux, with no license key, no paid edition and no account, and it imports your MobaXterm SSH sessions. MobaXterm also has a free Home Edition of its own. Below: what MobaXterm Professional costs, what MyXterm covers today and what it doesn't yet."
-tgt = "Se você pesquisou uma chave, crack ou keygen do MobaXterm, a resposta curta é: você não precisa de nenhum. O MyXterm é um cliente SSH e gerenciador de conexões grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux, sem chave de licença, sem edição paga e sem conta, e importa suas sessões SSH do MobaXterm. A edição Home do MobaXterm também é gratuita. A seguir: quanto custa o MobaXterm Professional, o que o MyXterm cobre hoje e o que ainda não cobre."
+src = '''MobaXterm Professional costs $69 or 49€ per user, excluding tax; the Home Edition is free but stops at 12 sessions, 2 SSH tunnels and 4 macros, according to Mobatek's download page on 6 December 2026 <a href="#s-moba-dl" class="src">[1]</a>. If you only want to stop paying for a key, MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager for Windows, macOS and Linux that needs no license key and imports your MobaXterm SSH, RDP and VNC sessions.'''
+tgt = '''O MobaXterm Professional custa $69 ou 49€ por usuário, sem impostos; a Home Edition é grátis, mas se limita a 12 sessões, 2 túneis SSH e 4 macros, segundo a página de download da Mobatek em 6 de dezembro de 2026 <a href="#s-moba-dl" class="src">[1]</a>. Se você só quer parar de pagar por uma chave, o MyXterm é um cliente SSH e gerenciador de conexões grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux que não precisa de chave de licença e importa suas sessões SSH, RDP e VNC do MobaXterm.'''
 
 [segments.4f05e7e485cf]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 src = '''<a href="#price">Price</a>'''
 tgt = '''<a href="#price">Preço</a>'''
 
-[segments.dece285f70be]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-src = '''<a href="#no-key">No key needed</a>'''
-tgt = '''<a href="#no-key">Sem chave</a>'''
+[segments.034fdc70daa3]
+pages = ["mobaxterm-license-key", "securecrt-license-key"]
+src = '''<a href="#no-key">Free alternative</a>'''
+tgt = '''<a href="#no-key">Alternativa grátis</a>'''
 
 [segments.d082f8a6e487]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
@@ -11415,41 +11426,11 @@ fact = true
 src = "Yes. MyXterm has nothing to unlock: the one free edition is the whole app, for a single engineer or a whole company."
 tgt = "Sim. O MyXterm não tem nada para desbloquear: a única edição grátis é o aplicativo inteiro, para um engenheiro ou para uma empresa inteira."
 
-[segments.7e5d3f42ce78]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+[segments.e3fc65a79dea]
+pages = ["mobaxterm-license-key"]
 fact = true
-src = "<strong>No license key, no activation, no account.</strong> Download, install, connect. There is nothing to register and nothing to renew."
-tgt = "<strong>Sem chave de licença, sem ativação, sem conta.</strong> Baixe, instale, conecte. Não há nada para registrar nem para renovar."
-
-[segments.8000f1529c3b]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = "<strong>Every feature, for everyone.</strong> One edition, with no session cap, no tunnel cap and no seat count. A company may deploy it to every engineer."
-tgt = "<strong>Todos os recursos, para todos.</strong> Uma edição, sem limite de sessões, sem limite de túneis e sem número de licenças. Uma empresa pode implantá-lo para todos os engenheiros."
-
-[segments.a1fe75b48438]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = "<strong>Free forever.</strong> The source code is Apache-2.0 on GitHub, and every released version stays under that license."
-tgt = "<strong>Grátis para sempre.</strong> O código-fonte é Apache-2.0 no GitHub, e todo release publicado continua sob essa licença."
-
-[segments.ab2e68930183]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = "<strong>macOS, Windows and Linux.</strong> One native app on all three systems."
-tgt = "<strong>macOS, Windows e Linux.</strong> Um app nativo nos três sistemas."
-
-[segments.8b016314aa3f]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = "<strong>No ads and no telemetry.</strong> The app sends no usage data; the check for new versions (a small signed file from GitHub, at launch and once a day) is on by default and can be turned off in Settings."
-tgt = "<strong>Sem anúncios e sem telemetria.</strong> O aplicativo não envia dados de uso; a verificação de novas versões (um pequeno arquivo assinado do GitHub, ao iniciar e uma vez por dia) vem ativada por padrão e pode ser desativada em Configurações."
-
-[segments.e3e340735312]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = "MyXterm is an independent project. It is not a version of any product named on this page and is not affiliated with any of their vendors."
-tgt = "O MyXterm é um projeto independente. Ele não é uma versão de nenhum produto citado nesta página e não é afiliado a nenhum de seus fabricantes."
+src = '''Yes. MyXterm has nothing to unlock: there is one edition, and it is the whole app for a single engineer or a whole company, with no session or tunnel cap. It is an independent project, not affiliated with Mobatek; why it stays free is on <a href="/free">Free forever</a>.'''
+tgt = '''Sim. O MyXterm não tem nada para desbloquear: há uma única edição, e ela é o app completo, para um engenheiro ou para uma empresa inteira, sem limite de sessões ou de túneis. É um projeto independente, sem afiliação com a Mobatek; por que ele continua grátis está em <a href="/free">Grátis para sempre</a>.'''
 
 [segments.462b0ef55634]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
@@ -11485,24 +11466,6 @@ pages = ["mobaxterm-license-key"]
 fact = true
 src = '''Windows <a href="#s-moba-feat" class="src">[3]</a>'''
 tgt = '''Windows <a href="#s-moba-feat" class="src">[3]</a>'''
-
-[segments.45020b7c2ed9]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = '''macOS (Apple silicon and Intel), Windows (x64) and Linux (x64), one native app <span class="st st-partial">partial</span> <span class="id">APP-001</span>; the Intel Mac package has so far only been started in CI, not tried by hand'''
-tgt = '''macOS (Apple silicon e Intel), Windows (x64) e Linux (x64), um app nativo <span class="st st-partial">parcial</span> <span class="id">APP-001</span>; o pacote para Mac com Intel até agora só foi iniciado no CI, ainda não foi testado à mão'''
-
-[segments.d4a1cfac9fb6]
-pages = ["mobaxterm-license-key"]
-fact = true
-src = "Home Edition free with limits; Professional $69 or 49€ per user"
-tgt = "Edição Home grátis, com limites; Professional US$&nbsp;69 ou 49&nbsp;€ por usuário"
-
-[segments.45c77ec7e74f]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = "Free, Apache-2.0. One edition, no license key, no account"
-tgt = "Grátis, Apache-2.0. Uma edição, sem chave de licença, sem conta"
 
 [segments.467e76a9fd43]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key"]
@@ -11570,11 +11533,11 @@ fact = true
 src = '''RDP, VNC and XDMCP <a href="#s-moba-dl" class="src">[1]</a>'''
 tgt = '''RDP, VNC e XDMCP <a href="#s-moba-dl" class="src">[1]</a>'''
 
-[segments.5599fedb0ec8]
+[segments.a98b43f84aae]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
-src = '''RDP in a built-in tab, experimental <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC opens in the system VNC client <span class="st st-partial">partial</span> <span class="id">SESS-111</span>, and a built-in VNC tab is on the roadmap <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
-tgt = '''RDP em uma aba integrada, experimental <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; o VNC abre no cliente VNC do sistema <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>, e uma aba VNC integrada está no roadmap <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>'''
+src = '''RDP in a built-in tab <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>; VNC in a built-in tab since 0.1.3 <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; system clients as an option <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
+tgt = '''RDP em uma aba integrada <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>; VNC em uma aba integrada desde a 0.1.3 <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>; clientes do sistema como opção <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>'''
 
 [segments.f472dec77782]
 pages = ["mobaxterm-license-key"]
@@ -11624,11 +11587,11 @@ fact = true
 src = '''Not built: plugins <span class="st st-planned">planned</span> <span class="id">PLUG-001</span>, embedded servers <span class="st st-planned">planned</span> <span class="id">SRV-001</span>'''
 tgt = '''Não construído: plugins <span class="st st-planned">planejado</span> <span class="id">PLUG-001</span>, servidores embutidos <span class="st st-planned">planejado</span> <span class="id">SRV-001</span>'''
 
-[segments.89483a6473ac]
+[segments.e529bac71e62]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
-src = '''MyXterm column: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> on 6 December 2026, with the feature ID. <q>partial</q> means it works in the app but does not meet its full specification yet; <q>planned</q> means it is not built.'''
-tgt = '''Coluna do MyXterm: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> em 6 de dezembro de 2026, com o ID do recurso. <q>parcial</q> significa que funciona no app, mas ainda não atende à sua especificação completa; <q>planejado</q> significa que não foi construído.'''
+src = '''MyXterm column: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>, 16 December 2026: <q>partial</q> works but is not complete, <q>planned</q> is not built.'''
+tgt = '''Coluna do MyXterm: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>, 16 de dezembro de 2026: <q>parcial</q> funciona, mas não está completo; <q>planejado</q> não foi construído.'''
 
 [segments.093ccae9bb8f]
 pages = ["mobaxterm-license-key"]
@@ -11647,11 +11610,11 @@ fact = true
 src = "<strong>You use macros, plugins or the built-in network servers.</strong> MyXterm has none of these yet."
 tgt = "<strong>Você usa macros, plugins ou os servidores de rede embutidos.</strong> O MyXterm ainda não tem nenhum deles."
 
-[segments.2b944ae6ba28]
+[segments.549b34570e86]
 pages = ["mobaxterm-license-key"]
 fact = true
-src = "<strong>You want a long-established Windows tool.</strong> MobaXterm has many years of releases behind it; MyXterm has just made its first stable release."
-tgt = "<strong>Você quer uma ferramenta consolidada do Windows.</strong> O MobaXterm tem muitos anos de releases; o MyXterm acabou de lançar o seu primeiro release estável."
+src = "<strong>You want a long-established Windows tool.</strong> MobaXterm has many years of releases behind it; MyXterm has had stable releases only since December 2026."
+tgt = "<strong>Você quer uma ferramenta consolidada do Windows.</strong> O MobaXterm tem muitos anos de releases; o MyXterm só tem releases estáveis desde dezembro de 2026."
 
 [segments.3837fa6f9dd3]
 pages = ["mobaxterm-license-key"]
@@ -11694,10 +11657,16 @@ fact = true
 src = '''Step by step, with what carries over and what doesn't: <a href="/articles/move-mobaxterm-sessions-to-mac-linux">How to move your MobaXterm sessions to a Mac or Linux</a>.'''
 tgt = '''Passo a passo, com o que é levado e o que não é: <a href="/articles/move-mobaxterm-sessions-to-mac-linux">Como levar suas sessões do MobaXterm para o Mac ou o Linux</a>.'''
 
-[segments.1a867ba56ad1]
+[segments.f16c4143706b]
 pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-src = '''<a href="/download" class="btn btn-primary">Download MyXterm for free</a> <a href="/free" class="btn">Why MyXterm is free</a>'''
-tgt = '''<a href="/download" class="btn btn-primary">Baixar o MyXterm grátis</a> <a href="/free" class="btn">Por que o MyXterm é grátis</a>'''
+fact = true
+src = '''<data/> runs on Windows, macOS and Linux; what it can't do yet is in the <a href="/docs/changelog#v0.1.0-limitations">release notes</a>.'''
+tgt = '''<data/> roda no Windows, macOS e Linux; o que ele ainda não faz está nas <a href="/docs/changelog#v0.1.0-limitations">notas de versão</a>.'''
+
+[segments.f9084730d31e]
+pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+src = '''<a href="/download" class="btn btn-primary">Download MyXterm for free</a>'''
+tgt = '''<a href="/download" class="btn btn-primary">Baixar o MyXterm grátis</a>'''
 
 [segments.2cba3015c240]
 pages = ["mobaxterm-license-key"]
@@ -11735,12 +11704,6 @@ fact = true
 src = "No. MyXterm is an independent open-source project by Pavel Stegnii and contributors. It is not affiliated with Mobatek or MobaXterm."
 tgt = "Não. O MyXterm é um projeto independente de código aberto de Pavel Stegnii e colaboradores. Ele não é afiliado à Mobatek nem ao MobaXterm."
 
-[segments.9b9a30e6681c]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = "Vendor pages read on 6 December 2026. Vendors change their prices, editions and licenses; check the source before you decide."
-tgt = "Páginas dos fabricantes lidas em 6 de dezembro de 2026. Os fabricantes mudam preços, edições e licenças; confira a fonte antes de decidir."
-
 [segments.730e88930e76]
 pages = ["mobaxterm-license-key"]
 fact = true
@@ -11771,51 +11734,45 @@ fact = true
 src = '''<a href="/mobaxterm-alternative">MobaXterm alternative: the full comparison</a> and <a href="/articles/mobaxterm-for-mac">Is there a MobaXterm for Mac?</a>'''
 tgt = '''<a href="/mobaxterm-alternative">Alternativa ao MobaXterm: a comparação completa</a> e <a href="/articles/mobaxterm-for-mac">Existe MobaXterm para Mac?</a>'''
 
-[segments.9c7dba19615a]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = '''<a href="/free">Free forever: why MyXterm has no license keys</a>'''
-tgt = '''<a href="/free">Grátis para sempre: por que o MyXterm não tem chaves de licença</a>'''
-
-[segments.d08aa94a8546]
-pages = ["mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
-fact = true
-src = '''<a href="/alternatives">All alternatives compared</a> and <a href="/docs/features">what works today, feature by feature</a>'''
-tgt = '''<a href="/alternatives">Todas as alternativas comparadas</a> e <a href="/docs/features">o que funciona hoje, recurso por recurso</a>'''
-
-[segments.e9dfa79ea31e]
+[segments.0dcf824e437a]
 pages = ["mobaxterm-license-key"]
 fact = true
-src = "MobaXterm license key"
-tgt = "Licença do MobaXterm"
+src = '''<a href="/articles/mobaxterm-professional-license-key">How the MobaXterm Professional license works</a> and <a href="/articles/is-mobaxterm-free-for-work">Is MobaXterm free for work?</a>'''
+tgt = '''<a href="/articles/mobaxterm-professional-license-key">Como funciona a licença do MobaXterm Professional</a> e <a href="/articles/is-mobaxterm-free-for-work">O MobaXterm é grátis para uso profissional?</a>'''
 
-[segments.03dcbc93f9b1]
+[segments.d80168634f5f]
+pages = ["mobaxterm-license-key"]
+fact = true
+src = "MobaXterm price"
+tgt = "Preço do MobaXterm"
+
+[segments.d051db2ea363]
 pages = ["securecrt-license-key"]
-src = "SecureCRT license key? A free alternative, no key | MyXterm"
-tgt = "Licença do SecureCRT? Alternativa grátis | MyXterm"
+src = "SecureCRT price and license: what it costs, free options"
+tgt = "SecureCRT preço e licença: quanto custa, opções grátis"
 
-[segments.df3dc85591a9]
+[segments.e3a7fb4abad6]
 pages = ["securecrt-license-key"]
 fact = true
-src = "SecureCRT is $119 per license. MyXterm is a free, open-source SSH, serial and Telnet client for Windows, Mac and Linux, no license key, imports sessions."
-tgt = "O SecureCRT custa US$&nbsp;119 por licença. O MyXterm é um cliente SSH, serial e Telnet grátis e de código aberto para Windows, macOS e Linux, sem chave."
+src = "SecureCRT is $119 per license with a year of updates, after a free 30-day trial. MyXterm is a free, open-source SSH, serial and Telnet client."
+tgt = "O SecureCRT custa $119 por licença com um ano de atualizações, após 30 dias de teste grátis. O MyXterm é um cliente SSH, serial e Telnet grátis e aberto."
 
-[segments.4515d6155c7e]
+[segments.416de7a86310]
 pages = ["securecrt-license-key"]
 fact = true
-src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / SecureCRT license key'''
-tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Licença do SecureCRT'''
+src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / SecureCRT price'''
+tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Preço do SecureCRT'''
 
-[segments.988d7454701a]
+[segments.206add010217]
 pages = ["securecrt-license-key"]
-src = "Looking for a SecureCRT license key? You don't need one"
-tgt = "Procurando uma licença do SecureCRT? Você não precisa de uma"
+src = "SecureCRT price and license: what it costs and what is free"
+tgt = "Preço e licença do SecureCRT: quanto custa e o que é grátis"
 
-[segments.0935e8f0189c]
+[segments.9a0939052a71]
 pages = ["securecrt-license-key"]
 fact = true
-src = "If you searched for a SecureCRT key or keygen, here is the short answer: MyXterm is a free, open-source (Apache-2.0) SSH, Telnet and serial client and connection manager for Windows, macOS and Linux, with no license key, no evaluation period and no account, and it imports SecureCRT SSH2 sessions. SecureCRT is a mature commercial product with a free 30-day evaluation. Below: what it costs, what MyXterm covers today and what it doesn't yet."
-tgt = "Se você pesquisou uma chave ou keygen do SecureCRT, a resposta curta é: o MyXterm é um cliente e gerenciador de conexões SSH, Telnet e serial grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux, sem chave de licença, sem período de avaliação e sem conta, e importa sessões SSH2 do SecureCRT. O SecureCRT é um produto comercial maduro, com avaliação grátis de 30 dias. A seguir: quanto ele custa, o que o MyXterm cobre hoje e o que ainda não cobre."
+src = '''A SecureCRT license costs $119, or $129 with SecureFX, and includes one year of support and updates; the only free way to run it is VanDyke's 30-day evaluation, according to VanDyke's pages on 6 December 2026 <a href="#s-crt-pricing" class="src">[2]</a>. Our <a href="/articles/securecrt-free-license">SecureCRT free license</a> article explains the trial in detail. MyXterm is a free, open-source (Apache-2.0) SSH, Telnet and serial client for Windows, macOS and Linux that imports SecureCRT SSH2 sessions.'''
+tgt = '''Uma licença do SecureCRT custa $119, ou $129 com o SecureFX, e inclui um ano de suporte e atualizações; a única forma grátis de usá-lo é a avaliação de 30 dias da VanDyke, segundo as páginas da VanDyke em 6 de dezembro de 2026 <a href="#s-crt-pricing" class="src">[2]</a>. Nosso artigo <a href="/articles/securecrt-free-license">Licença grátis do SecureCRT</a> explica o teste em detalhes. O MyXterm é um cliente SSH, Telnet e serial grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux que importa sessões SSH2 do SecureCRT.'''
 
 [segments.7f75afc31035]
 pages = ["securecrt-license-key", "articles/securecrt-alternatives-network-engineers"]
@@ -11888,11 +11845,11 @@ pages = ["securecrt-license-key"]
 src = "Is there a free SecureCRT alternative with no license key?"
 tgt = "Existe uma alternativa grátis ao SecureCRT sem chave de licença?"
 
-[segments.d26a00b47a6e]
+[segments.9ccb78c2989a]
 pages = ["securecrt-license-key"]
 fact = true
-src = "For interactive SSH, Telnet, serial and SFTP work, yes. MyXterm has nothing to unlock and no evaluation clock: the one free edition is the whole app."
-tgt = "Para o trabalho interativo com SSH, Telnet, serial e SFTP, sim. O MyXterm não tem nada para desbloquear nem relógio de avaliação: a única edição grátis é o aplicativo inteiro."
+src = '''For interactive SSH, Telnet, serial and SFTP work, yes: MyXterm has no evaluation clock and no seat count to buy. It is not affiliated with VanDyke Software; why it has no paid edition is on <a href="/free">Free forever</a>.'''
+tgt = '''Para trabalho interativo com SSH, Telnet, serial e SFTP, sim: o MyXterm não tem relógio de avaliação nem quantidade de licenças a comprar. Não é afiliado à VanDyke Software; por que ele não tem edição paga está em <a href="/free">Grátis para sempre</a>.'''
 
 [segments.312d4f50d838]
 pages = ["securecrt-license-key"]
@@ -11905,12 +11862,6 @@ pages = ["securecrt-license-key"]
 fact = true
 src = '''Windows, macOS and Linux <a href="#s-crt" class="src">[1]</a>'''
 tgt = '''Windows, macOS e Linux <a href="#s-crt" class="src">[1]</a>'''
-
-[segments.064de126714a]
-pages = ["securecrt-license-key"]
-fact = true
-src = '''$119 per license with a year of updates <a href="#s-crt-pricing" class="src">[2]</a>'''
-tgt = '''US$&nbsp;119 por licença, com um ano de atualizações <a href="#s-crt-pricing" class="src">[2]</a>'''
 
 [segments.408eadbfeafa]
 pages = ["securecrt-license-key"]
@@ -11989,11 +11940,11 @@ pages = ["securecrt-license-key"]
 src = "When is SecureCRT the better choice?"
 tgt = "Quando o SecureCRT é a melhor escolha?"
 
-[segments.7531290dd243]
+[segments.17f2606fd4f7]
 pages = ["securecrt-license-key"]
 fact = true
-src = '''<strong>You need vendor support and a mature release.</strong> A SecureCRT license includes a year of support and updates <a href="#s-crt-pricing" class="src">[2]</a>. MyXterm is an open-source project at its first stable release, with GitHub issues.'''
-tgt = '''<strong>Você precisa de suporte do fabricante e de um release maduro.</strong> Uma licença do SecureCRT inclui um ano de suporte e de atualizações <a href="#s-crt-pricing" class="src">[2]</a>. O MyXterm é um projeto de código aberto em seu primeiro release estável, com issues no GitHub.'''
+src = '''<strong>You need vendor support and a mature release.</strong> A SecureCRT license includes a year of support and updates <a href="#s-crt-pricing" class="src">[2]</a>. MyXterm is an open-source project with stable releases only since December 2026, and GitHub issues instead of a support contract.'''
+tgt = '''<strong>Você precisa de suporte do fabricante e de um release maduro.</strong> Uma licença do SecureCRT inclui um ano de suporte e de atualizações <a href="#s-crt-pricing" class="src">[2]</a>. O MyXterm é um projeto de código aberto com releases estáveis só desde dezembro de 2026, e issues no GitHub em vez de um contrato de suporte.'''
 
 [segments.9c24af57da82]
 pages = ["securecrt-license-key"]
@@ -12018,16 +11969,16 @@ fact = true
 src = '''<a href="/securecrt-alternative">SecureCRT alternative: the full comparison</a> and <a href="/articles/securecrt-alternatives-network-engineers">Free SecureCRT alternatives for network engineers</a>'''
 tgt = '''<a href="/securecrt-alternative">Alternativa ao SecureCRT: a comparação completa</a> e <a href="/articles/securecrt-alternatives-network-engineers">Alternativas grátis ao SecureCRT para engenheiros de rede</a>'''
 
-[segments.eee2fd688152]
+[segments.bae280aa12db]
 pages = ["securecrt-license-key"]
 fact = true
-src = "SecureCRT license key"
-tgt = "Licença do SecureCRT"
+src = "SecureCRT price"
+tgt = "Preço do SecureCRT"
 
-[segments.92ecb828c137]
+[segments.ca91bae9163c]
 pages = ["xshell-license-key"]
-src = "Xshell license key? A free alternative for work | MyXterm"
-tgt = "Licença do Xshell? Alternativa grátis no trabalho | MyXterm"
+src = "Xshell price and free license: limits, free alternative"
+tgt = "Xshell preço e licença grátis: limites e alternativa"
 
 [segments.6c5c1830a4f3]
 pages = ["xshell-license-key"]
@@ -12035,22 +11986,27 @@ fact = true
 src = "Xshell costs $119 and its free license is for home and school only. MyXterm is free for work too: open-source SSH and SFTP for Windows, macOS and Linux."
 tgt = "Xshell: US$&nbsp;119; a licença grátis é só para casa e escola. MyXterm: SSH e SFTP de código aberto, grátis no trabalho, em Windows, macOS e Linux."
 
-[segments.db175ae00a21]
+[segments.e3d2d6453c11]
 pages = ["xshell-license-key"]
 fact = true
-src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / Xshell license'''
-tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Licença do Xshell'''
+src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / Xshell price'''
+tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Preço do Xshell'''
 
-[segments.a8559b5bec2b]
+[segments.6a051eef02dc]
 pages = ["xshell-license-key"]
-src = "Looking for an Xshell license? You don't need one"
-tgt = "Procurando uma licença do Xshell? Você não precisa de uma"
+src = "Xshell price: what a license costs and who may use it for free"
+tgt = "Preço do Xshell: quanto custa uma licença e quem pode usar de graça"
 
-[segments.5022908d02a8]
+[segments.d07d8a0bd602]
 pages = ["xshell-license-key"]
 fact = true
-src = "If you searched for an Xshell license key or crack, here is the short answer: MyXterm is a free, open-source (Apache-2.0) SSH and SFTP client for Windows, macOS and Linux, free for commercial use too, with no license key and no registration. NetSarang offers Xshell free for home and school use; for work it is a paid product. Below: what it costs, what MyXterm covers today and what it doesn't yet."
-tgt = "Se você pesquisou uma chave de licença ou crack do Xshell, a resposta curta é: o MyXterm é um cliente SSH e SFTP grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux, grátis também para uso comercial, sem chave de licença e sem cadastro. A NetSarang oferece o Xshell grátis para uso doméstico e escolar; para o trabalho, ele é um produto pago. A seguir: quanto ele custa, o que o MyXterm cobre hoje e o que ainda não cobre."
+src = '''Xshell costs $119 per user, or $139 as Xshell Plus with Xftp, and NetSarang's free license covers home and school use only, not work, according to NetSarang's pages on 6 December 2026 <a href="#s-xshell" class="src">[1]</a> <a href="#s-xshell-free" class="src">[2]</a>. MyXterm is a free, open-source (Apache-2.0) SSH and SFTP client for Windows, macOS and Linux that is free for commercial use too, with no license key and no registration.'''
+tgt = '''O Xshell custa $119 por usuário, ou $139 como Xshell Plus com o Xftp, e a licença grátis da NetSarang cobre só uso doméstico e escolar, não o trabalho, segundo as páginas da NetSarang em 6 de dezembro de 2026 <a href="#s-xshell" class="src">[1]</a> <a href="#s-xshell-free" class="src">[2]</a>. O MyXterm é um cliente SSH e SFTP grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux, grátis também para uso comercial, sem chave de licença e sem cadastro.'''
+
+[segments.ab91407ce493]
+pages = ["xshell-license-key"]
+src = '''<a href="#no-key">Free for work</a>'''
+tgt = '''<a href="#no-key">Grátis para o trabalho</a>'''
 
 [segments.2d691823ba0c]
 pages = ["xshell-license-key"]
@@ -12128,6 +12084,12 @@ fact = true
 src = "Yes. MyXterm is free for any use, at home or at work, with nothing to register and nothing to unlock."
 tgt = "Sim. O MyXterm é grátis para qualquer uso, em casa ou no trabalho, sem nada para registrar e nada para desbloquear."
 
+[segments.de5932e83bcc]
+pages = ["xshell-license-key"]
+fact = true
+src = '''MyXterm is not affiliated with NetSarang. Why it has no paid edition and never will: <a href="/free">Free forever</a>.'''
+tgt = '''O MyXterm não é afiliado à NetSarang. Por que ele não tem edição paga e nunca terá: <a href="/free">Grátis para sempre</a>.'''
+
 [segments.04fb0f4b9649]
 pages = ["xshell-license-key"]
 fact = true
@@ -12139,12 +12101,6 @@ pages = ["xshell-license-key"]
 fact = true
 src = '''Windows 8 and later, Windows Server 2012 and later <a href="#s-xshell-features" class="src">[3]</a>'''
 tgt = '''Windows 8 e posteriores, Windows Server 2012 e posteriores <a href="#s-xshell-features" class="src">[3]</a>'''
-
-[segments.4b10b015b28a]
-pages = ["xshell-license-key"]
-fact = true
-src = '''$119 per user; free for home and school only <a href="#s-xshell" class="src">[1]</a> <a href="#s-xshell-free" class="src">[2]</a>'''
-tgt = '''US$&nbsp;119 por usuário; grátis só para uso doméstico e escolar <a href="#s-xshell" class="src">[1]</a> <a href="#s-xshell-free" class="src">[2]</a>'''
 
 [segments.b4082ed2a675]
 pages = ["xshell-license-key"]
@@ -12263,39 +12219,66 @@ pages = ["xshell-license-key"]
 src = "Xshell, Xftp and NetSarang are trademarks of their owners; MyXterm is not affiliated with, endorsed by or sponsored by any of them. They are named only to describe compatibility and differences."
 tgt = "Xshell, Xftp e NetSarang são marcas de seus respectivos donos; o MyXterm não é afiliado a nenhum deles, nem endossado ou patrocinado por eles. Eles são citados apenas para descrever compatibilidade e diferenças."
 
-[segments.6adf7e5f74eb]
+[segments.d7f97b5be6af]
 pages = ["xshell-license-key"]
 fact = true
-src = "Xshell license"
-tgt = "Licença do Xshell"
+src = "Xshell price"
+tgt = "Preço do Xshell"
 
-[segments.6f3ca6bada3b]
+[segments.7089af0b15b4]
 pages = ["termius-pro-free"]
-src = "Termius Pro for free? No subscription needed | MyXterm"
-tgt = "Termius Pro de graça? Alternativa sem assinatura | MyXterm"
+src = "Is Termius free? Free plan limits, Pro price, alternative"
+tgt = "O Termius é grátis? Limites, preço do Pro e alternativa"
 
-[segments.b99ede8eb004]
-pages = ["termius-pro-free"]
-fact = true
-src = "Termius Pro is $10 a month. MyXterm is a free, open-source SSH and SFTP client for Windows, macOS and Linux: no subscription, no account, no paid tier."
-tgt = "O Termius Pro custa US$&nbsp;10 por mês. O MyXterm é um cliente SSH e SFTP grátis e de código aberto para Windows, macOS e Linux: sem assinatura, sem conta."
-
-[segments.dbfcc3119a89]
+[segments.8560ebfa6730]
 pages = ["termius-pro-free"]
 fact = true
-src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / Termius Pro for free'''
-tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Termius Pro de graça'''
+src = "Termius has a free Starter plan; Pro is $10 a month. MyXterm is a free, open-source SSH and SFTP client for Windows, macOS and Linux with no subscription."
+tgt = "O Termius tem um plano Starter grátis; o Pro custa $10 por mês. O MyXterm é um cliente SSH e SFTP grátis e aberto para Windows, macOS e Linux."
 
-[segments.830b36ff97ae]
-pages = ["termius-pro-free"]
-src = "Want Termius Pro for free? You don't need a subscription"
-tgt = "Quer o Termius Pro de graça? Você não precisa de assinatura"
-
-[segments.bd5882baf186]
+[segments.b00c5f94cab2]
 pages = ["termius-pro-free"]
 fact = true
-src = "If you searched for a free Termius Premium or Pro key, here is the short answer: MyXterm is a free, open-source (Apache-2.0) desktop SSH and SFTP client for Windows, macOS and Linux, with no subscription, no account and no paid tier. Termius has a free Starter plan of its own; Pro adds sync, snippets and session logs. Below: what each plan costs, what MyXterm covers today and what it doesn't yet."
-tgt = "Se você pesquisou uma chave do Termius Premium ou Pro de graça, a resposta curta é: o MyXterm é um cliente SSH e SFTP de desktop grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux, sem assinatura, sem conta e sem plano pago. O Termius tem um plano Starter grátis; o Pro acrescenta sincronização, snippets e logs de sessão. A seguir: quanto custa cada plano, o que o MyXterm cobre hoje e o que ainda não cobre."
+src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / Is Termius free?'''
+tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / O Termius é grátis?'''
+
+[segments.18e86fbff192]
+pages = ["termius-pro-free"]
+src = "Is Termius free? The Starter plan, the Pro price, and a free alternative"
+tgt = "O Termius é grátis? O plano Starter, o preço do Pro e uma alternativa grátis"
+
+[segments.3850252711c7]
+pages = ["termius-pro-free"]
+fact = true
+src = '''Termius has a free Starter plan, and Pro costs $10 per month, paid annually, according to the Termius pricing page on 6 December 2026 <a href="#s-termius-pricing" class="src">[2]</a>. If you want a desktop SSH and SFTP client with no subscription at all, MyXterm is free and open source (Apache-2.0) for Windows, macOS and Linux, with no account and no paid tier.'''
+tgt = '''O Termius tem um plano Starter grátis, e o Pro custa $10 por mês, pagos anualmente, segundo a página de preços do Termius em 6 de dezembro de 2026 <a href="#s-termius-pricing" class="src">[2]</a>. Se você quer um cliente SSH e SFTP para desktop sem nenhuma assinatura, o MyXterm é grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux, sem conta e sem plano pago.'''
+
+[segments.1bb5b866441a]
+pages = ["termius-pro-free"]
+src = '''<a href="#is-termius-free">Is Termius free?</a>'''
+tgt = '''<a href="#is-termius-free">O Termius é grátis?</a>'''
+
+[segments.338808f89637]
+pages = ["termius-pro-free"]
+src = '''<a href="#price">Plans and prices</a>'''
+tgt = '''<a href="#price">Planos e preços</a>'''
+
+[segments.df5adb9fe463]
+pages = ["termius-pro-free"]
+src = '''<a href="#no-key">No subscription</a>'''
+tgt = '''<a href="#no-key">Sem assinatura</a>'''
+
+[segments.187c1e655def]
+pages = ["termius-pro-free"]
+fact = true
+src = "Is Termius free?"
+tgt = "O Termius é grátis?"
+
+[segments.af64104ab1ad]
+pages = ["termius-pro-free"]
+fact = true
+src = '''Yes, on the Starter plan. It includes a local vault, SSH and SFTP, autocomplete and port forwarding at no cost <a href="#s-termius-pricing" class="src">[2]</a>. What it leaves out: the cloud vault and sync across mobile and desktop, snippets and session logs, which start with Pro, and team vaults, which start with Team.'''
+tgt = '''Sim, no plano Starter. Ele inclui cofre local, SSH e SFTP, autocompletar e encaminhamento de portas sem custo <a href="#s-termius-pricing" class="src">[2]</a>. O que fica de fora: o cofre na nuvem e a sincronização entre dispositivos móveis e desktop, snippets e logs de sessão, que começam no Pro, e os cofres de equipe, que começam no Team.'''
 
 [segments.4a7934d1b785]
 pages = ["termius-pro-free"]
@@ -12422,17 +12405,17 @@ fact = true
 src = "For desktop SSH and SFTP, yes. MyXterm has no plans to choose between: the one free edition is the whole app, with no account to create."
 tgt = "Para SSH e SFTP no desktop, sim. O MyXterm não tem planos para escolher: a única edição grátis é o aplicativo inteiro, sem conta para criar."
 
+[segments.96386e92e462]
+pages = ["termius-pro-free"]
+fact = true
+src = '''MyXterm is not affiliated with Termius. Why it has no paid edition and never will: <a href="/free">Free forever</a>.'''
+tgt = '''O MyXterm não é afiliado ao Termius. Por que ele não tem edição paga e nunca terá: <a href="/free">Grátis para sempre</a>.'''
+
 [segments.53a158b25ad4]
 pages = ["termius-pro-free"]
 fact = true
 src = '''Termius column: the Termius home and pricing pages <a href="#s-termius" class="src">[1]</a> <a href="#s-termius-pricing" class="src">[2]</a>.'''
 tgt = '''Coluna do Termius: as páginas inicial e de preços do Termius <a href="#s-termius" class="src">[1]</a> <a href="#s-termius-pricing" class="src">[2]</a>.'''
-
-[segments.2ac9ff670bee]
-pages = ["termius-pro-free"]
-fact = true
-src = '''Starter free; Pro $10 per month, paid annually <a href="#s-termius-pricing" class="src">[2]</a>'''
-tgt = '''Starter grátis; Pro US$&nbsp;10 por mês, com cobrança anual <a href="#s-termius-pricing" class="src">[2]</a>'''
 
 [segments.df5bd911d580]
 pages = ["termius-pro-free"]
@@ -12471,7 +12454,7 @@ src = '''Cloud vault and sync from Pro, team vaults from Team <a href="#s-termiu
 tgt = '''Cofre na nuvem e sincronização a partir do Pro, cofres de equipe a partir do Team <a href="#s-termius-pricing" class="src">[2]</a>'''
 
 [segments.d1065301c14c]
-pages = ["termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
+pages = ["termius-pro-free", "royal-ts-license-key"]
 fact = true
 src = "None: desktop only, no sync, no shared vault, no mobile apps"
 tgt = "Nenhum: só desktop, sem sincronização, sem cofre compartilhado, sem apps para celular"
@@ -12516,6 +12499,12 @@ pages = ["termius-pro-free"]
 src = "How do I move my hosts from Termius to MyXterm?"
 tgt = "Como levo meus hosts do Termius para o MyXterm?"
 
+[segments.4fe355f3e648]
+pages = ["termius-pro-free"]
+fact = true
+src = "Yes, on the Starter plan: a local vault, SSH and SFTP, autocomplete and port forwarding cost nothing. Sync, snippets and session logs start with Pro at $10 per month, paid annually, as checked on 6 December 2026."
+tgt = "Sim, no plano Starter: cofre local, SSH e SFTP, autocompletar e encaminhamento de portas não custam nada. Sincronização, snippets e logs de sessão começam no Pro, a $10 por mês, pagos anualmente, conforme verificado em 6 de dezembro de 2026."
+
 [segments.4838b0ad8589]
 pages = ["termius-pro-free"]
 fact = true
@@ -12551,16 +12540,10 @@ pages = ["termius-pro-free"]
 src = "Termius is a trademark of its owner; MyXterm is not affiliated with, endorsed by or sponsored by it. It is named only to describe compatibility and differences."
 tgt = "Termius é uma marca de seu dono; o MyXterm não é afiliado a ele, nem endossado ou patrocinado por ele. Ele é citado apenas para descrever compatibilidade e diferenças."
 
-[segments.f6ebacca65e0]
-pages = ["termius-pro-free"]
-fact = true
-src = "Termius Pro for free"
-tgt = "Termius Pro de graça"
-
-[segments.044db10ae5f0]
+[segments.a32f7c3ddb9c]
 pages = ["royal-ts-license-key"]
-src = "Royal TS license key? Free alternative, no limits | MyXterm"
-tgt = "Licença do Royal TS? Alternativa grátis | MyXterm"
+src = "Royal TS and Royal TSX price, free limits, free alternative"
+tgt = "Royal TS e Royal TSX: preço, limites grátis e alternativa"
 
 [segments.d2885a3576ac]
 pages = ["royal-ts-license-key"]
@@ -12568,22 +12551,27 @@ fact = true
 src = "Royal TS Lite stops at 10 connections; a license is €49. MyXterm is a free, open-source SSH and SFTP connection manager for Windows, macOS and Linux."
 tgt = "O Royal TS Lite para em 10 conexões; uma licença custa €&nbsp;49. O MyXterm é um gerenciador SSH e SFTP grátis e de código aberto para Windows, macOS e Linux."
 
-[segments.586b2020f6d1]
+[segments.7872792a19b1]
 pages = ["royal-ts-license-key"]
 fact = true
-src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / Royal TS license key'''
-tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Licença do Royal TS'''
+src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / Royal TS price'''
+tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Preço do Royal TS'''
 
-[segments.d1847ed95812]
+[segments.e90de1972fc1]
 pages = ["royal-ts-license-key"]
-src = "Looking for a Royal TS license key? You don't need one"
-tgt = "Procurando uma licença do Royal TS? Você não precisa de uma"
+src = "Royal TS and Royal TSX price: the free Lite limits and a free alternative"
+tgt = "Preço do Royal TS e do Royal TSX: os limites grátis do Lite e uma alternativa grátis"
 
-[segments.8134384fdcd1]
+[segments.aaf7b6cd4a0d]
 pages = ["royal-ts-license-key"]
 fact = true
-src = "If you searched for a Royal TS or Royal TSX license key, here is the short answer: MyXterm is a free, open-source (Apache-2.0) connection manager for SSH, SFTP, serial and Telnet on Windows, macOS and Linux, with no license key and no connection limit. Royal TS runs free in Lite mode, up to 10 connections, and a Single User license is a one-time €49. Below: what MyXterm covers today and where Royal TS does more."
-tgt = "Se você pesquisou uma chave de licença do Royal TS ou do Royal TSX, a resposta curta é: o MyXterm é um gerenciador de conexões grátis e de código aberto (Apache-2.0) para SSH, SFTP, serial e Telnet no Windows, macOS e Linux, sem chave de licença e sem limite de conexões. O Royal TS roda de graça no modo Lite, com até 10 conexões, e a licença Single User custa €&nbsp;49, pagamento único. A seguir: o que o MyXterm cobre hoje e onde o Royal TS faz mais."
+src = '''Royal TS for Windows and Royal TSX for macOS run free in Lite mode with up to 10 connections, 10 credentials and 1 document, and a Single User license is a one-time €49 with no subscription, according to Royal Apps' feature pages on 6 December 2026 <a href="#s-royal" class="src">[1]</a> <a href="#s-royalx" class="src">[2]</a>. MyXterm is a free, open-source (Apache-2.0) connection manager for SSH, SFTP, serial and Telnet on Windows, macOS and Linux, with no connection limit.'''
+tgt = '''O Royal TS para Windows e o Royal TSX para macOS rodam de graça no modo Lite, com até 10 conexões, 10 credenciais e 1 documento, e uma licença Single User custa 49€ uma única vez, sem assinatura, segundo as páginas de recursos da Royal Apps em 6 de dezembro de 2026 <a href="#s-royal" class="src">[1]</a> <a href="#s-royalx" class="src">[2]</a>. O MyXterm é um gerenciador de conexões grátis e de código aberto (Apache-2.0) para SSH, SFTP, serial e Telnet no Windows, macOS e Linux, sem limite de conexões.'''
+
+[segments.2e16abf77ca4]
+pages = ["royal-ts-license-key"]
+src = '''<a href="#no-key">No connection limit</a>'''
+tgt = '''<a href="#no-key">Sem limite de conexões</a>'''
 
 [segments.362d3e86a30f]
 pages = ["royal-ts-license-key"]
@@ -12644,6 +12632,12 @@ fact = true
 src = "For SSH and SFTP work, yes. MyXterm has no Lite mode to grow out of: the one free edition is the whole app, with no cap on connections."
 tgt = "Para SSH e SFTP, sim. O MyXterm não tem um modo Lite que você acabe superando: a única edição grátis é o aplicativo inteiro, sem limite de conexões."
 
+[segments.c73b2b8000ce]
+pages = ["royal-ts-license-key"]
+fact = true
+src = '''MyXterm is not affiliated with Royal Apps. Why it has no paid edition and never will: <a href="/free">Free forever</a>.'''
+tgt = '''O MyXterm não é afiliado à Royal Apps. Por que ele não tem edição paga e nunca terá: <a href="/free">Grátis para sempre</a>.'''
+
 [segments.f87dc113a180]
 pages = ["royal-ts-license-key"]
 fact = true
@@ -12655,12 +12649,6 @@ pages = ["royal-ts-license-key"]
 fact = true
 src = '''Royal TS for Windows, Royal TSX for macOS, Royal TSi for iOS, Royal TSD for Android; documents work across all four <a href="#s-royal" class="src">[1]</a>'''
 tgt = '''Royal TS para Windows, Royal TSX para macOS, Royal TSi para iOS, Royal TSD para Android; os documentos funcionam nos quatro <a href="#s-royal" class="src">[1]</a>'''
-
-[segments.07a328d997c4]
-pages = ["royal-ts-license-key"]
-fact = true
-src = '''Lite free up to 10 connections; Single User €49 <a href="#s-royal" class="src">[1]</a>'''
-tgt = '''Lite grátis até 10 conexões; Single User €&nbsp;49 <a href="#s-royal" class="src">[1]</a>'''
 
 [segments.72f3dfba83ec]
 pages = ["royal-ts-license-key"]
@@ -12697,10 +12685,22 @@ pages = ["royal-ts-license-key"]
 src = "When is Royal TS the better choice?"
 tgt = "Quando o Royal TS é a melhor escolha?"
 
+[segments.0a658381380d]
+pages = ["royal-ts-license-key"]
+fact = true
+src = "<strong>Most of your day is RDP or VNC.</strong> Royal TS embeds those sessions; MyXterm's own RDP tab is the default but still partial, and its VNC tab, new in 0.1.3, is in progress and tried by hand on macOS only."
+tgt = "<strong>Boa parte do seu dia é RDP ou VNC.</strong> O Royal TS embute essas sessões; a aba RDP do próprio MyXterm é o padrão, mas ainda é parcial, e a aba VNC dele, nova na 0.1.3, está em andamento e só foi testada à mão no macOS."
+
 [segments.93be7a067550]
 pages = ["royal-ts-license-key"]
 src = "How do I move my Royal TS connections to MyXterm?"
 tgt = "Como levo minhas conexões do Royal TS para o MyXterm?"
+
+[segments.49f4f1a889bb]
+pages = ["royal-ts-license-key"]
+fact = true
+src = "RDP and VNC sessions can be created in MyXterm; both open in built-in tabs by default."
+tgt = "Sessões RDP e VNC podem ser criadas no MyXterm; as duas abrem em abas integradas por padrão."
 
 [segments.e23d019f8b80]
 pages = ["royal-ts-license-key"]
@@ -12743,16 +12743,16 @@ pages = ["royal-ts-license-key"]
 src = "Royal TS, Royal TSX, Royal TSi, Royal TSD, Royal Server and Royal Apps are trademarks of their owners; MyXterm is not affiliated with, endorsed by or sponsored by any of them. They are named only to describe compatibility and differences."
 tgt = "Royal TS, Royal TSX, Royal TSi, Royal TSD, Royal Server e Royal Apps são marcas de seus respectivos donos; o MyXterm não é afiliado a nenhum deles, nem endossado ou patrocinado por eles. Eles são citados apenas para descrever compatibilidade e diferenças."
 
-[segments.d7467abccc0e]
+[segments.92fe26272352]
 pages = ["royal-ts-license-key"]
 fact = true
-src = "Royal TS license key"
-tgt = "Licença do Royal TS"
+src = "Royal TS price"
+tgt = "Preço do Royal TS"
 
-[segments.48740edccc28]
+[segments.236bb9bc4c68]
 pages = ["remote-desktop-manager-license-key"]
-src = "Remote Desktop Manager license? A free alternative | MyXterm"
-tgt = "Licença do Remote Desktop Manager? Opção grátis | MyXterm"
+src = "Remote Desktop Manager price: Free vs Team, alternative"
+tgt = "Remote Desktop Manager preço: Free vs Team, alternativa"
 
 [segments.0f598565938c]
 pages = ["remote-desktop-manager-license-key"]
@@ -12760,22 +12760,27 @@ fact = true
 src = "RDM Team is $400 per user per year. MyXterm is a free, open-source SSH and SFTP connection manager for Windows, macOS and Linux, with no license key."
 tgt = "O RDM Team custa US$&nbsp;400 por usuário por ano. O MyXterm é um gerenciador SSH e SFTP grátis e de código aberto para Windows, macOS e Linux, sem chave."
 
-[segments.7340ee64c175]
+[segments.c819a023ab2e]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / Remote Desktop Manager license'''
-tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Licença do Remote Desktop Manager'''
+src = '''<a href="/">Home</a> / <a href="/free">Free forever</a> / Remote Desktop Manager price'''
+tgt = '''<a href="/">Início</a> / <a href="/free">Grátis para sempre</a> / Preço do Remote Desktop Manager'''
 
-[segments.a5e3075eab88]
+[segments.d2b92e96838b]
 pages = ["remote-desktop-manager-license-key"]
-src = "Looking for a Remote Desktop Manager license? You may not need one"
-tgt = "Procurando uma licença do Remote Desktop Manager? Talvez você não precise de uma"
+src = "Remote Desktop Manager price: the Free edition, Team, and an alternative"
+tgt = "Preço do Remote Desktop Manager: a edição Free, a Team e uma alternativa"
 
-[segments.05f27b2293d3]
+[segments.28676d9d3de2]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "If you searched for a Remote Desktop Manager license key, start here: Devolutions' own Free edition of RDM is free, also for commercial use, as long as you don't need to share connections and credentials with a team. Team features cost $400 per user per year. For SSH, SFTP, serial and Telnet work, MyXterm is a free, open-source (Apache-2.0) alternative for Windows, macOS and Linux with no license key and no account."
-tgt = "Se você pesquisou uma chave de licença do Remote Desktop Manager, comece por aqui: a edição Free do RDM, da própria Devolutions, é grátis, inclusive para uso comercial, desde que você não precise compartilhar conexões e credenciais com uma equipe. Os recursos de equipe custam US$&nbsp;400 por usuário por ano. Para o trabalho com SSH, SFTP, serial e Telnet, o MyXterm é uma alternativa grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux, sem chave de licença e sem conta."
+src = '''Devolutions' Free edition of Remote Desktop Manager costs nothing, also for commercial use, as long as you don't share connections or credentials with a team; the Team edition is $400 per user per year, according to Devolutions' pages on 6 December 2026 <a href="#s-rdm" class="src">[1]</a> <a href="#s-rdm-pricing" class="src">[2]</a>. For SSH, SFTP, serial and Telnet work, MyXterm is a free, open-source (Apache-2.0) alternative for Windows, macOS and Linux with no license key and no account.'''
+tgt = '''A edição Free do Remote Desktop Manager, da Devolutions, não custa nada, inclusive para uso comercial, desde que você não compartilhe conexões ou credenciais com uma equipe; a edição Team custa $400 por usuário por ano, segundo as páginas da Devolutions em 6 de dezembro de 2026 <a href="#s-rdm" class="src">[1]</a> <a href="#s-rdm-pricing" class="src">[2]</a>. Para trabalho com SSH, SFTP, serial e Telnet, o MyXterm é uma alternativa grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux, sem chave de licença e sem conta.'''
+
+[segments.a787ccd7c61b]
+pages = ["remote-desktop-manager-license-key"]
+src = '''<a href="#no-key">Free alternative for SSH</a>'''
+tgt = '''<a href="#no-key">Alternativa grátis para SSH</a>'''
 
 [segments.dcdcdc0968de]
 pages = ["remote-desktop-manager-license-key"]
@@ -12847,6 +12852,12 @@ fact = true
 src = "Yes. MyXterm is free for everyone, with no edition to outgrow: the one free edition is the whole app."
 tgt = "Sim. O MyXterm é grátis para todos, sem edição que você acabe superando: a única edição grátis é o aplicativo inteiro."
 
+[segments.fdf5f62b6d49]
+pages = ["remote-desktop-manager-license-key"]
+fact = true
+src = '''MyXterm is not affiliated with Devolutions. Why it has no paid edition and never will: <a href="/free">Free forever</a>.'''
+tgt = '''O MyXterm não é afiliado à Devolutions. Por que ele não tem edição paga e nunca terá: <a href="/free">Grátis para sempre</a>.'''
+
 [segments.bf4c214fac78]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
@@ -12858,12 +12869,6 @@ pages = ["remote-desktop-manager-license-key"]
 fact = true
 src = "RDM (per Devolutions)"
 tgt = "RDM (segundo a Devolutions)"
-
-[segments.a0327eea3940]
-pages = ["remote-desktop-manager-license-key"]
-fact = true
-src = '''Free edition; Team $400 per user per year <a href="#s-rdm" class="src">[1]</a>'''
-tgt = '''Edição Free; Team US$&nbsp;400 por usuário por ano <a href="#s-rdm" class="src">[1]</a>'''
 
 [segments.24c557910df1]
 pages = ["remote-desktop-manager-license-key"]
@@ -12895,15 +12900,39 @@ fact = true
 src = '''Shared vaults and access control in the Team edition <a href="#s-rdm" class="src">[1]</a>'''
 tgt = '''Cofres compartilhados e controle de acesso na edição Team <a href="#s-rdm" class="src">[1]</a>'''
 
+[segments.e8d87e30892c]
+pages = ["remote-desktop-manager-license-key"]
+fact = true
+src = "None: no shared vault, no permissions, no server"
+tgt = "Nenhum: sem cofre compartilhado, sem permissões, sem servidor"
+
 [segments.09bce3cfb814]
 pages = ["remote-desktop-manager-license-key"]
 src = "When is Remote Desktop Manager the better choice?"
 tgt = "Quando o Remote Desktop Manager é a melhor escolha?"
 
+[segments.29491a37899c]
+pages = ["remote-desktop-manager-license-key"]
+fact = true
+src = "<strong>Remote desktop is central.</strong> MyXterm's built-in RDP tab, the default, is still partial, and its VNC tab, new in 0.1.3, is in progress."
+tgt = "<strong>Área de trabalho remota é central.</strong> A aba RDP integrada do MyXterm, que é o padrão, ainda é parcial, e a aba VNC dele, nova na 0.1.3, está em andamento."
+
 [segments.95d2af70d7ee]
 pages = ["remote-desktop-manager-license-key"]
 src = "How do I move my entries from Remote Desktop Manager?"
 tgt = "Como levo minhas entradas do Remote Desktop Manager?"
+
+[segments.e7b95b4c6d75]
+pages = ["remote-desktop-manager-license-key"]
+fact = true
+src = '''Hosts from <code>~/.ssh/config</code> <span class="st st-partial">partial</span> <span class="id">SSH-011</span> and sessions saved in MobaXterm, PuTTY or SecureCRT can be imported now.'''
+tgt = '''Hosts de <code>~/.ssh/config</code> <span class="st st-partial">parcial</span> <span class="id">SSH-011</span> e sessões salvas no MobaXterm, PuTTY ou SecureCRT podem ser importados agora.'''
+
+[segments.5542d83b4aaa]
+pages = ["remote-desktop-manager-license-key"]
+fact = true
+src = "RDP and VNC entries can be recreated as MyXterm sessions; both open in built-in tabs by default."
+tgt = "Entradas RDP e VNC podem ser recriadas como sessões do MyXterm; as duas abrem em abas integradas por padrão."
 
 [segments.62b2c4ea1ed7]
 pages = ["remote-desktop-manager-license-key", "articles/free-ssh-connection-manager"]
@@ -12935,11 +12964,11 @@ fact = true
 src = "Can MyXterm import Remote Desktop Manager entries?"
 tgt = "O MyXterm consegue importar entradas do Remote Desktop Manager?"
 
-[segments.d2c975b0421a]
+[segments.c4ca67b61a50]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "Not yet. An RDM importer is planned. Today MyXterm imports OpenSSH config and MobaXterm, PuTTY and SecureCRT sessions."
-tgt = "Ainda não. Um importador do RDM está planejado. Hoje o MyXterm importa a configuração do OpenSSH e sessões do MobaXterm, do PuTTY e do SecureCRT."
+src = "Not yet. An importer for RDM, mRemoteNG and SuperPuTTY files is planned; until then MyXterm reads OpenSSH config and MobaXterm, PuTTY and SecureCRT sessions."
+tgt = "Ainda não. Um importador para arquivos do RDM, mRemoteNG e SuperPuTTY está planejado; até lá, o MyXterm lê a configuração do OpenSSH e sessões do MobaXterm, PuTTY e SecureCRT."
 
 [segments.20b67bb2be47]
 pages = ["remote-desktop-manager-license-key"]
@@ -12947,11 +12976,11 @@ fact = true
 src = '''<a href="/remote-desktop-manager-alternative">Remote Desktop Manager alternative: the full comparison</a> and <a href="/docs/guides/manage-many-ssh-sessions">How to manage hundreds of SSH and RDP sessions</a>'''
 tgt = '''<a href="/remote-desktop-manager-alternative">Alternativa ao Remote Desktop Manager: a comparação completa</a> e <a href="/docs/guides/manage-many-ssh-sessions">Como gerenciar centenas de sessões SSH e RDP</a>'''
 
-[segments.b482ba40a740]
+[segments.61a80e6cb466]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "Remote Desktop Manager license"
-tgt = "Licença do Remote Desktop Manager"
+src = "Remote Desktop Manager price"
+tgt = "Preço do Remote Desktop Manager"
 
 [segments.5212b19012b7]
 pages = ["news"]
@@ -17383,11 +17412,11 @@ fact = true
 src = "MyXterm stores secrets only in the OS keychain, never accepts a changed host key silently, binds listeners to loopback by default and marks production hosts in words. Its latest stable release is <data/>, and it has had no human or third-party security audit."
 tgt = "O MyXterm guarda segredos somente no chaveiro do sistema, nunca aceita em silêncio uma chave de host alterada, usa loopback por padrão nos listeners e marca hosts de produção com palavras. O release estável mais recente dele é a <data/>, e ele não passou por nenhuma auditoria de segurança humana ou de terceiros."
 
-[segments.6f7e8294853a]
+[segments.aab1e3f2b744]
 pages = ["docs/security"]
 fact = true
-src = '''MyXterm has not had a security audit yet (planned for milestone M13); see the <a href="/docs/changelog#v0.1.0-limitations">known limitations</a> of its first stable release. This page separates the <strong>rules</strong> every feature must follow from what is <strong>in the app today</strong>. Production safety is specified as a release-gating test suite; that suite is planned (<span class="id">SAFE-001</span>), so today's protections are partial.'''
-tgt = '''O MyXterm ainda não passou por auditoria de segurança (planejada para o marco M13); veja as <a href="/docs/changelog#v0.1.0-limitations">limitações conhecidas</a> do seu primeiro release estável. Esta página separa as <strong>regras</strong> que todo recurso precisa seguir do que está <strong>no aplicativo hoje</strong>. A segurança em produção é especificada como uma suíte de testes que condiciona o release; essa suíte está planejada (<span class="id">SAFE-001</span>), por isso as proteções atuais são parciais.'''
+src = '''MyXterm has not had a security audit yet (planned for milestone M13); see the <a href="/docs/changelog#v0.1.0-limitations">known limitations</a> in the release notes. This page separates the <strong>rules</strong> every feature must follow from what is <strong>in the app today</strong>. Production safety is specified as a release-gating test suite; that suite is planned (<span class="id">SAFE-001</span>), so today's protections are partial.'''
+tgt = '''O MyXterm ainda não passou por auditoria de segurança (planejada para o marco M13); veja as <a href="/docs/changelog#v0.1.0-limitations">limitações conhecidas</a> nas notas de versão. Esta página separa as <strong>regras</strong> que todo recurso precisa seguir do que está <strong>no aplicativo hoje</strong>. A segurança em produção é especificada como uma suíte de testes que condiciona o release; essa suíte está planejada (<span class="id">SAFE-001</span>), por isso as proteções atuais são parciais.'''
 
 [segments.980477c4e0b0]
 pages = ["docs/security"]
@@ -21960,11 +21989,6 @@ pages = ["articles/index"]
 src = "Engineering notes from building MyXterm, a free SSH client and connection manager: bugs we hunted down, how we test, design decisions."
 tgt = "Notas de engenharia sobre o desenvolvimento do MyXterm, um cliente SSH e gerenciador de conexões grátis: bugs que rastreamos, testes, decisões de design."
 
-[segments.21ba5b1f8b0d]
-pages = ["articles/index", "articles/macos-app-is-damaged", "articles/windows-build-did-not-start", "articles/what-is-a-connection-manager", "articles/terminals-and-ssh-clients-2026", "articles/free-ssh-connection-manager", "articles/is-myxterm-safe-to-install", "articles/ssh-flow-control", "articles/free-ssh-client-windows", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/move-mobaxterm-sessions-to-mac-linux", "articles/termius-without-account-or-subscription", "articles/free-rdp-client-mac", "articles/securecrt-alternatives-network-engineers", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-no-matching-host-key-type-ssh-rsa", "articles/openssh-post-quantum-key-exchange-warning", "articles/putty-alternatives-fake-putty-downloads", "articles/x11-forwarding-macos-26-xquartz", "articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos", "articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/mobaxterm-alternative-windows", "articles/mobaxterm-professional-license-key", "articles/securecrt-free-license", "articles/store-ssh-passwords-os-keychain"]
-src = "MyXterm articles"
-tgt = "Artigos do MyXterm"
-
 [segments.385857b6b55d]
 pages = ["articles/index"]
 src = '''<a href="/">Home</a> / Articles'''
@@ -22041,16 +22065,16 @@ pages = ["articles/index"]
 src = "What a jump host is, ssh -J and ProxyJump in ~/.ssh/config, why agent forwarding is the wrong tool, scp, sftp and rsync through a bastion, the error messages and their fixes, and how MyXterm handles jump host chains."
 tgt = "O que é um jump host, ssh -J e ProxyJump no ~/.ssh/config, por que o encaminhamento do agente é a ferramenta errada, scp, sftp e rsync por um bastion, as mensagens de erro e suas soluções, e como o MyXterm lida com cadeias de jump hosts."
 
-[segments.5e51eb7a34c9]
+[segments.a613bb227eee]
 pages = ["articles/index"]
-src = '''<a href="/articles/myxterm-on-macos">MyXterm on macOS: a free MobaXterm alternative for Mac, with SFTP, Keychain and Homebrew</a>'''
-tgt = '''<a href="/articles/myxterm-on-macos">MyXterm no macOS: uma alternativa grátis ao MobaXterm para Mac, com SFTP, Keychain e Homebrew</a>'''
+src = '''<a href="/articles/myxterm-on-macos">Set up MyXterm on a Mac: install, first session, SSH, Keychain and Homebrew</a>'''
+tgt = '''<a href="/articles/myxterm-on-macos">Configurar o MyXterm em um Mac: instalação, primeira sessão, SSH, Keychain e Homebrew</a>'''
 
-[segments.2e1a8f597934]
+[segments.2be6cfc457cf]
 pages = ["articles/index", "articles/myxterm-on-macos"]
 fact = true
-src = "MobaXterm is Windows-only. MyXterm is a free SSH client for Mac with an SFTP browser: Homebrew, notarized .dmg, Keychain, ~/.ssh/config and known limits."
-tgt = "O MobaXterm só existe para Windows. O MyXterm é um cliente SSH grátis para Mac com SFTP: Homebrew, .dmg notarizado, Keychain, ~/.ssh/config, limitações."
+src = "How to install and set up MyXterm, a free SSH and SFTP client for Mac: Homebrew or the notarized .dmg, first run, ~/.ssh/config, Keychain, known limits."
+tgt = "Como instalar o MyXterm, cliente SSH e SFTP grátis para Mac: Homebrew ou .dmg notarizado, primeira execução, ~/.ssh/config, Keychain, limites conhecidos."
 
 [segments.631d0e9f61db]
 pages = ["articles/index"]
@@ -23672,7 +23696,7 @@ src = "Where MyXterm fits"
 tgt = "Onde o MyXterm entra"
 
 [segments.62ef10155d44]
-pages = ["articles/what-is-a-connection-manager", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac"]
+pages = ["articles/what-is-a-connection-manager", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for macOS, Linux and Windows. <strong><data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong>"
 tgt = "O MyXterm é um gerenciador de conexões e terminal grátis e de código aberto (Apache-2.0) para macOS, Linux e Windows. <strong><data/> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código.</strong>"
@@ -27440,10 +27464,10 @@ pages = ["articles/is-mobaxterm-free-for-work", "articles/move-mobaxterm-session
 src = '''<a href="/download" class="btn btn-primary">Download MyXterm</a> <a href="/mobaxterm-alternative" class="btn">MobaXterm alternative: compare</a>'''
 tgt = '''<a href="/download" class="btn btn-primary">Baixar o MyXterm</a> <a href="/mobaxterm-alternative" class="btn">Alternativa ao MobaXterm: comparação</a>'''
 
-[segments.e98d50842955]
+[segments.fa44276f9303]
 pages = ["articles/is-mobaxterm-free-for-work"]
-src = '''Looking for a MobaXterm license key instead? <a href="/mobaxterm-license-key">You don't need one</a> for MyXterm, and <a href="/free">here is why it is free</a>.'''
-tgt = '''Procurando uma chave de licença do MobaXterm? <a href="/mobaxterm-license-key">Você não precisa de uma</a> para o MyXterm, e <a href="/free">aqui está por que ele é grátis</a>.'''
+src = '''What MobaXterm Professional costs, next to a free option with no license key: <a href="/mobaxterm-license-key">MobaXterm price</a>. Why MyXterm is free: <a href="/free">Free forever</a>.'''
+tgt = '''Quanto custa o MobaXterm Professional, ao lado de uma opção grátis sem chave de licença: <a href="/mobaxterm-license-key">preço do MobaXterm</a>. Por que o MyXterm é grátis: <a href="/free">Grátis para sempre</a>.'''
 
 [segments.bf3784ac8c91]
 pages = ["articles/is-mobaxterm-free-for-work"]
@@ -27517,10 +27541,10 @@ fact = true
 src = "Is MobaXterm free for work?"
 tgt = "O MobaXterm é grátis no trabalho?"
 
-[segments.b1514e19dcf8]
+[segments.4cb5e78f2687]
 pages = ["articles/mobaxterm-for-mac"]
-src = "MobaXterm for Mac? Free alternatives in 2026 | MyXterm"
-tgt = "MobaXterm para Mac? Alternativas grátis em 2026 | MyXterm"
+src = "MobaXterm for Mac: no download exists, free alternatives"
+tgt = "Existe MobaXterm para Mac? Não, mas há alternativas grátis"
 
 [segments.556ca5dc382f]
 pages = ["articles/mobaxterm-for-mac"]
@@ -27538,11 +27562,11 @@ pages = ["articles/mobaxterm-for-mac"]
 src = "Is there a MobaXterm for Mac? Free alternatives in 2026"
 tgt = "Existe MobaXterm para Mac? Alternativas grátis em 2026"
 
-[segments.f8b6a3f14efa]
+[segments.62434902b40c]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = "<strong>Short answer.</strong> No, there is no MobaXterm for Mac. Mobatek describes MobaXterm as an enhanced terminal for Windows and offers no macOS download; its changelog mentions the Mac only as a place to run the Windows program under Wine. On a Mac you either combine several apps (Terminal with OpenSSH, XQuartz, Windows App, Screen Sharing) or pick one app that covers most of what MobaXterm does. The table below shows what each option covers. Checked on the vendors' pages on 4 December 2026."
-tgt = "<strong>Resposta curta.</strong> Não, o MobaXterm não tem versão para Mac. A Mobatek descreve o MobaXterm como um terminal aprimorado para Windows e não oferece download para macOS; o changelog dele só menciona o Mac como um lugar para rodar o programa de Windows no Wine. No Mac, ou você combina vários apps (Terminal com OpenSSH, XQuartz, Windows App, Compartilhamento de Tela), ou escolhe uma alternativa ao MobaXterm para Mac que cubra a maior parte do que o MobaXterm faz. A tabela abaixo mostra o que cada opção cobre. Verificado nas páginas dos fornecedores em 4 de dezembro de 2026."
+src = '''<strong>Short answer.</strong> No, there is no MobaXterm for Mac and no Mac download: Mobatek describes MobaXterm as an enhanced terminal for Windows, and its changelog mentions the Mac only as a place to run the Windows program under Wine. On a Mac you either combine several apps (Terminal with OpenSSH, XQuartz, Windows App, Screen Sharing) or pick one app that covers most of what MobaXterm does, such as MyXterm, a free download from the <a href="/download-macos">MyXterm for Mac page</a>. The table below shows what each option covers. Checked on the vendors' pages on 4 December 2026.'''
+tgt = '''<strong>Resposta curta.</strong> Não, o MobaXterm não tem versão nem download para Mac: a Mobatek descreve o MobaXterm como um terminal aprimorado para Windows, e o changelog dele só menciona o Mac como um lugar para rodar o programa de Windows no Wine. No Mac, ou você combina vários apps (Terminal com OpenSSH, XQuartz, Windows App, Compartilhamento de Tela), ou escolhe um app que cubra a maior parte do que o MobaXterm faz, como o MyXterm, um download grátis na <a href="/download-macos">página do MyXterm para Mac</a>. A tabela abaixo mostra o que cada opção cobre. Verificado nas páginas dos fornecedores em 4 de dezembro de 2026.'''
 
 [segments.af4f675e19ad]
 pages = ["articles/mobaxterm-for-mac"]
@@ -27550,10 +27574,10 @@ fact = true
 src = "Every statement about another product here comes from that vendor's own page, listed under Sources with the date it was read. MobaXterm is a trademark of Mobatek. MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm, or with any other product named on this page."
 tgt = "Cada afirmação sobre outro produto vem da página do próprio fornecedor, listada em Fontes com a data em que foi lida. MobaXterm é uma marca registrada da Mobatek. O MyXterm é um projeto independente e não tem vínculo com a Mobatek nem com o MobaXterm, nem com nenhum outro produto citado nesta página."
 
-[segments.4a4cfa7be044]
+[segments.f557e59dff02]
 pages = ["articles/mobaxterm-for-mac"]
-src = '''<a href="#answer">Is there a Mac version?</a>'''
-tgt = '''<a href="#answer">Existe uma versão para Mac?</a>'''
+src = '''<a href="#answer">Is there a Mac download?</a>'''
+tgt = '''<a href="#answer">Existe download para Mac?</a>'''
 
 [segments.7c34b4493b68]
 pages = ["articles/mobaxterm-for-mac"]
@@ -27569,6 +27593,11 @@ tgt = '''<a href="#options">Opções para Mac comparadas</a>'''
 pages = ["articles/mobaxterm-for-mac"]
 src = '''<a href="#gaps">What MyXterm lacks</a>'''
 tgt = '''<a href="#gaps">O que falta no MyXterm</a>'''
+
+[segments.3c4350ae6ab2]
+pages = ["articles/mobaxterm-for-mac"]
+src = "Is there a MobaXterm download for Mac?"
+tgt = "Existe download do MobaXterm para Mac?"
 
 [segments.0faaa2ed91cf]
 pages = ["articles/mobaxterm-for-mac"]
@@ -27818,11 +27847,11 @@ fact = true
 src = '''Built-in tab <span class="st st-partial">partial</span> <span class="id">PROTO-003</span>'''
 tgt = '''Aba integrada <span class="st st-partial">parcial</span> <span class="id">PROTO-003</span>'''
 
-[segments.08f853b78408]
+[segments.5332a165babb]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = '''Opens Screen Sharing <span class="st st-partial">partial</span> <span class="id">SESS-111</span>; in a tab <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
-tgt = '''Abre o Compartilhamento de Tela <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>; em uma aba <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>'''
+src = '''Built-in tab since 0.1.3 <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>; Screen Sharing as an option <span class="st st-partial">partial</span> <span class="id">SESS-111</span>'''
+tgt = '''Aba integrada desde a 0.1.3 <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>; Compartilhamento de Tela como opção <span class="st st-partial">parcial</span> <span class="id">SESS-111</span>'''
 
 [segments.a62b6569097c]
 pages = ["articles/mobaxterm-for-mac"]
@@ -27877,11 +27906,11 @@ fact = true
 src = '''<strong>RDP.</strong> A Windows desktop opens in a MyXterm tab, with Network Level Authentication and a shared clipboard. Checked by hand from macOS against Windows Server 2022 <a href="#s-mx-lab" class="src">[14]</a>.'''
 tgt = '''<strong>RDP.</strong> Uma área de trabalho do Windows abre em uma aba do MyXterm, com Network Level Authentication e área de transferência compartilhada. Verificado manualmente a partir do macOS contra o Windows Server 2022 <a href="#s-mx-lab" class="src">[14]</a>.'''
 
-[segments.22a2571a3d37]
+[segments.0f3696e45c20]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = "<strong>VNC.</strong> A saved VNC session opens macOS Screen Sharing at that address; MyXterm does not draw VNC itself yet."
-tgt = "<strong>VNC.</strong> Uma sessão VNC salva abre o Compartilhamento de Tela do macOS nesse endereço; o MyXterm ainda não desenha o VNC por conta própria."
+src = "<strong>VNC.</strong> A saved VNC session opens in a MyXterm tab by default since 0.1.3, tried by hand against TigerVNC; Screen Sharing remains an option."
+tgt = "<strong>VNC.</strong> Uma sessão VNC salva abre em uma aba do MyXterm por padrão desde a 0.1.3, testada à mão com o TigerVNC; o Compartilhamento de Tela continua sendo uma opção."
 
 [segments.0a7761241143]
 pages = ["articles/mobaxterm-for-mac"]
@@ -27906,11 +27935,11 @@ fact = true
 src = '''<strong>No X server inside.</strong> MobaXterm embeds one <a href="#s-moba" class="src">[1]</a>; MyXterm needs XQuartz installed.'''
 tgt = '''<strong>Sem servidor X embutido.</strong> O MobaXterm embute um <a href="#s-moba" class="src">[1]</a>; o MyXterm precisa do XQuartz instalado.'''
 
-[segments.2b79d3dcc36e]
+[segments.ec3f16b16ba3]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = '''<strong>No VNC in a tab.</strong> <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
-tgt = '''<strong>Sem VNC em aba.</strong> <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>'''
+src = '''<strong>A young VNC tab.</strong> No VNC clipboard, file transfer or remembered VNC password yet <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
+tgt = '''<strong>Uma aba VNC jovem.</strong> Ainda sem área de transferência VNC, transferência de arquivos ou senha VNC lembrada <span class="st st-in_progress">em andamento</span> <span class="id">PROTO-004</span>'''
 
 [segments.dc3f75b9ff6d]
 pages = ["articles/mobaxterm-for-mac"]
@@ -27930,11 +27959,11 @@ fact = true
 src = "<strong>The import brings SSH, RDP and VNC sessions only.</strong> Passwords, gateway RDP and VNC sessions and other session types stay behind."
 tgt = "<strong>A importação traz apenas sessões SSH, RDP e VNC.</strong> Senhas, sessões RDP e VNC por gateway e outros tipos de sessão ficam para trás."
 
-[segments.6d6daef6cf27]
+[segments.8c8deb96cd3f]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = "<strong>Maturity.</strong> A first stable release; most features are partial; no third-party security audit has been done."
-tgt = "<strong>Maturidade.</strong> Um primeiro release estável; a maioria dos recursos é parcial; nenhuma auditoria de segurança de terceiros foi feita."
+src = "<strong>Maturity.</strong> Stable releases only since December 2026; most features are partial; no third-party security audit has been done."
+tgt = "<strong>Maturidade.</strong> Releases estáveis só desde dezembro de 2026; a maioria dos recursos é parcial; nenhuma auditoria de segurança de terceiros foi feita."
 
 [segments.f4c4d919024c]
 pages = ["articles/mobaxterm-for-mac"]
@@ -28848,10 +28877,10 @@ pages = ["articles/termius-without-account-or-subscription"]
 src = '''<a href="/download" class="btn btn-primary">Download MyXterm</a> <a href="/termius-alternative" class="btn">Termius alternative: compare</a>'''
 tgt = '''<a href="/download" class="btn btn-primary">Baixar o MyXterm</a> <a href="/termius-alternative" class="btn">Alternativa ao Termius: comparar</a>'''
 
-[segments.e8241e457fde]
+[segments.b946ffba0213]
 pages = ["articles/termius-without-account-or-subscription"]
-src = '''What each Termius plan costs, and what MyXterm covers with no subscription: <a href="/termius-pro-free">Want Termius Pro for free?</a>'''
-tgt = '''Quanto custa cada plano do Termius e o que o MyXterm cobre sem assinatura: <a href="/termius-pro-free">Quer o Termius Pro de graça?</a>'''
+src = '''What each Termius plan costs, and what MyXterm covers with no subscription: <a href="/termius-pro-free">Is Termius free?</a>'''
+tgt = '''Quanto custa cada plano do Termius e o que o MyXterm cobre sem assinatura: <a href="/termius-pro-free">O Termius é grátis?</a>'''
 
 [segments.a5ac31a2ade9]
 pages = ["articles/termius-without-account-or-subscription"]
@@ -33319,11 +33348,11 @@ pages = ["articles/myxterm-on-windows"]
 src = "Remote Desktop (RDP) and VNC on Windows"
 tgt = "Remote Desktop (RDP) e VNC no Windows"
 
-[segments.4af252eb4eb7]
+[segments.920a82e890fb]
 pages = ["articles/myxterm-on-windows"]
 fact = true
-src = '''RDP sessions open in a MyXterm tab by default. The tab is still experimental (status partial): it has Network Level Authentication, a certificate check and the clipboard. If you prefer Remote Desktop Connection, choose the system app in <strong>Settings › Remote desktop</strong> or in the session's <strong>Open in</strong>; the session stays in the same sidebar. VNC sessions open in TigerVNC, RealVNC, TightVNC or UltraVNC if one is installed; a built-in VNC tab is on the <a href="/roadmap">roadmap</a>. MyXterm never passes a password to a system client; the client asks for it. What the RDP tab does and doesn't do is in <a href="/articles/free-rdp-client-mac">our RDP article</a>.'''
-tgt = '''As sessões RDP abrem em uma aba do MyXterm por padrão. A aba ainda é experimental (status parcial): tem Network Level Authentication, verificação de certificado e área de transferência. Se você preferir a Conexão de Área de Trabalho Remota, escolha o app do sistema em <strong>Settings › Remote desktop</strong> ou em <strong>Open in</strong> da sessão; a sessão continua na mesma barra lateral. As sessões VNC abrem no TigerVNC, RealVNC, TightVNC ou UltraVNC, se algum estiver instalado; uma aba VNC integrada está no <a href="/roadmap">roadmap</a>. O MyXterm nunca passa uma senha a um cliente do sistema; o cliente a pede. O que a aba de RDP faz e não faz está no <a href="/articles/free-rdp-client-mac">nosso artigo sobre RDP</a>.'''
+src = '''RDP sessions open in a MyXterm tab by default. The tab is still experimental (status partial): it has Network Level Authentication, a certificate check and the clipboard. If you prefer Remote Desktop Connection, choose the system app in <strong>Settings › Remote desktop</strong> or in the session's <strong>Open in</strong>; the session stays in the same sidebar. VNC sessions open in a MyXterm tab by default since 0.1.3, not yet tried by hand on Windows; with the system app chosen they open in TigerVNC, RealVNC, TightVNC or UltraVNC. MyXterm never passes a password to a system client; the client asks for it. What the RDP tab does and doesn't do is in <a href="/articles/free-rdp-client-mac">our RDP article</a>.'''
+tgt = '''As sessões RDP abrem em uma aba do MyXterm por padrão. A aba ainda é experimental (status parcial): tem Network Level Authentication, verificação de certificado e área de transferência. Se você preferir a Conexão de Área de Trabalho Remota, escolha o app do sistema em <strong>Settings › Remote desktop</strong> ou em <strong>Open in</strong> da sessão; a sessão continua na mesma barra lateral. As sessões VNC abrem em uma aba do MyXterm por padrão desde a 0.1.3, ainda não testada à mão no Windows; com o app do sistema escolhido, abrem no TigerVNC, RealVNC, TightVNC ou UltraVNC. O MyXterm nunca passa uma senha a um cliente do sistema; o cliente a pede. O que a aba de RDP faz e não faz está no <a href="/articles/free-rdp-client-mac">nosso artigo sobre RDP</a>.'''
 
 [segments.29b9a790f785]
 pages = ["articles/myxterm-on-windows"]
@@ -33746,11 +33775,11 @@ pages = ["articles/myxterm-on-linux", "articles/myxterm-on-macos"]
 src = "Remote Desktop (RDP), VNC and X11 forwarding"
 tgt = "Remote Desktop (RDP), VNC e encaminhamento X11"
 
-[segments.6e044f75aee0]
+[segments.220daa15ab05]
 pages = ["articles/myxterm-on-linux"]
 fact = true
-src = '''RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. The tab is still experimental (status partial). It works with xrdp and Windows servers. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in vncviewer or Remmina; a built-in VNC tab is on the <a href="/roadmap">roadmap</a>. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.'''
-tgt = '''As sessões RDP abrem em uma aba do MyXterm por padrão; todos os pacotes trazem o auxiliar de que a aba precisa. A aba ainda é experimental (status parcial). Funciona com xrdp e com servidores Windows. O GNOME Remote Desktop, o servidor RDP padrão no Ubuntu atual, encerra a conexão depois do login, porque a aba ainda não fala o pipeline gráfico que ele exige. Se você escolher o app do sistema em <strong>Settings › Remote desktop</strong>, as sessões abrem no Remmina, ou no FreeRDP quando o Remmina não está instalado. As sessões VNC abrem no vncviewer ou no Remmina; uma aba VNC integrada está no <a href="/roadmap">roadmap</a>. O encaminhamento X11 é verificado com o Xvfb no CI, ainda não em desktops com Xorg ou XWayland.'''
+src = "RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. The tab is still experimental (status partial). It works with xrdp and Windows servers. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default since 0.1.3, tried by hand on macOS only so far; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops."
+tgt = "As sessões RDP abrem em uma aba do MyXterm por padrão; todos os pacotes trazem o auxiliar de que a aba precisa. A aba ainda é experimental (status parcial). Funciona com xrdp e com servidores Windows. O GNOME Remote Desktop, o servidor RDP padrão no Ubuntu atual, encerra a conexão depois do login, porque a aba ainda não fala o pipeline gráfico que ele exige. Se você escolher o app do sistema em <strong>Settings › Remote desktop</strong>, as sessões abrem no Remmina, ou no FreeRDP quando o Remmina não está instalado. As sessões VNC abrem em uma aba do MyXterm por padrão desde a 0.1.3, testada à mão só no macOS até agora; com o app do sistema escolhido, abrem no vncviewer ou no Remmina. O encaminhamento X11 é verificado com o Xvfb no CI, ainda não em desktops com Xorg ou XWayland."
 
 [segments.04893c35605b]
 pages = ["articles/myxterm-on-linux"]
@@ -33891,26 +33920,26 @@ fact = true
 src = "MyXterm on Linux"
 tgt = "MyXterm no Linux"
 
-[segments.043744f01c2b]
+[segments.0c1c9b3745ee]
 pages = ["articles/myxterm-on-macos"]
-src = "MobaXterm for Mac alternative: MyXterm guide | MyXterm"
-tgt = "Alternativa ao MobaXterm para Mac: guia | MyXterm"
+src = "Set up MyXterm on a Mac: install, first session"
+tgt = "Configurar o MyXterm no Mac: instalação, primeira sessão"
 
 [segments.4a78b62c5f2b]
 pages = ["articles/myxterm-on-macos"]
 src = '''<a href="/">Home</a> / <a href="/articles/">Articles</a> / MyXterm on macOS'''
 tgt = '''<a href="/">Início</a> / <a href="/articles/">Artigos</a> / MyXterm no macOS'''
 
-[segments.7d79952a9b6b]
+[segments.78fea5644f05]
 pages = ["articles/myxterm-on-macos"]
-src = "MyXterm on macOS: a free MobaXterm alternative for Mac, with SFTP, Keychain and Homebrew"
-tgt = "MyXterm no macOS: uma alternativa grátis ao MobaXterm para Mac, com SFTP, Keychain e Homebrew"
+src = "Set up MyXterm on a Mac: install, first session, SSH, Keychain and Homebrew"
+tgt = "Configurar o MyXterm em um Mac: instalação, primeira sessão, SSH, Keychain e Homebrew"
 
-[segments.8a6ab5d2d7f8]
+[segments.8e0831da2807]
 pages = ["articles/myxterm-on-macos"]
 fact = true
-src = "<strong>Short answer.</strong> MobaXterm is a Windows program. MyXterm is a free, open-source MobaXterm alternative for Mac: an SSH client with tabs and an SFTP browser for Macs with Apple silicon or Intel, with a separate package for each. Install it from the <code>.dmg</code> or with <code>brew install --cask adramelech/tap/myxterm</code>. The app is signed with a Developer ID and notarized by Apple, so Gatekeeper only asks once whether to open it. SSH uses your system OpenSSH, <code>~/.ssh/config</code> and agent by default, passwords go to your login keychain, shortcuts use <kbd>⌘</kbd>, and Remote Desktop opens in a tab. Checked on 6 December 2026 against v0.1.0."
-tgt = "<strong>Resposta curta.</strong> O MobaXterm é um programa para Windows. O MyXterm é uma alternativa grátis e de código aberto ao MobaXterm para Mac: um cliente SSH com abas e um navegador SFTP para Macs com Apple silicon ou Intel, com um pacote separado para cada um. Instale a partir do <code>.dmg</code> ou com <code>brew install --cask adramelech/tap/myxterm</code>. O app é assinado com um Developer ID e notarizado pela Apple, então o Gatekeeper só pergunta uma vez se deve abri-lo. O SSH usa por padrão o OpenSSH do seu sistema, o <code>~/.ssh/config</code> e o agente, as senhas vão para o seu chaveiro de login, os atalhos usam <kbd>⌘</kbd>, e o Remote Desktop abre em uma aba. Verificado em 6 de dezembro de 2026 em relação ao v0.1.0."
+src = "<strong>Short answer.</strong> MyXterm is a free, open-source SSH client with tabs and an SFTP browser for Macs with Apple silicon or Intel, with a separate package for each. Install it from the <code>.dmg</code> or with <code>brew install --cask adramelech/tap/myxterm</code>. The app is signed with a Developer ID and notarized by Apple, so Gatekeeper only asks once whether to open it. SSH uses your system OpenSSH, <code>~/.ssh/config</code> and agent by default, passwords go to your login keychain, shortcuts use <kbd>⌘</kbd>, and Remote Desktop opens in a tab. Checked on 6 December 2026 against v0.1.0."
+tgt = "<strong>Resposta curta.</strong> O MyXterm é um cliente SSH grátis e de código aberto, com abas e um navegador SFTP, para Macs com Apple silicon ou Intel, com um pacote separado para cada um. Instale a partir do <code>.dmg</code> ou com <code>brew install --cask adramelech/tap/myxterm</code>. O app é assinado com um Developer ID e notarizado pela Apple, então o Gatekeeper só pergunta uma vez se deve abri-lo. O SSH usa por padrão o OpenSSH do seu sistema, o <code>~/.ssh/config</code> e o agente, as senhas vão para o seu chaveiro de login, os atalhos usam <kbd>⌘</kbd>, e o Remote Desktop abre em uma aba. Verificado em 6 de dezembro de 2026 em relação ao v0.1.0."
 
 [segments.300336ddb630]
 pages = ["articles/myxterm-on-macos"]
@@ -34042,11 +34071,11 @@ pages = ["articles/myxterm-on-macos"]
 src = '''A session marked PROD on a Mac. <span class="view-hint">View full window</span>'''
 tgt = '''Uma sessão marcada como PROD em um Mac. <span class="view-hint">Ver a janela completa</span>'''
 
-[segments.1ee2721f4b95]
+[segments.590829d3d9da]
 pages = ["articles/myxterm-on-macos"]
 fact = true
-src = '''RDP sessions open in a MyXterm tab by default, so no other app is needed; the tab is still experimental (status partial). Click the desktop to work in it; <kbd>⌘;</kbd> gives the keyboard back to MyXterm. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Windows App (or the older Microsoft Remote Desktop), or in Homebrew's FreeRDP when neither is installed. VNC sessions open in Screen Sharing or your default VNC app; a built-in VNC tab is on the <a href="/roadmap">roadmap</a>. For X11 forwarding you need XQuartz; if it isn't running, the tab offers to start it. X11 forwarding was checked by hand from a Mac to Ubuntu. More: <a href="/articles/free-rdp-client-mac">RDP on a Mac</a> and <a href="/articles/x11-forwarding-macos-26-xquartz">X11 forwarding on macOS 26</a>.'''
-tgt = '''As sessões RDP abrem em uma aba do MyXterm por padrão, então nenhum outro app é necessário; a aba ainda é experimental (status parcial). Clique na área de trabalho para usá-la; <kbd>⌘;</kbd> devolve o teclado ao MyXterm. Se você escolher o app do sistema em <strong>Settings › Remote desktop</strong>, as sessões abrem no Windows App (ou no antigo Microsoft Remote Desktop), ou no FreeRDP do Homebrew quando nenhum dos dois está instalado. As sessões VNC abrem no Compartilhamento de Tela ou no seu app VNC padrão; uma aba VNC integrada está no <a href="/roadmap">roadmap</a>. Para o encaminhamento X11 você precisa do XQuartz; se ele não estiver em execução, a aba oferece iniciá-lo. O encaminhamento X11 foi verificado à mão de um Mac para o Ubuntu. Mais: <a href="/articles/free-rdp-client-mac">RDP em um Mac</a> e <a href="/articles/x11-forwarding-macos-26-xquartz">encaminhamento X11 no macOS 26</a>.'''
+src = '''RDP sessions open in a MyXterm tab by default, so no other app is needed; the tab is still experimental (status partial). Click the desktop to work in it; <kbd>⌘;</kbd> gives the keyboard back to MyXterm. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Windows App (or the older Microsoft Remote Desktop), or in Homebrew's FreeRDP when neither is installed. VNC sessions open in a MyXterm tab by default since 0.1.3, tried by hand against TigerVNC; with the system app chosen they open in Screen Sharing or your default VNC app. For X11 forwarding you need XQuartz; if it isn't running, the tab offers to start it. X11 forwarding was checked by hand from a Mac to Ubuntu. More: <a href="/articles/free-rdp-client-mac">RDP on a Mac</a> and <a href="/articles/x11-forwarding-macos-26-xquartz">X11 forwarding on macOS 26</a>.'''
+tgt = '''As sessões RDP abrem em uma aba do MyXterm por padrão, então nenhum outro app é necessário; a aba ainda é experimental (status parcial). Clique na área de trabalho para usá-la; <kbd>⌘;</kbd> devolve o teclado ao MyXterm. Se você escolher o app do sistema em <strong>Settings › Remote desktop</strong>, as sessões abrem no Windows App (ou no antigo Microsoft Remote Desktop), ou no FreeRDP do Homebrew quando nenhum dos dois está instalado. As sessões VNC abrem em uma aba do MyXterm por padrão desde a 0.1.3, testada à mão com o TigerVNC; com o app do sistema escolhido, abrem no Compartilhamento de Tela ou no seu app VNC padrão. Para o encaminhamento X11 você precisa do XQuartz; se ele não estiver em execução, a aba oferece iniciá-lo. O encaminhamento X11 foi verificado à mão de um Mac para o Ubuntu. Mais: <a href="/articles/free-rdp-client-mac">RDP em um Mac</a> e <a href="/articles/x11-forwarding-macos-26-xquartz">encaminhamento X11 no macOS 26</a>.'''
 
 [segments.3d3e478c8785]
 pages = ["articles/myxterm-on-macos"]
@@ -34415,12 +34444,6 @@ tgt = "Guarde os logs SSH do próprio bastion: com ProxyJump eles mostram quem s
 pages = ["articles/ssh-jump-host-proxyjump"]
 src = "Jump hosts in MyXterm"
 tgt = "Jump hosts no MyXterm"
-
-[segments.5090327f1412]
-pages = ["articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/store-ssh-passwords-os-keychain"]
-fact = true
-src = "MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for macOS, Linux and Windows. <strong><data/> is the first stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong>"
-tgt = "O MyXterm é um gerenciador de conexões e terminal grátis e de código aberto (Apache-2.0) para macOS, Linux e Windows. <strong><data/> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código.</strong>"
 
 [segments.260caefe24ce]
 pages = ["articles/ssh-jump-host-proxyjump"]
@@ -35598,10 +35621,10 @@ fact = true
 src = '''MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager for Windows, macOS and Linux. There is one edition with every feature, no session limit, no license key, no activation and no account, and a company may deploy it to every engineer. It imports MobaXterm SSH, RDP and VNC sessions with their folders <span class="st st-partial">partial</span> <span class="id">SESS-005</span>. What it doesn't have yet: a built-in X server, macros <span class="st st-planned">planned</span> <span class="id">AUTO-001</span> and plugins <span class="st st-planned">planned</span> <span class="id">PLUG-001</span>. Its latest stable release is <data/>; the Windows and Linux builds are not code-signed yet.'''
 tgt = '''O MyXterm é um cliente SSH e gerenciador de conexões grátis e de código aberto (Apache-2.0) para Windows, macOS e Linux. Há uma única edição com todos os recursos, sem limite de sessões, sem chave de licença, sem ativação e sem conta, e uma empresa pode distribuí-lo para todos os engenheiros. Ele importa sessões SSH, RDP e VNC do MobaXterm com as suas pastas <span class="st st-partial">parcial</span> <span class="id">SESS-005</span>. O que ele ainda não tem: um servidor X integrado, macros <span class="st st-planned">planejado</span> <span class="id">AUTO-001</span> e plugins <span class="st st-planned">planejado</span> <span class="id">PLUG-001</span>. O release estável mais recente dele é <data/>; os builds para Windows e Linux ainda não têm assinatura de código.'''
 
-[segments.4fe1966f3b68]
+[segments.0f40d508d062]
 pages = ["articles/mobaxterm-professional-license-key"]
-src = '''The side-by-side table of MobaXterm Professional and MyXterm, with sources, is on <a href="/mobaxterm-license-key">Looking for a MobaXterm license key?</a>'''
-tgt = '''A tabela lado a lado do MobaXterm Professional e do MyXterm, com fontes, está em <a href="/mobaxterm-license-key">Procurando uma chave de licença do MobaXterm?</a>'''
+src = '''The side-by-side table of MobaXterm Professional and MyXterm, with sources, is on <a href="/mobaxterm-license-key">MobaXterm price: Home vs Professional</a>.'''
+tgt = '''A tabela lado a lado do MobaXterm Professional e do MyXterm, com fontes, está em <a href="/mobaxterm-license-key">Preço do MobaXterm: Home vs Professional</a>.'''
 
 [segments.b89ff482b9ae]
 pages = ["articles/mobaxterm-professional-license-key"]
@@ -35708,11 +35731,11 @@ pages = ["articles/securecrt-free-license"]
 src = "Is there a free SecureCRT license? The trial, keys on GitHub, and free options"
 tgt = "Existe licença grátis do SecureCRT? A avaliação, chaves no GitHub e opções grátis"
 
-[segments.fd287d19e876]
+[segments.20055f3c6795]
 pages = ["articles/securecrt-free-license"]
 fact = true
-src = "<strong>Short answer.</strong> No. SecureCRT is commercial software from VanDyke Software, and the only free way to use it is VanDyke's 30-day evaluation, which has every feature. A SecureCRT license key, keygen or <q>activated</q> build in a GitHub repository is not a licence, and the program that comes with it can carry malware. If you need a free terminal, GitHub also hosts real open-source ones, MyXterm among them."
-tgt = "<strong>Resposta curta.</strong> Não. O SecureCRT é um software comercial da VanDyke Software, e a única forma grátis de usá-lo é a avaliação de 30 dias da VanDyke, que tem todos os recursos. Uma chave de licença, um keygen ou um build <q>ativado</q> do SecureCRT em um repositório do GitHub não é uma licença, e o programa que vem junto pode trazer malware. Se você precisa de um terminal grátis, o GitHub também hospeda projetos de código aberto de verdade, entre eles o MyXterm."
+src = "<strong>Short answer.</strong> No. VanDyke Software offers no free SecureCRT licence: the only free way to use it is the 30-day evaluation, which has every feature, and a licence costs $119 after that, according to VanDyke's pages read on 14 December 2026. A SecureCRT license key, keygen or <q>activated</q> build in a GitHub repository is not a licence and can carry malware; if you need a free terminal, GitHub also hosts real open-source ones, MyXterm among them."
+tgt = "<strong>Resposta curta.</strong> Não. A VanDyke Software não oferece licença grátis do SecureCRT: a única forma grátis de usá-lo é a avaliação de 30 dias, que tem todos os recursos, e depois uma licença custa $119, segundo as páginas da VanDyke lidas em 14 de dezembro de 2026. Uma chave de licença, keygen ou build <q>ativado</q> do SecureCRT em um repositório do GitHub não é uma licença e pode conter malware; se você precisa de um terminal grátis, o GitHub também hospeda terminais de código aberto de verdade, entre eles o MyXterm."
 
 [segments.2ca384bc3485]
 pages = ["articles/securecrt-free-license"]
@@ -35780,10 +35803,10 @@ fact = true
 src = "There is no subscription. The listed prices are for businesses, corporations and nonprofits; government and educational buyers have their own section on the pricing page."
 tgt = "Não há assinatura. Os preços listados são para empresas, corporações e organizações sem fins lucrativos; compradores do governo e da área de educação têm uma seção própria na página de preços."
 
-[segments.4ab36d7982f0]
+[segments.53cd2ac59d3f]
 pages = ["articles/securecrt-free-license"]
-src = '''The full price table, and what MyXterm offers instead, is on <a href="/securecrt-license-key">Looking for a SecureCRT license key?</a>'''
-tgt = '''A tabela completa de preços, e o que o MyXterm oferece no lugar, está em <a href="/securecrt-license-key">Procurando uma licença do SecureCRT?</a>'''
+src = '''The full price table, and what MyXterm offers instead, is on <a href="/securecrt-license-key">SecureCRT price and license</a>.'''
+tgt = '''A tabela completa de preços, e o que o MyXterm oferece no lugar, está em <a href="/securecrt-license-key">Preço e licença do SecureCRT</a>.'''
 
 [segments.58e78eace34e]
 pages = ["articles/securecrt-free-license"]

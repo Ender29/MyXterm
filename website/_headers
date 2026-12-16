@@ -59,11 +59,19 @@
 /news.xml
   Content-Type: application/atom+xml; charset=utf-8
 
+/articles.xml
+  Content-Type: application/atom+xml; charset=utf-8
+
 /llms.txt
   Content-Type: text/plain; charset=utf-8
 
 /llms-full.txt
   Content-Type: text/plain; charset=utf-8
+
+# The site's README is for maintainers. `news.py build` deletes it on Cloudflare Pages (CF_PAGES=1); if it is ever
+# served anyway, keep it out of search results.
+/README.md
+  X-Robots-Tag: noindex
 
 # Translation catalogs, glossaries and keyword briefs (website/i18n/) are sources for the build, not pages.
 /i18n/*
