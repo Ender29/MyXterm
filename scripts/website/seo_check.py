@@ -10,7 +10,11 @@ for every page a search engine may index (no `noindex`):
 - every <img> has an alt attribute (alt="" is allowed for decoration);
 - every root-relative link (href="/...") resolves to a file, a folder index or a website/_redirects rule;
 - sitemap.xml lists only existing, indexable pages, and every indexable page is in it;
-- robots.txt does not disallow the site and names the sitemap.
+- robots.txt does not disallow the site and names the sitemap;
+- no English page, and neither llms.txt nor llms-full.txt, uses a phrase that expires with a release or a feature
+  (EXPIRING: "first stable release", "no stable release yet", "coming soon", ARM64 next to Linux, a VNC tab that is
+  still "on the roadmap"...). Translations follow the English through their fact segments. History may keep such
+  phrases: the release notes, the roadmap and the news (HISTORY), and the sentences matched by ALLOWED_CONTEXT.
 
 Exit status 1 lists every problem. Standard library only.
 
@@ -19,6 +23,7 @@ Exit status 1 lists every problem. Standard library only.
 from __future__ import annotations
 
 import collections
+import html
 import html.parser
 import json
 import pathlib
@@ -35,6 +40,51 @@ NOT_INDEXED = {"404.html", "releases.html"}  # by file name, in every language
 VERIFICATION = re.compile(r"^(yandex_[0-9a-f]+|google[0-9a-f]+)\.html$")  # search-console ownership files
 HISTORY = {"docs/changelog.html"}  # lists every release with its own softwareVersion
 LANGS = ("ru", "uk", "de", "fr", "es", "pt-br")
+
+# Phrases that are true only until the next release or feature ships. When one fails, reword the sentence so it stays
+# true (for example "the current stable release", "stable releases since December 2026"), never add it to an allowlist
+# just to go green. (regex, why it expires)
+EXPIRING = [
+    (re.compile(r"first stable release", re.I), "true of 0.1.0 only: say 'the current stable release' or give a date"),
+    (re.compile(r"no stable release yet", re.I), "stable releases exist since 0.1.0"),
+    (re.compile(r"\bRelease candidate v?\d+\.\d+\.\d+-rc", re.I), "release-candidate status sentence"),
+    (re.compile(r"\bcoming soon\b", re.I), "undated promise: say planned, with the feature ID"),
+    (re.compile(r"Linux \([^)]*\b(?:ARM64|aarch64)\b", re.I), "Linux packages are x86_64 only (no ARM64 release)"),
+    (re.compile(r"\b(?:ARM64|aarch64) Linux\b", re.I), "Linux packages are x86_64 only (no ARM64 release)"),
+    (re.compile(r"built-in VNC tab is (?:on the roadmap|planned)|embedded VNC is planned|VNC[^.<]{0,60}not yet in a release", re.I),
+     "VNC in a tab ships since 0.1.3 (PROTO-004)"),
+]
+# Pages that record history: what was true when it was written.
+HISTORY = {"docs/changelog.html", "roadmap.html", "news.html"}
+HISTORY_DIRS = ("news/",)
+# Sentences that use an expiring phrase about the past or about another product.
+ALLOWED_CONTEXT = [
+    re.compile(r"0\.1\.0,? (?:is )?the first stable release", re.I),  # the 0.1.0 news post (title and summary)
+    re.compile(r"first stable release since \d", re.I),               # XQuartz 2.8.6
+    re.compile(r"made its first stable release in \w+ \d{4}", re.I),  # dated, past tense
+]
+TAG = re.compile(r"<[^>]+>")
+
+
+def expiring(text: str) -> list[str]:
+    """Expiring phrases in a page or text file: '<match>' (why) for each, outside ALLOWED_CONTEXT."""
+    out = []
+    seen = set()
+    # Raw text finds phrases in attributes and JSON-LD; the tag-stripped text finds those split by inline markup.
+    for body in (text, html.unescape(TAG.sub("", text))):
+        for rx, why in EXPIRING:
+            for m in rx.finditer(body):
+                lo = max(0, m.start() - 80)
+                window, at = body[lo: m.end() + 80], m.start() - lo
+                # allowed only when an ALLOWED_CONTEXT match covers this very phrase
+                if any(a.start() <= at and a.end() >= at + len(m.group(0))
+                       for rx_ok in ALLOWED_CONTEXT for a in rx_ok.finditer(window)):
+                    continue
+                key = (m.group(0).lower(), why)
+                if key not in seen:
+                    seen.add(key)
+                    out.append(f"{m.group(0)!r} ({why})")
+    return out
 
 
 class Page(html.parser.HTMLParser):
@@ -198,6 +248,12 @@ def main(site: pathlib.Path) -> int:
     for rel in sorted(indexable):
         if BASE + url_of(rel) not in listed:
             problems.append(f"{rel}: indexable but missing from sitemap.xml")
+
+    for rel, f in [(rel, site / rel) for rel in pages] + [(n, site / n) for n in ("llms.txt", "llms-full.txt")]:
+        if lang_of(rel) != "en" or rel in HISTORY or rel.startswith(HISTORY_DIRS) or not f.exists():
+            continue
+        for hit in expiring(f.read_text(encoding="utf-8")):
+            problems.append(f"{rel}: expiring phrase {hit}")
 
     robots = (site / "robots.txt").read_text(encoding="utf-8") if (site / "robots.txt").exists() else ""
     if re.search(r"^Disallow:\s*/\s*$", robots, re.M):

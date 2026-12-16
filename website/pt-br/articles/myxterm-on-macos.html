@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="/assets/consent-default.js"></script>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
-  <title>Alternativa ao MobaXterm para Mac: guia | MyXterm</title>
-  <meta name="description" content="O MobaXterm só existe para Windows. O MyXterm é um cliente SSH grátis para Mac com SFTP: Homebrew, .dmg notarizado, Keychain, ~/.ssh/config, limitações.">
+  <title>Configurar o MyXterm no Mac: instalação, primeira sessão</title>
+  <meta name="description" content="Como instalar o MyXterm, cliente SSH e SFTP grátis para Mac: Homebrew ou .dmg notarizado, primeira execução, ~/.ssh/config, Keychain, limites conhecidos.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
@@ -29,22 +29,22 @@
   <meta property="og:site_name" content="MyXterm">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:title" content="Alternativa ao MobaXterm para Mac: guia | MyXterm">
-  <meta property="og:description" content="O MobaXterm só existe para Windows. O MyXterm é um cliente SSH grátis para Mac com SFTP: Homebrew, .dmg notarizado, Keychain, ~/.ssh/config, limitações.">
+  <meta property="og:title" content="Configurar o MyXterm no Mac: instalação, primeira sessão">
+  <meta property="og:description" content="Como instalar o MyXterm, cliente SSH e SFTP grátis para Mac: Homebrew ou .dmg notarizado, primeira execução, ~/.ssh/config, Keychain, limites conhecidos.">
   <meta property="og:url" content="https://myxterm.org/pt-br/articles/myxterm-on-macos">
   <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="MyXterm no Mac: uma sessão SSH dividida em dois painéis ao lado do painel Files (SFTP).">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Alternativa ao MobaXterm para Mac: guia | MyXterm">
-  <meta name="twitter:description" content="O MobaXterm só existe para Windows. O MyXterm é um cliente SSH grátis para Mac com SFTP: Homebrew, .dmg notarizado, Keychain, ~/.ssh/config, limitações.">
+  <meta name="twitter:title" content="Configurar o MyXterm no Mac: instalação, primeira sessão">
+  <meta name="twitter:description" content="Como instalar o MyXterm, cliente SSH e SFTP grátis para Mac: Homebrew ou .dmg notarizado, primeira execução, ~/.ssh/config, Keychain, limites conhecidos.">
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
   <link rel="alternate" type="application/atom+xml" title="Artigos do MyXterm" href="/articles.xml">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://myxterm.org/pt-br/"}, {"@type": "ListItem", "position": 2, "name": "Artigos", "item": "https://myxterm.org/pt-br/articles/"}, {"@type": "ListItem", "position": 3, "name": "MyXterm no macOS", "item": "https://myxterm.org/pt-br/articles/myxterm-on-macos"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "MyXterm no macOS: uma alternativa grátis ao MobaXterm para Mac, com SFTP, Keychain e Homebrew", "description": "O MobaXterm só existe para Windows. O MyXterm é um cliente SSH grátis para Mac com SFTP: Homebrew, .dmg notarizado, Keychain, ~/.ssh/config, limitações.", "datePublished": "2026-12-06", "dateModified": "2026-12-06", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/pt-br/"}, "mainEntityOfPage": "https://myxterm.org/pt-br/articles/myxterm-on-macos", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Configurar o MyXterm em um Mac: instalação, primeira sessão, SSH, Keychain e Homebrew", "description": "Como instalar o MyXterm, cliente SSH e SFTP grátis para Mac: Homebrew ou .dmg notarizado, primeira execução, ~/.ssh/config, Keychain, limites conhecidos.", "datePublished": "2026-12-06", "dateModified": "2026-12-16", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/pt-br/"}, "mainEntityOfPage": "https://myxterm.org/pt-br/articles/myxterm-on-macos", "image": "https://myxterm.org/assets/og-card.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O MyXterm é notarizado pela Apple?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Os builds a partir de 3 de dezembro de 2026 são assinados com um Developer ID e notarizados, então o macOS só pergunta uma vez se deve abrir um app baixado da internet."}}, {"@type": "Question", "name": "Posso instalar o MyXterm com o Homebrew?", "acceptedAnswer": {"@type": "Answer", "text": "Sim: brew install --cask adramelech/tap/myxterm, e brew upgrade --cask myxterm para atualizar."}}, {"@type": "Question", "name": "O MyXterm lê o meu ~/.ssh/config?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Com o motor padrão, o OpenSSH do sistema, sua configuração, seu agente e suas chaves funcionam como no Terminal, e os hosts dela aparecem na barra lateral."}}, {"@type": "Question", "name": "O MyXterm roda em Macs com Intel?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, com um pacote próprio: escolha x86_64 (Intel) em vez de arm64 (Apple silicon). Ele é gerado e iniciado no CI em um Mac com Intel, mas ninguém o testou manualmente ainda: conte para nós o que funciona e o que não funciona."}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "O Google Analytics está ativado neste navegador.", "analytics_off": "Você desativou: o Google Analytics está desligado neste navegador.", "analytics_gpc": "O seu navegador envia o Global Privacy Control, então o Google Analytics está desligado.", "analytics_opt_out": "Desativar a análise", "analytics_opt_in": "Reativar a análise"}</script>
 </head>
@@ -75,10 +75,10 @@
       <p class="i18n-note" role="note">A interface do aplicativo e o rastreador de issues no GitHub estão em inglês. As issues são lidas em inglês (em russo também são aceitas).</p>
       <p class="breadcrumbs"><a href="/pt-br/">Início</a> / <a href="/pt-br/articles/">Artigos</a> / MyXterm no macOS</p>
       <article class="doc guide">
-      <h1>MyXterm no macOS: uma alternativa grátis ao MobaXterm para Mac, com SFTP, Keychain e Homebrew</h1>
+      <h1>Configurar o MyXterm em um Mac: instalação, primeira sessão, SSH, Keychain e Homebrew</h1>
       <p class="guide-meta">Por Pavel Stegnii · Publicado em <time datetime="2026-12-06">06/12/2026</time> · <a href="/pt-br/articles/">Todos os artigos</a></p>
       <div class="tldr">
-        <p data-i18n="fact"><strong>Resposta curta.</strong> O MobaXterm é um programa para Windows. O MyXterm é uma alternativa grátis e de código aberto ao MobaXterm para Mac: um cliente SSH com abas e um navegador SFTP para Macs com Apple silicon ou Intel, com um pacote separado para cada um. Instale a partir do <code>.dmg</code> ou com <code>brew install --cask adramelech/tap/myxterm</code>. O app é assinado com um Developer ID e notarizado pela Apple, então o Gatekeeper só pergunta uma vez se deve abri-lo. O SSH usa por padrão o OpenSSH do seu sistema, o <code>~/.ssh/config</code> e o agente, as senhas vão para o seu chaveiro de login, os atalhos usam <kbd>⌘</kbd>, e o Remote Desktop abre em uma aba. Verificado em 6 de dezembro de 2026 em relação ao v0.1.0.</p>
+        <p data-i18n="fact"><strong>Resposta curta.</strong> O MyXterm é um cliente SSH grátis e de código aberto, com abas e um navegador SFTP, para Macs com Apple silicon ou Intel, com um pacote separado para cada um. Instale a partir do <code>.dmg</code> ou com <code>brew install --cask adramelech/tap/myxterm</code>. O app é assinado com um Developer ID e notarizado pela Apple, então o Gatekeeper só pergunta uma vez se deve abri-lo. O SSH usa por padrão o OpenSSH do seu sistema, o <code>~/.ssh/config</code> e o agente, as senhas vão para o seu chaveiro de login, os atalhos usam <kbd>⌘</kbd>, e o Remote Desktop abre em uma aba. Verificado em 6 de dezembro de 2026 em relação ao v0.1.0.</p>
       </div>
 
       <nav class="on-this-page" aria-label="Nesta página"><strong>Nesta página</strong><ul><li><a href="#requirements">O que você precisa</a></li><li><a href="#install">Opções de instalação</a></li><li><a href="#first-run">Primeira execução</a></li><li><a href="#ssh">SSH e ~/.ssh/config</a></li><li><a href="#keychain">Keychain</a></li><li><a href="#keyboard">Atalhos</a></li><li><a href="#rdp">Remote Desktop</a></li><li><a href="#serial">Serial</a></li><li><a href="#data">Dados</a></li><li><a href="#limits">Limitações conhecidas</a></li><li><a href="#feedback">Feedback</a></li><li><a href="#related">Relacionados</a></li><li><a href="#faq">Perguntas frequentes</a></li></ul></nav>
@@ -116,7 +116,7 @@
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/prod-strip-dark.png"><img src="/assets/shots1120/prod-strip-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="Uma sessão SSH marcada como PROD: placa e linha vermelhas na faixa de identidade, PROD na aba e na barra de status."></a><figcaption>Uma sessão marcada como PROD em um Mac. <span class="view-hint">Ver a janela completa</span></figcaption></figure>
 
       <h2 id="rdp">Remote Desktop (RDP), VNC e encaminhamento X11</h2>
-      <p data-i18n="fact">As sessões RDP abrem em uma aba do MyXterm por padrão, então nenhum outro app é necessário; a aba ainda é experimental (status parcial). Clique na área de trabalho para usá-la; <kbd>⌘;</kbd> devolve o teclado ao MyXterm. Se você escolher o app do sistema em <strong>Settings › Remote desktop</strong>, as sessões abrem no Windows App (ou no antigo Microsoft Remote Desktop), ou no FreeRDP do Homebrew quando nenhum dos dois está instalado. As sessões VNC abrem no Compartilhamento de Tela ou no seu app VNC padrão; uma aba VNC integrada está no <a href="/pt-br/roadmap">roadmap</a>. Para o encaminhamento X11 você precisa do XQuartz; se ele não estiver em execução, a aba oferece iniciá-lo. O encaminhamento X11 foi verificado à mão de um Mac para o Ubuntu. Mais: <a href="/pt-br/articles/free-rdp-client-mac">RDP em um Mac</a> e <a href="/pt-br/articles/x11-forwarding-macos-26-xquartz">encaminhamento X11 no macOS 26</a>.</p>
+      <p data-i18n="fact">As sessões RDP abrem em uma aba do MyXterm por padrão, então nenhum outro app é necessário; a aba ainda é experimental (status parcial). Clique na área de trabalho para usá-la; <kbd>⌘;</kbd> devolve o teclado ao MyXterm. Se você escolher o app do sistema em <strong>Settings › Remote desktop</strong>, as sessões abrem no Windows App (ou no antigo Microsoft Remote Desktop), ou no FreeRDP do Homebrew quando nenhum dos dois está instalado. As sessões VNC abrem em uma aba do MyXterm por padrão desde a 0.1.3, testada à mão com o TigerVNC; com o app do sistema escolhido, abrem no Compartilhamento de Tela ou no seu app VNC padrão. Para o encaminhamento X11 você precisa do XQuartz; se ele não estiver em execução, a aba oferece iniciá-lo. O encaminhamento X11 foi verificado à mão de um Mac para o Ubuntu. Mais: <a href="/pt-br/articles/free-rdp-client-mac">RDP em um Mac</a> e <a href="/pt-br/articles/x11-forwarding-macos-26-xquartz">encaminhamento X11 no macOS 26</a>.</p>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-windows.png"><img src="/assets/remote/rdp-windows.png" width="1434" height="1039" loading="lazy" decoding="async" alt="Uma área de trabalho do Windows 11 por Área de Trabalho Remota em uma aba do MyXterm no Mac, com o MyXterm para Windows rodando dentro dela."></a><figcaption>Remote Desktop em uma aba, conectado a uma máquina Windows 11 de lab. <span class="view-hint">Ver a janela completa</span></figcaption></figure>
 
       <h2 id="serial">Consoles seriais</h2>
@@ -175,7 +175,7 @@
         <li>Lista de recursos do MyXterm, com o que foi verificado: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a></li>
         <li>Locais dos dados e modo portátil: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/DATA_LOCATIONS.md">docs/user/DATA_LOCATIONS.md</a></li>
       </ol>
-      <p class="updated">Última atualização: <time datetime="2026-12-06">06/12/2026</time></p>
+      <p class="updated">Última atualização: <time datetime="2026-12-16">16/12/2026</time></p>
       </article>
     </div>
   </main>
@@ -225,7 +225,7 @@
       <p data-i18n="fact">O MyXterm é um projeto independente e não tem vínculo com a Mobatek nem com o MobaXterm. MobaXterm é uma marca registrada da Mobatek. Este site usa o Google Analytics, que define cookies, para contar visitas (<a href="/pt-br/privacy#analytics">privacidade e desativação</a>); as páginas de download e de releases também consultam a API pública do GitHub para obter a lista de releases.</p>
       <p>PuTTY, KiTTY, Termius, SecureCRT, Xshell, Royal TS, Royal TSX, Remote Desktop Manager, Tabby, mRemoteNG, Remmina, WindTerm, electerm, Ásbrú Connection Manager, 1Password, Bitwarden e KeePassXC são marcas de seus respectivos donos; o MyXterm não é afiliado a nenhum deles, nem endossado ou patrocinado por eles. Eles são citados só para descrever compatibilidade e diferenças.</p>
       <p>Apple e macOS são marcas registradas da Apple Inc. Windows é uma marca registrada da Microsoft Corporation. Linux é uma marca registrada de Linus Torvalds. Ícones da Apple e do Linux do <a href="https://simpleicons.org/">Simple Icons</a> (CC0); o ícone do Windows é uma janela genérica desenhada para este site.</p>
-      <p class="updated footer-updated">Última atualização: <time datetime="2026-12-06">06/12/2026</time></p>
+      <p class="updated footer-updated">Última atualização: <time datetime="2026-12-16">16/12/2026</time></p>
     </div>
   </footer>
 </body>

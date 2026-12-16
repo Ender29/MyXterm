@@ -35,7 +35,8 @@ then a small Markdown subset: ## and ### headings, paragraphs, - and 1. lists, >
   of the SHA-256 of the English draft it was translated from), the posts block of website/<lang>/news.html and a
   posts-only feed website/<lang>/news.xml. Every English post needs its translation: a missing one fails the build;
   a translation whose `source` no longer matches the English draft fails `lint` and the tests;
-and then re-runs scripts/website/llms.py. Posts that are not due yet appear nowhere under website/, and stale
+and then re-runs scripts/website/llms.py. On Cloudflare Pages (environment variable CF_PAGES=1, which only its builds
+set) `build` finally deletes the files in NOT_DEPLOYED, such as website/README.md, so they are not served. Posts that are not due yet appear nowhere under website/, and stale
 pages in website/news/ are removed. A post that links to a post that is not published yet fails the build.
 
 Standard library only, Python 3.11 or newer.
@@ -45,6 +46,7 @@ import datetime
 import hashlib
 import html
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -909,6 +911,25 @@ def run_llms(check):
     return subprocess.run(cmd, cwd=ROOT).returncode
 
 
+# Files in website/ that document the site for its maintainers and must not be served. Cloudflare Pages deploys the
+# whole folder after the build command, so on Cloudflare (CF_PAGES=1) the build deletes them from its checkout; local
+# builds and CI keep them. mirror.py drops the README from the GitHub Pages copy the same way.
+NOT_DEPLOYED = ("README.md",)
+
+
+def prune_for_deploy(site=None, environ=None):
+    """On a Cloudflare Pages build, delete NOT_DEPLOYED from the site folder; returns the deleted paths."""
+    if (os.environ if environ is None else environ).get("CF_PAGES") != "1":
+        return []
+    gone = []
+    for name in NOT_DEPLOYED:
+        path = (site or SITE) / name
+        if path.is_file():
+            path.unlink()
+            gone.append(path)
+    return gone
+
+
 def cmd_build(today):
     posts, published, files = plan(today)
     if OUT.exists():
@@ -931,6 +952,8 @@ def cmd_build(today):
           + (f" (newest: {published[0].slug})" if published else ""))
     if run_llms(check=False):
         sys.exit("news: llms.py failed")
+    for path in prune_for_deploy():
+        print(f"news: removed {path.relative_to(ROOT)} from the deployed folder (CF_PAGES=1)")
 
 
 def cmd_check(today):

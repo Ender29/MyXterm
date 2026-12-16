@@ -20,7 +20,7 @@
     <id>tag:myxterm.org,2026-12-14:articles/wrong-production-server-ssh</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/wrong-production-server-ssh"/>
     <published>2026-12-14T00:00:00Z</published>
-    <updated>2026-12-14T00:00:00Z</updated>
+    <updated>2026-12-16T00:00:00Z</updated>
     <summary>Run a command on the wrong server? Prompts, production markers, paste checks and no multi-input on PROD that prevent it, and how MyXterm helps.</summary>
   </entry>
   <entry>
@@ -28,7 +28,7 @@
     <id>tag:myxterm.org,2026-12-14:articles/securecrt-free-license</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/securecrt-free-license"/>
     <published>2026-12-14T00:00:00Z</published>
-    <updated>2026-12-14T00:00:00Z</updated>
+    <updated>2026-12-16T00:00:00Z</updated>
     <summary>Is there a free SecureCRT license? VanDyke&#x27;s 30-day trial, why SecureCRT keys on GitHub are pirated and risky, and open-source clients on GitHub.</summary>
   </entry>
   <entry>
@@ -36,7 +36,7 @@
     <id>tag:myxterm.org,2026-12-14:articles/mobaxterm-professional-license-key</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/mobaxterm-professional-license-key"/>
     <published>2026-12-14T00:00:00Z</published>
-    <updated>2026-12-14T00:00:00Z</updated>
+    <updated>2026-12-16T00:00:00Z</updated>
     <summary>Where a MobaXterm Professional key comes from, what it unlocks, how the per-user licence and updates work, and why a cracked key is a bad idea.</summary>
   </entry>
   <entry>
@@ -52,7 +52,7 @@
     <id>tag:myxterm.org,2026-12-07:articles/ssh-jump-host-proxyjump</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/ssh-jump-host-proxyjump"/>
     <published>2026-12-07T00:00:00Z</published>
-    <updated>2026-12-11T00:00:00Z</updated>
+    <updated>2026-12-16T00:00:00Z</updated>
     <summary>SSH jump hosts explained: ssh -J, ProxyJump in ~/.ssh/config, scp and rsync through a bastion, common errors, and why to avoid agent forwarding.</summary>
   </entry>
   <entry>
@@ -60,24 +60,48 @@
     <id>tag:myxterm.org,2026-12-06:articles/myxterm-on-windows</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/myxterm-on-windows"/>
     <published>2026-12-06T00:00:00Z</published>
-    <updated>2026-12-06T00:00:00Z</updated>
+    <updated>2026-12-16T00:00:00Z</updated>
     <summary>MyXterm is a free SSH client for Windows 10 and 11 with an SFTP browser: MSI, zip or Scoop, PowerShell and WSL tabs, RDP, COM ports and known limits.</summary>
   </entry>
   <entry>
-    <title>MyXterm on macOS: a free MobaXterm alternative for Mac, with SFTP, Keychain and Homebrew</title>
+    <title>Set up MyXterm on a Mac: install, first session, SSH, Keychain and Homebrew</title>
     <id>tag:myxterm.org,2026-12-06:articles/myxterm-on-macos</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/myxterm-on-macos"/>
     <published>2026-12-06T00:00:00Z</published>
-    <updated>2026-12-06T00:00:00Z</updated>
-    <summary>MobaXterm is Windows-only. MyXterm is a free SSH client for Mac with an SFTP browser: Homebrew, notarized .dmg, Keychain, ~/.ssh/config and known limits.</summary>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>How to install and set up MyXterm, a free SSH and SFTP client for Mac: Homebrew or the notarized .dmg, first run, ~/.ssh/config, Keychain, known limits.</summary>
   </entry>
   <entry>
     <title>MyXterm on Linux: a free MobaXterm alternative for Linux, with SFTP, keyring and serial ports</title>
     <id>tag:myxterm.org,2026-12-06:articles/myxterm-on-linux</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/myxterm-on-linux"/>
     <published>2026-12-06T00:00:00Z</published>
-    <updated>2026-12-06T00:00:00Z</updated>
+    <updated>2026-12-16T00:00:00Z</updated>
     <summary>MobaXterm is Windows-only. MyXterm is a free SSH client for Linux with an SFTP browser: .deb, .rpm, AppImage, Wayland, keyring, serial and known limits.</summary>
+  </entry>
+  <entry>
+    <title>Termius without an account or subscription: local-first SSH on Mac, Windows and Linux</title>
+    <id>tag:myxterm.org,2026-12-04:articles/termius-without-account-or-subscription</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/termius-without-account-or-subscription"/>
+    <published>2026-12-04T00:00:00Z</published>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>What Termius says about accounts and what its free plan includes, plus free, open-source SSH clients for Mac, Windows and Linux that need no account.</summary>
+  </entry>
+  <entry>
+    <title>Is there a MobaXterm for Mac? Free alternatives in 2026</title>
+    <id>tag:myxterm.org,2026-12-04:articles/mobaxterm-for-mac</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/mobaxterm-for-mac"/>
+    <published>2026-12-04T00:00:00Z</published>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>There is no MobaXterm for macOS. Which Mac apps cover its session list, SFTP panel, tunnels, X11, RDP, VNC and serial, and where MyXterm fits.</summary>
+  </entry>
+  <entry>
+    <title>Is MobaXterm free for work? Home vs Professional explained</title>
+    <id>tag:myxterm.org,2026-12-04:articles/is-mobaxterm-free-for-work</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/is-mobaxterm-free-for-work"/>
+    <published>2026-12-04T00:00:00Z</published>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>What MobaXterm&#x27;s Home licence allows at work, its limits (12 sessions, 2 tunnels, 4 macros) and Professional pricing, from Mobatek&#x27;s own pages.</summary>
   </entry>
   <entry>
     <title>How to move your MobaXterm sessions to a Mac or Linux</title>
@@ -86,14 +110,6 @@
     <published>2026-12-04T00:00:00Z</published>
     <updated>2026-12-11T00:00:00Z</updated>
     <summary>Where MobaXterm keeps its sessions file, how to export it, and how to import it into MyXterm on macOS or Linux: what carries over and what does not.</summary>
-  </entry>
-  <entry>
-    <title>Is there a MobaXterm for Mac? Free alternatives in 2026</title>
-    <id>tag:myxterm.org,2026-12-04:articles/mobaxterm-for-mac</id>
-    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/mobaxterm-for-mac"/>
-    <published>2026-12-04T00:00:00Z</published>
-    <updated>2026-12-11T00:00:00Z</updated>
-    <summary>There is no MobaXterm for macOS. Which Mac apps cover its session list, SFTP panel, tunnels, X11, RDP, VNC and serial, and where MyXterm fits.</summary>
   </entry>
   <entry>
     <title>Free SecureCRT alternatives for network engineers</title>
@@ -128,14 +144,6 @@
     <summary>What Microsoft&#x27;s Windows App for Mac is, which RDP clients for Mac are free, and what MyXterm&#x27;s built-in RDP tab does and does not do next to SSH.</summary>
   </entry>
   <entry>
-    <title>Termius without an account or subscription: local-first SSH on Mac, Windows and Linux</title>
-    <id>tag:myxterm.org,2026-12-04:articles/termius-without-account-or-subscription</id>
-    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/termius-without-account-or-subscription"/>
-    <published>2026-12-04T00:00:00Z</published>
-    <updated>2026-12-05T00:00:00Z</updated>
-    <summary>What Termius says about accounts and what its free plan includes, plus free, open-source SSH clients for Mac, Windows and Linux that need no account.</summary>
-  </entry>
-  <entry>
     <title>SSH tunnels and port forwarding on a Mac without the command line</title>
     <id>tag:myxterm.org,2026-12-04:articles/ssh-tunnel-port-forwarding-mac</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/ssh-tunnel-port-forwarding-mac"/>
@@ -150,14 +158,6 @@
     <published>2026-12-04T00:00:00Z</published>
     <updated>2026-12-05T00:00:00Z</updated>
     <summary>Export PuTTY sessions from the Windows Registry, convert them to ~/.ssh/config and .ppk keys to OpenSSH format, or import the .reg file into MyXterm.</summary>
-  </entry>
-  <entry>
-    <title>Is MobaXterm free for work? Home vs Professional explained</title>
-    <id>tag:myxterm.org,2026-12-04:articles/is-mobaxterm-free-for-work</id>
-    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/is-mobaxterm-free-for-work"/>
-    <published>2026-12-04T00:00:00Z</published>
-    <updated>2026-12-05T00:00:00Z</updated>
-    <summary>What MobaXterm&#x27;s Home licence allows at work, its limits (12 sessions, 2 tunnels, 4 macros) and Professional pricing, from Mobatek&#x27;s own pages.</summary>
   </entry>
   <entry>
     <title>Cisco console from a Mac: USB serial cable, settings and a free terminal</title>

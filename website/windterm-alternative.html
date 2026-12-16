@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://myxterm.org/"}, {"@type": "ListItem", "position": 2, "name": "Alternatives", "item": "https://myxterm.org/alternatives"}, {"@type": "ListItem", "position": 3, "name": "WindTerm alternative", "item": "https://myxterm.org/windterm-alternative"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "WebPage", "name": "A WindTerm alternative that is fully open source", "description": "WindTerm is a free SSH, SFTP, Telnet and serial terminal whose source is partly open. MyXterm is fully open source (Apache-2.0). How they compare.", "url": "https://myxterm.org/windterm-alternative", "datePublished": "2026-12-01", "dateModified": "2026-12-05", "isPartOf": {"@type": "WebSite", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "WebPage", "name": "A WindTerm alternative that is fully open source", "description": "WindTerm is a free SSH, SFTP, Telnet and serial terminal whose source is partly open. MyXterm is fully open source (Apache-2.0). How they compare.", "url": "https://myxterm.org/windterm-alternative", "datePublished": "2026-12-01", "dateModified": "2026-12-16", "isPartOf": {"@type": "WebSite", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is WindTerm open source?", "acceptedAnswer": {"@type": "Answer", "text": "Partly. Its README calls it a partial open source project: the source released so far is Apache-2.0, except the third-party directory, and the rest is to be opened gradually. All of MyXterm's code is Apache-2.0."}}, {"@type": "Question", "name": "Was WindTerm abandoned?", "acceptedAnswer": {"@type": "Answer", "text": "The issue titled \"This project has been abandoned\" was the maintainer's April Fools' post of 1 April 2023, and the same post says WindTerm will not be easily abandoned. Its latest GitHub release, as of 1 December 2026, is 2.7.0 from 11 March 2025."}}, {"@type": "Question", "name": "Does MyXterm support ZMODEM like WindTerm?", "acceptedAnswer": {"@type": "Answer", "text": "Partly. MyXterm detects rz and sz in SSH, Telnet and serial tabs and transfers with ZMODEM. XModem and YModem are not there yet."}}, {"@type": "Question", "name": "Can MyXterm import WindTerm sessions?", "acceptedAnswer": {"@type": "Answer", "text": "No. If the hosts are in ~/.ssh/config, MyXterm imports that file; MobaXterm, PuTTY and SecureCRT imports also work."}}]}</script>
 </head>
 <body>
@@ -95,7 +95,7 @@
 
       <h2 id="stay">Who should stay with WindTerm</h2>
       <ul data-i18n="fact">
-        <li><strong>You want a tool with a longer release history.</strong> WindTerm has published releases on GitHub since 2019 <a class="src" href="#s-windterm-rel">[2]</a>; MyXterm has only its first stable release.</li>
+        <li><strong>You want a tool with a longer release history.</strong> WindTerm has published releases on GitHub since 2019 <a class="src" href="#s-windterm-rel">[2]</a>; MyXterm has had stable releases only since December 2026.</li>
         <li data-status-of="SSH-108=planned"><strong>You use its tmux integration or XModem and YModem.</strong> MyXterm has no tmux integration, and its ZMODEM support doesn't cover XModem or YModem yet.</li>
         <li><strong>Partly open source is fine for you,</strong> and WindTerm already does what you need.</li>
       </ul>
@@ -112,7 +112,7 @@
 
       <h2 id="behind">Where MyXterm is behind today</h2>
       <ul data-i18n="fact">
-        <li><strong>Maturity:</strong> first stable release, signed and notarized on macOS but not code-signed on Windows and Linux; the Windows build checked by hand only on Windows Server 2022 (it starts and passes its self-check), not yet on Windows 10 or 11; no third-party security audit.</li>
+        <li><strong>Maturity:</strong> stable releases only since December 2026, signed and notarized on macOS but not code-signed on Windows and Linux; the Windows build checked by hand only on Windows Server 2022 (it starts and passes its self-check), not yet on Windows 10 or 11; no third-party security audit.</li>
         <li data-status-of="XFER-001=planned"><strong>Transfers:</strong> ZMODEM works in SSH, Telnet and serial tabs, but XModem and YModem don't yet; the transfer queue is planned.</li>
         <li data-status-of="SSH-108=planned"><strong>tmux:</strong> no integration; reattaching to a named session is planned.</li>
         <li data-status-of="APP-002=in_progress"><strong>Themes:</strong> dark, light and high-contrast terminal schemes exist; switching the whole interface is in progress.</li>
@@ -160,7 +160,7 @@
         <li>Guides: <a href="/docs/guides/manage-many-ssh-sessions">managing hundreds of SSH and RDP sessions</a> and <a href="/docs/guides/network-engineer-ssh-serial-telnet">serial and Telnet for network engineers</a></li>
         <li><a href="/tabby-alternative">Tabby alternative</a> and <a href="/electerm-alternative">electerm alternative</a>, two other free cross-platform clients</li>
       </ul>
-      <p data-i18n="fact" class="updated">Last updated <time datetime="2026-12-05">2026-12-05</time></p>
+      <p data-i18n="fact" class="updated">Last updated <time datetime="2026-12-16">2026-12-16</time></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -207,7 +207,7 @@
       <p data-i18n="fact">MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm. MobaXterm is a trademark of Mobatek. This site uses Google Analytics, which sets cookies, to count visits (<a href="/privacy#analytics">privacy and opt-out</a>); the download and releases pages also ask the public GitHub API for the release list.</p>
       <p>WindTerm, Tabby and electerm are trademarks of their owners; MyXterm is not affiliated with, endorsed by or sponsored by any of them. They are named only to describe compatibility and differences.</p>
       <p>Apple and macOS are trademarks of Apple Inc. Windows is a trademark of Microsoft Corporation. Linux is a registered trademark of Linus Torvalds. Apple and Linux icons from <a href="https://simpleicons.org/">Simple Icons</a> (CC0); the Windows icon is a generic window drawn for this site.</p>
-      <p class="updated footer-updated">Last updated <time datetime="2026-12-05">2026-12-05</time></p>
+      <p class="updated footer-updated">Last updated <time datetime="2026-12-16">2026-12-16</time></p>
     </div>
   </footer>
 </body>
