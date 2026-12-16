@@ -6847,6 +6847,75 @@ Read on 14 December 2026. Vendors change their pages, prices and licences; check
 4. Repositories and their licences: [github.com/Eugeny/tabby](https://github.com/Eugeny/tabby), [github.com/electerm/electerm](https://github.com/electerm/electerm), [github.com/mRemoteNG/mRemoteNG](https://github.com/mRemoteNG/mRemoteNG), [github.com/adramelech/MyXterm](https://github.com/adramelech/MyXterm)
 5. WindTerm README: [github.com/kingToolbox/WindTerm](https://github.com/kingToolbox/WindTerm)
 
+## Where an SSH client should keep saved passwords: the OS keychain, what it protects and what it does not: Where should an SSH client keep your passwords? The OS keychain, and what it does and does not protect
+
+URL: https://myxterm.org/articles/store-ssh-passwords-os-keychain · Last updated: 2026-12-16
+
+By Pavel Stegnii · Published 2026-12-16 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** Keep saved SSH passwords in the operating system's credential store (macOS Keychain, Windows Credential Manager, Linux Secret Service), not in a session file, a script or a notes app. Prefer SSH keys with a passphrase where the server allows them. The OS store is not a shield against malware running as you, but it keeps secrets out of backups, sync folders and files you send to a colleague.
+
+Every SSH client that can “remember” a password has to put it somewhere. Where it goes decides what happens when you copy your settings to another computer, attach a session export to a ticket or lose a laptop. This article compares the usual places and says what each one protects against.
+
+### Where saved passwords end up
+
+Clients differ a lot here, and it is rarely written on the download page. Check these before you trust one with production credentials:
+
+- **In the sessions file.** Simple, and the worst option. The password sits in a file that gets copied to backups, cloud folders and bug reports. Some tools scramble it with a fixed key, which stops a casual glance and nothing else.
+- **In the client's own encrypted vault.** Good if it is protected by a master password that is never stored next to the data. The risk moves to that password: forget it and the data is gone, reuse it and one leak opens everything.
+- **In the OS credential store.** The client asks the system to keep the secret and gets it back when needed. The file with your sessions then holds only a reference.
+- **In a password manager.** The client asks a program such as KeePassXC or 1Password for the secret at connect time. Your team's rules on shared credentials usually point here.
+
+### What the OS credential stores do
+
+All three major systems offer an API for apps to store small secrets, and all three encrypt them with a key tied to your user account:
+
+- **macOS Keychain.** Items are encrypted and unlocked with your login. Apple documents how apps store and read keychain items [1].
+- **Windows Credential Manager.** Credentials are protected with your Windows account and kept in your profile [2].
+- **Linux Secret Service.** A D-Bus interface that GNOME Keyring, KDE Wallet and KeePassXC can provide [3]. Without one of these running, there is simply nowhere to store the secret, which is common on servers and minimal desktops.
+
+The practical gains are the same everywhere: the secret is not in a plain file, it does not travel with a copied settings folder, and it is not in a backup of your documents.
+
+### What they don't protect
+
+- **Malware running as your user.** On Windows and Linux, any program of the same user can usually ask for the item while you are logged in. On macOS the first access by a different app normally shows a prompt, but you should not rely on that against a determined attacker.
+- **A stolen unlocked session.** If the computer is open and logged in, so is the store.
+- **A password that is weak or reused.** Storing it well does not make it good.
+
+That is why disk encryption, a screen lock and a separate account for production still matter.
+
+### Keys instead of passwords
+
+Where the server allows it, an SSH key protected by a passphrase is better than a stored password: nothing reusable is sent to the server, and you can revoke one key without changing a password everywhere. Keep keys in `~/.ssh` with mode `0600`, or in an agent. Old network gear often accepts only passwords, which is where a good store matters most.
+
+### What MyXterm does
+
+MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for macOS, Linux and Windows. **v0.1.3 is the first stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.**
+
+- **Only the OS store.** Saved passwords go to the macOS Keychain, Windows Credential Manager or Linux Secret Service. They are never written to the sessions file, a log or a plain file, and the sessions file holds only the id of a credential [partial] `VAULT-001` [4].
+- **Asked, not assumed.** “Remember this password” is never ticked by default, production sessions included. The password is saved only after the server has accepted it, as a credential for exactly that host. A wrong password, a cancelled sign-in or a one-time code is never stored.
+- **A rejected password is not sent again.** If the server refuses a stored password, MyXterm marks it as rejected in Credentials and asks you for a new one.
+- **Jump hosts use their own credentials.** The target's password is never sent to a jump host.
+- **Typing is guarded.** Password fields keep what you type in a buffer that is wiped after use, and on macOS Secure Keyboard Entry is on while a password field has the keyboard.
+- **Portable copies don't carry passwords.** In portable mode on Windows and Linux the saved passwords stay in the keychain of the computer they were saved on.
+
+For how credentials fit with folders and many hosts, see [managing many SSH sessions](https://myxterm.org/docs/guides/manage-many-ssh-sessions), and for the habits that keep you on the right host, [avoid running a command on the wrong production server](https://myxterm.org/articles/wrong-production-server-ssh).
+
+### What MyXterm doesn't do yet
+
+- **No vault file in the app.** An opt-in encrypted vault file, for Linux machines without a keyring, is planned `VAULT-002`. The file format is written and tested, but it is not connected to the app yet.
+- **No Secret Service, no saving.** On Linux without a keyring service MyXterm says so and saves nothing. It never falls back to a plain file.
+- **Not tested by hand everywhere.** The keychain paths are covered by automated tests, but they have not all been checked by hand on every OS. Try it on your own system before you rely on it.
+
+### Sources
+
+Read on 16 December 2026. MyXterm statuses are from [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) on the same day; “partial” means it works in the app but does not meet its full acceptance criteria yet.
+
+1. Apple, Keychain services: [developer.apple.com/documentation/security/keychain-services](https://developer.apple.com/documentation/security/keychain-services)
+2. Microsoft, Credential Manager: [learn.microsoft.com/windows/win32/secauthn/credentials-management](https://learn.microsoft.com/en-us/windows/win32/secauthn/credentials-management)
+3. freedesktop.org, Secret Service API: [specifications.freedesktop.org/secret-service-spec](https://specifications.freedesktop.org/secret-service-spec/latest/)
+4. MyXterm: VAULT-001, VAULT-002 and VAULT-101 in [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml), and [ADR-0008](https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0008-encrypted-vault-file.md)
+
 ---
 
 MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm. MobaXterm is a trademark of Mobatek. Apache-2.0. © 2026 Pavel Stegnii and MyXterm contributors.
