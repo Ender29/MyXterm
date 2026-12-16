@@ -730,6 +730,26 @@ fn term_folder<'a>(cwd: Option<&'a WorkingDir>, bound: &[String]) -> TermFolder<
     }
 }
 
+/// Set `MYXTERM_TRACE_FILES=1` to record what "follow the terminal folder" sees and decides, in
+/// `%TEMP%\myxterm-files-trace.log`: which report arrived (OSC 7 or a `/proc` probe answer), against which hosts it was
+/// matched, and where the panel went. Off by default; the file is only opened when the variable is set.
+fn trace(msg: &str) {
+    use std::io::Write as _;
+    if std::env::var_os("MYXTERM_TRACE_FILES").is_none() {
+        return;
+    }
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let start = START.get_or_init(std::time::Instant::now);
+    let path = std::env::temp_dir().join("myxterm-files-trace.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(f, "{:>7}ms {msg}", start.elapsed().as_millis());
+    }
+}
+
 /// `0o755` → `"755"`; a typed octal string → mode bits (at most 4 digits, `0o7777`).
 fn parse_octal(s: &str) -> Option<u32> {
     let s = s.trim();
@@ -910,6 +930,10 @@ impl FilesPanel {
                     _ if self.list.path.is_empty() => home,
                     _ => self.list.path.clone(), // reconnected: stay where the user was
                 };
+                trace(&format!(
+                    "sftp ready: follow={} osc7={} term={:?} hosts={:?} start={}",
+                    self.follow, self.osc7_seen, self.term_cwd, self.bound_hosts, start
+                ));
                 self.navigate(start, Pending::Browse, cx);
                 // A shell without OSC 7 (most servers) never says where it is. Ask the server as soon as the
                 // connection is up, and again while it says "can't tell": the login shell may still be starting.
@@ -961,6 +985,7 @@ impl FilesPanel {
             ConnEvent::State => self.sync_state(cx),
             ConnEvent::RemoteHost(name) => {
                 self.bound_hosts = bound_after_hostname(&self.target_host, name);
+                trace(&format!("server hostname: {:?}", self.bound_hosts));
                 // A report that didn't match the session's host name may match the server's own name.
                 if self.follow {
                     self.go_to_terminal_folder(cx);
@@ -1370,6 +1395,10 @@ impl FilesPanel {
     /// The pane's shell reported a folder (OSC 7). Followed only when "Follow terminal folder" is on and the report
     /// names the bound host; otherwise it is only remembered (and a different host is shown, never followed).
     pub fn set_terminal_cwd(&mut self, wd: WorkingDir, cx: &mut Context<Self>) {
+        trace(&format!(
+            "OSC 7: host={} path={} follow={}",
+            wd.host, wd.path, self.follow
+        ));
         // From now on the shell's own reports are the source: no more asking the server.
         self.osc7_seen = true;
         self.probe_unknown = false;
@@ -1385,7 +1414,12 @@ impl FilesPanel {
     }
 
     fn go_to_terminal_folder(&mut self, cx: &mut Context<Self>) {
-        if let TermFolder::Here(p) = term_folder(self.term_cwd.as_ref(), &self.bound_hosts)
+        let target = term_folder(self.term_cwd.as_ref(), &self.bound_hosts);
+        trace(&format!(
+            "follow check: list={} term={:?} hosts={:?} -> {:?}",
+            self.list.path, self.term_cwd, self.bound_hosts, target
+        ));
+        if let TermFolder::Here(p) = target
             && p != self.list.path
             && self.conn == Conn::Ready
         {
@@ -1428,6 +1462,10 @@ impl FilesPanel {
     /// The user pressed Enter in this pane. A shell without OSC 7 (most servers, network appliances) never says where
     /// it is, so while following, the server is asked once the command had a moment to run.
     pub fn terminal_submitted(&mut self, cx: &mut Context<Self>) {
+        trace(&format!(
+            "Enter: follow={} osc7={}",
+            self.follow, self.osc7_seen
+        ));
         if self.follow && !self.osc7_seen {
             self.probe_soon(cx);
         }
@@ -1473,14 +1511,22 @@ impl FilesPanel {
     /// into the terminal). Only when the shell sends no OSC 7.
     fn probe_now(&mut self, cx: &mut Context<Self>) {
         self.probe_task = None;
-        if self.osc7_seen || self.conn != Conn::Ready {
+        if self.osc7_seen {
+            trace("probe skipped: OSC 7 already seen");
             return;
         }
+        if self.conn != Conn::Ready {
+            trace("probe skipped: connection not ready");
+            return;
+        }
+        trace("probe asked");
         self.fc.update(cx, |c, _| c.probe_terminal_folder());
     }
 
     fn on_term_folder(&mut self, t: myxterm_files::TermFolder, cx: &mut Context<Self>) {
+        trace(&format!("probe answer: {t:?}"));
         if self.osc7_seen {
+            trace("probe answer ignored: OSC 7 already seen");
             return;
         }
         let goto = std::mem::take(&mut self.goto_pending);
