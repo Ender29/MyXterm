@@ -21,6 +21,9 @@ import re
 RELEASE = "v0.1.3"
 
 _REL = re.compile(r'<data class="rel" value="[^"]*">[^<]*</data>')
+# The current-release JSON-LD (home and download pages) links releaseNotes to /docs/changelog; the changelog's own
+# per-release entries link to their GitHub tag and keep their versions.
+_SWVER = re.compile(r'"softwareVersion": "[^"]*"(?=, "releaseNotes": "https://myxterm.org/docs/changelog")')
 _PLATE = re.compile(r'<data class="(plate [^"]*\brel-plate)" value="[^"]*">[^<]*</data>')
 
 
@@ -35,4 +38,5 @@ def apply(page, release=None):
     """The page with every marked release element set to `release` (default: RELEASE)."""
     release = release or RELEASE
     page = _REL.sub(f'<data class="rel" value="{release}">{release}</data>', page)
+    page = _SWVER.sub(f'"softwareVersion": "{release.removeprefix("v")}"', page)
     return _PLATE.sub(lambda m: f'<data class="{m.group(1)}" value="{release}">{plate(release)}</data>', page)

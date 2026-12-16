@@ -1,0 +1,7 @@
+# Security contact for MyXterm (https://myxterm.org). Policy: SECURITY.md in the repository.
+Contact: https://github.com/adramelech/MyXterm/security/advisories/new
+Contact: mailto:p.s.adramelech@gmail.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, ru
+Canonical: https://myxterm.org/.well-known/security.txt
+Policy: https://github.com/adramelech/MyXterm/blob/main/SECURITY.md

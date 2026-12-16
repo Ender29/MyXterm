@@ -33058,7 +33058,7 @@ tgt = "Переадресація X11 у macOS 26"
 [segments.9790e946e5b7]
 pages = ["articles/myxterm-on-windows"]
 src = "Free SSH client for Windows with SFTP: setup | MyXterm"
-tgt = "Безкоштовний SSH-клієнт для Windows із SFTP | MyXterm"
+tgt = "SSH-клієнт для Windows із SFTP: налаштування | MyXterm"
 
 [segments.0371cff6d07a]
 pages = ["articles/myxterm-on-windows"]

@@ -31,6 +31,8 @@ jobs:
           fetch-depth: 0 # news lint checks that the commits posts link to exist
       - name: Translations
         run: python3 scripts/website/i18n.py check
+      - name: SEO lint (titles, descriptions, canonicals, JSON-LD, links, alt, sitemap, robots)
+        run: python3 scripts/website/seo_check.py
       - name: Feature status chips follow docs/features.toml
         run: python3 scripts/website/status.py
       - name: Python tests (i18n, news, status, generated values)
