@@ -5819,6 +5819,18 @@ fact = true
 src = "A separate package for Intel Macs (x86_64), added to the v0.1.0 release; so far it has only been started in CI, not tried by hand"
 tgt = "Um pacote separado para Macs com Intel (x86_64), adicionado ao release v0.1.0; até agora só foi iniciado no CI, não testado à mão"
 
+[segments.61303b1bb2d1]
+pages = ["roadmap"]
+fact = true
+src = "Late December 2026 – January 2027"
+tgt = "Final de dezembro de 2026 – janeiro de 2027"
+
+[segments.a8119b7497b3]
+pages = ["roadmap"]
+fact = true
+src = "Linux packages for ARM64 (aarch64): Raspberry Pi 4 and 5 and other 64-bit ARM Linux machines, as deb, rpm, AppImage and tar.gz, built and started in CI on ARM runners before each release; Windows on ARM after that. Today the Linux packages are x86_64 only"
+tgt = "Pacotes Linux para ARM64 (aarch64): Raspberry Pi 4 e 5 e outras máquinas Linux ARM de 64 bits, em deb, rpm, AppImage e tar.gz, compilados e iniciados na CI em runners ARM antes de cada versão; depois, Windows on ARM. Hoje os pacotes Linux são apenas x86_64"
+
 [segments.5313e5bf1714]
 pages = ["roadmap"]
 fact = true
