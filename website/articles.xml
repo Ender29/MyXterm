@@ -5,8 +5,16 @@
   <id>tag:myxterm.org,2026:articles</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/articles.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/articles/"/>
-  <updated>2026-12-14T00:00:00Z</updated>
+  <updated>2026-12-16T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
+  <entry>
+    <title>Where should an SSH client keep your passwords? The OS keychain, and what it does and does not protect</title>
+    <id>tag:myxterm.org,2026-12-16:articles/store-ssh-passwords-os-keychain</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/store-ssh-passwords-os-keychain"/>
+    <published>2026-12-16T00:00:00Z</published>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>Where SSH clients keep saved passwords, why a plain file is risky, and how the macOS Keychain, Windows Credential Manager and Linux keyring compare.</summary>
+  </entry>
   <entry>
     <title>How to avoid running a command on the wrong production server: habits and settings that work</title>
     <id>tag:myxterm.org,2026-12-14:articles/wrong-production-server-ssh</id>
