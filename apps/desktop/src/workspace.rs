@@ -449,6 +449,8 @@ pub struct Workspace {
     language: crate::i18n::LanguageChoice,
     /// Settings → Files → follow the terminal folder by default (SFTP-003).
     files_follow_terminal: bool,
+    /// Settings → Files → "Show hidden files": what new Files panels and Commanders list; the eye button keeps it.
+    files_show_hidden: bool,
     /// Per-target follow choices the user made by hand: keys only, never host names (see [`files_follow_key`]).
     files_follow_on: Vec<String>,
     files_follow_off: Vec<String>,
@@ -931,6 +933,7 @@ impl Workspace {
             theme_choice: settings.theme,
             language: settings.language,
             files_follow_terminal: settings.files_follow_terminal,
+            files_show_hidden: settings.files_show_hidden,
             files_follow_on: settings.files_follow_on.clone(),
             files_follow_off: settings.files_follow_off.clone(),
             open_with: settings.open_with.clone(),
@@ -2829,6 +2832,7 @@ impl Workspace {
             _ => None,
         };
         let follow = self.files_follow_initial(&files_follow_key(session.as_deref(), &target));
+        let show_hidden = self.files_show_hidden;
         let open_with = self.open_with.clone();
         let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) else {
             return;
@@ -2850,7 +2854,8 @@ impl Workspace {
             }
         };
         let panel = cx.new(|cx| {
-            let mut panel = FilesPanel::new(fc, &target, follow, open_with.clone(), cx);
+            let mut panel =
+                FilesPanel::new(fc, &target, follow, show_hidden, open_with.clone(), cx);
             if let Some(wd) = cwd {
                 panel.set_terminal_cwd(wd, cx);
             }
@@ -2904,6 +2909,7 @@ impl Workspace {
                         ws.remember_files_follow_for(&view, *on, cx);
                     }
                 }
+                FilesEvent::ShowHiddenChanged(on) => ws.set_files_show_hidden(*on, cx),
                 FilesEvent::RememberProgram { ext, program } => {
                     ws.open_with.insert(ext.clone(), program.clone());
                     ws.save_settings();
@@ -2941,6 +2947,35 @@ impl Workspace {
             }
         }
         self.save_settings();
+    }
+
+    /// Settings → Files → "Show hidden files" (or the eye button in a panel): saved and applied to every open Files
+    /// panel and Commander, and used by new ones.
+    fn set_files_show_hidden(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.files_show_hidden = on;
+        self.save_settings();
+        let mut panels: Vec<Entity<FilesPanel>> = Vec::new();
+        let mut commanders: Vec<Entity<CommanderView>> = Vec::new();
+        for tab in &self.tabs {
+            match tab {
+                Tab::Terminal(t) => {
+                    for pane in &t.panes {
+                        if let Some(panel) = pane.files.clone() {
+                            panels.push(panel);
+                        }
+                    }
+                }
+                Tab::Commander(v) => commanders.push(v.clone()),
+                _ => {}
+            }
+        }
+        for panel in panels {
+            panel.update(cx, |p, cx| p.set_show_hidden(on, cx));
+        }
+        for v in commanders {
+            v.update(cx, |v, cx| v.set_show_hidden(on, cx));
+        }
+        cx.notify();
     }
 
     /// Settings → Files → "Follow terminal folder by default" changed by the user.
@@ -3074,7 +3109,8 @@ impl Workspace {
             return;
         }
         let weak = view.downgrade();
-        let commander = cx.new(|cx| CommanderView::new(fc, weak, title, cx));
+        let show_hidden = self.files_show_hidden;
+        let commander = cx.new(|cx| CommanderView::new(fc, weak, title, show_hidden, cx));
         // Right after its SSH tab, so the pair stays together in the tab bar.
         let at = (ti + 1).min(self.tabs.len());
         self.tabs.insert(at, Tab::Commander(commander));
@@ -7059,6 +7095,7 @@ impl Workspace {
             files_seen: self.files_seen.clone(),
             files_dock_hidden: self.files_hidden,
             files_follow_terminal: self.files_follow_terminal,
+            files_show_hidden: self.files_show_hidden,
             files_follow_on: self.files_follow_on.clone(),
             files_follow_off: self.files_follow_off.clone(),
             open_with: self.open_with.clone(),

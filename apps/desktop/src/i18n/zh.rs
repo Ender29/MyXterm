@@ -164,6 +164,12 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "New Files panels start by following the terminal's folder (OSC 7, or the server's /proc when the shell sends none). Switching it in a panel is remembered for that session and wins over this default. Changing this switch also clears remembered choices that contradict it, and open panels follow at once. A folder reported for another host is never followed.",
         "新的文件面板会跟随终端所在目录（OSC 7，或 shell 不发送时查询服务器 /proc）。在面板里手动切换会记住该会话的选择，并优先于此默认值。切换此开关会清除与它冲突的会话记忆，已打开的面板立即生效。其他主机上报的目录不会被跟随。",
     ),
+    ("Show hidden files", "显示隐藏文件"),
+    ("Hide hidden files", "隐藏隐藏文件"),
+    (
+        "New Files panels and Commanders list names that start with a dot. The eye button in a Files panel switches it too, and what you pick there is kept for every session.",
+        "新打开的文件面板和 Commander 会列出以点开头的名称。文件面板里的眼睛按钮也可以切换，选择会被记住并用于之后的每个会话。",
+    ),
     ("Clearing remembered choices", "清除已记住的选择"),
     // ---- Settings: short help (the rest stays English until translated) ----
     (

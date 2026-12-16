@@ -174,6 +174,10 @@ pub struct Settings {
     /// chooses for that session. Off, as it always was.
     #[serde(default)]
     pub files_follow_terminal: bool,
+    /// Settings → Files → "Show hidden files": new Files panels and Commanders list dot-files. The eye button in a
+    /// panel switches it too and keeps the choice for every later session.
+    #[serde(default)]
+    pub files_show_hidden: bool,
     /// Sessions (stable ids) or temporary targets (hashed, never host names) whose user switched following ON.
     /// Only these keys and a boolean are stored: no host, user, path or secret.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -475,6 +479,7 @@ impl Default for Settings {
             files_seen: Vec::new(),
             files_dock_hidden: false,
             files_follow_terminal: false,
+            files_show_hidden: false,
             files_follow_on: Vec::new(),
             files_follow_off: Vec::new(),
             open_with: std::collections::BTreeMap::new(),

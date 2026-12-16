@@ -677,6 +677,8 @@ pub enum FilesEvent {
     /// The user switched "follow the terminal folder" (SFTP-003): remembered for this session/target, and kept apart
     /// from the default new sessions start with.
     FollowChanged(bool),
+    /// The user switched the eye button: the workspace keeps it as the default for every new and open panel.
+    ShowHiddenChanged(bool),
     /// "Open with…" chose a program for `ext`: the workspace saves it in settings.toml.
     RememberProgram { ext: String, program: String },
 }
@@ -838,6 +840,7 @@ impl FilesPanel {
         fc: Entity<FileConn>,
         target: &SshTarget,
         follow: bool,
+        show_hidden: bool,
         open_with: std::collections::BTreeMap<String, String>,
         cx: &mut Context<Self>,
     ) -> FilesPanel {
@@ -851,6 +854,8 @@ impl FilesPanel {
             let f = fc.read(cx);
             (f.label.clone(), f.remote_host.clone())
         };
+        let mut list = FileList::new();
+        list.set_show_hidden(show_hidden);
         let mut panel = FilesPanel {
             fc,
             conn: Conn::Starting,
@@ -858,7 +863,7 @@ impl FilesPanel {
             home: String::new(),
             label,
             environment: None,
-            list: FileList::new(),
+            list,
             generation: 0,
             loading: false,
             pending: Pending::Browse,
@@ -1459,6 +1464,20 @@ impl FilesPanel {
         }
     }
 
+    /// Applies Settings → Files → "Show hidden files" to this panel without recording it again.
+    pub(crate) fn set_show_hidden(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.list.set_show_hidden(on);
+        cx.notify();
+    }
+
+    /// The eye button / shortcut / "Show hidden files" link: switches the panel and tells the workspace, which
+    /// keeps the choice for every later session.
+    fn toggle_show_hidden(&mut self, cx: &mut Context<Self>) {
+        self.list.toggle_hidden();
+        cx.emit(FilesEvent::ShowHiddenChanged(self.list.show_hidden));
+        cx.notify();
+    }
+
     /// The user pressed Enter in this pane. A shell without OSC 7 (most servers, network appliances) never says where
     /// it is, so while following, the server is asked once the command had a moment to run.
     pub fn terminal_submitted(&mut self, cx: &mut Context<Self>) {
@@ -1906,7 +1925,7 @@ impl FilesPanel {
             k if k == keys::REFRESH || k == "f5" => self.refresh(cx),
             k if k == keys::EDIT_PATH => self.begin_path_edit(window, cx),
             k if k == keys::NEW_FOLDER => self.begin_new_folder(window, cx),
-            k if k == keys::TOGGLE_HIDDEN => self.list.toggle_hidden(),
+            k if k == keys::TOGGLE_HIDDEN => self.toggle_show_hidden(cx),
             k if k == keys::PERMISSIONS => self.begin_chmod(window, cx),
             k if k == keys::DELETE => self.begin_delete(cx),
             "f2" => self.begin_rename(window, cx),
@@ -2368,10 +2387,7 @@ impl FilesPanel {
                     },
                     keys::TOGGLE_HIDDEN_CAPS,
                 ))
-                .on_click(cx.listener(|p, _, _, cx| {
-                    p.list.toggle_hidden();
-                    cx.notify();
-                })),
+                .on_click(cx.listener(|p, _, _, cx| p.toggle_show_hidden(cx))),
             )
     }
 
@@ -3442,10 +3458,7 @@ impl FilesPanel {
                     .when(show, |d| {
                         d.child(div().pt(px(8.0)).child(
                             text_button("files-show-hidden", "Show hidden files", false).on_click(
-                                cx.listener(|p, _, _, cx| {
-                                    p.list.toggle_hidden();
-                                    cx.notify();
-                                }),
+                                cx.listener(|p, _, _, cx| p.toggle_show_hidden(cx)),
                             ),
                         ))
                     })

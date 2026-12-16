@@ -24,7 +24,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 42] = [
+pub(crate) const SETTINGS: [SettingDef; 43] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -424,6 +424,23 @@ pub(crate) const SETTINGS: [SettingDef; 42] = [
         needs: Needs::Now,
     },
     SettingDef {
+        id: "files_show_hidden",
+        section: "Files",
+        label: "Show hidden files",
+        help: "New Files panels and Commanders list names that start with a dot. The eye button in a Files panel switches it too, and what you pick there is kept for every session.",
+        synonyms: &[
+            "hidden",
+            "hidden files",
+            "dotfiles",
+            "dot files",
+            "显示",
+            "隐藏",
+            "隐藏文件",
+            "点文件",
+        ],
+        needs: Needs::Now,
+    },
+    SettingDef {
         id: "files_auto_open",
         section: "Files",
         label: "Open Files automatically",
@@ -716,6 +733,7 @@ impl Workspace {
             "command_bar_pinned" => self.bar_pinned != d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_follow_terminal" => self.files_follow_terminal != d.files_follow_terminal,
+            "files_show_hidden" => self.files_show_hidden != d.files_show_hidden,
             "files_auto_open" => self.files_auto != d.files_auto_open,
             "highlight_output" => self.highlight != d.highlight_output,
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
@@ -761,6 +779,7 @@ impl Workspace {
             "files_follow_terminal" => {
                 return self.set_files_follow_default(d.files_follow_terminal, cx);
             }
+            "files_show_hidden" => return self.set_files_show_hidden(d.files_show_hidden, cx),
             "files_auto_open" => self.files_auto = d.files_auto_open,
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
@@ -1155,6 +1174,15 @@ impl Workspace {
                     })
                     .into_any_element()
             }
+            "files_show_hidden" => self
+                .switch(
+                    "set-show-hidden",
+                    self.files_show_hidden,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| ws.set_files_show_hidden(!ws.files_show_hidden, cx),
+                )
+                .into_any_element(),
             "files_auto_open" => self
                 .switch(
                     "set-files",
@@ -1851,7 +1879,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 42] = [
+const SETTING_RESET_IDS: [&str; 43] = [
     "reset-theme",
     "reset-language",
     "reset-pin",
@@ -1881,6 +1909,7 @@ const SETTING_RESET_IDS: [&str; 42] = [
     "reset-ctrl-v-pastes",
     "reset-option-meta",
     "reset-follow",
+    "reset-show-hidden",
     "reset-files",
     "reset-env-labels",
     "reset-recent",

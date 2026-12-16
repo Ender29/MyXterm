@@ -366,6 +366,13 @@ impl FileList {
         self.relayout();
     }
 
+    /// Sets whether dot-files are listed (Settings → Files, and the eye button), rebuilding only on a change.
+    pub(crate) fn set_show_hidden(&mut self, on: bool) {
+        if self.show_hidden != on {
+            self.toggle_hidden();
+        }
+    }
+
     pub(crate) fn toggle_hidden(&mut self) {
         self.show_hidden = !self.show_hidden;
         let visible: HashSet<String> = self
