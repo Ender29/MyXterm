@@ -4,6 +4,7 @@
 //! never read from the import file; imported log settings can't point outside the app's log folder.
 
 use super::*;
+use myxterm_l10n::{tr, trn};
 use myxterm_sessions::mobaxterm::Skipped;
 
 /// A parsed import waiting for Import / Cancel. Nothing of it is saved until then.
@@ -24,30 +25,43 @@ pub(super) fn summary_lines(
     let n = preview.counts.added;
     let mut lines = Vec::new();
     let folders = &preview.folders;
-    let mut first = format!("{} new {}", n, plural(n, "session", "sessions"));
-    if folders.is_empty() {
-        first.push_str(", at the top level.");
+    let sessions = trn!(
+        ctx = "import summary",
+        n = n,
+        one = "{n} new session",
+        other = "{n} new sessions"
+    );
+    let first = if folders.is_empty() {
+        tr!("{sessions}, at the top level.", sessions = sessions)
     } else {
         let names: Vec<String> = folders.iter().take(3).map(|f| f.join(" / ")).collect();
         let more = folders.len().saturating_sub(3);
-        first.push_str(&format!(
-            " in {} {}: {}{}.",
-            folders.len(),
-            plural(folders.len(), "folder", "folders"),
-            names.join(", "),
-            if more > 0 {
-                format!(" and {more} more")
-            } else {
-                String::new()
-            }
-        ));
-    }
+        let names = names.join(", ");
+        let names = if more > 0 {
+            tr!("{names} and {more} more", names = names, more = more)
+        } else {
+            names
+        };
+        let place = trn!(
+            n = folders.len(),
+            one = "in {n} folder: {names}.",
+            other = "in {n} folders: {names}.",
+            names = names
+        );
+        tr!(
+            ctx = "import summary",
+            "{sessions} {place}",
+            sessions = sessions,
+            place = place
+        )
+    };
     lines.push(first);
     let dup = preview.counts.duplicates;
     if dup > 0 {
-        lines.push(format!(
-            "{dup} already saved: left as {}.",
-            if dup == 1 { "it is" } else { "they are" }
+        lines.push(trn!(
+            n = dup,
+            one = "{n} already saved: left as it is.",
+            other = "{n} already saved: left as they are."
         ));
     }
     if !p.skipped.is_empty() {
@@ -59,47 +73,42 @@ pub(super) fn summary_lines(
         let mut kinds: Vec<(&str, usize)> = kinds.into_iter().collect();
         kinds.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
         let list: Vec<String> = kinds.iter().map(|(k, c)| format!("{c} {k}")).collect();
-        lines.push(format!(
-            "{} skipped ({}): these session types aren't imported yet.",
-            p.skipped.len(),
-            list.join(", ")
+        lines.push(trn!(
+            n = p.skipped.len(),
+            one = "{n} skipped ({kinds}): these session types aren't imported yet.",
+            other = "{n} skipped ({kinds}): these session types aren't imported yet.",
+            kinds = list.join(", ")
         ));
     }
     if !p.unsupported.is_empty() {
         let shown: Vec<&str> = p.unsupported.iter().take(3).map(String::as_str).collect();
         let more = p.unsupported.len().saturating_sub(3);
-        lines.push(format!(
-            "Not applied: {}{}.",
-            shown.join("; "),
-            if more > 0 {
-                format!("; and {more} more")
-            } else {
-                String::new()
-            }
-        ));
+        let shown = shown.join("; ");
+        let list = if more > 0 {
+            tr!("{shown}; and {more} more", shown = shown, more = more)
+        } else {
+            shown
+        };
+        lines.push(tr!("Not applied: {list}.", list = list));
     }
     let logs = preview.counts.log_reset;
     if logs > 0 {
-        lines.push(format!(
-            "{logs} log {} outside the app's log folder: reset to it.",
-            plural(logs, "setting pointed", "settings pointed")
+        lines.push(trn!(
+            n = logs,
+            one = "{n} log setting pointed outside the app's log folder: reset to it.",
+            other = "{n} log settings pointed outside the app's log folder: reset to it."
         ));
     }
     lines.push(if p.passwords > 0 {
-        format!(
-            "{} saved {} in the file {} not read: add them as credentials.",
-            p.passwords,
-            plural(p.passwords, "password", "passwords"),
-            if p.passwords == 1 { "was" } else { "were" }
+        trn!(
+            n = p.passwords,
+            one = "{n} saved password in the file was not read: add them as credentials.",
+            other = "{n} saved passwords in the file were not read: add them as credentials."
         )
     } else {
-        "Passwords are never imported.".to_string()
+        tr!("Passwords are never imported.").to_string()
     });
     lines
-}
-
-fn plural(n: usize, one: &'static str, many: &'static str) -> &'static str {
-    if n == 1 { one } else { many }
 }
 
 impl Workspace {
@@ -117,23 +126,23 @@ impl Workspace {
     ) {
         self.menu = None;
         let (files, directories, prompt) = match source {
-            ImportSource::MobaXterm => (true, false, "Import MobaXterm sessions"),
+            ImportSource::MobaXterm => (true, false, tr!("Import MobaXterm sessions")),
             ImportSource::Putty => (
                 true,
                 true,
-                "Import PuTTY sessions (.reg or sessions folder)",
+                tr!("Import PuTTY sessions (.reg or sessions folder)"),
             ),
             ImportSource::SecureCrt => (
                 true,
                 true,
-                "Import SecureCRT sessions (XML or Config folder)",
+                tr!("Import SecureCRT sessions (XML or Config folder)"),
             ),
         };
         let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
             files,
             directories,
             multiple: false,
-            prompt: Some(prompt.into()),
+            prompt: Some(gpui::SharedString::new_static(prompt)),
         });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -145,7 +154,7 @@ impl Workspace {
             use myxterm_sessions::{mobaxterm, putty, securecrt};
             let parsed: Result<PendingImport, String> = match source {
                 ImportSource::MobaXterm => std::fs::read(&path)
-                    .map_err(|e| format!("Couldn't read {}: {e}", path.display()))
+                    .map_err(|e| tr!("Couldn't read {path}: {e}", path = path.display(), e = e))
                     .map(|bytes| {
                         let p = mobaxterm::parse(&mobaxterm::decode_bytes(&bytes));
                         PendingImport {
@@ -166,8 +175,11 @@ impl Workspace {
                         match std::fs::read(&path) {
                             Err(e) => {
                                 let _ = this.update(cx, |ws, cx| {
-                                    ws.banner =
-                                        Some(format!("Couldn't read {}: {e}", path.display()));
+                                    ws.banner = Some(tr!(
+                                        "Couldn't read {path}: {e}",
+                                        path = path.display(),
+                                        e = e
+                                    ));
                                     cx.notify();
                                 });
                                 return;
@@ -186,7 +198,9 @@ impl Workspace {
                             unsupported: p.unsupported_fields,
                             passwords: p.saved_passwords,
                         })
-                        .map_err(|e| format!("Couldn't import {}: {e}", path.display()))
+                        .map_err(|e| {
+                            tr!("Couldn't import {path}: {e}", path = path.display(), e = e)
+                        })
                 }
             };
             let _ = this.update_in(cx, |ws, window, cx| match parsed {
@@ -204,36 +218,42 @@ impl Workspace {
     /// so and asks nothing.
     fn ask_import(&mut self, p: PendingImport, window: &mut Window, cx: &mut Context<Self>) {
         let Some(store) = self.store.as_ref() else {
-            self.banner = Some("Saved sessions are unavailable.".into());
+            self.banner = Some(tr!("Saved sessions are unavailable.").into());
             cx.notify();
             return;
         };
         let preview = store.import_preview(&p.entries);
         let n = preview.counts.added;
         if n == 0 {
-            let mut m = format!(
-                "{} import: nothing new to save ({} already saved, {} skipped).",
-                p.source.name(),
-                preview.counts.duplicates,
-                p.skipped.len()
+            let m = tr!(
+                "{source} import: nothing new to save ({dup} already saved, {skipped} skipped).",
+                source = p.source.name(),
+                dup = preview.counts.duplicates,
+                skipped = p.skipped.len()
             );
-            if p.passwords > 0 {
-                m.push_str(" Passwords are never imported.");
-            }
-            self.info = Some(m);
+            self.info = Some(if p.passwords > 0 {
+                tr!(
+                    ctx = "import summary",
+                    "{summary} Passwords are never imported.",
+                    summary = m
+                )
+            } else {
+                m
+            });
             cx.notify();
             return;
         }
         self.ask(
             sidebar_tree::Confirm {
-                title: format!(
-                    "Import {n} {} from {}?",
-                    plural(n, "session", "sessions"),
-                    p.source.name()
+                title: trn!(
+                    n = n,
+                    one = "Import {n} session from {source}?",
+                    other = "Import {n} sessions from {source}?",
+                    source = p.source.name()
                 ),
                 lines: summary_lines(&p, &preview),
                 prod: 0,
-                button: format!("Import {n}"),
+                button: tr!(button, "Import {n}", n = n),
                 action: sidebar_tree::ConfirmAction::Import(Box::new(p)),
                 on_confirm: false,
             },
@@ -252,27 +272,49 @@ impl Workspace {
             passwords,
         } = p;
         let (skipped, unsupported) = (skipped.len(), unsupported.len());
-        let message = match self.store.as_mut().map(|s| s.import(entries)) {
+        let (message, warning) = match self.store.as_mut().map(|s| s.import(entries)) {
             Some(Ok((added, dup))) => {
-                let mut m = format!(
-                    "{} import: {added} session{} added, {dup} already present, {skipped} skipped (session types not imported yet), {unsupported} unsupported setting{} not applied.",
-                    source.name(),
-                    if added == 1 { "" } else { "s" },
-                    if unsupported == 1 { "" } else { "s" }
+                let counts = tr!(
+                    "{source} import: {sessions}, {dup} already present, {skipped} skipped (session types not imported yet), {unsupported}.",
+                    source = source.name(),
+                    sessions = trn!(
+                        ctx = "import result",
+                        n = added,
+                        one = "{n} session added",
+                        other = "{n} sessions added"
+                    ),
+                    dup = dup,
+                    skipped = skipped,
+                    unsupported = trn!(
+                        ctx = "import result",
+                        n = unsupported,
+                        one = "{n} unsupported setting not applied",
+                        other = "{n} unsupported settings not applied"
+                    )
                 );
-                if passwords > 0 {
-                    m.push_str(&format!(
-                        " {passwords} saved password(s) were not imported: add them as credentials."
-                    ));
+                let tail = if passwords > 0 {
+                    trn!(
+                        n = passwords,
+                        one = "{n} saved password(s) were not imported: add them as credentials.",
+                        other = "{n} saved password(s) were not imported: add them as credentials."
+                    )
                 } else {
-                    m.push_str(" Passwords are never imported.");
-                }
-                m
+                    tr!("Passwords are never imported.").to_string()
+                };
+                (
+                    tr!(
+                        ctx = "import result",
+                        "{counts} {tail}",
+                        counts = counts,
+                        tail = tail
+                    ),
+                    false,
+                )
             }
-            Some(Err(e)) => format!("Couldn't save imported sessions: {e}"),
-            None => "Saved sessions are unavailable.".to_string(),
+            Some(Err(e)) => (tr!("Couldn't save imported sessions: {e}", e = e), true),
+            None => (tr!("Saved sessions are unavailable.").to_string(), true),
         };
-        if toasts::is_warning(&message) {
+        if warning {
             self.banner = Some(message);
         } else {
             self.info = Some(message);

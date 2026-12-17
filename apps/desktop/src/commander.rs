@@ -35,6 +35,7 @@ use gpui::{
     MouseDownEvent, Subscription, WeakEntity, Window, canvas, div, prelude::*, px, relative,
 };
 use myxterm_files::{FileEntry, Mode, Op, join_remote, local, parent_remote};
+use myxterm_l10n::{tr, trn};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -55,19 +56,19 @@ pub(crate) mod aliases {
     pub const COPY_CAPS: &[&str] = if MAC {
         &["⇧", "⌘", "C"]
     } else {
-        &["Alt", "C"]
+        &["Alt", "C"] // l10n: not-ui key caps
     };
     pub const MOVE_CAPS: &[&str] = if MAC {
         &["⇧", "⌘", "X"]
     } else {
-        &["Alt", "X"]
+        &["Alt", "X"] // l10n: not-ui key caps
     };
     pub const NEW_FOLDER_CAPS: &[&str] = if MAC {
         &["⇧", "⌘", "N"]
     } else {
-        &["Alt", "N"]
+        &["Alt", "N"] // l10n: not-ui key caps
     };
-    pub const DELETE_CAPS: &[&str] = if MAC { &["⌘", "⌫"] } else { &["Del"] };
+    pub const DELETE_CAPS: &[&str] = if MAC { &["⌘", "⌫"] } else { &["Del"] }; // l10n: not-ui key caps
 }
 
 /// What a key does in a focused Commander list.
@@ -127,6 +128,11 @@ pub(crate) fn command_for(k: &str) -> Option<Cmd> {
         "escape" => Cmd::Escape,
         _ => return None,
     })
+}
+
+/// The name of the local panel and of the local end of an operation (a shown name, never compared).
+fn this_computer() -> &'static str {
+    tr!(ctx = "commander", "This computer")
 }
 
 /// One side of an operation, as the card names it.
@@ -229,16 +235,25 @@ fn what(items: &[FileEntry]) -> String {
     let dirs = items.iter().any(|e| e.is_dir);
     let size = if dirs {
         if files > 0 {
-            format!("{} + folders", human_size(files))
+            tr!("{size} + folders", size = human_size(files))
         } else {
-            "folders".to_string()
+            tr!(ctx = "commander card", "folders").to_string()
         }
     } else {
         human_size(files)
     };
     match items {
-        [one] => format!("“{}” ({size})", display_name(&one.name)),
-        many => format!("{} items ({size})", many.len()),
+        [one] => tr!(
+            "“{name}” ({size})",
+            name = display_name(&one.name),
+            size = size
+        ),
+        many => trn!(
+            n = many.len(),
+            one = "{n} item ({size})",
+            other = "{n} items ({size})",
+            size = size
+        ),
     }
 }
 
@@ -248,45 +263,66 @@ pub(crate) fn op_text(card: &OpCard) -> OpText {
     let to = card.to.as_ref().map(Endpoint::describe);
     let (headline, note, button) = match card.kind {
         OpKind::Copy => (
-            format!("Copy {what}"),
-            "Each file is written to a temporary name, verified, then moved into place; existing files are asked about."
-                .to_string(),
-            "Copy".to_string(),
+            tr!(safety, "Copy {what}", what = what),
+            tr!(
+                safety,
+                "Each file is written to a temporary name, verified, then moved into place; existing files are asked about."
+            )
+            .to_string(),
+            tr!(button, ctx = "commander card", "Copy").to_string(),
         ),
         OpKind::Move => (
-            format!("Move {what}"),
-            "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
-                .to_string(),
-            "Move".to_string(),
+            tr!(safety, "Move {what}", what = what),
+            tr!(
+                safety,
+                "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
+            )
+            .to_string(),
+            tr!(button, ctx = "commander card", "Move").to_string(),
         ),
         OpKind::Trash => (
-            format!("Move {what} to the Trash"),
-            "You can restore them from the Trash.".to_string(),
-            "Move to Trash".to_string(),
+            tr!(safety, "Move {what} to the Trash", what = what),
+            tr!(safety, "You can restore them from the Trash.").to_string(),
+            tr!(button, "Move to Trash").to_string(),
         ),
         OpKind::Delete => {
-            let n = match &card.count {
-                Some((_, Some((n, false)))) => format!(", {n} items in all"),
-                Some((_, Some((n, true)))) => format!(", more than {n} items: too many to delete here"),
-                Some((_, None)) => ", counting…".to_string(),
-                None => String::new(),
+            let headline = match &card.count {
+                Some((_, Some((n, false)))) => trn!(
+                    safety,
+                    n = *n,
+                    one = "Delete {what}, {n} items in all",
+                    other = "Delete {what}, {n} items in all",
+                    what = what
+                ),
+                Some((_, Some((n, true)))) => trn!(
+                    safety,
+                    n = *n,
+                    one = "Delete {what}, more than {n} items: too many to delete here",
+                    other = "Delete {what}, more than {n} items: too many to delete here",
+                    what = what
+                ),
+                Some((_, None)) => tr!(safety, "Delete {what}, counting…", what = what),
+                None => tr!(safety, "Delete {what}", what = what),
             };
             let place = if card.from.side == Side::Local {
-                "There is no Trash for this folder: this is permanent."
+                tr!(
+                    safety,
+                    "There is no Trash for this folder: this is permanent."
+                )
             } else {
-                "This can't be undone."
+                tr!(safety, "This can't be undone.")
             };
             (
-                format!("Delete {what}{n}"),
+                headline,
                 place.to_string(),
-                "Delete".to_string(),
+                tr!(button, ctx = "files card", "Delete").to_string(),
             )
         }
     };
     OpText {
         headline,
-        from: format!("From {from}"),
-        to: to.map(|t| format!("To {t}")),
+        from: tr!(ctx = "commander card", "From {from}", from = from),
+        to: to.map(|t| tr!(ctx = "commander card", "To {to}", to = t)),
         note,
         button,
     }
@@ -565,7 +601,7 @@ impl CommanderView {
         match side {
             Side::Local => Endpoint {
                 side,
-                identity: "This computer".into(),
+                identity: this_computer().into(),
                 env: None,
                 path,
             },
@@ -637,9 +673,9 @@ impl CommanderView {
                 generation, path, ..
             } if generation == self.remote.generation => {
                 self.remote.loading = false;
-                self.notice = Some(format!(
-                    "{} is a file. F5 copies it to this computer.",
-                    display_name(&path)
+                self.notice = Some(tr!(
+                    "{name} is a file. F5 copies it to this computer.",
+                    name = display_name(&path)
                 ));
             }
             ConnEvent::OperationFailed {
@@ -725,15 +761,16 @@ impl CommanderView {
                     Ok(listing) => {
                         p.error = None;
                         p.note = match (listing.truncated, listing.unnamed) {
-                            (true, _) => Some(format!(
-                                "Only the first {} items are shown.",
-                                local::MAX_LOCAL_ENTRIES
+                            (true, _) => Some(tr!(
+                                "Only the first {max} items are shown.",
+                                max = local::MAX_LOCAL_ENTRIES
                             )),
                             (false, 0) => None,
-                            (false, n) => Some(format!(
-                                "{n} item{} with names that aren't valid UTF-8 {} not shown.",
-                                if n == 1 { "" } else { "s" },
-                                if n == 1 { "is" } else { "are" }
+                            (false, n) => Some(trn!(
+                                n = n,
+                                one = "{n} item with names that aren't valid UTF-8 is not shown.",
+                                other =
+                                    "{n} items with names that aren't valid UTF-8 are not shown."
                             )),
                         };
                         let select = p.reselect.take();
@@ -744,7 +781,7 @@ impl CommanderView {
                         );
                     }
                     Err(local::LocalError::NotADirectory(_)) => {
-                        v.notice = Some("That's a file, not a folder.".into());
+                        v.notice = Some(tr!("That's a file, not a folder.").into());
                     }
                     Err(e) => {
                         p.reselect = None;
@@ -814,13 +851,15 @@ impl CommanderView {
                     // Opening a link is the request to follow it; only a link to a folder is entered.
                     match local::link_target_dir(&full) {
                         Some(real) => self.list_local(real.display().to_string(), None, cx),
-                        None => self.notice = Some("That link doesn't lead to a folder.".into()),
+                        None => {
+                            self.notice = Some(tr!("That link doesn't lead to a folder.").into())
+                        }
                     }
                 } else {
-                    self.notice = Some(format!(
-                        "{} is a file. F5 copies it to {}.",
-                        display_name(&e.name),
-                        self.label
+                    self.notice = Some(tr!(
+                        "{name} is a file. F5 copies it to {host}.",
+                        name = display_name(&e.name),
+                        host = self.label
                     ));
                 }
             }
@@ -831,9 +870,9 @@ impl CommanderView {
                 if e.is_dir || e.is_symlink {
                     self.list_remote(full, None, cx);
                 } else {
-                    self.notice = Some(format!(
-                        "{} is a file. F5 copies it to this computer.",
-                        display_name(&e.name)
+                    self.notice = Some(tr!(
+                        "{name} is a file. F5 copies it to this computer.",
+                        name = display_name(&e.name)
                     ));
                 }
             }
@@ -854,7 +893,7 @@ impl CommanderView {
         cx: &mut Context<Self>,
     ) {
         if self.conn != Conn::Ready {
-            self.notice = Some("The connection isn't ready.".into());
+            self.notice = Some(tr!("The connection isn't ready.").into());
             return;
         }
         if items.is_empty() {
@@ -1094,7 +1133,7 @@ impl CommanderView {
                             Ok(_) => {}
                             // No trash after all (a volume without one): ask again, as a permanent delete.
                             Err((Some(count), why)) => {
-                                v.notice = Some(format!("No Trash here ({why})."));
+                                v.notice = Some(tr!("No Trash here ({why}).", why = why));
                                 let card = OpCard {
                                     kind: OpKind::Delete,
                                     items,
@@ -1210,7 +1249,8 @@ impl CommanderView {
                 match side {
                     Side::Remote => {
                         if join_remote(&dir, &name).is_none() {
-                            self.notice = Some(format!("“{name}” isn't a valid folder name"));
+                            self.notice =
+                                Some(tr!("“{name}” isn't a valid folder name", name = name));
                             return;
                         }
                         let g = self.fc.update(cx, |c, _| {
@@ -1581,7 +1621,7 @@ impl CommanderView {
                         .text_size(px(size::UI_TEXT))
                         .text_color(c(text_col))
                         .when(active, |d| d.font_weight(FontWeight::SEMIBOLD))
-                        .child("This computer"),
+                        .child(this_computer()),
                 )
                 .child(plate("LOCAL".into(), color::LOCAL, false)),
             Side::Remote => inner
@@ -1616,9 +1656,9 @@ impl CommanderView {
                         .text_size(px(size::CAPTION))
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(if alive {
-                            format!("via tab {}", self.source_title)
+                            tr!("via tab {title}", title = self.source_title)
                         } else {
-                            "its tab was closed".to_string()
+                            tr!("its tab was closed").to_string()
                         }),
                 ),
         };
@@ -1683,7 +1723,10 @@ impl CommanderView {
         let last = all.len() - 1;
         let mut row = row
             .cursor_text()
-            .tooltip(tip("Edit path", keys::EDIT_PATH_CAPS))
+            .tooltip(tip(
+                tr!(ctx = "commander", "Edit path"),
+                keys::EDIT_PATH_CAPS,
+            ))
             .on_click(cx.listener(move |v, _, window, cx| {
                 let f = Field::new(v.panel(side).list.path.clone(), cx.focus_handle());
                 v.set_active(side, window, cx);
@@ -1801,8 +1844,12 @@ impl CommanderView {
         cx: &mut Context<Self>,
     ) -> Option<gpui::AnyElement> {
         let (label, f) = match &self.edit {
-            Some(Edit::MakeDir(s, f)) if *s == side => ("New folder", f),
-            Some(Edit::Rename(s, _, f)) if *s == side => ("Rename to", f),
+            Some(Edit::MakeDir(s, f)) if *s == side => {
+                (tr!(ctx = "commander path bar", "New folder"), f)
+            }
+            Some(Edit::Rename(s, _, f)) if *s == side => {
+                (tr!(ctx = "commander path bar", "Rename to"), f)
+            }
             _ => return None,
         };
         let focused = f.focus.is_focused(window);
@@ -1879,9 +1926,9 @@ impl CommanderView {
                 Conn::Starting | Conn::Waiting => {
                     return message(
                         "server",
-                        "Waiting for the terminal to sign in".into(),
+                        tr!("Waiting for the terminal to sign in").into(),
                         vec![
-                            "The Commander uses the same connection, so you won't be asked again."
+                            tr!("The Commander uses the same connection, so you won't be asked again.")
                                 .into(),
                         ],
                     );
@@ -1889,10 +1936,11 @@ impl CommanderView {
                 Conn::Scp(_) => {
                     return message(
                         "info",
-                        "SCP mode: no browsing".into(),
+                        tr!("SCP mode: no browsing").into(),
                         vec![
-                            "This device has no SFTP, so the Commander can't list its folders.".into(),
-                            "Upload or download single files by path in the Files panel. The terminal is not affected."
+                            tr!("This device has no SFTP, so the Commander can't list its folders.")
+                                .into(),
+                            tr!("Upload or download single files by path in the Files panel. The terminal is not affected.")
                                 .into(),
                         ],
                     );
@@ -1901,14 +1949,14 @@ impl CommanderView {
                     let alive = self.source_alive() && self.fc.read(cx).can_reconnect();
                     let m = message(
                         "disconnected",
-                        "Disconnected".into(),
+                        tr!(ctx = "commander", "Disconnected").into(),
                         vec![
                             reason.clone(),
                             if alive {
-                                "Transfers that were running failed; nothing half-written was kept."
+                                tr!("Transfers that were running failed; nothing half-written was kept.")
                                     .into()
                             } else {
-                                "Its tab was closed. The Commander never connects anywhere else on its own.".into()
+                                tr!("Its tab was closed. The Commander never connects anywhere else on its own.").into()
                             },
                         ],
                     );
@@ -1923,11 +1971,11 @@ impl CommanderView {
                                     crate::workspace::Workspace::button_kind(
                                         "cmd-reconnect",
                                         "refresh",
-                                        "Reconnect",
+                                        tr!(button, ctx = "commander", "Reconnect"),
                                         crate::workspace::ButtonKind::Secondary,
                                     )
                                     .tooltip(tip(
-                                        "Reuses the terminal's sign-in; it never asks again",
+                                        tr!("Reuses the terminal's sign-in; it never asks again"),
                                         &[],
                                     ))
                                     .on_click(cx.listener(
@@ -1949,9 +1997,9 @@ impl CommanderView {
             return message(
                 if denied { "lock" } else { "status-error" },
                 if denied {
-                    "Permission denied".into()
+                    tr!(ctx = "commander", "Permission denied").into()
                 } else {
-                    "Couldn't open this folder".into()
+                    tr!("Couldn't open this folder").into()
                 },
                 vec![display_name(path).into_owned(), msg.clone()],
             );
@@ -1964,13 +2012,14 @@ impl CommanderView {
         if p.list.view.is_empty() && !p.list.path.is_empty() && !p.loading {
             let mut lines = Vec::new();
             if p.list.hidden_count > 0 && !p.list.show_hidden {
-                lines.push(format!(
-                    "{} hidden item{}",
-                    p.list.hidden_count,
-                    if p.list.hidden_count == 1 { "" } else { "s" }
+                lines.push(trn!(
+                    ctx = "commander",
+                    n = p.list.hidden_count,
+                    one = "{n} hidden item",
+                    other = "{n} hidden items"
                 ));
             }
-            let m = message("folder", "This folder is empty".into(), lines);
+            let m = message("folder", tr!("This folder is empty").into(), lines);
             return p
                 .list
                 .empty_with_parent_row(id, side, focused, width, m, cx);
@@ -1984,22 +2033,30 @@ impl CommanderView {
         let marked = p.list.targets();
         let left = if !p.list.marked.is_empty() {
             let bytes: u64 = marked.iter().filter(|e| !e.is_dir).map(|e| e.size).sum();
-            format!(
-                "{} of {n} marked · {}",
-                p.list.marked.len(),
-                human_size(bytes)
+            trn!(
+                n = p.list.marked.len(),
+                one = "{n} of {total} marked · {size}",
+                other = "{n} of {total} marked · {size}",
+                total = n,
+                size = human_size(bytes)
             )
         } else if p.list.hidden_count > 0 && !p.list.show_hidden {
-            format!(
-                "{n} item{} · {} hidden",
-                if n == 1 { "" } else { "s" },
-                p.list.hidden_count
+            trn!(
+                n = n,
+                one = "{n} item · {hidden} hidden",
+                other = "{n} items · {hidden} hidden",
+                hidden = p.list.hidden_count
             )
         } else {
-            format!("{n} item{}", if n == 1 { "" } else { "s" })
+            trn!(
+                ctx = "commander",
+                n = n,
+                one = "{n} item",
+                other = "{n} items"
+            )
         };
         let right = if p.loading {
-            "Loading…".to_string()
+            tr!(ctx = "commander", "Loading…").to_string()
         } else {
             p.note.clone().unwrap_or_default()
         };
@@ -2129,7 +2186,7 @@ impl CommanderView {
                 )
         };
         let label = if armed {
-            format!("Press again: {} on PROD", text.button)
+            tr!(button, "Press again: {label} on PROD", label = text.button)
         } else {
             text.button.clone()
         };
@@ -2193,7 +2250,7 @@ impl CommanderView {
             .child(
                 card_button(
                     ("cmd-card-btn", 0),
-                    "Cancel".into(),
+                    tr!(button, ctx = "files card", "Cancel").into(),
                     false,
                     self.keys.selected == Some(0),
                     false,
@@ -2223,9 +2280,12 @@ impl CommanderView {
                 .text_size(px(size::CAPTION))
                 .text_color(c(color::TEXT_TERTIARY))
                 .child(if prod {
-                    "PROD: nothing is selected, so Enter does nothing. Tab to the button and press it twice. Esc cancels."
+                    tr!(
+                        safety,
+                        "PROD: nothing is selected, so Enter does nothing. Tab to the button and press it twice. Esc cancels."
+                    )
                 } else {
-                    "Enter runs the selected button · Tab or arrows choose · Esc cancels."
+                    tr!("Enter runs the selected button · Tab or arrows choose · Esc cancels.")
                 }),
         );
         Some(d.into_any_element())
@@ -2243,17 +2303,26 @@ impl CommanderView {
         let rest = tm.batch_rest(card);
         let mut buttons = div().flex().flex_wrap().gap(px(8.0));
         for (i, (a, label)) in [
-            (CardAction::Skip, "Skip"),
-            (CardAction::Rename, "Keep both"),
-            (CardAction::NewerOnly, "Newer only"),
-            (CardAction::Overwrite, "Overwrite"),
+            (CardAction::Skip, tr!(button, ctx = "conflict card", "Skip")),
+            (
+                CardAction::Rename,
+                tr!(button, ctx = "conflict card", "Keep both"),
+            ),
+            (
+                CardAction::NewerOnly,
+                tr!(button, ctx = "conflict card", "Newer only"),
+            ),
+            (
+                CardAction::Overwrite,
+                tr!(button, ctx = "conflict card", "Overwrite"),
+            ),
         ]
         .into_iter()
         .enumerate()
         {
             let armed = self.conflict_keys.1.armed == Some(a);
             let label = if armed {
-                format!("Press again: {label} on PROD")
+                tr!(button, "Press again: {label} on PROD", label = label)
             } else {
                 label.to_string()
             };
@@ -2356,12 +2425,15 @@ impl CommanderView {
                                 },
                             ))
                             .child(if prod {
-                                "Apply to the rest (A); on PROD each overwrite is still asked"
-                                    .to_string()
+                                tr!(
+                                    safety,
+                                    "Apply to the rest (A); on PROD each overwrite is still asked"
+                                )
+                                .to_string()
                             } else if card.folder.is_some() {
-                                "Apply to the rest of this folder and batch (A)".to_string()
+                                tr!("Apply to the rest of this folder and batch (A)").to_string()
                             } else {
-                                format!("Apply to the other {rest} in this batch (A)")
+                                tr!("Apply to the other {rest} in this batch (A)", rest = rest)
                             }),
                     )
                 })
@@ -2383,8 +2455,10 @@ impl CommanderView {
                 0.0
             };
             let what = match t.folder {
-                Some((done, seen)) => format!("{done} / {seen}+ files"),
-                None if t.total == 0 && t.done == 0 => "queued".into(),
+                Some((done, seen)) => tr!("{done} / {seen}+ files", done = done, seen = seen),
+                None if t.total == 0 && t.done == 0 => {
+                    tr!(ctx = "commander transfers", "queued").to_string()
+                }
                 None => format!("{} / {}", human_size(t.done), human_size(t.total)),
             };
             rows =
@@ -2444,7 +2518,10 @@ impl CommanderView {
                                 .rounded(px(size::R_SM))
                                 .cursor_pointer()
                                 .hover(|s| s.bg(c(color::HOVER)))
-                                .tooltip(tip("Cancel transfer", &[]))
+                                .tooltip(tip(
+                                    tr!(ctx = "commander transfers", "Cancel transfer"),
+                                    &[],
+                                ))
                                 .on_click(cx.listener(move |v, _, _, cx| {
                                     v.fc.update(cx, |c, _| c.cancel(id))
                                 }))
@@ -2465,8 +2542,16 @@ impl CommanderView {
                     format!("{line} · {at}"),
                 ),
                 Outcome::Failed(m) => ("status-error", color::ERROR, m.clone()),
-                Outcome::Skipped(w) => ("info", color::TEXT_TERTIARY, format!("skipped: {w}")),
-                Outcome::Cancelled => ("close", color::TEXT_TERTIARY, "cancelled".into()),
+                Outcome::Skipped(w) => (
+                    "info",
+                    color::TEXT_TERTIARY,
+                    tr!(ctx = "commander transfers", "skipped: {why}", why = w),
+                ),
+                Outcome::Cancelled => (
+                    "close",
+                    color::TEXT_TERTIARY,
+                    tr!(ctx = "commander transfers", "cancelled").into(),
+                ),
             };
             rows = rows.child(
                 div()
@@ -2579,12 +2664,26 @@ impl CommanderView {
             .border_t_1()
             .border_color(c(color::SEPARATOR))
             .bg(c(color::APP))
-            .child(item(0, "F5", "Copy", aliases::COPY_CAPS, Cmd::Copy, cx))
-            .child(item(1, "F6", "Move", aliases::MOVE_CAPS, Cmd::Move, cx))
+            .child(item(
+                0,
+                "F5",
+                tr!(ctx = "commander bar", "Copy"),
+                aliases::COPY_CAPS,
+                Cmd::Copy,
+                cx,
+            ))
+            .child(item(
+                1,
+                "F6",
+                tr!(ctx = "commander bar", "Move"),
+                aliases::MOVE_CAPS,
+                Cmd::Move,
+                cx,
+            ))
             .child(item(
                 2,
                 "F7",
-                "New folder",
+                tr!(ctx = "commander bar", "New folder"),
                 aliases::NEW_FOLDER_CAPS,
                 Cmd::MakeDir,
                 cx,
@@ -2592,15 +2691,22 @@ impl CommanderView {
             .child(item(
                 3,
                 "F8",
-                "Delete",
+                tr!(ctx = "commander bar", "Delete"),
                 aliases::DELETE_CAPS,
                 Cmd::Delete,
                 cx,
             ))
             .when(!narrow, |d| {
                 d.child(div().flex_1())
-                    .child(item(4, "⇥", "Switch panel", &[], Cmd::SwitchPanel, cx))
-                    .child(item(5, "␣", "Mark", &["Ins"], Cmd::Mark, cx))
+                    .child(item(4, "⇥", tr!("Switch panel"), &[], Cmd::SwitchPanel, cx))
+                    .child(item(
+                        5,
+                        "␣",
+                        tr!(ctx = "commander bar", "Mark"),
+                        &["Ins"], // l10n: not-ui key cap
+                        Cmd::Mark,
+                        cx,
+                    ))
             })
     }
 
@@ -2615,7 +2721,7 @@ impl CommanderView {
             .bg(c(color::APP));
         for side in [Side::Local, Side::Remote] {
             let name = match side {
-                Side::Local => "This computer".to_string(),
+                Side::Local => this_computer().to_string(),
                 Side::Remote => self.label.clone(),
             };
             track = track.child(

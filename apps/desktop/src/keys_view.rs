@@ -1891,8 +1891,8 @@ fn passphrase_refused(why: Again) -> &'static str {
     match why {
         Again::Empty => "Enter a passphrase, or choose \u{201c}No passphrase\u{201d}.",
         Again::Mismatch => "The two passphrases don't match. Type them again.",
-        Again::Composing => crate::secure_input::COMPOSING_TEXT,
-        Again::Dropped => crate::secure_input::DROPPED_TEXT,
+        Again::Composing => crate::secure_input::composing_text(),
+        Again::Dropped => crate::secure_input::dropped_text(),
     }
 }
 
@@ -1908,7 +1908,7 @@ mod tests {
         assert!(passphrase_refused(Again::Empty).contains("No passphrase"));
         assert_eq!(
             passphrase_refused(Again::Composing),
-            crate::secure_input::COMPOSING_TEXT
+            crate::secure_input::composing_text()
         );
         let src = include_str!("keys_view.rs");
         let code = src.split("#[cfg(test)]\nmod tests").next().unwrap_or(src);

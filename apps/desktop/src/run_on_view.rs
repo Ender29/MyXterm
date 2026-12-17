@@ -301,7 +301,9 @@ impl RunOnView {
                             v.preview(how, cx);
                         }
                         Some(Err(e)) => v.error = Some(format!("Can't preview: {e}")),
-                        None => v.error = Some(format!("Can't preview: {}", crate::vault_io::LOST)),
+                        None => {
+                            v.error = Some(format!("Can't preview: {}", crate::vault_io::lost()))
+                        }
                     }
                     cx.notify();
                 });

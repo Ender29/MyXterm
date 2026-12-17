@@ -62,8 +62,8 @@ impl PasswordFields {
             Ok(()) => Ok(secret),
             Err(Again::Empty) => Err(empty_text()),
             Err(Again::Mismatch) => Err(mismatch_text()),
-            Err(Again::Composing) => Err(crate::secure_input::COMPOSING_TEXT),
-            Err(Again::Dropped) => Err(crate::secure_input::DROPPED_TEXT),
+            Err(Again::Composing) => Err(crate::secure_input::composing_text()),
+            Err(Again::Dropped) => Err(crate::secure_input::dropped_text()),
         }
     }
 }
@@ -113,7 +113,7 @@ pub(crate) fn not_saved_text(e: &str) -> String {
 
 /// Runs a store `job` on the vault thread for view `T`. If the store hasn't answered after
 /// [`crate::vault_io::STORE_TIMEOUT`], `slow` runs once (say so) and the wait goes on; `done` gets the result on the
-/// UI thread (a job that panicked reports [`crate::vault_io::LOST`]).
+/// UI thread (a job that panicked reports [`crate::vault_io::lost()`]).
 pub(crate) fn run_job<T: 'static>(
     window: &mut Window,
     cx: &mut Context<T>,
@@ -133,7 +133,7 @@ pub(crate) fn run_job<T: 'static>(
                 rx.await.ok()
             }
         };
-        let result = result.unwrap_or_else(|| Err(crate::vault_io::LOST.to_string()));
+        let result = result.unwrap_or_else(|| Err(crate::vault_io::lost().to_string()));
         let _ = this.update_in(cx, |v, window, cx| done(v, result, window, cx));
     })
 }
@@ -741,7 +741,7 @@ mod ui_tests {
             cx.update(|_, cx| secret.read(cx).input_problem()),
             Some(Again::Dropped)
         );
-        assert_eq!(take(cx).err(), Some(crate::secure_input::DROPPED_TEXT));
+        assert_eq!(take(cx).err(), Some(crate::secure_input::dropped_text()));
         assert_eq!(cx.update(|_, cx| secret.read(cx).input_problem()), None);
 
         // Composing in the second field: refused, whatever the two fields hold.
@@ -754,7 +754,7 @@ mod ui_tests {
             cx.update(|_, cx| again.read(cx).input_problem()),
             Some(Again::Composing)
         );
-        assert_eq!(take(cx).err(), Some(crate::secure_input::COMPOSING_TEXT));
+        assert_eq!(take(cx).err(), Some(crate::secure_input::composing_text()));
         // The commit ends it (and is typed in); an empty pre-edit ends it too.
         commit(&again, None, "x", cx);
         assert_eq!(cx.update(|_, cx| again.read(cx).input_problem()), None);
@@ -785,7 +785,7 @@ mod ui_tests {
         sheet.read_with(cx, |s, _| {
             assert_eq!(
                 s.error.as_deref(),
-                Some(crate::secure_input::COMPOSING_TEXT)
+                Some(crate::secure_input::composing_text())
             );
             assert!(s.busy.is_none() && s._task.is_none(), "nothing was written");
         });

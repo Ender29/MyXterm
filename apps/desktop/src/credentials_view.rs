@@ -588,7 +588,7 @@ impl CredentialsView {
                     rx.await.ok()
                 }
             };
-            let result = result.unwrap_or_else(|| Err(crate::vault_io::LOST.to_string()));
+            let result = result.unwrap_or_else(|| Err(crate::vault_io::lost().to_string()));
             let _ = this.update_in(cx, |v, window, cx| {
                 v.busy = None;
                 v._job = None;
@@ -861,7 +861,7 @@ impl CredentialsView {
         form._test = Some(cx.spawn(async move |this, cx| {
             let status = rx
                 .await
-                .unwrap_or_else(|_| Err(crate::vault_io::LOST.to_string()));
+                .unwrap_or_else(|_| Err(crate::vault_io::lost().to_string()));
             let _ = this.update(cx, |v, cx| {
                 if let Some(f) = v.form.as_mut() {
                     f.test = TestState::Idle;
@@ -944,7 +944,7 @@ impl CredentialsView {
         form._test = Some(cx.spawn(async move |this, cx| {
             let r = rx
                 .await
-                .unwrap_or_else(|_| Err(crate::vault_io::LOST.to_string()));
+                .unwrap_or_else(|_| Err(crate::vault_io::lost().to_string()));
             let _ = this.update(cx, |v, cx| {
                 if let Some(f) = v.form.as_mut() {
                     f._test = None;
@@ -1969,8 +1969,8 @@ fn again_text(why: crate::secure_input::Again) -> &'static str {
     match why {
         crate::secure_input::Again::Empty => tr!("Enter the password or passphrase."),
         crate::secure_input::Again::Mismatch => crate::password_change::mismatch_text(),
-        crate::secure_input::Again::Composing => crate::secure_input::COMPOSING_TEXT,
-        crate::secure_input::Again::Dropped => crate::secure_input::DROPPED_TEXT,
+        crate::secure_input::Again::Composing => crate::secure_input::composing_text(),
+        crate::secure_input::Again::Dropped => crate::secure_input::dropped_text(),
     }
 }
 

@@ -1153,8 +1153,6 @@ impl Workspace {
             .iter()
             .filter(|id| self.entry_by_id(id).is_some_and(Entry::is_prod))
             .count();
-        let mut lines =
-            cold::open_many_lines(n, prod, self.open_many_cold, (total > n).then_some(total));
         let desktops = ids
             .iter()
             .filter(|id| {
@@ -1162,14 +1160,20 @@ impl Workspace {
                     .is_some_and(|e| matches!(e.kind, Kind::Rdp | Kind::Vnc))
             })
             .count();
-        if desktops > 0 {
-            lines.push(trn!(
-                n = desktops,
-                one = "{n} is a remote desktop (a helper or the system client each).",
-                other = "{n} are a remote desktop (a helper or the system client each)."
-            ));
-        }
-        lines.push(from);
+        // Built inside the sheet's closure: the PROD line is safety text (a draft shows with its original).
+        let cold_mode = self.open_many_cold;
+        let lines = || {
+            let mut lines = cold::open_many_lines(n, prod, cold_mode, (total > n).then_some(total));
+            if desktops > 0 {
+                lines.push(trn!(
+                    n = desktops,
+                    one = "{n} is a remote desktop (a helper or the system client each).",
+                    other = "{n} are a remote desktop (a helper or the system client each)."
+                ));
+            }
+            lines.push(from.clone());
+            lines
+        };
         self.ask_modal(
             || sidebar_tree::Confirm {
                 title: trn!(
@@ -1178,7 +1182,7 @@ impl Workspace {
                     one = "Open {n} session?",
                     other = "Open {n} sessions?"
                 ),
-                lines: lines.clone(),
+                lines: lines(),
                 prod,
                 button: tr!(button, "Open {n}", n = n),
                 action: sidebar_tree::ConfirmAction::OpenAll(ids.clone()),
