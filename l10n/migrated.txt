@@ -11,3 +11,6 @@ apps/desktop/src/strip_fit.rs
 apps/desktop/src/tab_menu.rs
 apps/desktop/src/tab_menu_view.rs
 apps/desktop/src/tab_overflow.rs
+apps/desktop/src/about.rs
+apps/desktop/src/password_change.rs
+apps/desktop/src/credentials_view.rs

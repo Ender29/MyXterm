@@ -3,14 +3,18 @@
 
 use crate::theme::{c, color, size};
 use gpui::{ClipboardItem, Context, FontWeight, Role, Window, div, img, prelude::*, px};
+use myxterm_l10n::tr;
 
 pub const NAME: &str = "MyXterm";
-pub const DEVELOPER: &str = "Pavel Stegnii";
+pub const DEVELOPER: &str = "Pavel Stegnii"; // l10n: not-ui developer identity (docs/PROJECT_INFO.md), never translated
 pub const EMAIL: &str = "p.s.adramelech@gmail.com";
 pub const WEBSITE: &str = "https://myxterm.org";
 pub const REPOSITORY: &str = "https://github.com/adramelech/MyXterm";
 pub const LICENSE: &str = "Apache-2.0";
-pub const STATEMENT: &str = "Free and open source forever. No accounts. No telemetry.";
+/// The promise line of the About page.
+pub fn statement() -> &'static str {
+    tr!("Free and open source forever. No accounts. No telemetry.")
+}
 /// Desktop id: the Linux desktop file name, the Wayland app_id / X11 WM_CLASS and the macOS bundle id.
 pub const APP_ID: &str = "org.myxterm.MyXterm";
 
@@ -25,16 +29,32 @@ pub fn commit() -> &'static str {
 }
 
 /// What portable mode means for saved passwords (APP-101): shown in Settings › Security and on the Credentials page.
-pub const PORTABLE_PASSWORDS: &str = "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable.";
+pub fn portable_passwords() -> &'static str {
+    tr!(
+        "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable."
+    )
+}
 
-/// "Installed" / "Microsoft Store" / "Portable" for About and version info.
+/// "Installed" / "Microsoft Store" / "Portable" for the version info that "Copy version info" puts on the clipboard:
+/// English in every language (it goes into bug reports).
 pub fn install_kind() -> &'static str {
     let l = myxterm_paths::layout();
     match (l.is_portable(), l.read_only().is_some()) {
-        (false, _) if l.is_store_build() => "Microsoft Store",
-        (false, _) => "Installed",
-        (true, false) => "Portable",
-        (true, true) => "Portable (read-only)",
+        (false, _) if l.is_store_build() => "Microsoft Store", // l10n: not-ui clipboard text
+        (false, _) => "Installed",                             // l10n: not-ui clipboard text
+        (true, false) => "Portable",                           // l10n: not-ui clipboard text
+        (true, true) => "Portable (read-only)",                // l10n: not-ui clipboard text
+    }
+}
+
+/// The same as [`install_kind`], in the language shown, for the About and Settings pages.
+pub fn install_kind_label() -> &'static str {
+    let l = myxterm_paths::layout();
+    match (l.is_portable(), l.read_only().is_some()) {
+        (false, _) if l.is_store_build() => tr!(ctx = "install kind", "Microsoft Store"),
+        (false, _) => tr!(ctx = "install kind", "Installed"),
+        (true, false) => tr!(ctx = "install kind", "Portable"),
+        (true, true) => tr!(ctx = "install kind", "Portable (read-only)"),
     }
 }
 
@@ -43,7 +63,7 @@ pub fn updates_line() -> &'static str {
     if myxterm_paths::is_store_build() {
         myxterm_update::target::STORE_UPDATES
     } else {
-        "Arrive with the first public release: opt-in, signed, no tracking"
+        tr!("Arrive with the first public release: opt-in, signed, no tracking")
     }
 }
 
@@ -51,7 +71,7 @@ pub fn updates_line() -> &'static str {
 pub fn data_location() -> String {
     let l = myxterm_paths::layout();
     l.portable_root().or(l.config_dir()).map_or_else(
-        || "unavailable (no home folder)".into(),
+        || tr!("unavailable (no home folder)").into(),
         |p| p.display().to_string(),
     )
 }
@@ -69,9 +89,10 @@ pub fn portable_note_color() -> u32 {
 /// The status bar PORTABLE plate's tooltip.
 pub fn portable_tooltip() -> String {
     let l = myxterm_paths::layout();
-    let mut t = format!(
-        "Portable mode: settings, sessions, logs and known hosts are kept in {}. Nothing is written to this computer's profile. {PORTABLE_PASSWORDS}",
-        data_location()
+    let mut t = tr!(
+        "Portable mode: settings, sessions, logs and known hosts are kept in {location}. Nothing is written to this computer's profile. {passwords}",
+        location = data_location(),
+        passwords = portable_passwords()
     );
     if let Some(why) = l.read_only() {
         t = format!("{why} {t}");
@@ -82,7 +103,7 @@ pub fn portable_tooltip() -> String {
 /// The GPU backend GPUI draws with on this OS, for version info. It was "Metal" everywhere, so Windows and Linux
 /// bug reports named the wrong renderer.
 const RENDERER: &str = if cfg!(target_os = "macos") {
-    "Metal, runtime shaders"
+    "Metal, runtime shaders" // l10n: not-ui renderer name in the version info
 } else if cfg!(target_os = "windows") {
     "Direct3D 11"
 } else {
@@ -92,6 +113,7 @@ const RENDERER: &str = if cfg!(target_os = "macos") {
 /// Exactly what "Copy version info" puts on the clipboard: no hostnames, usernames or locale.
 pub fn version_info() -> String {
     format!(
+        // l10n: not-ui clipboard text for bug reports, English in every language
         "{NAME} {} ({}, {})\nOS: {} {}\nArch: {}\nRenderer: GPUI ({RENDERER})\nEngine: alacritty_terminal 0.26 (interim, ADR-0002)",
         version(),
         commit(),
@@ -221,7 +243,7 @@ impl Render for AboutView {
                                     .child(
                                         div()
                                             .text_color(c(color::TEXT_SECONDARY))
-                                            .child("Remote infrastructure workstation for macOS, Windows and Linux"),
+                                            .child(tr!("Remote infrastructure workstation for macOS, Windows and Linux")),
                                     ),
                             ),
                     )
@@ -238,7 +260,7 @@ impl Render for AboutView {
                             .text_color(c(color::OK))
                             .font_weight(FontWeight::MEDIUM)
                             .child(crate::assets::icon("check", 16.0, color::OK))
-                            .child(STATEMENT),
+                            .child(statement()),
                     )
                     // Details card.
                     .child(
@@ -251,14 +273,14 @@ impl Render for AboutView {
                             .flex()
                             .flex_col()
                             .child(row(
-                                "Version",
+                                tr!(ctx = "about row", "Version"),
                                 div()
                                     .font_family(crate::theme::MONO_FONT)
                                     .child(format!("{} ({})", version(), commit())),
                                 false,
                             ))
                             .child(row(
-                                "Data",
+                                tr!(ctx = "about row", "Data"),
                                 div()
                                     .flex()
                                     .flex_col()
@@ -268,7 +290,7 @@ impl Render for AboutView {
                                             .flex()
                                             .items_center()
                                             .gap_2()
-                                            .child(install_kind())
+                                            .child(install_kind_label())
                                             .when(myxterm_paths::is_portable(), |d| {
                                                 d.child(crate::workspace::plate(
                                                     "PORTABLE".into(),
@@ -307,17 +329,17 @@ impl Render for AboutView {
                                 false,
                             ))
                             .child(row(
-                                "Updates",
+                                tr!(ctx = "about row", "Updates"),
                                 div()
                                     .text_color(c(color::TEXT_SECONDARY))
                                     .child(updates_line()),
                                 false,
                             ))
-                            .child(row("Developed by", div().font_weight(FontWeight::MEDIUM).child(DEVELOPER), false))
-                            .child(row("Contact", link("about-mail", EMAIL, "mailto:p.s.adramelech@gmail.com"), false))
-                            .child(row("Website", link("about-web", WEBSITE, WEBSITE), false))
-                            .child(row("Source code", link("about-repo", REPOSITORY, REPOSITORY), false))
-                            .child(row("License", div().child(LICENSE), true)),
+                            .child(row(tr!(ctx = "about row", "Developed by"), div().font_weight(FontWeight::MEDIUM).child(DEVELOPER), false))
+                            .child(row(tr!(ctx = "about row", "Contact"), link("about-mail", EMAIL, "mailto:p.s.adramelech@gmail.com"), false))
+                            .child(row(tr!(ctx = "about row", "Website"), link("about-web", WEBSITE, WEBSITE), false))
+                            .child(row(tr!(ctx = "about row", "Source code"), link("about-repo", REPOSITORY, REPOSITORY), false))
+                            .child(row(tr!(ctx = "about row", "License"), div().child(LICENSE), true)),
                     )
                     // Actions.
                     .child(
@@ -329,7 +351,11 @@ impl Render for AboutView {
                                 Workspace::button_kind(
                                     "copy-version",
                                     if self.copied { "check" } else { "copy" },
-                                    if self.copied { "Copied" } else { "Copy version info" },
+                                    gpui::SharedString::new_static(if self.copied {
+                                        tr!(button, ctx = "version info", "Copied")
+                                    } else {
+                                        tr!(button, "Copy version info")
+                                    }),
                                     ButtonKind::Secondary,
                                 )
                                 .on_click(cx.listener(|this, _, _, cx| {
@@ -339,7 +365,7 @@ impl Render for AboutView {
                                 })),
                             )
                             .child(
-                                Workspace::button_kind("about-issues", "status-error", "Report an issue", ButtonKind::Ghost)
+                                Workspace::button_kind("about-issues", "status-error", gpui::SharedString::new_static(tr!(button, "Report an issue")), ButtonKind::Ghost)
                                     .on_click(|_, _, cx| cx.open_url("https://github.com/adramelech/MyXterm/issues")),
                             ),
                     )
@@ -358,7 +384,7 @@ impl Render for AboutView {
                         div()
                             .text_size(px(size::UI_SECONDARY))
                             .text_color(c(color::TEXT_TERTIARY))
-                            .child("Security issues: SECURITY.md (private advisories). Third-party licences: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, modified copy in third_party/russh)."),
+                            .child(tr!("Security issues: SECURITY.md (private advisories). Third-party licences: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, modified copy in third_party/russh).")),
                     ),
             );
         // BUG-110: the scroll position and the scrollbar.
@@ -374,6 +400,6 @@ mod tests {
         let v = super::version_info();
         assert!(v.contains("Installed") || v.contains("Portable"), "{v}");
         assert!(!v.contains(&super::data_location()), "{v}");
-        assert!(super::portable_tooltip().contains(super::PORTABLE_PASSWORDS));
+        assert!(super::portable_tooltip().contains(super::portable_passwords()));
     }
 }
