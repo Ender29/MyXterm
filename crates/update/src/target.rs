@@ -978,4 +978,36 @@ mod tests {
             assert!(crate::metadata::target_id_ok(&id), "{id}");
         }
     }
+
+    /// #363: a copy on 64-bit ARM Linux looks up the `linux-arm64-*` packages, never the x86_64 ones (and the other
+    /// way round), for every Linux install kind that has a package.
+    #[test]
+    fn linux_target_ids_name_their_own_architecture() {
+        let kinds = [
+            (InstallKind::Deb, "deb"),
+            (InstallKind::Rpm, "rpm"),
+            (InstallKind::LinuxTarball, "tar"),
+            (
+                InstallKind::AppImage {
+                    file: "/home/u/MyXterm.AppImage".into(),
+                },
+                "appimage",
+            ),
+            (InstallKind::AppImageReadOnly, "appimage"),
+        ];
+        for (kind, pkg) in &kinds {
+            let arm = target_id(Os::Linux, Arch::Arm64, kind).expect("arm64 id");
+            let x64 = target_id(Os::Linux, Arch::X86_64, kind).expect("x86_64 id");
+            assert_eq!(arm, format!("linux-arm64-{pkg}"));
+            assert_eq!(x64, format!("linux-x86_64-{pkg}"));
+            assert!(crate::metadata::target_id_ok(&arm), "{arm}");
+        }
+        // This build's own architecture is what a running copy uses.
+        let want = if cfg!(target_arch = "aarch64") {
+            Arch::Arm64
+        } else {
+            Arch::X86_64
+        };
+        assert_eq!(Arch::current(), want);
+    }
 }
