@@ -43,6 +43,14 @@ src = 'A right click, a middle click or either pastes the clipboard into the ter
 tgt = "Правый клик, средний клик или любой из них вставляет буфер обмена в терминал, как в PuTTY. Вариант «Правый: копировать или вставить» работает как в Windows Terminal: правый клик копирует выделение и снимает его либо вставляет, если ничего не выделено; одно выделение ничего не копирует. Несколько строк или скрытые символы по-прежнему ждут Enter. В сессиях PROD вставка не работает (копирование работает): вставляйте через ⌘V (Ctrl+Shift+V в Windows и Linux)."
 draft = "machine"
 
+[msg.0223e19b562daa2e]
+src_one = '{n} PROD pane not reconnected yet: run "Reconnect this tab" again, or press R in the pane.'
+src_other = '{n} PROD panes not reconnected yet: run "Reconnect this tab" again, or press R in the pane.'
+tgt_one = "{n} PROD-панель ещё не переподключена: выполните «Переподключить вкладку» ещё раз или нажмите R в панели."
+tgt_few = "{n} PROD-панели ещё не переподключены: выполните «Переподключить вкладку» ещё раз или нажмите R в панели."
+tgt_many = "{n} PROD-панелей ещё не переподключены: выполните «Переподключить вкладку» ещё раз или нажмите R в панели."
+draft = "machine"
+
 [msg.02c0c8961c00aa23]
 src = "Use key"
 tgt = "Использовать ключ"
@@ -210,6 +218,11 @@ src = "{language} (not reviewed yet)"
 tgt = "{language} (перевод ещё не проверен)"
 draft = "machine"
 
+[msg.0b934e5a8dd14f08]
+src = "Couldn't save the session: {e}"
+tgt = "Не удалось сохранить сеанс: {e}"
+draft = "machine"
+
 [msg.0c4fde3ad88ec182]
 src = "Rename workspace"
 tgt = "Переименовать рабочее пространство"
@@ -219,6 +232,12 @@ draft = "machine"
 ctx = "menu title"
 src = "View"
 tgt = "Вид"
+draft = "machine"
+
+[msg.0c791ff28600cf6d]
+ctx = "hosts list column"
+src = "Name"
+tgt = "Имя"
 draft = "machine"
 
 [msg.0cac3fb82934004d]
@@ -251,6 +270,11 @@ src = "Menus"
 tgt = "Меню"
 draft = "machine"
 
+[msg.0f01962b176c0f59]
+src = "Telnet · not encrypted"
+tgt = "Telnet · без шифрования"
+draft = "machine"
+
 [msg.0f1b2b3c05fe648e]
 src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
 tgt = "Открывается в TigerVNC, RealVNC, TightVNC или UltraVNC, если установлены, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают вкладку MyXterm. Программа просмотра запросит пароль."
@@ -277,6 +301,11 @@ src = "{why}."
 tgt = "{why}."
 draft = "machine"
 
+[msg.102a5463a8373b24]
+src = "Connect to it with ⌘K"
+tgt = "Подключиться через ⌘K"
+draft = "machine"
+
 [msg.10cce85cd2f2b07b]
 ctx = "field named in an error"
 src = "connect timeout"
@@ -289,6 +318,11 @@ src_other = "{n} local shells also close. Anything still running stops."
 tgt_one = "Также закроется {n} локальная оболочка. Всё, что ещё выполняется, будет остановлено."
 tgt_few = "Также закроются {n} локальные оболочки. Всё, что ещё выполняется, будет остановлено."
 tgt_many = "Также закроются {n} локальных оболочек. Всё, что ещё выполняется, будет остановлено."
+draft = "machine"
+
+[msg.114a5ae2663b12ef]
+src = "{forward} · not running"
+tgt = "{forward} · не запущен"
 draft = "machine"
 
 [msg.11caddb55cacb645]
@@ -326,6 +360,11 @@ src = "Settings…"
 tgt = "Настройки…"
 draft = "machine"
 
+[msg.13c31b9e4def37f8]
+src = "Open an SSH session to browse its files."
+tgt = "Откройте SSH-сеанс, чтобы просматривать его файлы."
+draft = "machine"
+
 [msg.140624db8e23eb7d]
 src = "Open {n}"
 tgt = "Открыть: {n}"
@@ -350,6 +389,11 @@ draft = "machine"
 ctx = "session tree menu"
 src = "Move to…"
 tgt = "Переместить…"
+draft = "machine"
+
+[msg.148d346cccfeefcf]
+src = "That folder name can't be passed to a shell."
+tgt = "Это имя папки нельзя передать в оболочку."
 draft = "machine"
 
 [msg.14adc2f11ccb13d7]
@@ -607,6 +651,11 @@ src = "Not chosen"
 tgt = "Не выбрано"
 draft = "machine"
 
+[msg.1d23e4eab7fd1f88]
+src = "MyXterm's own RDP engine ({engine}) isn't installed next to the app either."
+tgt = "Собственный RDP-движок MyXterm ({engine}) тоже не установлен рядом с приложением."
+draft = "machine"
+
 [msg.1d29efe7f8c93fec]
 ctx = "session editor"
 src = "Folder"
@@ -629,6 +678,16 @@ src = "Set for each session: Edit session → Terminal. xterm-256color unless an
 tgt = "Задаётся для каждой сессии: «Правка сессии» → «Терминал». xterm-256color, если только старое устройство не печатает лишние символы; тогда vt100."
 draft = "machine"
 
+[msg.1d8140e967f77009]
+src = "Search tabs, hosts and commands, or type user@host"
+tgt = "Искать вкладки, хосты и команды или ввести user@host"
+draft = "machine"
+
+[msg.1d99af4ff96d8c64]
+src = "Network listeners allowed for this session until MyXterm quits. They start at its next connection: disconnect and reconnect this tab."
+tgt = "Сетевые прослушиватели разрешены для этого сеанса до выхода из MyXterm. Они запустятся при следующем подключении: отключите и снова подключите эту вкладку."
+draft = "machine"
+
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
 tgt = "Копирование {key} в PROD выкл.:"
@@ -649,6 +708,11 @@ draft = "machine"
 ctx = "theme menu"
 src = "System"
 tgt = "Системная"
+draft = "machine"
+
+[msg.1e91bb43c4ec9a64]
+src = "A serial port can only be open in one tab."
+tgt = "Последовательный порт может быть открыт только в одной вкладке."
 draft = "machine"
 
 [msg.1ee04e5c27f77614]
@@ -777,6 +841,16 @@ src = "Proxy user"
 tgt = "Пользователь прокси"
 draft = "machine"
 
+[msg.2481139daf96a067]
+src = "Open the Commander from an SSH tab: it uses that tab's connection, so there is no second sign-in."
+tgt = "Откройте Commander из SSH-вкладки: он использует её подключение, поэтому второй вход не нужен."
+draft = "machine"
+
+[msg.2484d9a667cefa8f]
+src = "the window is closing"
+tgt = "окно закрывается"
+draft = "machine"
+
 [msg.2498c8c81479f64c]
 src_one = "You're about to paste {n} line into a PROD session."
 src_other = "You're about to paste {n} lines into a PROD session."
@@ -828,6 +902,12 @@ draft = "machine"
 ctx = "session editor"
 src = "Append"
 tgt = "Дописывать"
+draft = "machine"
+
+[msg.271aa08db3ccf7d8]
+ctx = "hosts page title"
+src = "Hosts"
+tgt = "Хосты"
 draft = "machine"
 
 [msg.27740c12416b54a1]
@@ -964,6 +1044,11 @@ src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords.
 tgt = "Настройки, сохранённые сессии, туннели, журналы и известные хосты. Никогда не пароли."
 draft = "machine"
 
+[msg.2c95004665eeb973]
+src = "{label}  ·  double-click or Enter to connect, ⇧ for a new tab"
+tgt = "{label}  ·  двойной щелчок или Enter — подключить, ⇧ — в новой вкладке"
+draft = "machine"
+
 [msg.2c9a44c084d287b0]
 src = "Session tree unlocked."
 tgt = "Дерево сеансов разблокировано."
@@ -1073,6 +1158,11 @@ draft = "machine"
 [msg.31665331155aa595]
 src = "Saving…"
 tgt = "Сохранение…"
+draft = "machine"
+
+[msg.316c34e242715fe5]
+src = "Files are shown for SSH sessions. This tab is a local shell: use {manager} for local files."
+tgt = "Файлы показываются для SSH-сеансов. Эта вкладка — локальная оболочка: для локальных файлов используйте {manager}."
 draft = "machine"
 
 [msg.31d15c2525a7bac7]
@@ -1194,6 +1284,11 @@ src = "Zoom out"
 tgt = "Уменьшить"
 draft = "machine"
 
+[msg.368312a91f3cb5ca]
+src = "To close without this question: Settings > Terminal > Confirm closing live sessions (PROD always asks)."
+tgt = "Чтобы закрывать без этого вопроса: Настройки > Терминал > Подтверждать закрытие активных сеансов (PROD спрашивает всегда)."
+draft = "machine"
+
 [msg.3688e3a03fdbbac0]
 src = "Templates"
 tgt = "Шаблоны"
@@ -1232,6 +1327,16 @@ draft = "machine"
 [msg.390db1fd9d6226fe]
 src = "The saved shell isn't on this machine; the default shell opens instead."
 tgt = "Сохранённой оболочки нет на этом компьютере; вместо неё откроется оболочка по умолчанию."
+draft = "machine"
+
+[msg.3910437fe898b0a2]
+src = "No home directory: saved sessions are unavailable."
+tgt = "Нет домашней папки: сохранённые сеансы недоступны."
+draft = "machine"
+
+[msg.395c7a587c8290fb]
+src = "No dropped sessions in this tab."
+tgt = "В этой вкладке нет оборвавшихся сеансов."
 draft = "machine"
 
 [msg.396b56b648f38606]
@@ -1300,6 +1405,11 @@ src = "None of your own"
 tgt = "Своих нет"
 draft = "machine"
 
+[msg.3db19d6d668021e2]
+src = "No RDP client is installed on this computer, so the session opens in a MyXterm tab."
+tgt = "На этом компьютере не установлен RDP-клиент, поэтому сеанс откроется во вкладке MyXterm."
+draft = "machine"
+
 [msg.3dbf13b26d7f5967]
 src = "Saved sessions are unavailable right now."
 tgt = "Сохранённые сеансы сейчас недоступны."
@@ -1308,6 +1418,12 @@ draft = "machine"
 [msg.3dd41d5492286789]
 src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
 tgt = "PROD: MyXterm не может проверить или потребовать шифрование в системном приложении VNC."
+draft = "machine"
+
+[msg.3e01c6264b71d0af]
+ctx = "hosts page"
+src = "New session"
+tgt = "Новый сеанс"
 draft = "machine"
 
 [msg.3e600c377276dd0d]
@@ -1442,6 +1558,11 @@ src = "Both"
 tgt = "Оба"
 draft = "machine"
 
+[msg.438cdbcbd4d8e1d0]
+src = "A tab holds at most {max} panes."
+tgt = "В одной вкладке не больше {max} панелей."
+draft = "machine"
+
 [msg.43d22b983d220a19]
 src = "Font size"
 tgt = "Размер шрифта"
@@ -1493,6 +1614,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Reconnect"
 tgt = "Переподключить"
+draft = "machine"
+
+[msg.4661bdd0846150b5]
+src = "This session has no saved password to change (or it lives in a password manager)."
+tgt = "У этого сеанса нет сохранённого пароля, который можно изменить (или он хранится в менеджере паролей)."
 draft = "machine"
 
 [msg.4665ed3dda63136c]
@@ -1631,6 +1757,11 @@ src = "on: MyXterm can't read its TLS record or trusted certificates (see below)
 tgt = "вкл.: MyXterm не может прочитать запись TLS или доверенные сертификаты (см. ниже)"
 draft = "machine"
 
+[msg.4be89baa095ce5e6]
+src = "Saved sessions are unavailable, so sessions can't be created or edited."
+tgt = "Сохранённые сеансы недоступны, поэтому сеансы нельзя создавать и изменять."
+draft = "machine"
+
 [msg.4c26767f9cf553f8]
 src = "On"
 tgt = "Вкл."
@@ -1659,6 +1790,11 @@ draft = "machine"
 [msg.4ccc8d943d33630e]
 src = "a 1024-bit group: within reach of a well-funded attacker"
 tgt = "группа в 1024 бита: по силам хорошо оснащённому злоумышленнику"
+draft = "machine"
+
+[msg.4cd972539f9b5d4b]
+src = "This tab is not connected: press Connect first, then split it."
+tgt = "Эта вкладка не подключена: сначала нажмите «Подключить», затем разделите её."
 draft = "machine"
 
 [msg.4d635c70bdc085d9]
@@ -1715,9 +1851,19 @@ src = "Hosts"
 tgt = "Хосты"
 draft = "machine"
 
+[msg.513fd6eea0591e24]
+src = "The Commander opens from an SSH tab: it uses that tab's connection."
+tgt = "Commander открывается из SSH-вкладки: он использует её подключение."
+draft = "machine"
+
 [msg.5191d8a0e9fcc8c5]
 src = "Ungroup"
 tgt = "Расформировать"
+draft = "machine"
+
+[msg.51a84a9cbccc2b59]
+src = "Couldn't open a terminal here: {e}"
+tgt = "Не удалось открыть здесь терминал: {e}"
 draft = "machine"
 
 [msg.51b0c988fc809ba3]
@@ -1769,6 +1915,11 @@ src = "Open a saved session once to choose it here. Until then “+” opens Con
 tgt = "Откройте сохранённую сессию один раз, чтобы выбрать её здесь. До этого «+» открывает «Подключиться…»."
 draft = "machine"
 
+[msg.52acb87ea2fa6640]
+src = "Couldn't split: {e}"
+tgt = "Не удалось разделить: {e}"
+draft = "machine"
+
 [msg.52ed1e92d2edbf54]
 src = "The portable data folder is read-only"
 tgt = "Папка данных переносной версии доступна только для чтения"
@@ -1777,6 +1928,17 @@ draft = "machine"
 [msg.52f0da20d69a5cdc]
 src = "Highlight output"
 tgt = "Подсвечивать вывод"
+draft = "machine"
+
+[msg.5310acfe7f4a8fed]
+ctx = "multi-input strip"
+src = "Stop"
+tgt = "Стоп"
+draft = "machine"
+
+[msg.538ca99c3a63b912]
+src = "Demo store unavailable: {e}"
+tgt = "Демонстрационное хранилище недоступно: {e}"
 draft = "machine"
 
 [msg.53bb2957c8b94073]
@@ -1902,6 +2064,12 @@ draft = "machine"
 [msg.578b7ed8448f2f69]
 src = "Raw"
 tgt = "Необработанный"
+draft = "machine"
+
+[msg.57a89a55ff9f81f7]
+ctx = "hosts page group"
+src = "Recent"
+tgt = "Недавние"
 draft = "machine"
 
 [msg.57c541d5be197efa]
@@ -2259,6 +2427,11 @@ src = "Wide"
 tgt = "Широкая"
 draft = "machine"
 
+[msg.67aa12ae1bb8901d]
+src = "Save this Telnet session to duplicate it."
+tgt = "Сохраните этот Telnet-сеанс, чтобы продублировать его."
+draft = "machine"
+
 [msg.67b350b1f02b838c]
 src = "hmac-sha1 MACs"
 tgt = "MAC hmac-sha1"
@@ -2369,6 +2542,11 @@ src = "New session…"
 tgt = "Новая сессия…"
 draft = "machine"
 
+[msg.6e2a516e0bed7f14]
+src = "Couldn't record the network forwards on this computer: {e}"
+tgt = "Не удалось записать сетевые пробросы на этом компьютере: {e}"
+draft = "machine"
+
 [msg.6e417c166562dadd]
 src = "Multi-input: type in every pane of this tab (PROD panes left out)  {keys}"
 tgt = "Мультиввод: вводить во все панели этой вкладки (панели PROD пропускаются)  {keys}"
@@ -2418,6 +2596,12 @@ src = "This tab is not connected"
 tgt = "Эта вкладка не подключена"
 draft = "machine"
 
+[msg.715b852f97684339]
+ctx = "hosts page group"
+src = "Favorites"
+tgt = "Избранное"
+draft = "machine"
+
 [msg.7184d1e63db9daf7]
 ctx = "status bar hint"
 src = "Edit"
@@ -2432,6 +2616,11 @@ draft = "machine"
 [msg.7211263a00e590f8]
 src = "Local terminal"
 tgt = "Локальный терминал"
+draft = "machine"
+
+[msg.721b24679b2d66c7]
+src = "Command history opens on a terminal tab: switch to one first."
+tgt = "История команд открывается в терминальной вкладке: сначала перейдите в неё."
 draft = "machine"
 
 [msg.72501d0a4526a652]
@@ -2472,6 +2661,11 @@ src_other = "{path} · {n} sessions"
 tgt_one = "{path} · {n} сессия"
 tgt_few = "{path} · {n} сессии"
 tgt_many = "{path} · {n} сессий"
+draft = "machine"
+
+[msg.73d5e081a5dddadb]
+src = "{text} See Tools → Updates for what changed."
+tgt = "{text} Что изменилось, см. в меню «Инструменты» → «Обновления»."
 draft = "machine"
 
 [msg.74378caafdee3685]
@@ -2534,6 +2728,11 @@ src = "Favorite (pinned at the top of Hosts)"
 tgt = "Избранное (закреплено вверху «Хостов»)"
 draft = "machine"
 
+[msg.772b3872c113a6f1]
+src = 'Forwarded by the tab "{tab}"'
+tgt = "Проброс выполняет вкладка «{tab}»"
+draft = "machine"
+
 [msg.7797cca602231b1b]
 src = "use {key}"
 tgt = "нажмите {key}"
@@ -2562,6 +2761,11 @@ draft = "machine"
 [msg.78cbeb4cb4b0821f]
 src = "Confirm closing live sessions"
 tgt = "Подтверждать закрытие активных сессий"
+draft = "machine"
+
+[msg.78dbf555621471dc]
+src = "Saved by a newer MyXterm. Read-only here: changes to sessions and folders are off."
+tgt = "Сохранено более новой версией MyXterm. Здесь только чтение: изменения сеансов и папок отключены."
 draft = "machine"
 
 [msg.793f2131e2337ef8]
@@ -2747,6 +2951,11 @@ draft = "machine"
 [msg.84a59eec31b98f50]
 src = "No tab closed in this window yet"
 tgt = "В этом окне ещё не закрывали вкладок"
+draft = "machine"
+
+[msg.84a801274837392b]
+src = "No hosts match “{f}”."
+tgt = "Нет хостов, подходящих под «{f}»."
 draft = "machine"
 
 [msg.8530679c8c9aeecb]
@@ -2955,6 +3164,11 @@ src = "VNC client"
 tgt = "Клиент VNC"
 draft = "machine"
 
+[msg.9169d07cb4269928]
+src = "{port} is already open in this tab; a serial port can't be shared"
+tgt = "{port} уже открыт в этой вкладке; последовательный порт нельзя использовать совместно"
+draft = "machine"
+
 [msg.91711d880084344c]
 src = "System ssh hands it to MyXterm's helper, which starts it directly: your shell never sees the words. Jump hosts need the built-in engine."
 tgt = "Системный ssh передаёт её вспомогательной программе MyXterm, которая запускает её напрямую: ваша оболочка этих слов не видит. Для промежуточных хостов нужен встроенный движок."
@@ -2963,6 +3177,12 @@ draft = "machine"
 [msg.917b7557d6565a7f]
 src = "Files for {label}  {keys}"
 tgt = "Файлы для {label}  {keys}"
+draft = "machine"
+
+[msg.91f57a32863f3cda]
+ctx = "files placeholder heading"
+src = "FILES"
+tgt = "ФАЙЛЫ"
 draft = "machine"
 
 [msg.92283c9d78fa853d]
@@ -3166,6 +3386,12 @@ src = "Zoom in"
 tgt = "Увеличить"
 draft = "machine"
 
+[msg.999a337d483689a6]
+ctx = "hosts list column"
+src = "Address"
+tgt = "Адрес"
+draft = "machine"
+
 [msg.99b91bce7d14a678]
 src = "App setting"
 tgt = "Из настроек приложения"
@@ -3181,6 +3407,11 @@ src = "Ctrl+PgUp / Ctrl+PgDn switch tabs"
 tgt = "Ctrl+PgUp / Ctrl+PgDn переключают вкладки"
 draft = "machine"
 
+[msg.9b06553b3b17f7fe]
+src = "List view"
+tgt = "Вид списком"
+draft = "machine"
+
 [msg.9b9d06bdd27af03d]
 src = "Forget password"
 tgt = "Забыть пароль"
@@ -3189,6 +3420,14 @@ draft = "machine"
 [msg.9be48b7016d4eac9]
 src = "serial port: pick a port or type its path"
 tgt = "последовательный порт: выберите порт или введите его путь"
+draft = "machine"
+
+[msg.9c120844a72e9e62]
+src_one = "MULTI-INPUT: typing goes to {receiving} of {n} pane"
+src_other = "MULTI-INPUT: typing goes to {receiving} of {n} panes"
+tgt_one = "МУЛЬТИВВОД: набираемое уходит в {receiving} из {n} панели"
+tgt_few = "МУЛЬТИВВОД: набираемое уходит в {receiving} из {n} панелей"
+tgt_many = "МУЛЬТИВВОД: набираемое уходит в {receiving} из {n} панелей"
 draft = "machine"
 
 [msg.9c3712ec5cc3aee7]
@@ -3246,6 +3485,11 @@ tgt_few = "{n} вкладки"
 tgt_many = "{n} вкладок"
 draft = "machine"
 
+[msg.9fc7ce85836a19b5]
+src = """Can't open "{name}": {why}"""
+tgt = "Не удалось открыть «{name}»: {why}"
+draft = "machine"
+
 [msg.a003df5e461587e6]
 ctx = "delete sheet"
 src = "Delete"
@@ -3298,6 +3542,12 @@ draft = "machine"
 ctx = "placeholder"
 src = "optional"
 tgt = "необязательно"
+draft = "machine"
+
+[msg.a2163eee80a61b94]
+ctx = "hosts first run tile"
+src = "Local terminal"
+tgt = "Локальный терминал"
 draft = "machine"
 
 [msg.a259411ac35a3a4c]
@@ -3438,6 +3688,11 @@ src = "{key} pastes only outside PROD sessions:"
 tgt = "{key} вставляет только вне сессий PROD:"
 draft = "machine"
 
+[msg.a9201c388ff23e14]
+src = "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
+tgt = "Показаны первые {key} из {cards} карточек. Сузьте выбор поиском или посмотрите все хосты списком."
+draft = "machine"
+
 [msg.a92d102bb8b6da47]
 src = "Connect…"
 tgt = "Подключиться…"
@@ -3451,6 +3706,11 @@ draft = "machine"
 [msg.a94ac0cfadad5d5d]
 src = "Removes the PROD mark: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
 tgt = "Снимает отметку PROD: {changes}. Пока ничего не сохранено: нажмите «Подтвердить сохранение» (или «Подтвердить и подключиться»), чтобы применить."
+draft = "machine"
+
+[msg.a9a6a44d519b3314]
+src = "Couldn't update the session: {err}"
+tgt = "Не удалось обновить сеанс: {err}"
 draft = "machine"
 
 [msg.a9cb5b95e460cf31]
@@ -3492,6 +3752,11 @@ draft = "machine"
 [msg.ac21f14cca7d05ce]
 src = "the remote host can use your keys while connected"
 tgt = "удалённый хост может использовать ваши ключи, пока вы подключены"
+draft = "machine"
+
+[msg.ac954eef1829d11f]
+src = '"{name}" has no serial port. Edit the session and pick one.'
+tgt = "У «{name}» не задан последовательный порт. Измените сеанс и выберите порт."
 draft = "machine"
 
 [msg.acb1c346df73e995]
@@ -3604,6 +3869,11 @@ src = "Can't delete: {why}."
 tgt = "Нельзя удалить: {why}."
 draft = "machine"
 
+[msg.b061c20c30615b4c]
+src = '"{name}": {why}; signing in without it.'
+tgt = "«{name}»: {why}; входим без него."
+draft = "machine"
+
 [msg.b0dda1624d497c36]
 ctx = "cold tab pane"
 src = "missing"
@@ -3661,6 +3931,11 @@ src = "The open tabs couldn't be remembered: {e}"
 tgt = "Не удалось запомнить открытые вкладки: {e}"
 draft = "machine"
 
+[msg.b4147bb17555275a]
+src = "Windows OpenSSH can't hand its password prompt to MyXterm"
+tgt = "Windows OpenSSH не может передать запрос пароля в MyXterm"
+draft = "machine"
+
 [msg.b441a223bad1fa75]
 src = "Set as TERM for the shell. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
 tgt = "Задаётся как TERM для оболочки. Выберите vt100 для старого сетевого оборудования, которое печатает лишние символы. MyXterm по-прежнему ведёт себя как xterm. Действует при следующем открытии сессии."
@@ -3692,9 +3967,19 @@ src = "Plain text (printable output)"
 tgt = "Простой текст (печатаемый вывод)"
 draft = "machine"
 
+[msg.b4b3994895f80823]
+src = "another tab"
+tgt = "другая вкладка"
+draft = "machine"
+
 [msg.b4c29b9cb5ad7852]
 src = "Copy last command output"
 tgt = "Копировать вывод последней команды"
+draft = "machine"
+
+[msg.b501a6de2ed21202]
+src = """Can't open "{name}": {why}. Edit the session."""
+tgt = "Не удалось открыть «{name}»: {why}. Измените сеанс."
 draft = "machine"
 
 [msg.b56b2e55cd5a3682]
@@ -3777,6 +4062,11 @@ src = "Off for a switch or router without SFTP"
 tgt = "Отключите для коммутатора или маршрутизатора без SFTP"
 draft = "machine"
 
+[msg.ba51e0e203749e40]
+src = "the session no longer exists"
+tgt = "сеанса больше нет"
+draft = "machine"
+
 [msg.ba7fafb9a2aaab03]
 src = "Forgot “{label}”: it was removed from the {store}, for every session that used it. Save this session to keep it without a stored password."
 tgt = "Забыто «{label}»: удалено из {store} для всех сессий, которые его использовали. Сохраните эту сессию, чтобы она осталась без сохранённого пароля."
@@ -3785,6 +4075,11 @@ draft = "machine"
 [msg.bb1f2b8717803537]
 src = "Search saved sessions"
 tgt = "Поиск сохранённых сессий"
+draft = "machine"
+
+[msg.bb20adf698e9f8a3]
+src = "Logging stopped."
+tgt = "Запись журнала остановлена."
 draft = "machine"
 
 [msg.bb229b72c923e17f]
@@ -3801,6 +4096,11 @@ draft = "machine"
 [msg.bba04e1893ec4e5c]
 src = "Colour scheme"
 tgt = "Цветовая схема"
+draft = "machine"
+
+[msg.bc30f606f69cbd0c]
+src = "Show as list"
+tgt = "Показать списком"
 draft = "machine"
 
 [msg.bc9745b326a2fda2]
@@ -3825,6 +4125,12 @@ src = "environment: at most {max} characters"
 tgt = "среда: не более {max} символов"
 draft = "machine"
 
+[msg.bd264aa98ee4dbbb]
+ctx = "text before the keys of the box shortcut"
+src = "or press"
+tgt = "или нажмите"
+draft = "machine"
+
 [msg.bd92f936315c8654]
 src = "Run directly, never through a shell: each word reaches the program as written. It is stopped when the session closes."
 tgt = "Запускается напрямую, никогда через оболочку: каждое слово доходит до программы как есть. Останавливается при закрытии сессии."
@@ -3833,6 +4139,11 @@ draft = "machine"
 [msg.be601466538ab641]
 src = "Off: your system ssh (reads ~/.ssh/config, asks for passwords in the terminal)."
 tgt = "Выкл.: системный ssh (читает ~/.ssh/config, запрашивает пароли в терминале)."
+draft = "machine"
+
+[msg.be9c8850d606d25d]
+src = "Open a terminal tab first, then split it."
+tgt = "Сначала откройте терминальную вкладку, затем разделите её."
 draft = "machine"
 
 [msg.bed508563270cca2]
@@ -3913,6 +4224,11 @@ src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), the
 tgt = "Mosh входит через ssh (ключи, агент или пароль, введённый во вкладке), затем переключается на UDP 60000–61000. На хосте нужен mosh-server; промежуточные хосты не поддерживаются."
 draft = "machine"
 
+[msg.c1d0fee86c81a496]
+src = "No RDP app is installed on this computer, so the session opens in a MyXterm tab."
+tgt = "На этом компьютере не установлено RDP-приложение, поэтому сеанс откроется во вкладке MyXterm."
+draft = "machine"
+
 [msg.c1e0bc7d3f592a6d]
 ctx = "tab title"
 src = "Hosts"
@@ -3963,6 +4279,16 @@ src = "Previous prompt"
 tgt = "Предыдущее приглашение"
 draft = "machine"
 
+[msg.c3f534d23fe4b04f]
+src = "Your hosts will live here. Nothing leaves this machine."
+tgt = "Здесь будут ваши хосты. Ничто не покидает этот компьютер."
+draft = "machine"
+
+[msg.c4c9ceadb109cc0f]
+src = "Couldn't save preferences: {e}"
+tgt = "Не удалось сохранить настройки: {e}"
+draft = "machine"
+
 [msg.c4eefb65da8c3ba1]
 src = "The language of menus, buttons, dialogs and Settings. System follows the operating system's language when MyXterm has a translation a native speaker reviewed; otherwise English. Host names, commands, terminal output and the plates PROD, STG and ADMIN stay as they are. Applies at the next start."
 tgt = "Язык меню, кнопок, диалогов и настроек. «Система» следует языку операционной системы, если у MyXterm есть перевод, проверенный носителем языка; иначе английский. Имена хостов, команды, вывод терминала и метки PROD, STG и ADMIN остаются как есть. Действует со следующего запуска."
@@ -4006,6 +4332,12 @@ draft = "machine"
 [msg.c67316d0cf67f301]
 src = "The remembered tabs couldn't be deleted: {e}"
 tgt = "Не удалось удалить запомненные вкладки: {e}"
+draft = "machine"
+
+[msg.c675a68f66eb9f65]
+ctx = "hosts page group"
+src = "Other hosts"
+tgt = "Остальные хосты"
 draft = "machine"
 
 [msg.c6c877b80e91485c]
@@ -4178,6 +4510,16 @@ src = "Remote host *"
 tgt = "Удалённый хост *"
 draft = "machine"
 
+[msg.cd8d4d55774973a9]
+src = "Import from MobaXterm"
+tgt = "Импорт из MobaXterm"
+draft = "machine"
+
+[msg.cdbc36f7966142ed]
+src = "Choose a .mxtsessions or MobaXterm.ini file…"
+tgt = "Выберите файл .mxtsessions или MobaXterm.ini…"
+draft = "machine"
+
 [msg.ce439802bd5271c8]
 src = "Forgotten: {host}:{port} through {via} will be treated as never seen (other tunnels to it keep theirs)."
 tgt = "Забыто: {host}:{port} через {via} будет считаться ни разу не виденным (другие туннели к нему сохраняют свои записи)."
@@ -4272,6 +4614,12 @@ src = "password, keychain, credential manager, secrets, vault, portable"
 tgt = "пароль, связка ключей, менеджер учётных данных, секреты, хранилище, портативная"
 draft = "machine"
 
+[msg.d4201e5cd3dd5bce]
+ctx = "text after the keys of the box shortcut"
+src = "and type user@host"
+tgt = "и введите user@host"
+draft = "machine"
+
 [msg.d497861a91684e86]
 src = "Legacy algorithms (old network equipment)"
 tgt = "Устаревшие алгоритмы (старое сетевое оборудование)"
@@ -4298,6 +4646,11 @@ draft = "machine"
 ctx = "tab title"
 src = "Updates"
 tgt = "Обновления"
+draft = "machine"
+
+[msg.d6101d2255975dab]
+src = "Host, user, key, jump host, folder"
+tgt = "Хост, пользователь, ключ, промежуточный хост, папка"
 draft = "machine"
 
 [msg.d6589155340f22ae]
@@ -4352,6 +4705,12 @@ src = "{tokens}; / makes sub-folders. Characters the OS can't use become _; name
 tgt = "{tokens}; символ / создаёт вложенные папки. Символы, недопустимые в ОС, заменяются на _; имена всегда оканчиваются на .log или .txt. Каждая сохранённая сессия может переопределить это на вкладке «Журналирование»."
 draft = "machine"
 
+[msg.d87a409f99ad895e]
+ctx = "hosts page"
+src = "Import"
+tgt = "Импорт"
+draft = "machine"
+
 [msg.d894931504177f24]
 src = "Split right: a new connection to {target}  {keys}"
 tgt = "Разделить вправо: новое подключение к {target}  {keys}"
@@ -4388,6 +4747,11 @@ src = "Session name"
 tgt = "Имя сеанса"
 draft = "machine"
 
+[msg.da30947a43147905]
+src = "Saved sessions couldn't be read ({e}); the file was left untouched."
+tgt = "Не удалось прочитать сохранённые сеансы ({e}); файл не тронут."
+draft = "machine"
+
 [msg.da33f333a87458c9]
 src = "ISO 8601 with milliseconds, local time or UTC. Plain logs only."
 tgt = "ISO 8601 с миллисекундами, местное время или UTC. Только для простых журналов."
@@ -4422,10 +4786,25 @@ src = "Compact"
 tgt = "Компактная"
 draft = "machine"
 
+[msg.dbb17c814706ab96]
+src = "Open a terminal tab first, then save its output."
+tgt = "Сначала откройте терминальную вкладку, затем сохраните её вывод."
+draft = "machine"
+
+[msg.dc136e453dda295a]
+src = "Search saved sessions by name, address, user, folder or environment"
+tgt = "Поиск сохранённых сеансов по имени, адресу, пользователю, папке или окружению"
+draft = "machine"
+
 [msg.dc16b07c08ad6725]
 ctx = "setting search words"
 src = "option, alt, meta, escape, esc, emacs, readline, word, modifier"
 tgt = "option, alt, meta, escape, esc, emacs, readline, слово, модификатор"
+draft = "machine"
+
+[msg.dc45ab8a3d518895]
+src = "Open a terminal tab first, then start logging."
+tgt = "Сначала откройте терминальную вкладку, затем включите запись журнала."
 draft = "machine"
 
 [msg.dcbd6989942acdf1]
@@ -4436,6 +4815,11 @@ draft = "machine"
 [msg.dcda57ee3d6e33b9]
 src = "login (optional)"
 tgt = "логин (необязательно)"
+draft = "machine"
+
+[msg.dcf0016863c709ff]
+src = "Connect to it with Ctrl+Shift+K"
+tgt = "Подключиться через Ctrl+Shift+K"
 draft = "machine"
 
 [msg.dd16f5b59a76e143]
@@ -4486,6 +4870,12 @@ src = "App setting (plain)"
 tgt = "Из настроек приложения (plain)"
 draft = "machine"
 
+[msg.df738215a80db1c2]
+ctx = "hosts page group"
+src = "Results"
+tgt = "Результаты"
+draft = "machine"
+
 [msg.e00cf86e8652872a]
 src_one = "Opened “{name}”: {n} tab added, not connected."
 src_other = "Opened “{name}”: {n} tabs added, not connected."
@@ -4497,6 +4887,11 @@ draft = "machine"
 [msg.e01724d45c99fcd4]
 src = "Was PROD when saved: treated as PROD here."
 tgt = "При сохранении был PROD: здесь считается PROD."
+draft = "machine"
+
+[msg.e02c4e15a73980fa]
+src = '"{name}" is PROD: open it again, or press R in the pane, to reconnect.'
+tgt = "«{name}» — PROD: откройте его снова или нажмите R в панели, чтобы переподключиться."
 draft = "machine"
 
 [msg.e06d5709f09dd80c]
@@ -4517,6 +4912,11 @@ draft = "machine"
 [msg.e0fb748e91ec1daa]
 src = "File name"
 tgt = "Имя файла"
+draft = "machine"
+
+[msg.e129edd3378191c2]
+src = "Environment labels couldn't be read ({e}); environments.toml was left untouched. Until it is fixed, every session with a custom label is treated as PROD."
+tgt = "Не удалось прочитать метки окружений ({e}); файл environments.toml не тронут. Пока это не исправлено, каждый сеанс с собственной меткой считается PROD."
 draft = "machine"
 
 [msg.e195dd6e8570d94f]
@@ -4573,6 +4973,11 @@ src = "Raw logs have no timestamps: they keep the bytes exactly as received."
 tgt = "У необработанных журналов нет меток времени: они хранят байты в точности как получены."
 draft = "machine"
 
+[msg.e2c36a5558e8bf7b]
+src = "New SSH host"
+tgt = "Новый SSH-хост"
+draft = "machine"
+
 [msg.e3322a8844a94ccb]
 src = "↩ saves · esc cancels"
 tgt = "↩ — сохранить · Esc — отмена"
@@ -4581,6 +4986,11 @@ draft = "machine"
 [msg.e335ea78c6acc403]
 src = "Cancel"
 tgt = "Отмена"
+draft = "machine"
+
+[msg.e3b488538e4b7c77]
+src = "Open a terminal tab first."
+tgt = "Сначала откройте терминальную вкладку."
 draft = "machine"
 
 [msg.e46416a147a6b779]
@@ -4689,6 +5099,11 @@ src = "{plate} · {tab} to Close, then {enter} · {esc} cancels"
 tgt = "{plate} · {tab} — к кнопке «Закрыть», затем {enter} · {esc} — отмена"
 draft = "machine"
 
+[msg.e76a4a3a646eb36d]
+src = "No hosts found. They appear here automatically."
+tgt = "Хосты не найдены. Они появятся здесь автоматически."
+draft = "machine"
+
 [msg.e78905f5bbcc5fb6]
 src = "SSH keys and known hosts"
 tgt = "SSH-ключи и известные хосты"
@@ -4742,6 +5157,11 @@ draft = "machine"
 [msg.e8db6e22272fb720]
 src = "Write what every new terminal pane receives to a file. Pane → Start or stop logging works any time."
 tgt = "Записывать в файл всё, что получает каждая новая панель терминала. «Панель» → «Начать или остановить журналирование» работает в любой момент."
+draft = "machine"
+
+[msg.e8ec9026dd0ffaf9]
+src = "{why}. This session uses a proxy, so it isn't opened without it: edit the session."
+tgt = "{why}. Этот сеанс использует прокси, поэтому без него он не открывается: измените сеанс."
 draft = "machine"
 
 [msg.e8ed740980a48a08]
@@ -4902,6 +5322,11 @@ src = "Check for updates"
 tgt = "Проверить обновления"
 draft = "machine"
 
+[msg.f0f1f6966740100a]
+src = "this session is now marked PROD; press Reconnect again to confirm"
+tgt = "этот сеанс теперь помечен как PROD; нажмите «Переподключить» ещё раз для подтверждения"
+draft = "machine"
+
 [msg.f0f7f09798f338c0]
 src = "{n} prod"
 tgt = "{n} prod"
@@ -4929,6 +5354,12 @@ draft = "machine"
 [msg.f2d071d6ac8f202c]
 src = "Connect… (no saved session chosen, or it no longer exists)"
 tgt = "Подключиться… (сохранённая сессия не выбрана или её больше нет)"
+draft = "machine"
+
+[msg.f2e866caa87b54fe]
+ctx = "hosts list column"
+src = "Folder"
+tgt = "Папка"
 draft = "machine"
 
 [msg.f2ffda8a8b029796]
@@ -5013,6 +5444,12 @@ draft = "machine"
 ctx = "identity strip: try the session log again"
 src = "Retry"
 tgt = "Повторить"
+draft = "machine"
+
+[msg.f641ab446075675b]
+ctx = "hosts list column"
+src = "Environment"
+tgt = "Окружение"
 draft = "machine"
 
 [msg.f66b56e5d407a0be]
@@ -5114,6 +5551,11 @@ src = "reopen, startup, tabs, resume, session restore"
 tgt = "открыть заново, запуск, вкладки, продолжить, восстановление сессии"
 draft = "machine"
 
+[msg.f9d6ebc17bb18313]
+src = "Multi-input needs two or more panes: split the tab first."
+tgt = "Для мультиввода нужно две или больше панелей: сначала разделите вкладку."
+draft = "machine"
+
 [msg.f9fbafc1e0966a98]
 src = "A shell on this computer."
 tgt = "Оболочка на этом компьютере."
@@ -5151,6 +5593,11 @@ src = "Never"
 tgt = "Никогда"
 draft = "machine"
 
+[msg.fb6cb63146fe0f1d]
+src = "The password was saved as “{label}”, but the session couldn't be updated: {e}. Pick the credential in the session editor."
+tgt = "Пароль сохранён как «{label}», но сеанс обновить не удалось: {e}. Выберите учётные данные в редакторе сеанса."
+draft = "machine"
+
 [msg.fb6fdcd7c8fac30a]
 src = "proxy port"
 tgt = "порт прокси"
@@ -5177,10 +5624,25 @@ src = "log folder: use a full path, ~/…, or a folder inside the app log folder
 tgt = "папка журналов: полный путь, ~/… или папка внутри папки журналов приложения"
 draft = "machine"
 
+[msg.fbb67c6dc75f29ec]
+src = "{app} closed unexpectedly last time. A report was saved on this computer: {path}. Nothing was sent anywhere."
+tgt = "{app} неожиданно закрылся в прошлый раз. Отчёт сохранён на этом компьютере: {path}. Ничего никуда не отправлялось."
+draft = "machine"
+
+[msg.fc4199a622b8e658]
+src = "Card view"
+tgt = "Вид карточками"
+draft = "machine"
+
 [msg.fc6237673a2a141e]
 ctx = "tab menu"
 src = "Move tab left"
 tgt = "Переместить вкладку влево"
+draft = "machine"
+
+[msg.fc6cf8dd5faf0009]
+src = "{forward} · requested (system OpenSSH)"
+tgt = "{forward} · запрошен (системный OpenSSH)"
 draft = "machine"
 
 [msg.fc82756557c5bc1b]
@@ -5223,6 +5685,11 @@ src = "‹ Back"
 tgt = "‹ Назад"
 draft = "machine"
 
+[msg.fd683548e5937454]
+src = "Password remembered as “{label}” in the {store}."
+tgt = "Пароль запомнен как «{label}» в {store}."
+draft = "machine"
+
 [msg.fde472fb133f4916]
 ctx = "session menu"
 src = "Edit…"
@@ -5255,6 +5722,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Split right"
 tgt = "Разделить вправо"
+draft = "machine"
+
+[msg.ff231a11208eddb5]
+src = "saved sessions are unavailable"
+tgt = "сохранённые сеансы недоступны"
 draft = "machine"
 
 [msg.ff557a01ced7866f]
