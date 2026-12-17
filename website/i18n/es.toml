@@ -13611,11 +13611,11 @@ fact = true
 src = "<strong>Copy on select</strong>: text you select with the mouse goes to the clipboard when you release the button, as in PuTTY."
 tgt = "<strong>Copy on select</strong>: el texto que selecciona con el ratón pasa al portapapeles al soltar el botón, como en PuTTY."
 
-[segments.5bb67c874964]
+[segments.8e5662f98781]
 pages = ["docs/getting-started"]
 fact = true
-src = "<strong>Paste with the mouse</strong>: a right click, a middle click or either pastes the clipboard."
-tgt = "<strong>Paste with the mouse</strong>: un clic derecho, un clic central o cualquiera de los dos pega el portapapeles."
+src = "<strong>Paste with the mouse</strong>: a right click, a middle click or either pastes the clipboard. <strong>Right: copy or paste</strong> works as in Windows Terminal: a right click copies the selected text and clears the selection, or pastes when nothing is selected. Selecting alone copies nothing."
+tgt = "<strong>Paste with the mouse</strong>: un clic derecho, un clic central o cualquiera de los dos pega el portapapeles. <strong>Right: copy or paste</strong> funciona como en Windows Terminal: un clic derecho copia el texto seleccionado y quita la selección, o pega cuando no hay nada seleccionado. Seleccionar por sí solo no copia nada."
 
 [segments.fae3403ecfcc]
 pages = ["docs/getting-started"]
@@ -13629,11 +13629,11 @@ fact = true
 src = "<strong>Ctrl+V pastes</strong> (Windows and Linux): <kbd>Ctrl+V</kbd> pastes as <kbd>Ctrl+Shift+V</kbd> does, through the same Enter check. It is a separate option because programs use <kbd>Ctrl+V</kbd> too: vim for block selection, and shells to type the next key as it is. With it on, they no longer get it."
 tgt = "<strong>Ctrl+V pastes</strong> (Windows y Linux): <kbd>Ctrl+V</kbd> pega como <kbd>Ctrl+Shift+V</kbd>, con la misma comprobación antes de Enter. Es una opción aparte porque los programas también usan <kbd>Ctrl+V</kbd>: vim para la selección en bloque y los shells para escribir la siguiente tecla tal cual. Con ella activada, ya no la reciben."
 
-[segments.18ab0df71e84]
+[segments.d1c5a8d42a48]
 pages = ["docs/getting-started"]
 fact = true
-src = "In PROD sessions these options never apply. <kbd>Ctrl+C</kbd> always interrupts, <kbd>Ctrl+V</kbd> always goes to the program, and the mouse never pastes. The selection stays, and a note at the top of the pane names <kbd>Ctrl+Shift+C</kbd> or <kbd>Ctrl+Shift+V</kbd>."
-tgt = "En las sesiones PROD estas opciones nunca se aplican. <kbd>Ctrl+C</kbd> siempre interrumpe, <kbd>Ctrl+V</kbd> siempre va al programa y el ratón nunca pega. La selección se mantiene y una nota en la parte superior del panel indica <kbd>Ctrl+Shift+C</kbd> o <kbd>Ctrl+Shift+V</kbd>."
+src = "In PROD sessions these options never apply. <kbd>Ctrl+C</kbd> always interrupts, <kbd>Ctrl+V</kbd> always goes to the program, and the mouse never pastes (a right click with <strong>Right: copy or paste</strong> still copies a selection). The selection stays, and a note at the top of the pane names <kbd>Ctrl+Shift+C</kbd> or <kbd>Ctrl+Shift+V</kbd>."
+tgt = "En las sesiones PROD estas opciones nunca se aplican. <kbd>Ctrl+C</kbd> siempre interrumpe, <kbd>Ctrl+V</kbd> siempre va al programa y el ratón nunca pega (un clic derecho con <strong>Right: copy or paste</strong> sigue copiando una selección). La selección se mantiene y una nota en la parte superior del panel indica <kbd>Ctrl+Shift+C</kbd> o <kbd>Ctrl+Shift+V</kbd>."
 
 [segments.23557a27dcea]
 pages = ["docs/getting-started"]
@@ -13652,6 +13652,24 @@ pages = ["docs/getting-started"]
 fact = true
 src = "RDP sessions open in a MyXterm tab by default. Settings &gt; Remote desktop &gt; <strong>RDP client</strong> chooses Built-in or System app, and each session can choose for itself in the editor under <strong>Open in</strong>. If the system app is chosen but none is installed, the tab opens; a session through an SSH tunnel opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Not there yet: drives, sound, several monitors, RD Gateway. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper."
 tgt = "Las sesiones RDP se abren por defecto en una pestaña de MyXterm. Settings &gt; Remote desktop &gt; <strong>RDP client</strong> elige entre Built-in y System app, y cada sesión puede elegir por su cuenta en el editor, en <strong>Open in</strong>. Si se elige la aplicación del sistema pero no hay ninguna instalada, se abre la pestaña; una sesión a través de un túnel SSH se abre en la aplicación del sistema. La pestaña inicia sesión dentro del panel, usa Network Level Authentication siempre que el servidor la ofrece (y pregunta antes de iniciar sesión sin ella) y se ejecuta en su propio proceso auxiliar, así que un fallo solo cierra esa pestaña. El texto y los archivos se pueden copiar y pegar en ambos sentidos. Todavía no: unidades, sonido, varios monitores, RD Gateway. El dictado y otras escrituras sintéticas llegan a las consolas de Windows (comprobado en una máquina de laboratorio con Windows Server 2022 el 30 de noviembre). Todos los paquetes de Linux incluyen el programa auxiliar de RDP."
+
+[segments.ef01bc673052]
+pages = ["docs/getting-started"]
+fact = true
+src = "VNC: your own viewer, and macOS Screen Sharing"
+tgt = "VNC: tu propio visor y Compartir pantalla de macOS"
+
+[segments.1790e5260569]
+pages = ["docs/getting-started"]
+fact = true
+src = "VNC sessions that open in the system app use the first viewer MyXterm finds. To use another one, for example TigerVNC unpacked from its <code>.zip</code>, enter its full path in Settings &gt; Remote desktop &gt; <strong>VNC viewer program</strong> (on Windows an <code>.exe</code>; scripts and shortcuts are refused). It gets only the address, never a password, and the path is checked again every time it starts; the note after opening names the program."
+tgt = "Las sesiones VNC que se abren en la aplicación del sistema usan el primer visor que encuentra MyXterm. Para usar otro, por ejemplo TigerVNC descomprimido de su <code>.zip</code>, escribe su ruta completa en Settings &gt; Remote desktop &gt; <strong>VNC viewer program</strong> (en Windows, un <code>.exe</code>; se rechazan scripts y accesos directos). Solo recibe la dirección, nunca una contraseña, y la ruta se vuelve a comprobar cada vez que se inicia; la nota tras abrir indica el programa."
+
+[segments.e8dd4a75fcd6]
+pages = ["docs/getting-started"]
+fact = true
+src = "Connecting to a Mac's Screen Sharing: if the built-in client reports that the security type is not supported, turn on <strong>VNC viewers may control screen with password</strong> on the Mac (System Settings &gt; General &gt; Sharing &gt; Screen Sharing, the <strong>i</strong> button) and set a password there, or use a viewer that supports Apple's own sign-in."
+tgt = "Conectar con Compartir pantalla de un Mac: si el cliente integrado informa de que el tipo de seguridad no es compatible, activa <strong>VNC viewers may control screen with password</strong> en el Mac (Ajustes del Sistema &gt; General &gt; Compartir &gt; Compartir pantalla, botón <strong>i</strong>) y define allí una contraseña, o usa un visor compatible con el inicio de sesión propio de Apple."
 
 [segments.a090f2a4bfd3]
 pages = ["docs/getting-started"]
