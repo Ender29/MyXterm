@@ -2,9 +2,11 @@
 # Starts one Linux package of MyXterm on a virtual X display and checks that its first window appears and the
 # program keeps running (BUG-018 / REG-084: the portable packages crashed in libxkbcommon-x11 before any window).
 #
-#   linux-smoke.sh tar      <myxterm-linux-x86_64-….tar.gz>
+#   linux-smoke.sh tar      <myxterm-linux-{x86_64,aarch64}-….tar.gz>
 #   linux-smoke.sh appimage <MyXterm-….AppImage>
-#   linux-smoke.sh deb      <myxterm_…_amd64.deb>
+#   linux-smoke.sh deb      <myxterm_…_{amd64,arm64}.deb>
+#
+# Architecture-neutral: run it in a container of the package's own architecture (x86_64 or aarch64 runner).
 #
 # Meant for a throw-away Debian/Ubuntu container run as root (the release workflow starts it with `docker run`): it
 # installs what a desktop has (X server, Mesa software drivers, the libraries the package documents as needed) with

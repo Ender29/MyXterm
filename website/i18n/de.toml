@@ -2679,6 +2679,48 @@ fact = true
 src = '''<a href="https://github.com/adramelech/MyXterm/releases">All files on GitHub Releases</a> · Other systems: <a href="/download-windows">Windows</a>, <a href="/download-macos">macOS</a>'''
 tgt = '''<a href="https://github.com/adramelech/MyXterm/releases">Alle Dateien auf GitHub Releases</a> · Andere Systeme: <a href="/download-windows">Windows</a>, <a href="/download-macos">macOS</a>'''
 
+[segments.9b3215717c6e]
+pages = ["download-linux"]
+fact = true
+src = ".deb, .rpm, AppImage and .tar.gz, ARM64"
+tgt = ".deb, .rpm, AppImage und .tar.gz, ARM64"
+
+[segments.0d7eeb72aaec]
+pages = ["download-linux"]
+fact = true
+src = "<svg/>Linux ARM64 downloads"
+tgt = "<svg/>Downloads für Linux ARM64"
+
+[segments.758f82aaa123]
+pages = ["download-linux"]
+fact = true
+src = "64-bit ARM (aarch64), such as a Raspberry Pi 4 or 5 with a 64-bit system; Wayland or X11 and a Vulkan driver. Built and started in CI; not yet tested on real ARM hardware."
+tgt = "64-Bit-ARM (aarch64), etwa ein Raspberry Pi 4 oder 5 mit einem 64-Bit-System; Wayland oder X11 und ein Vulkan-Treiber. In der CI gebaut und gestartet; noch nicht auf echter ARM-Hardware getestet."
+
+[segments.21691ac1d498]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.deb, arm64 (Debian, Ubuntu)</span>'''
+tgt = '''<span class="dl-label">.deb, arm64 (Debian, Ubuntu)</span>'''
+
+[segments.cea4064faec3]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.rpm, aarch64 (Fedora, RHEL, openSUSE)</span>'''
+tgt = '''<span class="dl-label">.rpm, aarch64 (Fedora, RHEL, openSUSE)</span>'''
+
+[segments.09d2ee808c6c]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.AppImage, aarch64 (other distributions)</span>'''
+tgt = '''<span class="dl-label">.AppImage, aarch64 (andere Distributionen)</span>'''
+
+[segments.608ff2a16a66]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.tar.gz, aarch64 (other distributions)</span>'''
+tgt = '''<span class="dl-label">.tar.gz, aarch64 (andere Distributionen)</span>'''
+
 [segments.83f55ec80f8d]
 pages = ["download-linux"]
 fact = true
@@ -2711,11 +2753,11 @@ pages = ["download-linux"]
 src = '''<a href="#linux">On Linux</a>'''
 tgt = '''<a href="#linux">Unter Linux</a>'''
 
-[segments.5b5e1e5067ad]
+[segments.4ec9de45be19]
 pages = ["download-linux"]
 fact = true
-src = "<strong>x64 (x86_64).</strong> The packages are x64 only; ARM64 is a source-build target that is not built in CI."
-tgt = "<strong>x64 (x86_64).</strong> Die Pakete gibt es nur für x64; ARM64 ist ein Ziel für den Build aus dem Quellcode, das in der CI nicht gebaut wird."
+src = "<strong>x64 (x86_64) or 64-bit ARM (aarch64).</strong> Every release has x64 packages. ARM64 packages are built and started in CI and appear in their own list above once a release includes them; they have not been tested on real ARM hardware yet. Until then, build from source on ARM64."
+tgt = "<strong>x64 (x86_64) oder 64-Bit-ARM (aarch64).</strong> Jedes Release hat Pakete für x64. ARM64-Pakete werden in der CI gebaut und gestartet und erscheinen in einer eigenen Liste oben, sobald ein Release sie enthält; auf echter ARM-Hardware sind sie noch nicht getestet. Bis dahin auf ARM64 aus dem Quellcode bauen."
 
 [segments.cd09877ee55d]
 pages = ["download-linux"]
@@ -13672,6 +13714,24 @@ pages = ["docs/getting-started"]
 fact = true
 src = "Connecting to a Mac's Screen Sharing: if the built-in client reports that the security type is not supported, turn on <strong>VNC viewers may control screen with password</strong> on the Mac (System Settings &gt; General &gt; Sharing &gt; Screen Sharing, the <strong>i</strong> button) and set a password there, or use a viewer that supports Apple's own sign-in."
 tgt = "Verbindung zur Bildschirmfreigabe eines Macs: Meldet der eingebaute Client, dass der Sicherheitstyp nicht unterstützt wird, schalten Sie auf dem Mac <strong>VNC viewers may control screen with password</strong> ein (Systemeinstellungen &gt; Allgemein &gt; Teilen &gt; Bildschirmfreigabe, Taste <strong>i</strong>) und legen dort ein Passwort fest, oder verwenden Sie einen Viewer, der Apples eigene Anmeldung unterstützt."
+
+[segments.e0a25caeb6dc]
+pages = ["docs/getting-started"]
+fact = true
+src = "Interface size"
+tgt = "Größe der Oberfläche"
+
+[segments.1165131fe059]
+pages = ["docs/getting-started"]
+fact = true
+src = "Settings &gt; Appearance &gt; <strong>Interface size</strong> makes everything in the window larger: 100 % (as before), 110, 125, 150, 175 or 200 %. It is independent of the display scale your operating system uses, so a large monitor at 100 % can have larger menus, tabs and text. The sidebar, tabs, menus, dialogs, Settings, the Files panel and the terminal all grow; the terminal font size counts from the interface size, and <kbd>Ctrl+=</kbd> zoom still works on top. The change applies at once; the terminals reflow to the new size. Remote desktops keep their resolution and stay sharp."
+tgt = "Settings &gt; Appearance &gt; <strong>Interface size</strong> vergrößert alles im Fenster: 100 % (wie bisher), 110, 125, 150, 175 oder 200 %. Die Einstellung ist unabhängig von der Anzeigeskalierung des Betriebssystems, so bekommt auch ein großer Monitor bei 100 % größere Menüs, Tabs und Schrift. Seitenleiste, Tabs, Menüs, Dialoge, Settings, das Files-Panel und das Terminal wachsen mit; die Schriftgröße des Terminals zählt ab der Oberflächengröße, und der Zoom mit <kbd>Ctrl+=</kbd> wirkt weiterhin zusätzlich. Die Änderung gilt sofort; die Terminals passen sich der neuen Größe an. Remote-Desktops behalten ihre Auflösung und bleiben scharf."
+
+[segments.dddc40c87ccf]
+pages = ["docs/getting-started"]
+fact = true
+src = "What the operating system draws keeps its size: the macOS menu bar, the Windows and Linux title bars, file dialogs, the mouse pointer. A window too small for the new size grows; the smallest size you can drag it to follows at the next start. For a quick try without changing the setting, start MyXterm with <code>MYXTERM_UI_SCALE=1.25</code> (1.0 to 2.0). Checked in automated tests; not yet checked on screen on every system."
+tgt = "Was das Betriebssystem zeichnet, behält seine Größe: die macOS-Menüleiste, die Titelleisten unter Windows und Linux, Dateidialoge, der Mauszeiger. Ein Fenster, das für die neue Größe zu klein ist, wird größer; die kleinste Größe, auf die es sich ziehen lässt, folgt beim nächsten Start. Zum schnellen Ausprobieren, ohne die Einstellung zu ändern, starten Sie MyXterm mit <code>MYXTERM_UI_SCALE=1.25</code> (1.0 bis 2.0). In automatischen Tests geprüft; noch nicht auf jedem System am Bildschirm geprüft."
 
 [segments.a090f2a4bfd3]
 pages = ["docs/getting-started"]
