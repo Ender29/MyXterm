@@ -15,3 +15,4 @@ apps/desktop/src/about.rs
 apps/desktop/src/password_change.rs
 apps/desktop/src/credentials_view.rs
 apps/desktop/src/auth_card.rs
+apps/desktop/src/files_panel.rs
