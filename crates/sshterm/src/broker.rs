@@ -419,6 +419,8 @@ pub struct HopSummary {
     /// True when the key was in known_hosts; false when the user trusted it on this connection.
     pub known: bool,
     pub method: &'static str,
+    /// Legacy algorithms this hop actually used (#346), in words: "key exchange diffie-hellman-group14-sha1".
+    pub legacy: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -638,6 +640,8 @@ pub struct UiBroker {
     plan: SignIn,
     vault: Option<Arc<dyn Vault>>,
     save_file: Option<PathBuf>,
+    /// The session allows legacy algorithms on its target (#346): the connected note says whether they were needed.
+    legacy_allowed: bool,
     state: Mutex<State>,
 }
 
@@ -692,6 +696,7 @@ impl UiBroker {
             plan,
             vault,
             save_file: target.save_file().cloned(),
+            legacy_allowed: target.legacy.any(),
             state: Mutex::new(State::default()),
         };
         (Arc::new(broker), rx)
@@ -739,8 +744,12 @@ impl UiBroker {
                 fingerprint: h.host_key.fingerprint(),
                 known: h.host_key_status == HostKeyStatus::Known,
                 method: h.authenticated_with,
+                legacy: h.legacy_used.clone(),
             })
-            .collect();
+            .collect::<Vec<_>>();
+        if let Some(text) = legacy_note(self.legacy_allowed, hops.last().map(|h| &h.legacy[..])) {
+            self.note(NoteLevel::Warn, text);
+        }
         self.send(Request::Connected(Connected { hops }));
     }
 
@@ -1360,6 +1369,21 @@ pub fn clear_kbd_declined(id: &str) {
     kbd_declined_set().remove(id);
 }
 
+/// The note after connecting with legacy algorithms allowed (#346, Fable Q4): which were used, or that none were
+/// needed and the option can go. `None` when the session doesn't allow them.
+fn legacy_note(allowed: bool, used: Option<&[String]>) -> Option<String> {
+    let used = used.unwrap_or_default();
+    if !used.is_empty() {
+        return Some(format!(
+            "Legacy algorithms in use on this connection: {}. They are weaker; use them only for equipment that offers nothing newer.",
+            used.join(", ")
+        ));
+    }
+    allowed.then(|| {
+        "Legacy algorithms are allowed for this session but this connection didn't need them: you can turn them off in Edit session > Advanced SSH.".to_string()
+    })
+}
+
 /// Equal secrets, compared without an early exit on the first differing byte.
 fn same_secret(a: &Secret, b: &Secret) -> bool {
     let (a, b) = (a.expose().as_bytes(), b.expose().as_bytes());
@@ -1949,6 +1973,24 @@ mod tests {
             "Key file mxqa_ed25519 wasn't found; the server asks for a password instead."
         );
         assert!(b.state().key_files_unavailable.is_empty(), "said once");
+    }
+
+    #[test]
+    fn the_connected_note_names_legacy_algorithms_in_use_or_suggests_turning_them_off() {
+        assert_eq!(legacy_note(false, Some(&[])), None);
+        let used = vec!["MAC hmac-sha1".to_string()];
+        assert!(
+            legacy_note(true, Some(&used))
+                .unwrap()
+                .contains("in use on this connection: MAC hmac-sha1")
+        );
+        // SHA-1 RSA signatures of a key are reported even when only that switch is set.
+        assert!(legacy_note(false, Some(&used)).is_some());
+        assert!(
+            legacy_note(true, Some(&[]))
+                .unwrap()
+                .contains("turn them off")
+        );
     }
 
     #[test]

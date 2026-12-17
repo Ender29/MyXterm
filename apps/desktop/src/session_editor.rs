@@ -242,6 +242,12 @@ enum Check {
     X11Trusted,
     Engine,
     Favorite,
+    LegacyKex,
+    LegacyGroup1,
+    LegacyHostKey,
+    LegacyCbc,
+    LegacyMac,
+    LegacyRsaSig,
 }
 
 impl Check {
@@ -258,6 +264,12 @@ impl Check {
             Check::X11Trusted => "o-x11-trusted",
             Check::Engine => "o-engine",
             Check::Favorite => "o-fav",
+            Check::LegacyKex => "o-legacy-kex",
+            Check::LegacyGroup1 => "o-legacy-group1",
+            Check::LegacyHostKey => "o-legacy-ssh-rsa",
+            Check::LegacyCbc => "o-legacy-cbc",
+            Check::LegacyMac => "o-legacy-hmac-sha1",
+            Check::LegacyRsaSig => "o-legacy-rsa-sig",
         }
     }
 }
@@ -448,6 +460,15 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
                     o.push(C::X11Trusted.into());
                 }
                 o.push(C::Engine.into());
+                // #346: the legacy-algorithm switches, in the order they are shown.
+                o.extend([
+                    Stop::from(C::LegacyKex),
+                    C::LegacyGroup1.into(),
+                    C::LegacyHostKey.into(),
+                    C::LegacyCbc.into(),
+                    C::LegacyMac.into(),
+                    C::LegacyRsaSig.into(),
+                ]);
             }
         }
         Page::Network => {
@@ -771,6 +792,8 @@ pub struct SessionEditor {
     agent: bool,
     /// Which SSH implementation opens the terminal (ADR-0004).
     engine: Engine,
+    /// Legacy algorithms for old network equipment (#346): each switch separate, off by default.
+    legacy: myxterm_sessions::SshLegacy,
     favorite: bool,
     env: Option<String>,
     /// "Custom…" is picked: `env` is what `env_text` holds.
@@ -824,6 +847,14 @@ impl Focusable for SessionEditor {
 
 /// One line under the engine checkbox: what the choice means.
 /// Under the X11 options (SSH-018).
+/// The "Legacy algorithms" group's text (#346): what they are for, the risk, and what MyXterm does and doesn't do.
+const LEGACY_HINT: &str = "Off unless a device offers nothing newer. They are weaker than the defaults, so turn on only what the device needs. Offered after every modern algorithm, for this host only (never a jump host), never turned on by themselves; the connection strip shows when they are allowed and when they are in use. 3DES is not offered.";
+
+/// Short names of the switches that are on (PROD change confirmation).
+fn legacy_labels(l: &myxterm_sessions::SshLegacy) -> Vec<&'static str> {
+    crate::connect::legacy_algorithms(l).allowed()
+}
+
 const X11_HINT: &str = "Untrusted (the default) limits what remote X programs can see and needs the xauth program; some programs only work trusted. Needs a local X server: XQuartz on macOS, VcXsrv or X410 on Windows.";
 
 fn engine_hint(e: Engine) -> &'static str {
@@ -973,6 +1004,14 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
     }
     if new.ssh.agent_forwarding && !old.ssh.agent_forwarding {
         out.push("agent forwarding: off → on".into());
+    }
+    // #346: allowing weaker algorithms on PROD is confirmed like any other widening.
+    let added: Vec<&str> = legacy_labels(&new.ssh.legacy)
+        .into_iter()
+        .filter(|l| !legacy_labels(&old.ssh.legacy).contains(l))
+        .collect();
+    if !added.is_empty() {
+        out.push(format!("legacy algorithms allowed: {}", added.join(", ")));
     }
     // Trusted X11 gives the host full access to this display (UI_SPEC §5: widening access on PROD is confirmed).
     let x11 = |e: &Entry| match e.ssh.x11_mode() {
@@ -1289,6 +1328,7 @@ impl SessionEditor {
             x11_trusted: base.ssh.x11_trusted,
             agent: base.ssh.agent_forwarding,
             engine: base.ssh.engine,
+            legacy: base.ssh.legacy,
             favorite: base.favorite,
             env: base.environment.clone(),
             env_custom,
@@ -1694,6 +1734,7 @@ impl SessionEditor {
                 e.ssh.x11_trusted = self.x11 && self.x11_trusted;
                 e.ssh.agent_forwarding = self.agent;
                 e.ssh.engine = self.engine;
+                e.ssh.legacy = self.legacy;
                 e.ssh.remote_command = none_if_empty(self.text(&self.remote_cmd, cx));
                 e.ssh.keepalive_secs = parse_num("keepalive", &self.text(&self.keepalive, cx))?;
                 e.ssh.connect_timeout_secs =
@@ -2264,6 +2305,80 @@ impl SessionEditor {
             )
     }
 
+    /// #346: "Legacy algorithms" on the Advanced SSH page. Separate switches (a device that needs only `hmac-sha1` gets
+    /// only that), off by default; the text names the risk of each.
+    fn legacy_group(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let l = self.legacy;
+        div()
+            .debug_selector(|| "legacy-algorithms".into())
+            .pl(px(162.0))
+            .pt_3()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .text_size(px(size::UI_TEXT))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c(color::TEXT))
+                    .child("Legacy algorithms (old network equipment)"),
+            )
+            .child(
+                div()
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(color::TEXT_TERTIARY))
+                    .child(LEGACY_HINT),
+            )
+            .child(self.checkbox(
+                Check::LegacyKex,
+                l.sha1_kex,
+                "SHA-1 key exchange (group14-sha1, group-exchange-sha1)",
+                Some("SHA-1 is broken for signatures; use only for equipment that offers nothing newer"),
+                |t| t.legacy.sha1_kex = !t.legacy.sha1_kex,
+                cx,
+            ))
+            .child(self.checkbox(
+                Check::LegacyGroup1,
+                l.group1_kex,
+                "Key exchange group1-sha1 (1024-bit)",
+                Some("a 1024-bit group: within reach of a well-funded attacker"),
+                |t| t.legacy.group1_kex = !t.legacy.group1_kex,
+                cx,
+            ))
+            .child(self.checkbox(
+                Check::LegacyHostKey,
+                l.ssh_rsa_host_key,
+                "ssh-rsa host keys (SHA-1)",
+                Some("the server proves its identity with a SHA-1 signature"),
+                |t| t.legacy.ssh_rsa_host_key = !t.legacy.ssh_rsa_host_key,
+                cx,
+            ))
+            .child(self.checkbox(
+                Check::LegacyCbc,
+                l.cbc_ciphers,
+                "AES-CBC ciphers",
+                Some("with an EtM MAC and no strict key exchange, open to the Terrapin attack"),
+                |t| t.legacy.cbc_ciphers = !t.legacy.cbc_ciphers,
+                cx,
+            ))
+            .child(self.checkbox(
+                Check::LegacyMac,
+                l.hmac_sha1,
+                "hmac-sha1 MACs",
+                None,
+                |t| t.legacy.hmac_sha1 = !t.legacy.hmac_sha1,
+                cx,
+            ))
+            .child(self.checkbox(
+                Check::LegacyRsaSig,
+                l.rsa_sha1_signatures,
+                "SHA-1 signatures with my RSA key (ssh-rsa)",
+                Some("your key signs with SHA-1 for servers that accept nothing else"),
+                |t| t.legacy.rsa_sha1_signatures = !t.legacy.rsa_sha1_signatures,
+                cx,
+            ))
+            .into_any_element()
+    }
+
     fn checkbox(
         &self,
         check: Check,
@@ -2657,7 +2772,8 @@ impl SessionEditor {
                                 .text_color(c(color::TEXT_TERTIARY))
                                 .child(engine_hint(self.engine)),
                         ),
-                ))
+                )
+                .child(self.legacy_group(cx)))
                 .into_any_element(),
             Page::Network => body
                 .child(Self::row("Jump hosts", self.input(Field::Jump), Some("ProxyJump, in order")))
@@ -5220,6 +5336,12 @@ mod tests {
                     c(C::X11),
                     c(C::Agent),
                     c(C::Engine),
+                    c(C::LegacyKex),
+                    c(C::LegacyGroup1),
+                    c(C::LegacyHostKey),
+                    c(C::LegacyCbc),
+                    c(C::LegacyMac),
+                    c(C::LegacyRsaSig),
                 ]),
             ),
             (
@@ -5411,8 +5533,8 @@ mod tests {
         let mut s = new_shape(Kind::Ssh);
         s.x11 = true;
         assert_eq!(
-            after(&s, Stop::Check(C::Agent)),
-            vec![Stop::Check(C::X11Trusted), Stop::Check(C::Engine)]
+            after(&s, Stop::Check(C::Agent))[..2],
+            [Stop::Check(C::X11Trusted), Stop::Check(C::Engine)]
         );
 
         s.page = Page::Network;
@@ -5641,6 +5763,12 @@ mod tests {
                 C::X11Trusted,
                 C::Engine,
                 C::Favorite,
+                C::LegacyKex,
+                C::LegacyGroup1,
+                C::LegacyHostKey,
+                C::LegacyCbc,
+                C::LegacyMac,
+                C::LegacyRsaSig,
             ]
             .map(Stop::Check),
         )
@@ -5842,6 +5970,37 @@ mod tests {
         let mut none = lab.clone();
         none.environment = None;
         assert!(risky_changes(&lab, &none, false).is_empty());
+    }
+
+    /// #346: allowing legacy algorithms on a PROD session is confirmed, naming only the switches newly turned on;
+    /// turning them off is not a widening.
+    #[test]
+    fn prod_legacy_algorithms_need_confirmation_and_are_tab_stops() {
+        let mut old = myxterm_sessions::entry("sw", "192.0.2.9", Some("admin"), None);
+        old.environment = Some("prod".into());
+        let mut new = old.clone();
+        new.ssh.legacy.hmac_sha1 = true;
+        assert_eq!(
+            risky_changes(&old, &new, false),
+            vec!["legacy algorithms allowed: hmac-sha1".to_string()]
+        );
+        new.ssh.legacy.sha1_kex = true;
+        let r = risky_changes(&new, &new, false);
+        assert!(r.is_empty(), "{r:?}");
+        assert!(
+            risky_changes(&new, &old, false).is_empty(),
+            "turning them off"
+        );
+        let mut s = new_shape(Kind::Ssh);
+        s.page = Page::Advanced;
+        let o = tab_order(&s);
+        let at = |c: Check| {
+            o.iter()
+                .position(|x| *x == Stop::Check(c))
+                .expect("a Tab stop")
+        };
+        assert!(at(Check::Engine) < at(Check::LegacyKex));
+        assert!(at(Check::LegacyKex) < at(Check::LegacyRsaSig));
     }
 
     #[test]

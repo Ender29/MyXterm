@@ -227,6 +227,55 @@ pub struct SshOptions {
     /// SOCKS5 / HTTP CONNECT proxy in front of the first hop (SSH-010).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy: Option<Proxy>,
+    /// Older algorithms for old network equipment (#346, SSH-015): off by default, each switch separate, for this
+    /// session's target only. Written only when one is on, so files without them stay readable by 0.1.3, which
+    /// refuses unknown keys.
+    #[serde(default, skip_serializing_if = "SshLegacy::is_off")]
+    pub legacy: SshLegacy,
+}
+
+/// The legacy-algorithm switches of a session (#346). Each is separate; none is ever turned on by itself, by an
+/// import, or after a failure. Both engines get the same switches (the built-in engine through
+/// `myxterm_ssh::LegacyAlgorithms`, system OpenSSH through `-o KexAlgorithms=+…` and friends).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct SshLegacy {
+    /// `diffie-hellman-group14-sha1` and `diffie-hellman-group-exchange-sha1`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub sha1_kex: bool,
+    /// `diffie-hellman-group1-sha1` (1024-bit).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub group1_kex: bool,
+    /// `ssh-rsa` (SHA-1) host keys.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ssh_rsa_host_key: bool,
+    /// `aes128-cbc`, `aes192-cbc`, `aes256-cbc`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub cbc_ciphers: bool,
+    /// `hmac-sha1` and `hmac-sha1-etm@openssh.com`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hmac_sha1: bool,
+    /// SHA-1 `ssh-rsa` signatures for the user's RSA key (`PubkeyAcceptedAlgorithms +ssh-rsa`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub rsa_sha1_signatures: bool,
+}
+
+impl SshLegacy {
+    pub fn is_off(&self) -> bool {
+        *self == SshLegacy::default()
+    }
+
+    /// The "old network device" preset: every switch.
+    pub fn all() -> SshLegacy {
+        SshLegacy {
+            sha1_kex: true,
+            group1_kex: true,
+            ssh_rsa_host_key: true,
+            cbc_ciphers: true,
+            hmac_sha1: true,
+            rsa_sha1_signatures: true,
+        }
+    }
 }
 
 /// Proxy protocol (SSH-010).
@@ -2780,6 +2829,47 @@ mod tests {
         assert!(old.sessions[0].ssh.proxy.is_none());
         assert!(old.sessions[0].ssh.proxy_command.is_empty());
         assert!(toml::from_str::<Proxy>("kind = \"socks4\"\nhost = \"h\"\nport = 1").is_err());
+    }
+
+    /// #346 M5.8: a session without legacy switches is written exactly as before (0.1.3 refuses unknown keys), byte
+    /// for byte through a load and save; one with switches writes only the switches that are on.
+    #[test]
+    fn legacy_switches_are_written_only_when_on_and_untouched_files_round_trip_byte_identically() {
+        let mut plain = entry("db", "db.example", Some("ops"), None);
+        plain.ssh.compression = true;
+        // The store's own writer and reader.
+        let text = file_text(std::slice::from_ref(&plain), &[]).expect("serialise");
+        assert!(!text.contains("legacy"), "{text}");
+        let (entries, folders) =
+            file_state(parse_file(Path::new("sessions.toml"), text.as_bytes()).expect("reparse"));
+        assert_eq!(
+            file_text(&entries, &folders).expect("again"),
+            text,
+            "byte-identical"
+        );
+        assert!(entries[0].ssh.legacy.is_off());
+
+        let mut old = plain.clone();
+        old.ssh.legacy.hmac_sha1 = true;
+        let text = toml::to_string(&File {
+            version: 1,
+            folders: Vec::new(),
+            sessions: vec![old.clone()],
+        })
+        .expect("serialise");
+        assert!(
+            text.contains("[session.ssh.legacy]\nhmac_sha1 = true\n"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("sha1_kex") && !text.contains("cbc"),
+            "{text}"
+        );
+        let back: File = toml::from_str(&text).expect("reparse");
+        assert_eq!(back.sessions[0].ssh.legacy, old.ssh.legacy);
+        // A misspelt switch is an error, not silently ignored.
+        assert!(toml::from_str::<SshLegacy>("des = true").is_err());
+        assert!(!SshLegacy::all().is_off());
     }
 
     #[test]

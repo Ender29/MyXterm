@@ -61,6 +61,12 @@ pub struct ServerOpts {
     pub exec_home: Option<PathBuf>,
     /// Offer only these ciphers (default: russh's list).
     pub ciphers: Option<Vec<russh::cipher::Name>>,
+    /// Offer only these key exchanges (default: russh's list). Old network gear: SHA-1 only (#346).
+    pub kex: Option<Vec<russh::kex::Name>>,
+    /// Offer only these MACs (default: russh's list).
+    pub macs: Option<Vec<russh::mac::Name>>,
+    /// Use this host key instead of the seeded Ed25519 one, offered with these algorithms.
+    pub host_key: Option<(PrivateKey, Vec<russh::keys::Algorithm>)>,
     /// Refuse `x11-req` (like sshd with `X11Forwarding no`).
     pub x11_refuse: bool,
     /// Keep session channels so `exec pattern <bytes> <packet>` can stream through the channel's window-aware writer
@@ -106,7 +112,10 @@ pub struct TestServer {
 
 impl TestServer {
     pub fn start(host_seed: u8, opts: ServerOpts) -> TestServer {
-        let key = ed25519(host_seed);
+        let (key, key_algs) = match &opts.host_key {
+            Some((k, algs)) => (k.clone(), Some(algs.clone())),
+            None => (ed25519(host_seed), None),
+        };
         let host_key = host_key_of(&key);
         let log: Log = Arc::default();
         let (addr_tx, addr_rx) = std::sync::mpsc::channel();
@@ -149,6 +158,15 @@ impl TestServer {
                 }
                 if let Some(c) = &opts.ciphers {
                     config.preferred.cipher = Cow::Owned(c.clone());
+                }
+                if let Some(k) = &opts.kex {
+                    config.preferred.kex = Cow::Owned(k.clone());
+                }
+                if let Some(m) = &opts.macs {
+                    config.preferred.mac = Cow::Owned(m.clone());
+                }
+                if let Some(a) = &key_algs {
+                    config.preferred.key = Cow::Owned(a.clone());
                 }
                 if let Some(b) = opts.rekey_bytes {
                     config.limits = russh::Limits::new(b, b, Duration::from_secs(3600));

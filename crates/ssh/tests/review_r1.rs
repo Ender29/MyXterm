@@ -553,6 +553,7 @@ async fn m9_sha1_rsa_user_signature_needs_opt_in() {
 
     c.target.legacy = LegacyAlgorithms {
         rsa_sha1_user_sig: true,
+        ..LegacyAlgorithms::default()
     };
     let conn = connect(c, ScriptBroker::new(vec![])).await.unwrap();
     assert_eq!(

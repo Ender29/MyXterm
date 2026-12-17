@@ -27,13 +27,119 @@ impl Default for AuthMethods {
     }
 }
 
-/// Per-hop legacy switches (SSH-015 design, SSH_ENGINE_R1 §5). All off by default; each is separate and never enabled
-/// automatically after a failure. What was used is reported in [`crate::HopInfo::legacy_used`].
+/// Per-hop legacy switches (SSH-015 design, SSH_ENGINE_R1 §5, issue #346). All off by default; each is separate and
+/// never enabled automatically after a failure. Legacy names are always offered **after** every modern one, so a
+/// modern server negotiates exactly what it would without them. What was used is reported in
+/// [`crate::HopInfo::legacy_used`]. The app sets them on the target hop only, never on a jump host.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct LegacyAlgorithms {
     /// Allow SHA-1 `ssh-rsa` user-authentication signatures for servers that accept nothing else.
     pub rsa_sha1_user_sig: bool,
+    /// SHA-1 key exchange: `diffie-hellman-group14-sha1`, then `diffie-hellman-group-exchange-sha1` (groups under
+    /// 2048 bits are still refused).
+    pub sha1_kex: bool,
+    /// `diffie-hellman-group1-sha1`: SHA-1 with a 1024-bit group, clearly weaker than `sha1_kex`.
+    pub group1_kex: bool,
+    /// `ssh-rsa` (SHA-1) host-key signatures, offered last.
+    pub ssh_rsa_host_key: bool,
+    /// AES in CBC mode (`aes128-cbc`, `aes192-cbc`, `aes256-cbc`). Never 3DES.
+    pub cbc_ciphers: bool,
+    /// `hmac-sha1-etm@openssh.com` and `hmac-sha1`.
+    pub hmac_sha1: bool,
 }
+
+impl LegacyAlgorithms {
+    /// Any switch is on.
+    pub fn any(&self) -> bool {
+        *self != LegacyAlgorithms::default()
+    }
+
+    /// Legacy key-exchange names, in the order they are offered (after every modern one).
+    pub fn kex(&self) -> Vec<&'static str> {
+        let mut v = Vec::new();
+        if self.sha1_kex {
+            v.extend([LEGACY_KEX[0], LEGACY_KEX[1]]);
+        }
+        if self.group1_kex {
+            v.push(LEGACY_KEX[2]);
+        }
+        v
+    }
+
+    pub fn host_keys(&self) -> &'static [&'static str] {
+        if self.ssh_rsa_host_key {
+            &["ssh-rsa"]
+        } else {
+            &[]
+        }
+    }
+
+    pub fn ciphers(&self) -> &'static [&'static str] {
+        if self.cbc_ciphers {
+            LEGACY_CIPHERS
+        } else {
+            &[]
+        }
+    }
+
+    pub fn macs(&self) -> &'static [&'static str] {
+        if self.hmac_sha1 { LEGACY_MACS } else { &[] }
+    }
+
+    /// Short names of the switches that are on, for "legacy algorithms allowed: …".
+    pub fn allowed(&self) -> Vec<&'static str> {
+        let mut v = Vec::new();
+        if self.sha1_kex {
+            v.push("SHA-1 key exchange");
+        }
+        if self.group1_kex {
+            v.push("group1 key exchange");
+        }
+        if self.ssh_rsa_host_key {
+            v.push("ssh-rsa host key");
+        }
+        if self.cbc_ciphers {
+            v.push("CBC ciphers");
+        }
+        if self.hmac_sha1 {
+            v.push("hmac-sha1");
+        }
+        if self.rsa_sha1_user_sig {
+            v.push("SHA-1 RSA signatures");
+        }
+        v
+    }
+
+    /// The same switches for the system OpenSSH client, as `ssh -o` values (one structured argument each, never a
+    /// shell word). `+` appends to OpenSSH's own defaults, so legacy names come after the modern ones there too.
+    pub fn openssh_options(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut add = |key: &str, names: &[&str]| {
+            if !names.is_empty() {
+                out.push(format!("{key}=+{}", names.join(",")));
+            }
+        };
+        add("KexAlgorithms", &self.kex());
+        add("HostKeyAlgorithms", self.host_keys());
+        add("Ciphers", self.ciphers());
+        add("MACs", self.macs());
+        if self.rsa_sha1_user_sig {
+            add("PubkeyAcceptedAlgorithms", &["ssh-rsa"]);
+        }
+        out
+    }
+}
+
+/// Every legacy key-exchange name a switch can add: group14-sha1, group-exchange-sha1, group1-sha1.
+pub const LEGACY_KEX: &[&str] = &[
+    "diffie-hellman-group14-sha1",
+    "diffie-hellman-group-exchange-sha1",
+    "diffie-hellman-group1-sha1",
+];
+/// Legacy ciphers a switch can add (AES-CBC only; no 3DES).
+pub const LEGACY_CIPHERS: &[&str] = &["aes128-cbc", "aes192-cbc", "aes256-cbc"];
+/// Legacy MACs a switch can add, EtM first as in OpenSSH.
+pub const LEGACY_MACS: &[&str] = &["hmac-sha1-etm@openssh.com", "hmac-sha1"];
 
 /// One SSH server in the chain (a jump host or the target).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -262,6 +368,46 @@ mod tests {
                 .validate()
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn legacy_switches_are_separate_and_map_to_openssh_options() {
+        let none = LegacyAlgorithms::default();
+        assert!(!none.any() && none.openssh_options().is_empty() && none.kex().is_empty());
+        let mac_only = LegacyAlgorithms {
+            hmac_sha1: true,
+            ..none
+        };
+        assert_eq!(
+            mac_only.openssh_options(),
+            vec!["MACs=+hmac-sha1-etm@openssh.com,hmac-sha1".to_string()],
+            "the MAC switch adds nothing else (#346)"
+        );
+        let all = LegacyAlgorithms {
+            rsa_sha1_user_sig: true,
+            sha1_kex: true,
+            group1_kex: true,
+            ssh_rsa_host_key: true,
+            cbc_ciphers: true,
+            hmac_sha1: true,
+        };
+        assert_eq!(
+            all.openssh_options(),
+            vec![
+                "KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1,diffie-hellman-group1-sha1",
+                "HostKeyAlgorithms=+ssh-rsa",
+                "Ciphers=+aes128-cbc,aes192-cbc,aes256-cbc",
+                "MACs=+hmac-sha1-etm@openssh.com,hmac-sha1",
+                "PubkeyAcceptedAlgorithms=+ssh-rsa",
+            ]
+        );
+        assert!(!all.ciphers().iter().any(|c| c.contains("3des")));
+        let g1 = LegacyAlgorithms {
+            group1_kex: true,
+            ..none
+        };
+        assert_eq!(g1.kex(), vec!["diffie-hellman-group1-sha1"]);
+        assert_eq!(all.allowed().len(), 6);
     }
 
     #[test]

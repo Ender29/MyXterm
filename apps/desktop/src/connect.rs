@@ -72,6 +72,23 @@ impl SshTarget {
                 ),
                 (None, None) => "%C".to_string(),
             };
+            // #346: a session with legacy algorithms never shares a master with one without them (or with other
+            // switches): `%C` doesn't cover the algorithm options, and a modern tab must not ride a connection that
+            // was set up with SHA-1 key exchange.
+            let legacy = self.legacy_options();
+            let name = if legacy.is_empty() {
+                name
+            } else {
+                format!(
+                    "l{}",
+                    route_tag(&format!(
+                        "legacy\0{}\0{name}\0{}\0{}",
+                        legacy.join("\0"),
+                        self.destination(),
+                        self.port.unwrap_or(22)
+                    ))
+                )
+            };
             args.extend([
                 "-o".to_string(),
                 format!("ControlPath={}/{name}", dir.display()),
@@ -92,7 +109,23 @@ impl SshTarget {
         if let Some(i) = &self.identity_file {
             args.extend(["-i".to_string(), i.clone()]);
         }
+        // #346: the session's legacy algorithms, also for the Files panel (it may open the connection itself). Target
+        // only: options given on the command line apply to the destination, not to `-J` jump hosts (ssh(1),
+        // ProxyJump), which keep the user's own ssh_config.
+        for o in self.legacy_options() {
+            args.extend(["-o".to_string(), o]);
+        }
         args
+    }
+
+    /// The session's legacy switches for the built-in engine (#346).
+    pub fn legacy(&self) -> myxterm_ssh::LegacyAlgorithms {
+        legacy_algorithms(&self.options.legacy)
+    }
+
+    /// `KexAlgorithms=+…` and friends for system OpenSSH, in a fixed order; empty when no switch is on.
+    fn legacy_options(&self) -> Vec<String> {
+        self.legacy().openssh_options()
     }
 
     /// The session goes through a SOCKS5/HTTP proxy or a ProxyCommand.
@@ -968,6 +1001,18 @@ pub fn local_user() -> Option<String> {
         .find(|u| valid_user(u))
 }
 
+/// The engine's switches for a session's legacy settings (#346).
+pub fn legacy_algorithms(l: &myxterm_sessions::SshLegacy) -> myxterm_ssh::LegacyAlgorithms {
+    myxterm_ssh::LegacyAlgorithms {
+        rsa_sha1_user_sig: l.rsa_sha1_signatures,
+        sha1_kex: l.sha1_kex,
+        group1_kex: l.group1_kex,
+        ssh_rsa_host_key: l.ssh_rsa_host_key,
+        cbc_ciphers: l.cbc_ciphers,
+        hmac_sha1: l.hmac_sha1,
+    }
+}
+
 /// Options of a saved session the built-in engine can't honour yet (refused, never silently dropped).
 pub fn builtin_unsupported(o: &SshOptions) -> Option<String> {
     let mut v = Vec::new();
@@ -1095,6 +1140,8 @@ impl SshTarget {
         t.timeout = secs(self.options.connect_timeout_secs);
         // Issue #292: runs on the PTY instead of the login shell, as with `ssh -t` (already checked by `clean_text`).
         t.command = self.remote_command().map(str::to_string);
+        // #346: the target hop only (`Target::connect_config`).
+        t.legacy = self.legacy();
         if let Some(term) = &self.term {
             t.term = term.clone();
         }
@@ -1263,6 +1310,54 @@ mod tests {
         let listener =
             UnixListener::bind(&path).expect("the selected temporary socket path must fit");
         drop(listener);
+    }
+
+    /// #346: legacy switches reach both engines. Built-in: the target hop only. System OpenSSH: structured
+    /// `-o KexAlgorithms=+…` arguments before `--` (command-line options apply to the destination, not to `-J` hops),
+    /// and a master of its own so a modern tab never rides a legacy connection.
+    #[test]
+    fn legacy_algorithms_reach_both_engines_as_structured_options() {
+        let mut t = parse("ssh -J ops@bastion admin@old-switch.lab").expect("ok");
+        let plain_key = t.control_key();
+        t.options.legacy.sha1_kex = true;
+        t.options.legacy.hmac_sha1 = true;
+        let b = t.builtin(Some("me")).expect("builtin");
+        assert!(b.legacy.sha1_kex && b.legacy.hmac_sha1 && !b.legacy.cbc_ciphers);
+        let c = b.connect_config();
+        assert!(c.target.legacy.sha1_kex);
+        assert!(c.jumps.iter().all(|j| !j.legacy.any()), "never a jump host");
+
+        let cmd = t.command();
+        let end = cmd.args.iter().position(|a| a == "--").unwrap();
+        let before = &cmd.args[..end];
+        for want in [
+            "KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1",
+            "MACs=+hmac-sha1-etm@openssh.com,hmac-sha1",
+        ] {
+            let at = before
+                .iter()
+                .position(|a| a == want)
+                .unwrap_or_else(|| panic!("{want}: {before:?}"));
+            assert_eq!(before[at - 1], "-o");
+        }
+        assert!(
+            !before
+                .iter()
+                .any(|a| a.starts_with("Ciphers=") || a.starts_with("HostKeyAlgorithms="))
+        );
+        // The Files panel uses the same options (it may open the connection itself).
+        if let Some(r) = t.files_remote() {
+            assert!(r.options.iter().any(|a| a.starts_with("KexAlgorithms=+")));
+        }
+        // A different master than the same destination without legacy algorithms.
+        if let (Some(a), Some(b)) = (plain_key, t.control_key()) {
+            assert_ne!(a, b);
+            assert!(!b.contains("%C"), "{b}");
+        }
+        // Nothing legacy by default.
+        let d = parse("ssh admin@old-switch.lab").expect("ok");
+        assert!(!d.command().args.iter().any(|a| a.contains("=+")));
+        assert!(!d.builtin(Some("me")).unwrap().legacy.any());
     }
 
     #[test]
