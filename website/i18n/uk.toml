@@ -2680,6 +2680,48 @@ fact = true
 src = '''<a href="https://github.com/adramelech/MyXterm/releases">All files on GitHub Releases</a> · Other systems: <a href="/download-windows">Windows</a>, <a href="/download-macos">macOS</a>'''
 tgt = '''<a href="https://github.com/adramelech/MyXterm/releases">Усі файли на GitHub Releases</a> · Інші системи: <a href="/download-windows">Windows</a>, <a href="/download-macos">macOS</a>'''
 
+[segments.9b3215717c6e]
+pages = ["download-linux"]
+fact = true
+src = ".deb, .rpm, AppImage and .tar.gz, ARM64"
+tgt = ".deb, .rpm, AppImage і .tar.gz, ARM64"
+
+[segments.0d7eeb72aaec]
+pages = ["download-linux"]
+fact = true
+src = "<svg/>Linux ARM64 downloads"
+tgt = "<svg/>Завантаження для Linux ARM64"
+
+[segments.758f82aaa123]
+pages = ["download-linux"]
+fact = true
+src = "64-bit ARM (aarch64), such as a Raspberry Pi 4 or 5 with a 64-bit system; Wayland or X11 and a Vulkan driver. Built and started in CI; not yet tested on real ARM hardware."
+tgt = "64-бітний ARM (aarch64), наприклад Raspberry Pi 4 або 5 з 64-бітною системою; Wayland або X11 і драйвер Vulkan. Збираються й запускаються в CI; на справжньому ARM-обладнанні ще не перевірені."
+
+[segments.21691ac1d498]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.deb, arm64 (Debian, Ubuntu)</span>'''
+tgt = '''<span class="dl-label">.deb, arm64 (Debian, Ubuntu)</span>'''
+
+[segments.cea4064faec3]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.rpm, aarch64 (Fedora, RHEL, openSUSE)</span>'''
+tgt = '''<span class="dl-label">.rpm, aarch64 (Fedora, RHEL, openSUSE)</span>'''
+
+[segments.09d2ee808c6c]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.AppImage, aarch64 (other distributions)</span>'''
+tgt = '''<span class="dl-label">.AppImage, aarch64 (інші дистрибутиви)</span>'''
+
+[segments.608ff2a16a66]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.tar.gz, aarch64 (other distributions)</span>'''
+tgt = '''<span class="dl-label">.tar.gz, aarch64 (інші дистрибутиви)</span>'''
+
 [segments.83f55ec80f8d]
 pages = ["download-linux"]
 fact = true
@@ -2712,11 +2754,11 @@ pages = ["download-linux"]
 src = '''<a href="#linux">On Linux</a>'''
 tgt = '''<a href="#linux">Особливості Linux</a>'''
 
-[segments.5b5e1e5067ad]
+[segments.4ec9de45be19]
 pages = ["download-linux"]
 fact = true
-src = "<strong>x64 (x86_64).</strong> The packages are x64 only; ARM64 is a source-build target that is not built in CI."
-tgt = "<strong>x64 (x86_64).</strong> Пакети є лише для x64; ARM64&nbsp;— ціль для збирання з вихідного коду, у CI її не збирають."
+src = "<strong>x64 (x86_64) or 64-bit ARM (aarch64).</strong> Every release has x64 packages. ARM64 packages are built and started in CI and appear in their own list above once a release includes them; they have not been tested on real ARM hardware yet. Until then, build from source on ARM64."
+tgt = "<strong>x64 (x86_64) або 64-бітний ARM (aarch64).</strong> У кожному релізі є пакети для x64. Пакети для ARM64 збираються й запускаються в CI і з’являються в окремому списку вище, щойно вони є в релізі; на справжньому ARM-обладнанні їх ще не перевірено. До того часу на ARM64 зберіть програму з вихідного коду."
 
 [segments.cd09877ee55d]
 pages = ["download-linux"]
