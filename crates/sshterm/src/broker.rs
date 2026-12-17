@@ -458,10 +458,10 @@ pub enum Failure {
         hop: HopLabel,
         stop: HardStop,
     },
-    /// Any other failure: the engine's text (it names the hop) and its category.
+    /// Any other failure: the engine's text (it names the hop) and its kind.
     Other {
         message: String,
-        category: &'static str,
+        kind: myxterm_ssh::ErrorKind,
     },
 }
 
@@ -517,7 +517,7 @@ impl Failure {
             ),
             other => Failure::Other {
                 message: other.to_string(),
-                category: other.category(),
+                kind: other.kind(),
             },
         }
     }

@@ -4113,6 +4113,8 @@ impl TerminalView {
     }
 
     fn overlay(&self) -> Option<impl IntoElement> {
+        // The English title and body under an unreviewed translation of the paste card (review M7).
+        let mut original: Option<(String, String)> = None;
         // (title, body, the full target in monospace, hint)
         let (title, body, detail, hint): (String, String, Option<String>, String) = if let Some(
             card,
@@ -4174,21 +4176,17 @@ impl TerminalView {
                     LinkAction::Open => return None,
                 }
         } else if let Some(p) = &self.pending_paste {
-            let lines = p.check.lines;
-            let mut body =
-                crate::admin::paste_card_body(lines, p.check.breaks > 0, p.prod, p.admin);
-            if p.mirrored {
-                body.push_str(" Multi-input sent it from another pane.");
-            }
-            if p.check.hidden > 0 {
-                body.push_str(&format!(" It contains {} hidden or control character{} (zero-width, bidi or control codes).", p.check.hidden, if p.check.hidden == 1 { "" } else { "s" }));
-            }
-            (
-                "Confirm paste".into(),
-                body,
-                None,
-                "Enter: paste   ·   Esc: cancel".into(),
-            )
+            // The card's words (APP-111): a safety surface, with the English original under an unreviewed draft.
+            let card = crate::admin::paste_card(
+                p.check.lines,
+                p.check.breaks > 0,
+                p.prod,
+                p.admin,
+                p.mirrored,
+                p.check.hidden,
+            );
+            original = card.original.map(|o| (o.title, o.body));
+            (card.text.title, card.text.body, None, card.text.hint)
         } else {
             return None;
         };
@@ -4227,6 +4225,15 @@ impl TerminalView {
                         .text_color(c(color::TEXT))
                         .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
                         .child(div().text_color(c(color::TEXT_SECONDARY)).child(body))
+                        .when_some(original, |d, (t, b)| {
+                            d.child(
+                                div()
+                                    .id("paste-original")
+                                    .max_h(px(120.0))
+                                    .overflow_y_scroll()
+                                    .child(crate::lang::original_block(Some(t), vec![b])),
+                            )
+                        })
                         .when_some(detail, |d, t| {
                             // The whole target, wrapped, in the terminal font: what opens is what you read.
                             d.child(
@@ -7481,7 +7488,7 @@ mod type_ahead_tests {
         type_line(&term, cx, "uptime", false);
         tx.try_send(Request::Failed(Failure::Other {
             message: "connection refused".into(),
-            category: "network",
+            kind: myxterm_ssh::ErrorKind::Network,
         }))
         .expect("queue");
         settle(cx);

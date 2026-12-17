@@ -60,7 +60,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 45] = [
+pub(crate) const SETTINGS: [SettingDef; 46] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -99,6 +99,27 @@ pub(crate) const SETTINGS: [SettingDef; 45] = [
             "accessibility",
         ],
         needs: Needs::Now,
+    },
+    // APP-111 (review M12): shown only while at least two languages are offered.
+    SettingDef {
+        id: "ui_language",
+        section: "Appearance",
+        label: "Language",
+        help: "The language of menus, buttons, dialogs and Settings. System follows the operating system's language when MyXterm has a translation a native speaker reviewed; otherwise English. Host names, commands, terminal output and the plates PROD, STG and ADMIN stay as they are. Applies at the next start.",
+        synonyms: &[
+            "language",
+            "translation",
+            "locale",
+            "english",
+            "russian",
+            "german",
+            "spanish",
+            "french",
+            "portuguese",
+            "ukrainian",
+            "chinese",
+        ],
+        needs: Needs::Restart,
     },
     SettingDef {
         id: "command_bar_pinned",
@@ -802,6 +823,7 @@ impl Workspace {
         match id {
             "theme" => self.theme_choice != d.theme,
             "ui_scale" => self.ui_scale != d.ui_scale,
+            "ui_language" => self.ui_language != d.ui_language,
             "command_bar_pinned" => self.bar_pinned != d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_auto_open" => self.files_auto != d.files_auto_open,
@@ -848,6 +870,7 @@ impl Workspace {
         match id {
             "theme" => return self.set_theme_choice(d.theme, window, cx),
             "ui_scale" => return self.set_ui_scale(d.ui_scale, cx),
+            "ui_language" => self.ui_language = d.ui_language,
             "command_bar_pinned" => self.bar_pinned = d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
             "files_auto_open" => self.files_auto = d.files_auto_open,
@@ -1091,6 +1114,27 @@ impl Workspace {
                             .copied()
                             .unwrap_or(myxterm_ui_scale::DEFAULT_PERCENT);
                         ws.set_ui_scale(percent, cx);
+                    },
+                )
+                .into_any_element()
+            }
+            "ui_language" => {
+                let choices = crate::lang::choices_here();
+                let labels: Vec<&'static str> = choices.iter().map(|c| c.label.as_str()).collect();
+                let choice = choices
+                    .iter()
+                    .position(|c| c.code == self.ui_language)
+                    .unwrap_or(0);
+                self.segments(
+                    "set-ui-language",
+                    &labels,
+                    choice,
+                    locked.is_none(),
+                    cx,
+                    |ws, i| {
+                        if let Some(c) = crate::lang::choices_here().get(i) {
+                            ws.ui_language = c.code.to_string();
+                        }
                     },
                 )
                 .into_any_element()
@@ -1964,7 +2008,8 @@ impl Workspace {
     ) -> impl IntoElement {
         let labels: Vec<gpui::SharedString> = labels
             .iter()
-            .map(|l| gpui::SharedString::from(*l))
+            // Borrowed, never copied (review M5).
+            .map(|l| gpui::SharedString::new_static(l))
             .collect();
         self.segments_of(group, labels, selected, enabled, cx, pick)
     }
@@ -1995,7 +2040,8 @@ impl Workspace {
     ) -> impl IntoElement {
         let labels: Vec<gpui::SharedString> = labels
             .iter()
-            .map(|l| gpui::SharedString::from(*l))
+            // Borrowed, never copied (review M5).
+            .map(|l| gpui::SharedString::new_static(l))
             .collect();
         self.segment_track(group, labels, selected, enabled, cx, Pick::Live(pick))
     }
@@ -2102,14 +2148,18 @@ impl Workspace {
 /// Rows that mean nothing on this platform stay out of the page: on macOS Ctrl+PgUp / Ctrl+PgDn switch no tabs, and
 /// ⌘C / ⌘V copy and paste while Ctrl+C / Ctrl+V always reach the program (TERM-127).
 fn shown_here(d: &SettingDef) -> bool {
+    if d.id == "ui_language" {
+        return crate::lang::row_shown(myxterm_l10n::catalog);
+    }
     !(crate::platform::IS_MAC
         && matches!(d.id, "ctrl_page_tabs" | "ctrl_c_copies" | "ctrl_v_pastes"))
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 45] = [
+const SETTING_RESET_IDS: [&str; 46] = [
     "reset-theme",
     "reset-ui-scale",
+    "reset-ui-language",
     "reset-pin",
     "reset-labels",
     "reset-ui-font",
@@ -2364,6 +2414,20 @@ mod tests {
         assert_eq!(p.lock_of("terminal_font_size"), None);
     }
 
+    /// APP-111 review M8: error texts name the Edit with setting by its path; the path is the row's own section and
+    /// label, so a renamed (or, later, translated) row can't leave the errors pointing at a place that isn't there.
+    #[test]
+    fn the_edit_with_path_is_the_rows_own() {
+        let d = SETTINGS
+            .iter()
+            .find(|d| d.id == "files_edit_with")
+            .expect("row");
+        assert_eq!(
+            crate::platform::EDIT_WITH_SETTING,
+            format!("Settings \u{203a} {} \u{203a} {}", d.section, d.label)
+        );
+    }
+
     #[test]
     fn only_rows_whose_change_waits_say_so() {
         let restart: Vec<&str> = SETTINGS
@@ -2371,7 +2435,7 @@ mod tests {
             .filter(|d| d.needs == Needs::Restart)
             .map(|d| d.id)
             .collect();
-        assert_eq!(restart, ["ui_font"]);
+        assert_eq!(restart, ["ui_language", "ui_font"]);
     }
 
     /// Issue #362 (Fable M10.1, M10.6): the VNC viewer program is one app-wide row that policy can lock, and it is set

@@ -863,8 +863,23 @@ impl Focusable for SessionEditor {
 /// One line under the engine checkbox: what the choice means.
 /// Under the X11 options (SSH-018).
 /// The "Legacy algorithms" group's text (#346): what they are for, the risk, and what MyXterm does and doesn't do.
-/// Issue #335: what the Forwards field takes and where each engine shows them.
-const FORWARDS_HINT: &str = "L local port → host:port, R server port → host:port, D SOCKS port; separated by `;`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with allow-network, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as -L/-R/-D and reports problems in the terminal.";
+/// Issue #335: what the Forwards field takes and where each engine shows them. The rule syntax (`L`, `R`, `D`, `;`,
+/// `allow-network`, `-L/-R/-D`) goes in as values, never as words of the text (APP-111 review M8): the user types
+/// them as they are in every language. Made once per language and kept (the row takes `&'static str`).
+fn forwards_hint() -> &'static str {
+    static MADE: [std::sync::OnceLock<String>; 9] = [const { std::sync::OnceLock::new() }; 9];
+    MADE[myxterm_l10n::current() as usize].get_or_init(|| {
+        myxterm_l10n::tr!(
+            "{l} local port \u{2192} host:port, {r} server port \u{2192} host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal.",
+            l = "L",
+            r = "R",
+            d = "D",
+            sep = ";",
+            allow = myxterm_sessions::ALLOW_NETWORK,
+            flags = "-L/-R/-D"
+        )
+    })
+}
 
 const LEGACY_HINT: &str = "Off unless a device offers nothing newer. They are weaker than the defaults, so turn on only what the device needs. Offered after every modern algorithm, for this host only (never a jump host), never turned on by themselves; the connection strip shows when they are allowed and when they are in use. 3DES is not offered.";
 
@@ -2868,7 +2883,7 @@ impl SessionEditor {
                         ),
                 )
                 .child(self.files_auto_choices(cx))
-                .child(Self::row("Forwards", self.input(Field::Forwards), Some(FORWARDS_HINT)))
+                .child(Self::row("Forwards", self.input(Field::Forwards), Some(forwards_hint())))
                 .child(self.legacy_group(cx)))
                 .into_any_element(),
             Page::Network => body
@@ -5197,6 +5212,21 @@ fn vnc_remember_note() -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    /// APP-111: the hint reads exactly as before in English, and the rule syntax stays as typed in every language.
+    #[test]
+    fn the_forwards_hint_reads_as_before_and_keeps_the_syntax() {
+        assert_eq!(
+            super::forwards_hint(),
+            "L local port \u{2192} host:port, R server port \u{2192} host:port, D SOCKS port; separated by `;`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with allow-network, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as -L/-R/-D and reports problems in the terminal."
+        );
+        myxterm_l10n::with_lang(myxterm_l10n::Lang::Pseudo, || {
+            let h = super::forwards_hint();
+            for kept in ["allow-network", "-L/-R/-D", "`;`", "SOCKS", "MyXterm"] {
+                assert!(h.contains(kept), "{kept} in {h}");
+            }
+        });
+    }
+
     #[test]
     fn a_tags_other_spellings_are_the_same_chip() {
         assert!(super::same_env("prod", " PRODUCTION "));

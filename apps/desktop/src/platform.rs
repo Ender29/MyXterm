@@ -193,6 +193,31 @@ pub fn match_title_bar(window: &gpui::Window, dark: bool) {
 }
 
 /// The user's home directory (`HOME`, or `USERPROFILE` on Windows).
+/// The user's preferred UI languages, most preferred first, as BCP 47-ish tags (APP-111). macOS: the Language & Region
+/// list; Windows: the user's preferred UI languages; Linux and BSD: `LANGUAGE` (a colon list, GNU gettext), then
+/// `LC_ALL`, `LC_MESSAGES`, `LANG`. Empty when nothing is set.
+pub fn preferred_languages() -> Vec<String> {
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
+        // LANGUAGE is ignored by gettext when the locale is C/POSIX; so here too.
+        let locale = env("LC_ALL").or_else(|| env("LC_MESSAGES")).or_else(|| env("LANG"));
+        let c = locale
+            .as_deref()
+            .is_some_and(|l| matches!(l.split(['.', '@']).next(), Some("C" | "POSIX")));
+        let mut out: Vec<String> = Vec::new();
+        if !c && let Some(list) = env("LANGUAGE") {
+            out.extend(list.split(':').filter(|s| !s.is_empty()).map(str::to_string));
+        }
+        out.extend(locale);
+        out
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        sys_locale::get_locales().collect()
+    }
+}
+
 pub fn home_dir() -> Option<std::path::PathBuf> {
     myxterm_paths::home_dir()
 }

@@ -1291,12 +1291,13 @@ impl AuthPane {
     }
 
     fn other_failure_view(&self) -> Option<gpui::Div> {
-        let Some(Failure::Other { message, category }) = &self.failure else {
+        let Some(Failure::Other { message, kind }) = &self.failure else {
             return None;
         };
-        if *category == "cancelled" {
+        if *kind == myxterm_ssh::ErrorKind::Cancelled {
             return None;
         }
+        let category = kind.as_str();
         Some(
             frame(self.prod)
                 .border_color(c(color::WARN))

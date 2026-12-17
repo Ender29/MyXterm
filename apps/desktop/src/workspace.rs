@@ -580,6 +580,10 @@ pub struct Workspace {
     tab_width: crate::app_settings::TabWidth,
     /// The one-time "running as administrator" note was shown (issue #360 M6).
     elevated_note_shown: bool,
+    /// Settings › Appearance › Language (APP-111): the saved choice, empty = system. Applies at the next start.
+    ui_language: String,
+    /// The one-time note about a draft translation of the system language was shown (review M13).
+    language_note_shown: bool,
     /// Settings › Appearance › Interface size, in percent (issue #347): the saved step. `MYXTERM_UI_SCALE` (QA) may
     /// have started the app at another size; choosing one here applies and saves it.
     ui_scale: u16,
@@ -959,6 +963,8 @@ impl Workspace {
             plus_session: settings.plus_session.clone(),
             tab_width: settings.tab_width,
             elevated_note_shown: settings.elevated_note_shown,
+            ui_language: settings.ui_language.clone(),
+            language_note_shown: settings.language_note_shown,
             ui_scale: myxterm_ui_scale::step_of(settings.ui_scale),
             vnc_viewer_input: {
                 // Only a path that passes the checks is used (Fable M10); one that no longer does is refused at launch.
@@ -1135,6 +1141,17 @@ impl Workspace {
         {
             ws.banner = Some(note.to_string());
             ws.elevated_note_shown = true;
+            ws.save_settings();
+        } else if let Some(note) = crate::lang::draft_note(
+            &crate::platform::preferred_languages(),
+            myxterm_l10n::current(),
+            myxterm_l10n::catalog,
+            ws.language_note_shown,
+        ) {
+            // APP-111 review M13: the system language has an unreviewed draft and the app runs in English: say where to
+            // switch, once per install. Same banner as above: not modal, no focus taken.
+            ws.banner = Some(note);
+            ws.language_note_shown = true;
             ws.save_settings();
         }
         // Layout checks (like MYXTERM_WINDOW): MYXTERM_OPEN=updates opens the Updates tab at start, and
@@ -2595,7 +2612,8 @@ impl Workspace {
     /// Remote closes name every host they disconnect (UI_SPEC §5, APP_REVIEW_R1 #14); Cancel is selected first.
     fn close_box(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let tabs = self.pending_tabs()?;
-        let sheet = self.close_sheet_text(&tabs, cx);
+        // Review M7: an unreviewed translation shows with its English original under it.
+        let sheet = crate::close_sheet::shown(|| self.close_sheet_text(&tabs, cx));
         let prod = sheet.prod;
         Some(
             div()
@@ -2720,7 +2738,7 @@ impl Workspace {
                                                     .flex_none()
                                                     .text_size(px(size::UI_SECONDARY))
                                                     .text_color(c(color::TEXT_TERTIARY))
-                                                    .child(format!("{} panes", h.panes)),
+                                                    .child(crate::close_sheet::panes_label(h.panes)),
                                             )
                                         }),
                                 );
@@ -2731,7 +2749,7 @@ impl Workspace {
                                         .pl(px(52.0))
                                         .text_size(px(size::UI_SECONDARY))
                                         .text_color(c(color::TEXT_TERTIARY))
-                                        .child(format!("and {} more", sheet.more)),
+                                        .child(crate::close_sheet::more_label(sheet.more)),
                                 );
                             }
                             d.child(list)
@@ -2743,15 +2761,23 @@ impl Workspace {
                                     .child(sheet.tail.clone()),
                             )
                         })
+                        .when_some(sheet.original.clone(), |d, o| {
+                            d.child(
+                                div()
+                                    .id("close-original")
+                                    .max_h(px(160.0))
+                                    .overflow_y_scroll()
+                                    .child(crate::lang::original_block(
+                                        Some(o.title),
+                                        vec![o.body, o.tail],
+                                    )),
+                            )
+                        })
                         .child(
                             div()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child(if prod {
-                                    "PROD · tab to Close, then ↩ · esc cancels"
-                                } else {
-                                    "tab to Close, then ↩ · esc cancels"
-                                }),
+                                .child(crate::close_sheet::keys_hint(prod)),
                         )
                         // Issue #227: where the question can be turned off (never for PROD, a quit or a Disconnect,
                         // which keep asking whatever the setting says).
@@ -2774,7 +2800,12 @@ impl Workspace {
                                 .items_center()
                                 .gap_3()
                                 .child(
-                                    Self::button("close-cancel", "close", "Cancel", false)
+                                    Self::button(
+                                        "close-cancel",
+                                        "close",
+                                        crate::close_sheet::cancel_button(),
+                                        false,
+                                    )
                                         .when(!self.close_on_confirm, |d| {
                                             d.shadow(theme::focus_ring())
                                         })
@@ -2790,13 +2821,12 @@ impl Workspace {
                                     Self::button_kind(
                                         "close-confirm",
                                         "close",
-                                        if self.pending_disconnect {
-                                            "Disconnect"
-                                        } else if self.pending_quit && sheet.hosts.is_empty() {
-                                            "Quit"
-                                        } else {
-                                            "Close and disconnect"
-                                        },
+                                        gpui::SharedString::new_static(
+                                            crate::close_sheet::confirm_button(
+                                                self.pending_disconnect,
+                                                self.pending_quit && sheet.hosts.is_empty(),
+                                            ),
+                                        ),
                                         ButtonKind::Danger,
                                     )
                                     // Destructive confirm: filled red when a PROD session is in it (DES-007 §5.9).
@@ -5935,7 +5965,8 @@ impl Workspace {
         Self::button_kind(
             id,
             icon_name,
-            label,
+            // Borrowed, never copied (review M5): a translated label is longer than SharedString's inline capacity.
+            gpui::SharedString::new_static(label),
             if primary {
                 ButtonKind::Primary
             } else {
@@ -7340,6 +7371,8 @@ impl Workspace {
             tab_width: self.tab_width,
             elevated_note_shown: self.elevated_note_shown,
             ui_scale: self.ui_scale,
+            ui_language: self.ui_language.clone(),
+            language_note_shown: self.language_note_shown,
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));

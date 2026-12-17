@@ -221,7 +221,7 @@ fn rdp_engine() -> Result<String, String> {
         .output()
         .map_err(|e| format!("can't start {}: {e}", engine.display()))?;
     let err = String::from_utf8_lossy(&out.stderr);
-    if out.status.code() == Some(2) && err.contains("started by MyXterm") {
+    if out.status.code() == Some(2) && err.contains(myxterm_remote_display::ENGINE_USAGE_MARKER) {
         Ok(format!("{} starts", engine.display()))
     } else {
         Err(format!(

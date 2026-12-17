@@ -93,25 +93,96 @@ pub fn excluded_label(prod: usize, admin: usize, included: bool, armed: bool) ->
     })
 }
 
-/// The paste card's opening sentence for the receiving pane's class.
+/// The paste card's opening sentence for the receiving pane's class. Whole sentences per class (never a fragment put
+/// into the middle of another sentence), counted with CLDR plural forms: a safety surface (UI translations, review M7).
 pub fn paste_card_body(lines: usize, trailing_break: bool, prod: bool, admin: bool) -> String {
-    let into = if prod {
-        " into a PROD session"
-    } else if admin {
-        " into an ADMIN shell (administrator rights)"
-    } else {
-        ""
-    };
     if (prod || admin) && lines <= 1 && trailing_break {
-        format!(
-            "You're about to paste{into}, and the text ends with a line break: it runs as soon as it arrives."
+        return if prod {
+            myxterm_l10n::tr!(
+                safety,
+                "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
+            )
+        } else {
+            myxterm_l10n::tr!(
+                safety,
+                "You're about to paste into an ADMIN shell (administrator rights), and the text ends with a line break: it runs as soon as it arrives."
+            )
+        }
+        .to_owned();
+    }
+    if prod {
+        myxterm_l10n::trn!(
+            safety,
+            n = lines,
+            one = "You're about to paste {n} line into a PROD session.",
+            other = "You're about to paste {n} lines into a PROD session."
+        )
+    } else if admin {
+        myxterm_l10n::trn!(
+            safety,
+            n = lines,
+            one = "You're about to paste {n} line into an ADMIN shell (administrator rights).",
+            other = "You're about to paste {n} lines into an ADMIN shell (administrator rights)."
         )
     } else {
-        format!(
-            "You're about to paste {lines} line{}{into}.",
-            if lines == 1 { "" } else { "s" }
+        myxterm_l10n::trn!(
+            safety,
+            n = lines,
+            one = "You're about to paste {n} line.",
+            other = "You're about to paste {n} lines."
         )
     }
+}
+
+/// The paste confirmation card's words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PasteCard {
+    pub title: String,
+    pub body: String,
+    pub hint: String,
+}
+
+/// The whole paste card: [`paste_card_body`], then where the paste came from (multi-input) and what is hidden in it.
+/// Built for the screen: an unreviewed translation comes with its English original (review M7).
+pub fn paste_card(
+    lines: usize,
+    trailing_break: bool,
+    prod: bool,
+    admin: bool,
+    mirrored: bool,
+    hidden: usize,
+) -> myxterm_l10n::Modal<PasteCard> {
+    myxterm_l10n::modal(|| {
+        let mut body = paste_card_body(lines, trailing_break, prod, admin);
+        if mirrored {
+            body = crate::lang::sentences(
+                &body,
+                myxterm_l10n::tr!(safety, "Multi-input sent it from another pane."),
+            );
+        }
+        if hidden > 0 {
+            body = crate::lang::sentences(
+                &body,
+                &myxterm_l10n::trn!(
+                    safety,
+                    n = hidden,
+                    one = "It contains {n} hidden or control character (zero-width, bidi or control codes).",
+                    other = "It contains {n} hidden or control characters (zero-width, bidi or control codes)."
+                ),
+            );
+        }
+        PasteCard {
+            title: myxterm_l10n::tr!(safety, "Confirm paste").to_owned(),
+            body,
+            // The keys are the bound keys' names, never part of a translation (review M7 rule 6).
+            hint: myxterm_l10n::tr!(
+                safety,
+                "{enter}: paste   \u{b7}   {esc}: cancel",
+                enter = "Enter",
+                esc = "Esc"
+            ),
+        }
+    })
 }
 
 #[cfg(test)]
@@ -268,6 +339,61 @@ mod tests {
             paste_card_body(2, false, false, false),
             "You're about to paste 2 lines."
         );
+    }
+
+    /// APP-111 (review M12): the whole card reads exactly as before in English, and has no original there.
+    #[test]
+    fn the_paste_card_reads_as_before_in_english() {
+        let c = paste_card(3, true, true, false, true, 2);
+        assert_eq!(c.original, None);
+        assert_eq!(c.text.title, "Confirm paste");
+        assert_eq!(
+            c.text.body,
+            "You're about to paste 3 lines into a PROD session. Multi-input sent it from another pane. It contains 2 \
+             hidden or control characters (zero-width, bidi or control codes)."
+        );
+        assert_eq!(c.text.hint, "Enter: paste   \u{b7}   Esc: cancel");
+        let c = paste_card(1, true, false, true, false, 1);
+        assert_eq!(
+            c.text.body,
+            "You're about to paste into an ADMIN shell (administrator rights), and the text ends with a line break: \
+             it runs as soon as it arrives. It contains 1 hidden or control character (zero-width, bidi or control \
+             codes)."
+        );
+        assert_eq!(paste_card_body(1, false, false, false), "You're about to paste 1 line.");
+        assert_eq!(
+            paste_card_body(1, true, true, false),
+            "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it \
+             arrives."
+        );
+        assert_eq!(
+            paste_card_body(0, true, false, false),
+            "You're about to paste 0 lines."
+        );
+    }
+
+    /// APP-111 (review M7): in Russian, the unreviewed draft of the card comes with the English original; the
+    /// plates PROD and ADMIN stay as they are in the draft.
+    #[test]
+    fn the_paste_card_draft_comes_with_its_original() {
+        myxterm_l10n::with_lang(myxterm_l10n::Lang::Ru, || {
+            let c = paste_card(2, false, true, false, false, 0);
+            assert!(c.text.body.contains("PROD"), "{}", c.text.body);
+            assert_ne!(c.text.body, "You're about to paste 2 lines into a PROD session.");
+            let o = c.original.expect("an unreviewed draft has its original");
+            assert_eq!(o.body, "You're about to paste 2 lines into a PROD session.");
+            assert_eq!(o.title, "Confirm paste");
+            // Outside a modal surface, safety text in a draft language is English.
+            assert_eq!(
+                paste_card_body(2, false, true, false),
+                "You're about to paste 2 lines into a PROD session."
+            );
+        });
+        // The pseudo-locale: every word wrapped, the plates and the count untouched.
+        myxterm_l10n::with_lang(myxterm_l10n::Lang::Pseudo, || {
+            let c = paste_card(5, false, false, true, false, 0);
+            assert!(c.text.body.starts_with('\u{27e6}') && c.text.body.contains("ADMIN") && c.text.body.contains('5'));
+        });
     }
 
     /// T12 / M7: an elevated MyXterm never widens the window's message filter to let drag and drop from a lower

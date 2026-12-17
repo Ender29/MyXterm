@@ -28,6 +28,7 @@ mod host_index_reference;
 mod interface_size;
 mod keys;
 mod keys_view;
+mod lang;
 mod list_picker;
 mod nettools_view;
 mod page_scroll;
@@ -596,6 +597,9 @@ fn main() {
     }
     // Interface size (issue #347): the platform GPUI runs on is wrapped so the whole interface is drawn at the user's
     // factor; read before the first window. At 100 % the wrapper changes nothing.
+    // The UI language (APP-111): once, before the first frame, in the GUI path only. Tests and every helper and CLI path
+    // above stay English (review M11).
+    lang::install_at_start();
     let factor = interface_size::startup_factor(app_settings::saved_ui_scale());
     let platform = myxterm_ui_scale::ScaledPlatform::new(
         gpui_platform::current_platform(false),

@@ -339,6 +339,13 @@ pub struct Settings {
         skip_serializing_if = "is_default_ui_scale"
     )]
     pub ui_scale: u16,
+    /// "Language" (APP-111): a language code (`ru`, `pt-BR` …) chosen in Settings, or empty to follow the system.
+    /// Applied at the next start. Read before the first window ([`saved_ui_language`]); not written while empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ui_language: String,
+    /// The one-time note that a draft translation of the system language exists (APP-111, review M13).
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub language_note_shown: bool,
 }
 
 fn default_ui_scale() -> u16 {
@@ -575,6 +582,8 @@ impl Default for Settings {
             tab_width: TabWidth::Normal,
             elevated_note_shown: false,
             ui_scale: default_ui_scale(),
+            ui_language: String::new(),
+            language_note_shown: false,
         }
     }
 }
@@ -880,6 +889,16 @@ pub fn saved_ui_scale() -> u16 {
         .and_then(|t| t.parse::<toml::Table>().ok())
         .map_or(default_ui_scale(), |t| lenient(&t).0.ui_scale);
     myxterm_ui_scale::step_of(saved)
+}
+
+/// The language chosen in Settings, as saved on disk (read once, before the first window). Empty (follow the system)
+/// on any problem.
+pub fn saved_ui_language() -> String {
+    path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .map(|t| lenient(&t).0.ui_language)
+        .unwrap_or_default()
 }
 
 /// Writes `settings.toml` (see the module notes). A read-only portable folder saves nothing (the startup banner says so).

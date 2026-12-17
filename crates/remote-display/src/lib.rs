@@ -27,5 +27,10 @@ pub mod pointer;
 pub mod relay;
 pub mod supervisor;
 
+/// What an engine started by hand (without `--engine`) prints in its one-line refusal, before it exits with the usage
+/// code. The app's self-check looks for exactly this (APP-111 review M9: a protocol-like match on text shares one
+/// constant instead of two copies of an English sentence). Plain ASCII, never translated: engines have no UI language.
+pub const ENGINE_USAGE_MARKER: &str = "is started by MyXterm, not by hand.";
+
 pub use fit::Fit;
 pub use framebuffer::{Damage, Framebuffer, Rect};
