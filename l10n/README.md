@@ -58,6 +58,7 @@ approved language; a draft language is chosen in Settings › Appearance › Lan
 ```sh
 cargo xtask l10n extract          # after changing English text in the code
 cargo xtask l10n check            # what CI runs: index current, catalogs valid, dependency rule
+cargo xtask l10n check --strict   # also fail on the style errors below (until the catalogs are clean, CI runs it without)
 cargo xtask l10n audit            # no bare UI text in the migrated files
 cargo xtask l10n status           # per language: translated, reviewed, draft, stale
 cargo xtask l10n carry OLD NEW    # an English edit that kept the meaning: move the translations
@@ -67,3 +68,21 @@ MYXTERM_LANG=ru cargo run -p myxterm-desktop   # try a language that is not offe
 
 An entry whose key is no longer in `source.toml` is stale: the English changed, so English shows until someone
 translates the new text (or the PR that changed it ran `carry` because the meaning stayed the same).
+
+## Style checks (`cargo xtask l10n check`)
+
+Error level: they fail `check --strict`; without `--strict` they are only counted. The plan is to make them the default
+once the catalogs pass.
+
+- **Button glossary (all languages).** A `button` message whose English is Save, Cancel, Delete, Close, Connect,
+  Disconnect, Overwrite, Skip, Rename, Copy, Paste, OK or Open has one translation in a language, whatever its `ctx`.
+  The most used one is the term. An entry that says something else needs a `comment` in the catalog entry that
+  explains why.
+- **zh-CN punctuation.** No ASCII `, . : ; ? ! ( )` directly after a Han character (use `，。：；？！（）`); no 「」
+  or 『』 (use “ ” and ‘ ’). Not checked: placeholders, `...` (the ellipsis check owns it), a dot that starts a file
+  name (`文件.txt`), and the keyword lists (`ctx` ending in "search words"), which are matched, never shown, and keep
+  ASCII commas and Latin words. The quote rule holds there too.
+- **zh-CN spacing (warning).** One space between a Han character and a Latin letter or digit, in both directions;
+  boundaries next to a `{placeholder}` and keyword lists are ignored.
+- **Length (warning, a count per language).** A button, or a menu item (`ctx` naming a menu, not a menu title),
+  whose translation is over 160 % of the English characters and over 12 characters. `--strict` lists them.
