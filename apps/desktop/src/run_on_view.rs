@@ -1672,8 +1672,8 @@ impl Drop for RunOnView {
             let reason = if in_flight.is_empty() {
                 "tab closed".to_string() // l10n: not-ui recorded in the audit record
             } else {
-                // l10n: not-ui recorded in the audit record
                 format!(
+                    // l10n: not-ui recorded in the audit record
                     "tab closed during the run; outcome unknown or not started on: {}",
                     in_flight.join(", ")
                 )
