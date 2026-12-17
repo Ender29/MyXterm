@@ -360,6 +360,9 @@ enum MenuTarget {
     Tab(u64),
     /// The tab strip's empty area and the Hosts tab: new terminal / session / connect.
     Strip,
+    /// The "+" button's menu (issue #356): the strip's commands and these recent saved sessions (ids, captured when
+    /// the menu opened, so a session opened meanwhile can't shift a row onto another host).
+    Plus(Vec<String>),
 }
 
 /// DES-007 §5.1.
@@ -564,6 +567,9 @@ pub struct Workspace {
     /// "Copy on select" and "Paste with the mouse" (TERM-124), app-wide, both off by default.
     copy_on_select: bool,
     mouse_paste: crate::app_settings::MousePaste,
+    /// "New tab button" (issue #356): what a click on "+" opens, and the saved session for `PlusOpens::Saved`.
+    plus_opens: crate::app_settings::PlusOpens,
+    plus_session: Option<String>,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
     ctrl_page_tabs: bool,
     /// "Confirm closing live sessions" (issue #227), on by default. Off: non-PROD live sessions close without the
@@ -931,6 +937,8 @@ impl Workspace {
                 crate::terminal_view::set_mouse_paste(settings.mouse_paste);
                 settings.mouse_paste
             },
+            plus_opens: settings.plus_opens,
+            plus_session: settings.plus_session.clone(),
             ctrl_page_tabs: {
                 crate::terminal_view::set_ctrl_page_tabs(settings.ctrl_page_switches_tabs);
                 settings.ctrl_page_switches_tabs
@@ -4080,6 +4088,7 @@ impl Workspace {
             let fixed = lead
                 + home.map_or(0.0, |_| ov::HOME_W + ov::TAB_GAP)
                 + ov::NEW_TAB_W
+                + ov::PLUS_MENU_W
                 + self.tab_bar_tail_w(window);
             ov::plan(n_tabs, home, self.active, avail, fixed)
                 .unwrap_or_else(|| (0..n_tabs).collect())
@@ -4396,24 +4405,57 @@ impl Workspace {
                     .child(icon("chevron-down", 12.0, color::TEXT_TERTIARY)),
             );
         }
+        let (plus_tip, plus_keys) = self.plus_tooltip();
         bar.child(
-            div()
-                .id("new-tab")
+            focusable(div().id("new-tab").debug_selector(|| "new-tab".into()))
                 .flex_none()
-                .size(px(28.0))
+                .size(px(crate::tab_overflow::NEW_TAB_W))
                 .flex()
                 .items_center()
                 .justify_center()
                 .rounded(px(size::R_MD))
                 .cursor_pointer()
                 .hover(|s| s.bg(c(color::HOVER)))
-                .on_click(cx.listener(|ws, _, window, cx| ws.open_local(window, cx)))
-                // It opens a new local shell, not a copy of the current tab or a host picker: say so.
-                .tooltip(crate::files_panel::tip(
-                    "New local terminal",
-                    crate::platform::keys(&["⌘", "T"], &["Ctrl", "Shift", "T"]),
-                ))
+                .on_click(cx.listener(|ws, _, window, cx| ws.plus_click(window, cx)))
+                // Issue #356: the right click offers every way to open a tab, as the arrow does.
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(|ws, ev: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        ws.open_plus_menu(ev.position, false, window, cx);
+                    }),
+                )
+                // Says what it opens (the setting), never a guess.
+                .tooltip(crate::files_panel::tip(plus_tip, plus_keys))
                 .child(icon("plus", 16.0, color::TEXT_SECONDARY)),
+        )
+        .child(
+            focusable(
+                div()
+                    .id("new-tab-menu")
+                    .debug_selector(|| "new-tab-menu".into()),
+            )
+            .flex_none()
+            .w(px(crate::tab_overflow::PLUS_MENU_W))
+            .h(px(28.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(size::R_MD))
+            .cursor_pointer()
+            .hover(|s| s.bg(c(color::HOVER)))
+            .on_click(cx.listener(|ws, ev: &gpui::ClickEvent, window, cx| {
+                let (at, keyboard) = match ev {
+                    gpui::ClickEvent::Keyboard(k) => (k.bounds.bottom_left(), true),
+                    _ => (ev.position(), false),
+                };
+                ws.open_plus_menu(at, keyboard, window, cx);
+            }))
+            .tooltip(crate::files_panel::tip(
+                "Open a terminal, a new session, or a recent saved session",
+                &[],
+            ))
+            .child(icon("chevron-down", 12.0, color::TEXT_TERTIARY)),
         )
         .child(self.tab_bar_tail(window, cx))
     }
@@ -6948,6 +6990,8 @@ impl Workspace {
                 .colors
                 .map(|c| c.to_words())
                 .unwrap_or_default(),
+            plus_opens: self.plus_opens,
+            plus_session: self.plus_session.clone(),
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));
@@ -7233,7 +7277,10 @@ impl Workspace {
     fn context_menu(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let m = self.menu.as_ref()?;
         // The tab and strip menus own the keyboard (TAB_MENU_R1 M3); the others keep their row-focus model.
-        let owns_keys = matches!(m.target, MenuTarget::Tab(_) | MenuTarget::Strip);
+        let owns_keys = matches!(
+            m.target,
+            MenuTarget::Tab(_) | MenuTarget::Strip | MenuTarget::Plus(_)
+        );
         // DES-007 §5.8 / R3 M1: as wide as its rows, 200 to 320 px.
         let mut items = div()
             .min_w(px(200.0))
@@ -7516,7 +7563,7 @@ impl Workspace {
                         });
                 }
             }
-            MenuTarget::Tab(_) | MenuTarget::Strip => {
+            MenuTarget::Tab(_) | MenuTarget::Strip | MenuTarget::Plus(_) => {
                 items = self.tab_menu_items(items, &m.target, cx);
             }
             MenuTarget::Menu(which) => {
@@ -11461,5 +11508,125 @@ mod window_drag_ui_tests {
                 "{w}x{h}: {strip:?}"
             );
         }
+    }
+}
+
+/// Issue #356: what "+" opens, and its menu (right click on "+", or its arrow).
+#[cfg(test)]
+mod plus_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Modifiers, TestAppContext, VisualTestContext};
+
+    #[test]
+    fn plus_follows_its_setting_and_its_menu_lists_recent_sessions() {
+        in_profile("workspace::plus_ui_tests::plus_menu");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by plus_follows_its_setting_and_its_menu_lists_recent_sessions"]
+    fn plus_menu(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 3);
+        let ids: Vec<String> = ws.read_with(cx, |ws, _| {
+            ws.store
+                .as_ref()
+                .expect("store")
+                .entries()
+                .iter()
+                .map(|e| e.id.clone())
+                .collect()
+        });
+        assert_eq!(ids.len(), 3);
+        // Two recent saved sessions and one that was deleted since.
+        ws.update(cx, |ws, _| {
+            ws.recent = vec![ids[2].clone(), "deleted-id".into(), ids[0].clone()];
+        });
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+        let plus = cx.debug_bounds("new-tab").expect("the + button").center();
+        let target = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| ws.menu.as_ref().map(|m| m.target.clone()))
+        };
+        // A right click on "+": the three commands and the two saved sessions, newest first.
+        cx.simulate_mouse_down(plus, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(plus, MouseButton::Right, Modifiers::none());
+        cx.run_until_parked();
+        let t = target(&ws, cx).expect("the + menu");
+        assert!(
+            matches!(&t, MenuTarget::Plus(v) if *v == vec![ids[2].clone(), ids[0].clone()]),
+            "recent saved sessions only"
+        );
+        let labels: Vec<String> = ws.read_with(cx, |ws, cx| {
+            ws.menu_rows(&t, cx).into_iter().map(|r| r.label).collect()
+        });
+        assert_eq!(
+            labels,
+            [
+                "New local terminal",
+                "New session…",
+                "Connect…",
+                "imported-002",
+                "imported-000"
+            ]
+        );
+        // It owns the keyboard: Esc closes it.
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(target(&ws, cx).is_none());
+        // The arrow next to "+" opens the same menu, and its keys work: C is Connect….
+        let arrow = cx.debug_bounds("new-tab-menu").expect("the arrow").center();
+        cx.simulate_click(arrow, Modifiers::none());
+        cx.run_until_parked();
+        assert!(matches!(target(&ws, cx), Some(MenuTarget::Plus(_))));
+        cx.simulate_keystrokes("c");
+        cx.run_until_parked();
+        assert!(target(&ws, cx).is_none());
+        assert!(ws.read_with(cx, |ws, _| ws.palette.is_some()), "Connect…");
+        ws.update(cx, |ws, cx| {
+            ws.palette = None;
+            cx.notify();
+        });
+        // A click on "+" does what the setting says.
+        let click = |ws: &Entity<Workspace>,
+                     cx: &mut VisualTestContext,
+                     opens: crate::app_settings::PlusOpens,
+                     session: Option<String>| {
+            ws.update(cx, |ws, cx| {
+                ws.plus_opens = opens;
+                ws.plus_session = session;
+                ws.palette = None;
+                ws.editor = None;
+                ws.toasts.clear();
+                cx.notify();
+            });
+            cx.run_until_parked();
+            cx.simulate_click(plus, Modifiers::none());
+            cx.run_until_parked();
+            // The note shows as a toast.
+            ws.read_with(cx, |ws, _| {
+                (
+                    ws.palette.is_some(),
+                    ws.editor.is_some(),
+                    ws.toasts.last().map(|t| t.text.clone()),
+                )
+            })
+        };
+        use crate::app_settings::PlusOpens;
+        assert_eq!(
+            click(&ws, cx, PlusOpens::Connect, None),
+            (true, false, None)
+        );
+        assert_eq!(
+            click(&ws, cx, PlusOpens::NewSession, None),
+            (false, true, None)
+        );
+        // A saved session that is gone: the host picker and a note, nothing opened in its place.
+        let tabs = ws.read_with(cx, |ws, _| ws.tabs.len());
+        let (palette, editor, info) = click(&ws, cx, PlusOpens::Saved, Some("deleted-id".into()));
+        assert!(palette && !editor);
+        assert!(info.is_some_and(|i| i.contains("no longer exists")));
+        assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs);
+        let (palette, _, info) = click(&ws, cx, PlusOpens::Saved, None);
+        assert!(palette);
+        assert!(info.is_some_and(|i| i.contains("No saved session is chosen")));
     }
 }

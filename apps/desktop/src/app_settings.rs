@@ -34,6 +34,35 @@ pub enum RdpClient {
     System,
 }
 
+/// What a click on the tab strip's "+" opens (issue #356). A right click on "+", or its arrow, offers all of them
+/// and the recent saved sessions whatever this says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum PlusOpens {
+    /// A new local terminal (as before).
+    #[default]
+    Local,
+    /// The New session… editor.
+    NewSession,
+    /// Connect… (the host picker).
+    Connect,
+    /// One saved session ([`Settings::plus_session`]); the host picker when it is gone.
+    Saved,
+}
+
+impl PlusOpens {
+    pub const ALL: [PlusOpens; 4] = [
+        PlusOpens::Local,
+        PlusOpens::NewSession,
+        PlusOpens::Connect,
+        PlusOpens::Saved,
+    ];
+}
+
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
 fn is_builtin_vnc(c: &VncClient) -> bool {
     *c == VncClient::Builtin
 }
@@ -272,6 +301,12 @@ pub struct Settings {
     /// scheme's own colours.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub terminal_colors: Vec<String>,
+    /// "New tab button" (issue #356): what a click on "+" opens. Local terminal by default.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub plus_opens: PlusOpens,
+    /// The saved session "+" opens with [`PlusOpens::Saved`] (its id; no secrets).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plus_session: Option<String>,
 }
 
 fn is_auto_scheme(s: &TerminalScheme) -> bool {
@@ -446,7 +481,7 @@ pub fn logging_allowed() -> Result<(), &'static str> {
 }
 
 /// How many recent sessions the Hosts page shows.
-pub const RECENT_MAX: usize = 6;
+pub const RECENT_MAX: usize = 8;
 
 /// `id` becomes the newest recent session (deduplicated, capped).
 pub fn push_recent(list: &mut Vec<String>, id: &str) {
@@ -494,6 +529,8 @@ impl Default for Settings {
             terminal_scheme: TerminalScheme::Auto,
             files_edit_with: String::new(),
             terminal_colors: Vec::new(),
+            plus_opens: PlusOpens::Local,
+            plus_session: None,
         }
     }
 }
@@ -900,6 +937,40 @@ mod tests {
         assert!(again.ctrl_c_copies && again.ctrl_v_pastes);
     }
 
+    /// Issue #356: "+" opens a local terminal by default, and nothing about it is written until it is changed.
+    #[test]
+    fn the_plus_button_opens_a_local_terminal_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert_eq!(
+            (d.plus_opens, d.plus_session.as_deref()),
+            (PlusOpens::Local, None)
+        );
+        let written = toml::to_string(&d).expect("write");
+        assert!(!written.contains("plus_"), "{written}");
+        let s: Settings =
+            toml::from_str("plus_opens = \"saved\"\nplus_session = \"s-1\"").expect("saved");
+        assert_eq!(
+            (s.plus_opens, s.plus_session.as_deref()),
+            (PlusOpens::Saved, Some("s-1"))
+        );
+        let back = toml::to_string(&s).expect("write");
+        assert!(back.contains("plus_opens = \"saved\""), "{back}");
+        for (text, want) in [
+            ("new-session", PlusOpens::NewSession),
+            ("connect", PlusOpens::Connect),
+            ("local", PlusOpens::Local),
+        ] {
+            let s: Settings = toml::from_str(&format!("plus_opens = \"{text}\"")).expect(text);
+            assert_eq!(s.plus_opens, want);
+        }
+        // A value from a newer build drops only that key.
+        let table: toml::Table =
+            toml::from_str("plus_opens = \"tomorrow\"\ntheme = \"light\"").expect("t");
+        let (read, bad) = lenient(&table);
+        assert_eq!(read.plus_opens, PlusOpens::Local);
+        assert_eq!(bad, vec!["plus_opens".to_string()]);
+    }
+
     #[test]
     fn copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip() {
         let d = Settings::default();
@@ -986,10 +1057,11 @@ mod tests {
     #[test]
     fn recent_sessions_are_newest_first_unique_and_capped() {
         let mut r = Vec::new();
-        for id in ["a", "b", "c", "a", "d", "e", "f", "g"] {
+        for id in ["a", "b", "c", "a", "d", "e", "f", "g", "h", "i", "j"] {
             push_recent(&mut r, id);
         }
-        assert_eq!(r, ["g", "f", "e", "d", "a", "c"]);
+        // At most eight (the "+" menu lists eight, issue #356).
+        assert_eq!(r, ["j", "i", "h", "g", "f", "e", "d", "a"]);
         let s: Settings = toml::from_str("").expect("empty");
         assert!(s.recent.is_empty());
     }

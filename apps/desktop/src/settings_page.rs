@@ -24,6 +24,14 @@ const MOUSE_PASTE_LABELS: [&str; crate::app_settings::MousePaste::ALL.len()] = [
     "Right: copy or paste",
 ];
 
+/// The "New tab button (+)" choices, in [`crate::app_settings::PlusOpens::ALL`] order (checked when compiling).
+const PLUS_OPENS_LABELS: [&str; crate::app_settings::PlusOpens::ALL.len()] = [
+    "Local terminal",
+    "New session\u{2026}",
+    "Connect\u{2026}",
+    "Saved session",
+];
+
 /// One setting's schema row. `synonyms` make it findable by the words people actually type.
 pub(crate) struct SettingDef {
     pub id: &'static str,
@@ -34,7 +42,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 41] = [
+pub(crate) const SETTINGS: [SettingDef; 42] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -504,6 +512,24 @@ pub(crate) const SETTINGS: [SettingDef; 41] = [
         synonyms: &["clipboard", "copy", "paste", "rdp", "remote desktop"],
         needs: Needs::Reconnect,
     },
+    // Issue #356.
+    SettingDef {
+        id: "plus_opens",
+        section: "Workspaces",
+        label: "New tab button (+)",
+        help: "What a click on \u{201c}+\u{201d} in the tab strip opens: a local terminal, New session\u{2026}, Connect\u{2026} (pick a host), or one saved session, chosen below from the sessions you opened recently (an open one is shown, not opened twice). A right click on \u{201c}+\u{201d}, or the arrow next to it, offers all of these and your recent saved sessions, whatever this says.",
+        synonyms: &[
+            "plus",
+            "+",
+            "new tab",
+            "tab strip",
+            "button",
+            "default",
+            "open",
+            "saved session",
+        ],
+        needs: Needs::Now,
+    },
     // WS-001 / SESS-102 (WORKSPACES_R1): PROD never connects by itself; that is not a setting.
     SettingDef {
         id: "restore_last_session",
@@ -724,6 +750,7 @@ impl Workspace {
             "vnc_client" => self.vnc_client != d.vnc_client,
             "rdp_clipboard" => self.rdp_clipboard != d.rdp_clipboard,
             "restore_last_session" => self.restore_last != d.restore_last_session,
+            "plus_opens" => self.plus_opens != d.plus_opens || self.plus_session != d.plus_session,
             "option_as_meta" => self.option_as_meta != d.option_as_meta,
             "connect_restored" => self.connect_restored != d.connect_restored,
             "open_many_cold" => self.open_many_cold != d.open_many_cold,
@@ -794,6 +821,10 @@ impl Workspace {
                 window.refresh();
             }
             "recent" => self.recent.clear(),
+            "plus_opens" => {
+                self.plus_opens = d.plus_opens;
+                self.plus_session = d.plus_session;
+            }
             "log_sessions" => self.log_settings.enabled = d.logging.enabled,
             "log_folder" | "log_template" => {
                 let folder = id == "log_folder";
@@ -1248,6 +1279,9 @@ impl Workspace {
                     |ws, _, cx| ws.toggle_tree_lock(cx),
                 )
                 .into_any_element(),
+            "plus_opens" => self
+                .plus_opens_control(locked.is_none(), cx)
+                .into_any_element(),
             "recent" => div()
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(format!("{} saved", self.recent.len()))
@@ -1630,11 +1664,99 @@ impl Workspace {
         track
     }
 
+    /// The "New tab button (+)" row (issue #356): what "+" opens and, for a saved session, which one (from the
+    /// recent saved sessions, plus the chosen one if it isn't among them).
+    fn plus_opens_control(&self, enabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        use crate::app_settings::PlusOpens;
+        let choice = PlusOpens::ALL
+            .iter()
+            .position(|c| *c == self.plus_opens)
+            .unwrap_or(0);
+        let mut col = div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(px(6.0))
+            .child(self.segments(
+                "set-plus",
+                &PLUS_OPENS_LABELS,
+                choice,
+                enabled,
+                cx,
+                |ws, i| {
+                    ws.plus_opens = PlusOpens::ALL.get(i).copied().unwrap_or_default();
+                    // Choosing "Saved session" takes the newest recent one until another is picked.
+                    if ws.plus_opens == PlusOpens::Saved && ws.plus_session.is_none() {
+                        ws.plus_session = ws.plus_choices().first().cloned();
+                    }
+                },
+            ));
+        if self.plus_opens == PlusOpens::Saved {
+            let ids = self.plus_choices();
+            if ids.is_empty() {
+                col = col.child(
+                    div()
+                        .text_size(px(size::CAPTION))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child("Open a saved session once to choose it here. Until then \u{201c}+\u{201d} opens Connect\u{2026}."),
+                );
+            } else {
+                let names: Vec<gpui::SharedString> = ids
+                    .iter()
+                    .filter_map(|id| self.stored_session(id).map(|e| e.name.clone().into()))
+                    .collect();
+                let selected = ids
+                    .iter()
+                    .position(|id| self.plus_session.as_deref() == Some(id.as_str()))
+                    .unwrap_or(usize::MAX);
+                col = col.child(self.segments_of(
+                    "set-plus-session",
+                    names,
+                    selected,
+                    enabled,
+                    cx,
+                    |ws, i| ws.plus_session = ws.plus_choices().get(i).cloned(),
+                ));
+            }
+        }
+        col
+    }
+
+    /// The sessions the "+" setting can pick: the chosen one first when it is still saved but no longer recent, then
+    /// the recent saved sessions.
+    fn plus_choices(&self) -> Vec<String> {
+        let mut ids = self.plus_sessions();
+        if let Some(id) = self.plus_session.as_deref()
+            && self.stored_session(id).is_some()
+            && !ids.iter().any(|i| i == id)
+        {
+            ids.insert(0, id.to_string());
+        }
+        ids
+    }
+
     /// A segmented choice (like the theme picker); `pick` sets the setting, which is then saved.
     pub(super) fn segments(
         &self,
         group: &'static str,
         labels: &[&'static str],
+        selected: usize,
+        enabled: bool,
+        cx: &mut Context<Self>,
+        pick: fn(&mut Workspace, usize),
+    ) -> impl IntoElement {
+        let labels: Vec<gpui::SharedString> = labels
+            .iter()
+            .map(|l| gpui::SharedString::from(*l))
+            .collect();
+        self.segments_of(group, labels, selected, enabled, cx, pick)
+    }
+
+    /// [`Self::segments`] with labels made at run time (session names). `selected` past the end: none is.
+    pub(super) fn segments_of(
+        &self,
+        group: &'static str,
+        labels: Vec<gpui::SharedString>,
         selected: usize,
         enabled: bool,
         cx: &mut Context<Self>,
@@ -1649,7 +1771,7 @@ impl Workspace {
             .rounded(px(size::R_LG))
             .bg(c(theme::segment_track()))
             .when(!enabled, |d| d.opacity(0.45));
-        for (i, label) in labels.iter().enumerate() {
+        for (i, label) in labels.into_iter().enumerate() {
             let on = i == selected;
             track = track.child(
                 focusable(div().id((group, i)))
@@ -1679,7 +1801,7 @@ impl Workspace {
                             cx.notify();
                         }))
                     })
-                    .child(*label),
+                    .child(label),
             );
         }
         track
@@ -1733,7 +1855,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 41] = [
+const SETTING_RESET_IDS: [&str; 42] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -1769,6 +1891,7 @@ const SETTING_RESET_IDS: [&str; 41] = [
     "reset-rdp-tab",
     "reset-vnc-client",
     "reset-rdp-clipboard",
+    "reset-plus",
     "reset-restore-last",
     "reset-connect-restored",
     "reset-open-cold",

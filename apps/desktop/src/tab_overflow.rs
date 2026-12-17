@@ -8,8 +8,10 @@ pub(crate) const TAB_MIN: f32 = 96.0;
 pub(crate) const TAB_GAP: f32 = 4.0;
 /// The pinned Hosts tab (icon only).
 pub(crate) const HOME_W: f32 = 32.0;
-/// The "+" new-local-terminal button.
+/// The "+" new-tab button.
 pub(crate) const NEW_TAB_W: f32 = 28.0;
+/// The arrow after "+" that opens its menu (issue #356).
+pub(crate) const PLUS_MENU_W: f32 = 16.0;
 /// The "N open" button with its chevron ("100 open" at 12 px, padding included).
 pub(crate) const OVERFLOW_W: f32 = 84.0;
 
