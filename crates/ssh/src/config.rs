@@ -5,7 +5,9 @@ use crate::proxy::Proxy;
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// Which authentication methods may be tried on a hop. Order is fixed: agent, key files, password, keyboard-interactive.
+/// Which authentication methods may be tried on a hop. Order is fixed: agent, key files, keyboard-interactive,
+/// password. Keyboard-interactive comes before password (#359, as in OpenSSH and PuTTY): a server that offers both and
+/// needs a second factor asks it only through keyboard-interactive. Each method is tried only if the server offers it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AuthMethods {
     pub agent: bool,

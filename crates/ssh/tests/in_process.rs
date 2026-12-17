@@ -294,6 +294,112 @@ async fn keyboard_interactive_rounds_are_unverified_and_one_attempt() {
     }
 }
 
+/// The menu of the #359 report (a 4-item choice of how the code is sent).
+const MENU: &str = "Select how you want to receive the verification code: 1. SMS and email 2. SMS 3. Email 4. Authenticator app: ";
+
+/// #359: a server that needs password, then a menu, then a code through keyboard-interactive, and also advertises
+/// `password` (which it refuses: the plain method can't do the second factor). Keyboard-interactive is tried first
+/// when both are offered, as OpenSSH and PuTTY do, so the plain password is never sent and every round is asked:
+/// the password hidden, the menu visible, the code hidden, all in one attempt.
+#[tokio::test]
+async fn keyboard_interactive_before_password_when_both_are_offered() {
+    let server = TestServer::start(
+        2,
+        ServerOpts {
+            methods: vec![MethodKind::Password, MethodKind::KeyboardInteractive],
+            // The plain password method refuses everything, as on the reporter's server.
+            password: None,
+            kbd_rounds: vec![
+                ("Password: ".into(), "kbd-pw".into()),
+                (MENU.into(), "4".into()),
+                ("Verification code: ".into(), "123456".into()),
+            ],
+            kbd_echo_rounds: vec![1],
+            ..Default::default()
+        },
+    );
+    let (_d, kh) = tmp();
+    trust(&kh, &server);
+    let r = |s: &str| {
+        (
+            PromptKindTag::KeyboardInteractive,
+            Answer::Responses(vec![Secret::new(s)]),
+        )
+    };
+    let broker = ScriptBroker::new(vec![r("kbd-pw"), r("4"), r("123456"), password("kbd-pw")]);
+    connect(cfg(&server, &kh), broker.clone()).await.unwrap();
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    assert_eq!(server.count("kbd:start"), 1);
+    let seen = broker.seen();
+    assert_eq!(seen.len(), 3, "{:?}", broker.kinds());
+    for (p, (text, echo)) in seen.iter().zip([
+        ("Password: ", false),
+        (MENU, true),
+        ("Verification code: ", false),
+    ]) {
+        match &p.kind {
+            PromptKind::KeyboardInteractive { prompts, .. } => {
+                assert_eq!(prompts.len(), 1);
+                assert_eq!(prompts[0].text.as_str(), text);
+                assert_eq!(prompts[0].echo, echo, "{text}");
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(p.attempt, 1);
+    }
+
+    // Order, also when keyboard-interactive fails: it is tried first, then the password method still is.
+    let both = TestServer::start(
+        3,
+        ServerOpts {
+            methods: vec![MethodKind::Password, MethodKind::KeyboardInteractive],
+            password: Some("pw".into()),
+            kbd_rounds: vec![("Password: ".into(), "not-this".into())],
+            ..Default::default()
+        },
+    );
+    trust(&kh, &both);
+    let broker = ScriptBroker::new(vec![r("wrong"), password("pw")]);
+    connect(cfg(&both, &kh), broker.clone()).await.unwrap();
+    let events = both.events();
+    let kbd = events.iter().position(|e| e == "kbd:start").unwrap();
+    let pw = events
+        .iter()
+        .position(|e| e.starts_with("auth:password"))
+        .unwrap();
+    assert!(kbd < pw, "{events:?}");
+    assert_eq!(
+        broker.kinds(),
+        vec![
+            (0, PromptKindTag::KeyboardInteractive),
+            (0, PromptKindTag::Password)
+        ]
+    );
+}
+
+/// Fable M4: a keyboard-interactive attempt that ends before any question (the server refuses it at once) falls
+/// through to the password method, which is still asked.
+#[tokio::test]
+async fn keyboard_interactive_without_a_question_falls_through_to_password() {
+    let server = TestServer::start(
+        4,
+        ServerOpts {
+            methods: vec![MethodKind::KeyboardInteractive, MethodKind::Password],
+            password: Some("pw".into()),
+            kbd_rounds: vec![],
+            ..Default::default()
+        },
+    );
+    let (_d, kh) = tmp();
+    trust(&kh, &server);
+    let broker = ScriptBroker::new(vec![password("pw")]);
+    let conn = connect(cfg(&server, &kh), broker.clone()).await.unwrap();
+    assert_eq!(conn.hops()[0].authenticated_with, "password");
+    assert_eq!(server.count("kbd:no-question"), 1);
+    assert_eq!(server.count("auth:password:tester:ok"), 1);
+    assert_eq!(broker.kinds(), vec![(0, PromptKindTag::Password)]);
+}
+
 #[tokio::test]
 async fn auth_order_key_file_before_password_and_only_offered_methods() {
     let client_key = ed25519(10);

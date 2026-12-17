@@ -1196,11 +1196,12 @@ fn a_failed_keyboard_interactive_release_is_never_repeated_and_not_marked_reject
     assert!(
         log.notes()
             .iter()
-            .any(|n| n.contains("won't answer such questions again")),
+            .any(|n| n.contains("won't be sent automatically again in this app run")),
         "{:?}",
         log.notes()
     );
 
+    // The next connection asks instead, and (refused at once) offers to update that credential, unticked.
     let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
     let log2 = pane(rx, kbd_answer(&[RIGHT]));
     connect(&t, broker).expect("second connect");
@@ -1208,10 +1209,334 @@ fn a_failed_keyboard_interactive_release_is_never_repeated_and_not_marked_reject
     let cards = log2.cards();
     assert_eq!(cards.len(), 1, "{cards:?}");
     assert!(
-        cards[0].contains("isn't used for keyboard-interactive questions again"),
+        cards[0].starts_with("kbd hop0 attempt1")
+            && cards[0].contains("was refused")
+            && cards[0].ends_with("| update:lab-root:false"),
         "{cards:?}"
     );
     assert!(!log.everything().contains(CANARY) && !log2.everything().contains(CANARY));
+}
+
+// #359 / Fable M4: keyboard-interactive is tried before password when the server offers both. The stored-password
+// rules must hold on that path: one automatic send, the "changed on the server" update, a mistyped one-time code,
+// questions in other languages, a keyboard-interactive attempt without a question, and jump hops.
+
+/// The 4-item menu of the #359 report.
+const MENU: &str = "Select how you want to receive the verification code: 1. SMS and email 2. SMS 3. Email 4. Authenticator app: ";
+
+/// Offers `password` and `keyboard-interactive`. `password: None` refuses every plain password.
+fn both_server(
+    rounds: &[(&str, &str)],
+    echo_rounds: &[usize],
+    password: Option<&str>,
+) -> TestServer {
+    TestServer::start(
+        1,
+        ServerOpts {
+            methods: vec![MethodKind::Password, MethodKind::KeyboardInteractive],
+            password: password.map(String::from),
+            kbd_rounds: rounds
+                .iter()
+                .map(|(q, a)| (q.to_string(), a.to_string()))
+                .collect(),
+            kbd_echo_rounds: echo_rounds.to_vec(),
+            kbd_prompts_per_round: 1,
+            ..Default::default()
+        },
+    )
+}
+
+fn menu_server() -> TestServer {
+    both_server(
+        &[
+            ("Password: ", RIGHT),
+            (MENU, "4"),
+            ("Verification code: ", "424242"),
+        ],
+        &[1],
+        None,
+    )
+}
+
+/// The reported scenario: password, then the menu, then the code. The stored password answers only the first
+/// question; the menu (visible) and the code are cards; the plain password method is never used.
+#[test]
+fn password_menu_and_code_the_stored_password_answers_only_the_first_question() {
+    let server = menu_server();
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let counting = Arc::new(Counting {
+        inner: store,
+        reads: AtomicUsize::new(0),
+    });
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(counting.clone()));
+    let echoes = Arc::new(Mutex::new(Vec::new()));
+    let e2 = echoes.clone();
+    let mut answers = kbd_answer(&["4", "424242"]);
+    let log = pane(rx, move |card: &Card| {
+        if let Ask::Ssh(p) = &card.ask
+            && let PromptKind::KeyboardInteractive { prompts, .. } = &p.kind
+        {
+            e2.lock().unwrap().push(prompts[0].echo);
+        }
+        answers(card)
+    });
+    let conn = connect(&t, broker).expect("password, menu and code");
+    assert_eq!(conn.hops()[0].authenticated_with, "keyboard-interactive");
+    assert_eq!(counting.reads.load(Ordering::SeqCst), 1);
+    let cards = log.cards();
+    assert_eq!(cards.len(), 2, "{cards:?}");
+    assert!(
+        cards.iter().all(|c| c.starts_with("kbd hop0 attempt1")),
+        "{cards:?}"
+    );
+    assert!(
+        !cards
+            .iter()
+            .any(|c| c.contains("remember:") || c.contains("update:"))
+    );
+    assert_eq!(
+        *echoes.lock().unwrap(),
+        vec![true, false],
+        "menu visible, code hidden"
+    );
+    for r in ["kbd:round0:ok", "kbd:round1:ok", "kbd:round2:ok"] {
+        assert_eq!(server.count(r), 1, "{r}: {:?}", server.events());
+    }
+    assert_eq!(
+        server.count("auth:password"),
+        0,
+        "plain password never sent"
+    );
+}
+
+/// M4.1: the password was changed on the server. Exactly one automatic send (to the keyboard-interactive password
+/// question; the password method gets nothing), then a card that says so and offers the update (unticked); after the
+/// update the next connection signs in by itself.
+#[test]
+fn a_stale_stored_password_with_both_offered_is_sent_once_then_updated_and_used_next_time() {
+    let server = both_server(&[("Password: ", RIGHT)], &[], Some(RIGHT));
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], CANARY, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log = pane(rx, |card: &Card| match &card.ask {
+        Ask::Ssh(p) if matches!(p.kind, PromptKind::KeyboardInteractive { .. }) => {
+            assert!(
+                matches!(card.remember, RememberOffer::Update { ticked: false, .. }),
+                "{:?}",
+                card.remember
+            );
+            // The user ticks "Update the saved password".
+            Reply::AnswerAndRemember(Answer::Responses(vec![Secret::new(RIGHT)]))
+        }
+        _ => Reply::Answer(Answer::Cancel),
+    });
+    let conn = connect(&t, broker).expect("typed the new password");
+    assert_eq!(server.count("kbd:round0:bad"), 1, "one automatic send");
+    assert_eq!(server.count("kbd:round0:ok"), 1);
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    let cards = log.cards();
+    assert_eq!(cards.len(), 1, "{cards:?}");
+    assert!(
+        cards[0].starts_with("kbd hop0 attempt2")
+            && cards[0]
+                .contains("The saved password for alice was refused. Type the new password.")
+            && cards[0].ends_with("| update:lab-root:false"),
+        "{cards:?}"
+    );
+    assert!(
+        log.notes().iter().any(|n| n.contains(
+            "The server refused the stored password of \"lab-root\" at its first question."
+        )),
+        "{:?}",
+        log.notes()
+    );
+    wait_for("update note", || {
+        log.notes()
+            .iter()
+            .any(|n| n.contains("Saved password updated"))
+    });
+    assert_eq!(store.lock().unwrap().list().len(), 1, "no new credential");
+    drop(conn);
+
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log2 = pane(rx, |_| Reply::Answer(Answer::Cancel));
+    connect(&t, broker).expect("the updated password signs in by itself");
+    assert!(log2.cards().is_empty(), "{:?}", log2.cards());
+    assert_eq!(server.count("kbd:round0:ok"), 2);
+    assert_eq!(server.count("kbd:round0:bad"), 1);
+    for l in [&log, &log2] {
+        assert!(!l.everything().contains(CANARY) && !l.everything().contains(RIGHT));
+    }
+}
+
+/// M4.2: the stored password was right, the one-time code was mistyped. The note doesn't blame the password or send
+/// the user to Credentials; nothing is offered for update; the stored password isn't marked rejected. Typing the
+/// same password on the retry and signing in lifts the decline, so the next connection uses it again.
+#[test]
+fn a_mistyped_one_time_code_never_blames_the_stored_password() {
+    let server = menu_server();
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    // Attempt 1: menu, wrong code. Attempt 2: the password typed, menu, right code.
+    let log = pane(rx, kbd_answer(&["4", "000000", RIGHT, "4", "424242"]));
+    connect(&t, broker).expect("second attempt");
+    assert_eq!(server.count("kbd:round2:bad"), 1);
+    assert_eq!(server.count("auth:password"), 0);
+    let cards = log.cards();
+    assert_eq!(cards.len(), 5, "{cards:?}");
+    assert!(cards[2].starts_with("kbd hop0 attempt2"), "{cards:?}");
+    assert!(
+        cards[2].contains("The server didn't accept that. Attempt 2 of 3."),
+        "{cards:?}"
+    );
+    assert!(
+        !cards
+            .iter()
+            .any(|c| c.contains("update:") || c.contains("refused")),
+        "{cards:?}"
+    );
+    let notes = log.notes();
+    assert!(
+        notes
+            .iter()
+            .any(|n| n.contains("doesn't say which answer was wrong")
+                && n.contains("you answered 2 more questions")),
+        "{notes:?}"
+    );
+    assert!(
+        !notes.iter().any(|n| n.contains("Credentials")),
+        "never sends the user to update a right password: {notes:?}"
+    );
+    assert!(
+        notes
+            .iter()
+            .any(|n| n.contains("You signed in with the same password")),
+        "{notes:?}"
+    );
+    assert!(!store.lock().unwrap().is_rejected(&id));
+
+    // The decline was lifted: the next connection answers the password question by itself again.
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log2 = pane(rx, kbd_answer(&["4", "424242"]));
+    connect(&t, broker).expect("stored password again");
+    assert_eq!(log2.cards().len(), 2, "{:?}", log2.cards());
+    assert_eq!(server.count("kbd:round0:ok"), 3);
+}
+
+/// M4.2, the other branch: the code was mistyped and the user cancels. The decline stays (no lockout loop), and the
+/// next connection says why in words that don't blame the password.
+#[test]
+fn after_a_mistyped_code_and_cancel_the_next_connection_asks_without_blaming_the_password() {
+    let server = menu_server();
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    // Menu, wrong code, then the attempt-2 card is cancelled.
+    let mut answers = kbd_answer(&["4", "000000"]);
+    let log = pane(rx, move |card: &Card| match &card.ask {
+        Ask::Ssh(p) if p.attempt >= 2 => Reply::Answer(Answer::Cancel),
+        _ => answers(card),
+    });
+    assert!(connect(&t, broker).is_err());
+    assert_eq!(
+        server.count("kbd:round0:ok"),
+        1,
+        "stored password sent once"
+    );
+    assert!(
+        !log.notes().iter().any(|n| n.contains("Credentials")),
+        "{:?}",
+        log.notes()
+    );
+
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log2 = pane(rx, kbd_answer(&[RIGHT, "4", "424242"]));
+    connect(&t, broker).expect("typed");
+    assert_eq!(server.count("kbd:round0:ok"), 2, "typed, not released");
+    let cards = log2.cards();
+    assert!(
+        cards[0].starts_with("kbd hop0 attempt1")
+            && cards[0].contains("didn't say which answer was wrong")
+            && !cards[0].contains("update:"),
+        "{cards:?}"
+    );
+    assert!(!store.lock().unwrap().is_rejected(&id));
+}
+
+/// M4.3, known limitation: second-factor words are matched in English only. A single hidden one-time question in
+/// another language gets the stored password once (one failed attempt on the account's counter per app run). The
+/// update the next card offers is unticked, so a typed code doesn't replace the saved password by default.
+#[test]
+fn a_one_time_question_in_another_language_gets_the_stored_password_once() {
+    let server = both_server(&[("Einmalkennwort: ", "424242")], &[], Some(RIGHT));
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log = pane(rx, kbd_answer(&["424242"]));
+    connect(&t, broker).expect("code typed");
+    assert_eq!(
+        server.count("kbd:round0:bad"),
+        1,
+        "the known limitation: sent once"
+    );
+    assert_eq!(server.count("auth:password"), 0);
+    let cards = log.cards();
+    assert_eq!(cards.len(), 1, "{cards:?}");
+    assert!(cards[0].ends_with("| update:lab-root:false"), "{cards:?}");
+    let s = store.lock().unwrap();
+    assert!(!s.is_rejected(&id), "still usable for the password method");
+    assert_eq!(
+        s.release_for_host(&id, "127.0.0.1")
+            .unwrap()
+            .secret
+            .expose(),
+        RIGHT.as_bytes(),
+        "the saved password is unchanged"
+    );
+}
+
+/// M4.4: a keyboard-interactive attempt that ends before any question falls through to the password method, and
+/// the stored password is still released there (nothing was used up).
+#[test]
+fn keyboard_interactive_without_a_question_still_releases_the_stored_password_to_password() {
+    let server = both_server(&[], &[], Some(RIGHT));
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log = pane(rx, |_| Reply::Answer(Answer::Cancel));
+    let conn = connect(&t, broker).expect("stored password via the password method");
+    assert_eq!(conn.hops()[0].authenticated_with, "password");
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
+    assert_eq!(server.count("kbd:no-question"), 1);
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+}
+
+/// M4.5: through a jump host that offers both, the jump hop's keyboard-interactive password question is a card;
+/// the target's credential answers only the target.
+#[test]
+fn a_jump_hops_keyboard_interactive_question_never_gets_the_targets_credential() {
+    let server = both_server(&[("Password: ", RIGHT)], &[], Some(RIGHT));
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.jumps.push(Hop::new("127.0.0.1", server.port(), "jumper"));
+    let (store, id) = vault(dir.path(), &["*"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log = pane(rx, kbd_answer(&[RIGHT]));
+    connect(&t, broker).expect("through the jump host");
+    let cards = log.cards();
+    assert_eq!(cards.len(), 1, "only the jump hop asks: {cards:?}");
+    assert!(cards[0].starts_with("kbd hop0 attempt1"), "{cards:?}");
+    assert_eq!(server.count("kbd:round0:ok"), 2);
+    assert_eq!(server.count("kbd:round0:bad"), 0);
+    assert_eq!(server.count("auth:password"), 0);
 }
 
 #[test]

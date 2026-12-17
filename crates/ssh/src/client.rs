@@ -1059,17 +1059,21 @@ async fn authenticate(
             }
         }
     }
-    if hop.methods.password
-        && st.offers(MethodKind::Password)
-        && let Step::Done = auth_password(handle, &user, asker, &mut st).await?
-    {
-        return done("password", st);
-    }
+    // Keyboard-interactive before password when the server offers both (#359), as OpenSSH
+    // (`PreferredAuthentications`) and PuTTY do: a server that needs a second factor asks it only there, and refuses
+    // the plain password. Lockout exposure does not grow: each method keeps its own MAX_ATTEMPTS and the broker's
+    // once-per-connection release, so a stored password is still sent at most once.
     if hop.methods.keyboard_interactive
         && st.offers(MethodKind::KeyboardInteractive)
         && let Step::Done = auth_kbd(handle, &user, asker, &mut st).await?
     {
         return done("keyboard-interactive", st);
+    }
+    if hop.methods.password
+        && st.offers(MethodKind::Password)
+        && let Step::Done = auth_password(handle, &user, asker, &mut st).await?
+    {
+        return done("password", st);
     }
     Err(Error::AuthFailed {
         hop: label.into(),

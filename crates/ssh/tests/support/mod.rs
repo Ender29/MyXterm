@@ -40,8 +40,11 @@ pub struct ServerOpts {
     pub methods: Vec<MethodKind>,
     pub password: Option<String>,
     pub accepted_key: Option<PublicKey>,
-    /// One prompt per keyboard-interactive round: (prompt text, expected answer).
+    /// One prompt per keyboard-interactive round: (prompt text, expected answer). Empty: every keyboard-interactive
+    /// attempt fails at once, before any question.
     pub kbd_rounds: Vec<(String, String)>,
+    /// Rounds (0-based) whose question is shown with echo on (a menu); the others are hidden.
+    pub kbd_echo_rounds: Vec<usize>,
     /// Start every keyboard-interactive attempt with an empty info request (M1).
     pub kbd_empty_first: bool,
     /// Ask this many questions in every keyboard-interactive round (default 1).
@@ -243,10 +246,11 @@ impl Handler {
     fn kbd_prompt(&self) -> Auth {
         let (text, _) = &self.opts.kbd_rounds[self.kbd_round];
         let n = self.opts.kbd_prompts_per_round.max(1);
+        let echo = self.opts.kbd_echo_rounds.contains(&self.kbd_round);
         Auth::Partial {
             name: Cow::Borrowed("test-kbd"),
             instructions: Cow::Borrowed("answer the server"),
-            prompts: Cow::Owned(vec![(Cow::Owned(text.clone()), false); n]),
+            prompts: Cow::Owned(vec![(Cow::Owned(text.clone()), echo); n]),
         }
     }
 }
@@ -317,6 +321,10 @@ impl server::Handler for Handler {
             None => {
                 self.kbd_round = 0;
                 self.log("kbd:start");
+                if self.opts.kbd_rounds.is_empty() {
+                    self.log("kbd:no-question");
+                    return Ok(self.reject());
+                }
                 if self.opts.kbd_empty_first {
                     self.kbd_empty_pending = true;
                     return Ok(Auth::Partial {
