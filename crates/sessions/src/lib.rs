@@ -232,6 +232,290 @@ pub struct SshOptions {
     /// refuses unknown keys.
     #[serde(default, skip_serializing_if = "SshLegacy::is_off")]
     pub legacy: SshLegacy,
+    /// Port forwards that run over this session's own connection while its terminal is open (issue #335, phase 1).
+    /// Written only when there are any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forwards: Vec<SessionForward>,
+}
+
+/// Most forwards one session may have.
+pub const MAX_SESSION_FORWARDS: usize = 16;
+
+/// A session forward's direction, as in `ssh -L / -R / -D`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ForwardKind {
+    /// `-L`: listen on this machine, connect to `to` from the SSH server.
+    Local,
+    /// `-R`: the SSH server listens, connections come back and go to `to` from this machine.
+    Remote,
+    /// `-D`: a SOCKS5 proxy on this machine; the SSH server makes the connections.
+    Dynamic,
+}
+
+impl ForwardKind {
+    pub fn letter(self) -> char {
+        match self {
+            ForwardKind::Local => 'L',
+            ForwardKind::Remote => 'R',
+            ForwardKind::Dynamic => 'D',
+        }
+    }
+}
+
+fn default_forward_bind() -> String {
+    "127.0.0.1".into()
+}
+
+fn is_default_forward_bind(b: &String) -> bool {
+    b == "127.0.0.1"
+}
+
+fn is_zero(p: &u16) -> bool {
+    *p == 0
+}
+
+/// One port forward of a saved session (issue #335). The bind is `localhost` or an IP literal, never a host name;
+/// a bind that isn't loopback needs `network` ("Allow connections from the network"), and even then only opens on a
+/// machine where the user turned it on (the app's consent record, never this file).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionForward {
+    pub kind: ForwardKind,
+    /// Listen address: this machine for local/dynamic, the server for remote.
+    #[serde(
+        default = "default_forward_bind",
+        skip_serializing_if = "is_default_forward_bind"
+    )]
+    pub bind: String,
+    pub port: u16,
+    /// Destination (local: as seen from the server; remote: as seen from this machine). Empty for dynamic.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub to_host: String,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub to_port: u16,
+    /// "Allow connections from the network" for a bind that isn't loopback.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub network: bool,
+}
+
+impl SessionForward {
+    /// Whether the bind is loopback (`localhost`, `127.0.0.0/8`, `::1`).
+    pub fn loopback(&self) -> bool {
+        self.bind.eq_ignore_ascii_case("localhost")
+            || self
+                .bind
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+    }
+
+    /// A listener others can reach: a bind that isn't loopback.
+    pub fn listens_on_network(&self) -> bool {
+        !self.loopback()
+    }
+
+    /// `L 127.0.0.1:8080 → db:5432`, `D 1080`, `R 0.0.0.0:9000 → localhost:3000`.
+    pub fn label(&self) -> String {
+        let bind = if self.bind == "127.0.0.1" || self.bind.eq_ignore_ascii_case("localhost") {
+            self.port.to_string()
+        } else if self.bind.contains(':') {
+            format!("[{}]:{}", self.bind, self.port)
+        } else {
+            format!("{}:{}", self.bind, self.port)
+        };
+        match self.kind {
+            ForwardKind::Dynamic => format!("D {bind} (SOCKS)"),
+            k => format!("{} {bind} → {}:{}", k.letter(), self.to_host, self.to_port),
+        }
+    }
+
+    /// The OpenSSH argument value: `bind:port:host:hostport` (`-L`/`-R`) or `bind:port` (`-D`); IPv6 in brackets.
+    pub fn openssh_spec(&self) -> String {
+        let b = if self.bind.contains(':') {
+            format!("[{}]", self.bind)
+        } else {
+            self.bind.clone()
+        };
+        let h = if self.to_host.contains(':') {
+            format!("[{}]", self.to_host)
+        } else {
+            self.to_host.clone()
+        };
+        match self.kind {
+            ForwardKind::Dynamic => format!("{b}:{}", self.port),
+            _ => format!("{b}:{}:{h}:{}", self.port, self.to_port),
+        }
+    }
+
+    /// Checks a rule; the message is for the editor and the pane.
+    pub fn validate(&self) -> Result<(), String> {
+        let ip = self.bind.parse::<std::net::IpAddr>().is_ok();
+        if !(ip || self.bind.eq_ignore_ascii_case("localhost")) {
+            return Err(format!(
+                "listen address `{}` must be localhost or an IP address",
+                self.bind
+            ));
+        }
+        if self.port == 0 {
+            return Err("listen port must be 1-65535".into());
+        }
+        if self.listens_on_network() && !self.network {
+            return Err(format!(
+                "{} accepts connections from the network; add `allow-network` to the rule to listen on it",
+                self.bind
+            ));
+        }
+        match self.kind {
+            ForwardKind::Dynamic => {
+                if !self.to_host.is_empty() || self.to_port != 0 {
+                    return Err("a SOCKS forward has no destination".into());
+                }
+            }
+            ForwardKind::Local | ForwardKind::Remote => {
+                let h = &self.to_host;
+                let ok = !h.is_empty()
+                    && h.len() <= 253
+                    && !h.starts_with('-')
+                    && h.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ':'));
+                if !ok {
+                    return Err(format!(
+                        "destination host `{h}` isn't a host name or IP address"
+                    ));
+                }
+                if self.to_port == 0 {
+                    return Err("destination port must be 1-65535".into());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// What identifies a network listener of session `id` in the app's per-machine consent record.
+    pub fn consent_key(&self, id: &str) -> String {
+        format!("{id}|{}|{}|{}", self.kind.letter(), self.bind, self.port)
+    }
+}
+
+/// Checks a session's forwards: each rule, the cap, and no listen address used twice.
+pub fn validate_forwards(f: &[SessionForward]) -> Result<(), String> {
+    if f.len() > MAX_SESSION_FORWARDS {
+        return Err(format!(
+            "at most {MAX_SESSION_FORWARDS} forwards per session"
+        ));
+    }
+    for (i, r) in f.iter().enumerate() {
+        r.validate()
+            .map_err(|e| format!("forward {}: {e}", i + 1))?;
+        let local = r.kind != ForwardKind::Remote;
+        if f[..i].iter().any(|o| {
+            (o.kind != ForwardKind::Remote) == local && o.port == r.port && o.bind == r.bind
+        }) {
+            return Err(format!("forward {}: {} is listed twice", i + 1, r.label()));
+        }
+    }
+    Ok(())
+}
+
+/// Parses the editor's forward rules, separated by `;` or new lines: `L [bind:]port host:port`,
+/// `R [bind:]port host:port`, `D [bind:]port`; `#` starts a comment; IPv6 in brackets. A rule that listens on the
+/// network carries the word `allow-network` (its explicit, per-rule opt-in: `network`).
+pub fn parse_forward_lines(text: &str) -> Result<Vec<SessionForward>, String> {
+    fn split_hp(s: &str) -> Option<(String, String)> {
+        if let Some(rest) = s.strip_prefix('[') {
+            let (h, p) = rest.split_once("]:")?;
+            return Some((h.to_string(), p.to_string()));
+        }
+        let (h, p) = s.rsplit_once(':')?;
+        (!h.contains(':')).then(|| (h.to_string(), p.to_string()))
+    }
+    let mut out = Vec::new();
+    let rules = text
+        .lines()
+        .flat_map(|l| l.split('#').next().unwrap_or("").split(';'))
+        .map(str::trim)
+        .filter(|r| !r.is_empty());
+    for (n, line) in rules.enumerate() {
+        let bad = |why: &str| format!("rule {}: {why} (e.g. `L 8080 db:5432`, `D 1080`)", n + 1);
+        let mut words: Vec<&str> = line.split_whitespace().collect();
+        let network = words
+            .last()
+            .is_some_and(|w| w.eq_ignore_ascii_case("allow-network"));
+        if network {
+            words.pop();
+        }
+        if words.is_empty() {
+            return Err(bad("starts with L, R or D"));
+        }
+        let kind = match words[0].to_ascii_uppercase().as_str() {
+            "L" | "-L" => ForwardKind::Local,
+            "R" | "-R" => ForwardKind::Remote,
+            "D" | "-D" => ForwardKind::Dynamic,
+            _ => return Err(bad("starts with L, R or D")),
+        };
+        let want = if kind == ForwardKind::Dynamic { 2 } else { 3 };
+        if words.len() != want {
+            return Err(bad("wrong number of parts"));
+        }
+        let (bind, port) = match split_hp(words[1]) {
+            Some((b, p)) => (b, p),
+            None => (default_forward_bind(), words[1].to_string()),
+        };
+        let port: u16 = port
+            .parse()
+            .map_err(|_| bad("listen port isn't a number"))?;
+        let (to_host, to_port) = if kind == ForwardKind::Dynamic {
+            (String::new(), 0)
+        } else {
+            let (h, p) = split_hp(words[2]).ok_or_else(|| bad("destination is host:port"))?;
+            (
+                h,
+                p.parse()
+                    .map_err(|_| bad("destination port isn't a number"))?,
+            )
+        };
+        out.push(SessionForward {
+            kind,
+            bind,
+            port,
+            to_host,
+            to_port,
+            network,
+        });
+    }
+    Ok(out)
+}
+
+/// The editor's text for `f` (inverse of [`parse_forward_lines`]).
+pub fn forward_lines(f: &[SessionForward]) -> String {
+    f.iter()
+        .map(|r| {
+            let bind = if r.bind == "127.0.0.1" {
+                r.port.to_string()
+            } else if r.bind.contains(':') {
+                format!("[{}]:{}", r.bind, r.port)
+            } else {
+                format!("{}:{}", r.bind, r.port)
+            };
+            let rule = match r.kind {
+                ForwardKind::Dynamic => format!("D {bind}"),
+                k => {
+                    let to = if r.to_host.contains(':') {
+                        format!("[{}]:{}", r.to_host, r.to_port)
+                    } else {
+                        format!("{}:{}", r.to_host, r.to_port)
+                    };
+                    format!("{} {bind} {to}", k.letter())
+                }
+            };
+            if r.network {
+                format!("{rule} allow-network")
+            } else {
+                rule
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 /// The legacy-algorithm switches of a session (#346). Each is separate; none is ever turned on by itself, by an
@@ -2896,6 +3180,83 @@ mod tests {
                 file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
             assert_eq!(back[0].files_auto, Some(v));
         }
+    }
+
+    /// Issue #335: forwards are written only when present (byte-identical otherwise), round-trip, parse from the
+    /// editor's lines and back, and validate: loopback or IP literal only, network bind needs its opt-in, a cap, no
+    /// duplicate listener, no option-looking destination.
+    #[test]
+    fn session_forwards_round_trip_parse_and_validate() {
+        let plain = entry("db", "db.example", Some("ops"), None);
+        let text = file_text(std::slice::from_ref(&plain), &[]).expect("serialise");
+        assert!(!text.contains("forwards"), "{text}");
+
+        let lines = "L 8080 db.internal:5432; D 1080   # socks\nR 0.0.0.0:9000 localhost:3000\nL [::1]:8443 [fd00::5]:443";
+        let mut f = parse_forward_lines(lines).expect("parse");
+        assert_eq!(f.len(), 4);
+        assert_eq!(f[0].label(), "L 8080 → db.internal:5432");
+        assert_eq!(f[1].openssh_spec(), "127.0.0.1:1080");
+        assert_eq!(f[2].openssh_spec(), "0.0.0.0:9000:localhost:3000");
+        assert_eq!(f[3].openssh_spec(), "[::1]:8443:[fd00::5]:443");
+        assert!(f[2].listens_on_network() && !f[3].listens_on_network());
+        assert_eq!(parse_forward_lines(&forward_lines(&f)).unwrap(), f);
+        let e = validate_forwards(&f).unwrap_err();
+        assert!(
+            e.contains("forward 3") && e.contains("allow-network"),
+            "{e}"
+        );
+        f[2].network = true;
+        validate_forwards(&f).expect("valid");
+        // The opt-in is written per rule and read back.
+        let text = forward_lines(&f);
+        assert!(
+            text.contains("R 0.0.0.0:9000 localhost:3000 allow-network;"),
+            "{text}"
+        );
+        assert_eq!(parse_forward_lines(&text).unwrap(), f);
+        assert!(parse_forward_lines("allow-network").is_err());
+
+        let mut e = plain.clone();
+        e.ssh.forwards = f.clone();
+        let text = file_text(std::slice::from_ref(&e), &[]).expect("serialise");
+        assert!(text.contains("[[session.ssh.forwards]]"), "{text}");
+        assert!(text.contains("network = true"), "{text}");
+        let (back, _) =
+            file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
+        assert_eq!(back[0].ssh.forwards, f);
+
+        for bad in [
+            "X 80 a:1", "L 80", "L x a:1", "L 80 a", "D 80 a:1", "L 0 a:1",
+        ] {
+            assert!(
+                parse_forward_lines(bad)
+                    .and_then(|f| validate_forwards(&f))
+                    .is_err(),
+                "{bad}"
+            );
+        }
+        for bad in ["L gw.lan:80 a:1", "L 80 -oProxyCommand=x:1", "L 80 a b:1"] {
+            assert!(
+                parse_forward_lines(bad)
+                    .and_then(|f| validate_forwards(&f))
+                    .is_err(),
+                "{bad}"
+            );
+        }
+        let dup = parse_forward_lines("L 80 a:1\nD 80").unwrap();
+        assert!(validate_forwards(&dup).unwrap_err().contains("twice"));
+        let many = parse_forward_lines(
+            &(1..=17)
+                .map(|p| format!("D {p}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+        .unwrap();
+        assert!(validate_forwards(&many).is_err());
+        assert!(
+            toml::from_str::<SessionForward>("kind = \"local\"\nport = 1\nlan = true").is_err()
+        );
+        assert_eq!(f[0].consent_key("s1"), "s1|L|127.0.0.1|8080");
     }
 
     #[test]

@@ -69,6 +69,8 @@ pub struct Target {
     pub command: Option<String>,
     /// The session's legacy algorithms (#346). Applied to the target hop only, never to a jump host.
     pub legacy: LegacyAlgorithms,
+    /// Port forwards this tab runs over its connection (issue #335); empty for a tab that doesn't own them.
+    pub forwards: Vec<crate::forwards::ForwardRule>,
 }
 
 impl Target {
@@ -85,6 +87,7 @@ impl Target {
             x11: None,
             command: None,
             legacy: LegacyAlgorithms::default(),
+            forwards: Vec::new(),
         }
     }
 

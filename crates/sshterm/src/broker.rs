@@ -538,6 +538,8 @@ pub enum Request {
     Note(Note),
     Connected(Connected),
     Failed(Failure),
+    /// The tab's port forwards and their states (issue #335), whole list each time something changes.
+    Forwards(Vec<crate::forwards::ForwardStatus>),
     /// System OpenSSH: OpenSSH confirmed that the pane's connection is signed in (its ControlMaster is up). The
     /// built-in engine says this with [`Request::Connected`]. Sent once.
     SignedIn,
@@ -714,6 +716,11 @@ impl UiBroker {
     fn send(&self, r: Request) {
         // Non-blocking: progress and notes are dropped if a background pane let the queue fill.
         let _ = self.tx.try_send(r);
+    }
+
+    /// The tab's forwards changed state (issue #335).
+    pub fn forwards(&self, status: Vec<crate::forwards::ForwardStatus>) {
+        self.send(Request::Forwards(status));
     }
 
     pub fn note(&self, level: NoteLevel, text: impl Into<String>) {

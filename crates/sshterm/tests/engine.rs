@@ -77,6 +77,8 @@ struct PaneLog {
     notes: Arc<Mutex<Vec<String>>>,
     failures: Arc<Mutex<Vec<Failure>>>,
     connected: Arc<Mutex<usize>>,
+    /// The latest `Request::Forwards`.
+    forwards: Arc<Mutex<Vec<myxterm_sshterm::ForwardStatus>>>,
     /// Every `Request::Remembered`.
     remembered: Arc<Mutex<Vec<Remembered>>>,
 }
@@ -145,6 +147,7 @@ fn pane(
                 Request::Note(n) => l.notes.lock().unwrap().push(n.text),
                 Request::Failed(f) => l.failures.lock().unwrap().push(f),
                 Request::Connected(_) => *l.connected.lock().unwrap() += 1,
+                Request::Forwards(f) => *l.forwards.lock().unwrap() = f,
                 Request::Remembered {
                     hop,
                     session,
@@ -315,6 +318,87 @@ fn shell_echo_resize_and_password_card_through_a_session_grid() {
 
 /// Issue #292: a session's remote command (`sudo -i`) runs on the PTY instead of the login shell, through the whole
 /// built-in engine, as `ssh -t` does with system OpenSSH.
+/// Issue #335: the tab's forwards start after the shell, over its own connection. One that can't start (the port is
+/// taken) is a note and a Failed state; the terminal keeps working and the other forward carries traffic.
+#[test]
+fn a_tabs_forwards_start_after_the_shell_and_a_failed_one_never_ends_it() {
+    use myxterm_sshterm::{ForwardRule, ForwardState, RuleKind};
+    use std::io::{Read, Write};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let echo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let echo_port = echo.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for s in echo.incoming().flatten() {
+            std::thread::spawn(move || {
+                let mut s = s;
+                let mut buf = [0u8; 256];
+                while let Ok(n) = s.read(&mut buf) {
+                    if n == 0 || s.write_all(&buf[..n]).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    });
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let free = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let rule = |port: u16| ForwardRule {
+        kind: RuleKind::Local,
+        bind: "127.0.0.1".into(),
+        port,
+        to_host: "127.0.0.1".into(),
+        to_port: echo_port,
+        label: format!("L {port}"),
+    };
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.forwards = vec![rule(taken.local_addr().unwrap().port()), rule(free)];
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("both settled", || {
+        let f = log.forwards.lock().unwrap();
+        f.len() == 2 && f.iter().all(|s| s.state != ForwardState::Starting)
+    });
+    let f = log.forwards.lock().unwrap().clone();
+    assert!(matches!(f[0].state, ForwardState::Failed(_)), "{f:?}");
+    assert!(
+        matches!(&f[1].state, ForwardState::Listening(a) if a.ends_with(&free.to_string())),
+        "{f:?}"
+    );
+    assert!(
+        !f.iter().any(|s| s.lan()),
+        "loopback forwards are no LAN listener"
+    );
+    assert!(
+        log.notes
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|n| n.contains("didn't start") && n.contains("unaffected")),
+        "{:?}",
+        log.notes.lock().unwrap()
+    );
+    let mut c = std::net::TcpStream::connect(("127.0.0.1", free)).unwrap();
+    c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    c.write_all(b"via the tab").unwrap();
+    let mut buf = [0u8; 11];
+    c.read_exact(&mut buf).unwrap();
+    assert_eq!(&buf, b"via the tab");
+    session.write(b"still-here\r".to_vec());
+    wait_for("echo", || session_text(&session).contains("still-here"));
+    assert!(session.exit_reason().is_none());
+    // Closing the tab stops the forward.
+    drop(session);
+    wait_for("listener gone", || {
+        std::net::TcpListener::bind(("127.0.0.1", free)).is_ok()
+    });
+}
+
 #[test]
 fn a_remote_command_replaces_the_login_shell() {
     let server = password_server(CANARY);

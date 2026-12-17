@@ -54,7 +54,9 @@ pub use client::{AgentKey, AgentListing, HopInfo, IMPLICIT_MAC, Negotiated, agen
 pub use config::{AgentSource, AuthMethods, ConnectConfig, HopConfig, Keepalive, LegacyAlgorithms};
 pub use connection::{Connection, ExecFailure, SftpStream, connect};
 pub use error::{Error, Result};
-pub use forward::{ForwardHandle, LocalForward};
+pub use forward::{
+    DynamicForward, ForwardHandle, LocalForward, RemoteForward, RemoteForwardHandle,
+};
 pub use known_hosts::{
     AddOutcome, HostKey, HostKeyCheck, HostsView, KnownHostLine, KnownHosts, KnownHostsFile,
     LineRef, SkippedLine, lookup_name, remove_lines,

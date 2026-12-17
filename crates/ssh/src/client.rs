@@ -263,15 +263,26 @@ impl client::Handler for ClientHandler {
 
     async fn server_channel_open_forwarded_tcpip(
         &mut self,
-        _channel: russh::Channel<client::Msg>,
+        channel: russh::Channel<client::Msg>,
         _connected_address: &str,
-        _connected_port: u32,
+        connected_port: u32,
         _originator_address: &str,
         _originator_port: u32,
         reply: client::ChannelOpenHandle,
         _session: &mut client::Session,
     ) -> std::result::Result<(), Self::Error> {
-        refuse(reply).await;
+        // Issue #335: only for a remote forward this connection asked for (target hop only; jump hops have no gate).
+        match self
+            .inbound
+            .as_ref()
+            .and_then(|g| g.admit_forwarded(connected_port))
+        {
+            Some(grant) => {
+                reply.accept().await;
+                grant.spawn(channel);
+            }
+            None => refuse(reply).await,
+        }
         Ok(())
     }
 

@@ -74,6 +74,8 @@ pub struct ServerOpts {
     pub pattern: bool,
     /// Re-key after this many bytes in either direction (server side), to test rekeys during a flood.
     pub rekey_bytes: Option<usize>,
+    /// Honour `tcpip-forward` (remote forwards, issue #335) on 127.0.0.1; off = refuse like `AllowTcpForwarding no`.
+    pub remote_forward: bool,
 }
 
 /// Byte `i` of the `pattern` stream: varied enough that a lost, repeated or reordered chunk shows.
@@ -416,6 +418,43 @@ impl server::Handler for Handler {
             }
         }
         Ok(())
+    }
+
+    async fn tcpip_forward(
+        &mut self,
+        address: &str,
+        port: &mut u32,
+        session: &mut Session,
+    ) -> Result<bool, Self::Error> {
+        self.log(format!("tcpip-forward:{address}:{port}"));
+        if !self.opts.remote_forward {
+            return Ok(false);
+        }
+        let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", *port as u16)).await else {
+            return Ok(false);
+        };
+        *port = u32::from(listener.local_addr().map(|a| a.port()).unwrap_or(0));
+        let (handle, addr, p) = (session.handle(), address.to_string(), *port);
+        tokio::spawn(async move {
+            while let Ok((mut sock, peer)) = listener.accept().await {
+                let (h, addr) = (handle.clone(), addr.clone());
+                tokio::spawn(async move {
+                    if let Ok(ch) = h
+                        .channel_open_forwarded_tcpip(
+                            addr,
+                            p,
+                            peer.ip().to_string(),
+                            u32::from(peer.port()),
+                        )
+                        .await
+                    {
+                        let mut st = ch.into_stream();
+                        let _ = tokio::io::copy_bidirectional(&mut sock, &mut st).await;
+                    }
+                });
+            }
+        });
+        Ok(true)
     }
 
     async fn x11_request(

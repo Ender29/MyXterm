@@ -76,14 +76,19 @@ impl SshTarget {
             // switches): `%C` doesn't cover the algorithm options, and a modern tab must not ride a connection that
             // was set up with SHA-1 key exchange.
             let legacy = self.legacy_options();
-            let name = if legacy.is_empty() {
+            // Issue #335: the tab that runs forwards is always its own master (never a client of another tab's
+            // master, which would keep its listeners after this tab closes), and no other tab rides it.
+            let forwards = self.forward_args();
+            let name = if legacy.is_empty() && forwards.is_empty() {
                 name
             } else {
                 format!(
-                    "l{}",
+                    "{}{}",
+                    if forwards.is_empty() { "l" } else { "f" },
                     route_tag(&format!(
-                        "legacy\0{}\0{name}\0{}\0{}",
+                        "legacy\0{}\0fwd\0{}\0{name}\0{}\0{}",
                         legacy.join("\0"),
+                        forwards.join("\0"),
                         self.destination(),
                         self.port.unwrap_or(22)
                     ))
@@ -116,6 +121,37 @@ impl SshTarget {
             args.extend(["-o".to_string(), o]);
         }
         args
+    }
+
+    /// `-L spec`, `-R spec`, `-D spec` for this tab's forwards (issue #335), as separate argv elements.
+    fn forward_args(&self) -> Vec<String> {
+        self.options
+            .forwards
+            .iter()
+            .flat_map(|f| [format!("-{}", f.kind.letter()), f.openssh_spec()])
+            .collect()
+    }
+
+    /// The engine's rules for this tab's forwards (issue #335).
+    pub fn forward_rules(&self) -> Vec<myxterm_sshterm::ForwardRule> {
+        use myxterm_sessions::ForwardKind as K;
+        use myxterm_sshterm::RuleKind;
+        self.options
+            .forwards
+            .iter()
+            .map(|f| myxterm_sshterm::ForwardRule {
+                kind: match f.kind {
+                    K::Local => RuleKind::Local,
+                    K::Remote => RuleKind::Remote,
+                    K::Dynamic => RuleKind::Dynamic,
+                },
+                bind: f.bind.clone(),
+                port: f.port,
+                to_host: f.to_host.clone(),
+                to_port: f.to_port,
+                label: f.label(),
+            })
+            .collect()
     }
 
     /// The session's legacy switches for the built-in engine (#346).
@@ -230,12 +266,25 @@ impl SshTarget {
             opt("RemoteCommand", cmd.clone());
             opt("RequestTTY", "yes".into());
         }
+        // Issue #335: the session's forwards (only on the tab that owns them). A forward that can't start is ssh's
+        // warning in the terminal, never the end of it.
+        let forwards = self.forward_args();
+        if !forwards.is_empty() {
+            args.extend(["-o".to_string(), "ExitOnForwardFailure=no".to_string()]);
+            args.extend(forwards.iter().cloned());
+        }
         if control_dir().is_some() {
             args.extend([
                 "-o".into(),
                 "ControlMaster=auto".into(),
                 "-o".into(),
-                "ControlPersist=15".into(),
+                // A master that runs forwards ends with its tab (and the Files client on it), not 15 s later.
+                if forwards.is_empty() {
+                    "ControlPersist=15"
+                } else {
+                    "ControlPersist=no"
+                }
+                .into(),
             ]);
         }
         // OpenSSH sends the TERM of its own environment in the pty-req (TERM-126). A structured value, never a shell word.
@@ -1142,6 +1191,8 @@ impl SshTarget {
         t.command = self.remote_command().map(str::to_string);
         // #346: the target hop only (`Target::connect_config`).
         t.legacy = self.legacy();
+        // Issue #335: set by the workspace only on the tab that owns the session's forwards.
+        t.forwards = self.forward_rules();
         if let Some(term) = &self.term {
             t.term = term.clone();
         }
@@ -1310,6 +1361,53 @@ mod tests {
         let listener =
             UnixListener::bind(&path).expect("the selected temporary socket path must fit");
         drop(listener);
+    }
+
+    /// Issue #335: a tab's forwards reach both engines: structured -L/-R/-D (never ending the terminal on a failed
+    /// bind) with a master of its own that ends with the tab; built-in rules with labels. The Files arguments never
+    /// carry them.
+    #[test]
+    fn forwards_reach_both_engines_and_never_the_files_connection() {
+        let mut t = parse("ssh ops@gw.lab").expect("ok");
+        let plain = t.control_key();
+        t.options.forwards = myxterm_sessions::parse_forward_lines(
+            "L 8080 db.internal:5432\nD 1080\nR 0.0.0.0:9000 localhost:3000",
+        )
+        .unwrap();
+        let cmd = t.command();
+        let end = cmd.args.iter().position(|a| a == "--").unwrap();
+        let a = &cmd.args[..end];
+        let pair = |flag: &str, v: &str| a.windows(2).any(|w| w[0] == flag && w[1] == v);
+        assert!(pair("-L", "127.0.0.1:8080:db.internal:5432"), "{a:?}");
+        assert!(pair("-D", "127.0.0.1:1080"), "{a:?}");
+        assert!(pair("-R", "0.0.0.0:9000:localhost:3000"), "{a:?}");
+        assert!(pair("-o", "ExitOnForwardFailure=no"), "{a:?}");
+        if control_dir().is_some() {
+            assert!(pair("-o", "ControlPersist=no"), "{a:?}");
+            assert_ne!(plain, t.control_key(), "a master of its own");
+        }
+        if let Some(r) = t.files_remote() {
+            assert!(
+                !r.options
+                    .iter()
+                    .any(|o| o == "-L" || o == "-D" || o == "-R"),
+                "{:?}",
+                r.options
+            );
+        }
+        let rules = t.forward_rules();
+        assert_eq!(rules.len(), 3);
+        assert!(rules[2].network() && !rules[0].network());
+        assert_eq!(rules[0].label, "L 8080 → db.internal:5432");
+        assert_eq!(t.builtin(Some("me")).unwrap().forwards, rules);
+        // No forwards, no arguments.
+        let d = parse("ssh ops@gw.lab").expect("ok");
+        assert!(
+            !d.command()
+                .args
+                .iter()
+                .any(|x| x == "ExitOnForwardFailure=no")
+        );
     }
 
     /// #346: legacy switches reach both engines. Built-in: the target hop only. System OpenSSH: structured

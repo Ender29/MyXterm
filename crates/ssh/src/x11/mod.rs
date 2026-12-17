@@ -275,6 +275,8 @@ pub(crate) async fn prepare(fwd: &X11Forwarding) -> Result<Prepared, String> {
 pub(crate) struct InboundGate {
     x11: Mutex<Option<Arc<X11Grant>>>,
     next_id: AtomicU64,
+    /// Remote forwards (`-R`, issue #335): `forwarded-tcpip` channels are admitted only for these ports.
+    remote: Mutex<Vec<Arc<crate::forward::RemoteGrant>>>,
 }
 
 pub(crate) struct X11Grant {
@@ -368,6 +370,39 @@ impl InboundGate {
         if let Some(g) = g {
             g.revoke();
         }
+        let remote = self
+            .remote
+            .lock()
+            .map(|mut r| std::mem::take(&mut *r))
+            .unwrap_or_default();
+        for g in remote {
+            g.revoke();
+        }
+    }
+
+    pub(crate) fn add_remote(&self, g: Arc<crate::forward::RemoteGrant>) {
+        if let Ok(mut r) = self.remote.lock() {
+            r.push(g);
+        }
+    }
+
+    pub(crate) fn remove_remote(&self, g: &Arc<crate::forward::RemoteGrant>) {
+        if let Ok(mut r) = self.remote.lock() {
+            r.retain(|x| !Arc::ptr_eq(x, g));
+        }
+    }
+
+    /// The handler's decision for an incoming `forwarded-tcpip` channel: only for a port this connection asked the
+    /// server to listen on, and only below that forward's connection cap.
+    pub(crate) fn admit_forwarded(&self, port: u32) -> Option<Arc<crate::forward::RemoteGrant>> {
+        let g = self
+            .remote
+            .lock()
+            .ok()?
+            .iter()
+            .find(|g| g.port == port)
+            .cloned()?;
+        (!g.full()).then_some(g)
     }
 
     /// The handler's synchronous decision for an incoming x11 channel. Never blocks beyond a short lock; a poisoned

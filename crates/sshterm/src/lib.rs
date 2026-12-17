@@ -26,6 +26,7 @@
 
 pub mod broker;
 pub mod files;
+pub mod forwards;
 pub mod shell;
 #[cfg(unix)]
 pub mod system;
@@ -37,6 +38,7 @@ pub use broker::{
     Step, UiBroker, Vault,
 };
 pub use files::EngineLink;
+pub use forwards::{ForwardRule, ForwardState, ForwardStatus, RuleKind};
 pub use shell::{stream_spec, stream_spec_linked};
 pub use target::{Hop, Target};
 

@@ -155,6 +155,8 @@ enum Field {
     Key,
     RemoteCmd,
     Keepalive,
+    /// Issue #335: the session's port forwards, `;`-separated rules.
+    Forwards,
     Jump,
     Timeout,
     ProxyCmd,
@@ -461,7 +463,11 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
                 if s.x11 {
                     o.push(C::X11Trusted.into());
                 }
-                o.extend([Stop::from(C::Engine), G::FilesAuto.into()]);
+                o.extend([
+                    Stop::from(C::Engine),
+                    G::FilesAuto.into(),
+                    F::Forwards.into(),
+                ]);
                 // #346: the legacy-algorithm switches, in the order they are shown.
                 o.extend([
                     Stop::from(C::LegacyKex),
@@ -726,6 +732,11 @@ pub struct SessionEditor {
     key: Entity<TextInput>,
     remote_cmd: Entity<TextInput>,
     keepalive: Entity<TextInput>,
+    /// Issue #335: the session's forwards (see `myxterm_sessions::parse_forward_lines`).
+    forwards: Entity<TextInput>,
+    /// Network listeners already allowed on this computer: a rule with `allow-network` that isn't is listed for a
+    /// second Save (M6.1, M6.3).
+    forward_consent: crate::session_forwards::Consent,
     jump: Entity<TextInput>,
     timeout: Entity<TextInput>,
     /// Proxy (SSH-010): mode, server fields, the ProxyCommand line and the proxy password's credential.
@@ -852,6 +863,9 @@ impl Focusable for SessionEditor {
 /// One line under the engine checkbox: what the choice means.
 /// Under the X11 options (SSH-018).
 /// The "Legacy algorithms" group's text (#346): what they are for, the risk, and what MyXterm does and doesn't do.
+/// Issue #335: what the Forwards field takes and where each engine shows them.
+const FORWARDS_HINT: &str = "L local port → host:port, R server port → host:port, D SOCKS port; separated by `;`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with allow-network, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as -L/-R/-D and reports problems in the terminal.";
+
 const LEGACY_HINT: &str = "Off unless a device offers nothing newer. They are weaker than the defaults, so turn on only what the device needs. Offered after every modern algorithm, for this host only (never a jump host), never turned on by themselves; the connection strip shows when they are allowed and when they are in use. 3DES is not offered.";
 
 /// Short names of the switches that are on (PROD change confirmation).
@@ -929,6 +943,30 @@ pub(crate) fn confirm_text(risky: &[String]) -> String {
 }
 
 /// Changes to an existing PROD session that change *where* or *how* it connects, or lower its environment.
+/// Issue #335 (M6.1, M6.3): the forwards of `new` that would accept connections from the network and aren't allowed on
+/// this computer yet. Saving them is the opt-in, so the first Save lists them and only a second Save goes through,
+/// for every session (an imported or shared one included).
+pub(crate) fn new_network_listeners(
+    new: &Entry,
+    consent: &crate::session_forwards::Consent,
+) -> Vec<String> {
+    if new.kind != Kind::Ssh {
+        return Vec::new();
+    }
+    new.ssh
+        .forwards
+        .iter()
+        .filter(|f| f.network && f.listens_on_network())
+        .filter(|f| new.id.is_empty() || !consent.allows(&f.consent_key(&new.id)))
+        .map(|f| {
+            format!(
+                "forward {} accepts connections from the network on this computer",
+                f.label()
+            )
+        })
+        .collect()
+}
+
 pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<String> {
     let is_prod = |e: &Entry| {
         e.environment
@@ -963,6 +1001,12 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
         old.ssh.remote_command.as_deref(),
         new.ssh.remote_command.as_deref(),
     );
+    // Issue #335: a PROD session's forwards are part of what it reaches.
+    let (of, nf) = (
+        myxterm_sessions::forward_lines(&old.ssh.forwards),
+        myxterm_sessions::forward_lines(&new.ssh.forwards),
+    );
+    diff("forwards", Some(&of), Some(&nf));
     diff(
         "credential",
         old.credential.as_deref(),
@@ -1129,6 +1173,13 @@ impl SessionEditor {
             cx,
         );
         let keepalive = field("off", &num(e.ssh.keepalive_secs), true, 4, cx);
+        let forwards = field(
+            "e.g. L 8080 db:5432; D 1080; R 9000 localhost:3000",
+            &myxterm_sessions::forward_lines(&e.ssh.forwards),
+            true,
+            2048,
+            cx,
+        );
         let jump = field(
             "user@bastion:22, user@inner   (in order)",
             opt(&e.jump),
@@ -1353,6 +1404,8 @@ impl SessionEditor {
             key,
             remote_cmd,
             keepalive,
+            forwards,
+            forward_consent: Default::default(),
             jump,
             timeout,
             proxy_mode,
@@ -1407,6 +1460,11 @@ impl SessionEditor {
     /// "MyXterm tab" choice open a tab (review VNC-VIEW-R1 M5); otherwise the editor says so under Open in.
     pub fn set_vnc_tab_possible(&mut self, possible: bool) {
         self.vnc_tab_possible = possible;
+    }
+
+    /// Issue #335: the network listeners already allowed on this computer.
+    pub fn set_forward_consent(&mut self, consent: &crate::session_forwards::Consent) {
+        self.forward_consent = consent.clone();
     }
 
     /// Settings → Logging, shown as the "App setting" values and used by the preview.
@@ -1742,6 +1800,10 @@ impl SessionEditor {
                 e.ssh.legacy = self.legacy;
                 e.files_auto = self.files_auto;
                 e.ssh.remote_command = none_if_empty(self.text(&self.remote_cmd, cx));
+                e.ssh.forwards =
+                    myxterm_sessions::parse_forward_lines(&self.text(&self.forwards, cx))
+                        .and_then(|f| myxterm_sessions::validate_forwards(&f).map(|_| f))
+                        .map_err(|e| format!("forwards: {e}"))?;
                 e.ssh.keepalive_secs = parse_num("keepalive", &self.text(&self.keepalive, cx))?;
                 e.ssh.connect_timeout_secs =
                     parse_num("connect timeout", &self.text(&self.timeout, cx))?;
@@ -1796,7 +1858,9 @@ impl SessionEditor {
     }
 
     fn risky_changes(&self, new: &Entry) -> Vec<String> {
-        risky_changes(&self.base, new, self.is_new)
+        let mut out = risky_changes(&self.base, new, self.is_new);
+        out.extend(new_network_listeners(new, &self.forward_consent));
+        out
     }
 
     fn save(&mut self, connect: bool, cx: &mut Context<Self>) {
@@ -2096,6 +2160,7 @@ impl SessionEditor {
             Field::Key => &self.key,
             Field::RemoteCmd => &self.remote_cmd,
             Field::Keepalive => &self.keepalive,
+            Field::Forwards => &self.forwards,
             Field::Jump => &self.jump,
             Field::Timeout => &self.timeout,
             Field::ProxyCmd => &self.proxy_cmd,
@@ -2803,6 +2868,7 @@ impl SessionEditor {
                         ),
                 )
                 .child(self.files_auto_choices(cx))
+                .child(Self::row("Forwards", self.input(Field::Forwards), Some(FORWARDS_HINT)))
                 .child(self.legacy_group(cx)))
                 .into_any_element(),
             Page::Network => body
@@ -5367,6 +5433,7 @@ mod tests {
                     c(C::Agent),
                     c(C::Engine),
                     g(G::FilesAuto),
+                    f(F::Forwards),
                     c(C::LegacyKex),
                     c(C::LegacyGroup1),
                     c(C::LegacyHostKey),
@@ -5737,6 +5804,7 @@ mod tests {
             F::Key,
             F::RemoteCmd,
             F::Keepalive,
+            F::Forwards,
             F::Jump,
             F::Timeout,
             F::ProxyCmd,
@@ -6033,6 +6101,44 @@ mod tests {
         };
         assert!(at(Check::Engine) < at(Check::LegacyKex));
         assert!(at(Check::LegacyKex) < at(Check::LegacyRsaSig));
+    }
+
+    /// Issue #335 (M6.1, M6.3, M6.7): a forward with `allow-network` needs a second Save on this computer until it is
+    /// allowed here (an imported session's included); a PROD session's forwards are part of its confirmation; the
+    /// field is a Tab stop after "Open Files automatically".
+    #[test]
+    fn network_forwards_are_confirmed_on_this_computer_and_prod_forwards_are_risky() {
+        let mut new = myxterm_sessions::entry("web", "192.0.2.7", Some("ops"), None);
+        new.id = "s1".into();
+        new.ssh.forwards = myxterm_sessions::parse_forward_lines(
+            "L 8080 db:5432; R 0.0.0.0:9000 localhost:3000 allow-network",
+        )
+        .unwrap();
+        let mut consent = crate::session_forwards::Consent::default();
+        let r = new_network_listeners(&new, &consent);
+        assert_eq!(r.len(), 1, "{r:?}");
+        assert!(r[0].contains("R 0.0.0.0:9000") && r[0].contains("network"));
+        consent.set_session("s1", &new.ssh.forwards);
+        assert!(new_network_listeners(&new, &consent).is_empty());
+        // Another session with the same rules (an import) is not allowed by this one's record.
+        new.id = "s2".into();
+        assert_eq!(new_network_listeners(&new, &consent).len(), 1);
+        // PROD: changing the forwards is confirmed like the host.
+        let mut old = new.clone();
+        old.environment = Some("prod".into());
+        let mut changed = old.clone();
+        changed.ssh.forwards.pop();
+        let r = risky_changes(&old, &changed, false);
+        assert!(r.iter().any(|l| l.starts_with("forwards:")), "{r:?}");
+        assert!(risky_changes(&old, &old, false).is_empty());
+        let mut s = new_shape(Kind::Ssh);
+        s.page = Page::Advanced;
+        let o = tab_order(&s);
+        let at = |x: Stop| o.iter().position(|y| *y == x).expect("a Tab stop");
+        assert_eq!(
+            at(Stop::Field(Field::Forwards)),
+            at(Stop::Group(Group::FilesAuto)) + 1
+        );
     }
 
     #[test]

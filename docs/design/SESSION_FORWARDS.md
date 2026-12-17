@@ -15,14 +15,16 @@ SessionForward { kind: local | remote | dynamic,
                  bind: String,            // "localhost" or an IP literal; never a host name; default 127.0.0.1
                  port: u16,               // listen port (1-65535)
                  to_host: String, to_port: u16,   // not for dynamic
-                 network: bool }          // "Allow connections from the network"; written only when true
+                 network: bool }          // the rule's `allow-network` word; written only when true
 ```
 
 Validation is shared by the editor and the connect path:
 - Bind is `localhost` or an IP literal.
 - `to_host` is a host name or IP. It is never `-…`, and contains no spaces or control characters.
 - At most **16 rules per session**.
-- A non-loopback bind without `network` is refused with the Tunnels tool's wording (M6.1).
+- A non-loopback bind without `network` is refused (M6.1). In the editor's Forwards field (Advanced SSH page) rules
+  are separated by `;`, e.g. `L 8080 db:5432; D 1080; R 0.0.0.0:9000 localhost:3000 allow-network`; the trailing
+  word `allow-network` is the per-rule opt-in.
 - For a remote forward, the listen side is the server. `network` there means a bind that is not loopback on the
   server, and the server's `GatewayPorts` setting has the last word.
 
@@ -30,11 +32,14 @@ Validation is shared by the editor and the connect path:
 
 `network = true` in a session file is not enough to open a network listener. The rule also needs a consent record on
 this machine: `forward-consent.toml` in MyXterm's config directory, holding (session id, kind, bind, port) per rule.
-Only the session editor on this machine writes it, when the user ticks the box.
+Only the session editor on this machine writes it, when the session is saved with an `allow-network` rule that
+isn't allowed here yet: the first Save lists such rules ("accepts connections from the network on this computer"),
+and only a second Save goes through and records them.
 
 As a result, an imported, shared or restored file never opens a LAN listener by itself. Such a rule starts
 loopback-only. If its bind isn't loopback, it does not start, and the pane says:
-"Network listening for :8080 was set on another computer. Turn it on in Edit session > Forwards on this one."
+"Forward … would accept connections from the network. It stays off until you allow that on this computer in Edit
+session > Forwards."
 
 ## Engines (M6.4, stated in the editor)
 
@@ -81,11 +86,11 @@ The identity strip shows a non-hideable WARN plate, **`LAN :8080`**, while a net
 
 When a PROD session's owner pane connects with a network-bind rule:
 - Loopback rules start at once.
-- Network rules wait, and the pane shows a note with **Allow network listeners** and **Keep them off**.
-- Allow is remembered for that session until the app quits. Keep them off leaves those rules stopped for this
-  connection.
-- On system OpenSSH the network rules are left out of the arguments until allowed. After Allow they apply from the
-  next connection of the session (the note says so).
+- Network rules wait, and the pane shows a note that names them and points to the tab menu.
+- Tab menu > Forwards > **Allow network listeners (this app run)** remembers the choice for that session until the
+  app quits. Not choosing it keeps them off.
+- Both engines: allowed rules start at the session's next connection (the note says so: disconnect and reconnect).
+  This keeps one path for both engines; OpenSSH can't add `-L` to a running process.
 
 The confirmation is recorded in `docs/reviews/FABLE_COLLABORATION.md` with the release.
 
@@ -94,6 +99,12 @@ The confirmation is recorded in `docs/reviews/FABLE_COLLABORATION.md` with the r
 MyXterm never adds a firewall rule. On Windows the first network bind may raise the system firewall prompt; that is
 the user's decision.
 
+## Tab menu
+
+A remote tab whose session has forwards gets **Forwards ›** next to Open Files. Its section lists every rule with
+its state and, for a waiting PROD session, the Allow row. When the menu would pass 12 rows, Open Files moves into
+that section ("Files and forwards ›"); its shortcut is unchanged.
+
 ## Not in phase 1
 
 - Live state for system OpenSSH.
@@ -101,3 +112,4 @@ the user's decision.
 - SOCKS4/SOCKS5 authentication.
 - `-R` to a dynamic (SOCKS) target.
 - Unix-socket forwards.
+- Removing consent records of deleted sessions (bounded at 4096 records).

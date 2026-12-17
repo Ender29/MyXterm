@@ -44,6 +44,7 @@ mod secret_hint;
 mod secure_input;
 mod self_check;
 mod session_editor;
+mod session_forwards;
 mod session_log;
 mod session_tree;
 mod shell_idle;
