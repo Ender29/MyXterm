@@ -406,6 +406,18 @@ pub struct SystemX11 {
     pub start_xquartz: bool,
 }
 
+/// The dim lines drawn into the terminal grid before a system-ssh session: English ASCII in every UI language, like
+/// the remote text around them (review M9).
+fn grid_notice_available(name: &str, line: &str) -> String {
+    // l10n: not-ui drawn into the terminal grid
+    format!("X11 forwarding ({name}) to {line}.")
+}
+
+fn grid_notice_unavailable(reason: &str) -> String {
+    // l10n: not-ui drawn into the terminal grid
+    format!("X11 forwarding unavailable: {reason}. Connecting without it.")
+}
+
 impl SystemX11 {
     fn off() -> SystemX11 {
         SystemX11 {
@@ -430,7 +442,7 @@ impl SystemX11 {
             myxterm_ssh::X11Status::Available { display, .. } => SystemX11 {
                 mode,
                 display: Some(display.raw.clone()),
-                notice: Some(format!("X11 forwarding ({name}) to {}.", status.line())), // l10n: not-ui drawn into the terminal grid, English and ASCII (review M9)
+                notice: Some(grid_notice_available(name, &status.line())),
                 start_xquartz: false,
             },
             myxterm_ssh::X11Status::Unavailable {
@@ -439,10 +451,7 @@ impl SystemX11 {
             } => SystemX11 {
                 mode,
                 display: None,
-                notice: Some(format!(
-                    // l10n: not-ui drawn into the terminal grid, English and ASCII (review M9)
-                    "X11 forwarding unavailable: {reason}. Connecting without it."
-                )),
+                notice: Some(grid_notice_unavailable(reason)),
                 start_xquartz: *can_start_xquartz,
             },
         }
