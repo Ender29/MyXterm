@@ -2,3 +2,4 @@
 # them: wrap it in tr!/trn!, or mark the line `// l10n: not-ui <reason>`. A PR that converts a file adds it here.
 apps/desktop/src/close_sheet.rs
 apps/desktop/src/lang.rs
+apps/desktop/src/strip_fit.rs

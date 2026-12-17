@@ -17,6 +17,17 @@ src = "the Files panel"
 tgt = "панель «Файлы»"
 draft = "machine"
 
+[msg.0567ffd613a97e78]
+ctx = "identity strip: serial BREAK signal (keep BREAK)"
+src = "Send BREAK"
+tgt = "Отправить BREAK"
+draft = "machine"
+
+[msg.06a91ddeb9457ffa]
+src = "{key} copies only outside PROD sessions:"
+tgt = "{key} копирует только вне сессий PROD:"
+draft = "machine"
+
 [msg.098f96331a089aa0]
 src = "Disconnect “{name}” ({env})?"
 tgt = "Отключить «{name}» ({env})?"
@@ -66,6 +77,11 @@ draft = "machine"
 [msg.1d65a3135f301993]
 src = "Quit MyXterm?"
 tgt = "Выйти из MyXterm?"
+draft = "machine"
+
+[msg.1da1285ff1aecdca]
+src = "{key} copy off in PROD:"
+tgt = "Копирование {key} в PROD выкл.:"
 draft = "machine"
 
 [msg.2269449dde278cd8]
@@ -139,6 +155,12 @@ src = "Quitting stops {stops}."
 tgt = "При выходе будут остановлены: {stops}."
 draft = "machine"
 
+[msg.4e2c65e47dd0b5d7]
+ctx = "VNC"
+src = "Control"
+tgt = "Управление"
+draft = "machine"
+
 [msg.51b0c988fc809ba3]
 src_one = "{n} running tunnel (connections through it drop)"
 src_other = "{n} running tunnels (connections through them drop)"
@@ -186,6 +208,11 @@ src = "The session has already ended."
 tgt = "Сессия уже завершена."
 draft = "machine"
 
+[msg.5ca2c08bb5931970]
+src = "Mouse paste off in PROD:"
+tgt = "Вставка мышью в PROD выкл.:"
+draft = "machine"
+
 [msg.5e4deee79c7ef1c5]
 ctx = "list"
 src = "{list} and {item}"
@@ -200,9 +227,20 @@ tgt_few = "Закрыть «{name}» и ещё {n} хоста?"
 tgt_many = "Закрыть «{name}» и ещё {n} хостов?"
 draft = "machine"
 
+[msg.628deaadb43720be]
+ctx = "identity strip, after LOG FAILED"
+src = "input locked"
+tgt = "ввод заблокирован"
+draft = "machine"
+
 [msg.6adfd322e14d4a9a]
 src = "Close MyXterm ({env})?"
 tgt = "Закрыть MyXterm ({env})?"
+draft = "machine"
+
+[msg.7797cca602231b1b]
+src = "use {key}"
+tgt = "нажмите {key}"
 draft = "machine"
 
 [msg.845410d96412d58e]
@@ -211,6 +249,12 @@ src_other = "Close {n} tabs ({env})?"
 tgt_one = "Закрыть {n} вкладку ({env})?"
 tgt_few = "Закрыть {n} вкладки ({env})?"
 tgt_many = "Закрыть {n} вкладок ({env})?"
+draft = "machine"
+
+[msg.877c48de1ec7fd6b]
+ctx = "VNC"
+src = "View only"
+tgt = "Только просмотр"
 draft = "machine"
 
 [msg.9466cca2b00715ae]
@@ -224,6 +268,12 @@ draft = "machine"
 [msg.97d1dc2a3d0d6060]
 src = "Close and disconnect"
 tgt = "Закрыть и отключить"
+draft = "machine"
+
+[msg.98603a913ce14960]
+ctx = "identity strip"
+src = "Stop logging"
+tgt = "Остановить запись"
 draft = "machine"
 
 [msg.a1fa237c0624ee50]
@@ -242,6 +292,11 @@ draft = "machine"
 [msg.a6ce6b79dc21b6d6]
 src = "the Commander tab “{title}”"
 tgt = "вкладка Commander «{title}»"
+draft = "machine"
+
+[msg.a8365d456eb4d907]
+src = "{key} pastes only outside PROD sessions:"
+tgt = "{key} вставляет только вне сессий PROD:"
 draft = "machine"
 
 [msg.acfe7a3280fb0340]
@@ -294,6 +349,18 @@ src = "Close “{name}” ({env})?"
 tgt = "Закрыть «{name}» ({env})?"
 draft = "machine"
 
+[msg.ddb10abf548242ba]
+ctx = "identity strip: a saved password sent over telnet or serial"
+src = "unencrypted"
+tgt = "без шифрования"
+draft = "machine"
+
+[msg.e205091dfcd0ea7a]
+ctx = "identity strip"
+src = "Send saved password “{label}”"
+tgt = "Отправить сохранённый пароль «{label}»"
+draft = "machine"
+
 [msg.e335ea78c6acc403]
 src = "Cancel"
 tgt = "Отмена"
@@ -310,6 +377,11 @@ draft = "machine"
 [msg.e5ed754215d60afa]
 src = "Close “{name}”?"
 tgt = "Закрыть «{name}»?"
+draft = "machine"
+
+[msg.e658341e426d01f4]
+src = "Press again to control"
+tgt = "Нажмите ещё раз для управления"
 draft = "machine"
 
 [msg.e71357fc71985178]
@@ -338,10 +410,26 @@ tgt_few = "и ещё {n}"
 tgt_many = "и ещё {n}"
 draft = "machine"
 
+[msg.f605631b7f2866a9]
+ctx = "identity strip: try the session log again"
+src = "Retry"
+tgt = "Повторить"
+draft = "machine"
+
 [msg.f66b56e5d407a0be]
 src_one = "Close “{name}” and {n} other host ({env})?"
 src_other = "Close “{name}” and {n} other hosts ({env})?"
 tgt_one = "Закрыть «{name}» и ещё {n} хост ({env})?"
 tgt_few = "Закрыть «{name}» и ещё {n} хоста ({env})?"
 tgt_many = "Закрыть «{name}» и ещё {n} хостов ({env})?"
+draft = "machine"
+
+[msg.f7d05a2656723ab0]
+src = "{key} paste off in PROD:"
+tgt = "Вставка {key} в PROD выкл.:"
+draft = "machine"
+
+[msg.fec466b3632642b5]
+src = "Mouse paste is off in PROD sessions:"
+tgt = "Вставка мышью в сессиях PROD отключена:"
 draft = "machine"

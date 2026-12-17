@@ -54,6 +54,7 @@ mod shell_idle;
 mod shells;
 mod splits;
 mod ssh_tab;
+mod strip_fit;
 mod tab_menu;
 mod tab_overflow;
 mod term_fonts;

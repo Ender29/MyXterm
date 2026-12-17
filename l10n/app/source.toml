@@ -6,6 +6,17 @@ kind = "safety"
 src = "the Files panel"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.0567ffd613a97e78]
+kind = "safety"
+ctx = "identity strip: serial BREAK signal (keep BREAK)"
+src = "Send BREAK"
+files = ["apps/desktop/src/strip_fit.rs"]
+
+[msg.06a91ddeb9457ffa]
+kind = "safety"
+src = "{key} copies only outside PROD sessions:"
+files = ["apps/desktop/src/terminal_view.rs"]
+
 [msg.098f96331a089aa0]
 kind = "safety"
 src = "Disconnect “{name}” ({env})?"
@@ -52,6 +63,11 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "safety"
 src = "Quit MyXterm?"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.1da1285ff1aecdca]
+kind = "safety"
+src = "{key} copy off in PROD:"
+files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.2269449dde278cd8]
 kind = "plain"
@@ -120,6 +136,12 @@ kind = "safety"
 src = "Quitting stops {stops}."
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.4e2c65e47dd0b5d7]
+kind = "button"
+ctx = "VNC"
+src = "Control"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.51b0c988fc809ba3]
 kind = "safety"
 src_one = "{n} running tunnel (connections through it drop)"
@@ -159,6 +181,11 @@ kind = "safety"
 src = "The session has already ended."
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.5ca2c08bb5931970]
+kind = "safety"
+src = "Mouse paste off in PROD:"
+files = ["apps/desktop/src/terminal_view.rs"]
+
 [msg.5e4deee79c7ef1c5]
 kind = "plain"
 ctx = "list"
@@ -172,6 +199,12 @@ src_one = "Close “{name}” and {n} other host?"
 src_other = "Close “{name}” and {n} other hosts?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.628deaadb43720be]
+kind = "safety"
+ctx = "identity strip, after LOG FAILED"
+src = "input locked"
+files = ["apps/desktop/src/strip_fit.rs"]
+
 [msg.64c01fceec24c923]
 kind = "plain"
 src = "{l} local port → host:port, {r} server port → host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal."
@@ -182,11 +215,23 @@ kind = "safety"
 src = "Close MyXterm ({env})?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.7797cca602231b1b]
+kind = "safety"
+note = "The end of a note on the identity strip: the key to press instead."
+src = "use {key}"
+files = ["apps/desktop/src/terminal_view.rs"]
+
 [msg.845410d96412d58e]
 kind = "safety"
 src_one = "Close {n} tab ({env})?"
 src_other = "Close {n} tabs ({env})?"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.877c48de1ec7fd6b]
+kind = "button"
+ctx = "VNC"
+src = "View only"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.9466cca2b00715ae]
 kind = "safety"
@@ -198,6 +243,12 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "button"
 src = "Close and disconnect"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.98603a913ce14960]
+kind = "safety"
+ctx = "identity strip"
+src = "Stop logging"
+files = ["apps/desktop/src/strip_fit.rs"]
 
 [msg.a1fa237c0624ee50]
 kind = "safety"
@@ -214,6 +265,11 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "safety"
 src = "the Commander tab “{title}”"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.a8365d456eb4d907]
+kind = "safety"
+src = "{key} pastes only outside PROD sessions:"
+files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.acfe7a3280fb0340]
 kind = "safety"
@@ -260,6 +316,18 @@ kind = "safety"
 src = "Close “{name}” ({env})?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.ddb10abf548242ba]
+kind = "safety"
+ctx = "identity strip: a saved password sent over telnet or serial"
+src = "unencrypted"
+files = ["apps/desktop/src/strip_fit.rs"]
+
+[msg.e205091dfcd0ea7a]
+kind = "safety"
+ctx = "identity strip"
+src = "Send saved password “{label}”"
+files = ["apps/desktop/src/strip_fit.rs"]
+
 [msg.e335ea78c6acc403]
 kind = "button"
 src = "Cancel"
@@ -275,6 +343,11 @@ files = ["apps/desktop/src/admin.rs"]
 kind = "safety"
 src = "Close “{name}”?"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.e658341e426d01f4]
+kind = "button"
+src = "Press again to control"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.e71357fc71985178]
 kind = "safety"
@@ -298,8 +371,24 @@ src_one = "and {n} more"
 src_other = "and {n} more"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.f605631b7f2866a9]
+kind = "safety"
+ctx = "identity strip: try the session log again"
+src = "Retry"
+files = ["apps/desktop/src/strip_fit.rs"]
+
 [msg.f66b56e5d407a0be]
 kind = "safety"
 src_one = "Close “{name}” and {n} other host ({env})?"
 src_other = "Close “{name}” and {n} other hosts ({env})?"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.f7d05a2656723ab0]
+kind = "safety"
+src = "{key} paste off in PROD:"
+files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.fec466b3632642b5]
+kind = "safety"
+src = "Mouse paste is off in PROD sessions:"
+files = ["apps/desktop/src/terminal_view.rs"]

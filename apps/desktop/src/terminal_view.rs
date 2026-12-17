@@ -628,7 +628,7 @@ pub(crate) struct StripNote {
     pub keep: usize,
     /// A shorter form of the part before the kept end, for a pane too narrow for the whole note even on two lines:
     /// then this goes on the first line and the kept end on the second (BUG-087).
-    pub short: Option<&'static str>,
+    pub short: Option<String>,
 }
 
 impl StripNote {
@@ -670,34 +670,56 @@ impl From<(String, bool)> for StripNote {
 /// narrow pane the note wraps onto two lines, or in a very narrow one takes its short form, instead of cutting the
 /// reason (BUG-087).
 pub(crate) fn prod_paste_note(mac: bool) -> StripNote {
-    let tail = format!("use {}", if mac { "⌘V" } else { "Ctrl+Shift+V" });
+    // Safety text on a space-limited surface (review M7): a reviewed translation or English. The key is a value,
+    // never a word of the translation (M8); the reason and the key are two messages, so the key stays the end that
+    // is never cut in every language.
+    let tail = use_key(if mac { "⌘V" } else { "Ctrl+Shift+V" });
+    let reason = myxterm_l10n::tr!(safety, "Mouse paste is off in PROD sessions:");
     StripNote {
-        text: format!("Mouse paste is off in PROD sessions: {tail}"),
+        text: format!("{reason} {tail}"),
         err: true,
         keep: tail.len(),
-        short: Some("Mouse paste off in PROD:"),
+        short: Some(myxterm_l10n::tr!(safety, "Mouse paste off in PROD:").to_owned()),
     }
+}
+
+/// The end of a PROD note that is never cut: "use ⌘V".
+fn use_key(key: &str) -> String {
+    myxterm_l10n::tr!(
+        safety,
+        note = "The end of a note on the identity strip: the key to press instead.",
+        "use {key}",
+        key = key
+    )
 }
 
 /// Ctrl+C or Ctrl+V in a PROD pane with "Ctrl+C copies the selection" / "Ctrl+V pastes" on (TERM-127, UI_SPEC §5):
 /// the key went to the program as always (^C interrupts), and this says which key copies or pastes there. Built like
 /// [`prod_paste_note`], so the key is never cut.
 pub(crate) fn prod_ctrl_note(paste: bool) -> StripNote {
-    let (what, tail, short) = if paste {
+    let (reason, tail, short) = if paste {
         (
-            "Ctrl+V pastes",
-            "use Ctrl+Shift+V",
-            "Ctrl+V paste off in PROD:",
+            myxterm_l10n::tr!(
+                safety,
+                "{key} pastes only outside PROD sessions:",
+                key = "Ctrl+V"
+            ),
+            use_key("Ctrl+Shift+V"),
+            myxterm_l10n::tr!(safety, "{key} paste off in PROD:", key = "Ctrl+V"),
         )
     } else {
         (
-            "Ctrl+C copies",
-            "use Ctrl+Shift+C",
-            "Ctrl+C copy off in PROD:",
+            myxterm_l10n::tr!(
+                safety,
+                "{key} copies only outside PROD sessions:",
+                key = "Ctrl+C"
+            ),
+            use_key("Ctrl+Shift+C"),
+            myxterm_l10n::tr!(safety, "{key} copy off in PROD:", key = "Ctrl+C"),
         )
     };
     StripNote {
-        text: format!("{what} only outside PROD sessions: {tail}"),
+        text: format!("{reason} {tail}"),
         err: true,
         keep: tail.len(),
         short: Some(short),
@@ -3552,7 +3574,12 @@ impl TerminalView {
         }));
     }
 
-    fn identity_strip(&self, focused: bool, cx: &mut Context<Self>) -> impl IntoElement {
+    fn identity_strip(
+        &self,
+        focused: bool,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let mut warn_text: Option<&'static str> = None;
         // #346: LEGACY whenever the session allows legacy algorithms; never hidden, never cut.
         let mut legacy: Option<(&'static str, String)> = None;
@@ -3656,42 +3683,49 @@ impl TerminalView {
                 Identity::Telnet { .. } | Identity::Serial { .. }
             );
         let note = self.break_note.clone().filter(|_| !self.exited);
-        // APP_REVIEW_R1 #5: the pane buttons collapse first; the identity text is never squeezed out for them.
-        let content = StripContent {
-            text_chars: text.chars().count(),
-            env: spec.env.is_some(),
-            kind: kind != "LOCAL" && kind != "TELNET",
-            local: kind == "LOCAL",
-            telnet: kind == "TELNET",
-            state: state.is_some(),
-            log: log.map(|(failed, _)| failed),
-            note_chars: note.as_ref().map_or(0, |n| n.text.chars().count()),
-            serial: serial_live,
-            legacy: legacy.is_some(),
-            lan: lan.is_some(),
-            saved_chars: if saved_live {
-                self.saved_password
-                    .as_ref()
-                    .map_or(0, |p| p.label.chars().count())
-                    .max(1)
-            } else {
-                0
+        // What gives way, in the order of `strip_fit` (APP_REVIEW_R1 #5, BUG-087, APP-111 review M6), from the widths
+        // of the strings shown, shaped: the plates, who and where and the note are never cut.
+        let note_display = note.as_ref().map(StripNote::display);
+        let serial_key = crate::platform::key("⌘⌥B", "Ctrl+Shift+F9");
+        let saved_key = crate::platform::key("⌘⌥P", "Ctrl+Shift+F8");
+        let saved_label = self
+            .saved_password
+            .as_ref()
+            .map(|p| p.label.clone())
+            .filter(|_| saved_live);
+        let env_text = spec.env.as_deref().map(crate::workspace::env_label);
+        let widths = crate::strip_fit::measure(
+            &mut crate::strip_fit::Shaper { window },
+            &crate::strip_fit::Parts {
+                env: env_text.as_deref(),
+                local: kind == "LOCAL",
+                admin,
+                text: &text,
+                kind: (kind != "LOCAL" && kind != "TELNET").then_some(kind),
+                telnet: kind == "TELNET",
+                legacy: legacy.as_ref().map(|l| l.0),
+                lan: lan.as_ref().map(|l| l.0.as_str()),
+                state: state.map(|s| s.0),
+                log: log.map(|(failed, locked)| (failed, locked)),
+                note: note.as_ref().zip(note_display.as_deref()).map(|(n, long)| {
+                    crate::strip_fit::NoteText {
+                        long,
+                        short: n.short.as_deref(),
+                        key: n.parts().1,
+                    }
+                }),
+                serial: serial_live.then_some(serial_key),
+                saved: saved_label.as_deref().map(|l| (l, saved_key)),
+            },
+        );
+        let fit = match self.bounds {
+            Some(b) => crate::strip_fit::fit(f32::from(b.size.width), &widths),
+            // Before the first layout: no pane buttons yet, everything else as if wide.
+            None => crate::strip_fit::Fit {
+                buttons: false,
+                ..crate::strip_fit::fit(f32::MAX, &widths)
             },
         };
-        let pane_buttons = self
-            .bounds
-            .is_some_and(|b| pane_buttons_fit(f32::from(b.size.width), &content));
-        // BUG-087: a note too long for two lines of what the strip leaves it takes its short form, if it has one.
-        let note_short = note.as_ref().and_then(|n| n.short).filter(|_| {
-            self.bounds.is_some_and(|b| {
-                !note_fits(
-                    f32::from(b.size.width),
-                    &content,
-                    pane_buttons,
-                    content.note_chars,
-                )
-            })
-        });
         // A serial port can only be open once: no split buttons on a serial pane.
         let can_split = !matches!(self.identity, Identity::Serial { .. });
         div()
@@ -3819,19 +3853,19 @@ impl TerminalView {
                                 .child(w),
                         )
                     })
-                    .when_some(state, |d, (label, col)| {
+                    .when_some(state.filter(|_| fit.state), |d, (label, col)| {
                         d.child(crate::workspace::plate(label.to_string(), col, false))
                     })
-                    .when_some(log, |d, (failed, locked)| {
+                    .when_some(log.filter(|_| fit.log), |d, (failed, locked)| {
                         if !failed {
                             return d.child(crate::workspace::plate(
-                                "LOG".into(),
+                                crate::strip_fit::words::log().into(),
                                 color::OK,
                                 false,
                             ));
                         }
                         d.child(crate::workspace::plate(
-                            "LOG FAILED".into(),
+                            crate::strip_fit::words::log_failed().into(),
                             color::ERROR,
                             true,
                         ))
@@ -3840,11 +3874,11 @@ impl TerminalView {
                                 div()
                                     .text_color(c(color::ERROR))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child("input locked"),
+                                    .child(crate::strip_fit::words::input_locked()),
                             )
                         })
                         .child(
-                            Self::strip_button("log-retry", "Retry").on_click(cx.listener(
+                            Self::strip_button("log-retry", crate::strip_fit::words::retry()).on_click(cx.listener(
                                 |this, _, window, cx| {
                                     this.retry_logging(cx);
                                     window.focus(&this.focus, cx);
@@ -3852,7 +3886,7 @@ impl TerminalView {
                             )),
                         )
                         .child(
-                            Self::strip_button("log-stop", "Stop logging").on_click(cx.listener(
+                            Self::strip_button("log-stop", crate::strip_fit::words::stop_logging()).on_click(cx.listener(
                                 |this, _, window, cx| {
                                     if let Err(e) = this.stop_logging(cx) {
                                         cx.emit(TerminalEvent::Log(
@@ -3886,7 +3920,16 @@ impl TerminalView {
                             .line_height(px(NOTE_LINE))
                             .text_color(tint)
                             .tooltip(crate::files_panel::tip(n.text.clone(), &[]));
-                        d.child(match note_short {
+                        let short = n.short.clone().filter(|_| fit.note == crate::strip_fit::NoteForm::Short);
+                        d.child(match short {
+                            // M6: the key alone, whole, when not even the short form fits.
+                            None if fit.note == crate::strip_fit::NoteForm::Key => note.child(
+                                div()
+                                    .debug_selector(|| "strip-note-key".into())
+                                    .flex_none()
+                                    .whitespace_nowrap()
+                                    .child(n.parts().1.to_string()),
+                            ),
                             None => note
                                 .line_clamp(NOTE_LINES)
                                 .text_ellipsis()
@@ -3912,7 +3955,7 @@ impl TerminalView {
                                 ),
                         })
                     })
-                    .when(serial_live, |d| {
+                    .when(serial_live && fit.serial, |d| {
                         d.child(
                             div()
                                 .id("send-break")
@@ -3933,20 +3976,15 @@ impl TerminalView {
                                     window.focus(&this.focus, cx);
                                 }))
                                 .child(crate::assets::icon("bolt", 11.0, color::TEXT_SECONDARY))
-                                .child("Send BREAK")
+                                .child(crate::strip_fit::words::send_break())
                                 .child(
                                     div()
                                         .text_color(c(color::TEXT_TERTIARY))
-                                        .child(crate::platform::key("⌘⌥B", "Ctrl+Shift+F9")),
+                                        .child(serial_key),
                                 ),
                         )
                     })
-                    .when(saved_live, |d| {
-                        let label = self
-                            .saved_password
-                            .as_ref()
-                            .map(|p| p.label.clone())
-                            .unwrap_or_default();
+                    .when_some(saved_label.filter(|_| fit.saved), |d, label| {
                         d.child(
                             div()
                                 .id("send-saved-password")
@@ -3971,20 +4009,20 @@ impl TerminalView {
                                     window.focus(&this.focus, cx);
                                 }))
                                 .child(crate::assets::icon("key", 11.0, color::WARN))
-                                .child(format!("Send saved password \u{201c}{label}\u{201d}"))
+                                .child(crate::strip_fit::words::send_saved(&label))
                                 .child(
                                     div()
                                         .text_color(c(color::WARN))
-                                        .child("unencrypted"),
+                                        .child(crate::strip_fit::words::unencrypted()),
                                 )
                                 .child(
                                     div()
                                         .text_color(c(color::TEXT_TERTIARY))
-                                        .child(crate::platform::key("⌘⌥P", "Ctrl+Shift+F8")),
+                                        .child(saved_key),
                                 ),
                         )
                     })
-                    .when(pane_buttons, |d| {
+                    .when(fit.buttons, |d| {
                         d.child(
                             div()
                                 .flex()
@@ -4442,7 +4480,7 @@ impl Render for TerminalView {
             .flex()
             .flex_col()
             .size_full()
-            .child(self.identity_strip(focused, cx))
+            .child(self.identity_strip(focused, window, cx))
             .when_some(self.notes_bar(cx), |d, bar| d.child(bar))
             .child(
                 div()
@@ -5562,30 +5600,9 @@ fn paint_text(
 /// Side of a strip pane button (APP_REVIEW_R1 #5: 20–24 px targets).
 const PANE_BUTTON: f32 = 20.0;
 
-/// What the identity strip shows besides the pane buttons, for deciding whether they fit.
-#[derive(Clone, Copy, Debug, Default)]
-struct StripContent {
-    text_chars: usize,
-    env: bool,
-    kind: bool,
-    local: bool,
-    telnet: bool,
-    state: bool,
-    /// `Some(failed)` while logging.
-    log: Option<bool>,
-    note_chars: usize,
-    serial: bool,
-    /// The LEGACY plate (#346).
-    legacy: bool,
-    /// The LAN plate (issue #335).
-    lan: bool,
-    /// The "Send saved password" button's label length (0 when it isn't shown).
-    saved_chars: usize,
-}
-
 /// A strip note's text size and line height: two lines of it fit the strip's height (BUG-087), so a note that wraps never
 /// makes the strip, or the terminal under it, change size.
-const NOTE_TEXT: f32 = 11.0;
+const NOTE_TEXT: f32 = crate::strip_fit::NOTE_TEXT;
 const NOTE_LINES: usize = 2;
 const NOTE_LINE: f32 = size::IDENTITY_STRIP / NOTE_LINES as f32;
 
@@ -5626,79 +5643,6 @@ fn legacy_mark(
         "LEGACY ALLOWED",
         format!("Legacy algorithms allowed for this session: {names}. {how}"),
     ))
-}
-
-/// Width the strip needs without the pane buttons, in logical px. Estimates from the 12 px UI and mono faces
-/// (JetBrains Mono advances 0.6 em); a little generous so the buttons go before the text could be cut.
-fn strip_needs(s: &StripContent) -> f32 {
-    const CHAR: f32 = 7.3;
-    const GAP: f32 = 8.0;
-    let mut w = 16.0 + 14.0 + s.text_chars as f32 * CHAR;
-    let mut items = 2.0;
-    let mut add = |px_: f32| {
-        w += px_;
-        items += 1.0;
-    };
-    if s.env {
-        add(64.0);
-    }
-    if s.kind {
-        add(48.0);
-    }
-    if s.local {
-        add(52.0);
-    }
-    if s.telnet {
-        add(170.0);
-    }
-    if s.state {
-        add(104.0);
-    }
-    match s.log {
-        Some(false) => add(40.0),
-        Some(true) => add(300.0),
-        None => {}
-    }
-    if s.note_chars > 0 {
-        add(s.note_chars as f32 * 6.8);
-    }
-    if s.serial {
-        add(150.0);
-    }
-    if s.legacy {
-        add(112.0);
-    }
-    if s.lan {
-        add(80.0);
-    }
-    if s.saved_chars > 0 {
-        add(260.0 + s.saved_chars as f32 * 6.8);
-    }
-    w + items * GAP
-}
-
-/// Whether the split and close buttons fit beside everything else on a strip `width` px wide.
-fn pane_buttons_fit(width: f32, s: &StripContent) -> bool {
-    width >= strip_needs(s) + PANE_BUTTONS
-}
-
-/// Width of the split and close buttons with their gaps.
-const PANE_BUTTONS: f32 = 3.0 * PANE_BUTTON + 2.0 * 2.0 + 8.0;
-
-/// Average advance of the 11 px UI face (the PROD note's 53 characters take about 350 px), and what wrapping at a
-/// word break can leave unused on the first line.
-const NOTE_CHAR: f32 = 6.6;
-const NOTE_WRAP_SLACK: f32 = 48.0;
-
-/// Whether a note of `chars` characters fits on the two lines a strip `width` px wide leaves it (BUG-087). Uses
-/// [`strip_needs`], which is generous, so a note close to the limit takes its short form rather than being cut.
-fn note_fits(width: f32, s: &StripContent, buttons: bool, chars: usize) -> bool {
-    let others = StripContent {
-        note_chars: 0,
-        ..*s
-    };
-    let room = width - strip_needs(&others) - if buttons { PANE_BUTTONS } else { 0.0 } - 8.0;
-    chars as f32 * NOTE_CHAR + NOTE_WRAP_SLACK <= room * NOTE_LINES as f32
 }
 
 /// What the identity strip leads with, and its band (PREMIUM_R3 T1, T3).
@@ -6553,7 +6497,7 @@ mod tests {
         let src = include_str!("terminal_view.rs");
         let code = src.split("#[cfg(test)]\nmod tests").next().unwrap_or(src);
         let strip = code
-            .find(".child(self.identity_strip(focused, cx))")
+            .find(".child(self.identity_strip(focused, window, cx))")
             .expect("strip");
         let bar = code.find(".when_some(self.notes_bar(cx)").expect("bar");
         let term = code.find(".id(\"terminal\")").expect("terminal");
@@ -6794,16 +6738,23 @@ mod pane_tests {
         let (label, tip) = legacy_mark(&on, Some(&used), true).expect("in use");
         assert_eq!(label, "LEGACY IN USE");
         assert!(tip.contains("MAC hmac-sha1"), "{tip}");
-        let base = StripContent {
-            text_chars: 20,
-            kind: true,
+        // Room is kept for it: it never ends under the pane buttons.
+        let base = crate::strip_fit::Parts {
+            text: "admin@fw-edge-01.lab",
+            kind: Some("SSH"),
             ..Default::default()
         };
+        let m = &mut crate::strip_fit::tests::Fixed;
         assert!(
-            strip_needs(&StripContent {
-                legacy: true,
-                ..base
-            }) > strip_needs(&base) + 100.0
+            crate::strip_fit::measure(
+                m,
+                &crate::strip_fit::Parts {
+                    legacy: Some(label),
+                    ..base.clone()
+                }
+            )
+            .base
+                > crate::strip_fit::measure(m, &base).base + 80.0
         );
         // Drawn as its own plate, after the text and before the notes (never inside the detail that gives way).
         let src = include_str!("terminal_view.rs");
@@ -6818,12 +6769,23 @@ mod pane_tests {
     /// detail that gives way, never behind a setting), from the live listeners or the system-ssh request.
     #[test]
     fn the_strip_marks_network_listeners() {
-        let base = StripContent {
-            text_chars: 20,
-            kind: true,
+        let base = crate::strip_fit::Parts {
+            text: "admin@fw-edge-01.lab",
+            kind: Some("SSH"),
             ..Default::default()
         };
-        assert!(strip_needs(&StripContent { lan: true, ..base }) > strip_needs(&base) + 60.0);
+        let m = &mut crate::strip_fit::tests::Fixed;
+        assert!(
+            crate::strip_fit::measure(
+                m,
+                &crate::strip_fit::Parts {
+                    lan: Some("LAN"),
+                    ..base.clone()
+                }
+            )
+            .base
+                > crate::strip_fit::measure(m, &base).base + 30.0
+        );
         let src = include_str!("terminal_view.rs");
         let strip = &src[src.find("fn identity_strip").unwrap()
             ..src.find("fn strip_button").unwrap_or(src.len())];
@@ -6839,34 +6801,38 @@ mod pane_tests {
     /// APP_REVIEW_R1 #5: in a narrow pane the split and close buttons go first; the identity text always stays.
     #[test]
     fn pane_buttons_collapse_before_the_identity_text() {
+        use crate::strip_fit::{Parts, fit, measure, tests::Fixed};
         // "admin@fw-edge-01 · built-in SSH (verified)", PROD.
-        let prod_ssh = StripContent {
-            text_chars: 42,
-            env: true,
-            kind: true,
-            ..Default::default()
+        let prod_ssh = Parts {
+            env: Some("PROD"),
+            text: "admin@fw-edge-01",
+            kind: Some("SSH"),
+            ..Parts::default()
         };
-        let needs = strip_needs(&prod_ssh);
-        assert!(needs > 42.0 * 7.0, "the text is counted");
-        assert!(pane_buttons_fit(1200.0, &prod_ssh));
-        assert!(!pane_buttons_fit(needs + 20.0, &prod_ssh));
-        assert!(pane_buttons_fit(
-            needs + 3.0 * PANE_BUTTON + 12.0,
-            &prod_ssh
-        ));
+        let w = measure(&mut Fixed, &prod_ssh);
+        assert!(w.base > 16.0 * 7.0, "the text is counted");
+        assert!(fit(1200.0, &w).buttons);
+        assert!(!fit(w.base + 20.0, &w).buttons);
+        assert!(fit(w.base + crate::strip_fit::PANE_BUTTONS, &w).buttons);
         // A failed log with its buttons takes more room: the pane buttons yield to it.
-        let failed = StripContent {
-            log: Some(true),
-            ..prod_ssh
-        };
-        assert!(strip_needs(&failed) > needs + 250.0);
-        assert!(!pane_buttons_fit(needs + 100.0, &failed));
+        let failed = measure(
+            &mut Fixed,
+            &Parts {
+                log: Some((true, false)),
+                ..prod_ssh.clone()
+            },
+        );
+        assert!(failed.log > 100.0);
+        assert!(!fit(w.base + 100.0, &failed).buttons);
         // So does the telnet / serial "Send saved password" button.
-        let saved = StripContent {
-            saved_chars: 12,
-            ..prod_ssh
-        };
-        assert!(strip_needs(&saved) > needs + 260.0);
+        let saved = measure(
+            &mut Fixed,
+            &Parts {
+                saved: Some(("ops-admin", "Ctrl+Shift+F8")),
+                ..prod_ssh
+            },
+        );
+        assert!(saved.saved > 200.0);
         // Buttons are 20–24 px targets.
         assert!((20.0..=24.0).contains(&PANE_BUTTON));
     }
@@ -7048,8 +7014,8 @@ mod strip_ui_tests {
                 assert!(inside(key, note), "{what}: key {key:?} note {note:?}");
                 assert!(key.top() >= short.bottom(), "{what}: the key is under it");
                 // Drawn on one line each, as wide as the text: nothing cut.
-                let text = n.short.expect("a short form");
-                let (_, natural) = shape(cx, text, None);
+                let text = n.short.clone().expect("a short form");
+                let (_, natural) = shape(cx, &text, None);
                 assert!(short.size.width >= natural.floor(), "{what}: {text} whole");
                 let (_, natural) = shape(cx, n.parts().1, None);
                 assert!(key.size.width >= natural.floor(), "{what}: key whole");
@@ -7157,10 +7123,12 @@ mod strip_ui_tests {
         // QA's pane was about 67 columns with the Files dock open: a window about 1180 px wide. Narrower still, a
         // short host. (Who and where is never cut, so a pane too narrow for it and two lines of note can't show
         // both.)
+        // `short` per platform (Windows/Linux, macOS): measured widths (APP-111 review M6) keep the whole note where
+        // two lines of it fit, and macOS's key ("use ⌘V") is shorter than "use Ctrl+Shift+V".
         for (width, who, short) in [
-            (1180.0, "ops@127.0.0.1", false),
-            (1180.0, "admin@fw-edge-01.dc2.example.net", true),
-            (1024.0, "ops@127.0.0.1", true),
+            (1180.0, "ops@127.0.0.1", [false, false]),
+            (1180.0, "admin@fw-edge-01.dc2.example.net", [true, false]),
+            (1024.0, "ops@127.0.0.1", [true, true]),
         ] {
             let (term, cx) = prod_ssh_pane(cx, who, width);
             let grid = term.read_with(cx, |t, _| t.grid_size());
@@ -7175,7 +7143,7 @@ mod strip_ui_tests {
                 check_strip(cx, &what, mac);
                 assert_eq!(
                     cx.debug_bounds("strip-note-short").is_some(),
-                    short,
+                    short[usize::from(mac)],
                     "{what}: the short form"
                 );
                 assert_eq!(
@@ -7190,25 +7158,40 @@ mod strip_ui_tests {
     /// BUG-087: the PROD note takes its short form only when two lines of what the strip leaves it are too few.
     #[test]
     fn the_prod_note_is_shortened_only_when_two_lines_are_too_few() {
-        let prod_ssh = |host: &str| StripContent {
-            text_chars: host.chars().count(),
-            env: true,
-            kind: true,
-            ..StripContent::default()
+        use crate::strip_fit::{NoteForm, NoteText, Parts, fit, measure, tests::Fixed};
+        let n = prod_paste_note(false);
+        let long = n.display();
+        let prod_ssh = |host: &'static str| Parts {
+            env: Some("PROD"),
+            text: host,
+            kind: Some("SSH"),
+            ..Parts::default()
         };
-        let chars = prod_paste_note(false).text.chars().count();
-        // QA's pane (about 540 px) with a short host: two lines; a long host there, or a 384 px pane: short form.
-        assert!(note_fits(540.0, &prod_ssh("ops@127.0.0.1"), false, chars));
-        let long = prod_ssh("admin@fw-edge-01.dc2.example.net");
-        assert!(!note_fits(540.0, &long, false, chars));
-        assert!(!note_fits(384.0, &prod_ssh("ops@127.0.0.1"), false, chars));
-        // Room taken by the pane buttons counts.
-        let short = prod_ssh("ops@127.0.0.1");
+        let with_note = |p: Parts<'static>, long: &str| {
+            measure(
+                &mut Fixed,
+                &Parts {
+                    note: Some(NoteText {
+                        long,
+                        short: n.short.as_deref(),
+                        key: n.parts().1,
+                    }),
+                    ..p
+                },
+            )
+        };
+        let short_host = with_note(prod_ssh("ops@127.0.0.1"), &long);
+        let long_host = with_note(prod_ssh("admin@fw-edge-01.dc2.example.net"), &long);
+        // A pane of about 540 px with a short host: two lines; a long host there, or a 384 px pane: short form.
+        assert_eq!(fit(540.0, &short_host).note, NoteForm::Long);
+        assert_eq!(fit(540.0, &long_host).note, NoteForm::Short);
+        assert_eq!(fit(384.0, &short_host).note, NoteForm::Short);
+        // The pane buttons go before the note shortens.
         let edge = (300..900)
             .map(|w| w as f32)
-            .find(|w| note_fits(*w, &short, false, chars))
+            .find(|w| fit(*w, &short_host).note == NoteForm::Long)
             .expect("fits somewhere");
-        assert!(!note_fits(edge, &short, true, chars));
+        assert!(!fit(edge, &short_host).buttons);
     }
 
     /// The part of the note that is never cut is the key, with "use".

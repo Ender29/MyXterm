@@ -198,9 +198,29 @@ pub(crate) fn strip_level(width: f32, extra: f32) -> StripLevel {
     }
 }
 
-/// About how wide the environment plate and the armed Control label are, for [`strip_level`].
+/// About how wide the environment plate and the armed Control label (in English) are, for [`strip_level`].
 const ENV_PLATE_W: f32 = 60.0;
 const ARMED_LABEL_W: f32 = 110.0;
+
+/// The Control button when armed: a second press takes control (a button on a safety surface: reviewed or English).
+fn armed_label() -> &'static str {
+    myxterm_l10n::tr!(button, "Press again to control")
+}
+
+/// [`ARMED_LABEL_W`] for `shown`: scaled by its shaped width over the English one's.
+fn armed_label_w(m: &mut impl crate::strip_fit::Measure, shown: &str) -> f32 {
+    use crate::strip_fit::Face;
+    let english = myxterm_l10n::english(armed_label);
+    let (w, en) = (
+        m.width(shown, Face::Ui, 11.0),
+        m.width(english, Face::Ui, 11.0),
+    );
+    if en > 0.0 && shown != english {
+        ARMED_LABEL_W * (w / en).max(1.0)
+    } else {
+        ARMED_LABEL_W
+    }
+}
 /// The host never elides below this many characters.
 const HOST_MIN_CHARS: f32 = 12.0;
 
@@ -3055,13 +3075,15 @@ impl VncView {
         })
     }
 
-    /// What the strip's optional parts take besides the rest, for [`strip_level`].
-    fn strip_extra(&self) -> f32 {
+    /// What the strip's optional parts take besides the rest, for [`strip_level`]. The armed label ("Press again
+    /// to control", a safety affordance) grows with its translation: its English width times how much wider the
+    /// shown text is than the English, both shaped (APP-111 review M6.5). English is exactly as before.
+    fn strip_extra(&self, m: &mut impl crate::strip_fit::Measure) -> f32 {
         let env = crate::terminal_view::strip_spec_remote(self.environment().as_deref())
             .0
             .map_or(0.0, |_| ENV_PLATE_W);
         let armed = if self.is_armed(Armed::Control) {
-            ARMED_LABEL_W
+            armed_label_w(m, self.view_only_label())
         } else {
             0.0
         };
@@ -3070,11 +3092,11 @@ impl VncView {
 
     fn view_only_label(&self) -> &'static str {
         if !self.view_only {
-            "View only"
+            myxterm_l10n::tr!(button, ctx = "VNC", "View only")
         } else if self.is_armed(Armed::Control) {
-            "Press again to control"
+            armed_label()
         } else {
-            "Control"
+            myxterm_l10n::tr!(button, ctx = "VNC", "Control")
         }
     }
 
@@ -3401,7 +3423,7 @@ impl Render for VncView {
         let bounds_cell = self.bounds.clone();
         // The strip's level from the last frame's width; a new width that changes it draws once more (review
         // VNC-VIEW-R1 M6).
-        let extra = self.strip_extra();
+        let extra = self.strip_extra(&mut crate::strip_fit::Shaper { window });
         let level = strip_level(f32::from(self.bounds.get().size.width), extra);
         let me = cx.entity_id();
         let input_entity = cx.entity();
@@ -3631,6 +3653,13 @@ mod tests {
             StripLevel::Compact
         );
         assert_eq!(strip_level(600.0, ENV_PLATE_W), StripLevel::Overflow);
+        // APP-111 review M6.5: English as before; a longer translation of the armed label folds the strip sooner.
+        let m = &mut crate::strip_fit::tests::Fixed;
+        assert_eq!(armed_label_w(m, armed_label()), ARMED_LABEL_W);
+        myxterm_l10n::with_lang(myxterm_l10n::Lang::Pseudo, || {
+            let shown = myxterm_l10n::modal(armed_label).text;
+            assert!(armed_label_w(m, shown) > ARMED_LABEL_W * 1.2, "{shown}");
+        });
     }
 
     #[test]

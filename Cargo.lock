@@ -4014,6 +4014,7 @@ dependencies = [
  "gethostname",
  "getrandom 0.3.4",
  "gpui",
+ "gpui_apple",
  "gpui_platform",
  "image",
  "jiff",
