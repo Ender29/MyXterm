@@ -17,6 +17,7 @@
 //! - Nothing here falls back to another store (ADR-0008): an error from the OS store is shown as it is.
 
 use futures::channel::oneshot;
+use myxterm_l10n::tr;
 use myxterm_vault::credentials::Credential;
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -27,17 +28,29 @@ pub(crate) const STORE_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// What the UI says while the OS store hasn't answered after [`STORE_TIMEOUT`].
 pub(crate) fn slow_text(store: &str) -> String {
-    let hint = if cfg!(target_os = "macos") {
-        " If macOS is showing a keychain dialog (it can open behind other windows), answer it."
+    let secs = STORE_TIMEOUT.as_secs();
+    let hint: Option<&str> = if cfg!(target_os = "macos") {
+        Some(tr!(
+            "If macOS is showing a keychain dialog (it can open behind other windows), answer it."
+        ))
     } else if cfg!(target_os = "linux") {
-        " If your keyring is asking to be unlocked, answer it."
+        Some(tr!("If your keyring is asking to be unlocked, answer it."))
     } else {
-        ""
+        None
     };
-    format!(
-        "The {store} hasn't answered after {} seconds.{hint} MyXterm keeps waiting and shows the result here; nothing is saved anywhere else.",
-        STORE_TIMEOUT.as_secs()
-    )
+    match hint {
+        Some(hint) => tr!(
+            "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps waiting and shows the result here; nothing is saved anywhere else.",
+            store = store,
+            secs = secs,
+            hint = hint
+        ),
+        None => tr!(
+            "The {store} hasn't answered after {secs} seconds. MyXterm keeps waiting and shows the result here; nothing is saved anywhere else.",
+            store = store,
+            secs = secs
+        ),
+    }
 }
 
 /// Writes to the credential index and the OS store, one at a time.
@@ -81,8 +94,9 @@ pub(crate) async fn first_or_late<T>(
 }
 
 /// The message for a job that panicked or couldn't start.
-pub(crate) const LOST: &str =
-    "the secret-store task stopped unexpectedly; nothing was saved anywhere else";
+pub(crate) fn lost() -> &'static str {
+    tr!("the secret-store task stopped unexpectedly; nothing was saved anywhere else")
+}
 
 fn cache() -> &'static Mutex<HashMap<String, Credential>> {
     static C: OnceLock<Mutex<HashMap<String, Credential>>> = OnceLock::new();
@@ -154,7 +168,11 @@ pub(crate) fn read_details_blocking(ids: &[String]) -> Result<(), String> {
             Err(e) => {
                 let label = store.get(id).map_or(id.as_str(), |r| r.label.as_str());
                 first.get_or_insert_with(|| {
-                    format!("the credential \u{201c}{label}\u{201d} couldn't be read: {e}")
+                    tr!(
+                        "the credential \u{201c}{label}\u{201d} couldn't be read: {e}",
+                        label = label,
+                        e = e
+                    )
                 });
             }
         }

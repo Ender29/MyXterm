@@ -1367,7 +1367,7 @@ impl Workspace {
                         name = entry.name,
                         why = e
                     )),
-                    None => Some(format!("\"{}\": {}", entry.name, crate::vault_io::LOST)),
+                    None => Some(format!("\"{}\": {}", entry.name, crate::vault_io::lost())),
                 };
                 open(ws, &entry, window, cx);
                 cx.notify();

@@ -18,6 +18,7 @@
 //! Logs and errors name a copy "edit #n", never its contents or path (S9).
 
 use myxterm_files::{EditBaseline, EditQuestionKind};
+use myxterm_l10n::tr;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -141,11 +142,13 @@ pub(crate) fn prepare_root(root: &Path) -> io::Result<()> {
     match std::fs::symlink_metadata(root) {
         Ok(m) if m.file_type().is_symlink() => Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "the folder for edited copies is a link; MyXterm doesn't follow it (remove the link and try again)",
+            tr!(
+                "the folder for edited copies is a link; MyXterm doesn't follow it (remove the link and try again)"
+            ),
         )),
         Ok(m) if !m.is_dir() => Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            "the folder for edited copies is a file; remove it and try again",
+            tr!("the folder for edited copies is a file; remove it and try again"),
         )),
         Ok(_m) => {
             #[cfg(unix)]
@@ -225,7 +228,9 @@ impl CopyDir {
                 let _ = std::fs::remove_dir(&dir);
                 return Err(io::Error::new(
                     io::ErrorKind::PermissionDenied,
-                    "the folder for edited copies belongs to another user; MyXterm doesn't use it",
+                    tr!(
+                        "the folder for edited copies belongs to another user; MyXterm doesn't use it"
+                    ),
                 ));
             }
         }
@@ -561,13 +566,13 @@ pub(crate) enum EditState {
 impl EditState {
     pub(crate) fn text(&self) -> String {
         match self {
-            EditState::Opening => "copying from the server…".into(),
-            EditState::Clean => "not changed".into(),
-            EditState::Changed => "changed, not uploaded".into(),
-            EditState::Uploading => "uploading…".into(),
-            EditState::Uploaded(check) => format!("uploaded · {check}"),
-            EditState::Asking => "waiting for your answer".into(),
-            EditState::Failed(why) => format!("not uploaded: {why}"),
+            EditState::Opening => tr!(ctx = "edit state", "copying from the server…").into(),
+            EditState::Clean => tr!(ctx = "edit state", "not changed").into(),
+            EditState::Changed => tr!(ctx = "edit state", "changed, not uploaded").into(),
+            EditState::Uploading => tr!(ctx = "edit state", "uploading…").into(),
+            EditState::Uploaded(check) => tr!("uploaded · {check}", check = check),
+            EditState::Asking => tr!(ctx = "edit state", "waiting for your answer").into(),
+            EditState::Failed(why) => tr!("not uploaded: {why}", why = why),
         }
     }
 }
@@ -712,7 +717,7 @@ impl Tracked {
         }
         if let Err(e) = self.copy.save_manifest(&m) {
             eprintln!(
-                "myxterm: edit #{}: couldn't write its manifest ({})",
+                "myxterm: edit #{}: couldn't write its manifest ({})", // l10n: not-ui log text
                 self.key,
                 e.kind()
             );
@@ -810,7 +815,10 @@ pub(crate) struct EditTable {
 /// Why a file can't be opened for editing now.
 pub(crate) fn too_many(n: usize) -> Option<String> {
     (n >= MAX_TRACKED).then(|| {
-        format!("{MAX_TRACKED} files are being edited on this connection; stop tracking one first")
+        tr!(
+            "{max} files are being edited on this connection; stop tracking one first",
+            max = MAX_TRACKED
+        )
     })
 }
 
@@ -832,7 +840,7 @@ impl EditTable {
         myxterm_paths::edit_dir().ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::NotFound,
-                "this computer has no folder for MyXterm's data",
+                tr!("this computer has no folder for MyXterm's data"),
             )
         })
     }
@@ -849,7 +857,7 @@ impl EditTable {
         }
         let root = self.root().map_err(|e| e.to_string())?;
         let copy = CopyDir::create(&root, name)
-            .map_err(|e| format!("couldn't make a private folder for the copy: {e}"))?;
+            .map_err(|e| tr!("couldn't make a private folder for the copy: {e}", e = e))?;
         self.next += 1;
         let t = Tracked {
             key: self.next,
@@ -900,7 +908,7 @@ impl EditTable {
             let k = t.key;
             if let Err(e) = t.copy.remove() {
                 eprintln!(
-                    "myxterm: edit #{k}: couldn't delete the copy ({})",
+                    "myxterm: edit #{k}: couldn't delete the copy ({})", // l10n: not-ui log text
                     e.kind()
                 );
             }
