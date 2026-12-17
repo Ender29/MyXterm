@@ -21,6 +21,7 @@ use gpui::{
     AnyView, App, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent, MouseButton,
     MouseDownEvent, Subscription, Window, div, prelude::*, px,
 };
+use myxterm_l10n::{tr, trn};
 use myxterm_sessions::{Entry, Kind, Store, ssh_config};
 use myxterm_terminal::{Command, StreamSpec};
 
@@ -89,7 +90,9 @@ use crate::palette::Item as PaletteItem;
 
 /// The palette's placeholder when it opens as "the box" (⌘K) and when the bar's Connect button opens it (R3 P4).
 const PALETTE_PLACEHOLDER: &str = "Search tabs, hosts and commands, or type user@host";
-const CONNECT_PLACEHOLDER: &str = "user@host, ssh command, or a saved name";
+fn connect_placeholder() -> &'static str {
+    tr!("user@host, ssh command, or a saved name")
+}
 
 /// The entity a terminal or saved (cold) tab takes its key from. It holds nothing.
 struct TabMark;
@@ -278,20 +281,20 @@ impl Tab {
     fn tool_title(&self, cx: &App) -> String {
         match self {
             Tab::Terminal(t) => t.pane().view.read(cx).title().to_string(),
-            Tab::About(_) => "About MyXterm".into(),
-            Tab::Credentials(_) => "Credentials".into(),
-            Tab::Tunnels(_) => "Tunnels".into(),
-            Tab::NetTools(_) => "Network tools".into(),
-            Tab::Keys(_) => "SSH keys".into(),
-            Tab::RunOn(_) => "Run on hosts".into(),
-            Tab::Settings => "Settings".into(),
-            Tab::Updates => "Updates".into(),
-            Tab::Workspaces => "Workspaces".into(),
-            Tab::Cold(_) => "Not connected".into(),
+            Tab::About(_) => tr!(ctx = "tab title", "About MyXterm").into(),
+            Tab::Credentials(_) => tr!(ctx = "tab title", "Credentials").into(),
+            Tab::Tunnels(_) => tr!(ctx = "tab title", "Tunnels").into(),
+            Tab::NetTools(_) => tr!(ctx = "tab title", "Network tools").into(),
+            Tab::Keys(_) => tr!(ctx = "tab title", "SSH keys").into(),
+            Tab::RunOn(_) => tr!(ctx = "tab title", "Run on hosts").into(),
+            Tab::Settings => tr!(ctx = "tab title", "Settings").into(),
+            Tab::Updates => tr!(ctx = "tab title", "Updates").into(),
+            Tab::Workspaces => tr!(ctx = "tab title", "Workspaces").into(),
+            Tab::Cold(_) => tr!(ctx = "tab title", "Not connected").into(),
             Tab::Commander(v) => v.read(cx).title(),
             Tab::Rdp(v) => v.read(cx).title(),
             Tab::Vnc(v) => v.read(cx).title(),
-            Tab::Home => "Hosts".into(),
+            Tab::Home => tr!(ctx = "tab title", "Hosts").into(),
         }
     }
 
@@ -784,14 +787,14 @@ pub(crate) fn target_from_entry(e: &Entry) -> Result<SshTarget, String> {
 impl Workspace {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Workspace {
         let side_filter = cx.new(|cx| {
-            TextInput::new("Filter this tree", "", cx)
+            TextInput::new(tr!("Filter this tree"), "", cx)
                 .bare()
                 .first_line_paste()
                 .max_len(256)
         });
         let home_filter = cx.new(|cx| {
             // APP_REVIEW_R1 #7: each search names its scope (the tree, saved sessions, the one box).
-            TextInput::new("Search saved sessions", "", cx)
+            TextInput::new(tr!("Search saved sessions"), "", cx)
                 .bare()
                 .first_line_paste()
                 .max_len(256)
@@ -4129,8 +4132,24 @@ impl Workspace {
                     .map(|e| format!(" · {}", e.to_uppercase()))
                     .unwrap_or_default();
                 let what = p.view.read(cx).identity().default_title();
-                let focus = if i == t.focused { "  (focused)" } else { "" };
-                format!("{}. {} — {what}{env}{focus}", i + 1, self.pane_title(p, cx))
+                let (n, title) = (i + 1, self.pane_title(p, cx));
+                if i == t.focused {
+                    tr!(
+                        "{n}. {title} — {what}{env}  (focused)",
+                        n = n,
+                        title = title,
+                        what = what,
+                        env = env
+                    )
+                } else {
+                    tr!(
+                        "{n}. {title} — {what}{env}",
+                        n = n,
+                        title = title,
+                        what = what,
+                        env = env
+                    )
+                }
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -4195,7 +4214,7 @@ impl Workspace {
                                     .text_size(px(size::UI_TEXT))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::TEXT))
-                                    .child("Sessions"),
+                                    .child(tr!(ctx = "sidebar title", "Sessions")),
                             )
                             .child(
                                 div()
@@ -4221,7 +4240,7 @@ impl Workspace {
                                         .cursor_pointer()
                                         .hover(|s| s.bg(c(color::HOVER)))
                                         .tooltip(crate::files_panel::tip(
-                                            "Session tree locked: click to unlock",
+                                            tr!("Session tree locked: click to unlock"),
                                             &[],
                                         ))
                                         .on_click(
@@ -4241,7 +4260,7 @@ impl Workspace {
                                     .cursor_pointer()
                                     .hover(|s| s.bg(c(color::HOVER)))
                                     .tooltip(crate::files_panel::tip(
-                                        "New folder",
+                                        tr!("New folder"),
                                         if crate::platform::IS_MAC {
                                             &["⌘", "⇧", "N"]
                                         } else {
@@ -4758,7 +4777,7 @@ impl Workspace {
                 ws.open_plus_menu(at, keyboard, window, cx);
             }))
             .tooltip(crate::files_panel::tip(
-                "Open a terminal, a new session, or a recent saved session",
+                tr!("Open a terminal, a new session, or a recent saved session"),
                 &[],
             ))
             .child(icon("chevron-down", 12.0, color::TEXT_TERTIARY)),
@@ -4778,7 +4797,7 @@ impl Workspace {
                     div()
                         .id("demo-plate")
                         .tooltip(crate::files_panel::tip(
-                            "Demo mode: invented hosts on documentation networks. Your saved sessions are not loaded.",
+                            tr!("Demo mode: invented hosts on documentation networks. Your saved sessions are not loaded."),
                             &[],
                         ))
                         .child(plate("DEMO".into(), color::LOCAL, false)),
@@ -4802,6 +4821,7 @@ impl Workspace {
                         .id("portable-plate")
                         .tooltip(crate::files_panel::tip(crate::about::portable_tooltip(), &[]))
                         .child(plate(
+                            // l10n: not-ui plates stay English in every language
                             if read_only { "PORTABLE · READ-ONLY" } else { "PORTABLE" }.into(),
                             if read_only { color::WARN } else { color::LOCAL },
                             false,
@@ -4827,7 +4847,7 @@ impl Workspace {
                         if let Some(env) = focused_env.clone() {
                             left = left.child(env_plate(&env, true));
                         }
-                        left = left.child(mono_fact(t.label())).child("SSH");
+                        left = left.child(mono_fact(t.label())).child("SSH"); // l10n: not-ui protocol name
                     }
                     Identity::Serial { port, settings, .. } => {
                         if let Some(env) = focused_env.clone() {
@@ -4836,7 +4856,7 @@ impl Workspace {
                         left = left
                             .child(mono_fact(port.clone()))
                             .child(mono_fact(settings.clone()))
-                            .child("SERIAL");
+                            .child("SERIAL"); // l10n: not-ui protocol name
                     }
                     Identity::Telnet { host, port } => {
                         if let Some(env) = focused_env.clone() {
@@ -4845,14 +4865,14 @@ impl Workspace {
                         left = left.child(mono_fact(format!("{host}:{port}"))).child(
                             div()
                                 .text_color(c(color::WARN))
-                                .child("TELNET · unencrypted"),
+                                .child(tr!("TELNET · unencrypted")),
                         );
                     }
                     Identity::Mosh { label, .. } => {
                         if let Some(env) = focused_env.clone() {
                             left = left.child(env_plate(&env, true));
                         }
-                        left = left.child(mono_fact(label.clone())).child("MOSH");
+                        left = left.child(mono_fact(label.clone())).child("MOSH"); // l10n: not-ui protocol name
                     }
                 }
                 left = left
@@ -4861,7 +4881,7 @@ impl Workspace {
                             .font_family(theme::MONO_FONT)
                             .child(format!("{cols}×{rows}")),
                     )
-                    .child("UTF-8");
+                    .child("UTF-8"); // l10n: not-ui encoding name
             }
             // DES-007 R2 D17: tool pages don't repeat the tab's name down here.
             Some(
@@ -4884,8 +4904,8 @@ impl Workspace {
                 }
                 // A tab Open all queued says so, not "Not connected" (B15: QA read a queued tab as stuck).
                 let state = match self.wsp.queue.position(t.uid) {
-                    Some((n, of)) => format!("Queued: {n} of {of}"),
-                    None => "Not connected".into(),
+                    Some((n, of)) => tr!("Queued: {n} of {of}", n = n, of = of),
+                    None => tr!(ctx = "tab title", "Not connected").into(),
                 };
                 left = left.child(mono_fact(self.cold_hosts(t))).child(state);
             }
@@ -4908,9 +4928,10 @@ impl Workspace {
                     None => {
                         let total = self.store.as_ref().map_or(0, |s| s.entries().len())
                             + self.imported.len();
-                        left = left.child(format!(
-                            "{total} session{}",
-                            if total == 1 { "" } else { "s" }
+                        left = left.child(trn!(
+                            n = total,
+                            one = "{n} session",
+                            other = "{n} sessions"
                         ));
                     }
                 }
@@ -4962,15 +4983,15 @@ impl Workspace {
                                         div()
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(c(color::PROD_TEXT))
-                                            .child("Connect to PROD"),
+                                            .child(tr!("Connect to PROD")),
                                     )
                             } else {
-                                hint(&["↩"], "Connect")
+                                hint(&["↩"], tr!(ctx = "status bar hint", "Connect"))
                             })
-                            .child(hint(&["⇧", "↩"], "New tab"))
+                            .child(hint(&["⇧", "↩"], tr!(ctx = "status bar hint", "New tab")))
                             .child(hint(
                                 crate::platform::keys(&["⌘", "E"], &["Ctrl", "⇧", "E"]),
-                                "Edit",
+                                tr!(ctx = "status bar hint", "Edit"),
                             )),
                     );
                 }
@@ -4982,16 +5003,16 @@ impl Workspace {
                         .gap_4()
                         .child(hint(
                             crate::platform::keys(&["⌘", "B"], &["Ctrl", "⇧", "B"]),
-                            "Sessions",
+                            tr!(ctx = "status bar hint", "Sessions"),
                         ))
                         .child(hint(
                             crate::platform::keys(&["⌘", "⇧", "L"], &["Ctrl", "⇧", "L"]),
                             // SFTP came up after this tab opened without the Files column: said here, in a row
                             // that never changes size; the dock itself waits for the user (BUG-075).
                             if self.files_ready(cx) {
-                                "Files ready"
+                                tr!("Files ready")
                             } else {
-                                "Files"
+                                tr!(ctx = "status bar hint", "Files")
                             },
                         )),
                 )
@@ -5305,7 +5326,7 @@ impl Render for Workspace {
             .on_action(
                 // R3 P4: one box. "Connect" opens it with a connect-first placeholder.
                 cx.listener(|ws, _: &QuickConnect, window, cx| {
-                    ws.open_palette_with(CONNECT_PLACEHOLDER, "", window, cx)
+                    ws.open_palette_with(connect_placeholder(), "", window, cx)
                 }),
             )
             .on_action(cx.listener(|ws, _: &EditSession, window, cx| {
@@ -6475,7 +6496,7 @@ impl Workspace {
                         // The one box, starting from what was searched (it connects user@host).
                         .on_click(cx.listener(|ws, _, window, cx| {
                             let text = ws.filter.trim().to_string();
-                            ws.open_palette_with(CONNECT_PLACEHOLDER, &text, window, cx)
+                            ws.open_palette_with(connect_placeholder(), &text, window, cx)
                         })),
                     ),
             );
@@ -7102,7 +7123,7 @@ impl Workspace {
                 .rounded(px(size::R_SM))
                 .cursor_pointer()
                 .hover(|s| s.bg(c(color::HOVER)))
-                .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                .tooltip(crate::files_panel::tip(tr!(ctx = "banner", "Dismiss"), &[]))
                 .on_click(cx.listener(move |ws, _, window, cx| {
                     if data {
                         ws.data_notice = None;
@@ -7136,9 +7157,14 @@ impl Workspace {
             .child(icon("info", 14.0, color::TEXT_SECONDARY))
             .child(div().flex_1().min_w_0().child(text))
             .child(
-                Self::button_kind("crash-show", "", "Show report", ButtonKind::Secondary)
-                    .h(px(22.0))
-                    .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&report))),
+                Self::button_kind(
+                    "crash-show",
+                    "",
+                    tr!(button, "Show report"),
+                    ButtonKind::Secondary,
+                )
+                .h(px(22.0))
+                .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&report))),
             )
             .child(
                 focusable(div().id("crash-close"))
@@ -7150,7 +7176,7 @@ impl Workspace {
                     .rounded(px(size::R_SM))
                     .cursor_pointer()
                     .hover(|s| s.bg(c(color::HOVER)))
-                    .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                    .tooltip(crate::files_panel::tip(tr!(ctx = "banner", "Dismiss"), &[]))
                     .on_click(cx.listener(|ws, _, window, cx| {
                         ws.crash_notice = None;
                         ws.refocus_active(window, cx);
@@ -7392,39 +7418,39 @@ impl Workspace {
                 if term
                     .is_none_or(|t| !t.panes.iter().any(|p| p.view.read(cx).link().is_down())) =>
             {
-                Some("No dropped connection in this tab")
+                Some(crate::tab_menu::nothing_dropped())
             }
             "a-split-r" | "a-split-d" | "a-find" | "a-clear" | "a-zoom-in" | "a-zoom-out"
             | "a-zoom-0" | "a-log" | "a-notes"
                 if term.is_none() =>
             {
                 if matches!(self.tabs.get(self.active), Some(Tab::Cold(_))) {
-                    Some("This tab is not connected")
+                    Some(tr!("This tab is not connected"))
                 } else {
-                    Some("Needs a terminal tab")
+                    Some(tr!("Needs a terminal tab"))
                 }
             }
             "a-connect-cold" if self.cold_summary(cx).eligible.is_empty() => {
-                Some("No tab waiting to connect can connect in bulk")
+                Some(tr!("No tab waiting to connect can connect in bulk"))
             }
             "a-save-template" if self.snapshot(false, cx).tabs.is_empty() => {
-                Some("No session tabs to save")
+                Some(tr!("No session tabs to save"))
             }
-            "a-xquartz" if !crate::platform::IS_MAC => Some("XQuartz is for macOS"),
-            "a-xquartz" if term.is_none() => Some("Needs a terminal tab"),
+            "a-xquartz" if !crate::platform::IS_MAC => Some(tr!("XQuartz is for macOS")),
+            "a-xquartz" if term.is_none() => Some(tr!("Needs a terminal tab")),
             "a-layout" | "a-size-eq" | "a-next" | "a-prev" | "a-multi"
                 if term.is_none_or(|t| t.panes.len() < 2) =>
             {
-                Some("Needs a split terminal tab (two panes or more)")
+                Some(tr!("Needs a split terminal tab (two panes or more)"))
             }
             "a-edit" | "a-dup" | "a-actions"
                 if self.selected.as_deref().is_none_or(|s| s == "local") =>
             {
-                Some("Select a saved session first")
+                Some(tr!("Select a saved session first"))
             }
             // APP_REVIEW_R1 #11: Files needs a focused SSH pane; an open panel can still be closed.
             "a-files" if self.focused_ssh_target(cx).is_none() && !self.dock_visible(cx) => {
-                Some(command_bar::FILES_NEEDS_SSH)
+                Some(command_bar::files_needs_ssh())
             }
             _ => None,
         }
@@ -7729,7 +7755,11 @@ impl Workspace {
                                 Self::menu_item(
                                     "m-open-sel",
                                     "",
-                                    format!("Open {n} selected"),
+                                    trn!(
+                                        n = n,
+                                        one = "Open {n} selected",
+                                        other = "Open {n} selected"
+                                    ),
                                     false,
                                 ),
                                 "o",
@@ -7746,7 +7776,12 @@ impl Workspace {
                 items = items
                     .child(
                         sidebar_tree::with_access_key(
-                            Self::menu_item("m-connect", "", "Connect".into(), false),
+                            Self::menu_item(
+                                "m-connect",
+                                "",
+                                tr!(ctx = "session menu", "Connect").into(),
+                                false,
+                            ),
                             "c",
                         )
                         .on_click(cx.listener(move |ws, _, window, cx| {
@@ -7756,7 +7791,12 @@ impl Workspace {
                     )
                     .child(
                         sidebar_tree::with_access_key(
-                            Self::menu_item("m-new-tab", "", "Connect in a new tab".into(), false),
+                            Self::menu_item(
+                                "m-new-tab",
+                                "",
+                                tr!("Connect in a new tab").into(),
+                                false,
+                            ),
                             "t",
                         )
                         .on_click(cx.listener(move |ws, _, window, cx| {
@@ -7771,9 +7811,9 @@ impl Workspace {
                                 "m-edit",
                                 "",
                                 if read_only {
-                                    "Copy to saved sessions…".into()
+                                    tr!("Copy to saved sessions…").into()
                                 } else {
-                                    "Edit…".into()
+                                    tr!(ctx = "session menu", "Edit…").into()
                                 },
                                 false,
                             ),
@@ -7793,7 +7833,7 @@ impl Workspace {
                             Self::menu_item(
                                 "m-change-password",
                                 "",
-                                "Change saved password\u{2026}".into(),
+                                tr!("Change saved password\u{2026}").into(),
                                 false,
                             ),
                             "p",
@@ -7808,7 +7848,7 @@ impl Workspace {
                 }
                 if e.kind == Kind::Ssh {
                     items = items.child(
-                        Self::menu_item("m-copy", "", "Copy as ssh command".into(), false)
+                        Self::menu_item("m-copy", "", tr!("Copy as ssh command").into(), false)
                             .on_click(cx.listener(move |ws, _, _, cx| {
                                 match target_of(&e3) {
                                     Ok(t) => {
@@ -7817,7 +7857,8 @@ impl Workspace {
                                         ))
                                     }
                                     Err(m) => {
-                                        ws.banner = Some(format!("Can't copy the ssh command: {m}"))
+                                        ws.banner =
+                                            Some(tr!("Can't copy the ssh command: {why}", why = m))
                                     }
                                 }
                                 ws.menu = None;
@@ -7838,9 +7879,9 @@ impl Workspace {
                     // Issue #228: offered while the session's folder (or the top level) keeps a hand-made order.
                     let sort_folder = self.arranged_by_hand(&e.folder).then(|| {
                         if e.folder.is_empty() {
-                            "Sort top level by name".to_string()
+                            tr!("Sort top level by name").to_string()
                         } else {
-                            "Sort folder by name".to_string()
+                            tr!("Sort folder by name").to_string()
                         }
                     });
                     items = items.child(
@@ -7848,9 +7889,9 @@ impl Workspace {
                             "m-fav",
                             "",
                             if fav {
-                                "Remove from favorites".into()
+                                tr!("Remove from favorites").into()
                             } else {
-                                "Add to favorites".into()
+                                tr!("Add to favorites").into()
                             },
                             false,
                         )
@@ -7861,32 +7902,44 @@ impl Workspace {
                     );
                     items = items
                         .child(
-                            Self::menu_item("m-dup", "", "Duplicate".into(), false).on_click(
-                                cx.listener(move |ws, _, _, cx| {
+                            Self::menu_item(
+                                "m-dup",
+                                "",
+                                tr!(ctx = "session menu", "Duplicate").into(),
+                                false,
+                            )
+                            .on_click(cx.listener(
+                                move |ws, _, _, cx| {
                                     ws.menu = None;
                                     if let Some(store) = ws.store.as_mut() {
                                         match store.duplicate(&id1) {
                                             Ok(Some(new)) => ws.selected = Some(new),
                                             Ok(None) => {}
                                             Err(e) => {
-                                                ws.banner = Some(format!("Couldn't duplicate: {e}"))
+                                                ws.banner =
+                                                    Some(tr!("Couldn't duplicate: {err}", err = e))
                                             }
                                         }
                                     }
                                     cx.notify();
-                                }),
-                            ),
+                                },
+                            )),
                         )
                         .child(sep())
                         .child(match self.tree_lock_reason() {
                             Some(why) => sidebar_tree::menu_disabled(
                                 "m-rename",
                                 "gear",
-                                "Rename".into(),
+                                tr!(ctx = "session menu", "Rename").into(),
                                 why,
                             ),
                             None => sidebar_tree::with_access_key(
-                                Self::menu_item("m-rename", "", "Rename".into(), false),
+                                Self::menu_item(
+                                    "m-rename",
+                                    "",
+                                    tr!(ctx = "session menu", "Rename").into(),
+                                    false,
+                                ),
                                 "r",
                             )
                             .on_click(cx.listener(move |ws, _, window, cx| {
@@ -7898,11 +7951,16 @@ impl Workspace {
                             Some(why) => sidebar_tree::menu_disabled(
                                 "m-move",
                                 "arrow-right",
-                                "Move to…".into(),
+                                tr!(ctx = "session menu", "Move to…").into(),
                                 why,
                             ),
                             None => sidebar_tree::with_access_key(
-                                Self::menu_item("m-move", "arrow-right", "Move to…".into(), false),
+                                Self::menu_item(
+                                    "m-move",
+                                    "arrow-right",
+                                    tr!(ctx = "session menu", "Move to…").into(),
+                                    false,
+                                ),
                                 "m",
                             )
                             .on_click(cx.listener(move |ws, _, window, cx| {
@@ -7932,11 +7990,16 @@ impl Workspace {
                             Some(why) => sidebar_tree::menu_disabled(
                                 "m-delete",
                                 "trash",
-                                "Delete…".into(),
+                                tr!(ctx = "session menu", "Delete…").into(),
                                 why,
                             ),
                             None => sidebar_tree::with_access_key(
-                                Self::menu_item("m-delete", "trash", "Delete…".into(), true),
+                                Self::menu_item(
+                                    "m-delete",
+                                    "trash",
+                                    tr!(ctx = "session menu", "Delete…").into(),
+                                    true,
+                                ),
                                 "d",
                             )
                             .on_click(cx.listener(move |ws, _, window, cx| {
@@ -7963,7 +8026,7 @@ impl Workspace {
                             .pb_1()
                             .text_size(px(size::CAPTION))
                             .text_color(c(color::TEXT_TERTIARY))
-                            .child(format!("Pane: {}", t.pane().view.read(cx).title())),
+                            .child(tr!("Pane: {title}", title = t.pane().view.read(cx).title())),
                     );
                 }
                 for cmd in crate::palette::commands()
@@ -7979,7 +8042,7 @@ impl Workspace {
                     let row = Self::menu_item(
                         cmd.id,
                         if checked { "check" } else { "" },
-                        cmd.label.into(),
+                        cmd.label.to_string(),
                         false,
                     )
                     .child(Self::menu_shortcut(cmd.shortcut));
@@ -8007,7 +8070,7 @@ impl Workspace {
                     let action = cmd.action;
                     items = items.child(
                         // The bar's own icons: they are what the hidden buttons looked like.
-                        Self::menu_item(cmd.id, cmd.icon, cmd.label.into(), false)
+                        Self::menu_item(cmd.id, cmd.icon, cmd.label.to_string(), false)
                             .child(Self::menu_shortcut(cmd.shortcut))
                             .on_click(cx.listener(move |ws, _, window, cx| {
                                 ws.menu = None;
@@ -8030,13 +8093,17 @@ impl Workspace {
                         .text_size(px(size::UI_SECONDARY))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child("Appearance"),
+                        .child(tr!("Appearance")),
                 );
                 for (id, ic, label) in [
-                    ("a-theme-system", "monitor", "System"),
-                    ("a-theme-dark", "moon", "Dark"),
-                    ("a-theme-light", "sun", "Light"),
-                    ("a-theme-hc", "contrast", "High contrast"),
+                    (
+                        "a-theme-system",
+                        "monitor",
+                        tr!(ctx = "theme menu", "System"),
+                    ),
+                    ("a-theme-dark", "moon", tr!(ctx = "theme menu", "Dark")),
+                    ("a-theme-light", "sun", tr!(ctx = "theme menu", "Light")),
+                    ("a-theme-hc", "contrast", tr!("High contrast")),
                 ] {
                     let Some(cmd) = crate::palette::commands().into_iter().find(|c| c.id == id)
                     else {
@@ -8081,11 +8148,16 @@ impl Workspace {
                 let at = m.at;
                 for (i, name) in crate::palette::MENUS.iter().enumerate() {
                     items = items.child(
-                        Self::menu_item(MENU_IDS[i], "", (*name).into(), false)
-                            .child(icon("chevron-right", 12.0, color::TEXT_TERTIARY))
-                            .on_click(cx.listener(move |ws, _, _, cx| {
-                                ws.open_menu(MenuTarget::Menu(i), at, cx)
-                            })),
+                        Self::menu_item(
+                            MENU_IDS[i],
+                            "",
+                            crate::palette::menu_title(name).to_string(),
+                            false,
+                        )
+                        .child(icon("chevron-right", 12.0, color::TEXT_TERTIARY))
+                        .on_click(cx.listener(move |ws, _, _, cx| {
+                            ws.open_menu(MenuTarget::Menu(i), at, cx)
+                        })),
                     );
                 }
             }
@@ -8098,16 +8170,26 @@ impl Workspace {
                             })),
                     )
                     .child(
-                        Self::menu_item("i-putty", "", "PuTTY (.reg or folder)…".into(), false)
-                            .on_click(cx.listener(|ws, _, window, cx| {
-                                ws.import_sessions(ImportSource::Putty, window, cx)
-                            })),
+                        Self::menu_item(
+                            "i-putty",
+                            "",
+                            tr!("PuTTY (.reg or folder)…").into(),
+                            false,
+                        )
+                        .on_click(cx.listener(|ws, _, window, cx| {
+                            ws.import_sessions(ImportSource::Putty, window, cx)
+                        })),
                     )
                     .child(
-                        Self::menu_item("i-crt", "", "SecureCRT (XML or folder)…".into(), false)
-                            .on_click(cx.listener(|ws, _, window, cx| {
-                                ws.import_sessions(ImportSource::SecureCrt, window, cx)
-                            })),
+                        Self::menu_item(
+                            "i-crt",
+                            "",
+                            tr!("SecureCRT (XML or folder)…").into(),
+                            false,
+                        )
+                        .on_click(cx.listener(|ws, _, window, cx| {
+                            ws.import_sessions(ImportSource::SecureCrt, window, cx)
+                        })),
                     )
                     .child(
                         div()
@@ -8115,7 +8197,7 @@ impl Workspace {
                             .py_1()
                             .text_size(px(size::CAPTION))
                             .text_color(c(color::TEXT_TERTIARY))
-                            .child("Passwords are never imported."),
+                            .child(tr!("Passwords are never imported.")),
                     );
             }
             MenuTarget::Folder(path) => {
@@ -8308,7 +8390,7 @@ impl Workspace {
     /// The open-tab list (APP_REVIEW_R1 #6): the palette restricted to open tabs, every one of them in tab-bar
     /// order, the current tab selected. Enter or a click switches to the tab; Esc closes it.
     fn open_tab_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_palette_with("Filter open tabs", "", window, cx);
+        self.open_palette_with(tr!("Filter open tabs"), "", window, cx);
         let current = self
             .tab_list_rows(cx)
             .iter()
@@ -8573,7 +8655,7 @@ impl Workspace {
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT_SECONDARY))
                     .child(icon("warning", 16.0, color::WARN))
-                    .child(format!("Can't connect: {e}")),
+                    .child(tr!("Can't connect: {err}", err = e)),
             );
         }
         let first = p.selected.unwrap_or(0).saturating_sub(VISIBLE - 1);
@@ -8632,9 +8714,12 @@ impl Workspace {
                         }
                         None => continue,
                     },
-                    PaletteItem::Connect(t) => {
-                        ("bolt", format!("Connect to {t}"), String::new(), None)
-                    }
+                    PaletteItem::Connect(t) => (
+                        "bolt",
+                        tr!("Connect to {target}", target = t),
+                        String::new(),
+                        None,
+                    ),
                     // R1 Q8: the row says what Enter does and how much.
                     PaletteItem::Workspace(id) | PaletteItem::Template(id) => {
                         match self
@@ -8707,7 +8792,7 @@ impl Workspace {
                                 .flex_none()
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child("open"),
+                                .child(tr!(ctx = "palette row: the host is already open", "open")),
                         )
                     })
                     // Filled for PROD (Enter would connect there), tinted for the rest.
@@ -8739,18 +8824,18 @@ impl Workspace {
                     .py_2()
                     .text_color(c(color::TEXT_TERTIARY))
                     .child(if p.tabs_only {
-                        "No open tab matches."
+                        tr!("No open tab matches.")
                     } else {
-                        "Nothing matches. Type user@host to connect."
+                        tr!("Nothing matches. Type user@host to connect.")
                     }),
             );
         }
         // R3 P3/P8: hints say only what the keys do now, capitalised like the status bar.
         let mut hints = div().flex().items_center().gap_3();
         match selected.map(|(_, it)| it) {
-            None => hints = hints.child(hint(&["↓"], "Choose")),
+            None => hints = hints.child(hint(&["↓"], tr!(ctx = "palette hint", "Choose"))),
             Some(it) => {
-                hints = hints.child(hint(&["↑", "↓"], "Choose"));
+                hints = hints.child(hint(&["↑", "↓"], tr!(ctx = "palette hint", "Choose")));
                 hints = match it {
                     // DES-007 §5.13: say it when Enter would connect to production.
                     PaletteItem::Host(_) if prod_highlighted => hints.child(
@@ -8763,25 +8848,33 @@ impl Workspace {
                                 div()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::PROD_TEXT))
-                                    .child("Connect to PROD"),
+                                    .child(tr!("Connect to PROD")),
                             ),
                     ),
-                    PaletteItem::Host(_) | PaletteItem::Tab(_) => hints.child(hint(&["↩"], "Open")),
-                    PaletteItem::Command(_) => hints.child(hint(&["↩"], "Run")),
-                    PaletteItem::Connect(_) => hints.child(hint(&["↩"], "Connect")),
+                    PaletteItem::Host(_) | PaletteItem::Tab(_) => {
+                        hints.child(hint(&["↩"], tr!(ctx = "palette hint", "Open")))
+                    }
+                    PaletteItem::Command(_) => {
+                        hints.child(hint(&["↩"], tr!(ctx = "palette hint", "Run")))
+                    }
+                    PaletteItem::Connect(_) => {
+                        hints.child(hint(&["↩"], tr!(ctx = "palette hint", "Connect")))
+                    }
                     PaletteItem::Workspace(_) | PaletteItem::Template(_) => {
-                        hints.child(hint(&["↩"], "Add its tabs, not connected"))
+                        hints.child(hint(&["↩"], tr!("Add its tabs, not connected")))
                     }
                 };
                 hints = match it {
-                    PaletteItem::Host(_) => hints.child(hint(&["⇧", "↩"], "New tab")),
+                    PaletteItem::Host(_) => {
+                        hints.child(hint(&["⇧", "↩"], tr!(ctx = "palette hint", "New tab")))
+                    }
                     PaletteItem::Connect(_) => hints.child(hint(
                         crate::platform::keys(&["⌘", "↩"], &["Ctrl", "↩"]),
-                        "Save and connect",
+                        tr!("Save and connect"),
                     )),
                     _ => hints,
                 };
-                hints = hints.child(hint(&["esc"], "Close"));
+                hints = hints.child(hint(&["esc"], tr!(ctx = "palette hint", "Close")));
             }
         }
         let vh = f32::from(window.viewport_size().height);
@@ -8849,10 +8942,9 @@ impl Workspace {
                                 // R3 P7: say that more exists.
                                 .when(total > shown, |d| {
                                     d.child(
-                                        div()
-                                            .ml_auto()
-                                            .text_color(c(color::TEXT_TERTIARY))
-                                            .child(format!("{shown} of {total}")),
+                                        div().ml_auto().text_color(c(color::TEXT_TERTIARY)).child(
+                                            tr!("{shown} of {total}", shown = shown, total = total),
+                                        ),
                                     )
                                 }),
                         ),

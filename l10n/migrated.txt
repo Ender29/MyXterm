@@ -3,3 +3,9 @@
 apps/desktop/src/close_sheet.rs
 apps/desktop/src/lang.rs
 apps/desktop/src/strip_fit.rs
+apps/desktop/src/palette.rs
+apps/desktop/src/command_bar.rs
+apps/desktop/src/tab_menu.rs
+apps/desktop/src/tab_overflow.rs
+apps/desktop/src/tab_menu_view.rs
+apps/desktop/src/main.rs
