@@ -274,23 +274,25 @@ impl Workspace {
         let (skipped, unsupported) = (skipped.len(), unsupported.len());
         let (message, warning) = match self.store.as_mut().map(|s| s.import(entries)) {
             Some(Ok((added, dup))) => {
+                let added_text = trn!(
+                    ctx = "import result",
+                    n = added,
+                    one = "{n} session added",
+                    other = "{n} sessions added"
+                );
+                let unsupported_text = trn!(
+                    ctx = "import result",
+                    n = unsupported,
+                    one = "{n} unsupported setting not applied",
+                    other = "{n} unsupported settings not applied"
+                );
                 let counts = tr!(
                     "{source} import: {sessions}, {dup} already present, {skipped} skipped (session types not imported yet), {unsupported}.",
                     source = source.name(),
-                    sessions = trn!(
-                        ctx = "import result",
-                        n = added,
-                        one = "{n} session added",
-                        other = "{n} sessions added"
-                    ),
+                    sessions = added_text,
                     dup = dup,
                     skipped = skipped,
-                    unsupported = trn!(
-                        ctx = "import result",
-                        n = unsupported,
-                        one = "{n} unsupported setting not applied",
-                        other = "{n} unsupported settings not applied"
-                    )
+                    unsupported = unsupported_text
                 );
                 let tail = if passwords > 0 {
                     trn!(

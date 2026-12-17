@@ -4262,6 +4262,13 @@ kind = "plain"
 src = "Too large to edit here (over {mib} MiB): download it instead"
 files = ["apps/desktop/src/file_conn.rs"]
 
+[msg.7d3cab6b85a98c36]
+kind = "plain"
+ctx = "import result"
+src_one = "{n} session added"
+src_other = "{n} sessions added"
+files = ["apps/desktop/src/import_view.rs"]
+
 [msg.7d6459f35f281129]
 kind = "plain"
 ctx = "tab menu"
@@ -6031,6 +6038,13 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "XQuartz is for macOS"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.b625b162ec6433be]
+kind = "plain"
+ctx = "import result"
+src_one = "{n} unsupported setting not applied"
+src_other = "{n} unsupported settings not applied"
+files = ["apps/desktop/src/import_view.rs"]
 
 [msg.b6cc5dc2409d7d02]
 kind = "button"
