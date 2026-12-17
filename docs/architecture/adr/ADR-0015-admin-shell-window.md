@@ -84,3 +84,11 @@ gate:
 - the tab is excluded from broadcast;
 - right-click paste follows the setting;
 - a non-elevated tab is never ADMIN.
+
+**Review (Fable, 2026-12-17):** amendment accepted with MUSTs M1–M9. The full review is kept outside git. The binding points, which take precedence over the text above where they differ:
+- **Paste rules.** ADMIN uses the strict paste rule: any line break, including a trailing one, or a hidden character means a confirmation, on every paste route (`strict_paste = PROD || ADMIN`). Mouse and right-click paste are refused only for PROD (`mouse_paste_refused = PROD`). Every mouse paste goes through `paste_text`, and the clipboard is read once.
+- **Reading the token.** The token is read from the shell's own `CreateProcess` handle, once per shell process. If the read fails, the pane counts as ADMIN.
+- **What ADMIN means.** ADMIN means the shell was started elevated. Elevation later inside the shell (sudo, gsudo) is not detected, so the absence of the mark is no guarantee. ADMIN applies to local panes on Windows only.
+- **Close confirmation.** For ADMIN this follows the general local-tab rule (confirm when a program other than the shell is running), not "always".
+- **MyXterm started elevated.** The app shows "Administrator:" in the window title and a mark in the status bar, plus a one-time non-modal note. The drag-and-drop message filter is never widened; the UIPI limit on dragging from Explorer is documented.
+- **Release gate.** Tests T1–T17 of the review are part of the production-safety release gate. Windows code is compiled on CI before the tag.
