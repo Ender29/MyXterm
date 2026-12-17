@@ -89,7 +89,9 @@ struct PaletteState {
 use crate::palette::Item as PaletteItem;
 
 /// The palette's placeholder when it opens as "the box" (⌘K) and when the bar's Connect button opens it (R3 P4).
-const PALETTE_PLACEHOLDER: &str = "Search tabs, hosts and commands, or type user@host";
+fn palette_placeholder() -> &'static str {
+    tr!("Search tabs, hosts and commands, or type user@host")
+}
 fn connect_placeholder() -> &'static str {
     tr!("user@host, ssh command, or a saved name")
 }
@@ -637,10 +639,10 @@ pub struct Workspace {
 /// The local shell command for a new local tab, starting in `dir` (home when `None`).
 /// The crash bar's text: what happened, where the report is, and that nothing left this computer.
 fn crash_text(report: &std::path::Path) -> String {
-    format!(
-        "{} closed unexpectedly last time. A report was saved on this computer: {}. Nothing was sent anywhere.",
-        crate::about::NAME,
-        report.display()
+    tr!(
+        "{app} closed unexpectedly last time. A report was saved on this computer: {path}. Nothing was sent anywhere.",
+        app = crate::about::NAME,
+        path = report.display()
     )
 }
 
@@ -712,7 +714,7 @@ pub(crate) fn credential_usage_of<'a>(
 /// The row tooltip's protocol note for kinds that send everything in clear text (R1 §3.1 rule 3).
 pub(crate) fn kind_note(k: Kind) -> Option<&'static str> {
     match k {
-        Kind::Telnet => Some("Telnet · not encrypted"),
+        Kind::Telnet => Some(tr!("Telnet · not encrypted")),
         Kind::Ssh | Kind::Mosh | Kind::Local | Kind::Serial | Kind::Rdp | Kind::Vnc => None,
     }
 }
@@ -742,7 +744,7 @@ pub(crate) fn assign_credential(
     let mut e = store
         .get(session)
         .cloned()
-        .ok_or_else(|| "the session no longer exists".to_string())?;
+        .ok_or_else(|| tr!("the session no longer exists").to_owned())?;
     e.credential = Some(credential.to_string());
     store.update(e).map(|_| ()).map_err(|e| e.to_string())
 }
@@ -767,8 +769,9 @@ fn target_of(e: &Entry) -> Result<SshTarget, String> {
 pub(crate) fn target_from_entry(e: &Entry) -> Result<SshTarget, String> {
     connect::from_entry(e).or_else(|m| {
         if e.ssh.proxy.is_some() || !e.ssh.proxy_command.is_empty() {
-            return Err(format!(
-                "{m}. This session uses a proxy, so it isn't opened without it: edit the session."
+            return Err(tr!(
+                "{why}. This session uses a proxy, so it isn't opened without it: edit the session.",
+                why = m
             ));
         }
         Ok(SshTarget {
@@ -807,9 +810,11 @@ impl Workspace {
             Some(Ok(mut s)) => {
                 // SESSION_TREE_R1 §1.1: a newer file is shown, never written.
                 let mut note = s.read_only().then(|| {
+                    tr!(
                         "Saved by a newer MyXterm. Read-only here: changes to sessions and folders are off."
-                            .to_string()
-                    });
+                    )
+                    .to_string()
+                });
                 // APP-101: a portable folder on read-only media is loaded, never written, never swapped for the profile.
                 if let Err(why) = myxterm_sessions::data_writable() {
                     s.lock(why.clone());
@@ -824,13 +829,14 @@ impl Workspace {
             }
             Some(Err(e)) => (
                 None,
-                Some(format!(
-                    "Saved sessions couldn't be read ({e}); the file was left untouched."
+                Some(tr!(
+                    "Saved sessions couldn't be read ({e}); the file was left untouched.",
+                    e = e
                 )),
             ),
             None => (
                 None,
-                Some("No home directory: saved sessions are unavailable.".into()),
+                Some(tr!("No home directory: saved sessions are unavailable.").to_owned()),
             ),
         };
         // Demo mode (DES-004 §5.10): invented inventory in a throw-away store; real sessions are not loaded.
@@ -1056,9 +1062,9 @@ impl Workspace {
             if n.is_warning() {
                 ws.banner = Some(n.text());
             } else {
-                ws.info = Some(format!(
-                    "{} See Tools → Updates for what changed.",
-                    n.text()
+                ws.info = Some(tr!(
+                    "{text} See Tools → Updates for what changed.",
+                    text = n.text()
                 ));
             }
         }
@@ -1313,8 +1319,10 @@ impl Workspace {
         }
         let p = view.update(cx, |v, cx| v.press(crate::reconnect::Ask::Reconnect, cx));
         if matches!(p, crate::reconnect::Press::Armed(_)) {
-            self.banner = Some(format!(
-                "\"{name}\" is PROD: open it again, or press R in the pane, to reconnect."
+            self.banner = Some(tr!(
+                safety,
+                "\"{name}\" is PROD: open it again, or press R in the pane, to reconnect.",
+                name = name
             ));
         }
         cx.notify();
@@ -1354,9 +1362,11 @@ impl Workspace {
             let _ = this.update_in(cx, |ws, window, cx| {
                 ws.banner = match result {
                     Some(Ok(())) => None,
-                    Some(Err(e)) => {
-                        Some(format!("\"{}\": {e}; signing in without it.", entry.name))
-                    }
+                    Some(Err(e)) => Some(tr!(
+                        "\"{name}\": {why}; signing in without it.",
+                        name = entry.name,
+                        why = e
+                    )),
                     None => Some(format!("\"{}\": {}", entry.name, crate::vault_io::LOST)),
                 };
                 open(ws, &entry, window, cx);
@@ -1383,7 +1393,11 @@ impl Workspace {
                         cx,
                     ),
                     Err(m) => {
-                        self.banner = Some(format!("Can't open \"{}\": {m}", entry.name));
+                        self.banner = Some(tr!(
+                            "Can't open \"{name}\": {why}",
+                            name = entry.name,
+                            why = m
+                        ));
                         cx.notify();
                     }
                 }
@@ -1391,9 +1405,9 @@ impl Workspace {
             }
             Kind::Serial => {
                 if entry.serial.port.trim().is_empty() {
-                    self.banner = Some(format!(
-                        "\"{}\" has no serial port. Edit the session and pick one.",
-                        entry.name
+                    self.banner = Some(tr!(
+                        "\"{name}\" has no serial port. Edit the session and pick one.",
+                        name = entry.name
                     ));
                     cx.notify();
                     return;
@@ -1426,7 +1440,11 @@ impl Workspace {
         let target = match target_of(entry) {
             Ok(t) => t,
             Err(m) => {
-                self.banner = Some(format!("Can't open \"{}\": {m}", entry.name));
+                self.banner = Some(tr!(
+                    "Can't open \"{name}\": {why}",
+                    name = entry.name,
+                    why = m
+                ));
                 cx.notify();
                 return;
             }
@@ -1518,7 +1536,7 @@ impl Workspace {
             .iter()
             .find(|t| matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == view)))
             .map(|t| self.tab_label(t, cx))
-            .unwrap_or_else(|| "another tab".into())
+            .unwrap_or_else(|| tr!("another tab").to_owned())
     }
 
     /// A pane of session `id` started (or restarted) with `plan`: it becomes the owner, and its notes are shown.
@@ -1550,7 +1568,11 @@ impl Workspace {
         view.update(cx, |v, cx| {
             v.add_note(
                 myxterm_sshterm::NoteLevel::Info,
-                "Network listeners allowed for this session until MyXterm quits. They start at its next connection: disconnect and reconnect this tab.".into(),
+                tr!(
+                    safety,
+                    "Network listeners allowed for this session until MyXterm quits. They start at its next connection: disconnect and reconnect this tab."
+                )
+                .to_owned(),
                 cx,
             )
         });
@@ -1574,7 +1596,10 @@ impl Workspace {
         let owner = self.forward_owner.get(id).and_then(|w| w.upgrade());
         if owner.as_ref().is_some_and(|o| o != view) {
             let tab = self.view_tab_label(owner.as_ref().unwrap_or(view), cx);
-            return (vec![format!("Forwarded by the tab \"{tab}\"")], false);
+            return (
+                vec![tr!("Forwarded by the tab \"{tab}\"", tab = tab)],
+                false,
+            );
         }
         let v = view.read(cx);
         let live = v.forward_status(cx);
@@ -1594,13 +1619,18 @@ impl Workspace {
                 .options
                 .forwards
                 .iter()
-                .map(|f| format!("{} · requested (system OpenSSH)", f.label()))
+                .map(|f| {
+                    tr!(
+                        "{forward} · requested (system OpenSSH)",
+                        forward = f.label()
+                    )
+                })
                 .collect(),
             _ => e
                 .ssh
                 .forwards
                 .iter()
-                .map(|f| format!("{} · not running", f.label()))
+                .map(|f| tr!("{forward} · not running", forward = f.label()))
                 .collect(),
         };
         (lines, waiting)
@@ -1634,7 +1664,7 @@ impl Workspace {
             let plan = crate::ssh_tab::system_sign_in(&target, entry.as_ref(), prod, &mut cmd);
             #[cfg(not(unix))]
             let plan: Result<(), String> =
-                Err("Windows OpenSSH can't hand its password prompt to MyXterm".into());
+                Err(tr!("Windows OpenSSH can't hand its password prompt to MyXterm").to_owned());
             let view = TerminalView::open(cmd, Identity::Ssh(target), cx)?;
             match plan {
                 #[cfg(unix)]
@@ -1723,7 +1753,10 @@ impl Workspace {
         if how != RdpOpen::SystemClient {
             if how == RdpOpen::TabNoSystemClient {
                 self.info = Some(
-                    "No RDP client is installed on this computer, so the session opens in a MyXterm tab.".into(),
+                    tr!(
+                        "No RDP client is installed on this computer, so the session opens in a MyXterm tab."
+                    )
+                    .to_owned(),
                 );
             }
             // Tunnelled sessions can't be dialled from a tab yet (it would reach the host directly): the system
@@ -1763,9 +1796,10 @@ impl Workspace {
             return;
         }
         if let Err(m) = crate::remote_desktop::target(entry) {
-            self.banner = Some(format!(
-                "Can't open \"{}\": {m}. Edit the session.",
-                entry.name
+            self.banner = Some(tr!(
+                "Can't open \"{name}\": {why}. Edit the session.",
+                name = entry.name,
+                why = m
             ));
             cx.notify();
             return;
@@ -1815,9 +1849,10 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Result<Entity<crate::rdp_view::RdpView>, String> {
         if let Err(m) = crate::remote_desktop::target(entry) {
-            return Err(format!(
-                "Can't open \"{}\": {m}. Edit the session.",
-                entry.name
+            return Err(tr!(
+                "Can't open \"{name}\": {why}. Edit the session.",
+                name = entry.name,
+                why = m
             ));
         }
         // Only a session in the sessions file can keep a remembered password (an imported one can't).
@@ -1847,18 +1882,21 @@ impl Workspace {
                         Some(store) => {
                             crate::rdp_view::assign_credential(store, session, credential)
                         }
-                        None => Err("saved sessions are unavailable".into()),
+                        None => Err(tr!("saved sessions are unavailable").to_owned()),
                     };
                     match result {
                         Ok(()) => {
-                            ws.info = Some(format!(
-                                "Password remembered as \u{201c}{label}\u{201d} in the {}.",
-                                crate::credentials_view::store_name()
+                            ws.info = Some(tr!(
+                                "Password remembered as \u{201c}{label}\u{201d} in the {store}.",
+                                label = label,
+                                store = crate::credentials_view::store_name()
                             ))
                         }
                         Err(e) => {
-                            ws.banner = Some(format!(
-                                "The password was saved as \u{201c}{label}\u{201d}, but the session couldn't be updated: {e}. Pick the credential in the session editor."
+                            ws.banner = Some(tr!(
+                                "The password was saved as \u{201c}{label}\u{201d}, but the session couldn't be updated: {e}. Pick the credential in the session editor.",
+                                label = label,
+                                e = e
                             ))
                         }
                     }
@@ -1955,8 +1993,10 @@ impl Workspace {
             Ok(()) => {
                 if let Some(e) = entry {
                     self.info = Some(
-                        "No RDP app is installed on this computer, so the session opens in a MyXterm tab."
-                            .into(),
+                        tr!(
+                            "No RDP app is installed on this computer, so the session opens in a MyXterm tab."
+                        )
+                        .to_owned(),
                     );
                     self.open_rdp_tab(&e, window, cx);
                 }
@@ -2345,16 +2385,16 @@ impl Workspace {
             // R1 S12: on a cold tab the reason is that it isn't connected, not that it isn't a terminal.
             self.banner = Some(
                 if matches!(self.tabs.get(self.active), Some(Tab::Cold(_))) {
-                    "This tab is not connected: press Connect first, then split it.".into()
+                    tr!("This tab is not connected: press Connect first, then split it.").to_owned()
                 } else {
-                    "Open a terminal tab first, then split it.".into()
+                    tr!("Open a terminal tab first, then split it.").to_owned()
                 },
             );
             cx.notify();
             return;
         };
         if t.panes.len() >= MAX_PANES {
-            self.banner = Some(format!("A tab holds at most {MAX_PANES} panes."));
+            self.banner = Some(tr!("A tab holds at most {max} panes.", max = MAX_PANES));
             cx.notify();
             return;
         }
@@ -2375,7 +2415,10 @@ impl Workspace {
             // A serial port can only be opened once.
             Identity::Serial { port, .. } => Err(std::io::Error::new(
                 std::io::ErrorKind::ResourceBusy,
-                format!("{port} is already open in this tab; a serial port can't be shared"),
+                tr!(
+                    "{port} is already open in this tab; a serial port can't be shared",
+                    port = port
+                ),
             )),
             // Another telnet connection to the same host.
             Identity::Telnet { host, port } => {
@@ -2404,7 +2447,7 @@ impl Workspace {
                 cx.notify();
             }
             Err(e) => {
-                self.banner = Some(format!("Couldn't split: {e}"));
+                self.banner = Some(tr!("Couldn't split: {e}", e = e));
                 cx.notify();
             }
         }
@@ -2462,7 +2505,7 @@ impl Workspace {
             Identity::Local { .. } => self.local_pane_command(session.as_deref()),
             Identity::Mosh { launch, .. } => launch.clone(),
             Identity::Serial { .. } => {
-                self.banner = Some("A serial port can only be open in one tab.".into());
+                self.banner = Some(tr!("A serial port can only be open in one tab.").to_owned());
                 cx.notify();
                 return;
             }
@@ -2475,7 +2518,8 @@ impl Workspace {
                 {
                     Some(e) => self.open_entry(&e, true, window, cx),
                     None => {
-                        self.banner = Some("Save this Telnet session to duplicate it.".into());
+                        self.banner =
+                            Some(tr!("Save this Telnet session to duplicate it.").to_owned());
                         cx.notify();
                     }
                 }
@@ -2793,7 +2837,7 @@ impl Workspace {
                                     div()
                                         .text_size(px(size::CAPTION))
                                         .text_color(c(color::TEXT_TERTIARY))
-                                        .child(CLOSE_SETTING_HINT),
+                                        .child(close_setting_hint()),
                                 )
                             },
                         )
@@ -2855,7 +2899,8 @@ impl Workspace {
             return;
         };
         if t.panes.len() < 2 {
-            self.banner = Some("Multi-input needs two or more panes: split the tab first.".into());
+            self.banner =
+                Some(tr!("Multi-input needs two or more panes: split the tab first.").to_owned());
             cx.notify();
             return;
         }
@@ -3176,8 +3221,10 @@ impl Workspace {
         };
         let env = self.tab_env(&self.tabs[ti], cx);
         let Identity::Ssh(target) = view.read(cx).identity().clone() else {
-            self.banner =
-                Some("The Commander opens from an SSH tab: it uses that tab's connection.".into());
+            self.banner = Some(
+                tr!("The Commander opens from an SSH tab: it uses that tab's connection.")
+                    .to_owned(),
+            );
             cx.notify();
             return;
         };
@@ -3226,8 +3273,10 @@ impl Workspace {
             Some(Tab::Commander(_)) => {}
             _ => {
                 self.banner = Some(
-                    "Open the Commander from an SSH tab: it uses that tab's connection, so there is no second sign-in."
-                        .into(),
+                    tr!(
+                        "Open the Commander from an SSH tab: it uses that tab's connection, so there is no second sign-in."
+                    )
+                    .to_owned(),
                 );
                 cx.notify();
             }
@@ -3252,13 +3301,13 @@ impl Workspace {
             return;
         };
         let Some(cmd) = target.command_in_dir(dir) else {
-            self.banner = Some("That folder name can't be passed to a shell.".into());
+            self.banner = Some(tr!("That folder name can't be passed to a shell.").to_owned());
             cx.notify();
             return;
         };
         let session = match &self.tabs[pos] {
             Tab::Terminal(t) if t.panes.len() >= MAX_PANES => {
-                self.banner = Some(format!("A tab holds at most {MAX_PANES} panes."));
+                self.banner = Some(tr!("A tab holds at most {max} panes.", max = MAX_PANES));
                 cx.notify();
                 return;
             }
@@ -3285,7 +3334,7 @@ impl Workspace {
                 cx.notify();
             }
             Err(e) => {
-                self.banner = Some(format!("Couldn't open a terminal here: {e}"));
+                self.banner = Some(tr!("Couldn't open a terminal here: {e}", e = e));
                 cx.notify();
             }
         }
@@ -3307,11 +3356,14 @@ impl Workspace {
                     .bg(c(color::SURFACE))
                     .text_size(px(size::UI_TEXT))
                     .text_color(c(color::TEXT_SECONDARY))
-                    .child(div().text_size(px(size::CAPTION)).font_weight(FontWeight::SEMIBOLD).pb_2().child("FILES"))
+                    .child(div().text_size(px(size::CAPTION)).font_weight(FontWeight::SEMIBOLD).pb_2().child(tr!(ctx = "files placeholder heading", "FILES")))
                     .child(if local {
-                        format!("Files are shown for SSH sessions. This tab is a local shell: use {} for local files.", crate::platform::file_manager())
+                        tr!(
+                            "Files are shown for SSH sessions. This tab is a local shell: use {manager} for local files.",
+                            manager = crate::platform::file_manager()
+                        )
                     } else {
-                        "Open an SSH session to browse its files.".to_string()
+                        tr!("Open an SSH session to browse its files.").to_string()
                     })
                     .into_any_element()
             }
@@ -3651,7 +3703,7 @@ impl Workspace {
         let ws = cx.weak_entity();
         let log_root: crate::run_on_view::LogRoot = std::rc::Rc::new(move |cx: &App| {
             ws.upgrade()
-                .ok_or_else(|| "the window is closing".to_string())
+                .ok_or_else(|| tr!("the window is closing").to_owned())
                 .and_then(|w| w.read(cx).log_settings.root())
         });
         let view = cx.new(|cx| RunOnView::new(ids, sessions, log_root, cx));
@@ -3746,7 +3798,7 @@ impl Workspace {
         let store = self
             .store
             .as_mut()
-            .ok_or("saved sessions are unavailable")?;
+            .ok_or_else(|| tr!("saved sessions are unavailable").to_owned())?;
         let mut e = myxterm_sessions::entry(&t.label(), &t.host, t.user.as_deref(), t.port);
         e.jump = t.jump.clone();
         e.identity_file = t.identity_file.clone();
@@ -3962,13 +4014,14 @@ impl Workspace {
     ) {
         let result = match self.store.as_mut() {
             Some(store) => assign_credential(store, session, credential),
-            None => Err("saved sessions are unavailable".into()),
+            None => Err(tr!("saved sessions are unavailable").to_owned()),
         };
         match result {
             Ok(()) => {
-                self.info = Some(format!(
-                    "Password remembered as \u{201c}{label}\u{201d} in the {}.",
-                    crate::credentials_view::store_name()
+                self.info = Some(tr!(
+                    "Password remembered as \u{201c}{label}\u{201d} in the {store}.",
+                    label = label,
+                    store = crate::credentials_view::store_name()
                 ));
                 // An open Credentials tab shows the new row and its usage count.
                 let usage = self.credential_usage();
@@ -3979,8 +4032,10 @@ impl Workspace {
                 }
             }
             Err(e) => {
-                self.banner = Some(format!(
-                    "The password was saved as \u{201c}{label}\u{201d}, but the session couldn't be updated: {e}. Pick the credential in the session editor."
+                self.banner = Some(tr!(
+                    "The password was saved as \u{201c}{label}\u{201d}, but the session couldn't be updated: {e}. Pick the credential in the session editor.",
+                    label = label,
+                    e = e
                 ));
             }
         }
@@ -4264,7 +4319,7 @@ impl Workspace {
                                         if crate::platform::IS_MAC {
                                             &["⌘", "⇧", "N"]
                                         } else {
-                                            &["Ctrl", "Shift", "N"]
+                                            &["Ctrl", "Shift", "N"] // l10n: not-ui key names
                                         },
                                     ))
                                     .on_click(cx.listener(|ws, _, window, cx| {
@@ -4990,7 +5045,7 @@ impl Workspace {
                             })
                             .child(hint(&["⇧", "↩"], tr!(ctx = "status bar hint", "New tab")))
                             .child(hint(
-                                crate::platform::keys(&["⌘", "E"], &["Ctrl", "⇧", "E"]),
+                                crate::platform::keys(&["⌘", "E"], &["Ctrl", "⇧", "E"]), // l10n: not-ui key names
                                 tr!(ctx = "status bar hint", "Edit"),
                             )),
                     );
@@ -5002,11 +5057,11 @@ impl Workspace {
                         .items_center()
                         .gap_4()
                         .child(hint(
-                            crate::platform::keys(&["⌘", "B"], &["Ctrl", "⇧", "B"]),
+                            crate::platform::keys(&["⌘", "B"], &["Ctrl", "⇧", "B"]), // l10n: not-ui key names
                             tr!(ctx = "status bar hint", "Sessions"),
                         ))
                         .child(hint(
-                            crate::platform::keys(&["⌘", "⇧", "L"], &["Ctrl", "⇧", "L"]),
+                            crate::platform::keys(&["⌘", "⇧", "L"], &["Ctrl", "⇧", "L"]), // l10n: not-ui key names
                             // SFTP came up after this tab opened without the Files column: said here, in a row
                             // that never changes size; the dock itself waits for the user (BUG-075).
                             if self.files_ready(cx) {
@@ -5038,7 +5093,7 @@ impl Render for Workspace {
             if std::env::var_os("MYXTERM_TRACE_STARTUP").is_some()
                 && let Some(t0) = crate::STARTED.get()
             {
-                eprintln!("startup: first render in {:?}", t0.elapsed());
+                eprintln!("startup: first render in {:?}", t0.elapsed()); // l10n: not-ui stderr log
             }
         });
         // A divider drag that ended where no handler saw the mouse up (or whose tab went away) still settles.
@@ -5341,7 +5396,7 @@ impl Render for Workspace {
                     match store.duplicate(&id) {
                         Ok(Some(new)) => ws.selected = Some(new),
                         Ok(None) => {}
-                        Err(e) => ws.banner = Some(format!("Couldn't duplicate: {e}")),
+                        Err(e) => ws.banner = Some(tr!("Couldn't duplicate: {e}", e = e)),
                     }
                     cx.notify();
                 }
@@ -5436,9 +5491,17 @@ fn demo_store() -> (Option<Store>, Option<String>) {
     match Store::load(dir.join("sessions.toml")) {
         Ok(mut s) => {
             let _ = s.import(myxterm_sessions::demo::inventory());
-            (Some(s), Some("Demo mode: invented hosts on documentation networks. Your saved sessions are not loaded.".into()))
+            (
+                Some(s),
+                Some(
+                    tr!(
+                        "Demo mode: invented hosts on documentation networks. Your saved sessions are not loaded."
+                    )
+                    .to_owned(),
+                ),
+            )
         }
-        Err(e) => (None, Some(format!("Demo store unavailable: {e}"))),
+        Err(e) => (None, Some(tr!("Demo store unavailable: {e}", e = e))),
     }
 }
 
@@ -5454,8 +5517,10 @@ pub(crate) fn load_env_labels() -> Option<String> {
         }
         Err(e) => {
             env_labels::install_fail_closed();
-            Some(format!(
-                "Environment labels couldn't be read ({e}); environments.toml was left untouched. Until it is fixed, every session with a custom label is treated as PROD."
+            Some(tr!(
+                safety,
+                "Environment labels couldn't be read ({e}); environments.toml was left untouched. Until it is fixed, every session with a custom label is treated as PROD.",
+                e = e
             ))
         }
     }
@@ -6115,9 +6180,9 @@ impl Workspace {
                 })
             })
             .tooltip(crate::files_panel::tip(
-                format!(
-                    "{}  ·  double-click or Enter to connect, ⇧ for a new tab",
-                    e.label()
+                tr!(
+                    "{label}  ·  double-click or Enter to connect, ⇧ for a new tab",
+                    label = e.label()
                 ),
                 &[],
             ))
@@ -6271,11 +6336,9 @@ impl Workspace {
                     .text_color(c(color::TEXT))
                     .child(about::NAME),
             )
-            .child(
-                div()
-                    .text_color(c(color::TEXT_SECONDARY))
-                    .child("Your hosts will live here. Nothing leaves this machine."),
-            )
+            .child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
+                "Your hosts will live here. Nothing leaves this machine."
+            )))
             .child(
                 div()
                     .mt_6()
@@ -6288,8 +6351,8 @@ impl Workspace {
                         Self::action_tile(
                             "first-import",
                             "import",
-                            "Import from MobaXterm",
-                            "Choose a .mxtsessions or MobaXterm.ini file…".into(),
+                            tr!("Import from MobaXterm"),
+                            tr!("Choose a .mxtsessions or MobaXterm.ini file…").to_owned(),
                             true,
                         )
                         .on_click(cx.listener(|ws, _, window, cx| ws.import_mobaxterm(window, cx))),
@@ -6298,15 +6361,15 @@ impl Workspace {
                         "first-sshcfg",
                         "lock",
                         "~/.ssh/config",
-                        "No hosts found. They appear here automatically.".into(),
+                        tr!("No hosts found. They appear here automatically.").to_owned(),
                         false,
                     ))
                     .child(
                         Self::action_tile(
                             "first-new",
                             "plus",
-                            "New SSH host",
-                            "Host, user, key, jump host, folder".into(),
+                            tr!("New SSH host"),
+                            tr!("Host, user, key, jump host, folder").to_owned(),
                             true,
                         )
                         .on_click(cx.listener(|ws, _, window, cx| {
@@ -6317,7 +6380,7 @@ impl Workspace {
                         Self::action_tile(
                             "first-local",
                             "terminal",
-                            "Local terminal",
+                            tr!(ctx = "hosts first run tile", "Local terminal"),
                             shell_name(),
                             true,
                         )
@@ -6331,12 +6394,18 @@ impl Workspace {
                     .items_center()
                     .gap_2()
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child("or press")
+                    .child(tr!(
+                        ctx = "text before the keys of the box shortcut",
+                        "or press"
+                    ))
                     .child(hint(
-                        crate::platform::keys(&["⌘", "K"], &["Ctrl", "⇧", "K"]),
+                        crate::platform::keys(&["⌘", "K"], &["Ctrl", "⇧", "K"]), // l10n: not-ui key names
                         "",
                     ))
-                    .child("and type user@host"),
+                    .child(tr!(
+                        ctx = "text after the keys of the box shortcut",
+                        "and type user@host"
+                    )),
             )
             .into_any_element()
     }
@@ -6398,6 +6467,7 @@ impl Workspace {
         // Cards: group by top-level folder; while searching, one flat result grid with the folder path on each
         // card. The saved sessions arrive sorted by folder, then name.
         let mut groups: Vec<(String, bool, Vec<&Entry>)> = Vec::new();
+        let other_hosts = tr!(ctx = "hosts page group", "Other hosts");
         if !list_mode {
             let entries = self.saved_entries();
             let saved: Vec<&Entry> = order
@@ -6414,13 +6484,21 @@ impl Workspace {
                 let mut all = saved;
                 all.extend(imported);
                 if !all.is_empty() {
-                    groups.push(("Results".into(), false, all));
+                    groups.push((
+                        tr!(ctx = "hosts page group", "Results").to_owned(),
+                        false,
+                        all,
+                    ));
                 }
             } else {
                 // Favorites first (they also stay in their folder group, like a pinned shortcut).
                 let favs: Vec<&Entry> = saved.iter().copied().filter(|e| e.favorite).collect();
                 if !favs.is_empty() {
-                    groups.push(("Favorites".into(), false, favs));
+                    groups.push((
+                        tr!(ctx = "hosts page group", "Favorites").to_owned(),
+                        false,
+                        favs,
+                    ));
                 }
                 // Recent (DES-007 §7 #4): the page's own job next to the sidebar's tree.
                 let recent: Vec<&Entry> = self
@@ -6430,10 +6508,14 @@ impl Workspace {
                     .collect();
                 // With a handful of hosts every card is already on screen: "Recent" would only repeat them.
                 if !recent.is_empty() && saved.len() + self.imported.len() > RECENT_SHORTCUT_MIN {
-                    groups.push(("Recent".into(), false, recent));
+                    groups.push((
+                        tr!(ctx = "hosts page group", "Recent").to_owned(),
+                        false,
+                        recent,
+                    ));
                 }
                 for e in saved {
-                    let title = e.folder.first().map_or("Other hosts", |f| f.as_str());
+                    let title = e.folder.first().map_or(other_hosts, |f| f.as_str());
                     // Sorted by folder, so a host almost always joins the group before it; the search through
                     // all groups only runs where a new top-level folder starts.
                     let at = match groups.last() {
@@ -6446,7 +6528,7 @@ impl Workspace {
                     }
                 }
                 // Unfiled hosts after the folders.
-                if let Some(i) = groups.iter().position(|(t, _, _)| t == "Other hosts") {
+                if let Some(i) = groups.iter().position(|(t, _, _)| t == other_hosts) {
                     let g = groups.remove(i);
                     groups.push(g);
                 }
@@ -6480,16 +6562,16 @@ impl Workspace {
                     .child(
                         div()
                             .text_color(c(color::TEXT_SECONDARY))
-                            .child(format!("No hosts match \u{201c}{f}\u{201d}.")),
+                            .child(tr!("No hosts match \u{201c}{f}\u{201d}.", f = f)),
                     )
                     .child(
                         Self::button(
                             "nomatch-connect",
                             "bolt",
                             if crate::platform::IS_MAC {
-                                "Connect to it with ⌘K"
+                                tr!("Connect to it with ⌘K")
                             } else {
-                                "Connect to it with Ctrl+Shift+K"
+                                tr!("Connect to it with Ctrl+Shift+K")
                             },
                             false,
                         )
@@ -6529,16 +6611,31 @@ impl Workspace {
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(div().w(px(size::BAND)).flex_none())
-                        .child(div().w(px(244.0)).flex_none().child("Name"))
-                        .child(div().flex_1().min_w_0().child("Address"))
-                        .child(div().w(px(200.0)).flex_none().child("Folder"))
+                        .child(
+                            div()
+                                .w(px(244.0))
+                                .flex_none()
+                                .child(tr!(ctx = "hosts list column", "Name")),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .child(tr!(ctx = "hosts list column", "Address")),
+                        )
+                        .child(
+                            div()
+                                .w(px(200.0))
+                                .flex_none()
+                                .child(tr!(ctx = "hosts list column", "Folder")),
+                        )
                         .child(
                             div()
                                 .w(px(84.0))
                                 .flex_none()
                                 .flex()
                                 .justify_end()
-                                .child("Environment"),
+                                .child(tr!(ctx = "hosts list column", "Environment")),
                         ),
                 )
                 .child(
@@ -6596,11 +6693,18 @@ impl Workspace {
                     .items_center()
                     .gap_3()
                     .text_color(c(color::TEXT_SECONDARY))
-                    .child(format!(
-                        "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
+                    .child(tr!(
+                        "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list.",
+                        key = key,
+                        cards = cards
                     ))
                     .child(
-                        Self::button("home-cards-more", "list", "Show as list", false).on_click(
+                        Self::button(
+                            "home-cards-more",
+                            "list",
+                            tr!(button, "Show as list"),
+                            false,
+                        ).on_click(
                             cx.listener(|ws, _, _, cx| {
                                 ws.home_list = Some(true);
                                 ws.save_settings();
@@ -6656,7 +6760,7 @@ impl Workspace {
                                     .text_size(px(20.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::TEXT))
-                                    .child("Hosts"),
+                                    .child(tr!(ctx = "hosts page title", "Hosts")),
                             )
                             .child(
                                 div()
@@ -6669,7 +6773,7 @@ impl Workspace {
                         div()
                             .id("home-search")
                             .tooltip(crate::files_panel::tip(
-                                "Search saved sessions by name, address, user, folder or environment",
+                                tr!("Search saved sessions by name, address, user, folder or environment"),
                                 &[],
                             ))
                             .on_key_down(cx.listener(Self::filter_key))
@@ -6721,7 +6825,9 @@ impl Workspace {
                                     .h_full()
                                     .child(self.home_filter.clone()),
                             )
-                            .when(searching, |d| d.child(hint(&["↩"], "Connect"))),
+                            .when(searching, |d| {
+                                d.child(hint(&["↩"], tr!(ctx = "status bar hint", "Connect")))
+                            }),
                     )
                     .child(div().flex_1().h(px(1.0)))
                     .child({
@@ -6742,7 +6848,11 @@ impl Workspace {
                                 .when(on, |d| d.bg(c(color::RAISED)).shadow(theme::elevation(1)))
                                 .when(!on, |d| d.hover(|s| s.bg(c(color::HOVER))))
                                 .tooltip(crate::files_panel::tip(
-                                    if value { "List view" } else { "Card view" },
+                                    if value {
+                                        tr!("List view")
+                                    } else {
+                                        tr!("Card view")
+                                    },
                                     &[],
                                 ))
                                 .on_click(cx.listener(move |ws, _, _, cx| {
@@ -6771,7 +6881,12 @@ impl Workspace {
                             .child(seg("view-list", "list", list, true, cx))
                     })
                     .child(
-                        Self::button_kind("home-import", "import", "Import", ButtonKind::Ghost)
+                        Self::button_kind(
+                            "home-import",
+                            "import",
+                            tr!(button, ctx = "hosts page", "Import"),
+                            ButtonKind::Ghost,
+                        )
                             .on_click(cx.listener(|ws, ev: &gpui::ClickEvent, _, cx| {
                                 let at = ev.position() + gpui::point(px(-120.0), px(18.0));
                                 ws.open_menu(MenuTarget::Import, at, cx)
@@ -6779,7 +6894,12 @@ impl Workspace {
                     )
                     // R3 C1: one noun for the object, "session" (the page keeps "Hosts" as a place name).
                     .child(
-                        Self::button("home-new", "plus", "New session", true).on_click(
+                        Self::button(
+                            "home-new",
+                            "plus",
+                            tr!(button, ctx = "hosts page", "New session"),
+                            true,
+                        ).on_click(
                             cx.listener(|ws, _, window, cx| {
                                 ws.open_editor(None, Vec::new(), window, cx)
                             }),
@@ -6948,7 +7068,8 @@ impl Workspace {
         self.menu = None;
         if self.store.is_none() {
             self.banner = Some(
-                "Saved sessions are unavailable, so sessions can't be created or edited.".into(),
+                tr!("Saved sessions are unavailable, so sessions can't be created or edited.")
+                    .to_owned(),
             );
             cx.notify();
             return;
@@ -7019,8 +7140,9 @@ impl Workspace {
                             if ws.forward_consent.set_session(&id, &entry.ssh.forwards)
                                 && let Err(e) = ws.forward_consent.save()
                             {
-                                ws.banner = Some(format!(
-                                    "Couldn't record the network forwards on this computer: {e}"
+                                ws.banner = Some(tr!(
+                                    "Couldn't record the network forwards on this computer: {e}",
+                                    e = e
                                 ));
                             }
                             ws.selected = Some(id.clone());
@@ -7034,7 +7156,7 @@ impl Workspace {
                             }
                         }
                         Err(e) => {
-                            ws.banner = Some(format!("Couldn't save the session: {e}"));
+                            ws.banner = Some(tr!("Couldn't save the session: {e}", e = e));
                             cx.notify();
                         }
                     }
@@ -7052,7 +7174,7 @@ impl Workspace {
         {
             e.favorite = !e.favorite;
             if let Err(err) = store.update(e) {
-                self.banner = Some(format!("Couldn't update the session: {err}"));
+                self.banner = Some(tr!("Couldn't update the session: {err}", err = err));
             }
         }
         cx.notify();
@@ -7203,7 +7325,7 @@ impl Workspace {
         let pending = myxterm_sessionlog::flush_all(LOG_FLUSH_AT_QUIT);
         if pending > 0 {
             eprintln!(
-                "myxterm: {pending} session log(s) still writing after {LOG_FLUSH_AT_QUIT:?} at quit; their end may be missing"
+                "myxterm: {pending} session log(s) still writing after {LOG_FLUSH_AT_QUIT:?} at quit; their end may be missing" // l10n: not-ui stderr log
             );
         }
         // The last tabs and the window's place, before the update step: "Restart now" starts the new copy from there,
@@ -7311,7 +7433,7 @@ impl Workspace {
     /// Pane → Start or stop logging, for the focused pane of the active tab.
     fn toggle_logging(&mut self, cx: &mut Context<Self>) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
-            self.banner = Some("Open a terminal tab first, then start logging.".into());
+            self.banner = Some(tr!("Open a terminal tab first, then start logging.").to_owned());
             cx.notify();
             return;
         };
@@ -7320,7 +7442,7 @@ impl Workspace {
             if let Err(e) = view.update(cx, |v, cx| v.stop_logging(cx)) {
                 self.banner = Some(e);
             } else {
-                self.info = Some("Logging stopped.".into());
+                self.info = Some(tr!("Logging stopped.").to_owned());
             }
             cx.notify();
             return;
@@ -7338,7 +7460,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
-            self.banner = Some("Open a terminal tab first, then save its output.".into());
+            self.banner = Some(tr!("Open a terminal tab first, then save its output.").to_owned());
             cx.notify();
             return;
         };
@@ -7403,7 +7525,7 @@ impl Workspace {
             language_note_shown: self.language_note_shown,
         };
         if let Err(e) = crate::app_settings::save(&s) {
-            self.banner = Some(format!("Couldn't save preferences: {e}"));
+            self.banner = Some(tr!("Couldn't save preferences: {e}", e = e));
         }
     }
 
@@ -7514,8 +7636,10 @@ impl Workspace {
         self.menu = None;
         let Some((cred, label)) = self.session_password(id) else {
             self.banner = Some(
-                "This session has no saved password to change (or it lives in a password manager)."
-                    .into(),
+                tr!(
+                    "This session has no saved password to change (or it lives in a password manager)."
+                )
+                .to_owned(),
             );
             cx.notify();
             return;
@@ -7590,8 +7714,9 @@ impl Workspace {
         self.menu = None;
         self.palette = None;
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
-            self.banner =
-                Some("Command history opens on a terminal tab: switch to one first.".into());
+            self.banner = Some(
+                tr!("Command history opens on a terminal tab: switch to one first.").to_owned(),
+            );
             cx.notify();
             return;
         };
@@ -8016,7 +8141,7 @@ impl Workspace {
                 let which = *which;
                 let name = crate::palette::MENUS.get(which).copied().unwrap_or("");
                 // Pane-scoped commands act on the focused pane: say which one (DES-006 Q7).
-                if name == "Pane"
+                if name == "Pane" // l10n: not-ui menu identity (the English name, not the title shown)
                     && let Some(Tab::Terminal(t)) = self.tabs.get(self.active)
                 {
                     items = items.child(
@@ -8164,7 +8289,7 @@ impl Workspace {
             MenuTarget::Import => {
                 items = items
                     .child(
-                        Self::menu_item("i-moba", "", "MobaXterm (.mxtsessions)…".into(), false)
+                        Self::menu_item("i-moba", "", "MobaXterm (.mxtsessions)…".into(), false) // l10n: not-ui product and file type
                             .on_click(cx.listener(|ws, _, window, cx| {
                                 ws.import_sessions(ImportSource::MobaXterm, window, cx)
                             })),
@@ -8324,14 +8449,13 @@ impl Workspace {
             .text_color(c(color::ON_FILL))
             .text_size(px(size::UI_SECONDARY))
             .child(icon("multi-input", 14.0, color::ON_FILL))
-            .child(
-                div()
-                    .flex_1()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(format!(
-                        "MULTI-INPUT: typing goes to {receiving} of {n} panes"
-                    )),
-            )
+            .child(div().flex_1().font_weight(FontWeight::SEMIBOLD).child(trn!(
+                safety,
+                n = n,
+                one = "MULTI-INPUT: typing goes to {receiving} of {n} pane",
+                other = "MULTI-INPUT: typing goes to {receiving} of {n} panes",
+                receiving = receiving
+            )))
             .when_some(
                 crate::admin::excluded_label(prod, admin, t.broadcast_prod, armed),
                 |d, label| {
@@ -8370,7 +8494,7 @@ impl Workspace {
                         ws.toggle_broadcast(cx);
                         ws.refocus_active(window, cx);
                     }))
-                    .child("Stop"),
+                    .child(tr!(button, ctx = "multi-input strip", "Stop")),
             );
         div()
             .size_full()
@@ -8384,7 +8508,7 @@ impl Workspace {
 
 impl Workspace {
     fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_palette_with(PALETTE_PLACEHOLDER, "", window, cx)
+        self.open_palette_with(palette_placeholder(), "", window, cx)
     }
 
     /// The open-tab list (APP_REVIEW_R1 #6): the palette restricted to open tabs, every one of them in tab-bar
@@ -8564,7 +8688,9 @@ impl Workspace {
                     if save {
                         match self.save_target(&target) {
                             Ok(id) => session = Some(id),
-                            Err(e) => self.banner = Some(format!("Couldn't save the session: {e}")),
+                            Err(e) => {
+                                self.banner = Some(tr!("Couldn't save the session: {e}", e = e))
+                            }
                         }
                     }
                     self.open_ssh(target, session, window, cx);
@@ -8869,7 +8995,7 @@ impl Workspace {
                         hints.child(hint(&["⇧", "↩"], tr!(ctx = "palette hint", "New tab")))
                     }
                     PaletteItem::Connect(_) => hints.child(hint(
-                        crate::platform::keys(&["⌘", "↩"], &["Ctrl", "↩"]),
+                        crate::platform::keys(&["⌘", "↩"], &["Ctrl", "↩"]), // l10n: not-ui key names
                         tr!("Save and connect"),
                     )),
                     _ => hints,
@@ -9161,7 +9287,11 @@ impl Workspace {
             view.update(cx, |v, cx| {
                 v.rebind_safety(true, env, cx);
                 v.reconnect_failed(
-                    "this session is now marked PROD; press Reconnect again to confirm".into(),
+                    tr!(
+                        safety,
+                        "this session is now marked PROD; press Reconnect again to confirm"
+                    )
+                    .to_owned(),
                     cx,
                 );
             });
@@ -9284,7 +9414,7 @@ impl Workspace {
     /// reconnect on the second (or on R in the pane), like PROD multi-input.
     fn reconnect_dropped(&mut self, cx: &mut Context<Self>) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
-            self.banner = Some("Open a terminal tab first.".into());
+            self.banner = Some(tr!("Open a terminal tab first.").to_owned());
             cx.notify();
             return;
         };
@@ -9295,7 +9425,7 @@ impl Workspace {
             .map(|p| p.view.clone())
             .collect();
         if down.is_empty() {
-            self.info = Some("No dropped sessions in this tab.".into());
+            self.info = Some(tr!("No dropped sessions in this tab.").to_owned());
             cx.notify();
             return;
         }
@@ -9307,9 +9437,11 @@ impl Workspace {
             }
         }
         if armed > 0 {
-            self.banner = Some(format!(
-                "{armed} PROD pane{} not reconnected yet: run \"Reconnect this tab\" again, or press R in the pane.",
-                if armed == 1 { "" } else { "s" }
+            self.banner = Some(trn!(
+                safety,
+                n = armed,
+                one = "{n} PROD pane not reconnected yet: run \"Reconnect this tab\" again, or press R in the pane.",
+                other = "{n} PROD panes not reconnected yet: run \"Reconnect this tab\" again, or press R in the pane."
             ));
         }
         cx.notify();
@@ -9393,9 +9525,9 @@ fn no_client_fallback(
         return Err(None);
     }
     if !helper {
-        return Err(Some(format!(
-            "MyXterm's own RDP engine ({}) isn't installed next to the app either.",
-            myxterm_rdp::ENGINE_NAME
+        return Err(Some(tr!(
+            "MyXterm's own RDP engine ({engine}) isn't installed next to the app either.",
+            engine = myxterm_rdp::ENGINE_NAME
         )));
     }
     match tab_supported {
@@ -10206,7 +10338,11 @@ mod tests {
 }
 
 /// Under the close sheet of a non-PROD close (issue #227).
-const CLOSE_SETTING_HINT: &str = "To close without this question: Settings > Terminal > Confirm closing live sessions (PROD always asks).";
+fn close_setting_hint() -> &'static str {
+    tr!(
+        "To close without this question: Settings > Terminal > Confirm closing live sessions (PROD always asks)."
+    )
+}
 
 /// The Hosts page as a user sees it: the real workspace in GPUI's test window, with saved sessions in a throw-away
 /// profile (HOME and the config folders of the test process point at a temporary directory; nextest runs each test

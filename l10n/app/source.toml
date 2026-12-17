@@ -32,6 +32,12 @@ kind = "plain"
 src = 'A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. "Right: copy or paste" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. Never pastes in PROD sessions (copying works there): paste with ⌘V (Ctrl+Shift+V on Windows and Linux).'
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.0223e19b562daa2e]
+kind = "safety"
+src_one = '{n} PROD pane not reconnected yet: run "Reconnect this tab" again, or press R in the pane.'
+src_other = '{n} PROD panes not reconnected yet: run "Reconnect this tab" again, or press R in the pane.'
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.02c0c8961c00aa23]
 kind = "plain"
 src = "Use key"
@@ -146,6 +152,12 @@ src_one = "{n} label"
 src_other = "{n} labels"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.079b0c820b44617f]
+kind = "plain"
+ctx = "session tree"
+src = "New folder"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.087b38e7ab12e782]
 kind = "plain"
 src = "Open {name}"
@@ -181,16 +193,37 @@ kind = "plain"
 src = "Pane: {title}"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.0af1df3aeced30d1]
+kind = "plain"
+src = "Empty tab"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.0afbf97ab3b66826]
 kind = "plain"
 src = "{language} (not reviewed yet)"
 files = ["apps/desktop/src/lang.rs"]
+
+[msg.0b934e5a8dd14f08]
+kind = "plain"
+src = "Couldn't save the session: {e}"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.0c4fde3ad88ec182]
+kind = "plain"
+src = "Rename workspace"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.0c5f90aa37bb8709]
 kind = "plain"
 ctx = "menu title"
 src = "View"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.0c791ff28600cf6d]
+kind = "plain"
+ctx = "hosts list column"
+src = "Name"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.0cac3fb82934004d]
 kind = "safety"
@@ -212,15 +245,30 @@ kind = "plain"
 src = "No saved session is chosen for “+” yet (Settings → New tab button): pick a host"
 files = ["apps/desktop/src/tab_menu_view.rs"]
 
+[msg.0e3ed3d714e11aec]
+kind = "plain"
+src = "A remote desktop can't share a tab"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.0efcc65443fc18e3]
 kind = "plain"
 src = "Menus"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.0f01962b176c0f59]
+kind = "plain"
+src = "Telnet · not encrypted"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.0f1b2b3c05fe648e]
 kind = "plain"
 src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.0f6196d0fc8387cc]
+kind = "plain"
+src = "Couldn't undo: {e}"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.0f70af8e62839ddb]
 kind = "safety"
@@ -231,6 +279,17 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "Alt as Meta"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.0fbdd8f420b11ac6]
+kind = "plain"
+ctx = "refusal sentence"
+src = "{why}."
+files = ["apps/desktop/src/sidebar_tree.rs", "apps/desktop/src/workspaces_view.rs"]
+
+[msg.102a5463a8373b24]
+kind = "plain"
+src = "Connect to it with ⌘K"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.10cce85cd2f2b07b]
 kind = "plain"
@@ -243,6 +302,11 @@ kind = "safety"
 src_one = "{n} local shell also closes. Anything still running stops."
 src_other = "{n} local shells also close. Anything still running stops."
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.114a5ae2663b12ef]
+kind = "plain"
+src = "{forward} · not running"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.11caddb55cacb645]
 kind = "plain"
@@ -269,10 +333,25 @@ kind = "plain"
 src = "Timestamps"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.1353fc250e5e72b5]
+kind = "plain"
+src = "Moved {what}. This folder now keeps your order; its menu has {sort}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.138c82357fd1468c]
 kind = "plain"
 src = "Settings…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.13c31b9e4def37f8]
+kind = "plain"
+src = "Open an SSH session to browse its files."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.140624db8e23eb7d]
+kind = "button"
+src = "Open {n}"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.140f7bed4888276b]
 kind = "plain"
@@ -295,6 +374,16 @@ ctx = "session tree menu"
 src = "Move to…"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.148d346cccfeefcf]
+kind = "plain"
+src = "That folder name can't be passed to a shell."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.14adc2f11ccb13d7]
+kind = "plain"
+src = "Can't move: {why}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.14c16dac7ea5309a]
 kind = "plain"
 src = "No serial ports found. Plug in the console cable, then Refresh."
@@ -310,6 +399,11 @@ kind = "plain"
 src = "Command history…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.14da8f5448b65fb6]
+kind = "button"
+src = "Cancel the rest"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.15120b8e1ac02678]
 kind = "plain"
 src = "Save output as HTML…"
@@ -320,6 +414,16 @@ kind = "plain"
 ctx = "remote desktop client"
 src = "System app"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.155bcda946baf2a1]
+kind = "plain"
+src = "Not connected. ↩ connects."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.158585b6fe3c808a]
+kind = "plain"
+src = "From the selection."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.158e71c27d7dff00]
 kind = "plain"
@@ -338,6 +442,11 @@ kind = "plain"
 src = "Proxy"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.16640c832c1b34c0]
+kind = "plain"
+src = "The last session couldn't be restored ({e}); the file was left untouched."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.167eeb2cc86b3aea]
 kind = "plain"
 src = "Serial port *"
@@ -352,6 +461,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Find in scrollback"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.17b4e7c9851b731b]
+kind = "safety"
+src = "Delete {label}?"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.17e6439df9908e20]
 kind = "plain"
@@ -390,6 +504,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Only received output is logged, never what you type, so passwords never reach a log. Writes are flushed continuously. Applies to the next connection."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.18b8939f73d8b174]
+kind = "plain"
+src = "The saved address isn't valid"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.191b1480034908b5]
 kind = "plain"
@@ -475,6 +594,11 @@ kind = "plain"
 src = "No dropped connection in this tab"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.1c0f22e632f97f78]
+kind = "plain"
+src = "opened last"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.1c13be5c3e20d4a5]
 kind = "plain"
 src = "How wide a tab in the strip can be. Wide fits long session names; Compact fits more tabs and shows the PROD label as a coloured dot (the tab’s PROD colour and the identity strip above the terminal stay as they are). Hover a tab for its full name."
@@ -508,6 +632,11 @@ kind = "plain"
 src = "Not chosen"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.1d23e4eab7fd1f88]
+kind = "plain"
+src = "MyXterm's own RDP engine ({engine}) isn't installed next to the app either."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.1d29efe7f8c93fec]
 kind = "plain"
 ctx = "session editor"
@@ -530,6 +659,16 @@ kind = "plain"
 src = "Set for each session: Edit session → Terminal. xterm-256color unless an old device prints stray characters; then vt100."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.1d8140e967f77009]
+kind = "plain"
+src = "Search tabs, hosts and commands, or type user@host"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.1d99af4ff96d8c64]
+kind = "safety"
+src = "Network listeners allowed for this session until MyXterm quits. They start at its next connection: disconnect and reconnect this tab."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.1da1285ff1aecdca]
 kind = "safety"
 src = "{key} copy off in PROD:"
@@ -551,6 +690,17 @@ kind = "plain"
 ctx = "theme menu"
 src = "System"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.1e91bb43c4ec9a64]
+kind = "plain"
+src = "A serial port can only be open in one tab."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.1ee04e5c27f77614]
+kind = "plain"
+ctx = "saved pane title"
+src = "Unsaved host"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.1f03301a89287701]
 kind = "plain"
@@ -577,6 +727,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "e.g. L 8080 db:5432; D 1080; R 9000 localhost:3000"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.214670426d49bd18]
+kind = "plain"
+src = "Couldn't change the saved sessions: {why}"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.2183fe44831e3194]
 kind = "plain"
@@ -625,6 +780,11 @@ kind = "plain"
 src = "No tab waiting to connect can connect in bulk"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.237d3048304376c5]
+kind = "plain"
+src = "Create folder “{path}” here"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.23a4140c3a748224]
 kind = "plain"
 src = "Theme: light"
@@ -636,15 +796,40 @@ src_one = "Run command on {n} hosts…"
 src_other = "Run command on {n} hosts…"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.23c2701369211ea4]
+kind = "plain"
+src = "Saved template “{name}”."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.2406e1a09f1eac7d]
 kind = "plain"
 src = "Change saved password…"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.24587d6234e08897]
+kind = "plain"
+src = "This session no longer exists in your saved sessions."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.2459fdec1507f71a]
+kind = "plain"
+src = "Can't undo that any more: a later change came after it."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.247f57d6dff6a226]
 kind = "plain"
 src = "Proxy user"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.2481139daf96a067]
+kind = "plain"
+src = "Open the Commander from an SSH tab: it uses that tab's connection, so there is no second sign-in."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.2484d9a667cefa8f]
+kind = "plain"
+src = "the window is closing"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.2498c8c81479f64c]
 kind = "safety"
@@ -678,6 +863,12 @@ kind = "plain"
 src = "Vendor values follow each vendor's console documentation. On Linux, serial devices need the dialout group (uucp on Arch)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.26b07de03662e57c]
+kind = "safety"
+src_one = "Delete {n} session"
+src_other = "Delete {n} sessions"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.26b38dd5b2cbd467]
 kind = "plain"
 src = "BREAK length must be 1–5000 ms"
@@ -688,6 +879,12 @@ kind = "plain"
 ctx = "session editor"
 src = "Append"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.271aa08db3ccf7d8]
+kind = "plain"
+ctx = "hosts page title"
+src = "Hosts"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.27740c12416b54a1]
 kind = "plain"
@@ -733,10 +930,26 @@ kind = "plain"
 src = "No password"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.28bb523c2de3f222]
+kind = "plain"
+src = "Can't add a folder: {why}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.28c2a3c4f9aa28f1]
 kind = "plain"
 src = "Copied {host}"
 files = ["apps/desktop/src/tab_menu_view.rs"]
+
+[msg.28e783160da59cd3]
+kind = "plain"
+src = "Connecting {max} at a time · {waiting} waiting"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.28eaa0527b6a176c]
+kind = "safety"
+src_one = "{n} session is PROD."
+src_other = "{n} sessions are PROD."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.2900e105062d054f]
 kind = "plain"
@@ -777,6 +990,18 @@ kind = "plain"
 src = "Looking for shells…"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.2b18b0ee6f1958db]
+kind = "plain"
+src = "Moved to the new folder {place}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.2b7c737c0baee92f]
+kind = "plain"
+ctx = "count of sessions"
+src_one = "{n} session"
+src_other = "{n} sessions"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.2bc244bbeccac8d3]
 kind = "plain"
 src = "Data bits"
@@ -786,6 +1011,16 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.2c95004665eeb973]
+kind = "plain"
+src = "{label}  ·  double-click or Enter to connect, ⇧ for a new tab"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.2c9a44c084d287b0]
+kind = "plain"
+src = "Session tree unlocked."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.2cd875403403d9a0]
 kind = "plain"
@@ -808,6 +1043,16 @@ kind = "plain"
 ctx = "session menu"
 src = "Connect"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.2d3dbfd972f16dbf]
+kind = "plain"
+src = "Workspaces couldn't be read ({e}); the file was left untouched."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.2d784d7fff2b8e5b]
+kind = "plain"
+src = "unsaved host: never connects in bulk"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.2d9d9e74edaae9dc]
 kind = "plain"
@@ -862,15 +1107,31 @@ kind = "plain"
 src = "Multi-input"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.306c780d5e8b7783]
+kind = "plain"
+ctx = "move picker"
+src = "Top level"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.30c8403af63c0c67]
 kind = "safety"
 src = "Multi-input sent it from another pane."
 files = ["apps/desktop/src/admin.rs"]
 
+[msg.313f27c3cb3e0994]
+kind = "plain"
+src = "Couldn't save the template: {e}"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.31665331155aa595]
 kind = "plain"
 src = "Saving…"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.316c34e242715fe5]
+kind = "plain"
+src = "Files are shown for SSH sessions. This tab is a local shell: use {manager} for local files."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.31d15c2525a7bac7]
 kind = "plain"
@@ -989,6 +1250,21 @@ kind = "plain"
 src = "Zoom out"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.368312a91f3cb5ca]
+kind = "plain"
+src = "To close without this question: Settings > Terminal > Confirm closing live sessions (PROD always asks)."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.3688e3a03fdbbac0]
+kind = "plain"
+src = "Templates"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.37a6e58f2e811fc5]
+kind = "plain"
+src = "the top level"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.37c8453eac0e023a]
 kind = "plain"
 src = "Forget it? Click again"
@@ -1019,6 +1295,16 @@ kind = "plain"
 src = "The saved shell isn't on this machine; the default shell opens instead."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.3910437fe898b0a2]
+kind = "plain"
+src = "No home directory: saved sessions are unavailable."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.395c7a587c8290fb]
+kind = "plain"
+src = "No dropped sessions in this tab."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.396b56b648f38606]
 kind = "plain"
 src = "Copy and paste text between this computer and the remote session. Your text goes to the remote only when it asks while you are working in that tab; text the remote copies reaches your clipboard only right after you used the tab (otherwise “Copy remote text” appears). PROD hosts get your text only when you paste, and multi-line text needs a second paste press. On macOS, ⌘C, ⌘X and ⌘V are sent as Ctrl. Files (not for PROD hosts): files the remote copies appear as “Save N remote files…” and download only when you choose a folder, never replacing a file; your files go over with “Send files…”, by dropping them on the desktop, or by pasting files copied in Finder or Explorer, and are taken off the remote clipboard when you leave the tab. Folders: not yet."
@@ -1039,10 +1325,22 @@ kind = "plain"
 src = "Sort folder by name"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.3b6a703175c42b52]
+kind = "safety"
+src_one = "Delete {label} and its {n} session?"
+src_other = "Delete {label} and its {n} sessions?"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.3c20302795ef4913]
 kind = "plain"
 src = "Edit with"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.3c998448219cc4ae]
+kind = "safety"
+src_one = "Open {n} session?"
+src_other = "Open {n} sessions?"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.3cc272a77145159d]
 kind = "plain"
@@ -1069,15 +1367,31 @@ kind = "plain"
 src = "None of your own"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.3db19d6d668021e2]
+kind = "plain"
+src = "No RDP client is installed on this computer, so the session opens in a MyXterm tab."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.3db60447dc113cc9]
 kind = "plain"
 src = "MyXterm has a translation into {language} that no native speaker has reviewed yet. Switch to it in Settings › Appearance › Language; reviewers are welcome on GitHub."
 files = ["apps/desktop/src/lang.rs"]
 
+[msg.3dbf13b26d7f5967]
+kind = "plain"
+src = "Saved sessions are unavailable right now."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.3dd41d5492286789]
 kind = "safety"
 src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.3e01c6264b71d0af]
+kind = "button"
+ctx = "hosts page"
+src = "New session"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.3e600c377276dd0d]
 kind = "safety"
@@ -1104,6 +1418,11 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "Remove from favorites"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.3f5d203450c63d87]
+kind = "plain"
+src = "Open adds a workspace's tabs after yours, not connected: each waits for Connect."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.3f68cca7ce6a4df9]
 kind = "plain"
@@ -1204,6 +1523,11 @@ ctx = "paste with the mouse"
 src = "Both"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.438cdbcbd4d8e1d0]
+kind = "plain"
+src = "A tab holds at most {max} panes."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.43d22b983d220a19]
 kind = "plain"
 src = "Font size"
@@ -1224,6 +1548,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.45378a881bf3c37c]
+kind = "plain"
+ctx = "session tree"
+src = "Folder name"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.456fe9b7c8f36957]
 kind = "plain"
@@ -1250,6 +1580,11 @@ kind = "plain"
 ctx = "tab menu"
 src = "Reconnect"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.4661bdd0846150b5]
+kind = "plain"
+src = "This session has no saved password to change (or it lives in a password manager)."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.4665ed3dda63136c]
 kind = "plain"
@@ -1324,6 +1659,11 @@ kind = "plain"
 src = "Opens in the system VNC app until Settings > Remote desktop > VNC client is set to Built-in."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.48bb999ad14f9ce4]
+kind = "plain"
+src = "Can't undo: the saved sessions changed since (nothing was changed)."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.48d9fdd0da611994]
 kind = "plain"
 src = "Log format"
@@ -1340,6 +1680,11 @@ kind = "plain"
 src = "On: Ctrl+PgUp and Ctrl+PgDn go to the previous and next tab. Off: in a terminal they go to the program (vim -p, tmux, mc), and tabs switch with Ctrl+Tab and Ctrl+Shift+Tab."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.4994e6e70e379f27]
+kind = "plain"
+src = "Couldn't delete: {e}"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.4a15925213f1b1ad]
 kind = "plain"
 ctx = "tab title"
@@ -1350,6 +1695,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "This session is no longer saved"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.4ae66f83fc63cd2b]
+kind = "plain"
+src = "Sorted {place} by name."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.4af56fb28f32ceff]
 kind = "plain"
@@ -1362,10 +1712,20 @@ kind = "safety"
 src = "PROD: the remote stays signed in while you are away. Lock your own computer when you leave it."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.4b92fddcb955f25d]
+kind = "plain"
+src = "↑↓ choose · ↩ open · F2 rename · Delete deletes."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.4b950602f5f88404]
 kind = "plain"
 src = "on: MyXterm can't read its TLS record or trusted certificates (see below)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.4be89baa095ce5e6]
+kind = "plain"
+src = "Saved sessions are unavailable, so sessions can't be created or edited."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.4c26767f9cf553f8]
 kind = "plain"
@@ -1377,15 +1737,30 @@ kind = "safety"
 src = "Quitting stops {stops}."
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.4c8f9e751d77e88d]
+kind = "plain"
+src = "Save workspace"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.4c9be79150806518]
 kind = "plain"
 src = "required"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.4c9df7e7e81c3ff8]
+kind = "plain"
+src = "Renamed {old} to {name}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.4ccc8d943d33630e]
 kind = "plain"
 src = "a 1024-bit group: within reach of a well-funded attacker"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.4cd972539f9b5d4b]
+kind = "plain"
+src = "This tab is not connected: press Connect first, then split it."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.4d635c70bdc085d9]
 kind = "plain"
@@ -1425,6 +1800,11 @@ kind = "plain"
 src = "Empty: TigerVNC, RealVNC, TightVNC or UltraVNC if installed"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.4f53250229077432]
+kind = "plain"
+src = "tab to Replace, then ↩ · esc cancels"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.4fd317e289c107b0]
 kind = "plain"
 src = "This proxy credential no longer exists. Pick another."
@@ -1436,10 +1816,20 @@ ctx = "palette group"
 src = "Hosts"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.513fd6eea0591e24]
+kind = "plain"
+src = "The Commander opens from an SSH tab: it uses that tab's connection."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.5191d8a0e9fcc8c5]
 kind = "plain"
 src = "Ungroup"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.51a84a9cbccc2b59]
+kind = "plain"
+src = "Couldn't open a terminal here: {e}"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.51b0c988fc809ba3]
 kind = "safety"
@@ -1484,6 +1874,11 @@ kind = "plain"
 src = "Open a saved session once to choose it here. Until then “+” opens Connect…."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.52acb87ea2fa6640]
+kind = "plain"
+src = "Couldn't split: {e}"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.52ed1e92d2edbf54]
 kind = "plain"
 src = "The portable data folder is read-only"
@@ -1493,6 +1888,17 @@ files = ["apps/desktop/src/sidebar_tree.rs"]
 kind = "plain"
 src = "Highlight output"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.5310acfe7f4a8fed]
+kind = "button"
+ctx = "multi-input strip"
+src = "Stop"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.538ca99c3a63b912]
+kind = "plain"
+src = "Demo store unavailable: {e}"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.53bb2957c8b94073]
 kind = "plain"
@@ -1509,6 +1915,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Remote command"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.53dc965b56c8ee21]
+kind = "plain"
+src = "tab to the other button, then ↩ · esc cancels"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.542767a1af8af527]
 kind = "plain"
@@ -1562,6 +1973,11 @@ ctx = "window control"
 src = "Restore"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.5618694dc7b16ed0]
+kind = "button"
+src = "Remove from tab"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.5629d49dfb964277]
 kind = "plain"
 ctx = "command bar button"
@@ -1580,10 +1996,21 @@ ctx = "window control"
 src = "Maximize"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.563c2678cd379d51]
+kind = "button"
+src = "Replace “{name}”"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.569a4a397352f589]
 kind = "plain"
 src = "The user name has characters a shell would misread"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.56ab553e11481b7b]
+kind = "button"
+ctx = "workspace sheet"
+src = "Cancel"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.577c6f7bacfcbd5f]
 kind = "plain"
@@ -1595,6 +2022,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Raw"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.57a89a55ff9f81f7]
+kind = "plain"
+ctx = "hosts page group"
+src = "Recent"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.57c541d5be197efa]
 kind = "safety"
@@ -1632,6 +2065,11 @@ kind = "plain"
 ctx = "tab menu"
 src = "Connect…"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.59dba72d14688637]
+kind = "plain"
+src = "Workspaces are unavailable."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.59ec4117272a347c]
 kind = "plain"
@@ -1697,6 +2135,11 @@ ctx = "session tree menu"
 src = "Rename"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.5c2c6e3a3cba8383]
+kind = "plain"
+src = "Nothing to undo in the session tree."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.5c570a314684289f]
 kind = "plain"
 src = "user@bastion:22, user@inner   (in order)"
@@ -1728,6 +2171,11 @@ ctx = "command bar button"
 src = "Tunnels"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.5dabb715e1e06428]
+kind = "plain"
+src = "Opens in another app, so it never opens by itself. ↩ opens it."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.5e3ffca8463f16b5]
 kind = "plain"
 ctx = "session tree group"
@@ -1751,6 +2199,11 @@ kind = "plain"
 src = "Import from MobaXterm…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.5efe5942921c9f5e]
+kind = "plain"
+src = "Save tabs as template"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.5f80aba3bf0f1e79]
 kind = "plain"
 src = "SHA-1 signatures with my RSA key (ssh-rsa)"
@@ -1760,6 +2213,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Split right: open a terminal first"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.5fb7ccf53e4a11a3]
+kind = "plain"
+src = "Can't move a folder into itself or one of its sub-folders."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.6088fde563fdc3fe]
 kind = "plain"
@@ -1782,6 +2240,12 @@ src_one = "Close “{name}” and {n} other host?"
 src_other = "Close “{name}” and {n} other hosts?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.618cc94b2f6f2f18]
+kind = "plain"
+src_one = "“{name}” exists: replace its {n} tab with these {now}?"
+src_other = "“{name}” exists: replace its {n} tabs with these {now}?"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.6201f594b0dcd93b]
 kind = "plain"
 src = "Links on screen…"
@@ -1798,6 +2262,11 @@ kind = "plain"
 ctx = "status bar hint"
 src = "Sessions"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.62e867fa6d2ee1bc]
+kind = "plain"
+src = "Created folder {place}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.633cb7a874b0353f]
 kind = "plain"
@@ -1819,10 +2288,21 @@ kind = "plain"
 src = "Search tabs, hosts or commands"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.63f4aedce3f98a52]
+kind = "plain"
+src = "Undone: {what}"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.6443ed87d12b9376]
 kind = "plain"
 src = "Files panel"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.645fb14ba48e9018]
+kind = "plain"
+src_one = "Saved template “{name}”. Left out: {n} unsaved host."
+src_other = "Saved template “{name}”. Left out: {n} unsaved hosts."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.647520cf49791bdc]
 kind = "plain"
@@ -1848,6 +2328,16 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Your own 16 ANSI colours over the scheme, for programs such as Midnight Commander. Paste #RRGGBB colours (16, then optionally foreground, background and cursor), or a script that sets them, and press Enter. Empty: the scheme's colours."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.651dfac7fe6d8e19]
+kind = "plain"
+src = "Move {what} to…"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.65d56791d37aeb02]
+kind = "safety"
+src = "This can't be undone."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.6604eec3db97e6bd]
 kind = "plain"
@@ -1892,6 +2382,11 @@ kind = "plain"
 ctx = "tab width"
 src = "Wide"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.67aa12ae1bb8901d]
+kind = "plain"
+src = "Save this Telnet session to duplicate it."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.67b350b1f02b838c]
 kind = "plain"
@@ -1981,6 +2476,11 @@ kind = "plain"
 src = "Remote desktop (Windows, xrdp, GNOME): in a MyXterm tab or the system RDP client, as set in “Open in” below."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.6c271e2ad0c4a1a6]
+kind = "plain"
+src = "Moved {what} to {place}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.6c372171bd8a70b0]
 kind = "button"
 src = "Save"
@@ -1997,6 +2497,11 @@ kind = "plain"
 ctx = "plus button tooltip"
 src = "New session…"
 files = ["apps/desktop/src/tab_menu_view.rs"]
+
+[msg.6e2a516e0bed7f14]
+kind = "plain"
+src = "Couldn't record the network forwards on this computer: {e}"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.6e417c166562dadd]
 kind = "plain"
@@ -2020,6 +2525,11 @@ ctx = "tab menu"
 src = "(deleted session)"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.6ef981274e190c19]
+kind = "plain"
+src = "{n} of the tab's panes couldn't start: {why}"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.6f4771d1defde3fa]
 kind = "plain"
 ctx = "setting search words"
@@ -2042,6 +2552,12 @@ kind = "plain"
 src = "This tab is not connected"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.715b852f97684339]
+kind = "plain"
+ctx = "hosts page group"
+src = "Favorites"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.7184d1e63db9daf7]
 kind = "plain"
 ctx = "status bar hint"
@@ -2058,6 +2574,11 @@ kind = "plain"
 src = "Local terminal"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.721b24679b2d66c7]
+kind = "plain"
+src = "Command history opens on a terminal tab: switch to one first."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.72501d0a4526a652]
 kind = "plain"
 src = "Saved passwords"
@@ -2067,6 +2588,17 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Placeholders: {tokens}. PuTTY: {putty}. Names always end in .log or .txt."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.72e8425ded181783]
+kind = "button"
+ctx = "session tree"
+src = "Cancel"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.732a2f8c35dd7747]
+kind = "plain"
+src = "Rename template"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.73a32e9882fba6c7]
 kind = "plain"
@@ -2085,6 +2617,11 @@ src_one = "{path} · {n} session"
 src_other = "{path} · {n} sessions"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.73d5e081a5dddadb]
+kind = "plain"
+src = "{text} See Tools → Updates for what changed."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.74378caafdee3685]
 kind = "plain"
 ctx = "setting"
@@ -2100,6 +2637,12 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Paste with the mouse"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.76017a1c8076df18]
+kind = "plain"
+ctx = "session tree search word"
+src = "local terminal"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.762ec04787021c7e]
 kind = "plain"
@@ -2139,6 +2682,11 @@ kind = "plain"
 src = "Favorite (pinned at the top of Hosts)"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.772b3872c113a6f1]
+kind = "plain"
+src = 'Forwarded by the tab "{tab}"'
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.7797cca602231b1b]
 kind = "safety"
 note = "The end of a note on the identity strip: the key to press instead."
@@ -2169,6 +2717,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Confirm closing live sessions"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.78dbf555621471dc]
+kind = "plain"
+src = "Saved by a newer MyXterm. Read-only here: changes to sessions and folders are off."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.793f2131e2337ef8]
 kind = "plain"
@@ -2222,6 +2775,11 @@ kind = "plain"
 ctx = "setting search words"
 src = "font, typeface, text"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7c1dc9c42c18a673]
+kind = "plain"
+src = "Saved sessions and local shells only: no folders, no unsaved hosts. Tab names are kept."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.7c389de957b60221]
 kind = "plain"
@@ -2301,6 +2859,11 @@ kind = "plain"
 src = "Opens in a MyXterm tab unless “Open in” or Settings > RDP client says the system app: Remote Desktop Connection (mstsc), which asks for the password itself."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.81eb8508fd515f3a]
+kind = "button"
+src = "Save as template"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.826c95394411eb85]
 kind = "plain"
 src = "empty = 3128"
@@ -2310,6 +2873,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "More commands"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.831682cf6fd4fd77]
+kind = "plain"
+src = "Demo mode: workspaces aren't saved"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.8427c0eda78b98d3]
 kind = "plain"
@@ -2328,10 +2896,20 @@ kind = "plain"
 src = "only the first certificate is trusted"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.84864959259c40a5]
+kind = "plain"
+src = "Can't connect as saved: see below."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.84a59eec31b98f50]
 kind = "plain"
 src = "No tab closed in this window yet"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.84a801274837392b]
+kind = "plain"
+src = "No hosts match “{f}”."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.8530679c8c9aeecb]
 kind = "plain"
@@ -2348,6 +2926,11 @@ kind = "plain"
 ctx = "setting search words"
 src = "toolbar, ribbon, menu bar, hide, buttons"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.857a7c41465b2f94]
+kind = "plain"
+src = "No home directory: workspaces are unavailable."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.85dd5f00f8c080d3]
 kind = "plain"
@@ -2383,11 +2966,29 @@ ctx = "copy the command"
 src = "Copy"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.87dffd4b78d72a68]
+kind = "button"
+ctx = "workspace sheet"
+src = "Save"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.88ac32af1cb2645b]
 kind = "plain"
 ctx = "menu title"
 src = "Help"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.897fcc83af3287b0]
+kind = "plain"
+src_one = "Ungrouped {name}: {n} session moved to {place}."
+src_other = "Ungrouped {name}: {n} sessions moved to {place}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.89f34d9816e43e93]
+kind = "button"
+ctx = "workspace sheet"
+src = "Rename"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.8a9bdd25996e95b0]
 kind = "plain"
@@ -2430,6 +3031,11 @@ kind = "plain"
 src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says the system app: TigerVNC, RealVNC, TightVNC or UltraVNC if installed, which asks for the password itself."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.8c74cf71daa43380]
+kind = "plain"
+src = "Renamed to “{name}”."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.8d0de7e3a009e5d4]
 kind = "plain"
 src = "{n}. {title} — {what}{env}"
@@ -2444,6 +3050,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.8d78bdbbe8b49b0c]
+kind = "plain"
+src = "No saved workspaces yet. Open the tabs you work with, then Save open tabs."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.8dec17764cb68fdc]
 kind = "plain"
@@ -2488,6 +3099,11 @@ kind = "plain"
 src = "Proxy port"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.90ed0f4e69a00d5b]
+kind = "plain"
+src = "Dismiss"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.9103faecf4345554]
 kind = "plain"
 ctx = "palette hint"
@@ -2499,6 +3115,11 @@ kind = "plain"
 src = "VNC client"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.9169d07cb4269928]
+kind = "plain"
+src = "{port} is already open in this tab; a serial port can't be shared"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.91711d880084344c]
 kind = "plain"
 src = "System ssh hands it to MyXterm's helper, which starts it directly: your shell never sees the words. Jump hosts need the built-in engine."
@@ -2508,6 +3129,12 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Files for {label}  {keys}"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.91f57a32863f3cda]
+kind = "plain"
+ctx = "files placeholder heading"
+src = "FILES"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.92283c9d78fa853d]
 kind = "plain"
@@ -2625,6 +3252,12 @@ kind = "plain"
 src = "RDP in a tab only: the credential's password is sent for you inside Network Level Authentication, after the server's certificate is verified. The system client always asks itself."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.964b437590e9b31d]
+kind = "plain"
+src_one = "{n} is a remote desktop (a helper or the system client each)."
+src_other = "{n} are a remote desktop (a helper or the system client each)."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.96564083c627ab1c]
 kind = "plain"
 ctx = "window control"
@@ -2700,6 +3333,12 @@ kind = "plain"
 src = "Zoom in"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.999a337d483689a6]
+kind = "plain"
+ctx = "hosts list column"
+src = "Address"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.99b91bce7d14a678]
 kind = "plain"
 src = "App setting"
@@ -2715,6 +3354,11 @@ kind = "plain"
 src = "Ctrl+PgUp / Ctrl+PgDn switch tabs"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.9b06553b3b17f7fe]
+kind = "plain"
+src = "List view"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.9b9d06bdd27af03d]
 kind = "plain"
 src = "Forget password"
@@ -2724,6 +3368,12 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "serial port: pick a port or type its path"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.9c120844a72e9e62]
+kind = "safety"
+src_one = "MULTI-INPUT: typing goes to {receiving} of {n} pane"
+src_other = "MULTI-INPUT: typing goes to {receiving} of {n} panes"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.9c3712ec5cc3aee7]
 kind = "plain"
@@ -2778,6 +3428,17 @@ src_one = "{n} tab"
 src_other = "{n} tabs"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.9fc7ce85836a19b5]
+kind = "plain"
+src = """Can't open "{name}": {why}"""
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.a003df5e461587e6]
+kind = "button"
+ctx = "delete sheet"
+src = "Delete"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.a05d56513fca8747]
 kind = "plain"
 ctx = "setting value"
@@ -2794,6 +3455,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "The tunnel signs in with SSH keys or the agent and needs that session's host key to be saved already (open it once)."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.a0c887c302986dee]
+kind = "button"
+src = "Duplicate"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.a1aa563588b27aac]
 kind = "plain"
@@ -2821,10 +3487,21 @@ ctx = "placeholder"
 src = "optional"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.a2163eee80a61b94]
+kind = "plain"
+ctx = "hosts first run tile"
+src = "Local terminal"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.a259411ac35a3a4c]
 kind = "plain"
 src = "Theme: follow system, dark, light, high contrast"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.a301f2234ecdf39f]
+kind = "plain"
+src = "Can't save workspaces: {why}."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.a32d19f474527b4a]
 kind = "plain"
@@ -2858,6 +3535,11 @@ kind = "plain"
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.a4487cb96e9e9af0]
+kind = "plain"
+src = "Duplicated."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.a487df4f4a68b56b]
 kind = "plain"
 src = "{shown} of {total}"
@@ -2869,11 +3551,29 @@ src_one = "{n} live session will be disconnected. Anything still running there s
 src_other = "{n} live sessions will be disconnected. Anything still running there stops."
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.a547ed56a837b901]
+kind = "plain"
+ctx = "count of folders"
+src_one = "{n} folder"
+src_other = "{n} folders"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.a56a0aa1eabed85a]
 kind = "plain"
 ctx = "remote desktop client"
 src = "Built-in"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.a5a564e5633760f6]
+kind = "plain"
+src_one = "New workspace from “{name}”: {n} tab added, not connected. Save workspace to keep it."
+src_other = "New workspace from “{name}”: {n} tabs added, not connected. Save workspace to keep it."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.a5f5abdcc47c367a]
+kind = "plain"
+src = "No session tabs to save: open a session or a local terminal first."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.a5f880e5c21346e1]
 kind = "plain"
@@ -2925,15 +3625,30 @@ kind = "safety"
 src = "{key} pastes only outside PROD sessions:"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.a9201c388ff23e14]
+kind = "plain"
+src = "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.a92d102bb8b6da47]
 kind = "plain"
 src = "Connect…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.a92e19acafddf58f]
+kind = "plain"
+src = "Session tree locked: no dragging, renaming or deleting."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.a94ac0cfadad5d5d]
 kind = "safety"
 src = "Removes the PROD mark: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.a9a6a44d519b3314]
+kind = "plain"
+src = "Couldn't update the session: {err}"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.a9cb5b95e460cf31]
 kind = "plain"
@@ -2945,6 +3660,11 @@ kind = "plain"
 ctx = "settings section"
 src = "Security"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.aa641e4fa69cbf4c]
+kind = "plain"
+src = "Folder: {path}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.aad8b14b292b8afa]
 kind = "plain"
@@ -2970,6 +3690,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "the remote host can use your keys while connected"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.ac954eef1829d11f]
+kind = "plain"
+src = '"{name}" has no serial port. Edit the session and pick one.'
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.acb1c346df73e995]
 kind = "plain"
@@ -3054,6 +3779,12 @@ kind = "plain"
 src = "proxy command: type the program and its arguments"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.af376b7fa04aa2e4]
+kind = "plain"
+src_one = "Saved workspace “{name}” ({n} tab)."
+src_other = "Saved workspace “{name}” ({n} tabs)."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.afba8f7736ba4a2f]
 kind = "plain"
 src = "Files ready"
@@ -3063,6 +3794,22 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says the system app: vncviewer (TigerVNC) or Remmina if installed, which asks for the password itself."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.b021c577027299b5]
+kind = "plain"
+src = "Can't delete: {why}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.b061c20c30615b4c]
+kind = "plain"
+src = '"{name}": {why}; signing in without it.'
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.b0dda1624d497c36]
+kind = "plain"
+ctx = "cold tab pane"
+src = "missing"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.b118521415ac2895]
 kind = "plain"
@@ -3105,6 +3852,21 @@ ctx = "setting search words"
 src = "zoom, scale, ui size, ui scale, dpi, hidpi, bigger, larger, smaller, small text, magnify, accessibility"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.b3b72f5967cd4a5f]
+kind = "plain"
+src = "Missing session"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.b3c175929ae6da78]
+kind = "plain"
+src = "The open tabs couldn't be remembered: {e}"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.b4147bb17555275a]
+kind = "plain"
+src = "Windows OpenSSH can't hand its password prompt to MyXterm"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.b441a223bad1fa75]
 kind = "plain"
 src = "Set as TERM for the shell. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
@@ -3136,10 +3898,20 @@ kind = "plain"
 src = "Plain text (printable output)"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.b4b3994895f80823]
+kind = "plain"
+src = "another tab"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.b4c29b9cb5ad7852]
 kind = "plain"
 src = "Copy last command output"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.b501a6de2ed21202]
+kind = "plain"
+src = """Can't open "{name}": {why}. Edit the session."""
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.b56b2e55cd5a3682]
 kind = "plain"
@@ -3151,6 +3923,17 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "XQuartz is for macOS"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.b6cc5dc2409d7d02]
+kind = "button"
+src = "Resume"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.b6f57a3ef66fe365]
+kind = "button"
+ctx = "workspace row"
+src = "New workspace"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.b74dc67965b4ca2e]
 kind = "plain"
@@ -3172,6 +3955,17 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Move tab left"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.b8c14a1ff5d84a94]
+kind = "plain"
+src = "Can't rename: {why}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.b8cbecc023c750fe]
+kind = "plain"
+ctx = "workspace name field"
+src = "Name"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.b8f73e3d70cff0c9]
 kind = "plain"
@@ -3199,6 +3993,11 @@ kind = "plain"
 src = "Off for a switch or router without SFTP"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.ba51e0e203749e40]
+kind = "plain"
+src = "the session no longer exists"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.ba7fafb9a2aaab03]
 kind = "plain"
 src = "Forgot “{label}”: it was removed from the {store}, for every session that used it. Save this session to keep it without a stored password."
@@ -3208,6 +4007,16 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Search saved sessions"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.bb20adf698e9f8a3]
+kind = "plain"
+src = "Logging stopped."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.bb229b72c923e17f]
+kind = "plain"
+src = "↑↓ choose · ↩ move · esc cancel"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.bb7819665df3d753]
 kind = "plain"
@@ -3220,6 +4029,22 @@ kind = "plain"
 src = "Colour scheme"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.bc30f606f69cbd0c]
+kind = "button"
+src = "Show as list"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.bc9745b326a2fda2]
+kind = "plain"
+src = "No tab waiting to connect can connect in bulk."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.bcc38a3fde7cb8ca]
+kind = "button"
+ctx = "cold tab"
+src = "Connect"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.bce536799457d44e]
 kind = "plain"
 ctx = "menu title"
@@ -3231,6 +4056,12 @@ kind = "plain"
 src = "environment: at most {max} characters"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.bd264aa98ee4dbbb]
+kind = "plain"
+ctx = "text before the keys of the box shortcut"
+src = "or press"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.bd92f936315c8654]
 kind = "plain"
 src = "Run directly, never through a shell: each word reaches the program as written. It is stopped when the session closes."
@@ -3240,6 +4071,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Off: your system ssh (reads ~/.ssh/config, asks for passwords in the terminal)."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.be9c8850d606d25d]
+kind = "plain"
+src = "Open a terminal tab first, then split it."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.bed508563270cca2]
 kind = "plain"
@@ -3318,11 +4154,21 @@ kind = "plain"
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.c1d0fee86c81a496]
+kind = "plain"
+src = "No RDP app is installed on this computer, so the session opens in a MyXterm tab."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.c1e0bc7d3f592a6d]
 kind = "plain"
 ctx = "tab title"
 src = "Hosts"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.c23d6d97fb774d4e]
+kind = "safety"
+src = "Delete workspace “{name}”?"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.c2510c70ba1e978d]
 kind = "plain"
@@ -3341,6 +4187,12 @@ kind = "plain"
 src = "Select a saved session first"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.c30042ccb0e68ccb]
+kind = "plain"
+ctx = "drag chip"
+src = "{folders}, {sessions}"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.c3460bb623508983]
 kind = "plain"
 src = "Open Updates"
@@ -3356,6 +4208,16 @@ files = ["apps/desktop/src/command_bar.rs"]
 kind = "plain"
 src = "Previous prompt"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.c3f534d23fe4b04f]
+kind = "plain"
+src = "Your hosts will live here. Nothing leaves this machine."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.c4c9ceadb109cc0f]
+kind = "plain"
+src = "Couldn't save preferences: {e}"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.c4eefb65da8c3ba1]
 kind = "plain"
@@ -3396,6 +4258,17 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Start or stop logging"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.c67316d0cf67f301]
+kind = "plain"
+src = "The remembered tabs couldn't be deleted: {e}"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.c675a68f66eb9f65]
+kind = "plain"
+ctx = "hosts page group"
+src = "Other hosts"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.c6c877b80e91485c]
 kind = "plain"
@@ -3461,6 +4334,12 @@ ctx = "setting value"
 src = "High contrast"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.c89755cef3e66700]
+kind = "plain"
+src_one = "{n} tab, with splits and tab names. Sessions are saved by reference; no passwords or terminal output."
+src_other = "{n} tabs, with splits and tab names. Sessions are saved by reference; no passwords or terminal output."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.c8b27ecfe7f6f817]
 kind = "plain"
 src = "AES-CBC ciphers"
@@ -3476,10 +4355,21 @@ kind = "safety"
 src = "{enter}: paste   ·   {esc}: cancel"
 files = ["apps/desktop/src/admin.rs"]
 
+[msg.c9b20de41d20de17]
+kind = "plain"
+ctx = "cold tab pane"
+src = "Local terminal"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.ca05ba663830f35b]
 kind = "plain"
 src = "e.g. QA"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.ca10ab943bb4abc4]
+kind = "plain"
+src = "Folder (type a new path to create it)"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.ca3e72c8ed065de9]
 kind = "plain"
@@ -3507,10 +4397,21 @@ ctx = "session editor"
 src = "None"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.cb27395a50a642d4]
+kind = "plain"
+src = "Deleted."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.cbcfb82a4cbb61d4]
 kind = "plain"
 src = "“Open all” and “Open selected” add the tabs and wait for Connect in each. Off: they connect four at a time (PROD always waits)."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.cbdf510efc20c110]
+kind = "plain"
+src_one = "Saved template “{name}”. Left out: {n} unsaved host (save it as a session to keep it)."
+src_other = "Saved template “{name}”. Left out: {n} unsaved hosts (save it as a session to keep it)."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.cc58faf21c842322]
 kind = "plain"
@@ -3532,6 +4433,16 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "Remote host *"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.cd8d4d55774973a9]
+kind = "plain"
+src = "Import from MobaXterm"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.cdbc36f7966142ed]
+kind = "plain"
+src = "Choose a .mxtsessions or MobaXterm.ini file…"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.ce439802bd5271c8]
 kind = "plain"
@@ -3625,6 +4536,12 @@ ctx = "setting search words"
 src = "password, keychain, credential manager, secrets, vault, portable"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.d4201e5cd3dd5bce]
+kind = "plain"
+ctx = "text after the keys of the box shortcut"
+src = "and type user@host"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.d497861a91684e86]
 kind = "plain"
 src = "Legacy algorithms (old network equipment)"
@@ -3653,6 +4570,11 @@ ctx = "tab title"
 src = "Updates"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.d6101d2255975dab]
+kind = "plain"
+src = "Host, user, key, jump host, folder"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.d6589155340f22ae]
 kind = "plain"
 src = "Forget TLS record…"
@@ -3674,6 +4596,12 @@ src_one = "{n} run on hosts in progress is cancelled."
 src_other = "{n} runs on hosts in progress are cancelled."
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.d753db268d2e7bfc]
+kind = "safety"
+src_one = "{n} is open now: its tab stays open and becomes unsaved."
+src_other = "{n} are open now: their tabs stay open and become unsaved."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.d7740a13ce71cc4a]
 kind = "plain"
 src = "Dismiss pane notes"
@@ -3694,6 +4622,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "{tokens}; / makes sub-folders. Characters the OS can't use become _; names always end in .log or .txt. Each saved session can override this in its Logging tab."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.d87a409f99ad895e]
+kind = "button"
+ctx = "hosts page"
+src = "Import"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.d894931504177f24]
 kind = "plain"
@@ -3725,6 +4659,17 @@ kind = "plain"
 src = "Can't copy the ssh command: {why}"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.da2c78256da7a78e]
+kind = "plain"
+ctx = "session tree"
+src = "Session name"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.da30947a43147905]
+kind = "plain"
+src = "Saved sessions couldn't be read ({e}); the file was left untouched."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.da33f333a87458c9]
 kind = "plain"
 src = "ISO 8601 with milliseconds, local time or UTC. Plain logs only."
@@ -3740,6 +4685,12 @@ kind = "plain"
 src = "If the file exists"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.daac89fce7411c9c]
+kind = "safety"
+src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
+src_other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.daf58a2d33161c28]
 kind = "plain"
 src = "telnet host is required"
@@ -3751,11 +4702,26 @@ ctx = "tab width"
 src = "Compact"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.dbb17c814706ab96]
+kind = "plain"
+src = "Open a terminal tab first, then save its output."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.dc136e453dda295a]
+kind = "plain"
+src = "Search saved sessions by name, address, user, folder or environment"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.dc16b07c08ad6725]
 kind = "plain"
 ctx = "setting search words"
 src = "option, alt, meta, escape, esc, emacs, readline, word, modifier"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.dc45ab8a3d518895]
+kind = "plain"
+src = "Open a terminal tab first, then start logging."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.dcbd6989942acdf1]
 kind = "plain"
@@ -3766,6 +4732,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "login (optional)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.dcf0016863c709ff]
+kind = "plain"
+src = "Connect to it with Ctrl+Shift+K"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.dd16f5b59a76e143]
 kind = "plain"
@@ -3815,6 +4786,28 @@ kind = "plain"
 src = "App setting (plain)"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.df738215a80db1c2]
+kind = "plain"
+ctx = "hosts page group"
+src = "Results"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.e00cf86e8652872a]
+kind = "plain"
+src_one = "Opened “{name}”: {n} tab added, not connected."
+src_other = "Opened “{name}”: {n} tabs added, not connected."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.e01724d45c99fcd4]
+kind = "plain"
+src = "Was PROD when saved: treated as PROD here."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.e02c4e15a73980fa]
+kind = "safety"
+src = '"{name}" is PROD: open it again, or press R in the pane, to reconnect.'
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.e06d5709f09dd80c]
 kind = "safety"
 src = "Changes a PROD session: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
@@ -3834,6 +4827,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "File name"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.e129edd3378191c2]
+kind = "safety"
+src = "Environment labels couldn't be read ({e}); environments.toml was left untouched. Until it is fixed, every session with a custom label is treated as PROD."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.e195dd6e8570d94f]
 kind = "plain"
@@ -3889,10 +4887,25 @@ kind = "plain"
 src = "Raw logs have no timestamps: they keep the bytes exactly as received."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e2c36a5558e8bf7b]
+kind = "plain"
+src = "New SSH host"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.e3322a8844a94ccb]
+kind = "plain"
+src = "↩ saves · esc cancels"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.e335ea78c6acc403]
 kind = "button"
 src = "Cancel"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.e3b488538e4b7c77]
+kind = "plain"
+src = "Open a terminal tab first."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.e46416a147a6b779]
 kind = "plain"
@@ -3936,6 +4949,11 @@ kind = "plain"
 src = "Compression"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e5a6e7fa132eca48]
+kind = "button"
+src = "Save open tabs…"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.e5bc37ed0a4f80d8]
 kind = "plain"
 src = "Clear scrollback"
@@ -3962,10 +4980,21 @@ ctx = "session editor"
 src = "Off"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e653b6ffdbb40afe]
+kind = "plain"
+src = "Runs on connect: {cmd}"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.e658341e426d01f4]
 kind = "button"
 src = "Press again to control"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.e6ccc07385a3383f]
+kind = "button"
+ctx = "workspace row"
+src = "Delete…"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.e708ec1b5f661ec2]
 kind = "plain"
@@ -3981,6 +5010,11 @@ files = ["apps/desktop/src/command_bar.rs"]
 kind = "safety"
 src = "{plate} · {tab} to Close, then {enter} · {esc} cancels"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.e76a4a3a646eb36d]
+kind = "plain"
+src = "No hosts found. They appear here automatically."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.e78905f5bbcc5fb6]
 kind = "plain"
@@ -4009,6 +5043,12 @@ kind = "plain"
 src = "SSH that survives roaming and sleep (needs mosh on both ends)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e8746039139f2ece]
+kind = "plain"
+ctx = "workspaces page title"
+src = "Workspaces"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.e8964fe1a75f7750]
 kind = "plain"
 ctx = "tab title"
@@ -4031,6 +5071,11 @@ kind = "plain"
 src = "Write what every new terminal pane receives to a file. Pane → Start or stop logging works any time."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.e8ec9026dd0ffaf9]
+kind = "plain"
+src = "{why}. This session uses a proxy, so it isn't opened without it: edit the session."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.e8ed740980a48a08]
 kind = "plain"
 src = "Your own environments beside PROD, STG and LAB: a name and a colour. Production-like ones get every PROD guard. Edited below."
@@ -4040,6 +5085,16 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "The host name has characters a shell would misread"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.e9cc825ef9bedc78]
+kind = "plain"
+src = "PROD: Tab to Connect, then ↩. Nothing connects by itself."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.ea10748b904d7c05]
+kind = "button"
+src = "Connect {eligible} eligible"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.ea8f2f6091841e87]
 kind = "plain"
@@ -4092,10 +5147,20 @@ kind = "plain"
 src = "Session actions…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.ebfa5fb55a148d02]
+kind = "plain"
+src = "No serial port: edit the session and pick one"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.ebfaf465ad949031]
 kind = "plain"
 src = "System ({language})"
 files = ["apps/desktop/src/lang.rs"]
+
+[msg.ebfcbba8d0113ea9]
+kind = "safety"
+src = "Saved credentials in the keychain are not deleted. Undo brings everything back."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.ec099024227f3d55]
 kind = "plain"
@@ -4169,6 +5234,11 @@ kind = "plain"
 src = "Check for updates"
 files = ["apps/desktop/src/palette.rs", "apps/desktop/src/settings_page.rs"]
 
+[msg.f0f1f6966740100a]
+kind = "safety"
+src = "this session is now marked PROD; press Reconnect again to confirm"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.f0f7f09798f338c0]
 kind = "plain"
 src = "{n} prod"
@@ -4195,6 +5265,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Connect… (no saved session chosen, or it no longer exists)"
 files = ["apps/desktop/src/tab_menu_view.rs"]
+
+[msg.f2e866caa87b54fe]
+kind = "plain"
+ctx = "hosts list column"
+src = "Folder"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.f2ffda8a8b029796]
 kind = "plain"
@@ -4236,6 +5312,11 @@ kind = "plain"
 src = "Open workspace: {name}"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.f509ca668836b54b]
+kind = "plain"
+src = "Couldn't duplicate: {e}"
+files = ["apps/desktop/src/workspace.rs", "apps/desktop/src/workspaces_view.rs"]
+
 [msg.f5128671251ab40d]
 kind = "safety"
 src_one = "and {n} more"
@@ -4273,6 +5354,12 @@ ctx = "identity strip: try the session log again"
 src = "Retry"
 files = ["apps/desktop/src/strip_fit.rs"]
 
+[msg.f641ab446075675b]
+kind = "plain"
+ctx = "hosts list column"
+src = "Environment"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.f66b56e5d407a0be]
 kind = "safety"
 src_one = "Close “{name}” and {n} other host ({env})?"
@@ -4284,10 +5371,22 @@ kind = "plain"
 src = "Couldn't forget: {e}"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.f6941e42e64159e0]
+kind = "safety"
+src_one = "{n} subfolder."
+src_other = "{n} subfolders."
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.f6c1cf700af63fe7]
 kind = "plain"
 src = "SHA-1 key exchange (group14-sha1, group-exchange-sha1)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.f750ec1aded9a520]
+kind = "plain"
+ctx = "workspace row fact"
+src = "{n} missing"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.f759637aa96148d6]
 kind = "plain"
@@ -4356,6 +5455,11 @@ ctx = "setting search words"
 src = "reopen, startup, tabs, resume, session restore"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.f9d6ebc17bb18313]
+kind = "plain"
+src = "Multi-input needs two or more panes: split the tab first."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.f9fbafc1e0966a98]
 kind = "plain"
 src = "A shell on this computer."
@@ -4366,10 +5470,21 @@ kind = "plain"
 src = "Rotation never splits a line: a file ends at the first line end after the size."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.fa6f52a2e985f65e]
+kind = "button"
+ctx = "workspace row"
+src = "Open"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.fa92d8428b6f7d0d]
 kind = "plain"
 src = "terminal type: type a name such as xterm-256color, or pick one"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.fa9b8c150be5ffad]
+kind = "safety"
+src = "Delete template “{name}”?"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.faf6958159147eee]
 kind = "plain"
@@ -4381,6 +5496,11 @@ kind = "plain"
 ctx = "session editor"
 src = "Never"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.fb6cb63146fe0f1d]
+kind = "plain"
+src = "The password was saved as “{label}”, but the session couldn't be updated: {e}. Pick the credential in the session editor."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.fb6fdcd7c8fac30a]
 kind = "plain"
@@ -4408,11 +5528,26 @@ kind = "plain"
 src = "log folder: use a full path, ~/…, or a folder inside the app log folder"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.fbb67c6dc75f29ec]
+kind = "plain"
+src = "{app} closed unexpectedly last time. A report was saved on this computer: {path}. Nothing was sent anywhere."
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.fc4199a622b8e658]
+kind = "plain"
+src = "Card view"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.fc6237673a2a141e]
 kind = "plain"
 ctx = "tab menu"
 src = "Move tab left"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.fc6cf8dd5faf0009]
+kind = "plain"
+src = "{forward} · requested (system OpenSSH)"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.fc82756557c5bc1b]
 kind = "plain"
@@ -4454,11 +5589,22 @@ ctx = "tab menu"
 src = "‹ Back"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.fd683548e5937454]
+kind = "plain"
+src = "Password remembered as “{label}” in the {store}."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.fde472fb133f4916]
 kind = "plain"
 ctx = "session menu"
 src = "Edit…"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.fdeffbaf946422e4]
+kind = "plain"
+ctx = "workspaces list section"
+src = "Workspaces"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.fea89381c9b89648]
 kind = "plain"
@@ -4481,6 +5627,11 @@ kind = "plain"
 ctx = "tab menu"
 src = "Split right"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.ff231a11208eddb5]
+kind = "plain"
+src = "saved sessions are unavailable"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.ff557a01ced7866f]
 kind = "plain"

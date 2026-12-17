@@ -159,15 +159,40 @@ enum Plan {
     Ssh(Box<SshTarget>),
 }
 
+/// "3 tabs", "1 tab".
+fn tabs_n(n: usize) -> String {
+    trn!(n = n, one = "{n} tab", other = "{n} tabs")
+}
+
+/// The Cancel button of the name sheet (one place for both of its states).
+fn cancel_label() -> &'static str {
+    tr!(button, ctx = "workspace sheet", "Cancel")
+}
+
+/// "Rename" of the name sheet and of a workspace's row.
+fn rename_label() -> &'static str {
+    tr!(button, ctx = "workspace sheet", "Rename")
+}
+
+/// The ghost button that drops a missing session from a restored tab.
+fn remove_from_tab() -> &'static str {
+    tr!(button, "Remove from tab")
+}
+
+/// The restore bar's button that stops the rest of a bulk open.
+fn cancel_the_rest() -> &'static str {
+    tr!(button, "Cancel the rest")
+}
+
 /// An unsaved destination from the file, validated like typed input: it must parse and print back the same
 /// (R1 M9: a hand-edited `-oProxyCommand=…` never reaches ssh).
 pub(super) fn adhoc_target(address: &str) -> Result<SshTarget, String> {
     if !wsf::plausible_address(address) {
-        return Err("The saved address isn't valid".into());
+        return Err(tr!("The saved address isn't valid").to_owned());
     }
     let t = connect::parse(address)?;
     if t.label() != address || t.jump.is_some() || t.identity_file.is_some() {
-        return Err("The saved address isn't valid".into());
+        return Err(tr!("The saved address isn't valid").to_owned());
     }
     Ok(t)
 }
@@ -191,14 +216,17 @@ impl Workspace {
         if self.wsp.saved.is_none() {
             let loaded = if self.demo {
                 let mut w = Workspaces::empty(std::env::temp_dir().join("myxterm-demo-ws.toml"));
-                w.lock("Demo mode: workspaces aren't saved");
+                w.lock(tr!("Demo mode: workspaces aren't saved"));
                 Ok(w)
             } else {
                 match Self::workspaces_path() {
                     Some(p) => Workspaces::load(p).map_err(|e| {
-                        format!("Workspaces couldn't be read ({e}); the file was left untouched.")
+                        tr!(
+                            "Workspaces couldn't be read ({e}); the file was left untouched.",
+                            e = e
+                        )
                     }),
-                    None => Err("No home directory: workspaces are unavailable.".into()),
+                    None => Err(tr!("No home directory: workspaces are unavailable.").to_owned()),
                 }
             };
             match loaded {
@@ -218,7 +246,7 @@ impl Workspace {
         self.wsp
             .saved
             .as_mut()
-            .ok_or_else(|| "Workspaces are unavailable.".to_string())
+            .ok_or_else(|| tr!("Workspaces are unavailable.").to_owned())
     }
 
     // ---------------------------------------------------------------- snapshot
@@ -474,7 +502,7 @@ impl Workspace {
     pub(super) fn cold_title(&self, t: &ColdTab) -> String {
         match t.saved.panes.first() {
             Some(p) => self.saved_pane_title(p),
-            None => "Empty tab".into(),
+            None => tr!("Empty tab").to_owned(),
         }
     }
 
@@ -488,14 +516,17 @@ impl Workspace {
                 }
                 None => shell_name(),
             },
-            PaneKind::Ssh => p.address.clone().unwrap_or_else(|| "Unsaved host".into()),
+            PaneKind::Ssh => p
+                .address
+                .clone()
+                .unwrap_or_else(|| tr!(ctx = "saved pane title", "Unsaved host").to_owned()),
             PaneKind::Session => p
                 .session
                 .as_deref()
                 .and_then(|id| self.entry_by_id(id))
                 .map(|e| e.name.clone())
                 .or_else(|| p.name.clone().filter(|n| !n.is_empty()))
-                .unwrap_or_else(|| "Missing session".into()),
+                .unwrap_or_else(|| tr!("Missing session").to_owned()),
         }
     }
 
@@ -608,7 +639,7 @@ impl Workspace {
     pub(super) fn connect_all_eligible(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let s = self.cold_summary(cx);
         if s.eligible.is_empty() {
-            self.info = Some("No tab waiting to connect can connect in bulk.".into());
+            self.info = Some(tr!("No tab waiting to connect can connect in bulk.").to_owned());
             cx.notify();
             return;
         }
@@ -720,7 +751,7 @@ impl Workspace {
             PaneKind::Ssh => p
                 .address
                 .as_deref()
-                .ok_or_else(|| "The saved address isn't valid".to_string())
+                .ok_or_else(|| tr!("The saved address isn't valid").to_owned())
                 .and_then(adhoc_target)
                 .map(|t| Plan::Ssh(Box::new(t))),
             PaneKind::Session => {
@@ -737,7 +768,7 @@ impl Workspace {
                     Kind::Ssh => target_of(&e).map(|_| ())?,
                     Kind::Mosh => connect::mosh_session(&e).map(|_| ())?,
                     Kind::Serial if e.serial.port.trim().is_empty() => {
-                        return Err("No serial port: edit the session and pick one".into());
+                        return Err(tr!("No serial port: edit the session and pick one").to_owned());
                     }
                     _ => {}
                 }
@@ -805,7 +836,7 @@ impl Workspace {
                 self.ssh_pane(target, session, window, cx)
                     .map_err(|err| err.to_string())
             }
-            Kind::Rdp | Kind::Vnc => Err("A remote desktop can't share a tab".into()),
+            Kind::Rdp | Kind::Vnc => Err(tr!("A remote desktop can't share a tab").to_owned()),
         }
     }
 
@@ -921,10 +952,10 @@ impl Workspace {
             return false;
         }
         if !failed.is_empty() {
-            self.banner = Some(format!(
-                "{} of the tab's panes couldn't start: {}",
-                failed.len(),
-                failed.join("; ")
+            self.banner = Some(tr!(
+                "{n} of the tab's panes couldn't start: {why}",
+                n = failed.len(),
+                why = failed.join("; ")
             ));
         }
         let focused = saved.focused.min(panes.len() - 1);
@@ -1132,19 +1163,25 @@ impl Workspace {
             })
             .count();
         if desktops > 0 {
-            lines.push(format!(
-                "{desktops} {} a remote desktop (a helper or the system client each).",
-                if desktops == 1 { "is" } else { "are" }
+            lines.push(trn!(
+                n = desktops,
+                one = "{n} is a remote desktop (a helper or the system client each).",
+                other = "{n} are a remote desktop (a helper or the system client each)."
             ));
         }
         lines.push(from);
-        self.ask(
-            sidebar_tree::Confirm {
-                title: format!("Open {n} sessions?"),
-                lines,
+        self.ask_modal(
+            || sidebar_tree::Confirm {
+                title: trn!(
+                    safety,
+                    n = n,
+                    one = "Open {n} session?",
+                    other = "Open {n} sessions?"
+                ),
+                lines: lines.clone(),
                 prod,
-                button: format!("Open {n}"),
-                action: sidebar_tree::ConfirmAction::OpenAll(ids),
+                button: tr!(button, "Open {n}", n = n),
+                action: sidebar_tree::ConfirmAction::OpenAll(ids.clone()),
                 on_confirm: false,
             },
             window,
@@ -1265,7 +1302,7 @@ impl Workspace {
         } else {
             tr!("Open workspace: {name}", name = x.name)
         };
-        let detail = trn!(n = x.tabs.len(), one = "{n} tab", other = "{n} tabs");
+        let detail = tabs_n(x.tabs.len());
         Some((
             "grid",
             label,
@@ -1302,10 +1339,11 @@ impl Workspace {
         let n = self
             .add_cold_tabs(&w, true, self.connect_restored, window, cx)
             .len();
-        self.info = Some(format!(
-            "Opened \u{201c}{}\u{201d}: {n} {} added, not connected.",
-            w.name,
-            if n == 1 { "tab" } else { "tabs" }
+        self.info = Some(trn!(
+            n = n,
+            one = "Opened \u{201c}{name}\u{201d}: {n} tab added, not connected.",
+            other = "Opened \u{201c}{name}\u{201d}: {n} tabs added, not connected.",
+            name = w.name
         ));
         cx.notify();
     }
@@ -1325,10 +1363,11 @@ impl Workspace {
         let n = self
             .add_cold_tabs(&w, true, self.connect_restored, window, cx)
             .len();
-        self.info = Some(format!(
-            "New workspace from \u{201c}{}\u{201d}: {n} {} added, not connected. Save workspace to keep it.",
-            w.name,
-            if n == 1 { "tab" } else { "tabs" }
+        self.info = Some(trn!(
+            n = n,
+            one = "New workspace from \u{201c}{name}\u{201d}: {n} tab added, not connected. Save workspace to keep it.",
+            other = "New workspace from \u{201c}{name}\u{201d}: {n} tabs added, not connected. Save workspace to keep it.",
+            name = w.name
         ));
         cx.notify();
     }
@@ -1360,8 +1399,9 @@ impl Workspace {
             }
             Ok(None) => {}
             Err(e) => {
-                self.banner = Some(format!(
-                    "The last session couldn't be restored ({e}); the file was left untouched."
+                self.banner = Some(tr!(
+                    "The last session couldn't be restored ({e}); the file was left untouched.",
+                    e = e
                 ));
             }
         }
@@ -1401,7 +1441,7 @@ impl Workspace {
         }
         match wsf::save_last(&path, &w) {
             Ok(()) => self.wsp.last_written = Some(text),
-            Err(e) => self.banner = Some(format!("The open tabs couldn't be remembered: {e}")),
+            Err(e) => self.banner = Some(tr!("The open tabs couldn't be remembered: {e}", e = e)),
         }
     }
 
@@ -1414,7 +1454,7 @@ impl Workspace {
             if let Some(p) = self.last_path()
                 && let Err(e) = wsf::delete_last(&p)
             {
-                self.banner = Some(format!("The remembered tabs couldn't be deleted: {e}"));
+                self.banner = Some(tr!("The remembered tabs couldn't be deleted: {e}", e = e));
             }
         }
     }
@@ -1441,7 +1481,7 @@ impl Workspace {
             }
         };
         if let Some(why) = ws.read_only() {
-            self.banner = Some(format!("Can't save workspaces: {why}."));
+            self.banner = Some(tr!("Can't save workspaces: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -1475,13 +1515,15 @@ impl Workspace {
                 .unwrap_or_default(),
         };
         if empty {
-            self.banner =
-                Some("No session tabs to save: open a session or a local terminal first.".into());
+            self.banner = Some(
+                tr!("No session tabs to save: open a session or a local terminal first.")
+                    .to_owned(),
+            );
             cx.notify();
             return;
         }
         let input = cx.new(|cx| {
-            TextInput::new("Name", &default, cx)
+            TextInput::new(tr!(ctx = "workspace name field", "Name"), &default, cx)
                 .bare()
                 .first_line_paste()
                 .max_len(wsf::MAX_NAME * 4)
@@ -1584,22 +1626,24 @@ impl Workspace {
                     NameMode::SaveWorkspace => {
                         let id = id.clone();
                         self.wsp.current = Some(id);
-                        format!(
-                            "Saved workspace \u{201c}{}\u{201d} ({n} {}).",
-                            name.trim(),
-                            if n == 1 { "tab" } else { "tabs" }
+                        trn!(
+                            n = n,
+                            one = "Saved workspace \u{201c}{name}\u{201d} ({n} tab).",
+                            other = "Saved workspace \u{201c}{name}\u{201d} ({n} tabs).",
+                            name = name.trim()
                         )
                     }
                     NameMode::SaveTemplate => match id.split_once('\n') {
-                        Some((_, left)) => format!(
-                            "Saved template \u{201c}{}\u{201d}. Left out: {left} unsaved {} (save it as a session to keep it).",
-                            name.trim(),
-                            if left == "1" { "host" } else { "hosts" }
+                        Some((_, left)) => trn!(
+                            n = left.parse::<usize>().unwrap_or_default(),
+                            one = "Saved template \u{201c}{name}\u{201d}. Left out: {n} unsaved host (save it as a session to keep it).",
+                            other = "Saved template \u{201c}{name}\u{201d}. Left out: {n} unsaved hosts (save it as a session to keep it).",
+                            name = name.trim()
                         ),
-                        None => format!("Saved template \u{201c}{}\u{201d}.", name.trim()),
+                        None => tr!("Saved template \u{201c}{name}\u{201d}.", name = name.trim()),
                     },
                     NameMode::Rename { .. } => {
-                        format!("Renamed to \u{201c}{}\u{201d}.", name.trim())
+                        tr!("Renamed to \u{201c}{name}\u{201d}.", name = name.trim())
                     }
                 });
                 self.close_name_sheet(window, cx);
@@ -1622,22 +1666,22 @@ impl Workspace {
     ) -> Option<impl IntoElement + use<>> {
         let s = self.wsp.sheet.as_ref()?;
         let title = match &s.mode {
-            NameMode::SaveWorkspace => "Save workspace",
-            NameMode::SaveTemplate => "Save tabs as template",
-            NameMode::Rename { template: true, .. } => "Rename template",
-            NameMode::Rename { .. } => "Rename workspace",
+            NameMode::SaveWorkspace => tr!("Save workspace"),
+            NameMode::SaveTemplate => tr!("Save tabs as template"),
+            NameMode::Rename { template: true, .. } => tr!("Rename template"),
+            NameMode::Rename { .. } => tr!("Rename workspace"),
         };
         let note = match &s.mode {
             NameMode::SaveWorkspace => {
                 let w = self.snapshot(true, cx);
-                format!(
-                    "{} {}, with splits and tab names. Sessions are saved by reference; no passwords or terminal output.",
-                    w.tabs.len(),
-                    if w.tabs.len() == 1 { "tab" } else { "tabs" }
+                trn!(
+                    n = w.tabs.len(),
+                    one = "{n} tab, with splits and tab names. Sessions are saved by reference; no passwords or terminal output.",
+                    other = "{n} tabs, with splits and tab names. Sessions are saved by reference; no passwords or terminal output."
                 )
             }
             NameMode::SaveTemplate => {
-                "Saved sessions and local shells only: no folders, no unsaved hosts. Tab names are kept.".into()
+                tr!("Saved sessions and local shells only: no folders, no unsaved hosts. Tab names are kept.").to_owned()
             }
             NameMode::Rename { .. } => String::new(),
         };
@@ -1681,9 +1725,12 @@ impl Workspace {
         let buttons = match &replace {
             Some((_, name, tabs)) => {
                 let now = self.snapshot(true, cx).tabs.len();
-                body = body.child(div().text_color(c(color::TEXT)).child(format!(
-                    "\u{201c}{name}\u{201d} exists: replace its {tabs} {} with these {now}?",
-                    if *tabs == 1 { "tab" } else { "tabs" }
+                body = body.child(div().text_color(c(color::TEXT)).child(trn!(
+                    n = *tabs,
+                    one = "\u{201c}{name}\u{201d} exists: replace its {n} tab with these {now}?",
+                    other = "\u{201c}{name}\u{201d} exists: replace its {n} tabs with these {now}?",
+                    name = name,
+                    now = now
                 )));
                 div()
                     .track_focus(&s.buttons)
@@ -1712,7 +1759,7 @@ impl Workspace {
                     .justify_end()
                     .gap_2()
                     .child(
-                        Self::button_kind("ws-cancel", "", "Cancel", ButtonKind::Secondary)
+                        Self::button_kind("ws-cancel", "", cancel_label(), ButtonKind::Secondary)
                             .when(!on_replace, |d| d.shadow(theme::focus_ring()))
                             .on_click(
                                 cx.listener(|ws, _, window, cx| ws.close_name_sheet(window, cx)),
@@ -1722,7 +1769,7 @@ impl Workspace {
                         Self::button_kind(
                             "ws-replace",
                             "",
-                            format!("Replace \u{201c}{name}\u{201d}"),
+                            tr!(button, "Replace \u{201c}{name}\u{201d}", name = name),
                             ButtonKind::Danger,
                         )
                         .when(on_replace, |d| d.shadow(theme::focus_ring()))
@@ -1736,7 +1783,7 @@ impl Workspace {
                 .justify_end()
                 .gap_2()
                 .child(
-                    Self::button_kind("ws-cancel", "", "Cancel", ButtonKind::Secondary)
+                    Self::button_kind("ws-cancel", "", cancel_label(), ButtonKind::Secondary)
                         .on_click(cx.listener(|ws, _, window, cx| ws.close_name_sheet(window, cx))),
                 )
                 .child(
@@ -1744,9 +1791,9 @@ impl Workspace {
                         "ws-save",
                         "",
                         if matches!(s.mode, NameMode::Rename { .. }) {
-                            "Rename"
+                            rename_label()
                         } else {
-                            "Save"
+                            tr!(button, ctx = "workspace sheet", "Save")
                         },
                         ButtonKind::Primary,
                     )
@@ -1791,9 +1838,9 @@ impl Workspace {
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
                                 .child(if replace.is_some() {
-                                    "tab to Replace, then \u{21a9} \u{b7} esc cancels"
+                                    tr!("tab to Replace, then \u{21a9} \u{b7} esc cancels")
                                 } else {
-                                    "\u{21a9} saves \u{b7} esc cancels"
+                                    tr!("\u{21a9} saves \u{b7} esc cancels")
                                 }),
                         ),
                 ),
@@ -1816,9 +1863,10 @@ impl Workspace {
         let waiting = self.wsp.queue.waiting();
         let text = match &paused {
             Some(p) => p.clone(),
-            None if waiting > 0 => format!(
-                "Connecting {} at a time \u{b7} {waiting} waiting",
-                cold::MAX_CONCURRENT
+            None if waiting > 0 => tr!(
+                "Connecting {max} at a time \u{b7} {waiting} waiting",
+                max = cold::MAX_CONCURRENT,
+                waiting = waiting
             ),
             None => cold::bar_text(s.cold, &s.excluded),
         };
@@ -1847,16 +1895,21 @@ impl Workspace {
         if paused.is_some() {
             bar = bar
                 .child(
-                    Self::button_kind("cold-resume", "", "Resume", ButtonKind::Secondary)
-                        .h(px(22.0))
-                        .on_click(cx.listener(|ws, _, window, cx| {
-                            ws.wsp.queue.resume();
-                            ws.queue_run(window, cx);
-                            cx.notify();
-                        })),
+                    Self::button_kind(
+                        "cold-resume",
+                        "",
+                        tr!(button, "Resume"),
+                        ButtonKind::Secondary,
+                    )
+                    .h(px(22.0))
+                    .on_click(cx.listener(|ws, _, window, cx| {
+                        ws.wsp.queue.resume();
+                        ws.queue_run(window, cx);
+                        cx.notify();
+                    })),
                 )
                 .child(
-                    Self::button_kind("cold-cancel", "", "Cancel the rest", ButtonKind::Ghost)
+                    Self::button_kind("cold-cancel", "", cancel_the_rest(), ButtonKind::Ghost)
                         .h(px(22.0))
                         .on_click(cx.listener(|ws, _, _, cx| {
                             ws.wsp.queue.cancel();
@@ -1865,7 +1918,7 @@ impl Workspace {
                 );
         } else if waiting > 0 {
             bar = bar.child(
-                Self::button_kind("cold-cancel", "", "Cancel the rest", ButtonKind::Ghost)
+                Self::button_kind("cold-cancel", "", cancel_the_rest(), ButtonKind::Ghost)
                     .h(px(22.0))
                     .on_click(cx.listener(|ws, _, _, cx| {
                         ws.wsp.queue.cancel();
@@ -1877,7 +1930,7 @@ impl Workspace {
                 Self::button_kind(
                     "cold-connect-all",
                     "",
-                    format!("Connect {eligible} eligible"),
+                    tr!(button, "Connect {eligible} eligible", eligible = eligible),
                     ButtonKind::Secondary,
                 )
                 .h(px(22.0))
@@ -1895,7 +1948,7 @@ impl Workspace {
                     .rounded(px(size::R_SM))
                     .cursor_pointer()
                     .hover(|s| s.bg(c(color::HOVER)))
-                    .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                    .tooltip(crate::files_panel::tip(tr!("Dismiss"), &[]))
                     .on_click(cx.listener(|ws, _, window, cx| {
                         ws.wsp.bar = false;
                         ws.refocus_active(window, cx);
@@ -1947,14 +2000,19 @@ impl Workspace {
             let entry = p.session.as_deref().and_then(|id| self.saved_entry(id));
             let (what, how) = match (p.kind, entry) {
                 (PaneKind::Session, Some(e)) => (e.name.clone(), e.label()),
-                (PaneKind::Session, None) => (self.saved_pane_title(p), "missing".to_string()),
+                (PaneKind::Session, None) => (
+                    self.saved_pane_title(p),
+                    tr!(ctx = "cold tab pane", "missing").to_string(),
+                ),
                 (PaneKind::Local, _) => (
-                    "Local terminal".to_string(),
+                    tr!(ctx = "cold tab pane", "Local terminal").to_string(),
                     p.cwd.clone().unwrap_or_else(shell_name),
                 ),
                 (PaneKind::Ssh, _) => (
-                    p.address.clone().unwrap_or_else(|| "Unsaved host".into()),
-                    "unsaved host: never connects in bulk".into(),
+                    p.address.clone().unwrap_or_else(|| {
+                        tr!(ctx = "saved pane title", "Unsaved host").to_owned()
+                    }),
+                    tr!("unsaved host: never connects in bulk").to_owned(),
                 ),
             };
             let cmd = entry
@@ -2000,7 +2058,7 @@ impl Workspace {
                     div()
                         .text_size(px(size::UI_SECONDARY))
                         .text_color(c(color::TEXT_SECONDARY))
-                        .child(format!("Runs on connect: {cmd}")),
+                        .child(tr!("Runs on connect: {cmd}", cmd = cmd)),
                 );
             }
             if was_prod {
@@ -2008,7 +2066,7 @@ impl Workspace {
                     div()
                         .text_size(px(size::UI_SECONDARY))
                         .text_color(c(color::TEXT_SECONDARY))
-                        .child("Was PROD when saved: treated as PROD here."),
+                        .child(tr!("Was PROD when saved: treated as PROD here.")),
                 );
             }
             if let Some(e) = error {
@@ -2026,7 +2084,7 @@ impl Workspace {
                                 Self::button_kind(
                                     ("cold-remove", j),
                                     "",
-                                    "Remove from tab",
+                                    remove_from_tab(),
                                     ButtonKind::Ghost,
                                 )
                                 .h(px(22.0))
@@ -2044,16 +2102,16 @@ impl Workspace {
                         .text_size(px(size::UI_SECONDARY))
                         .text_color(c(color::TEXT_SECONDARY))
                         .child(if self.store.is_none() {
-                            "Saved sessions are unavailable right now.".to_string()
+                            tr!("Saved sessions are unavailable right now.")
                         } else {
-                            "This session no longer exists in your saved sessions.".to_string()
+                            tr!("This session no longer exists in your saved sessions.")
                         })
                         .when(removable, |d| {
                             d.child(
                                 Self::button_kind(
                                     ("cold-remove", j),
                                     "",
-                                    "Remove from tab",
+                                    remove_from_tab(),
                                     ButtonKind::Ghost,
                                 )
                                 .h(px(22.0))
@@ -2070,34 +2128,40 @@ impl Workspace {
         }
         let status = match queued {
             Some((n, of)) => cold::queued_text(n, of),
-            None if missing => "Can't connect as saved: see below.".into(),
+            None if missing => tr!("Can't connect as saved: see below.").to_owned(),
             None if prod => {
-                "PROD: Tab to Connect, then \u{21a9}. Nothing connects by itself.".into()
+                tr!("PROD: Tab to Connect, then \u{21a9}. Nothing connects by itself.").to_owned()
             }
             None if excl == Some(Exclusion::SystemClient) => {
-                "Opens in another app, so it never opens by itself. \u{21a9} opens it.".into()
+                tr!("Opens in another app, so it never opens by itself. \u{21a9} opens it.")
+                    .to_owned()
             }
-            None => "Not connected. \u{21a9} connects.".into(),
+            None => tr!("Not connected. \u{21a9} connects.").to_owned(),
         };
-        let connect = Self::button_kind("cold-connect", "plug", "Connect", ButtonKind::Primary)
-            .track_focus(&t.connect_focus)
-            .when(connect_on, |d| d.shadow(theme::focus_ring()))
-            .when(missing, |d| d.opacity(0.5))
-            .on_click(cx.listener(move |ws, _, window, cx| {
+        let connect = Self::button_kind(
+            "cold-connect",
+            "plug",
+            tr!(button, ctx = "cold tab", "Connect"),
+            ButtonKind::Primary,
+        )
+        .track_focus(&t.connect_focus)
+        .when(connect_on, |d| d.shadow(theme::focus_ring()))
+        .when(missing, |d| d.opacity(0.5))
+        .on_click(cx.listener(move |ws, _, window, cx| {
+            if let Some(i) = ws.tab_index(key) {
+                ws.connect_cold(i, Why::Asked, window, cx);
+            }
+        }))
+        .on_key_down(cx.listener(move |ws, ev: &KeyDownEvent, window, cx| {
+            if matches!(ev.keystroke.key.as_str(), "enter" | "space")
+                && !ev.keystroke.modifiers.modified()
+            {
                 if let Some(i) = ws.tab_index(key) {
                     ws.connect_cold(i, Why::Asked, window, cx);
                 }
-            }))
-            .on_key_down(cx.listener(move |ws, ev: &KeyDownEvent, window, cx| {
-                if matches!(ev.keystroke.key.as_str(), "enter" | "space")
-                    && !ev.keystroke.modifiers.modified()
-                {
-                    if let Some(i) = ws.tab_index(key) {
-                        ws.connect_cold(i, Why::Asked, window, cx);
-                    }
-                    cx.stop_propagation();
-                }
-            }));
+                cx.stop_propagation();
+            }
+        }));
         let body_focus = t.body_focus.clone();
         div()
             .size_full()
@@ -2233,20 +2297,32 @@ impl Workspace {
             (None, Some(x)) => (x.clone(), true),
             _ => return,
         };
-        let what = if template { "template" } else { "workspace" };
-        self.ask(
-            sidebar_tree::Confirm {
-                title: format!("Delete {what} \u{201c}{}\u{201d}?", x.name),
+        self.ask_modal(
+            || sidebar_tree::Confirm {
+                title: if template {
+                    tr!(
+                        safety,
+                        "Delete template \u{201c}{name}\u{201d}?",
+                        name = x.name
+                    )
+                } else {
+                    tr!(
+                        safety,
+                        "Delete workspace \u{201c}{name}\u{201d}?",
+                        name = x.name
+                    )
+                },
                 lines: vec![
-                    format!(
-                        "It lists {} {}. Open tabs stay open; no session is deleted.",
-                        x.tabs.len(),
-                        if x.tabs.len() == 1 { "tab" } else { "tabs" }
+                    trn!(
+                        safety,
+                        n = x.tabs.len(),
+                        one = "It lists {n} tab. Open tabs stay open; no session is deleted.",
+                        other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
                     ),
-                    "This can't be undone.".into(),
+                    tr!(safety, "This can't be undone.").to_owned(),
                 ],
                 prod: 0,
-                button: "Delete".into(),
+                button: tr!(button, ctx = "delete sheet", "Delete").to_owned(),
                 action: sidebar_tree::ConfirmAction::DeleteWorkspace(x.id.clone()),
                 on_confirm: false,
             },
@@ -2269,10 +2345,10 @@ impl Workspace {
                 if self.wsp.current.as_deref() == Some(id) {
                     self.wsp.current = None;
                 }
-                self.info = Some("Deleted.".into());
+                self.info = Some(tr!("Deleted.").to_owned());
             }
             Ok(false) => {}
-            Err(e) => self.banner = Some(format!("Couldn't delete: {e}")),
+            Err(e) => self.banner = Some(tr!("Couldn't delete: {e}", e = e)),
         }
         if matches!(self.tabs.get(self.active), Some(Tab::Workspaces)) {
             window.focus(&self.wsp.page_focus, cx);
@@ -2285,8 +2361,8 @@ impl Workspace {
             .saved_workspaces()
             .and_then(|w| w.duplicate(id).map_err(|e| e.to_string()))
         {
-            Ok(_) => self.info = Some("Duplicated.".into()),
-            Err(e) => self.banner = Some(format!("Couldn't duplicate: {e}")),
+            Ok(_) => self.info = Some(tr!("Duplicated.").to_owned()),
+            Err(e) => self.banner = Some(tr!("Couldn't duplicate: {e}", e = e)),
         }
         cx.notify();
     }
@@ -2309,14 +2385,18 @@ impl Workspace {
                 .map_err(|e| e.to_string())
         });
         match res {
-            Ok((n, 0)) => self.info = Some(format!("Saved template \u{201c}{n}\u{201d}.")),
-            Ok((n, left)) => {
-                self.info = Some(format!(
-                    "Saved template \u{201c}{n}\u{201d}. Left out: {left} unsaved {}.",
-                    if left == 1 { "host" } else { "hosts" }
+            Ok((name, 0)) => {
+                self.info = Some(tr!("Saved template \u{201c}{name}\u{201d}.", name = name))
+            }
+            Ok((name, left)) => {
+                self.info = Some(trn!(
+                    n = left,
+                    one = "Saved template \u{201c}{name}\u{201d}. Left out: {n} unsaved host.",
+                    other = "Saved template \u{201c}{name}\u{201d}. Left out: {n} unsaved hosts.",
+                    name = name
                 ))
             }
-            Err(e) => self.banner = Some(format!("Couldn't save the template: {e}")),
+            Err(e) => self.banner = Some(tr!("Couldn't save the template: {e}", e = e)),
         }
         cx.notify();
     }
@@ -2351,7 +2431,11 @@ impl Workspace {
                         .text_size(px(size::UI_SECONDARY))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child(if *template { "Templates" } else { "Workspaces" }),
+                        .child(if *template {
+                            tr!("Templates")
+                        } else {
+                            tr!(ctx = "workspaces list section", "Workspaces")
+                        }),
                 );
             }
             let prod = self.workspace_prod(x);
@@ -2360,16 +2444,12 @@ impl Workspace {
                 .iter()
                 .filter(|id| self.saved_entry(id).is_none())
                 .count();
-            let mut facts = vec![format!(
-                "{} {}",
-                x.tabs.len(),
-                if x.tabs.len() == 1 { "tab" } else { "tabs" }
-            )];
+            let mut facts = vec![tabs_n(x.tabs.len())];
             if missing > 0 {
-                facts.push(format!("{missing} missing"));
+                facts.push(tr!(ctx = "workspace row fact", "{n} missing", n = missing));
             }
             if self.wsp.current.as_deref() == Some(id.as_str()) {
-                facts.push("opened last".into());
+                facts.push(tr!("opened last").to_owned());
             }
             let on = page_focused && n == cursor;
             let (id1, id2, id3, id4, id5) =
@@ -2379,7 +2459,11 @@ impl Workspace {
                 Self::button_kind(
                     ("wsp-open", n),
                     "",
-                    if t { "New workspace" } else { "Open" },
+                    if t {
+                        tr!(button, ctx = "workspace row", "New workspace")
+                    } else {
+                        tr!(button, ctx = "workspace row", "Open")
+                    },
                     ButtonKind::Secondary,
                 )
                 .h(px(24.0))
@@ -2395,17 +2479,22 @@ impl Workspace {
                 if !t {
                     actions = actions
                         .child(
-                            Self::button_kind(("wsp-dup", n), "", "Duplicate", ButtonKind::Ghost)
-                                .h(px(24.0))
-                                .on_click(cx.listener(move |ws, _, _, cx| {
-                                    ws.duplicate_workspace(&id2, cx)
-                                })),
+                            Self::button_kind(
+                                ("wsp-dup", n),
+                                "",
+                                tr!(button, "Duplicate"),
+                                ButtonKind::Ghost,
+                            )
+                            .h(px(24.0))
+                            .on_click(
+                                cx.listener(move |ws, _, _, cx| ws.duplicate_workspace(&id2, cx)),
+                            ),
                         )
                         .child(
                             Self::button_kind(
                                 ("wsp-tpl", n),
                                 "",
-                                "Save as template",
+                                tr!(button, "Save as template"),
                                 ButtonKind::Ghost,
                             )
                             .h(px(24.0))
@@ -2418,7 +2507,7 @@ impl Workspace {
                 }
                 actions = actions
                     .child(
-                        Self::button_kind(("wsp-rename", n), "", "Rename", ButtonKind::Ghost)
+                        Self::button_kind(("wsp-rename", n), "", rename_label(), ButtonKind::Ghost)
                             .h(px(24.0))
                             .on_click(cx.listener(move |ws, _, window, cx| {
                                 ws.open_name_sheet(
@@ -2432,11 +2521,16 @@ impl Workspace {
                             })),
                     )
                     .child(
-                        Self::button_kind(("wsp-delete", n), "", "Delete…", ButtonKind::Ghost)
-                            .h(px(24.0))
-                            .on_click(cx.listener(move |ws, _, window, cx| {
-                                ws.ask_delete_workspace(&id5, window, cx)
-                            })),
+                        Self::button_kind(
+                            ("wsp-delete", n),
+                            "",
+                            tr!(button, ctx = "workspace row", "Delete…"),
+                            ButtonKind::Ghost,
+                        )
+                        .h(px(24.0))
+                        .on_click(cx.listener(move |ws, _, window, cx| {
+                            ws.ask_delete_workspace(&id5, window, cx)
+                        })),
                     );
             }
             list = list.child(
@@ -2522,14 +2616,14 @@ impl Workspace {
                                     .text_size(px(18.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::TEXT))
-                                    .child("Workspaces"),
+                                    .child(tr!(ctx = "workspaces page title", "Workspaces")),
                             )
                             .when(read_only.is_none(), |d| {
                                 d.child(
                                     Self::button_kind(
                                         "wsp-save-current",
                                         "download",
-                                        "Save open tabs…",
+                                        tr!(button, "Save open tabs…"),
                                         ButtonKind::Primary,
                                     )
                                     .on_click(cx.listener(|ws, _, window, cx| {
@@ -2542,13 +2636,13 @@ impl Workspace {
                         div()
                             .text_size(px(size::UI_SECONDARY))
                             .text_color(c(color::TEXT_SECONDARY))
-                            .child(
-                                "Open adds a workspace's tabs after yours, not connected: each waits for Connect. \
-                                 \u{2191}\u{2193} choose \u{b7} \u{21a9} open \u{b7} F2 rename \u{b7} Delete deletes.",
-                            ),
+                            .child(crate::lang::sentences(
+                                tr!("Open adds a workspace's tabs after yours, not connected: each waits for Connect."),
+                                tr!("\u{2191}\u{2193} choose \u{b7} \u{21a9} open \u{b7} F2 rename \u{b7} Delete deletes."),
+                            )),
                     )
                     .when_some(read_only, |d, why| {
-                        d.child(div().text_color(c(color::TEXT)).child(format!("{why}.")))
+                        d.child(div().text_color(c(color::TEXT)).child(tr!(ctx = "refusal sentence", "{why}.", why = why)))
                     })
                     .when_some(self.wsp.load_error.clone(), |d, e| {
                         d.child(div().text_color(c(color::TEXT)).child(e))
@@ -2558,7 +2652,7 @@ impl Workspace {
                             div()
                                 .pt_4()
                                 .text_color(c(color::TEXT_SECONDARY))
-                                .child("No saved workspaces yet. Open the tabs you work with, then Save open tabs."),
+                                .child(tr!("No saved workspaces yet. Open the tabs you work with, then Save open tabs.")),
                         )
                     })
                     .child(list),
