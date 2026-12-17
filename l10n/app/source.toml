@@ -6,6 +6,11 @@ kind = "plain"
 src = "Saving the new secret of “{label}” in the {store}…"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.00cea2b9edaf3ff6]
+kind = "plain"
+src = "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: cancel this connection"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.0144c37410235d58]
 kind = "plain"
 src = "Add named logins in Shell > Credentials. Secrets stay in the system store."
@@ -173,6 +178,12 @@ src_one = "{n} label"
 src_other = "{n} labels"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.0776094de8773d13]
+kind = "plain"
+ctx = "host key card"
+src = "Key type"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.081e4d3aef65fd7a]
 kind = "plain"
 src = "Stored in system keychain"
@@ -292,6 +303,11 @@ kind = "plain"
 src = "Alt as Meta"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.0fc044abbbf306b2]
+kind = "plain"
+src = "jump host {user}@{host} ({n}/{total})"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.104d2036d069f120]
 kind = "plain"
 src = "Secret reference"
@@ -313,6 +329,16 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "Login password"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.114eb1564786c6fc]
+kind = "plain"
+src = "Sign-in question"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.11b36698a4223bc0]
+kind = "plain"
+src = "Password for {user}@{host} (system OpenSSH asks for it)."
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.11caddb55cacb645]
 kind = "plain"
@@ -400,6 +426,11 @@ kind = "plain"
 ctx = "remote desktop client"
 src = "System app"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.15418ef04d3bf687]
+kind = "plain"
+src = "Enter: disconnect and close this tab"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.158e71c27d7dff00]
 kind = "plain"
@@ -681,6 +712,12 @@ kind = "plain"
 src = "Recent hosts"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.1fb2c4d16a546401]
+kind = "plain"
+ctx = "sign-in card title"
+src = "Key passphrase"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.1fc318db3773601c]
 kind = "plain"
 src = "This session's credential no longer exists. Pick another or use keys."
@@ -795,6 +832,11 @@ kind = "plain"
 src = "Parity"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.24e610bd3600c137]
+kind = "button"
+src = "Send stored password"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.253c1b26f23088bd]
 kind = "plain"
 ctx = "setting search words"
@@ -870,6 +912,12 @@ kind = "plain"
 src = "Log automatically"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.2848b0ca4d7c03ee]
+kind = "button"
+ctx = "host key stop"
+src = "Disconnect"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.28534026be783db8]
 kind = "plain"
 ctx = "status bar hint"
@@ -920,6 +968,12 @@ ctx = "theme menu"
 src = "Light"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.2a14b88585b92504]
+kind = "plain"
+ctx = "host key card"
+src = "Presented"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.2a5359ee2e20ed74]
 kind = "plain"
 src = "Looking for shells…"
@@ -930,6 +984,11 @@ kind = "plain"
 src = "Give the credential a name."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.2b7d70f2a0ab886c]
+kind = "button"
+src = "Type in terminal"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.2bc244bbeccac8d3]
 kind = "plain"
 src = "Data bits"
@@ -939,6 +998,12 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.2c47fe5fd17a18fa]
+kind = "plain"
+ctx = "sign-in card"
+src = "Passphrase"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.2cd875403403d9a0]
 kind = "plain"
@@ -1003,6 +1068,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Require TLS (VeNCrypt with a certificate)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.301b299545131ac8]
+kind = "safety"
+src = "Host key can't be checked: not connecting"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.302443ecef3a1ebf]
 kind = "plain"
@@ -1131,6 +1201,11 @@ kind = "plain"
 src = "Command bar labels"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.355cbd71f6a85c3f]
+kind = "plain"
+src = "Unlock {key} to sign in. The passphrase never leaves this computer."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.3582f4d0d4704892]
 kind = "plain"
 src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab won't connect until the file is repaired or removed."
@@ -1197,6 +1272,11 @@ kind = "plain"
 src = "Sort folder by name"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.3ad3e5062b24c023]
+kind = "safety"
+src = "Typing was paused for a moment when this card appeared: nothing typed was sent."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.3b2f7ddbd804d2d2]
 kind = "plain"
 ctx = "page title"
@@ -1217,6 +1297,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "invalid WSL distribution name `{name}`"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.3ce30e2c32bcf749]
+kind = "safety"
+src = "{expected}  (known_hosts line {line})"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.3d331da344262456]
 kind = "plain"
@@ -1442,6 +1527,11 @@ kind = "plain"
 src = "forwards: {e}"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.45ecce19789c1703]
+kind = "safety"
+src = "known_hosts marks the key this host presented as @revoked. This can mean an attack. Verify with the host owner."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.4603200565f47040]
 kind = "plain"
 ctx = "tab menu"
@@ -1528,6 +1618,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Portable mode: settings, sessions, logs and known hosts are kept in {location}. Nothing is written to this computer's profile. {passwords}"
 files = ["apps/desktop/src/about.rs"]
+
+[msg.48120db0f5d6358c]
+kind = "plain"
+src = "Update the saved password “{label}” in the {store} (only after a successful sign-in)"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.4812842c2a0db4e3]
 kind = "plain"
@@ -1624,6 +1719,11 @@ kind = "plain"
 src = "On"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.4c2c0c062193ea4c]
+kind = "plain"
+src = "Password for {user}@{host}."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.4c402bc3479ad0dc]
 kind = "safety"
 src = "Quitting stops {stops}."
@@ -1681,6 +1781,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "This proxy credential no longer exists. Pick another."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.506ebba554dada14]
+kind = "safety"
+src = "Nothing was sent to this host: no password, no key signature."
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.513a26e310bb5262]
 kind = "plain"
@@ -1880,6 +1985,11 @@ kind = "safety"
 src = "Close this pane?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.57cb019a4bf5bc86]
+kind = "safety"
+src = "New host key"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.57fd8f1e05d7138f]
 kind = "plain"
 src = "Speed (baud)"
@@ -1911,6 +2021,16 @@ kind = "plain"
 src = "New subfolder"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.5965b8ddde31e0b8]
+kind = "safety"
+src = "Sign in to the proxy?"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.5978540c6c7c8c3f]
+kind = "plain"
+src = "Signed in to {who}."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.598b266e1bac17f1]
 kind = "plain"
 ctx = "tab menu"
@@ -1921,6 +2041,11 @@ files = ["apps/desktop/src/tab_menu.rs"]
 kind = "plain"
 src = "Off: sent only over SSH, FTPS with a verified certificate or RDP with NLA."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.59d47c3a6ef3bca6]
+kind = "safety"
+src = '"{credential}" asks for confirmation before each use. Send it as {user} to the {proxy} proxy?'
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.59ec4117272a347c]
 kind = "plain"
@@ -1975,6 +2100,11 @@ kind = "plain"
 src = "Notes"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.5bb1aebafc449d9d]
+kind = "button"
+src = "Trust and save"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.5bb64fe878752496]
 kind = "plain"
 src = "Custom…"
@@ -2021,6 +2151,11 @@ kind = "plain"
 src = "X11 forwarding"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.5ccf3658dd75293c]
+kind = "button"
+src = "Type it instead"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.5d73f8494b278120]
 kind = "plain"
 ctx = "command bar button"
@@ -2054,6 +2189,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Import from MobaXterm…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.5f3810f6ca04d426]
+kind = "safety"
+src = '"{credential}" asks for confirmation before each use. Send it to {user}@{host}:{port}?'
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.5f80aba3bf0f1e79]
 kind = "plain"
@@ -2119,6 +2259,11 @@ ctx = "status bar hint"
 src = "Sessions"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.6310672dc9496883]
+kind = "button"
+src = "Send to the proxy"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.633cb7a874b0353f]
 kind = "plain"
 src = "Save and connect"
@@ -2138,6 +2283,17 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Search tabs, hosts or commands"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.63eb43adfca19eeb]
+kind = "plain"
+ctx = "sign-in card"
+src = "Password"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.6406d96f4bf2109b]
+kind = "safety"
+src = "This host's key changed. This can mean an attack. Verify with the host owner."
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.6443ed87d12b9376]
 kind = "plain"
@@ -2348,6 +2504,11 @@ kind = "button"
 src = "Save"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.6c77ae64fa728411]
+kind = "plain"
+src = "Enter: sign in · Esc: cancel this connection"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.6d56ad74ad2a2dab]
 kind = "plain"
 ctx = "setting search words"
@@ -2398,6 +2559,11 @@ kind = "plain"
 ctx = "session menu"
 src = "Move to…"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.70e96b9041b8d74a]
+kind = "safety"
+src = "PROD: the password is kept for this host only and never sent to another one."
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.710a85912101844c]
 kind = "plain"
@@ -2455,6 +2621,11 @@ kind = "plain"
 ctx = "plus button tooltip"
 src = "New local terminal"
 files = ["apps/desktop/src/tab_menu_view.rs"]
+
+[msg.73b40e2e372e43cc]
+kind = "plain"
+src = "Enter: close this tab"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.73bb131acffff552]
 kind = "plain"
@@ -2606,6 +2777,11 @@ kind = "plain"
 src = "Needs a split terminal tab (two panes or more)"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.7ac860a4673608aa]
+kind = "plain"
+src = "Enter: sign in · Esc: type it in the terminal instead"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.7b0154142b956de4]
 kind = "plain"
 ctx = "session menu"
@@ -2700,6 +2876,12 @@ ctx = "about row"
 src = "Source code"
 files = ["apps/desktop/src/about.rs"]
 
+[msg.7df57714e605f46a]
+kind = "plain"
+ctx = "host key card"
+src = "Fingerprint"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.7e5e31bb69261597]
 kind = "plain"
 ctx = "form hint"
@@ -2716,6 +2898,16 @@ kind = "plain"
 ctx = "theme"
 src = "System"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7fd62d257a618d66]
+kind = "safety"
+src = "{reason}. The built-in engine can't validate this host's key yet; the system ssh may."
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.8015100ac86ee391]
+kind = "safety"
+src = "Host key can't be verified: not connecting"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.8017c8b66ecbbe6f]
 kind = "plain"
@@ -2963,6 +3155,11 @@ kind = "plain"
 src = "VNC client"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.915c12f7e5da2371]
+kind = "safety"
+src = "Host key revoked: not connecting"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.91711d880084344c]
 kind = "plain"
 src = "System ssh hands it to MyXterm's helper, which starts it directly: your shell never sees the words. Jump hosts need the built-in engine."
@@ -3049,6 +3246,12 @@ kind = "plain"
 src = "Makes everything in the window larger: sidebar, tabs, menus, dialogs, settings and the terminal (its font size counts from here). Applies at once to every window. What the operating system draws keeps its size: the menu bar, file dialogs and the title bar. A window too small for the new size grows; how small you can make it by hand follows at the next start."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.950ce95531cc1a52]
+kind = "plain"
+src_one = "The server asks {n} question (keyboard-interactive). The text below is the server's own; check it before answering."
+src_other = "The server asks {n} questions (keyboard-interactive). The text below is the server's own; check it before answering."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.951d9e08caf1def1]
 kind = "plain"
 src = "app setting   (e.g. {example})"
@@ -3083,6 +3286,12 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Next prompt"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.95e8adfc92b7f6ba]
+kind = "button"
+ctx = "sign-in card"
+src = "Sign in"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.95f609838655e5d7]
 kind = "plain"
@@ -3194,6 +3403,16 @@ kind = "plain"
 src = "Ctrl+PgUp / Ctrl+PgDn switch tabs"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.9b00143cc8d2f392]
+kind = "button"
+src = "Trust once"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.9b2da5d4529f8837]
+kind = "plain"
+src = "Unticked: the typed password is used for this sign-in only; the saved one stays as it is."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.9b9d06bdd27af03d]
 kind = "plain"
 src = "Forget password"
@@ -3251,6 +3470,11 @@ kind = "plain"
 src = "Tab width"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.9eefc75083dc5e83]
+kind = "safety"
+src = "First connection to {host}:{port} from this computer: its identity can't be checked yet. Compare the fingerprint with one from the host's owner before trusting it."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.9f169c5ac8d6e6f5]
 kind = "plain"
 ctx = "form hint"
@@ -3272,6 +3496,11 @@ kind = "plain"
 src_one = "{n} tab"
 src_other = "{n} tabs"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.9fbf41c0edc34a96]
+kind = "plain"
+src = "Enter: send · Tab: next field · Esc: cancel this connection"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.a05d56513fca8747]
 kind = "plain"
@@ -3325,6 +3554,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Theme: follow system, dark, light, high contrast"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.a28420c4cdfe1dfe]
+kind = "plain"
+src = "Opening a shell…"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.a286be9a1943e657]
 kind = "button"
@@ -3391,10 +3625,20 @@ ctx = "remote desktop client"
 src = "Built-in"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.a58ec88ba4a46461]
+kind = "plain"
+src = "It is {uses}: all of them sign in with the new password. If the sign-in fails, nothing is changed."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.a5f880e5c21346e1]
 kind = "plain"
 src = "Tab actions…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.a63a588283066e0e]
+kind = "plain"
+src = "Connecting to {who}…"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.a65209117f73a2c8]
 kind = "plain"
@@ -3430,6 +3674,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Move divider down"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.a79b29fe7f0a3ea5]
+kind = "button"
+src = "Skip key"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.a7abaef62c9dbd1f]
 kind = "plain"
@@ -3591,7 +3840,7 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src_one = "used by {n} session"
 src_other = "used by {n} sessions"
-files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/password_change.rs"]
+files = ["apps/desktop/src/auth_card.rs", "apps/desktop/src/credentials_view.rs", "apps/desktop/src/password_change.rs"]
 
 [msg.afba8f7736ba4a2f]
 kind = "plain"
@@ -3608,6 +3857,18 @@ kind = "plain"
 src = "Test cancelled. If the password manager still shows a prompt, dismiss it: the request was abandoned."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.b0a5bc49ae5bd94c]
+kind = "button"
+ctx = "sign-in card"
+src = "Cancel"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.b0acb544917cb48b]
+kind = "plain"
+ctx = "server question label"
+src = "SERVER:"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.b0bd9011b8c22314]
 kind = "plain"
 src = "Password managers are not available on Windows yet."
@@ -3623,6 +3884,11 @@ kind = "plain"
 src = "Reset"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.b1973c6a2db2089e]
+kind = "button"
+src = "Unlock key"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.b1c97c1f8b8d3cae]
 kind = "plain"
 src = "New file: a number is added (name-1.log). Append: continue your own private file, with a header line per connection; appended logs are never split by size."
@@ -3632,6 +3898,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "port must be 1–65535"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.b26790b599627c4b]
+kind = "safety"
+src = "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.b296188a9c1916be]
 kind = "plain"
@@ -3659,10 +3930,25 @@ ctx = "setting search words"
 src = "zoom, scale, ui size, ui scale, dpi, hidpi, bigger, larger, smaller, small text, magnify, accessibility"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.b3af7982c3480098]
+kind = "safety"
+src = "Send stored password?"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.b3fee6eac042ebd7]
+kind = "plain"
+src = "Password for {user}@{host} (a jump host, not the target)."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.b415173e7dd20dcd]
 kind = "plain"
 src = "Confirm the {manager} program first."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.b43af198a2cfad67]
+kind = "plain"
+src = "Remember this password in the {store} as “{label}” (stored only after a successful sign-in)"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.b441a223bad1fa75]
 kind = "plain"
@@ -3767,6 +4053,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Forgot “{label}”: it was removed from the {store}, for every session that used it. Save this session to keep it without a stored password."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.bacd3c272915d1fd]
+kind = "plain"
+src = "Kept for this host only, never in the sessions file. If the sign-in fails, nothing is stored."
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.bb1f2b8717803537]
 kind = "plain"
@@ -3876,6 +4167,11 @@ kind = "plain"
 src = "e.g. *.lab.example, 192.0.2.*  (empty = any host)"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.c0538138e9699d74]
+kind = "safety"
+src = "Typing was paused while this question is open: nothing typed was sent."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.c0821044dcaff391]
 kind = "plain"
 ctx = "install kind"
@@ -3914,6 +4210,11 @@ kind = "plain"
 ctx = "credential form"
 src = "Login name"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.c1974f89e4867cf5]
+kind = "plain"
+src = "Verifying the host key of {who}…"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.c1e0bc7d3f592a6d]
 kind = "plain"
@@ -4146,6 +4447,11 @@ kind = "plain"
 src = "Open in"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.ccb0c5147a80f69a]
+kind = "plain"
+src = "If the sign-in fails, nothing is changed."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.cd00c5ccbfd30bc6]
 kind = "safety"
 src_one = "Close {n} tab?"
@@ -4188,6 +4494,12 @@ kind = "plain"
 ctx = "session menu"
 src = "Delete…"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.cfaeb00e5e32e695]
+kind = "plain"
+ctx = "sign-in card title"
+src = "Password"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.cfef51bbf938766c]
 kind = "plain"
@@ -4268,6 +4580,26 @@ kind = "plain"
 src = "Letters, digits and . _ + - only, up to 64 characters, starting with a letter or digit."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.d2a1f56fdc98dada]
+kind = "plain"
+src = "Signing in to {who}…"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.d2ce45842ee3d1eb]
+kind = "plain"
+src = "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: type it in the terminal instead"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.d2d25a1bcb6e1817]
+kind = "safety"
+src = "Host key changed: not connecting"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.d3c2677296598103]
+kind = "safety"
+src = "FROM THE SERVER · NOT VERIFIED"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.d40bc2bf289d6dc3]
 kind = "plain"
 src = "Language"
@@ -4278,6 +4610,11 @@ kind = "plain"
 ctx = "setting search words"
 src = "password, keychain, credential manager, secrets, vault, portable"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.d42fe158f4f0b619]
+kind = "plain"
+src = "shown while typing (server's choice)"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.d470a0d01214401d]
 kind = "plain"
@@ -4542,6 +4879,11 @@ kind = "plain"
 src = "File name"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e13141a4eb45da11]
+kind = "safety"
+src = "No default: click Send, or Tab to it and press Enter · Esc: type the password instead"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.e195dd6e8570d94f]
 kind = "plain"
 src = "Where MyXterm keeps its files"
@@ -4731,11 +5073,21 @@ kind = "plain"
 src = "SSH that survives roaming and sleep (needs mosh on both ends)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e831220b3067620f]
+kind = "plain"
+src = "Enter: unlock (on an empty field: skip this key) · Esc: cancel"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.e8964fe1a75f7750]
 kind = "plain"
 ctx = "tab title"
 src = "Workspaces"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.e8a96cede3a998d6]
+kind = "plain"
+src = "Waiting for the SSH agent to sign with {fingerprint} (touch or confirm your key if it asks)…"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.e8baa20d0f83527f]
 kind = "plain"
@@ -4774,6 +5126,11 @@ kind = "plain"
 src = "proxy host is required"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.eac17aba0809c46c]
+kind = "plain"
+src = "Couldn't connect ({category})"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.eac67cb3d46635af]
 kind = "plain"
 src = """Proxy sign-in isn't encrypted: the credential must list the proxy host exactly and be marked "May be sent unencrypted" in Credentials. Never used for PROD sessions."""
@@ -4809,6 +5166,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Option+key sends ESC and the key (Option+B: ESC b, word back in a shell), as the remote program expects, instead of the character the layout gives (∫). Choose one side to keep the other for characters like @ or €. Off by default."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.eb38f9df0601518d]
+kind = "safety"
+src = "Typing was paused while this host key is unconfirmed: nothing typed was sent."
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.ebb45dc7f14c4c50]
 kind = "plain"
@@ -4880,6 +5242,12 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "defaults to user@host"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.ee7b6f45f2f886c6]
+kind = "plain"
+ctx = "host key card"
+src = "Expected"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.eef070005ef090b3]
 kind = "plain"
@@ -5038,6 +5406,16 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "SHA-1 key exchange (group14-sha1, group-exchange-sha1)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.f73bcca094f18141]
+kind = "safety"
+src = "{prod}No default: click a button, or Tab to one and press Enter. Trust and save adds the key to known_hosts; Trust once is for this connection only · Esc: cancel"
+files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.f74e943548c94ddb]
+kind = "safety"
+src = "No default: click Send, or Tab to it and press Enter · Esc: cancel this connection"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.f759637aa96148d6]
 kind = "plain"
@@ -5277,3 +5655,8 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Minimize"
 files = ["apps/desktop/src/main.rs"]
+
+[msg.ffe98228b53d4315]
+kind = "safety"
+src = "Proxy sign-in is not encrypted: anyone on the path to the proxy can read it."
+files = ["apps/desktop/src/auth_card.rs"]
