@@ -605,15 +605,18 @@ fn chars(bytes: &[u8]) -> usize {
 }
 
 /// The pane's note for keys typed while a session with a remote command connects (shown once: notes are unique).
-const REMOTE_COMMAND_TYPE_AHEAD: &str = "Keys typed while connecting were not sent: this session runs its remote \
-     command instead of the login shell, and it may ask for a password first.";
+fn remote_command_type_ahead() -> &'static str {
+    myxterm_l10n::tr!(
+        "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
+    )
+}
 
 /// The pane's note for type-ahead that was dropped.
 fn type_ahead_note(n: usize) -> String {
-    format!(
-        "{n} typed character{} not sent: a sign-in question came up, or the connection failed, before the shell \
-         opened.",
-        if n == 1 { " was" } else { "s were" }
+    myxterm_l10n::trn!(
+        n = n,
+        one = "{n} typed character was not sent: a sign-in question came up, or the connection failed, before the shell opened.",
+        other = "{n} typed characters were not sent: a sign-in question came up, or the connection failed, before the shell opened."
     )
 }
 
@@ -628,7 +631,7 @@ pub(crate) struct StripNote {
     pub keep: usize,
     /// A shorter form of the part before the kept end, for a pane too narrow for the whole note even on two lines:
     /// then this goes on the first line and the kept end on the second (BUG-087).
-    pub short: Option<&'static str>,
+    pub short: Option<String>,
 }
 
 impl StripNote {
@@ -670,34 +673,56 @@ impl From<(String, bool)> for StripNote {
 /// narrow pane the note wraps onto two lines, or in a very narrow one takes its short form, instead of cutting the
 /// reason (BUG-087).
 pub(crate) fn prod_paste_note(mac: bool) -> StripNote {
-    let tail = format!("use {}", if mac { "⌘V" } else { "Ctrl+Shift+V" });
+    // Safety text on a space-limited surface (review M7): a reviewed translation or English. The key is a value,
+    // never a word of the translation (M8); the reason and the key are two messages, so the key stays the end that
+    // is never cut in every language.
+    let tail = use_key(if mac { "⌘V" } else { "Ctrl+Shift+V" });
+    let reason = myxterm_l10n::tr!(safety, "Mouse paste is off in PROD sessions:");
     StripNote {
-        text: format!("Mouse paste is off in PROD sessions: {tail}"),
+        text: format!("{reason} {tail}"),
         err: true,
         keep: tail.len(),
-        short: Some("Mouse paste off in PROD:"),
+        short: Some(myxterm_l10n::tr!(safety, "Mouse paste off in PROD:").to_owned()),
     }
+}
+
+/// The end of a PROD note that is never cut: "use ⌘V".
+fn use_key(key: &str) -> String {
+    myxterm_l10n::tr!(
+        safety,
+        note = "The end of a note on the identity strip: the key to press instead.",
+        "use {key}",
+        key = key
+    )
 }
 
 /// Ctrl+C or Ctrl+V in a PROD pane with "Ctrl+C copies the selection" / "Ctrl+V pastes" on (TERM-127, UI_SPEC §5):
 /// the key went to the program as always (^C interrupts), and this says which key copies or pastes there. Built like
 /// [`prod_paste_note`], so the key is never cut.
 pub(crate) fn prod_ctrl_note(paste: bool) -> StripNote {
-    let (what, tail, short) = if paste {
+    let (reason, tail, short) = if paste {
         (
-            "Ctrl+V pastes",
-            "use Ctrl+Shift+V",
-            "Ctrl+V paste off in PROD:",
+            myxterm_l10n::tr!(
+                safety,
+                "{key} pastes only outside PROD sessions:",
+                key = "Ctrl+V"
+            ),
+            use_key("Ctrl+Shift+V"),
+            myxterm_l10n::tr!(safety, "{key} paste off in PROD:", key = "Ctrl+V"),
         )
     } else {
         (
-            "Ctrl+C copies",
-            "use Ctrl+Shift+C",
-            "Ctrl+C copy off in PROD:",
+            myxterm_l10n::tr!(
+                safety,
+                "{key} copies only outside PROD sessions:",
+                key = "Ctrl+C"
+            ),
+            use_key("Ctrl+Shift+C"),
+            myxterm_l10n::tr!(safety, "{key} copy off in PROD:", key = "Ctrl+C"),
         )
     };
     StripNote {
-        text: format!("{what} only outside PROD sessions: {tail}"),
+        text: format!("{reason} {tail}"),
         err: true,
         keep: tail.len(),
         short: Some(short),
@@ -756,7 +781,10 @@ fn remote_command_note(identity: &Identity, prod: bool) -> Option<Note> {
         } else {
             NoteLevel::Info
         },
-        text: format!("This session runs its remote command instead of the login shell: {shown}"),
+        text: myxterm_l10n::tr!(
+            "This session runs its remote command instead of the login shell: {shown}",
+            shown = shown
+        ),
         action: None,
     })
 }
@@ -764,7 +792,10 @@ fn remote_command_note(identity: &Identity, prod: bool) -> Option<Note> {
 fn xquartz_note() -> Note {
     Note {
         level: NoteLevel::Warn,
-        text: "XQuartz isn't running, so this connection has no X11: start XQuartz, then reconnect the tab.".into(),
+        text: myxterm_l10n::tr!(
+            "XQuartz isn't running, so this connection has no X11: start XQuartz, then reconnect the tab."
+        )
+        .into(),
         action: Some(NoteAction::StartXQuartz),
     }
 }
@@ -774,13 +805,15 @@ fn started_note(r: std::io::Result<()>) -> Note {
     match r {
         Ok(()) => Note {
             level: NoteLevel::Info,
-            text: "XQuartz is starting. Reconnect this tab (or open a new one) to forward X11."
-                .into(),
+            text: myxterm_l10n::tr!(
+                "XQuartz is starting. Reconnect this tab (or open a new one) to forward X11."
+            )
+            .into(),
             action: None,
         },
         Err(e) => Note {
             level: NoteLevel::Warn,
-            text: format!("Couldn't start XQuartz: {e}"),
+            text: myxterm_l10n::tr!("Couldn't start XQuartz: {e}", e = e),
             action: None,
         },
     }
@@ -1212,12 +1245,21 @@ impl TerminalView {
                             v.line_buf.poison();
                             v.session.write(saved_password_bytes(secret.expose()));
                             (
-                                format!("Sent the saved password of \u{201c}{label}\u{201d}"),
+                                myxterm_l10n::tr!(
+                                    "Sent the saved password of \u{201c}{label}\u{201d}",
+                                    label = label
+                                ),
                                 false,
                             )
                         }
-                        Ok(_) => ("Not sent: the session ended".into(), true),
-                        Err(e) => (format!("Saved password not sent: {e}"), true),
+                        Ok(_) => (
+                            myxterm_l10n::tr!("Not sent: the session ended").into(),
+                            true,
+                        ),
+                        Err(e) => (
+                            myxterm_l10n::tr!("Saved password not sent: {e}", e = e),
+                            true,
+                        ),
                     }
                     .into(),
                 );
@@ -1392,10 +1434,10 @@ impl TerminalView {
     ) -> Result<(), String> {
         crate::app_settings::logging_allowed().map_err(str::to_string)?;
         if !self.session.can_observe_output() {
-            return Err(
+            return Err(myxterm_l10n::tr!(
                 "Can't log this pane: output of local shells can't be logged on this platform yet."
-                    .into(),
-            );
+            )
+            .into());
         }
         self.end_log();
         let config = settings.config(Some(self.session.input_lock()))?;
@@ -1403,14 +1445,14 @@ impl TerminalView {
         let logger = myxterm_sessionlog::start(config, names.clone(), move |e| {
             let _ = tx.unbounded_send(e);
         })
-        .map_err(|e| format!("Can't start logging: {e}"))?;
+        .map_err(|e| myxterm_l10n::tr!("Can't start logging: {e}", e = e))?;
         // Plain logs join soft-wrapped rows and apply a shell's redraw to the right row: they need the width, before
         // the first chunk and after every resize.
         logger.set_columns(self.session.size().cols);
         let mut tap = logger.tap();
         self.session
             .set_output_sink(Some(Box::new(move |b: &[u8]| tap.observe(b))))
-            .map_err(|e| format!("Can't start logging: {e}"))?;
+            .map_err(|e| myxterm_l10n::tr!("Can't start logging: {e}", e = e))?;
         let events = cx.spawn(async move |this, cx| {
             while let Some(e) = rx.next().await {
                 if this.update(cx, |v, cx| v.on_log_event(e, cx)).is_err() {
@@ -1434,9 +1476,11 @@ impl TerminalView {
     /// Stops logging (queued output is still written). Refused when a policy requires logging on this pane.
     pub fn stop_logging(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
         if self.log.as_ref().is_some_and(|l| l.forced) {
-            return Err(
-                "Logging can't be stopped: a policy requires it for production sessions.".into(),
-            );
+            return Err(myxterm_l10n::tr!(
+                safety,
+                "Logging can't be stopped: a policy requires it for production sessions."
+            )
+            .into());
         }
         self.end_log();
         cx.notify();
@@ -1552,7 +1596,7 @@ impl TerminalView {
             && remote_command(&self.identity).is_some()
         {
             self.drop_type_ahead(cx);
-            self.add_note(NoteLevel::Info, REMOTE_COMMAND_TYPE_AHEAD.into(), cx);
+            self.add_note(NoteLevel::Info, remote_command_type_ahead().into(), cx);
             return false;
         }
         if self.exited || fate != Some(TypeAheadFate::Hold) {
@@ -1581,9 +1625,10 @@ impl TerminalView {
                 if over > 0 {
                     self.add_note(
                         NoteLevel::Info,
-                        format!(
-                            "{over} typed character{} not sent: more was typed while connecting than is kept.",
-                            if over == 1 { " was" } else { "s were" }
+                        myxterm_l10n::trn!(
+                            n = over,
+                            one = "{n} typed character was not sent: more was typed while connecting than is kept.",
+                            other = "{n} typed characters were not sent: more was typed while connecting than is kept."
                         ),
                         cx,
                     );
@@ -2028,8 +2073,9 @@ impl TerminalView {
         }
         if std::env::var_os("MYXTERM_DEBUG_KEYS").is_some() {
             // Opt-in diagnostics; never on by default (typed secrets must not reach logs).
+            // l10n: not-ui developer diagnostics on stderr
             eprintln!(
-                "key: key={:?} key_char={:?} mods={:?} held={} prefer_char={}",
+                "key: key={:?} key_char={:?} mods={:?} held={} prefer_char={}", // l10n: not-ui developer diagnostics
                 k.key, k.key_char, k.modifiers, ev.is_held, ev.prefer_character_input
             );
         }
@@ -2257,7 +2303,7 @@ impl TerminalView {
                     self.hover_cell = Some((col, row));
                     self.set_hover(Some(hit), cx);
                     self.break_note = Some(StripNote::new(
-                        "Check the link address shown, then click again",
+                        myxterm_l10n::tr!("Check the link address shown, then click again"),
                         false,
                     ));
                 }
@@ -2741,7 +2787,10 @@ impl TerminalView {
                 "c" if plain => {
                     cx.write_to_clipboard(ClipboardItem::new_string(uri));
                     self.link_card = None;
-                    self.break_note = Some(StripNote::new("Link address copied", false));
+                    self.break_note = Some(StripNote::new(
+                        myxterm_l10n::tr!("Link address copied"),
+                        false,
+                    ));
                 }
                 "o" if plain && card.action == LinkAction::CopyFirst => {
                     cx.open_url(&uri);
@@ -2767,7 +2816,10 @@ impl TerminalView {
             }
             "c" if plain => {
                 cx.write_to_clipboard(ClipboardItem::new_string(links[*idx].uri.clone()));
-                self.break_note = Some(StripNote::new("Link address copied", false));
+                self.break_note = Some(StripNote::new(
+                    myxterm_l10n::tr!("Link address copied"),
+                    false,
+                ));
                 return;
             }
             "enter" if plain => {
@@ -2786,7 +2838,10 @@ impl TerminalView {
     fn focus_links(&mut self, _: &FocusLinks, _window: &mut Window, cx: &mut Context<Self>) {
         let links = self.session.visible_links();
         if links.is_empty() {
-            self.break_note = Some(StripNote::new("No links on screen", false));
+            self.break_note = Some(StripNote::new(
+                myxterm_l10n::tr!("No links on screen"),
+                false,
+            ));
         } else {
             self.session.set_link_hover(Some(links[0].key.clone()));
             self.link_focus = Some((links, 0));
@@ -2799,9 +2854,9 @@ impl TerminalView {
         if !self.session.jump_prompt(older) {
             self.break_note = Some(StripNote::new(
                 if older {
-                    "No earlier prompt (needs shell integration, OSC 133)"
+                    myxterm_l10n::tr!("No earlier prompt (needs shell integration, OSC 133)")
                 } else {
-                    "No later prompt"
+                    myxterm_l10n::tr!("No later prompt")
                 },
                 false,
             ));
@@ -2823,15 +2878,17 @@ impl TerminalView {
                     let lines = text.lines().count();
                     cx.write_to_clipboard(ClipboardItem::new_string(text));
                     (
-                        format!(
-                            "Copied {lines} line{} of output",
-                            if lines == 1 { "" } else { "s" }
+                        myxterm_l10n::trn!(
+                            n = lines,
+                            one = "Copied {n} line of output",
+                            other = "Copied {n} lines of output"
                         ),
                         false,
                     )
                 }
                 None => (
-                    "No command output found (needs shell integration, OSC 133)".into(),
+                    myxterm_l10n::tr!("No command output found (needs shell integration, OSC 133)")
+                        .into(),
                     false,
                 ),
             }
@@ -3196,7 +3253,7 @@ impl TerminalView {
             None => {
                 let placeholder = Note {
                     level: NoteLevel::Info,
-                    text: "Starting XQuartz…".into(),
+                    text: myxterm_l10n::tr!("Starting XQuartz…").into(),
                     action: None,
                 };
                 push_note(&mut self.notes, placeholder.clone());
@@ -3276,7 +3333,7 @@ impl TerminalView {
                         d.child(
                             crate::workspace::focusable(Self::strip_button(
                                 "note-start-xquartz",
-                                "Start XQuartz",
+                                myxterm_l10n::tr!(button, "Start XQuartz"),
                             ))
                             .flex_none()
                             .on_click(cx.listener(
@@ -3294,7 +3351,10 @@ impl TerminalView {
                             .rounded(px(size::R_SM))
                             .cursor_pointer()
                             .hover(|s| s.bg(c(color::HOVER)))
-                            .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                            .tooltip(crate::files_panel::tip(
+                                myxterm_l10n::tr!(ctx = "pane note", "Dismiss"),
+                                &[],
+                            ))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.dismiss_note(i, window, cx)
                             }))
@@ -3316,8 +3376,11 @@ impl TerminalView {
         }
         self.break_note = Some(
             match self.session.send_break(*break_len) {
-                Ok(()) => (format!("BREAK sent ({} ms)", break_len.as_millis()), false),
-                Err(e) => (format!("BREAK failed: {e}"), true),
+                Ok(()) => (
+                    myxterm_l10n::tr!("BREAK sent ({ms} ms)", ms = break_len.as_millis()),
+                    false,
+                ),
+                Err(e) => (myxterm_l10n::tr!("BREAK failed: {e}", e = e), true),
             }
             .into(),
         );
@@ -3344,10 +3407,14 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) -> Result<(), &'static str> {
         if self.exited {
-            return Err("That terminal has ended: nothing was inserted.");
+            return Err(myxterm_l10n::tr!(
+                "That terminal has ended: nothing was inserted."
+            ));
         }
         if self.input_blocked(cx) || self.link_card.is_some() || self.link_focus.is_some() {
-            return Err("That terminal can't take input right now: nothing was inserted.");
+            return Err(myxterm_l10n::tr!(
+                "That terminal can't take input right now: nothing was inserted."
+            ));
         }
         self.paste_text(Some(text.to_string()), cx);
         Ok(())
@@ -3418,8 +3485,9 @@ impl TerminalView {
                 Ok(Ok(Some(p))) => p,
                 Ok(Err(e)) => {
                     let _ = this.update(cx, |_, cx| {
-                        cx.emit(TerminalEvent::Log(crate::session_log::Tell::Warn(format!(
-                            "Couldn't open the save dialog: {e}"
+                        cx.emit(TerminalEvent::Log(crate::session_log::Tell::Warn(myxterm_l10n::tr!(
+                            "Couldn't open the save dialog: {e}",
+                            e = e
                         ))))
                     });
                     return;
@@ -3444,21 +3512,47 @@ impl TerminalView {
                 .await;
             let tell = match result {
                 (Ok(n), path, label, alt) => {
-                    let what = match scope {
-                        myxterm_terminal::export::Scope::Scrollback if alt => {
-                            " (a full-screen program was showing: only its screen was saved)"
-                        }
-                        _ => "",
-                    };
-                    let unit = if html { "rows" } else { "lines" };
-                    crate::session_log::Tell::Info(format!(
-                        "Saved {n} {unit} from {label} to {}{what}.",
-                        path.display()
-                    ))
+                    let screen_only = matches!(
+                        scope,
+                        myxterm_terminal::export::Scope::Scrollback
+                    ) && alt;
+                    let place = path.display().to_string();
+                    // Whole messages: the unit and the note are not assembled from English fragments.
+                    crate::session_log::Tell::Info(match (html, screen_only) {
+                        (true, false) => myxterm_l10n::trn!(
+                            n = n,
+                            one = "Saved {n} row from {label} to {place}.",
+                            other = "Saved {n} rows from {label} to {place}.",
+                            label = label,
+                            place = place
+                        ),
+                        (true, true) => myxterm_l10n::trn!(
+                            n = n,
+                            one = "Saved {n} row from {label} to {place} (a full-screen program was showing: only its screen was saved).",
+                            other = "Saved {n} rows from {label} to {place} (a full-screen program was showing: only its screen was saved).",
+                            label = label,
+                            place = place
+                        ),
+                        (false, false) => myxterm_l10n::trn!(
+                            n = n,
+                            one = "Saved {n} line from {label} to {place}.",
+                            other = "Saved {n} lines from {label} to {place}.",
+                            label = label,
+                            place = place
+                        ),
+                        (false, true) => myxterm_l10n::trn!(
+                            n = n,
+                            one = "Saved {n} line from {label} to {place} (a full-screen program was showing: only its screen was saved).",
+                            other = "Saved {n} lines from {label} to {place} (a full-screen program was showing: only its screen was saved).",
+                            label = label,
+                            place = place
+                        ),
+                    })
                 }
-                (Err(e), path, _, _) => crate::session_log::Tell::Warn(format!(
-                    "Couldn't save the output to {}: {e}",
-                    path.display()
+                (Err(e), path, _, _) => crate::session_log::Tell::Warn(myxterm_l10n::tr!(
+                    "Couldn't save the output to {place}: {e}",
+                    place = path.display().to_string(),
+                    e = e
                 )),
             };
             let _ = this.update(cx, |_, cx| cx.emit(TerminalEvent::Log(tell)));
@@ -3552,7 +3646,12 @@ impl TerminalView {
         }));
     }
 
-    fn identity_strip(&self, focused: bool, cx: &mut Context<Self>) -> impl IntoElement {
+    fn identity_strip(
+        &self,
+        focused: bool,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let mut warn_text: Option<&'static str> = None;
         // #346: LEGACY whenever the session allows legacy algorithms; never hidden, never cut.
         let mut legacy: Option<(&'static str, String)> = None;
@@ -3570,7 +3669,12 @@ impl TerminalView {
                 let via = t
                     .jump
                     .as_ref()
-                    .map(|j| format!("  ·  via {j}"))
+                    .map(|j| {
+                        format!(
+                            "  ·  {}",
+                            myxterm_l10n::tr!(ctx = "identity strip", "via {jump}", jump = j)
+                        )
+                    })
                     .unwrap_or_default();
                 let engine = if t.is_builtin() {
                     match self.auth.as_ref().and_then(|a| {
@@ -3579,13 +3683,25 @@ impl TerminalView {
                             .and_then(|c| c.hops.last())
                             .map(|h| h.known)
                     }) {
-                        Some(true) => "built-in SSH (verified)",
-                        Some(false) => "built-in SSH (verified · key trusted now)",
-                        None if self.exited => "built-in SSH",
-                        None => "built-in SSH (connecting)",
+                        Some(true) => myxterm_l10n::tr!(
+                            safety,
+                            ctx = "identity strip",
+                            "built-in SSH (verified)"
+                        ),
+                        Some(false) => myxterm_l10n::tr!(
+                            safety,
+                            ctx = "identity strip",
+                            "built-in SSH (verified · key trusted now)"
+                        ),
+                        None if self.exited => {
+                            myxterm_l10n::tr!(ctx = "identity strip", "built-in SSH")
+                        }
+                        None => {
+                            myxterm_l10n::tr!(ctx = "identity strip", "built-in SSH (connecting)")
+                        }
                     }
                 } else {
-                    "system OpenSSH (reported)"
+                    myxterm_l10n::tr!(ctx = "identity strip", "system OpenSSH (reported)")
                 };
                 let used = self.auth.as_ref().and_then(|a| {
                     a.read(cx)
@@ -3603,14 +3719,17 @@ impl TerminalView {
             Identity::Mosh { label, .. } => (
                 "MOSH",
                 label.clone(),
-                "  ·  mosh over SSH + UDP (reported)".to_string(),
+                format!(
+                    "  ·  {}",
+                    myxterm_l10n::tr!(ctx = "identity strip", "mosh over SSH + UDP (reported)")
+                ),
             ),
             Identity::Serial { port, settings, .. } => {
                 ("SERIAL", format!("{port}  {settings}"), String::new())
             }
             Identity::Telnet { host, port } => {
                 const { assert!(myxterm_telnet::CLEARTEXT) };
-                warn_text = Some("unencrypted");
+                warn_text = Some(crate::strip_fit::words::unencrypted());
                 (
                     "TELNET",
                     if *port == myxterm_sessions::TELNET_PORT {
@@ -3627,7 +3746,10 @@ impl TerminalView {
         // The account an ADMIN shell runs as (different from the desktop user under over-the-shoulder elevation),
         // read from the shell's own token, never from the environment (review M2). Unread: not shown.
         let text = match self.session.shell_account().filter(|_| admin) {
-            Some(user) => format!("{text}  ·  as {user}"),
+            Some(user) => format!(
+                "{text}  ·  {}",
+                myxterm_l10n::tr!(ctx = "identity strip", "as {user}", user = user)
+            ),
             None => text,
         };
         let state = if self.exited {
@@ -3656,42 +3778,49 @@ impl TerminalView {
                 Identity::Telnet { .. } | Identity::Serial { .. }
             );
         let note = self.break_note.clone().filter(|_| !self.exited);
-        // APP_REVIEW_R1 #5: the pane buttons collapse first; the identity text is never squeezed out for them.
-        let content = StripContent {
-            text_chars: text.chars().count(),
-            env: spec.env.is_some(),
-            kind: kind != "LOCAL" && kind != "TELNET",
-            local: kind == "LOCAL",
-            telnet: kind == "TELNET",
-            state: state.is_some(),
-            log: log.map(|(failed, _)| failed),
-            note_chars: note.as_ref().map_or(0, |n| n.text.chars().count()),
-            serial: serial_live,
-            legacy: legacy.is_some(),
-            lan: lan.is_some(),
-            saved_chars: if saved_live {
-                self.saved_password
-                    .as_ref()
-                    .map_or(0, |p| p.label.chars().count())
-                    .max(1)
-            } else {
-                0
+        // What gives way, in the order of `strip_fit` (APP_REVIEW_R1 #5, BUG-087, APP-111 review M6), from the widths
+        // of the strings shown, shaped: the plates, who and where and the note are never cut.
+        let note_display = note.as_ref().map(StripNote::display);
+        let serial_key = crate::platform::key("⌘⌥B", "Ctrl+Shift+F9");
+        let saved_key = crate::platform::key("⌘⌥P", "Ctrl+Shift+F8");
+        let saved_label = self
+            .saved_password
+            .as_ref()
+            .map(|p| p.label.clone())
+            .filter(|_| saved_live);
+        let env_text = spec.env.as_deref().map(crate::workspace::env_label);
+        let widths = crate::strip_fit::measure(
+            &mut crate::strip_fit::Shaper { window },
+            &crate::strip_fit::Parts {
+                env: env_text.as_deref(),
+                local: kind == "LOCAL",
+                admin,
+                text: &text,
+                kind: (kind != "LOCAL" && kind != "TELNET").then_some(kind),
+                telnet: kind == "TELNET",
+                legacy: legacy.as_ref().map(|l| l.0),
+                lan: lan.as_ref().map(|l| l.0.as_str()),
+                state: state.map(|s| s.0),
+                log,
+                note: note.as_ref().zip(note_display.as_deref()).map(|(n, long)| {
+                    crate::strip_fit::NoteText {
+                        long,
+                        short: n.short.as_deref(),
+                        key: n.parts().1,
+                    }
+                }),
+                serial: serial_live.then_some(serial_key),
+                saved: saved_label.as_deref().map(|l| (l, saved_key)),
+            },
+        );
+        let fit = match self.bounds {
+            Some(b) => crate::strip_fit::fit(f32::from(b.size.width), &widths),
+            // Before the first layout: no pane buttons yet, everything else as if wide.
+            None => crate::strip_fit::Fit {
+                buttons: false,
+                ..crate::strip_fit::fit(f32::MAX, &widths)
             },
         };
-        let pane_buttons = self
-            .bounds
-            .is_some_and(|b| pane_buttons_fit(f32::from(b.size.width), &content));
-        // BUG-087: a note too long for two lines of what the strip leaves it takes its short form, if it has one.
-        let note_short = note.as_ref().and_then(|n| n.short).filter(|_| {
-            self.bounds.is_some_and(|b| {
-                !note_fits(
-                    f32::from(b.size.width),
-                    &content,
-                    pane_buttons,
-                    content.note_chars,
-                )
-            })
-        });
         // A serial port can only be open once: no split buttons on a serial pane.
         let can_split = !matches!(self.identity, Identity::Serial { .. });
         div()
@@ -3733,8 +3862,10 @@ impl TerminalView {
                                 .debug_selector(|| "strip-admin".into())
                                 .flex_none()
                                 .tooltip(crate::files_panel::tip(
-                                    "This shell was started with administrator rights. Elevation later inside \
-                                     it (sudo, gsudo, runas) is not tracked.",
+                                    myxterm_l10n::tr!(
+                                        safety,
+                                        "This shell was started with administrator rights. Elevation later inside it (sudo, gsudo, runas) is not tracked."
+                                    ),
                                     &[],
                                 ))
                                 .child(crate::workspace::admin_plate()),
@@ -3819,19 +3950,19 @@ impl TerminalView {
                                 .child(w),
                         )
                     })
-                    .when_some(state, |d, (label, col)| {
+                    .when_some(state.filter(|_| fit.state), |d, (label, col)| {
                         d.child(crate::workspace::plate(label.to_string(), col, false))
                     })
-                    .when_some(log, |d, (failed, locked)| {
+                    .when_some(log.filter(|_| fit.log), |d, (failed, locked)| {
                         if !failed {
                             return d.child(crate::workspace::plate(
-                                "LOG".into(),
+                                crate::strip_fit::words::log().into(),
                                 color::OK,
                                 false,
                             ));
                         }
                         d.child(crate::workspace::plate(
-                            "LOG FAILED".into(),
+                            crate::strip_fit::words::log_failed().into(),
                             color::ERROR,
                             true,
                         ))
@@ -3840,11 +3971,11 @@ impl TerminalView {
                                 div()
                                     .text_color(c(color::ERROR))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child("input locked"),
+                                    .child(crate::strip_fit::words::input_locked()),
                             )
                         })
                         .child(
-                            Self::strip_button("log-retry", "Retry").on_click(cx.listener(
+                            Self::strip_button("log-retry", crate::strip_fit::words::retry()).on_click(cx.listener(
                                 |this, _, window, cx| {
                                     this.retry_logging(cx);
                                     window.focus(&this.focus, cx);
@@ -3852,7 +3983,7 @@ impl TerminalView {
                             )),
                         )
                         .child(
-                            Self::strip_button("log-stop", "Stop logging").on_click(cx.listener(
+                            Self::strip_button("log-stop", crate::strip_fit::words::stop_logging()).on_click(cx.listener(
                                 |this, _, window, cx| {
                                     if let Err(e) = this.stop_logging(cx) {
                                         cx.emit(TerminalEvent::Log(
@@ -3886,7 +4017,16 @@ impl TerminalView {
                             .line_height(px(NOTE_LINE))
                             .text_color(tint)
                             .tooltip(crate::files_panel::tip(n.text.clone(), &[]));
-                        d.child(match note_short {
+                        let short = n.short.clone().filter(|_| fit.note == crate::strip_fit::NoteForm::Short);
+                        d.child(match short {
+                            // M6: the key alone, whole, when not even the short form fits.
+                            None if fit.note == crate::strip_fit::NoteForm::Key => note.child(
+                                div()
+                                    .debug_selector(|| "strip-note-key".into())
+                                    .flex_none()
+                                    .whitespace_nowrap()
+                                    .child(n.parts().1.to_string()),
+                            ),
                             None => note
                                 .line_clamp(NOTE_LINES)
                                 .text_ellipsis()
@@ -3912,7 +4052,7 @@ impl TerminalView {
                                 ),
                         })
                     })
-                    .when(serial_live, |d| {
+                    .when(serial_live && fit.serial, |d| {
                         d.child(
                             div()
                                 .id("send-break")
@@ -3933,20 +4073,15 @@ impl TerminalView {
                                     window.focus(&this.focus, cx);
                                 }))
                                 .child(crate::assets::icon("bolt", 11.0, color::TEXT_SECONDARY))
-                                .child("Send BREAK")
+                                .child(crate::strip_fit::words::send_break())
                                 .child(
                                     div()
                                         .text_color(c(color::TEXT_TERTIARY))
-                                        .child(crate::platform::key("⌘⌥B", "Ctrl+Shift+F9")),
+                                        .child(serial_key),
                                 ),
                         )
                     })
-                    .when(saved_live, |d| {
-                        let label = self
-                            .saved_password
-                            .as_ref()
-                            .map(|p| p.label.clone())
-                            .unwrap_or_default();
+                    .when_some(saved_label.filter(|_| fit.saved), |d, label| {
                         d.child(
                             div()
                                 .id("send-saved-password")
@@ -3963,7 +4098,10 @@ impl TerminalView {
                                 .text_size(px(11.0))
                                 .text_color(c(color::TEXT))
                                 .tooltip(crate::files_panel::tip(
-                                    "Types the saved password of this credential once, in clear text. Never sent by itself.",
+                                    myxterm_l10n::tr!(
+                                        safety,
+                                        "Types the saved password of this credential once, in clear text. Never sent by itself."
+                                    ),
                                     &[],
                                 ))
                                 .on_click(cx.listener(|this, _, window, cx| {
@@ -3971,20 +4109,20 @@ impl TerminalView {
                                     window.focus(&this.focus, cx);
                                 }))
                                 .child(crate::assets::icon("key", 11.0, color::WARN))
-                                .child(format!("Send saved password \u{201c}{label}\u{201d}"))
+                                .child(crate::strip_fit::words::send_saved(&label))
                                 .child(
                                     div()
                                         .text_color(c(color::WARN))
-                                        .child("unencrypted"),
+                                        .child(crate::strip_fit::words::unencrypted()),
                                 )
                                 .child(
                                     div()
                                         .text_color(c(color::TEXT_TERTIARY))
-                                        .child(crate::platform::key("⌘⌥P", "Ctrl+Shift+F8")),
+                                        .child(saved_key),
                                 ),
                         )
                     })
-                    .when(pane_buttons, |d| {
+                    .when(fit.buttons, |d| {
                         d.child(
                             div()
                                 .flex()
@@ -3995,10 +4133,10 @@ impl TerminalView {
                                     d.child(
                                         Self::pane_button("pane-split-r", "split-right", focused)
                                             .tooltip(crate::files_panel::tip(
-                                                "Split right",
+                                                myxterm_l10n::tr!(ctx = "pane", "Split right"),
                                                 crate::platform::keys(
                                                     &["⌘", "D"],
-                                                    &["Alt", "Shift", "="],
+                                                    &["Alt", "Shift", "="], // l10n: not-ui key names
                                                 ),
                                             ))
                                             .on_click(cx.listener(|_, _, _, cx| {
@@ -4008,10 +4146,10 @@ impl TerminalView {
                                     .child(
                                         Self::pane_button("pane-split-d", "split-down", focused)
                                             .tooltip(crate::files_panel::tip(
-                                                "Split down",
+                                                myxterm_l10n::tr!(ctx = "pane", "Split down"),
                                                 crate::platform::keys(
                                                     &["⇧", "⌘", "D"],
-                                                    &["Alt", "Shift", "-"],
+                                                    &["Alt", "Shift", "-"], // l10n: not-ui key names
                                                 ),
                                             ))
                                             .on_click(cx.listener(|_, _, _, cx| {
@@ -4022,10 +4160,10 @@ impl TerminalView {
                                 .child(
                                     Self::pane_button("pane-close", "close", focused)
                                         .tooltip(crate::files_panel::tip(
-                                            "Close pane",
+                                            myxterm_l10n::tr!("Close pane"),
                                             crate::platform::keys(
                                                 &["⌘", "W"],
-                                                &["Ctrl", "Shift", "W"],
+                                                &["Ctrl", "Shift", "W"], // l10n: not-ui key names
                                             ),
                                         ))
                                         .on_click(cx.listener(|_, _, _, cx| {
@@ -4047,7 +4185,7 @@ impl TerminalView {
                             .when(focused, |d| {
                                 d.child(crate::assets::icon("keyboard", 12.0, color::ACCENT))
                                     .tooltip(crate::files_panel::tip(
-                                        "Keyboard input goes to this pane",
+                                        myxterm_l10n::tr!("Keyboard input goes to this pane"),
                                         &[],
                                     ))
                             }),
@@ -4113,6 +4251,8 @@ impl TerminalView {
     }
 
     fn overlay(&self) -> Option<impl IntoElement> {
+        // The English title and body under an unreviewed translation of the paste card (review M7).
+        let mut original: Option<(String, String)> = None;
         // (title, body, the full target in monospace, hint)
         let (title, body, detail, hint): (String, String, Option<String>, String) = if let Some(
             card,
@@ -4124,71 +4264,100 @@ impl TerminalView {
                 .split_once(':')
                 .map_or("", |(s, _)| s)
                 .to_ascii_lowercase();
-            let copy = "C: copy address";
+            // Link cards are safety text: a reviewed translation or English, with the key names inside each message.
             match &card.action {
                     LinkAction::Confirm(why) => (
                         match why {
-                            Why::Scheme => format!("Open this {scheme}: link?"),
-                            Why::TextDiffers => "The text and the link go to different places".into(),
-                            Why::OddAuthority => "Check this address before opening it".into(),
-                            Why::PlainText => "Open this web address?".into(),
-                        },
-                        match why {
-                            Why::Scheme => "It opens in the app your system uses for it. It goes to:".into(),
-                            Why::TextDiffers => format!(
-                                "The text on screen says \u{201c}{}\u{201d}, but the link goes to:",
-                                card.text.trim()
-                            ),
+                            Why::Scheme => {
+                                myxterm_l10n::tr!(safety, "Open this {scheme}: link?", scheme = scheme)
+                            }
+                            Why::TextDiffers => myxterm_l10n::tr!(
+                                safety,
+                                "The text and the link go to different places"
+                            )
+                            .into(),
                             Why::OddAuthority => {
-                                "The address hides its real host (user info or escaped characters). It goes to:"
-                                    .into()
+                                myxterm_l10n::tr!(safety, "Check this address before opening it").into()
                             }
                             Why::PlainText => {
-                                "It was found in the text; the program didn't mark it as a link. It opens in your browser:"
-                                    .into()
+                                myxterm_l10n::tr!(safety, "Open this web address?").into()
                             }
                         },
+                        match why {
+                            Why::Scheme => myxterm_l10n::tr!(
+                                safety,
+                                "It opens in the app your system uses for it. It goes to:"
+                            )
+                            .into(),
+                            Why::TextDiffers => myxterm_l10n::tr!(
+                                safety,
+                                "The text on screen says \u{201c}{text}\u{201d}, but the link goes to:",
+                                text = card.text.trim()
+                            ),
+                            Why::OddAuthority => myxterm_l10n::tr!(
+                                safety,
+                                "The address hides its real host (user info or escaped characters). It goes to:"
+                            )
+                            .into(),
+                            Why::PlainText => myxterm_l10n::tr!(
+                                safety,
+                                "It was found in the text; the program didn't mark it as a link. It opens in your browser:"
+                            )
+                            .into(),
+                        },
                         Some(card.uri.clone()),
-                        format!("Enter: open   ·   {copy}   ·   Esc: cancel"),
+                        myxterm_l10n::tr!(safety, "Enter: open   ·   C: copy address   ·   Esc: cancel")
+                            .into(),
                     ),
                     LinkAction::CopyFirst => (
-                        format!("Unknown kind of link ({scheme}:)"),
-                        "MyXterm doesn't know what opens this. Copy it, or open it with your system's handler:"
-                            .into(),
+                        myxterm_l10n::tr!(safety, "Unknown kind of link ({scheme}:)", scheme = scheme),
+                        myxterm_l10n::tr!(
+                            safety,
+                            "MyXterm doesn't know what opens this. Copy it, or open it with your system's handler:"
+                        )
+                        .into(),
                         Some(card.uri.clone()),
-                        format!("{copy}   ·   O: open with the system handler   ·   Esc: close"),
+                        myxterm_l10n::tr!(
+                            safety,
+                            "C: copy address   ·   O: open with the system handler   ·   Esc: close"
+                        )
+                        .into(),
                     ),
                     LinkAction::Reveal(path) => (
-                        crate::platform::key("Show this file in Finder?", "Show this file in the file manager?")
-                            .into(),
-                        "The file is selected in a window; it is never opened or run from here.".into(),
+                        crate::platform::key(
+                            myxterm_l10n::tr!(safety, "Show this file in Finder?"),
+                            myxterm_l10n::tr!(safety, "Show this file in the file manager?"),
+                        )
+                        .into(),
+                        myxterm_l10n::tr!(
+                            safety,
+                            "The file is selected in a window; it is never opened or run from here."
+                        )
+                        .into(),
                         Some(path.display().to_string()),
-                        format!("Enter: show   ·   {copy}   ·   Esc: cancel"),
+                        myxterm_l10n::tr!(safety, "Enter: show   ·   C: copy address   ·   Esc: cancel")
+                            .into(),
                     ),
                     LinkAction::Refuse(why) => (
-                        "This link isn't opened".into(),
+                        myxterm_l10n::tr!(safety, "This link isn't opened").into(),
                         format!("{}{}.", why[..1].to_uppercase(), &why[1..]),
                         Some(card.uri.clone()),
-                        format!("{copy}   ·   Esc: close"),
+                        myxterm_l10n::tr!(safety, "C: copy address   ·   Esc: close").into(),
                     ),
                     LinkAction::Open => return None,
                 }
         } else if let Some(p) = &self.pending_paste {
-            let lines = p.check.lines;
-            let mut body =
-                crate::admin::paste_card_body(lines, p.check.breaks > 0, p.prod, p.admin);
-            if p.mirrored {
-                body.push_str(" Multi-input sent it from another pane.");
-            }
-            if p.check.hidden > 0 {
-                body.push_str(&format!(" It contains {} hidden or control character{} (zero-width, bidi or control codes).", p.check.hidden, if p.check.hidden == 1 { "" } else { "s" }));
-            }
-            (
-                "Confirm paste".into(),
-                body,
-                None,
-                "Enter: paste   ·   Esc: cancel".into(),
-            )
+            // The card's words (APP-111): a safety surface, with the English original under an unreviewed draft.
+            let card = crate::admin::paste_card(
+                p.check.lines,
+                p.check.breaks > 0,
+                p.prod,
+                p.admin,
+                p.mirrored,
+                p.check.hidden,
+            );
+            original = card.original.map(|o| (o.title, o.body));
+            (card.text.title, card.text.body, None, card.text.hint)
         } else {
             return None;
         };
@@ -4227,6 +4396,15 @@ impl TerminalView {
                         .text_color(c(color::TEXT))
                         .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
                         .child(div().text_color(c(color::TEXT_SECONDARY)).child(body))
+                        .when_some(original, |d, (t, b)| {
+                            d.child(
+                                div()
+                                    .id("paste-original")
+                                    .max_h(px(120.0))
+                                    .overflow_y_scroll()
+                                    .child(crate::lang::original_block(Some(t), vec![b])),
+                            )
+                        })
                         .when_some(detail, |d, t| {
                             // The whole target, wrapped, in the terminal font: what opens is what you read.
                             d.child(
@@ -4258,17 +4436,20 @@ impl TerminalView {
         let (uri, hint) = match &self.link_focus {
             Some((links, i)) => (
                 links[*i].uri.as_str(),
-                Some(format!(
-                    "Link {} of {}   ·   Tab: next   ·   Enter: open   ·   C: copy   ·   Esc: done",
-                    i + 1,
-                    links.len()
+                Some(myxterm_l10n::tr!(
+                    "Link {n} of {total}   ·   Tab: next   ·   Enter: open   ·   C: copy   ·   Esc: done",
+                    n = i + 1,
+                    total = links.len()
                 )),
             ),
             None => (self.hover_link.as_ref()?.uri.as_str(), None),
         };
         let shown = myxterm_terminal::links::display(uri, 140);
         let (head, host, tail) = split_host(&shown);
-        let open_hint = crate::platform::key("⌘-click to open", "Ctrl+click to open");
+        let open_hint = crate::platform::key(
+            myxterm_l10n::tr!("⌘-click to open"),
+            myxterm_l10n::tr!("Ctrl+click to open"),
+        );
         let plate = self.plate_bounds.clone();
         Some(
             div()
@@ -4435,7 +4616,7 @@ impl Render for TerminalView {
             .flex()
             .flex_col()
             .size_full()
-            .child(self.identity_strip(focused, cx))
+            .child(self.identity_strip(focused, window, cx))
             .when_some(self.notes_bar(cx), |d, bar| d.child(bar))
             .child(
                 div()
@@ -4611,11 +4792,12 @@ impl TerminalView {
     fn reconnect_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let link = &self.link;
         let (state, state_col) = match link.phase() {
+            // l10n: not-ui state plates stay English in every language
             Phase::Failed => ("RECONNECT FAILED", color::ERROR),
-            Phase::Reconnecting => ("RECONNECTING", color::ACCENT),
-            _ if link.is_by_user() => ("DISCONNECTED", color::TEXT_SECONDARY),
-            _ if self.identity.is_stream() => ("DISCONNECTED", color::WARN),
-            _ => ("EXITED", color::WARN),
+            Phase::Reconnecting => ("RECONNECTING", color::ACCENT), // l10n: not-ui state plate
+            _ if link.is_by_user() => ("DISCONNECTED", color::TEXT_SECONDARY), // l10n: not-ui state plate
+            _ if self.identity.is_stream() => ("DISCONNECTED", color::WARN), // l10n: not-ui state plate
+            _ => ("EXITED", color::WARN), // l10n: not-ui state plate
         };
         let dest = self.identity.default_title();
         let armed = link
@@ -4624,17 +4806,21 @@ impl TerminalView {
         let (detail, detail_col) = match armed {
             Some(text) => (text, color::PROD_TEXT),
             None => match (link.error(), link.reason()) {
-                (Some(e), _) => (format!("Couldn't reconnect: {e}"), color::ERROR),
+                (Some(e), _) => (
+                    myxterm_l10n::tr!("Couldn't reconnect: {e}", e = e),
+                    color::ERROR,
+                ),
                 (None, _) if link.is_by_user() => (
-                    crate::reconnect::BY_USER_BAR.to_string(),
+                    crate::reconnect::by_user_bar().to_string(),
                     color::TEXT_SECONDARY,
                 ),
                 (None, Some(r)) => (r.to_string(), color::TEXT_SECONDARY),
-                (None, None) if self.identity.is_stream() => {
-                    ("The connection closed.".to_string(), color::TEXT_SECONDARY)
-                }
+                (None, None) if self.identity.is_stream() => (
+                    myxterm_l10n::tr!("The connection closed.").to_string(),
+                    color::TEXT_SECONDARY,
+                ),
                 (None, None) => (
-                    "The process in this pane has exited.".to_string(),
+                    myxterm_l10n::tr!("The process in this pane has exited.").to_string(),
                     color::TEXT_SECONDARY,
                 ),
             },
@@ -4708,21 +4894,19 @@ impl TerminalView {
                     .child(detail),
             )
             .when(attempts > 0 && link.phase() == Phase::Dropped, |d| {
-                d.child(
-                    div()
-                        .flex_none()
-                        .text_color(c(color::TEXT_TERTIARY))
-                        .child(format!(
-                            "after {attempts} reconnect{}",
-                            if attempts == 1 { "" } else { "s" }
-                        )),
-                )
+                d.child(div().flex_none().text_color(c(color::TEXT_TERTIARY)).child(
+                    myxterm_l10n::trn!(
+                        n = attempts,
+                        one = "after {n} reconnect",
+                        other = "after {n} reconnects"
+                    ),
+                ))
             })
             .when(prod, |d| d.child(crate::workspace::env_plate("prod", true)))
             .on_key_down(cx.listener(Self::bar_key))
             .child(button(
                 "rc-reconnect",
-                "Reconnect",
+                myxterm_l10n::tr!(button, ctx = "reconnect bar", "Reconnect"),
                 "R",
                 Ask::Reconnect,
                 &self.bar_focus[0],
@@ -4730,7 +4914,7 @@ impl TerminalView {
             ))
             .child(button(
                 "rc-duplicate",
-                "Duplicate as new tab",
+                myxterm_l10n::tr!(button, "Duplicate as new tab"),
                 "N",
                 Ask::Duplicate,
                 &self.bar_focus[1],
@@ -4738,7 +4922,7 @@ impl TerminalView {
             ))
             .child(button(
                 "rc-close",
-                "Close",
+                myxterm_l10n::tr!(button, ctx = "reconnect bar", "Close"),
                 crate::platform::key("⌘W", "Ctrl+Shift+W"),
                 Ask::Close,
                 &self.bar_focus[2],
@@ -4835,7 +5019,7 @@ fn ctrl_page_tabs() -> bool {
 /// The terminal's key context: `Terminal`, plus [`CTRL_PAGE_TO_PROGRAM`] while the tab keys are turned off.
 fn terminal_key_context(ctrl_page_tabs: bool) -> gpui::KeyContext {
     let mut kc = gpui::KeyContext::default();
-    kc.add("Terminal");
+    kc.add("Terminal"); // l10n: not-ui key context name
     if !ctrl_page_tabs {
         kc.add(CTRL_PAGE_TO_PROGRAM);
     }
@@ -5555,30 +5739,9 @@ fn paint_text(
 /// Side of a strip pane button (APP_REVIEW_R1 #5: 20–24 px targets).
 const PANE_BUTTON: f32 = 20.0;
 
-/// What the identity strip shows besides the pane buttons, for deciding whether they fit.
-#[derive(Clone, Copy, Debug, Default)]
-struct StripContent {
-    text_chars: usize,
-    env: bool,
-    kind: bool,
-    local: bool,
-    telnet: bool,
-    state: bool,
-    /// `Some(failed)` while logging.
-    log: Option<bool>,
-    note_chars: usize,
-    serial: bool,
-    /// The LEGACY plate (#346).
-    legacy: bool,
-    /// The LAN plate (issue #335).
-    lan: bool,
-    /// The "Send saved password" button's label length (0 when it isn't shown).
-    saved_chars: usize,
-}
-
 /// A strip note's text size and line height: two lines of it fit the strip's height (BUG-087), so a note that wraps never
 /// makes the strip, or the terminal under it, change size.
-const NOTE_TEXT: f32 = 11.0;
+const NOTE_TEXT: f32 = crate::strip_fit::NOTE_TEXT;
 const NOTE_LINES: usize = 2;
 const NOTE_LINE: f32 = size::IDENTITY_STRIP / NOTE_LINES as f32;
 
@@ -5600,98 +5763,33 @@ fn legacy_mark(
         .join(", ");
     if !used.is_empty() {
         return Some((
-            "LEGACY IN USE",
-            format!(
-                "Weaker, legacy algorithms are in use on this connection: {}. Allowed for this session in Edit session > Advanced SSH.",
-                used.join(", ")
+            "LEGACY IN USE", // l10n: not-ui a plate: English in every language
+            myxterm_l10n::tr!(
+                safety,
+                "Weaker, legacy algorithms are in use on this connection: {names}. Allowed for this session in Edit session > Advanced SSH.",
+                names = used.join(", ")
             ),
         ));
     }
     if allowed.is_off() {
         return None;
     }
-    let how = if builtin {
-        "None was needed on this connection so far."
-    } else {
-        "System OpenSSH doesn't report which ones it negotiated."
-    };
     Some((
-        "LEGACY ALLOWED",
-        format!("Legacy algorithms allowed for this session: {names}. {how}"),
+        "LEGACY ALLOWED", // l10n: not-ui a plate: English in every language
+        if builtin {
+            myxterm_l10n::tr!(
+                safety,
+                "Legacy algorithms allowed for this session: {names}. None was needed on this connection so far.",
+                names = names
+            )
+        } else {
+            myxterm_l10n::tr!(
+                safety,
+                "Legacy algorithms allowed for this session: {names}. System OpenSSH doesn't report which ones it negotiated.",
+                names = names
+            )
+        },
     ))
-}
-
-/// Width the strip needs without the pane buttons, in logical px. Estimates from the 12 px UI and mono faces
-/// (JetBrains Mono advances 0.6 em); a little generous so the buttons go before the text could be cut.
-fn strip_needs(s: &StripContent) -> f32 {
-    const CHAR: f32 = 7.3;
-    const GAP: f32 = 8.0;
-    let mut w = 16.0 + 14.0 + s.text_chars as f32 * CHAR;
-    let mut items = 2.0;
-    let mut add = |px_: f32| {
-        w += px_;
-        items += 1.0;
-    };
-    if s.env {
-        add(64.0);
-    }
-    if s.kind {
-        add(48.0);
-    }
-    if s.local {
-        add(52.0);
-    }
-    if s.telnet {
-        add(170.0);
-    }
-    if s.state {
-        add(104.0);
-    }
-    match s.log {
-        Some(false) => add(40.0),
-        Some(true) => add(300.0),
-        None => {}
-    }
-    if s.note_chars > 0 {
-        add(s.note_chars as f32 * 6.8);
-    }
-    if s.serial {
-        add(150.0);
-    }
-    if s.legacy {
-        add(112.0);
-    }
-    if s.lan {
-        add(80.0);
-    }
-    if s.saved_chars > 0 {
-        add(260.0 + s.saved_chars as f32 * 6.8);
-    }
-    w + items * GAP
-}
-
-/// Whether the split and close buttons fit beside everything else on a strip `width` px wide.
-fn pane_buttons_fit(width: f32, s: &StripContent) -> bool {
-    width >= strip_needs(s) + PANE_BUTTONS
-}
-
-/// Width of the split and close buttons with their gaps.
-const PANE_BUTTONS: f32 = 3.0 * PANE_BUTTON + 2.0 * 2.0 + 8.0;
-
-/// Average advance of the 11 px UI face (the PROD note's 53 characters take about 350 px), and what wrapping at a
-/// word break can leave unused on the first line.
-const NOTE_CHAR: f32 = 6.6;
-const NOTE_WRAP_SLACK: f32 = 48.0;
-
-/// Whether a note of `chars` characters fits on the two lines a strip `width` px wide leaves it (BUG-087). Uses
-/// [`strip_needs`], which is generous, so a note close to the limit takes its short form rather than being cut.
-fn note_fits(width: f32, s: &StripContent, buttons: bool, chars: usize) -> bool {
-    let others = StripContent {
-        note_chars: 0,
-        ..*s
-    };
-    let room = width - strip_needs(&others) - if buttons { PANE_BUTTONS } else { 0.0 } - 8.0;
-    chars as f32 * NOTE_CHAR + NOTE_WRAP_SLACK <= room * NOTE_LINES as f32
 }
 
 /// What the identity strip leads with, and its band (PREMIUM_R3 T1, T3).
@@ -6546,7 +6644,7 @@ mod tests {
         let src = include_str!("terminal_view.rs");
         let code = src.split("#[cfg(test)]\nmod tests").next().unwrap_or(src);
         let strip = code
-            .find(".child(self.identity_strip(focused, cx))")
+            .find(".child(self.identity_strip(focused, window, cx))")
             .expect("strip");
         let bar = code.find(".when_some(self.notes_bar(cx)").expect("bar");
         let term = code.find(".id(\"terminal\")").expect("terminal");
@@ -6787,16 +6885,23 @@ mod pane_tests {
         let (label, tip) = legacy_mark(&on, Some(&used), true).expect("in use");
         assert_eq!(label, "LEGACY IN USE");
         assert!(tip.contains("MAC hmac-sha1"), "{tip}");
-        let base = StripContent {
-            text_chars: 20,
-            kind: true,
+        // Room is kept for it: it never ends under the pane buttons.
+        let base = crate::strip_fit::Parts {
+            text: "admin@fw-edge-01.lab",
+            kind: Some("SSH"),
             ..Default::default()
         };
+        let m = &mut crate::strip_fit::tests::Fixed;
         assert!(
-            strip_needs(&StripContent {
-                legacy: true,
-                ..base
-            }) > strip_needs(&base) + 100.0
+            crate::strip_fit::measure(
+                m,
+                &crate::strip_fit::Parts {
+                    legacy: Some(label),
+                    ..base.clone()
+                }
+            )
+            .base
+                > crate::strip_fit::measure(m, &base).base + 80.0
         );
         // Drawn as its own plate, after the text and before the notes (never inside the detail that gives way).
         let src = include_str!("terminal_view.rs");
@@ -6811,12 +6916,23 @@ mod pane_tests {
     /// detail that gives way, never behind a setting), from the live listeners or the system-ssh request.
     #[test]
     fn the_strip_marks_network_listeners() {
-        let base = StripContent {
-            text_chars: 20,
-            kind: true,
+        let base = crate::strip_fit::Parts {
+            text: "admin@fw-edge-01.lab",
+            kind: Some("SSH"),
             ..Default::default()
         };
-        assert!(strip_needs(&StripContent { lan: true, ..base }) > strip_needs(&base) + 60.0);
+        let m = &mut crate::strip_fit::tests::Fixed;
+        assert!(
+            crate::strip_fit::measure(
+                m,
+                &crate::strip_fit::Parts {
+                    lan: Some("LAN"),
+                    ..base.clone()
+                }
+            )
+            .base
+                > crate::strip_fit::measure(m, &base).base + 30.0
+        );
         let src = include_str!("terminal_view.rs");
         let strip = &src[src.find("fn identity_strip").unwrap()
             ..src.find("fn strip_button").unwrap_or(src.len())];
@@ -6832,34 +6948,38 @@ mod pane_tests {
     /// APP_REVIEW_R1 #5: in a narrow pane the split and close buttons go first; the identity text always stays.
     #[test]
     fn pane_buttons_collapse_before_the_identity_text() {
+        use crate::strip_fit::{Parts, fit, measure, tests::Fixed};
         // "admin@fw-edge-01 · built-in SSH (verified)", PROD.
-        let prod_ssh = StripContent {
-            text_chars: 42,
-            env: true,
-            kind: true,
-            ..Default::default()
+        let prod_ssh = Parts {
+            env: Some("PROD"),
+            text: "admin@fw-edge-01",
+            kind: Some("SSH"),
+            ..Parts::default()
         };
-        let needs = strip_needs(&prod_ssh);
-        assert!(needs > 42.0 * 7.0, "the text is counted");
-        assert!(pane_buttons_fit(1200.0, &prod_ssh));
-        assert!(!pane_buttons_fit(needs + 20.0, &prod_ssh));
-        assert!(pane_buttons_fit(
-            needs + 3.0 * PANE_BUTTON + 12.0,
-            &prod_ssh
-        ));
+        let w = measure(&mut Fixed, &prod_ssh);
+        assert!(w.base > 16.0 * 7.0, "the text is counted");
+        assert!(fit(1200.0, &w).buttons);
+        assert!(!fit(w.base + 20.0, &w).buttons);
+        assert!(fit(w.base + crate::strip_fit::PANE_BUTTONS, &w).buttons);
         // A failed log with its buttons takes more room: the pane buttons yield to it.
-        let failed = StripContent {
-            log: Some(true),
-            ..prod_ssh
-        };
-        assert!(strip_needs(&failed) > needs + 250.0);
-        assert!(!pane_buttons_fit(needs + 100.0, &failed));
+        let failed = measure(
+            &mut Fixed,
+            &Parts {
+                log: Some((true, false)),
+                ..prod_ssh.clone()
+            },
+        );
+        assert!(failed.log > 100.0);
+        assert!(!fit(w.base + 100.0, &failed).buttons);
         // So does the telnet / serial "Send saved password" button.
-        let saved = StripContent {
-            saved_chars: 12,
-            ..prod_ssh
-        };
-        assert!(strip_needs(&saved) > needs + 260.0);
+        let saved = measure(
+            &mut Fixed,
+            &Parts {
+                saved: Some(("ops-admin", "Ctrl+Shift+F8")),
+                ..prod_ssh
+            },
+        );
+        assert!(saved.saved > 200.0);
         // Buttons are 20–24 px targets.
         assert!((20.0..=24.0).contains(&PANE_BUTTON));
     }
@@ -7041,8 +7161,8 @@ mod strip_ui_tests {
                 assert!(inside(key, note), "{what}: key {key:?} note {note:?}");
                 assert!(key.top() >= short.bottom(), "{what}: the key is under it");
                 // Drawn on one line each, as wide as the text: nothing cut.
-                let text = n.short.expect("a short form");
-                let (_, natural) = shape(cx, text, None);
+                let text = n.short.clone().expect("a short form");
+                let (_, natural) = shape(cx, &text, None);
                 assert!(short.size.width >= natural.floor(), "{what}: {text} whole");
                 let (_, natural) = shape(cx, n.parts().1, None);
                 assert!(key.size.width >= natural.floor(), "{what}: key whole");
@@ -7150,10 +7270,12 @@ mod strip_ui_tests {
         // QA's pane was about 67 columns with the Files dock open: a window about 1180 px wide. Narrower still, a
         // short host. (Who and where is never cut, so a pane too narrow for it and two lines of note can't show
         // both.)
+        // `short` per platform (Windows/Linux, macOS): measured widths (APP-111 review M6) keep the whole note where
+        // two lines of it fit, and macOS's key ("use ⌘V") is shorter than "use Ctrl+Shift+V".
         for (width, who, short) in [
-            (1180.0, "ops@127.0.0.1", false),
-            (1180.0, "admin@fw-edge-01.dc2.example.net", true),
-            (1024.0, "ops@127.0.0.1", true),
+            (1180.0, "ops@127.0.0.1", [false, false]),
+            (1180.0, "admin@fw-edge-01.dc2.example.net", [true, false]),
+            (1024.0, "ops@127.0.0.1", [true, true]),
         ] {
             let (term, cx) = prod_ssh_pane(cx, who, width);
             let grid = term.read_with(cx, |t, _| t.grid_size());
@@ -7168,7 +7290,7 @@ mod strip_ui_tests {
                 check_strip(cx, &what, mac);
                 assert_eq!(
                     cx.debug_bounds("strip-note-short").is_some(),
-                    short,
+                    short[usize::from(mac)],
                     "{what}: the short form"
                 );
                 assert_eq!(
@@ -7183,25 +7305,40 @@ mod strip_ui_tests {
     /// BUG-087: the PROD note takes its short form only when two lines of what the strip leaves it are too few.
     #[test]
     fn the_prod_note_is_shortened_only_when_two_lines_are_too_few() {
-        let prod_ssh = |host: &str| StripContent {
-            text_chars: host.chars().count(),
-            env: true,
-            kind: true,
-            ..StripContent::default()
+        use crate::strip_fit::{NoteForm, NoteText, Parts, fit, measure, tests::Fixed};
+        let n = prod_paste_note(false);
+        let long = n.display();
+        let prod_ssh = |host: &'static str| Parts {
+            env: Some("PROD"),
+            text: host,
+            kind: Some("SSH"),
+            ..Parts::default()
         };
-        let chars = prod_paste_note(false).text.chars().count();
-        // QA's pane (about 540 px) with a short host: two lines; a long host there, or a 384 px pane: short form.
-        assert!(note_fits(540.0, &prod_ssh("ops@127.0.0.1"), false, chars));
-        let long = prod_ssh("admin@fw-edge-01.dc2.example.net");
-        assert!(!note_fits(540.0, &long, false, chars));
-        assert!(!note_fits(384.0, &prod_ssh("ops@127.0.0.1"), false, chars));
-        // Room taken by the pane buttons counts.
-        let short = prod_ssh("ops@127.0.0.1");
+        let with_note = |p: Parts<'static>, long: &str| {
+            measure(
+                &mut Fixed,
+                &Parts {
+                    note: Some(NoteText {
+                        long,
+                        short: n.short.as_deref(),
+                        key: n.parts().1,
+                    }),
+                    ..p
+                },
+            )
+        };
+        let short_host = with_note(prod_ssh("ops@127.0.0.1"), &long);
+        let long_host = with_note(prod_ssh("admin@fw-edge-01.dc2.example.net"), &long);
+        // A pane of about 540 px with a short host: two lines; a long host there, or a 384 px pane: short form.
+        assert_eq!(fit(540.0, &short_host).note, NoteForm::Long);
+        assert_eq!(fit(540.0, &long_host).note, NoteForm::Short);
+        assert_eq!(fit(384.0, &short_host).note, NoteForm::Short);
+        // The pane buttons go before the note shortens.
         let edge = (300..900)
             .map(|w| w as f32)
-            .find(|w| note_fits(*w, &short, false, chars))
+            .find(|w| fit(*w, &short_host).note == NoteForm::Long)
             .expect("fits somewhere");
-        assert!(!note_fits(edge, &short, true, chars));
+        assert!(!fit(edge, &short_host).buttons);
     }
 
     /// The part of the note that is never cut is the key, with "use".
@@ -7481,7 +7618,7 @@ mod type_ahead_tests {
         type_line(&term, cx, "uptime", false);
         tx.try_send(Request::Failed(Failure::Other {
             message: "connection refused".into(),
-            category: "network",
+            kind: myxterm_ssh::ErrorKind::Network,
         }))
         .expect("queue");
         settle(cx);
@@ -7517,7 +7654,7 @@ mod type_ahead_tests {
         let n = notes(&term, cx);
         assert_eq!(
             n.iter()
-                .filter(|t| **t == REMOTE_COMMAND_TYPE_AHEAD)
+                .filter(|t| **t == remote_command_type_ahead())
                 .count(),
             1,
             "said once: {n:?}"

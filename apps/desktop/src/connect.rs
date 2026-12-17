@@ -1,6 +1,7 @@
 //! Quick connect / paste-to-connect parsing (UI_SPEC §15). Turns user text into a validated SSH target and a
 //! structured argument vector for the system `ssh` (v0.1 transport; russh replaces it in M06). Nothing here runs a shell.
 
+use myxterm_l10n::tr;
 use myxterm_sessions::{Entry, ProxyKind, SshOptions, X11Forward};
 use myxterm_terminal::Command;
 
@@ -183,12 +184,16 @@ impl SshTarget {
         if !self.has_proxy() {
             return Ok(None);
         }
-        let exe = std::env::current_exe()
-            .map_err(|e| format!("can't find MyXterm's own program for the proxy helper: {e}"))?;
+        let exe = std::env::current_exe().map_err(|e| {
+            tr!(
+                "can't find MyXterm's own program for the proxy helper: {e}",
+                e = e
+            )
+        })?;
         let exe = quote_program(&exe)?;
         if let Some(p) = &o.proxy {
             if !myxterm_sessions::valid_proxy_host(&p.host) || p.port == 0 {
-                return Err("invalid proxy host or port".into());
+                return Err(tr!("invalid proxy host or port").into());
             }
             let kind = match p.kind {
                 ProxyKind::Socks5 => "socks5",
@@ -202,17 +207,17 @@ impl SshTarget {
         // Not verified on Windows yet (cmd.exe quoting, no exec): refused there until a Windows CI job runs it
         // (SSH_PROXIES_R2 S1). The built-in engine runs a ProxyCommand on every OS without any shell.
         if cfg!(windows) {
-            return Err(
+            return Err(tr!(
                 "a proxy command with the system OpenSSH engine isn't supported on Windows yet: use the built-in engine"
-                    .into(),
-            );
+            )
+            .into());
         }
         myxterm_sessions::validate_proxy_command(&o.proxy_command)?;
         let user = self
             .user
             .clone()
             .or_else(local_user)
-            .ok_or("no user name for %r: set Username in the session")?;
+            .ok_or(tr!("no user name for %r: set Username in the session"))?;
         let argv = myxterm_ssh::proxy::fill_user(&o.proxy_command, &user)?;
         let hex = myxterm_ssh::proxy::encode_argv(&argv)?;
         Ok(Some(format!("{exe} --proxy-exec {hex} %h %p")))
@@ -233,7 +238,7 @@ impl SshTarget {
         let o = &self.options;
         let mut opt = |k: &str, v: String| args.extend(["-o".to_string(), format!("{k}={v}")]);
         if o.compression {
-            opt("Compression", "yes".into());
+            opt("Compression", "yes".into()); // l10n: not-ui ssh option name
         }
         let x11 = self.system_x11();
         let mut env = Vec::new();
@@ -401,6 +406,18 @@ pub struct SystemX11 {
     pub start_xquartz: bool,
 }
 
+/// The dim lines drawn into the terminal grid before a system-ssh session: English ASCII in every UI language, like
+/// the remote text around them (review M9).
+fn grid_notice_available(name: &str, line: &str) -> String {
+    // l10n: not-ui drawn into the terminal grid
+    format!("X11 forwarding ({name}) to {line}.")
+}
+
+fn grid_notice_unavailable(reason: &str) -> String {
+    // l10n: not-ui drawn into the terminal grid
+    format!("X11 forwarding unavailable: {reason}. Connecting without it.")
+}
+
 impl SystemX11 {
     fn off() -> SystemX11 {
         SystemX11 {
@@ -425,7 +442,7 @@ impl SystemX11 {
             myxterm_ssh::X11Status::Available { display, .. } => SystemX11 {
                 mode,
                 display: Some(display.raw.clone()),
-                notice: Some(format!("X11 forwarding ({name}) to {}.", status.line())),
+                notice: Some(grid_notice_available(name, &status.line())),
                 start_xquartz: false,
             },
             myxterm_ssh::X11Status::Unavailable {
@@ -434,9 +451,7 @@ impl SystemX11 {
             } => SystemX11 {
                 mode,
                 display: None,
-                notice: Some(format!(
-                    "X11 forwarding unavailable: {reason}. Connecting without it."
-                )),
+                notice: Some(grid_notice_unavailable(reason)),
                 start_xquartz: *can_start_xquartz,
             },
         }
@@ -470,7 +485,7 @@ pub fn split_args(line: &str) -> Result<Vec<String>, String> {
                     match chars.next() {
                         Some(q) if q == ch => break,
                         Some(o) => word.push(o),
-                        None => return Err(format!("unclosed {ch} in the proxy command")),
+                        None => return Err(tr!("unclosed {ch} in the proxy command", ch = ch)),
                     }
                 }
             }
@@ -512,7 +527,7 @@ pub fn join_args(argv: &[String]) -> String {
 
 /// A ProxyCommand that fails without connecting (backstop for a proxy that can't be expressed; see `proxy_option`).
 const FAIL_CLOSED: &str = if cfg!(windows) {
-    "cmd.exe /c exit 1"
+    "cmd.exe /c exit 1" // l10n: not-ui shell command
 } else {
     "false"
 };
@@ -523,29 +538,36 @@ const FAIL_CLOSED: &str = if cfg!(windows) {
 /// to any shell inside quotes: letters, digits, space and `/ . _ - + , : @`. It is single-quoted on Unix and
 /// double-quoted on Windows (`\` allowed there; `%` and `"` refused, since cmd.exe would expand `%NAME%`).
 pub(crate) fn quote_program(exe: &std::path::Path) -> Result<String, String> {
-    let unusable = |why: &str| {
-        format!("MyXterm's program path {why}; use the built-in SSH engine for proxies")
-    };
     if !exe.is_absolute() {
-        return Err(unusable("isn't absolute"));
+        return Err(tr!(
+            "MyXterm's program path isn't absolute; use the built-in SSH engine for proxies"
+        )
+        .into());
     }
     if !exe.is_file() {
-        return Err(unusable(
-            "no longer exists (replaced by an update? restart MyXterm)",
-        ));
+        return Err(tr!(
+            "MyXterm's program path no longer exists (replaced by an update? restart MyXterm); use the built-in SSH engine for proxies"
+        )
+        .into());
     }
-    let s = exe.to_str().ok_or_else(|| unusable("isn't valid text"))?;
+    let s = exe.to_str().ok_or_else(|| {
+        tr!("MyXterm's program path isn't valid text; use the built-in SSH engine for proxies")
+    })?;
     let safe = |c: char| c.is_ascii_alphanumeric() || " /._-+,:@".contains(c);
     if cfg!(windows) {
         if !s.chars().all(|c| safe(c) || matches!(c, '\\' | '(' | ')')) {
-            return Err(unusable("has characters that can't be quoted safely"));
+            return Err(tr!(
+                "MyXterm's program path has characters that can't be quoted safely; use the built-in SSH engine for proxies"
+            )
+            .into());
         }
         return Ok(format!("\"{s}\""));
     }
     if !s.chars().all(safe) {
-        return Err(unusable(
-            "has characters that can't be quoted safely for every shell",
-        ));
+        return Err(tr!(
+            "MyXterm's program path has characters that can't be quoted safely for every shell; use the built-in SSH engine for proxies"
+        )
+        .into());
     }
     Ok(format!("'{s}'"))
 }
@@ -674,19 +696,19 @@ pub(crate) fn parse_destination(d: &str) -> Result<(Option<String>, String, Opti
     if let Some(u) = &user
         && !valid_user(u)
     {
-        return Err(format!("invalid user name `{u}`"));
+        return Err(tr!("invalid user name `{u}`", u = u));
     }
     let (host, port) = if let Some(inner) = rest.strip_prefix('[') {
         let (h, after) = inner
             .split_once(']')
-            .ok_or("unclosed `[` in IPv6 address")?;
+            .ok_or(tr!("unclosed `[` in IPv6 address"))?;
         let port = match after.strip_prefix(':') {
             Some(p) => Some(
                 p.parse::<u16>()
-                    .map_err(|_| format!("invalid port `{p}`"))?,
+                    .map_err(|_| tr!("invalid port `{p}`", p = p))?,
             ),
             None if after.is_empty() => None,
-            None => return Err("unexpected text after `]`".into()),
+            None => return Err(tr!("unexpected text after `]`").into()),
         };
         (h.to_string(), port)
     } else if rest.matches(':').count() == 1 {
@@ -695,14 +717,14 @@ pub(crate) fn parse_destination(d: &str) -> Result<(Option<String>, String, Opti
             h.to_string(),
             Some(
                 p.parse::<u16>()
-                    .map_err(|_| format!("invalid port `{p}`"))?,
+                    .map_err(|_| tr!("invalid port `{p}`", p = p))?,
             ),
         )
     } else {
         (rest.to_string(), None)
     };
     if !valid_host(&host) {
-        return Err(format!("invalid host `{host}`"));
+        return Err(tr!("invalid host `{host}`", host = host));
     }
     Ok((user, host, port))
 }
@@ -713,7 +735,7 @@ pub fn parse(input: &str) -> Result<SshTarget, String> {
     // Only the first line counts: a paste can never press Enter for the user.
     let line = input.lines().next().unwrap_or("").trim();
     if line.is_empty() {
-        return Err("type a host, e.g. admin@10.0.0.1".into());
+        return Err(tr!("type a host, e.g. admin@10.0.0.1").into());
     }
     if let Some(rest) = line.strip_prefix("ssh://") {
         let dest = rest.trim_end_matches('/');
@@ -738,39 +760,42 @@ pub fn parse(input: &str) -> Result<SshTarget, String> {
     while let Some(w) = it.next() {
         match *w {
             "-p" => {
-                let v = it.next().ok_or("-p needs a port")?;
-                t.port = Some(v.parse().map_err(|_| format!("invalid port `{v}`"))?);
+                let v = it.next().ok_or(tr!("-p needs a port"))?;
+                t.port = Some(v.parse().map_err(|_| tr!("invalid port `{v}`", v = v))?);
             }
-            "-l" => login = Some(it.next().ok_or("-l needs a user")?.to_string()),
+            "-l" => login = Some(it.next().ok_or(tr!("-l needs a user"))?.to_string()),
             "-J" => {
-                let v = it.next().ok_or("-J needs a jump host")?;
+                let v = it.next().ok_or(tr!("-J needs a jump host"))?;
                 for hop in v.split(',') {
                     parse_destination(hop)?;
                 }
                 t.jump = Some((*v).to_string());
             }
-            "-i" => t.identity_file = Some(it.next().ok_or("-i needs a key file")?.to_string()),
+            "-i" => {
+                t.identity_file = Some(it.next().ok_or(tr!("-i needs a key file"))?.to_string())
+            }
             "--" => {
                 dest = it.next().copied();
                 break;
             }
             w if w.starts_with('-') => {
-                return Err(format!(
-                    "option `{w}` isn't supported in quick connect (use a saved session)"
+                return Err(tr!(
+                    "option `{w}` isn't supported in quick connect (use a saved session)",
+                    w = w
                 ));
             }
             w => {
                 if dest.is_some() {
-                    return Err("a remote command isn't allowed in quick connect".into());
+                    return Err(tr!("a remote command isn't allowed in quick connect").into());
                 }
                 dest = Some(w);
             }
         }
     }
     if it.next().is_some() {
-        return Err("a remote command isn't allowed in quick connect".into());
+        return Err(tr!("a remote command isn't allowed in quick connect").into());
     }
-    let (user, host, port) = parse_destination(dest.ok_or("no destination host")?)?;
+    let (user, host, port) = parse_destination(dest.ok_or(tr!("no destination host"))?)?;
     t.host = host;
     t.user = user.or(login);
     if t.port.is_none() {
@@ -779,17 +804,36 @@ pub fn parse(input: &str) -> Result<SshTarget, String> {
     if let Some(u) = &t.user
         && !valid_user(u)
     {
-        return Err(format!("invalid user name `{u}`"));
+        return Err(tr!("invalid user name `{u}`", u = u));
     }
     Ok(t)
 }
 
-fn clean_text(what: &str, v: &str, max: usize) -> Result<(), String> {
+/// The free-text fields of a session that are checked for length and control characters.
+#[derive(Clone, Copy)]
+enum TextField {
+    KeyFile,
+    RemoteCommand,
+}
+
+fn clean_text(what: TextField, v: &str, max: usize) -> Result<(), String> {
     if v.len() > max {
-        return Err(format!("{what} is too long (max {max} characters)"));
+        return Err(match what {
+            TextField::KeyFile => tr!("key file is too long (max {max} characters)", max = max),
+            TextField::RemoteCommand => {
+                tr!(
+                    "remote command is too long (max {max} characters)",
+                    max = max
+                )
+            }
+        });
     }
     if v.chars().any(char::is_control) {
-        return Err(format!("{what} can't contain control characters"));
+        return Err(match what {
+            TextField::KeyFile => tr!("key file can't contain control characters"),
+            TextField::RemoteCommand => tr!("remote command can't contain control characters"),
+        }
+        .into());
     }
     Ok(())
 }
@@ -798,40 +842,40 @@ fn clean_text(what: &str, v: &str, max: usize) -> Result<(), String> {
 pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
     let host = e.host.trim();
     if host.is_empty() {
-        return Err("host is required".into());
+        return Err(tr!("host is required").into());
     }
     if !valid_host(host) {
-        return Err(format!("invalid host `{host}`"));
+        return Err(tr!("invalid host `{host}`", host = host));
     }
     if let Some(u) = e.user.as_deref()
         && !valid_user(u)
     {
-        return Err(format!("invalid user name `{u}`"));
+        return Err(tr!("invalid user name `{u}`", u = u));
     }
     if e.port == Some(0) {
-        return Err("port must be 1–65535".into());
+        return Err(tr!("port must be 1–65535").into());
     }
     if let Some(j) = e.jump.as_deref() {
         for hop in j.split(',') {
-            parse_destination(hop.trim()).map_err(|m| format!("jump host: {m}"))?;
+            parse_destination(hop.trim()).map_err(|m| tr!("jump host: {m}", m = m))?;
         }
     }
     if let Some(i) = e.identity_file.as_deref() {
-        clean_text("key file", i, 1024)?;
+        clean_text(TextField::KeyFile, i, 1024)?;
     }
     if let Some(cmd) = e.ssh.remote_command.as_deref() {
-        clean_text("remote command", cmd, 1024)?;
+        clean_text(TextField::RemoteCommand, cmd, 1024)?;
     }
     e.ssh.validate_proxy()?;
-    for (what, v) in [
-        ("keepalive", e.ssh.keepalive_secs),
-        ("connect timeout", e.ssh.connect_timeout_secs),
-    ] {
-        if let Some(v) = v
-            && !(1..=3600).contains(&v)
-        {
-            return Err(format!("{what} must be 1–3600 seconds"));
-        }
+    if let Some(v) = e.ssh.keepalive_secs
+        && !(1..=3600).contains(&v)
+    {
+        return Err(tr!("keepalive must be 1–3600 seconds").into());
+    }
+    if let Some(v) = e.ssh.connect_timeout_secs
+        && !(1..=3600).contains(&v)
+    {
+        return Err(tr!("connect timeout must be 1–3600 seconds").into());
     }
     let t = SshTarget {
         user: e.user.clone(),
@@ -849,19 +893,20 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
     };
     if !t.is_builtin() {
         if t.has_proxy() && t.jump.is_some() {
-            return Err(
-                "system ssh can't combine a proxy with jump hosts (it would drop the proxy): turn on the built-in SSH engine in Advanced SSH, or remove the jump hosts".into(),
-            );
+            return Err(tr!(
+                "system ssh can't combine a proxy with jump hosts (it would drop the proxy): turn on the built-in SSH engine in Advanced SSH, or remove the jump hosts"
+            )
+            .into());
         }
         if t.options
             .proxy
             .as_ref()
             .is_some_and(|p| p.username.is_some() || p.credential.is_some())
         {
-            return Err(
+            return Err(tr!(
                 "proxy sign-in needs the built-in SSH engine: turn it on in Advanced SSH, or clear the proxy user and password"
-                    .into(),
-            );
+            )
+            .into());
         }
         t.proxy_option()?;
     } else if t
@@ -870,9 +915,10 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
         .as_ref()
         .is_some_and(|p| p.username.is_some() && p.credential.is_none())
     {
-        return Err(
-            "the proxy user name needs a password: choose a credential for the proxy, or clear the user name".into(),
-        );
+        return Err(tr!(
+            "the proxy user name needs a password: choose a credential for the proxy, or clear the user name"
+        )
+        .into());
     }
     Ok(t)
 }
@@ -889,11 +935,17 @@ fn mosh_word(w: &str) -> bool {
 /// Install hint when `mosh` isn't found.
 pub fn mosh_install_hint() -> &'static str {
     if cfg!(target_os = "macos") {
-        "mosh isn't installed. Install it with Homebrew (brew install mosh) or MacPorts (sudo port install mosh)."
+        tr!(
+            "mosh isn't installed. Install it with Homebrew (brew install mosh) or MacPorts (sudo port install mosh)."
+        )
     } else if cfg!(windows) {
-        "mosh isn't available for Windows. Run it in a WSL distribution (sudo apt install mosh) from a WSL local shell session."
+        tr!(
+            "mosh isn't available for Windows. Run it in a WSL distribution (sudo apt install mosh) from a WSL local shell session."
+        )
     } else {
-        "mosh isn't installed. Install it with your package manager (sudo apt install mosh, sudo dnf install mosh)."
+        tr!(
+            "mosh isn't installed. Install it with your package manager (sudo apt install mosh, sudo dnf install mosh)."
+        )
     }
 }
 
@@ -910,10 +962,14 @@ pub fn mosh_command(
 ) -> Result<Command, String> {
     let t = from_entry(e)?;
     if t.jump.is_some() {
-        return Err("mosh can't use jump hosts: its UDP traffic goes straight to the host".into());
+        return Err(
+            tr!("mosh can't use jump hosts: its UDP traffic goes straight to the host").into(),
+        );
     }
     if t.options.proxy.is_some() || !t.options.proxy_command.is_empty() {
-        return Err("mosh can't use a proxy: its UDP traffic goes straight to the host".into());
+        return Err(
+            tr!("mosh can't use a proxy: its UDP traffic goes straight to the host").into(),
+        );
     }
     let ssh = if mosh_word(ssh_program) {
         ssh_program
@@ -926,9 +982,10 @@ pub fn mosh_command(
     }
     if let Some(i) = &t.identity_file {
         if !mosh_word(i) || i.starts_with('-') {
-            return Err(
-                "mosh: the key file path can only use letters, digits and / . - _ ~ (no spaces or quotes)".into(),
-            );
+            return Err(tr!(
+                "mosh: the key file path can only use letters, digits and / . - _ ~ (no spaces or quotes)"
+            )
+            .into());
         }
         words.extend(["-i".to_string(), i.clone()]);
     }
@@ -1018,6 +1075,7 @@ pub fn display_command(t: &SshTarget) -> String {
     let mut args = cmd.args.iter().peekable();
     while let Some(a) = args.next() {
         // The private ControlMaster plumbing is MyXterm's business, not part of the user's command line.
+        // l10n: not-ui ssh option prefix
         if a == "-o" && args.peek().is_some_and(|v| v.starts_with("Control")) {
             args.next();
             continue;
@@ -1064,16 +1122,11 @@ pub fn legacy_algorithms(l: &myxterm_sessions::SshLegacy) -> myxterm_ssh::Legacy
 
 /// Options of a saved session the built-in engine can't honour yet (refused, never silently dropped).
 pub fn builtin_unsupported(o: &SshOptions) -> Option<String> {
-    let mut v = Vec::new();
-    if o.agent_forwarding {
-        v.push("agent forwarding");
-    }
-    (!v.is_empty()).then(|| {
-        format!(
-            "the built-in SSH engine doesn't support {} yet: turn {} off or untick \"Built-in SSH engine\"",
-            v.join(", "),
-            if v.len() == 1 { "it" } else { "them" }
+    o.agent_forwarding.then(|| {
+        tr!(
+            "the built-in SSH engine doesn't support agent forwarding yet: turn it off or untick \"Built-in SSH engine\""
         )
+        .to_string()
     })
 }
 
@@ -1098,9 +1151,10 @@ impl SshTarget {
         }
         let Some(p) = &o.proxy else { return Ok(None) };
         if p.credential.is_none() && p.username.is_some() {
-            return Err(
-                "the proxy user name needs a password: choose a credential for the proxy, or clear the user name".into(),
-            );
+            return Err(tr!(
+                "the proxy user name needs a password: choose a credential for the proxy, or clear the user name"
+            )
+            .into());
         }
         // A proxy credential's sign-in is attached by `ssh_tab::prepare` through the connection's broker, which
         // enforces the vault's gates (SSH_PROXIES_R1 B6). Without it the proxy gets no credentials (it then refuses
@@ -1139,7 +1193,7 @@ impl SshTarget {
         let need_user = || {
             default_user
                 .map(str::to_string)
-                .ok_or("no user name: set Username in the session")
+                .ok_or(tr!("no user name: set Username in the session"))
         };
         let user = match &self.user {
             Some(u) => u.clone(),
@@ -1162,13 +1216,15 @@ impl SshTarget {
                 }
                 own
             }
-            None => myxterm_ssh::default_known_hosts()
-                .ok_or("no home directory, so there is no known_hosts file to verify host keys")?,
+            None => myxterm_ssh::default_known_hosts().ok_or(tr!(
+                "no home directory, so there is no known_hosts file to verify host keys"
+            ))?,
         };
         let mut t = myxterm_sshterm::Target::new(hop, vec![known]);
         if let Some(j) = &self.jump {
             for spec in j.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-                let (u, h, p) = parse_destination(spec).map_err(|m| format!("jump host: {m}"))?;
+                let (u, h, p) =
+                    parse_destination(spec).map_err(|m| tr!("jump host: {m}", m = m))?;
                 let u = match u {
                     Some(u) => u,
                     None => need_user()?,

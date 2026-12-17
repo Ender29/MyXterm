@@ -361,7 +361,7 @@ impl SessionForward {
         }
         if self.listens_on_network() && !self.network {
             return Err(format!(
-                "{} accepts connections from the network; add `allow-network` to the rule to listen on it",
+                "{} accepts connections from the network; add `{ALLOW_NETWORK}` to the rule to listen on it",
                 self.bind
             ));
         }
@@ -417,6 +417,10 @@ pub fn validate_forwards(f: &[SessionForward]) -> Result<(), String> {
     Ok(())
 }
 
+/// The word that ends a forward rule listening on the network (issue #335): typed by the user, written in the
+/// session file, never translated (APP-111 review M8: the UI shows it as a value, not as a word of its text).
+pub const ALLOW_NETWORK: &str = "allow-network";
+
 /// Parses the editor's forward rules, separated by `;` or new lines: `L [bind:]port host:port`,
 /// `R [bind:]port host:port`, `D [bind:]port`; `#` starts a comment; IPv6 in brackets. A rule that listens on the
 /// network carries the word `allow-network` (its explicit, per-rule opt-in: `network`).
@@ -440,7 +444,7 @@ pub fn parse_forward_lines(text: &str) -> Result<Vec<SessionForward>, String> {
         let mut words: Vec<&str> = line.split_whitespace().collect();
         let network = words
             .last()
-            .is_some_and(|w| w.eq_ignore_ascii_case("allow-network"));
+            .is_some_and(|w| w.eq_ignore_ascii_case(ALLOW_NETWORK));
         if network {
             words.pop();
         }
@@ -509,7 +513,7 @@ pub fn forward_lines(f: &[SessionForward]) -> String {
                 }
             };
             if r.network {
-                format!("{rule} allow-network")
+                format!("{rule} {ALLOW_NETWORK}")
             } else {
                 rule
             }
@@ -1056,14 +1060,67 @@ impl Entry {
     }
 }
 
-/// The words that mean production on their own, whatever the labels say: `prod`, `production`, `prd` and `live`.
-pub const PROD_ALIASES: [&str; 4] = ["prod", "production", "prd", "live"];
+/// The words that mean production on their own, whatever the labels say: `prod`, `production`, `prd` and `live`, and
+/// the same word in each language of the UI (APP-111, review M2: a user may type the environment in their own
+/// language). Recognition only: the plate shown stays the English `PROD`. Written here without accents and in lower
+/// case; [`is_prod_alias`] compares ignoring case and accents, so `Producción`, `PRODUÇÃO` and `ПРОД` match.
+pub const PROD_ALIASES: [&str; 17] = [
+    "prod",
+    "production",
+    "prd",
+    "live",
+    // de
+    "produktion",
+    "produktiv",
+    // es (producción), pt (produção)
+    "produccion",
+    "producao",
+    // ru, uk
+    "прод",
+    "продакшн",
+    "продакшен",
+    "продуктив",
+    "боевой",
+    "бойовий",
+    // zh
+    "生产",
+    "生产环境",
+    "线上",
+];
 
-/// Whether `env` is one of the [`PROD_ALIASES`] (any case, surrounding spaces ignored). A custom environment typed in
-/// the session editor that is one of them is PROD, never a label of its own (SESS-002).
+/// Whether `env` is one of the [`PROD_ALIASES`] (any case, accents ignored, surrounding spaces ignored). A custom
+/// environment typed in the session editor that is one of them is PROD, never a label of its own (SESS-002).
 pub fn is_prod_alias(env: &str) -> bool {
     let e = env.trim();
-    PROD_ALIASES.iter().any(|a| e.eq_ignore_ascii_case(a))
+    PROD_ALIASES.iter().any(|a| same_word(e, a))
+}
+
+/// Two words equal ignoring case (Unicode lower case) and accents (combining marks U+0300–U+036F, and the accented
+/// Latin letters of the UI languages as their base letter), without allocating.
+fn same_word(a: &str, b: &str) -> bool {
+    fold(a).eq(fold(b))
+}
+
+fn fold(s: &str) -> impl Iterator<Item = char> + '_ {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
+        .map(base_letter)
+}
+
+fn base_letter(c: char) -> char {
+    match c {
+        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+        'ç' => 'c',
+        'è' | 'é' | 'ê' | 'ë' => 'e',
+        'ì' | 'í' | 'î' | 'ï' => 'i',
+        'ñ' => 'n',
+        'ò' | 'ó' | 'ô' | 'õ' | 'ö' => 'o',
+        'ù' | 'ú' | 'û' | 'ü' => 'u',
+        'ý' | 'ÿ' => 'y',
+        'ё' => 'е',
+        c => c,
+    }
 }
 
 /// Whether an environment tag means production: one of the [`PROD_ALIASES`], any case, surrounding spaces ignored, or

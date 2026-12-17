@@ -74,6 +74,11 @@ interceptor by default (false confidence).
 **Settings lock state ships in v1.0**: a top "Policy" scope exists and every setting row can render "locked by policy" (padlock, origin, reason).
 A loaded policy is always visible (path, hash, load time, locked list); a policy may tighten or disable, never silently enable. Policy *file* = P1.
 Until then, docs state that safety defaults are per-user.
+**Identity strip in a narrow pane** (amendment 2026-12-17, APP-111 review M6; `apps/desktop/src/strip_fit.rs`): every width is the shaped width
+of the text shown, in every UI language. What gives way, first to last: the engine detail (ellipsis) · the pane buttons · the note's long form
+(its short form, then its key on the next line) · Send saved password and Send BREAK · LOG (and a failed log's buttons) · EXITED/DISCONNECTED ·
+the note's short form (its key alone stays). **Never** dropped or cut: the environment plate, LOCAL/ADMIN/TELNET/LEGACY/LAN, the connection kind and
+the host; the note is never cut with an ellipsis (the whole note is on hover). Plates and environment labels are English in every UI language.
 
 ## 6. Keyboard model (R1 §4, R2 §1.4)
 - Outside a terminal (RF-4): F6 / Shift+F6 cycle regions (amendment 2026-11-28, FTP_COMMANDER_R1 Q4/M8: **in a Commander file list F6 is Move**; Shift+F6 still cycles regions there, and Cmd/Ctrl+F6 cycles forward everywhere; every Commander F-key action also has a non-F chord and a function-bar button, because MacBooks need Fn for F-keys and have no Insert key), F10 opens the menu, Shift+F10 and the Menu key open the context menu, F1 opens help; access-key letters work inside an open menu; bare Alt opens nothing. Inside a terminal no function key is taken; the Menu key alone opens the pane's context menu. On Windows/Linux the menu titles (Session · Edit · View · Pane · Tools · Help, ≤ 12 rows each, no scrolling) sit in the command bar (DES-006); macOS uses the native menu bar, generated from the same command table. The app never captures Alt+letter or bare Alt while a terminal has focus; an Alt-tap setting (off by default, excluding AltGr, Alt+Tab and Alt+Shift) is an open item.

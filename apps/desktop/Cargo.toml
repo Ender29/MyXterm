@@ -52,6 +52,11 @@ myxterm-tlstrust = { path = "../../crates/tlstrust" }
 myxterm-kbd-probe = { path = "../../crates/kbd-probe" }
 # Interface size (issue #347): the GPUI platform decorator that scales the whole interface.
 myxterm-ui-scale = { path = "../../crates/ui-scale" }
+# UI translations (APP-111): tr!/trn! and the static tables. Only this crate may depend on it (review M1; deny.toml).
+myxterm-l10n = { path = "../../crates/l10n" }
+# The OS's preferred UI languages (macOS CFLocaleCopyPreferredLanguages, Windows GetUserPreferredUILanguages, Linux
+# LC_ALL/LC_MESSAGES/LANG). Already in the graph on Linux (cosmic-text); MIT OR Apache-2.0, depends only on libc.
+sys-locale = "0.3"
 # Only to wrap BGRA tiles of a remote desktop as GPUI images (already in the graph through GPUI; no codecs).
 image = { version = "0.25", default-features = false }
 myxterm-update = { path = "../../crates/update", default-features = false }
@@ -98,6 +103,13 @@ gpui = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01d
 myxterm-sshterm = { path = "../../crates/sshterm", features = ["test-cards"] }
 # GPUI's test support (above) adds provided methods to its window trait; the decorator forwards them then.
 myxterm-ui-scale = { path = "../../crates/ui-scale", features = ["test-support"] }
+# Zero-allocation tests (tests/l10n_alloc.rs: translated text handed to GPUI).
+myxterm-alloc-count = { path = "../../crates/alloc-count" }
+
+# The identity strip's width test shapes with CoreText itself (APP-111 review M6.4): GPUI's Mac platform can only be
+# made on the main thread, its text system can be made anywhere. Already in the graph through gpui_platform.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_apple = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", features = ["font-kit"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", features = ["wayland", "x11"] }

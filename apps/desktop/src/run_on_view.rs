@@ -18,6 +18,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent,
     KeyUpEvent, Subscription, Task, Window, div, prelude::*, px, uniform_list,
 };
+use myxterm_l10n::{tr, trn};
 use myxterm_runon::results::{self, Group, GroupKind};
 use myxterm_runon::{
     Activation, AuditLog, AuditWriter, Blocker, ChordGuard, Env, ExecSettings, Flow, Knowledge,
@@ -116,7 +117,7 @@ impl RunOnView {
                     .max_len(max)
             })
         };
-        let typed = field("PROD count", "", 6, cx);
+        let typed = field(tr!("PROD count"), "", 6, cx);
         // C3: the typed PROD count drives the Preview on every keystroke (inclusion, order, label).
         let sub = cx.subscribe(&typed, |this: &mut Self, t, _: &InputEvent, cx| {
             let text = t.read(cx).text();
@@ -131,13 +132,13 @@ impl RunOnView {
             sessions,
             log_root,
             command: field(
-                "command, e.g. uptime",
+                tr!("command, e.g. uptime"),
                 "",
                 myxterm_runon::command::MAX_COMMAND_BYTES,
                 cx,
             ),
             filter: cx.new(|cx| {
-                TextInput::new("Filter SSH sessions to add", "", cx)
+                TextInput::new(tr!("Filter SSH sessions to add"), "", cx)
                     .first_line_paste()
                     .max_len(128)
             }),
@@ -168,9 +169,10 @@ impl RunOnView {
             return;
         }
         if ids != self.selected {
-            self.info = Some(format!(
-                "Selection replaced: {} hosts from the sidebar.",
-                ids.len()
+            self.info = Some(trn!(
+                n = ids.len(),
+                one = "Selection replaced: {n} host from the sidebar.",
+                other = "Selection replaced: {n} hosts from the sidebar."
             ));
         }
         self.selected = ids;
@@ -208,11 +210,11 @@ impl RunOnView {
         let conc = num(&self.concurrency)
             .ok()
             .filter(|n| (1..=myxterm_runon::flow::MAX_CONCURRENCY as u64).contains(n))
-            .ok_or("Hosts at a time: 1 to 20.")?;
+            .ok_or(tr!("Hosts at a time: 1 to 20."))?;
         let secs = num(&self.timeout)
             .ok()
             .filter(|n| (1..=3600).contains(n))
-            .ok_or("Time limit per host: 1 to 3600 seconds.")?;
+            .ok_or(tr!("Time limit per host: 1 to 3600 seconds."))?;
         let mut o = self.flow.options;
         o.concurrency = conc as usize;
         o.timeout = Duration::from_secs(secs);
@@ -249,7 +251,7 @@ impl RunOnView {
             return;
         }
         if self.selected.is_empty() {
-            self.error = Some("Add at least one SSH session.".into());
+            self.error = Some(tr!("Add at least one SSH session.").into());
             return;
         }
         let options = match self.options(cx) {
@@ -271,9 +273,9 @@ impl RunOnView {
             if self._read.is_some() {
                 return;
             }
-            self.error = Some(format!(
-                "Reading the sessions' credentials from the {}\u{2026}",
-                crate::credentials_view::store_name()
+            self.error = Some(tr!(
+                "Reading the sessions' credentials from the {store}\u{2026}",
+                store = crate::credentials_view::store_name()
             ));
             let rx =
                 crate::vault_io::spawn(move || crate::vault_io::read_details_blocking(&unread));
@@ -300,8 +302,10 @@ impl RunOnView {
                             v.error = None;
                             v.preview(how, cx);
                         }
-                        Some(Err(e)) => v.error = Some(format!("Can't preview: {e}")),
-                        None => v.error = Some(format!("Can't preview: {}", crate::vault_io::LOST)),
+                        Some(Err(e)) => v.error = Some(tr!("Can't preview: {e}", e = e)),
+                        None => {
+                            v.error = Some(tr!("Can't preview: {e}", e = crate::vault_io::lost()))
+                        }
                     }
                     cx.notify();
                 });
@@ -310,7 +314,7 @@ impl RunOnView {
         }
         let (cands, kh) = run_on::resolve_all(&self.selected, &sessions, &AuthEnv::detect());
         if cands.is_empty() {
-            self.error = Some("None of the selected sessions exist any more.".into());
+            self.error = Some(tr!("None of the selected sessions exist any more.").into());
             return;
         }
         self.known_hosts = kh.unwrap_or_default();
@@ -322,7 +326,7 @@ impl RunOnView {
         });
         self.audit_error = probe
             .err()
-            .map(|e| format!("The audit record can't be written ({e})."));
+            .map(|e| tr!("The audit record can't be written ({e}).", e = e));
         self.flow.set_audit_ok(self.audit_error.is_none());
         self.audit = None;
         self.typed.update(cx, |t, cx| t.set_text("", cx));
@@ -336,7 +340,7 @@ impl RunOnView {
     }
 
     fn audit_failed(&mut self, e: impl std::fmt::Display) {
-        self.audit_error = Some(format!("The audit record couldn't be written: {e}."));
+        self.audit_error = Some(tr!("The audit record couldn't be written: {e}.", e = e));
         self.flow.set_audit_ok(false);
     }
 
@@ -359,7 +363,7 @@ impl RunOnView {
         let rt = match myxterm_sshterm::runtime() {
             Ok(rt) => rt,
             Err(e) => {
-                self.error = Some(format!("Couldn't start the SSH engine: {e}"));
+                self.error = Some(tr!("Couldn't start the SSH engine: {e}", e = e));
                 return;
             }
         };
@@ -414,7 +418,7 @@ impl RunOnView {
             let rt = match myxterm_sshterm::runtime() {
                 Ok(rt) => rt,
                 Err(e) => {
-                    self.error = Some(format!("Couldn't start the SSH engine: {e}"));
+                    self.error = Some(tr!("Couldn't start the SSH engine: {e}", e = e));
                     return;
                 }
             };
@@ -456,7 +460,7 @@ impl RunOnView {
         cx: &mut Context<Self>,
     ) {
         let Some(plan) = self.flow.plan() else {
-            self.flow.abort_stage("the plan is gone");
+            self.flow.abort_stage("the plan is gone"); // l10n: not-ui recorded in the audit record
             self.write_end();
             return;
         };
@@ -529,7 +533,7 @@ impl RunOnView {
         if let Some(w) = self.audit.take()
             && let Err(e) = w.end(&reason, &summary)
         {
-            self.audit_error = Some(format!("The audit end record couldn't be written: {e}."));
+            self.audit_error = Some(tr!("The audit end record couldn't be written: {e}.", e = e));
         }
     }
 
@@ -571,8 +575,12 @@ impl RunOnView {
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(path))) = rx.await else { return };
             let msg = match write_private(&path, body.as_bytes()) {
-                Ok(()) => Ok(format!("Saved to {}", path.display())),
-                Err(e) => Err(format!("Couldn't save {}: {e}", path.display())),
+                Ok(()) => Ok(tr!("Saved to {path}", path = path.display())),
+                Err(e) => Err(tr!(
+                    "Couldn't save {path}: {e}",
+                    path = path.display(),
+                    e = e
+                )),
             };
             let _ = this.update(cx, |v, cx| {
                 match msg {
@@ -681,7 +689,7 @@ impl RunOnView {
         match env {
             Env::Prod => env_plate("prod", true),
             Env::Other(t) => env_plate(t, true),
-            Env::Unset => plate("ENV NOT SET".into(), color::PROD, false),
+            Env::Unset => plate("ENV NOT SET".into(), color::PROD, false), // l10n: not-ui a PROD-class plate stays English,
         }
     }
 
@@ -717,9 +725,9 @@ impl RunOnView {
         let mut chosen = div().flex().flex_col().gap_1();
         for (n, id) in self.selected.iter().enumerate() {
             if n >= PICKER_ROWS {
-                chosen = chosen.child(Self::caption(format!(
-                    "and {} more",
-                    self.selected.len() - PICKER_ROWS
+                chosen = chosen.child(Self::caption(tr!(
+                    "and {more} more",
+                    more = self.selected.len() - PICKER_ROWS
                 )));
                 break;
             }
@@ -739,7 +747,7 @@ impl RunOnView {
                     .child(
                         ghost(
                             gpui::ElementId::Name(format!("ro-unsel-{rid}").into()),
-                            "Remove",
+                            tr!(ctx = "run on row", "Remove"),
                         )
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.selected.retain(|s| *s != rid);
@@ -788,15 +796,22 @@ impl RunOnView {
             );
         }
         if more > 0 {
-            picker = picker.child(Self::caption(format!("{more} more: refine the filter")));
+            picker = picker.child(Self::caption(tr!(
+                "{more} more: refine the filter",
+                more = more
+            )));
         }
         let o = self.flow.options;
         let stop_first = o.stop.first_failure;
         let withhold = o.withhold_command;
         let skip = o.skip_canary;
-        Self::section(format!("Hosts ({} selected)", self.selected.len()))
+        Self::section(trn!(
+            n = self.selected.len(),
+            one = "Hosts ({n} selected)",
+            other = "Hosts ({n} selected)"
+        ))
             .child(if self.selected.is_empty() {
-                Self::caption("Select SSH sessions in the sidebar (⌘/Ctrl-click, Shift-click, a folder), or add them below.")
+                Self::caption(tr!("Select SSH sessions in the sidebar (⌘/Ctrl-click, Shift-click, a folder), or add them below."))
                     .into_any_element()
             } else {
                 chosen.into_any_element()
@@ -804,37 +819,35 @@ impl RunOnView {
             .child(self.filter.clone())
             .child(picker)
             .child(div().h(px(8.0)))
-            .child(div().font_weight(FontWeight::SEMIBOLD).child("Command"))
+            .child(div().font_weight(FontWeight::SEMIBOLD).child(tr!(ctx = "run on", "Command")))
             .child(self.command.clone())
-            .child(Self::caption(
-                "Runs once per host as an SSH exec request in the account's login shell, without a terminal: no \
-                 rc files, a minimal PATH, nothing can prompt, sudo with requiretty fails. The command text is \
-                 written to the local audit record unless you tick the box below.",
-            ))
+            .child(Self::caption(tr!(
+                "Runs once per host as an SSH exec request in the account's login shell, without a terminal: no rc files, a minimal PATH, nothing can prompt, sudo with requiretty fails. The command text is written to the local audit record unless you tick the box below."
+            )))
             .child(
                 div()
                     .flex()
                     .flex_wrap()
                     .items_center()
                     .gap_3()
-                    .child("Hosts at a time")
+                    .child(tr!("Hosts at a time"))
                     .child(div().w(px(48.0)).child(self.concurrency.clone()))
-                    .child("Time limit per host (s)")
+                    .child(tr!("Time limit per host (s)"))
                     .child(div().w(px(64.0)).child(self.timeout.clone())),
             )
-            .child(Self::checkbox("ro-stop", stop_first, "Stop after the first failure").on_click(cx.listener(
+            .child(Self::checkbox("ro-stop", stop_first, tr!("Stop after the first failure")).on_click(cx.listener(
                 |this, _, _, cx| {
                     this.flow.options.stop.first_failure = !this.flow.options.stop.first_failure;
                     cx.notify();
                 },
             )))
-            .child(Self::caption("Always stops after 3 sign-in failures in a row, so a wrong key can't lock accounts."))
-            .child(Self::checkbox("ro-withhold", withhold, "Don't record the command text in the audit record (this run)")
+            .child(Self::caption(tr!("Always stops after 3 sign-in failures in a row, so a wrong key can't lock accounts.")))
+            .child(Self::checkbox("ro-withhold", withhold, tr!("Don't record the command text in the audit record (this run)"))
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.flow.options.withhold_command = !this.flow.options.withhold_command;
                     cx.notify();
                 })))
-            .child(Self::checkbox("ro-skip", skip, "Skip the canary (only when every host is tagged non-PROD)")
+            .child(Self::checkbox("ro-skip", skip, tr!(safety, "Skip the canary (only when every host is tagged non-PROD)"))
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.flow.options.skip_canary = !this.flow.options.skip_canary;
                     cx.notify();
@@ -876,8 +889,8 @@ impl RunOnView {
                         )
                         .child(
                             Self::caption(format!(
-                                "excluded: {}{}",
-                                e.reason.reason(),
+                                "{}{}",
+                                tr!("excluded: {reason}", reason = e.reason.reason()),
                                 e.endpoint
                                     .as_ref()
                                     .map(|p| format!(" ({})", p.display()))
@@ -915,10 +928,13 @@ impl RunOnView {
             }
             let mut note = t.auth.describe();
             if !t.jumps.is_empty() {
-                note = format!("via {} · {note}", t.route());
+                note = tr!("via {route} \u{b7} {note}", route = t.route(), note = note);
             }
             if !t.also.is_empty() {
-                note.push_str(&format!(" · also selected as {}", t.also.join(", ")));
+                note.push_str(&format!(
+                    " \u{b7} {}",
+                    tr!("also selected as {names}", names = t.also.join(", "))
+                ));
             }
             row = row
                 .child(Self::env_tag(&t.env))
@@ -945,9 +961,9 @@ impl RunOnView {
                         .child(Self::caption(note).truncate()),
                 );
             let canary_label = if Some(id) == canary && !is_prod {
-                Some("canary")
+                Some(tr!(ctx = "run plate", "canary"))
             } else if Some(id) == prod_canary {
-                Some("PROD canary")
+                Some(tr!(ctx = "run plate", "PROD canary"))
             } else {
                 None
             };
@@ -958,9 +974,9 @@ impl RunOnView {
                     ghost(
                         ("ro-canary", id),
                         if is_prod {
-                            "Make PROD canary"
+                            tr!("Make PROD canary")
                         } else {
-                            "Make canary"
+                            tr!("Make canary")
                         },
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -977,18 +993,20 @@ impl RunOnView {
                     })),
                 ),
             };
-            row = row.child(ghost(("ro-remove", id), "Remove").on_click(cx.listener(
-                move |this, _, _, cx| {
-                    if this.flow.remove_target(id).is_ok() {
-                        // The plan changed: the typed count no longer applies (C3).
-                        this.typed.update(cx, |t, cx| t.set_text("", cx));
-                        this.flow.set_typed_count("");
-                        this.reset_results();
-                    }
-                    this.arm_dwell(cx);
-                    cx.notify();
-                },
-            )));
+            row = row.child(
+                ghost(("ro-remove", id), tr!(ctx = "run on row", "Remove")).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        if this.flow.remove_target(id).is_ok() {
+                            // The plan changed: the typed count no longer applies (C3).
+                            this.typed.update(cx, |t, cx| t.set_text("", cx));
+                            this.flow.set_typed_count("");
+                            this.reset_results();
+                        }
+                        this.arm_dwell(cx);
+                        cx.notify();
+                    },
+                )),
+            );
             out.push(row.into_any_element());
         }
         out
@@ -1001,18 +1019,20 @@ impl RunOnView {
         let check = myxterm_runon::check_command(&plan.command);
         let mut notes = Vec::new();
         if check.trailing_newline {
-            notes.push("ends with a newline".to_string());
+            notes.push(tr!("ends with a newline").to_string());
         }
         if check.hidden > 0 {
-            notes.push(format!(
-                "{} hidden or control characters (shown as ⟨…⟩)",
-                check.hidden
+            notes.push(trn!(
+                n = check.hidden,
+                one = "{n} hidden or control character (shown as ⟨…⟩)",
+                other = "{n} hidden or control characters (shown as ⟨…⟩)"
             ));
         }
         if check.non_ascii > 0 {
-            notes.push(format!(
-                "{} non-ASCII characters (look-alikes shown as ⟨U+…⟩)",
-                check.non_ascii
+            notes.push(trn!(
+                n = check.non_ascii,
+                one = "{n} non-ASCII character (look-alikes shown as ⟨U+…⟩)",
+                other = "{n} non-ASCII characters (look-alikes shown as ⟨U+…⟩)"
             ));
         }
         let prod = plan.prod_count();
@@ -1031,14 +1051,20 @@ impl RunOnView {
             .iter()
             .filter(|t| t.env.counts_as_prod() && self.flow.included(t.id))
             .count();
-        let mut header = format!(
-            "{} targets ({prod} PROD or environment not set), {} excluded · will run on {running} ({running_prod} PROD) · users: {}",
-            plan.targets.len(),
-            plan.excluded.len(),
-            users.iter().copied().collect::<Vec<_>>().join(", ")
+        let mut header = trn!(
+            safety,
+            n = plan.targets.len(),
+            one = "{n} target ({prod} PROD or environment not set), {excluded} excluded \u{b7} will run on {running} ({running_prod} PROD) \u{b7} users: {users}",
+            other = "{n} targets ({prod} PROD or environment not set), {excluded} excluded \u{b7} will run on {running} ({running_prod} PROD) \u{b7} users: {users}",
+            prod = prod,
+            excluded = plan.excluded.len(),
+            running = running,
+            running_prod = running_prod,
+            users = users.iter().copied().collect::<Vec<_>>().join(", ")
         );
         if users.contains("root") {
-            header.push_str(" · runs as root on some hosts");
+            header.push_str(" \u{b7} ");
+            header.push_str(tr!(safety, "runs as root on some hosts"));
         }
         let stages = self.flow.planned_stages();
         let stage_text: Vec<String> = stages
@@ -1046,27 +1072,32 @@ impl RunOnView {
             .enumerate()
             .map(|(i, s)| {
                 let what = match s.kind {
-                    StageKind::Canary => "canary",
-                    StageKind::Rest => "the rest",
-                    StageKind::ProdCanary => "PROD canary",
-                    StageKind::ProdRest => "the rest of PROD",
+                    StageKind::Canary => tr!(ctx = "run stage", "canary"),
+                    StageKind::Rest => tr!(ctx = "run stage", "the rest"),
+                    StageKind::ProdCanary => tr!(ctx = "run stage", "PROD canary"),
+                    StageKind::ProdRest => tr!(ctx = "run stage", "the rest of PROD"),
                 };
                 let names = if s.targets.len() == 1 {
                     plan.targets[s.targets[0]].name.clone()
                 } else {
-                    format!("{} hosts", s.targets.len())
+                    trn!(n = s.targets.len(), one = "{n} host", other = "{n} hosts")
                 };
-                format!("{}. {what}: {names}", i + 1)
+                tr!(
+                    "{i}. {what}: {names}",
+                    i = i + 1,
+                    what = what,
+                    names = names
+                )
             })
             .collect();
         let ticks = self.flow.uses_ticks();
         let all_prod = plan.targets.iter().all(|t| t.env.counts_as_prod());
-        let mut s = Self::section("Preview")
+        let mut s = Self::section(tr!(ctx = "run on section", "Preview"))
             .child(Self::caption(header))
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child("Exact command"),
+                    .child(tr!("Exact command")),
             )
             .child(
                 div()
@@ -1079,32 +1110,40 @@ impl RunOnView {
                     .child(myxterm_runon::command::visible_command(&plan.command)),
             )
             .when(!notes.is_empty(), |d| {
-                d.child(
-                    div()
-                        .text_color(c(color::WARN))
-                        .child(format!("Check the command: {}.", notes.join("; "))),
-                )
+                d.child(div().text_color(c(color::WARN)).child(tr!(
+                    "Check the command: {notes}.",
+                    notes = join_notes(notes)
+                )))
             })
-            .child(Self::caption(format!("Order: {}", stage_text.join(" → "))));
+            .child(Self::caption(tr!(
+                "Order: {stages}",
+                stages = stage_text.join(" \u{2192} ")
+            )));
         if prod > 0 && ticks {
-            s = s.child(Self::caption(
-                "Tick each PROD host (or host without an environment) to include it; unticked ones don't run.",
-            ));
+            s = s.child(Self::caption(tr!(
+                safety,
+                "Tick each PROD host (or host without an environment) to include it; unticked ones don't run."
+            )));
         } else if prod > 0 {
             s = s.child(
                 div()
                     .flex()
                     .items_center()
                     .gap_2()
-                    .child(format!(
-                        "Type the number of PROD hosts ({prod}) to include them:"
+                    .child(tr!(
+                        safety,
+                        "Type the number of PROD hosts ({prod}) to include them:",
+                        prod = prod
                     ))
                     .child(div().w(px(80.0)).child(self.typed.clone())),
             );
         }
         if all_prod && self.flow.prod_canary().is_none() {
             s = s.child(div().text_color(c(color::WARN)).child(
-                "Every target is PROD or has no environment: pick the PROD canary with \"Make PROD canary\".",
+                tr!(
+                    safety,
+                    "Every target is PROD or has no environment: pick the PROD canary with \"Make PROD canary\"."
+                ),
             ));
         }
         if let Some(a) = &self.audit_error {
@@ -1185,7 +1224,7 @@ impl RunOnView {
                 div().w(px(56.0)).flex_none().child(
                     r.state
                         .exit()
-                        .map(|e| format!("exit {e}"))
+                        .map(|e| tr!("exit {code}", code = e))
                         .unwrap_or_default(),
                 ),
             )
@@ -1240,7 +1279,11 @@ impl RunOnView {
                             .text_color(c(col))
                             .child(g.header())
                             .when(g.has_canary, |d| {
-                                d.child(plate("CANARY".into(), color::ACCENT, false))
+                                d.child(plate(
+                                    tr!(ctx = "run plate", "canary").to_uppercase(),
+                                    color::ACCENT,
+                                    false,
+                                ))
                             })
                             .into_any_element()
                     }
@@ -1294,12 +1337,13 @@ impl RunOnView {
         if let Some(n) = &r.note {
             d = d.child(Self::caption(n.clone()));
         }
-        d = d.child(Self::caption(format!(
-            "connected to {} · host key {}",
-            r.connected_ip.as_deref().unwrap_or("–"),
-            r.host_key.as_deref().unwrap_or("–")
+        d = d.child(Self::caption(tr!(
+            "connected to {ip} \u{b7} host key {key}",
+            ip = r.connected_ip.as_deref().unwrap_or("–"),
+            key = r.host_key.as_deref().unwrap_or("–")
         )));
         for (label, o) in [("stdout", &r.stdout), ("stderr", &r.stderr)] {
+            // l10n: not-ui stream names
             if o.is_empty() {
                 continue;
             }
@@ -1322,20 +1366,21 @@ impl RunOnView {
             return div().into_any_element();
         };
         let summary = results::summary(plan, self.flow.results());
-        let mut s =
-            Self::section("Results").child(div().font_weight(FontWeight::MEDIUM).child(summary));
+        let mut s = Self::section(tr!(ctx = "run on", "Results"))
+            .child(div().font_weight(FontWeight::MEDIUM).child(summary));
         if let Some(a) = &self.audit_error {
             s = s.child(div().text_color(c(color::ERROR)).child(a.clone()));
         }
         if let Some(r) = self.flow.stopped() {
-            s = s.child(div().text_color(c(color::WARN)).child(format!(
-                "{}. Hosts already running finished; the rest were not started.",
-                capitalize(&r.text())
+            s = s.child(div().text_color(c(color::WARN)).child(tr!(
+                "{reason}. Hosts already running finished; the rest were not started.",
+                reason = capitalize(&r.text())
             )));
         }
         if let Step::Done(myxterm_runon::EndReason::LaunchFailed(why)) = self.flow.step() {
-            s = s.child(div().text_color(c(color::ERROR)).child(format!(
-                "The next stage couldn't start ({why}); nothing of it was sent."
+            s = s.child(div().text_color(c(color::ERROR)).child(tr!(
+                "The next stage couldn't start ({why}); nothing of it was sent.",
+                why = why
             )));
         }
         if self
@@ -1344,10 +1389,11 @@ impl RunOnView {
             .iter()
             .any(|r| r.state.knowledge() == Knowledge::SentOutcomeUnknown)
         {
-            s = s.child(Self::caption(
-                "\"Outcome unknown\": the command was sent but the result never came back. Closing the channel \
-                 usually doesn't stop the remote process; check those hosts.",
-            ));
+            s = s.child(Self::caption(tr!(
+                safety,
+                "\"{word}\": the command was sent but the result never came back. Closing the channel usually doesn't stop the remote process; check those hosts.",
+                word = "Outcome unknown"
+            )));
         }
         // Stable order while running (S6): plan order, no regrouping under the cursor.
         let count = if self.flow.is_running() {
@@ -1389,13 +1435,21 @@ impl RunOnView {
             } else {
                 "Ctrl+↩"
             }))
-            .child(" next step (Enter alone never runs anything)");
+            .child(format!(
+                " {}",
+                tr!("next step (Enter alone never runs anything)")
+            ));
         let mut bar = div().flex().flex_wrap().items_center().gap_3().pt_1();
         match step {
             Step::Running { .. } => {
                 bar = bar.child(div().flex_1().child(hint)).child(
-                    Workspace::button_kind("ro-cancel", "close", "Cancel run", ButtonKind::Danger)
-                        .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
+                    Workspace::button_kind(
+                        "ro-cancel",
+                        "close",
+                        tr!(button, "Cancel run"),
+                        ButtonKind::Danger,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
                 );
             }
             Step::Preview | Step::Review { .. } => {
@@ -1426,7 +1480,7 @@ impl RunOnView {
                         Workspace::button_kind(
                             "ro-override",
                             "",
-                            "Continue although the canary failed",
+                            tr!(button, "Continue although the canary failed"),
                             ButtonKind::Danger,
                         )
                         .on_click(cx.listener(
@@ -1439,9 +1493,9 @@ impl RunOnView {
                         "ro-back",
                         "",
                         if matches!(step, Step::Preview) {
-                            "Edit"
+                            tr!(button, ctx = "run on", "Edit")
                         } else {
-                            "End run here"
+                            tr!(button, "End run here")
                         },
                         ButtonKind::Secondary,
                     )
@@ -1462,7 +1516,7 @@ impl RunOnView {
                             Workspace::button_kind(
                                 "ro-tsv",
                                 "download",
-                                "Export TSV…",
+                                tr!(button, "Export TSV…"),
                                 ButtonKind::Secondary,
                             )
                             .on_click(cx.listener(|this, _, _, cx| this.export(false, cx))),
@@ -1471,21 +1525,26 @@ impl RunOnView {
                             Workspace::button_kind(
                                 "ro-json",
                                 "download",
-                                "Export JSON…",
+                                tr!(button, "Export JSON…"),
                                 ButtonKind::Secondary,
                             )
                             .on_click(cx.listener(|this, _, _, cx| this.export(true, cx))),
                         )
                         .child(
-                            Workspace::button_kind("ro-new", "", "New run", ButtonKind::Secondary)
-                                .on_click(cx.listener(|this, _, _, cx| this.back_to_compose(cx))),
+                            Workspace::button_kind(
+                                "ro-new",
+                                "",
+                                tr!(button, "New run"),
+                                ButtonKind::Secondary,
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| this.back_to_compose(cx))),
                         );
                 }
                 bar = bar.child(
                     Workspace::button_kind(
                         "ro-preview",
                         "chevron-right",
-                        "Preview",
+                        tr!(button, ctx = "run on", "Preview"),
                         ButtonKind::Primary,
                     )
                     .on_click(cx.listener(|this, ev: &ClickEvent, _, cx| {
@@ -1527,6 +1586,17 @@ fn ghost(id: impl Into<gpui::ElementId>, label: &'static str) -> gpui::Stateful<
         .child(label)
 }
 
+/// The command notes of the preview, one after the other ("a; b").
+fn join_notes(parts: Vec<String>) -> String {
+    let mut it = parts.into_iter();
+    let Some(first) = it.next() else {
+        return String::new();
+    };
+    it.fold(first, |acc, p| {
+        tr!(ctx = "list", "{list}; {item}", list = acc, item = p)
+    })
+}
+
 fn capitalize(s: &str) -> String {
     let mut c = s.chars();
     match c.next() {
@@ -1560,11 +1630,11 @@ impl Render for RunOnView {
                     .text_size(px(20.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c(color::TEXT))
-                    .child("Run command on hosts"),
+                    .child(tr!("Run command on hosts")),
             )
-            .child(Self::caption(
-                "Preview, then one canary host, then the rest after you look. PROD hosts come last and each needs a tick. Nothing runs until you press the run button.",
-            ));
+            .child(Self::caption(tr!(
+                "Preview, then one canary host, then the rest after you look. PROD hosts come last and each needs a tick. Nothing runs until you press the run button."
+            )));
         let page = div()
             .id("run-on")
             .track_focus(&self.focus)
@@ -1620,9 +1690,10 @@ impl Drop for RunOnView {
                 _ => Vec::new(),
             };
             let reason = if in_flight.is_empty() {
-                "tab closed".to_string()
+                "tab closed".to_string() // l10n: not-ui recorded in the audit record
             } else {
                 format!(
+                    // l10n: not-ui recorded in the audit record
                     "tab closed during the run; outcome unknown or not started on: {}",
                     in_flight.join(", ")
                 )

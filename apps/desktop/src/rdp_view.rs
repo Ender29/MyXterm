@@ -34,6 +34,7 @@ use gpui::{
     RenderImage, Role, ScrollDelta, ScrollEvent, Subscription, Task, Toggled, UTF16Selection,
     Window, canvas, div, prelude::*, px, size as gsize,
 };
+use myxterm_l10n::{tr, trn};
 use myxterm_rdp::client::{Flush, Outbox};
 use myxterm_rdp::host_security::{HostSecurity, TlsGate};
 use myxterm_rdp::input::{Fit, Keyboard, Mods, Wheel, is_text_key};
@@ -190,15 +191,15 @@ fn skipped_text(skipped: &[(String, &'static str)]) -> String {
         .map(|(n, why)| format!("{n} ({why})"))
         .collect();
     let more = skipped.len().saturating_sub(3);
-    format!(
-        "Skipped: {}{}.",
-        shown.join(", "),
-        if more > 0 {
-            format!(" and {more} more")
-        } else {
-            String::new()
-        }
-    )
+    if more > 0 {
+        tr!(
+            "Skipped: {list} and {more} more.",
+            list = shown.join(", "),
+            more = more
+        )
+    } else {
+        tr!("Skipped: {list}.", list = shown.join(", "))
+    }
 }
 
 fn text_hash(s: &str) -> u64 {
@@ -215,8 +216,11 @@ fn is_paste(key: &str, m: Mods) -> bool {
 }
 
 /// On the sign-in card when an NLA server asked for a password and none was typed (BUG-054).
-pub(crate) const NLA_NEEDS_CREDENTIALS: &str = "This server signs in with Network Level Authentication (NLA): type \
-     the user name and password, then press Connect. Nothing was sent.";
+pub(crate) fn nla_needs_credentials() -> &'static str {
+    tr!(
+        "This server signs in with Network Level Authentication (NLA): type the user name and password, then press Connect. Nothing was sent."
+    )
+}
 
 /// The sign-in card's Tab stops, in screen order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -312,10 +316,9 @@ pub fn split_domain(user: &str) -> (String, String) {
 /// directly could reach a different machine than the one behind the bastion (RDP_EMBED_R1 Q3.12).
 pub(crate) fn tab_supported(entry: &Entry) -> Result<(), String> {
     if entry.desktop.tunnel_via.is_some() {
-        return Err(format!(
-            "\u{201c}{}\u{201d} goes through an SSH tunnel, which RDP in a tab doesn't support yet: opened in the \
-             system client instead.",
-            entry.name
+        return Err(tr!(
+            "“{name}” goes through an SSH tunnel, which RDP in a tab doesn't support yet: opened in the system client instead.",
+            name = entry.name
         ));
     }
     Ok(())
@@ -379,19 +382,25 @@ pub(crate) fn pin_in_scope(
     use myxterm_tlstrust::pins::{Lookup, PinStore};
     let file = path.display();
     let store = PinStore::open(path).map_err(|e| {
-        format!(
-            "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of \
-             {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over \
-             (every server will ask to be trusted again), then press Connect."
+        tr!(
+            safety,
+            "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect.",
+            file = file,
+            e = e,
+            host = host,
+            port = port
         )
     })?;
     match store.lookup(scope, host, port) {
         Lookup::Pinned(p) => Ok(Some(p.0)),
         Lookup::Unpinned => Ok(None),
-        Lookup::Damaged { line } => Err(format!(
-            "Line {line} of MyXterm's list of trusted certificates ({file}) can't be read, so MyXterm can't tell \
-             which certificate you trusted for {host}:{port}. Nothing was sent. Correct or remove that line, then \
-             press Connect."
+        Lookup::Damaged { line } => Err(tr!(
+            safety,
+            "Line {line} of MyXterm's list of trusted certificates ({file}) can't be read, so MyXterm can't tell which certificate you trusted for {host}:{port}. Nothing was sent. Correct or remove that line, then press Connect.",
+            line = line,
+            file = file,
+            host = host,
+            port = port
         )),
     }
 }
@@ -509,23 +518,23 @@ pub(crate) fn remember_notice(
     connected: bool,
 ) -> (String, bool) {
     match saved {
-        Ok((_, label)) => (
-            format!("Saved as credential \u{201c}{label}\u{201d}"),
-            false,
-        ),
+        Ok((_, label)) => (tr!("Saved as credential “{label}”", label = label), false),
         Err(e) => {
             let reason = e.trim().trim_end_matches('.');
             let reason = if reason.is_empty() {
-                "unknown error"
+                tr!("unknown error")
             } else {
                 reason
             };
-            let tail = if connected {
-                "; you're connected anyway"
+            let text = if connected {
+                tr!(
+                    "Couldn't save the password: {reason}; you're connected anyway",
+                    reason = reason
+                )
             } else {
-                ""
+                tr!("Couldn't save the password: {reason}", reason = reason)
             };
-            (format!("Couldn't save the password: {reason}{tail}"), true)
+            (text, true)
         }
     }
 }
@@ -534,8 +543,9 @@ pub(crate) fn remember_notice(
 /// accent fill + check, off = inset + 3:1 border), Space or a click toggles, exposed as a checkbox with its state.
 /// Enter is left to the card (it connects).
 /// Shown in place of the password field while the saved credential is ticked (owner review 2026-11-30).
-pub(crate) const SAVED_PASSWORD_HINT: &str =
-    "Saved credential in use \u{2014} click to type a password instead";
+pub(crate) fn saved_password_hint() -> &'static str {
+    tr!("Saved credential in use — click to type a password instead")
+}
 
 fn checkbox(
     id: &'static str,
@@ -608,7 +618,7 @@ pub(crate) fn assign_credential(
     let mut e = store
         .get(session)
         .cloned()
-        .ok_or_else(|| "the session no longer exists".to_string())?;
+        .ok_or_else(|| tr!("the session no longer exists").to_string())?;
     e.credential = Some(credential.to_string());
     store.update(e).map(|_| ()).map_err(|e| e.to_string())
 }
@@ -1003,9 +1013,14 @@ impl RdpView {
             .clone()
             .or_else(|| credential.as_ref().and_then(|c| c.2.clone()))
             .unwrap_or_default();
-        let user =
-            cx.new(|cx| TextInput::new("User name (DOMAIN\\user or user@domain)", &user_value, cx));
-        let password = cx.new(|cx| SecureInput::new("Password", cx));
+        let user = cx.new(|cx| {
+            TextInput::new(
+                tr!("User name (DOMAIN\\user or user@domain)"),
+                &user_value,
+                cx,
+            )
+        });
+        let password = cx.new(|cx| SecureInput::new(tr!(ctx = "sign-in card", "Password"), cx));
         let focus = cx.focus_handle();
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
         let wake_task = cx.spawn(async move |this, cx| {
@@ -1246,7 +1261,8 @@ impl RdpView {
             .push_batch(cmds.iter().map(Command::encode).collect())
         {
             self.notice = Some((
-                "Input faster than the connection accepts: some keys were not sent.".to_string(),
+                tr!("Input faster than the connection accepts: some keys were not sent.")
+                    .to_string(),
                 true,
             ));
         }
@@ -1387,7 +1403,7 @@ impl RdpView {
         if !clipboard_text_fits(&text) {
             if explicit {
                 self.notice = Some((
-                    "The clipboard holds more than 1 MB of text: it wasn't offered to the remote."
+                    tr!("The clipboard holds more than 1 MB of text: it wasn't offered to the remote.")
                         .into(),
                     true,
                 ));
@@ -1419,9 +1435,12 @@ impl RdpView {
                     let lines = t.trim_end().lines().count();
                     self.prod_paste = Some((h, Instant::now()));
                     self.notice = Some((
-                        format!(
-                            "PROD host: press paste again within 5 s to paste {lines} lines into {}.",
-                            self.host
+                        trn!(
+                            safety,
+                            n = lines,
+                            one = "PROD host: press paste again within 5 s to paste {n} line into {host}.",
+                            other = "PROD host: press paste again within 5 s to paste {n} lines into {host}.",
+                            host = self.host
                         ),
                         true,
                     ));
@@ -1470,7 +1489,7 @@ impl RdpView {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Save here".into()),
+            prompt: Some(tr!(ctx = "folder dialog", "Save here").into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(mut paths))) = rx.await else {
@@ -1502,7 +1521,10 @@ impl RdpView {
         if plan.files.is_empty() {
             if clicked {
                 self.notice = Some((
-                    format!("Nothing to copy. {}", skipped_text(&plan.skipped)),
+                    tr!(
+                        "Nothing to copy. {skipped}",
+                        skipped = skipped_text(&plan.skipped)
+                    ),
                     true,
                 ));
                 cx.notify();
@@ -1512,10 +1534,11 @@ impl RdpView {
         let gate = crate::rdp_files::clipboard_copy(&plan.files, clicked);
         if gate == crate::rdp_files::ClipboardCopy::NeedsClick {
             self.notice = Some((
-                format!(
-                    "The remote copied {} files ({}): click \u{201c}Copy to clipboard\u{201d} or \u{201c}Save remote files\u{2026}\u{201d}.",
-                    plan.files.len(),
-                    human_size(total)
+                trn!(
+                    n = plan.files.len(),
+                    one = "The remote copied {n} file ({size}): click “Copy to clipboard” or “Save remote files…”.",
+                    other = "The remote copied {n} files ({size}): click “Copy to clipboard” or “Save remote files…”.",
+                    size = human_size(total)
                 ),
                 false,
             ));
@@ -1524,9 +1547,9 @@ impl RdpView {
         }
         if gate == crate::rdp_files::ClipboardCopy::TooLarge {
             self.notice = Some((
-                format!(
-                    "{} is too much for the clipboard: use \u{201c}Save remote files\u{2026}\u{201d}.",
-                    human_size(total)
+                tr!(
+                    "{size} is too much for the clipboard: use “Save remote files…”.",
+                    size = human_size(total)
                 ),
                 true,
             ));
@@ -1555,7 +1578,7 @@ impl RdpView {
                 Err(e) => {
                     v.saving = None;
                     v.dl_clipboard = false;
-                    v.notice = Some((format!("Couldn't copy the files: {e}."), true));
+                    v.notice = Some((tr!("Couldn't copy the files: {why}.", why = e), true));
                     cx.notify();
                 }
             });
@@ -1572,7 +1595,7 @@ impl RdpView {
     ) {
         if self.remote_files.as_ref().map(|r| r.0) != Some(list) || self.saving.is_some() {
             self.notice = Some((
-                "The remote's clipboard changed: copy the files there again.".into(),
+                tr!("The remote's clipboard changed: copy the files there again.").into(),
                 true,
             ));
             cx.notify();
@@ -1581,7 +1604,10 @@ impl RdpView {
         let plan = crate::rdp_files::plan(files);
         if plan.files.is_empty() {
             self.notice = Some((
-                format!("Nothing to save. {}", skipped_text(&plan.skipped)),
+                tr!(
+                    "Nothing to save. {skipped}",
+                    skipped = skipped_text(&plan.skipped)
+                ),
                 true,
             ));
             cx.notify();
@@ -1659,9 +1685,9 @@ impl RdpView {
             let result = task.await;
             let _ = this.update(cx, |v, cx| {
                 v.notice = Some(match result {
-                    Ok(()) => ("Files on your clipboard.".into(), false),
+                    Ok(()) => (tr!("Files on your clipboard.").into(), false),
                     Err(e) => (
-                        format!("Couldn't put the files on the clipboard: {e}."),
+                        tr!("Couldn't put the files on the clipboard: {e}.", e = e),
                         true,
                     ),
                 });
@@ -1702,9 +1728,9 @@ impl RdpView {
                 .detach();
             self.notice = Some((
                 if stopped {
-                    "Copy stopped.".to_string()
+                    tr!("Copy stopped.").to_string()
                 } else {
-                    format!("Couldn't copy the files: {}.", failed.join(", "))
+                    tr!("Couldn't copy the files: {why}.", why = failed.join(", "))
                 },
                 !stopped,
             ));
@@ -1716,9 +1742,10 @@ impl RdpView {
             let n = d.saved.len();
             self.staged_ready = Some(d.saved.clone());
             self.notice = Some((
-                format!(
-                    "{n} file{} from the remote are ready, but your clipboard changed meanwhile, so it was left alone.",
-                    if n == 1 { "" } else { "s" }
+                trn!(
+                    n = n,
+                    one = "{n} file from the remote is ready, but your clipboard changed meanwhile, so it was left alone.",
+                    other = "{n} files from the remote are ready, but your clipboard changed meanwhile, so it was left alone."
                 ),
                 false,
             ));
@@ -1736,19 +1763,32 @@ impl RdpView {
                 let _ = this.update(cx, |v, cx| {
                     v.notice = Some(match result {
                         Ok(()) => (
-                            format!(
-                                "{n} file{} on your clipboard: paste {} in {} ({}). {skipped}",
-                                if n == 1 { "" } else { "s" },
-                                if n == 1 { "it" } else { "them" },
-                                if cfg!(target_os = "macos") { "Finder" } else { "a folder" },
-                                if cfg!(target_os = "macos") { "\u{2318}V" } else { "Ctrl+V" },
-                            )
+                            if cfg!(target_os = "macos") {
+                                trn!(
+                                    n = n,
+                                    one = "{n} file on your clipboard: paste it in Finder ({keys}). {skipped}",
+                                    other = "{n} files on your clipboard: paste them in Finder ({keys}). {skipped}",
+                                    keys = "\u{2318}V", // l10n: not-ui key caps
+                                    skipped = skipped
+                                )
+                            } else {
+                                trn!(
+                                    n = n,
+                                    one = "{n} file on your clipboard: paste it in a folder ({keys}). {skipped}",
+                                    other = "{n} files on your clipboard: paste them in a folder ({keys}). {skipped}",
+                                    keys = "Ctrl+V", // l10n: not-ui key caps
+                                    skipped = skipped
+                                )
+                            }
                             .trim_end()
                             .to_string(),
                             !skipped.is_empty(),
                         ),
                         Err(e) => (
-                            format!("Couldn't put the files on the clipboard: {e}. Use \u{201c}Save remote files\u{2026}\u{201d}."),
+                            tr!(
+                                "Couldn't put the files on the clipboard: {e}. Use “Save remote files…”.",
+                                e = e
+                            ),
                             true,
                         ),
                     });
@@ -1759,12 +1799,21 @@ impl RdpView {
             return;
         }
         let n = d.saved.len();
-        let mut text = format!(
-            "{}Saved {n} file{} to {}.",
-            if stopped { "Stopped. " } else { "" },
-            if n == 1 { "" } else { "s" },
-            d.dir.display()
-        );
+        let mut text = if stopped {
+            trn!(
+                n = n,
+                one = "Stopped. Saved {n} file to {dir}.",
+                other = "Stopped. Saved {n} files to {dir}.",
+                dir = d.dir.display()
+            )
+        } else {
+            trn!(
+                n = n,
+                one = "Saved {n} file to {dir}.",
+                other = "Saved {n} files to {dir}.",
+                dir = d.dir.display()
+            )
+        };
         if !d.failed.is_empty() {
             let list: Vec<String> = d
                 .failed
@@ -1772,7 +1821,8 @@ impl RdpView {
                 .take(3)
                 .map(|(f, why)| format!("{f} ({why})"))
                 .collect();
-            text.push_str(&format!(" Not saved: {}.", list.join(", ")));
+            text.push(' ');
+            text.push_str(&tr!("Not saved: {list}.", list = list.join(", ")));
         }
         if !d.skipped.is_empty() {
             text.push(' ');
@@ -1788,7 +1838,7 @@ impl RdpView {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Copy to remote".into()),
+            prompt: Some(tr!(ctx = "file dialog", "Copy to remote").into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -1804,9 +1854,12 @@ impl RdpView {
         if !self.clip_files || !self.clip_ready || !matches!(self.phase, Phase::Connected) {
             self.notice = Some((
                 if self.prod {
-                    "Files aren't copied to PROD hosts.".into()
+                    tr!(safety, "Files aren't copied to PROD hosts.").into()
                 } else {
-                    "This session can't take files (the clipboard is off or the server doesn't support it).".into()
+                    tr!(
+                        "This session can't take files (the clipboard is off or the server doesn't support it)."
+                    )
+                    .into()
                 },
                 true,
             ));
@@ -1824,7 +1877,13 @@ impl RdpView {
         cx: &mut Context<Self>,
     ) {
         if files.is_empty() {
-            self.notice = Some((format!("Nothing to copy. {}", skipped_text(&skipped)), true));
+            self.notice = Some((
+                tr!(
+                    "Nothing to copy. {skipped}",
+                    skipped = skipped_text(&skipped)
+                ),
+                true,
+            ));
             cx.notify();
             return;
         }
@@ -1844,10 +1903,10 @@ impl RdpView {
         }]);
         let n = offer.files.len();
         self.offer = Some(offer);
-        let mut text = format!(
-            "{n} file{} on the remote clipboard: paste {} into a remote folder (Ctrl+V).",
-            if n == 1 { "" } else { "s" },
-            if n == 1 { "it" } else { "them" }
+        let mut text = trn!(
+            n = n,
+            one = "{n} file on the remote clipboard: paste it into a remote folder (Ctrl+V).",
+            other = "{n} files on the remote clipboard: paste them into a remote folder (Ctrl+V)."
         );
         if !skipped.is_empty() {
             text.push(' ');
@@ -2061,10 +2120,11 @@ impl RdpView {
         };
         if self.prod && !prod_confirmed(self.armed, std::time::Instant::now()) {
             self.armed = Some(std::time::Instant::now());
-            self.card_error = Some(format!(
-                "PROD: press Connect again within {} s to connect to {}.",
-                PROD_ARM.as_secs(),
-                self.address()
+            self.card_error = Some(tr!(
+                safety,
+                "PROD: press Connect again within {secs} s to connect to {address}.",
+                secs = PROD_ARM.as_secs(),
+                address = self.address()
             ));
             cx.notify();
             return;
@@ -2072,9 +2132,9 @@ impl RdpView {
         self.armed = None;
         let Some(engine) = myxterm_rdp::engine_path() else {
             self.phase = Phase::Ended {
-                text: format!(
-                    "The RDP engine ({}) isn't installed next to MyXterm. Use Open in system client.",
-                    myxterm_rdp::ENGINE_NAME
+                text: tr!(
+                    "The RDP engine ({engine}) isn't installed next to MyXterm. Use Open in system client.",
+                    engine = myxterm_rdp::ENGINE_NAME
                 ),
                 error: true,
                 summary: None,
@@ -2117,7 +2177,7 @@ impl RdpView {
                 !self.password.read(cx).is_empty()
             };
             if user.is_empty() || !have_secret {
-                self.card_error = Some("Type the user name and password.".into());
+                self.card_error = Some(tr!("Type the user name and password.").into());
                 cx.notify();
                 return;
             }
@@ -2177,7 +2237,7 @@ impl RdpView {
             }
             Err(e) => {
                 self.phase = Phase::Ended {
-                    text: format!("Couldn't start the RDP engine: {e}"),
+                    text: tr!("Couldn't start the RDP engine: {e}", e = e),
                     error: true,
                     summary: None,
                 };
@@ -2325,7 +2385,7 @@ impl RdpView {
             if nothing_typed || self.connect_user.is_empty() {
                 // BUG-054 (owner, RC5): this ended the attempt on a card with no fields, so the password couldn't be
                 // typed until Reconnect. Stay on the sign-in card with the fields, say why, and focus the field.
-                return self.back_to_card(Some(NLA_NEEDS_CREDENTIALS.into()), cx);
+                return self.back_to_card(Some(nla_needs_credentials().into()), cx);
             }
             return self.supply_password(source, nonce, true, cx);
         }
@@ -2351,14 +2411,20 @@ impl RdpView {
     fn supply_tls(&mut self, source: Source, nonce: u64, cx: &mut Context<Self>) {
         if self.remember && self.can_remember() {
             self.notice = Some((
-                "Not remembered: without NLA MyXterm can't tell whether the password was right."
-                    .into(),
+                tr!(
+                    safety,
+                    "Not remembered: without NLA MyXterm can't tell whether the password was right."
+                )
+                .into(),
                 false,
             ));
         } else if source == Source::Typed && self.updating().is_some() {
             self.notice = Some((
-                "The saved password wasn't updated: without NLA MyXterm can't tell whether the new one was right."
-                    .into(),
+                tr!(
+                    safety,
+                    "The saved password wasn't updated: without NLA MyXterm can't tell whether the new one was right."
+                )
+                .into(),
                 false,
             ));
         }
@@ -2380,7 +2446,10 @@ impl RdpView {
             let saved =
                 HostSecurity::open(&path).and_then(|mut h| h.accept_tls(&self.host, self.port));
             if let Err(e) = saved {
-                self.notice = Some((format!("Couldn't save the choice for this host: {e}"), true));
+                self.notice = Some((
+                    tr!("Couldn't save the choice for this host: {e}", e = e),
+                    true,
+                ));
             }
         }
         self.phase = Phase::Connecting(Stage::Negotiating);
@@ -2408,10 +2477,9 @@ impl RdpView {
                 drop(secret);
                 if password.len() > myxterm_rdp::proto::MAX_PASSWORD {
                     return self.vault_failed(
-                        format!(
-                            "The password is longer than {} bytes, which MyXterm doesn't send (it would be cut). \
-                             Nothing was sent.",
-                            myxterm_rdp::proto::MAX_PASSWORD
+                        tr!(
+                            "The password is longer than {max} bytes, which MyXterm doesn't send (it would be cut). Nothing was sent.",
+                            max = myxterm_rdp::proto::MAX_PASSWORD
                         ),
                         cx,
                     );
@@ -2432,7 +2500,7 @@ impl RdpView {
             }
             Source::Credential => {
                 let Some((id, _, _)) = self.credential.clone() else {
-                    return self.vault_failed("the saved credential is gone".into(), cx);
+                    return self.vault_failed(tr!("the saved credential is gone").into(), cx);
                 };
                 let host = self.host.clone();
                 let prod = self.prod;
@@ -2453,30 +2521,31 @@ impl RdpView {
                     .and_then(|rel| {
                         String::from_utf8(rel.secret.expose().to_vec())
                             .map(Zeroizing::new)
-                            .map_err(|_| "the saved password isn't valid text".to_string())
+                            .map_err(|_| tr!("the saved password isn't valid text").to_string())
                     })
                 });
                 self.vault_task = Some(cx.spawn(async move |this, cx| {
                     let result = read.await;
-                    let _ = this.update(cx, |v, cx| {
-                        // A read for an earlier attempt (cancelled, reconnected) is wiped, never sent.
-                        if !v.gate.is_current(generation, nonce) {
-                            return;
-                        }
-                        match result {
+                    let _ =
+                        this.update(cx, |v, cx| {
+                            // A read for an earlier attempt (cancelled, reconnected) is wiped, never sent.
+                            if !v.gate.is_current(generation, nonce) {
+                                return;
+                            }
+                            match result {
                             Ok(password) if password.len() > myxterm_rdp::proto::MAX_PASSWORD => v
                                 .vault_failed(
-                                    "The saved password is too long to send. Nothing was sent."
+                                    tr!("The saved password is too long to send. Nothing was sent.")
                                         .into(),
                                     cx,
                                 ),
                             Ok(password) => v.send_password(nonce, password, cx),
                             Err(e) => v.vault_failed(
-                                format!("The saved credential can't be used: {e}"),
+                                tr!("The saved credential can't be used: {e}", e = e),
                                 cx,
                             ),
                         }
-                    });
+                        });
                 }));
             }
         }
@@ -2491,7 +2560,10 @@ impl RdpView {
             })
         });
         if !sent {
-            self.vault_failed("Couldn't hand the password to the RDP engine.".into(), cx);
+            self.vault_failed(
+                tr!("Couldn't hand the password to the RDP engine.").into(),
+                cx,
+            );
         }
     }
 
@@ -2609,7 +2681,7 @@ impl RdpView {
                 self.pending_remember = None;
                 self.end_attempt();
                 self.phase = Phase::Ended {
-                    text: "Disconnected.".into(),
+                    text: tr!(ctx = "remote desktop", "Disconnected.").into(),
                     error: false,
                     summary: None,
                 };
@@ -2639,7 +2711,7 @@ impl RdpView {
         // First-use trust only: an existing pin is never replaced from this card (a changed certificate stays a
         // hard stop, see the changed-certificate card).
         let saved = pins_path()
-            .ok_or_else(|| "no data folder".to_string())
+            .ok_or_else(|| tr!(ctx = "data folder", "no data folder").to_string())
             .and_then(|p| {
                 myxterm_tlstrust::pins::PinStore::open(&p)
                     .and_then(|mut s| {
@@ -2650,19 +2722,30 @@ impl RdpView {
         self.phase = Phase::Card;
         match saved {
             Ok(false) => {
-                self.card_error = Some(format!(
-                    "A certificate is already trusted for {}. MyXterm doesn't replace it from here: connect \
-                     again, and if the certificate changed, follow the changed-certificate card.",
-                    self.address()
+                self.card_error = Some(tr!(
+                    safety,
+                    "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card.",
+                    address = self.address()
                 ));
             }
             Ok(true) => {
                 // Connecting again is the user's next, explicit step. No password was read or sent: the typed one
                 // is still in its field, a saved credential was not touched.
-                self.card_error =
-                    Some("Certificate trusted for this host and port. Press Connect.".into());
+                self.card_error = Some(
+                    tr!(
+                        safety,
+                        "Certificate trusted for this host and port. Press Connect."
+                    )
+                    .into(),
+                );
             }
-            Err(e) => self.card_error = Some(format!("Couldn't save the trusted certificate: {e}")),
+            Err(e) => {
+                self.card_error = Some(tr!(
+                    safety,
+                    "Couldn't save the trusted certificate: {e}",
+                    e = e
+                ))
+            }
         }
         cx.notify();
     }
@@ -2678,7 +2761,14 @@ impl RdpView {
                 && let Err(e) = seq.check(ev)
             {
                 self.pending_remember = None;
-                self.vault_failed(format!("{e}. The connection was closed."), cx);
+                self.vault_failed(
+                    tr!(
+                        ctx = "protocol error",
+                        "{e}. The connection was closed.",
+                        e = e
+                    ),
+                    cx,
+                );
                 return;
             }
             if let Some((source, nonce, nla)) = self.gate.on(&u) {
@@ -2720,7 +2810,7 @@ impl RdpView {
                             .and_then(|mut h| h.record_nla(&self.host, self.port))
                     {
                         self.notice = Some((
-                            format!("Couldn't record that this host uses NLA: {e}"),
+                            tr!("Couldn't record that this host uses NLA: {e}", e = e),
                             true,
                         ));
                     }
@@ -2767,15 +2857,20 @@ impl RdpView {
                         crate::ssh_tab::mark_rejected(id);
                         self.use_credential = false;
                         self.update_saved = myxterm_vault::remember::update_ticked(self.prod);
-                        let note = format!(
-                            " The server rejected the saved credential \u{201c}{label}\u{201d}: it won't be \
-                             used again until it is updated. Reconnect and type the new password: the card offers \
-                             to update the saved one."
+                        let note = tr!(
+                            "The server rejected the saved credential “{label}”: it won't be used again until it is updated. Reconnect and type the new password: the card offers to update the saved one.",
+                            label = label
                         );
                         // Guidance stays visible: with the plain line, outside the collapsed details.
                         match &mut summary {
-                            Some(s) => s.push_str(&note),
-                            None => text.push_str(&note),
+                            Some(s) => {
+                                s.push(' ');
+                                s.push_str(&note)
+                            }
+                            None => {
+                                text.push(' ');
+                                text.push_str(&note)
+                            }
                         }
                     }
                     self.details_open = false;
@@ -2790,9 +2885,9 @@ impl RdpView {
                 Update::Event(Event::Closed { reason }) => {
                     self.phase = Phase::Ended {
                         text: if reason.is_empty() {
-                            "Disconnected.".into()
+                            tr!(ctx = "remote desktop", "Disconnected.").into()
                         } else {
-                            format!("Disconnected: {reason}.")
+                            tr!("Disconnected: {reason}.", reason = reason)
                         },
                         error: false,
                         summary: None,
@@ -2830,8 +2925,9 @@ impl RdpView {
                 }
                 Update::Event(Event::RemoteFilesRefused { count }) => {
                     self.notice = Some((
-                        format!(
-                            "The remote copied {count} files, more than MyXterm takes at once (4000): nothing was transferred."
+                        tr!(
+                            "The remote copied {count} files, more than MyXterm takes at once (4000): nothing was transferred.",
+                            count = count
                         ),
                         true,
                     ));
@@ -2852,7 +2948,8 @@ impl RdpView {
                 }) => self.serve_refused(generation, index, why, cx),
                 Update::Event(Event::RemoteTextTooLarge) => {
                     self.notice = Some((
-                        "The remote copied more than 1 MB of text: it wasn't transferred.".into(),
+                        tr!("The remote copied more than 1 MB of text: it wasn't transferred.")
+                            .into(),
                         true,
                     ));
                 }
@@ -2860,7 +2957,9 @@ impl RdpView {
                 Update::Exited(why) => {
                     if self.is_live() {
                         self.phase = Phase::Ended {
-                            text: why.clone().unwrap_or_else(|| "Disconnected.".into()),
+                            text: why.clone().unwrap_or_else(|| {
+                                tr!(ctx = "remote desktop", "Disconnected.").into()
+                            }),
                             error: why.is_some(),
                             summary: None,
                         };
@@ -3099,12 +3198,12 @@ impl RdpView {
 
 fn stage_text(s: Stage) -> &'static str {
     match s {
-        Stage::Connecting => "Connecting…",
-        Stage::Tls => "Checking the server's certificate…",
-        Stage::Authenticating => "Signing in (Network Level Authentication)…",
-        Stage::Negotiating => "Setting up the desktop…",
+        Stage::Connecting => tr!(ctx = "connect stage", "Connecting…"),
+        Stage::Tls => tr!("Checking the server's certificate…"),
+        Stage::Authenticating => tr!("Signing in (Network Level Authentication)…"),
+        Stage::Negotiating => tr!("Setting up the desktop…"),
         Stage::Redirecting => {
-            "The server is handing the session over (same computer, one-time sign-in)…"
+            tr!("The server is handing the session over (same computer, one-time sign-in)…")
         }
     }
 }
@@ -3128,20 +3227,24 @@ impl RdpView {
         // Connected: what the connection did (cross-checked by the Sequence), for the whole life of the tab.
         let (sec_text, sec_col, sec_warn) = match (&self.phase, self.policy) {
             (Phase::Connected, _) if self.nla && self.handovers > 0 => {
-                ("NLA · handed over", color::OK, false)
+                (tr!("NLA · handed over"), color::OK, false)
             }
+            // l10n: not-ui protocol name
             (Phase::Connected, _) if self.nla => ("NLA", color::OK, false),
-            (Phase::Connected, _) => ("TLS · no NLA", color::WARN, true),
-            (_, NlaPolicy::Require) => ("NLA required", color::TEXT_TERTIARY, false),
-            (_, NlaPolicy::Prefer) => ("NLA preferred", color::TEXT_TERTIARY, false),
+            (Phase::Connected, _) => (tr!(safety, "TLS · no NLA"), color::WARN, true),
+            (_, NlaPolicy::Require) => (tr!("NLA required"), color::TEXT_TERTIARY, false),
+            (_, NlaPolicy::Prefer) => (tr!("NLA preferred"), color::TEXT_TERTIARY, false),
         };
         let connected = matches!(self.phase, Phase::Connected);
         let kb = if !connected {
             None
         } else if self.captured {
-            Some(format!("keyboard captured · {RELEASE_CHORD} releases"))
+            Some(tr!(
+                "keyboard captured · {chord} releases",
+                chord = RELEASE_CHORD
+            ))
         } else {
-            Some("click or press Enter to control".to_string())
+            Some(tr!("click or press Enter to control").to_string())
         };
         div()
             .flex()
@@ -3182,16 +3285,15 @@ impl RdpView {
                     .when_some(self.keep_alive, |d, m| {
                         d.child(
                             crate::workspace::plate(
-                                format!("keep-alive · {m} min"),
+                                tr!("keep-alive · {m} min", m = m),
                                 if self.prod { color::WARN } else { color::TEXT_TERTIARY },
                                 false,
                             )
                             .id("rdp-keep-alive")
                             .tooltip(crate::files_panel::tip(
-                                format!(
-                                    "Every {m} min without input, the remote pointer moves one pixel and back, so the \
-                                     remote session doesn't lock or log off. No keys are sent. Edit the session to \
-                                     turn it off."
+                                tr!(
+                                    "Every {m} min without input, the remote pointer moves one pixel and back, so the remote session doesn't lock or log off. No keys are sent. Edit the session to turn it off.",
+                                    m = m
                                 ),
                                 &[],
                             )),
@@ -3201,7 +3303,11 @@ impl RdpView {
                         d.child(
                             div()
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child(format!("{}×{} scaled", self.remote.0, self.remote.1)),
+                                .child(tr!(
+                                    "{w}×{h} scaled",
+                                    w = self.remote.0,
+                                    h = self.remote.1
+                                )),
                         )
                     })
                     .child(div().flex_1())
@@ -3218,11 +3324,9 @@ impl RdpView {
                     })
                                         .when(connected && self.clip_files && self.clip_ready, |d| {
                         d.child(
-                            strip_button("rdp-send-files", "Send files…")
+                            strip_button("rdp-send-files", tr!("Send files…"))
                                 .tooltip(crate::files_panel::tip(
-                                    "Puts files on the remote clipboard; then paste them into a remote folder with \
-                                     Ctrl+V. You can also drop files on the desktop, or copy them in Finder and \
-                                     paste here. They are taken off again when you leave this tab.",
+                                    tr!("Puts files on the remote clipboard; then paste them into a remote folder with Ctrl+V. You can also drop files on the desktop, or copy them in Finder and paste here. They are taken off again when you leave this tab."),
                                     &[],
                                 ))
                                 .on_click(cx.listener(|this, _, _, cx| this.send_files_dialog(cx))),
@@ -3230,9 +3334,13 @@ impl RdpView {
                     })
                     .when_some(self.saving, |d, (done, total)| {
                         let pct = (done * 100).checked_div(total).unwrap_or(100).min(100);
-                        let verb = if self.dl_clipboard { "Copying" } else { "Saving" };
+                        let label = if self.dl_clipboard {
+                            tr!("Copying {pct} % · Cancel", pct = pct)
+                        } else {
+                            tr!("Saving {pct} % · Cancel", pct = pct)
+                        };
                         d.child(
-                            strip_button("rdp-cancel-save", format!("{verb} {pct} % · Cancel"))
+                            strip_button("rdp-cancel-save", label)
                                 .on_click(cx.listener(|this, _, _, cx| this.cancel_download(cx))),
                         )
                     })
@@ -3245,7 +3353,11 @@ impl RdpView {
                             d.child(
                                 strip_button(
                                     "rdp-put-staged",
-                                    format!("Put {n} file{} on clipboard", if n == 1 { "" } else { "s" }),
+                                    trn!(
+                                        n = n,
+                                        one = "Put {n} file on clipboard",
+                                        other = "Put {n} files on clipboard"
+                                    ),
                                 )
                                 .on_click(cx.listener(|this, _, _, cx| this.put_staged(cx))),
                             )
@@ -3258,10 +3370,9 @@ impl RdpView {
                             && self.remote_files.is_some(),
                         |d| {
                             d.child(
-                                strip_button("rdp-copy-files", "Copy to clipboard")
+                                strip_button("rdp-copy-files", tr!("Copy to clipboard"))
                                     .tooltip(crate::files_panel::tip(
-                                        "Copies the remote's files to your clipboard (up to 2 GB), ready to paste \
-                                         in Finder or Explorer.",
+                                        tr!("Copies the remote's files to your clipboard (up to 2 GB), ready to paste in Finder or Explorer."),
                                         &[],
                                     ))
                                     .on_click(cx.listener(|this, _, _, cx| {
@@ -3281,11 +3392,14 @@ impl RdpView {
                             d.child(
                                 strip_button(
                                     "rdp-save-files",
-                                    format!("Save {n} remote file{}…", if n == 1 { "" } else { "s" }),
+                                    trn!(
+                                        n = n,
+                                        one = "Save {n} remote file…",
+                                        other = "Save {n} remote files…"
+                                    ),
                                 )
                                 .tooltip(crate::files_panel::tip(
-                                    "The remote copied files. Choose a folder to save them; nothing is downloaded \
-                                     until you do. Existing files are never replaced.",
+                                    tr!("The remote copied files. Choose a folder to save them; nothing is downloaded until you do. Existing files are never replaced."),
                                     &[],
                                 ))
                                 .on_click(cx.listener(|this, _, _, cx| this.save_remote_files(cx))),
@@ -3294,10 +3408,9 @@ impl RdpView {
                     )
                     .when(connected && self.remote_held.is_some(), |d| {
                         d.child(
-                            strip_button("rdp-copy-remote", "Copy remote text")
+                            strip_button("rdp-copy-remote", tr!("Copy remote text"))
                                 .tooltip(crate::files_panel::tip(
-                                    "The remote copied text while you weren't working in this pane, so it \
-                                     wasn't put on your clipboard. Click to copy it.",
+                                    tr!("The remote copied text while you weren't working in this pane, so it wasn't put on your clipboard. Click to copy it."),
                                     &[],
                                 ))
                                 .on_click(cx.listener(|this, _, _, cx| {
@@ -3312,8 +3425,7 @@ impl RdpView {
                         d.child(
                             strip_button("rdp-cad", "Ctrl+Alt+Del")
                                 .tooltip(crate::files_panel::tip(
-                                    "Sends Ctrl+Alt+Del to the remote computer. Clicking also releases the \
-                                     keyboard: click the desktop or press Enter to control it again.",
+                                    tr!("Sends Ctrl+Alt+Del to the remote computer. Clicking also releases the keyboard: click the desktop or press Enter to control it again."),
                                     &[],
                                 ))
                                 .on_click(cx.listener(
@@ -3325,7 +3437,7 @@ impl RdpView {
                             )),
                         )
                         .child(
-                            strip_button("rdp-disconnect", "Disconnect")
+                            strip_button("rdp-disconnect", tr!(button, ctx = "remote desktop", "Disconnect"))
                                 .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                         )
                     }),
@@ -3388,7 +3500,7 @@ impl RdpView {
                         "rdp-use-cred",
                         &self.card_focus.use_credential,
                         on,
-                        format!("Use the saved credential \u{201c}{label}\u{201d}"),
+                        tr!("Use the saved credential “{label}”", label = label),
                         |this, _| this.use_credential = !this.use_credential,
                         cx,
                     ));
@@ -3410,7 +3522,7 @@ impl RdpView {
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::TEXT_TERTIARY))
                                 .hover(|s| s.border_color(c(color::TEXT_TERTIARY)))
-                                .child(SAVED_PASSWORD_HINT)
+                                .child(saved_password_hint())
                                 .on_mouse_down(
                                     MouseButton::Left,
                                     cx.listener(|this, _, window, cx| {
@@ -3434,16 +3546,20 @@ impl RdpView {
                     // Shown in Remember's place, so it takes Remember's Tab stop.
                     &self.card_focus.remember,
                     self.update_saved,
-                    format!(
-                        "Update the saved password \u{201c}{label}\u{201d} in the {} (after a successful sign-in)",
-                        crate::credentials_view::store_name()
+                    tr!(
+                        "Update the saved password “{label}” in the {store} (after a successful sign-in)",
+                        label = label,
+                        store = crate::credentials_view::store_name()
                     ),
                     |this, _| this.update_saved = !this.update_saved,
                     cx,
                 ));
                 if let Some(n) = myxterm_vault::remember::shared_text(self.credential_users) {
                     body = body.child(Self::note(
-                        format!("It is {n}: all of them sign in with the new password."),
+                        tr!(
+                            "It is {n}: all of them sign in with the new password.",
+                            n = n
+                        ),
                         color::TEXT_SECONDARY,
                     ));
                 }
@@ -3453,47 +3569,54 @@ impl RdpView {
                     "rdp-remember",
                     &self.card_focus.remember,
                     on,
-                    format!(
-                        "Remember this password in the {} (after a successful sign-in)",
-                        crate::credentials_view::store_name()
+                    tr!(
+                        "Remember this password in the {store} (after a successful sign-in)",
+                        store = crate::credentials_view::store_name()
                     ),
                     |this, _| this.remember = !this.remember,
                     cx,
                 ));
             }
             let stored = if self.use_credential && self.credential.is_some() {
-                "The saved credential's password is released from the keychain for this connection only."
+                tr!(
+                    "The saved credential's password is released from the keychain for this connection only."
+                )
             } else if refused.is_some() && self.update_saved {
-                "It replaces the saved password only if the sign-in succeeds (with NLA), never in the sessions file."
+                tr!(
+                    "It replaces the saved password only if the sign-in succeeds (with NLA), never in the sessions file."
+                )
             } else if self.remember && self.can_remember() {
-                "It is stored in the keychain only if the sign-in succeeds, never in the sessions file."
+                tr!(
+                    "It is stored in the keychain only if the sign-in succeeds, never in the sessions file."
+                )
             } else {
-                "It is not stored."
+                tr!("It is not stored.")
             };
             let how = match self.policy {
                 NlaPolicy::Require => {
-                    "The password goes only to this computer, inside Network Level Authentication, after its \
-                     certificate is verified."
+                    tr!(
+                        "The password goes only to this computer, inside Network Level Authentication, after its certificate is verified."
+                    )
                 }
                 NlaPolicy::Prefer => {
-                    "The password goes only to this computer after its certificate is verified, inside Network \
-                     Level Authentication when the server offers it; a server without NLA gets it only after you \
-                     agree for this host. Leave it empty to sign in on the server's own screen (servers without \
-                     NLA)."
+                    tr!(
+                        "The password goes only to this computer after its certificate is verified, inside Network Level Authentication when the server offers it; a server without NLA gets it only after you agree for this host. Leave it empty to sign in on the server's own screen (servers without NLA)."
+                    )
                 }
             };
             if self.legacy_once {
                 body = body.child(Self::note(
-                    "The next connection uses legacy bitmap graphics (this time only).",
+                    tr!("The next connection uses legacy bitmap graphics (this time only)."),
                     color::TEXT_SECONDARY,
                 ));
             }
             body = body.child(Self::note(format!("{how} {stored}"), color::TEXT_TERTIARY));
             if self.prod {
                 body = body.child(Self::note(
-                    format!(
-                        "PROD: the password is sent to the production host {}.",
-                        self.address()
+                    tr!(
+                        safety,
+                        "PROD: the password is sent to the production host {address}.",
+                        address = self.address()
                     ),
                     color::PROD_TEXT,
                 ));
@@ -3521,9 +3644,14 @@ impl RdpView {
                 .gap_2()
                 .when(tunnel.is_none(), |d| {
                     d.child(
-                        crate::workspace::Workspace::button("rdp-connect", "plug", "Connect", true)
-                            .track_focus(&self.card_focus.connect)
-                            .on_click(cx.listener(|this, _, window, cx| this.connect(window, cx))),
+                        crate::workspace::Workspace::button(
+                            "rdp-connect",
+                            "plug",
+                            tr!(button, ctx = "card button", "Connect"),
+                            true,
+                        )
+                        .track_focus(&self.card_focus.connect)
+                        .on_click(cx.listener(|this, _, window, cx| this.connect(window, cx))),
                     )
                 })
                 .child(
@@ -3531,7 +3659,10 @@ impl RdpView {
                         .track_focus(&self.card_focus.system),
                 ),
         );
-        self.card_frame(format!("Remote Desktop · {}", self.address()), body)
+        self.card_frame(
+            tr!("Remote Desktop · {address}", address = self.address()),
+            body,
+        )
     }
 
     fn system_client_button(&self, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
@@ -3543,10 +3674,15 @@ impl RdpView {
         primary: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        crate::workspace::Workspace::button("rdp-system", "", "Open in system client", primary)
-            .on_click(cx.listener(|this, _, _, cx| {
-                cx.emit(RdpEvent::OpenInSystemClient(Box::new(this.entry.clone())))
-            }))
+        crate::workspace::Workspace::button(
+            "rdp-system",
+            "",
+            tr!(button, "Open in system client"),
+            primary,
+        )
+        .on_click(cx.listener(|this, _, _, cx| {
+            cx.emit(RdpEvent::OpenInSystemClient(Box::new(this.entry.clone())))
+        }))
     }
 
     pub(crate) fn cert_lines(info: &CertInfo) -> gpui::Div {
@@ -3568,21 +3704,28 @@ impl RdpView {
             .flex_col()
             .gap(px(4.0))
             .text_size(px(size::UI_SECONDARY))
-            .child(row("Subject", info.subject.clone()))
-            .child(row("Issuer", info.issuer.clone()))
             .child(row(
-                "Names",
+                tr!(ctx = "certificate", "Subject"),
+                info.subject.clone(),
+            ))
+            .child(row(tr!(ctx = "certificate", "Issuer"), info.issuer.clone()))
+            .child(row(
+                tr!(ctx = "certificate", "Names"),
                 if info.sans.is_empty() {
-                    "(none)".into()
+                    tr!("(none)").into()
                 } else {
                     info.sans.join(", ")
                 },
             ))
             .child(row(
-                "Valid",
-                format!("{} to {}", when(info.not_before), when(info.not_after)),
+                tr!(ctx = "certificate", "Valid"),
+                tr!(
+                    "{from} to {to}",
+                    from = when(info.not_before),
+                    to = when(info.not_after)
+                ),
             ))
-            .child(row("Why", info.error.clone()))
+            .child(row(tr!(ctx = "certificate", "Why"), info.error.clone()))
             .child(row("SHA-256", fingerprint_hex(&info.sha256)).font_family(theme::MONO_FONT))
     }
 
@@ -3592,16 +3735,19 @@ impl RdpView {
             .flex_col()
             .gap_2()
             .child(Self::note(
-                format!(
-                    "This computer doesn't trust the certificate {} presented. Nothing was sent.",
-                    self.address()
+                tr!(
+                    safety,
+                    "This computer doesn't trust the certificate {address} presented. Nothing was sent.",
+                    address = self.address()
                 ),
                 color::TEXT_SECONDARY,
             ))
             .child(Self::cert_lines(info))
             .child(Self::note(
-                "If you trust it, your password will be sent to this computer. Compare the fingerprint with \
-                 the one its administrator sees (Remote Desktop certificate).",
+                tr!(
+                    safety,
+                    "If you trust it, your password will be sent to this computer. Compare the fingerprint with the one its administrator sees (Remote Desktop certificate)."
+                ),
                 color::WARN,
             ))
             // No default button: Enter does nothing here (UI_SPEC §5).
@@ -3614,20 +3760,23 @@ impl RdpView {
                         crate::workspace::Workspace::button(
                             "rdp-trust",
                             "",
-                            "Trust for this host and port",
+                            tr!(safety, "Trust for this host and port"),
                             false,
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.trust(cx))),
                     )
                     .child(
-                        crate::workspace::Workspace::button("rdp-trust-cancel", "", "Cancel", false)
+                        crate::workspace::Workspace::button("rdp-trust-cancel", "", tr!(button, ctx = "card button", "Cancel"), false)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.phase = Phase::Card;
                                 cx.notify();
                             })),
                     ),
             );
-        self.card_frame("Untrusted certificate".into(), body)
+        self.card_frame(
+            tr!(safety, ctx = "card title", "Untrusted certificate").into(),
+            body,
+        )
     }
 
     /// TLS without NLA, first time for this host or after NLA was seen (RDP_TLS_GFX_R1 A-1/A-2). No default button.
@@ -3642,44 +3791,52 @@ impl RdpView {
         if downgrade {
             body = body
                 .child(Self::note(
-                    format!(
-                        "{} signed in with Network Level Authentication (NLA) before, and now asks for a sign-in \
-                         without it (it selected TLS only). Nothing was sent.",
-                        self.address()
+                    tr!(
+                        safety,
+                        "{address} signed in with Network Level Authentication (NLA) before, and now asks for a sign-in without it (it selected TLS only). Nothing was sent.",
+                        address = self.address()
                     ),
                     color::ERROR,
                 ))
                 .child(Self::note(
-                    "If nothing was changed on that server on purpose, something on the network may be \
-                     interfering: cancel. Continue only if you know the server was reconfigured.",
+                    tr!(
+                        safety,
+                        "If nothing was changed on that server on purpose, something on the network may be interfering: cancel. Continue only if you know the server was reconfigured."
+                    ),
                     color::WARN,
                 ));
         } else {
             body = body
                 .child(Self::note(
-                    format!(
-                        "{} signs in without Network Level Authentication (NLA): it selected TLS only (xrdp, for \
-                         example, works this way). Its certificate was verified. Nothing was sent.",
-                        self.address()
+                    tr!(
+                        safety,
+                        "{address} signs in without Network Level Authentication (NLA): it selected TLS only (xrdp, for example, works this way). Its certificate was verified. Nothing was sent.",
+                        address = self.address()
                     ),
                     color::TEXT_SECONDARY,
                 ))
                 .child(Self::note(
-                    "Without NLA the password is protected only by that certificate: whoever holds it receives \
-                     the password. MyXterm asks once for this host and port.",
+                    tr!(
+                        safety,
+                        "Without NLA the password is protected only by that certificate: whoever holds it receives the password. MyXterm asks once for this host and port."
+                    ),
                     color::WARN,
                 ));
         }
         if self.prod {
             body = body.child(Self::note(
-                format!("PROD: {} is a production host.", self.address()),
+                tr!(
+                    safety,
+                    "PROD: {address} is a production host.",
+                    address = self.address()
+                ),
                 color::PROD_TEXT,
             ));
         }
         let go = if downgrade {
-            "Continue without NLA anyway"
+            tr!(safety, "Continue without NLA anyway")
         } else {
-            "Continue without NLA"
+            tr!(safety, "Continue without NLA")
         };
         let mut buttons = div().flex().flex_wrap().gap_2();
         if has_secret {
@@ -3689,9 +3846,9 @@ impl RdpView {
                         "rdp-tls-send",
                         "",
                         if downgrade {
-                            "Continue anyway: sign in with the password"
+                            tr!(safety, "Continue anyway: sign in with the password")
                         } else {
-                            "Sign in without NLA with the password"
+                            tr!(safety, "Sign in without NLA with the password")
                         },
                         false,
                     )
@@ -3701,7 +3858,7 @@ impl RdpView {
                     crate::workspace::Workspace::button(
                         "rdp-tls-screen",
                         "",
-                        "Use the server's sign-in screen",
+                        tr!(safety, "Use the server's sign-in screen"),
                         false,
                     )
                     .on_click(cx.listener(|this, _, _, cx| this.accept_tls(false, cx))),
@@ -3713,13 +3870,18 @@ impl RdpView {
             );
         }
         buttons = buttons.child(
-            crate::workspace::Workspace::button("rdp-tls-cancel", "", "Cancel", false)
-                .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
+            crate::workspace::Workspace::button(
+                "rdp-tls-cancel",
+                "",
+                tr!(button, ctx = "card button", "Cancel"),
+                false,
+            )
+            .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
         );
         let title = if downgrade {
-            "This server used NLA before"
+            tr!(safety, "This server used NLA before")
         } else {
-            "No Network Level Authentication"
+            tr!(safety, "No Network Level Authentication")
         };
         self.card_frame(title.into(), body.child(buttons))
     }
@@ -3738,34 +3900,45 @@ impl RdpView {
             .flex_col()
             .gap_2()
             .child(Self::note(
-                format!(
-                    "The certificate of {} is not the one you trusted. MyXterm stopped before sending anything.",
-                    self.address()
+                tr!(
+                    safety,
+                    "The certificate of {address} is not the one you trusted. MyXterm stopped before sending anything.",
+                    address = self.address()
                 ),
                 color::ERROR,
             ))
             .child(
-                Self::note(format!("Trusted:   {}", fingerprint_hex(pinned)), color::TEXT_SECONDARY)
+                Self::note(
+                    tr!(
+                        "Trusted:   {fingerprint}",
+                        fingerprint = fingerprint_hex(pinned)
+                    ),
+                    color::TEXT_SECONDARY,
+                )
                     .font_family(theme::MONO_FONT),
             )
             .child(Self::cert_lines(presented))
             .child(Self::note(
-                format!(
-                    "If the server's certificate was replaced on purpose, remove the line \u{201c}rdp {}\u{201d} \
-                     from {file} and connect again.",
-                    self.address().to_ascii_lowercase()
+                tr!(
+                    safety,
+                    "If the server's certificate was replaced on purpose, remove the line “rdp {address}” from {file} and connect again.",
+                    address = self.address().to_ascii_lowercase(),
+                    file = file
                 ),
                 color::TEXT_TERTIARY,
             ))
             .child(
-                crate::workspace::Workspace::button("rdp-changed-back", "", "Back", false).on_click(
+                crate::workspace::Workspace::button("rdp-changed-back", "", tr!(button, "Back"), false).on_click(
                     cx.listener(|this, _, _, cx| {
                         this.phase = Phase::Card;
                         cx.notify();
                     }),
                 ),
             );
-        self.card_frame("Certificate changed".into(), body)
+        self.card_frame(
+            tr!(safety, ctx = "card title", "Certificate changed").into(),
+            body,
+        )
     }
 
     fn connecting_card(&self, s: Stage, cx: &mut Context<Self>) -> gpui::Div {
@@ -3775,10 +3948,18 @@ impl RdpView {
             .gap_2()
             .child(Self::note(stage_text(s), color::TEXT_SECONDARY))
             .child(
-                crate::workspace::Workspace::button("rdp-cancel", "", "Cancel", false)
-                    .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
+                crate::workspace::Workspace::button(
+                    "rdp-cancel",
+                    "",
+                    tr!(button, ctx = "card button", "Cancel"),
+                    false,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
             );
-        self.card_frame(format!("Remote Desktop · {}", self.address()), body)
+        self.card_frame(
+            tr!("Remote Desktop · {address}", address = self.address()),
+            body,
+        )
     }
 
     fn ended_card(
@@ -3802,7 +3983,11 @@ impl RdpView {
                     .child(
                         crate::workspace::focusable(div().id("rdp-details"))
                             .role(Role::Button)
-                            .aria_label(if open { "Hide details" } else { "Details" })
+                            .aria_label(if open {
+                                tr!(ctx = "details toggle", "Hide details")
+                            } else {
+                                tr!(ctx = "details toggle", "Details")
+                            })
                             .aria_expanded(open)
                             .flex()
                             .items_center()
@@ -3817,9 +4002,9 @@ impl RdpView {
                                 cx.notify();
                             }))
                             .child(if open {
-                                "\u{25be} Details"
+                                tr!(ctx = "details toggle", "▾ Details")
                             } else {
-                                "\u{25b8} Details"
+                                tr!(ctx = "details toggle", "▸ Details")
                             }),
                     )
                     .when(open, |d| {
@@ -3832,7 +4017,7 @@ impl RdpView {
         let reconnect = crate::workspace::Workspace::button(
             "rdp-reconnect",
             "refresh",
-            "Reconnect",
+            tr!(button, ctx = "card button", "Reconnect"),
             !system_first,
         )
         .on_click(cx.listener(|this, _, _, cx| {
@@ -3847,7 +4032,7 @@ impl RdpView {
             crate::workspace::Workspace::button(
                 "rdp-reconnect-legacy",
                 "refresh",
-                "Reconnect with legacy graphics",
+                tr!("Reconnect with legacy graphics"),
                 false,
             )
             .on_click(cx.listener(|this, _, _, cx| {
@@ -3877,7 +4062,10 @@ impl RdpView {
             }
             .children(legacy),
         );
-        self.card_frame(format!("Remote Desktop · {}", self.address()), body)
+        self.card_frame(
+            tr!("Remote Desktop · {address}", address = self.address()),
+            body,
+        )
     }
 }
 
@@ -4448,7 +4636,7 @@ mod tests {
         let src = include_str!("rdp_view.rs");
         let req = &src[src.find("fn password_requested(").unwrap()..];
         let req = &req[..req.find("\n    }\n").unwrap()];
-        assert!(req.contains("self.back_to_card(Some(NLA_NEEDS_CREDENTIALS.into()), cx)"));
+        assert!(req.contains("self.back_to_card(Some(nla_needs_credentials().into()), cx)"));
         assert!(!req.contains("vault_failed"));
         let back = &src[src.find("fn back_to_card(").unwrap()..];
         let back = &back[..back.find("\n    }\n").unwrap()];
@@ -4464,7 +4652,7 @@ mod tests {
             2,
             "both Reconnect buttons"
         );
-        assert!(NLA_NEEDS_CREDENTIALS.contains("Nothing was sent."));
+        assert!(nla_needs_credentials().contains("Nothing was sent."));
     }
 
     /// BUG-053, BUG-082: Tab and Shift+Tab walk every control of the sign-in card in screen order and wrap inside
@@ -4564,9 +4752,9 @@ mod tests {
         let src = include_str!("rdp_view.rs");
         let card = &src[src.find("fn sign_in_card(").unwrap()..];
         let card = &card[..card.find("\n    fn ").unwrap()];
-        assert!(card.contains("SAVED_PASSWORD_HINT"));
+        assert!(card.contains("saved_password_hint()"));
         assert!(card.contains("this.use_credential = false;"));
-        assert!(SAVED_PASSWORD_HINT.contains("type a password"));
+        assert!(saved_password_hint().contains("type a password"));
         let down = &src[src.find("fn mouse_down(").unwrap()..];
         let down = &down[..down.find("\n    }\n").unwrap()];
         assert!(down.contains(

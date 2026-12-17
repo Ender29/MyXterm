@@ -28,6 +28,7 @@ use myxterm_files::{
     ConflictChoice, EditAnswer, EditQuestionKind, MAX_EDIT_BYTES, Mode, Op, join_remote,
     parent_remote,
 };
+use myxterm_l10n::{tr, trn};
 use myxterm_terminal::{WorkingDir, same_host};
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -70,22 +71,22 @@ pub(crate) mod keys {
     } else {
         &["ctrl-v", "ctrl-shift-v", "shift-insert"]
     };
-    pub const REFRESH_CAPS: &[&str] = if MAC { &["⌘", "R"] } else { &["Ctrl", "R"] };
+    pub const REFRESH_CAPS: &[&str] = if MAC { &["⌘", "R"] } else { &["Ctrl", "R"] }; // l10n: not-ui key caps
     pub const PARENT_CAPS: &[&str] = if MAC {
         &["⌘", "↑"]
     } else {
-        &["Alt", "↑"]
+        &["Alt", "↑"] // l10n: not-ui key caps
     };
-    pub const EDIT_PATH_CAPS: &[&str] = if MAC { &["⌘", "L"] } else { &["Ctrl", "L"] };
+    pub const EDIT_PATH_CAPS: &[&str] = if MAC { &["⌘", "L"] } else { &["Ctrl", "L"] }; // l10n: not-ui key caps
     pub const NEW_FOLDER_CAPS: &[&str] = if MAC {
         &["⇧", "⌘", "N"]
     } else {
-        &["Ctrl", "Shift", "N"]
+        &["Ctrl", "Shift", "N"] // l10n: not-ui key caps
     };
     pub const TOGGLE_HIDDEN_CAPS: &[&str] = if MAC {
         &["⇧", "⌘", "."]
     } else {
-        &["Ctrl", "Shift", "."]
+        &["Ctrl", "Shift", "."] // l10n: not-ui key caps
     };
     /// Word-wise caret moves and deletes in text fields: ⌥ on macOS, Ctrl elsewhere.
     pub fn word(m: &gpui::Modifiers) -> bool {
@@ -646,13 +647,22 @@ pub(crate) fn nav_key(key: &str, shift: bool) -> NavKey {
 pub(crate) fn card_hint_text(prod: bool, keys_here: bool) -> &'static str {
     match (keys_here, prod) {
         (false, _) => {
-            "Click the card (or the file list) to answer from the keyboard; Esc is the safe choice."
+            tr!(
+                safety,
+                "Click the card (or the file list) to answer from the keyboard; Esc is the safe choice."
+            )
         }
         (true, true) => {
-            "Tab to choose, Enter or Space to press; destructive buttons need a second press on PROD. Esc is the safe choice."
+            tr!(
+                safety,
+                "Tab to choose, Enter or Space to press; destructive buttons need a second press on PROD. Esc is the safe choice."
+            )
         }
         (true, false) => {
-            "Tab or arrows to choose, Enter or Space to press, Esc is the safe choice."
+            tr!(
+                safety,
+                "Tab or arrows to choose, Enter or Space to press, Esc is the safe choice."
+            )
         }
     }
 }
@@ -1001,7 +1011,7 @@ impl FilesPanel {
                     let name = path.rsplit('/').next().unwrap_or_default().to_string();
                     self.start_download(path, name, size, cx);
                 } else {
-                    self.notice = Some(format!("{path} is a file, not a folder"));
+                    self.notice = Some(tr!("{path} is a file, not a folder", path = path));
                 }
             }
             ConnEvent::OperationFailed {
@@ -1452,7 +1462,10 @@ impl FilesPanel {
                     self.rename = None;
                     window.focus(&self.list_focus, cx);
                 } else if join_remote(&self.list.path, &to).is_none() {
-                    self.notice = Some(format!("“{to}” isn't a valid name (no “/”, “.” or “..”)"));
+                    self.notice = Some(tr!(
+                        "“{to}” isn't a valid name (no “/”, “.” or “..”)",
+                        to = to
+                    ));
                 } else {
                     self.reselect = Some(to.clone());
                     self.operate(Op::Rename { from, to }, cx);
@@ -1571,7 +1584,8 @@ impl FilesPanel {
                 window.focus(&self.nav.focus, cx);
             }
             None => {
-                self.notice = Some("Permissions are 3 or 4 octal digits, like 644 or 0755".into())
+                self.notice =
+                    Some(tr!("Permissions are 3 or 4 octal digits, like 644 or 0755").into())
             }
         }
     }
@@ -1615,7 +1629,7 @@ impl FilesPanel {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Upload".into()),
+            prompt: Some(tr!(ctx = "file dialog", "Upload").into()),
         });
         let remote_dir = self.list.path.clone();
         cx.spawn(async move |this, cx| {
@@ -1695,8 +1709,9 @@ impl FilesPanel {
                     self.new_folder = None;
                     window.focus(&self.list_focus, cx);
                 } else if join_remote(&self.list.path, &name).is_none() {
-                    self.notice = Some(format!(
-                        "“{name}” isn't a valid folder name (no “/”, “.” or “..”)"
+                    self.notice = Some(tr!(
+                        "“{name}” isn't a valid folder name (no “/”, “.” or “..”)",
+                        name = name
                     ));
                 } else if self.conn == Conn::Ready {
                     let dir = self.list.path.clone();
@@ -1728,10 +1743,10 @@ impl FilesPanel {
             return Some(why);
         }
         let Some(e) = self.list.selected_entry() else {
-            return Some("Select a file to edit".into());
+            return Some(tr!("Select a file to edit").into());
         };
         if e.is_dir {
-            return Some("Folders can't be edited: select a file".into());
+            return Some(tr!("Folders can't be edited: select a file").into());
         }
         // A link is resolved by the copy, as Download does (a link to a folder is refused then).
         if !e.is_symlink && e.size > MAX_EDIT_BYTES {
@@ -1766,9 +1781,9 @@ impl FilesPanel {
         self.notice = match r {
             Err(why) => Some(why),
             // S4: before it opens, one line about the copy that stays on this computer.
-            Ok(()) if crate::edit_copy::looks_secret(&e.name) => Some(format!(
-                "An unencrypted copy of \u{201c}{}\u{201d} stays on this computer until you stop tracking it.",
-                display_name(&e.name)
+            Ok(()) if crate::edit_copy::looks_secret(&e.name) => Some(tr!(
+                "An unencrypted copy of \u{201c}{name}\u{201d} stays on this computer until you stop tracking it.",
+                name = display_name(&e.name)
             )),
             Ok(()) => None,
         };
@@ -1819,7 +1834,7 @@ impl FilesPanel {
 /// ever built with `Path::join`, never by string concatenation; remote paths stay POSIX.
 fn downloads_dir() -> PathBuf {
     crate::platform::home_dir()
-        .map(|h| h.join("Downloads"))
+        .map(|h| h.join("Downloads")) // l10n: not-ui folder name on disk
         .unwrap_or_else(std::env::temp_dir)
 }
 
@@ -1851,24 +1866,42 @@ pub(crate) fn conflict_lines(card: &ConflictCard, host: &str, now: u64) -> Confl
         let when = if mtime.is_some() {
             modified_label(mtime, now)
         } else {
-            "date unknown".into()
+            tr!("date unknown").into()
         };
-        format!("{label}: {} · {when}", human_size(size))
+        tr!(
+            "{label}: {size} · {when}",
+            label = label,
+            size = human_size(size),
+            when = when
+        )
     };
     // Remote names are data: control and bidi characters are shown, never interpreted (display_name).
     let name = display_name(&card.name);
     if card.upload {
         ConflictLines {
-            headline: format!("“{name}” already exists on {host}"),
-            existing: side(&format!("On {host}"), card.remote),
-            incoming: side("Uploading from this computer", card.local),
+            headline: tr!(
+                safety,
+                "“{name}” already exists on {host}",
+                name = name,
+                host = host
+            ),
+            existing: side(
+                &tr!(ctx = "conflict card", "On {host}", host = host),
+                card.remote,
+            ),
+            incoming: side(tr!("Uploading from this computer"), card.local),
         }
     } else {
         // S8.05: a download names the host it comes from, not only "your computer".
         ConflictLines {
-            headline: format!("“{name}” from {host} already exists on your computer"),
-            existing: side("On this computer", card.local),
-            incoming: side(&format!("Downloading from {host}"), card.remote),
+            headline: tr!(
+                safety,
+                "“{name}” from {host} already exists on your computer",
+                name = name,
+                host = host
+            ),
+            existing: side(tr!("On this computer"), card.local),
+            incoming: side(&tr!("Downloading from {host}", host = host), card.remote),
         }
     }
 }
@@ -2033,7 +2066,7 @@ impl FilesPanel {
             .border_b_1()
             .border_color(c(color::SEPARATOR))
             .tooltip(tip(
-                "Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart",
+                tr!("Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart"),
                 &[],
             ))
             .when_some(self.environment.as_deref(), |d, env| d.child(band(env)))
@@ -2067,7 +2100,7 @@ impl FilesPanel {
                         // FTP_COMMANDER_R1 Q4: the Commander opens from the dock of the tab it is bound to.
                         tool_button("files-commander", "columns", ready, false)
                             .tooltip(tip(
-                                "Open in Commander: this computer and this host side by side, on this connection",
+                                tr!("Open in Commander: this computer and this host side by side, on this connection"),
                                 &[],
                             ))
                             .when(ready, |d| {
@@ -2096,7 +2129,7 @@ impl FilesPanel {
             .border_color(c(color::SEPARATOR))
             .child(
                 tool_button("files-up", "arrow-up", can_up, false)
-                    .tooltip(tip("Up one folder", keys::PARENT_CAPS))
+                    .tooltip(tip(tr!("Up one folder"), keys::PARENT_CAPS))
                     .when(can_up, |d| {
                         d.on_click(cx.listener(|p, _, _, cx| {
                             p.go_up(cx);
@@ -2106,7 +2139,7 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-refresh", "refresh", ready, false)
-                    .tooltip(tip("Refresh", keys::REFRESH_CAPS))
+                    .tooltip(tip(tr!(ctx = "files toolbar", "Refresh"), keys::REFRESH_CAPS))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, _, cx| {
                             p.refresh(cx);
@@ -2123,14 +2156,14 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-mkdir", "folder-plus", ready, false)
-                    .tooltip(tip("New folder", keys::NEW_FOLDER_CAPS))
+                    .tooltip(tip(tr!(ctx = "files toolbar", "New folder"), keys::NEW_FOLDER_CAPS))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| p.begin_new_folder(window, cx)))
                     }),
             )
             .child(
                 tool_button("files-upload", "upload", ready, false)
-                    .tooltip(tip("Upload files… (or drop them on the list)", &[]))
+                    .tooltip(tip(tr!("Upload files… (or drop them on the list)"), &[]))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| {
                             // A transfer started here may ask a question: the keyboard comes to this panel, like a
@@ -2142,7 +2175,7 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-download", "download", can_download, false)
-                    .tooltip(tip("Download to your Downloads folder", &["↵"]))
+                    .tooltip(tip(tr!("Download to your Downloads folder"), &["↵"]))
                     .when(can_download, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| {
                             window.focus(&p.list_focus, cx);
@@ -2156,8 +2189,8 @@ impl FilesPanel {
                 tool_button("files-edit", "file", blocked.is_none(), false)
                     .tooltip(tip(
                         match blocked {
-                            Some(why) => format!("Edit in local editor: {why}"),
-                            None => "Edit in local editor: saving there offers to upload it back".into(),
+                            Some(why) => tr!("Edit in local editor: {why}", why = why),
+                            None => tr!("Edit in local editor: saving there offers to upload it back").into(),
                         },
                         &["F4"],
                     ))
@@ -2178,7 +2211,7 @@ impl FilesPanel {
             .child(
                 tool_button("files-term-here", "split-right", ready, false)
                     .tooltip(tip(
-                        "Open a terminal here (new pane on this host, in the selected or current folder)",
+                        tr!("Open a terminal here (new pane on this host, in the selected or current folder)"),
                         &[],
                     ))
                     .when(ready, |d| {
@@ -2189,11 +2222,11 @@ impl FilesPanel {
                 tool_button("files-follow", "link", true, self.follow)
                     .tooltip(tip(
                         if self.follow && self.probe_unknown {
-                            "Following the terminal folder, but this server doesn't show where the terminal is (Linux /proc or OSC 7 needed: see docs/user/OSC7.md). Click to stop"
+                            tr!("Following the terminal folder, but this server doesn't show where the terminal is (Linux /proc or OSC 7 needed: see docs/user/OSC7.md). Click to stop")
                         } else if self.follow {
-                            "Following the terminal folder (click to stop)"
+                            tr!("Following the terminal folder (click to stop)")
                         } else {
-                            "Follow terminal folder (only on this host)"
+                            tr!("Follow terminal folder (only on this host)")
                         },
                         &[],
                     ))
@@ -2213,15 +2246,15 @@ impl FilesPanel {
                 tool_button("files-goto-term", "terminal", here, false)
                     .tooltip(tip(
                         match term_folder(self.term_cwd.as_ref(), &self.bound_hosts) {
-                            TermFolder::Here(p) => format!("Go to terminal folder: {p}"),
+                            TermFolder::Here(p) => tr!("Go to terminal folder: {p}", p = p),
                             TermFolder::Elsewhere(_) => {
-                                "The terminal is on a different host".to_string()
+                                tr!("The terminal is on a different host").to_string()
                             }
                             TermFolder::Unknown if self.probe_unknown => {
-                                "Go to terminal folder (this server doesn't show where the terminal is: see docs/user/OSC7.md)"
+                                tr!("Go to terminal folder (this server doesn't show where the terminal is: see docs/user/OSC7.md)")
                                     .to_string()
                             }
-                            TermFolder::Unknown => "Go to terminal folder".to_string(),
+                            TermFolder::Unknown => tr!("Go to terminal folder").to_string(),
                         },
                         &[],
                     ))
@@ -2237,9 +2270,9 @@ impl FilesPanel {
                 tool_button("files-checksum", "check", true, checksum)
                     .tooltip(tip(
                         if checksum {
-                            "Transfers are verified with SHA-256 (click for size + date only)"
+                            tr!("Transfers are verified with SHA-256 (click for size + date only)")
                         } else {
-                            "Also verify transfers with SHA-256 (needs a shell on the server)"
+                            tr!("Also verify transfers with SHA-256 (needs a shell on the server)")
                         },
                         &[],
                     ))
@@ -2257,9 +2290,9 @@ impl FilesPanel {
                 )
                 .tooltip(tip(
                     if self.list.show_hidden {
-                        "Hide hidden files"
+                        tr!(ctx = "toolbar", "Hide hidden files")
                     } else {
-                        "Show hidden files"
+                        tr!(ctx = "toolbar", "Show hidden files")
                     },
                     keys::TOGGLE_HIDDEN_CAPS,
                 ))
@@ -2339,7 +2372,7 @@ impl FilesPanel {
             let last = all.len() - 1;
             let mut row = row
                 .cursor_text()
-                .tooltip(tip("Edit path", keys::EDIT_PATH_CAPS))
+                .tooltip(tip(tr!("Edit path"), keys::EDIT_PATH_CAPS))
                 .on_click(cx.listener(|p, _, window, cx| p.begin_path_edit(window, cx)));
             let mut shown: Vec<usize> = vec![0];
             shown.extend(start..all.len());
@@ -2457,7 +2490,7 @@ impl FilesPanel {
             return None;
         };
         let host = if host.is_empty() {
-            "an unnamed host".to_string()
+            tr!("an unnamed host").to_string()
         } else {
             host.to_string()
         };
@@ -2475,9 +2508,10 @@ impl FilesPanel {
                 .text_size(px(11.0))
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(icon("info", 14.0, color::WARN))
-                .child(div().flex_1().min_w_0().child(format!(
-                    "The terminal is on a different host ({host}); Files stays on {}",
-                    self.label
+                .child(div().flex_1().min_w_0().child(tr!(
+                    "The terminal is on a different host ({host}); Files stays on {bound}",
+                    host = host,
+                    bound = self.label
                 ))),
         )
     }
@@ -2569,8 +2603,8 @@ impl FilesPanel {
         let armed = self.nav.armed == Some(action);
         let danger = action.destructive();
         let label = match (armed, self.is_prod()) {
-            (true, true) => format!("Press again: {label} on PROD"),
-            (true, false) => format!("Press again: {label}"),
+            (true, true) => tr!(button, "Press again: {label} on PROD", label = label),
+            (true, false) => tr!(button, "Press again: {label}", label = label),
             (false, _) => label,
         };
         div()
@@ -2661,36 +2695,43 @@ impl FilesPanel {
         let full = join_remote(&self.list.path, &d.name).unwrap_or_else(|| d.name.clone());
         let (question, button, ready): (String, String, bool) = match (d.is_dir, d.count) {
             (false, _) => (
-                format!(
-                    "Delete the file {full} on {}? This can't be undone.",
-                    self.label
+                tr!(
+                    safety,
+                    "Delete the file {full} on {host}? This can't be undone.",
+                    full = full,
+                    host = self.label
                 ),
-                "Delete".into(),
+                tr!(button, ctx = "files card", "Delete").into(),
                 true,
             ),
             (true, None) => (
-                format!("Counting what's in {full}…"),
-                "Delete".into(),
+                tr!("Counting what's in {full}…", full = full),
+                tr!(button, ctx = "files card", "Delete").into(),
                 false,
             ),
             (true, Some((_, true))) => (
-                format!(
-                    "{full} holds more than {} items; delete it from the terminal instead.",
-                    myxterm_files::MAX_DELETE_ENTRIES
+                tr!(
+                    safety,
+                    "{full} holds more than {max} items; delete it from the terminal instead.",
+                    full = full,
+                    max = myxterm_files::MAX_DELETE_ENTRIES
                 ),
-                "Too many".into(),
+                tr!(button, "Too many").into(),
                 false,
             ),
             (true, Some((n, false))) => (
-                format!(
-                    "Delete the folder {full} on {} and everything inside it ({n} item{} in all, recursively)? \
-                     This can't be undone.",
-                    self.label,
-                    if n == 1 { "" } else { "s" }
+                trn!(
+                    safety,
+                    n = n,
+                    one = "Delete the folder {full} on {host} and everything inside it ({n} item in all, recursively)? This can't be undone.",
+                    other = "Delete the folder {full} on {host} and everything inside it ({n} items in all, recursively)? This can't be undone.",
+                    full = full,
+                    host = self.label
                 ),
-                format!(
-                    "Delete, including {n} item{}",
-                    if n == 1 { "" } else { "s" }
+                trn!(
+                    n = n,
+                    one = "Delete, including {n} item",
+                    other = "Delete, including {n} items"
                 ),
                 true,
             ),
@@ -2708,7 +2749,13 @@ impl FilesPanel {
                     .flex()
                     .flex_wrap()
                     .gap(px(6.0))
-                    .child(self.card_button(0, CardAction::Cancel, "Cancel".into(), true, cx))
+                    .child(self.card_button(
+                        0,
+                        CardAction::Cancel,
+                        tr!(button, ctx = "files card", "Cancel").into(),
+                        true,
+                        cx,
+                    ))
                     .child(self.card_button(1, CardAction::Delete, button, ready, cx)),
             )
             .child(self.card_hint()),
@@ -2719,19 +2766,20 @@ impl FilesPanel {
         let ch = self.confirm_chmod.as_ref()?;
         let full = join_remote(&self.list.path, &ch.name).unwrap_or_else(|| ch.name.clone());
         let special = ch.new & 0o7000 != 0 && ch.new & 0o7000 != ch.old & 0o7000;
-        let question = format!(
-            "Change permissions of {full} on {} from {:o} ({}) to {:o} ({})?{}",
-            self.label,
-            ch.old,
-            perms_label(Some(ch.old)),
-            ch.new,
-            perms_label(Some(ch.new)),
-            if special {
-                " This sets setuid/setgid/sticky bits."
-            } else {
-                ""
-            }
+        let mut question = tr!(
+            safety,
+            "Change permissions of {full} on {host} from {old} ({old_perms}) to {new} ({new_perms})?",
+            full = full,
+            host = self.label,
+            old = format!("{:o}", ch.old),
+            old_perms = perms_label(Some(ch.old)),
+            new = format!("{:o}", ch.new),
+            new_perms = perms_label(Some(ch.new))
         );
+        if special {
+            question.push(' ');
+            question.push_str(tr!(safety, "This sets setuid/setgid/sticky bits."));
+        }
         Some(
             self.card_frame(
                 "files-chmod-card",
@@ -2745,11 +2793,17 @@ impl FilesPanel {
                     .flex()
                     .flex_wrap()
                     .gap(px(6.0))
-                    .child(self.card_button(0, CardAction::Cancel, "Cancel".into(), true, cx))
+                    .child(self.card_button(
+                        0,
+                        CardAction::Cancel,
+                        tr!(button, ctx = "files card", "Cancel").into(),
+                        true,
+                        cx,
+                    ))
                     .child(self.card_button(
                         1,
                         CardAction::ChmodApply,
-                        format!("Change to {:o}", ch.new),
+                        tr!(button, "Change to {mode}", mode = format!("{:o}", ch.new)),
                         true,
                         cx,
                     )),
@@ -2762,13 +2816,27 @@ impl FilesPanel {
         let ch = self.chmod.as_ref()?;
         let focused = ch.field.focus.is_focused(window);
         let mut grid = div().flex().flex_col().gap(px(2.0));
-        for (row, who) in ["Owner", "Group", "Others"].iter().enumerate() {
+        for (row, who) in [
+            tr!(ctx = "permissions", "Owner"),
+            tr!(ctx = "permissions", "Group"),
+            tr!(ctx = "permissions", "Others"),
+        ]
+        .iter()
+        .enumerate()
+        {
             let mut line = div()
                 .flex()
                 .items_center()
                 .gap(px(8.0))
                 .child(div().w(px(48.0)).child(*who));
-            for (col, what) in ["read", "write", "run"].iter().enumerate() {
+            for (col, what) in [
+                tr!(ctx = "permission bit", "read"),
+                tr!(ctx = "permission bit", "write"),
+                tr!(ctx = "permission bit", "run"),
+            ]
+            .iter()
+            .enumerate()
+            {
                 let bit = 1u32 << (8 - (row * 3 + col));
                 let on = ch.mode & bit != 0;
                 line = line.child(
@@ -2821,10 +2889,10 @@ impl FilesPanel {
                 .border_color(c(color::SEPARATOR))
                 .text_size(px(11.0))
                 .text_color(c(color::TEXT_SECONDARY))
-                .child(format!(
-                    "Permissions of {} ({})",
-                    ch.name,
-                    perms_label(Some(ch.mode))
+                .child(tr!(
+                    "Permissions of {name} ({perms})",
+                    name = ch.name,
+                    perms = perms_label(Some(ch.mode))
                 ))
                 .child(grid)
                 .child(
@@ -2832,26 +2900,35 @@ impl FilesPanel {
                         .flex()
                         .items_center()
                         .gap(px(8.0))
-                        .child("Octal")
+                        .child(tr!("Octal"))
                         .child(
                             Self::field_row("files-chmod", &ch.field, focused, 6)
                                 .max_w(px(80.0))
                                 .font_family(theme::MONO_FONT)
                                 .on_key_down(cx.listener(Self::chmod_key)),
                         )
-                        .child(text_button("files-chmod-apply", "Apply", true).on_click(
-                            cx.listener(|p, _, window, cx| {
-                                p.apply_chmod(window, cx);
-                                cx.notify();
-                            }),
-                        ))
-                        .child(text_button("files-chmod-cancel", "Cancel", false).on_click(
-                            cx.listener(|p, _, window, cx| {
-                                p.chmod = None;
-                                window.focus(&p.list_focus, cx);
-                                cx.notify();
-                            }),
-                        )),
+                        .child(
+                            text_button("files-chmod-apply", tr!(button, "Apply"), true).on_click(
+                                cx.listener(|p, _, window, cx| {
+                                    p.apply_chmod(window, cx);
+                                    cx.notify();
+                                }),
+                            ),
+                        )
+                        .child(
+                            text_button(
+                                "files-chmod-cancel",
+                                tr!(button, ctx = "files card", "Cancel"),
+                                false,
+                            )
+                            .on_click(cx.listener(
+                                |p, _, window, cx| {
+                                    p.chmod = None;
+                                    window.focus(&p.list_focus, cx);
+                                    cx.notify();
+                                },
+                            )),
+                        ),
                 ),
         )
     }
@@ -2911,7 +2988,7 @@ impl FilesPanel {
                             color::TEXT
                         }))
                         .child(if field.text.is_empty() && !focused {
-                            "Folder name".into_any_element()
+                            tr!("Folder name").into_any_element()
                         } else {
                             field.text_element(focused, cols)
                         }),
@@ -2983,19 +3060,19 @@ impl FilesPanel {
         let mut d = Self::state_message(
             "info",
             color::TEXT_TERTIARY,
-            "SCP mode: no browsing".into(),
+            tr!("SCP mode: no browsing").into(),
             vec![
                 (
-                    "This device has no SFTP, so its folders can't be listed. Files are copied one at a time over SCP."
+                    tr!("This device has no SFTP, so its folders can't be listed. Files are copied one at a time over SCP.")
                         .into(),
                     false,
                 ),
                 (
-                    "Type a path on the device. Download copies that file into your Downloads folder; Upload sends the files you pick into that folder."
+                    tr!("Type a path on the device. Download copies that file into your Downloads folder; Upload sends the files you pick into that folder.")
                         .into(),
                     false,
                 ),
-                ("The terminal is not affected.".into(), false),
+                (tr!("The terminal is not affected.").into(), false),
                 (reason.to_string(), true),
             ],
         );
@@ -3044,7 +3121,7 @@ impl FilesPanel {
                         .map(|d| {
                             if empty && !field_focused {
                                 d.text_color(c(color::TEXT_TERTIARY))
-                                    .child("/path/on/device or flash:/image.bin")
+                                    .child(tr!("/path/on/device or flash:/image.bin"))
                             } else {
                                 d.text_color(c(color::TEXT))
                                     .child(field.text_element(field_focused, cols))
@@ -3059,16 +3136,19 @@ impl FilesPanel {
                 .flex()
                 .gap(px(6.0))
                 .child(
-                    text_button("files-scp-download", "Download", true)
+                    text_button("files-scp-download", tr!(button, "Download"), true)
                         .tooltip(tip(
-                            "Copies the typed file into your Downloads folder",
+                            tr!("Copies the typed file into your Downloads folder"),
                             &["↵"],
                         ))
                         .on_click(cx.listener(|p, _, _, cx| p.scp_download(cx))),
                 )
                 .child(
-                    text_button("files-scp-upload", "Upload files…", false)
-                        .tooltip(tip("Sends the files you pick into the typed folder", &[]))
+                    text_button("files-scp-upload", tr!(button, "Upload files…"), false)
+                        .tooltip(tip(
+                            tr!("Sends the files you pick into the typed folder"),
+                            &[],
+                        ))
                         .on_click(cx.listener(|p, _, _, cx| p.scp_upload(cx))),
                 ),
         );
@@ -3078,7 +3158,11 @@ impl FilesPanel {
             let mut lines = vec![(ask.target.clone(), true), (ask.reason.clone(), false)];
             if waiting > 1 {
                 lines.push((
-                    format!("{} more uploads wait for an answer.", waiting - 1),
+                    trn!(
+                        n = waiting - 1,
+                        one = "{n} more upload waits for an answer.",
+                        other = "{n} more uploads wait for an answer."
+                    ),
                     false,
                 ));
             }
@@ -3099,7 +3183,12 @@ impl FilesPanel {
                         Self::state_message(
                             "warning",
                             color::WARN,
-                            format!("Replace {} on {}?", ask.name, self.label),
+                            tr!(
+                                safety,
+                                "Replace {name} on {host}?",
+                                name = ask.name,
+                                host = self.label
+                            ),
                             lines,
                         )
                         .pt(px(0.0)),
@@ -3110,16 +3199,28 @@ impl FilesPanel {
                             .flex()
                             .gap(px(6.0))
                             .child(
-                                text_button("files-scp-replace", "Replace in place", false)
-                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                text_button(
+                                    "files-scp-replace",
+                                    tr!(button, "Replace in place"),
+                                    false,
+                                )
+                                .on_click(cx.listener(
+                                    move |p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.replace_in_place(ask_id, cx));
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                text_button("files-scp-keep", "Keep the existing file", false)
-                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                text_button(
+                                    "files-scp-keep",
+                                    tr!(button, "Keep the existing file"),
+                                    false,
+                                )
+                                .on_click(cx.listener(
+                                    move |p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.keep_in_place(ask_id, cx));
-                                    })),
+                                    },
+                                )),
                             ),
                     ),
             );
@@ -3138,7 +3239,7 @@ impl FilesPanel {
     fn scp_download(&mut self, cx: &mut Context<Self>) {
         let remote = self.scp_typed();
         if remote.is_empty() || remote.ends_with('/') || remote.ends_with(':') {
-            self.notice = Some("Type the path of a file on the device to download it.".into());
+            self.notice = Some(tr!("Type the path of a file on the device to download it.").into());
             cx.notify();
             return;
         }
@@ -3157,7 +3258,8 @@ impl FilesPanel {
         let remote_dir = self.scp_typed();
         if remote_dir.is_empty() {
             self.notice = Some(
-                "Type the folder on the device to upload into (for example /tmp or flash:).".into(),
+                tr!("Type the folder on the device to upload into (for example /tmp or flash:).")
+                    .into(),
             );
             cx.notify();
             return;
@@ -3167,7 +3269,7 @@ impl FilesPanel {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Upload".into()),
+            prompt: Some(tr!(ctx = "file dialog", "Upload").into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -3201,9 +3303,9 @@ impl FilesPanel {
             Conn::Starting | Conn::Waiting => Self::state_message(
                 "server",
                 color::TEXT_TERTIARY,
-                "Waiting for the terminal to sign in".into(),
+                tr!("Waiting for the terminal to sign in").into(),
                 vec![(
-                    "Files uses the same connection, so you won't be asked again.".into(),
+                    tr!("Files uses the same connection, so you won't be asked again.").into(),
                     false,
                 )],
             )
@@ -3213,18 +3315,18 @@ impl FilesPanel {
                 Self::state_message(
                     "disconnected",
                     color::TEXT_TERTIARY,
-                    "Files disconnected".into(),
+                    tr!("Files disconnected").into(),
                     vec![
                         (reason.clone(), false),
-                        ("The terminal is not affected.".into(), false),
+                        (tr!("The terminal is not affected.").into(), false),
                     ],
                 )
                 .when(can_retry, |d| {
                     d.child(
                         div().pt(px(8.0)).child(
-                            text_button("files-reconnect", "Reconnect", true)
+                            text_button("files-reconnect", tr!(button, "Reconnect"), true)
                                 .tooltip(tip(
-                                    "Reuses the terminal's sign-in; it never asks again",
+                                    tr!("Reuses the terminal's sign-in; it never asks again"),
                                     &[],
                                 ))
                                 .on_click(cx.listener(|p, _, _, cx| {
@@ -3239,19 +3341,19 @@ impl FilesPanel {
             Conn::NoSftp(_) => Self::state_message(
                 "info",
                 color::TEXT_TERTIARY,
-                "This device has no SFTP".into(),
+                tr!("This device has no SFTP").into(),
                 vec![
                     (
-                        "It doesn't offer file transfer, as usual for switches, routers and firewalls.".into(),
+                        tr!("It doesn't offer file transfer, as usual for switches, routers and firewalls.").into(),
                         false,
                     ),
-                    ("The terminal works as usual.".into(), false),
+                    (tr!("The terminal works as usual.").into(), false),
                 ],
             )
             .child(
                 div().pt(px(8.0)).child(
-                    text_button("files-retry", "Try again", false)
-                        .tooltip(tip("Asks the server for SFTP again on the same connection", &[]))
+                    text_button("files-retry", tr!(button, "Try again"), false)
+                        .tooltip(tip(tr!("Asks the server for SFTP again on the same connection"), &[]))
                         .on_click(cx.listener(|p, _, _, cx| {
                             p.reconnect(cx);
                             cx.notify();
@@ -3262,7 +3364,7 @@ impl FilesPanel {
             Conn::Unsupported(reason) => Self::state_message(
                 "info",
                 color::TEXT_TERTIARY,
-                "Files aren't available for this tab yet".into(),
+                tr!("Files aren't available for this tab yet").into(),
                 vec![(reason.clone(), false)],
             )
             .into_any_element(),
@@ -3276,9 +3378,9 @@ impl FilesPanel {
                         if denied { "lock" } else { "status-error" },
                         if denied { color::WARN } else { color::ERROR },
                         if denied {
-                            "Permission denied".into()
+                            tr!("Permission denied").into()
                         } else {
-                            "Couldn't open this folder".into()
+                            tr!("Couldn't open this folder").into()
                         },
                         vec![(path.clone(), true), (message.clone(), false)],
                     )
@@ -3288,7 +3390,7 @@ impl FilesPanel {
                             .flex()
                             .gap(px(8.0))
                             .child(
-                                text_button("files-retry", "Retry", true).on_click(cx.listener(
+                                text_button("files-retry", tr!(button, "Retry"), true).on_click(cx.listener(
                                     move |p, _, _, cx| {
                                         p.navigate(retry.clone(), Pending::Browse, cx);
                                         cx.notify();
@@ -3296,14 +3398,14 @@ impl FilesPanel {
                                 )),
                             )
                             .child(if has_listing {
-                                text_button("files-back", "Back", false).on_click(cx.listener(
+                                text_button("files-back", tr!(button, ctx = "files error", "Back"), false).on_click(cx.listener(
                                     |p, _, _, cx| {
                                         p.error = None;
                                         cx.notify();
                                     },
                                 ))
                             } else {
-                                text_button("files-parent", "Open parent", false).on_click(
+                                text_button("files-parent", tr!(button, "Open parent"), false).on_click(
                                     cx.listener(move |p, _, _, cx| {
                                         p.navigate(parent.clone(), Pending::Browse, cx);
                                         cx.notify();
@@ -3313,15 +3415,15 @@ impl FilesPanel {
                     )
                     .into_any_element()
                 } else if self.list.view.is_empty() && !self.list.path.is_empty() && !self.loading {
-                    let mut lines = vec![("Drop files here to upload them.".to_string(), false)];
+                    let mut lines = vec![(tr!("Drop files here to upload them.").to_string(), false)];
                     if self.list.hidden_count > 0 && !self.list.show_hidden {
                         lines.insert(
                             0,
                             (
-                                format!(
-                                    "{} hidden item{}",
-                                    self.list.hidden_count,
-                                    if self.list.hidden_count == 1 { "" } else { "s" }
+                                trn!(
+                                    n = self.list.hidden_count,
+                                    one = "{n} hidden item",
+                                    other = "{n} hidden items"
                                 ),
                                 false,
                             ),
@@ -3331,12 +3433,12 @@ impl FilesPanel {
                     let message = Self::state_message(
                         "folder",
                         color::TEXT_TERTIARY,
-                        "This folder is empty".into(),
+                        tr!("This folder is empty").into(),
                         lines,
                     )
                     .when(show, |d| {
                         d.child(div().pt(px(8.0)).child(
-                            text_button("files-show-hidden", "Show hidden files", false).on_click(
+                            text_button("files-show-hidden", tr!(button, ctx = "empty folder", "Show hidden files"), false).on_click(
                                 cx.listener(|p, _, _, cx| {
                                     p.list.toggle_hidden();
                                     cx.notify();
@@ -3372,16 +3474,16 @@ impl FilesPanel {
         let left = if !ready {
             String::new()
         } else if self.list.hidden_count > 0 && !self.list.show_hidden {
-            format!(
-                "{n} item{} · {} hidden",
-                if n == 1 { "" } else { "s" },
-                self.list.hidden_count
+            tr!(
+                "{items} · {hidden} hidden",
+                items = trn!(n = n, one = "{n} item", other = "{n} items"),
+                hidden = self.list.hidden_count
             )
         } else {
-            format!("{n} item{}", if n == 1 { "" } else { "s" })
+            trn!(n = n, one = "{n} item", other = "{n} items")
         };
         let right = if self.loading {
-            "Loading…".to_string()
+            tr!("Loading…").to_string()
         } else {
             self.list
                 .selected_entry()
@@ -3486,23 +3588,23 @@ impl FilesPanel {
                     .flex_wrap()
                     .gap(px(6.0))
                     .child(
-                        self.card_button(0, CardAction::Skip, "Skip".into(), owns, cx)
-                            .tooltip(tip("Keep the existing file; nothing is written (Esc)", &[])),
+                        self.card_button(0, CardAction::Skip, tr!(button, ctx = "conflict card", "Skip").into(), owns, cx)
+                            .tooltip(tip(tr!("Keep the existing file; nothing is written (Esc)"), &[])),
                     )
                     .child(
-                        self.card_button(1, CardAction::Rename, "Rename".into(), owns, cx)
+                        self.card_button(1, CardAction::Rename, tr!(button, ctx = "conflict card", "Rename").into(), owns, cx)
                             .tooltip(tip(
-                                format!("Keep both: save the new one as “{renamed}” (or the next free name)"),
+                                tr!("Keep both: save the new one as “{renamed}” (or the next free name)", renamed = renamed),
                                 &[],
                             )),
                     )
                     .child(
-                        self.card_button(2, CardAction::NewerOnly, "Newer only".into(), owns, cx)
-                            .tooltip(tip("Replace only if the new file is newer; otherwise skip", &[])),
+                        self.card_button(2, CardAction::NewerOnly, tr!(button, ctx = "conflict card", "Newer only").into(), owns, cx)
+                            .tooltip(tip(tr!("Replace only if the new file is newer; otherwise skip"), &[])),
                     )
                     .child(
-                        self.card_button(3, CardAction::Overwrite, "Overwrite".into(), owns, cx)
-                            .tooltip(tip(format!("Replace {} (only the version shown here)", display_name(&card.target)), &[])),
+                        self.card_button(3, CardAction::Overwrite, tr!(button, ctx = "conflict card", "Overwrite").into(), owns, cx)
+                            .tooltip(tip(tr!("Replace {name} (only the version shown here)", name = display_name(&card.target)), &[])),
                     ),
             )
             .when(owns, |d| d.child(self.card_hint()));
@@ -3537,11 +3639,18 @@ impl FilesPanel {
                             .when(on, |d| d.child(icon("check", 10.0, color::ON_FILL))),
                     )
                     .child(if self.is_prod() {
-                        format!(
-                            "Apply to the other {rest} in this batch (A); on PROD each overwrite is still asked"
+                        tr!(
+                            safety,
+                            "Apply to the other {rest} in this batch ({key}); on PROD each overwrite is still asked",
+                            rest = rest,
+                            key = "A" // l10n: not-ui the key typed on the card
                         )
                     } else {
-                        format!("Apply to the other {rest} in this batch (A; asks again for a new batch)")
+                        tr!(
+                            "Apply to the other {rest} in this batch ({key}; asks again for a new batch)",
+                            rest = rest,
+                            key = "A" // l10n: not-ui the key typed on the card
+                        )
                     }),
             );
         }
@@ -3550,7 +3659,7 @@ impl FilesPanel {
                 div()
                     .text_size(px(11.0))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(format!("{} more waiting", tm.conflicts.len() - 1)),
+                    .child(tr!("{n} more waiting", n = tm.conflicts.len() - 1)),
             );
         }
         Some(d)
@@ -3574,8 +3683,8 @@ impl FilesPanel {
                 0.0
             };
             let bytes = match t.folder {
-                Some((done, seen)) => format!("{done} / {seen}+ files"),
-                None if t.done == 0 && t.total == 0 => "queued".to_string(),
+                Some((done, seen)) => tr!("{done} / {seen}+ files", done = done, seen = seen),
+                None if t.done == 0 && t.total == 0 => tr!("queued").to_string(),
                 None => format!("{} / {}", human_size(t.done), human_size(t.total)),
             };
             list = list.child(
@@ -3625,7 +3734,7 @@ impl FilesPanel {
                                     .rounded(px(size::R_SM))
                                     .cursor_pointer()
                                     .hover(|s| s.bg(c(color::HOVER)))
-                                    .tooltip(tip("Cancel transfer", &[]))
+                                    .tooltip(tip(tr!("Cancel transfer"), &[]))
                                     .on_click(cx.listener(move |p, _, _, cx| {
                                         p.cancel_transfer(id, cx);
                                         cx.notify();
@@ -3662,8 +3771,12 @@ impl FilesPanel {
                     format!("{line} · {at}"),
                 ),
                 Outcome::Failed(m) => ("status-error", color::ERROR, m.clone()),
-                Outcome::Skipped(why) => ("info", color::TEXT_TERTIARY, format!("skipped: {why}")),
-                Outcome::Cancelled => ("close", color::TEXT_TERTIARY, "cancelled".to_string()),
+                Outcome::Skipped(why) => (
+                    "info",
+                    color::TEXT_TERTIARY,
+                    tr!("skipped: {why}", why = why),
+                ),
+                Outcome::Cancelled => ("close", color::TEXT_TERTIARY, tr!("cancelled").to_string()),
             };
             let reveal = match &f.outcome {
                 Outcome::Done(at, _) | Outcome::Folder(at, ..) if !f.upload => {
@@ -3671,7 +3784,7 @@ impl FilesPanel {
                 }
                 _ => None,
             };
-            let full = format!("{}: {detail}", f.name);
+            let full = tr!("{name}: {detail}", name = f.name, detail = detail);
             list = list.child(
                 div()
                     .id(("transfer-done", i))
@@ -3683,7 +3796,7 @@ impl FilesPanel {
                     .text_size(px(11.0))
                     .tooltip(tip(
                         if reveal.is_some() {
-                            format!("{full} — click to open in file manager")
+                            tr!("{full} — click to open in file manager", full = full)
                         } else {
                             full
                         },
@@ -3736,8 +3849,8 @@ impl FilesPanel {
                         .text_size(px(10.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child("TRANSFERS")
-                        .when(active > 0, |d| d.child(format!("{active} ACTIVE")))
+                        .child(tr!(ctx = "transfers header", "TRANSFERS"))
+                        .when(active > 0, |d| d.child(tr!("{n} ACTIVE", n = active)))
                         .child(div().flex_1())
                         .when(!tm.history.is_empty(), |d| {
                             d.child(
@@ -3752,7 +3865,7 @@ impl FilesPanel {
                                     .on_click(cx.listener(|p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.clear_history(cx));
                                     }))
-                                    .child("Clear"),
+                                    .child(tr!(ctx = "transfers header", "Clear")),
                             )
                         }),
                 )
@@ -3779,15 +3892,23 @@ pub(crate) fn edit_save_lines(
     new: u64,
 ) -> Vec<String> {
     let mut v = vec![
-        format!(
-            "\u{201c}{}\u{201d} was saved in your editor. Upload it to {} on {host}?",
-            display_name(name),
-            display_name(path)
+        tr!(
+            safety,
+            "\u{201c}{name}\u{201d} was saved in your editor. Upload it to {path} on {host}?",
+            name = display_name(name),
+            path = display_name(path),
+            host = host
         ),
         format!("{} \u{2192} {}", human_size(old), human_size(new)),
     ];
     if new == 0 {
-        v.push("The file is now empty: uploading empties it on the server too.".into());
+        v.push(
+            tr!(
+                safety,
+                "The file is now empty: uploading empties it on the server too."
+            )
+            .into(),
+        );
     }
     v
 }
@@ -3802,24 +3923,52 @@ pub(crate) fn edit_question_lines(
     let path = display_name(path);
     match kind {
         EditQuestionKind::Changed { size, .. } => vec![
-            format!("\u{201c}{name}\u{201d} changed on {host} since you opened it"),
-            format!(
-                "{path}: {} when you opened it, {} now",
-                human_size(t.base_size.unwrap_or(0)),
-                human_size(*size)
+            tr!(
+                safety,
+                "\u{201c}{name}\u{201d} changed on {host} since you opened it",
+                name = name,
+                host = host
             ),
-            "Overwrite theirs replaces that version with yours; Keep my copy uploads nothing."
-                .into(),
+            tr!(
+                safety,
+                "{path}: {before} when you opened it, {now} now",
+                path = path,
+                before = human_size(t.base_size.unwrap_or(0)),
+                now = human_size(*size)
+            ),
+            tr!(
+                safety,
+                "Overwrite theirs replaces that version with yours; Keep my copy uploads nothing."
+            )
+            .into(),
         ],
         EditQuestionKind::Missing => vec![
-            format!("\u{201c}{name}\u{201d} is no longer on {host}"),
-            format!("{path} was deleted or moved since you opened it."),
+            tr!(
+                safety,
+                "\u{201c}{name}\u{201d} is no longer on {host}",
+                name = name,
+                host = host
+            ),
+            tr!(
+                safety,
+                "{path} was deleted or moved since you opened it.",
+                path = path
+            ),
         ],
         EditQuestionKind::Retargeted { now } => vec![
-            format!("\u{201c}{name}\u{201d} on {host} is not the file you opened any more"),
-            format!("Opened: {path}"),
-            format!("Now: {}", display_name(now)),
-            "Your copy is not written through a changed path; it stays on this computer.".into(),
+            tr!(
+                safety,
+                "\u{201c}{name}\u{201d} on {host} is not the file you opened any more",
+                name = name,
+                host = host
+            ),
+            tr!(safety, "Opened: {path}", path = path),
+            tr!(safety, "Now: {path}", path = display_name(now)),
+            tr!(
+                safety,
+                "Your copy is not written through a changed path; it stays on this computer."
+            )
+            .into(),
         ],
         EditQuestionKind::OwnerChange { from, to } => {
             let id = |o: &(Option<u32>, Option<u32>)| {
@@ -3827,11 +3976,18 @@ pub(crate) fn edit_question_lines(
                 format!("{}:{}", n(o.0), n(o.1))
             };
             vec![
-                format!("Uploading would change the owner of \u{201c}{name}\u{201d} on {host}"),
-                format!(
-                    "{path}: owner {} \u{2192} {} (the server didn't let MyXterm keep it); a service that reads it may stop working.",
-                    id(from),
-                    id(to)
+                tr!(
+                    safety,
+                    "Uploading would change the owner of \u{201c}{name}\u{201d} on {host}",
+                    name = name,
+                    host = host
+                ),
+                tr!(
+                    safety,
+                    "{path}: owner {from} \u{2192} {to} (the server didn't let MyXterm keep it); a service that reads it may stop working.",
+                    path = path,
+                    from = id(from),
+                    to = id(to)
                 ),
             ]
         }
@@ -3840,15 +3996,19 @@ pub(crate) fn edit_question_lines(
 
 fn edit_action_label(a: CardAction, name: &str) -> String {
     match a {
-        CardAction::NotNow => "Not now".into(),
-        CardAction::Upload => "Upload".into(),
-        CardAction::StopTracking => "Stop tracking".into(),
-        CardAction::KeepMine => "Keep my copy".into(),
-        CardAction::OverwriteTheirs => "Overwrite theirs".into(),
-        CardAction::CreateAgain => "Create it again".into(),
-        CardAction::UploadAnyway => "Upload anyway".into(),
-        CardAction::Discard => format!("Discard changes to {}", display_name(name)),
-        CardAction::Cancel => "Cancel".into(),
+        CardAction::NotNow => tr!(button, "Not now").into(),
+        CardAction::Upload => tr!(button, ctx = "edited file", "Upload").into(),
+        CardAction::StopTracking => tr!(button, ctx = "edited file", "Stop tracking").into(),
+        CardAction::KeepMine => tr!(button, "Keep my copy").into(),
+        CardAction::OverwriteTheirs => tr!(button, "Overwrite theirs").into(),
+        CardAction::CreateAgain => tr!(button, "Create it again").into(),
+        CardAction::UploadAnyway => tr!(button, "Upload anyway").into(),
+        CardAction::Discard => tr!(
+            button,
+            "Discard changes to {name}",
+            name = display_name(name)
+        ),
+        CardAction::Cancel => tr!(button, ctx = "files card", "Cancel").into(),
         _ => String::new(),
     }
 }
@@ -3856,9 +4016,9 @@ fn edit_action_label(a: CardAction, name: &str) -> String {
 /// The strip's state line: failures say the copy is kept, and that files needing root can't be saved this way.
 pub(crate) fn edit_state_line(state: &EditState) -> String {
     match state {
-        EditState::Failed(_) => format!(
-            "{} \u{b7} your copy is kept; files that need root (sudo) can't be saved this way",
-            state.text()
+        EditState::Failed(_) => tr!(
+            "{state} \u{b7} your copy is kept; files that need root (sudo) can't be saved this way",
+            state = state.text()
         ),
         other => other.text(),
     }
@@ -3893,13 +4053,16 @@ impl FilesPanel {
             },
             _ => (
                 vec![
-                    format!(
-                        "Discard your changes to \u{201c}{}\u{201d}?",
-                        display_name(&t.name)
+                    tr!(
+                        safety,
+                        "Discard your changes to \u{201c}{name}\u{201d}?",
+                        name = display_name(&t.name)
                     ),
-                    format!(
-                        "The copy and its folder are deleted; {} on {host} stays as it is. This can't be undone.",
-                        display_name(&path)
+                    tr!(
+                        safety,
+                        "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone.",
+                        path = display_name(&path),
+                        host = host
                     ),
                 ],
                 color::ERROR,
@@ -3946,39 +4109,49 @@ impl FilesPanel {
                 .text_size(px(size::UI_SECONDARY))
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(icon("info", 14.0, color::WARN))
-                .child(div().flex_1().min_w_0().child(format!(
-                    "{n} edited file{} from last time {} not uploaded.",
-                    if n == 1 { "" } else { "s" },
-                    if n == 1 { "was" } else { "were" }
+                .child(div().flex_1().min_w_0().child(trn!(
+                    n = n,
+                    one = "{n} edited file from last time was not uploaded.",
+                    other = "{n} edited files from last time were not uploaded."
                 )))
                 .child(
-                    text_button("edit-leftovers-show", "Show in folder", false)
-                        .tooltip(tip(
-                            "Opens the folder with the copies; they stay until you delete them",
-                            &[],
-                        ))
-                        .on_click(cx.listener(|p, _, _, cx| {
-                            if let Some(root) = myxterm_paths::edit_dir() {
-                                cx.reveal_path(&root);
-                            }
-                            crate::edit_copy::forget_leftovers();
-                            p.leftovers_armed = false;
-                            cx.notify();
-                        })),
+                    text_button(
+                        "edit-leftovers-show",
+                        tr!(button, ctx = "edited file", "Show in folder"),
+                        false,
+                    )
+                    .tooltip(tip(
+                        tr!("Opens the folder with the copies; they stay until you delete them"),
+                        &[],
+                    ))
+                    .on_click(cx.listener(|p, _, _, cx| {
+                        if let Some(root) = myxterm_paths::edit_dir() {
+                            cx.reveal_path(&root);
+                        }
+                        crate::edit_copy::forget_leftovers();
+                        p.leftovers_armed = false;
+                        cx.notify();
+                    })),
                 )
                 .child(
                     text_button(
                         "edit-leftovers-discard",
                         if armed {
-                            "Press again: delete them"
+                            tr!(button, "Press again: delete them")
                         } else {
-                            "Discard"
+                            tr!(button, ctx = "leftover copies", "Discard")
                         },
                         false,
                     )
                     .text_color(c(color::ERROR))
                     .tooltip(tip(
-                        format!("Deletes the {n} copies with your changes; this can't be undone"),
+                        trn!(
+                            safety,
+                            n = n,
+                            one = "Deletes the {n} copy with your changes; this can't be undone",
+                            other =
+                                "Deletes the {n} copies with your changes; this can't be undone"
+                        ),
                         &[],
                     ))
                     .on_click(cx.listener(|p, _, _, cx| {
@@ -3988,8 +4161,11 @@ impl FilesPanel {
                             p.leftovers_armed = false;
                             let left = crate::edit_copy::discard_leftovers();
                             if left > 0 {
-                                p.notice = Some(format!(
-                                    "{left} copies couldn't be deleted (open in another MyXterm?)"
+                                p.notice = Some(trn!(
+                                    n = left,
+                                    one = "{n} copy couldn't be deleted (open in another MyXterm?)",
+                                    other =
+                                        "{n} copies couldn't be deleted (open in another MyXterm?)"
                                 ));
                             }
                         }
@@ -4092,8 +4268,8 @@ impl FilesPanel {
                             .flex_wrap()
                             .gap(px(4.0))
                             .child(
-                                text_button_owned(("edit-upload", key as usize), "Upload", can_upload)
-                                    .tooltip(tip(format!("Upload {name} to {} on {host}", display_name(path)), &[]))
+                                text_button_owned(("edit-upload", key as usize), tr!(button, ctx = "edited file", "Upload"), can_upload)
+                                    .tooltip(tip(tr!("Upload {name} to {path} on {host}", name = name, path = display_name(path), host = host), &[]))
                                     .when(can_upload, |d| {
                                         d.on_click(cx.listener(move |p, _, _, cx| {
                                             p.fc.update(cx, |c, cx| c.edit_upload(key, cx));
@@ -4101,15 +4277,15 @@ impl FilesPanel {
                                     }),
                             )
                             .child(
-                                text_button_owned(("edit-stop", key as usize), "Stop tracking", true)
-                                    .tooltip(tip(format!("Stop tracking {name}: an unchanged copy is deleted, a changed one asks first"), &[]))
+                                text_button_owned(("edit-stop", key as usize), tr!(button, ctx = "edited file", "Stop tracking"), true)
+                                    .tooltip(tip(tr!("Stop tracking {name}: an unchanged copy is deleted, a changed one asks first", name = name), &[]))
                                     .on_click(cx.listener(move |p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.edit_stop(key, cx));
                                     })),
                             )
                             .child(
-                                text_button_owned(("edit-reveal", key as usize), "Show in folder", true)
-                                    .tooltip(tip(format!("Show the copy of {name} in the file manager"), &[]))
+                                text_button_owned(("edit-reveal", key as usize), tr!(button, ctx = "edited file", "Show in folder"), true)
+                                    .tooltip(tip(tr!("Show the copy of {name} in the file manager", name = name), &[]))
                                     .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&file))),
                             ),
                     ),
@@ -4134,7 +4310,7 @@ impl FilesPanel {
                         .text_size(px(10.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child("EDITED FILES")
+                        .child(tr!("EDITED FILES"))
                         .child(format!("{n}"))
                         .child(div().flex_1())
                         .child(
@@ -4146,11 +4322,11 @@ impl FilesPanel {
                                 .font_weight(FontWeight::NORMAL)
                                 .text_size(px(11.0))
                                 .hover(|s| s.bg(c(color::HOVER)).text_color(c(color::TEXT)))
-                                .tooltip(tip("Look for saves in your editor now (also done when you come back to MyXterm)", &[]))
+                                .tooltip(tip(tr!("Look for saves in your editor now (also done when you come back to MyXterm)"), &[]))
                                 .on_click(cx.listener(|p, _, _, cx| {
                                     p.fc.update(cx, |c, cx| c.check_edits(cx));
                                 }))
-                                .child("Check now"),
+                                .child(tr!("Check now")),
                         ),
                 )
                 .children(card)

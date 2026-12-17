@@ -1,0 +1,18 @@
+[package]
+name = "myxterm-l10n"
+version = "0.1.0"
+publish = false
+description = "MyXterm UI translations (APP-111): tr!/trn! with compile-time checks, static tables built from l10n/app/*.toml, CLDR plural categories. Only apps/desktop may depend on it (deny.toml, cargo xtask l10n check)"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# No runtime dependencies: std only.
+[dependencies]
+
+# The catalogs are TOML (same crate and version the app already uses).
+[build-dependencies]
+toml = "0.9"
+
+[dev-dependencies]
+myxterm-alloc-count = { path = "../alloc-count" }

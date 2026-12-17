@@ -14,6 +14,7 @@ use myxterm_files::{
     Channels, ConflictChoice, EditAnswer, Event, FileEntry, Files, MAX_EDIT_BYTES, Mode, Remote,
     SourceAfter, Verified,
 };
+use myxterm_l10n::tr;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -143,20 +144,33 @@ pub(crate) struct Finished {
 
 /// What the strip says about a finished transfer's verification (XFER-002).
 pub(crate) fn check_label(v: &Verified) -> String {
+    // The reasons come from the engine and are shown as received (English); the words around them are translated.
     match v {
+        Verified::Sha256(_) => tr!("SHA-256 verified").to_string(),
         Verified::Size {
             checksum_unavailable: Some(why),
-        } => format!("size verified (no checksum: {why})"),
-        Verified::NotVerified { reason } => format!("written, not verified: {reason}"),
-        other => other.label().to_string(),
+        } => tr!("size verified (no checksum: {why})", why = why),
+        Verified::Size { .. } => tr!("size verified").to_string(),
+        Verified::ByName {
+            sha256: Some(_), ..
+        } => tr!("SHA-256 verified (checked by name)").to_string(),
+        Verified::ByName { sha256: None, .. } => tr!("size verified (checked by name)").to_string(),
+        Verified::NotVerified { reason } => tr!("written, not verified: {reason}", reason = reason),
     }
 }
 
-fn source_note(s: &SourceAfter) -> &'static str {
+/// The verification label with a move's note after it.
+fn done_note(check: String, s: &SourceAfter) -> String {
     match s {
-        SourceAfter::Kept => "",
-        SourceAfter::Removed => " · moved",
-        SourceAfter::KeptBecause(_) => " · copied, source kept",
+        SourceAfter::Kept => check,
+        SourceAfter::Removed => tr!("{check} · moved", check = check),
+        SourceAfter::KeptBecause(why) => {
+            tr!(
+                "{check} · copied, source kept ({why})",
+                check = check,
+                why = why
+            )
+        }
     }
 }
 
@@ -237,19 +251,13 @@ impl TransferModel {
                 verified,
                 source,
                 ..
-            } => {
-                let note = match source {
-                    SourceAfter::KeptBecause(why) => format!(" ({why})"),
-                    _ => String::new(),
-                };
-                self.end(
-                    *id,
-                    Outcome::Done(
-                        local_or_remote.clone(),
-                        format!("{}{}{note}", check_label(verified), source_note(source)),
-                    ),
-                )
-            }
+            } => self.end(
+                *id,
+                Outcome::Done(
+                    local_or_remote.clone(),
+                    done_note(check_label(verified), source),
+                ),
+            ),
             Event::FolderDone {
                 id, at, summary, ..
             } => self.end(
@@ -266,8 +274,9 @@ impl TransferModel {
             // Nothing was written; the question is the connection's (it knows the local file).
             Event::NeedsDirectWrite { id, target, .. } => self.end(
                 *id,
-                Outcome::Skipped(format!(
-                    "{target} exists; not replaced unless you choose to"
+                Outcome::Skipped(tr!(
+                    "{target} exists; not replaced unless you choose to",
+                    target = target
                 )),
             ),
             Event::Conflict {
@@ -527,7 +536,7 @@ impl FileConn {
     /// engine is dropped, which stops them and removes their partial files) and Files says why. A reconnect of the
     /// terminal rebinds it ([`FileConn::rebind`]); Files' own Reconnect starts it again.
     pub(crate) fn disconnect(&mut self, cx: &mut Context<Self>) {
-        let why = "the terminal was disconnected";
+        let why = tr!("the terminal was disconnected");
         self.transfers.connection_lost(why);
         self.edits_connection_lost(why);
         self.client = None;
@@ -535,8 +544,9 @@ impl FileConn {
         self.in_place.clear();
         self.upload_sources.clear();
         self._task = Task::ready(());
-        self.conn =
-            Conn::Unavailable("Disconnected: reconnect the terminal to use Files again.".into());
+        self.conn = Conn::Unavailable(
+            tr!("Disconnected: reconnect the terminal to use Files again.").into(),
+        );
         self.user_disconnected = true;
         cx.emit(ConnEvent::State);
     }
@@ -584,16 +594,16 @@ impl FileConn {
     /// which stops its thread, transfers and `ssh` child.
     pub(crate) fn connect(&mut self, cx: &mut Context<Self>) {
         self.user_disconnected = false;
-        self.transfers.connection_lost("the connection ended");
-        self.edits_connection_lost("the connection ended");
+        self.transfers.connection_lost(tr!("the connection ended"));
+        self.edits_connection_lost(tr!("the connection ended"));
         self.client = None;
         self.ops.clear();
         let Some(source) = self.source.clone() else {
             // Windows OpenSSH has no ControlMaster, so a system ssh tab has no connection to share.
             self.conn = Conn::Unsupported(if cfg!(windows) {
-                "On Windows, Files share the connection of built-in-engine tabs: tick \"Built-in SSH engine\" in this session's Advanced SSH settings. The terminal works as usual.".into()
+                tr!("On Windows, Files share the connection of built-in-engine tabs: tick \"Built-in SSH engine\" in this session's Advanced SSH settings. The terminal works as usual.").into()
             } else {
-                "There's no private control-socket directory, so Files can't share the terminal's sign-in. The terminal works as usual."
+                tr!("There's no private control-socket directory, so Files can't share the terminal's sign-in. The terminal works as usual.")
                     .into()
             });
             cx.emit(ConnEvent::State);
@@ -930,7 +940,7 @@ impl FileConn {
             return Ok(());
         }
         let Some(client) = self.sftp_client() else {
-            return Err("Files isn't connected".into());
+            return Err(tr!("Files isn't connected").into());
         };
         let origin = self.origin();
         let t = self.edits.start(&remote, &name, origin)?;
@@ -951,10 +961,11 @@ impl FileConn {
             .spawn(async move { crate::platform::open_in_editor(&setting, &file) });
         cx.spawn(async move |this, cx| {
             if let Err(e) = task.await {
-                eprintln!("myxterm: edit #{key}: the editor didn't start");
+                eprintln!("myxterm: edit #{key}: the editor didn't start"); // l10n: not-ui log text
                 let _ = this.update(cx, |_, cx| {
-                    cx.emit(ConnEvent::EditNotice(format!(
-                        "The copy is ready, but the editor didn't start: {e}"
+                    cx.emit(ConnEvent::EditNotice(tr!(
+                        "The copy is ready, but the editor didn't start: {e}",
+                        e = e
                     )))
                 });
             }
@@ -980,7 +991,10 @@ impl FileConn {
                     *id,
                     Outcome::Done(
                         local.clone(),
-                        format!("copied for editing · {}", check_label(verified)),
+                        tr!(
+                            "copied for editing · {check}",
+                            check = check_label(verified)
+                        ),
                     ),
                 );
                 // A link to a file already being edited: one copy per server file, the open one.
@@ -989,7 +1003,8 @@ impl FileConn {
                     self.edits.remove(key);
                     self.launch_editor(okey, ofile, cx);
                     cx.emit(ConnEvent::EditNotice(
-                        "That file is already open for editing: your copy was opened again".into(),
+                        tr!("That file is already open for editing: your copy was opened again")
+                            .into(),
                     ));
                     return Some(ended);
                 }
@@ -1043,7 +1058,7 @@ impl FileConn {
                     // Nothing to lose: the engine removed what it wrote.
                     self.edits.remove(key);
                 } else {
-                    eprintln!("myxterm: edit #{key}: not uploaded");
+                    eprintln!("myxterm: edit #{key}: not uploaded"); // l10n: not-ui log text
                     t.state = EditState::Failed(message.clone());
                 }
                 Some(self.transfers.on_event(e))
@@ -1082,7 +1097,7 @@ impl FileConn {
         }
         for t in &mut self.edits.items {
             if t.transfer.take().is_some() || t.question.take().is_some() {
-                t.state = EditState::Failed(format!("{why}; the copy is kept"));
+                t.state = EditState::Failed(tr!("{why}; the copy is kept", why = why));
             }
         }
     }
@@ -1130,14 +1145,15 @@ impl FileConn {
         t.discard_ask = false;
         if !same_server(&t.origin, &now) {
             t.state = EditState::Failed(
-                "not connected to the same server as when it was opened; the copy is kept".into(),
+                tr!("not connected to the same server as when it was opened; the copy is kept")
+                    .into(),
             );
             cx.notify();
             return;
         }
         let Some(client) = client else {
             t.state = EditState::Failed(
-                "Files isn't connected; reconnect, then press Upload again (the copy is kept)"
+                tr!("Files isn't connected; reconnect, then press Upload again (the copy is kept)")
                     .into(),
             );
             cx.notify();
@@ -1224,17 +1240,19 @@ pub(crate) fn edit_blocked(conn: &Conn) -> Option<String> {
     match conn {
         Conn::Ready => None,
         Conn::Scp(_) => Some(
-            "Editing needs SFTP: over SCP a file can't be replaced safely. Download it instead."
-                .into(),
+            tr!(
+                "Editing needs SFTP: over SCP a file can't be replaced safely. Download it instead."
+            )
+            .into(),
         ),
-        _ => Some("Files isn't connected".into()),
+        _ => Some(tr!("Files isn't connected").into()),
     }
 }
 
 pub(crate) fn too_large_to_edit() -> String {
-    format!(
-        "Too large to edit here (over {} MiB): download it instead",
-        MAX_EDIT_BYTES >> 20
+    tr!(
+        "Too large to edit here (over {mib} MiB): download it instead",
+        mib = MAX_EDIT_BYTES >> 20
     )
 }
 

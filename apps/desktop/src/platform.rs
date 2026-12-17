@@ -4,6 +4,8 @@
 //! Ctrl+W, Ctrl+K …), so app shortcuts use Ctrl+Shift like Windows Terminal and GNOME Terminal. Text fields and
 //! dialogs (no shell behind them) use GPUI's `secondary` modifier: ⌘ on macOS, Ctrl elsewhere.
 
+use myxterm_l10n::{tr, trn};
+
 pub const IS_MAC: bool = cfg!(target_os = "macos");
 pub const IS_WINDOWS: bool = cfg!(target_os = "windows");
 
@@ -77,27 +79,27 @@ pub const fn keys(
 }
 
 /// Keycap label of the `secondary` modifier (dialogs and text fields).
-pub const SECONDARY: &str = if IS_MAC { "⌘" } else { "Ctrl" };
+pub const SECONDARY: &str = if IS_MAC { "⌘" } else { "Ctrl" }; // l10n: not-ui key cap
 
 /// How the local machine is named in labels ("zsh · this Mac").
-pub const fn local_label() -> &'static str {
+pub fn local_label() -> &'static str {
     if IS_MAC {
-        "this Mac"
+        tr!(ctx = "this machine", "this Mac")
     } else if IS_WINDOWS {
-        "this PC"
+        tr!(ctx = "this machine", "this PC")
     } else {
-        "this computer"
+        tr!(ctx = "this machine", "this computer")
     }
 }
 
 /// The platform file manager, for "use Finder for local files"-style hints.
-pub const fn file_manager() -> &'static str {
+pub fn file_manager() -> &'static str {
     if IS_MAC {
-        "Finder"
+        "Finder" // l10n: not-ui the macOS file manager's name
     } else if IS_WINDOWS {
-        "File Explorer"
+        "File Explorer" // l10n: not-ui the Windows file manager's name
     } else {
-        "your file manager"
+        tr!("your file manager")
     }
 }
 
@@ -147,7 +149,7 @@ pub fn raise_open_file_limit() {
     if std::env::var_os("MYXTERM_DEBUG_FDS").is_some() {
         let show = |v: Option<u64>| v.map_or_else(|| "unlimited".to_string(), |n| n.to_string());
         eprintln!(
-            "myxterm: open-file limit: soft {} -> {} (hard {})",
+            "myxterm: open-file limit: soft {} -> {} (hard {})", // l10n: not-ui diagnostics on stderr
             show(limits.soft_before),
             show(limits.soft_after),
             show(limits.hard)
@@ -159,18 +161,21 @@ pub fn raise_open_file_limit() {
 /// how many terminals are open, what to do) instead of a bare "Too many open files (os error 24)" (BUG-045).
 pub fn start_failed_message(e: &std::io::Error, open_terminals: usize) -> String {
     if !myxterm_terminal::fd_limit::is_exhausted(e) {
-        return format!("Couldn't start the session: {e}");
+        return tr!("Couldn't start the session: {e}", e = e);
     }
-    let limit = myxterm_terminal::fd_limit::soft_limit()
-        .map_or_else(String::new, |n| format!(" ({n} open files)"));
-    let open = match open_terminals {
-        1 => "1 terminal".to_string(),
-        n => format!("{n} terminals"),
-    };
-    format!(
-        "Couldn't start the session: the system's open-file limit{limit} was reached with {open} open. \
-         Close some tabs and try again."
-    )
+    match myxterm_terminal::fd_limit::soft_limit() {
+        Some(limit) => trn!(
+            n = open_terminals,
+            one = "Couldn't start the session: the system's open-file limit ({limit} open files) was reached with {n} terminal open. Close some tabs and try again.",
+            other = "Couldn't start the session: the system's open-file limit ({limit} open files) was reached with {n} terminals open. Close some tabs and try again.",
+            limit = limit
+        ),
+        None => trn!(
+            n = open_terminals,
+            one = "Couldn't start the session: the system's open-file limit was reached with {n} terminal open. Close some tabs and try again.",
+            other = "Couldn't start the session: the system's open-file limit was reached with {n} terminals open. Close some tabs and try again."
+        ),
+    }
 }
 
 /// Windows: draws the window's native title bar dark or light to match the app's theme (BUG-058). Windows alone
@@ -193,6 +198,37 @@ pub fn match_title_bar(window: &gpui::Window, dark: bool) {
 }
 
 /// The user's home directory (`HOME`, or `USERPROFILE` on Windows).
+/// The user's preferred UI languages, most preferred first, as BCP 47-ish tags (APP-111). macOS: the Language & Region
+/// list; Windows: the user's preferred UI languages; Linux and BSD: `LANGUAGE` (a colon list, GNU gettext), then
+/// `LC_ALL`, `LC_MESSAGES`, `LANG`. Empty when nothing is set.
+pub fn preferred_languages() -> Vec<String> {
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
+        // LANGUAGE is ignored by gettext when the locale is C/POSIX; so here too.
+        let locale = env("LC_ALL")
+            .or_else(|| env("LC_MESSAGES"))
+            .or_else(|| env("LANG"));
+        let c = locale
+            .as_deref()
+            .is_some_and(|l| matches!(l.split(['.', '@']).next(), Some("C" | "POSIX")));
+        let mut out: Vec<String> = Vec::new();
+        if !c && let Some(list) = env("LANGUAGE") {
+            out.extend(
+                list.split(':')
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string),
+            );
+        }
+        out.extend(locale);
+        out
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        sys_locale::get_locales().collect()
+    }
+}
+
 pub fn home_dir() -> Option<std::path::PathBuf> {
     myxterm_paths::home_dir()
 }
@@ -220,16 +256,16 @@ pub fn start_xquartz() -> std::io::Result<()> {
         if st.success() {
             Ok(())
         } else {
-            Err(std::io::Error::other(
-                "“open” couldn't start XQuartz: is it installed in Applications › Utilities?",
-            ))
+            Err(std::io::Error::other(tr!(
+                "“open” couldn't start XQuartz: is it installed in Applications › Utilities?"
+            )))
         }
     }
     #[cfg(not(target_os = "macos"))]
     {
         Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
-            "XQuartz runs on macOS only",
+            tr!("XQuartz runs on macOS only"),
         ))
     }
 }
@@ -411,8 +447,11 @@ impl EditorOs {
     }
 }
 
-/// Where to set another editor, for messages.
-pub const EDIT_WITH_SETTING: &str = "Settings \u{203a} Files \u{203a} Edit with";
+/// Where to set another editor, for messages: the Edit with row's own path, in the language shown. A translation
+/// uses the words of the Settings page's section and row (the Files section, the "Edit with" row).
+pub fn edit_with_setting() -> &'static str {
+    tr!("Settings › Files › Edit with")
+}
 
 /// Splits a command line into words without a shell: spaces separate, double quotes group (and single quotes and
 /// backslash escapes off Windows, where `\` is the path separator). Nothing is expanded or run.
@@ -427,7 +466,7 @@ pub fn split_command(line: &str, windows: bool) -> Result<Vec<String>, String> {
             (Some(q), c) if c == q => quote = None,
             (Some('"'), '\\') if !windows => match chars.next() {
                 Some(n) => cur.push(n),
-                None => return Err("the command ends with a lone \\".into()),
+                None => return Err(tr!("the command ends with a lone \\").into()),
             },
             (Some(_), c) => cur.push(c),
             (None, '"') => {
@@ -443,7 +482,7 @@ pub fn split_command(line: &str, windows: bool) -> Result<Vec<String>, String> {
                     cur.push(n);
                     in_word = true;
                 }
-                None => return Err("the command ends with a lone \\".into()),
+                None => return Err(tr!("the command ends with a lone \\").into()),
             },
             (None, c) if c.is_whitespace() => {
                 if in_word {
@@ -458,7 +497,7 @@ pub fn split_command(line: &str, windows: bool) -> Result<Vec<String>, String> {
         }
     }
     if quote.is_some() {
-        return Err("a quote in the command isn't closed".into());
+        return Err(tr!("a quote in the command isn't closed").into());
     }
     if in_word {
         words.push(cur);
@@ -502,15 +541,25 @@ pub fn editor_argv(
     use std::ffi::OsString;
     let setting = setting.trim();
     if !setting.is_empty() {
-        let words = split_command(setting, os == EditorOs::Windows)
-            .map_err(|e| format!("{EDIT_WITH_SETTING}: {e}"))?;
+        let words = split_command(setting, os == EditorOs::Windows).map_err(|e| {
+            tr!(
+                ctx = "edit with setting",
+                "{setting}: {why}",
+                setting = edit_with_setting(),
+                why = e
+            )
+        })?;
         if words.is_empty() {
-            return Err(format!("{EDIT_WITH_SETTING} names no program"));
+            return Err(tr!(
+                "{setting} names no program",
+                setting = edit_with_setting()
+            ));
         }
         if opens_by_type(&words) {
-            return Err(format!(
-                "{EDIT_WITH_SETTING}: \u{201c}{}\u{201d} opens files by their type, which can run them; name a text editor instead",
-                words[0]
+            return Err(tr!(
+                "{setting}: “{program}” opens files by their type, which can run them; name a text editor instead",
+                setting = edit_with_setting(),
+                program = words[0]
             ));
         }
         let mut placed = false;
@@ -540,8 +589,9 @@ pub fn editor_argv(
         EditorOs::Linux => match text_app {
             Some(id) => vec!["gtk-launch".into(), id.into(), f],
             None => {
-                return Err(format!(
-                    "no text editor is registered for plain text on this computer: set {EDIT_WITH_SETTING} (for example \u{201c}gedit\u{201d} or \u{201c}kate\u{201d})"
+                return Err(tr!(
+                    "no text editor is registered for plain text on this computer: set {setting} (for example “gedit” or “kate”)",
+                    setting = edit_with_setting()
                 ));
             }
         },
@@ -581,8 +631,9 @@ pub fn open_in_editor(setting: &str, file: &std::path::Path) -> Result<(), Strin
         && argv.first().is_some_and(|p| p == "gtk-launch")
         && find_program("gtk-launch").is_none()
     {
-        return Err(format!(
-            "gtk-launch isn't installed, so the default text editor can't be started: set {EDIT_WITH_SETTING}"
+        return Err(tr!(
+            "gtk-launch isn't installed, so the default text editor can't be started: set {setting}",
+            setting = edit_with_setting()
         ));
     }
     let mut cmd = std::process::Command::new(&argv[0]);
@@ -597,9 +648,11 @@ pub fn open_in_editor(setting: &str, file: &std::path::Path) -> Result<(), Strin
             });
             Ok(())
         }
-        Err(e) => Err(format!(
-            "couldn't start \u{201c}{}\u{201d} ({e}); set {EDIT_WITH_SETTING}",
-            argv[0].to_string_lossy()
+        Err(e) => Err(tr!(
+            "couldn't start “{program}” ({e}); set {setting}",
+            program = argv[0].to_string_lossy(),
+            e = e,
+            setting = edit_with_setting()
         )),
     }
 }

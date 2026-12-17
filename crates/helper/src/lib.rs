@@ -77,7 +77,7 @@ static DUMPS_OFF: AtomicBool = AtomicBool::new(false);
 pub fn start(name: &'static str) {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args != ["--engine"] {
-        eprintln!("{name} is started by MyXterm, not by hand.");
+        eprintln!("{name} {}", myxterm_remote_display::ENGINE_USAGE_MARKER);
         std::process::exit(exit_code::USAGE);
     }
     harden();

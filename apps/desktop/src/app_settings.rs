@@ -9,6 +9,7 @@
 //!   dismissed says so, naming session logging (which a reset turns off). A missing file beside a backup loads the
 //!   backup. A file that is TOML but holds a value this build can't read keeps every key it can read.
 
+use myxterm_l10n::tr;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -339,6 +340,13 @@ pub struct Settings {
         skip_serializing_if = "is_default_ui_scale"
     )]
     pub ui_scale: u16,
+    /// "Language" (APP-111): a language code (`ru`, `pt-BR` …) chosen in Settings, or empty to follow the system.
+    /// Applied at the next start. Read before the first window ([`saved_ui_language`]); not written while empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ui_language: String,
+    /// The one-time note that a draft translation of the system language exists (APP-111, review M13).
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub language_note_shown: bool,
 }
 
 fn default_ui_scale() -> u16 {
@@ -445,9 +453,10 @@ impl LogSettings {
             }
         }
         if crate::platform::home_dir().is_some_and(|h| h == root) {
-            return Err(
-                "The log folder can't be the home folder itself: choose a folder inside it.".into(),
-            );
+            return Err(tr!(
+                "The log folder can't be the home folder itself: choose a folder inside it."
+            )
+            .into());
         }
         Ok(root)
     }
@@ -457,22 +466,23 @@ impl LogSettings {
         let f = self.folder.trim();
         if f.is_empty() {
             if myxterm_paths::ensure_writable().is_err() {
-                return Err(
+                return Err(tr!(
                     "The portable data folder is read-only, so logs can't be written there: choose a log folder in Settings."
-                        .into(),
-                );
+                )
+                .into());
             }
-            return default_log_folder()
-                .ok_or_else(|| "No home folder: choose a log folder in Settings.".to_string());
+            return default_log_folder().ok_or_else(|| {
+                tr!("No home folder: choose a log folder in Settings.").to_string()
+            });
         }
         let p = match f.strip_prefix("~/").or_else(|| f.strip_prefix("~\\")) {
             Some(rest) => crate::platform::home_dir()
-                .ok_or_else(|| "No home folder to expand ~ in the log folder.".to_string())?
+                .ok_or_else(|| tr!("No home folder to expand ~ in the log folder.").to_string())?
                 .join(rest),
             None => PathBuf::from(f),
         };
         if !p.is_absolute() {
-            return Err("The log folder must be a full path (or start with ~/).".into());
+            return Err(tr!("The log folder must be a full path (or start with ~/).").into());
         }
         Ok(p)
     }
@@ -483,12 +493,15 @@ impl LogSettings {
         input_lock: Option<myxterm_terminal::InputLock>,
     ) -> Result<myxterm_sessionlog::Config, String> {
         myxterm_sessionlog::validate(&self.template).map_err(|e| {
-            format!("Can't start logging: the file name template is invalid ({e}).")
+            tr!(
+                "Can't start logging: the file name template is invalid ({e}).",
+                e = e
+            )
         })?;
         Ok(myxterm_sessionlog::Config {
             root: self
                 .root()
-                .map_err(|e| format!("Can't start logging: {e}"))?,
+                .map_err(|e| tr!("Can't start logging: {e}", e = e))?,
             template: self.template.clone(),
             format: match self.format {
                 LogFormat::Plain => myxterm_sessionlog::Format::Plain,
@@ -514,7 +527,7 @@ impl LogSettings {
 /// Whether this run may write session logs: demo mode never does.
 pub fn logging_allowed() -> Result<(), &'static str> {
     if std::env::var_os("MYXTERM_DEMO").is_some() {
-        Err("Demo mode never writes session logs.")
+        Err(tr!("Demo mode never writes session logs."))
     } else {
         Ok(())
     }
@@ -575,6 +588,8 @@ impl Default for Settings {
             tab_width: TabWidth::Normal,
             elevated_note_shown: false,
             ui_scale: default_ui_scale(),
+            ui_language: String::new(),
+            language_note_shown: false,
         }
     }
 }
@@ -664,7 +679,7 @@ fn merge_tables(base: &toml::Table, ours: &toml::Table, theirs: &toml::Table) ->
     out
 }
 
-const HEADER: &str = "# MyXterm preferences\n\n";
+const HEADER: &str = "# MyXterm preferences\n\n"; // l10n: not-ui text written into the preferences file
 
 fn parse_table(bytes: &[u8]) -> Result<toml::Table, String> {
     std::str::from_utf8(bytes)
@@ -674,18 +689,23 @@ fn parse_table(bytes: &[u8]) -> Result<toml::Table, String> {
 
 /// "Some preferences couldn't be read…", naming session logging when one of its keys is among them.
 fn unreadable_notice(name: &str, bad: &[String]) -> String {
-    let logging = if bad
+    let list = bad.join(", ");
+    if bad
         .iter()
         .any(|k| k == "logging" || k.starts_with("logging."))
     {
-        " Session logging settings are among them: check Settings → Logging."
+        tr!(
+            "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them. Session logging settings are among them: check Settings → Logging.",
+            name = name,
+            list = list
+        )
     } else {
-        ""
-    };
-    format!(
-        "Some preferences in {name} couldn't be read and use their defaults here: {}. The file keeps them.{logging}",
-        bad.join(", ")
-    )
+        tr!(
+            "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them.",
+            name = name,
+            list = list
+        )
+    }
 }
 
 /// `<file>.<what>-<local time>`, with `-2`, `-3`… if that name is taken.
@@ -723,8 +743,10 @@ impl SettingsFile {
                 return (
                     f,
                     s,
-                    Some(format!(
-                        "Preferences couldn't be read ({name}: {e}). MyXterm started with defaults and won't save preferences in this run, so the file stays as it is. Session logging is off unless a session turns it on."
+                    Some(tr!(
+                        "Preferences couldn't be read ({name}: {e}). MyXterm started with defaults and won't save preferences in this run, so the file stays as it is. Session logging is off unless a session turns it on.",
+                        name = name,
+                        e = e
                     )),
                 );
             }
@@ -733,15 +755,24 @@ impl SettingsFile {
         let bak = myxterm_paths::store::backup_path(&f.path);
         let Some(bytes) = bytes else {
             // Missing beside a backup (an interrupted save on a stick without atomic rename): the backup.
-            if let Some((s, notice)) = f.load_backup(&bak) {
-                return (
-                    f,
-                    s,
-                    Some(format!(
-                        "{name} was missing; preferences were restored from {}{notice}. Check Settings, including session logging.",
-                        bak.display()
-                    )),
-                );
+            if let Some((s, bad)) = f.load_backup(&bak) {
+                let backup = bak.display().to_string();
+                let list = bad.join(", ");
+                let note = if bad.is_empty() {
+                    tr!(
+                        "{name} was missing; preferences were restored from {backup}. Check Settings, including session logging.",
+                        name = name,
+                        backup = backup
+                    )
+                } else {
+                    tr!(
+                        "{name} was missing; preferences were restored from {backup} ({list} unreadable there). Check Settings, including session logging.",
+                        name = name,
+                        backup = backup,
+                        list = list
+                    )
+                };
+                return (f, s, Some(note));
             }
             let s = Settings::default();
             f.base = to_table(&s);
@@ -763,31 +794,45 @@ impl SettingsFile {
                     return (
                         f,
                         s,
-                        Some(format!(
-                            "Preferences were damaged ({why}) and couldn't be set aside ({e}). MyXterm started with defaults and won't save preferences in this run: session logging is off unless a session turns it on."
+                        Some(tr!(
+                            "Preferences were damaged ({why}) and couldn't be set aside ({e}). MyXterm started with defaults and won't save preferences in this run: session logging is off unless a session turns it on.",
+                            why = why,
+                            e = e
                         )),
                     );
                 }
                 f.disk = myxterm_paths::store::Fingerprint::MISSING;
-                if let Some((s, notice)) = f.load_backup(&bak) {
-                    return (
-                        f,
-                        s,
-                        Some(format!(
-                            "Preferences were damaged ({why}) and were kept as {}. The previous version ({}) was loaded instead{notice}: check Settings, including session logging.",
-                            aside.display(),
-                            bak.display()
-                        )),
-                    );
+                if let Some((s, bad)) = f.load_backup(&bak) {
+                    let kept = aside.display().to_string();
+                    let backup = bak.display().to_string();
+                    let list = bad.join(", ");
+                    let note = if bad.is_empty() {
+                        tr!(
+                            "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead: check Settings, including session logging.",
+                            why = why,
+                            kept = kept,
+                            backup = backup
+                        )
+                    } else {
+                        tr!(
+                            "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead ({list} unreadable there): check Settings, including session logging.",
+                            why = why,
+                            kept = kept,
+                            backup = backup,
+                            list = list
+                        )
+                    };
+                    return (f, s, Some(note));
                 }
                 let s = Settings::default();
                 f.base = to_table(&s);
                 (
                     f,
                     s,
-                    Some(format!(
-                        "Preferences were damaged ({why}) and were kept as {}. MyXterm started with default preferences: session logging is off until you turn it on again in Settings → Logging.",
-                        aside.display()
+                    Some(tr!(
+                        "Preferences were damaged ({why}) and were kept as {kept}. MyXterm started with default preferences: session logging is off until you turn it on again in Settings → Logging.",
+                        why = why,
+                        kept = aside.display()
                     )),
                 )
             }
@@ -795,17 +840,12 @@ impl SettingsFile {
     }
 
     /// The preferences in the backup, if it reads; the main file is treated as missing (its keys come from there).
-    fn load_backup(&mut self, bak: &std::path::Path) -> Option<(Settings, String)> {
+    fn load_backup(&mut self, bak: &std::path::Path) -> Option<(Settings, Vec<String>)> {
         let t = parse_table(&std::fs::read(bak).ok()?).ok()?;
         let (s, bad) = lenient(&t);
         self.base = to_table(&s);
         self.disk_table = t;
-        let note = if bad.is_empty() {
-            String::new()
-        } else {
-            format!(" ({} unreadable there)", bad.join(", "))
-        };
-        Some((s, note))
+        Some((s, bad))
     }
 
     /// Writes `s`: the keys changed here since the last read or write, on top of the file as it is now.
@@ -823,9 +863,10 @@ impl SettingsFile {
                 OnDisk::Unchanged => merge_tables(&self.base, &ours, &self.disk_table),
                 OnDisk::Changed(Some(b)) => {
                     let theirs = parse_table(&b).map_err(|e| {
-                        std::io::Error::other(format!(
-                            "{} was changed by another program and can't be read ({e}); it was left as it is",
-                            path.display()
+                        std::io::Error::other(tr!(
+                            "{path} was changed by another program and can't be read ({e}); it was left as it is",
+                            path = path.display(),
+                            e = e
                         ))
                     })?;
                     merge_tables(&self.base, &ours, &theirs)
@@ -880,6 +921,16 @@ pub fn saved_ui_scale() -> u16 {
         .and_then(|t| t.parse::<toml::Table>().ok())
         .map_or(default_ui_scale(), |t| lenient(&t).0.ui_scale);
     myxterm_ui_scale::step_of(saved)
+}
+
+/// The language chosen in Settings, as saved on disk (read once, before the first window). Empty (follow the system)
+/// on any problem.
+pub fn saved_ui_language() -> String {
+    path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .map(|t| lenient(&t).0.ui_language)
+        .unwrap_or_default()
 }
 
 /// Writes `settings.toml` (see the module notes). A read-only portable folder saves nothing (the startup banner says so).

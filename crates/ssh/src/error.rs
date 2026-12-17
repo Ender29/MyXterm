@@ -120,29 +120,62 @@ pub enum Error {
     Closed,
 }
 
-impl Error {
-    /// A coarse category for diagnostics (SSH-002): network, host-key, auth, protocol, cancelled, config, channel.
-    pub fn category(&self) -> &'static str {
+/// The coarse kind of an [`Error`] (SSH-002), typed: code decides on the kind, never on its text (APP-111 review M9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ErrorKind {
+    Config,
+    Network,
+    HostKey,
+    Cancelled,
+    Auth,
+    Protocol,
+    Channel,
+}
+
+impl ErrorKind {
+    /// The kind's stable ASCII name for logs and diagnostics: network, host-key, auth, protocol, cancelled, config,
+    /// channel.
+    pub const fn as_str(self) -> &'static str {
         match self {
-            Error::Config(_) | Error::KnownHosts { .. } => "config",
+            ErrorKind::Config => "config",
+            ErrorKind::Network => "network",
+            ErrorKind::HostKey => "host-key",
+            ErrorKind::Cancelled => "cancelled",
+            ErrorKind::Auth => "auth",
+            ErrorKind::Protocol => "protocol",
+            ErrorKind::Channel => "channel",
+        }
+    }
+}
+
+impl Error {
+    /// The kind of this error.
+    pub fn kind(&self) -> ErrorKind {
+        match self {
+            Error::Config(_) | Error::KnownHosts { .. } => ErrorKind::Config,
             Error::Timeout { .. }
             | Error::Network { .. }
             | Error::JumpRefused { .. }
-            | Error::Proxy { .. } => "network",
+            | Error::Proxy { .. } => ErrorKind::Network,
             Error::HostKeyChanged { .. }
             | Error::HostKeyRevoked { .. }
             | Error::HostKeyUnsupported { .. }
             | Error::HostKeyUnverifiable { .. }
-            | Error::HostKeyNotAccepted { .. } => "host-key",
-            Error::Cancelled { .. } => "cancelled",
-            Error::WrongPassphrase { .. } | Error::AuthFailed { .. } => "auth",
-            Error::Protocol { .. } => "protocol",
+            | Error::HostKeyNotAccepted { .. } => ErrorKind::HostKey,
+            Error::Cancelled { .. } => ErrorKind::Cancelled,
+            Error::WrongPassphrase { .. } | Error::AuthFailed { .. } => ErrorKind::Auth,
+            Error::Protocol { .. } => ErrorKind::Protocol,
             Error::Channel(_)
             | Error::RequestRefused(_)
             | Error::SftpUnavailable(_)
             | Error::Forward(_)
-            | Error::Closed => "channel",
+            | Error::Closed => ErrorKind::Channel,
         }
+    }
+
+    /// A coarse category for diagnostics (SSH-002): [`ErrorKind::as_str`] of [`Error::kind`].
+    pub fn category(&self) -> &'static str {
+        self.kind().as_str()
     }
 }
 

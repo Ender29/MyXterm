@@ -52,10 +52,10 @@ pub(crate) enum ToastAction {
 impl ToastAction {
     fn label(self) -> &'static str {
         match self {
-            ToastAction::Undo(_) => "Undo",
-            ToastAction::UpdateDetails => "Details",
-            ToastAction::UpdatesOff => "Turn off",
-            ToastAction::UpdatesOk => "OK",
+            ToastAction::Undo(_) => tr!(button, ctx = "toast action", "Undo"),
+            ToastAction::UpdateDetails => tr!(button, ctx = "toast action", "Details"),
+            ToastAction::UpdatesOff => tr!(button, ctx = "toast action", "Turn off"),
+            ToastAction::UpdatesOk => tr!(button, ctx = "toast action", "OK"),
         }
     }
 
@@ -116,26 +116,27 @@ fn evict_index(kept: &[bool]) -> Option<usize> {
     kept.iter().position(|k| !k)
 }
 
-/// Whether a banner text is a warning (stays a banner) rather than a confirmation (becomes a toast).
-pub(crate) fn is_warning(text: &str) -> bool {
-    let lower = text.to_lowercase();
-    [
-        "couldn't",
-        "can't",
-        "cannot",
-        "failed",
-        "error",
-        "not saved",
-        "refused",
-        "denied",
-        "invalid",
-        "no ",
-        "isn't",
-        "doesn't",
-        "won't",
-    ]
-    .iter()
-    .any(|w| lower.contains(w))
+/// How serious a one-line workspace note is. Chosen where the note is raised, never from its wording: the text is
+/// translated, so a word list would classify the same note differently per language.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Severity {
+    /// A confirmation or progress note: becomes a toast.
+    Info,
+    /// A problem or refusal: stays a banner until dismissed.
+    Warning,
+}
+
+/// Puts `text` where its severity says: warnings in the banner, the rest in the toast slot.
+pub(crate) fn place(
+    severity: Severity,
+    text: String,
+    banner: &mut Option<String>,
+    info: &mut Option<String>,
+) {
+    match severity {
+        Severity::Warning => *banner = Some(text),
+        Severity::Info => *info = Some(text),
+    }
 }
 
 impl Workspace {
@@ -494,22 +495,25 @@ mod tests {
     }
 
     #[test]
-    fn confirmations_become_toasts_and_problems_stay_banners() {
-        for ok in [
-            "Saved \"rdp-via-db\".",
-            "Moved to DC-East.",
-            "Opened \"win-lab\" in Windows App.",
-            "Updated \"x\".",
-        ] {
-            assert!(!is_warning(ok), "{ok}");
-        }
-        for warn in [
-            "Couldn't save the session: disk full",
-            "Can't open: no terminal",
-            "Import failed: bad file",
-            "Host key refused",
-        ] {
-            assert!(is_warning(warn), "{warn}");
-        }
+    fn severity_not_wording_decides_banner_or_toast() {
+        let (mut banner, mut info) = (None, None);
+        // Russian text that no English word list would flag.
+        place(
+            Severity::Warning,
+            "Не удалось открыть сеанс".into(),
+            &mut banner,
+            &mut info,
+        );
+        assert_eq!(banner.as_deref(), Some("Не удалось открыть сеанс"));
+        assert_eq!(info, None);
+        // English text full of "warning" words, raised as a confirmation, stays a toast.
+        place(
+            Severity::Info,
+            "Couldn't is only a word here".into(),
+            &mut banner,
+            &mut info,
+        );
+        assert_eq!(info.as_deref(), Some("Couldn't is only a word here"));
+        assert_eq!(banner.as_deref(), Some("Не удалось открыть сеанс"));
     }
 }

@@ -24,6 +24,7 @@ use gpui::{
     ScrollStrategy, UniformListScrollHandle, Window, div, prelude::*, px, uniform_list,
 };
 use myxterm_files::FileEntry;
+use myxterm_l10n::{tr, trn};
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -45,7 +46,7 @@ pub(crate) const INSET_X: f32 = 4.0;
 const BACKSPACE_CAPS: &[&str] = if cfg!(target_os = "macos") {
     &["⌫"]
 } else {
-    &["Backspace"]
+    &["Backspace"] // l10n: not-ui key cap
 };
 /// Average advance of the 12 px UI font and the 12 px mono font, for the character budgets of ellipsis decisions.
 pub(crate) const UI_CHAR_PX: f32 = 6.4;
@@ -715,7 +716,10 @@ impl FileList {
                                 .when(selected, |d| d.font_weight(FontWeight::SEMIBOLD))
                                 .child(".."),
                         )
-                        .tooltip(crate::files_panel::tip("Up one folder", BACKSPACE_CAPS));
+                        .tooltip(crate::files_panel::tip(
+                            tr!("Up one folder"),
+                            BACKSPACE_CAPS,
+                        ));
                     return Some(div().px(px(INSET_X)).child(row).into_any_element());
                 }
                 let e = self.entry_at(vi)?;
@@ -841,7 +845,12 @@ impl FileList {
                     row = row.on_drag(payload, |d: &DraggedFiles, _, _, cx| {
                         let label = match d.names.as_slice() {
                             [one] => display_name(one).into_owned(),
-                            many => format!("{} items", many.len()),
+                            many => trn!(
+                                ctx = "drag chip",
+                                n = many.len(),
+                                one = "{n} item",
+                                other = "{n} items"
+                            ),
                         };
                         cx.new(|_| DragFilesChip(label))
                     });
@@ -963,23 +972,48 @@ pub(crate) fn modified_label(mtime: Option<u32>, now: u64) -> String {
     if t <= now + 60 {
         let age = now.saturating_sub(t);
         match age {
-            0..60 => return "now".into(),
-            60..3_600 => return format!("{} min", age / 60),
-            3_600..86_400 => return format!("{} h", age / 3_600),
-            86_400..604_800 => return format!("{} d", age / 86_400),
+            0..60 => return tr!(ctx = "modified column", "now").into(),
+            60..3_600 => return tr!(ctx = "modified column", "{n} min", n = age / 60),
+            3_600..86_400 => return tr!(ctx = "modified column", "{n} h", n = age / 3_600),
+            86_400..604_800 => return tr!(ctx = "modified column", "{n} d", n = age / 86_400),
             _ => {}
         }
     }
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
     let (y, m, d) = civil_from_days((t / 86_400) as i64);
     let (this_year, _, _) = civil_from_days((now / 86_400) as i64);
-    let month = MONTHS[(m.clamp(1, 12) - 1) as usize];
+    let month = month_short(m);
     if y == this_year {
-        format!("{month} {d}")
+        tr!(
+            ctx = "modified column",
+            "{month} {day}",
+            month = month,
+            day = d
+        )
     } else {
-        format!("{month} {y}")
+        tr!(
+            ctx = "modified column",
+            "{month} {year}",
+            month = month,
+            year = y
+        )
+    }
+}
+
+/// The short month name of the Modified column (1 = January), in the UI language. The column is 64 px wide.
+fn month_short(m: u32) -> &'static str {
+    match m.clamp(1, 12) {
+        1 => tr!(ctx = "short month", "Jan"),
+        2 => tr!(ctx = "short month", "Feb"),
+        3 => tr!(ctx = "short month", "Mar"),
+        4 => tr!(ctx = "short month", "Apr"),
+        5 => tr!(ctx = "short month", "May"),
+        6 => tr!(ctx = "short month", "Jun"),
+        7 => tr!(ctx = "short month", "Jul"),
+        8 => tr!(ctx = "short month", "Aug"),
+        9 => tr!(ctx = "short month", "Sep"),
+        10 => tr!(ctx = "short month", "Oct"),
+        11 => tr!(ctx = "short month", "Nov"),
+        _ => tr!(ctx = "short month", "Dec"),
     }
 }
 

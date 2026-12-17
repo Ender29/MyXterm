@@ -407,16 +407,16 @@ pub mod size {
 pub const UI_FONT: &str = ".SystemUIFont";
 /// Bundled on every OS (OFL-1.1, `assets/fonts`; owner decision D1 in DES-007): one mono face so macOS, Windows
 /// and Linux look like one product. Ligatures are always off (a terminal is a character grid).
-pub const MONO_FONT: &str = "JetBrains Mono";
+pub const MONO_FONT: &str = "JetBrains Mono"; // l10n: not-ui font family name
 
 /// If the bundled face is missing a glyph, or failed to load: the best mono each OS ships.
 fn mono_fallbacks() -> Vec<String> {
     let v: &[&str] = if cfg!(target_os = "macos") {
-        &["SF Mono", "Menlo"]
+        &["SF Mono", "Menlo"] // l10n: not-ui font family names
     } else if cfg!(windows) {
-        &["Cascadia Mono", "Consolas"]
+        &["Cascadia Mono", "Consolas"] // l10n: not-ui font family names
     } else {
-        &["DejaVu Sans Mono", "Noto Sans Mono"]
+        &["DejaVu Sans Mono", "Noto Sans Mono"] // l10n: not-ui font family names
     };
     v.iter().map(|s| s.to_string()).collect()
 }
