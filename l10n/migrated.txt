@@ -3,3 +3,5 @@
 apps/desktop/src/close_sheet.rs
 apps/desktop/src/lang.rs
 apps/desktop/src/strip_fit.rs
+apps/desktop/src/settings_page.rs
+apps/desktop/src/session_editor.rs

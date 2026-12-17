@@ -48,6 +48,32 @@ Release gate: English output unchanged, not translation coverage.
 zh-CN: the catalog is empty and not offered. Han line breaking, missing glyphs without CJK fonts and IME
 Enter/Esc are checks that must pass before zh-CN is offered; none is done yet.
 
+### Phase 2b: Settings and the session editor (APP-111)
+
+`settings_page.rs` and `session_editor.rs` are in `l10n/migrated.txt`. How the parts the design left open were done:
+
+- **The `SETTINGS` table stays a `const`.** Its texts are `Msg(|| tr!("…").into())`: a function pointer, so a `const`
+  can hold a lookup that runs when the text is drawn, and the extractor still sees one `tr!` per text. `Msg::t()` is the
+  text in the language shown; `Msg::en()` is the English (ids, tests, search). A text with values (the log file name
+  row, where the typed tokens come in as one value) returns a `String`, so `Msg` yields a `Cow`. No static `Slot`
+  arrays were needed.
+- **Section names** are keys (English text in `SECTIONS` and `SettingDef::section`, marked `not-ui`); the title shown
+  is `section_title()`.
+- **Settings search** reads the English label, section, help and synonyms, and, when the language is not English, the
+  translated ones as well (`matches`). Synonyms are one message per setting, a comma-separated list
+  (`ctx = "setting search words"`): a translator writes their own words, free length. The Language row's list has no
+  translation (design §5.5: fixed). A test checks that, in the pseudo-locale, a row is found by its shown label and
+  by its English label, section and every English synonym.
+- **The risky-change list of a PROD session** (`risky_changes`, `new_network_listeners`) stays English in every
+  language: it is a diff that the editor compares as text (`needs_confirm`, the "environment: " test) and that an audit
+  log reads the same way. Only the sentence around it (`confirm_text`) and the buttons are translated, as safety text
+  and buttons (a draft shows English until a native reader reviews it). A test covers it.
+- **Where the code compared English text**, it now compares what the text stood for: the VNC tunnel list tests
+  `h.proxied` instead of the words "uses a proxy".
+- **Default session names** the editor writes into data ("Local shell", "{short} console") are written in the
+  language active when saved, as §3.3 says; names with a protocol word ("telnet host", "mosh host", "WSL distro")
+  are not translated.
+
 ### Day-2 go/no-go
 
 Framework and safety fixes: **green** on macOS (build, tests of the touched crates and the desktop app, workspace
