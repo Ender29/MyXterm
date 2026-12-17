@@ -6,6 +6,7 @@
 use super::*;
 use crate::session_tree::{self as st, Group, Index, Key, Row};
 use gpui::{ScrollStrategy, UniformListScrollHandle};
+use myxterm_l10n::{tr, trn};
 use myxterm_sessions::Op;
 use std::collections::HashSet;
 
@@ -1071,10 +1072,10 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
         let label = match g {
-            Group::Local => "Local",
-            Group::Favorites => "Favorites",
-            Group::Saved => "Saved",
-            Group::SshConfig => "~/.ssh/config",
+            Group::Local => tr!(ctx = "session tree group", "Local"),
+            Group::Favorites => tr!(ctx = "session tree group", "Favorites"),
+            Group::Saved => tr!(ctx = "session tree group", "Saved"),
+            Group::SshConfig => "~/.ssh/config", // l10n: not-ui a file path
         };
         let _ = cx;
         // ENV_COLOUR_R1 §5.3: caps 11 px secondary with 12 px above, so the labels read as headings and not as two
@@ -1150,11 +1151,11 @@ impl Workspace {
         // "N prod" on a collapsed folder that holds PROD sessions, from the index (ENV_COLOUR_R1 §2.5).
         let prod = st::collapsed_prod(node, expanded);
         let empty = node.total == 0;
-        let tip = format!(
-            "{} · {} session{}",
-            path.join(" / "),
-            node.total,
-            if node.total == 1 { "" } else { "s" }
+        let tip = trn!(
+            n = node.total,
+            one = "{path} · {n} session",
+            other = "{path} · {n} sessions",
+            path = path.join(" / ")
         );
         let selected = selected || self.row_in_selection(i);
         let cut = self.row_cut(i);
@@ -1310,7 +1311,7 @@ impl Workspace {
                         .text_size(px(size::UI_SECONDARY))
                         .font_weight(FontWeight::NORMAL)
                         .text_color(c(color::PROD_TEXT))
-                        .child(format!("{n} prod")),
+                        .child(tr!("{n} prod", n = n)),
                 )
             })
             .child(
@@ -1589,10 +1590,12 @@ impl Workspace {
     /// Why the tree can't be changed right now (mutation items show this and stay disabled), or `None`.
     pub(super) fn tree_lock_reason(&self) -> Option<&'static str> {
         match &self.store {
-            None => Some("Saved sessions are unavailable"),
-            Some(s) if s.read_only() => Some("Saved by a newer MyXterm: read-only here"),
-            Some(s) if s.locked().is_some() => Some("The portable data folder is read-only"),
-            Some(_) if self.tree.locked => Some("The session tree is locked (Settings › Hosts)"),
+            None => Some(tr!("Saved sessions are unavailable")),
+            Some(s) if s.read_only() => Some(tr!("Saved by a newer MyXterm: read-only here")),
+            Some(s) if s.locked().is_some() => Some(tr!("The portable data folder is read-only")),
+            Some(_) if self.tree.locked => {
+                Some(tr!("The session tree is locked (Settings › Hosts)"))
+            }
             Some(_) => None,
         }
     }
@@ -2256,10 +2259,11 @@ impl Workspace {
                 .py_1()
                 .text_size(px(size::CAPTION))
                 .text_color(c(color::TEXT_TERTIARY))
-                .child(format!(
-                    "{} · {}",
-                    path.join(" / "),
-                    plural(n, "session", "sessions")
+                .child(trn!(
+                    n = n,
+                    one = "{path} · {n} session",
+                    other = "{path} · {n} sessions",
+                    path = path.join(" / ")
                 )),
         );
         let entry = |id: &'static str,
@@ -2286,7 +2290,7 @@ impl Workspace {
             .child(entry(
                 "f-new",
                 "plus",
-                "New session here…".into(),
+                tr!("New session here…").into(),
                 "s",
                 false,
                 false,
@@ -2295,7 +2299,7 @@ impl Workspace {
             .child(entry(
                 "f-sub",
                 "folder-plus",
-                "New subfolder".into(),
+                tr!("New subfolder").into(),
                 "n",
                 false,
                 true,
@@ -2304,7 +2308,7 @@ impl Workspace {
             .child(entry(
                 "f-open",
                 "plug",
-                format!("Open all ({n})"),
+                tr!("Open all ({n})", n = n),
                 "o",
                 false,
                 false,
@@ -2314,7 +2318,11 @@ impl Workspace {
             .child(entry(
                 "f-run",
                 "server",
-                format!("Run command on {n} hosts\u{2026}"),
+                trn!(
+                    n = n,
+                    one = "Run command on {n} hosts\u{2026}",
+                    other = "Run command on {n} hosts\u{2026}"
+                ),
                 "x",
                 false,
                 false,
@@ -2324,7 +2332,7 @@ impl Workspace {
             .child(entry(
                 "f-move",
                 "arrow-right",
-                "Move to…".into(),
+                tr!(ctx = "session tree menu", "Move to…").into(),
                 "m",
                 false,
                 true,
@@ -2333,7 +2341,7 @@ impl Workspace {
             .child(entry(
                 "f-rename",
                 "gear",
-                "Rename".into(),
+                tr!(ctx = "session tree menu", "Rename").into(),
                 "r",
                 false,
                 true,
@@ -2342,7 +2350,7 @@ impl Workspace {
             .child(entry(
                 "f-ungroup",
                 "folder",
-                "Ungroup".into(),
+                tr!("Ungroup").into(),
                 "u",
                 false,
                 true,
@@ -2353,7 +2361,7 @@ impl Workspace {
                 d.child(entry(
                     "f-sort-name",
                     "arrow-down",
-                    "Sort by name".into(),
+                    tr!(ctx = "session tree menu", "Sort by name").into(),
                     "b",
                     false,
                     true,
@@ -2364,7 +2372,7 @@ impl Workspace {
             .child(entry(
                 "f-delete",
                 "trash",
-                "Delete folder…".into(),
+                tr!("Delete folder…").into(),
                 "d",
                 true,
                 true,

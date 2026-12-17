@@ -8,6 +8,7 @@
 
 use super::*;
 use crate::tab_menu::{self, Action, Facts, Row, TabKind};
+use myxterm_l10n::tr;
 
 /// Runs `ssh … -O exit` off the UI thread and reaps it (bounded: ssh answers from the local socket).
 fn end_control_master(args: Vec<String>) {
@@ -170,7 +171,7 @@ impl Workspace {
         match self.plus_opens {
             PlusOpens::Local => self.open_local(window, cx),
             PlusOpens::NewSession => self.open_editor(None, Vec::new(), window, cx),
-            PlusOpens::Connect => self.open_palette_with(CONNECT_PLACEHOLDER, "", window, cx),
+            PlusOpens::Connect => self.open_palette_with(connect_placeholder(), "", window, cx),
             PlusOpens::Saved => {
                 let entry = self
                     .plus_session
@@ -181,10 +182,10 @@ impl Workspace {
                     Some(e) => self.open_entry(&e, false, window, cx),
                     None => {
                         self.info = Some(match self.plus_session {
-                            Some(_) => "The saved session for \u{201c}+\u{201d} no longer exists: pick a host, or choose another in Settings",
-                            None => "No saved session is chosen for \u{201c}+\u{201d} yet (Settings \u{2192} New tab button): pick a host",
+                            Some(_) => tr!("The saved session for \u{201c}+\u{201d} no longer exists: pick a host, or choose another in Settings"),
+                            None => tr!("No saved session is chosen for \u{201c}+\u{201d} yet (Settings \u{2192} New tab button): pick a host"),
                         }.into());
-                        self.open_palette_with(CONNECT_PLACEHOLDER, "", window, cx);
+                        self.open_palette_with(connect_placeholder(), "", window, cx);
                     }
                 }
             }
@@ -197,22 +198,24 @@ impl Workspace {
         use crate::app_settings::PlusOpens;
         match self.plus_opens {
             PlusOpens::Local => (
-                "New local terminal".into(),
-                crate::platform::keys(&["⌘", "T"], &["Ctrl", "Shift", "T"]),
+                tr!(ctx = "plus button tooltip", "New local terminal").into(),
+                crate::platform::keys(&["⌘", "T"], &["Ctrl", "Shift", "T"]), // l10n: not-ui key name
             ),
             PlusOpens::NewSession => (
-                "New session…".into(),
-                crate::platform::keys(&["⌘", "N"], &["Ctrl", "Shift", "N"]),
+                tr!(ctx = "plus button tooltip", "New session…").into(),
+                crate::platform::keys(&["⌘", "N"], &["Ctrl", "Shift", "N"]), // l10n: not-ui key name
             ),
-            PlusOpens::Connect => ("Connect… (pick a host)".into(), &[]),
+            PlusOpens::Connect => (tr!("Connect… (pick a host)").into(), &[]),
             PlusOpens::Saved => (
                 match self
                     .plus_session
                     .as_deref()
                     .and_then(|id| self.stored_session(id))
                 {
-                    Some(e) => format!("Open {}", e.name),
-                    None => "Connect… (no saved session chosen, or it no longer exists)".into(),
+                    Some(e) => tr!("Open {name}", name = e.name),
+                    None => {
+                        tr!("Connect… (no saved session chosen, or it no longer exists)").into()
+                    }
                 },
                 &[],
             ),
@@ -276,7 +279,7 @@ impl Workspace {
             .filter(|e| e.origin == myxterm_sessions::Origin::Saved);
         let edit = match &saved {
             Some(_) => Ok(()),
-            None => Err("Not a saved session"),
+            None => Err(tr!("Not a saved session")),
         };
         let mut f = Facts {
             kind: TabKind::Tool,
@@ -315,10 +318,10 @@ impl Workspace {
                         f.address = !matches!(id, Identity::Serial { .. });
                         f.duplicate = match id {
                             Identity::Serial { .. } => {
-                                Err("A serial port can only be open in one tab")
+                                Err(tr!("A serial port can only be open in one tab"))
                             }
                             Identity::Telnet { .. } if saved.is_none() => {
-                                Err("Save this Telnet session to duplicate it")
+                                Err(tr!("Save this Telnet session to duplicate it"))
                             }
                             _ => Ok(()),
                         };
@@ -327,7 +330,7 @@ impl Workspace {
                             (f.forwards, f.forwards_waiting) =
                                 self.forward_menu(&t.pane().view, t.pane().session.as_deref(), cx);
                             f.files = Some(if v.exited() {
-                                Err("The session has ended: reconnect first")
+                                Err(tr!("The session has ended: reconnect first"))
                             } else {
                                 Ok(())
                             });
@@ -361,7 +364,7 @@ impl Workspace {
                     {
                         Ok(())
                     }
-                    _ => Err("Not a saved session"),
+                    _ => Err(tr!("Not a saved session")),
                 };
             }
             _ => {}
@@ -483,7 +486,7 @@ impl Workspace {
                 self.give_focus_back(window, cx);
                 if let Some(host) = self.tab_address(&self.tabs[i], cx) {
                     cx.write_to_clipboard(gpui::ClipboardItem::new_string(host.clone()));
-                    self.info = Some(format!("Copied {host}"));
+                    self.info = Some(tr!("Copied {host}", host = host));
                 }
             }
             (Action::CopySsh, Some(i)) => {
@@ -499,10 +502,11 @@ impl Workspace {
                     ) {
                         Ok(cmd) => {
                             cx.write_to_clipboard(gpui::ClipboardItem::new_string(cmd));
-                            self.info = Some(format!("Copied the ssh command for {}", target.host));
+                            self.info =
+                                Some(tr!("Copied the ssh command for {host}", host = target.host));
                         }
                         Err(why) => {
-                            self.banner = Some(format!("Can't copy the ssh command: {why}."))
+                            self.banner = Some(tr!("Can't copy the ssh command: {why}.", why = why))
                         }
                     }
                 }
@@ -547,7 +551,7 @@ impl Workspace {
             }
             (Action::Connect, _) => {
                 self.menu_return = None;
-                self.open_palette_with(CONNECT_PLACEHOLDER, "", window, cx);
+                self.open_palette_with(connect_placeholder(), "", window, cx);
             }
             (Action::ReopenClosed, _) => {
                 self.menu_return = None;
@@ -987,7 +991,7 @@ impl Workspace {
             .cloned()
             .unwrap_or_else(|| self.tab_title(&self.tabs[i], cx));
         let input = cx.new(|cx| {
-            TextInput::new("Tab name", &current, cx)
+            TextInput::new(tr!("Tab name"), &current, cx)
                 .bare()
                 .first_line_paste()
                 .max_len(tab_menu::MAX_TITLE * 4)

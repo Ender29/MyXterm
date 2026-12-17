@@ -72,6 +72,7 @@ use gpui::{
     App, Bounds, KeyBinding, Menu, MenuItem, SystemMenuType, TitlebarOptions, WindowBounds,
     WindowOptions, actions, point, prelude::*, px, size,
 };
+use myxterm_l10n::tr;
 use workspace::Workspace;
 
 actions!(
@@ -186,7 +187,7 @@ fn key_bindings() -> Vec<KeyBinding> {
 
 /// The shortcuts of macOS (`mac`) or of Windows/Linux, so the tests check both on any host.
 /// Where Ctrl+PgUp / Ctrl+PgDn belong to the program (issue #201, see `terminal_view::CTRL_PAGE_TO_PROGRAM`).
-const CTRL_PAGE_PROGRAM: &str = "Terminal && ctrl_page_to_program";
+const CTRL_PAGE_PROGRAM: &str = "Terminal && ctrl_page_to_program"; // l10n: not-ui key context or log text
 
 fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
     let k = |mac_keys: &'static str, other: &'static str| if mac { mac_keys } else { other };
@@ -235,12 +236,12 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(
             k("cmd-shift-left", "ctrl-alt-pageup"),
             MoveTabLeft,
-            Some("Workspace && !TextInput && !SecureInput"),
+            Some("Workspace && !TextInput && !SecureInput"), // l10n: not-ui key context or log text
         ),
         KeyBinding::new(
             k("cmd-shift-right", "ctrl-alt-pagedown"),
             MoveTabRight,
-            Some("Workspace && !TextInput && !SecureInput"),
+            Some("Workspace && !TextInput && !SecureInput"), // l10n: not-ui key context or log text
         ),
         KeyBinding::new(k("cmd-f", "ctrl-shift-f"), Find, None),
         // The Sessions tree (SESSION_TREE_R1 §1.8): its own keys while it has focus, never in a terminal.
@@ -266,14 +267,14 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
             "tab",
             FocusNextControl,
             Some(
-                "Workspace && !Terminal && !TextInput && !SecureInput && !FilesList && !FindBar && !UpdateSheet",
+                "Workspace && !Terminal && !TextInput && !SecureInput && !FilesList && !FindBar && !UpdateSheet", // l10n: not-ui key context or log text
             ),
         ),
         KeyBinding::new(
             "shift-tab",
             FocusPrevControl,
             Some(
-                "Workspace && !Terminal && !TextInput && !SecureInput && !FilesList && !FindBar && !UpdateSheet",
+                "Workspace && !Terminal && !TextInput && !SecureInput && !FilesList && !FindBar && !UpdateSheet", // l10n: not-ui key context or log text
             ),
         ),
         // Shell-integration prompts (TERM-010): ⌘↑/⌘↓ like Terminal.app and iTerm2; Ctrl+Shift+PgUp/PgDn elsewhere
@@ -282,21 +283,21 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(
             k("cmd-up", "ctrl-shift-pageup"),
             PrevPrompt,
-            Some("Terminal"),
+            Some("Terminal"), // l10n: not-ui key context or log text
         ),
         KeyBinding::new(
             k("cmd-down", "ctrl-shift-pagedown"),
             NextPrompt,
-            Some("Terminal"),
+            Some("Terminal"), // l10n: not-ui key context or log text
         ),
         // Serial BREAK (SER-001). Off macOS a Ctrl+Shift function key: never a shell chord, AltGr text or a key pressed
         // by accident, and no Alt+Shift (BUG-048).
-        KeyBinding::new(k("cmd-alt-b", "ctrl-shift-f9"), SendBreak, Some("Terminal")),
+        KeyBinding::new(k("cmd-alt-b", "ctrl-shift-f9"), SendBreak, Some("Terminal")), // l10n: not-ui key context or log text
         // Telnet / serial "Send saved password" (VAULT_R1 §5): one press, one send; never automatic.
         KeyBinding::new(
             k("cmd-alt-p", "ctrl-shift-f8"),
             SendSavedPassword,
-            Some("Terminal"),
+            Some("Terminal"), // l10n: not-ui key context or log text
         ),
     ];
     if !mac {
@@ -320,10 +321,10 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         // select words in shells and editors, Ctrl+Alt+arrows switch workspaces on GNOME and Xfce, Alt+arrows move by
         // word in shells, Super+arrows snap windows. There the divider is dragged, or "Move divider …" in the palette.
         b.extend([
-            KeyBinding::new("cmd-ctrl-left", ResizePaneLeft, Some("Terminal")),
-            KeyBinding::new("cmd-ctrl-right", ResizePaneRight, Some("Terminal")),
-            KeyBinding::new("cmd-ctrl-up", ResizePaneUp, Some("Terminal")),
-            KeyBinding::new("cmd-ctrl-down", ResizePaneDown, Some("Terminal")),
+            KeyBinding::new("cmd-ctrl-left", ResizePaneLeft, Some("Terminal")), // l10n: not-ui key context or log text
+            KeyBinding::new("cmd-ctrl-right", ResizePaneRight, Some("Terminal")), // l10n: not-ui key context or log text
+            KeyBinding::new("cmd-ctrl-up", ResizePaneUp, Some("Terminal")), // l10n: not-ui key context or log text
+            KeyBinding::new("cmd-ctrl-down", ResizePaneDown, Some("Terminal")), // l10n: not-ui key context or log text
         ]);
     } else {
         // Linux/Windows terminal conventions for the clipboard.
@@ -354,18 +355,18 @@ fn menus(cx: &mut App) {
     // palette (DES-006 F: one table, so they can never disagree).
     let cmds = palette::commands();
     let mut menus = vec![Menu::new("MyXterm").items([
-        MenuItem::action("About MyXterm", OpenAbout),
-        MenuItem::action("Check for Updates…", CheckForUpdates),
+        MenuItem::action(tr!(ctx = "app menu", "About MyXterm"), OpenAbout),
+        MenuItem::action(tr!("Check for Updates…"), CheckForUpdates),
         MenuItem::separator(),
         // macOS convention: Settings… (⌘,) lives in the app menu, too (it stays in Tools for the other OSes' menus).
-        MenuItem::action("Settings…", OpenSettings),
+        MenuItem::action(tr!(ctx = "app menu", "Settings…"), OpenSettings),
         MenuItem::separator(),
-        MenuItem::os_submenu("Services", SystemMenuType::Services),
+        MenuItem::os_submenu(tr!("Services"), SystemMenuType::Services),
         MenuItem::separator(),
-        MenuItem::action("Quit MyXterm", Quit),
+        MenuItem::action(tr!("Quit MyXterm"), Quit),
     ])];
     for name in palette::MENUS {
-        if name == "Help" {
+        if name == palette::HELP {
             continue; // About is in the app menu on macOS
         }
         let items: Vec<MenuItem> = cmds
@@ -379,9 +380,9 @@ fn menus(cx: &mut App) {
                 disabled: false,
             })
             .collect();
-        menus.push(Menu::new(name).items(items));
+        menus.push(Menu::new(palette::menu_title(name)).items(items));
     }
-    menus.push(Menu::new("Window").items(window_menu()));
+    menus.push(Menu::new(tr!("Window")).items(window_menu()));
     cx.set_menus(menus);
 }
 
@@ -389,10 +390,10 @@ fn menus(cx: &mut App) {
 /// and on ⌘⇧←/→ only, because Edit is at its 12-row cap; the Window menu is where macOS apps keep tab commands).
 fn window_menu() -> Vec<MenuItem> {
     vec![
-        MenuItem::action("Minimize", Minimize),
+        MenuItem::action(tr!("Minimize"), Minimize),
         MenuItem::separator(),
-        MenuItem::action("Move Tab Left", MoveTabLeft),
-        MenuItem::action("Move Tab Right", MoveTabRight),
+        MenuItem::action(tr!("Move Tab Left"), MoveTabLeft),
+        MenuItem::action(tr!("Move Tab Right"), MoveTabRight),
     ]
 }
 
@@ -612,7 +613,7 @@ fn main() {
             cx.set_global(factor);
             // Bundled mono font before the first frame measures any text. A failure only means the per-OS fallback.
             if let Err(e) = cx.text_system().add_fonts(assets::fonts()) {
-                eprintln!("myxterm: couldn't load the bundled font, using the system mono: {e}");
+                eprintln!("myxterm: couldn't load the bundled font, using the system mono: {e}"); // l10n: not-ui log text
             }
             bindings(cx);
             text_input::bind_keys(cx);

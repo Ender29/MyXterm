@@ -3,6 +3,7 @@
 //! of every open tab. Pure, so the arithmetic is tested without a window.
 
 use crate::app_settings::TabWidth;
+use myxterm_l10n::{tr, trn};
 
 /// A tab's minimum width at Normal width (it shrinks from 180 to this before any tab is moved out of the bar).
 pub(crate) const TAB_MIN: f32 = 96.0;
@@ -95,13 +96,18 @@ pub(crate) fn plan(
 
 /// The overflow button's text: every open tab, Hosts not counted.
 pub(crate) fn label(open: usize) -> String {
-    format!("{open} open")
+    tr!("{open} open", open = open)
 }
 
 /// The overflow button's tooltip.
 pub(crate) fn tooltip(open: usize, shown: usize) -> String {
     let hidden = open.saturating_sub(shown);
-    format!("{open} open tabs, {hidden} not shown here: list and filter them")
+    trn!(
+        n = open,
+        one = "{n} open tabs, {hidden} not shown here: list and filter them",
+        other = "{n} open tabs, {hidden} not shown here: list and filter them",
+        hidden = hidden
+    )
 }
 
 #[cfg(test)]

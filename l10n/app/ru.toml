@@ -12,9 +12,40 @@ offered = false
 # follows the OS language (M13). Set only by the maintainer (CODEOWNERS; the fork check refuses it).
 approved_by = ""
 
+[msg.01d5638eb0973e1c]
+src = "Menus and commands"
+tgt = "Меню и команды"
+draft = "machine"
+
+[msg.01e97364ec0ee915]
+src = "Not connected · Connect in the tab"
+tgt = "Нет подключения · подключитесь во вкладке"
+draft = "machine"
+
+[msg.0385d62283314e21]
+src = "Move Tab Right"
+tgt = "Переместить вкладку вправо"
+draft = "machine"
+
+[msg.038cdda75f279882]
+src = "Edit selected session…"
+tgt = "Изменить выбранную сессию…"
+draft = "machine"
+
+[msg.04e5d6c68483c328]
+src = "Add its tabs, not connected"
+tgt = "Добавить вкладки без подключения"
+draft = "machine"
+
 [msg.04f4c5f1ad202221]
 src = "the Files panel"
 tgt = "панель «Файлы»"
+draft = "machine"
+
+[msg.050fc6831ba6d8aa]
+ctx = "palette search words"
+src = "workspace open"
+tgt = "рабочая область открыть"
 draft = "machine"
 
 [msg.0567ffd613a97e78]
@@ -23,9 +54,31 @@ src = "Send BREAK"
 tgt = "Отправить BREAK"
 draft = "machine"
 
+[msg.05c8938c23fcf19b]
+ctx = "session menu"
+src = "Duplicate"
+tgt = "Дублировать"
+draft = "machine"
+
+[msg.05cf4e40bf405048]
+ctx = "session tree menu"
+src = "Sort by name"
+tgt = "Сортировать по имени"
+draft = "machine"
+
 [msg.06a91ddeb9457ffa]
 src = "{key} copies only outside PROD sessions:"
 tgt = "{key} копирует только вне сессий PROD:"
+draft = "machine"
+
+[msg.087b38e7ab12e782]
+src = "Open {name}"
+tgt = "Открыть {name}"
+draft = "machine"
+
+[msg.0944c093ada5c895]
+src = "Saved sessions are unavailable"
+tgt = "Сохранённые сессии недоступны"
 draft = "machine"
 
 [msg.098f96331a089aa0]
@@ -33,14 +86,40 @@ src = "Disconnect “{name}” ({env})?"
 tgt = "Отключить «{name}» ({env})?"
 draft = "machine"
 
+[msg.09987eddce26c8af]
+src = "Pane: {title}"
+tgt = "Панель: {title}"
+draft = "machine"
+
 [msg.0afbf97ab3b66826]
 src = "{language} (not reviewed yet)"
 tgt = "{language} (перевод ещё не проверен)"
 draft = "machine"
 
+[msg.0c5f90aa37bb8709]
+ctx = "menu title"
+src = "View"
+tgt = "Вид"
+draft = "machine"
+
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Вы собираетесь вставить текст в сессию PROD, и он заканчивается переводом строки: он выполнится сразу, как только дойдёт."
+draft = "machine"
+
+[msg.0cd0b3ac56aebebf]
+src = "Pin the command bar"
+tgt = "Закрепить панель команд"
+draft = "machine"
+
+[msg.0e1facac884344eb]
+src = "No saved session is chosen for “+” yet (Settings → New tab button): pick a host"
+tgt = "Для «+» ещё не выбрана сохранённая сессия (Настройки → Кнопка новой вкладки): выберите хост"
+draft = "machine"
+
+[msg.0efcc65443fc18e3]
+src = "Menus"
+tgt = "Меню"
 draft = "machine"
 
 [msg.0f70af8e62839ddb]
@@ -56,9 +135,53 @@ tgt_few = "Также закроются {n} локальные оболочки
 tgt_many = "Также закроются {n} локальных оболочек. Всё, что ещё выполняется, будет остановлено."
 draft = "machine"
 
+[msg.138c82357fd1468c]
+src = "Settings…"
+tgt = "Настройки…"
+draft = "machine"
+
+[msg.148492cf12581e82]
+ctx = "session tree menu"
+src = "Move to…"
+tgt = "Переместить…"
+draft = "machine"
+
+[msg.14cf1cff21762c36]
+src = "Command history…"
+tgt = "История команд…"
+draft = "machine"
+
+[msg.15120b8e1ac02678]
+src = "Save output as HTML…"
+tgt = "Сохранить вывод как HTML…"
+draft = "machine"
+
+[msg.15a9850c280acda5]
+ctx = "command bar button"
+src = "Connect"
+tgt = "Подключиться"
+draft = "machine"
+
+[msg.1753db08dafafdf1]
+src = "Find in scrollback"
+tgt = "Найти в истории вывода"
+draft = "machine"
+
 [msg.1823ed92470f5902]
 src = "Disconnect this pane?"
 tgt = "Отключить эту панель?"
+draft = "machine"
+
+[msg.18335c037b0810ef]
+ctx = "palette hint"
+src = "Close"
+tgt = "Закрыть"
+draft = "machine"
+
+[msg.191b1480034908b5]
+ctx = "palette hint"
+src = "Connect"
+tgt = "Подключиться"
 draft = "machine"
 
 [msg.197761d753760c6e]
@@ -69,9 +192,47 @@ tgt_few = "{n} панели «Файлы»"
 tgt_many = "{n} панелей «Файлы»"
 draft = "machine"
 
+[msg.1a4e8ae5988508c3]
+src = "Open Files automatically"
+tgt = "Открывать «Файлы» автоматически"
+draft = "machine"
+
+[msg.1ab0bf65dcfc8899]
+src = "Credentials"
+tgt = "Учётные данные"
+draft = "machine"
+
+[msg.1b1edfc331f8b6c6]
+ctx = "tab menu"
+src = "Close tabs to the left ({count})"
+tgt = "Закрыть вкладки слева ({count})"
+draft = "machine"
+
 [msg.1b976afaf1cac893]
 src = "Disconnect"
 tgt = "Отключить"
+draft = "machine"
+
+[msg.1babb473227d85c2]
+ctx = "tab menu"
+src = "Rename tab…"
+tgt = "Переименовать вкладку…"
+draft = "machine"
+
+[msg.1bcf179332ce72bd]
+src = "Connect all eligible tabs"
+tgt = "Подключить все подходящие вкладки"
+draft = "machine"
+
+[msg.1be4df719a04a3e2]
+src = "No dropped connection in this tab"
+tgt = "В этой вкладке нет оборванных подключений"
+draft = "machine"
+
+[msg.1c3f2ec760a0cf80]
+ctx = "sidebar title"
+src = "Sessions"
+tgt = "Сессии"
 draft = "machine"
 
 [msg.1d65a3135f301993]
@@ -79,15 +240,91 @@ src = "Quit MyXterm?"
 tgt = "Выйти из MyXterm?"
 draft = "machine"
 
+[msg.1d723de2629815b1]
+ctx = "command bar button"
+src = "Network"
+tgt = "Сеть"
+draft = "machine"
+
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
 tgt = "Копирование {key} в PROD выкл.:"
+draft = "machine"
+
+[msg.1e43d9349a52cdf9]
+src = "Files for {label} (PROD)  {keys}"
+tgt = "Файлы для {label} (PROD)  {keys}"
+draft = "machine"
+
+[msg.1e71fa9374d05df0]
+ctx = "theme menu"
+src = "System"
+tgt = "Системная"
+draft = "machine"
+
+[msg.1f3713c453e91d35]
+ctx = "tab menu"
+src = "Close other tabs ›"
+tgt = "Закрыть другие вкладки ›"
+draft = "machine"
+
+[msg.2183fe44831e3194]
+src = "Move Tab Left"
+tgt = "Переместить вкладку влево"
+draft = "machine"
+
+[msg.21d323c81a264f23]
+src = "Copy as ssh command"
+tgt = "Копировать как команду ssh"
+draft = "machine"
+
+[msg.221958035fc02025]
+src = "A jump host has characters a shell would misread"
+tgt = "В имени промежуточного хоста есть символы, которые оболочка поймёт неверно"
+draft = "machine"
+
+[msg.222a3236f7deb668]
+src = "Split right: a new connection to {target} (PROD)  {keys}"
+tgt = "Разделить вправо: новое подключение к {target} (PROD)  {keys}"
+draft = "machine"
+
+[msg.223057dc6facb127]
+src = "Tab name"
+tgt = "Имя вкладки"
 draft = "machine"
 
 [msg.2269449dde278cd8]
 ctx = "list"
 src = "{list}, {item}"
 tgt = "{list}, {item}"
+draft = "machine"
+
+[msg.233d5d3b2da815ff]
+src = "New folder"
+tgt = "Новая папка"
+draft = "machine"
+
+[msg.2363209fe59b26f8]
+src = "No tab waiting to connect can connect in bulk"
+tgt = "Нет вкладок, которые можно подключить разом"
+draft = "machine"
+
+[msg.23a4140c3a748224]
+src = "Theme: light"
+tgt = "Тема: светлая"
+draft = "machine"
+
+[msg.23af0145e3ef8249]
+src_one = "Run command on {n} hosts…"
+src_other = "Run command on {n} hosts…"
+tgt_one = "Выполнить команду на {n} хосте…"
+tgt_few = "Выполнить команду на {n} хостах…"
+tgt_many = "Выполнить команду на {n} хостах…"
+draft = "machine"
+
+[msg.2406e1a09f1eac7d]
+src = "Change saved password…"
+tgt = "Изменить сохранённый пароль…"
 draft = "machine"
 
 [msg.2498c8c81479f64c]
@@ -98,12 +335,39 @@ tgt_few = "Вы собираетесь вставить {n} строки в се
 tgt_many = "Вы собираетесь вставить {n} строк в сессию PROD."
 draft = "machine"
 
+[msg.27c2435ed1663199]
+src = "High contrast"
+tgt = "Высокая контрастность"
+draft = "machine"
+
+[msg.27eff10b1b4562e8]
+ctx = "tab menu"
+src = "Open Files (SFTP)"
+tgt = "Открыть «Файлы» (SFTP)"
+draft = "machine"
+
 [msg.2809fbe176249618]
 src_one = "{n} transfer in progress (cancelled, partial files removed)"
 src_other = "{n} transfers in progress (cancelled, partial files removed)"
 tgt_one = "{n} текущая передача (отменяется, неполные файлы удаляются)"
 tgt_few = "{n} текущие передачи (отменяются, неполные файлы удаляются)"
 tgt_many = "{n} текущих передач (отменяются, неполные файлы удаляются)"
+draft = "machine"
+
+[msg.28534026be783db8]
+ctx = "status bar hint"
+src = "New tab"
+tgt = "Новая вкладка"
+draft = "machine"
+
+[msg.28c2a3c4f9aa28f1]
+src = "Copied {host}"
+tgt = "Скопировано: {host}"
+draft = "machine"
+
+[msg.293b611109fc0e40]
+src = "Sort top level by name"
+tgt = "Сортировать верхний уровень по имени"
 draft = "machine"
 
 [msg.29d470dc3fc2d126]
@@ -114,14 +378,75 @@ tgt_few = "Отключить «{name}» и ещё {n} хоста?"
 tgt_many = "Отключить «{name}» и ещё {n} хостов?"
 draft = "machine"
 
+[msg.29e9707bf5866f3b]
+ctx = "theme menu"
+src = "Light"
+tgt = "Светлая"
+draft = "machine"
+
 [msg.2d09d6e2e9c7f4dd]
 src = "Anything still running there stops."
 tgt = "Всё, что там ещё выполняется, будет остановлено."
 draft = "machine"
 
+[msg.2d1b82bcf0484df8]
+ctx = "session menu"
+src = "Connect"
+tgt = "Подключиться"
+draft = "machine"
+
+[msg.2f02244c46ec6786]
+src = "Next pane"
+tgt = "Следующая панель"
+draft = "machine"
+
+[msg.2f086dc3a72ae77b]
+src = "New session…"
+tgt = "Новая сессия…"
+draft = "machine"
+
+[msg.2f98818591e7530f]
+src = "Previous tab"
+tgt = "Предыдущая вкладка"
+draft = "machine"
+
+[msg.304493971109dc8b]
+src = "Multi-input"
+tgt = "Мультиввод"
+draft = "machine"
+
 [msg.30c8403af63c0c67]
 src = "Multi-input sent it from another pane."
 tgt = "Текст пришёл из другой панели через мультиввод."
+draft = "machine"
+
+[msg.31d15c2525a7bac7]
+ctx = "tab menu"
+src = "Connect"
+tgt = "Подключиться"
+draft = "machine"
+
+[msg.322869d79b787245]
+ctx = "tab menu"
+src = "Move tab ›"
+tgt = "Переместить вкладку ›"
+draft = "machine"
+
+[msg.32621b7a85fae938]
+src = "New from template: {name}"
+tgt = "Новая из шаблона: {name}"
+draft = "machine"
+
+[msg.3301ca2f1296bbb8]
+ctx = "tab title"
+src = "Not connected"
+tgt = "Нет подключения"
+draft = "machine"
+
+[msg.3302fbba36a55df7]
+ctx = "tab title"
+src = "Run on hosts"
+tgt = "Запуск на хостах"
 draft = "machine"
 
 [msg.33bf203784a7ff42]
@@ -130,6 +455,36 @@ src_other = "{n} panes"
 tgt_one = "{n} панель"
 tgt_few = "{n} панели"
 tgt_many = "{n} панелей"
+draft = "machine"
+
+[msg.346cb459f35217fe]
+src = "{target} via {jump}"
+tgt = "{target} через {jump}"
+draft = "machine"
+
+[msg.354379efb727e24a]
+src = "Command bar labels"
+tgt = "Подписи на панели команд"
+draft = "machine"
+
+[msg.36746a57ec7bdfb2]
+src = "Zoom out"
+tgt = "Уменьшить"
+draft = "machine"
+
+[msg.38bd2e4d2abf7394]
+src = "Tunnels"
+tgt = "Туннели"
+draft = "machine"
+
+[msg.39a9c58b1e069484]
+src = "Rename tab…"
+tgt = "Переименовать вкладку…"
+draft = "machine"
+
+[msg.3a81502358d8a72f]
+src = "Sort folder by name"
+tgt = "Сортировать папку по имени"
 draft = "machine"
 
 [msg.3e600c377276dd0d]
@@ -145,9 +500,105 @@ src = "Also stops: {stops}."
 tgt = "Также будут остановлены: {stops}."
 draft = "machine"
 
+[msg.3f00aaaa956edbbe]
+src = "Remove from favorites"
+tgt = "Убрать из избранного"
+draft = "machine"
+
+[msg.401ef4b3270f2c68]
+src = "Import from SecureCRT…"
+tgt = "Импорт из SecureCRT…"
+draft = "machine"
+
 [msg.40a245b1737e1988]
 src = "Confirm paste"
 tgt = "Подтвердите вставку"
+draft = "machine"
+
+[msg.40a4e090639fa1e9]
+src = "Nothing matches. Type user@host to connect."
+tgt = "Ничего не найдено. Введите user@host, чтобы подключиться."
+draft = "machine"
+
+[msg.411956ba5b53d4b6]
+src = "Network tools"
+tgt = "Сетевые инструменты"
+draft = "machine"
+
+[msg.41fc348d6ba88606]
+src = "Unpin the command bar (☰ in the tab bar brings it back)"
+tgt = "Открепить панель команд (вернуть её можно кнопкой ☰ в строке вкладок)"
+draft = "machine"
+
+[msg.422124a109f10392]
+ctx = "tab menu"
+src = "Close tab"
+tgt = "Закрыть вкладку"
+draft = "machine"
+
+[msg.422842ef27924bdb]
+src = "Duplicate selected session"
+tgt = "Дублировать выбранную сессию"
+draft = "machine"
+
+[msg.43600494feb21783]
+src = "The saved session for “+” no longer exists: pick a host, or choose another in Settings"
+tgt = "Сохранённой сессии для «+» больше нет: выберите хост или укажите другую в настройках"
+draft = "machine"
+
+[msg.44538c1a58cb9e5c]
+ctx = "tab title"
+src = "SSH keys"
+tgt = "SSH-ключи"
+draft = "machine"
+
+[msg.4603200565f47040]
+ctx = "tab menu"
+src = "Reconnect"
+tgt = "Переподключить"
+draft = "machine"
+
+[msg.4665ed3dda63136c]
+src = "Save output to file…"
+tgt = "Сохранить вывод в файл…"
+draft = "machine"
+
+[msg.4691a75f4a9cccc9]
+src = "The session has ended: reconnect first"
+tgt = "Сессия завершена: сначала переподключитесь"
+draft = "machine"
+
+[msg.46a86a9156e024bd]
+src = "Start XQuartz (X11)"
+tgt = "Запустить XQuartz (X11)"
+draft = "machine"
+
+[msg.47377bebd591629d]
+ctx = "session tree group"
+src = "Local"
+tgt = "Локально"
+draft = "machine"
+
+[msg.47b437c78acdc765]
+ctx = "banner"
+src = "Dismiss"
+tgt = "Закрыть"
+draft = "machine"
+
+[msg.4812842c2a0db4e3]
+src = "The session tree is locked (Settings › Hosts)"
+tgt = "Дерево сессий заблокировано (Настройки › Хосты)"
+draft = "machine"
+
+[msg.4a15925213f1b1ad]
+ctx = "tab title"
+src = "Tunnels"
+tgt = "Туннели"
+draft = "machine"
+
+[msg.4a7160110e3bd158]
+src = "This session is no longer saved"
+tgt = "Эта сессия больше не сохранена"
 draft = "machine"
 
 [msg.4c402bc3479ad0dc]
@@ -159,6 +610,22 @@ draft = "machine"
 ctx = "VNC"
 src = "Control"
 tgt = "Управление"
+draft = "machine"
+
+[msg.4eb58dc327e93098]
+src = "Connect… (pick a host)"
+tgt = "Подключиться… (выберите хост)"
+draft = "machine"
+
+[msg.513a26e310bb5262]
+ctx = "palette group"
+src = "Hosts"
+tgt = "Хосты"
+draft = "machine"
+
+[msg.5191d8a0e9fcc8c5]
+src = "Ungroup"
+tgt = "Расформировать"
 draft = "machine"
 
 [msg.51b0c988fc809ba3]
@@ -177,9 +644,42 @@ tgt_few = "Вы собираетесь вставить {n} строки."
 tgt_many = "Вы собираетесь вставить {n} строк."
 draft = "machine"
 
+[msg.528bbe4a15605e1b]
+src_one = "{n} open tabs, {hidden} not shown here: list and filter them"
+src_other = "{n} open tabs, {hidden} not shown here: list and filter them"
+tgt_one = "{n} открытая вкладка, здесь не показано: {hidden}. Откройте список и фильтруйте"
+tgt_few = "{n} открытые вкладки, здесь не показано: {hidden}. Откройте список и фильтруйте"
+tgt_many = "{n} открытых вкладок, здесь не показано: {hidden}. Откройте список и фильтруйте"
+draft = "machine"
+
+[msg.52ed1e92d2edbf54]
+src = "The portable data folder is read-only"
+tgt = "Папка данных переносной версии доступна только для чтения"
+draft = "machine"
+
+[msg.542767a1af8af527]
+src = "Couldn't duplicate: {err}"
+tgt = "Не удалось дублировать: {err}"
+draft = "machine"
+
+[msg.54648eb9e6f3eeec]
+src = "Add to favorites"
+tgt = "Добавить в избранное"
+draft = "machine"
+
+[msg.548e2a30830297b8]
+src = "Sessions sidebar"
+tgt = "Боковая панель сессий"
+draft = "machine"
+
 [msg.554c045f758cff2e]
 src = "Quit"
 tgt = "Выйти"
+draft = "machine"
+
+[msg.555b0b57a7fe3fd1]
+src = "Connect to {target}"
+tgt = "Подключиться к {target}"
 draft = "machine"
 
 [msg.55b485123aa2008a]
@@ -188,6 +688,35 @@ src_other = "It contains {n} hidden or control characters (zero-width, bidi or c
 tgt_one = "В тексте {n} скрытый или управляющий символ (нулевой ширины, bidi или управляющие коды)."
 tgt_few = "В тексте {n} скрытых или управляющих символа (нулевой ширины, bidi или управляющие коды)."
 tgt_many = "В тексте {n} скрытых или управляющих символов (нулевой ширины, bidi или управляющие коды)."
+draft = "machine"
+
+[msg.55ffe02fe4b607ea]
+ctx = "window control"
+src = "Restore"
+tgt = "Восстановить"
+draft = "machine"
+
+[msg.5629d49dfb964277]
+ctx = "command bar button"
+src = "Split"
+tgt = "Разделить"
+draft = "machine"
+
+[msg.56386426e6981e82]
+ctx = "window control"
+src = "Maximize"
+tgt = "Развернуть"
+draft = "machine"
+
+[msg.569a4a397352f589]
+src = "The user name has characters a shell would misread"
+tgt = "В имени пользователя есть символы, которые оболочка поймёт неверно"
+draft = "machine"
+
+[msg.577c6f7bacfcbd5f]
+ctx = "status bar hint"
+src = "Connect"
+tgt = "Подключиться"
 draft = "machine"
 
 [msg.57c541d5be197efa]
@@ -203,9 +732,37 @@ tgt_few = "Будут отключены {n} активные удалённые
 tgt_many = "Будут отключены {n} активных удалённых сессий:"
 draft = "machine"
 
+[msg.58ff677a46f3f49b]
+src = "New subfolder"
+tgt = "Новая вложенная папка"
+draft = "machine"
+
+[msg.598b266e1bac17f1]
+ctx = "tab menu"
+src = "Connect…"
+tgt = "Подключиться…"
+draft = "machine"
+
 [msg.5b21782bc4cc249a]
 src = "The session has already ended."
 tgt = "Сессия уже завершена."
+draft = "machine"
+
+[msg.5b55121b5206117c]
+ctx = "menu title"
+src = "Edit"
+tgt = "Правка"
+draft = "machine"
+
+[msg.5b7a4dc819495893]
+src = "PuTTY (.reg or folder)…"
+tgt = "PuTTY (.reg или папка)…"
+draft = "machine"
+
+[msg.5bd8d58ea389ea92]
+ctx = "session tree menu"
+src = "Rename"
+tgt = "Переименовать"
 draft = "machine"
 
 [msg.5ca2c08bb5931970]
@@ -213,10 +770,37 @@ src = "Mouse paste off in PROD:"
 tgt = "Вставка мышью в PROD выкл.:"
 draft = "machine"
 
+[msg.5d73f8494b278120]
+ctx = "command bar button"
+src = "Tunnels"
+tgt = "Туннели"
+draft = "machine"
+
+[msg.5e3ffca8463f16b5]
+ctx = "session tree group"
+src = "Saved"
+tgt = "Сохранённые"
+draft = "machine"
+
 [msg.5e4deee79c7ef1c5]
 ctx = "list"
 src = "{list} and {item}"
 tgt = "{list} и {item}"
+draft = "machine"
+
+[msg.5eb3e885c49261df]
+src = "Import from MobaXterm…"
+tgt = "Импорт из MobaXterm…"
+draft = "machine"
+
+[msg.5fa12b9e9cdcd8a2]
+src = "Split right: open a terminal first"
+tgt = "Разделить вправо: сначала откройте терминал"
+draft = "machine"
+
+[msg.60906bcd3f39607a]
+src = "Session tree locked: click to unlock"
+tgt = "Дерево сессий заблокировано: нажмите, чтобы разблокировать"
 draft = "machine"
 
 [msg.60ce23e9d74e90be]
@@ -227,10 +811,89 @@ tgt_few = "Закрыть «{name}» и ещё {n} хоста?"
 tgt_many = "Закрыть «{name}» и ещё {n} хостов?"
 draft = "machine"
 
+[msg.6201f594b0dcd93b]
+src = "Links on screen…"
+tgt = "Ссылки на экране…"
+draft = "machine"
+
 [msg.628deaadb43720be]
 ctx = "identity strip, after LOG FAILED"
 src = "input locked"
 tgt = "ввод заблокирован"
+draft = "machine"
+
+[msg.62e37c81d7f2c3f2]
+ctx = "status bar hint"
+src = "Sessions"
+tgt = "Сессии"
+draft = "machine"
+
+[msg.633cb7a874b0353f]
+src = "Save and connect"
+tgt = "Сохранить и подключиться"
+draft = "machine"
+
+[msg.634b06ed770a240c]
+src = "Copy"
+tgt = "Копировать"
+draft = "machine"
+
+[msg.639d023c7712a8de]
+src = "Show report"
+tgt = "Показать отчёт"
+draft = "machine"
+
+[msg.63a5121d540ee0f3]
+src = "Search tabs, hosts or commands"
+tgt = "Поиск вкладок, хостов и команд"
+draft = "machine"
+
+[msg.6443ed87d12b9376]
+src = "Files panel"
+tgt = "Панель «Файлы»"
+draft = "machine"
+
+[msg.64c8d6e3b7c5a237]
+src = "Appearance"
+tgt = "Оформление"
+draft = "machine"
+
+[msg.66050625b690ed2e]
+src = "Connect: user@host, an ssh command, or a saved name  {keys}"
+tgt = "Подключиться: user@host, команда ssh или имя сохранённой сессии  {keys}"
+draft = "machine"
+
+[msg.66fb3949c82427d5]
+ctx = "palette row: the host is already open"
+src = "open"
+tgt = "открыта"
+draft = "machine"
+
+[msg.693d8ecab7c830b3]
+src = "Passwords are never imported."
+tgt = "Пароли никогда не импортируются."
+draft = "machine"
+
+[msg.69d6d1be1549c479]
+src = "Equal pane sizes"
+tgt = "Одинаковый размер панелей"
+draft = "machine"
+
+[msg.69e98ab2636ffd08]
+src = "Saved by a newer MyXterm: read-only here"
+tgt = "Сохранено более новой версией MyXterm: здесь только чтение"
+draft = "machine"
+
+[msg.6a20f7d351c99640]
+ctx = "palette search words"
+src = "template workspace new"
+tgt = "шаблон рабочая область новая"
+draft = "machine"
+
+[msg.6a5e05449eaa4853]
+ctx = "menu title"
+src = "Tools"
+tgt = "Инструменты"
 draft = "machine"
 
 [msg.6adfd322e14d4a9a]
@@ -238,9 +901,148 @@ src = "Close MyXterm ({env})?"
 tgt = "Закрыть MyXterm ({env})?"
 draft = "machine"
 
+[msg.6e265cff3696a8b6]
+ctx = "plus button tooltip"
+src = "New session…"
+tgt = "Новая сессия…"
+draft = "machine"
+
+[msg.6e417c166562dadd]
+src = "Multi-input: type in every pane of this tab (PROD panes left out)  {keys}"
+tgt = "Мультиввод: вводить во все панели этой вкладки (панели PROD пропускаются)  {keys}"
+draft = "machine"
+
+[msg.6e70675be41a0593]
+ctx = "tab menu"
+src = "Move tab right"
+tgt = "Переместить вкладку вправо"
+draft = "machine"
+
+[msg.6ecb102e5e546b9d]
+ctx = "tab menu"
+src = "(deleted session)"
+tgt = "(удалённая сессия)"
+draft = "machine"
+
+[msg.70a044a4414ce900]
+ctx = "session menu"
+src = "Move to…"
+tgt = "Переместить…"
+draft = "machine"
+
+[msg.710a85912101844c]
+src = "This tab is not connected"
+tgt = "Эта вкладка не подключена"
+draft = "machine"
+
+[msg.7184d1e63db9daf7]
+ctx = "status bar hint"
+src = "Edit"
+tgt = "Изменить"
+draft = "machine"
+
+[msg.73a32e9882fba6c7]
+ctx = "plus button tooltip"
+src = "New local terminal"
+tgt = "Новый локальный терминал"
+draft = "machine"
+
+[msg.73bb131acffff552]
+src = "Open in Commander"
+tgt = "Открыть в Commander"
+draft = "machine"
+
+[msg.73c6145c451e80ba]
+src_one = "{path} · {n} session"
+src_other = "{path} · {n} sessions"
+tgt_one = "{path} · {n} сессия"
+tgt_few = "{path} · {n} сессии"
+tgt_many = "{path} · {n} сессий"
+draft = "machine"
+
+[msg.762ec04787021c7e]
+ctx = "palette hint"
+src = "New tab"
+tgt = "Новая вкладка"
+draft = "machine"
+
+[msg.767d4667d5abc90f]
+src = "Next tab"
+tgt = "Следующая вкладка"
+draft = "machine"
+
+[msg.76df0ed838b7ff8c]
+src = "{n}. {title} — {what}{env}  (focused)"
+tgt = "{n}. {title} — {what}{env}  (в фокусе)"
+draft = "machine"
+
 [msg.7797cca602231b1b]
 src = "use {key}"
 tgt = "нажмите {key}"
+draft = "machine"
+
+[msg.7976b384bcbbb039]
+src = "Go to open tab…"
+tgt = "Перейти к открытой вкладке…"
+draft = "machine"
+
+[msg.797bb7ceae4441d1]
+ctx = "command bar button"
+src = "New session"
+tgt = "Новая сессия"
+draft = "machine"
+
+[msg.7a79846b6f32568d]
+src = "Services"
+tgt = "Службы"
+draft = "machine"
+
+[msg.7aa16176a274a61a]
+src = "Needs a split terminal tab (two panes or more)"
+tgt = "Нужна вкладка с разделённым терминалом (две панели или больше)"
+draft = "machine"
+
+[msg.7b0154142b956de4]
+ctx = "session menu"
+src = "Rename"
+tgt = "Переименовать"
+draft = "machine"
+
+[msg.7b5de8c313b0288e]
+src = "Save tabs as template…"
+tgt = "Сохранить вкладки как шаблон…"
+draft = "machine"
+
+[msg.7d6459f35f281129]
+ctx = "tab menu"
+src = "Edit session…"
+tgt = "Изменить сессию…"
+draft = "machine"
+
+[msg.7d7c62aa4691ac4a]
+src = "{name}: {why}"
+tgt = "{name}: {why}"
+draft = "machine"
+
+[msg.8017c8b66ecbbe6f]
+src = "Connect to PROD"
+tgt = "Подключиться к PROD"
+draft = "machine"
+
+[msg.814074114713a73a]
+src = "SecureCRT (XML or folder)…"
+tgt = "SecureCRT (XML или папка)…"
+draft = "machine"
+
+[msg.82785e9ff46a58a6]
+src = "More commands"
+tgt = "Другие команды"
+draft = "machine"
+
+[msg.8427c0eda78b98d3]
+ctx = "tab menu"
+src = "Files and forwards ›"
+tgt = "Файлы и проброс портов ›"
 draft = "machine"
 
 [msg.845410d96412d58e]
@@ -251,10 +1053,92 @@ tgt_few = "Закрыть {n} вкладки ({env})?"
 tgt_many = "Закрыть {n} вкладок ({env})?"
 draft = "machine"
 
+[msg.84a59eec31b98f50]
+src = "No tab closed in this window yet"
+tgt = "В этом окне ещё не закрывали вкладок"
+draft = "machine"
+
+[msg.8728eefec23c4fe4]
+ctx = "tab menu"
+src = "New local terminal"
+tgt = "Новый локальный терминал"
+draft = "machine"
+
 [msg.877c48de1ec7fd6b]
 ctx = "VNC"
 src = "View only"
 tgt = "Только просмотр"
+draft = "machine"
+
+[msg.88ac32af1cb2645b]
+ctx = "menu title"
+src = "Help"
+tgt = "Справка"
+draft = "machine"
+
+[msg.8b2f2b35f33a597b]
+src = "Pin or unpin command bar"
+tgt = "Закрепить или открепить панель команд"
+draft = "machine"
+
+[msg.8d0de7e3a009e5d4]
+src = "{n}. {title} — {what}{env}"
+tgt = "{n}. {title} — {what}{env}"
+draft = "machine"
+
+[msg.8dec17764cb68fdc]
+src = "Demo mode: invented hosts on documentation networks. Your saved sessions are not loaded."
+tgt = "Демо-режим: вымышленные хосты в сетях для документации. Ваши сохранённые сессии не загружены."
+draft = "machine"
+
+[msg.8f373fcb657ae8ab]
+ctx = "session tree group"
+src = "Favorites"
+tgt = "Избранное"
+draft = "machine"
+
+[msg.8faaa43aa1da1c4e]
+ctx = "app menu"
+src = "Settings…"
+tgt = "Настройки…"
+draft = "machine"
+
+[msg.901e4227407f76ad]
+src = "Run command on hosts…"
+tgt = "Выполнить команду на хостах…"
+draft = "machine"
+
+[msg.9103faecf4345554]
+ctx = "palette hint"
+src = "Choose"
+tgt = "Выбрать"
+draft = "machine"
+
+[msg.917b7557d6565a7f]
+src = "Files for {label}  {keys}"
+tgt = "Файлы для {label}  {keys}"
+draft = "machine"
+
+[msg.92a49cf2a54738b9]
+ctx = "palette group"
+src = "Workspaces"
+tgt = "Рабочие области"
+draft = "machine"
+
+[msg.93041bf783b171b0]
+src = "Needs a terminal tab"
+tgt = "Нужна вкладка с терминалом"
+draft = "machine"
+
+[msg.94001c100ba26222]
+src = "A serial port can only be open in one tab"
+tgt = "Последовательный порт можно открыть только в одной вкладке"
+draft = "machine"
+
+[msg.944f281fb8700e7d]
+ctx = "tab menu"
+src = "Reopen closed tab"
+tgt = "Открыть закрытую вкладку снова"
 draft = "machine"
 
 [msg.9466cca2b00715ae]
@@ -263,6 +1147,37 @@ src_other = "Disconnect “{name}” and {n} other hosts ({env})?"
 tgt_one = "Отключить «{name}» и ещё {n} хост ({env})?"
 tgt_few = "Отключить «{name}» и ещё {n} хоста ({env})?"
 tgt_many = "Отключить «{name}» и ещё {n} хостов ({env})?"
+draft = "machine"
+
+[msg.948e80b18cced55c]
+src = "Copied the ssh command for {host}"
+tgt = "Команда ssh для {host} скопирована"
+draft = "machine"
+
+[msg.958357a1f26a223e]
+src = "Multi-input · {receiving}"
+tgt = "Мультиввод · {receiving}"
+draft = "machine"
+
+[msg.95892d91229c848d]
+src = "Reconnect this tab"
+tgt = "Переподключить эту вкладку"
+draft = "machine"
+
+[msg.95db74a15034e9a6]
+src = "Next prompt"
+tgt = "Следующее приглашение"
+draft = "machine"
+
+[msg.96564083c627ab1c]
+ctx = "window control"
+src = "Close"
+tgt = "Закрыть"
+draft = "machine"
+
+[msg.968a0d969e5888d0]
+src = "{name}  {keys}"
+tgt = "{name}  {keys}"
 draft = "machine"
 
 [msg.97d1dc2a3d0d6060]
@@ -276,9 +1191,91 @@ src = "Stop logging"
 tgt = "Остановить запись"
 draft = "machine"
 
+[msg.98c9970379e7ad1b]
+src = "Go to Hosts"
+tgt = "Перейти к хостам"
+draft = "machine"
+
+[msg.995ace545bd3aeb1]
+src = "Zoom in"
+tgt = "Увеличить"
+draft = "machine"
+
+[msg.9c3712ec5cc3aee7]
+ctx = "tab title"
+src = "Settings"
+tgt = "Настройки"
+draft = "machine"
+
+[msg.9d5e2cee0b8704fe]
+ctx = "tab menu"
+src = "Close all other tabs ({count})"
+tgt = "Закрыть все другие вкладки ({count})"
+draft = "machine"
+
+[msg.9ea8896e39f270d2]
+src = "Not a saved session"
+tgt = "Это не сохранённая сессия"
+draft = "machine"
+
+[msg.9f1b5422d7f9b345]
+src = "Copy to saved sessions…"
+tgt = "Скопировать в сохранённые сессии…"
+draft = "machine"
+
+[msg.9f4ee78b36faa29a]
+src_one = "{n} tab"
+src_other = "{n} tabs"
+tgt_one = "{n} вкладка"
+tgt_few = "{n} вкладки"
+tgt_many = "{n} вкладок"
+draft = "machine"
+
+[msg.a0b18e3bbbe66dcf]
+ctx = "tab title"
+src = "About MyXterm"
+tgt = "О программе MyXterm"
+draft = "machine"
+
+[msg.a1aa563588b27aac]
+src = "Edit in local editor"
+tgt = "Изменить в локальном редакторе"
+draft = "machine"
+
+[msg.a1e8f4eea10032a1]
+src = "Move tab right"
+tgt = "Переместить вкладку вправо"
+draft = "machine"
+
 [msg.a1fa237c0624ee50]
 src = "Close MyXterm?"
 tgt = "Закрыть MyXterm?"
+draft = "machine"
+
+[msg.a259411ac35a3a4c]
+src = "Theme: follow system, dark, light, high contrast"
+tgt = "Тема: как в системе, тёмная, светлая, высокая контрастность"
+draft = "machine"
+
+[msg.a38828ae8113b649]
+ctx = "tab menu"
+src = "Forwards ›"
+tgt = "Проброс портов ›"
+draft = "machine"
+
+[msg.a3901f1d7df7d140]
+src = "Paste"
+tgt = "Вставить"
+draft = "machine"
+
+[msg.a39827830c6c1ec1]
+src = "Save this Telnet session to duplicate it"
+tgt = "Сохраните эту сессию Telnet, чтобы дублировать её"
+draft = "machine"
+
+[msg.a487df4f4a68b56b]
+src = "{shown} of {total}"
+tgt = "{shown} из {total}"
 draft = "machine"
 
 [msg.a5281fb908e704ee]
@@ -289,9 +1286,24 @@ tgt_few = "Будут отключены {n} активные сессии. Вс
 tgt_many = "Будут отключены {n} активных сессий. Всё, что там ещё выполняется, будет остановлено."
 draft = "machine"
 
+[msg.a5f880e5c21346e1]
+src = "Tab actions…"
+tgt = "Действия с вкладкой…"
+draft = "machine"
+
 [msg.a6ce6b79dc21b6d6]
 src = "the Commander tab “{title}”"
 tgt = "вкладка Commander «{title}»"
+draft = "machine"
+
+[msg.a72674a8cce9b6e2]
+src = "Queued: {n} of {of}"
+tgt = "В очереди: {n} из {of}"
+draft = "machine"
+
+[msg.a74dba490568be63]
+src = "Move divider down"
+tgt = "Сдвинуть разделитель вниз"
 draft = "machine"
 
 [msg.a8365d456eb4d907]
@@ -299,9 +1311,51 @@ src = "{key} pastes only outside PROD sessions:"
 tgt = "{key} вставляет только вне сессий PROD:"
 draft = "machine"
 
+[msg.a92d102bb8b6da47]
+src = "Connect…"
+tgt = "Подключиться…"
+draft = "machine"
+
+[msg.aad8b14b292b8afa]
+src = "No open tab matches."
+tgt = "Нет подходящих открытых вкладок."
+draft = "machine"
+
+[msg.ace4a6f9aaf3ea30]
+src_one = "Multi-input is on: typing goes to {receiving} of {n} pane in this tab. PROD panes are left out unless you include them in the strip. Click to turn off.  {keys}"
+src_other = "Multi-input is on: typing goes to {receiving} of {n} panes in this tab. PROD panes are left out unless you include them in the strip. Click to turn off.  {keys}"
+tgt_one = "Мультиввод включён: ввод идёт в {receiving} из {n} панели этой вкладки. Панели PROD пропускаются, пока вы не включите их в полосе. Нажмите, чтобы выключить.  {keys}"
+tgt_few = "Мультиввод включён: ввод идёт в {receiving} из {n} панелей этой вкладки. Панели PROD пропускаются, пока вы не включите их в полосе. Нажмите, чтобы выключить.  {keys}"
+tgt_many = "Мультиввод включён: ввод идёт в {receiving} из {n} панелей этой вкладки. Панели PROD пропускаются, пока вы не включите их в полосе. Нажмите, чтобы выключить.  {keys}"
+draft = "machine"
+
 [msg.acfe7a3280fb0340]
 src = "You're about to paste into an ADMIN shell (administrator rights), and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Вы собираетесь вставить текст в оболочку ADMIN (права администратора), и он заканчивается переводом строки: он выполнится сразу, как только дойдёт."
+draft = "machine"
+
+[msg.ad26afad3ff8372e]
+ctx = "palette hint"
+src = "Run"
+tgt = "Выполнить"
+draft = "machine"
+
+[msg.ad77093c0a1b6c34]
+ctx = "menu title"
+src = "Session"
+tgt = "Сессия"
+draft = "machine"
+
+[msg.ad835a2df2abca3b]
+ctx = "tab menu"
+src = "Duplicate tab"
+tgt = "Дублировать вкладку"
+draft = "machine"
+
+[msg.adafee3f3f8fd0d5]
+ctx = "command bar button"
+src = "Credentials"
+tgt = "Учётные данные"
 draft = "machine"
 
 [msg.adba71e9d10b2a76]
@@ -312,15 +1366,186 @@ tgt_few = "{n} текущие файловые операции (останов�
 tgt_many = "{n} текущих файловых операций (остановятся на полпути)"
 draft = "machine"
 
+[msg.adee39acabbd4da5]
+ctx = "tab menu"
+src = "New session…"
+tgt = "Новая сессия…"
+draft = "machine"
+
+[msg.afba8f7736ba4a2f]
+src = "Files ready"
+tgt = "Файлы готовы"
+draft = "machine"
+
+[msg.b296188a9c1916be]
+src = "Move divider left"
+tgt = "Сдвинуть разделитель влево"
+draft = "machine"
+
+[msg.b442edba06d54b1b]
+ctx = "palette group"
+src = "Recent hosts"
+tgt = "Недавние хосты"
+draft = "machine"
+
+[msg.b484875e9da83e13]
+src = "{open} open"
+tgt = "Открыто: {open}"
+draft = "machine"
+
+[msg.b4c29b9cb5ad7852]
+src = "Copy last command output"
+tgt = "Копировать вывод последней команды"
+draft = "machine"
+
+[msg.b56b2e55cd5a3682]
+ctx = "status bar hint"
+src = "Files"
+tgt = "Файлы"
+draft = "machine"
+
+[msg.b5ff6bea9d38baaa]
+src = "XQuartz is for macOS"
+tgt = "XQuartz есть только в macOS"
+draft = "machine"
+
+[msg.b7be7438c13bc5f1]
+ctx = "palette group"
+src = "Commands"
+tgt = "Команды"
+draft = "machine"
+
+[msg.b84d523353847b14]
+src = "Move tab left"
+tgt = "Переместить вкладку влево"
+draft = "machine"
+
+[msg.bb1f2b8717803537]
+src = "Search saved sessions"
+tgt = "Поиск сохранённых сессий"
+draft = "machine"
+
+[msg.bce536799457d44e]
+ctx = "menu title"
+src = "Pane"
+tgt = "Панель"
+draft = "machine"
+
+[msg.bed508563270cca2]
+ctx = "tab menu"
+src = "Copy ›"
+tgt = "Копировать ›"
+draft = "machine"
+
+[msg.bf1369204f844618]
+ctx = "tab menu"
+src = "Copy host address"
+tgt = "Копировать адрес хоста"
+draft = "machine"
+
+[msg.bf1431304df2ce15]
+src_one = "Open {n} selected"
+src_other = "Open {n} selected"
+tgt_one = "Открыть выбранные ({n})"
+tgt_few = "Открыть выбранные ({n})"
+tgt_many = "Открыть выбранные ({n})"
+draft = "machine"
+
 [msg.bf7521ba2620e453]
 ctx = "two sentences"
 src = "{first} {second}"
 tgt = "{first} {second}"
 draft = "machine"
 
+[msg.bf8b7e8baf23a831]
+src = "Workspaces…"
+tgt = "Рабочие области…"
+draft = "machine"
+
+[msg.c0c9f26af782608d]
+ctx = "palette group"
+src = "Open tabs"
+tgt = "Открытые вкладки"
+draft = "machine"
+
+[msg.c141ce5e9e94975c]
+src = "No session tabs to save"
+tgt = "Нет вкладок сессий для сохранения"
+draft = "machine"
+
+[msg.c153b934049f5d5d]
+ctx = "tab menu"
+src = "Copy SSH command"
+tgt = "Копировать команду SSH"
+draft = "machine"
+
+[msg.c1e0bc7d3f592a6d]
+ctx = "tab title"
+src = "Hosts"
+tgt = "Хосты"
+draft = "machine"
+
+[msg.c2510d6f2d8ff2d7]
+ctx = "command bar button"
+src = "Multi-input"
+tgt = "Мультиввод"
+draft = "machine"
+
+[msg.c2534d539d3d8097]
+src = "Select a saved session first"
+tgt = "Сначала выберите сохранённую сессию"
+draft = "machine"
+
+[msg.c37e15063f5fca58]
+ctx = "window control"
+src = "Minimize"
+tgt = "Свернуть"
+draft = "machine"
+
+[msg.c3c73a22a4e617a6]
+src = "Previous prompt"
+tgt = "Предыдущее приглашение"
+draft = "machine"
+
+[msg.c634e13cded197dd]
+src = "Start or stop logging"
+tgt = "Начать или остановить журнал"
+draft = "machine"
+
+[msg.c825b2703c35be36]
+src = "Theme: high contrast"
+tgt = "Тема: высокая контрастность"
+draft = "machine"
+
+[msg.c86eeb7d9f3b48d3]
+ctx = "tab menu"
+src = "Change saved password…"
+tgt = "Изменить сохранённый пароль…"
+draft = "machine"
+
+[msg.c8da961981e73abe]
+src = "Check for Updates…"
+tgt = "Проверить обновления…"
+draft = "machine"
+
 [msg.c9afbc4d67b1ac7a]
 src = "{enter}: paste   ·   {esc}: cancel"
 tgt = "{enter}: вставить   ·   {esc}: отмена"
+draft = "machine"
+
+[msg.ca3e72c8ed065de9]
+src = "Can't connect: {err}"
+tgt = "Не удаётся подключиться: {err}"
+draft = "machine"
+
+[msg.caf518fba10511b6]
+src = "Delete folder…"
+tgt = "Удалить папку…"
+draft = "machine"
+
+[msg.cafad456de86b62f]
+src = "New session here…"
+tgt = "Новая сессия здесь…"
 draft = "machine"
 
 [msg.cd00c5ccbfd30bc6]
@@ -329,6 +1554,60 @@ src_other = "Close {n} tabs?"
 tgt_one = "Закрыть {n} вкладку?"
 tgt_few = "Закрыть {n} вкладки?"
 tgt_many = "Закрыть {n} вкладок?"
+draft = "machine"
+
+[msg.cf27fba942fa289b]
+ctx = "session menu"
+src = "Delete…"
+tgt = "Удалить…"
+draft = "machine"
+
+[msg.cfef51bbf938766c]
+ctx = "command bar button"
+src = "Files"
+tgt = "Файлы"
+draft = "machine"
+
+[msg.d13cef3512f346d4]
+ctx = "app menu"
+src = "About MyXterm"
+tgt = "О программе MyXterm"
+draft = "machine"
+
+[msg.d19b4573be980bc2]
+src = "Move divider up"
+tgt = "Сдвинуть разделитель вверх"
+draft = "machine"
+
+[msg.d1edf711b7b00432]
+src_one = "{n} session"
+src_other = "{n} sessions"
+tgt_one = "{n} сессия"
+tgt_few = "{n} сессии"
+tgt_many = "{n} сессий"
+draft = "machine"
+
+[msg.d4c3ba91d389ec4b]
+src = "Filter open tabs"
+tgt = "Фильтр открытых вкладок"
+draft = "machine"
+
+[msg.d5d76079cff25639]
+ctx = "theme menu"
+src = "Dark"
+tgt = "Тёмная"
+draft = "machine"
+
+[msg.d5e4d3fffef32cec]
+ctx = "tab menu"
+src = "Allow network listeners (this app run)"
+tgt = "Разрешить сетевые порты (до выхода из приложения)"
+draft = "machine"
+
+[msg.d60c549dd25bca78]
+ctx = "tab title"
+src = "Updates"
+tgt = "Обновления"
 draft = "machine"
 
 [msg.d6b487fca3310502]
@@ -344,9 +1623,39 @@ tgt_few = "{n} запуска на хостах будут отменены."
 tgt_many = "{n} запусков на хостах будут отменены."
 draft = "machine"
 
+[msg.d7740a13ce71cc4a]
+src = "Dismiss pane notes"
+tgt = "Скрыть заметки панели"
+draft = "machine"
+
 [msg.d77c37ba95f69c88]
 src = "Close “{name}” ({env})?"
 tgt = "Закрыть «{name}» ({env})?"
+draft = "machine"
+
+[msg.d894931504177f24]
+src = "Split right: a new connection to {target}  {keys}"
+tgt = "Разделить вправо: новое подключение к {target}  {keys}"
+draft = "machine"
+
+[msg.d92503d5c35f3641]
+src = "Close tab or pane"
+tgt = "Закрыть вкладку или панель"
+draft = "machine"
+
+[msg.d968e5d9da9e0a89]
+src = "TELNET · unencrypted"
+tgt = "TELNET · без шифрования"
+draft = "machine"
+
+[msg.da02dc04356f467f]
+src = "Can't copy the ssh command: {why}"
+tgt = "Не удаётся скопировать команду ssh: {why}"
+draft = "machine"
+
+[msg.dcbd6989942acdf1]
+src = "Split down"
+tgt = "Разделить вниз"
 draft = "machine"
 
 [msg.ddb10abf548242ba]
@@ -355,15 +1664,57 @@ src = "unencrypted"
 tgt = "без шифрования"
 draft = "machine"
 
+[msg.de21b3fa7d4d5619]
+src = "user@host, ssh command, or a saved name"
+tgt = "user@host, команда ssh или имя сохранённой сессии"
+draft = "machine"
+
+[msg.df0ec4483adbe55e]
+ctx = "command bar button"
+src = "Find"
+tgt = "Найти"
+draft = "machine"
+
+[msg.df3dfea1bf1d0bb0]
+src = "Search or connect…"
+tgt = "Поиск или подключение…"
+draft = "machine"
+
+[msg.e1dec3dde0737bcb]
+ctx = "tab title"
+src = "Network tools"
+tgt = "Сетевые инструменты"
+draft = "machine"
+
+[msg.e1e79b5ecb40d89e]
+src = "Quit MyXterm"
+tgt = "Завершить MyXterm"
+draft = "machine"
+
 [msg.e205091dfcd0ea7a]
 ctx = "identity strip"
 src = "Send saved password “{label}”"
 tgt = "Отправить сохранённый пароль «{label}»"
 draft = "machine"
 
+[msg.e2222c26cc147ba3]
+src = "Can't copy the ssh command: {why}."
+tgt = "Не удаётся скопировать команду ssh: {why}."
+draft = "machine"
+
+[msg.e247571fefae5c47]
+src = "Filter this tree"
+tgt = "Фильтр дерева"
+draft = "machine"
+
 [msg.e335ea78c6acc403]
 src = "Cancel"
 tgt = "Отмена"
+draft = "machine"
+
+[msg.e4f2045f0ada99b9]
+src = "Split right"
+tgt = "Разделить вправо"
 draft = "machine"
 
 [msg.e50806845ee9c1ca]
@@ -372,6 +1723,21 @@ src_other = "You're about to paste {n} lines into an ADMIN shell (administrator 
 tgt_one = "Вы собираетесь вставить {n} строку в оболочку ADMIN (права администратора)."
 tgt_few = "Вы собираетесь вставить {n} строки в оболочку ADMIN (права администратора)."
 tgt_many = "Вы собираетесь вставить {n} строк в оболочку ADMIN (права администратора)."
+draft = "machine"
+
+[msg.e5193ee145cc6634]
+src = "Actual size"
+tgt = "Реальный размер"
+draft = "machine"
+
+[msg.e5bc37ed0a4f80d8]
+src = "Clear scrollback"
+tgt = "Очистить историю вывода"
+draft = "machine"
+
+[msg.e5d7968e80553d3e]
+src = "Select an SSH pane to open its files"
+tgt = "Выберите панель SSH, чтобы открыть её файлы"
 draft = "machine"
 
 [msg.e5ed754215d60afa]
@@ -384,14 +1750,81 @@ src = "Press again to control"
 tgt = "Нажмите ещё раз для управления"
 draft = "machine"
 
+[msg.e711a0ea375acac4]
+src = "Search tabs, hosts and commands, or type user@host to connect  {keys}"
+tgt = "Поиск вкладок, хостов и команд; или введите user@host, чтобы подключиться  {keys}"
+draft = "machine"
+
 [msg.e71357fc71985178]
 src = "{plate} · {tab} to Close, then {enter} · {esc} cancels"
 tgt = "{plate} · {tab} — к кнопке «Закрыть», затем {enter} · {esc} — отмена"
 draft = "machine"
 
+[msg.e78905f5bbcc5fb6]
+src = "SSH keys and known hosts"
+tgt = "SSH-ключи и известные хосты"
+draft = "machine"
+
+[msg.e801aa45afbba6d9]
+ctx = "tab menu"
+src = "Disconnect"
+tgt = "Отключить"
+draft = "machine"
+
+[msg.e8964fe1a75f7750]
+ctx = "tab title"
+src = "Workspaces"
+tgt = "Рабочие области"
+draft = "machine"
+
+[msg.e95de6fd8f19e2f0]
+src = "The host name has characters a shell would misread"
+tgt = "В имени хоста есть символы, которые оболочка поймёт неверно"
+draft = "machine"
+
+[msg.ead658c5dcf0155d]
+src = "Change split layout"
+tgt = "Изменить раскладку панелей"
+draft = "machine"
+
+[msg.ebdea9e745da3ae8]
+src = "Session actions…"
+tgt = "Действия с сессией…"
+draft = "machine"
+
 [msg.ebfaf465ad949031]
 src = "System ({language})"
 tgt = "Как в системе ({language})"
+draft = "machine"
+
+[msg.ec099024227f3d55]
+src = "Window"
+tgt = "Окно"
+draft = "machine"
+
+[msg.eca0771ae547d6d7]
+src = "Open a terminal, a new session, or a recent saved session"
+tgt = "Открыть терминал, новую сессию или недавнюю сохранённую сессию"
+draft = "machine"
+
+[msg.ed78d12900ebd1b6]
+src = "Theme: follow system"
+tgt = "Тема: как в системе"
+draft = "machine"
+
+[msg.ed9c683d0948c456]
+src = "About MyXterm"
+tgt = "О программе MyXterm"
+draft = "machine"
+
+[msg.ef53286105f426ce]
+src = "Check for updates"
+tgt = "Проверить обновления"
+draft = "machine"
+
+[msg.f0f7f09798f338c0]
+src = "{n} prod"
+tgt = "{n} prod"
 draft = "machine"
 
 [msg.f12ac9b2c27ff7a7]
@@ -402,12 +1835,42 @@ tgt_few = "Завершатся {n} удалённые сессии вместе
 tgt_many = "Завершатся {n} удалённых сессий вместе со всем, что в них ещё выполняется. Вкладка останется открытой, с выводом и кнопкой Reconnect:"
 draft = "machine"
 
+[msg.f1a5b08a5e64fa86]
+src = "Import from PuTTY…"
+tgt = "Импорт из PuTTY…"
+draft = "machine"
+
+[msg.f2d071d6ac8f202c]
+src = "Connect… (no saved session chosen, or it no longer exists)"
+tgt = "Подключиться… (сохранённая сессия не выбрана или её больше нет)"
+draft = "machine"
+
+[msg.f3d197d32017e586]
+src = "Previous pane"
+tgt = "Предыдущая панель"
+draft = "machine"
+
+[msg.f4ab5a5e48734f47]
+src = "Open workspace: {name}"
+tgt = "Открыть рабочую область: {name}"
+draft = "machine"
+
 [msg.f5128671251ab40d]
 src_one = "and {n} more"
 src_other = "and {n} more"
 tgt_one = "и ещё {n}"
 tgt_few = "и ещё {n}"
 tgt_many = "и ещё {n}"
+draft = "machine"
+
+[msg.f579d8b99a45a643]
+src = "Hide the Files panel. {why}  {keys}"
+tgt = "Скрыть панель «Файлы». {why}  {keys}"
+draft = "machine"
+
+[msg.f5ce30670504a349]
+src = "Save visible screen to file…"
+tgt = "Сохранить видимый экран в файл…"
 draft = "machine"
 
 [msg.f605631b7f2866a9]
@@ -424,12 +1887,100 @@ tgt_few = "Закрыть «{name}» и ещё {n} хоста ({env})?"
 tgt_many = "Закрыть «{name}» и ещё {n} хостов ({env})?"
 draft = "machine"
 
+[msg.f78c714c1e6ed553]
+src = "Save workspace…"
+tgt = "Сохранить рабочую область…"
+draft = "machine"
+
+[msg.f79a567b4d3b0eb3]
+src = "Move divider right"
+tgt = "Сдвинуть разделитель вправо"
+draft = "machine"
+
+[msg.f7c06363d341ae09]
+src = "Open all ({n})"
+tgt = "Открыть все ({n})"
+draft = "machine"
+
 [msg.f7d05a2656723ab0]
 src = "{key} paste off in PROD:"
 tgt = "Вставка {key} в PROD выкл.:"
 draft = "machine"
 
+[msg.f8bc45cd6feb585e]
+src = "New local terminal"
+tgt = "Новый локальный терминал"
+draft = "machine"
+
+[msg.f8fabe8d00825ba6]
+src = "Connect in a new tab"
+tgt = "Подключиться в новой вкладке"
+draft = "machine"
+
+[msg.f952e1763af7ddc3]
+src = "Updates…"
+tgt = "Обновления…"
+draft = "machine"
+
+[msg.f97fbc39f7115c0d]
+ctx = "palette hint"
+src = "Open"
+tgt = "Открыть"
+draft = "machine"
+
+[msg.fb755dc70a59ed6c]
+src = "Theme: dark"
+tgt = "Тема: тёмная"
+draft = "machine"
+
+[msg.fc6237673a2a141e]
+ctx = "tab menu"
+src = "Move tab left"
+tgt = "Переместить вкладку влево"
+draft = "machine"
+
+[msg.fc82756557c5bc1b]
+ctx = "tab menu"
+src = "Close tabs to the right ({count})"
+tgt = "Закрыть вкладки справа ({count})"
+draft = "machine"
+
+[msg.fcdc20b1866fe364]
+ctx = "command bar button"
+src = "Local"
+tgt = "Локально"
+draft = "machine"
+
+[msg.fd0fe05a03ec56c4]
+ctx = "tab title"
+src = "Credentials"
+tgt = "Учётные данные"
+draft = "machine"
+
+[msg.fd57283b67c1595b]
+ctx = "tab menu"
+src = "‹ Back"
+tgt = "‹ Назад"
+draft = "machine"
+
+[msg.fde472fb133f4916]
+ctx = "session menu"
+src = "Edit…"
+tgt = "Изменить…"
+draft = "machine"
+
 [msg.fec466b3632642b5]
 src = "Mouse paste is off in PROD sessions:"
 tgt = "Вставка мышью в сессиях PROD отключена:"
+draft = "machine"
+
+[msg.ff113c23f7d7e95f]
+ctx = "tab menu"
+src = "Split right"
+tgt = "Разделить вправо"
+draft = "machine"
+
+[msg.ff91561574a57db5]
+src = "Minimize"
+tgt = "Свернуть"
 draft = "machine"

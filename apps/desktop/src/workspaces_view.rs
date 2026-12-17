@@ -14,6 +14,7 @@
 
 use super::*;
 use crate::cold::{self, Exclusion, PaneFacts, Slot};
+use myxterm_l10n::{tr, trn};
 use myxterm_sessions::workspaces::{
     self as wsf, PaneKind, SavedPane, SavedTab, SavedWorkspace, SplitLayout, Workspaces,
 };
@@ -350,7 +351,7 @@ impl Workspace {
     /// it is shown (as a restored workspace's do); anything remote waits for its own Connect, PROD rules included.
     pub(super) fn reopen_closed_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(saved) = self.wsp.closed.pop() else {
-            self.info = Some(format!("{}.", crate::tab_menu::NOTHING_CLOSED));
+            self.info = Some(format!("{}.", crate::tab_menu::nothing_closed()));
             cx.notify();
             return;
         };
@@ -523,7 +524,7 @@ impl Workspace {
     }
 
     pub(super) fn cold_tooltip(&self, t: &ColdTab) -> String {
-        let mut lines = vec!["Not connected \u{b7} Connect in the tab".to_string()];
+        let mut lines = vec![tr!("Not connected \u{b7} Connect in the tab").to_string()];
         for p in &t.saved.panes {
             let env = if self.pane_prod(p) {
                 " \u{b7} PROD"
@@ -1260,15 +1261,11 @@ impl Workspace {
         let x = if template { w.template(id) } else { w.get(id) }?;
         let prod = self.workspace_prod(x);
         let label = if template {
-            format!("New from template: {}", x.name)
+            tr!("New from template: {name}", name = x.name)
         } else {
-            format!("Open workspace: {}", x.name)
+            tr!("Open workspace: {name}", name = x.name)
         };
-        let detail = format!(
-            "{} {}",
-            x.tabs.len(),
-            if x.tabs.len() == 1 { "tab" } else { "tabs" }
-        );
+        let detail = trn!(n = x.tabs.len(), one = "{n} tab", other = "{n} tabs");
         Some((
             "grid",
             label,
