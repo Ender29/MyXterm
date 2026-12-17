@@ -1,0 +1,11 @@
+# MyXterm UI catalog: Français (fr). Format and rules: l10n/README.md.
+# Only translated entries live here (review M4); a message without an entry shows English.
+
+[language]
+code = "fr"
+name = "Français"
+# Offered in Settings > Appearance > Language. Off until the named surfaces are translated.
+offered = false
+# A native reader who read the whole catalog (GitHub handle and date). Empty: not reviewed. Only a reviewed language
+# follows the OS language (M13). Set only by the maintainer (CODEOWNERS; the fork check refuses it).
+approved_by = ""
