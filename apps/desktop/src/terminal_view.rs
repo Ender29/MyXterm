@@ -2787,7 +2787,8 @@ impl TerminalView {
 
     /// Right or middle click: "Paste with the mouse" (TERM-124), when Settings turns that button on. Never in a PROD
     /// pane (UI_SPEC §5: right-click paste off); the paste itself takes the same path as ⌘V / Ctrl+Shift+V, so a
-    /// multi-line or hidden-character paste still waits for Enter.
+    /// multi-line or hidden-character paste still waits for Enter. With "Right: copy or paste" (issue #344) a right
+    /// click on a selection copies it and clears it instead, in every pane (nothing reaches the session).
     fn mouse_paste(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let right = ev.button == MouseButton::Right;
         let was_focused = self.mouse_focused(window, cx);
@@ -2802,8 +2803,22 @@ impl TerminalView {
         }
         // The same PROD state as every other guard of the pane (kept current by `rebind_safety`).
         let prod = self.link.prod();
-        match click_paste(mouse_paste_setting(), right, prod) {
+        let setting = mouse_paste_setting();
+        // Only a selection with something in it is copied: a press that never moved selected nothing, so that right
+        // click pastes (an empty copy would wipe the clipboard and paste nothing; Fable M3.10).
+        let selection = (right && setting.right_copies())
+            .then(|| self.session.selection_text())
+            .flatten();
+        match click_paste(setting, right, prod, selection.is_some()) {
             ClickPaste::Ignore => {}
+            ClickPaste::Copy => {
+                window.focus(&self.focus, cx);
+                if let Some(text) = selection {
+                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                }
+                self.session.selection_clear();
+                cx.notify();
+            }
             ClickPaste::RefusedProd => {
                 window.focus(&self.focus, cx);
                 self.break_note = Some(prod_paste_note(cfg!(target_os = "macos")));
@@ -4706,6 +4721,28 @@ fn ctrl_v_pastes() -> bool {
 thread_local! {
     /// Tests on a Mac drive the Windows and Linux key handling (TERM-127) with this.
     static PC_KEYS_IN_TEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// A "Paste with the mouse" choice for one test's thread only, so tests running at once never see each other's.
+    static MOUSE_PASTE_IN_TEST: std::cell::Cell<Option<crate::app_settings::MousePaste>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Sets "Paste with the mouse" for the current test (its thread) until dropped, also when the test fails.
+#[cfg(test)]
+pub(crate) struct MousePasteInTest;
+
+#[cfg(test)]
+impl MousePasteInTest {
+    pub(crate) fn set(choice: crate::app_settings::MousePaste) -> MousePasteInTest {
+        MOUSE_PASTE_IN_TEST.with(|c| c.set(Some(choice)));
+        MousePasteInTest
+    }
+}
+
+#[cfg(test)]
+impl Drop for MousePasteInTest {
+    fn drop(&mut self) {
+        MOUSE_PASTE_IN_TEST.with(|c| c.set(None));
+    }
 }
 
 /// Whether the keys follow macOS (⌘C / ⌘V; plain Ctrl+C and Ctrl+V always go to the program).
@@ -4784,6 +4821,10 @@ pub(crate) fn set_mouse_paste(choice: crate::app_settings::MousePaste) {
 }
 
 fn mouse_paste_setting() -> crate::app_settings::MousePaste {
+    #[cfg(test)]
+    if let Some(choice) = MOUSE_PASTE_IN_TEST.with(|c| c.get()) {
+        return choice;
+    }
     let i = usize::from(MOUSE_PASTE.load(std::sync::atomic::Ordering::Relaxed));
     crate::app_settings::MousePaste::ALL
         .get(i)
@@ -4801,14 +4842,24 @@ fn copy_on_release(was_selecting: bool, setting: bool) -> bool {
 enum ClickPaste {
     /// The setting doesn't give this button a paste: nothing happens.
     Ignore,
+    /// "Right: copy or paste" with a selection (issue #344): copy it, clear it, send nothing. Also in PROD panes.
+    Copy,
     /// The button would paste, but the pane is PROD (UI_SPEC §5): a note says so and nothing is read or sent.
     RefusedProd,
     /// Paste through the normal paste path (the paste guard still applies).
     Paste,
 }
 
-fn click_paste(setting: crate::app_settings::MousePaste, right: bool, prod: bool) -> ClickPaste {
-    if !setting.pastes_on(right) {
+/// `selected`: the pane has a selection with something in it (an empty one, a press that never moved, is none).
+fn click_paste(
+    setting: crate::app_settings::MousePaste,
+    right: bool,
+    prod: bool,
+    selected: bool,
+) -> ClickPaste {
+    if right && selected && setting.right_copies() {
+        ClickPaste::Copy
+    } else if !setting.pastes_on(right) {
         ClickPaste::Ignore
     } else if prod {
         ClickPaste::RefusedProd
@@ -5908,19 +5959,54 @@ mod tests {
         use crate::app_settings::MousePaste::*;
         for prod in [false, true] {
             for right in [false, true] {
-                assert_eq!(click_paste(Off, right, prod), ClickPaste::Ignore);
+                for selected in [false, true] {
+                    assert_eq!(click_paste(Off, right, prod, selected), ClickPaste::Ignore);
+                }
             }
         }
-        assert_eq!(click_paste(RightClick, true, false), ClickPaste::Paste);
-        assert_eq!(click_paste(RightClick, false, false), ClickPaste::Ignore);
-        assert_eq!(click_paste(MiddleClick, false, false), ClickPaste::Paste);
-        assert_eq!(click_paste(MiddleClick, true, false), ClickPaste::Ignore);
-        assert_eq!(click_paste(Both, true, false), ClickPaste::Paste);
-        assert_eq!(click_paste(Both, false, false), ClickPaste::Paste);
-        // PROD: the button that would paste says why it doesn't; the other stays silent.
-        assert_eq!(click_paste(RightClick, true, true), ClickPaste::RefusedProd);
-        assert_eq!(click_paste(Both, false, true), ClickPaste::RefusedProd);
-        assert_eq!(click_paste(RightClick, false, true), ClickPaste::Ignore);
+        // A selection changes nothing for the paste-only choices.
+        for selected in [false, true] {
+            let click = |setting, right, prod| click_paste(setting, right, prod, selected);
+            assert_eq!(click(RightClick, true, false), ClickPaste::Paste);
+            assert_eq!(click(RightClick, false, false), ClickPaste::Ignore);
+            assert_eq!(click(MiddleClick, false, false), ClickPaste::Paste);
+            assert_eq!(click(MiddleClick, true, false), ClickPaste::Ignore);
+            assert_eq!(click(Both, true, false), ClickPaste::Paste);
+            assert_eq!(click(Both, false, false), ClickPaste::Paste);
+            // PROD: the button that would paste says why it doesn't; the other stays silent.
+            assert_eq!(click(RightClick, true, true), ClickPaste::RefusedProd);
+            assert_eq!(click(Both, false, true), ClickPaste::RefusedProd);
+            assert_eq!(click(RightClick, false, true), ClickPaste::Ignore);
+        }
+    }
+
+    /// Issue #344 (Fable M7): "Right: copy or paste" copies a selection in every pane, PROD too; with none (an empty
+    /// one counts as none: the caller passes `selected` only for text) it pastes, refused in PROD as before. The
+    /// middle button does nothing with this choice.
+    #[test]
+    fn right_copy_paste_copies_a_selection_and_pastes_without_one() {
+        use crate::app_settings::MousePaste::RightCopyPaste;
+        for prod in [false, true] {
+            assert_eq!(
+                click_paste(RightCopyPaste, true, prod, true),
+                ClickPaste::Copy,
+                "prod {prod}"
+            );
+            for selected in [false, true] {
+                assert_eq!(
+                    click_paste(RightCopyPaste, false, prod, selected),
+                    ClickPaste::Ignore
+                );
+            }
+        }
+        assert_eq!(
+            click_paste(RightCopyPaste, true, false, false),
+            ClickPaste::Paste
+        );
+        assert_eq!(
+            click_paste(RightCopyPaste, true, true, false),
+            ClickPaste::RefusedProd
+        );
     }
 
     /// REG-126 (BUG-072): a pane that is already open follows its saved session into PROD and out of it, and every
@@ -5944,7 +6030,7 @@ mod tests {
             let _ = link.key("escape");
             let asks =
                 crate::paste_guard::check("systemctl restart nginx\n").needs_confirm(link.prod());
-            let click = click_paste(RightClick, true, link.prod());
+            let click = click_paste(RightClick, true, link.prod(), false);
             (asks, click, link.press(Ask::Reconnect))
         }
         // What the workspace does for every open pane when sessions or labels change (`rebind_open`).
@@ -6087,6 +6173,13 @@ mod tests {
             .expect("refusal arm");
         let read = body.find("read_from_clipboard").expect("clipboard read");
         assert!(refused < read);
+        assert_eq!(body.matches("read_from_clipboard").count(), 1);
+        // The right-click copy (issue #344) only writes the clipboard: it neither reads it nor sends anything.
+        let copy = body.find("ClickPaste::Copy =>").expect("copy arm");
+        assert!(copy < refused);
+        let arm = &body[copy..refused];
+        assert!(arm.contains("write_to_clipboard") && arm.contains("selection_clear()"));
+        assert!(!arm.contains("paste_text") && !arm.contains("read_from_clipboard"));
     }
 
     /// The paint code draws palette and server colours with `lit`, never with the role resolver `c`
@@ -8161,6 +8254,36 @@ mod mouse_report_tests {
         settle(cx);
         assert_eq!(sent(&wire), "\x1b[<2;1;1M\x1b[<2;1;1m");
     }
+    /// Issue #344: with "Right: copy or paste", a program that asked for the mouse (mc, tmux) still gets the right
+    /// button: nothing is copied or pasted, and the selection stays.
+    #[gpui::test]
+    fn right_copy_paste_leaves_the_button_to_a_program_that_asked(cx: &mut TestAppContext) {
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        let (term, wire, cx) = pane(cx, b"hello world\r\n\x1b[?1000h\x1b[?1006h");
+        cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("kept".into())));
+        term.update(cx, |t, _| {
+            t.session
+                .selection_start(0, 0, CellSide::Left, SelectKind::Simple);
+            t.session.selection_update(4, 0, CellSide::Right);
+        });
+        let p = at(&term, cx, 0.0, 1.0);
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        cx.simulate_mouse_down(p, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Right, Modifiers::none());
+        settle(cx);
+        assert_eq!(sent(&wire), "\x1b[<2;1;2M\x1b[<2;1;2m");
+        assert_eq!(
+            cx.update(|_, cx| cx.read_from_clipboard().and_then(|i| i.text()))
+                .as_deref(),
+            Some("kept")
+        );
+        assert_eq!(
+            term.read_with(cx, |t, _| t.session.selection_text())
+                .as_deref(),
+            Some("hello")
+        );
+    }
+
     /// Two panes side by side in one window, A focused; what each sends lands in its own wire.
     struct Two {
         a: Entity<TerminalView>,
@@ -8953,9 +9076,10 @@ mod command_history_tests {
 
 #[cfg(test)]
 mod ctrl_clip_tests {
+    use super::mouse_report_tests::{at, at_x};
     use super::scrollbar_tests::{Wire, settle, test_stream};
     use super::*;
-    use gpui::{TestAppContext, VisualTestContext};
+    use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
     const OFF: ClipSettings = ClipSettings {
         copies: false,
@@ -9237,5 +9361,119 @@ mod ctrl_clip_tests {
         cx.simulate_keystrokes("ctrl-shift-v");
         settle(cx);
         assert_eq!(take(&wire), "echo hi");
+    }
+
+    /// A right click at grid cell (col, row).
+    fn right_click(term: &Entity<TerminalView>, cx: &mut VisualTestContext, col: f32, row: f32) {
+        let p = at(term, cx, col, row);
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        cx.simulate_mouse_down(p, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Right, Modifiers::none());
+        settle(cx);
+    }
+
+    /// Issue #344, "Right: copy or paste" (Windows Terminal): selecting leaves the clipboard alone; a right click on
+    /// the selection copies it, clears it and sends nothing; the next right click (no selection) pastes it.
+    #[gpui::test]
+    fn right_click_copies_the_selection_then_pastes(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "kept");
+        // A mouse selection of "hello": the clipboard is untouched (Copy on select is off).
+        let (from, to) = (at_x(&term, cx, 0.25, 0.0), at_x(&term, cx, 4.75, 0.0));
+        cx.simulate_mouse_move(from, None, Modifiers::none());
+        cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+        settle(cx);
+        assert_eq!(
+            term.read_with(cx, |t, _| t.session.selection_text())
+                .as_deref(),
+            Some("hello")
+        );
+        assert_eq!(
+            clipboard(cx).as_deref(),
+            Some("kept"),
+            "selecting copies nothing"
+        );
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(clipboard(cx).as_deref(), Some("hello"), "copied");
+        assert!(!selected(&term, cx), "the selection is cleared");
+        assert_eq!(take(&wire), "", "a copy sends nothing");
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "hello", "no selection: pasted");
+        assert_eq!(clipboard(cx).as_deref(), Some("hello"));
+        // The middle button has no job with this choice.
+        let p = at(&term, cx, 2.0, 0.0);
+        cx.simulate_mouse_down(p, MouseButton::Middle, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Middle, Modifiers::none());
+        settle(cx);
+        assert_eq!(take(&wire), "");
+        assert_eq!(note(&term, cx), None);
+    }
+
+    /// Fable M3.10: a plain click leaves an empty selection behind (a press that has not moved); a right click then
+    /// pastes, and never copies an empty string over the clipboard.
+    #[gpui::test]
+    fn right_click_after_a_plain_click_pastes(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "echo hi");
+        let p = at(&term, cx, 3.0, 0.0);
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        cx.simulate_mouse_down(p, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Left, Modifiers::none());
+        settle(cx);
+        assert!(selected(&term, cx), "an empty selection");
+        right_click(&term, cx, 3.0, 0.0);
+        assert_eq!(take(&wire), "echo hi");
+        assert_eq!(clipboard(cx).as_deref(), Some("echo hi"));
+    }
+
+    /// The right-click paste is the normal paste: several lines wait for Enter on the paste card.
+    #[gpui::test]
+    fn right_click_paste_keeps_the_paste_guard(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "one\ntwo");
+        right_click(&term, cx, 3.0, 0.0);
+        assert_eq!(take(&wire), "", "several lines wait for Enter");
+        assert!(term.read_with(cx, |t, _| t.pending_paste.is_some()));
+    }
+
+    /// Fable M7, UI_SPEC §5: in a PROD pane the right click still copies a selection (and clears it), but with none
+    /// it pastes nothing and shows today's note; no new confirm path.
+    #[gpui::test]
+    fn right_click_in_prod_copies_but_never_pastes(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        term.update(cx, |t, _| t.link.set_prod(true));
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "kept");
+        let text = select(&term, cx);
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(clipboard(cx).as_deref(), Some(text.as_str()), "copied");
+        assert!(!selected(&term, cx), "the selection is cleared");
+        assert_eq!(note(&term, cx), None);
+        assert_eq!(take(&wire), "");
+        set_clipboard(cx, "echo hi");
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "", "PROD: no paste");
+        assert!(
+            term.read_with(cx, |t, _| t.pending_paste.is_none()),
+            "no card"
+        );
+        assert_eq!(
+            note(&term, cx),
+            Some(prod_paste_note(cfg!(target_os = "macos")))
+        );
+        assert_eq!(clipboard(cx).as_deref(), Some("echo hi"));
     }
 }

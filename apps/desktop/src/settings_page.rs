@@ -14,6 +14,16 @@ pub(crate) enum Needs {
     Restart,
 }
 
+/// The "Paste with the mouse" choices, in [`crate::app_settings::MousePaste::ALL`] order (one per value: the length
+/// is checked when compiling).
+const MOUSE_PASTE_LABELS: [&str; crate::app_settings::MousePaste::ALL.len()] = [
+    "Off",
+    "Right click",
+    "Middle click",
+    "Both",
+    "Right: copy or paste",
+];
+
 /// One setting's schema row. `synonyms` make it findable by the words people actually type.
 pub(crate) struct SettingDef {
     pub id: &'static str,
@@ -294,15 +304,17 @@ pub(crate) const SETTINGS: [SettingDef; 41] = [
         id: "mouse_paste",
         section: "Terminal",
         label: "Paste with the mouse",
-        help: "A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. Several lines or hidden characters still wait for Enter. Never in PROD sessions: paste there with ⌘V (Ctrl+Shift+V on Windows and Linux).",
+        help: "A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. \"Right: copy or paste\" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. Never pastes in PROD sessions (copying works there): paste with ⌘V (Ctrl+Shift+V on Windows and Linux).",
         synonyms: &[
             "putty",
             "paste",
+            "copy",
             "right click",
             "middle click",
             "mouse",
             "clipboard",
             "button",
+            "windows terminal",
         ],
         needs: Needs::Now,
     },
@@ -1069,7 +1081,7 @@ impl Workspace {
             "mouse_paste" => self
                 .segments(
                     "set-mouse-paste",
-                    &["Off", "Right click", "Middle click", "Both"],
+                    &MOUSE_PASTE_LABELS,
                     crate::app_settings::MousePaste::ALL
                         .iter()
                         .position(|c| *c == self.mouse_paste)

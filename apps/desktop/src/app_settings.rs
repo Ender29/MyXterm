@@ -64,7 +64,9 @@ pub enum OptionAsMeta {
 }
 
 /// "Paste with the mouse" (TERM-124): which mouse button pastes the clipboard into a terminal, as PuTTY's right
-/// click and the X11 middle click do. Off by default on every OS; never active in PROD panes (UI_SPEC §5).
+/// click and the X11 middle click do. Off by default on every OS; never pastes in PROD panes (UI_SPEC §5).
+/// `RightCopyPaste` (issue #344) is Windows Terminal's right click: it copies the selection and clears it, or pastes
+/// when nothing is selected; its copy works in PROD panes too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum MousePaste {
@@ -73,24 +75,32 @@ pub enum MousePaste {
     RightClick,
     MiddleClick,
     Both,
+    RightCopyPaste,
 }
 
 impl MousePaste {
-    pub const ALL: [MousePaste; 4] = [
+    pub const ALL: [MousePaste; 5] = [
         MousePaste::Off,
         MousePaste::RightClick,
         MousePaste::MiddleClick,
         MousePaste::Both,
+        MousePaste::RightCopyPaste,
     ];
 
-    /// Whether this choice pastes on a right click (`right`) or on a middle click (`!right`).
+    /// Whether this choice pastes on a right click (`right`) or on a middle click (`!right`). With
+    /// `RightCopyPaste` a right click pastes only when nothing is selected (see [`MousePaste::right_copies`]).
     pub fn pastes_on(self, right: bool) -> bool {
         match self {
             MousePaste::Off => false,
-            MousePaste::RightClick => right,
+            MousePaste::RightClick | MousePaste::RightCopyPaste => right,
             MousePaste::MiddleClick => !right,
             MousePaste::Both => true,
         }
+    }
+
+    /// Whether a right click copies the selection (and clears it) when there is one, instead of pasting.
+    pub fn right_copies(self) -> bool {
+        self == MousePaste::RightCopyPaste
     }
 }
 
@@ -910,6 +920,26 @@ mod tests {
             !MousePaste::MiddleClick.pastes_on(true) && MousePaste::MiddleClick.pastes_on(false)
         );
         assert!(MousePaste::Both.pastes_on(true) && MousePaste::Both.pastes_on(false));
+        // Issue #344: right click copies a selection, else pastes; the middle button does nothing.
+        assert!(MousePaste::RightCopyPaste.pastes_on(true));
+        assert!(!MousePaste::RightCopyPaste.pastes_on(false));
+        assert!(MousePaste::RightCopyPaste.right_copies());
+        for other in [
+            MousePaste::Off,
+            MousePaste::RightClick,
+            MousePaste::MiddleClick,
+            MousePaste::Both,
+        ] {
+            assert!(!other.right_copies(), "{other:?}");
+        }
+        let s: Settings =
+            toml::from_str("mouse_paste = \"right-copy-paste\"").expect("copy or paste");
+        assert_eq!(s.mouse_paste, MousePaste::RightCopyPaste);
+        let back = toml::to_string(&s).expect("serialize");
+        assert!(
+            back.contains("mouse_paste = \"right-copy-paste\""),
+            "{back}"
+        );
     }
 
     /// TERM-126: font, size and scheme default to the bundled font, 13 and Automatic, are written only when changed,
