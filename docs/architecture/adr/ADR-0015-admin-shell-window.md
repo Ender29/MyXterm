@@ -50,3 +50,37 @@ Users want a local `cmd` / PowerShell with administrator rights without elevatin
 3. `myxterm-admin-shell.exe` (library + thin `main`, no test-mode switch in the shipped binary), the MSI packaging, the
    writable-folder check, the consent-on-gesture launch, and the docs.
 Target: 0.1.5 (around the start of January 2027) if step 1 holds.
+
+## Amendment 1 (2026-12-17): what the ADMIN class does in the main app
+
+**Context.** Step 2 marks local tabs ADMIN when their shell's token is elevated, including every tab when MyXterm itself
+was started as administrator. The decision above said ADMIN is "at least as strict as PROD". UI_SPEC §5 turns
+right-click paste off for PROD. Many Windows administrators run elevated all day. In the same release, #344 adds
+right-click copy/paste for exactly these users. Every local tab would then refuse the click they asked for, with no
+safety gain beyond the multi-line guard that already exists (Fable, release-0.1.4 review, M3.8 and M8).
+
+**Decision.** An elevated local tab is in the ADMIN class:
+- **Always shown:**
+  - an `ADMIN` text tag in the identity strip, the tab, the status bar and every confirmation;
+  - its own band, distinct from PROD/STAGE/LAB without relying on colour;
+  - the account the shell runs as.
+- **As for PROD, by default (configurable and policy-lockable like the PROD rows):**
+  - multi-line paste is always confirmed;
+  - the tab is excluded from broadcast and multi-input unless ticked;
+  - close confirms;
+  - snippets go through preview.
+- **Different from PROD:** mouse and right-click paste follow the user's own setting. It is not turned off. A single-line
+  paste into the user's own elevated shell, by the user's explicit click, is the same act as typing it. The multi-line
+  guard above still applies.
+- **Source of truth:**
+  - The mark comes only from the shell process token (`TokenElevation`), read once when the shell starts.
+  - It is never taken from a session file, a preset or an import.
+  - It cannot be switched off per tab.
+
+**Consequences.** The UI_SPEC §5 table gets an ADMIN column. The ADMIN tests are part of the production-safety release
+gate:
+- the tag and band are shown;
+- multi-line paste is confirmed;
+- the tab is excluded from broadcast;
+- right-click paste follows the setting;
+- a non-elevated tab is never ADMIN.
