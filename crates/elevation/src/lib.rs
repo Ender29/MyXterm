@@ -1,0 +1,358 @@
+//! Whether a process runs elevated (issue #360, ADR-0015 Amendment 1): the source of the ADMIN class.
+//!
+//! A local shell MyXterm started is ADMIN when its own process token is elevated. The token is read once per shell
+//! process, from the process handle `CreateProcess` returned (never re-opened by process id: an id can be reused),
+//! when the shell starts. Nothing else decides it: never a session file, a preset or an import, and it can't be
+//! switched off per tab.
+//!
+//! **Elevated** means `TokenElevation.TokenIsElevated` (an elevated administrator, the built-in Administrator, an
+//! administrator with UAC off, SYSTEM) or a mandatory integrity level of High or above (`TokenIntegrityLevel`).
+//!
+//! **Fail-closed** (review M3): a token that could not be read counts as elevated ([`Token::Unreadable`] is ADMIN).
+//! MyXterm owns the handle and the child is the same user, so this should never happen; if it does, the case nobody
+//! can explain gets the stricter rules.
+//!
+//! **What it does not cover** (review M4): ADMIN means the shell was *started* elevated. Elevation later inside the
+//! shell (`sudo`, `gsudo`, `runas`, `Start-Process -Verb RunAs`) is not followed: no process-tree watching, no timer.
+//! A pane without ADMIN is not a promise that nothing elevated runs in it.
+//!
+//! macOS and Linux: nothing is read ([`Token::NotRead`], never ADMIN). The class is Windows only (review M8).
+//!
+//! This crate exists so that the `unsafe` these OS calls need lives in one small reviewed file and the rest of the
+//! app stays `#![forbid(unsafe_code)]` (the same arrangement as `myxterm-title-bar`). It reads state only.
+
+#![deny(unsafe_code)]
+
+use std::sync::OnceLock;
+
+/// The relative id of the High mandatory integrity level (`SECURITY_MANDATORY_HIGH_RID`, winnt.h).
+pub const HIGH_INTEGRITY_RID: u32 = 0x3000;
+
+/// What a token read found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Facts {
+    /// `TOKEN_ELEVATION.TokenIsElevated`.
+    pub token_is_elevated: bool,
+    /// The last sub-authority of the token's integrity label SID (`0x2000` medium, `0x3000` high, `0x4000` system).
+    pub integrity_rid: u32,
+}
+
+impl Facts {
+    /// Elevated: the flag, or High integrity and above (review S2: one more call covers a High token without it).
+    pub fn elevated(&self) -> bool {
+        self.token_is_elevated || self.integrity_rid >= HIGH_INTEGRITY_RID
+    }
+}
+
+/// One process's elevation, as read when it started.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Token {
+    /// Not read: not Windows, or not a process MyXterm started (a serial port, a network stream).
+    #[default]
+    NotRead,
+    Elevated,
+    NotElevated,
+    /// The read failed: counts as elevated (fail-closed, review M3).
+    Unreadable,
+}
+
+impl Token {
+    /// The class for a read's result: `Ok(true)` elevated, `Ok(false)` not, any error unreadable.
+    pub fn from_read<E>(read: &Result<bool, E>) -> Token {
+        match read {
+            Ok(true) => Token::Elevated,
+            Ok(false) => Token::NotElevated,
+            Err(_) => Token::Unreadable,
+        }
+    }
+
+    /// Whether a pane with this token is ADMIN: elevated, or unreadable.
+    pub fn is_admin(self) -> bool {
+        matches!(self, Token::Elevated | Token::Unreadable)
+    }
+}
+
+/// Reads whether the process behind `handle` (a Win32 process `HANDLE` with query rights, such as the one
+/// `CreateProcess` returned) is elevated. The token handle opened for it is closed before this returns.
+/// Off Windows: an `Unsupported` error (callers there don't ask; see [`of_process`]).
+pub fn process_elevated(handle: isize) -> std::io::Result<bool> {
+    imp::read(handle).map(|f| f.elevated())
+}
+
+/// The token class of a process MyXterm just started (`handle` from `CreateProcess`), with the reason when the read
+/// failed (for the log). Windows reads it; elsewhere [`Token::NotRead`].
+pub fn of_process(handle: isize) -> (Token, Option<String>) {
+    if !cfg!(windows) {
+        return (Token::NotRead, None);
+    }
+    let read = process_elevated(handle);
+    (Token::from_read(&read), read.err().map(|e| e.to_string()))
+}
+
+/// MyXterm's own process: read once, fixed for the life of the process ([`Token::NotRead`] off Windows).
+pub fn this_process() -> Token {
+    static THIS: OnceLock<Token> = OnceLock::new();
+    *THIS.get_or_init(|| {
+        if cfg!(windows) {
+            Token::from_read(&imp::current().map(|f| f.elevated()))
+        } else {
+            Token::NotRead
+        }
+    })
+}
+
+/// Whether MyXterm itself runs elevated (fail-closed like a pane): "Administrator:" in the title, the status-bar
+/// mark and the one-time note (review M6).
+pub fn app_elevated() -> bool {
+    this_process().is_admin()
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod imp {
+    use super::Facts;
+    use std::ffi::c_void;
+    use std::io::{Error, ErrorKind};
+
+    /// A Win32 `HANDLE`, pointer-sized.
+    type Handle = isize;
+
+    /// `TOKEN_QUERY` (winnt.h).
+    const TOKEN_QUERY: u32 = 0x0008;
+    /// `TOKEN_INFORMATION_CLASS` values (winnt.h).
+    const TOKEN_ELEVATION: i32 = 20;
+    const TOKEN_INTEGRITY_LEVEL: i32 = 25;
+    /// A `TOKEN_MANDATORY_LABEL` with its SID is far below this; anything bigger is refused, never allocated.
+    const MAX_LABEL: u32 = 256;
+
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
+        fn OpenProcessToken(process: Handle, access: u32, token: *mut Handle) -> i32;
+        fn GetTokenInformation(
+            token: Handle,
+            class: i32,
+            info: *mut c_void,
+            len: u32,
+            returned: *mut u32,
+        ) -> i32;
+        fn IsValidSid(sid: *mut c_void) -> i32;
+        fn GetSidSubAuthorityCount(sid: *mut c_void) -> *mut u8;
+        fn GetSidSubAuthority(sid: *mut c_void, index: u32) -> *mut u32;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn CloseHandle(handle: Handle) -> i32;
+        fn GetCurrentProcess() -> Handle;
+    }
+
+    /// An open token handle, closed on every path out.
+    struct TokenHandle(Handle);
+
+    impl Drop for TokenHandle {
+        fn drop(&mut self) {
+            // SAFETY: `self.0` is a handle OpenProcessToken returned and nothing else closes it.
+            let _ = unsafe { CloseHandle(self.0) };
+        }
+    }
+
+    pub fn read(process: isize) -> std::io::Result<Facts> {
+        if process == 0 {
+            return Err(Error::new(ErrorKind::InvalidInput, "no process handle"));
+        }
+        let mut raw: Handle = 0;
+        // SAFETY: `raw` is a live, writable handle slot for the call. An invalid process handle makes the call fail;
+        // it is not dereferenced by us.
+        if unsafe { OpenProcessToken(process, TOKEN_QUERY, &raw mut raw) } == 0 {
+            return Err(Error::last_os_error());
+        }
+        let token = TokenHandle(raw);
+
+        let mut elevated: u32 = 0;
+        let mut returned: u32 = 0;
+        // SAFETY: TOKEN_ELEVATION is one DWORD; `elevated` is a live, aligned u32 and the length says exactly that.
+        let ok = unsafe {
+            GetTokenInformation(
+                token.0,
+                TOKEN_ELEVATION,
+                (&raw mut elevated).cast::<c_void>(),
+                std::mem::size_of::<u32>() as u32,
+                &raw mut returned,
+            )
+        };
+        if ok == 0 {
+            return Err(Error::last_os_error());
+        }
+
+        // The integrity label: ask its size, then read it into an 8-byte-aligned buffer (the SID it points to lives
+        // in the same buffer, after the structure).
+        let mut need: u32 = 0;
+        // SAFETY: a null buffer with length 0 only asks for the size; Windows writes `need` and fails as expected.
+        let _ = unsafe {
+            GetTokenInformation(
+                token.0,
+                TOKEN_INTEGRITY_LEVEL,
+                std::ptr::null_mut(),
+                0,
+                &raw mut need,
+            )
+        };
+        if need == 0 || need > MAX_LABEL {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                format!("integrity label of {need} bytes"),
+            ));
+        }
+        let mut buf = vec![0u64; (need as usize).div_ceil(8)];
+        // SAFETY: `buf` holds at least `need` writable bytes, 8-byte aligned, for the call.
+        let ok = unsafe {
+            GetTokenInformation(
+                token.0,
+                TOKEN_INTEGRITY_LEVEL,
+                buf.as_mut_ptr().cast::<c_void>(),
+                need,
+                &raw mut need,
+            )
+        };
+        if ok == 0 {
+            return Err(Error::last_os_error());
+        }
+        // TOKEN_MANDATORY_LABEL { Label: SID_AND_ATTRIBUTES { Sid: PSID, Attributes: DWORD } }: the SID pointer is
+        // the first field.
+        // SAFETY: the buffer is aligned for a pointer and Windows filled at least the structure (the call succeeded).
+        let sid = unsafe { buf.as_ptr().cast::<*mut c_void>().read() };
+        // SAFETY: IsValidSid only reads the SID, which lies inside `buf` (alive until the end of this function).
+        if sid.is_null() || unsafe { IsValidSid(sid) } == 0 {
+            return Err(Error::new(ErrorKind::InvalidData, "invalid integrity SID"));
+        }
+        // SAFETY: `sid` is a valid SID (checked above); both functions return pointers into it.
+        let count = unsafe { *GetSidSubAuthorityCount(sid) };
+        if count == 0 {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                "integrity SID without sub-authorities",
+            ));
+        }
+        // SAFETY: as above; `count - 1` is the last existing sub-authority.
+        let rid = unsafe { *GetSidSubAuthority(sid, u32::from(count) - 1) };
+        Ok(Facts {
+            token_is_elevated: elevated != 0,
+            integrity_rid: rid,
+        })
+    }
+
+    pub fn current() -> std::io::Result<Facts> {
+        // SAFETY: GetCurrentProcess takes nothing and returns a pseudo-handle that needs no closing.
+        read(unsafe { GetCurrentProcess() })
+    }
+
+    #[cfg(test)]
+    pub fn handle_count() -> u32 {
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetProcessHandleCount(process: Handle, count: *mut u32) -> i32;
+        }
+        let mut n = 0u32;
+        // SAFETY: `n` is a live, writable u32; the pseudo-handle is always valid.
+        let _ = unsafe { GetProcessHandleCount(GetCurrentProcess(), &raw mut n) };
+        n
+    }
+}
+
+#[cfg(not(windows))]
+mod imp {
+    use super::Facts;
+
+    pub fn read(_process: isize) -> std::io::Result<Facts> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "elevation is read on Windows only",
+        ))
+    }
+
+    #[allow(dead_code)]
+    pub fn current() -> std::io::Result<Facts> {
+        read(0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// T1: `Ok(true)` is ADMIN, `Ok(false)` is not, an error is ADMIN (fail-closed); nothing read is never ADMIN.
+    #[test]
+    fn the_class_follows_the_read_and_fails_closed() {
+        assert_eq!(Token::from_read::<()>(&Ok(true)), Token::Elevated);
+        assert_eq!(Token::from_read::<()>(&Ok(false)), Token::NotElevated);
+        assert_eq!(Token::from_read(&Err("denied")), Token::Unreadable);
+        assert!(Token::Elevated.is_admin());
+        assert!(Token::Unreadable.is_admin());
+        assert!(!Token::NotElevated.is_admin());
+        assert!(!Token::NotRead.is_admin());
+        assert_eq!(Token::default(), Token::NotRead);
+    }
+
+    /// S2: the flag, or High integrity and above.
+    #[test]
+    fn high_integrity_counts_as_elevated() {
+        let f = |token_is_elevated, integrity_rid| Facts {
+            token_is_elevated,
+            integrity_rid,
+        };
+        assert!(!f(false, 0x2000).elevated(), "medium");
+        assert!(!f(false, 0x2100).elevated(), "medium plus");
+        assert!(f(false, 0x3000).elevated(), "high");
+        assert!(f(false, 0x4000).elevated(), "system");
+        assert!(f(true, 0x2000).elevated(), "the flag alone");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn nothing_is_read_off_windows() {
+        assert_eq!(of_process(1234), (Token::NotRead, None));
+        assert_eq!(this_process(), Token::NotRead);
+        assert!(!app_elevated());
+        assert!(process_elevated(1234).is_err());
+    }
+
+    /// T12: the token module reads once and watches nothing: no timer, no thread, no process-tree walk.
+    #[test]
+    fn the_token_read_never_polls() {
+        let src = include_str!("lib.rs");
+        let code = src.split("#[cfg(test)]\nmod tests").next().expect("code");
+        for banned in [
+            "CreateToolhelp32Snapshot",
+            "Process32",
+            "thread::spawn",
+            "sleep(",
+            "Timer",
+            "NtQueryInformationProcess",
+        ] {
+            assert!(!code.contains(banned), "{banned}");
+        }
+    }
+
+    /// T13 (Windows CI): a real read on a spawned child's own handle agrees with this process, and the token handle
+    /// is closed every time (no handle growth over 1 000 reads).
+    #[cfg(windows)]
+    #[test]
+    fn a_child_reads_like_its_parent_and_leaks_no_handle() {
+        use std::os::windows::io::AsRawHandle;
+        let me = imp::current().expect("own token").elevated();
+        let mut child = std::process::Command::new("cmd.exe")
+            .args(["/d", "/c", "exit"])
+            .spawn()
+            .expect("cmd");
+        let read = process_elevated(child.as_raw_handle() as isize);
+        let _ = child.wait();
+        assert_eq!(read.expect("child token"), me);
+        assert_eq!(app_elevated(), me);
+        let before = imp::handle_count();
+        for _ in 0..1000 {
+            let _ = imp::current().expect("read");
+        }
+        assert!(imp::handle_count() <= before + 2, "token handles leak");
+        assert!(process_elevated(0).is_err(), "no handle, no answer");
+    }
+}

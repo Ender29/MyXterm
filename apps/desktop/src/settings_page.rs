@@ -14,6 +14,28 @@ pub(crate) enum Needs {
     Restart,
 }
 
+/// The "Paste with the mouse" choices, in [`crate::app_settings::MousePaste::ALL`] order (one per value: the length
+/// is checked when compiling).
+const MOUSE_PASTE_LABELS: [&str; crate::app_settings::MousePaste::ALL.len()] = [
+    "Off",
+    "Right click",
+    "Middle click",
+    "Both",
+    "Right: copy or paste",
+];
+
+/// The "Tab width" choices, in [`crate::app_settings::TabWidth::ALL`] order (checked when compiling).
+const TAB_WIDTH_LABELS: [&str; crate::app_settings::TabWidth::ALL.len()] =
+    ["Compact", "Normal", "Wide"];
+
+/// The "New tab button (+)" choices, in [`crate::app_settings::PlusOpens::ALL`] order (checked when compiling).
+const PLUS_OPENS_LABELS: [&str; crate::app_settings::PlusOpens::ALL.len()] = [
+    "Local terminal",
+    "New session\u{2026}",
+    "Connect\u{2026}",
+    "Saved session",
+];
+
 /// One setting's schema row. `synonyms` make it findable by the words people actually type.
 pub(crate) struct SettingDef {
     pub id: &'static str,
@@ -24,7 +46,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 41] = [
+pub(crate) const SETTINGS: [SettingDef; 44] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -294,15 +316,17 @@ pub(crate) const SETTINGS: [SettingDef; 41] = [
         id: "mouse_paste",
         section: "Terminal",
         label: "Paste with the mouse",
-        help: "A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. Several lines or hidden characters still wait for Enter. Never in PROD sessions: paste there with ⌘V (Ctrl+Shift+V on Windows and Linux).",
+        help: "A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. \"Right: copy or paste\" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. Never pastes in PROD sessions (copying works there): paste with ⌘V (Ctrl+Shift+V on Windows and Linux).",
         synonyms: &[
             "putty",
             "paste",
+            "copy",
             "right click",
             "middle click",
             "mouse",
             "clipboard",
             "button",
+            "windows terminal",
         ],
         needs: Needs::Now,
     },
@@ -484,6 +508,24 @@ pub(crate) const SETTINGS: [SettingDef; 41] = [
         ],
         needs: Needs::Reconnect,
     },
+    // Issue #362 (Fable M10): app-wide only, never from a session file or an import.
+    SettingDef {
+        id: "vnc_viewer",
+        section: "Remote desktop",
+        label: "VNC viewer program",
+        help: "The full path of the VNC viewer that opens VNC sessions in the system app, for example TigerVNC unpacked from its .zip (on Windows an .exe; scripts and shortcuts are refused). It comes before the viewers MyXterm looks for, gets only the address (no other options, never a password), and is checked again at every launch; the launch note names it. Empty: MyXterm looks for one. Connecting to macOS Screen Sharing: turn on \u{201c}VNC viewers may control screen with password\u{201d} on the Mac, or use a viewer that supports Apple\u{2019}s sign-in.",
+        synonyms: &[
+            "vnc",
+            "viewer",
+            "tigervnc",
+            "path",
+            "program",
+            "exe",
+            "screen sharing",
+            "external",
+        ],
+        needs: Needs::Reconnect,
+    },
     SettingDef {
         id: "rdp_clipboard",
         section: "Remote desktop",
@@ -491,6 +533,43 @@ pub(crate) const SETTINGS: [SettingDef; 41] = [
         help: "Copy and paste text between this computer and the remote session. Your text goes to the remote only when it asks while you are working in that tab; text the remote copies reaches your clipboard only right after you used the tab (otherwise \u{201c}Copy remote text\u{201d} appears). PROD hosts get your text only when you paste, and multi-line text needs a second paste press. On macOS, \u{2318}C, \u{2318}X and \u{2318}V are sent as Ctrl. Files (not for PROD hosts): files the remote copies appear as \u{201c}Save N remote files\u{2026}\u{201d} and download only when you choose a folder, never replacing a file; your files go over with \u{201c}Send files\u{2026}\u{201d}, by dropping them on the desktop, or by pasting files copied in Finder or Explorer, and are taken off the remote clipboard when you leave the tab. Folders: not yet.",
         synonyms: &["clipboard", "copy", "paste", "rdp", "remote desktop"],
         needs: Needs::Reconnect,
+    },
+    // Issue #356.
+    SettingDef {
+        id: "plus_opens",
+        section: "Workspaces",
+        label: "New tab button (+)",
+        help: "What a click on \u{201c}+\u{201d} in the tab strip opens: a local terminal, New session\u{2026}, Connect\u{2026} (pick a host), or one saved session, chosen below from the sessions you opened recently (an open one is shown, not opened twice). A right click on \u{201c}+\u{201d}, or the arrow next to it, offers all of these and your recent saved sessions, whatever this says.",
+        synonyms: &[
+            "plus",
+            "+",
+            "new tab",
+            "tab strip",
+            "button",
+            "default",
+            "open",
+            "saved session",
+        ],
+        needs: Needs::Now,
+    },
+    // Issue #358.
+    SettingDef {
+        id: "tab_width",
+        section: "Workspaces",
+        label: "Tab width",
+        help: "How wide a tab in the strip can be. Wide fits long session names; Compact fits more tabs and shows the PROD label as a coloured dot (the tab\u{2019}s PROD colour and the identity strip above the terminal stay as they are). Hover a tab for its full name.",
+        synonyms: &[
+            "tab",
+            "width",
+            "narrow",
+            "wide",
+            "compact",
+            "long names",
+            "dot",
+            "label",
+            "environment",
+        ],
+        needs: Needs::Now,
     },
     // WS-001 / SESS-102 (WORKSPACES_R1): PROD never connects by itself; that is not a setting.
     SettingDef {
@@ -625,6 +704,7 @@ impl Workspace {
             self.settings_search = Some(input);
         }
         self.ensure_edit_with_input(cx);
+        self.ensure_vnc_viewer_input(cx);
         if self.log_inputs.is_none() {
             let placeholder = crate::app_settings::default_log_folder()
                 .map(|p| p.display().to_string())
@@ -710,8 +790,11 @@ impl Workspace {
             "lock_arrangement" => self.tree.locked != d.lock_arrangement,
             "rdp_client" => self.rdp_client != d.rdp_client,
             "vnc_client" => self.vnc_client != d.vnc_client,
+            "vnc_viewer" => crate::remote_desktop::vnc_viewer() != d.vnc_viewer,
             "rdp_clipboard" => self.rdp_clipboard != d.rdp_clipboard,
             "restore_last_session" => self.restore_last != d.restore_last_session,
+            "plus_opens" => self.plus_opens != d.plus_opens || self.plus_session != d.plus_session,
+            "tab_width" => self.tab_width != d.tab_width,
             "option_as_meta" => self.option_as_meta != d.option_as_meta,
             "connect_restored" => self.connect_restored != d.connect_restored,
             "open_many_cold" => self.open_many_cold != d.open_many_cold,
@@ -733,6 +816,12 @@ impl Workspace {
             "files_edit_with" => self.reset_edit_with(&d.files_edit_with, cx),
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
+            "vnc_viewer" => {
+                crate::remote_desktop::set_vnc_viewer(&d.vnc_viewer);
+                if let Some(i) = self.vnc_viewer_input.clone() {
+                    i.update(cx, |i, cx| i.set_text(&d.vnc_viewer, cx));
+                }
+            }
             "copy_on_select" => {
                 self.copy_on_select = d.copy_on_select;
                 crate::terminal_view::set_copy_on_select(self.copy_on_select);
@@ -782,6 +871,11 @@ impl Workspace {
                 window.refresh();
             }
             "recent" => self.recent.clear(),
+            "plus_opens" => {
+                self.plus_opens = d.plus_opens;
+                self.plus_session = d.plus_session;
+            }
+            "tab_width" => self.tab_width = d.tab_width,
             "log_sessions" => self.log_settings.enabled = d.logging.enabled,
             "log_folder" | "log_template" => {
                 let folder = id == "log_folder";
@@ -1069,7 +1163,7 @@ impl Workspace {
             "mouse_paste" => self
                 .segments(
                     "set-mouse-paste",
-                    &["Off", "Right click", "Middle click", "Both"],
+                    &MOUSE_PASTE_LABELS,
                     crate::app_settings::MousePaste::ALL
                         .iter()
                         .position(|c| *c == self.mouse_paste)
@@ -1236,6 +1330,26 @@ impl Workspace {
                     |ws, _, cx| ws.toggle_tree_lock(cx),
                 )
                 .into_any_element(),
+            "plus_opens" => self
+                .plus_opens_control(locked.is_none(), cx)
+                .into_any_element(),
+            "vnc_viewer" => self.vnc_viewer_control(locked.is_none(), cx),
+            "tab_width" => {
+                use crate::app_settings::TabWidth;
+                let choice = TabWidth::ALL
+                    .iter()
+                    .position(|w| *w == self.tab_width)
+                    .unwrap_or(1);
+                self.segments(
+                    "set-tab-width",
+                    &TAB_WIDTH_LABELS,
+                    choice,
+                    locked.is_none(),
+                    cx,
+                    |ws, i| ws.tab_width = TabWidth::ALL.get(i).copied().unwrap_or_default(),
+                )
+                .into_any_element()
+            }
             "recent" => div()
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(format!("{} saved", self.recent.len()))
@@ -1618,11 +1732,189 @@ impl Workspace {
         track
     }
 
+    /// The VNC viewer program field (issue #362). Only a path that passes [`crate::remote_desktop::check_viewer`]
+    /// (or empty) is used and saved; while the text doesn't, the last good one stays and the row says why.
+    fn ensure_vnc_viewer_input(&mut self, cx: &mut Context<Self>) {
+        if self.vnc_viewer_input.is_some() {
+            return;
+        }
+        let placeholder = crate::platform::key(
+            "Empty: Screen Sharing",
+            if crate::platform::IS_WINDOWS {
+                "Empty: TigerVNC, RealVNC, TightVNC or UltraVNC if installed"
+            } else {
+                "Empty: vncviewer or Remmina from PATH"
+            },
+        );
+        let input = cx.new(|cx| {
+            TextInput::new(placeholder, &crate::remote_desktop::vnc_viewer(), cx)
+                .mono()
+                .first_line_paste()
+                .max_len(1024)
+        });
+        self._subs.push(cx.subscribe(
+            &input,
+            |ws, input, _: &crate::text_input::InputEvent, cx| {
+                let text = input.read(cx).text();
+                if crate::remote_desktop::check_viewer(
+                    &text,
+                    crate::remote_desktop::Os::current(),
+                    &crate::remote_desktop::is_regular_file,
+                )
+                .is_ok()
+                {
+                    crate::remote_desktop::set_vnc_viewer(&text);
+                    ws.save_settings();
+                }
+                cx.notify();
+            },
+        ));
+        self.vnc_viewer_input = Some(input);
+    }
+
+    /// The field and, below it, why the typed path isn't used. Locked by policy: the path as text, no field.
+    fn vnc_viewer_control(&self, enabled: bool, cx: &App) -> gpui::AnyElement {
+        let saved = crate::remote_desktop::vnc_viewer();
+        if !enabled {
+            return div()
+                .w(px(300.0))
+                .font_family(theme::MONO_FONT)
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(if saved.is_empty() {
+                    "Not set".to_string()
+                } else {
+                    saved
+                })
+                .into_any_element();
+        }
+        let typed = self
+            .vnc_viewer_input
+            .as_ref()
+            .map(|i| i.read(cx).text())
+            .unwrap_or_default();
+        let error = crate::remote_desktop::check_viewer(
+            &typed,
+            crate::remote_desktop::Os::current(),
+            &crate::remote_desktop::is_regular_file,
+        )
+        .err()
+        .map(|why| {
+            if saved.is_empty() {
+                format!("Not used: {why}.")
+            } else {
+                format!("Not used: {why}. Still using {saved}.")
+            }
+        });
+        div()
+            .w(px(300.0))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .children(self.vnc_viewer_input.clone())
+            .when_some(error, |d, e| {
+                d.child(
+                    div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::ERROR))
+                        .child(e),
+                )
+            })
+            .into_any_element()
+    }
+
+    /// The "New tab button (+)" row (issue #356): what "+" opens and, for a saved session, which one (from the
+    /// recent saved sessions, plus the chosen one if it isn't among them).
+    fn plus_opens_control(&self, enabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        use crate::app_settings::PlusOpens;
+        let choice = PlusOpens::ALL
+            .iter()
+            .position(|c| *c == self.plus_opens)
+            .unwrap_or(0);
+        let mut col = div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(px(6.0))
+            .child(self.segments(
+                "set-plus",
+                &PLUS_OPENS_LABELS,
+                choice,
+                enabled,
+                cx,
+                |ws, i| {
+                    ws.plus_opens = PlusOpens::ALL.get(i).copied().unwrap_or_default();
+                    // Choosing "Saved session" takes the newest recent one until another is picked.
+                    if ws.plus_opens == PlusOpens::Saved && ws.plus_session.is_none() {
+                        ws.plus_session = ws.plus_choices().first().cloned();
+                    }
+                },
+            ));
+        if self.plus_opens == PlusOpens::Saved {
+            let ids = self.plus_choices();
+            if ids.is_empty() {
+                col = col.child(
+                    div()
+                        .text_size(px(size::CAPTION))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child("Open a saved session once to choose it here. Until then \u{201c}+\u{201d} opens Connect\u{2026}."),
+                );
+            } else {
+                let names: Vec<gpui::SharedString> = ids
+                    .iter()
+                    .filter_map(|id| self.stored_session(id).map(|e| e.name.clone().into()))
+                    .collect();
+                let selected = ids
+                    .iter()
+                    .position(|id| self.plus_session.as_deref() == Some(id.as_str()))
+                    .unwrap_or(usize::MAX);
+                col = col.child(self.segments_of(
+                    "set-plus-session",
+                    names,
+                    selected,
+                    enabled,
+                    cx,
+                    |ws, i| ws.plus_session = ws.plus_choices().get(i).cloned(),
+                ));
+            }
+        }
+        col
+    }
+
+    /// The sessions the "+" setting can pick: the chosen one first when it is still saved but no longer recent, then
+    /// the recent saved sessions.
+    fn plus_choices(&self) -> Vec<String> {
+        let mut ids = self.plus_sessions();
+        if let Some(id) = self.plus_session.as_deref()
+            && self.stored_session(id).is_some()
+            && !ids.iter().any(|i| i == id)
+        {
+            ids.insert(0, id.to_string());
+        }
+        ids
+    }
+
     /// A segmented choice (like the theme picker); `pick` sets the setting, which is then saved.
     pub(super) fn segments(
         &self,
         group: &'static str,
         labels: &[&'static str],
+        selected: usize,
+        enabled: bool,
+        cx: &mut Context<Self>,
+        pick: fn(&mut Workspace, usize),
+    ) -> impl IntoElement {
+        let labels: Vec<gpui::SharedString> = labels
+            .iter()
+            .map(|l| gpui::SharedString::from(*l))
+            .collect();
+        self.segments_of(group, labels, selected, enabled, cx, pick)
+    }
+
+    /// [`Self::segments`] with labels made at run time (session names). `selected` past the end: none is.
+    pub(super) fn segments_of(
+        &self,
+        group: &'static str,
+        labels: Vec<gpui::SharedString>,
         selected: usize,
         enabled: bool,
         cx: &mut Context<Self>,
@@ -1637,7 +1929,7 @@ impl Workspace {
             .rounded(px(size::R_LG))
             .bg(c(theme::segment_track()))
             .when(!enabled, |d| d.opacity(0.45));
-        for (i, label) in labels.iter().enumerate() {
+        for (i, label) in labels.into_iter().enumerate() {
             let on = i == selected;
             track = track.child(
                 focusable(div().id((group, i)))
@@ -1667,7 +1959,7 @@ impl Workspace {
                             cx.notify();
                         }))
                     })
-                    .child(*label),
+                    .child(label),
             );
         }
         track
@@ -1721,7 +2013,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 41] = [
+const SETTING_RESET_IDS: [&str; 44] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -1756,7 +2048,10 @@ const SETTING_RESET_IDS: [&str; 41] = [
     "reset-tree-lock",
     "reset-rdp-tab",
     "reset-vnc-client",
+    "reset-vnc-viewer",
     "reset-rdp-clipboard",
+    "reset-plus",
+    "reset-tab-width",
     "reset-restore-last",
     "reset-connect-restored",
     "reset-open-cold",
@@ -1982,6 +2277,47 @@ mod tests {
             .map(|d| d.id)
             .collect();
         assert_eq!(restart, ["ui_font"]);
+    }
+
+    /// Issue #362 (Fable M10.1, M10.6): the VNC viewer program is one app-wide row that policy can lock, and it is set
+    /// only from Settings: no session file, import or other module calls `set_vnc_viewer`.
+    #[test]
+    fn the_vnc_viewer_program_is_app_wide_lockable_and_set_only_from_settings() {
+        let i = SETTINGS
+            .iter()
+            .position(|d| d.id == "vnc_viewer")
+            .expect("row");
+        assert_eq!(SETTINGS[i].section, "Remote desktop");
+        assert_eq!(SETTING_RESET_IDS[i], "reset-vnc-viewer");
+        let p = Policy {
+            origin: "policy test",
+            locked: vec![("vnc_viewer", "set by your administrator")],
+        };
+        assert!(p.lock_of("vnc_viewer").is_some());
+        let mut dirs = vec![std::path::PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src"
+        ))];
+        let mut callers = Vec::new();
+        while let Some(dir) = dirs.pop() {
+            for f in std::fs::read_dir(dir).expect("src").flatten() {
+                let path = f.path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs")
+                    && std::fs::read_to_string(&path)
+                        .unwrap_or_default()
+                        .contains("set_vnc_viewer(")
+                {
+                    callers.push(path.file_name().unwrap().to_string_lossy().into_owned());
+                }
+            }
+        }
+        callers.sort();
+        assert_eq!(
+            callers,
+            ["remote_desktop.rs", "settings_page.rs", "workspace.rs"]
+        );
     }
 
     /// APP-101: where the data is and what happens to passwords are found by what people type.

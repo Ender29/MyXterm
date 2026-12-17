@@ -229,6 +229,99 @@ pub fn rdp_file_bytes(os: Os, content: &str) -> Vec<u8> {
     b
 }
 
+/// Settings › Remote desktop › VNC viewer program (issue #362, Fable M10): the full path of a VNC viewer to use instead
+/// of the ones MyXterm looks for (a portable TigerVNC, for example). App-wide only, set from Settings: never from a
+/// session file or an import. Empty: look for one as before.
+static VNC_VIEWER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// Sets the VNC viewer program (see [`VNC_VIEWER`]); only a path [`check_viewer`] accepts, or empty.
+pub(crate) fn set_vnc_viewer(path: &str) {
+    *VNC_VIEWER.lock().unwrap_or_else(|e| e.into_inner()) = path.trim().to_string();
+}
+
+/// The VNC viewer program from Settings; empty when none is set.
+pub(crate) fn vnc_viewer() -> String {
+    VNC_VIEWER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Whether `path` is an existing regular file (links followed), on this machine.
+pub(crate) fn is_regular_file(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| m.is_file())
+}
+
+/// Checks a VNC viewer program path (Fable M10): absolute, an existing regular file, and on Windows a `.exe` (never a
+/// `.bat`, `.cmd`, `.ps1` or `.lnk`: those run through another program). No arguments: MyXterm gives the viewer only
+/// the address. `Ok(None)`: empty, look for a viewer as before.
+pub(crate) fn check_viewer(
+    text: &str,
+    os: Os,
+    regular_file: &dyn Fn(&Path) -> bool,
+) -> Result<Option<PathBuf>, String> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    if text.chars().any(|c| c.is_control() || invisible(c)) {
+        return Err("the path has a control or invisible character".into());
+    }
+    let absolute = match os {
+        Os::Windows => {
+            let b = text.as_bytes();
+            b.len() > 3
+                && b[0].is_ascii_alphabetic()
+                && b[1] == b':'
+                && matches!(b[2], b'\\' | b'/')
+        }
+        Os::Mac | Os::Linux => text.starts_with('/'),
+    };
+    if !absolute {
+        return Err(match os {
+            Os::Windows => {
+                "give the full path, starting with the drive (C:\\…\\vncviewer.exe)".into()
+            }
+            _ => "give the full path, starting with /".into(),
+        });
+    }
+    if os == Os::Windows
+        && !Path::new(text)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+    {
+        return Err("on Windows the viewer must be an .exe program".into());
+    }
+    let path = PathBuf::from(text);
+    if !regular_file(&path) {
+        return Err(match os {
+            Os::Mac => "no program at that path (for an app, choose the program in its Contents/MacOS folder)".into(),
+            _ => "no program at that path".into(),
+        });
+    }
+    Ok(Some(path))
+}
+
+/// The launch of the VNC viewer program from Settings: checked again now (Fable M10.3), given the address only, and
+/// named with its path in the launch note (M10.5). Never a password.
+fn custom_vnc_viewer(os: Os, t: &Target, text: &str, probe: &Probe) -> Result<Launch, String> {
+    let program = check_viewer(text, os, probe.regular_file)
+        .map_err(|why| {
+            format!("the VNC viewer program in Settings can't be used: {why}. Change it in Settings › Remote desktop.")
+        })?
+        .ok_or_else(|| no_client(os, t.protocol))?;
+    let address = t.vnc_address();
+    // `target` already refuses a host that starts with `-`; checked here too, so it can never be read as an option.
+    if address.starts_with('-') {
+        return Err(format!("invalid host `{}`", t.host));
+    }
+    Ok(Launch {
+        client: format!("the VNC viewer from Settings ({})", program.display()),
+        program,
+        args: vec![address],
+        rdp_file: None,
+        hands_off: false,
+    })
+}
+
 /// What [`plan`] may look at: lookups are injected so the plan is pure and testable for every OS.
 pub struct Probe<'a> {
     /// A program on `PATH` (or the usual install dirs); `name` without `.exe`.
@@ -241,6 +334,10 @@ pub struct Probe<'a> {
     pub system32: Option<PathBuf>,
     /// macOS application folders (`/Applications`, `~/Applications`).
     pub app_dirs: Vec<PathBuf>,
+    /// Settings › VNC viewer program as set (empty: none), checked by [`plan`] at every launch.
+    pub vnc_viewer: String,
+    /// Whether a path is an existing regular file.
+    pub regular_file: &'a dyn Fn(&Path) -> bool,
 }
 
 impl Probe<'static> {
@@ -259,6 +356,8 @@ impl Probe<'static> {
             program_files: crate::platform::program_files(),
             system32: crate::platform::system32(),
             app_dirs,
+            vnc_viewer: vnc_viewer(),
+            regular_file: &is_regular_file,
         }
     }
 }
@@ -359,6 +458,9 @@ pub fn rdp_client_available(os: Os, probe: &Probe) -> bool {
 
 /// Picks the client and builds its argument vector. `rdp_path` is where the caller will write the `.rdp` file.
 pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch, String> {
+    if t.protocol == Protocol::Vnc && !probe.vnc_viewer.trim().is_empty() {
+        return custom_vnc_viewer(os, t, &probe.vnc_viewer, probe);
+    }
     let open = PathBuf::from("/usr/bin/open");
     match (os, t.protocol) {
         (Os::Mac, Protocol::Rdp) => {
@@ -1187,7 +1289,113 @@ mod tests {
             program_files: vec![PathBuf::from("C:\\Program Files")],
             system32: Some(PathBuf::from("C:\\Windows\\System32")),
             app_dirs: vec![PathBuf::from("/Applications")],
+            vnc_viewer: String::new(),
+            regular_file: &file_no,
         }
+    }
+
+    fn file_yes(_: &Path) -> bool {
+        true
+    }
+
+    fn file_no(_: &Path) -> bool {
+        false
+    }
+
+    /// Issue #362 (Fable M10.3): the viewer path is absolute, an existing regular file, and on Windows an `.exe` only.
+    #[test]
+    fn a_vnc_viewer_path_must_be_an_absolute_existing_program() {
+        let (yes, no) = (file_yes, file_no);
+        assert_eq!(
+            check_viewer("  ", Os::Windows, &no),
+            Ok(None),
+            "empty: as before"
+        );
+        assert_eq!(
+            check_viewer("C:\\Tools\\TigerVNC\\vncviewer.exe", Os::Windows, &yes),
+            Ok(Some(PathBuf::from("C:\\Tools\\TigerVNC\\vncviewer.exe")))
+        );
+        assert!(check_viewer("D:/portable/VNCVIEWER.EXE", Os::Windows, &yes).is_ok());
+        for bad in [
+            "C:\\Tools\\viewer.bat",
+            "C:\\Tools\\viewer.cmd",
+            "C:\\Tools\\viewer.ps1",
+            "C:\\Users\\me\\Desktop\\VNC.lnk",
+            "C:\\Tools\\vncviewer",
+            "vncviewer.exe",
+            "Tools\\vncviewer.exe",
+            "\\\\server\\share\\vncviewer.exe",
+            "C:\\Tools\\vnc\nviewer.exe",
+        ] {
+            assert!(check_viewer(bad, Os::Windows, &yes).is_err(), "{bad:?}");
+        }
+        assert!(
+            check_viewer("C:\\Tools\\vncviewer.exe", Os::Windows, &no).is_err(),
+            "must exist"
+        );
+        assert!(check_viewer("/opt/tigervnc/bin/vncviewer", Os::Linux, &yes).is_ok());
+        assert!(check_viewer("bin/vncviewer", Os::Linux, &yes).is_err());
+        assert!(check_viewer("~/vncviewer", Os::Mac, &yes).is_err());
+        assert!(check_viewer("/Applications/TigerVNC.app", Os::Mac, &no).is_err());
+        // A directory is not a regular file on the real machine.
+        assert!(!is_regular_file(&std::env::temp_dir()));
+    }
+
+    /// Issue #362 (Fable M10): the viewer from Settings comes before every other viewer, gets the address only (never
+    /// an option, never a password), is checked again at launch, and the launch note names it with its path.
+    #[test]
+    fn the_vnc_viewer_from_settings_is_used_checked_and_named() {
+        let tiger = |n: &str| (n == "vncviewer").then(|| PathBuf::from("/usr/bin/vncviewer"));
+        let exists = |_: &Path| true;
+        let mut t = rdp("vnc-lab.example", Some("ops"));
+        t.protocol = Protocol::Vnc;
+        t.port = 5901;
+        for (os, path) in [
+            (Os::Windows, "C:\\Portable\\TigerVNC\\vncviewer.exe"),
+            (Os::Linux, "/opt/tigervnc/vncviewer"),
+            (Os::Mac, "/Users/me/bin/vncviewer"),
+        ] {
+            let mut p = probe(&tiger, &exists);
+            p.vnc_viewer = path.into();
+            p.regular_file = &file_yes;
+            let l = plan(os, &t, &p, Path::new("x")).expect("custom viewer");
+            assert_eq!(l.program, PathBuf::from(path), "{os:?}");
+            assert_eq!(l.args, ["vnc-lab.example::5901"], "{os:?}");
+            assert!(l.client.contains(path), "the note names it: {}", l.client);
+            assert!(!l.hands_off && l.rdp_file.is_none());
+            assert_clean(&l);
+            // Gone since it was set: refused with the reason, never another viewer in its place.
+            p.regular_file = &file_no;
+            let err = plan(os, &t, &p, Path::new("x")).expect_err("checked at launch");
+            assert!(err.contains("VNC viewer program in Settings"), "{err}");
+        }
+        // RDP never uses it.
+        let mstsc = |p: &Path| p.ends_with("mstsc.exe");
+        let none = |_: &str| None;
+        let mut p = probe(&none, &mstsc);
+        p.vnc_viewer = "C:\\Portable\\vncviewer.exe".into();
+        p.regular_file = &file_yes;
+        let l = plan(
+            Os::Windows,
+            &rdp("win01.example", None),
+            &p,
+            Path::new("x.rdp"),
+        )
+        .expect("rdp");
+        assert!(l.program.ends_with("mstsc.exe"));
+        // The host and user that could become arguments keep their checks (M10.4): no leading `-`.
+        let mut e = myxterm_sessions::entry("x", "-via=evil", None, None);
+        e.kind = Kind::Vnc;
+        assert!(target(&e).is_err());
+        e.host = "vnc-lab.example".into();
+        e.user = Some("-via".into());
+        assert!(target(&e).is_err());
+        let mut odd = t.clone();
+        odd.host = "-via".into();
+        let mut p = probe(&tiger, &exists);
+        p.vnc_viewer = "/opt/tigervnc/vncviewer".into();
+        p.regular_file = &file_yes;
+        assert!(plan(Os::Linux, &odd, &p, Path::new("x")).is_err());
     }
 
     const SECRET: &str = "hunter2-Secret!";

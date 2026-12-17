@@ -12,6 +12,9 @@ license.workspace = true
 memchr = "2"
 # Pinned (design review OSC8_OSC133_R1 S10): the PTY tap parses inside alacritty 0.26's pty_read (lease-only during read).
 alacritty_terminal = "=0.26.0"
+# Issue #360: whether the local shell this session started runs elevated (the ADMIN class). Its own crate: the only
+# unsafe is that token read.
+myxterm-elevation = { path = "../elevation" }
 
 [target.'cfg(unix)'.dependencies]
 # The PTY tap that lets the OSC 7 watcher see output before the parser: its own crate, the only unsafe forwarding.

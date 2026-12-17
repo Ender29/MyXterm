@@ -116,6 +116,8 @@ pub(crate) enum Action {
     Connect,
     /// The tab closed last comes back: local shells start, a remote session comes back not connected (its card).
     ReopenClosed,
+    /// The "+" menu (issue #356): the recent saved session at this place in the list the menu was opened with.
+    OpenSaved(u8),
 }
 
 impl Action {
@@ -490,6 +492,33 @@ pub(crate) fn strip_rows(closed: usize) -> Vec<Row> {
     ]
 }
 
+/// How many recent saved sessions the "+" menu lists.
+pub(crate) const PLUS_RECENT_MAX: usize = 8;
+
+/// The access keys of the "+" menu's sessions, in order.
+const PLUS_KEYS: [&str; PLUS_RECENT_MAX] = ["1", "2", "3", "4", "5", "6", "7", "8"];
+
+/// Why a session row of the "+" menu is greyed.
+pub(crate) const NO_LONGER_SAVED: &str = "This session is no longer saved";
+
+/// The "+" menu (right click on "+", or its arrow; issue #356): the three ways to open a tab, then the recent saved
+/// sessions, newest first, with keys 1-8. `sessions`: each one's name, `None` when it is gone since (greyed).
+pub(crate) fn plus_rows(sessions: &[Option<String>]) -> Vec<Row> {
+    let mut out = strip_rows(0);
+    out.retain(|r| r.action != Action::ReopenClosed);
+    for (i, (name, k)) in sessions.iter().zip(PLUS_KEYS).enumerate() {
+        let n = u8::try_from(i).unwrap_or(u8::MAX);
+        out.push(match name {
+            Some(name) => row(Action::OpenSaved(n), name.clone(), k, 2),
+            None => Row {
+                enabled: Err(NO_LONGER_SAVED),
+                ..row(Action::OpenSaved(n), "(deleted session)", k, 2)
+            },
+        });
+    }
+    out
+}
+
 /// The enabled row whose access key is `k` (a plain letter, no modifiers).
 pub(crate) fn action_for_key(rows: &[Row], k: &str) -> Option<Action> {
     rows.iter()
@@ -641,6 +670,41 @@ pub(crate) fn host_only(address: &str) -> String {
     match a.rsplit_once(':') {
         Some((h, p)) if !h.contains(':') && p.parse::<u16>().is_ok() => h.to_string(),
         _ => a.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod plus_tests {
+    use super::*;
+
+    /// Issue #356: the "+" menu has the three ways to open a tab and at most eight recent sessions, keyed 1-8; a
+    /// session deleted since is greyed with the reason, and its key does nothing.
+    #[test]
+    fn the_plus_menu_lists_the_commands_and_up_to_eight_sessions() {
+        let none = plus_rows(&[]);
+        assert_eq!(
+            none.iter().map(|r| r.action).collect::<Vec<_>>(),
+            [Action::NewLocal, Action::NewSession, Action::Connect]
+        );
+        let names: Vec<Option<String>> = (0..12).map(|i| Some(format!("host-{i}"))).collect();
+        let rows = plus_rows(&names);
+        assert_eq!(rows.len(), 3 + PLUS_RECENT_MAX);
+        assert_eq!(rows[3].label, "host-0");
+        assert_eq!(rows[3].key, "1");
+        assert_eq!(rows[10].label, "host-7");
+        assert_eq!(rows[10].key, "8");
+        assert!(rows[3..].iter().all(|r| r.group == 2));
+        assert_eq!(action_for_key(&rows, "8"), Some(Action::OpenSaved(7)));
+        assert_eq!(action_for_key(&rows, "t"), Some(Action::NewLocal));
+        let gone = plus_rows(&[Some("a".into()), None]);
+        assert_eq!(gone[4].enabled, Err(NO_LONGER_SAVED));
+        assert_eq!(action_for_key(&gone, "2"), None);
+        assert_eq!(action_for_key(&gone, "1"), Some(Action::OpenSaved(0)));
+        // Access keys stay unique.
+        let mut keys: Vec<&str> = rows.iter().map(|r| r.key).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), rows.len());
     }
 }
 

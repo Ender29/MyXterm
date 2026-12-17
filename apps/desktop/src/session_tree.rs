@@ -8,7 +8,7 @@
 //!
 //! Pure data: no GPUI, so the 10k-session benchmark (`benchmarks/tree-index`) compiles this file as is.
 
-use myxterm_sessions::Entry;
+use myxterm_sessions::{Entry, Kind};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
@@ -102,6 +102,9 @@ pub struct Index {
     pub root_sessions: Vec<u32>,
     /// Favorites (indices into entries), natural order.
     pub favorites: Vec<u32>,
+    /// Saved local shells (indices into entries), natural order: listed under Local too, wherever their folder is
+    /// (issue #361).
+    pub local: Vec<u32>,
     /// Imported entries, natural order.
     pub imported: Vec<u32>,
     hay: Vec<String>,
@@ -133,6 +136,9 @@ impl Index {
             if e.favorite {
                 ix.favorites.push(i as u32);
             }
+            if e.kind == Kind::Local {
+                ix.local.push(i as u32);
+            }
         }
         let by_name = |list: &mut Vec<u32>, of: &[Entry]| {
             list.sort_by(|a, b| natural_cmp(&of[*a as usize].name, &of[*b as usize].name))
@@ -148,6 +154,7 @@ impl Index {
         };
         in_folder(&mut ix.root_sessions, entries);
         by_name(&mut ix.favorites, entries);
+        by_name(&mut ix.local, entries);
         for f in &mut ix.folders {
             in_folder(&mut f.sessions, entries);
         }
@@ -273,6 +280,10 @@ pub enum Row {
     Favorite {
         entry: u32,
     },
+    /// A saved local shell's copy in the Local group (issue #361); the session itself stays in its folder.
+    LocalSaved {
+        entry: u32,
+    },
     SshConfig {
         entry: u32,
     },
@@ -289,6 +300,8 @@ pub enum Key {
     Session(String),
     /// The same session's copy in the Favorites group (a separate row for the cursor).
     Favorite(String),
+    /// The same session's copy in the Local group (issue #361).
+    LocalSaved(String),
     SshConfig(String),
     Folder(Vec<String>),
 }
@@ -297,7 +310,7 @@ pub enum Key {
 pub struct ViewOpts<'a> {
     pub filter: &'a str,
     pub collapsed: &'a HashSet<Vec<String>>,
-    /// The Local group matches the filter.
+    /// The default local shell matches the filter (saved local shells are filtered like any session).
     pub local: bool,
     /// Where an inline "new folder" row goes (the parent path; empty = top level).
     pub new_folder_in: Option<&'a [String]>,
@@ -316,24 +329,32 @@ fn hit(hay: &str, words: &[String]) -> bool {
     words.iter().all(|w| hay.contains(w.as_str()))
 }
 
-/// The visible rows: Local, Favorites, Saved (the folder tree), `~/.ssh/config`.
+/// The visible rows: Local (the default shell, then saved local shells), Favorites, Saved (the folder tree),
+/// `~/.ssh/config`.
 ///
 /// While filtering, matching sessions show under their ancestor folders, every folder on the way is expanded for
 /// the duration of the filter (the saved collapse state is untouched), and folders without a match are hidden.
 pub fn rows(ix: &Index, o: &ViewOpts<'_>) -> Vec<Row> {
     let w = words(o.filter);
     let filtering = !w.is_empty();
-    let mut out = Vec::with_capacity(ix.hay.len() + ix.folders.len() + 8);
-    if o.local {
-        out.push(Row::Group(Group::Local, 0));
-        out.push(Row::Local);
-    }
+    let mut out = Vec::with_capacity(ix.hay.len() + ix.local.len() + ix.folders.len() + 8);
     let matched: Vec<bool> = if filtering {
         ix.hay.iter().map(|h| hit(h, &w)).collect()
     } else {
         Vec::new()
     };
     let is_hit = |e: u32| !filtering || matched[e as usize];
+    // Issue #361: saved local shells are listed under Local as well as in their folder, so they are found where a
+    // local shell is looked for.
+    let locals = ix.local.iter().copied().filter(|e| is_hit(*e));
+    let local_count = locals.clone().count() as u32;
+    if o.local || local_count > 0 {
+        out.push(Row::Group(Group::Local, local_count + u32::from(o.local)));
+        if o.local {
+            out.push(Row::Local);
+        }
+        out.extend(locals.map(|entry| Row::LocalSaved { entry }));
+    }
     let favs: Vec<u32> = ix
         .favorites
         .iter()
@@ -440,6 +461,7 @@ pub fn key_of(row: &Row, ix: &Index, entries: &[Entry], imported: &[Entry]) -> O
         Row::Folder { folder, .. } => Key::Folder(ix.folders[folder as usize].path.clone()),
         Row::Session { entry, .. } => Key::Session(entries.get(entry as usize)?.id.clone()),
         Row::Favorite { entry } => Key::Favorite(entries.get(entry as usize)?.id.clone()),
+        Row::LocalSaved { entry } => Key::LocalSaved(entries.get(entry as usize)?.id.clone()),
         Row::SshConfig { entry } => Key::SshConfig(imported.get(entry as usize)?.id.clone()),
         Row::Group(..) | Row::NewFolder { .. } => return None,
     })
@@ -457,12 +479,27 @@ pub fn row_is(row: &Row, key: &Key, ix: &Index, entries: &[Entry], imported: &[E
             id_at(entries, *entry) == Some(id.as_str())
         }
         (Row::Favorite { entry }, Key::Favorite(id)) => id_at(entries, *entry) == Some(id.as_str()),
+        (Row::LocalSaved { entry }, Key::LocalSaved(id)) => {
+            id_at(entries, *entry) == Some(id.as_str())
+        }
         (Row::SshConfig { entry }, Key::SshConfig(id)) => {
             id_at(imported, *entry) == Some(id.as_str())
         }
         _ => false,
     }
 }
+
+/// Whether `row` belongs to the Local group (its header, the default shell, a saved local shell's copy). Local is a
+/// list, not a folder: nothing is dropped there (issue #361).
+pub fn in_local_group(row: &Row) -> bool {
+    matches!(
+        row,
+        Row::Group(Group::Local, _) | Row::Local | Row::LocalSaved { .. }
+    )
+}
+
+/// What a drag over the Local group says instead of a destination (issue #361): never a silent refusal.
+pub const LOCAL_DROP_HINT: &str = "Local isn't a folder: saved local shells are listed here on their own. Drop on Saved or a folder to move.";
 
 /// Whether the row can hold the keyboard cursor (headers and the edit row can't).
 pub fn selectable(row: &Row) -> bool {
@@ -926,5 +963,101 @@ mod tests {
             prod: _,
             subfolders: _,
         } = dc;
+    }
+
+    fn local(name: &str, folder: &[&str]) -> Entry {
+        let mut x = e(name, folder);
+        x.kind = Kind::Local;
+        x.host.clear();
+        x
+    }
+
+    fn local_view(ix: &Index, filter: &str, default_shell: bool) -> Vec<Row> {
+        rows(
+            ix,
+            &ViewOpts {
+                filter,
+                collapsed: &HashSet::new(),
+                local: default_shell,
+                new_folder_in: None,
+            },
+        )
+    }
+
+    /// Issue #361: a saved local shell is listed under Local (after the default shell, by name) and stays in its
+    /// folder under Saved; SSH sessions are not listed under Local.
+    #[test]
+    fn saved_local_shells_are_listed_under_local_and_in_their_folder() {
+        let entries = vec![
+            e("core-sw", &["DC"]),
+            local("pwsh", &["Shells"]),
+            local("cmd", &[]),
+        ];
+        let ix = Index::build(&entries, &folders_of(&entries, &[]), &[]);
+        let r = local_view(&ix, "", true);
+        assert_eq!(
+            &r[..4],
+            [
+                Row::Group(Group::Local, 3),
+                Row::Local,
+                Row::LocalSaved { entry: 2 },
+                Row::LocalSaved { entry: 1 },
+            ]
+        );
+        assert_eq!(r[4], Row::Group(Group::Saved, 3));
+        assert_eq!(
+            render(&ix, &entries, &r),
+            ["DC/", "  core-sw", "Shells/", "  pwsh", "cmd"],
+            "still in Saved, so folders keep working"
+        );
+        assert!(r[..4].iter().all(in_local_group));
+        assert!(!r[4..].iter().any(in_local_group));
+    }
+
+    /// The Local copy is its own row for the cursor and the selection, like the Favorites copy.
+    #[test]
+    fn a_local_copy_is_a_separate_key() {
+        let entries = vec![local("cmd", &["Shells"])];
+        let ix = Index::build(&entries, &folders_of(&entries, &[]), &[]);
+        let r = local_view(&ix, "", true);
+        let keys: Vec<Key> = r
+            .iter()
+            .filter_map(|r| key_of(r, &ix, &entries, &[]))
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                Key::Local,
+                Key::LocalSaved("id-cmd".into()),
+                Key::Folder(path(&["Shells"])),
+                Key::Session("id-cmd".into()),
+            ]
+        );
+        let k = Key::LocalSaved("id-cmd".into());
+        assert!(row_is(&r[2], &k, &ix, &entries, &[]));
+        assert!(!row_is(&r[5], &k, &ix, &entries, &[]), "the folder copy");
+        assert!(selectable(&r[2]));
+        assert_eq!(tree_depth(&r[2]), None, "outside the Saved tree");
+    }
+
+    /// While filtering, a matching saved local shell keeps the Local group even when the default shell does not
+    /// match; with no match anywhere in Local the group is gone.
+    #[test]
+    fn filtering_keeps_local_for_a_matching_saved_shell() {
+        let entries = vec![local("wsl-ubuntu", &[]), e("core-sw", &[])];
+        let ix = Index::build(&entries, &folders_of(&entries, &[]), &[]);
+        let r = local_view(&ix, "ubuntu", false);
+        assert_eq!(
+            &r[..2],
+            [Row::Group(Group::Local, 1), Row::LocalSaved { entry: 0 }]
+        );
+        let r = local_view(&ix, "core", false);
+        assert!(!r.iter().any(in_local_group), "{r:?}");
+        // No saved local shells: Local is the default shell only, as before.
+        let ix = Index::build(&entries[1..], &[], &[]);
+        assert_eq!(
+            &local_view(&ix, "", true)[..2],
+            [Row::Group(Group::Local, 1), Row::Local]
+        );
     }
 }

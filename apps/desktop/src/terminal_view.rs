@@ -21,8 +21,8 @@ use gpui::{
 use myxterm_sshterm::{Note, NoteAction, NoteLevel};
 use myxterm_terminal::mouse::{self, MouseMode};
 use myxterm_terminal::{
-    Command, LinkAction, LinkHit, Notice, NoticeInbox, NoticeSet, Palette, SelectKind, Session,
-    Size, Snapshot, StreamSpec, Why,
+    CellSide, Command, LinkAction, LinkHit, Notice, NoticeInbox, NoticeSet, Palette, SelectKind,
+    Session, Size, Snapshot, StreamSpec, Why,
 };
 use unicode_width::UnicodeWidthChar;
 
@@ -502,6 +502,9 @@ pub struct TerminalView {
     drawn_frames: Vec<((u16, u16), (u16, u16))>,
     /// Multi-input: report typed bytes and pastes as events so the workspace can mirror them.
     broadcast: bool,
+    /// Tests: the ADMIN class as a fake token would give it (the token is never read off Windows).
+    #[cfg(test)]
+    admin_override: Option<bool>,
     /// Padding from the last layout, grown by up to a device pixel so the grid starts on one (issue #277).
     pad: (Pixels, Pixels),
     /// The plain device-pixel-snapped padding the grid fit uses ([`grid_dims`], [`Self::cols_at`]). The grid may then
@@ -804,6 +807,8 @@ struct PendingPaste {
     preview: crate::paste_guard::Preview,
     /// Asked because the pane is PROD (a line break in any paste).
     prod: bool,
+    /// The pane is ADMIN (issue #360): the same strict rule as PROD, and the card says so.
+    admin: bool,
     /// Mirrored here by multi-input from another pane.
     mirrored: bool,
 }
@@ -955,6 +960,8 @@ impl TerminalView {
             #[cfg(test)]
             drawn_frames: Vec::new(),
             broadcast: false,
+            #[cfg(test)]
+            admin_override: None,
             pad: (px(PAD_X), px(PAD_Y)),
             fit_pad: (px(PAD_X), px(PAD_Y)),
             find: None,
@@ -1634,6 +1641,39 @@ impl TerminalView {
         self.exited
     }
 
+    /// Whether this pane is ADMIN (issue #360): a local shell whose own token was elevated (or unreadable) when it
+    /// started. Read from the session, so a restarted shell answers for its new process.
+    pub fn admin(&self) -> bool {
+        #[cfg(test)]
+        if let Some(admin) = self.admin_override {
+            return admin;
+        }
+        crate::admin::pane_admin(
+            matches!(self.identity, Identity::Local { .. }),
+            self.session.shell_token(),
+        )
+    }
+
+    /// Tests: what a fake token says about this pane.
+    #[cfg(test)]
+    pub(crate) fn set_admin_for_test(&mut self, admin: bool) {
+        self.admin_override = Some(admin);
+    }
+
+    /// Tests: a paste as ⌘V / Ctrl+Shift+V or a mouse paste makes it (all go through `paste_text`).
+    #[cfg(test)]
+    pub(crate) fn paste_for_test(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.paste_text(Some(text.to_string()), cx);
+    }
+
+    /// Tests: the paste waiting on the card: (text, PROD, ADMIN).
+    #[cfg(test)]
+    pub(crate) fn pending_paste_for_test(&self) -> Option<(String, bool, bool)> {
+        self.pending_paste
+            .as_ref()
+            .map(|p| (p.text.clone(), p.prod, p.admin))
+    }
+
     /// The shell's process id when this is a live local shell (for the idle check at close, S3.01).
     pub fn local_shell_pid(&self) -> Option<u32> {
         if self.exited || !matches!(self.identity, Identity::Local { .. }) {
@@ -1657,20 +1697,24 @@ impl TerminalView {
         cx.notify();
     }
 
-    /// A paste mirrored from another pane (multi-input), confirmed there by that pane's rules. A PROD pane asks again
-    /// for anything its own guard would ask for (BUG-021): a non-PROD source never asks for one line ending in Enter.
+    /// A paste mirrored from another pane (multi-input), confirmed there by that pane's rules. A PROD or ADMIN pane
+    /// asks again for anything its own guard would ask for (BUG-021, issue #360): a plain source never asks for one
+    /// line ending in Enter.
     pub fn send_paste(&mut self, text: &str, cx: &mut Context<Self>) {
         if self.exited || self.input_blocked(cx) {
             return;
         }
         let prod = self.link.prod();
+        let admin = self.admin();
+        let strict = crate::admin::strict_paste(prod, admin);
         let check = crate::paste_guard::check(text);
-        if prod && check.needs_confirm(true) {
+        if strict && check.needs_confirm(strict) {
             self.pending_paste = Some(PendingPaste {
                 text: text.to_string(),
                 preview: crate::paste_guard::preview(text),
                 check,
                 prod,
+                admin,
                 mirrored: true,
             });
             cx.emit(TerminalEvent::Attention);
@@ -1964,11 +2008,15 @@ impl TerminalView {
         Some(((w / cell) + 1e-3).floor().clamp(2.0, 1000.0) as u16)
     }
 
-    fn cell_at(&self, pos: Point<Pixels>) -> (u16, u16) {
-        let Some(b) = self.bounds else { return (0, 0) };
-        let x = (f32::from(pos.x - b.origin.x - self.pad.0)) / f32::from(self.cell.0);
+    /// The cell under a window position (col, row) and the half of it the pointer is over (issue #365: a selection
+    /// end takes a cell in or leaves it out by that half). Left of the grid it is the first cell's left half.
+    fn cell_at(&self, pos: Point<Pixels>) -> (u16, u16, CellSide) {
+        let Some(b) = self.bounds else {
+            return (0, 0, CellSide::Left);
+        };
+        let x = ((f32::from(pos.x - b.origin.x - self.pad.0)) / f32::from(self.cell.0)).max(0.0);
         let y = (f32::from(pos.y - b.origin.y - self.pad.1)) / f32::from(self.cell.1);
-        (x.max(0.0) as u16, y.max(0.0) as u16)
+        (x as u16, y.max(0.0) as u16, CellSide::at(x.fract()))
     }
 
     fn key_down(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -2192,7 +2240,7 @@ impl TerminalView {
         if self.mouse_press(mouse::Button::Left, ev, was_focused, window, cx) {
             return;
         }
-        let (col, row) = self.cell_at(ev.position);
+        let (col, row, _) = self.cell_at(ev.position);
         // ⌘-click (Ctrl-click on Windows/Linux): an OSC 8 link goes through the scheme policy (TERM-008); a plain web
         // address gets the link card first and opens in the browser on Enter (TERM-107, S3.08).
         if ev.modifiers.secondary(cx) && ev.click_count == 1 {
@@ -2205,7 +2253,8 @@ impl TerminalView {
                 if shown {
                     self.activate_link(hit, cx);
                 } else {
-                    self.hover_cell = Some(self.cell_at(ev.position));
+                    let (col, row, _) = self.cell_at(ev.position);
+                    self.hover_cell = Some((col, row));
                     self.set_hover(Some(hit), cx);
                     self.break_note = Some(StripNote::new(
                         "Check the link address shown, then click again",
@@ -2238,8 +2287,8 @@ impl TerminalView {
         // Shift+click extends the selection there is to the click (keeping where it started), as in xterm and
         // most terminals; dragging on from it goes on extending (issue #275). With none, it starts one.
         if ev.click_count == 1 && ev.modifiers.shift && self.session.has_selection() {
-            let (col, row) = self.grid_cell_clamped(ev.position);
-            self.session.selection_update(col, row);
+            let (col, row, side) = self.grid_cell_clamped(ev.position);
+            self.session.selection_update(col, row, side);
             self.selecting = true;
             cx.notify();
             return;
@@ -2250,7 +2299,9 @@ impl TerminalView {
             _ if ev.modifiers.alt => SelectKind::Block,
             _ => SelectKind::Simple,
         };
-        self.session.selection_start(col, row, kind);
+        // A press in the padding right of the grid is past the last cell: its right half (see `grid_cell_clamped`).
+        let (col, row, side) = self.grid_cell_clamped(ev.position);
+        self.session.selection_start(col, row, side, kind);
         self.selecting = true;
         cx.notify();
     }
@@ -2262,8 +2313,8 @@ impl TerminalView {
             return;
         }
         self.sel_pointer = Some(pos);
-        let (col, row) = self.grid_cell_clamped(pos);
-        self.session.selection_update(col, row);
+        let (col, row, side) = self.grid_cell_clamped(pos);
+        self.session.selection_update(col, row, side);
         cx.notify();
         if self.autoscroll.is_none()
             && self.autoscroll_step(pos) != 0
@@ -2307,8 +2358,8 @@ impl TerminalView {
             return false;
         };
         self.session.scroll(step);
-        let (col, row) = self.grid_cell_clamped(pos);
-        self.session.selection_update(col, row);
+        let (col, row, side) = self.grid_cell_clamped(pos);
+        self.session.selection_update(col, row, side);
         self.sb_poke(cx);
         cx.notify();
         true
@@ -2339,7 +2390,10 @@ impl TerminalView {
             self.drag_selection(ev.position, window, cx);
         } else if ev.pressed_button.is_none() {
             let hit = self.link_under(ev.position);
-            self.hover_cell = hit.as_ref().map(|_| self.cell_at(ev.position));
+            self.hover_cell = hit.as_ref().map(|_| {
+                let (col, row, _) = self.cell_at(ev.position);
+                (col, row)
+            });
             self.set_hover(hit, cx);
         }
     }
@@ -2358,19 +2412,20 @@ impl TerminalView {
         if x < 0.0 || y < 0.0 {
             return None;
         }
-        let (col, row) = self.cell_at(pos);
+        let (col, row, _) = self.cell_at(pos);
         let size = self.session.size();
         (col < size.cols && row < size.rows).then_some((col, row))
     }
 
-    /// The grid cell nearest a window position (a drag or release outside the grid reports the edge, as in xterm).
-    fn grid_cell_clamped(&self, pos: Point<Pixels>) -> (u16, u16) {
-        let (col, row) = self.cell_at(pos);
+    /// The grid cell nearest a window position (a drag or release outside the grid reports the edge, as in xterm),
+    /// and the half of it the pointer is over. Right of the last column the pointer is past that cell: its right half,
+    /// so a selection dragged there takes the line to its end.
+    fn grid_cell_clamped(&self, pos: Point<Pixels>) -> (u16, u16, CellSide) {
+        let (col, row, side) = self.cell_at(pos);
         let size = self.session.size();
-        (
-            col.min(size.cols.saturating_sub(1)),
-            row.min(size.rows.saturating_sub(1)),
-        )
+        let last = size.cols.saturating_sub(1);
+        let side = if col > last { CellSide::Right } else { side };
+        (col.min(last), row.min(size.rows.saturating_sub(1)), side)
     }
 
     /// Something of the pane's own waits for the user (a link card, link keyboard focus, a paste or sign-in card, a
@@ -2539,7 +2594,8 @@ impl TerminalView {
             return true;
         }
         // A held drag follows the pointer to the grid's edge.
-        let cell = self.grid_cell_clamped(ev.position);
+        let (col, row, _) = self.grid_cell_clamped(ev.position);
+        let cell = (col, row);
         if self.mouse_cell != Some(cell) {
             self.mouse_cell = Some(cell);
             let report = mouse::MouseEvent {
@@ -2572,7 +2628,7 @@ impl TerminalView {
         self.mouse_held = None;
         // The press was reported, so the release is too, Shift or not.
         if let Some(mode) = self.release_target(cx) {
-            let (col, row) = self.grid_cell_clamped(ev.position);
+            let (col, row, _) = self.grid_cell_clamped(ev.position);
             self.mouse_cell = Some((col, row));
             let report = mouse::MouseEvent {
                 action: mouse::Action::Release,
@@ -2813,7 +2869,8 @@ impl TerminalView {
 
     /// Right or middle click: "Paste with the mouse" (TERM-124), when Settings turns that button on. Never in a PROD
     /// pane (UI_SPEC §5: right-click paste off); the paste itself takes the same path as ⌘V / Ctrl+Shift+V, so a
-    /// multi-line or hidden-character paste still waits for Enter.
+    /// multi-line or hidden-character paste still waits for Enter. With "Right: copy or paste" (issue #344) a right
+    /// click on a selection copies it and clears it instead, in every pane (nothing reaches the session).
     fn mouse_paste(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let right = ev.button == MouseButton::Right;
         let was_focused = self.mouse_focused(window, cx);
@@ -2826,15 +2883,38 @@ impl TerminalView {
         if self.mouse_press(button, ev, was_focused, window, cx) {
             return;
         }
-        // The same PROD state as every other guard of the pane (kept current by `rebind_safety`).
-        let prod = self.link.prod();
-        match click_paste(mouse_paste_setting(), right, prod) {
+        // The same PROD state as every other guard of the pane (kept current by `rebind_safety`). Refused for PROD
+        // only: an ADMIN pane follows the setting, and its paste takes the strict rule in `paste_text` (issue #360 M1).
+        let refused = crate::admin::mouse_paste_refused(self.link.prod(), self.admin());
+        let setting = mouse_paste_setting();
+        // Only a selection with something in it is copied: a press that never moved selected nothing, so that right
+        // click pastes (an empty copy would wipe the clipboard and paste nothing; Fable M3.10).
+        let selection = (right && setting.right_copies())
+            .then(|| self.session.selection_text())
+            .flatten();
+        match click_paste(setting, right, refused, selection.is_some()) {
             ClickPaste::Ignore => {}
+            ClickPaste::Copy => {
+                window.focus(&self.focus, cx);
+                if let Some(text) = selection {
+                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                }
+                self.session.selection_clear();
+                cx.notify();
+            }
             ClickPaste::RefusedProd => {
                 window.focus(&self.focus, cx);
                 self.break_note = Some(prod_paste_note(cfg!(target_os = "macos")));
                 cx.notify();
             }
+            // Issue #360 S1: the click that brings an ADMIN pane forward only focuses it.
+            ClickPaste::Paste
+                if !crate::admin::activation_click_pastes(self.admin(), was_focused) =>
+            {
+                window.focus(&self.focus, cx);
+                cx.notify();
+            }
+            // M2: one clipboard read, and the text read is the text checked, shown and sent (`paste_text`).
             ClickPaste::Paste => {
                 window.focus(&self.focus, cx);
                 let text = cx.read_from_clipboard().and_then(|i| i.text());
@@ -2919,8 +2999,8 @@ impl TerminalView {
             self.session.scroll(lines as i32);
             if self.selecting {
                 // The wheel during a selection drag scrolls it on, as autoscroll does.
-                let (col, row) = self.grid_cell_clamped(ev.position);
-                self.session.selection_update(col, row);
+                let (col, row, side) = self.grid_cell_clamped(ev.position);
+                self.session.selection_update(col, row, side);
             }
             self.sb_poke(cx);
         }
@@ -3282,15 +3362,18 @@ impl TerminalView {
             return;
         }
         // Paste guard (TERM-009 / SAFE-101, UI_SPEC §5): never send multi-line or hidden-character pastes without a
-        // deliberate Enter, and on PROD nothing with a line break at all (BUG-021).
+        // deliberate Enter, and on PROD or ADMIN nothing with a line break at all (BUG-021, issue #360 M1).
         let check = crate::paste_guard::check(&text);
         let prod = self.link.prod();
-        if check.needs_confirm(prod) {
+        let admin = self.admin();
+        let strict = crate::admin::strict_paste(prod, admin);
+        if check.needs_confirm(strict) {
             self.pending_paste = Some(PendingPaste {
                 preview: crate::paste_guard::preview(&text),
                 text,
                 check,
                 prod,
+                admin,
                 mirrored: false,
             });
         } else {
@@ -3540,6 +3623,12 @@ impl TerminalView {
             }
         };
         let spec = strip_spec(&self.identity, self.environment.as_deref());
+        let admin = self.admin();
+        // The account an ADMIN shell runs as (different from the desktop user under over-the-shoulder elevation).
+        let text = match crate::connect::local_user().filter(|_| admin) {
+            Some(user) => format!("{text}  ·  as {user}"),
+            None => text,
+        };
         let state = if self.exited {
             Some((
                 if self.identity.is_stream() {
@@ -3634,6 +3723,21 @@ impl TerminalView {
                     })
                     .when(kind == "LOCAL", |d| {
                         d.child(crate::workspace::plate("LOCAL".into(), color::LOCAL, false))
+                    })
+                    // Issue #360: an elevated local shell says ADMIN, and as whom it runs, always (no per-tab switch).
+                    .when(admin, |d| {
+                        d.child(
+                            div()
+                                .id("strip-admin")
+                                .debug_selector(|| "strip-admin".into())
+                                .flex_none()
+                                .tooltip(crate::files_panel::tip(
+                                    "This shell was started with administrator rights. Elevation later inside \
+                                     it (sudo, gsudo, runas) is not tracked.",
+                                    &[],
+                                ))
+                                .child(crate::workspace::admin_plate()),
+                        )
                     })
                     .child(
                         div()
@@ -3949,6 +4053,8 @@ impl TerminalView {
                     ),
             )
             .child(match spec.band {
+                // Issue #360: ADMIN draws its own band (a local shell has no environment band to replace).
+                _ if admin => crate::workspace::admin_band(false),
                 StripBand::Env => crate::workspace::band(self.environment.as_deref(), false)
                     .unwrap_or_else(|| div().h(px(size::BAND)).into_any_element()),
                 StripBand::Plain(col) => div()
@@ -4068,15 +4174,8 @@ impl TerminalView {
                 }
         } else if let Some(p) = &self.pending_paste {
             let lines = p.check.lines;
-            let mut body = if p.prod && lines <= 1 && p.check.breaks > 0 {
-                "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives.".to_string()
-            } else {
-                format!(
-                    "You're about to paste {lines} line{}{}.",
-                    if lines == 1 { "" } else { "s" },
-                    if p.prod { " into a PROD session" } else { "" }
-                )
-            };
+            let mut body =
+                crate::admin::paste_card_body(lines, p.check.breaks > 0, p.prod, p.admin);
             if p.mirrored {
                 body.push_str(" Multi-input sent it from another pane.");
             }
@@ -4765,6 +4864,28 @@ fn ctrl_v_pastes() -> bool {
 thread_local! {
     /// Tests on a Mac drive the Windows and Linux key handling (TERM-127) with this.
     static PC_KEYS_IN_TEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// A "Paste with the mouse" choice for one test's thread only, so tests running at once never see each other's.
+    static MOUSE_PASTE_IN_TEST: std::cell::Cell<Option<crate::app_settings::MousePaste>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Sets "Paste with the mouse" for the current test (its thread) until dropped, also when the test fails.
+#[cfg(test)]
+pub(crate) struct MousePasteInTest;
+
+#[cfg(test)]
+impl MousePasteInTest {
+    pub(crate) fn set(choice: crate::app_settings::MousePaste) -> MousePasteInTest {
+        MOUSE_PASTE_IN_TEST.with(|c| c.set(Some(choice)));
+        MousePasteInTest
+    }
+}
+
+#[cfg(test)]
+impl Drop for MousePasteInTest {
+    fn drop(&mut self) {
+        MOUSE_PASTE_IN_TEST.with(|c| c.set(None));
+    }
 }
 
 /// Whether the keys follow macOS (⌘C / ⌘V; plain Ctrl+C and Ctrl+V always go to the program).
@@ -4843,6 +4964,10 @@ pub(crate) fn set_mouse_paste(choice: crate::app_settings::MousePaste) {
 }
 
 fn mouse_paste_setting() -> crate::app_settings::MousePaste {
+    #[cfg(test)]
+    if let Some(choice) = MOUSE_PASTE_IN_TEST.with(|c| c.get()) {
+        return choice;
+    }
     let i = usize::from(MOUSE_PASTE.load(std::sync::atomic::Ordering::Relaxed));
     crate::app_settings::MousePaste::ALL
         .get(i)
@@ -4860,14 +4985,24 @@ fn copy_on_release(was_selecting: bool, setting: bool) -> bool {
 enum ClickPaste {
     /// The setting doesn't give this button a paste: nothing happens.
     Ignore,
+    /// "Right: copy or paste" with a selection (issue #344): copy it, clear it, send nothing. Also in PROD panes.
+    Copy,
     /// The button would paste, but the pane is PROD (UI_SPEC §5): a note says so and nothing is read or sent.
     RefusedProd,
     /// Paste through the normal paste path (the paste guard still applies).
     Paste,
 }
 
-fn click_paste(setting: crate::app_settings::MousePaste, right: bool, prod: bool) -> ClickPaste {
-    if !setting.pastes_on(right) {
+/// `selected`: the pane has a selection with something in it (an empty one, a press that never moved, is none).
+fn click_paste(
+    setting: crate::app_settings::MousePaste,
+    right: bool,
+    prod: bool,
+    selected: bool,
+) -> ClickPaste {
+    if right && selected && setting.right_copies() {
+        ClickPaste::Copy
+    } else if !setting.pastes_on(right) {
         ClickPaste::Ignore
     } else if prod {
         ClickPaste::RefusedProd
@@ -6012,19 +6147,100 @@ mod tests {
         use crate::app_settings::MousePaste::*;
         for prod in [false, true] {
             for right in [false, true] {
-                assert_eq!(click_paste(Off, right, prod), ClickPaste::Ignore);
+                for selected in [false, true] {
+                    assert_eq!(click_paste(Off, right, prod, selected), ClickPaste::Ignore);
+                }
             }
         }
-        assert_eq!(click_paste(RightClick, true, false), ClickPaste::Paste);
-        assert_eq!(click_paste(RightClick, false, false), ClickPaste::Ignore);
-        assert_eq!(click_paste(MiddleClick, false, false), ClickPaste::Paste);
-        assert_eq!(click_paste(MiddleClick, true, false), ClickPaste::Ignore);
-        assert_eq!(click_paste(Both, true, false), ClickPaste::Paste);
-        assert_eq!(click_paste(Both, false, false), ClickPaste::Paste);
-        // PROD: the button that would paste says why it doesn't; the other stays silent.
-        assert_eq!(click_paste(RightClick, true, true), ClickPaste::RefusedProd);
-        assert_eq!(click_paste(Both, false, true), ClickPaste::RefusedProd);
-        assert_eq!(click_paste(RightClick, false, true), ClickPaste::Ignore);
+        // A selection changes nothing for the paste-only choices.
+        for selected in [false, true] {
+            let click = |setting, right, prod| click_paste(setting, right, prod, selected);
+            assert_eq!(click(RightClick, true, false), ClickPaste::Paste);
+            assert_eq!(click(RightClick, false, false), ClickPaste::Ignore);
+            assert_eq!(click(MiddleClick, false, false), ClickPaste::Paste);
+            assert_eq!(click(MiddleClick, true, false), ClickPaste::Ignore);
+            assert_eq!(click(Both, true, false), ClickPaste::Paste);
+            assert_eq!(click(Both, false, false), ClickPaste::Paste);
+            // PROD: the button that would paste says why it doesn't; the other stays silent.
+            assert_eq!(click(RightClick, true, true), ClickPaste::RefusedProd);
+            assert_eq!(click(Both, false, true), ClickPaste::RefusedProd);
+            assert_eq!(click(RightClick, false, true), ClickPaste::Ignore);
+        }
+    }
+
+    /// Issue #360 T3: an ADMIN pane's mouse paste follows the user's setting for every choice, exactly as a plain
+    /// pane's; PROD (ADMIN or not) refuses wherever a button would paste.
+    #[test]
+    fn admin_mouse_paste_follows_the_setting() {
+        use crate::admin::mouse_paste_refused;
+        use crate::app_settings::MousePaste;
+        for setting in MousePaste::ALL {
+            for right in [false, true] {
+                for selected in [false, true] {
+                    let plain = click_paste(setting, right, false, selected);
+                    let admin =
+                        click_paste(setting, right, mouse_paste_refused(false, true), selected);
+                    assert_eq!(
+                        admin, plain,
+                        "{setting:?} right={right} selected={selected}"
+                    );
+                    let prod =
+                        click_paste(setting, right, mouse_paste_refused(true, true), selected);
+                    if plain == ClickPaste::Paste {
+                        assert_eq!(prod, ClickPaste::RefusedProd, "{setting:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// Issue #360 M2: every mouse paste goes through `paste_text` with the clipboard read once (the text checked is
+    /// the text shown and sent), and the refusal is decided by the one predicate.
+    #[test]
+    fn a_mouse_paste_reads_the_clipboard_once_and_takes_the_guarded_path() {
+        let src = include_str!("terminal_view.rs");
+        let code = src.split("#[cfg(test)]\nmod tests").next().expect("code");
+        let body = code
+            .split("fn mouse_paste(&mut self")
+            .nth(1)
+            .and_then(|b| b.split("\n    fn ").next())
+            .expect("fn mouse_paste");
+        assert_eq!(body.matches("read_from_clipboard").count(), 1);
+        assert_eq!(body.matches("self.paste_text(").count(), 1);
+        assert!(body.contains("crate::admin::mouse_paste_refused(self.link.prod(), self.admin())"));
+        assert!(
+            !body.contains("self.session.paste("),
+            "a paste around the guard"
+        );
+    }
+
+    /// Issue #344 (Fable M7): "Right: copy or paste" copies a selection in every pane, PROD too; with none (an empty
+    /// one counts as none: the caller passes `selected` only for text) it pastes, refused in PROD as before. The
+    /// middle button does nothing with this choice.
+    #[test]
+    fn right_copy_paste_copies_a_selection_and_pastes_without_one() {
+        use crate::app_settings::MousePaste::RightCopyPaste;
+        for prod in [false, true] {
+            assert_eq!(
+                click_paste(RightCopyPaste, true, prod, true),
+                ClickPaste::Copy,
+                "prod {prod}"
+            );
+            for selected in [false, true] {
+                assert_eq!(
+                    click_paste(RightCopyPaste, false, prod, selected),
+                    ClickPaste::Ignore
+                );
+            }
+        }
+        assert_eq!(
+            click_paste(RightCopyPaste, true, false, false),
+            ClickPaste::Paste
+        );
+        assert_eq!(
+            click_paste(RightCopyPaste, true, true, false),
+            ClickPaste::RefusedProd
+        );
     }
 
     /// REG-126 (BUG-072): a pane that is already open follows its saved session into PROD and out of it, and every
@@ -6048,7 +6264,7 @@ mod tests {
             let _ = link.key("escape");
             let asks =
                 crate::paste_guard::check("systemctl restart nginx\n").needs_confirm(link.prod());
-            let click = click_paste(RightClick, true, link.prod());
+            let click = click_paste(RightClick, true, link.prod(), false);
             (asks, click, link.press(Ask::Reconnect))
         }
         // What the workspace does for every open pane when sessions or labels change (`rebind_open`).
@@ -6191,6 +6407,13 @@ mod tests {
             .expect("refusal arm");
         let read = body.find("read_from_clipboard").expect("clipboard read");
         assert!(refused < read);
+        assert_eq!(body.matches("read_from_clipboard").count(), 1);
+        // The right-click copy (issue #344) only writes the clipboard: it neither reads it nor sends anything.
+        let copy = body.find("ClickPaste::Copy =>").expect("copy arm");
+        assert!(copy < refused);
+        let arm = &body[copy..refused];
+        assert!(arm.contains("write_to_clipboard") && arm.contains("selection_clear()"));
+        assert!(!arm.contains("paste_text") && !arm.contains("read_from_clipboard"));
     }
 
     /// The paint code draws palette and server colours with `lit`, never with the role resolver `c`
@@ -7804,19 +8027,89 @@ mod mouse_report_tests {
     use gpui::{Modifiers, ScrollDelta, TestAppContext, VisualTestContext, point};
 
     /// The centre of grid cell (col, row), 0-based, in window px.
-    fn at(
+    pub(super) fn at(
         term: &Entity<TerminalView>,
         cx: &mut VisualTestContext,
         col: f32,
         row: f32,
     ) -> Point<Pixels> {
+        at_x(term, cx, col + 0.5, row)
+    }
+
+    /// A point `x` cell widths from the grid's left edge (2.25: the left half of the third cell), in the middle of
+    /// `row`, in window px. A selection end takes a cell in or leaves it out by the half it is on (issue #365).
+    pub(super) fn at_x(
+        term: &Entity<TerminalView>,
+        cx: &mut VisualTestContext,
+        x: f32,
+        row: f32,
+    ) -> Point<Pixels> {
         term.read_with(cx, |t, _| {
             let b = t.bounds.expect("laid out");
             point(
-                b.origin.x + t.pad.0 + t.cell.0 * (col + 0.5),
+                b.origin.x + t.pad.0 + t.cell.0 * x,
                 b.origin.y + t.pad.1 + t.cell.1 * (row + 0.5),
             )
         })
+    }
+
+    /// A left-button drag from `from` to `to` with `mods`; the selected text after it.
+    fn drag(
+        term: &Entity<TerminalView>,
+        cx: &mut VisualTestContext,
+        from: Point<Pixels>,
+        to: Point<Pixels>,
+        mods: Modifiers,
+    ) -> Option<String> {
+        cx.simulate_mouse_move(from, None, mods);
+        cx.simulate_mouse_down(from, MouseButton::Left, mods);
+        cx.simulate_mouse_move(to, MouseButton::Left, mods);
+        cx.simulate_mouse_up(to, MouseButton::Left, mods);
+        settle(cx);
+        term.read_with(cx, |t, _| t.session.selection_text())
+    }
+
+    /// Issue #365: dragging upward keeps the first character of the top line (the press and the pointer each use
+    /// the half of the cell they are on); downward, a single cell, past the line's end and a block (Alt) too.
+    #[gpui::test]
+    fn a_selection_dragged_upward_keeps_the_first_character(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx, b"hello world\r\nsecond line");
+        let none = Modifiers::none();
+        // Up within the top line, from the right half of the 'o' to the left half of the 'h'.
+        let (from, to) = (at_x(&term, cx, 4.75, 0.0), at_x(&term, cx, 0.25, 0.0));
+        assert_eq!(drag(&term, cx, from, to, none).as_deref(), Some("hello"));
+        // Up across lines.
+        let (from, to) = (at_x(&term, cx, 3.25, 1.0), at_x(&term, cx, 0.25, 0.0));
+        assert_eq!(
+            drag(&term, cx, from, to, none).as_deref(),
+            Some("hello world\nsec")
+        );
+        // Down, as before.
+        let (from, to) = (at_x(&term, cx, 0.25, 0.0), at_x(&term, cx, 2.75, 1.0));
+        assert_eq!(
+            drag(&term, cx, from, to, none).as_deref(),
+            Some("hello world\nsec")
+        );
+        // One cell: across its middle it is in, within one half nothing is.
+        let (from, to) = (at_x(&term, cx, 0.25, 0.0), at_x(&term, cx, 0.75, 0.0));
+        assert_eq!(drag(&term, cx, from, to, none).as_deref(), Some("h"));
+        let (from, to) = (at_x(&term, cx, 0.75, 0.0), at_x(&term, cx, 0.25, 0.0));
+        assert_eq!(drag(&term, cx, from, to, none).as_deref(), Some("h"));
+        let (from, to) = (at_x(&term, cx, 0.1, 0.0), at_x(&term, cx, 0.4, 0.0));
+        assert_eq!(drag(&term, cx, from, to, none), None);
+        // Past the right edge of the grid: the rest of the line.
+        let b = term.read_with(cx, |t, _| t.bounds.expect("laid out"));
+        let from = at_x(&term, cx, 6.25, 0.0);
+        let to = point(b.right() + px(50.0), from.y);
+        assert_eq!(drag(&term, cx, from, to, none).as_deref(), Some("world"));
+        // A block (Alt-drag) up and to the left keeps its top-left cell.
+        let alt = Modifiers {
+            alt: true,
+            ..Modifiers::none()
+        };
+        let (from, to) = (at_x(&term, cx, 2.75, 1.0), at_x(&term, cx, 0.25, 0.0));
+        assert_eq!(drag(&term, cx, from, to, alt).as_deref(), Some("hel\nsec"));
+        assert_eq!(sent(&wire), "", "nothing reached the program");
     }
 
     fn sent(wire: &Wire) -> String {
@@ -8023,7 +8316,8 @@ mod mouse_report_tests {
         let (term, wire, cx) = pane(cx, &out);
         settle(cx);
         let rows = term.read_with(cx, |t, _| t.grid_size().1);
-        let p = at(&term, cx, 0.0, 0.0);
+        // The left half of the first cell: the selection starts at the line's first character (issue #365).
+        let p = at_x(&term, cx, 0.25, 0.0);
         // Scrolled back 50 lines (Shift+wheel: the program has the mouse), click the first visible line.
         wheel(cx, p, 50.0, shift());
         let first = term.read_with(cx, |t, _| {
@@ -8219,8 +8513,9 @@ mod mouse_report_tests {
     #[gpui::test]
     fn without_tracking_the_mouse_selects_as_before(cx: &mut TestAppContext) {
         let (term, wire, cx) = pane(cx, b"hello world");
-        let p = at(&term, cx, 0.0, 0.0);
-        let q = at(&term, cx, 4.0, 0.0);
+        // From the left half of the first cell to the right half of the fifth (issue #365: the halves count).
+        let p = at_x(&term, cx, 0.25, 0.0);
+        let q = at_x(&term, cx, 4.75, 0.0);
         cx.simulate_mouse_move(p, None, Modifiers::none());
         cx.simulate_mouse_down(p, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_move(q, MouseButton::Left, Modifiers::none());
@@ -8256,6 +8551,36 @@ mod mouse_report_tests {
         settle(cx);
         assert_eq!(sent(&wire), "\x1b[<2;1;1M\x1b[<2;1;1m");
     }
+    /// Issue #344: with "Right: copy or paste", a program that asked for the mouse (mc, tmux) still gets the right
+    /// button: nothing is copied or pasted, and the selection stays.
+    #[gpui::test]
+    fn right_copy_paste_leaves_the_button_to_a_program_that_asked(cx: &mut TestAppContext) {
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        let (term, wire, cx) = pane(cx, b"hello world\r\n\x1b[?1000h\x1b[?1006h");
+        cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("kept".into())));
+        term.update(cx, |t, _| {
+            t.session
+                .selection_start(0, 0, CellSide::Left, SelectKind::Simple);
+            t.session.selection_update(4, 0, CellSide::Right);
+        });
+        let p = at(&term, cx, 0.0, 1.0);
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        cx.simulate_mouse_down(p, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Right, Modifiers::none());
+        settle(cx);
+        assert_eq!(sent(&wire), "\x1b[<2;1;2M\x1b[<2;1;2m");
+        assert_eq!(
+            cx.update(|_, cx| cx.read_from_clipboard().and_then(|i| i.text()))
+                .as_deref(),
+            Some("kept")
+        );
+        assert_eq!(
+            term.read_with(cx, |t, _| t.session.selection_text())
+                .as_deref(),
+            Some("hello")
+        );
+    }
+
     /// Two panes side by side in one window, A focused; what each sends lands in its own wire.
     struct Two {
         a: Entity<TerminalView>,
@@ -8488,8 +8813,8 @@ mod mouse_report_tests {
                         .store(true, std::sync::atomic::Ordering::SeqCst);
                 }
             });
-            let p = at(&term, cx, 0.0, 0.0);
-            let q = at(&term, cx, 4.0, 0.0);
+            let p = at_x(&term, cx, 0.25, 0.0);
+            let q = at_x(&term, cx, 4.75, 0.0);
             cx.simulate_mouse_move(p, None, Modifiers::none());
             cx.simulate_mouse_down(p, MouseButton::Left, Modifiers::none());
             cx.simulate_mouse_move(q, MouseButton::Left, Modifiers::none());
@@ -9048,9 +9373,10 @@ mod command_history_tests {
 
 #[cfg(test)]
 mod ctrl_clip_tests {
+    use super::mouse_report_tests::{at, at_x};
     use super::scrollbar_tests::{Wire, settle, test_stream};
     use super::*;
-    use gpui::{TestAppContext, VisualTestContext};
+    use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
     const OFF: ClipSettings = ClipSettings {
         copies: false,
@@ -9199,8 +9525,9 @@ mod ctrl_clip_tests {
     /// Selects the first word on screen and returns its text.
     fn select(term: &Entity<TerminalView>, cx: &mut VisualTestContext) -> String {
         term.update(cx, |t, _| {
-            t.session.selection_start(0, 0, SelectKind::Simple);
-            t.session.selection_update(3, 0);
+            t.session
+                .selection_start(0, 0, CellSide::Left, SelectKind::Simple);
+            t.session.selection_update(3, 0, CellSide::Right);
             t.session.selection_text().expect("selected text")
         })
     }
@@ -9331,5 +9658,119 @@ mod ctrl_clip_tests {
         cx.simulate_keystrokes("ctrl-shift-v");
         settle(cx);
         assert_eq!(take(&wire), "echo hi");
+    }
+
+    /// A right click at grid cell (col, row).
+    fn right_click(term: &Entity<TerminalView>, cx: &mut VisualTestContext, col: f32, row: f32) {
+        let p = at(term, cx, col, row);
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        cx.simulate_mouse_down(p, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Right, Modifiers::none());
+        settle(cx);
+    }
+
+    /// Issue #344, "Right: copy or paste" (Windows Terminal): selecting leaves the clipboard alone; a right click on
+    /// the selection copies it, clears it and sends nothing; the next right click (no selection) pastes it.
+    #[gpui::test]
+    fn right_click_copies_the_selection_then_pastes(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "kept");
+        // A mouse selection of "hello": the clipboard is untouched (Copy on select is off).
+        let (from, to) = (at_x(&term, cx, 0.25, 0.0), at_x(&term, cx, 4.75, 0.0));
+        cx.simulate_mouse_move(from, None, Modifiers::none());
+        cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+        settle(cx);
+        assert_eq!(
+            term.read_with(cx, |t, _| t.session.selection_text())
+                .as_deref(),
+            Some("hello")
+        );
+        assert_eq!(
+            clipboard(cx).as_deref(),
+            Some("kept"),
+            "selecting copies nothing"
+        );
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(clipboard(cx).as_deref(), Some("hello"), "copied");
+        assert!(!selected(&term, cx), "the selection is cleared");
+        assert_eq!(take(&wire), "", "a copy sends nothing");
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "hello", "no selection: pasted");
+        assert_eq!(clipboard(cx).as_deref(), Some("hello"));
+        // The middle button has no job with this choice.
+        let p = at(&term, cx, 2.0, 0.0);
+        cx.simulate_mouse_down(p, MouseButton::Middle, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Middle, Modifiers::none());
+        settle(cx);
+        assert_eq!(take(&wire), "");
+        assert_eq!(note(&term, cx), None);
+    }
+
+    /// Fable M3.10: a plain click leaves an empty selection behind (a press that has not moved); a right click then
+    /// pastes, and never copies an empty string over the clipboard.
+    #[gpui::test]
+    fn right_click_after_a_plain_click_pastes(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "echo hi");
+        let p = at(&term, cx, 3.0, 0.0);
+        cx.simulate_mouse_move(p, None, Modifiers::none());
+        cx.simulate_mouse_down(p, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Left, Modifiers::none());
+        settle(cx);
+        assert!(selected(&term, cx), "an empty selection");
+        right_click(&term, cx, 3.0, 0.0);
+        assert_eq!(take(&wire), "echo hi");
+        assert_eq!(clipboard(cx).as_deref(), Some("echo hi"));
+    }
+
+    /// The right-click paste is the normal paste: several lines wait for Enter on the paste card.
+    #[gpui::test]
+    fn right_click_paste_keeps_the_paste_guard(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "one\ntwo");
+        right_click(&term, cx, 3.0, 0.0);
+        assert_eq!(take(&wire), "", "several lines wait for Enter");
+        assert!(term.read_with(cx, |t, _| t.pending_paste.is_some()));
+    }
+
+    /// Fable M7, UI_SPEC §5: in a PROD pane the right click still copies a selection (and clears it), but with none
+    /// it pastes nothing and shows today's note; no new confirm path.
+    #[gpui::test]
+    fn right_click_in_prod_copies_but_never_pastes(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+        term.update(cx, |t, _| t.link.set_prod(true));
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "kept");
+        let text = select(&term, cx);
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(clipboard(cx).as_deref(), Some(text.as_str()), "copied");
+        assert!(!selected(&term, cx), "the selection is cleared");
+        assert_eq!(note(&term, cx), None);
+        assert_eq!(take(&wire), "");
+        set_clipboard(cx, "echo hi");
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "", "PROD: no paste");
+        assert!(
+            term.read_with(cx, |t, _| t.pending_paste.is_none()),
+            "no card"
+        );
+        assert_eq!(
+            note(&term, cx),
+            Some(prod_paste_note(cfg!(target_os = "macos")))
+        );
+        assert_eq!(clipboard(cx).as_deref(), Some("echo hi"));
     }
 }

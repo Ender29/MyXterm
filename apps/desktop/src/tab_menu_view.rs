@@ -79,7 +79,7 @@ impl Workspace {
         }
         let reopened = matches!(
             self.menu.as_ref().map(|m| &m.target),
-            Some(MenuTarget::Tab(_) | MenuTarget::Strip)
+            Some(MenuTarget::Tab(_) | MenuTarget::Strip | MenuTarget::Plus(_))
         );
         if !reopened {
             self.menu_return = window.focused(cx).filter(|h| *h != self.menu_focus);
@@ -135,6 +135,90 @@ impl Workspace {
         self.open_tab_menu(target, at, true, window, cx);
     }
 
+    /// A saved session (not an imported, unsaved or detached one) by id.
+    pub(super) fn stored_session(&self, id: &str) -> Option<&myxterm_sessions::Entry> {
+        self.entry_by_id(id)
+            .filter(|e| e.origin == myxterm_sessions::Origin::Saved)
+    }
+
+    /// The saved sessions the "+" menu offers (issue #356): the recent ones that are still saved, newest first.
+    pub(super) fn plus_sessions(&self) -> Vec<String> {
+        self.recent
+            .iter()
+            .filter(|id| self.stored_session(id).is_some())
+            .take(tab_menu::PLUS_RECENT_MAX)
+            .cloned()
+            .collect()
+    }
+
+    /// The "+" menu at `at` (a right click on "+", or its arrow). `keyboard`: opened from the keyboard.
+    pub(super) fn open_plus_menu(
+        &mut self,
+        at: gpui::Point<gpui::Pixels>,
+        keyboard: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let ids = self.plus_sessions();
+        self.open_tab_menu(MenuTarget::Plus(ids), at, keyboard, window, cx);
+    }
+
+    /// A click on "+" (issue #356): what Settings → "New tab button" says. A saved session that is gone opens the
+    /// host picker with a note, never something else in its place.
+    pub(super) fn plus_click(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::app_settings::PlusOpens;
+        match self.plus_opens {
+            PlusOpens::Local => self.open_local(window, cx),
+            PlusOpens::NewSession => self.open_editor(None, Vec::new(), window, cx),
+            PlusOpens::Connect => self.open_palette_with(CONNECT_PLACEHOLDER, "", window, cx),
+            PlusOpens::Saved => {
+                let entry = self
+                    .plus_session
+                    .as_deref()
+                    .and_then(|id| self.stored_session(id))
+                    .cloned();
+                match entry {
+                    Some(e) => self.open_entry(&e, false, window, cx),
+                    None => {
+                        self.info = Some(match self.plus_session {
+                            Some(_) => "The saved session for \u{201c}+\u{201d} no longer exists: pick a host, or choose another in Settings",
+                            None => "No saved session is chosen for \u{201c}+\u{201d} yet (Settings \u{2192} New tab button): pick a host",
+                        }.into());
+                        self.open_palette_with(CONNECT_PLACEHOLDER, "", window, cx);
+                    }
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// What "+" says it opens, and its shortcut when it has one.
+    pub(super) fn plus_tooltip(&self) -> (String, &'static [&'static str]) {
+        use crate::app_settings::PlusOpens;
+        match self.plus_opens {
+            PlusOpens::Local => (
+                "New local terminal".into(),
+                crate::platform::keys(&["⌘", "T"], &["Ctrl", "Shift", "T"]),
+            ),
+            PlusOpens::NewSession => (
+                "New session…".into(),
+                crate::platform::keys(&["⌘", "N"], &["Ctrl", "Shift", "N"]),
+            ),
+            PlusOpens::Connect => ("Connect… (pick a host)".into(), &[]),
+            PlusOpens::Saved => (
+                match self
+                    .plus_session
+                    .as_deref()
+                    .and_then(|id| self.stored_session(id))
+                {
+                    Some(e) => format!("Open {}", e.name),
+                    None => "Connect… (no saved session chosen, or it no longer exists)".into(),
+                },
+                &[],
+            ),
+        }
+    }
+
     /// Closes the menu and gives the keyboard back to what had it (R1 M3).
     pub(super) fn dismiss_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
@@ -155,6 +239,13 @@ impl Workspace {
     pub(super) fn menu_rows(&self, target: &MenuTarget, cx: &App) -> Vec<Row> {
         match target {
             MenuTarget::Strip => tab_menu::strip_rows(self.closed_tabs()),
+            MenuTarget::Plus(ids) => {
+                let names: Vec<Option<String>> = ids
+                    .iter()
+                    .map(|id| self.stored_session(id).map(|e| e.name.clone()))
+                    .collect();
+                tab_menu::plus_rows(&names)
+            }
             MenuTarget::Tab(k) => self
                 .tab_facts(*k, cx)
                 .map(|f| tab_menu::section_rows(&f, self.menu_section))
@@ -320,7 +411,11 @@ impl Workspace {
             cx.notify();
             return;
         }
-        self.menu = None;
+        // The "+" menu's sessions, as captured when it opened (R1 M1: ids, not places in a list that may move).
+        let plus_ids = match self.menu.take().map(|m| m.target) {
+            Some(MenuTarget::Plus(ids)) => ids,
+            _ => Vec::new(),
+        };
         self.menu_cursor = None;
         self.menu_section = tab_menu::Section::Main;
         let i = match key {
@@ -457,6 +552,19 @@ impl Workspace {
             (Action::ReopenClosed, _) => {
                 self.menu_return = None;
                 self.reopen_closed_tab(window, cx);
+            }
+            (Action::OpenSaved(n), _) => {
+                let entry = plus_ids
+                    .get(usize::from(n))
+                    .and_then(|id| self.stored_session(id))
+                    .cloned();
+                match entry {
+                    Some(e) => {
+                        self.menu_return = None;
+                        self.open_entry(&e, false, window, cx);
+                    }
+                    None => self.give_focus_back(window, cx),
+                }
             }
             _ => self.give_focus_back(window, cx),
         }
@@ -674,6 +782,7 @@ impl Workspace {
                         jump: None,
                     }),
                     env: r.environment(),
+                    admin: false,
                 }]
             }
             _ => self

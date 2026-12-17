@@ -351,7 +351,10 @@ impl Workspace {
         };
         let panes = term.map_or(0, |t| t.panes.len());
         let receiving = term.map_or(0, |t| {
-            t.panes.iter().filter(|p| self.pane_receives(t, p)).count()
+            t.panes
+                .iter()
+                .filter(|p| self.pane_receives(t, p, cx))
+                .count()
         });
         let broadcast = term.is_some_and(|t| t.broadcast);
         let focused_label = term.map(|t| t.pane().view.read(cx).title().to_string());

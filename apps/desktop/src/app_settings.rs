@@ -34,6 +34,50 @@ pub enum RdpClient {
     System,
 }
 
+/// What a click on the tab strip's "+" opens (issue #356). A right click on "+", or its arrow, offers all of them
+/// and the recent saved sessions whatever this says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum PlusOpens {
+    /// A new local terminal (as before).
+    #[default]
+    Local,
+    /// The New session… editor.
+    NewSession,
+    /// Connect… (the host picker).
+    Connect,
+    /// One saved session ([`Settings::plus_session`]); the host picker when it is gone.
+    Saved,
+}
+
+impl PlusOpens {
+    pub const ALL: [PlusOpens; 4] = [
+        PlusOpens::Local,
+        PlusOpens::NewSession,
+        PlusOpens::Connect,
+        PlusOpens::Saved,
+    ];
+}
+
+/// How wide a tab in the strip can be (issue #358). Compact also shows the PROD label as a coloured dot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum TabWidth {
+    Compact,
+    /// As before: up to 180 px.
+    #[default]
+    Normal,
+    Wide,
+}
+
+impl TabWidth {
+    pub const ALL: [TabWidth; 3] = [TabWidth::Compact, TabWidth::Normal, TabWidth::Wide];
+}
+
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
 fn is_builtin_vnc(c: &VncClient) -> bool {
     *c == VncClient::Builtin
 }
@@ -64,7 +108,9 @@ pub enum OptionAsMeta {
 }
 
 /// "Paste with the mouse" (TERM-124): which mouse button pastes the clipboard into a terminal, as PuTTY's right
-/// click and the X11 middle click do. Off by default on every OS; never active in PROD panes (UI_SPEC §5).
+/// click and the X11 middle click do. Off by default on every OS; never pastes in PROD panes (UI_SPEC §5).
+/// `RightCopyPaste` (issue #344) is Windows Terminal's right click: it copies the selection and clears it, or pastes
+/// when nothing is selected; its copy works in PROD panes too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum MousePaste {
@@ -73,24 +119,32 @@ pub enum MousePaste {
     RightClick,
     MiddleClick,
     Both,
+    RightCopyPaste,
 }
 
 impl MousePaste {
-    pub const ALL: [MousePaste; 4] = [
+    pub const ALL: [MousePaste; 5] = [
         MousePaste::Off,
         MousePaste::RightClick,
         MousePaste::MiddleClick,
         MousePaste::Both,
+        MousePaste::RightCopyPaste,
     ];
 
-    /// Whether this choice pastes on a right click (`right`) or on a middle click (`!right`).
+    /// Whether this choice pastes on a right click (`right`) or on a middle click (`!right`). With
+    /// `RightCopyPaste` a right click pastes only when nothing is selected (see [`MousePaste::right_copies`]).
     pub fn pastes_on(self, right: bool) -> bool {
         match self {
             MousePaste::Off => false,
-            MousePaste::RightClick => right,
+            MousePaste::RightClick | MousePaste::RightCopyPaste => right,
             MousePaste::MiddleClick => !right,
             MousePaste::Both => true,
         }
+    }
+
+    /// Whether a right click copies the selection (and clears it) when there is one, instead of pasting.
+    pub fn right_copies(self) -> bool {
+        self == MousePaste::RightCopyPaste
     }
 }
 
@@ -262,6 +316,22 @@ pub struct Settings {
     /// scheme's own colours.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub terminal_colors: Vec<String>,
+    /// "VNC viewer program" (issue #362): the full path of the VNC viewer the system client uses; empty: look for one.
+    /// Only here, never in a session file or an import (Fable M10).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub vnc_viewer: String,
+    /// "New tab button" (issue #356): what a click on "+" opens. Local terminal by default.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub plus_opens: PlusOpens,
+    /// The saved session "+" opens with [`PlusOpens::Saved`] (its id; no secrets).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plus_session: Option<String>,
+    /// "Tab width" (issue #358). Normal by default.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub tab_width: TabWidth,
+    /// The one-time note "MyXterm is running as administrator" was shown (issue #360 M6): once per install.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub elevated_note_shown: bool,
 }
 
 fn is_auto_scheme(s: &TerminalScheme) -> bool {
@@ -436,7 +506,7 @@ pub fn logging_allowed() -> Result<(), &'static str> {
 }
 
 /// How many recent sessions the Hosts page shows.
-pub const RECENT_MAX: usize = 6;
+pub const RECENT_MAX: usize = 8;
 
 /// `id` becomes the newest recent session (deduplicated, capped).
 pub fn push_recent(list: &mut Vec<String>, id: &str) {
@@ -484,6 +554,11 @@ impl Default for Settings {
             terminal_scheme: TerminalScheme::Auto,
             files_edit_with: String::new(),
             terminal_colors: Vec::new(),
+            plus_opens: PlusOpens::Local,
+            plus_session: None,
+            vnc_viewer: String::new(),
+            tab_width: TabWidth::Normal,
+            elevated_note_shown: false,
         }
     }
 }
@@ -890,6 +965,71 @@ mod tests {
         assert!(again.ctrl_c_copies && again.ctrl_v_pastes);
     }
 
+    /// Issue #358: tabs are Normal width unless chosen, the choice round-trips, and an unknown value falls back alone.
+    #[test]
+    fn tab_width_is_normal_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert_eq!(d.tab_width, TabWidth::Normal);
+        assert!(!toml::to_string(&d).expect("write").contains("tab_width"));
+        for (text, want) in [("compact", TabWidth::Compact), ("wide", TabWidth::Wide)] {
+            let s: Settings = toml::from_str(&format!("tab_width = \"{text}\"")).expect(text);
+            assert_eq!(s.tab_width, want);
+            let back = toml::to_string(&s).expect("write");
+            assert!(back.contains(&format!("tab_width = \"{text}\"")), "{back}");
+        }
+        let table: toml::Table =
+            toml::from_str("tab_width = \"huge\"\ntheme = \"light\"").expect("t");
+        let (read, bad) = lenient(&table);
+        assert_eq!(read.tab_width, TabWidth::Normal);
+        assert_eq!(bad, vec!["tab_width".to_string()]);
+    }
+
+    /// Issue #362: the VNC viewer program is empty by default, not written while empty, and round-trips.
+    #[test]
+    fn the_vnc_viewer_program_is_unset_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert!(d.vnc_viewer.is_empty());
+        assert!(!toml::to_string(&d).expect("write").contains("vnc_viewer"));
+        let s: Settings = toml::from_str("vnc_viewer = 'C:\\Tools\\vncviewer.exe'").expect("read");
+        assert_eq!(s.vnc_viewer, "C:\\Tools\\vncviewer.exe");
+        let back = toml::to_string(&s).expect("write");
+        assert!(back.contains("vnc_viewer"), "{back}");
+    }
+
+    /// Issue #356: "+" opens a local terminal by default, and nothing about it is written until it is changed.
+    #[test]
+    fn the_plus_button_opens_a_local_terminal_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert_eq!(
+            (d.plus_opens, d.plus_session.as_deref()),
+            (PlusOpens::Local, None)
+        );
+        let written = toml::to_string(&d).expect("write");
+        assert!(!written.contains("plus_"), "{written}");
+        let s: Settings =
+            toml::from_str("plus_opens = \"saved\"\nplus_session = \"s-1\"").expect("saved");
+        assert_eq!(
+            (s.plus_opens, s.plus_session.as_deref()),
+            (PlusOpens::Saved, Some("s-1"))
+        );
+        let back = toml::to_string(&s).expect("write");
+        assert!(back.contains("plus_opens = \"saved\""), "{back}");
+        for (text, want) in [
+            ("new-session", PlusOpens::NewSession),
+            ("connect", PlusOpens::Connect),
+            ("local", PlusOpens::Local),
+        ] {
+            let s: Settings = toml::from_str(&format!("plus_opens = \"{text}\"")).expect(text);
+            assert_eq!(s.plus_opens, want);
+        }
+        // A value from a newer build drops only that key.
+        let table: toml::Table =
+            toml::from_str("plus_opens = \"tomorrow\"\ntheme = \"light\"").expect("t");
+        let (read, bad) = lenient(&table);
+        assert_eq!(read.plus_opens, PlusOpens::Local);
+        assert_eq!(bad, vec!["plus_opens".to_string()]);
+    }
+
     #[test]
     fn copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip() {
         let d = Settings::default();
@@ -910,6 +1050,26 @@ mod tests {
             !MousePaste::MiddleClick.pastes_on(true) && MousePaste::MiddleClick.pastes_on(false)
         );
         assert!(MousePaste::Both.pastes_on(true) && MousePaste::Both.pastes_on(false));
+        // Issue #344: right click copies a selection, else pastes; the middle button does nothing.
+        assert!(MousePaste::RightCopyPaste.pastes_on(true));
+        assert!(!MousePaste::RightCopyPaste.pastes_on(false));
+        assert!(MousePaste::RightCopyPaste.right_copies());
+        for other in [
+            MousePaste::Off,
+            MousePaste::RightClick,
+            MousePaste::MiddleClick,
+            MousePaste::Both,
+        ] {
+            assert!(!other.right_copies(), "{other:?}");
+        }
+        let s: Settings =
+            toml::from_str("mouse_paste = \"right-copy-paste\"").expect("copy or paste");
+        assert_eq!(s.mouse_paste, MousePaste::RightCopyPaste);
+        let back = toml::to_string(&s).expect("serialize");
+        assert!(
+            back.contains("mouse_paste = \"right-copy-paste\""),
+            "{back}"
+        );
     }
 
     /// TERM-126: font, size and scheme default to the bundled font, 13 and Automatic, are written only when changed,
@@ -956,10 +1116,11 @@ mod tests {
     #[test]
     fn recent_sessions_are_newest_first_unique_and_capped() {
         let mut r = Vec::new();
-        for id in ["a", "b", "c", "a", "d", "e", "f", "g"] {
+        for id in ["a", "b", "c", "a", "d", "e", "f", "g", "h", "i", "j"] {
             push_recent(&mut r, id);
         }
-        assert_eq!(r, ["g", "f", "e", "d", "a", "c"]);
+        // At most eight (the "+" menu lists eight, issue #356).
+        assert_eq!(r, ["j", "i", "h", "g", "f", "e", "d", "a"]);
         let s: Settings = toml::from_str("").expect("empty");
         assert!(s.recent.is_empty());
     }

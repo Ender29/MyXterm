@@ -21,6 +21,8 @@ update-checker = ["myxterm-update/checker"]
 
 [dependencies]
 myxterm-terminal = { path = "../../crates/terminal" }
+# Issue #360: whether MyXterm itself runs elevated ("Administrator:" in the title); the token read is that crate's only unsafe.
+myxterm-elevation = { path = "../../crates/elevation" }
 myxterm-zmodem = { path = "../../crates/zmodem" }
 myxterm-sessions = { path = "../../crates/sessions" }
 myxterm-paths = { path = "../../crates/paths" }

@@ -360,6 +360,9 @@ enum MenuTarget {
     Tab(u64),
     /// The tab strip's empty area and the Hosts tab: new terminal / session / connect.
     Strip,
+    /// The "+" button's menu (issue #356): the strip's commands and these recent saved sessions (ids, captured when
+    /// the menu opened, so a session opened meanwhile can't shift a row onto another host).
+    Plus(Vec<String>),
 }
 
 /// DES-007 §5.1.
@@ -570,6 +573,15 @@ pub struct Workspace {
     /// "Copy on select" and "Paste with the mouse" (TERM-124), app-wide, both off by default.
     copy_on_select: bool,
     mouse_paste: crate::app_settings::MousePaste,
+    /// "New tab button" (issue #356): what a click on "+" opens, and the saved session for `PlusOpens::Saved`.
+    plus_opens: crate::app_settings::PlusOpens,
+    plus_session: Option<String>,
+    /// Settings › Workspaces › Tab width (issue #358).
+    tab_width: crate::app_settings::TabWidth,
+    /// The one-time "running as administrator" note was shown (issue #360 M6).
+    elevated_note_shown: bool,
+    /// Settings › Remote desktop › VNC viewer program (issue #362): its field, made when Settings opens.
+    vnc_viewer_input: Option<Entity<TextInput>>,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
     ctrl_page_tabs: bool,
     /// "Confirm closing live sessions" (issue #227), on by default. Off: non-PROD live sessions close without the
@@ -940,6 +952,23 @@ impl Workspace {
                 crate::terminal_view::set_mouse_paste(settings.mouse_paste);
                 settings.mouse_paste
             },
+            plus_opens: settings.plus_opens,
+            plus_session: settings.plus_session.clone(),
+            tab_width: settings.tab_width,
+            elevated_note_shown: settings.elevated_note_shown,
+            vnc_viewer_input: {
+                // Only a path that passes the checks is used (Fable M10); one that no longer does is refused at launch.
+                if crate::remote_desktop::check_viewer(
+                    &settings.vnc_viewer,
+                    crate::remote_desktop::Os::current(),
+                    &|_| true,
+                )
+                .is_ok()
+                {
+                    crate::remote_desktop::set_vnc_viewer(&settings.vnc_viewer);
+                }
+                None
+            },
             ctrl_page_tabs: {
                 crate::terminal_view::set_ctrl_page_tabs(settings.ctrl_page_switches_tabs);
                 settings.ctrl_page_switches_tabs
@@ -1094,6 +1123,15 @@ impl Workspace {
         // WS-001: the last session's tabs come back cold (nothing connects; local shells start when looked at).
         if ws.restore_last && !demo {
             ws.restore_last_session(window, cx);
+        }
+        // Issue #360 M6: MyXterm runs as administrator: say what that means, once per install. A banner: not modal,
+        // it takes no focus, and it stays until dismissed.
+        if let Some(note) =
+            crate::admin::elevated_note(myxterm_elevation::app_elevated(), ws.elevated_note_shown)
+        {
+            ws.banner = Some(note.to_string());
+            ws.elevated_note_shown = true;
+            ws.save_settings();
         }
         // Layout checks (like MYXTERM_WINDOW): MYXTERM_OPEN=updates opens the Updates tab at start, and
         // MYXTERM_OPEN=updates-sheet also its restart sheet. UI only: nothing is checked, downloaded or installed.
@@ -2216,9 +2254,19 @@ impl Workspace {
             .is_some_and(myxterm_sessions::is_prod_env)
     }
 
-    /// Whether pane `p` of tab `t` takes part in multi-input right now (PROD only when included).
-    fn pane_receives(&self, t: &TermTab, p: &Pane) -> bool {
-        t.broadcast && (t.broadcast_prod || !self.pane_is_prod(p))
+    /// Whether pane `p` is an elevated local shell (issue #360): its own token says so, read when it started.
+    fn pane_is_admin(&self, p: &Pane, cx: &App) -> bool {
+        p.view.read(cx).admin()
+    }
+
+    /// PROD or ADMIN: excluded from multi-input until the user includes it (UI_SPEC §5, issue #360).
+    fn pane_is_guarded(&self, p: &Pane, cx: &App) -> bool {
+        crate::admin::guarded(self.pane_is_prod(p), self.pane_is_admin(p, cx))
+    }
+
+    /// Whether pane `p` of tab `t` takes part in multi-input right now (PROD and ADMIN only when included).
+    fn pane_receives(&self, t: &TermTab, p: &Pane, cx: &App) -> bool {
+        t.broadcast && (t.broadcast_prod || !self.pane_is_guarded(p, cx))
     }
 
     /// Multi-input: applies `f` to every other participating pane of the tab that holds `from`.
@@ -2235,7 +2283,7 @@ impl Workspace {
                 && t.panes.iter().any(|p| &p.view == from)
             {
                 for p in t.panes.iter().filter(|p| &p.view != from) {
-                    if self.pane_receives(t, p) {
+                    if self.pane_receives(t, p, cx) {
                         targets.push(p.view.clone());
                     }
                 }
@@ -2259,7 +2307,7 @@ impl Workspace {
         let flags: Vec<(Entity<TerminalView>, bool)> = t
             .panes
             .iter()
-            .map(|p| (p.view.clone(), self.pane_receives(t, p)))
+            .map(|p| (p.view.clone(), self.pane_receives(t, p, cx)))
             .collect();
         for (v, on) in flags {
             v.update(cx, |v, _| v.set_broadcast(on));
@@ -2452,6 +2500,7 @@ impl Workspace {
         LivePane {
             remote,
             env: self.session_env(p.session.as_deref()),
+            admin: self.pane_is_admin(p, cx),
         }
     }
 
@@ -2504,6 +2553,7 @@ impl Workspace {
                                     jump: None,
                                 }),
                                 env: r.environment(),
+                                admin: false,
                             })
                         }
                         Some(Tab::Vnc(v)) if v.read(cx).is_live() => {
@@ -2515,6 +2565,7 @@ impl Workspace {
                                     jump: None,
                                 }),
                                 env: r.environment(),
+                                admin: false,
                             })
                         }
                         _ => None,
@@ -2621,6 +2672,10 @@ impl Workspace {
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(c(color::TEXT))
                                 .when(prod, |d| d.child(env_plate("prod", true)))
+                                // Issue #360: the ADMIN tag on every confirmation that ends an ADMIN shell.
+                                .when(sheet.admin > 0, |d| {
+                                    d.child(admin_plate().debug_selector(|| "close-admin".into()))
+                                })
                                 .child(sheet.title.clone()),
                         )
                         .child(
@@ -4246,6 +4301,7 @@ impl Workspace {
             .when(!self.sidebar_open, |d| d.pl(px(self.top_inset().max(4.0))));
         // APP_REVIEW_R1 #6: when the tabs don't fit at their minimum width, draw the ones that do (always the active
         // tab and Hosts) and a trailing "N open" button that lists them all.
+        let size = crate::tab_overflow::tab_size(self.tab_width);
         let order: Vec<usize> = {
             use crate::tab_overflow as ov;
             let side = if self.sidebar_open {
@@ -4263,8 +4319,9 @@ impl Workspace {
             let fixed = lead
                 + home.map_or(0.0, |_| ov::HOME_W + ov::TAB_GAP)
                 + ov::NEW_TAB_W
+                + ov::PLUS_MENU_W
                 + self.tab_bar_tail_w(window);
-            ov::plan(n_tabs, home, self.active, avail, fixed)
+            ov::plan(n_tabs, home, self.active, avail, fixed, size.min)
                 .unwrap_or_else(|| (0..n_tabs).collect())
         };
         let open_tabs = self.tabs.iter().filter(|t| !matches!(t, Tab::Home)).count();
@@ -4287,6 +4344,8 @@ impl Workspace {
             let group: gpui::SharedString = format!("tab-{i}").into();
             let env = self.tab_env(tab, cx);
             let prod = env_style(env.as_deref()).is_some_and(|(col, _)| col == color::PROD);
+            // Issue #360: an elevated local shell in any pane; the tag is text, shown at every tab width.
+            let admin = matches!(tab, Tab::Terminal(t) if t.panes.iter().any(|p| self.pane_is_admin(p, cx)));
             let key = tab.key();
             let custom = self.tab_names.get(&key).cloned();
             let cold = matches!(tab, Tab::Cold(_));
@@ -4298,9 +4357,17 @@ impl Workspace {
                 }
                 // A renamed tab's tooltip keeps the real name (TAB_MENU_R1 M7).
                 Tab::Terminal(t) if custom.is_some() => (1, Some(self.tab_tooltip(t, cx))),
-                _ if custom.is_some() => (1, Some(self.tab_title(tab, cx))),
-                _ => (1, None),
+                // The full name of a tab too narrow for it (issue #358).
+                _ => (1, Some(self.tab_title(tab, cx))),
             };
+            // Compact tabs show PROD as a dot: the tooltip says it in words (issue #358).
+            let tooltip = tooltip.map(|t| {
+                if size.dot && prod {
+                    format!("{t}\n{}", env_label(env.as_deref().unwrap_or_default()))
+                } else {
+                    t
+                }
+            });
             // The menu is about this tab (it may not be the active one): show it (TAB_MENU_R1 M8).
             // (The strip menu is about no tab, so nothing is marked for it.)
             let targeted = matches!(self.menu.as_ref().map(|m| &m.target), Some(MenuTarget::Tab(k)) if *k == key);
@@ -4313,6 +4380,7 @@ impl Workspace {
             let is_renaming = renaming.is_some();
             let custom_title_for_drag = custom.clone().unwrap_or_else(|| self.tab_title(tab, cx));
             let mut t = focusable(div().id(("tab", i)))
+                .debug_selector(move || format!("tab-pill-{i}"))
                 .group(group.clone())
                 .relative()
                 .h(px(28.0))
@@ -4454,23 +4522,27 @@ impl Workspace {
                     }))
                     .child(icon("close", 12.0, color::TEXT_TERTIARY));
                 t = t
-                    .w(px(180.0))
-                    .min_w(px(96.0))
+                    .w(px(size.max))
+                    .min_w(px(size.min))
                     .flex_shrink(1.0)
                     .when(is_renaming, |d| d.min_w(px(180.0)).flex_none())
                     .pl(px(12.0))
                     .pr(px(6.0))
                     .gap(px(6.0))
-                    .children(band(env.as_deref(), true).map(|b| {
-                        div()
-                            .absolute()
-                            .left(px(4.0))
-                            .top(px(6.0))
-                            .bottom(px(6.0))
-                            .rounded(px(2.0))
-                            .overflow_hidden()
-                            .child(b)
-                    }))
+                    .children(
+                        band(env.as_deref(), true)
+                            .or_else(|| admin.then(|| admin_band(true)))
+                            .map(|b| {
+                                div()
+                                    .absolute()
+                                    .left(px(4.0))
+                                    .top(px(6.0))
+                                    .bottom(px(6.0))
+                                    .rounded(px(2.0))
+                                    .overflow_hidden()
+                                    .child(b)
+                            }),
+                    )
                     .child(icon(
                         tab.icon(cx),
                         16.0,
@@ -4514,7 +4586,23 @@ impl Workspace {
                     })
                     // R3 T6: the pane count is a quiet chip, not "+1" in the title (that read as unread count).
                     .when(panes > 1, |d| d.child(count_chip(panes)))
-                    .when(prod, |d| d.child(plate("PROD".into(), color::PROD, false)))
+                    .when(prod && !size.dot, |d| {
+                        d.child(plate("PROD".into(), color::PROD, false))
+                    })
+                    // Tab width Compact (issue #358): the label is a dot; the band and the identity strip stay.
+                    .when(prod && size.dot, |d| {
+                        d.child(
+                            div()
+                                .debug_selector(move || format!("tab-prod-dot-{i}"))
+                                .size(px(8.0))
+                                .flex_none()
+                                .rounded_full()
+                                .bg(c(color::PROD)),
+                        )
+                    })
+                    .when(admin, |d| {
+                        d.child(admin_plate().debug_selector(move || format!("tab-admin-{i}")))
+                    })
                     .when(exited, |d| {
                         d.child(icon("disconnected", 14.0, color::TEXT_TERTIARY))
                     })
@@ -4579,24 +4667,57 @@ impl Workspace {
                     .child(icon("chevron-down", 12.0, color::TEXT_TERTIARY)),
             );
         }
+        let (plus_tip, plus_keys) = self.plus_tooltip();
         bar.child(
-            div()
-                .id("new-tab")
+            focusable(div().id("new-tab").debug_selector(|| "new-tab".into()))
                 .flex_none()
-                .size(px(28.0))
+                .size(px(crate::tab_overflow::NEW_TAB_W))
                 .flex()
                 .items_center()
                 .justify_center()
                 .rounded(px(size::R_MD))
                 .cursor_pointer()
                 .hover(|s| s.bg(c(color::HOVER)))
-                .on_click(cx.listener(|ws, _, window, cx| ws.open_local(window, cx)))
-                // It opens a new local shell, not a copy of the current tab or a host picker: say so.
-                .tooltip(crate::files_panel::tip(
-                    "New local terminal",
-                    crate::platform::keys(&["⌘", "T"], &["Ctrl", "Shift", "T"]),
-                ))
+                .on_click(cx.listener(|ws, _, window, cx| ws.plus_click(window, cx)))
+                // Issue #356: the right click offers every way to open a tab, as the arrow does.
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(|ws, ev: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        ws.open_plus_menu(ev.position, false, window, cx);
+                    }),
+                )
+                // Says what it opens (the setting), never a guess.
+                .tooltip(crate::files_panel::tip(plus_tip, plus_keys))
                 .child(icon("plus", 16.0, color::TEXT_SECONDARY)),
+        )
+        .child(
+            focusable(
+                div()
+                    .id("new-tab-menu")
+                    .debug_selector(|| "new-tab-menu".into()),
+            )
+            .flex_none()
+            .w(px(crate::tab_overflow::PLUS_MENU_W))
+            .h(px(28.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(size::R_MD))
+            .cursor_pointer()
+            .hover(|s| s.bg(c(color::HOVER)))
+            .on_click(cx.listener(|ws, ev: &gpui::ClickEvent, window, cx| {
+                let (at, keyboard) = match ev {
+                    gpui::ClickEvent::Keyboard(k) => (k.bounds.bottom_left(), true),
+                    _ => (ev.position(), false),
+                };
+                ws.open_plus_menu(at, keyboard, window, cx);
+            }))
+            .tooltip(crate::files_panel::tip(
+                "Open a terminal, a new session, or a recent saved session",
+                &[],
+            ))
+            .child(icon("chevron-down", 12.0, color::TEXT_TERTIARY)),
         )
         .child(self.tab_bar_tail(window, cx))
     }
@@ -4617,6 +4738,16 @@ impl Workspace {
                             &[],
                         ))
                         .child(plate("DEMO".into(), color::LOCAL, false)),
+                )
+            })
+            // Issue #360 M6: MyXterm itself runs as administrator: always said, in words, wherever the app is.
+            .when(myxterm_elevation::app_elevated(), |d| {
+                d.child(
+                    div()
+                        .id("app-admin-plate")
+                        .debug_selector(|| "app-admin-plate".into())
+                        .tooltip(crate::files_panel::tip(crate::admin::APP_MARK_TIP, &[]))
+                        .child(plate(crate::admin::APP_MARK.to_uppercase(), color::TEXT, false)),
                 )
             })
             // APP-101: portable mode is always visible; hover says where the data is. Never takes focus.
@@ -4640,7 +4771,12 @@ impl Workspace {
                 let focused_env = self.session_env(t.pane().session.as_deref());
                 match v.identity() {
                     Identity::Local { shell } => {
-                        // ENV_COLOUR_R1 §5.2: no LOCAL plate here; the identity strip already says it.
+                        // ENV_COLOUR_R1 §5.2: no LOCAL plate here; the identity strip already says it. ADMIN is
+                        // said here too (issue #360): it is where keys go.
+                        if v.admin() {
+                            left =
+                                left.child(admin_plate().debug_selector(|| "status-admin".into()));
+                        }
                         left = left.child(mono_fact(shell.clone()));
                     }
                     Identity::Ssh(t) => {
@@ -5424,6 +5560,51 @@ pub(crate) fn band(env: Option<&str>, vertical: bool) -> Option<gpui::AnyElement
             d.into_any_element()
         }
     })
+}
+
+/// The ADMIN band's pattern (issue #360): dash-dot, unlike PROD (solid), STG (dashes) and LAB (dots), so the class
+/// is told by pattern and text, never by colour alone. (on, off) lengths in px, repeated.
+pub(crate) const ADMIN_BAND: [(f32, f32); 2] = [(9.0, 3.0), (3.0, 3.0)];
+
+/// The ADMIN band (issue #360): 3 px, dash-dot, in the primary text colour (the strongest neutral of every theme,
+/// no environment's hue).
+pub(crate) fn admin_band(vertical: bool) -> gpui::AnyElement {
+    let mut d = if vertical {
+        div().w(px(size::BAND)).h_full().flex_col()
+    } else {
+        div().h(px(size::BAND)).w_full()
+    }
+    .flex_none()
+    .overflow_hidden()
+    .flex();
+    for i in 0..64 {
+        let (on, off) = ADMIN_BAND[i % ADMIN_BAND.len()];
+        let seg = if vertical {
+            div().w_full().h(px(on)).mb(px(off))
+        } else {
+            div().h_full().w(px(on)).mr(px(off))
+        };
+        d = d.child(seg.flex_none().bg(c(color::TEXT)));
+    }
+    d.into_any_element()
+}
+
+/// The ADMIN tag (issue #360): the word, on an inverted neutral plate (primary text colour behind the app plane's
+/// colour), so it reads as its own class next to every environment plate in dark, light and high contrast.
+pub(crate) fn admin_plate() -> gpui::Div {
+    div()
+        .h(px(18.0))
+        .px(px(5.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .rounded(px(size::R_SM))
+        .text_size(px(size::TAG))
+        .font_family(theme::UI_FONT)
+        .font_weight(FontWeight::BOLD)
+        .bg(c(color::TEXT))
+        .text_color(c(color::APP))
+        .child(crate::admin::TAG)
 }
 
 /// Keyboard focus ring (UI review R2 #1): every clickable control is a Tab stop and shows this ring only when it
@@ -7141,6 +7322,11 @@ impl Workspace {
                 .colors
                 .map(|c| c.to_words())
                 .unwrap_or_default(),
+            plus_opens: self.plus_opens,
+            plus_session: self.plus_session.clone(),
+            vnc_viewer: crate::remote_desktop::vnc_viewer(),
+            tab_width: self.tab_width,
+            elevated_note_shown: self.elevated_note_shown,
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));
@@ -7426,7 +7612,10 @@ impl Workspace {
     fn context_menu(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let m = self.menu.as_ref()?;
         // The tab and strip menus own the keyboard (TAB_MENU_R1 M3); the others keep their row-focus model.
-        let owns_keys = matches!(m.target, MenuTarget::Tab(_) | MenuTarget::Strip);
+        let owns_keys = matches!(
+            m.target,
+            MenuTarget::Tab(_) | MenuTarget::Strip | MenuTarget::Plus(_)
+        );
         // DES-007 §5.8 / R3 M1: as wide as its rows, 200 to 320 px.
         let mut items = div()
             .min_w(px(200.0))
@@ -7709,7 +7898,7 @@ impl Workspace {
                         });
                 }
             }
-            MenuTarget::Tab(_) | MenuTarget::Strip => {
+            MenuTarget::Tab(_) | MenuTarget::Strip | MenuTarget::Plus(_) => {
                 items = self.tab_menu_items(items, &m.target, cx);
             }
             MenuTarget::Menu(which) => {
@@ -7910,7 +8099,7 @@ impl Workspace {
             |frame: gpui::Stateful<gpui::Div>, i: usize, cx: &mut Context<Self>| {
                 let p = &t.panes[i];
                 let focused = i == t.focused;
-                let receives = self.pane_receives(t, p);
+                let receives = self.pane_receives(t, p, cx);
                 let excluded = t.broadcast && !receives;
                 let view = p.view.clone();
                 let took = view.clone();
@@ -7982,8 +8171,17 @@ impl Workspace {
             return grid.into_any_element();
         }
         // Persistent multi-input strip (not the shared banner: nothing can overwrite it while it is on).
-        let receiving = t.panes.iter().filter(|p| self.pane_receives(t, p)).count();
+        let receiving = t
+            .panes
+            .iter()
+            .filter(|p| self.pane_receives(t, p, cx))
+            .count();
         let prod = t.panes.iter().filter(|p| self.pane_is_prod(p)).count();
+        let admin = t
+            .panes
+            .iter()
+            .filter(|p| !self.pane_is_prod(p) && self.pane_is_admin(p, cx))
+            .count();
         let armed = self.broadcast_armed;
         let strip = div()
             .h(px(28.0))
@@ -8004,32 +8202,28 @@ impl Workspace {
                         "MULTI-INPUT: typing goes to {receiving} of {n} panes"
                     )),
             )
-            .when(prod > 0, |d| {
-                let label = if t.broadcast_prod {
-                    format!("PROD included ({prod}) · exclude")
-                } else if armed {
-                    format!("Click again to include {prod} PROD pane(s)")
-                } else {
-                    format!("{prod} PROD pane(s) excluded · include…")
-                };
-                d.child(
-                    div()
-                        .id("mi-prod")
-                        .px_2()
-                        .h(px(22.0))
-                        .flex()
-                        .items_center()
-                        .rounded(px(size::R_SM))
-                        .cursor_pointer()
-                        .border_1()
-                        .border_color(c(color::ON_FILL))
-                        .on_click(cx.listener(|ws, _, window, cx| {
-                            ws.toggle_broadcast_prod(cx);
-                            ws.refocus_active(window, cx);
-                        }))
-                        .child(label),
-                )
-            })
+            .when_some(
+                crate::admin::excluded_label(prod, admin, t.broadcast_prod, armed),
+                |d, label| {
+                    d.child(
+                        div()
+                            .id("mi-prod")
+                            .px_2()
+                            .h(px(22.0))
+                            .flex()
+                            .items_center()
+                            .rounded(px(size::R_SM))
+                            .cursor_pointer()
+                            .border_1()
+                            .border_color(c(color::ON_FILL))
+                            .on_click(cx.listener(|ws, _, window, cx| {
+                                ws.toggle_broadcast_prod(cx);
+                                ws.refocus_active(window, cx);
+                            }))
+                            .child(label),
+                    )
+                },
+            )
             .child(
                 div()
                     .id("mi-stop")
@@ -9788,11 +9982,12 @@ mod tests {
                 code(include_str!("terminal_view.rs")),
                 "crate::workspace::env_plate(\"prod\", true)",
             ),
-            // The tab's PROD plate was tinted before ENV_COLOUR_R1 and stays exactly as it was.
+            // The tab's PROD plate was tinted before ENV_COLOUR_R1 and stays exactly as it was; only Tab width Compact
+            // (issue #358, the owner's option) draws it as a dot instead.
             (
                 "tab",
                 code(include_str!("workspace.rs")),
-                ".when(prod, |d| d.child(plate(\"PROD\".into(), color::PROD, false)))",
+                ".when(prod && !size.dot, |d| {\n                        d.child(plate(\"PROD\".into(), color::PROD, false))\n                    })",
             ),
             // Palette rows: filled for PROD (Enter would connect there).
             (
@@ -9924,7 +10119,7 @@ mod hosts_ui_tests {
         );
     }
 
-    fn profile(sessions: usize) {
+    pub(super) fn profile(sessions: usize) {
         let dir = std::path::PathBuf::from(
             std::env::var_os(PROFILE).expect("run by in_profile, never on its own"),
         );
@@ -11665,5 +11860,295 @@ mod window_drag_ui_tests {
                 "{w}x{h}: {strip:?}"
             );
         }
+    }
+}
+
+/// Issue #356: what "+" opens, and its menu (right click on "+", or its arrow).
+#[cfg(test)]
+mod plus_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Modifiers, TestAppContext, VisualTestContext};
+
+    #[test]
+    fn plus_follows_its_setting_and_its_menu_lists_recent_sessions() {
+        in_profile("workspace::plus_ui_tests::plus_menu");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by plus_follows_its_setting_and_its_menu_lists_recent_sessions"]
+    fn plus_menu(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 3);
+        let ids: Vec<String> = ws.read_with(cx, |ws, _| {
+            ws.store
+                .as_ref()
+                .expect("store")
+                .entries()
+                .iter()
+                .map(|e| e.id.clone())
+                .collect()
+        });
+        assert_eq!(ids.len(), 3);
+        // Two recent saved sessions and one that was deleted since.
+        ws.update(cx, |ws, _| {
+            ws.recent = vec![ids[2].clone(), "deleted-id".into(), ids[0].clone()];
+        });
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+        let plus = cx.debug_bounds("new-tab").expect("the + button").center();
+        let target = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| ws.menu.as_ref().map(|m| m.target.clone()))
+        };
+        // A right click on "+": the three commands and the two saved sessions, newest first.
+        cx.simulate_mouse_down(plus, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(plus, MouseButton::Right, Modifiers::none());
+        cx.run_until_parked();
+        let t = target(&ws, cx).expect("the + menu");
+        assert!(
+            matches!(&t, MenuTarget::Plus(v) if *v == vec![ids[2].clone(), ids[0].clone()]),
+            "recent saved sessions only"
+        );
+        let labels: Vec<String> = ws.read_with(cx, |ws, cx| {
+            ws.menu_rows(&t, cx).into_iter().map(|r| r.label).collect()
+        });
+        assert_eq!(
+            labels,
+            [
+                "New local terminal",
+                "New session…",
+                "Connect…",
+                "imported-002",
+                "imported-000"
+            ]
+        );
+        // It owns the keyboard: Esc closes it.
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(target(&ws, cx).is_none());
+        // The arrow next to "+" opens the same menu, and its keys work: C is Connect….
+        let arrow = cx.debug_bounds("new-tab-menu").expect("the arrow").center();
+        cx.simulate_click(arrow, Modifiers::none());
+        cx.run_until_parked();
+        assert!(matches!(target(&ws, cx), Some(MenuTarget::Plus(_))));
+        cx.simulate_keystrokes("c");
+        cx.run_until_parked();
+        assert!(target(&ws, cx).is_none());
+        assert!(ws.read_with(cx, |ws, _| ws.palette.is_some()), "Connect…");
+        ws.update(cx, |ws, cx| {
+            ws.palette = None;
+            cx.notify();
+        });
+        // A click on "+" does what the setting says.
+        let click = |ws: &Entity<Workspace>,
+                     cx: &mut VisualTestContext,
+                     opens: crate::app_settings::PlusOpens,
+                     session: Option<String>| {
+            ws.update(cx, |ws, cx| {
+                ws.plus_opens = opens;
+                ws.plus_session = session;
+                ws.palette = None;
+                ws.editor = None;
+                ws.toasts.clear();
+                cx.notify();
+            });
+            cx.run_until_parked();
+            cx.simulate_click(plus, Modifiers::none());
+            cx.run_until_parked();
+            // The note shows as a toast.
+            ws.read_with(cx, |ws, _| {
+                (
+                    ws.palette.is_some(),
+                    ws.editor.is_some(),
+                    ws.toasts.last().map(|t| t.text.clone()),
+                )
+            })
+        };
+        use crate::app_settings::PlusOpens;
+        assert_eq!(
+            click(&ws, cx, PlusOpens::Connect, None),
+            (true, false, None)
+        );
+        assert_eq!(
+            click(&ws, cx, PlusOpens::NewSession, None),
+            (false, true, None)
+        );
+        // A saved session that is gone: the host picker and a note, nothing opened in its place.
+        let tabs = ws.read_with(cx, |ws, _| ws.tabs.len());
+        let (palette, editor, info) = click(&ws, cx, PlusOpens::Saved, Some("deleted-id".into()));
+        assert!(palette && !editor);
+        assert!(info.is_some_and(|i| i.contains("no longer exists")));
+        assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs);
+        let (palette, _, info) = click(&ws, cx, PlusOpens::Saved, None);
+        assert!(palette);
+        assert!(info.is_some_and(|i| i.contains("No saved session is chosen")));
+    }
+}
+
+/// Issue #358: Settings › Tab width sizes the tabs, and Compact draws a PROD tab's label as a dot.
+#[cfg(test)]
+mod tab_width_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use crate::app_settings::TabWidth;
+    use gpui::{Modifiers, TestAppContext};
+    use myxterm_sessions::workspaces::{SavedPane, SavedTab};
+
+    #[test]
+    fn tab_width_sizes_tabs_and_compact_shows_prod_as_a_dot() {
+        in_profile("workspace::tab_width_ui_tests::tab_width");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by tab_width_sizes_tabs_and_compact_shows_prod_as_a_dot"]
+    fn tab_width(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 1);
+        // A PROD session's tab, waiting for Connect (nothing is started). The session is no longer saved, so the
+        // environment it was saved with counts.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.wsp.closed.push(SavedTab {
+                panes: vec![SavedPane::session("gone-id", "db-primary", Some("prod"))],
+                ..SavedTab::default()
+            });
+            ws.reopen_closed_tab(window, cx);
+        });
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+        let i = ws.read_with(cx, |ws, _| ws.tabs.len() - 1);
+        // debug_bounds takes a 'static selector (a test leaks two short strings).
+        let pill: &'static str = Box::leak(format!("tab-pill-{i}").into_boxed_str());
+        let dot: &'static str = Box::leak(format!("tab-prod-dot-{i}").into_boxed_str());
+        let mut widths = Vec::new();
+        for w in TabWidth::ALL {
+            ws.update(cx, |ws, cx| {
+                ws.tab_width = w;
+                cx.notify();
+            });
+            cx.run_until_parked();
+            let b = cx.debug_bounds(pill).expect("the tab");
+            widths.push(f32::from(b.size.width));
+            let has_dot = cx.debug_bounds(dot).is_some();
+            assert_eq!(has_dot, w == TabWidth::Compact, "{w:?}");
+        }
+        assert_eq!(widths, [140.0, 180.0, 300.0]);
+    }
+}
+
+/// Issue #360 (ADR-0015 Amendment 1): ADMIN panes in the real workspace, with a fake token (the token is read on
+/// Windows only), in a throw-away profile.
+#[cfg(test)]
+mod admin_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{ClipboardItem, TestAppContext, VisualTestContext};
+
+    /// A local pane whose token says `admin`. Its stream never opens (no thread posts to the test scheduler).
+    fn local_pane(
+        ws: &mut Workspace,
+        admin: bool,
+        window: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Pane {
+        let spec = StreamSpec {
+            connecting: None,
+            connect: Box::new(|| {
+                loop {
+                    std::thread::park();
+                }
+            }),
+        };
+        let identity = Identity::Local {
+            shell: "cmd".into(),
+        };
+        let view = TerminalView::open_stream(spec, identity, cx).expect("view");
+        view.update(cx, |v, _| v.set_admin_for_test(admin));
+        ws.wire_pane(view, None, window, cx)
+    }
+
+    fn shown(cx: &mut VisualTestContext, selector: String) -> bool {
+        let s: &'static str = Box::leak(selector.into_boxed_str());
+        cx.debug_bounds(s).is_some()
+    }
+
+    fn receives(ws: &Entity<Workspace>, ti: usize, cx: &mut VisualTestContext) -> (bool, bool) {
+        ws.read_with(cx, |ws, cx| {
+            let Some(Tab::Terminal(t)) = ws.tabs.get(ti) else {
+                panic!("terminal tab");
+            };
+            (
+                ws.pane_receives(t, &t.panes[0], cx),
+                ws.pane_receives(t, &t.panes[1], cx),
+            )
+        })
+    }
+
+    #[test]
+    fn admin_panes_are_marked_guarded_and_confirmed() {
+        in_profile("workspace::admin_ui_tests::admin_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by admin_panes_are_marked_guarded_and_confirmed"]
+    fn admin_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (ti, admin, plain) = ws.update_in(cx, |ws, window, cx| {
+            let a = local_pane(ws, true, window, cx);
+            let admin = a.view.clone();
+            ws.tabs.push(Tab::Terminal(TermTab::single(a, cx)));
+            let ti = ws.tabs.len() - 1;
+            let b = local_pane(ws, false, window, cx);
+            let plain = b.view.clone();
+            ws.insert_pane(ti, 1, b, Some(Layout::Columns), cx);
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ti) {
+                t.focused = 0;
+            }
+            ws.activate(ti, window, cx);
+            (ti, admin, plain)
+        });
+        cx.run_until_parked();
+
+        // T8: the tag in the identity strip, the tab and the status bar (the focused pane is the ADMIN one).
+        assert!(shown(cx, "strip-admin".into()), "identity strip");
+        assert!(shown(cx, format!("tab-admin-{ti}")), "tab");
+        assert!(shown(cx, "status-admin".into()), "status bar");
+        assert!(ws.read_with(cx, |_, cx| admin.read(cx).admin()));
+        assert!(
+            !ws.read_with(cx, |_, cx| plain.read(cx).admin()),
+            "a plain shell is never ADMIN"
+        );
+
+        // T2 / T5: one line ending in Enter waits in ADMIN, and the card holds the text that was checked even when
+        // the clipboard changes meanwhile; a plain local pane keeps the general rule.
+        admin.update(cx, |v, cx| v.paste_for_test("del /s /q C:\\x\r\n", cx));
+        cx.write_to_clipboard(ClipboardItem::new_string("echo other\r\n".into()));
+        assert_eq!(
+            admin.read_with(cx, |v, _| v.pending_paste_for_test()),
+            Some(("del /s /q C:\\x\r\n".to_string(), false, true))
+        );
+        plain.update(cx, |v, cx| v.paste_for_test("dir\n", cx));
+        assert_eq!(plain.read_with(cx, |v, _| v.pending_paste_for_test()), None);
+
+        // T6: multi-input leaves the ADMIN pane out until it is included (a second, deliberate click).
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        assert_eq!(receives(&ws, ti, cx), (false, true), "ADMIN excluded");
+        ws.update(cx, |ws, cx| ws.toggle_broadcast_prod(cx));
+        assert_eq!(receives(&ws, ti, cx), (false, true), "armed only");
+        ws.update(cx, |ws, cx| ws.toggle_broadcast_prod(cx));
+        assert_eq!(receives(&ws, ti, cx), (true, true), "included");
+        // A paste mirrored to the included ADMIN pane asks there.
+        plain.update(cx, |v, cx| v.paste_for_test("whoami\n", cx));
+        cx.run_until_parked();
+        assert_eq!(
+            admin.read_with(cx, |v, _| v.pending_paste_for_test()),
+            Some(("whoami\n".to_string(), false, true))
+        );
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+
+        // T8 / T10: the close sheet names the ADMIN shell; it is not a PROD sheet.
+        ws.update_in(cx, |ws, window, cx| ws.request_close(vec![ti], window, cx));
+        cx.run_until_parked();
+        let sheet = ws.read_with(cx, |ws, cx| {
+            ws.pending_tabs().map(|tabs| ws.close_sheet_text(&tabs, cx))
+        });
+        let sheet = sheet.expect("live local shells ask");
+        assert_eq!((sheet.admin, sheet.prod), (1, false));
+        assert!(shown(cx, "close-admin".into()), "the tag on the sheet");
     }
 }

@@ -105,7 +105,7 @@ pub(super) struct WsState {
     last_task: Option<gpui::Task<()>>,
     last_written: Option<String>,
     /// Tabs closed in this window, newest last (Reopen closed tab, at most `tab_menu::CLOSED_MAX`).
-    closed: Vec<SavedTab>,
+    pub(super) closed: Vec<SavedTab>,
 }
 
 impl WsState {
@@ -1076,12 +1076,22 @@ impl Workspace {
 
     /// Whether `id` is in a multi-selection of the tree, and how many rows that selection has.
     pub(super) fn selection_size_with(&self, id: &str) -> Option<usize> {
-        use crate::session_tree::Key;
         let n = self.tree.sel.len();
-        (n > 1
-            && (self.tree.sel.contains(&Key::Session(id.to_string()))
-                || self.tree.sel.contains(&Key::Favorite(id.to_string()))))
-        .then_some(n)
+        (n > 1 && self.sel_holds_session(id)).then_some(n)
+    }
+
+    /// Whether the tree's selection holds saved session `id` on any of its rows: its folder row, its Favorites copy
+    /// or its Local copy (issue #361).
+    pub(super) fn sel_holds_session(&self, id: &str) -> bool {
+        use crate::session_tree::Key;
+        let id = id.to_string();
+        [
+            Key::Session(id.clone()),
+            Key::Favorite(id.clone()),
+            Key::LocalSaved(id),
+        ]
+        .iter()
+        .any(|k| self.tree.sel.contains(k))
     }
 
     /// The one bulk-open path: de-duplicated, capped at 50 (said when it cuts), asks above ten (R1 S4).
