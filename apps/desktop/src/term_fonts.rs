@@ -2,13 +2,14 @@
 //! there. The scan is lazy (first open of the picker, never at start-up), runs once per process off the UI thread,
 //! and is bounded; its result is kept for the process (review M4).
 
+use myxterm_l10n::tr;
 use std::sync::Arc;
 
 /// At most this many family names are measured (a machine with more fonts lists the first ones, A–Z).
 pub const SCAN_MAX: usize = 4000;
 
 /// Families offered first on Windows, when installed: tuned for ClearType at small sizes (the Pikabu report).
-pub const WINDOWS_SUGGESTED: [&str; 2] = ["Consolas", "Cascadia Mono"];
+pub const WINDOWS_SUGGESTED: [&str; 2] = ["Consolas", "Cascadia Mono"]; // l10n: not-ui font family names
 
 /// A name worth measuring: not a hidden system face (`.SF NS` on macOS), not a vertical-text variant (`@MS Gothic`
 /// on Windows), not empty or absurdly long.
@@ -91,7 +92,7 @@ pub fn rows(found: &[String], windows: bool) -> Vec<FontRow> {
     let mut out = vec![FontRow {
         family: None,
         label: bundled.to_string(),
-        detail: Some("Bundled, default"),
+        detail: Some(tr!("Bundled, default")),
     }];
     let has = |f: &str| found.iter().any(|n| n.eq_ignore_ascii_case(f));
     let suggested: Vec<&str> = if windows {
@@ -107,7 +108,7 @@ pub fn rows(found: &[String], windows: bool) -> Vec<FontRow> {
         out.push(FontRow {
             family: Some(f.to_string()),
             label: f.to_string(),
-            detail: Some("Suggested on Windows"),
+            detail: Some(tr!("Suggested on Windows")),
         });
     }
     for f in found {
@@ -127,12 +128,14 @@ pub fn rows(found: &[String], windows: bool) -> Vec<FontRow> {
 pub fn note(family: Option<&str>, state: Option<Option<bool>>) -> Option<String> {
     let family = family?;
     match state? {
-        None => Some(format!(
-            "{family} isn\u{2019}t installed on this computer; using {}.",
-            crate::theme::MONO_FONT
+        None => Some(tr!(
+            "{family} isn’t installed on this computer; using {fallback}.",
+            family = family,
+            fallback = crate::theme::MONO_FONT
         )),
-        Some(false) => Some(format!(
-            "{family} isn\u{2019}t a fixed-width font; spacing may look uneven."
+        Some(false) => Some(tr!(
+            "{family} isn’t a fixed-width font; spacing may look uneven.",
+            family = family
         )),
         Some(true) => None,
     }

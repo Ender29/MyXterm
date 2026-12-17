@@ -52,10 +52,10 @@ pub(crate) enum ToastAction {
 impl ToastAction {
     fn label(self) -> &'static str {
         match self {
-            ToastAction::Undo(_) => "Undo",
-            ToastAction::UpdateDetails => "Details",
-            ToastAction::UpdatesOff => "Turn off",
-            ToastAction::UpdatesOk => "OK",
+            ToastAction::Undo(_) => tr!(button, ctx = "toast action", "Undo"),
+            ToastAction::UpdateDetails => tr!(button, ctx = "toast action", "Details"),
+            ToastAction::UpdatesOff => tr!(button, ctx = "toast action", "Turn off"),
+            ToastAction::UpdatesOk => tr!(button, ctx = "toast action", "OK"),
         }
     }
 

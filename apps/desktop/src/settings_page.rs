@@ -2662,7 +2662,7 @@ mod tests {
             .find(|d| d.id == "files_edit_with")
             .expect("row");
         assert_eq!(
-            crate::platform::EDIT_WITH_SETTING,
+            crate::platform::edit_with_setting(),
             format!("Settings \u{203a} {} \u{203a} {}", d.section, d.label)
         );
     }
