@@ -12,6 +12,7 @@ use gpui::{
     FocusHandle, Focusable, FontWeight, KeyDownEvent, MouseButton, Pixels, Point, SharedString,
     UTF16Selection, Window, canvas, div, prelude::*, px,
 };
+use myxterm_l10n::{tr, trn};
 use myxterm_terminal::{FindStatus, MAX_QUERY_LEN, SearchError, SearchOptions};
 
 pub enum FindBarEvent {
@@ -50,10 +51,10 @@ pub fn count_label(query: &str, result: Option<&Result<FindStatus, SearchError>>
     }
     match result {
         None => String::new(),
-        Some(Err(SearchError::InvalidRegex(_))) => "Invalid regex".into(),
-        Some(Err(SearchError::TooLong)) => "Too long".into(),
+        Some(Err(SearchError::InvalidRegex(_))) => tr!("Invalid regex").into(),
+        Some(Err(SearchError::TooLong)) => tr!(ctx = "find bar", "Too long").into(),
         Some(Err(SearchError::Empty)) => String::new(),
-        Some(Ok(s)) if s.total == 0 => "No results".into(),
+        Some(Ok(s)) if s.total == 0 => tr!("No results").into(),
         Some(Ok(s)) => {
             let total = if s.capped {
                 format!("{}+", s.total)
@@ -61,8 +62,9 @@ pub fn count_label(query: &str, result: Option<&Result<FindStatus, SearchError>>
                 s.total.to_string()
             };
             match s.current {
-                Some(i) => format!("{i} of {total}"),
-                None => format!("{total} matches"),
+                Some(i) => tr!("{i} of {total}", i = i, total = total),
+                None if s.capped => tr!("{total} matches", total = total),
+                None => trn!(n = s.total, one = "{n} match", other = "{n} matches"),
             }
         }
     }
@@ -292,7 +294,11 @@ impl Render for FindBar {
         let none = matches!(&self.result, Some(Ok(s)) if s.total == 0);
         let entity = cx.entity();
         let input_focus = self.focus.clone();
-        let placeholder = format!("Find   {} case   {} regex", alt_hint("C"), alt_hint("R"));
+        let placeholder = tr!(
+            "Find   {c} case   {r} regex",
+            c = alt_hint("C"),
+            r = alt_hint("R")
+        );
         let field = div()
             .relative()
             .flex_1()

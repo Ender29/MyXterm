@@ -6,10 +6,20 @@ kind = "plain"
 src = "/path/on/device or flash:/image.bin"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.001d6970d328abfb]
+kind = "plain"
+src = "Full notes on the web:"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.00797a44596b5953]
 kind = "plain"
 src = "Saving the new secret of “{label}” in the {store}…"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.00826639eee8c711]
+kind = "safety"
+src = "TLS · no NLA"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.00cea2b9edaf3ff6]
 kind = "plain"
@@ -27,6 +37,11 @@ kind = "plain"
 src = "Transfers are verified with SHA-256 (click for size + date only)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.011d3983ab61aa85]
+kind = "plain"
+src = "couldn't run {program}: {e}"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.0144c37410235d58]
 kind = "plain"
 src = "Add named logins in Shell > Credentials. Secrets stay in the system store."
@@ -37,11 +52,26 @@ kind = "plain"
 src = "FreeRDP: trust the certificate on first use"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.016c2b696a5cde78]
+kind = "plain"
+src = "no cache folder"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.019c46532a8251c1]
 kind = "plain"
 ctx = "keyboard hint after the keys"
 src = "next"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.01b7e909d60a6e95]
+kind = "plain"
+src = """The SSH tunnel through "{via}" failed: {reason}. "{name}" wasn't opened (tunnels sign in with keys or the SSH agent only)."""
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.01c2c884fdeffd17]
+kind = "plain"
+src = "Checking… {s} s"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.01d5638eb0973e1c]
 kind = "plain"
@@ -59,6 +89,11 @@ kind = "plain"
 src = "Not connected · Connect in the tab"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.0205b475b49d2678]
+kind = "plain"
+src = "Opening the SSH tunnel…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.020b2472cefad037]
 kind = "plain"
 src = 'A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. "Right: copy or paste" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. Never pastes in PROD sessions (copying works there): paste with ⌘V (Ctrl+Shift+V on Windows and Linux).'
@@ -70,11 +105,26 @@ src_one = '{n} PROD pane not reconnected yet: run "Reconnect this tab" again, or
 src_other = '{n} PROD panes not reconnected yet: run "Reconnect this tab" again, or press R in the pane.'
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.022bab7c09f962d2]
+kind = "safety"
+src = "No signing keys in this build: it trusts no update data."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.02625825eeed7cb5]
 kind = "plain"
 ctx = "transfers header"
 src = "Clear"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.02a03226343b5d84]
+kind = "plain"
+src = "the archive has no MyXterm.app"
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.02babfa2881ee1dd]
+kind = "plain"
+src = "#000000 #BB0000 #00BB00 … (16 colours, then foreground, background, cursor)"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.02c0c8961c00aa23]
 kind = "plain"
@@ -96,11 +146,29 @@ kind = "plain"
 src = "Some of what was typed couldn't be put into the field. Nothing was saved: type it again."
 files = ["apps/desktop/src/secure_input.rs"]
 
+[msg.0307cc53a62ee8c4]
+kind = "safety"
+src_one = "Revert now and close {n} session"
+src_other = "Revert now and close {n} sessions"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.0325c13d5b1282c9]
+kind = "plain"
+src_one = "{n} match"
+src_other = "{n} matches"
+files = ["apps/desktop/src/find_bar.rs"]
+
 [msg.0327f873d87f5733]
 kind = "plain"
 ctx = "setting search words"
 src = "log, record, transcript, capture, save output, history"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.032b737ae77160da]
+kind = "plain"
+ctx = "update severity"
+src = "critical"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.032ecb9c80b93a19]
 kind = "plain"
@@ -134,6 +202,17 @@ kind = "plain"
 src = "Edit selected session…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.03af8715db933022]
+kind = "button"
+ctx = "restart sheet"
+src = "Restart now"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.03cfd9441c9385aa]
+kind = "plain"
+src = "Signing in (Network Level Authentication)…"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.0402b230b56ca99b]
 kind = "plain"
 src = "OK, a secret was received. {cli} {version} at {path} (owner {owner})."
@@ -143,6 +222,12 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "No dragging, cut and paste, renaming or deleting in the Sessions sidebar. For shared consoles."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.043130a0f3a5dcec]
+kind = "button"
+ctx = "toast action"
+src = "OK"
+files = ["apps/desktop/src/toasts.rs"]
 
 [msg.0457ec512edea29d]
 kind = "button"
@@ -154,6 +239,16 @@ files = ["apps/desktop/src/password_change.rs"]
 kind = "plain"
 src = "Uploading from this computer"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.047dba13ecdd6363]
+kind = "plain"
+src = "couldn't start “{program}” ({e}); set {setting}"
+files = ["apps/desktop/src/platform.rs"]
+
+[msg.04df3b5812257a83]
+kind = "plain"
+src = "no file name"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.04e5d6c68483c328]
 kind = "plain"
@@ -194,6 +289,16 @@ ctx = "toolbar"
 src = "Show hidden files"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.0577b16f609ab705]
+kind = "plain"
+src = "VNC engine stopped"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.05a7538f06e84b62]
+kind = "plain"
+src = "tunnel: pick a saved SSH session"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.05c8938c23fcf19b]
 kind = "plain"
 ctx = "session menu"
@@ -218,10 +323,21 @@ ctx = "setting search words"
 src = "TERM, emulation, terminal type, vt100, vt220, xterm, xterm-256color"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.06213b03f4ca5105]
+kind = "safety"
+src = "Its route changed while this card was open, so nothing was sent. Reconnect to use the new route."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.062fbc8efe738258]
 kind = "plain"
 src = "Stop tracking {name}: an unchanged copy is deleted, a changed one asks first"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.06620c73f0c39280]
+kind = "plain"
+src_one = "Couldn't start the session: the system's open-file limit was reached with {n} terminal open. Close some tabs and try again."
+src_other = "Couldn't start the session: the system's open-file limit was reached with {n} terminals open. Close some tabs and try again."
+files = ["apps/desktop/src/platform.rs"]
 
 [msg.06a91ddeb9457ffa]
 kind = "safety"
@@ -244,10 +360,25 @@ kind = "plain"
 src = "{check} · moved"
 files = ["apps/desktop/src/file_conn.rs"]
 
+[msg.0730e56be497f704]
+kind = "plain"
+src = "Off: checks run only when you press Check now."
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.0734c32d1c47b6fe]
+kind = "safety"
+src = "PROD: {address} is a production host."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.073b45482c996690]
 kind = "plain"
 src = "Import SecureCRT sessions (XML or Config folder)"
 files = ["apps/desktop/src/import_view.rs"]
+
+[msg.075593609cbbe137]
+kind = "plain"
+src = "NLA preferred"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.0776094de8773d13]
 kind = "plain"
@@ -255,16 +386,31 @@ ctx = "host key card"
 src = "Key type"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.078860d32a677b4a]
+kind = "plain"
+src = "Un-skip"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.079b0c820b44617f]
 kind = "plain"
 ctx = "session tree"
 src = "New folder"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.07ef098a634901a3]
+kind = "plain"
+src = "no program at that path"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.081e4d3aef65fd7a]
 kind = "plain"
 src = "Stored in system keychain"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.083afbb15ed02948]
+kind = "plain"
+src = "Couldn't hand the password to the RDP engine."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.087b38e7ab12e782]
 kind = "plain"
@@ -282,6 +428,17 @@ ctx = "program card"
 src = "Program"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.08cb3c8558974276]
+kind = "plain"
+ctx = "short strip hint"
+src = "{chord} releases"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.08dd3a1f428d60ad]
+kind = "plain"
+src = "TLS · trusted certificate"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.0912f88ec54663eb]
 kind = "plain"
 src = "Kept only in this computer's system keychain, never in a file of MyXterm's."
@@ -292,6 +449,11 @@ kind = "plain"
 src = "Loading…"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.0925f0fd46d7350e]
+kind = "safety"
+src = "Not encrypted"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.0934fc74339b2deb]
 kind = "plain"
 src = "Plain: the text as shown, colours and control codes removed. Raw: every byte as received (replay with cat)."
@@ -301,6 +463,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Saved sessions are unavailable"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.095d262a59e52763]
+kind = "plain"
+src = "Download it, install when I quit"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.097cfa0e703ad76a]
 kind = "plain"
@@ -328,6 +495,12 @@ ctx = "commander"
 src = "Disconnected"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.09e94b2219f4e846]
+kind = "plain"
+src_one = "{n} file from the remote is ready, but your clipboard changed meanwhile, so it was left alone."
+src_other = "{n} files from the remote are ready, but your clipboard changed meanwhile, so it was left alone."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.0a6766fb4e6533f0]
 kind = "plain"
 src = "This device has no SFTP, so the Commander can't list its folders."
@@ -348,6 +521,16 @@ kind = "plain"
 ctx = "files toolbar"
 src = "New folder"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.0aacd934e687534b]
+kind = "plain"
+src = "Input faster than the connection accepts: some keys were not sent."
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.0ae94bc7456109c4]
+kind = "plain"
+src = "Copies the remote's files to your clipboard (up to 2 GB), ready to paste in Finder or Explorer."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.0af1df3aeced30d1]
 kind = "plain"
@@ -382,6 +565,12 @@ src_one = "{n} unsaved"
 src_other = "{n} unsaved"
 files = ["apps/desktop/src/cold.rs"]
 
+[msg.0bf8a5c1a83ba335]
+kind = "plain"
+ctx = "updates page"
+src = "Previous version"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.0c4ec5bf666956fb]
 kind = "plain"
 ctx = "password field"
@@ -414,6 +603,26 @@ files = ["apps/desktop/src/admin.rs"]
 kind = "plain"
 src = "Pin the command bar"
 files = ["apps/desktop/src/command_bar.rs", "apps/desktop/src/settings_page.rs"]
+
+[msg.0cf7ccffdf8255c5]
+kind = "button"
+src = "Revert when I quit"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.0d0cddd6a93c4d79]
+kind = "plain"
+src = "This attempt can't be retried with the certificate. Reconnect to see it again."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.0d533b5c6686a0fe]
+kind = "plain"
+src = 'The SSH tunnel for "{name}" is still connecting…'
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.0d65444659c94dbc]
+kind = "safety"
+src = "This connection is not encrypted"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.0de434cb3a387f7d]
 kind = "plain"
@@ -451,6 +660,22 @@ kind = "plain"
 src = "Keep the existing file; nothing is written (Esc)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.0ed1baecab6b9952]
+kind = "plain"
+ctx = "certificate"
+src = "Valid"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.0ed34a6f289b27bc]
+kind = "plain"
+src = "Updates are not configured for this build (no signing keys yet)."
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.0ee54fbabdea1b10]
+kind = "plain"
+src = "no program at that path (for an app, choose the program in its Contents/MacOS folder)"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.0efcc65443fc18e3]
 kind = "plain"
 src = "Menus"
@@ -480,6 +705,11 @@ files = ["apps/desktop/src/sidebar_tree.rs"]
 kind = "safety"
 src = "{tab} to Close, then {enter} · {esc} cancels"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.0f90da7c080fed6c]
+kind = "plain"
+src = "Send files…"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.0fb84602df76a021]
 kind = "plain"
@@ -530,6 +760,11 @@ src_one = "{n} ended tab couldn't reconnect (see the tab)"
 src_other = "{n} ended tabs couldn't reconnect (see the tab)"
 files = ["apps/desktop/src/cold.rs"]
 
+[msg.113e0ea1272737e0]
+kind = "plain"
+src = "The saved credential can't be used: {e}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.114a5ae2663b12ef]
 kind = "plain"
 src = "{forward} · not running"
@@ -560,6 +795,12 @@ kind = "plain"
 src = "entry path in the database, e.g. Network/core-switch"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.12528f1e07234cce]
+kind = "plain"
+src_one = "Couldn't start the session: the system's open-file limit ({limit} open files) was reached with {n} terminal open. Close some tabs and try again."
+src_other = "Couldn't start the session: the system's open-file limit ({limit} open files) was reached with {n} terminals open. Close some tabs and try again."
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.1262f5edbf5e8762]
 kind = "plain"
 src = "New tab button (+)"
@@ -569,6 +810,21 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "{short} console"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.128531296400bb22]
+kind = "plain"
+src = "Disconnected: {reason}."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.128f4dec5cefb49e]
+kind = "plain"
+src = "open failed"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.129f3a97d2f51e57]
+kind = "plain"
+src = "{client} closed right away (exit code {code})"
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.12b74e6247a58f3b]
 kind = "plain"
@@ -585,10 +841,20 @@ kind = "plain"
 src = "Timestamps"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.132e23b545821180]
+kind = "safety"
+src = "Restarting stops what is running"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.1353fc250e5e72b5]
 kind = "plain"
 src = "Moved {what}. This folder now keeps your order; its menu has {sort}."
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.13756952aee87c3e]
+kind = "plain"
+src = "Reconnect with legacy graphics"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.138c82357fd1468c]
 kind = "plain"
@@ -604,6 +870,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "button"
 src = "Press again: {label}"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.13f267eb0fead826]
+kind = "safety"
+src = "{address} offers no TLS. The screen and everything you type, passwords typed into the remote desktop included, cross the network readable."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.140624db8e23eb7d]
 kind = "button"
@@ -672,6 +943,11 @@ kind = "plain"
 src = "Save output as HTML…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.1522ce5c5384a24a]
+kind = "plain"
+src = "Couldn't pick a local port for the tunnel: {err}."
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.152986e622d6ce4c]
 kind = "plain"
 ctx = "remote desktop client"
@@ -687,6 +963,11 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = "Not connected. ↩ connects."
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.156bb8c1ff0300df]
+kind = "plain"
+src = "The remote copied text; the VNC tab doesn't take the remote clipboard yet."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.158585b6fe3c808a]
 kind = "plain"
@@ -710,6 +991,12 @@ kind = "plain"
 src = "Proxy"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.15f8ebdc1c23e090]
+kind = "plain"
+ctx = "sign-in card"
+src = "User name"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.1601a58c2759479e]
 kind = "plain"
 ctx = "credential form"
@@ -722,6 +1009,21 @@ ctx = "commander"
 src_one = "{n} item"
 src_other = "{n} items"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.1623bb61aac360c1]
+kind = "plain"
+src = """"{name}" goes through a proxy, and remote-desktop tunnels can't use proxies yet. Pick another session for the tunnel."""
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.162d6cac4bba13e6]
+kind = "safety"
+src = "Without NLA the password is protected only by that certificate: whoever holds it receives the password. MyXterm asks once for this host and port."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.16524a1b9dedbdc0]
+kind = "plain"
+src = "VIEW ONLY · input off"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.165f273e2a1611e4]
 kind = "safety"
@@ -749,6 +1051,11 @@ kind = "plain"
 src = "demo memory store (discarded on quit)"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.16c9f32b55e696b0]
+kind = "plain"
+src = "can't be opened"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.1716bef6d6029eb9]
 kind = "plain"
 src = "On Windows, stored passwords need the built-in SSH engine: turn it on in Advanced SSH."
@@ -763,6 +1070,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "safety"
 src = "Delete {label}?"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.17dbde05f672ce1d]
+kind = "plain"
+src = "{version} kept until {until}."
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.17e6439df9908e20]
 kind = "plain"
@@ -817,6 +1129,17 @@ kind = "button"
 src = "Upload files…"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.19057a9c4db94e08]
+kind = "plain"
+src = "Bundled, default"
+files = ["apps/desktop/src/term_fonts.rs"]
+
+[msg.1912ed802165b933]
+kind = "plain"
+ctx = "connect stage"
+src = "Signing in…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.191b1480034908b5]
 kind = "plain"
 ctx = "palette hint"
@@ -827,6 +1150,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "{n} saved"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.196b469ddd0f5560]
+kind = "safety"
+src = "Trust for this host and port"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.197761d753760c6e]
 kind = "safety"
@@ -849,10 +1177,20 @@ kind = "plain"
 src = "Following the terminal folder, but this server doesn't show where the terminal is (Linux /proc or OSC 7 needed: see docs/user/OSC7.md). Click to stop"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.1a4b1d278b4fa1fc]
+kind = "plain"
+src = "The remote copied files. Choose a folder to save them; nothing is downloaded until you do. Existing files are never replaced."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.1a4e8ae5988508c3]
 kind = "plain"
 src = "Open Files automatically"
 files = ["apps/desktop/src/palette.rs", "apps/desktop/src/session_editor.rs", "apps/desktop/src/settings_page.rs"]
+
+[msg.1a664f3df29f6af8]
+kind = "plain"
+src = "High contrast is on. This scheme isn’t a high-contrast one."
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.1a983cd8b93fc592]
 kind = "plain"
@@ -868,6 +1206,23 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "the terminal was disconnected"
 files = ["apps/desktop/src/file_conn.rs"]
+
+[msg.1adf79e11056cb7b]
+kind = "plain"
+ctx = "update severity"
+src = "low"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.1af05985aed8e54c]
+kind = "plain"
+ctx = "card title"
+src = "Can't connect"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.1af57adaea0aee4c]
+kind = "plain"
+src = "Trusted: {fingerprint}"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.1b1edfc331f8b6c6]
 kind = "plain"
@@ -885,10 +1240,26 @@ kind = "plain"
 src = "Look for saves in your editor now (also done when you come back to MyXterm)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.1b7a73a9aa565223]
+kind = "plain"
+src = "“{name}” didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote."
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.1b7adfb815fc1846]
+kind = "plain"
+ctx = "protocol error"
+src = "{e}. The connection was closed."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.1b894b0d51b45ba9]
 kind = "safety"
 src = "The file is now empty: uploading empties it on the server too."
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.1b90f157635bc55c]
+kind = "plain"
+src = "No VNC viewer found. Install TigerVNC (tigervnc-viewer) or Remmina."
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.1b976afaf1cac893]
 kind = "button"
@@ -921,6 +1292,11 @@ kind = "plain"
 src = "No dropped connection in this tab"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.1bf799e7c871a3a4]
+kind = "plain"
+src = "Now {scheme}"
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.1c0f22e632f97f78]
 kind = "plain"
 src = "opened last"
@@ -930,6 +1306,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "How wide a tab in the strip can be. Wide fits long session names; Compact fits more tabs and shows the PROD label as a coloured dot (the tab’s PROD colour and the identity strip above the terminal stay as they are). Hover a tab for its full name."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.1c233880ba45ba2c]
+kind = "plain"
+src = "Drag to resize · double-click for equal sizes"
+files = ["apps/desktop/src/pane_split.rs"]
 
 [msg.1c38a84256cae5f4]
 kind = "plain"
@@ -949,6 +1330,21 @@ ctx = "sidebar title"
 src = "Sessions"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.1cb7cbd23a49cb98]
+kind = "plain"
+src = "Couldn't save the password: {reason}; you're connected anyway"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.1cc829c80e22c36f]
+kind = "plain"
+src = "gtk-launch isn't installed, so the default text editor can't be started: set {setting}"
+files = ["apps/desktop/src/platform.rs"]
+
+[msg.1cea1ea6f60e07a2]
+kind = "plain"
+src = "The password goes only to this computer, inside Network Level Authentication, after its certificate is verified."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.1cf60c9fa9ce5cdb]
 kind = "plain"
 src = "Sent only to the proxy, never to an SSH server, and not encrypted. The credential's host list must include the proxy host; its login is used when Proxy user is empty."
@@ -964,6 +1360,12 @@ files = ["apps/desktop/src/about.rs"]
 kind = "plain"
 src = "Not chosen"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.1d1cb9b2ded1acc5]
+kind = "button"
+ctx = "updates page"
+src = "Try again"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.1d23e4eab7fd1f88]
 kind = "plain"
@@ -1027,6 +1429,16 @@ kind = "plain"
 src = "Files for {label} (PROD)  {keys}"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.1e52b4e9a33f9329]
+kind = "plain"
+src = "has no usable name"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.1e5afe9dfe060d57]
+kind = "plain"
+src = "no target"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.1e651bb84f8ce58e]
 kind = "plain"
 ctx = "setting search words"
@@ -1050,6 +1462,11 @@ ctx = "saved pane title"
 src = "Unsaved host"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.1ef444a0f7790fc4]
+kind = "plain"
+src = "Type the user name and password."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.1f03301a89287701]
 kind = "plain"
 src = "Built-in: not included in this build"
@@ -1060,6 +1477,11 @@ kind = "plain"
 ctx = "tab menu"
 src = "Close other tabs ›"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.1f5ab58af0b79fbd]
+kind = "plain"
+src = "ANSI {i}: #{hex}"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.1f6fec6803921870]
 kind = "plain"
@@ -1099,6 +1521,11 @@ src_one = "in {n} folder: {names}."
 src_other = "in {n} folders: {names}."
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.200e26112f5bc000]
+kind = "safety"
+src = "{address} signed in with Network Level Authentication (NLA) before, and now asks for a sign-in without it (it selected TLS only). Nothing was sent."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.208be4ed20f62da8]
 kind = "plain"
 src = "Change the secret of “{label}”"
@@ -1113,6 +1540,17 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "safety"
 src = "It will be able to read your 1Password vaults through the 1Password app's authorization."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.20c8c0c224a8cad8]
+kind = "plain"
+src = "couldn't start the download"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.20db183b177eb784]
+kind = "plain"
+ctx = "update severity"
+src = "medium"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.20df1e94f89a28bc]
 kind = "plain"
@@ -1130,6 +1568,11 @@ kind = "plain"
 src = "Couldn't change the saved sessions: {why}"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.21562b6848f1ac4a]
+kind = "plain"
+src = "host is required"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.2183fe44831e3194]
 kind = "plain"
 src = "Move Tab Left"
@@ -1141,10 +1584,21 @@ ctx = "import result"
 src = "{counts} {tail}"
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.21cdf70836023e1f]
+kind = "plain"
+src = "The server stopped waiting for your answer. Answering starts a new connection."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.21d323c81a264f23]
 kind = "plain"
 src = "Copy as ssh command"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.21d8b9c66b08be22]
+kind = "plain"
+src_one = "The remote copied {n} file ({size}): click “Copy to clipboard” or “Save remote files…”."
+src_other = "The remote copied {n} files ({size}): click “Copy to clipboard” or “Save remote files…”."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.221958035fc02025]
 kind = "plain"
@@ -1193,6 +1647,11 @@ kind = "plain"
 src = "Create folder “{path}” here"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.2395658e3a4c99a3]
+kind = "safety"
+src = "PROD: press Connect again within {secs} s to connect to {address}."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.23a4140c3a748224]
 kind = "plain"
 src = "Theme: light"
@@ -1220,6 +1679,22 @@ files = ["apps/desktop/src/cold.rs"]
 kind = "plain"
 src = "Change saved password…"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.240f9e2b9d3be7e8]
+kind = "safety"
+ctx = "card title"
+src = "Certificate changed"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.242b90aad9442b84]
+kind = "plain"
+src = "the VNC viewer from Settings ({path})"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.24445fad231a99a4]
+kind = "plain"
+src = "Can't start logging: the file name template is invalid ({e})."
+files = ["apps/desktop/src/app_settings.rs"]
 
 [msg.24587d6234e08897]
 kind = "plain"
@@ -1271,6 +1746,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "button"
 src = "Send stored password"
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.24e8dcfe6fabf6ac]
+kind = "plain"
+ctx = "update source"
+src = "Source"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.253c1b26f23088bd]
 kind = "plain"
@@ -1331,6 +1812,11 @@ kind = "plain"
 ctx = "hosts page title"
 src = "Hosts"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.27599ce0f5925b40]
+kind = "plain"
+src = "invalid host `{host}`"
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.276674a651429e6c]
 kind = "plain"
@@ -1408,6 +1894,11 @@ kind = "plain"
 src = "Copied {host}"
 files = ["apps/desktop/src/tab_menu_view.rs"]
 
+[msg.28dfcc4c4f6c3d30]
+kind = "plain"
+src = "User name and password go to the server inside TLS. The server receives the password itself."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.28e783160da59cd3]
 kind = "plain"
 src = "Connecting {max} at a time · {waiting} waiting"
@@ -1452,6 +1943,11 @@ src_one = "Disconnect “{name}” and {n} other host?"
 src_other = "Disconnect “{name}” and {n} other hosts?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.29e8c8f237ba9fa3]
+kind = "plain"
+src = "and {n} more"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.29e9707bf5866f3b]
 kind = "plain"
 ctx = "theme menu"
@@ -1469,6 +1965,11 @@ kind = "plain"
 src = "Looking for shells…"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.2abaa47ee4095dac]
+kind = "plain"
+src = "is a hidden file"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.2b18b0ee6f1958db]
 kind = "plain"
 src = "Moved to the new folder {place}."
@@ -1478,6 +1979,12 @@ files = ["apps/desktop/src/sidebar_tree.rs"]
 kind = "plain"
 src = "Give the credential a name."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.2b49a2e1c53706c8]
+kind = "plain"
+ctx = "colour scheme kind"
+src = "High contrast"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.2b7c737c0baee92f]
 kind = "plain"
@@ -1490,6 +1997,11 @@ files = ["apps/desktop/src/sidebar_tree.rs"]
 kind = "button"
 src = "Type in terminal"
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.2bbd1f150d44b58f]
+kind = "safety"
+src = "This session is now marked PROD, and PROD never connects without encryption. This connection has no TLS, so MyXterm ended it. {way_out}"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.2bc244bbeccac8d3]
 kind = "plain"
@@ -1533,6 +2045,11 @@ ctx = "setting search words"
 src = "close, close tab, confirm, confirmation, ask, don't ask, warning, disconnect, prompt"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.2ceb43b1eda6f2e4]
+kind = "plain"
+src = "Couldn't save the choice for this host: {e}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.2d09d6e2e9c7f4dd]
 kind = "safety"
 src = "Anything still running there stops."
@@ -1543,6 +2060,17 @@ kind = "plain"
 ctx = "session menu"
 src = "Connect"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.2d1f528e298e739c]
+kind = "plain"
+src = "Trusted:   {fingerprint}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.2d3d72a4d14f36bd]
+kind = "plain"
+ctx = "file dialog"
+src = "Copy to remote"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.2d3dbfd972f16dbf]
 kind = "plain"
@@ -1561,6 +2089,16 @@ kind = "plain"
 src = "unsaved host: never connects in bulk"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.2d8d634f2976b714]
+kind = "safety"
+src = "Sessions will be closed, not suspended. They reopen as cold tabs; nothing reconnects by itself."
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.2d950f1ab4941916]
+kind = "plain"
+src = "It stopped unexpectedly ({status})."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.2d9d9e74edaae9dc]
 kind = "plain"
 ctx = "setting search words"
@@ -1577,10 +2115,26 @@ kind = "button"
 src = "Replace in place"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.2df72a550337db48]
+kind = "plain"
+src = "Include preview builds"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.2e21f99436622baa]
+kind = "safety"
+src = "No Network Level Authentication"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.2e8eb6a31601095d]
 kind = "plain"
 src = "Saved on this computer in settings.toml. No account, nothing synced."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.2e91697be30e3ff6]
+kind = "safety"
+ctx = "card title"
+src = "Untrusted certificate"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.2ecec610c30f9e0b]
 kind = "plain"
@@ -1608,6 +2162,16 @@ ctx = "settings section"
 src = "Logging"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.2f159c246415d125]
+kind = "plain"
+src = "invalid user name `{user}`"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.2f190cbe09e06137]
+kind = "plain"
+src = "On by default: {frequency}. {disclosure}"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.2f2f9ec91ecae749]
 kind = "button"
 ctx = "files card"
@@ -1619,10 +2183,25 @@ kind = "plain"
 src = "Previous tab"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.2f9caa388894cd70]
+kind = "safety"
+src = "Send Ctrl+Alt+Del to {address}? It can reboot a Linux console."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.2fcff5a9fd995913]
+kind = "plain"
+src = "The server rejected the saved credential “{label}”: it won't be used again until it is updated. Reconnect and type the new password: the card offers to update the saved one."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.2fed73b7add63491]
 kind = "plain"
 src = "Require TLS (VeNCrypt with a certificate)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.2ffd42284df682ed]
+kind = "button"
+src = "Copy command"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.301b299545131ac8]
 kind = "safety"
@@ -1646,6 +2225,11 @@ kind = "plain"
 src = "Multi-input"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.30517ce672034a38]
+kind = "plain"
+src = "keep-alive · {m} min"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.306aa08519a2cf7e]
 kind = "button"
 src = "Discard changes to {name}"
@@ -1656,6 +2240,17 @@ kind = "plain"
 ctx = "move picker"
 src = "Top level"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.3089f87d60c6813c]
+kind = "plain"
+src_one = "Copying {n} file to the remote: {done} of {total}…"
+src_other = "Copying {n} files to the remote: {done} of {total}…"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.30c6dffd74032f4b]
+kind = "plain"
+src = "NLA · handed over"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.30c8403af63c0c67]
 kind = "safety"
@@ -1753,10 +2348,26 @@ ctx = "tab title"
 src = "Run on hosts"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.331d642183d4f81b]
+kind = "button"
+src = "In a week"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.332ec3262aa3f0a0]
 kind = "plain"
 src = "size verified (checked by name)"
 files = ["apps/desktop/src/file_conn.rs"]
+
+[msg.333dba953c762a2b]
+kind = "plain"
+ctx = "unencrypted choice"
+src = "no password"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.338d8799f3d81e54]
+kind = "plain"
+src = "Skipped versions"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.33a31eb9fc46a5e4]
 kind = "plain"
@@ -1788,6 +2399,16 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Use folder"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.343a3443cc8f39e0]
+kind = "safety"
+src = "MyXterm can't read which VNC hosts used TLS before ({file}): {e}. Without it MyXterm can't tell whether {address} may connect without TLS, so nothing was sent. Repair the file, or remove it to start over: MyXterm then forgets which hosts used TLS, so every VNC host may connect without TLS again until it uses TLS once more."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.3455d0fac1f2fa05]
+kind = "button"
+src = "Mute for 7 days"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.346cb459f35217fe]
 kind = "plain"
@@ -1824,6 +2445,16 @@ kind = "plain"
 src = "Unlock {key} to sign in. The passphrase never leaves this computer."
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.357bb5aa190ae89e]
+kind = "plain"
+src = "the path has a control or invisible character"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.357f024e836d4cd5]
+kind = "button"
+src = "Revert…"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.3582f4d0d4704892]
 kind = "plain"
 src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab won't connect until the file is repaired or removed."
@@ -1835,6 +2466,17 @@ ctx = "setting search words"
 src = "putty, copy, select, selection, clipboard, mouse, auto copy, highlight to copy"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.3654c5136d579f24]
+kind = "plain"
+ctx = "folder dialog"
+src = "Save here"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.3673b1d1548bb64b]
+kind = "plain"
+src = "{family} isn’t installed on this computer; using {fallback}."
+files = ["apps/desktop/src/term_fonts.rs"]
+
 [msg.36746a57ec7bdfb2]
 kind = "plain"
 src = "Zoom out"
@@ -1844,6 +2486,12 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "To close without this question: Settings > Terminal > Confirm closing live sessions (PROD always asks)."
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.36887ce9c0a29448]
+kind = "button"
+ctx = "toast action"
+src = "Undo"
+files = ["apps/desktop/src/toasts.rs"]
 
 [msg.3688e3a03fdbbac0]
 kind = "plain"
@@ -1856,6 +2504,11 @@ src_one = "{n} already saved: left as it is."
 src_other = "{n} already saved: left as they are."
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.374461c8b6d0ac0c]
+kind = "plain"
+src = "{name} was missing; preferences were restored from {backup} ({list} unreadable there). Check Settings, including session logging."
+files = ["apps/desktop/src/app_settings.rs"]
+
 [msg.377d38d059a2c8cb]
 kind = "safety"
 src = "Tab to choose, Enter or Space to press; destructive buttons need a second press on PROD. Esc is the safe choice."
@@ -1866,15 +2519,32 @@ kind = "safety"
 src = "Tab or arrows to choose, Enter or Space to press, Esc is the safe choice."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.37914587d7a828f5]
+kind = "safety"
+src = "If you trust it, your password will be sent to this computer. Compare the fingerprint with the one its administrator sees (Remote Desktop certificate)."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.37a6e58f2e811fc5]
 kind = "plain"
 src = "the top level"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.37ab5b4cf09c83cf]
+kind = "plain"
+ctx = "this machine"
+src = "this Mac"
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.37c8453eac0e023a]
 kind = "plain"
 src = "Forget it? Click again"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.3812ec60c29de51e]
+kind = "plain"
+ctx = "remote desktop"
+src = "Disconnected."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.3839c0be1e6a5047]
 kind = "plain"
@@ -1886,6 +2556,11 @@ kind = "plain"
 ctx = "commander card"
 src = "To {to}"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.3854e45bb4d92882]
+kind = "plain"
+src = "SSH tunnel (connecting)"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.386cb81886ccd520]
 kind = "plain"
@@ -1908,6 +2583,12 @@ kind = "plain"
 src = "Lock the session tree"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.3909a8e358620a18]
+kind = "button"
+ctx = "toast action"
+src = "Turn off"
+files = ["apps/desktop/src/toasts.rs"]
+
 [msg.390db1fd9d6226fe]
 kind = "plain"
 src = "The saved shell isn't on this machine; the default shell opens instead."
@@ -1918,10 +2599,20 @@ kind = "plain"
 src = "No home directory: saved sessions are unavailable."
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.39341d02834e0e3a]
+kind = "plain"
+src = "changed while being opened"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.3946881994b6db04]
 kind = "plain"
 src = "cancelled"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.3956aeeb27c7e6cd]
+kind = "plain"
+src = "Send keys"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.395c7a587c8290fb]
 kind = "plain"
@@ -1943,20 +2634,55 @@ kind = "plain"
 src = "Rename tab…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.39d775912cc0b6ae]
+kind = "plain"
+src = "name is too long"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.3a1ed5d3caad0a1e]
+kind = "safety"
+src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.3a3197f04b8cc2bd]
 kind = "plain"
 src = "e.g. aws ssm start-session --target %h --document-name AWS-StartSSHSession"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.3a4381a1210a97f9]
+kind = "plain"
+src = "The remote copied {count} files, more than MyXterm takes at once (4000): nothing was transferred."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.3a78cadcecec7621]
+kind = "plain"
+src = """Couldn't open "{name}": {m}"""
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.3a81502358d8a72f]
 kind = "plain"
 src = "Sort folder by name"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.3a989efdd3371343]
+kind = "plain"
+src = """Can't open "{name}": {m}. Edit the session."""
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.3abe6f6a44fa540f]
+kind = "plain"
+src = "The new pane is PROD, so PROD panes are left out of multi-input again. Include them in the strip if you mean to type into all of them."
+files = ["apps/desktop/src/pane_split.rs"]
+
 [msg.3ad3e5062b24c023]
 kind = "safety"
 src = "Typing was paused for a moment when this card appeared: nothing typed was sent."
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.3b2c757a6a4079f9]
+kind = "button"
+src = "Don't revert"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.3b2f7ddbd804d2d2]
 kind = "plain"
@@ -1974,6 +2700,11 @@ files = ["apps/desktop/src/import_view.rs"]
 kind = "plain"
 src = "Import MobaXterm sessions"
 files = ["apps/desktop/src/import_view.rs"]
+
+[msg.3b5431a91f5578f7]
+kind = "plain"
+src = '"{name}": the SSH session for its tunnel no longer exists. Edit the session.'
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.3b6a703175c42b52]
 kind = "safety"
@@ -1996,11 +2727,21 @@ kind = "plain"
 src = "SHA-256 verified (checked by name)"
 files = ["apps/desktop/src/file_conn.rs"]
 
+[msg.3c3d67a216a99132]
+kind = "button"
+src = "Install when I quit"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.3c3f319ef81e0502]
 kind = "plain"
 ctx = "commander"
 src = "This computer"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.3c6af0e29c505334]
+kind = "safety"
+src = "Only a weak (DES) proof of the password is sent through the SSH tunnel to “{via}”, then unencrypted to {address}; the session after it is readable on that network."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.3c998448219cc4ae]
 kind = "safety"
@@ -2039,6 +2780,11 @@ kind = "plain"
 src = "{n} more waiting"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.3d4480b5e53d7abc]
+kind = "plain"
+src = "Nothing to save. {skipped}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.3d5e972e5ce2c762]
 kind = "plain"
 src = "Local shell"
@@ -2049,6 +2795,16 @@ kind = "plain"
 src = "None of your own"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.3da24e70c44fd1d2]
+kind = "plain"
+src = "Skipped: {list} and {more} more."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.3da2f3997d3adeef]
+kind = "plain"
+src = "“{name}” goes through an SSH tunnel, which RDP in a tab doesn't support yet: opened in the system client instead."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.3db19d6d668021e2]
 kind = "plain"
 src = "No RDP client is installed on this computer, so the session opens in a MyXterm tab."
@@ -2058,6 +2814,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "MyXterm has a translation into {language} that no native speaker has reviewed yet. Switch to it in Settings › Appearance › Language; reviewers are welcome on GitHub."
 files = ["apps/desktop/src/lang.rs"]
+
+[msg.3db668c263e556b5]
+kind = "plain"
+src = "Copy remote text"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.3dbf13b26d7f5967]
 kind = "plain"
@@ -2079,6 +2840,11 @@ kind = "button"
 ctx = "hosts page"
 src = "New session"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.3e1459a536632083]
+kind = "safety"
+src = "The new installer runs after you quit. Windows then asks for permission to run msiexec with the MyXterm installer, which is not code-signed yet, so the prompt shows an unknown publisher. MyXterm never elevates itself."
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.3e285d73e4b69abd]
 kind = "plain"
@@ -2104,12 +2870,23 @@ files = ["apps/desktop/src/session_editor.rs"]
 [msg.3e6ca5fcd67d1d34]
 kind = "safety"
 src = "Also stops: {stops}."
-files = ["apps/desktop/src/close_sheet.rs"]
+files = ["apps/desktop/src/close_sheet.rs", "apps/desktop/src/update_view.rs"]
+
+[msg.3e76bd5aecb2aaea]
+kind = "safety"
+src_one = "Restart now and close {n} session"
+src_other = "Restart now and close {n} sessions"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.3eb42b808a66f1ce]
 kind = "plain"
 src = "unavailable (no home folder)"
 files = ["apps/desktop/src/about.rs"]
+
+[msg.3ecffc792e5e2ab4]
+kind = "safety"
+src = "This computer doesn't trust the certificate {address} presented. Nothing was sent."
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.3f00aaaa956edbbe]
 kind = "plain"
@@ -2126,15 +2903,31 @@ kind = "plain"
 src = "Open adds a workspace's tabs after yours, not connected: each waits for Connect."
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.3f6104a7b25bc5ba]
+kind = "plain"
+src = "a file"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.3f68cca7ce6a4df9]
 kind = "plain"
 src = "Terminal"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.3f78d5bdf5124056]
+kind = "plain"
+src = "Update checks are off in demo mode and without a home folder."
+files = ["apps/desktop/src/updates.rs"]
+
 [msg.3f92f34bab909144]
 kind = "plain"
 src = "Colours errors, warnings and state changes (a link going down or up), and dims timestamps. Only text the server left uncoloured; off in full-screen apps; copied text and logs are unchanged."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.3fadd5abb8758819]
+kind = "plain"
+ctx = "details toggle"
+src = "Hide details"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.3fdf1c97c968a216]
 kind = "plain"
@@ -2152,6 +2945,11 @@ files = ["apps/desktop/src/edit_copy.rs"]
 kind = "plain"
 src = "Import from SecureCRT…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.40621a36317735a8]
+kind = "plain"
+src = "RFB 3.{minor} · {choice} · nothing was sent yet."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.40a245b1737e1988]
 kind = "safety"
@@ -2184,6 +2982,11 @@ kind = "plain"
 src = "Network tools"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.41717d4b84c84797]
+kind = "plain"
+src = "When an update is found"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.41a497c0a42c5f9c]
 kind = "plain"
 ctx = "commander"
@@ -2213,6 +3016,12 @@ ctx = "program card"
 src = "Found at"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.41f3c4a5bc6bdaa9]
+kind = "button"
+ctx = "restart sheet"
+src = "Cancel"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.41fc348d6ba88606]
 kind = "plain"
 src = "Unpin the command bar (☰ in the tab bar brings it back)"
@@ -2229,10 +3038,21 @@ kind = "plain"
 src = "Duplicate selected session"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.423a84b9e97e9640]
+kind = "plain"
+ctx = "certificate"
+src = "Names"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.4295da5841439c38]
 kind = "plain"
 src = "SSH login"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.42e6f788847a7e48]
+kind = "plain"
+src = "Preferences couldn't be read ({name}: {e}). MyXterm started with defaults and won't save preferences in this run, so the file stays as it is. Session logging is off unless a session turns it on."
+files = ["apps/desktop/src/app_settings.rs"]
 
 [msg.42feaafef52fbdae]
 kind = "plain"
@@ -2330,10 +3150,26 @@ ctx = "session tree"
 src = "Folder name"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.454a10a9a4ae8a65]
+kind = "plain"
+src = "VNC passwords use only the first 8 bytes; the rest is ignored."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.456fe9b7c8f36957]
 kind = "plain"
 src = "This removes the stored password from the {store} for every session that uses it; they ask for it again."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.458c50280683f652]
+kind = "plain"
+src = "the TLS record couldn't be changed: {e}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.45928a882aef03d5]
+kind = "plain"
+src_one = "{n} file on the remote clipboard: paste it into a remote folder (Ctrl+V)."
+src_other = "{n} files on the remote clipboard: paste them into a remote folder (Ctrl+V)."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.459ae7259dfaaf04]
 kind = "plain"
@@ -2344,6 +3180,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "The terminal's colours, separate from the app's theme. Automatic follows the theme. Session and production markings keep their colours whatever you choose."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.45b73292edfd2e5e]
+kind = "plain"
+src = """"{name}": its tunnel session "{via}" isn't an SSH session."""
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.45dc186d035170a4]
 kind = "plain"
@@ -2414,11 +3255,26 @@ kind = "plain"
 src = "Start XQuartz (X11)"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.46d2d476dbea0309]
+kind = "plain"
+src = "{font} (bundled)"
+files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.4709e9c596960950]
+kind = "plain"
+src = 'the command ends with a lone \'
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.470e934c9d798e70]
 kind = "plain"
 ctx = "credential kind"
 src = "login password"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.4724feb7a284feed]
+kind = "plain"
+src = "{what}: downloading, installs when you quit."
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.4726914c24691eb7]
 kind = "plain"
@@ -2432,6 +3288,11 @@ ctx = "session tree group"
 src = "Local"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.4744e395f6e967fb]
+kind = "plain"
+src = """Couldn't start the SSH tunnel for "{name}": {err}."""
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.47557e4591ba7184]
 kind = "plain"
 src = "Files aren't available for this tab yet"
@@ -2441,6 +3302,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "system default"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.47717d96184d5cb3]
+kind = "plain"
+src = "“open” couldn't start XQuartz: is it installed in Applications › Utilities?"
+files = ["apps/desktop/src/platform.rs"]
 
 [msg.478bcfd256d0f36d]
 kind = "plain"
@@ -2478,6 +3344,11 @@ kind = "plain"
 src = "Search settings"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.485b5ae1aef71e34]
+kind = "plain"
+src = "“{name}” didn't reach the remote: it changed or couldn't be read on this computer after it was copied. Copy it again."
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.485d71f0b11fe9cb]
 kind = "plain"
 src = "Opens in the system VNC app until Settings > Remote desktop > VNC client is set to Built-in."
@@ -2503,6 +3374,11 @@ kind = "plain"
 ctx = "setting value"
 src = "Off"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.492751bb08af08b4]
+kind = "plain"
+src = "Classic VGA colours"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.493079cd8b092fd0]
 kind = "plain"
@@ -2540,6 +3416,11 @@ kind = "plain"
 src = "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable."
 files = ["apps/desktop/src/about.rs"]
 
+[msg.49dbd0e05b593e2d]
+kind = "plain"
+src = "The session was changed"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.49e929bf4b68e941]
 kind = "plain"
 src = "new password or passphrase"
@@ -2551,10 +3432,20 @@ ctx = "tab title"
 src = "Tunnels"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.4a3b5ba6b1c8298e]
+kind = "plain"
+src = "the saved password isn't valid text"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.4a7160110e3bd158]
 kind = "plain"
 src = "This session is no longer saved"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.4ac45ad0c68c4ed9]
+kind = "button"
+src = "Download and install when I quit"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.4ae66f83fc63cd2b]
 kind = "plain"
@@ -2566,6 +3457,21 @@ kind = "plain"
 ctx = "setting search words"
 src = "editor, text editor, vim, code, notepad, f4"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.4b22ee48ac2f9651]
+kind = "plain"
+src = "Connect to {address}?"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.4b74b11e8c7069b7]
+kind = "plain"
+src = "Update check needs attention"
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.4b76e0c0da05bd16]
+kind = "plain"
+src = "Couldn't start the VNC engine: {e}"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.4b7de4b82efa3288]
 kind = "safety"
@@ -2592,6 +3498,12 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Saved sessions are unavailable, so sessions can't be created or edited."
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.4bea3bdcde230195]
+kind = "plain"
+ctx = "this machine"
+src = "this PC"
+files = ["apps/desktop/src/platform.rs"]
 
 [msg.4c26767f9cf553f8]
 kind = "plain"
@@ -2643,16 +3555,42 @@ kind = "button"
 src = "Too many"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.4d241fad17f779ba]
+kind = "plain"
+src = "Where every terminal pane starts, 8–32. {zoom_in} and {zoom_out} zoom only the pane you are in, and so does {wheel} + mouse wheel over a pane; {reset} brings it back to this size."
+files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.4d31b84f22aec1e6]
+kind = "plain"
+src = "{family} isn’t a fixed-width font; spacing may look uneven."
+files = ["apps/desktop/src/term_fonts.rs"]
+
 [msg.4d635c70bdc085d9]
 kind = "plain"
 src = "From “{via}” to this host the connection is not encrypted unless the server offers TLS."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.4d670bc4e3a0b95f]
+kind = "plain"
+src = "Send keys ▾"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.4d6770b43f87af02]
 kind = "button"
 ctx = "session editor"
 src = "Cancel"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.4d726df163123b39]
+kind = "plain"
+ctx = "card title"
+src = "Not connected"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.4dcd2a4fd90c9760]
+kind = "plain"
+src = "give the full path, starting with /"
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.4ddec3bf97aeff95]
 kind = "plain"
@@ -2687,10 +3625,21 @@ kind = "plain"
 src = "Connect… (pick a host)"
 files = ["apps/desktop/src/tab_menu_view.rs"]
 
+[msg.4eb6ff13918c767c]
+kind = "plain"
+src = "Checking the server's certificate…"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.4ed319926903d925]
 kind = "plain"
 src = "Empty: TigerVNC, RealVNC, TightVNC or UltraVNC if installed"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.4eeec13d8bb4ce6a]
+kind = "plain"
+ctx = "certificate"
+src = "Why"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.4f509fb02ea4dbb9]
 kind = "plain"
@@ -2723,6 +3672,11 @@ kind = "button"
 ctx = "conflict card"
 src = "Skip"
 files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
+
+[msg.51096a7dc3ce94f8]
+kind = "safety"
+src = "The VNC password itself is not sent, only a weak (DES) proof of it that can be attacked offline."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.513a26e310bb5262]
 kind = "plain"
@@ -2773,6 +3727,12 @@ src_one = "{n} open tabs, {hidden} not shown here: list and filter them"
 src_other = "{n} open tabs, {hidden} not shown here: list and filter them"
 files = ["apps/desktop/src/tab_overflow.rs"]
 
+[msg.5295179dc2923402]
+kind = "plain"
+ctx = "updates page"
+src = "Updates"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.529621ff3113499c]
 kind = "plain"
 src = "{m} min"
@@ -2792,6 +3752,16 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Couldn't split: {e}"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.52cb816450d3d8ab]
+kind = "plain"
+src = "Only when you ask"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.52cce599a9d4cd05]
+kind = "plain"
+src = "on Windows the viewer must be an .exe program"
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.52ed1e92d2edbf54]
 kind = "plain"
@@ -2840,6 +3810,22 @@ kind = "plain"
 src = "tab to the other button, then ↩ · esc cancels"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.53ee2445d6c5ae51]
+kind = "plain"
+src = "it is more than the clipboard takes"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.5402e32021d6689e]
+kind = "safety"
+src = "Since this card came, {address} was marked as using TLS (it connected with TLS, a certificate was trusted for it, or Require TLS was turned on), and this attempt had no TLS. MyXterm stopped before sending a password or any input."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.5425b470d3e974ab]
+kind = "plain"
+ctx = "edit with setting"
+src = "{setting}: {why}"
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.542767a1af8af527]
 kind = "plain"
 src = "Couldn't duplicate: {err}"
@@ -2860,10 +3846,21 @@ kind = "plain"
 src = "Sessions sidebar"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.54d285a89e0ef88a]
+kind = "plain"
+src_one = "Show all notes ({n} line)"
+src_other = "Show all notes ({n} lines)"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.5533b97dff295b55]
 kind = "plain"
 src = "Opens in Screen Sharing unless “Open in” or Settings > VNC client says the MyXterm tab. Screen Sharing asks for the password; MyXterm never stores or passes one."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.553aabeecd0617d1]
+kind = "plain"
+src = "Couldn't start the RDP engine: {e}"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.554c045f758cff2e]
 kind = "button"
@@ -2891,6 +3888,12 @@ kind = "safety"
 src_one = "It contains {n} hidden or control character (zero-width, bidi or control codes)."
 src_other = "It contains {n} hidden or control characters (zero-width, bidi or control codes)."
 files = ["apps/desktop/src/admin.rs"]
+
+[msg.55bc033380bb3fae]
+kind = "plain"
+ctx = "updates page"
+src = "Status"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.55c5ee0818b97fe0]
 kind = "plain"
@@ -2957,16 +3960,38 @@ ctx = "workspace sheet"
 src = "Cancel"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.56acfc5732412d92]
+kind = "plain"
+src = "contains a path"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.56d49ff03556345a]
 kind = "plain"
 ctx = "about row"
 src = "Version"
 files = ["apps/desktop/src/about.rs"]
 
+[msg.56f05756d12f9a75]
+kind = "button"
+ctx = "card button"
+src = "Connect"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.57209b74d1f50b00]
+kind = "plain"
+src_one = "Copied {n} file to the remote ({total})."
+src_other = "Copied {n} files to the remote ({total})."
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.574da7b071a9b688]
 kind = "plain"
 src = "{source} import: {sessions}, {dup} already present, {skipped} skipped (session types not imported yet), {unsupported}."
 files = ["apps/desktop/src/import_view.rs"]
+
+[msg.5754165373c5ed6e]
+kind = "safety"
+src = "Connect to PROD {address}?"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.577c6f7bacfcbd5f]
 kind = "plain"
@@ -3000,6 +4025,11 @@ kind = "safety"
 src = "New host key"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.57d7678b99b8678a]
+kind = "plain"
+src = "unpacking failed ({s})"
+files = ["apps/desktop/src/updates.rs"]
+
 [msg.57fd8f1e05d7138f]
 kind = "plain"
 src = "Speed (baud)"
@@ -3029,6 +4059,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Connect restored tabs automatically"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.5898cc12ba4580b2]
+kind = "plain"
+src = "No VNC viewer found. Install TigerVNC (https://tigervnc.org) or RealVNC Viewer."
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.58e902d369931946]
 kind = "safety"
@@ -3100,6 +4135,17 @@ src_one = "Deletes the {n} copy with your changes; this can't be undone"
 src_other = "Deletes the {n} copies with your changes; this can't be undone"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.5a5a7aa364e150e2]
+kind = "safety"
+src_one = "Reverting will close {n} session"
+src_other = "Reverting will close {n} sessions"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.5a882a9ff8e68b47]
+kind = "plain"
+src = 'User name (DOMAIN\user or user@domain)'
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.5a90375e6a4b1bf1]
 kind = "plain"
 src = "WSL · {distro} (not found)"
@@ -3120,6 +4166,11 @@ kind = "plain"
 ctx = "settings"
 src = "Environment labels"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.5af5a241601dae77]
+kind = "plain"
+src = "Not saved: {list}."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.5b21782bc4cc249a]
 kind = "safety"
@@ -3224,6 +4275,12 @@ kind = "button"
 src = "Type it instead"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.5ce717c5e7ab32d9]
+kind = "plain"
+ctx = "details toggle"
+src = "▾ Details"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
 [msg.5d73f8494b278120]
 kind = "plain"
 ctx = "command bar button"
@@ -3240,6 +4297,11 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "Opens in another app, so it never opens by itself. ↩ opens it."
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.5db0548cb2b8fc07]
+kind = "plain"
+src = "Preferences were damaged ({why}) and couldn't be set aside ({e}). MyXterm started with defaults and won't save preferences in this run: session logging is off unless a session turns it on."
+files = ["apps/desktop/src/app_settings.rs"]
 
 [msg.5e142d0e40fb2aa1]
 kind = "plain"
@@ -3269,6 +4331,12 @@ kind = "plain"
 src = "Import from MobaXterm…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.5ec6918c81601c7a]
+kind = "button"
+ctx = "card button"
+src = "Reconnect"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
 [msg.5efe5942921c9f5e]
 kind = "plain"
 src = "Save tabs as template"
@@ -3278,6 +4346,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "safety"
 src = '"{credential}" asks for confirmation before each use. Send it to {user}@{host}:{port}?'
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.5f467f867af696c9]
+kind = "plain"
+src = "no files"
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.5f80aba3bf0f1e79]
 kind = "plain"
@@ -3358,11 +4431,22 @@ kind = "plain"
 src = "The terminal is on a different host"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.615294d6a41db35c]
+kind = "plain"
+src = "The remote copied text while you weren't working in this pane, so it wasn't put on your clipboard. Click to copy it."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.618cc94b2f6f2f18]
 kind = "plain"
 src_one = "“{name}” exists: replace its {n} tab with these {now}?"
 src_other = "“{name}” exists: replace its {n} tabs with these {now}?"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.61b4569f6a2b7448]
+kind = "plain"
+ctx = "last update check"
+src = "Never"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.61da823ff16ab989]
 kind = "plain"
@@ -3373,6 +4457,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Links on screen…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.62242d0b70b64adb]
+kind = "button"
+src = "Download in the browser"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.624551fc2d98c158]
 kind = "plain"
@@ -3411,6 +4500,16 @@ kind = "plain"
 src = "Copy"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.6366039b9e7e80c0]
+kind = "plain"
+src = "is inside a folder"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.637e0a1d4f98fbd3]
+kind = "plain"
+src = "{client} closed right away (exit code {code}): {tail}"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.639d023c7712a8de]
 kind = "button"
 src = "Show report"
@@ -3426,11 +4525,16 @@ kind = "plain"
 src = "Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.63e141358f43cfe4]
+kind = "plain"
+src = "open failed: {why}"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.63eb43adfca19eeb]
 kind = "plain"
 ctx = "sign-in card"
 src = "Password"
-files = ["apps/desktop/src/auth_card.rs"]
+files = ["apps/desktop/src/auth_card.rs", "apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.63f4aedce3f98a52]
 kind = "plain"
@@ -3484,6 +4588,11 @@ ctx = "placeholder, Windows path"
 src = 'e.g. C:\Users\you\Documents\Passwords.kdbx'
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.64a75672b4d233f1]
+kind = "plain"
+src = "“{name}” didn't reach the remote: reading it on this computer took longer than 30 seconds."
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.64c01fceec24c923]
 kind = "plain"
 src = "{l} local port → host:port, {r} server port → host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal."
@@ -3493,6 +4602,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Appearance"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.64c94c5ba0812608]
+kind = "plain"
+src = "Only a weak (DES) proof of the password is sent through the SSH tunnel."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.64fa6938325a4925]
 kind = "plain"
@@ -3579,6 +4693,12 @@ kind = "plain"
 src = "Not saved: {e}."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.6756680e54832208]
+kind = "plain"
+src_one = "Saved {n} file to {dir}."
+src_other = "Saved {n} files to {dir}."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.677051bee775e44f]
 kind = "plain"
 ctx = "tab width"
@@ -3615,11 +4735,21 @@ kind = "safety"
 src = "Apply to the rest (A); on PROD each overwrite is still asked"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.67ef3bfe4b810214]
+kind = "plain"
+src = "MyXterm's VNC engine ({engine}) isn't installed next to the app."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.67f2382f79255ecf]
 kind = "plain"
 ctx = "edit state"
 src = "copying from the server…"
 files = ["apps/desktop/src/edit_copy.rs"]
+
+[msg.680a03d543a0c7f7]
+kind = "plain"
+src = "The password goes only to this computer after its certificate is verified, inside Network Level Authentication when the server offers it; a server without NLA gets it only after you agree for this host. Leave it empty to sign in on the server's own screen (servers without NLA)."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.682fc4a150771b81]
 kind = "plain"
@@ -3636,11 +4766,21 @@ kind = "plain"
 src = "log file name: {e}"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.687108292221a102]
+kind = "plain"
+src = "{total} matches"
+files = ["apps/desktop/src/find_bar.rs"]
+
 [msg.687f9ca9ffe8eb2b]
 kind = "plain"
 ctx = "commander transfers"
 src = "skipped: {why}"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.6889fc2a6804017a]
+kind = "plain"
+src = "Demo mode never writes session logs."
+files = ["apps/desktop/src/app_settings.rs"]
 
 [msg.693d8ecab7c830b3]
 kind = "plain"
@@ -3710,6 +4850,11 @@ kind = "safety"
 src = "Click the card (or the file list) to answer from the keyboard; Esc is the safe choice."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.6aab96da65140dee]
+kind = "plain"
+src = "Find   {c} case   {r} regex"
+files = ["apps/desktop/src/find_bar.rs"]
+
 [msg.6ab36858a6aa932a]
 kind = "safety"
 src = "It will receive your Bitwarden session key (BW_SESSION), which unlocks your whole vault."
@@ -3726,10 +4871,21 @@ kind = "safety"
 src = "Close MyXterm ({env})?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.6b259c1b4ea379c9]
+kind = "plain"
+ctx = "updates page"
+src = "Settings"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.6b44dc1f319459ed]
 kind = "plain"
 src = "the folder for edited copies belongs to another user; MyXterm doesn't use it"
 files = ["apps/desktop/src/edit_copy.rs"]
+
+[msg.6b4b67f4c25c0bf2]
+kind = "plain"
+src = "Inside TLS (certificate {fingerprint}…, {how})."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.6bc4699a95f1031d]
 kind = "plain"
@@ -3757,6 +4913,11 @@ kind = "button"
 src = "Save"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.6c6bc8ba0430cd07]
+kind = "plain"
+src = "No RDP client found. Install Remmina or FreeRDP (e.g. sudo apt install remmina)."
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.6c77ae64fa728411]
 kind = "plain"
 src = "Enter: sign in · Esc: cancel this connection"
@@ -3768,17 +4929,48 @@ src_one = "{n} item ({size})"
 src_other = "{n} items ({size})"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.6cec22e4184a7754]
+kind = "plain"
+src = "No results"
+files = ["apps/desktop/src/find_bar.rs"]
+
+[msg.6d1ec73d22930345]
+kind = "plain"
+src = "Couldn't record that this host uses NLA: {e}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.6d556c6ecc7400e8]
+kind = "plain"
+src_one = "Save {n} remote file…"
+src_other = "Save {n} remote files…"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.6d56ad74ad2a2dab]
 kind = "plain"
 ctx = "setting search words"
 src = "log, plain, raw, ansi, escape, text"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.6d8c350ff7213e95]
+kind = "plain"
+src = "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them. Session logging settings are among them: check Settings → Logging."
+files = ["apps/desktop/src/app_settings.rs"]
+
 [msg.6dabae36c1e76fa5]
 kind = "button"
 ctx = "conflict card"
 src = "Rename"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.6dc5841511fe57ff]
+kind = "safety"
+src = "The session editor has unsaved changes: save or close it before restarting."
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.6e13b322a85c6774]
+kind = "plain"
+src = "{v} available"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.6e265cff3696a8b6]
 kind = "plain"
@@ -3807,6 +4999,16 @@ kind = "plain"
 src = "When an SSH session's server offers SFTP, the Files panel connects and opens by itself. A session can turn it off or on for itself in Edit session > Advanced SSH."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.6e91c75c171d23eb]
+kind = "safety"
+src = "This version has a known security issue. Nothing will restart unless you choose it."
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.6eb1e9296ba976a3]
+kind = "safety"
+src = "If nothing was changed on that server on purpose, something on the network may be interfering: cancel. Continue only if you know the server was reconfigured."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.6ecb102e5e546b9d]
 kind = "plain"
 ctx = "tab menu"
@@ -3829,11 +5031,27 @@ kind = "plain"
 src = "app log folder   (or a folder inside it, e.g. DC-East/Core)"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.6fdd6f7e557a4869]
+kind = "safety"
+src = "Continue without NLA"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.707d430dbed8debb]
+kind = "plain"
+ctx = "connect stage"
+src = "Connecting…"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
 [msg.70a044a4414ce900]
 kind = "plain"
 ctx = "session menu"
 src = "Move to…"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.70c39ddff96fb444]
+kind = "plain"
+src = "the SSH tunnel's host can't be part of a record"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.70e96b9041b8d74a]
 kind = "safety"
@@ -3857,6 +5075,11 @@ ctx = "hosts page group"
 src = "Favorites"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.716555531dda1aba]
+kind = "safety"
+src = "If the server's certificate was replaced on purpose, remove the line “rdp {address}” from {file} and connect again."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.7184d1e63db9daf7]
 kind = "plain"
 ctx = "status bar hint"
@@ -3867,6 +5090,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Not forgotten: {e}."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.71b0e71d20781ca9]
+kind = "plain"
+src = "Every {m} min without input, the remote pointer moves one pixel and back, so the remote session doesn't lock or log off. No keys are sent. Edit the session to turn it off."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.71db237bba27801f]
 kind = "plain"
@@ -3893,6 +5121,11 @@ kind = "plain"
 src = "Saved passwords"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.72acdd67a475330a]
+kind = "plain"
+src = "the remote sent more than the file's size"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.72b6b35c55aa45c3]
 kind = "plain"
 src = "Placeholders: {tokens}. PuTTY: {putty}. Names always end in .log or .txt."
@@ -3913,6 +5146,21 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "Enter the password or passphrase."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.732e363bccf9a417]
+kind = "plain"
+src = "Use MyXterm Night HC"
+files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.734d677a4bf472d4]
+kind = "safety"
+src = "Signed by the MyXterm release key …{key} · verified {when} · source: {source}"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.7366f3e8b0e0d038]
+kind = "safety"
+src = "{address} presented a different certificate from the one you trusted. Someone may be intercepting the connection. Nothing was sent."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.739b3dcc4a128b41]
 kind = "safety"
@@ -3962,6 +5210,17 @@ kind = "safety"
 src = "Discard your changes to “{name}”?"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.747eb48ea5b99e72]
+kind = "safety"
+src = "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.74b5baf0f02fb5be]
+kind = "plain"
+ctx = "updates page"
+src = "Policy"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.74c1a1ada9997e3d]
 kind = "plain"
 src = "No saved credentials yet"
@@ -3982,6 +5241,16 @@ files = ["apps/desktop/src/password_change.rs"]
 kind = "plain"
 src = "They open as tabs without connecting; press Connect in each, or Connect all."
 files = ["apps/desktop/src/cold.rs"]
+
+[msg.7532527f5f99590e]
+kind = "plain"
+src = "Text from the server:"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.753d1fc856d61041]
+kind = "plain"
+src = "{name} {version} is available"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.75a4bf350c575a29]
 kind = "plain"
@@ -4021,6 +5290,11 @@ ctx = "session tree search word"
 src = "local terminal"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.7617bb369d60272b]
+kind = "plain"
+src = "It replaces the saved password only if the sign-in succeeds (with NLA), never in the sessions file."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.762ec04787021c7e]
 kind = "plain"
 ctx = "palette hint"
@@ -4037,6 +5311,11 @@ kind = "plain"
 ctx = "session editor"
 src = "Username"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.767c35fb129fbaca]
+kind = "plain"
+src = "no System32"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.767d4667d5abc90f]
 kind = "plain"
@@ -4074,6 +5353,11 @@ kind = "plain"
 src = 'Forwarded by the tab "{tab}"'
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.775cb9c968666d3b]
+kind = "plain"
+src = "unknown error"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.7768700a059a210a]
 kind = "safety"
 src = "Each file is written to a temporary name, verified, then moved into place; existing files are asked about."
@@ -4096,10 +5380,20 @@ kind = "plain"
 src = "A console port on this computer (USB or built-in)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.77b7f79ce126457c]
+kind = "plain"
+src = "↩ installs when you quit · tab, then space to restart · esc cancels"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.77fefcedfebfa7a7]
 kind = "plain"
 src = "Save new password"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.7811d4831dfdc9b9]
+kind = "plain"
+src = "A file didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again."
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.782b21d47a1442c2]
 kind = "button"
@@ -4110,6 +5404,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "none, or the credential's login"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.7846718d7d32110c]
+kind = "plain"
+src = "The RDP engine ({engine}) isn't installed next to MyXterm. Use Open in system client."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.787860ec4a9975da]
 kind = "plain"
@@ -4142,10 +5441,20 @@ ctx = "install kind"
 src = "Installed"
 files = ["apps/desktop/src/about.rs"]
 
+[msg.793e2955a205bd2c]
+kind = "plain"
+src = "Opening the SSH tunnel through “{via}”…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.793f2131e2337ef8]
 kind = "plain"
 src = "Right: copy or paste"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.79673811c60ca09e]
+kind = "button"
+src = "Skip this version"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.7976b384bcbbb039]
 kind = "plain"
@@ -4196,6 +5505,11 @@ ctx = "session menu"
 src = "Rename"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.7b34e5330e7f8efe]
+kind = "plain"
+src = "couldn't watch {client}: {e}"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.7b5de8c313b0288e]
 kind = "plain"
 src = "Save tabs as template…"
@@ -4206,11 +5520,21 @@ kind = "plain"
 src = "Plain logs: a line with the session, host and start time, and one with the end time, in new and appended logs. On by default; always on when appending. The remote host can print look-alike lines, so a log is a record, not evidence."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.7bb804bdad5e1b5a]
+kind = "plain"
+src = "there's no private folder for the temporary .rdp file (the cache folder is unavailable)."
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.7bc2abc28f8044ab]
 kind = "plain"
 ctx = "setting search words"
 src = "font, typeface, text"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7bf639a0de96d3ab]
+kind = "safety"
+src = "Release key {release} · root key {root} (published in docs/release/UPDATE_KEYS.md)"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.7bfd783d4781d8f6]
 kind = "button"
@@ -4237,10 +5561,20 @@ kind = "plain"
 src = "item id (UUID) from `bw list items --search <name>`"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.7c86549e3f023a34]
+kind = "plain"
+src = "Mirror only: {mirrors}"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.7cae7a9f4f993fb2]
 kind = "plain"
 src = "Log sessions"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7caf875ad83f9f73]
+kind = "safety"
+src = "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on for this host and port. The server receives the password itself. Compare the fingerprint with the one its administrator sees."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.7cbcda22b8b6134f]
 kind = "plain"
@@ -4252,10 +5586,32 @@ kind = "plain"
 src = "Off until you choose. One small signed file from github.com, no identifiers. Settings, previews, skipped versions and revert are on the Updates page."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.7cc8a6d2ef66e360]
+kind = "safety"
+src = "Connect without TLS…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.7cf8cfe2d09d17af]
+kind = "button"
+ctx = "card button"
+src = "Close"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.7cff5a5d2f1df689]
+kind = "plain"
+src = "more than 1000 files at once"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.7d113dedcb114684]
 kind = "plain"
 src = "RDP client"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7d1fb83e2b056a01]
+kind = "plain"
+ctx = "auth plate"
+src = "No password"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.7d28245e84d09879]
 kind = "plain"
@@ -4312,6 +5668,11 @@ ctx = "host key card"
 src = "Fingerprint"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.7e02648d60a4f28d]
+kind = "plain"
+src = "Reverts to {version} when you quit."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.7e064096c95d047e]
 kind = "plain"
 src = "Enter runs the selected button · Tab or arrows choose · Esc cancels."
@@ -4328,10 +5689,20 @@ ctx = "form hint"
 src = " save   "
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.7ec62b75f5d5defe]
+kind = "plain"
+src = "Couldn't save the password: {reason}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.7eee86108cd40510]
 kind = "plain"
 src = "Saved session"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7f26468bbad22b16]
+kind = "plain"
+src = "It is stored in the keychain only if the sign-in succeeds, never in the sessions file."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.7f84954c7b27640b]
 kind = "plain"
@@ -4371,6 +5742,23 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = "Connect to PROD"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.804736a362273baa]
+kind = "plain"
+ctx = "when an update is found"
+src = "Tell me"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.8053a3cb09444c59]
+kind = "plain"
+src = "What is sent"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.80cc72b9000359f9]
+kind = "plain"
+ctx = "update progress"
+src = "Now"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.80ef4eb458e4bbc9]
 kind = "plain"
@@ -4424,6 +5812,16 @@ kind = "plain"
 src = "More commands"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.8288956f2dab6f82]
+kind = "plain"
+src = "Type the user name."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.829600d2bff15890]
+kind = "plain"
+src = "“{name}” didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again."
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.82de40910e69d1bb]
 kind = "plain"
 ctx = "keyboard hint"
@@ -4458,6 +5856,11 @@ ctx = "tab menu"
 src = "Files and forwards ›"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.842e802d01c3e63b]
+kind = "safety"
+src = "The certificate is trusted for this host and port. Reconnect to use it."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.8451bbd6a3cfe392]
 kind = "plain"
 src = "Import PuTTY sessions (.reg or sessions folder)"
@@ -4489,6 +5892,11 @@ kind = "plain"
 src = "No hosts match “{f}”."
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.851f38e68fc2f157]
+kind = "plain"
+src = "needs wl-copy (Wayland) or xclip (X11) to put files on the clipboard"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.8530679c8c9aeecb]
 kind = "plain"
 src = "ssh-rsa host keys (SHA-1)"
@@ -4515,10 +5923,20 @@ kind = "plain"
 src = "→ {path} (a number is added if it exists)"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.85ea59bdd7cac2e7]
+kind = "plain"
+src = "Release candidates and other pre-release builds, checked against the same MyXterm signature. On by default while this copy is itself a pre-release; a stable copy gets stable releases only unless you turn this on."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.8625e375e9251d43]
 kind = "safety"
 src = "Opened: {path}"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.864873e454f952fd]
+kind = "plain"
+src = "{m}. Edit the session."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.869a0cbbf64b639c]
 kind = "plain"
@@ -4530,6 +5948,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "SHA-256 verified"
 files = ["apps/desktop/src/file_conn.rs"]
+
+[msg.86b428cb29ee0b9f]
+kind = "plain"
+src = "Copying {pct} % · Cancel"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.86db96afcb4ff3c2]
 kind = "plain"
@@ -4548,6 +5971,11 @@ ctx = "tab menu"
 src = "New local terminal"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.876d819c11efb2be]
+kind = "plain"
+src = "too many files with this name"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.877c48de1ec7fd6b]
 kind = "button"
 ctx = "VNC"
@@ -4560,11 +5988,42 @@ ctx = "copy the command"
 src = "Copy"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.87ad67a14b1d9608]
+kind = "plain"
+src = "Next check"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.87cdb319a4518230]
+kind = "plain"
+src = "Security update {v}"
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.87ce35e03a98339d]
+kind = "plain"
+src = "The password is too long."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.87dffd4b78d72a68]
 kind = "button"
 ctx = "workspace sheet"
 src = "Save"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.87e37a9f7b98df53]
+kind = "plain"
+src = "It can reboot a Linux console."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.882d6ebd19ba78d3]
+kind = "plain"
+ctx = "menu"
+src = "More"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.8892228793edb502]
+kind = "plain"
+src = "Reconnect once with the larger limit"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.88aa26d727b19fd4]
 kind = "plain"
@@ -4595,6 +6054,11 @@ src_one = "Ungrouped {name}: {n} session moved to {place}."
 src_other = "Ungrouped {name}: {n} sessions moved to {place}."
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.8991cab514ef1b71]
+kind = "plain"
+src = "Couldn't put the files on the clipboard: {e}. Use “Save remote files…”."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.89a46806bc688d27]
 kind = "plain"
 src = "Show the copy of {name} in the file manager"
@@ -4605,6 +6069,17 @@ kind = "button"
 ctx = "workspace sheet"
 src = "Rename"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.89fceede1cc99b12]
+kind = "plain"
+ctx = "colour scheme kind"
+src = "Dark"
+files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.8a9340a614055f3c]
+kind = "plain"
+src = "Puts files on the remote clipboard; then paste them into a remote folder with Ctrl+V. You can also drop files on the desktop, or copy them in Finder and paste here. They are taken off again when you leave this tab."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.8a9bdd25996e95b0]
 kind = "plain"
@@ -4627,6 +6102,12 @@ kind = "plain"
 src = "Pin or unpin command bar"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.8b46728e9454d953]
+kind = "plain"
+ctx = "list name"
+src = "Colour scheme"
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.8b544e6f8df596b8]
 kind = "plain"
 src = "The system font of this computer."
@@ -4642,6 +6123,12 @@ kind = "plain"
 src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.8be3b910ee8e849b]
+kind = "plain"
+ctx = "certificate"
+src = "Issuer"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.8c250e2d9225c088]
 kind = "plain"
 src = "No setting matches “{query}”."
@@ -4656,6 +6143,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Permission denied"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.8c73b9a03fb866d1]
+kind = "plain"
+src = "Copy stopped."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.8c74cf71daa43380]
 kind = "plain"
@@ -4677,10 +6169,20 @@ kind = "plain"
 src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.8d747fc9721fc7fb]
+kind = "plain"
+src = "{path} was changed by another program and can't be read ({e}); it was left as it is"
+files = ["apps/desktop/src/app_settings.rs"]
+
 [msg.8d78bdbbe8b49b0c]
 kind = "plain"
 src = "No saved workspaces yet. Open the tabs you work with, then Save open tabs."
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.8dd00ab8c7d67d76]
+kind = "safety"
+src = "Security update {v} available, high severity"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.8dec17764cb68fdc]
 kind = "plain"
@@ -4703,6 +6205,11 @@ kind = "plain"
 src = "Go to terminal folder (this server doesn't show where the terminal is: see docs/user/OSC7.md)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.8e536587974251b9]
+kind = "plain"
+src = "{from} to {to}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.8ea3959eaa161e70]
 kind = "plain"
 src = "{name} is a file. F5 copies it to this computer."
@@ -4712,6 +6219,16 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "This session's tunnel host no longer exists. Pick another or Direct."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.8ed6efd95dca0a73]
+kind = "plain"
+src = "Connected, but MyXterm couldn't note that {address} uses no TLS: {e}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.8eeb5941a59b2085]
+kind = "plain"
+src = "Cancel download"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.8f31315dcdfbdb71]
 kind = "plain"
@@ -4724,6 +6241,12 @@ ctx = "session tree group"
 src = "Favorites"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.8f7bc094cdb790c5]
+kind = "plain"
+ctx = "update frequency"
+src = "Weekly"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.8faaa43aa1da1c4e]
 kind = "plain"
 ctx = "app menu"
@@ -4734,6 +6257,16 @@ files = ["apps/desktop/src/main.rs"]
 kind = "plain"
 src = "Run command on hosts…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.90257d05771b0ee8]
+kind = "safety"
+src = "Security update: {name} {version} is available"
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.903c95eb531c0988]
+kind = "plain"
+src = "name isn't valid text"
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.909281be9a32716a]
 kind = "plain"
@@ -4750,6 +6283,22 @@ kind = "plain"
 ctx = "palette hint"
 src = "Choose"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.911a0e0a52d862cf]
+kind = "plain"
+ctx = "security plate"
+src = "SSH tunnel"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.91348a35609af325]
+kind = "plain"
+src = "Last check"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.91349c336c8fda3f]
+kind = "plain"
+src = "You ended the session."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.9136b23a3bd1648d]
 kind = "plain"
@@ -4787,6 +6336,11 @@ kind = "plain"
 ctx = "files placeholder heading"
 src = "FILES"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.920b041f7ead77c2]
+kind = "safety"
+src = "SSH to {via}, then UNENCRYPTED"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.92283c9d78fa853d]
 kind = "plain"
@@ -4834,6 +6388,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "safety"
 src = "Replace {name} on {host}?"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.93c387725a1a8d02]
+kind = "safety"
+src = "Continue without NLA anyway"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.93e8ad6f08e5c8a3]
 kind = "plain"
@@ -4908,6 +6467,11 @@ src_one = "The server asks {n} question (keyboard-interactive). The text below i
 src_other = "The server asks {n} questions (keyboard-interactive). The text below is the server's own; check it before answering."
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.950ddda4dede0142]
+kind = "plain"
+src = "Saved as credential “{label}”"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.951d9e08caf1def1]
 kind = "plain"
 src = "app setting   (e.g. {example})"
@@ -4923,6 +6487,16 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "Removing “{label}” from the {store}…"
 files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/session_editor.rs"]
+
+[msg.95489f71df112d07]
+kind = "safety"
+src = "Press again to connect"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.9552d8578de97640]
+kind = "safety"
+src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.9556b2f6ba1b5fae]
 kind = "plain"
@@ -4944,6 +6518,16 @@ kind = "plain"
 src = "Ask me to confirm before each use (Touch ID / system prompt, coming with the sign-in broker)"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.95c7b7047240d247]
+kind = "plain"
+src = "Updates are off: the update policy set by your administrator can't be used ({why})."
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.95d640a3bdf7f278]
+kind = "plain"
+src = "Saving {pct} % · Cancel"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.95db74a15034e9a6]
 kind = "plain"
 src = "Next prompt"
@@ -4953,7 +6537,7 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "button"
 ctx = "sign-in card"
 src = "Sign in"
-files = ["apps/desktop/src/auth_card.rs"]
+files = ["apps/desktop/src/auth_card.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.95f609838655e5d7]
 kind = "plain"
@@ -4964,6 +6548,16 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "RDP in a tab only: the credential's password is sent for you inside Network Level Authentication, after the server's certificate is verified. The system client always asks itself."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.961883df83bf785e]
+kind = "plain"
+src = "is a link"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.9628a4caf7459e96]
+kind = "safety"
+src = "{address} signs in without Network Level Authentication (NLA): it selected TLS only (xrdp, for example, works this way). Its certificate was verified. Nothing was sent."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.964b437590e9b31d]
 kind = "plain"
@@ -4981,6 +6575,11 @@ files = ["apps/desktop/src/command_bar.rs"]
 kind = "plain"
 src = "{name}  {keys}"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.96d3be5a4c2682b6]
+kind = "plain"
+src = "The saved credential's password is released from the keychain for this connection only."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.96e36747c9c51d88]
 kind = "plain"
@@ -5008,10 +6607,25 @@ kind = "button"
 src = "Close and disconnect"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.97ed54a8cd08e9c0]
+kind = "plain"
+src = "This session can't take files (the clipboard is off or the server doesn't support it)."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.97ee5d20845b72f0]
+kind = "plain"
+src = "The clipboard holds more than 1 MB of text: it wasn't offered to the remote."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.981bc7d01572425f]
 kind = "plain"
 src = "applies to new sessions"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.9844c0ed2ea2115b]
+kind = "safety"
+src = "The saved password wasn't updated: without NLA MyXterm can't tell whether the new one was right."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.98603a913ce14960]
 kind = "safety"
@@ -5073,10 +6687,20 @@ kind = "plain"
 src = "Locked by {origin}: {why}"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.99511ef6f95e969d]
+kind = "plain"
+src = "Remote Desktop Connection (mstsc.exe) wasn't found in System32."
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.995ace545bd3aeb1]
 kind = "plain"
 src = "Zoom in"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.99650f262875b875]
+kind = "safety"
+src = "Not connected: TLS required"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.999a337d483689a6]
 kind = "plain"
@@ -5104,10 +6728,30 @@ kind = "plain"
 src = "{frequency} (default)"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.9a033ac67e1ce16f]
+kind = "plain"
+src = "your file manager"
+files = ["apps/desktop/src/platform.rs"]
+
+[msg.9a4ef95860e7c702]
+kind = "plain"
+src = "SSH tunnel failed"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.9a53641f04237695]
+kind = "plain"
+src = "couldn't start {client}: {e}"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.9a5689fb820b456c]
 kind = "plain"
 src = "Open in Commander: this computer and this host side by side, on this connection"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.9a631a9106a3127b]
+kind = "plain"
+src = "contains characters that aren't allowed in file names"
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.9a90fb0b89ece94d]
 kind = "plain"
@@ -5155,6 +6799,11 @@ src_one = "MULTI-INPUT: typing goes to {receiving} of {n} pane"
 src_other = "MULTI-INPUT: typing goes to {receiving} of {n} panes"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.9c216b36cf5ea8d3]
+kind = "plain"
+src = "Managed by"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.9c3712ec5cc3aee7]
 kind = "plain"
 ctx = "tab title"
@@ -5193,10 +6842,25 @@ kind = "plain"
 src = "Log file name"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.9d80f1958823fb1d]
+kind = "plain"
+src = "the clipboard tool failed"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.9daef3d4092f7a9e]
+kind = "plain"
+src = "Copied “{name}” to the remote ({total})."
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.9dbb351d8b5f78fc]
 kind = "plain"
 src = "Folder name"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.9deaeeb6089c2cec]
+kind = "plain"
+src = "This server signs in with Network Level Authentication (NLA): type the user name and password, then press Connect. Nothing was sent."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.9e20f80e6d37a04c]
 kind = "plain"
@@ -5208,10 +6872,25 @@ kind = "button"
 src = "Click to forget"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.9e57ff3db8e109dc]
+kind = "plain"
+src = "On: {frequency}."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.9ea8896e39f270d2]
 kind = "plain"
 src = "Not a saved session"
 files = ["apps/desktop/src/tab_menu_view.rs"]
+
+[msg.9eb98f1d2893a259]
+kind = "plain"
+src = "keyboard captured · {chord} releases"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.9ed91b2956c09b59]
+kind = "plain"
+src = "Remember this password in the {store} (after a successful sign-in)"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.9ee756e8ce5cdfb8]
 kind = "plain"
@@ -5305,10 +6984,21 @@ kind = "plain"
 src = "The tunnel signs in with SSH keys or the agent and needs that session's host key to be saved already (open it once)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.a0c695a600d29bdf]
+kind = "plain"
+ctx = "update frequency"
+src = "Daily"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.a0c887c302986dee]
 kind = "button"
 src = "Duplicate"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.a0ceea7326d0e096]
+kind = "plain"
+src = "TLS if offered"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.a1083c77fb8691ea]
 kind = "plain"
@@ -5329,6 +7019,16 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Move tab right"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.a1f96168a33763c9]
+kind = "plain"
+src = "(the same for latest.json.minisig; redirects only to github.com, objects.githubusercontent.com and release-assets.githubusercontent.com, then myxterm.org. No cookies, no query string, no language, no version, no identifiers. With preview builds on, the release list at api.github.com is read first.)"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.a1f983a38ebd4432]
+kind = "plain"
+src = "VNC engine error"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.a1fa237c0624ee50]
 kind = "safety"
@@ -5357,6 +7057,12 @@ kind = "plain"
 src = "Theme: follow system, dark, light, high contrast"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.a269a030cbf817de]
+kind = "plain"
+ctx = "card title"
+src = "Disconnected"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.a28420c4cdfe1dfe]
 kind = "plain"
 src = "Opening a shell…"
@@ -5377,6 +7083,11 @@ kind = "plain"
 ctx = "KeePassXC"
 src = "Database"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.a2f97d18b02835ea]
+kind = "safety"
+src = "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on for this host and port. Compare the fingerprint with the one its administrator sees."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.a301f2234ecdf39f]
 kind = "plain"
@@ -5430,10 +7141,20 @@ kind = "plain"
 src = "Duplicated."
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.a47f077a44b67138]
+kind = "plain"
+src = "↩ reverts when you quit · tab, then space to revert now · esc cancels"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.a487df4f4a68b56b]
 kind = "plain"
 src = "{shown} of {total}"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.a498073c9358e844]
+kind = "plain"
+src = "MyXterm checks GitHub for new versions at launch and once a day."
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.a4c00396a4deb15b]
 kind = "plain"
@@ -5487,15 +7208,31 @@ kind = "plain"
 src = "Tab actions…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.a62894dbb60fbd90]
+kind = "plain"
+src = "the trusted certificate couldn't be removed: {e}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.a63a588283066e0e]
 kind = "plain"
 src = "Connecting to {who}…"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.a64c155b9d5edfe1]
+kind = "plain"
+src = "folders aren't copied yet"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.a65209117f73a2c8]
 kind = "plain"
 src = "Flow control"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.a68bfc411c347ef5]
+kind = "plain"
+src_one = "{n} file on your clipboard: paste it in a folder ({keys}). {skipped}"
+src_other = "{n} files on your clipboard: paste them in a folder ({keys}). {skipped}"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.a68e5834c3d4bf83]
 kind = "plain"
@@ -5516,6 +7253,12 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "Saving the new password of “{label}” in the {store}…"
 files = ["apps/desktop/src/password_change.rs", "apps/desktop/src/session_editor.rs"]
+
+[msg.a71fba803f3b2b46]
+kind = "plain"
+ctx = "strip button"
+src = "Refresh"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.a72674a8cce9b6e2]
 kind = "plain"
@@ -5543,10 +7286,21 @@ ctx = "edited file"
 src = "Stop tracking"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.a8213b124c1d7d8a]
+kind = "plain"
+src = "No home folder to expand ~ in the log folder."
+files = ["apps/desktop/src/app_settings.rs"]
+
 [msg.a8365d456eb4d907]
 kind = "safety"
 src = "{key} pastes only outside PROD sessions:"
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.a8d3b20e80ef67d5]
+kind = "plain"
+ctx = "this machine"
+src = "this computer"
+files = ["apps/desktop/src/platform.rs"]
 
 [msg.a9201c388ff23e14]
 kind = "plain"
@@ -5643,6 +7397,11 @@ ctx = "files error"
 src = "Back"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.abd49e5ec25fb23f]
+kind = "plain"
+src = "Verifying the download…"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.abfdb63aa5752a3f]
 kind = "plain"
 src = "While the tab is idle, moves the remote pointer one pixel and back at this interval so the remote doesn't lock or sign you out. No keys are sent. MyXterm tab only."
@@ -5700,6 +7459,11 @@ kind = "safety"
 src = "You're about to paste into an ADMIN shell (administrator rights), and the text ends with a line break: it runs as soon as it arrives."
 files = ["apps/desktop/src/admin.rs"]
 
+[msg.ad07d6c7892ad30c]
+kind = "plain"
+src = "Remote Desktop · {address}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.ad26afad3ff8372e]
 kind = "plain"
 ctx = "palette hint"
@@ -5750,11 +7514,21 @@ src_one = "{n} file operation in progress (stops part-way)"
 src_other = "{n} file operations in progress (stops part-way)"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.addebd70a9d71eaa]
+kind = "plain"
+src = "The log folder must be a full path (or start with ~/)."
+files = ["apps/desktop/src/app_settings.rs"]
+
 [msg.adee39acabbd4da5]
 kind = "plain"
 ctx = "tab menu"
 src = "New session…"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.ae0146cf7765502c]
+kind = "plain"
+src = "Update · {p}%"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.ae2923d4c4697037]
 kind = "plain"
@@ -5767,10 +7541,25 @@ kind = "plain"
 src = "Couldn't list ports: {e}"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.ae45d86ef44c2d78]
+kind = "plain"
+src = "Refreshing…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.ae605ced589d5477]
+kind = "plain"
+src = "The remote's clipboard changed: copy the files there again."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.aea559ff11a904dc]
 kind = "plain"
 src = "proxy command: type the program and its arguments"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.aeb68969bdc1661c]
+kind = "plain"
+src = "{client} closed right away: {tail}"
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.aebd37404dd42113]
 kind = "plain"
@@ -5782,6 +7571,16 @@ kind = "plain"
 src_one = "used by {n} session"
 src_other = "used by {n} sessions"
 files = ["apps/desktop/src/auth_card.rs", "apps/desktop/src/credentials_view.rs", "apps/desktop/src/password_change.rs"]
+
+[msg.af17425d3b7b506b]
+kind = "plain"
+src = "no text editor is registered for plain text on this computer: set {setting} (for example “gedit” or “kate”)"
+files = ["apps/desktop/src/platform.rs"]
+
+[msg.af2f7fd3306521a9]
+kind = "plain"
+src = "{version} is ready and installs when you quit."
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.af36e4149d9dfdfe]
 kind = "plain"
@@ -5816,6 +7615,11 @@ kind = "plain"
 src = "Test cancelled. If the password manager still shows a prompt, dismiss it: the request was abandoned."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.b01b32e39efc376d]
+kind = "plain"
+src = "This copy updates itself when you quit."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.b021c577027299b5]
 kind = "plain"
 src = "Can't delete: {why}."
@@ -5825,6 +7629,11 @@ files = ["apps/desktop/src/sidebar_tree.rs"]
 kind = "plain"
 src = '"{name}": {why}; signing in without it.'
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.b065f6b8e53891f7]
+kind = "plain"
+src = "Only when I ask"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.b0a5bc49ae5bd94c]
 kind = "button"
@@ -5843,11 +7652,21 @@ kind = "plain"
 src = "Password managers are not available on Windows yet."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.b0bea51b3e6e4064]
+kind = "plain"
+src = "It is {n}: all of them sign in with the new password."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.b0dda1624d497c36]
 kind = "plain"
 ctx = "cold tab pane"
 src = "missing"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.b116b0a2790b2833]
+kind = "plain"
+src = "the VNC viewer program in Settings can't be used: {why}. Change it in Settings › Remote desktop."
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.b118521415ac2895]
 kind = "plain"
@@ -5859,6 +7678,16 @@ kind = "plain"
 src = "Reset"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.b194e8f1fb490ec1]
+kind = "plain"
+src = "{i} of {total}"
+files = ["apps/desktop/src/find_bar.rs"]
+
+[msg.b195e6e83a58a87e]
+kind = "safety"
+src = "{version} failed to start on this computer and was rolled back."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.b1973c6a2db2089e]
 kind = "button"
 src = "Unlock key"
@@ -5869,10 +7698,15 @@ kind = "plain"
 src = "New file: a number is added (name-1.log). Append: continue your own private file, with a header line per connection; appended logs are never split by size."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.b1d17d3e5abd8a6c]
+kind = "plain"
+src = "A pane is now narrower than 80 columns: wide output (tables, show commands) may wrap."
+files = ["apps/desktop/src/pane_split.rs"]
+
 [msg.b1e2739fee8ee37e]
 kind = "plain"
 src = "port must be 1–65535"
-files = ["apps/desktop/src/session_editor.rs"]
+files = ["apps/desktop/src/remote_desktop.rs", "apps/desktop/src/session_editor.rs"]
 
 [msg.b23c83abb9a299ec]
 kind = "plain"
@@ -5888,6 +7722,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "safety"
 src = "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.b2870cd495e8d075]
+kind = "plain"
+src = 'give the full path, starting with the drive (C:\…\vncviewer.exe)'
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.b296188a9c1916be]
 kind = "plain"
@@ -5908,6 +7747,16 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "System OpenSSH on Windows: the credential's login name is used when Username is empty; ssh asks for the password in the terminal, and stored or remembered passwords aren't used. The built-in SSH engine (Advanced) uses them."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.b35d050fde52f199]
+kind = "plain"
+src = 'Connecting an SSH tunnel through "{via_name}" for "{name}"…'
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.b390c78eb66122ba]
+kind = "safety"
+src = "Press Connect again within 5 seconds to connect to this PROD host."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.b39a63113e870181]
 kind = "plain"
@@ -5930,6 +7779,11 @@ kind = "plain"
 src = "The open tabs couldn't be remembered: {e}"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.b3e627e704be2cb3]
+kind = "plain"
+src = "{what}."
+files = ["apps/desktop/src/updates.rs"]
+
 [msg.b3fee6eac042ebd7]
 kind = "plain"
 src = "Password for {user}@{host} (a jump host, not the target)."
@@ -5950,6 +7804,11 @@ kind = "plain"
 src = "Confirm the {manager} program first."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.b4372c6da65088b6]
+kind = "plain"
+src = "Checked moments ago; you can check again in {n} s."
+files = ["apps/desktop/src/updates.rs"]
+
 [msg.b43af198a2cfad67]
 kind = "plain"
 src = "Remember this password in the {store} as “{label}” (stored only after a successful sign-in)"
@@ -5965,6 +7824,12 @@ kind = "plain"
 ctx = "palette group"
 src = "Recent hosts"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.b447237b1511774b]
+kind = "plain"
+ctx = "find bar"
+src = "Too long"
+files = ["apps/desktop/src/find_bar.rs"]
 
 [msg.b4513382787b5948]
 kind = "plain"
@@ -5986,6 +7851,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "safety"
 src = "“{name}” already exists on {host}"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.b4748278a1db6891]
+kind = "safety"
+src = "Line {line} of MyXterm's list of trusted certificates ({file}) can't be read, so MyXterm can't tell which certificate you trusted for {host}:{port}. Nothing was sent. Correct or remove that line, then press Connect."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.b484875e9da83e13]
 kind = "plain"
@@ -6012,6 +7882,16 @@ kind = "plain"
 src = "Copy last command output"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.b4f53d0f455574db]
+kind = "plain"
+src = "Couldn't start the tunnel: {e}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.b4fb74057b69034a]
+kind = "plain"
+src = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.b501a6de2ed21202]
 kind = "plain"
 src = """Can't open "{name}": {why}. Edit the session."""
@@ -6022,6 +7902,22 @@ kind = "button"
 ctx = "edited file"
 src = "Upload"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.b519fa4ab4150fb7]
+kind = "plain"
+ctx = "update severity"
+src = "high"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.b532b6b480a8fd6a]
+kind = "plain"
+src = "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead ({list} unreadable there): check Settings, including session logging."
+files = ["apps/desktop/src/app_settings.rs"]
+
+[msg.b56727ccfc281146]
+kind = "plain"
+src = "Installed a font just now? Restart MyXterm to see it."
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.b56b2e55cd5a3682]
 kind = "plain"
@@ -6034,10 +7930,25 @@ kind = "plain"
 src = "{size} + folders"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.b5ccadaf13de36b4]
+kind = "plain"
+src = "Suggested on Windows"
+files = ["apps/desktop/src/term_fonts.rs"]
+
 [msg.b5ff6bea9d38baaa]
 kind = "plain"
 src = "XQuartz is for macOS"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.b6028833204473c0]
+kind = "safety"
+src = "The SSH tunnel's host can't be part of a trusted-certificate record, so nothing was sent. Edit the SSH session."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.b60a896480ce8a36]
+kind = "safety"
+src = "Sign in without NLA with the password"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.b625b162ec6433be]
 kind = "plain"
@@ -6045,6 +7956,16 @@ ctx = "import result"
 src_one = "{n} unsupported setting not applied"
 src_other = "{n} unsupported settings not applied"
 files = ["apps/desktop/src/import_view.rs"]
+
+[msg.b65974df1b4b47aa]
+kind = "plain"
+src = 'Opened "{name}" in {client} through an SSH tunnel via "{via}" (127.0.0.1:{port}; it closes with the client, or when MyXterm quits).'
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.b690e98d815501fc]
+kind = "plain"
+src = "Looking for fixed-width fonts…"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.b6cc5dc2409d7d02]
 kind = "button"
@@ -6057,10 +7978,27 @@ ctx = "workspace row"
 src = "New workspace"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.b708d933f9585f20]
+kind = "button"
+src = "Restart now…"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.b74dc67965b4ca2e]
 kind = "plain"
 src = "Ctrl+C copies the selection"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.b780cc67ca0e82eb]
+kind = "plain"
+ctx = "details toggle"
+src = "Details"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.b78b7fb95b71c063]
+kind = "plain"
+ctx = "card title"
+src = "Connecting"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.b78bf42cd74fe533]
 kind = "plain"
@@ -6084,10 +8022,26 @@ ctx = "palette group"
 src = "Commands"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.b7c2c943ecd5763e]
+kind = "plain"
+ctx = "address then stage"
+src = "{address} {stage}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.b81edefd80bc3409]
+kind = "safety"
+src = "Reverting restores the session store from the snapshot taken before the update: changes made since then are lost unless you export them first."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.b84d523353847b14]
 kind = "plain"
 src = "Move tab left"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.b850c38341b12709]
+kind = "safety"
+src = "Reverting stops what is running"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.b86be2e70d84eda8]
 kind = "safety"
@@ -6142,6 +8096,12 @@ kind = "plain"
 src = "Off for a switch or router without SFTP"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.ba3b3562eac8f97d]
+kind = "plain"
+ctx = "update folder"
+src = "no folder"
+files = ["apps/desktop/src/updates.rs"]
+
 [msg.ba47b5702a8fc9eb]
 kind = "plain"
 src = "The terminal is on a different host ({host}); Files stays on {bound}"
@@ -6150,7 +8110,7 @@ files = ["apps/desktop/src/files_panel.rs"]
 [msg.ba51e0e203749e40]
 kind = "plain"
 src = "the session no longer exists"
-files = ["apps/desktop/src/workspace.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.ba7fafb9a2aaab03]
 kind = "plain"
@@ -6161,6 +8121,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Kept for this host only, never in the sessions file. If the sign-in fails, nothing is stored."
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.bacfe8ea887781a2]
+kind = "plain"
+src = "It is not stored."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.bb0e399bda5e0835]
 kind = "plain"
@@ -6204,6 +8169,27 @@ kind = "plain"
 src = "password or key passphrase"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.bba7804d35206876]
+kind = "plain"
+src = "Updates come from Microsoft Store."
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.bbae7d54653f77df]
+kind = "plain"
+ctx = "details toggle"
+src = "▸ Details"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.bbc3afed5d915704]
+kind = "safety"
+src = "Couldn't save the trusted certificate: {e}"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.bbe2e01e4a134177]
+kind = "plain"
+src = "The remote asked for a file that wasn't offered; nothing was sent."
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.bc2130693a0cf8a1]
 kind = "button"
 src = "Retry"
@@ -6214,10 +8200,20 @@ kind = "button"
 src = "Show as list"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.bc73c86ab046844c]
+kind = "plain"
+src = "“{name}” didn't reach the remote: files stay on the remote clipboard for {minutes} minutes. Copy it again."
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.bc9745b326a2fda2]
 kind = "plain"
 src = "No tab waiting to connect can connect in bulk."
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.bca57f4299b00754]
+kind = "plain"
+src = "Starting TLS…"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.bcc38a3fde7cb8ca]
 kind = "button"
@@ -6229,6 +8225,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "On this computer"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.bcdc07c54c3f7e90]
+kind = "plain"
+src = "User + password"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.bce536799457d44e]
 kind = "plain"
@@ -6271,6 +8272,11 @@ ctx = "short month"
 src = "Jul"
 files = ["apps/desktop/src/file_list.rs"]
 
+[msg.bd487655c0fa227f]
+kind = "plain"
+src = "TLS required"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.bd5f11ef1e7b6919]
 kind = "plain"
 src = "Drop files here to upload them."
@@ -6287,16 +8293,37 @@ kind = "plain"
 src = "Run directly, never through a shell: each word reaches the program as written. It is stopped when the session closes."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.bd9de40f4e7495b7]
+kind = "plain"
+src = "Invalid regex"
+files = ["apps/desktop/src/find_bar.rs"]
+
 [msg.be01f1169bdb5079]
 kind = "plain"
 ctx = "permission bit"
 src = "read"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.be20213fcb038fa5]
+kind = "button"
+ctx = "restart sheet"
+src = "Revert now"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.be601466538ab641]
 kind = "plain"
 src = "Off: your system ssh (reads ~/.ssh/config, asks for passwords in the terminal)."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.be83addb67aeb4d4]
+kind = "safety"
+src = "If the server's certificate was really replaced: Edit session > Forget TLS record…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.be8cc76a50bf5ced]
+kind = "plain"
+src = "Setting up the desktop…"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.be9206293e2c2274]
 kind = "plain"
@@ -6308,6 +8335,11 @@ files = ["apps/desktop/src/file_list.rs"]
 kind = "plain"
 src = "Open a terminal tab first, then split it."
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.bebcf7c29037fc36]
+kind = "plain"
+src = "this copy does not update itself"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.bed508563270cca2]
 kind = "plain"
@@ -6349,6 +8381,11 @@ kind = "plain"
 src = "Runs instead of the login shell, so leaving root ends the session. su asks for the root password, sudo for yours, in the tab: type it there. MyXterm doesn't store or send that password. Works with both SSH engines."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.bfae3c600326fe7d]
+kind = "plain"
+src = "Couldn't wait for the previous SSH tunnel to end."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.bfb607e521b07622]
 kind = "plain"
 src = "Terminal font"
@@ -6374,6 +8411,17 @@ kind = "plain"
 src = "Not applied: {list}."
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.c010acdca4bb6b11]
+kind = "safety"
+src = "Always trust for this host and port"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.c031fd6fd5b38138]
+kind = "plain"
+ctx = "strip plate"
+src = "Bell"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.c0538138e9699d74]
 kind = "safety"
 src = "Typing was paused while this question is open: nothing typed was sent."
@@ -6390,6 +8438,12 @@ kind = "plain"
 ctx = "palette group"
 src = "Open tabs"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.c102dd37328a0ef6]
+kind = "plain"
+src_one = "Put {n} file on clipboard"
+src_other = "Put {n} files on clipboard"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.c109aa61c9eae3ef]
 kind = "button"
@@ -6477,11 +8531,21 @@ ctx = "drag chip"
 src = "{folders}, {sessions}"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.c32833fd80b4e663]
+kind = "safety"
+src = "Don't show this again for {address}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.c3371659471a3440]
 kind = "button"
 ctx = "commander card"
 src = "Move"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.c3386d0baa3b919d]
+kind = "plain"
+src = "couldn't start the update check"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.c3460bb623508983]
 kind = "plain"
@@ -6521,16 +8585,41 @@ kind = "plain"
 src = "Your hosts will live here. Nothing leaves this machine."
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.c400d0746506a204]
+kind = "plain"
+src = "VNC engine missing"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.c416232e2c155071]
 kind = "plain"
 src_one = "{n} more upload waits for an answer."
 src_other = "{n} more uploads wait for an answer."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.c489a4651b35a127]
+kind = "plain"
+src = "The password could not be sent ({why})."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.c4c9ceadb109cc0f]
 kind = "plain"
 src = "Couldn't save preferences: {e}"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.c4ccd7b20fe6ebc0]
+kind = "safety"
+src = "Not encrypted. Only a weak (DES) proof of the password is sent; the session after it is readable on the network."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.c4eb403b8723566f]
+kind = "plain"
+src = "No app on this Mac opens .rdp files. Install Microsoft's Windows App: {url}"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.c4ebba4a4fd92b54]
+kind = "plain"
+src = "no Windows system folder"
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.c4eefb65da8c3ba1]
 kind = "plain"
@@ -6567,6 +8656,12 @@ kind = "plain"
 src = "Stop bits"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.c59dc66c57abf5a8]
+kind = "button"
+ctx = "toast action"
+src = "Details"
+files = ["apps/desktop/src/toasts.rs"]
+
 [msg.c5fc705bc8a318c1]
 kind = "plain"
 src = "→ {path} (appended to if it exists) · outside the app log folder"
@@ -6598,6 +8693,11 @@ ctx = "hosts page group"
 src = "Other hosts"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.c697527976d40c60]
+kind = "plain"
+src = "Files on your clipboard."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.c6c877b80e91485c]
 kind = "plain"
 src = "Never only stops the automatic start: Pane › Start or stop logging still works and uses the settings below."
@@ -6628,6 +8728,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Terminal and files over SSH."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.c7f811b0d58dc6db]
+kind = "plain"
+src = "Open in system VNC app"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.c825b2703c35be36]
 kind = "plain"
@@ -6668,10 +8773,26 @@ src_one = "{n} tab, with splits and tab names. Sessions are saved by reference; 
 src_other = "{n} tabs, with splits and tab names. Sessions are saved by reference; no passwords or terminal output."
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.c8984d250aaadff8]
+kind = "safety"
+src_one = "Revert now and close {n} session ({p} {production})"
+src_other = "Revert now and close {n} sessions ({p} {production})"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.c8a3fe4acc96ed51]
+kind = "plain"
+src = "not a remote desktop session"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.c8b27ecfe7f6f817]
 kind = "plain"
 src = "AES-CBC ciphers"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.c8ceaa8e3ebb3555]
+kind = "plain"
+src = "The server now asks for something else."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.c8da961981e73abe]
 kind = "plain"
@@ -6689,6 +8810,27 @@ kind = "plain"
 src = "Edit path"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.c92ec96e9e96c61f]
+kind = "safety"
+src = "PROD: MyXterm connects only with TLS, and the desktop opens view-only."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.c97efe86a21f21a0]
+kind = "plain"
+src = "A file didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote."
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.c988eee0776cb764]
+kind = "plain"
+src = "The server is handing the session over (same computer, one-time sign-in)…"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.c998a2b5ee41cf63]
+kind = "plain"
+ctx = "unencrypted choice"
+src = "VNC password"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.c9afbc4d67b1ac7a]
 kind = "safety"
 src = "{enter}: paste   ·   {esc}: cancel"
@@ -6704,6 +8846,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "safety"
 src = "This {manager} program changed since you confirmed it. Run it?"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.c9d8de74ab6f08a1]
+kind = "plain"
+src = "click to control"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.ca05ba663830f35b]
 kind = "plain"
@@ -6725,6 +8872,12 @@ kind = "plain"
 src = "Shell"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.ca476168dc357add]
+kind = "button"
+ctx = "certificate card"
+src = "Trust once"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.ca5e25af4e513dc1]
 kind = "plain"
 src = "{path} is a file, not a folder"
@@ -6745,6 +8898,12 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "button"
 src = "Keep my copy"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.caebe6624037b1f8]
+kind = "plain"
+ctx = "certificate"
+src = "Subject"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.caf518fba10511b6]
 kind = "plain"
@@ -6830,6 +8989,17 @@ kind = "plain"
 src = "Remote host *"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.cd40e138d5105f93]
+kind = "plain"
+ctx = "downloads"
+src = "no folder"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.cd477925d7835c83]
+kind = "plain"
+src = "the remote file ended early"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.cd8d4d55774973a9]
 kind = "plain"
 src = "Import from MobaXterm"
@@ -6877,6 +9047,22 @@ ctx = "session menu"
 src = "Delete…"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.cf2e15bc7e9942c7]
+kind = "safety"
+src = "Not remembered: without NLA MyXterm can't tell whether the password was right."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.cf8dc871c98b5a41]
+kind = "plain"
+ctx = "updates page"
+src = "Signing keys"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.cfa9e8f91fda9cf7]
+kind = "plain"
+src = "click or press Enter to control"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
 [msg.cfaeb00e5e32e695]
 kind = "plain"
 ctx = "sign-in card title"
@@ -6909,6 +9095,11 @@ kind = "plain"
 src = "{check} · copied, source kept ({why})"
 files = ["apps/desktop/src/file_conn.rs"]
 
+[msg.d0a07a4dce6fcba3]
+kind = "safety"
+src = "Certificate trusted"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.d0a28930b4c79981]
 kind = "safety"
 src_one = "{n} is PROD: it opens without connecting; press Connect in each."
@@ -6924,6 +9115,11 @@ files = ["apps/desktop/src/about.rs"]
 kind = "plain"
 src = "no home directory"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.d0e46df263fc55d3]
+kind = "plain"
+src = "the new MyXterm.app is incomplete"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.d0f9fab3a8aba5ff]
 kind = "safety"
@@ -6948,15 +9144,30 @@ ctx = "app menu"
 src = "About MyXterm"
 files = ["apps/desktop/src/main.rs"]
 
+[msg.d142cad0837bfccf]
+kind = "plain"
+src = "The password is longer than {max} bytes, which MyXterm doesn't send (it would be cut). Nothing was sent."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.d14d7dd17d4fe5f7]
 kind = "plain"
 src = "Light"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.d15611d0df04de86]
+kind = "plain"
+src = "Sign in to {address}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.d177dba7716159f8]
 kind = "plain"
 src = "Start directory"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.d193a36f6e4f62b4]
+kind = "plain"
+src = "Automatic · {scheme}"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.d19b4573be980bc2]
 kind = "plain"
@@ -6984,10 +9195,35 @@ src_one = "{n} session"
 src_other = "{n} sessions"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.d1f94f1f41841692]
+kind = "safety"
+src = "Files aren't copied to PROD hosts."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.d1f99b6d0e0c7c7f]
+kind = "safety"
+src = "PROD: the password is sent to the production host {address}."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.d2266599c92968b5]
+kind = "plain"
+src = "Copying “{name}” to the remote: {done} of {total}…"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.d230568bb3776a0b]
+kind = "plain"
+src = "Edit session…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.d23bf180d6744289]
 kind = "plain"
 src = "Letters, digits and . _ + - only, up to 64 characters, starting with a letter or digit."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.d27ede04ed29d9a9]
+kind = "plain"
+src = "The server closed the connection (the computer was shut down, the user logged out, or the VNC server stopped)."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.d2a1f56fdc98dada]
 kind = "plain"
@@ -7004,15 +9240,42 @@ kind = "safety"
 src = "Host key changed: not connecting"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.d2f7f4a507d2dbf4]
+kind = "button"
+src = "Open in system client"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.d37a90ad86ff9f9f]
+kind = "safety"
+src = "This server used NLA before"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.d3b1da729cc5458c]
 kind = "plain"
 src = "That link doesn't lead to a folder."
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.d3bf06058175bf04]
+kind = "plain"
+ctx = "data folder"
+src = "no data folder"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
 [msg.d3c2677296598103]
 kind = "safety"
 src = "FROM THE SERVER · NOT VERIFIED"
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.d3ce1356d82c3e12]
+kind = "plain"
+ctx = "colour scheme kind"
+src = "Light"
+files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.d3dba2870a92b081]
+kind = "plain"
+src = "Remote desktop, {address}, {security}"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.d40bc2bf289d6dc3]
 kind = "plain"
@@ -7036,6 +9299,16 @@ kind = "plain"
 src = "shown while typing (server's choice)"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.d43ae7f53b334d9c]
+kind = "plain"
+src = "Saved credential in use — click to type a password instead"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.d43fd3ffa2a522c0]
+kind = "plain"
+src = "XQuartz runs on macOS only"
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.d470a0d01214401d]
 kind = "plain"
 src = "Credential “{label}” of session “{session}”."
@@ -7057,6 +9330,21 @@ kind = "plain"
 src = "Legacy algorithms (old network equipment)"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.d4998235c0b1dc65]
+kind = "plain"
+src = "the remote didn't send it (its clipboard may have changed)"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.d4a53a1a0f78e61a]
+kind = "plain"
+src = "couldn't write the .rdp file: {e}"
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.d4bad45483d74253]
+kind = "plain"
+src = "Settings › Files › Edit with"
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.d4c3ba91d389ec4b]
 kind = "plain"
 src = "Filter open tabs"
@@ -7066,6 +9354,27 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "safety"
 src = "{path}: owner {from} → {to} (the server didn't let MyXterm keep it); a service that reads it may stop working."
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.d551d1d27b4e92bf]
+kind = "plain"
+src = "No home folder: choose a log folder in Settings."
+files = ["apps/desktop/src/app_settings.rs"]
+
+[msg.d555e57c648a8634]
+kind = "plain"
+src = "{setting}: “{program}” opens files by their type, which can run them; name a text editor instead"
+files = ["apps/desktop/src/platform.rs"]
+
+[msg.d58ae0de6bcf7597]
+kind = "plain"
+ctx = "unencrypted choice"
+src = "no TLS"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.d5909b0a5bd6944a]
+kind = "plain"
+src = "Released {date} · you have {have}"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.d5d76079cff25639]
 kind = "plain"
@@ -7078,6 +9387,11 @@ kind = "plain"
 ctx = "tab menu"
 src = "Allow network listeners (this app run)"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.d5fa4311e2e1175f]
+kind = "plain"
+src = "the archive has no myxterm.exe"
+files = ["apps/desktop/src/updates.rs"]
 
 [msg.d60c549dd25bca78]
 kind = "plain"
@@ -7094,6 +9408,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Forget TLS record…"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.d675587f94da1269]
+kind = "button"
+src = "Remind me tomorrow"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.d69d16c086c5b213]
 kind = "plain"
@@ -7129,6 +9448,11 @@ src_one = "{n} is open now: its tab stays open and becomes unsaved."
 src_other = "{n} are open now: their tabs stay open and become unsaved."
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.d754a00e50662962]
+kind = "plain"
+src = "Use the saved credential “{label}”"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.d7740a13ce71cc4a]
 kind = "plain"
 src = "Dismiss pane notes"
@@ -7145,10 +9469,26 @@ ctx = "settings section"
 src = "Appearance"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.d7c18c189d2856b6]
+kind = "plain"
+src = "Downloading {done} of {total}"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.d84b00372d96959b]
 kind = "plain"
 src = "{tokens}; / makes sub-folders. Characters the OS can't use become _; names always end in .log or .txt. Each saved session can override this in its Logging tab."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.d84f2eb7fee7d77d]
+kind = "button"
+ctx = "remote desktop"
+src = "Disconnect"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.d85071f8bbccdd72]
+kind = "plain"
+src = "Released {date} · you have {have} · download {size}"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.d87a409f99ad895e]
 kind = "button"
@@ -7160,6 +9500,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Split right: a new connection to {target}  {keys}"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.d8a66a689dd8f113]
+kind = "plain"
+src = "At launch and daily"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.d8aaf2c9814e0bfe]
 kind = "plain"
@@ -7175,6 +9520,16 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Close tab or pane"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.d933f01b00feb62e]
+kind = "plain"
+src = "A file didn't reach the remote: reading it on this computer took longer than 30 seconds."
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.d944e69b5682ed7b]
+kind = "plain"
+src = "Couldn't put the files on the clipboard: {e}."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.d968e5d9da9e0a89]
 kind = "plain"
@@ -7197,6 +9552,11 @@ kind = "plain"
 ctx = "conflict card"
 src = "On {host}"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.d9f5bbe8c98d8035]
+kind = "plain"
+src = "can't be read"
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.d9f5bc495bcab4f1]
 kind = "button"
@@ -7234,6 +9594,17 @@ kind = "plain"
 src = "If the file exists"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.da52da18f8c85dc5]
+kind = "safety"
+src = "Certificate trusted for this host and port. Press Connect."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.da66627b83e6b733]
+kind = "plain"
+ctx = "update checks"
+src = "Turn off"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.daac89fce7411c9c]
 kind = "safety"
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
@@ -7260,6 +9631,21 @@ kind = "plain"
 ctx = "tab width"
 src = "Compact"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.db5ee8bbe7482b7a]
+kind = "plain"
+src = "This version has a known security issue"
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.db9402e223cba509]
+kind = "safety"
+src = "Use the server's sign-in screen"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.dbaf29df061d317a]
+kind = "plain"
+src = "The copy to the remote stopped at {done} of {total}: the remote stopped asking for data. Paste again on the remote to retry."
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.dbb17c814706ab96]
 kind = "plain"
@@ -7297,10 +9683,20 @@ kind = "plain"
 src = "Saved “{label}”. The secret stays in {manager} and is fetched only when a session connects."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.dc9661b302c857ae]
+kind = "plain"
+src = "size unknown"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.dcbd6989942acdf1]
 kind = "plain"
 src = "Split down"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.dcca24396e64ecf8]
+kind = "plain"
+src = "{name} was missing; preferences were restored from {backup}. Check Settings, including session logging."
+files = ["apps/desktop/src/app_settings.rs"]
 
 [msg.dcda57ee3d6e33b9]
 kind = "plain"
@@ -7318,6 +9714,11 @@ ctx = "conflict card"
 src = "Keep both"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.dd006e13887f2a11]
+kind = "plain"
+src = "The saved password is too long to send. Nothing was sent."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.dd16f5b59a76e143]
 kind = "plain"
 src = "sends a probe when idle"
@@ -7333,6 +9734,16 @@ files = ["apps/desktop/src/about.rs"]
 kind = "plain"
 src = "Option as Meta"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.dd554169a1971f6e]
+kind = "plain"
+src = "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead: check Settings, including session logging."
+files = ["apps/desktop/src/app_settings.rs"]
+
+[msg.dd7e60ce586cfad8]
+kind = "plain"
+src = "Can't start logging: {e}"
+files = ["apps/desktop/src/app_settings.rs"]
 
 [msg.dd8d4fc08a37406a]
 kind = "plain"
@@ -7352,11 +9763,27 @@ ctx = "setting search words"
 src = "log, header, footer, banner, start, end"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.ddd996d911f9973f]
+kind = "plain"
+src = "the saved credential is gone"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.dddb86f319b5c3a9]
+kind = "plain"
+ctx = "auth plate"
+src = "VNC password"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.de151648ec5653b4]
 kind = "button"
 ctx = "files card"
 src = "Cancel"
 files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
+
+[msg.de194513a1db6163]
+kind = "safety"
+src = "MyXterm's checks refused to go on with this connection. MyXterm stopped before sending a password or any input."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.de21b3fa7d4d5619]
 kind = "plain"
@@ -7367,6 +9794,16 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "button"
 src = "Overwrite theirs"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.de7e0dec2a5f86a4]
+kind = "plain"
+src = "Agreeing on security…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.de8532a65ca256d7]
+kind = "plain"
+src = "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them."
+files = ["apps/desktop/src/app_settings.rs"]
 
 [msg.dea4b63cdc4165bc]
 kind = "plain"
@@ -7405,6 +9842,12 @@ ctx = "hosts page group"
 src = "Results"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.dfb0d27238734f10]
+kind = "safety"
+src_one = "Restart now and close {n} session ({p} {production})"
+src_other = "Restart now and close {n} sessions ({p} {production})"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.e00cf86e8652872a]
 kind = "plain"
 src_one = "Opened “{name}”: {n} tab added, not connected."
@@ -7430,6 +9873,16 @@ files = ["apps/desktop/src/cold.rs"]
 kind = "safety"
 src = "Changes a PROD session: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.e0946eeccf653de0]
+kind = "plain"
+src = "Update the saved password “{label}” in the {store} (after a successful sign-in)"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.e09a1925c29fde08]
+kind = "plain"
+src = "Nothing to copy. {skipped}"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.e09c3bd910911fe3]
 kind = "plain"
@@ -7460,6 +9913,11 @@ files = ["apps/desktop/src/vault_io.rs"]
 kind = "safety"
 src = "Environment labels couldn't be read ({e}); environments.toml was left untouched. Until it is fixed, every session with a custom label is treated as PROD."
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.e12dfd5db3afa508]
+kind = "plain"
+src = "{w}×{h} scaled"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.e13141a4eb45da11]
 kind = "safety"
@@ -7545,15 +10003,31 @@ kind = "button"
 src = "Cancel"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.e33b45c2ce6842ac]
+kind = "plain"
+src = "a quote in the command isn't closed"
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.e34830f483deb136]
 kind = "plain"
 src = "Upload files… (or drop them on the list)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.e35d69b888448491]
+kind = "plain"
+src = "No other fixed-width fonts found on this computer. {font} is built in."
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.e38866c1d38a83af]
 kind = "button"
 src = "Change to {mode}"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.e3a8af8c289f9338]
+kind = "safety"
+src_one = "PROD host: press paste again within 5 s to paste {n} line into {host}."
+src_other = "PROD host: press paste again within 5 s to paste {n} lines into {host}."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.e3b488538e4b7c77]
 kind = "plain"
@@ -7565,6 +10039,11 @@ kind = "plain"
 ctx = "short month"
 src = "Sep"
 files = ["apps/desktop/src/file_list.rs"]
+
+[msg.e4210e91282d61a4]
+kind = "plain"
+src = "the default RDP app"
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.e4453171288995b0]
 kind = "plain"
@@ -7590,6 +10069,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Looking for serial ports…"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.e4c815da188f1eb7]
+kind = "plain"
+src = "NLA required"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.e4cd293d06b1be67]
 kind = "plain"
@@ -7667,6 +10151,11 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "safety"
 src = "Delete {what}"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.e60cc208e4112b3f]
+kind = "plain"
+src = "Copy to clipboard"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.e6160319a257cd6d]
 kind = "plain"
@@ -7746,6 +10235,16 @@ ctx = "setting search words"
 src = "vnc, remote desktop, screen sharing, tigervnc, built-in, embedded, tab"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.e7e3a1b9c22ecbc5]
+kind = "plain"
+src = "Updates are delivered by Flatpak."
+files = ["apps/desktop/src/updates.rs"]
+
+[msg.e7e4790ac1351a65]
+kind = "plain"
+src = "Skipped: {list}."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.e8009eb679595762]
 kind = "plain"
 src = "Counting what's in {full}…"
@@ -7762,10 +10261,21 @@ kind = "plain"
 src = "SSH that survives roaming and sleep (needs mosh on both ends)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e81fca515523b6ad]
+kind = "plain"
+ctx = "updates page"
+src = "Checks"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.e831220b3067620f]
 kind = "plain"
 src = "Enter: unlock (on an empty field: skip this key) · Esc: cancel"
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.e863ea36e7414229]
+kind = "plain"
+src = "{size} is too much for the clipboard: use “Save remote files…”."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.e8746039139f2ece]
 kind = "plain"
@@ -7782,6 +10292,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "safety"
 src = "“{name}” on {host} is not the file you opened any more"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.e88fb46f66ccb824]
+kind = "plain"
+src = "Show fewer notes"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.e894b5d2784b4c81]
 kind = "plain"
@@ -7842,11 +10357,29 @@ kind = "plain"
 src = "Your own environments beside PROD, STG and LAB: a name and a colour. Production-like ones get every PROD guard. Edited below."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.e8f943fd8c44e05a]
+kind = "plain"
+src_one = "Stopped. Saved {n} file to {dir}."
+src_other = "Stopped. Saved {n} files to {dir}."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.e8fff75c7af9345d]
+kind = "plain"
+ctx = "update severity"
+src = "none"
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.e900765b73647a89]
 kind = "plain"
 src_one = "{n} copy couldn't be deleted (open in another MyXterm?)"
 src_other = "{n} copies couldn't be deleted (open in another MyXterm?)"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.e924fb6ae79f9977]
+kind = "plain"
+ctx = "update frequency"
+src = "Off"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.e95de6fd8f19e2f0]
 kind = "plain"
@@ -7868,6 +10401,12 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "button"
 src = "Connect {eligible} eligible"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.ea7693fb4f5af3a3]
+kind = "plain"
+ctx = "colour scheme"
+src = "Automatic"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.ea8f2f6091841e87]
 kind = "plain"
@@ -7958,6 +10497,11 @@ kind = "plain"
 src = "Session actions…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.ebf886310cf8cc2c]
+kind = "safety"
+src = "The certificate of {address} is not the one you trusted. MyXterm stopped before sending anything."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.ebfa5fb55a148d02]
 kind = "plain"
 src = "No serial port: edit the session and pick one"
@@ -8035,6 +10579,11 @@ kind = "plain"
 src = "defaults to user@host"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.ee5828b4169bf236]
+kind = "plain"
+src = "the staging folder belongs to another user"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.ee7b6f45f2f886c6]
 kind = "plain"
 ctx = "host key card"
@@ -8056,6 +10605,17 @@ kind = "plain"
 src = "proxy.example or 192.0.2.1"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.ef07a26ce6feed1c]
+kind = "plain"
+src = "The log folder can't be the home folder itself: choose a folder inside it."
+files = ["apps/desktop/src/app_settings.rs"]
+
+[msg.ef15065e2dd591a5]
+kind = "plain"
+ctx = "list name"
+src = "Font"
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.ef27f8486197b513]
 kind = "button"
 src = "Move to Trash"
@@ -8072,10 +10632,15 @@ ctx = "setting search words"
 src = "log, time, timestamp, date, utc, iso"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.ef503a6d14c1dcdd]
+kind = "plain"
+src = "isn't a regular file"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.ef53286105f426ce]
 kind = "plain"
 src = "Check for updates"
-files = ["apps/desktop/src/palette.rs", "apps/desktop/src/settings_page.rs"]
+files = ["apps/desktop/src/palette.rs", "apps/desktop/src/settings_page.rs", "apps/desktop/src/update_view.rs"]
 
 [msg.f0ac801c5f5ab177]
 kind = "plain"
@@ -8108,10 +10673,30 @@ src_one = "{n} remote session will end, with anything still running in it. The t
 src_other = "{n} remote sessions will end, with anything still running in them. The tab stays open with its output and Reconnect:"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.f12d5ed63709f009]
+kind = "plain"
+src = "Couldn't start the session: {e}"
+files = ["apps/desktop/src/platform.rs"]
+
+[msg.f18ec7e63bcdfa12]
+kind = "plain"
+src = "Couldn't start ssh: {e}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.f18f5f59aa705cc4]
+kind = "safety"
+src = "Connect unencrypted"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.f1a5b08a5e64fa86]
 kind = "plain"
 src = "Import from PuTTY…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.f1acda5e509e39cd]
+kind = "plain"
+src = "Sends Ctrl+Alt+Del to the remote computer. Clicking also releases the keyboard: click the desktop or press Enter to control it again."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.f1c55e8c083b4e70]
 kind = "plain"
@@ -8129,6 +10714,11 @@ kind = "plain"
 src = "Sends the files you pick into the typed folder"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.f25e75dd53e247ca]
+kind = "plain"
+src = "You have not chosen yet: no checks are made until you do."
+files = ["apps/desktop/src/update_view.rs"]
+
 [msg.f2d071d6ac8f202c]
 kind = "plain"
 src = "Connect… (no saved session chosen, or it no longer exists)"
@@ -8139,6 +10729,11 @@ kind = "plain"
 ctx = "hosts list column"
 src = "Folder"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.f2eae282a99ccd99]
+kind = "plain"
+src = "The remote copied more than 1 MB of text: it wasn't transferred."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.f2ec439da8bf5125]
 kind = "plain"
@@ -8177,6 +10772,21 @@ ctx = "about row"
 src = "Updates"
 files = ["apps/desktop/src/about.rs"]
 
+[msg.f37da238a5565280]
+kind = "plain"
+src = "macOS refused the clipboard update"
+files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.f3922186380bebd0]
+kind = "plain"
+src = "The user name is too long."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.f39bae704c9852c3]
+kind = "plain"
+src = "the staging folder isn't a plain folder"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.f39d1c69ad9429f6]
 kind = "plain"
 src = "They connect a few at a time ({max} at once); a failed sign-in pauses the rest."
@@ -8192,10 +10802,25 @@ kind = "plain"
 src = "Network"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.f4034f0526f7becd]
+kind = "plain"
+src = "Screen Sharing wasn't found; it ships with macOS in /System/Applications/Utilities."
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.f411f3c9fe883922]
 kind = "plain"
 src = "Trusted X11"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.f46e2ac82b5e40af]
+kind = "plain"
+src = "It stopped unexpectedly."
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.f48deda7d93dbb90]
+kind = "plain"
+src = "{client} closed right away"
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.f4ab5a5e48734f47]
 kind = "plain"
@@ -8223,6 +10848,16 @@ kind = "plain"
 src = "Off unless a device offers nothing newer. They are weaker than the defaults, so turn on only what the device needs. Offered after every modern algorithm, for this host only (never a jump host), never turned on by themselves; the connection strip shows when they are allowed and when they are in use. 3DES is not offered."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.f51c7af0cb06b038]
+kind = "plain"
+src = "Opening the desktop…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.f526f89f7ae33c3b]
+kind = "plain"
+src = "Open SSH session"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.f565d5572a4ca673]
 kind = "plain"
 src = "Type the password"
@@ -8232,6 +10867,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Hide the Files panel. {why}  {keys}"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.f57d1b01d7896394]
+kind = "plain"
+src = "Couldn't copy the files: {why}."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.f58d2294d3871573]
 kind = "plain"
@@ -8289,6 +10929,12 @@ ctx = "commander"
 src_one = "{n} hidden item"
 src_other = "{n} hidden items"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.f730b084bc3153ff]
+kind = "button"
+ctx = "card button"
+src = "Cancel"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.f7365649ebaefe2f]
 kind = "plain"
@@ -8353,6 +10999,12 @@ kind = "safety"
 src = "{key} paste off in PROD:"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.f7dd4475a0127fd9]
+kind = "plain"
+src_one = "{n} file on your clipboard: paste it in Finder ({keys}). {skipped}"
+src_other = "{n} files on your clipboard: paste them in Finder ({keys}). {skipped}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.f80c37b1f3efda1b]
 kind = "plain"
 src = "Shows which program will run, then fetches the secret once. The value is never shown."
@@ -8368,6 +11020,12 @@ kind = "plain"
 ctx = "permissions"
 src = "Group"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.f88adf7a1a4ec6e6]
+kind = "safety"
+src_one = "Restarting will close {n} session"
+src_other = "Restarting will close {n} sessions"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.f8bc45cd6feb585e]
 kind = "plain"
@@ -8389,11 +11047,21 @@ kind = "plain"
 src = "Updates…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.f975e263aee68671]
+kind = "safety"
+src = "Continue anyway: sign in with the password"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.f97fbc39f7115c0d]
 kind = "plain"
 ctx = "palette hint"
 src = "Open"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.f9ae87c52350a12e]
+kind = "plain"
+src = "Connected, but MyXterm couldn't note that {address} uses TLS: {e}"
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.f9d595185cee631d]
 kind = "plain"
@@ -8416,6 +11084,11 @@ kind = "plain"
 src = "Rotation never splits a line: a file ends at the first line end after the size."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.fa1ad2f4a5a61e9a]
+kind = "button"
+src = "Back"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.fa6f52a2e985f65e]
 kind = "button"
 ctx = "workspace row"
@@ -8427,10 +11100,20 @@ kind = "plain"
 src = "terminal type: type a name such as xterm-256color, or pick one"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.fa95d3a03c5f5148]
+kind = "plain"
+src = "Windows refused the clipboard update"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.fa9b8c150be5ffad]
 kind = "safety"
 src = "Delete template “{name}”?"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.fab112af55a7b8a6]
+kind = "safety"
+src = "Security update, severity {severity}."
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.fae6e906ba7253c7]
 kind = "plain"
@@ -8442,11 +11125,26 @@ kind = "plain"
 src = "Off: the system ssh in the terminal. Windows OpenSSH can't share the connection, so Files signs in again."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.fb1429bb852060bc]
+kind = "plain"
+src = "{setting} names no program"
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.fb1f35a050bac472]
 kind = "plain"
 ctx = "session editor"
 src = "Never"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.fb2498a6d1efde36]
+kind = "safety"
+src = '"{name}" is a PROD session. Open it again to launch the {protocol} client to {address}.'
+files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.fb40117a2c73c818]
+kind = "plain"
+src = "The portable data folder is read-only, so logs can't be written there: choose a log folder in Settings."
+files = ["apps/desktop/src/app_settings.rs"]
 
 [msg.fb6cb63146fe0f1d]
 kind = "plain"
@@ -8494,6 +11192,12 @@ kind = "plain"
 ctx = "credential form"
 src = "Name"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.fc29294150df6147]
+kind = "plain"
+ctx = "updates page"
+src = "Available"
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.fc4199a622b8e658]
 kind = "plain"
@@ -8554,6 +11258,11 @@ ctx = "tab title"
 src = "Credentials"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.fd1f3eac6a23389b]
+kind = "plain"
+src = 'Opened "{name}" in {client}.'
+files = ["apps/desktop/src/remote_desktop.rs"]
+
 [msg.fd440062937db7fa]
 kind = "plain"
 ctx = "setting search words"
@@ -8577,6 +11286,11 @@ kind = "plain"
 src = "Password remembered as “{label}” in the {store}."
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.fda97c5fa80712df]
+kind = "plain"
+src = "{v} installs when you quit"
+files = ["apps/desktop/src/updates.rs"]
+
 [msg.fde472fb133f4916]
 kind = "plain"
 ctx = "session menu"
@@ -8594,6 +11308,27 @@ kind = "plain"
 src = "a server rejected it: not sent again until you change it"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.fe249a59ba4ecdbc]
+kind = "plain"
+ctx = "updates page"
+src = "Check now"
+files = ["apps/desktop/src/update_view.rs"]
+
+[msg.fe448d9053474d98]
+kind = "plain"
+src = "(none)"
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.fe45b7baecf4b156]
+kind = "plain"
+src = "The next connection uses legacy bitmap graphics (this time only)."
+files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.fe7307237559f1d3]
+kind = "plain"
+src = "is a reserved device name"
+files = ["apps/desktop/src/rdp_files.rs"]
+
 [msg.fea89381c9b89648]
 kind = "plain"
 src = "VNC viewer program"
@@ -8610,11 +11345,21 @@ ctx = "settings section"
 src = "Workspaces"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.ff01e6d6f8c878c1]
+kind = "plain"
+src = "Preferences were damaged ({why}) and were kept as {kept}. MyXterm started with default preferences: session logging is off until you turn it on again in Settings → Logging."
+files = ["apps/desktop/src/app_settings.rs"]
+
 [msg.ff113c23f7d7e95f]
 kind = "plain"
 ctx = "tab menu"
 src = "Split right"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.ff1cc6a6d752ac95]
+kind = "plain"
+src = "couldn't create a temporary file"
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.ff231a11208eddb5]
 kind = "plain"
@@ -8625,6 +11370,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Presets"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.ff684617be458fb1]
+kind = "plain"
+src = "name can't be used on the remote"
+files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.ff83d18d815b44c0]
 kind = "plain"

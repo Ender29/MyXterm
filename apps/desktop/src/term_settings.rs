@@ -96,16 +96,16 @@ pub(crate) fn size_help() -> String {
             .map(|c| c.shortcut)
             .unwrap_or("")
     };
-    format!(
-        "Where every terminal pane starts, 8\u{2013}32. {} and {} zoom only the pane you are in, and so does {} + mouse wheel over a pane; {} brings it back to this size.",
-        key("a-zoom-in"),
-        key("a-zoom-out"),
-        if crate::platform::IS_MAC {
-            "Control"
+    tr!(
+        "Where every terminal pane starts, 8–32. {zoom_in} and {zoom_out} zoom only the pane you are in, and so does {wheel} + mouse wheel over a pane; {reset} brings it back to this size.",
+        zoom_in = key("a-zoom-in"),
+        zoom_out = key("a-zoom-out"),
+        wheel = if crate::platform::IS_MAC {
+            "Control" // l10n: not-ui key name
         } else {
-            "Ctrl"
+            "Ctrl" // l10n: not-ui key name
         },
-        key("a-zoom-0")
+        reset = key("a-zoom-0")
     )
 }
 
@@ -113,7 +113,10 @@ pub(crate) fn size_help() -> String {
 pub(crate) fn scheme_label(choice: TerminalScheme, t: theme::Theme) -> String {
     match choice.fixed() {
         Some(s) => s.name().to_string(),
-        None => format!("Automatic \u{b7} {}", theme::theme_scheme(t).name()),
+        None => tr!(
+            "Automatic · {scheme}",
+            scheme = theme::theme_scheme(t).name()
+        ),
     }
 }
 
@@ -132,8 +135,9 @@ pub(crate) fn swatch(s: Scheme) -> Swatch {
 /// The note under the scheme row: a non-HC scheme chosen while the High contrast theme is on.
 pub(crate) fn scheme_note(choice: TerminalScheme, t: theme::Theme) -> Option<&'static str> {
     let s = choice.fixed()?;
-    (t == theme::Theme::HighContrast && !s.is_high_contrast())
-        .then_some("High contrast is on. This scheme isn\u{2019}t a high-contrast one.")
+    (t == theme::Theme::HighContrast && !s.is_high_contrast()).then_some(tr!(
+        "High contrast is on. This scheme isn’t a high-contrast one."
+    ))
 }
 
 /// The scheme picker's rows: Automatic, then every bundled scheme.
@@ -141,8 +145,14 @@ pub(crate) fn scheme_items(t: theme::Theme) -> Vec<PickItem> {
     let auto = theme::theme_scheme(t);
     let mut v = vec![PickItem {
         id: "auto".into(),
-        label: "Automatic".into(),
-        detail: Some(format!("Now {}", auto.name().trim_start_matches("MyXterm ")).into()),
+        label: tr!(ctx = "colour scheme", "Automatic").into(),
+        detail: Some(
+            tr!(
+                "Now {scheme}",
+                scheme = auto.name().trim_start_matches("MyXterm ")
+            )
+            .into(),
+        ),
         swatch: Some(swatch(auto)),
         font: None,
     }];
@@ -152,11 +162,11 @@ pub(crate) fn scheme_items(t: theme::Theme) -> Vec<PickItem> {
             label: s.name().into(),
             detail: Some(
                 if s.is_high_contrast() {
-                    "High contrast"
+                    tr!(ctx = "colour scheme kind", "High contrast")
                 } else if s.is_light() {
-                    "Light"
+                    tr!(ctx = "colour scheme kind", "Light")
                 } else {
-                    "Dark"
+                    tr!(ctx = "colour scheme kind", "Dark")
                 }
                 .into(),
             ),
@@ -327,7 +337,7 @@ impl Workspace {
             .unwrap_or_default();
         let colors = cx.new(|cx| {
             TextInput::new(
-                "#000000 #BB0000 #00BB00 … (16 colours, then foreground, background, cursor)",
+                tr!("#000000 #BB0000 #00BB00 … (16 colours, then foreground, background, cursor)"),
                 &now,
                 cx,
             )
@@ -364,9 +374,10 @@ impl Workspace {
                 let selected: SharedString = self.term_look.font.clone().unwrap_or_default().into();
                 let items = font_items(found.as_deref().unwrap_or_default());
                 let picker = cx.new(|cx| {
-                    let mut p = ListPicker::new("Font", items, selected, true, cx);
+                    let mut p =
+                        ListPicker::new(tr!(ctx = "list name", "Font"), items, selected, true, cx);
                     p.set_footer(Some(
-                        "Installed a font just now? Restart MyXterm to see it.".into(),
+                        tr!("Installed a font just now? Restart MyXterm to see it.").into(),
                     ));
                     p
                 });
@@ -374,7 +385,7 @@ impl Workspace {
                     Some(f) => self.font_scan_done_note(&picker, &f, cx),
                     None => {
                         picker.update(cx, |p, cx| {
-                            p.set_status(Some("Looking for fixed-width fonts\u{2026}".into()), cx)
+                            p.set_status(Some(tr!("Looking for fixed-width fonts…").into()), cx)
                         });
                         self.start_font_scan(cx);
                     }
@@ -389,7 +400,15 @@ impl Workspace {
                     .map_or("auto", Scheme::id)
                     .into();
                 let items = scheme_items(theme::theme());
-                cx.new(|cx| ListPicker::new("Colour scheme", items, selected, false, cx))
+                cx.new(|cx| {
+                    ListPicker::new(
+                        tr!(ctx = "list name", "Colour scheme"),
+                        items,
+                        selected,
+                        false,
+                        cx,
+                    )
+                })
             }
         };
         let sub = cx.subscribe_in(
@@ -458,9 +477,9 @@ impl Workspace {
         picker.update(cx, |p, cx| {
             p.set_only_note(
                 only_bundled.then(|| {
-                    format!(
-                        "No other fixed-width fonts found on this computer. {} is built in.",
-                        theme::MONO_FONT
+                    tr!(
+                        "No other fixed-width fonts found on this computer. {font} is built in.",
+                        font = theme::MONO_FONT
                     )
                     .into()
                 }),
@@ -571,7 +590,7 @@ impl Workspace {
     ) -> gpui::AnyElement {
         let look_font = theme::terminal_look(cx).font.clone();
         let label = match &self.term_look.font {
-            None => format!("{} (bundled)", theme::MONO_FONT),
+            None => tr!("{font} (bundled)", font = theme::MONO_FONT),
             Some(f) => f.clone(),
         };
         let note = crate::term_fonts::note(self.term_look.font.as_deref(), self.term_ui.font_state);
@@ -704,7 +723,7 @@ impl Workspace {
                                 Self::button_kind(
                                     "set-term-scheme-hc",
                                     "contrast",
-                                    "Use MyXterm Night HC",
+                                    tr!("Use MyXterm Night HC"),
                                     ButtonKind::Secondary,
                                 )
                                 .on_click(cx.listener(
@@ -739,7 +758,7 @@ impl Workspace {
                         .border_color(c(color::BORDER))
                         .bg(gpui::rgb(*col))
                         .tooltip(crate::files_panel::tip(
-                            format!("ANSI {i}: #{col:06X}"),
+                            tr!("ANSI {i}: #{hex}", i = i, hex = format!("{col:06X}")),
                             &[],
                         )),
                 );
@@ -779,7 +798,7 @@ impl Workspace {
                         Self::button_kind(
                             "set-term-colors-classic",
                             "contrast",
-                            "Classic VGA colours",
+                            tr!("Classic VGA colours"),
                             ButtonKind::Secondary,
                         )
                         .on_click(cx.listener(|ws, _, _, cx| {

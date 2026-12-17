@@ -10,6 +10,7 @@
 use super::*;
 use crate::splits::{self, Axis, Dir};
 use gpui::{CursorStyle, DragMoveEvent, MouseUpEvent, canvas};
+use myxterm_l10n::tr;
 
 /// A divider being dragged: its tab (by uid, so closing other tabs can't redirect it) and which divider.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,13 +44,17 @@ const ZONE_SIDE: f32 = 4.0;
 const ZONE_ABOVE: f32 = 4.0;
 const ZONE_BELOW: f32 = 4.0;
 
-const NARROW_NOTE: &str =
-    "A pane is now narrower than 80 columns: wide output (tables, show commands) may wrap.";
-const PROD_EXCLUDED_AGAIN: &str = "The new pane is PROD, so PROD panes are left out of multi-input again. \
-                                   Include them in the strip if you mean to type into all of them.";
+fn narrow_note() -> &'static str {
+    tr!("A pane is now narrower than 80 columns: wide output (tables, show commands) may wrap.")
+}
+fn prod_excluded_again() -> &'static str {
+    tr!(
+        "The new pane is PROD, so PROD panes are left out of multi-input again. Include them in the strip if you mean to type into all of them."
+    )
+}
 
 /// Keys for the keyboard resize, for tooltips.
-const RESIZE_CAPS: &[&str] = crate::platform::keys(&["⌃", "⌘", "←→↑↓"], &["Alt", "Shift", "←→↑↓"]);
+const RESIZE_CAPS: &[&str] = crate::platform::keys(&["⌃", "⌘", "←→↑↓"], &["Alt", "Shift", "←→↑↓"]); // l10n: not-ui key caps
 
 /// Multi-input after a pane closes and `remaining` are left: with one pane it ends, and so does any PROD inclusion
 /// (a later split must ask again; UI_SPEC §5).
@@ -112,7 +117,7 @@ fn grab<V: SplitHost>(
         )
         .on_drag(h, |_, _, _, cx| cx.new(|_| NoPreview))
         .tooltip(crate::files_panel::tip(
-            "Drag to resize · double-click for equal sizes",
+            tr!("Drag to resize · double-click for equal sizes"),
             RESIZE_CAPS,
         ))
 }
@@ -420,7 +425,7 @@ impl Workspace {
         if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti)
             && !std::mem::replace(&mut t.narrow_warned, true)
         {
-            self.info = Some(NARROW_NOTE.into());
+            self.info = Some(narrow_note().into());
         }
     }
 
@@ -492,7 +497,7 @@ impl Workspace {
         }
         if excluded_again {
             self.broadcast_armed = false;
-            self.info = Some(PROD_EXCLUDED_AGAIN.into());
+            self.info = Some(prod_excluded_again().into());
         }
         // New pane follows the tab's multi-input state (PROD excluded unless included).
         self.sync_broadcast_of(ti, cx);
