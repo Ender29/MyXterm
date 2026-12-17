@@ -522,7 +522,7 @@ impl gpui::Render for HistorySheet {
                     .id("history-sheet")
                     .track_focus(&self.focus)
                     .role(gpui::Role::Dialog)
-                    .aria_label(tr!("Command history"))
+                    .aria_label(tr!(ctx = "command history sheet", "Command history"))
                     .capture_key_down(cx.listener(Self::on_key))
                     .w(px(620.0))
                     .max_w(gpui::relative(0.92))
@@ -546,7 +546,7 @@ impl gpui::Render for HistorySheet {
                                     .text_size(px(14.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::TEXT))
-                                    .child(tr!("Command history")),
+                                    .child(tr!(ctx = "command history title", "Command history")),
                             )
                             .child(chip("history-this", tr!("This session"), !self.all).on_click(
                                 cx.listener(|this, _, _, cx| {
@@ -609,7 +609,7 @@ impl gpui::Render for HistorySheet {
                             )
                             .child(div().flex_1())
                             .child(
-                                Workspace::button("history-close", "", tr!(button, "Close"), false)
+                                Workspace::button("history-close", "", tr!(button, ctx = "command history", "Close"), false)
                                     .on_click(cx.listener(|this, _, _, cx| this.close(None, cx))),
                             )
                             .child(

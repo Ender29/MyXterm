@@ -347,14 +347,17 @@ impl TerminalView {
                         .on_click(cx.listener(|v, _, _, cx| v.zm_choose_dir(cx))),
                 );
                 buttons.push(
-                    button("zm-decline", tr!(button, "Decline (Esc)"), false).on_click(
-                        cx.listener(|v, _, _, cx| {
-                            if let Some(z) = &v.zm {
-                                z.pane.decline(&v.session.raw_writer());
-                            }
-                            cx.notify();
-                        }),
-                    ),
+                    button(
+                        "zm-decline",
+                        tr!(button, ctx = "zmodem download", "Decline (Esc)"),
+                        false,
+                    )
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        if let Some(z) = &v.zm {
+                            z.pane.decline(&v.session.raw_writer());
+                        }
+                        cx.notify();
+                    })),
                 );
             }
             Status::Offered {
@@ -442,14 +445,17 @@ impl TerminalView {
                     .on_click(cx.listener(|v, _, _, cx| v.zm_choose_files(cx))),
                 );
                 buttons.push(
-                    button("zm-decline", tr!(button, "Decline (Esc)"), false).on_click(
-                        cx.listener(|v, _, _, cx| {
-                            if let Some(z) = &v.zm {
-                                z.pane.decline(&v.session.raw_writer());
-                            }
-                            cx.notify();
-                        }),
-                    ),
+                    button(
+                        "zm-decline",
+                        tr!(button, ctx = "zmodem upload", "Decline (Esc)"),
+                        false,
+                    )
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        if let Some(z) = &v.zm {
+                            z.pane.decline(&v.session.raw_writer());
+                        }
+                        cx.notify();
+                    })),
                 );
             }
             Status::Running(p) | Status::Stopping(p) => {

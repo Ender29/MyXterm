@@ -4133,7 +4133,7 @@ impl TerminalView {
                                     d.child(
                                         Self::pane_button("pane-split-r", "split-right", focused)
                                             .tooltip(crate::files_panel::tip(
-                                                myxterm_l10n::tr!("Split right"),
+                                                myxterm_l10n::tr!(ctx = "pane", "Split right"),
                                                 crate::platform::keys(
                                                     &["⌘", "D"],
                                                     &["Alt", "Shift", "="], // l10n: not-ui key names
@@ -4146,7 +4146,7 @@ impl TerminalView {
                                     .child(
                                         Self::pane_button("pane-split-d", "split-down", focused)
                                             .tooltip(crate::files_panel::tip(
-                                                myxterm_l10n::tr!("Split down"),
+                                                myxterm_l10n::tr!(ctx = "pane", "Split down"),
                                                 crate::platform::keys(
                                                     &["⇧", "⌘", "D"],
                                                     &["Alt", "Shift", "-"], // l10n: not-ui key names

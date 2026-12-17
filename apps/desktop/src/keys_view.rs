@@ -1468,7 +1468,7 @@ impl KeysView {
                 let l = file.lines.get(idx)?.clone();
                 let (alg, fp) = match &l.key {
                     Ok((a, f)) => (a.clone(), f.clone()),
-                    Err(e) => (tr!("unreadable key").into(), e.clone()),
+                    Err(e) => (tr!(ctx = "key list", "unreadable key").into(), e.clone()),
                 };
                 let removable = l.removable.is_ok();
                 let reason = l.removable.err().unwrap_or("");
@@ -1802,7 +1802,10 @@ impl KeysView {
                     .child(tr!("Generate an SSH key")),
             )
             .child(row(tr!(ctx = "key form", "Type"), types.into_any_element()))
-            .child(row(tr!("File name"), input(&f.name, window, cx)))
+            .child(row(
+                tr!(ctx = "key form", "File name"),
+                input(&f.name, window, cx),
+            ))
             .child(row(
                 tr!(ctx = "key form", "Comment"),
                 input(&f.comment, window, cx),
@@ -1875,7 +1878,7 @@ impl KeysView {
         for l in &card.lines {
             let (alg, fp) = match &l.key {
                 Ok((a, f)) => (a.clone(), f.clone()),
-                Err(e) => (tr!("unreadable key").into(), e.clone()),
+                Err(e) => (tr!(ctx = "key deploy", "unreadable key").into(), e.clone()),
             };
             lines = lines.child(
                 div()

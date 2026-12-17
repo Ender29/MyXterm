@@ -702,7 +702,7 @@ impl Render for TunnelsView {
                     "link",
                     tr!("No tunnels yet"),
                     tr!("Forward a remote port to this computer (e.g. a database or a web console behind a bastion), or run a SOCKS proxy."),
-                    Workspace::button("t-new-empty", "plus", tr!(button, "New tunnel"), true)
+                    Workspace::button("t-new-empty", "plus", tr!(button, ctx = "tunnels page", "New tunnel"), true)
                                     .on_click(cx.listener(|this, _, window, cx| this.open_form(None, window, cx))),
                 ))
             }
@@ -937,7 +937,7 @@ impl Render for TunnelsView {
                                     && self.store.as_ref().is_ok_and(|st| !st.tunnels().is_empty()),
                                 |d| {
                                 d.child(
-                                    Workspace::button("t-new", "plus", tr!(button, "New tunnel"), true)
+                                    Workspace::button("t-new", "plus", tr!(button, ctx = "tunnels page", "New tunnel"), true)
                                         .on_click(cx.listener(|this, _, window, cx| this.open_form(None, window, cx))),
                                 )
                             }),

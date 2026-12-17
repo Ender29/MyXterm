@@ -1092,7 +1092,7 @@ impl RunOnView {
             .collect();
         let ticks = self.flow.uses_ticks();
         let all_prod = plan.targets.iter().all(|t| t.env.counts_as_prod());
-        let mut s = Self::section(tr!(ctx = "run on", "Preview"))
+        let mut s = Self::section(tr!(ctx = "run on section", "Preview"))
             .child(Self::caption(header))
             .child(
                 div()

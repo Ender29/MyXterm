@@ -474,7 +474,7 @@ impl Workspace {
                             .child(div().text_color(c(color::TEXT_SECONDARY)).child(if prod {
                                 tr!("Production-like: PROD guards")
                             } else {
-                                tr!("Production-like")
+                                tr!(ctx = "label list", "Production-like")
                             })),
                     )
                     .child(
@@ -544,7 +544,7 @@ impl Workspace {
                         .child(
                             div()
                                 .text_color(c(color::TEXT_SECONDARY))
-                                .child(tr!("Production-like")),
+                                .child(tr!(ctx = "label form", "Production-like")),
                         ),
                 )
                 .child(

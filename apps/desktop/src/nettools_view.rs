@@ -940,7 +940,7 @@ impl Render for NettoolsView {
                         .text_size(px(20.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(color::TEXT))
-                        .child(tr!("Network tools")),
+                        .child(tr!(ctx = "network tools page", "Network tools")),
                 )
                 .child(
                     div()

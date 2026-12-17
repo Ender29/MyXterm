@@ -497,7 +497,7 @@ impl Workspace {
                                 .items_center()
                                 .gap_3()
                                 .child(
-                                    ring(Self::button("edits-guard-cancel", "close", tr!(button, "Cancel"), false), g.selected == 0)
+                                    ring(Self::button("edits-guard-cancel", "close", tr!(button, ctx = "unsaved edits", "Cancel"), false), g.selected == 0)
                                         .on_click(cx.listener(|ws, _, window, cx| {
                                             ws.edits_guard_press(0, window, cx)
                                         })),
