@@ -142,18 +142,32 @@ mod snap_tests {
     #[test]
     fn adjacent_tiles_share_whole_device_pixel_edges() {
         for device in [1.0_f32, 1.25, 1.5, 1.75, 2.0] {
-            for (origin, scale) in [(0.0, 1.0), (7.3, 0.6667), (12.5, 0.8333), (3.1, 1.137), (0.4, 0.5003)] {
+            for (origin, scale) in [
+                (0.0, 1.0),
+                (7.3, 0.6667),
+                (12.5, 0.8333),
+                (3.1, 1.137),
+                (0.4, 0.5003),
+            ] {
                 let tiles = tiles_for(1920, 1080);
                 for (i, a) in tiles.iter().enumerate() {
                     let (l, r) = snapped_span(origin, scale, device, a.x, a.w);
                     for v in [l, r] {
                         let d = v * device;
-                        assert!((d - d.round()).abs() < 1e-3, "edge {v} is not on a device pixel at {device}");
+                        assert!(
+                            (d - d.round()).abs() < 1e-3,
+                            "edge {v} is not on a device pixel at {device}"
+                        );
                     }
                     assert!(r > l, "tile {i} has no width");
                     if let Some(b) = tiles.get(i + 1).filter(|b| b.y == a.y) {
                         let (nl, _) = snapped_span(origin, scale, device, b.x, b.w);
-                        assert_eq!(r.to_bits(), nl.to_bits(), "gap or overlap between tiles {i} and {}", i + 1);
+                        assert_eq!(
+                            r.to_bits(),
+                            nl.to_bits(),
+                            "gap or overlap between tiles {i} and {}",
+                            i + 1
+                        );
                     }
                 }
             }
