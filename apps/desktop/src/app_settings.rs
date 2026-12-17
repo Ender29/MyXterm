@@ -301,6 +301,10 @@ pub struct Settings {
     /// scheme's own colours.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub terminal_colors: Vec<String>,
+    /// "VNC viewer program" (issue #362): the full path of the VNC viewer the system client uses; empty: look for one.
+    /// Only here, never in a session file or an import (Fable M10).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub vnc_viewer: String,
     /// "New tab button" (issue #356): what a click on "+" opens. Local terminal by default.
     #[serde(default, skip_serializing_if = "is_default")]
     pub plus_opens: PlusOpens,
@@ -531,6 +535,7 @@ impl Default for Settings {
             terminal_colors: Vec::new(),
             plus_opens: PlusOpens::Local,
             plus_session: None,
+            vnc_viewer: String::new(),
         }
     }
 }
@@ -935,6 +940,18 @@ mod tests {
         assert!(back.contains("ctrl_c_copies = true"), "{back}");
         let again: Settings = toml::from_str(&back).expect("parse");
         assert!(again.ctrl_c_copies && again.ctrl_v_pastes);
+    }
+
+    /// Issue #362: the VNC viewer program is empty by default, not written while empty, and round-trips.
+    #[test]
+    fn the_vnc_viewer_program_is_unset_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert!(d.vnc_viewer.is_empty());
+        assert!(!toml::to_string(&d).expect("write").contains("vnc_viewer"));
+        let s: Settings = toml::from_str("vnc_viewer = 'C:\\Tools\\vncviewer.exe'").expect("read");
+        assert_eq!(s.vnc_viewer, "C:\\Tools\\vncviewer.exe");
+        let back = toml::to_string(&s).expect("write");
+        assert!(back.contains("vnc_viewer"), "{back}");
     }
 
     /// Issue #356: "+" opens a local terminal by default, and nothing about it is written until it is changed.

@@ -570,6 +570,8 @@ pub struct Workspace {
     /// "New tab button" (issue #356): what a click on "+" opens, and the saved session for `PlusOpens::Saved`.
     plus_opens: crate::app_settings::PlusOpens,
     plus_session: Option<String>,
+    /// Settings › Remote desktop › VNC viewer program (issue #362): its field, made when Settings opens.
+    vnc_viewer_input: Option<Entity<TextInput>>,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
     ctrl_page_tabs: bool,
     /// "Confirm closing live sessions" (issue #227), on by default. Off: non-PROD live sessions close without the
@@ -939,6 +941,19 @@ impl Workspace {
             },
             plus_opens: settings.plus_opens,
             plus_session: settings.plus_session.clone(),
+            vnc_viewer_input: {
+                // Only a path that passes the checks is used (Fable M10); one that no longer does is refused at launch.
+                if crate::remote_desktop::check_viewer(
+                    &settings.vnc_viewer,
+                    crate::remote_desktop::Os::current(),
+                    &|_| true,
+                )
+                .is_ok()
+                {
+                    crate::remote_desktop::set_vnc_viewer(&settings.vnc_viewer);
+                }
+                None
+            },
             ctrl_page_tabs: {
                 crate::terminal_view::set_ctrl_page_tabs(settings.ctrl_page_switches_tabs);
                 settings.ctrl_page_switches_tabs
@@ -6992,6 +7007,7 @@ impl Workspace {
                 .unwrap_or_default(),
             plus_opens: self.plus_opens,
             plus_session: self.plus_session.clone(),
+            vnc_viewer: crate::remote_desktop::vnc_viewer(),
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));

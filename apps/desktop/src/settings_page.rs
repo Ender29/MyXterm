@@ -42,7 +42,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 42] = [
+pub(crate) const SETTINGS: [SettingDef; 43] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -504,6 +504,24 @@ pub(crate) const SETTINGS: [SettingDef; 42] = [
         ],
         needs: Needs::Reconnect,
     },
+    // Issue #362 (Fable M10): app-wide only, never from a session file or an import.
+    SettingDef {
+        id: "vnc_viewer",
+        section: "Remote desktop",
+        label: "VNC viewer program",
+        help: "The full path of the VNC viewer that opens VNC sessions in the system app, for example TigerVNC unpacked from its .zip (on Windows an .exe; scripts and shortcuts are refused). It comes before the viewers MyXterm looks for, gets only the address (no other options, never a password), and is checked again at every launch; the launch note names it. Empty: MyXterm looks for one. Connecting to macOS Screen Sharing: turn on \u{201c}VNC viewers may control screen with password\u{201d} on the Mac, or use a viewer that supports Apple\u{2019}s sign-in.",
+        synonyms: &[
+            "vnc",
+            "viewer",
+            "tigervnc",
+            "path",
+            "program",
+            "exe",
+            "screen sharing",
+            "external",
+        ],
+        needs: Needs::Reconnect,
+    },
     SettingDef {
         id: "rdp_clipboard",
         section: "Remote desktop",
@@ -663,6 +681,7 @@ impl Workspace {
             self.settings_search = Some(input);
         }
         self.ensure_edit_with_input(cx);
+        self.ensure_vnc_viewer_input(cx);
         if self.log_inputs.is_none() {
             let placeholder = crate::app_settings::default_log_folder()
                 .map(|p| p.display().to_string())
@@ -748,6 +767,7 @@ impl Workspace {
             "lock_arrangement" => self.tree.locked != d.lock_arrangement,
             "rdp_client" => self.rdp_client != d.rdp_client,
             "vnc_client" => self.vnc_client != d.vnc_client,
+            "vnc_viewer" => crate::remote_desktop::vnc_viewer() != d.vnc_viewer,
             "rdp_clipboard" => self.rdp_clipboard != d.rdp_clipboard,
             "restore_last_session" => self.restore_last != d.restore_last_session,
             "plus_opens" => self.plus_opens != d.plus_opens || self.plus_session != d.plus_session,
@@ -772,6 +792,12 @@ impl Workspace {
             "files_edit_with" => self.reset_edit_with(&d.files_edit_with, cx),
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
+            "vnc_viewer" => {
+                crate::remote_desktop::set_vnc_viewer(&d.vnc_viewer);
+                if let Some(i) = self.vnc_viewer_input.clone() {
+                    i.update(cx, |i, cx| i.set_text(&d.vnc_viewer, cx));
+                }
+            }
             "copy_on_select" => {
                 self.copy_on_select = d.copy_on_select;
                 crate::terminal_view::set_copy_on_select(self.copy_on_select);
@@ -1282,6 +1308,7 @@ impl Workspace {
             "plus_opens" => self
                 .plus_opens_control(locked.is_none(), cx)
                 .into_any_element(),
+            "vnc_viewer" => self.vnc_viewer_control(locked.is_none(), cx),
             "recent" => div()
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(format!("{} saved", self.recent.len()))
@@ -1664,6 +1691,96 @@ impl Workspace {
         track
     }
 
+    /// The VNC viewer program field (issue #362). Only a path that passes [`crate::remote_desktop::check_viewer`]
+    /// (or empty) is used and saved; while the text doesn't, the last good one stays and the row says why.
+    fn ensure_vnc_viewer_input(&mut self, cx: &mut Context<Self>) {
+        if self.vnc_viewer_input.is_some() {
+            return;
+        }
+        let placeholder = crate::platform::key(
+            "Empty: Screen Sharing",
+            if crate::platform::IS_WINDOWS {
+                "Empty: TigerVNC, RealVNC, TightVNC or UltraVNC if installed"
+            } else {
+                "Empty: vncviewer or Remmina from PATH"
+            },
+        );
+        let input = cx.new(|cx| {
+            TextInput::new(placeholder, &crate::remote_desktop::vnc_viewer(), cx)
+                .mono()
+                .first_line_paste()
+                .max_len(1024)
+        });
+        self._subs.push(cx.subscribe(
+            &input,
+            |ws, input, _: &crate::text_input::InputEvent, cx| {
+                let text = input.read(cx).text();
+                if crate::remote_desktop::check_viewer(
+                    &text,
+                    crate::remote_desktop::Os::current(),
+                    &crate::remote_desktop::is_regular_file,
+                )
+                .is_ok()
+                {
+                    crate::remote_desktop::set_vnc_viewer(&text);
+                    ws.save_settings();
+                }
+                cx.notify();
+            },
+        ));
+        self.vnc_viewer_input = Some(input);
+    }
+
+    /// The field and, below it, why the typed path isn't used. Locked by policy: the path as text, no field.
+    fn vnc_viewer_control(&self, enabled: bool, cx: &App) -> gpui::AnyElement {
+        let saved = crate::remote_desktop::vnc_viewer();
+        if !enabled {
+            return div()
+                .w(px(300.0))
+                .font_family(theme::MONO_FONT)
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(if saved.is_empty() {
+                    "Not set".to_string()
+                } else {
+                    saved
+                })
+                .into_any_element();
+        }
+        let typed = self
+            .vnc_viewer_input
+            .as_ref()
+            .map(|i| i.read(cx).text())
+            .unwrap_or_default();
+        let error = crate::remote_desktop::check_viewer(
+            &typed,
+            crate::remote_desktop::Os::current(),
+            &crate::remote_desktop::is_regular_file,
+        )
+        .err()
+        .map(|why| {
+            if saved.is_empty() {
+                format!("Not used: {why}.")
+            } else {
+                format!("Not used: {why}. Still using {saved}.")
+            }
+        });
+        div()
+            .w(px(300.0))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .children(self.vnc_viewer_input.clone())
+            .when_some(error, |d, e| {
+                d.child(
+                    div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::ERROR))
+                        .child(e),
+                )
+            })
+            .into_any_element()
+    }
+
     /// The "New tab button (+)" row (issue #356): what "+" opens and, for a saved session, which one (from the
     /// recent saved sessions, plus the chosen one if it isn't among them).
     fn plus_opens_control(&self, enabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1855,7 +1972,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 42] = [
+const SETTING_RESET_IDS: [&str; 43] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -1890,6 +2007,7 @@ const SETTING_RESET_IDS: [&str; 42] = [
     "reset-tree-lock",
     "reset-rdp-tab",
     "reset-vnc-client",
+    "reset-vnc-viewer",
     "reset-rdp-clipboard",
     "reset-plus",
     "reset-restore-last",
@@ -2117,6 +2235,47 @@ mod tests {
             .map(|d| d.id)
             .collect();
         assert_eq!(restart, ["ui_font"]);
+    }
+
+    /// Issue #362 (Fable M10.1, M10.6): the VNC viewer program is one app-wide row that policy can lock, and it is set
+    /// only from Settings: no session file, import or other module calls `set_vnc_viewer`.
+    #[test]
+    fn the_vnc_viewer_program_is_app_wide_lockable_and_set_only_from_settings() {
+        let i = SETTINGS
+            .iter()
+            .position(|d| d.id == "vnc_viewer")
+            .expect("row");
+        assert_eq!(SETTINGS[i].section, "Remote desktop");
+        assert_eq!(SETTING_RESET_IDS[i], "reset-vnc-viewer");
+        let p = Policy {
+            origin: "policy test",
+            locked: vec![("vnc_viewer", "set by your administrator")],
+        };
+        assert!(p.lock_of("vnc_viewer").is_some());
+        let mut dirs = vec![std::path::PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src"
+        ))];
+        let mut callers = Vec::new();
+        while let Some(dir) = dirs.pop() {
+            for f in std::fs::read_dir(dir).expect("src").flatten() {
+                let path = f.path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs")
+                    && std::fs::read_to_string(&path)
+                        .unwrap_or_default()
+                        .contains("set_vnc_viewer(")
+                {
+                    callers.push(path.file_name().unwrap().to_string_lossy().into_owned());
+                }
+            }
+        }
+        callers.sort();
+        assert_eq!(
+            callers,
+            ["remote_desktop.rs", "settings_page.rs", "workspace.rs"]
+        );
     }
 
     /// APP-101: where the data is and what happens to passwords are found by what people type.
