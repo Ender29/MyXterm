@@ -40,9 +40,7 @@ const fn sort(mut a: [(u64, usize); 6]) -> [(u64, usize); 6] {
         let mut j = i + 1;
         while j < a.len() {
             if a[j].0 < a[i].0 {
-                let t = a[i];
-                a[i] = a[j];
-                a[j] = t;
+                a.swap(i, j);
             }
             j += 1;
         }

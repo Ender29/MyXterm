@@ -42,7 +42,7 @@ pub fn category(lang: Lang, n: u64) -> Cat {
         Lang::Es => {
             if n == 1 {
                 Cat::One
-            } else if n != 0 && n % 1_000_000 == 0 {
+            } else if n != 0 && n.is_multiple_of(1_000_000) {
                 Cat::Many
             } else {
                 Cat::Other
@@ -52,7 +52,7 @@ pub fn category(lang: Lang, n: u64) -> Cat {
         Lang::Fr | Lang::PtBr => {
             if n <= 1 {
                 Cat::One
-            } else if n % 1_000_000 == 0 {
+            } else if n.is_multiple_of(1_000_000) {
                 Cat::Many
             } else {
                 Cat::Other

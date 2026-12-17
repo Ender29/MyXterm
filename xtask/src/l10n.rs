@@ -953,7 +953,7 @@ fn status(root: &Path) -> Result<String, String> {
             .get("approved_by")
             .and_then(toml::Value::as_str)
             .is_some_and(|s| !s.is_empty());
-        let pct = if total == 0 { 0 } else { tr * 100 / total };
+        let pct = (tr * 100_usize).checked_div(total).unwrap_or(0);
         let _ = writeln!(
             o,
             "{code:<8} {:<8} {:<9} {tr:>5} ({pct:>3}%) {rev:>8} {draft:>6} {stale:>6}",

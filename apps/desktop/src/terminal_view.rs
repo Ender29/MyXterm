@@ -3706,7 +3706,7 @@ impl TerminalView {
                 legacy: legacy.as_ref().map(|l| l.0),
                 lan: lan.as_ref().map(|l| l.0.as_str()),
                 state: state.map(|s| s.0),
-                log: log.map(|(failed, locked)| (failed, locked)),
+                log,
                 note: note.as_ref().zip(note_display.as_deref()).map(|(n, long)| {
                     crate::strip_fit::NoteText {
                         long,

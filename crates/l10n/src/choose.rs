@@ -89,10 +89,11 @@ pub fn choose(
         return l;
     }
     let s = setting.trim();
-    if !s.is_empty() && !s.eq_ignore_ascii_case("system") {
-        if let Some(l) = Lang::from_code(s).filter(|l| *l == Lang::En || info(*l).offered) {
-            return l;
-        }
+    if !s.is_empty()
+        && !s.eq_ignore_ascii_case("system")
+        && let Some(l) = Lang::from_code(s).filter(|l| *l == Lang::En || info(*l).offered)
+    {
+        return l;
     }
     for tag in os {
         match parse_tag(tag) {
