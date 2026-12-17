@@ -1,0 +1,347 @@
+# MyXterm UI catalog: Русский (ru). Format and rules: l10n/README.md.
+# Only translated entries live here (review M4); a message without an entry shows English.
+# The entries below are drafts (draft = "machine", APP-111 phase 1) for the owner's native review: a draft never shows
+# on a space-limited safety surface, and on a modal one it shows with the English original under it (review M7).
+
+[language]
+code = "ru"
+name = "Русский"
+# Offered in Settings > Appearance > Language. Off until the named surfaces are translated.
+offered = false
+# A native reader who read the whole catalog (GitHub handle and date). Empty: not reviewed. Only a reviewed language
+# follows the OS language (M13). Set only by the maintainer (CODEOWNERS; the fork check refuses it).
+approved_by = ""
+
+[msg.04f4c5f1ad202221]
+src = "the Files panel"
+tgt = "панель «Файлы»"
+draft = "machine"
+
+[msg.098f96331a089aa0]
+src = "Disconnect “{name}” ({env})?"
+tgt = "Отключить «{name}» ({env})?"
+draft = "machine"
+
+[msg.0afbf97ab3b66826]
+src = "{language} (not reviewed yet)"
+tgt = "{language} (перевод ещё не проверен)"
+draft = "machine"
+
+[msg.0cac3fb82934004d]
+src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
+tgt = "Вы собираетесь вставить текст в сессию PROD, и он заканчивается переводом строки: он выполнится сразу, как только дойдёт."
+draft = "machine"
+
+[msg.0f70af8e62839ddb]
+src = "{tab} to Close, then {enter} · {esc} cancels"
+tgt = "{tab} — к кнопке «Закрыть», затем {enter} · {esc} — отмена"
+draft = "machine"
+
+[msg.112c352748387c53]
+src_one = "{n} local shell also closes. Anything still running stops."
+src_other = "{n} local shells also close. Anything still running stops."
+tgt_one = "Также закроется {n} локальная оболочка. Всё, что ещё выполняется, будет остановлено."
+tgt_few = "Также закроются {n} локальные оболочки. Всё, что ещё выполняется, будет остановлено."
+tgt_many = "Также закроются {n} локальных оболочек. Всё, что ещё выполняется, будет остановлено."
+draft = "machine"
+
+[msg.1823ed92470f5902]
+src = "Disconnect this pane?"
+tgt = "Отключить эту панель?"
+draft = "machine"
+
+[msg.197761d753760c6e]
+src_one = "{n} Files panel"
+src_other = "{n} Files panels"
+tgt_one = "{n} панель «Файлы»"
+tgt_few = "{n} панели «Файлы»"
+tgt_many = "{n} панелей «Файлы»"
+draft = "machine"
+
+[msg.1b976afaf1cac893]
+src = "Disconnect"
+tgt = "Отключить"
+draft = "machine"
+
+[msg.1d65a3135f301993]
+src = "Quit MyXterm?"
+tgt = "Выйти из MyXterm?"
+draft = "machine"
+
+[msg.2269449dde278cd8]
+ctx = "list"
+src = "{list}, {item}"
+tgt = "{list}, {item}"
+draft = "machine"
+
+[msg.2498c8c81479f64c]
+src_one = "You're about to paste {n} line into a PROD session."
+src_other = "You're about to paste {n} lines into a PROD session."
+tgt_one = "Вы собираетесь вставить {n} строку в сессию PROD."
+tgt_few = "Вы собираетесь вставить {n} строки в сессию PROD."
+tgt_many = "Вы собираетесь вставить {n} строк в сессию PROD."
+draft = "machine"
+
+[msg.2809fbe176249618]
+src_one = "{n} transfer in progress (cancelled, partial files removed)"
+src_other = "{n} transfers in progress (cancelled, partial files removed)"
+tgt_one = "{n} текущая передача (отменяется, неполные файлы удаляются)"
+tgt_few = "{n} текущие передачи (отменяются, неполные файлы удаляются)"
+tgt_many = "{n} текущих передач (отменяются, неполные файлы удаляются)"
+draft = "machine"
+
+[msg.29d470dc3fc2d126]
+src_one = "Disconnect “{name}” and {n} other host?"
+src_other = "Disconnect “{name}” and {n} other hosts?"
+tgt_one = "Отключить «{name}» и ещё {n} хост?"
+tgt_few = "Отключить «{name}» и ещё {n} хоста?"
+tgt_many = "Отключить «{name}» и ещё {n} хостов?"
+draft = "machine"
+
+[msg.2d09d6e2e9c7f4dd]
+src = "Anything still running there stops."
+tgt = "Всё, что там ещё выполняется, будет остановлено."
+draft = "machine"
+
+[msg.30c8403af63c0c67]
+src = "Multi-input sent it from another pane."
+tgt = "Текст пришёл из другой панели через мультиввод."
+draft = "machine"
+
+[msg.33bf203784a7ff42]
+src_one = "{n} pane"
+src_other = "{n} panes"
+tgt_one = "{n} панель"
+tgt_few = "{n} панели"
+tgt_many = "{n} панелей"
+draft = "machine"
+
+[msg.3e600c377276dd0d]
+src_one = "{n} of them is a shell running with administrator rights ({admin})."
+src_other = "{n} of them are shells running with administrator rights ({admin})."
+tgt_one = "Среди них {n} оболочка с правами администратора ({admin})."
+tgt_few = "Среди них {n} оболочки с правами администратора ({admin})."
+tgt_many = "Среди них {n} оболочек с правами администратора ({admin})."
+draft = "machine"
+
+[msg.3e6ca5fcd67d1d34]
+src = "Also stops: {stops}."
+tgt = "Также будут остановлены: {stops}."
+draft = "machine"
+
+[msg.40a245b1737e1988]
+src = "Confirm paste"
+tgt = "Подтвердите вставку"
+draft = "machine"
+
+[msg.4c402bc3479ad0dc]
+src = "Quitting stops {stops}."
+tgt = "При выходе будут остановлены: {stops}."
+draft = "machine"
+
+[msg.51b0c988fc809ba3]
+src_one = "{n} running tunnel (connections through it drop)"
+src_other = "{n} running tunnels (connections through them drop)"
+tgt_one = "{n} работающий туннель (соединения через него оборвутся)"
+tgt_few = "{n} работающих туннеля (соединения через них оборвутся)"
+tgt_many = "{n} работающих туннелей (соединения через них оборвутся)"
+draft = "machine"
+
+[msg.5275915c59260f68]
+src_one = "You're about to paste {n} line."
+src_other = "You're about to paste {n} lines."
+tgt_one = "Вы собираетесь вставить {n} строку."
+tgt_few = "Вы собираетесь вставить {n} строки."
+tgt_many = "Вы собираетесь вставить {n} строк."
+draft = "machine"
+
+[msg.554c045f758cff2e]
+src = "Quit"
+tgt = "Выйти"
+draft = "machine"
+
+[msg.55b485123aa2008a]
+src_one = "It contains {n} hidden or control character (zero-width, bidi or control codes)."
+src_other = "It contains {n} hidden or control characters (zero-width, bidi or control codes)."
+tgt_one = "В тексте {n} скрытый или управляющий символ (нулевой ширины, bidi или управляющие коды)."
+tgt_few = "В тексте {n} скрытых или управляющих символа (нулевой ширины, bidi или управляющие коды)."
+tgt_many = "В тексте {n} скрытых или управляющих символов (нулевой ширины, bidi или управляющие коды)."
+draft = "machine"
+
+[msg.57c541d5be197efa]
+src = "Close this pane?"
+tgt = "Закрыть эту панель?"
+draft = "machine"
+
+[msg.58e902d369931946]
+src_one = "{n} live remote session will be disconnected:"
+src_other = "{n} live remote sessions will be disconnected:"
+tgt_one = "Будет отключена {n} активная удалённая сессия:"
+tgt_few = "Будут отключены {n} активные удалённые сессии:"
+tgt_many = "Будут отключены {n} активных удалённых сессий:"
+draft = "machine"
+
+[msg.5b21782bc4cc249a]
+src = "The session has already ended."
+tgt = "Сессия уже завершена."
+draft = "machine"
+
+[msg.5e4deee79c7ef1c5]
+ctx = "list"
+src = "{list} and {item}"
+tgt = "{list} и {item}"
+draft = "machine"
+
+[msg.60ce23e9d74e90be]
+src_one = "Close “{name}” and {n} other host?"
+src_other = "Close “{name}” and {n} other hosts?"
+tgt_one = "Закрыть «{name}» и ещё {n} хост?"
+tgt_few = "Закрыть «{name}» и ещё {n} хоста?"
+tgt_many = "Закрыть «{name}» и ещё {n} хостов?"
+draft = "machine"
+
+[msg.6adfd322e14d4a9a]
+src = "Close MyXterm ({env})?"
+tgt = "Закрыть MyXterm ({env})?"
+draft = "machine"
+
+[msg.845410d96412d58e]
+src_one = "Close {n} tab ({env})?"
+src_other = "Close {n} tabs ({env})?"
+tgt_one = "Закрыть {n} вкладку ({env})?"
+tgt_few = "Закрыть {n} вкладки ({env})?"
+tgt_many = "Закрыть {n} вкладок ({env})?"
+draft = "machine"
+
+[msg.9466cca2b00715ae]
+src_one = "Disconnect “{name}” and {n} other host ({env})?"
+src_other = "Disconnect “{name}” and {n} other hosts ({env})?"
+tgt_one = "Отключить «{name}» и ещё {n} хост ({env})?"
+tgt_few = "Отключить «{name}» и ещё {n} хоста ({env})?"
+tgt_many = "Отключить «{name}» и ещё {n} хостов ({env})?"
+draft = "machine"
+
+[msg.97d1dc2a3d0d6060]
+src = "Close and disconnect"
+tgt = "Закрыть и отключить"
+draft = "machine"
+
+[msg.a1fa237c0624ee50]
+src = "Close MyXterm?"
+tgt = "Закрыть MyXterm?"
+draft = "machine"
+
+[msg.a5281fb908e704ee]
+src_one = "{n} live session will be disconnected. Anything still running there stops."
+src_other = "{n} live sessions will be disconnected. Anything still running there stops."
+tgt_one = "Будет отключена {n} активная сессия. Всё, что там ещё выполняется, будет остановлено."
+tgt_few = "Будут отключены {n} активные сессии. Всё, что там ещё выполняется, будет остановлено."
+tgt_many = "Будут отключены {n} активных сессий. Всё, что там ещё выполняется, будет остановлено."
+draft = "machine"
+
+[msg.a6ce6b79dc21b6d6]
+src = "the Commander tab “{title}”"
+tgt = "вкладка Commander «{title}»"
+draft = "machine"
+
+[msg.acfe7a3280fb0340]
+src = "You're about to paste into an ADMIN shell (administrator rights), and the text ends with a line break: it runs as soon as it arrives."
+tgt = "Вы собираетесь вставить текст в оболочку ADMIN (права администратора), и он заканчивается переводом строки: он выполнится сразу, как только дойдёт."
+draft = "machine"
+
+[msg.adba71e9d10b2a76]
+src_one = "{n} file operation in progress (stops part-way)"
+src_other = "{n} file operations in progress (stops part-way)"
+tgt_one = "{n} текущая файловая операция (остановится на полпути)"
+tgt_few = "{n} текущие файловые операции (остановятся на полпути)"
+tgt_many = "{n} текущих файловых операций (остановятся на полпути)"
+draft = "machine"
+
+[msg.bf7521ba2620e453]
+ctx = "two sentences"
+src = "{first} {second}"
+tgt = "{first} {second}"
+draft = "machine"
+
+[msg.c9afbc4d67b1ac7a]
+src = "{enter}: paste   ·   {esc}: cancel"
+tgt = "{enter}: вставить   ·   {esc}: отмена"
+draft = "machine"
+
+[msg.cd00c5ccbfd30bc6]
+src_one = "Close {n} tab?"
+src_other = "Close {n} tabs?"
+tgt_one = "Закрыть {n} вкладку?"
+tgt_few = "Закрыть {n} вкладки?"
+tgt_many = "Закрыть {n} вкладок?"
+draft = "machine"
+
+[msg.d6b487fca3310502]
+src = "Disconnect “{name}”?"
+tgt = "Отключить «{name}»?"
+draft = "machine"
+
+[msg.d6e79b3f9066722a]
+src_one = "{n} run on hosts in progress is cancelled."
+src_other = "{n} runs on hosts in progress are cancelled."
+tgt_one = "{n} запуск на хостах будет отменён."
+tgt_few = "{n} запуска на хостах будут отменены."
+tgt_many = "{n} запусков на хостах будут отменены."
+draft = "machine"
+
+[msg.d77c37ba95f69c88]
+src = "Close “{name}” ({env})?"
+tgt = "Закрыть «{name}» ({env})?"
+draft = "machine"
+
+[msg.e335ea78c6acc403]
+src = "Cancel"
+tgt = "Отмена"
+draft = "machine"
+
+[msg.e50806845ee9c1ca]
+src_one = "You're about to paste {n} line into an ADMIN shell (administrator rights)."
+src_other = "You're about to paste {n} lines into an ADMIN shell (administrator rights)."
+tgt_one = "Вы собираетесь вставить {n} строку в оболочку ADMIN (права администратора)."
+tgt_few = "Вы собираетесь вставить {n} строки в оболочку ADMIN (права администратора)."
+tgt_many = "Вы собираетесь вставить {n} строк в оболочку ADMIN (права администратора)."
+draft = "machine"
+
+[msg.e5ed754215d60afa]
+src = "Close “{name}”?"
+tgt = "Закрыть «{name}»?"
+draft = "machine"
+
+[msg.e71357fc71985178]
+src = "{plate} · {tab} to Close, then {enter} · {esc} cancels"
+tgt = "{plate} · {tab} — к кнопке «Закрыть», затем {enter} · {esc} — отмена"
+draft = "machine"
+
+[msg.ebfaf465ad949031]
+src = "System ({language})"
+tgt = "Как в системе ({language})"
+draft = "machine"
+
+[msg.f12ac9b2c27ff7a7]
+src_one = "{n} remote session will end, with anything still running in it. The tab stays open with its output and Reconnect:"
+src_other = "{n} remote sessions will end, with anything still running in them. The tab stays open with its output and Reconnect:"
+tgt_one = "Завершится {n} удалённая сессия вместе со всем, что в ней ещё выполняется. Вкладка останется открытой, с выводом и кнопкой Reconnect:"
+tgt_few = "Завершатся {n} удалённые сессии вместе со всем, что в них ещё выполняется. Вкладка останется открытой, с выводом и кнопкой Reconnect:"
+tgt_many = "Завершатся {n} удалённых сессий вместе со всем, что в них ещё выполняется. Вкладка останется открытой, с выводом и кнопкой Reconnect:"
+draft = "machine"
+
+[msg.f5128671251ab40d]
+src_one = "and {n} more"
+src_other = "and {n} more"
+tgt_one = "и ещё {n}"
+tgt_few = "и ещё {n}"
+tgt_many = "и ещё {n}"
+draft = "machine"
+
+[msg.f66b56e5d407a0be]
+src_one = "Close “{name}” and {n} other host ({env})?"
+src_other = "Close “{name}” and {n} other hosts ({env})?"
+tgt_one = "Закрыть «{name}» и ещё {n} хост ({env})?"
+tgt_few = "Закрыть «{name}» и ещё {n} хоста ({env})?"
+tgt_many = "Закрыть «{name}» и ещё {n} хостов ({env})?"
+draft = "machine"

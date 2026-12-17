@@ -13,3 +13,5 @@
 /.github/workflows/release-build.yml  @adramelech
 /.github/workflows/update-sign.yml    @adramelech
 /docs/release/UPDATE_KEYS.md  @adramelech
+# UI translations (APP-111 review M7): `reviewed` and `approved_by` decide which text shows on safety surfaces.
+/l10n/app/              @adramelech

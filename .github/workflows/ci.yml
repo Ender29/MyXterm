@@ -108,6 +108,22 @@ jobs:
         run: MYXTERM_LRZSZ_BIG=1 cargo nextest run -p myxterm-zmodem --locked --no-fail-fast --test lrzsz
       - name: Status page is current
         run: cargo xtask status --check
+      # APP-111: the translations' source index is current, every catalog passes the build's checks, only the desktop
+      # depends on the translation crate (review M1), and the migrated files have no bare UI text (M10). A fork's PR
+      # may not mark text reviewed (M7): checked against the PR's base.
+      - name: UI translations
+        shell: bash
+        env:
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$FORK" = "true" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+            cargo xtask l10n check --untrusted-base "$BASE"
+          else
+            cargo xtask l10n check
+          fi
+          cargo xtask l10n audit
       # The RDP engine helper is its own workspace (IronRDP's lockfile can't share the app's): same gate.
       - name: RDP engine (fmt, clippy, tests against fake servers)
         run: |

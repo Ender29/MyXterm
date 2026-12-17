@@ -6,6 +6,7 @@
 
 mod bundle;
 mod fixtures;
+mod l10n;
 mod release_notes;
 mod status;
 mod update_meta;
@@ -31,6 +32,16 @@ Commands:
                     the version's CHANGELOG section, else a multi-line --notes-file, else the Unreleased section,
                     else the --notes-file, else a pointer to the release page
   flatpak-symbols   Check that a build without the update checker contains none of its symbols (needs nm)
+  l10n extract [--check]
+                    Write l10n/app/source.toml, every tr!/trn! message of the app (--check: fail if out of date)
+  l10n check [--untrusted-base <git-ref>]
+                    Check the source index, the catalogs, the dependency rule and SharedString copies (with a base: a
+                    fork's change may not mark text reviewed)
+  l10n audit        Fail on bare UI text in the files of l10n/migrated.txt
+  l10n status       Per language: translated, reviewed, draft, stale
+  l10n carry <old-key> <new-key>
+                    An English edit that keeps the meaning: move its translations to the new key
+  l10n fmt          Rewrite the catalogs in canonical order
   help              Show this help
 ";
 
@@ -42,6 +53,7 @@ fn main() -> ExitCode {
         ["status", "--check"] => run(status::Mode::Check),
         ["ssh-fixtures", action] => report(fixtures::run(&repo_root(), action)),
         ["update-metadata", rest @ ..] => report(update_meta::run(rest)),
+        ["l10n", rest @ ..] => report(l10n::run(&repo_root(), rest)),
         ["flatpak-symbols"] => report(update_meta::flatpak_symbols(&repo_root())),
         ["bundle-macos"] => report(bundle::macos(&repo_root(), "release")),
         ["bundle-macos", "--fast"] => report(bundle::macos(&repo_root(), "fast")),
