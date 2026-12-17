@@ -24,6 +24,9 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 #[path = "../../crates/l10n/src/shared.rs"]
 mod shared;
 
+#[path = "l10n_style.rs"]
+mod style;
+
 const SRC_DIR: &str = "apps/desktop/src";
 const SOURCE: &str = "l10n/app/source.toml";
 const MIGRATED: &str = "l10n/migrated.txt";
@@ -36,13 +39,23 @@ pub fn run(root: &Path, args: &[&str]) -> Result<String, String> {
     match args {
         ["extract"] => extract(root, false),
         ["extract", "--check"] => extract(root, true),
-        ["check"] => check(root, None),
-        ["check", "--untrusted-base", base] => check(root, Some(base)),
+        ["check", flags @ ..] => {
+            let (mut strict, mut base) = (false, None);
+            let mut it = flags.iter();
+            while let Some(f) = it.next() {
+                match *f {
+                    "--strict" => strict = true,
+                    "--untrusted-base" => base = Some(*it.next().ok_or("--untrusted-base needs a git ref")?),
+                    other => return Err(format!("check: unknown argument {other:?}")),
+                }
+            }
+            check(root, base, strict)
+        }
         ["audit"] => audit(root),
         ["status"] => status(root),
         ["carry", old, new] => carry(root, old, new),
         ["fmt"] => fmt(root),
-        _ => Err("usage: cargo xtask l10n extract [--check] | check [--untrusted-base <git-ref>] | audit | status | \
+        _ => Err("usage: cargo xtask l10n extract [--check] | check [--strict] [--untrusted-base <git-ref>] | audit | status | \
                   carry <old-key> <new-key> | fmt"
             .into()),
     }
@@ -699,7 +712,7 @@ fn tgt_of(m: &toml::Table) -> Vec<String> {
         .collect()
 }
 
-fn check(root: &Path, untrusted_base: Option<&str>) -> Result<String, String> {
+fn check(root: &Path, untrusted_base: Option<&str>, strict: bool) -> Result<String, String> {
     let mut fail = Vec::new();
     let mut notes = Vec::new();
     let ix = index(root)?;
@@ -759,6 +772,73 @@ fn check(root: &Path, untrusted_base: Option<&str>) -> Result<String, String> {
                         }
                     }
                 }
+            }
+        }
+        // Style checks (`l10n_style`): the error-level ones fail only with `--strict` until the catalogs are clean.
+        let joined: Vec<(String, &Msg, &toml::Table)> = c
+            .msgs
+            .iter()
+            .filter_map(|(hex, m)| {
+                let k = u64::from_str_radix(hex, 16)
+                    .ok()
+                    .and_then(|k| ix.msgs.get(&k))?;
+                Some((hex.clone(), &k.0, m))
+            })
+            .collect();
+        let entries: Vec<style::Entry<'_>> = joined
+            .iter()
+            .map(|(hex, msg, m)| style::Entry {
+                hex,
+                kind: msg.kind,
+                ctx: &msg.ctx,
+                src: msg.english(),
+                tgts: tgt_of(m),
+                has_comment: m.contains_key("comment"),
+            })
+            .collect();
+        let mut style_errors: Vec<String> = style::glossary_problems(&entries)
+            .into_iter()
+            .map(|p| format!("{code}.toml {p}"))
+            .collect();
+        let mut spacing = Vec::new();
+        if *code == "zh-CN" {
+            for e in &entries {
+                for t in &e.tgts {
+                    let z = style::zh_problems(t, style::is_search_words(e.ctx));
+                    for p in z.punct.iter().chain(&z.quotes) {
+                        style_errors.push(format!("{code}.toml [msg.{}] {t:?}: {p}", e.hex));
+                    }
+                    for p in &z.spacing {
+                        spacing.push(format!("{code}.toml [msg.{}] {t:?}: {p}", e.hex));
+                    }
+                }
+            }
+        }
+        if strict {
+            fail.extend(style_errors);
+        } else if !style_errors.is_empty() {
+            notes.push(format!(
+                "{code}: {} style errors, not enforced yet (`cargo xtask l10n check --strict` lists them)",
+                style_errors.len()
+            ));
+        }
+        if !spacing.is_empty() {
+            notes.push(format!(
+                "{code}: {} warnings: no space between Han and Latin or digits",
+                spacing.len()
+            ));
+            if strict {
+                notes.extend(spacing);
+            }
+        }
+        let long = style::length_warnings(&entries);
+        if !long.is_empty() {
+            notes.push(format!(
+                "{code}: {} warnings: a button or menu item over 160% of the English and over 12 characters",
+                long.len()
+            ));
+            if strict {
+                notes.extend(long);
             }
         }
         if stale > 0 {

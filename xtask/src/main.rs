@@ -34,9 +34,10 @@ Commands:
   flatpak-symbols   Check that a build without the update checker contains none of its symbols (needs nm)
   l10n extract [--check]
                     Write l10n/app/source.toml, every tr!/trn! message of the app (--check: fail if out of date)
-  l10n check [--untrusted-base <git-ref>]
+  l10n check [--strict] [--untrusted-base <git-ref>]
                     Check the source index, the catalogs, the dependency rule and SharedString copies (with a base: a
-                    fork's change may not mark text reviewed)
+                    fork's change may not mark text reviewed; --strict: also the style errors
+                    of the catalogs, see l10n/README.md)
   l10n audit        Fail on bare UI text in the files of l10n/migrated.txt
   l10n status       Per language: translated, reviewed, draft, stale
   l10n carry <old-key> <new-key>
