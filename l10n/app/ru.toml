@@ -12,9 +12,78 @@ offered = false
 # follows the OS language (M13). Set only by the maintainer (CODEOWNERS; the fork check refuses it).
 approved_by = ""
 
+[msg.0144c37410235d58]
+src = "Add named logins in Shell > Credentials. Secrets stay in the system store."
+tgt = "Добавьте именованные логины в разделе «Оболочка» > «Учётные данные». Секреты хранятся в системном хранилище."
+draft = "machine"
+
+[msg.014a748e4f9bbd23]
+src = "FreeRDP: trust the certificate on first use"
+tgt = "FreeRDP: доверять сертификату при первом использовании"
+draft = "machine"
+
+[msg.019c46532a8251c1]
+ctx = "keyboard hint after the keys"
+src = "next"
+tgt = "далее"
+draft = "machine"
+
+[msg.020b2472cefad037]
+src = 'A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. "Right: copy or paste" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. Never pastes in PROD sessions (copying works there): paste with ⌘V (Ctrl+Shift+V on Windows and Linux).'
+tgt = "Правый клик, средний клик или любой из них вставляет буфер обмена в терминал, как в PuTTY. Вариант «Правый: копировать или вставить» работает как в Windows Terminal: правый клик копирует выделение и снимает его либо вставляет, если ничего не выделено; одно выделение ничего не копирует. Несколько строк или скрытые символы по-прежнему ждут Enter. В сессиях PROD вставка не работает (копирование работает): вставляйте через ⌘V (Ctrl+Shift+V в Windows и Linux)."
+draft = "machine"
+
+[msg.02c0c8961c00aa23]
+src = "Use key"
+tgt = "Использовать ключ"
+draft = "machine"
+
+[msg.02ec79a31f304e23]
+src = "BREAK length (ms)"
+tgt = "Длительность BREAK (мс)"
+draft = "machine"
+
+[msg.0327f873d87f5733]
+ctx = "setting search words"
+src = "log, record, transcript, capture, save output, history"
+tgt = "журнал, лог, запись, транскрипт, захват, сохранить вывод, история"
+draft = "machine"
+
+[msg.032ecb9c80b93a19]
+src = "What a click on “+” in the tab strip opens: a local terminal, New session…, Connect… (pick a host), or one saved session, chosen below from the sessions you opened recently (an open one is shown, not opened twice). A right click on “+”, or the arrow next to it, offers all of these and your recent saved sessions, whatever this says."
+tgt = "Что открывает клик по «+» на панели вкладок: локальный терминал, «Новая сессия…», «Подключиться…» (выбор хоста) или одну сохранённую сессию, выбранную ниже из недавно открытых (открытая показывается, а не открывается дважды). Правый клик по «+» или стрелка рядом с ним предлагают всё это и ваши недавние сохранённые сессии, что бы ни было выбрано здесь."
+draft = "machine"
+
+[msg.0363e90f9c35f38d]
+ctx = "log timestamps"
+src = "Local"
+tgt = "Локальное"
+draft = "machine"
+
+[msg.037cf134fd57196b]
+src = "Never sent by itself. The tab shows Send saved password (one key press, one send) when the credential is marked “May be sent unencrypted” in Credentials and lists this host (for serial: serial: plus the port name, e.g. serial:ttyUSB0 or serial:COM3). Never on PROD sessions."
+tgt = "Никогда не отправляется само. Вкладка показывает «Отправить сохранённый пароль» (одно нажатие, одна отправка), если учётные данные отмечены как «Можно отправлять без шифрования» в «Учётных данных» и перечисляют этот хост (для последовательного порта: serial: и имя порта, например serial:ttyUSB0 или serial:COM3). Никогда для сессий PROD."
+draft = "machine"
+
+[msg.04116da23bc7148a]
+src = "No dragging, cut and paste, renaming or deleting in the Sessions sidebar. For shared consoles."
+tgt = "В боковой панели «Сессии» нельзя перетаскивать, вырезать и вставлять, переименовывать и удалять. Для общих консолей."
+draft = "machine"
+
 [msg.04f4c5f1ad202221]
 src = "the Files panel"
 tgt = "панель «Файлы»"
+draft = "machine"
+
+[msg.050a9efb0818f720]
+ctx = "setting search words"
+src = "log, append, overwrite, exists, existing, putty"
+tgt = "журнал, лог, дописать, перезаписать, существует, существующий, putty"
+draft = "machine"
+
+[msg.05544923695ce099]
+src = "On: closing a tab or split pane with a connected session or a running program asks first. Off: it closes at once. PROD sessions, a running Run on hosts and quitting MyXterm always ask."
+tgt = "Вкл.: закрытие вкладки или разделённой панели с подключённой сессией или работающей программой сначала спрашивает. Выкл.: закрывается сразу. Сессии PROD, работающий «Запуск на хостах» и выход из MyXterm спрашивают всегда."
 draft = "machine"
 
 [msg.0567ffd613a97e78]
@@ -23,9 +92,43 @@ src = "Send BREAK"
 tgt = "Отправить BREAK"
 draft = "machine"
 
+[msg.06187dd75c40d536]
+ctx = "setting search words"
+src = "TERM, emulation, terminal type, vt100, vt220, xterm, xterm-256color"
+tgt = "TERM, эмуляция, тип терминала, vt100, vt220, xterm, xterm-256color"
+draft = "machine"
+
 [msg.06a91ddeb9457ffa]
 src = "{key} copies only outside PROD sessions:"
 tgt = "{key} копирует только вне сессий PROD:"
+draft = "machine"
+
+[msg.06f38015332e45a1]
+src = "log folder can't contain control characters"
+tgt = "имя папки журнала не может содержать управляющие символы"
+draft = "machine"
+
+[msg.070c15783241a58a]
+src_one = "{n} label"
+src_other = "{n} labels"
+tgt_one = "{n} метка"
+tgt_few = "{n} метки"
+tgt_many = "{n} меток"
+draft = "machine"
+
+[msg.087ba84cae9cb905]
+src = "Edit session · {name}"
+tgt = "Правка сессии · {name}"
+draft = "machine"
+
+[msg.0912f88ec54663eb]
+src = "Kept only in this computer's system keychain, never in a file of MyXterm's."
+tgt = "Хранятся только в системной связке ключей этого компьютера, а не в файле MyXterm."
+draft = "machine"
+
+[msg.0934fc74339b2deb]
+src = "Plain: the text as shown, colours and control codes removed. Raw: every byte as received (replay with cat)."
+tgt = "Plain: текст как на экране, без цветов и управляющих кодов. Raw: каждый байт как получен (воспроизведение через cat)."
 draft = "machine"
 
 [msg.098f96331a089aa0]
@@ -43,9 +146,35 @@ src = "You're about to paste into a PROD session, and the text ends with a line 
 tgt = "Вы собираетесь вставить текст в сессию PROD, и он заканчивается переводом строки: он выполнится сразу, как только дойдёт."
 draft = "machine"
 
+[msg.0cd0b3ac56aebebf]
+src = "Pin the command bar"
+tgt = "Закрепить панель команд"
+draft = "machine"
+
+[msg.0de434cb3a387f7d]
+src = "App setting (raw)"
+tgt = "Из настроек приложения (raw)"
+draft = "machine"
+
+[msg.0f1b2b3c05fe648e]
+src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
+tgt = "Открывается в TigerVNC, RealVNC, TightVNC или UltraVNC, если установлены, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают вкладку MyXterm. Программа просмотра запросит пароль."
+draft = "machine"
+
 [msg.0f70af8e62839ddb]
 src = "{tab} to Close, then {enter} · {esc} cancels"
 tgt = "{tab} — к кнопке «Закрыть», затем {enter} · {esc} — отмена"
+draft = "machine"
+
+[msg.0fb84602df76a021]
+src = "Alt as Meta"
+tgt = "Alt как Meta"
+draft = "machine"
+
+[msg.10cce85cd2f2b07b]
+ctx = "field named in an error"
+src = "connect timeout"
+tgt = "тайм-аут подключения"
 draft = "machine"
 
 [msg.112c352748387c53]
@@ -56,9 +185,118 @@ tgt_few = "Также закроются {n} локальные оболочки
 tgt_many = "Также закроются {n} локальных оболочек. Всё, что ещё выполняется, будет остановлено."
 draft = "machine"
 
+[msg.11caddb55cacb645]
+src = "Interface font"
+tgt = "Шрифт интерфейса"
+draft = "machine"
+
+[msg.1262f5edbf5e8762]
+src = "New tab button (+)"
+tgt = "Кнопка новой вкладки (+)"
+draft = "machine"
+
+[msg.12639886a132da86]
+src = "{short} console"
+tgt = "{short} (консоль)"
+draft = "machine"
+
+[msg.12c742dad1acd9da]
+src = "Clipboard in RDP tabs"
+tgt = "Буфер обмена во вкладках RDP"
+draft = "machine"
+
+[msg.12efe91df8e49328]
+src = "Timestamps"
+tgt = "Метки времени"
+draft = "machine"
+
+[msg.140f7bed4888276b]
+src = "Private key"
+tgt = "Закрытый ключ"
+draft = "machine"
+
+[msg.1414bfd6357d6ef3]
+src = "→ {path} (appended to if it exists)"
+tgt = "→ {path} (дописывается, если существует)"
+draft = "machine"
+
+[msg.148406267623a66a]
+src = "Theme"
+tgt = "Тема"
+draft = "machine"
+
+[msg.14c16dac7ea5309a]
+src = "No serial ports found. Plug in the console cable, then Refresh."
+tgt = "Последовательные порты не найдены. Подключите консольный кабель и нажмите «Обновить»."
+draft = "machine"
+
+[msg.14c2eb5f784bc2b0]
+src = "Restore last session on start"
+tgt = "Восстанавливать последнюю сессию при запуске"
+draft = "machine"
+
+[msg.152986e622d6ce4c]
+ctx = "remote desktop client"
+src = "System app"
+tgt = "Системное приложение"
+draft = "machine"
+
+[msg.158e71c27d7dff00]
+ctx = "setting search words"
+src = "color, colour, dark, light, mode, appearance, high contrast, night"
+tgt = "цвет, цвета, тёмная, светлая, режим, оформление, высокая контрастность, ночь"
+draft = "machine"
+
+[msg.15e68f9a960dd563]
+src = "Proxy"
+tgt = "Прокси"
+draft = "machine"
+
+[msg.167eeb2cc86b3aea]
+src = "Serial port *"
+tgt = "Последовательный порт *"
+draft = "machine"
+
+[msg.1716bef6d6029eb9]
+src = "On Windows, stored passwords need the built-in SSH engine: turn it on in Advanced SSH."
+tgt = "В Windows сохранённые пароли требуют встроенного движка SSH: включите его в «Расширенных настройках SSH»."
+draft = "machine"
+
+[msg.17e6439df9908e20]
+src = "remote X programs get full access to your display: other windows, keystrokes, screen"
+tgt = "удалённые программы X получают полный доступ к вашему дисплею: другим окнам, нажатиям клавиш, экрану"
+draft = "machine"
+
 [msg.1823ed92470f5902]
 src = "Disconnect this pane?"
 tgt = "Отключить эту панель?"
+draft = "machine"
+
+[msg.1830e29f33d5735b]
+ctx = "settings section"
+src = "Terminal"
+tgt = "Терминал"
+draft = "machine"
+
+[msg.1831d0f59c24cbc3]
+src = "App setting (append)"
+tgt = "Из настроек приложения (дописывать)"
+draft = "machine"
+
+[msg.18617c298f30bd52]
+ctx = "setting search words"
+src = "sftp, browser, file manager, auto, panel, dock"
+tgt = "sftp, обозреватель, файловый менеджер, авто, панель, док"
+draft = "machine"
+
+[msg.1884f97c65886a0a]
+src = "Only received output is logged, never what you type, so passwords never reach a log. Writes are flushed continuously. Applies to the next connection."
+tgt = "Журналируется только полученный вывод, никогда то, что вы вводите, поэтому пароли не попадают в журнал. Записи сбрасываются на диск непрерывно. Действует со следующего подключения."
+draft = "machine"
+
+[msg.1923a33e7cc51f70]
+src = "{n} saved"
+tgt = "Сохранено: {n}"
 draft = "machine"
 
 [msg.197761d753760c6e]
@@ -69,9 +307,77 @@ tgt_few = "{n} панели «Файлы»"
 tgt_many = "{n} панелей «Файлы»"
 draft = "machine"
 
+[msg.1990f38fadb551b8]
+src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
+tgt = "Встроенный движок SSH: если «Имя пользователя» пусто, берётся логин из учётных данных, а пароль отправляется один раз, на запрос пароля этого хоста (промежуточный хост использует учётные данные своей сохранённой сессии, а не эти). Без учётных данных карточка входа предложит «Запомнить этот пароль»."
+draft = "machine"
+
+[msg.19a1ff975bfcabb1]
+src = "host can't contain spaces or control characters"
+tgt = "имя хоста не может содержать пробелы и управляющие символы"
+draft = "machine"
+
+[msg.1a4e8ae5988508c3]
+src = "Open Files automatically"
+tgt = "Открывать «Файлы» автоматически"
+draft = "machine"
+
+[msg.1a983cd8b93fc592]
+src = "Environment"
+tgt = "Среда"
+draft = "machine"
+
+[msg.1b61400c5cd1440a]
+src = "e.g. sudo -i   (runs instead of the login shell)"
+tgt = "напр. sudo -i   (выполняется вместо оболочки входа)"
+draft = "machine"
+
 [msg.1b976afaf1cac893]
 src = "Disconnect"
 tgt = "Отключить"
+draft = "machine"
+
+[msg.1b9ec49bbc0ea31f]
+src = "Key exchange group1-sha1 (1024-bit)"
+tgt = "Обмен ключами group1-sha1 (1024 бита)"
+draft = "machine"
+
+[msg.1ba06002498edd8d]
+src = "Require TLS applies in the MyXterm tab only; the system VNC app decides its own encryption."
+tgt = "Требование TLS действует только во вкладке MyXterm; системное приложение VNC само решает, шифровать ли."
+draft = "machine"
+
+[msg.1c13be5c3e20d4a5]
+src = "How wide a tab in the strip can be. Wide fits long session names; Compact fits more tabs and shows the PROD label as a coloured dot (the tab’s PROD colour and the identity strip above the terminal stay as they are). Hover a tab for its full name."
+tgt = "Насколько широкой может быть вкладка на панели. «Широкая» вмещает длинные имена сессий; «Компактная» вмещает больше вкладок и показывает метку PROD цветной точкой (цвет PROD у вкладки и полоса идентификации над терминалом остаются прежними). Наведите на вкладку, чтобы увидеть полное имя."
+draft = "machine"
+
+[msg.1c38a84256cae5f4]
+ctx = "setting search words"
+src = "open all, folder, bulk, cold tabs, many"
+tgt = "открыть все, папка, массово, холодные вкладки, много"
+draft = "machine"
+
+[msg.1c3c9e6a057cf1ce]
+ctx = "session editor"
+src = "System app"
+tgt = "Системное приложение"
+draft = "machine"
+
+[msg.1cf60c9fa9ce5cdb]
+src = "Sent only to the proxy, never to an SSH server, and not encrypted. The credential's host list must include the proxy host; its login is used when Proxy user is empty."
+tgt = "Отправляется только прокси, никогда SSH-серверу, и не шифруется. В списке хостов учётных данных должен быть хост прокси; логин используется, если «Пользователь прокси» пуст."
+draft = "machine"
+
+[msg.1d1a9cf3cdf63918]
+src = "Not chosen"
+tgt = "Не выбрано"
+draft = "machine"
+
+[msg.1d29efe7f8c93fec]
+ctx = "session editor"
+src = "Folder"
+tgt = "Папка"
 draft = "machine"
 
 [msg.1d65a3135f301993]
@@ -79,15 +385,56 @@ src = "Quit MyXterm?"
 tgt = "Выйти из MyXterm?"
 draft = "machine"
 
+[msg.1d7c95a5068d2072]
+src = "Set for each session: Edit session → Terminal. xterm-256color unless an old device prints stray characters; then vt100."
+tgt = "Задаётся для каждой сессии: «Правка сессии» → «Терминал». xterm-256color, если только старое устройство не печатает лишние символы; тогда vt100."
+draft = "machine"
+
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
 tgt = "Копирование {key} в PROD выкл.:"
+draft = "machine"
+
+[msg.1e651bb84f8ce58e]
+ctx = "setting search words"
+src = "font, typeface, mono, monospace, consolas, cascadia, blurry, fuzzy, sharp, cleartype"
+tgt = "шрифт, начертание, моноширинный, monospace, consolas, cascadia, размытый, нечёткий, чёткий, cleartype"
+draft = "machine"
+
+[msg.1f03301a89287701]
+src = "Built-in: not included in this build"
+tgt = "Встроенный: не входит в эту сборку"
+draft = "machine"
+
+[msg.1f8b575bcc72034d]
+src = "Recent hosts"
+tgt = "Недавние хосты"
+draft = "machine"
+
+[msg.1fc318db3773601c]
+src = "This session's credential no longer exists. Pick another or use keys."
+tgt = "Учётные данные этой сессии больше не существуют. Выберите другие или используйте ключи."
+draft = "machine"
+
+[msg.1fe2e988ab78b62b]
+src = "e.g. L 8080 db:5432; D 1080; R 9000 localhost:3000"
+tgt = "напр. L 8080 db:5432; D 1080; R 9000 localhost:3000"
 draft = "machine"
 
 [msg.2269449dde278cd8]
 ctx = "list"
 src = "{list}, {item}"
 tgt = "{list}, {item}"
+draft = "machine"
+
+[msg.22cbc4b8e4c3eea9]
+src = "Even"
+tgt = "Чёт"
+draft = "machine"
+
+[msg.247f57d6dff6a226]
+src = "Proxy user"
+tgt = "Пользователь прокси"
 draft = "machine"
 
 [msg.2498c8c81479f64c]
@@ -98,12 +445,92 @@ tgt_few = "Вы собираетесь вставить {n} строки в се
 tgt_many = "Вы собираетесь вставить {n} строк в сессию PROD."
 draft = "machine"
 
+[msg.24a34c085dc22436]
+src = "Proxy command"
+tgt = "Команда прокси"
+draft = "machine"
+
+[msg.24a3671655c13ebc]
+src = "Parity"
+tgt = "Чётность"
+draft = "machine"
+
+[msg.253c1b26f23088bd]
+ctx = "setting search words"
+src = "auto connect, reconnect, cold tabs, startup"
+tgt = "автоподключение, переподключение, холодные вкладки, запуск"
+draft = "machine"
+
+[msg.265009eccacba41c]
+src = "BREAK length"
+tgt = "Длительность BREAK"
+draft = "machine"
+
+[msg.2668bdb915a2ac35]
+src = "Vendor values follow each vendor's console documentation. On Linux, serial devices need the dialout group (uucp on Arch)."
+tgt = "Значения производителей соответствуют документации по консоли каждого производителя. В Linux для последовательных устройств нужна группа dialout (в Arch — uucp)."
+draft = "machine"
+
+[msg.26b38dd5b2cbd467]
+src = "BREAK length must be 1–5000 ms"
+tgt = "Длительность BREAK должна быть от 1 до 5000 мс"
+draft = "machine"
+
+[msg.26dabb4dcb293390]
+ctx = "session editor"
+src = "Append"
+tgt = "Дописывать"
+draft = "machine"
+
+[msg.27740c12416b54a1]
+ctx = "setting search words"
+src = "ctrl+c, copy, interrupt, selection, clipboard, windows terminal, shortcut, keyboard"
+tgt = "ctrl+c, копировать, прерывание, выделение, буфер обмена, windows terminal, сочетание, клавиатура"
+draft = "machine"
+
+[msg.27c2435ed1663199]
+src = "High contrast"
+tgt = "Высокая контрастность"
+draft = "machine"
+
+[msg.27e1a3f1007e7e16]
+src = "needs a restart"
+tgt = "требуется перезапуск"
+draft = "machine"
+
 [msg.2809fbe176249618]
 src_one = "{n} transfer in progress (cancelled, partial files removed)"
 src_other = "{n} transfers in progress (cancelled, partial files removed)"
 tgt_one = "{n} текущая передача (отменяется, неполные файлы удаляются)"
 tgt_few = "{n} текущие передачи (отменяются, неполные файлы удаляются)"
 tgt_many = "{n} текущих передач (отменяются, неполные файлы удаляются)"
+draft = "machine"
+
+[msg.281ef7c9702c4714]
+src = "Log automatically"
+tgt = "Журналировать автоматически"
+draft = "machine"
+
+[msg.287819046d67449b]
+src = "No password"
+tgt = "Без пароля"
+draft = "machine"
+
+[msg.2900e105062d054f]
+src = "App setting (new file)"
+tgt = "Из настроек приложения (новый файл)"
+draft = "machine"
+
+[msg.295b5b3486af7ede]
+ctx = "settings section"
+src = "Files"
+tgt = "Файлы"
+draft = "machine"
+
+[msg.29b92a7524b638f8]
+ctx = "setting search words"
+src = "syntax, keywords, colour, color, errors, warnings, highlighting"
+tgt = "синтаксис, ключевые слова, цвет, цвета, ошибки, предупреждения, подсветка"
 draft = "machine"
 
 [msg.29d470dc3fc2d126]
@@ -114,14 +541,103 @@ tgt_few = "Отключить «{name}» и ещё {n} хоста?"
 tgt_many = "Отключить «{name}» и ещё {n} хостов?"
 draft = "machine"
 
+[msg.2a5359ee2e20ed74]
+src = "Looking for shells…"
+tgt = "Поиск оболочек…"
+draft = "machine"
+
+[msg.2bc244bbeccac8d3]
+src = "Data bits"
+tgt = "Биты данных"
+draft = "machine"
+
+[msg.2be5b8d715e630e5]
+src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords."
+tgt = "Настройки, сохранённые сессии, туннели, журналы и известные хосты. Никогда не пароли."
+draft = "machine"
+
+[msg.2cd875403403d9a0]
+src = "Untrusted (the default) limits what remote X programs can see and needs the xauth program; some programs only work trusted. Needs a local X server: XQuartz on macOS, VcXsrv or X410 on Windows."
+tgt = "Недоверенный режим (по умолчанию) ограничивает то, что видят удалённые программы X, и требует программу xauth; некоторые программы работают только в доверенном. Нужен локальный сервер X: XQuartz в macOS, VcXsrv или X410 в Windows."
+draft = "machine"
+
+[msg.2ce652259b0fbc70]
+ctx = "setting search words"
+src = "close, close tab, confirm, confirmation, ask, don't ask, warning, disconnect, prompt"
+tgt = "закрыть, закрыть вкладку, подтверждение, подтверждать, спрашивать, не спрашивать, предупреждение, отключиться, запрос"
+draft = "machine"
+
 [msg.2d09d6e2e9c7f4dd]
 src = "Anything still running there stops."
 tgt = "Всё, что там ещё выполняется, будет остановлено."
 draft = "machine"
 
+[msg.2d9d9e74edaae9dc]
+ctx = "setting search words"
+src = "history, recent, last used"
+tgt = "история, недавние, последние, использованные"
+draft = "machine"
+
+[msg.2e8eb6a31601095d]
+src = "Saved on this computer in settings.toml. No account, nothing synced."
+tgt = "Хранится на этом компьютере в settings.toml. Без учётной записи, без синхронизации."
+draft = "machine"
+
+[msg.2ecf5c825edfb3d9]
+src = "Default · {shell}"
+tgt = "По умолчанию · {shell}"
+draft = "machine"
+
+[msg.2f086dc3a72ae77b]
+src = "New session…"
+tgt = "Новая сессия…"
+draft = "machine"
+
+[msg.2f0b61d5f8453c28]
+ctx = "settings section"
+src = "Logging"
+tgt = "Журналирование"
+draft = "machine"
+
+[msg.2fed73b7add63491]
+src = "Require TLS (VeNCrypt with a certificate)"
+tgt = "Требовать TLS (VeNCrypt с сертификатом)"
+draft = "machine"
+
 [msg.30c8403af63c0c67]
 src = "Multi-input sent it from another pane."
 tgt = "Текст пришёл из другой панели через мультиввод."
+draft = "machine"
+
+[msg.31665331155aa595]
+src = "Saving…"
+tgt = "Сохранение…"
+draft = "machine"
+
+[msg.31da520f6009ecf1]
+ctx = "setting search words"
+src = "toolbar text, icons only, captions"
+tgt = "текст на панели, только значки, подписи"
+draft = "machine"
+
+[msg.31dfff555aabf728]
+src = "Middle click"
+tgt = "Средний клик"
+draft = "machine"
+
+[msg.31f547707c6d01c4]
+src = "Proxy sign-in (user and password) needs the built-in SSH engine: turn it on in Advanced SSH."
+tgt = "Вход через прокси (пользователь и пароль) требует встроенного движка SSH: включите его в «Расширенных настройках SSH»."
+draft = "machine"
+
+[msg.32ee3f1efc332d75]
+src = "baud rate"
+tgt = "скорость (бод)"
+draft = "machine"
+
+[msg.33a31eb9fc46a5e4]
+src = "Proxy password"
+tgt = "Пароль прокси"
 draft = "machine"
 
 [msg.33bf203784a7ff42]
@@ -132,6 +648,117 @@ tgt_few = "{n} панели"
 tgt_many = "{n} панелей"
 draft = "machine"
 
+[msg.33c4ebf58e1ab0d4]
+src = "Forgotten: {host}:{port} will be treated as never seen (a connection without TLS asks first)."
+tgt = "Забыто: {host}:{port} будет считаться ни разу не виденным (подключение без TLS сначала спросит)."
+draft = "machine"
+
+[msg.33c9f622bb27eb2a]
+src = "Save an SSH session first to tunnel through it."
+tgt = "Сначала сохраните сессию SSH, чтобы пустить туннель через неё."
+draft = "machine"
+
+[msg.33d22c4245062fc1]
+src = "Reached by name from the SSH server."
+tgt = "Доступен по имени с SSH-сервера."
+draft = "machine"
+
+[msg.33ee5ea16ba1d7b0]
+src = "Use folder"
+tgt = "Использовать папку"
+draft = "machine"
+
+[msg.34c41bcf3ec24c42]
+src = "uses a proxy"
+tgt = "использует прокси"
+draft = "machine"
+
+[msg.34d0ccb04a5d4bcc]
+src = "opens as PROD: its tunnel session is PROD"
+tgt = "открывается как PROD: сессия его туннеля — PROD"
+draft = "machine"
+
+[msg.3582f4d0d4704892]
+src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab won't connect until the file is repaired or removed."
+tgt = "MyXterm не может прочитать запись TLS для VNC или доверенные сертификаты, поэтому вкладка не подключится, пока файл не исправят или не удалят."
+draft = "machine"
+
+[msg.364f2a22bc7363a0]
+ctx = "setting search words"
+src = "putty, copy, select, selection, clipboard, mouse, auto copy, highlight to copy"
+tgt = "putty, копировать, выделение, выделить, буфер обмена, мышь, автокопирование, копировать при выделении"
+draft = "machine"
+
+[msg.37c8453eac0e023a]
+src = "Forget it? Click again"
+tgt = "Забыть? Нажмите ещё раз"
+draft = "machine"
+
+[msg.3839c0be1e6a5047]
+src = "on: this host and port used TLS before (Forget TLS record… to change that)"
+tgt = "вкл.: этот хост и порт раньше использовали TLS («Забыть запись TLS…» это изменит)"
+draft = "machine"
+
+[msg.38d4ea2e1b28ed65]
+src = "Become root after sign-in"
+tgt = "Стать root после входа"
+draft = "machine"
+
+[msg.39096dade56f39d7]
+src = "Lock the session tree"
+tgt = "Заблокировать дерево сессий"
+draft = "machine"
+
+[msg.390db1fd9d6226fe]
+src = "The saved shell isn't on this machine; the default shell opens instead."
+tgt = "Сохранённой оболочки нет на этом компьютере; вместо неё откроется оболочка по умолчанию."
+draft = "machine"
+
+[msg.396b56b648f38606]
+src = "Copy and paste text between this computer and the remote session. Your text goes to the remote only when it asks while you are working in that tab; text the remote copies reaches your clipboard only right after you used the tab (otherwise “Copy remote text” appears). PROD hosts get your text only when you paste, and multi-line text needs a second paste press. On macOS, ⌘C, ⌘X and ⌘V are sent as Ctrl. Files (not for PROD hosts): files the remote copies appear as “Save N remote files…” and download only when you choose a folder, never replacing a file; your files go over with “Send files…”, by dropping them on the desktop, or by pasting files copied in Finder or Explorer, and are taken off the remote clipboard when you leave the tab. Folders: not yet."
+tgt = "Копирование и вставка текста между этим компьютером и удалённой сессией. Ваш текст уходит на удалённую сторону только по её запросу, пока вы работаете в этой вкладке; текст, скопированный там, попадает в ваш буфер обмена только сразу после того, как вы использовали вкладку (иначе появляется «Копировать удалённый текст»). Хосты PROD получают ваш текст только при вставке, а многострочный текст требует второго нажатия вставки. В macOS ⌘C, ⌘X и ⌘V отправляются как Ctrl. Файлы (не для хостов PROD): файлы, скопированные на удалённой стороне, появляются как «Сохранить удалённые файлы: N…» и скачиваются только после выбора папки, никогда не заменяя файл; ваши файлы передаются через «Отправить файлы…», перетаскиванием на рабочий стол или вставкой файлов, скопированных в Finder или Проводнике, и снимаются с удалённого буфера обмена, когда вы покидаете вкладку. Папки: пока нет."
+draft = "machine"
+
+[msg.3a3197f04b8cc2bd]
+src = "e.g. aws ssm start-session --target %h --document-name AWS-StartSSHSession"
+tgt = "напр. aws ssm start-session --target %h --document-name AWS-StartSSHSession"
+draft = "machine"
+
+[msg.3c20302795ef4913]
+src = "Edit with"
+tgt = "Открывать в"
+draft = "machine"
+
+[msg.3cc272a77145159d]
+src = "terminal type: letters, digits and . _ + - only, up to 64, starting with a letter or digit"
+tgt = "тип терминала: только буквы, цифры и . _ + -, до 64 символов, начинается с буквы или цифры"
+draft = "machine"
+
+[msg.3ce031ea7d133a02]
+src = "invalid WSL distribution name `{name}`"
+tgt = "недопустимое имя дистрибутива WSL `{name}`"
+draft = "machine"
+
+[msg.3d331da344262456]
+src = "Labels on command bar buttons"
+tgt = "Подписи на кнопках панели команд"
+draft = "machine"
+
+[msg.3d5e972e5ce2c762]
+src = "Local shell"
+tgt = "Локальная оболочка"
+draft = "machine"
+
+[msg.3d61a83e75f3e007]
+src = "None of your own"
+tgt = "Своих нет"
+draft = "machine"
+
+[msg.3dd41d5492286789]
+src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
+tgt = "PROD: MyXterm не может проверить или потребовать шифрование в системном приложении VNC."
+draft = "machine"
+
 [msg.3e600c377276dd0d]
 src_one = "{n} of them is a shell running with administrator rights ({admin})."
 src_other = "{n} of them are shells running with administrator rights ({admin})."
@@ -140,9 +767,29 @@ tgt_few = "Среди них {n} оболочки с правами админи
 tgt_many = "Среди них {n} оболочек с правами администратора ({admin})."
 draft = "machine"
 
+[msg.3e6a0893cd2b4ffb]
+src = "Rich colouring"
+tgt = "Расширенная раскраска"
+draft = "machine"
+
+[msg.3e6c9895351b6177]
+src = "MyXterm tab (built-in)"
+tgt = "Вкладка MyXterm (встроенная)"
+draft = "machine"
+
 [msg.3e6ca5fcd67d1d34]
 src = "Also stops: {stops}."
 tgt = "Также будут остановлены: {stops}."
+draft = "machine"
+
+[msg.3f68cca7ce6a4df9]
+src = "Terminal"
+tgt = "Терминал"
+draft = "machine"
+
+[msg.3f92f34bab909144]
+src = "Colours errors, warnings and state changes (a link going down or up), and dims timestamps. Only text the server left uncoloured; off in full-screen apps; copied text and logs are unchanged."
+tgt = "Раскрашивает ошибки, предупреждения и смену состояния (обрыв или восстановление связи) и притушает метки времени. Только текст, который сервер оставил без цвета; выключено в полноэкранных программах; скопированный текст и журналы не меняются."
 draft = "machine"
 
 [msg.40a245b1737e1988]
@@ -150,15 +797,218 @@ src = "Confirm paste"
 tgt = "Подтвердите вставку"
 draft = "machine"
 
+[msg.40d10221b2176ee3]
+src = "Also colours IP and MAC addresses, interface names, URLs and words like ok or running, as MobaXterm does. Busier: every line of network output gets several colours."
+tgt = "Также раскрашивает IP- и MAC-адреса, имена интерфейсов, URL и слова вроде ok или running, как MobaXterm. Пестрее: каждая строка сетевого вывода получает несколько цветов."
+draft = "machine"
+
+[msg.40d755fef2986ace]
+src = "With jump hosts (built-in engine only), the proxy carries the first one."
+tgt = "С промежуточными хостами (только во встроенном движке) прокси проводит первый из них."
+draft = "machine"
+
+[msg.40e8d694bc70ac43]
+ctx = "setting search words"
+src = "vnc, viewer, tigervnc, path, program, exe, screen sharing, external"
+tgt = "vnc, просмотрщик, tigervnc, путь, программа, exe, общий экран, внешний"
+draft = "machine"
+
+[msg.41e0c61b18adac06]
+ctx = "settings section"
+src = "Hosts"
+tgt = "Хосты"
+draft = "machine"
+
+[msg.41e6565feac051be]
+src = "Opens in a MyXterm tab unless “Open in” or Settings > RDP client says the system app: Remmina or FreeRDP, which asks for the password itself. With neither installed, the tab opens."
+tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент RDP» не указывают системное приложение: Remmina или FreeRDP, которые сами спрашивают пароль. Если ни одного нет, откроется вкладка."
+draft = "machine"
+
+[msg.4295da5841439c38]
+src = "SSH login"
+tgt = "Вход SSH"
+draft = "machine"
+
+[msg.42feaafef52fbdae]
+src = "Appended logs get a header line per connection and are never split by size. Only your own private files are appended to."
+tgt = "К добавляемым журналам в начало каждого подключения пишется строка заголовка, и они никогда не делятся по размеру. Дописывается только в ваши собственные закрытые файлы."
+draft = "machine"
+
+[msg.4319c13b7927ddb5]
+src = "The last sessions you opened, shown at the top of Hosts. Ids only, kept on this computer."
+tgt = "Последние открытые сессии, показываются вверху «Хостов». Только идентификаторы, хранятся на этом компьютере."
+draft = "machine"
+
+[msg.43899103ec1310e7]
+ctx = "paste with the mouse"
+src = "Both"
+tgt = "Оба"
+draft = "machine"
+
+[msg.43d22b983d220a19]
+src = "Font size"
+tgt = "Размер шрифта"
+draft = "machine"
+
+[msg.4449701d4173a0cf]
+src = "Log folder"
+tgt = "Папка журналов"
+draft = "machine"
+
+[msg.44b2146864052c7c]
+src = "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect."
+tgt = "Восстановленные и массово открытые вкладки подключаются сами, по четыре за раз. Никогда PROD, сессии с командой запуска и несохранённые хосты: они ждут «Подключиться»."
+draft = "machine"
+
+[msg.456fe9b7c8f36957]
+src = "This removes the stored password from the {store} for every session that uses it; they ask for it again."
+tgt = "Это удалит сохранённый пароль из {store} для каждой сессии, которая его использует; они запросят его снова."
+draft = "machine"
+
+[msg.459ae7259dfaaf04]
+src = "start directory can't contain control characters"
+tgt = "начальный каталог не может содержать управляющие символы"
+draft = "machine"
+
+[msg.45af17930ba492fc]
+src = "The terminal's colours, separate from the app's theme. Automatic follows the theme. Session and production markings keep their colours whatever you choose."
+tgt = "Цвета терминала, отдельные от темы приложения. «Автоматически» следует теме. Пометки сессий и production сохраняют свои цвета при любом выборе."
+draft = "machine"
+
+[msg.45dc186d035170a4]
+src = "forwards: {e}"
+tgt = "переадресации: {e}"
+draft = "machine"
+
+[msg.4675d346da64b631]
+ctx = "setting search words"
+src = "page up, page down, pgup, pgdn, tabs, next tab, previous tab, vim, shortcut, keyboard"
+tgt = "page up, page down, pgup, pgdn, вкладки, следующая вкладка, предыдущая вкладка, vim, сочетание, клавиатура"
+draft = "machine"
+
+[msg.469f2845a31183bd]
+src = "Right"
+tgt = "Правая"
+draft = "machine"
+
+[msg.46a51f9cdf069025]
+src = "New file with a number"
+tgt = "Новый файл с номером"
+draft = "machine"
+
+[msg.475f419324eb3d61]
+src = "system default"
+tgt = "по умолчанию в системе"
+draft = "machine"
+
+[msg.478bcfd256d0f36d]
+src = "Opens in a MyXterm tab unless “Open in” or Settings > RDP client says the system app: Microsoft's Windows App (or FreeRDP from Homebrew), which asks for the password itself. With no such app installed, the tab opens."
+tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент RDP» не указывают системное приложение: Windows App от Microsoft (или FreeRDP из Homebrew), которое само спрашивает пароль. Если такого приложения нет, откроется вкладка."
+draft = "machine"
+
+[msg.47b083e27067e35e]
+src = "Serial settings"
+tgt = "Настройки последовательного порта"
+draft = "machine"
+
+[msg.4821bd0bd4dc73de]
+src = "Search settings"
+tgt = "Поиск по настройкам"
+draft = "machine"
+
+[msg.485d71f0b11fe9cb]
+src = "Opens in the system VNC app until Settings > Remote desktop > VNC client is set to Built-in."
+tgt = "Открывается в системном приложении VNC, пока «Настройки» > «Удалённый рабочий стол» > «Клиент VNC» не переключён на «Встроенный»."
+draft = "machine"
+
+[msg.48d9fdd0da611994]
+src = "Log format"
+tgt = "Формат журнала"
+draft = "machine"
+
+[msg.4905dd0f650cf08b]
+ctx = "setting value"
+src = "Off"
+tgt = "Выкл."
+draft = "machine"
+
+[msg.496a5a404949b8e6]
+src = "On: Ctrl+PgUp and Ctrl+PgDn go to the previous and next tab. Off: in a terminal they go to the program (vim -p, tmux, mc), and tabs switch with Ctrl+Tab and Ctrl+Shift+Tab."
+tgt = "Вкл.: Ctrl+PgUp и Ctrl+PgDn переключают на предыдущую и следующую вкладку. Выкл.: в терминале они уходят программе (vim -p, tmux, mc), а вкладки переключаются через Ctrl+Tab и Ctrl+Shift+Tab."
+draft = "machine"
+
+[msg.4af56fb28f32ceff]
+ctx = "setting search words"
+src = "editor, text editor, vim, code, notepad, f4"
+tgt = "редактор, текстовый редактор, vim, code, блокнот, f4"
+draft = "machine"
+
+[msg.4b7de4b82efa3288]
+src = "PROD: the remote stays signed in while you are away. Lock your own computer when you leave it."
+tgt = "PROD: удалённая сторона остаётся в системе, пока вас нет. Блокируйте свой компьютер, когда уходите."
+draft = "machine"
+
+[msg.4b950602f5f88404]
+src = "on: MyXterm can't read its TLS record or trusted certificates (see below)"
+tgt = "вкл.: MyXterm не может прочитать запись TLS или доверенные сертификаты (см. ниже)"
+draft = "machine"
+
+[msg.4c26767f9cf553f8]
+src = "On"
+tgt = "Вкл."
+draft = "machine"
+
 [msg.4c402bc3479ad0dc]
 src = "Quitting stops {stops}."
 tgt = "При выходе будут остановлены: {stops}."
+draft = "machine"
+
+[msg.4c9be79150806518]
+src = "required"
+tgt = "обязательно"
+draft = "machine"
+
+[msg.4ccc8d943d33630e]
+src = "a 1024-bit group: within reach of a well-funded attacker"
+tgt = "группа в 1024 бита: по силам хорошо оснащённому злоумышленнику"
+draft = "machine"
+
+[msg.4d635c70bdc085d9]
+src = "From “{via}” to this host the connection is not encrypted unless the server offers TLS."
+tgt = "От «{via}» до этого хоста соединение не шифруется, если сервер не предлагает TLS."
+draft = "machine"
+
+[msg.4d6770b43f87af02]
+ctx = "session editor"
+src = "Cancel"
+tgt = "Отмена"
+draft = "machine"
+
+[msg.4ddec3bf97aeff95]
+ctx = "field named in an error"
+src = "port"
+tgt = "порт"
 draft = "machine"
 
 [msg.4e2c65e47dd0b5d7]
 ctx = "VNC"
 src = "Control"
 tgt = "Управление"
+draft = "machine"
+
+[msg.4e5488477bc10b6f]
+src = "Plain"
+tgt = "Текст"
+draft = "machine"
+
+[msg.4ed319926903d925]
+src = "Empty: TigerVNC, RealVNC, TightVNC or UltraVNC if installed"
+tgt = "Пусто: TigerVNC, RealVNC, TightVNC или UltraVNC, если установлены"
+draft = "machine"
+
+[msg.4fd317e289c107b0]
+src = "This proxy credential no longer exists. Pick another."
+tgt = "Учётные данные этого прокси больше не существуют. Выберите другие."
 draft = "machine"
 
 [msg.51b0c988fc809ba3]
@@ -169,6 +1019,16 @@ tgt_few = "{n} работающих туннеля (соединения чер�
 tgt_many = "{n} работающих туннелей (соединения через них оборвутся)"
 draft = "machine"
 
+[msg.5220e860bc6af068]
+src = "on: a certificate is trusted for this host and port (Forget TLS record… to change that)"
+tgt = "вкл.: сертификат этого хоста и порта считается доверенным («Забыть запись TLS…» это изменит)"
+draft = "machine"
+
+[msg.526eb4b321b5b9b0]
+src = "With text selected, Ctrl+C copies it instead of interrupting the program, and the selection goes away, so pressing Ctrl+C again interrupts. Never in PROD sessions: there Ctrl+C always interrupts; copy with Ctrl+Shift+C."
+tgt = "Если текст выделен, Ctrl+C копирует его, а не прерывает программу, и выделение снимается, поэтому повторное Ctrl+C прерывает. Никогда в сессиях PROD: там Ctrl+C всегда прерывает; копируйте через Ctrl+Shift+C."
+draft = "machine"
+
 [msg.5275915c59260f68]
 src_one = "You're about to paste {n} line."
 src_other = "You're about to paste {n} lines."
@@ -177,9 +1037,55 @@ tgt_few = "Вы собираетесь вставить {n} строки."
 tgt_many = "Вы собираетесь вставить {n} строк."
 draft = "machine"
 
+[msg.529621ff3113499c]
+src = "{m} min"
+tgt = "{m} мин"
+draft = "machine"
+
+[msg.529b988ed226d2ef]
+src = "Not used: {why}."
+tgt = "Не используется: {why}."
+draft = "machine"
+
+[msg.52a908d880fdfafd]
+src = "Open a saved session once to choose it here. Until then “+” opens Connect…."
+tgt = "Откройте сохранённую сессию один раз, чтобы выбрать её здесь. До этого «+» открывает «Подключиться…»."
+draft = "machine"
+
+[msg.52f0da20d69a5cdc]
+src = "Highlight output"
+tgt = "Подсвечивать вывод"
+draft = "machine"
+
+[msg.53bb2957c8b94073]
+src = "Other…"
+tgt = "Другое…"
+draft = "machine"
+
+[msg.53bfa56b04d5f818]
+ctx = "session editor"
+src = "Terminal type"
+tgt = "Тип терминала"
+draft = "machine"
+
+[msg.53c470685d8405ee]
+src = "Remote command"
+tgt = "Удалённая команда"
+draft = "machine"
+
+[msg.5533b97dff295b55]
+src = "Opens in Screen Sharing unless “Open in” or Settings > VNC client says the MyXterm tab. Screen Sharing asks for the password; MyXterm never stores or passes one."
+tgt = "Открывается в «Общем экране» (Screen Sharing), пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают вкладку MyXterm. Screen Sharing спрашивает пароль; MyXterm его никогда не хранит и не передаёт."
+draft = "machine"
+
 [msg.554c045f758cff2e]
 src = "Quit"
 tgt = "Выйти"
+draft = "machine"
+
+[msg.5573f553f4d7aefe]
+src = "Open folders and selections without connecting"
+tgt = "Открывать папки и выборку без подключения"
 draft = "machine"
 
 [msg.55b485123aa2008a]
@@ -190,9 +1096,40 @@ tgt_few = "В тексте {n} скрытых или управляющих си
 tgt_many = "В тексте {n} скрытых или управляющих символов (нулевой ширины, bidi или управляющие коды)."
 draft = "machine"
 
+[msg.55c5ee0818b97fe0]
+src = "Send BREAK in the tab; 250 ms default"
+tgt = "Отправить BREAK во вкладке; по умолчанию 250 мс"
+draft = "machine"
+
+[msg.5631691b99fcfc79]
+ctx = "session type"
+src = "Serial"
+tgt = "Последовательный порт"
+draft = "machine"
+
+[msg.578b7ed8448f2f69]
+src = "Raw"
+tgt = "Необработанный"
+draft = "machine"
+
 [msg.57c541d5be197efa]
 src = "Close this pane?"
 tgt = "Закрыть эту панель?"
+draft = "machine"
+
+[msg.57fd8f1e05d7138f]
+src = "Speed (baud)"
+tgt = "Скорость (бод)"
+draft = "machine"
+
+[msg.585925dbc59b9ad2]
+src = "Shells from /etc/shells and PATH; they start as login shells."
+tgt = "Оболочки из /etc/shells и PATH; они запускаются как оболочки входа."
+draft = "machine"
+
+[msg.585eea61234bc2aa]
+src = "Connect restored tabs automatically"
+tgt = "Подключать восстановленные вкладки автоматически"
 draft = "machine"
 
 [msg.58e902d369931946]
@@ -203,9 +1140,66 @@ tgt_few = "Будут отключены {n} активные удалённые
 tgt_many = "Будут отключены {n} активных удалённых сессий:"
 draft = "machine"
 
+[msg.59ec4117272a347c]
+ctx = "setting search words"
+src = "tab, width, narrow, wide, compact, long names, dot, label, environment"
+tgt = "вкладка, ширина, узкая, широкая, компактная, длинные имена, точка, метка, среда"
+draft = "machine"
+
+[msg.5a90375e6a4b1bf1]
+src = "WSL · {distro} (not found)"
+tgt = "WSL · {distro} (не найден)"
+draft = "machine"
+
+[msg.5a9acad7b4cc1e46]
+src = "Odd"
+tgt = "Нечёт"
+draft = "machine"
+
+[msg.5ab775b68139d0c6]
+src = "e.g. DC-East/Firewalls   (empty = top level)"
+tgt = "напр. DC-East/Firewalls   (пусто = верхний уровень)"
+draft = "machine"
+
+[msg.5ac0daa0dcee0030]
+ctx = "settings"
+src = "Environment labels"
+tgt = "Метки сред"
+draft = "machine"
+
 [msg.5b21782bc4cc249a]
 src = "The session has already ended."
 tgt = "Сессия уже завершена."
+draft = "machine"
+
+[msg.5b6ec9591dfcc322]
+src = "This password lives in a password manager: change it there."
+tgt = "Этот пароль хранится в менеджере паролей: меняйте его там."
+draft = "machine"
+
+[msg.5b86d391b0e3dd62]
+src = "Notes"
+tgt = "Заметки"
+draft = "machine"
+
+[msg.5bb64fe878752496]
+src = "Custom…"
+tgt = "Своё…"
+draft = "machine"
+
+[msg.5c570a314684289f]
+src = "user@bastion:22, user@inner   (in order)"
+tgt = "user@bastion:22, user@inner   (по порядку)"
+draft = "machine"
+
+[msg.5c5ba2bd4c473bf8]
+src = "shell `{path}` isn't an absolute path"
+tgt = "оболочка `{path}` — не абсолютный путь"
+draft = "machine"
+
+[msg.5c9d8931df5e3270]
+src = "via {name}"
+tgt = "через {name}"
 draft = "machine"
 
 [msg.5ca2c08bb5931970]
@@ -213,10 +1207,35 @@ src = "Mouse paste off in PROD:"
 tgt = "Вставка мышью в PROD выкл.:"
 draft = "machine"
 
+[msg.5cc4cea2aa237be0]
+src = "X11 forwarding"
+tgt = "Переадресация X11"
+draft = "machine"
+
 [msg.5e4deee79c7ef1c5]
 ctx = "list"
 src = "{list} and {item}"
 tgt = "{list} и {item}"
+draft = "machine"
+
+[msg.5e9e0730d2167b8c]
+src = "Always"
+tgt = "Всегда"
+draft = "machine"
+
+[msg.5f80aba3bf0f1e79]
+src = "SHA-1 signatures with my RSA key (ssh-rsa)"
+tgt = "Подписи SHA-1 моим ключом RSA (ssh-rsa)"
+draft = "machine"
+
+[msg.6088fde563fdc3fe]
+src = "Not set"
+tgt = "Не задан"
+draft = "machine"
+
+[msg.60c0efdcdfe39d3b]
+src = "the server proves its identity with a SHA-1 signature"
+tgt = "сервер подтверждает свою личность подписью SHA-1"
 draft = "machine"
 
 [msg.60ce23e9d74e90be]
@@ -233,14 +1252,315 @@ src = "input locked"
 tgt = "ввод заблокирован"
 draft = "machine"
 
+[msg.634b06ed770a240c]
+src = "Copy"
+tgt = "Копировать"
+draft = "machine"
+
+[msg.647520cf49791bdc]
+src = "Type name"
+tgt = "Имя типа"
+draft = "machine"
+
+[msg.648be0bb35d9a138]
+src = "Convert PuTTY codes"
+tgt = "Преобразовывать коды PuTTY"
+draft = "machine"
+
+[msg.64c01fceec24c923]
+src = "{l} local port → host:port, {r} server port → host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal."
+tgt = "{l} локальный порт → host:port, {r} порт сервера → host:port, {d} порт SOCKS; через `{sep}`. Они слушают на loopback этого компьютера (127.0.0.1), если правило не называет другой адрес и не оканчивается на {allow}; для этого также нужно второе сохранение на этом компьютере. Они идут по собственному соединению этой вкладки и только в первой вкладке сессии. Движок MyXterm показывает состояние каждой переадресации в меню вкладки; системный ssh получает их как {flags} и сообщает о проблемах в терминале."
+draft = "machine"
+
+[msg.6513b6788dea52d0]
+src = "Your own 16 ANSI colours over the scheme, for programs such as Midnight Commander. Paste #RRGGBB colours (16, then optionally foreground, background and cursor), or a script that sets them, and press Enter. Empty: the scheme's colours."
+tgt = "Ваши 16 цветов ANSI поверх схемы, для программ вроде Midnight Commander. Вставьте цвета #RRGGBB (16, затем по желанию цвет текста, фона и курсора) или скрипт, который их задаёт, и нажмите Enter. Пусто: цвета схемы."
+draft = "machine"
+
+[msg.6604eec3db97e6bd]
+src = "Dark"
+tgt = "Тёмная"
+draft = "machine"
+
+[msg.66fcc5827e256bb8]
+src = "uses less memory and CPU in the RDP engine but more network traffic (on xrdp: 4-6x less memory, a third less CPU, 1.5x the bytes for scrolling text); GNOME Remote Desktop has no other graphics and refuses the connection"
+tgt = "использует меньше памяти и процессора в движке RDP, но больше сетевого трафика (на xrdp: в 4–6 раз меньше памяти, на треть меньше процессора, в 1,5 раза больше байт при прокрутке текста); у GNOME Remote Desktop другой графики нет, и он отклоняет подключение"
+draft = "machine"
+
+[msg.67229882bf09a5c5]
+ctx = "settings section"
+src = "Remote desktop"
+tgt = "Удалённый рабочий стол"
+draft = "machine"
+
+[msg.6727b142b92c6fd1]
+src = "Keep alive"
+tgt = "Поддержание связи"
+draft = "machine"
+
+[msg.677051bee775e44f]
+ctx = "tab width"
+src = "Wide"
+tgt = "Широкая"
+draft = "machine"
+
+[msg.67b350b1f02b838c]
+src = "hmac-sha1 MACs"
+tgt = "MAC hmac-sha1"
+draft = "machine"
+
+[msg.67ba360770b67b34]
+src = "Remote screen, opened in the system VNC viewer."
+tgt = "Удалённый экран, открывается в системной программе просмотра VNC."
+draft = "machine"
+
+[msg.682fc4a150771b81]
+src = "serial port: {e}"
+tgt = "последовательный порт: {e}"
+draft = "machine"
+
+[msg.68470a8ea58a559f]
+src = "{what}: `{s}` is not a number"
+tgt = "{what}: `{s}` — не число"
+draft = "machine"
+
+[msg.68573f700fec7851]
+src = "log file name: {e}"
+tgt = "имя файла журнала: {e}"
+draft = "machine"
+
+[msg.6a57a56be0b88596]
+src = "Change password…"
+tgt = "Сменить пароль…"
+draft = "machine"
+
+[msg.6a62f680aa6dd533]
+src = "A full path, or ~/ for your home folder. Empty: the MyXterm data folder."
+tgt = "Полный путь или ~/ для домашней папки. Пусто: папка данных MyXterm."
+draft = "machine"
+
+[msg.6a65fcd0f0408370]
+src = "Settings"
+tgt = "Настройки"
+draft = "machine"
+
+[msg.6ac3de3ee121e908]
+ctx = "session type"
+src = "Local"
+tgt = "Локальная"
+draft = "machine"
+
 [msg.6adfd322e14d4a9a]
 src = "Close MyXterm ({env})?"
 tgt = "Закрыть MyXterm ({env})?"
 draft = "machine"
 
+[msg.6bc4699a95f1031d]
+src = "Advanced SSH"
+tgt = "Расширенные настройки SSH"
+draft = "machine"
+
+[msg.6c0fbe845bebeb5a]
+src = "Remote desktop (Windows, xrdp, GNOME): in a MyXterm tab or the system RDP client, as set in “Open in” below."
+tgt = "Удалённый рабочий стол (Windows, xrdp, GNOME): во вкладке MyXterm или в системном клиенте RDP, как выбрано в «Открыть в» ниже."
+draft = "machine"
+
+[msg.6c372171bd8a70b0]
+src = "Save"
+tgt = "Сохранить"
+draft = "machine"
+
+[msg.6d56ad74ad2a2dab]
+ctx = "setting search words"
+src = "log, plain, raw, ansi, escape, text"
+tgt = "журнал, простой, raw, ansi, escape, текст"
+draft = "machine"
+
+[msg.6e85ceb69365af19]
+src = "When an SSH session's server offers SFTP, the Files panel connects and opens by itself. A session can turn it off or on for itself in Edit session > Advanced SSH."
+tgt = "Если сервер SSH-сессии предлагает SFTP, панель «Файлы» подключается и открывается сама. Сессия может включить или выключить это для себя в «Правка сессии» > «Расширенные настройки SSH»."
+draft = "machine"
+
+[msg.6f4771d1defde3fa]
+ctx = "setting search words"
+src = "clipboard, copy, paste, rdp, remote desktop"
+tgt = "буфер обмена, копировать, вставить, rdp, удалённый рабочий стол"
+draft = "machine"
+
+[msg.6f91c2853c636d2b]
+src = "app log folder   (or a folder inside it, e.g. DC-East/Core)"
+tgt = "папка журналов приложения   (или папка внутри неё, напр. DC-East/Core)"
+draft = "machine"
+
+[msg.71ae343188427065]
+src = "Not forgotten: {e}."
+tgt = "Не забыто: {e}."
+draft = "machine"
+
+[msg.7211263a00e590f8]
+src = "Local terminal"
+tgt = "Локальный терминал"
+draft = "machine"
+
+[msg.72501d0a4526a652]
+src = "Saved passwords"
+tgt = "Сохранённые пароли"
+draft = "machine"
+
+[msg.72b6b35c55aa45c3]
+src = "Placeholders: {tokens}. PuTTY: {putty}. Names always end in .log or .txt."
+tgt = "Подстановки: {tokens}. PuTTY: {putty}. Имена всегда оканчиваются на .log или .txt."
+draft = "machine"
+
+[msg.74378caafdee3685]
+ctx = "setting"
+src = "Terminal type"
+tgt = "Тип терминала"
+draft = "machine"
+
+[msg.75a4bf350c575a29]
+src = "Local shells can't be logged on Windows yet: their output isn't tapped."
+tgt = "Локальные оболочки в Windows пока нельзя журналировать: их вывод не перехватывается."
+draft = "machine"
+
+[msg.75daa9a93dc2a280]
+src = "Paste with the mouse"
+tgt = "Вставка мышью"
+draft = "machine"
+
+[msg.764250248bba2830]
+ctx = "session editor"
+src = "Username"
+tgt = "Имя пользователя"
+draft = "machine"
+
+[msg.76c97f79553cb980]
+src = "MyXterm will forget that this host and port used TLS and its trusted certificate: a server that now offers no TLS is no longer stopped as a downgrade. Only do this if the server was really reconfigured."
+tgt = "MyXterm забудет, что этот хост и порт использовали TLS, и его доверенный сертификат: сервер, который теперь не предлагает TLS, больше не будет остановлен как понижение защиты. Делайте это, только если сервер действительно перенастроили."
+draft = "machine"
+
+[msg.76dd6d18ea5e26d3]
+ctx = "session editor"
+src = "Port"
+tgt = "Порт"
+draft = "machine"
+
+[msg.7710d868aa1d7c49]
+src = "Favorite (pinned at the top of Hosts)"
+tgt = "Избранное (закреплено вверху «Хостов»)"
+draft = "machine"
+
 [msg.7797cca602231b1b]
 src = "use {key}"
 tgt = "нажмите {key}"
+draft = "machine"
+
+[msg.7799754cd1fa2b06]
+src = "A console port on this computer (USB or built-in)."
+tgt = "Консольный порт этого компьютера (USB или встроенный)."
+draft = "machine"
+
+[msg.77fefcedfebfa7a7]
+src = "Save new password"
+tgt = "Сохранить новый пароль"
+draft = "machine"
+
+[msg.783a206bd75a6ae1]
+src = "none, or the credential's login"
+tgt = "нет или логин из учётных данных"
+draft = "machine"
+
+[msg.787860ec4a9975da]
+src = "home folder"
+tgt = "домашняя папка"
+draft = "machine"
+
+[msg.78cbeb4cb4b0821f]
+src = "Confirm closing live sessions"
+tgt = "Подтверждать закрытие активных сессий"
+draft = "machine"
+
+[msg.793f2131e2337ef8]
+src = "Right: copy or paste"
+tgt = "Правый: копировать или вставить"
+draft = "machine"
+
+[msg.79c9e142e9dbe0c8]
+src = "Counts as PROD"
+tgt = "Считается PROD"
+draft = "machine"
+
+[msg.7b7dacea41152ac6]
+src = "Plain logs: a line with the session, host and start time, and one with the end time, in new and appended logs. On by default; always on when appending. The remote host can print look-alike lines, so a log is a record, not evidence."
+tgt = "Простые журналы: строка с сессией, хостом и временем начала и строка со временем окончания, в новых и дописываемых журналах. По умолчанию включено; при дописывании всегда включено. Удалённый хост может напечатать похожие строки, поэтому журнал — это запись, а не доказательство."
+draft = "machine"
+
+[msg.7bc2abc28f8044ab]
+ctx = "setting search words"
+src = "font, typeface, text"
+tgt = "шрифт, начертание, текст"
+draft = "machine"
+
+[msg.7c389de957b60221]
+src = "Connect"
+tgt = "Подключиться"
+draft = "machine"
+
+[msg.7cae7a9f4f993fb2]
+src = "Log sessions"
+tgt = "Журналировать сессии"
+draft = "machine"
+
+[msg.7cc3f369a3ad61cf]
+src = "Off until you choose. One small signed file from github.com, no identifiers. Settings, previews, skipped versions and revert are on the Updates page."
+tgt = "Выкл., пока вы не включите. Один небольшой подписанный файл с github.com, без идентификаторов. Настройки, предпросмотры, пропущенные версии и откат — на странице «Обновления»."
+draft = "machine"
+
+[msg.7d113dedcb114684]
+src = "RDP client"
+tgt = "Клиент RDP"
+draft = "machine"
+
+[msg.7d7ec4aaa5824d6d]
+src = "Copied"
+tgt = "Скопировано"
+draft = "machine"
+
+[msg.7db84bb728cd0a74]
+src = "Save & connect"
+tgt = "Сохранить и подключиться"
+draft = "machine"
+
+[msg.7eee86108cd40510]
+src = "Saved session"
+tgt = "Сохранённая сессия"
+draft = "machine"
+
+[msg.7f84954c7b27640b]
+ctx = "theme"
+src = "System"
+tgt = "Системная"
+draft = "machine"
+
+[msg.80ef4eb458e4bbc9]
+ctx = "log rotation"
+src = "Never"
+tgt = "Никогда"
+draft = "machine"
+
+[msg.813bde881944fc13]
+src = "Built-in: RDP sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. System app: they open in the RDP app of this computer (Windows App, Remote Desktop Connection, Remmina, FreeRDP). If the chosen one isn't available, the other opens and a note says so. A session's own “Open in” choice wins. A session that uses an SSH tunnel always opens in the system app. The built-in client has no drives or sound yet."
+tgt = "Встроенный: сессии RDP открываются во вкладке MyXterm, с полосой идентификации и входом прямо во вкладке; другое приложение не нужно. Системное приложение: они открываются в приложении RDP этого компьютера (Windows App, «Подключение к удалённому рабочему столу», Remmina, FreeRDP). Если выбранного нет, открывается другое, и заметка об этом сообщает. Собственный выбор «Открыть в» у сессии приоритетнее. Сессия с туннелем SSH всегда открывается в системном приложении. У встроенного клиента пока нет дисков и звука."
+draft = "machine"
+
+[msg.81c5b26a977e6081]
+src = "Opens in a MyXterm tab unless “Open in” or Settings > RDP client says the system app: Remote Desktop Connection (mstsc), which asks for the password itself."
+tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент RDP» не указывают системное приложение: «Подключение к удалённому рабочему столу» (mstsc), которое само спрашивает пароль."
+draft = "machine"
+
+[msg.826c95394411eb85]
+src = "empty = 3128"
+tgt = "пусто = 3128"
 draft = "machine"
 
 [msg.845410d96412d58e]
@@ -251,10 +1571,146 @@ tgt_few = "Закрыть {n} вкладки ({env})?"
 tgt_many = "Закрыть {n} вкладок ({env})?"
 draft = "machine"
 
+[msg.84645125cc73ea6c]
+src = "only the first certificate is trusted"
+tgt = "доверяется только первый сертификат"
+draft = "machine"
+
+[msg.8530679c8c9aeecb]
+src = "ssh-rsa host keys (SHA-1)"
+tgt = "Ключи хоста ssh-rsa (SHA-1)"
+draft = "machine"
+
+[msg.856da1227b69feef]
+src = "→ can't log: {e}"
+tgt = "→ журнал не ведётся: {e}"
+draft = "machine"
+
+[msg.8576062819f79d0a]
+ctx = "setting search words"
+src = "toolbar, ribbon, menu bar, hide, buttons"
+tgt = "панель инструментов, лента, строка меню, скрыть, кнопки"
+draft = "machine"
+
+[msg.85dd5f00f8c080d3]
+src = "→ {path} (a number is added if it exists)"
+tgt = "→ {path} (добавляется номер, если файл существует)"
+draft = "machine"
+
+[msg.869a0cbbf64b639c]
+ctx = "setting search words"
+src = "font, size, zoom, bigger, smaller, text size, points"
+tgt = "шрифт, размер, масштаб, крупнее, мельче, размер текста, пункты"
+draft = "machine"
+
+[msg.872366c98dfdcbf8]
+src = "Not used: {why}. Still using {saved}."
+tgt = "Не используется: {why}. По-прежнему используется {saved}."
+draft = "machine"
+
 [msg.877c48de1ec7fd6b]
 ctx = "VNC"
 src = "View only"
 tgt = "Только просмотр"
+draft = "machine"
+
+[msg.8a9bdd25996e95b0]
+src = "serial port can't contain control characters"
+tgt = "последовательный порт не может содержать управляющие символы"
+draft = "machine"
+
+[msg.8b13abe1fef4851a]
+ctx = "no remote command"
+src = "No"
+tgt = "Нет"
+draft = "machine"
+
+[msg.8b544e6f8df596b8]
+src = "The system font of this computer."
+tgt = "Системный шрифт этого компьютера."
+draft = "machine"
+
+[msg.8b60a92101aab869]
+src = "Raw bytes (everything received)"
+tgt = "Необработанные байты (всё полученное)"
+draft = "machine"
+
+[msg.8b9a84308c65d81d]
+src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
+tgt = "С какого размера начинается каждая панель терминала, от 8 до 32. Масштабирование меняет только ту панель, в которой вы находитесь."
+draft = "machine"
+
+[msg.8c250e2d9225c088]
+src = "No setting matches “{query}”."
+tgt = "Ничего не найдено по запросу «{query}»."
+draft = "machine"
+
+[msg.8c4e9d27561d5702]
+src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says the system app: TigerVNC, RealVNC, TightVNC or UltraVNC if installed, which asks for the password itself."
+tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают системное приложение: TigerVNC, RealVNC, TightVNC или UltraVNC, если установлены, которое само спрашивает пароль."
+draft = "machine"
+
+[msg.8d2fc0d4ac54692a]
+src = "Command"
+tgt = "Команда"
+draft = "machine"
+
+[msg.8d3efe45d7419893]
+src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
+tgt = "серверы без NLA (например, xrdp) отклоняются; если выключено, MyXterm один раз для каждого хоста спрашивает про TLS без NLA"
+draft = "machine"
+
+[msg.8e1f2b89aac9f3aa]
+ctx = "setting search words"
+src = "rich, mobaxterm, addresses, interfaces, urls, colour, color"
+tgt = "насыщенная, mobaxterm, адреса, интерфейсы, urls, цвет, цвета"
+draft = "machine"
+
+[msg.8ebc5dfa6ecf3387]
+src = "This session's tunnel host no longer exists. Pick another or Direct."
+tgt = "Хоста туннеля этой сессии больше нет. Выберите другой или «Напрямую»."
+draft = "machine"
+
+[msg.8f31315dcdfbdb71]
+src = "Lock input if logging fails"
+tgt = "Блокировать ввод при сбое журналирования"
+draft = "machine"
+
+[msg.909281be9a32716a]
+src = "Proxy port"
+tgt = "Порт прокси"
+draft = "machine"
+
+[msg.9136b23a3bd1648d]
+src = "VNC client"
+tgt = "Клиент VNC"
+draft = "machine"
+
+[msg.91711d880084344c]
+src = "System ssh hands it to MyXterm's helper, which starts it directly: your shell never sees the words. Jump hosts need the built-in engine."
+tgt = "Системный ssh передаёт её вспомогательной программе MyXterm, которая запускает её напрямую: ваша оболочка этих слов не видит. Для промежуточных хостов нужен встроенный движок."
+draft = "machine"
+
+[msg.92283c9d78fa853d]
+ctx = "setting search words"
+src = "log, rotate, rotation, size, split, limit"
+tgt = "журнал, ротация, размер, разделение, лимит, ограничение"
+draft = "machine"
+
+[msg.930c1b3cd236123c]
+src = "Refresh"
+tgt = "Обновить"
+draft = "machine"
+
+[msg.937d73ae79b6e4a4]
+src = "App setting (off)"
+tgt = "Из настроек приложения (выкл.)"
+draft = "machine"
+
+[msg.942179362bfd8090]
+ctx = "setting search words"
+src = "log, lock, audit, compliance, failure, block"
+tgt = "журнал, блокировка, аудит, соответствие требованиям, сбой, блокировать"
 draft = "machine"
 
 [msg.9466cca2b00715ae]
@@ -265,9 +1721,59 @@ tgt_few = "Отключить «{name}» и ещё {n} хоста ({env})?"
 tgt_many = "Отключить «{name}» и ещё {n} хостов ({env})?"
 draft = "machine"
 
+[msg.94a67fbb6cefb1f4]
+src = "Empty: Screen Sharing"
+tgt = "Пусто: Screen Sharing"
+draft = "machine"
+
+[msg.94cfd6784163b6a0]
+src = "agent keys by default, or ~/.ssh/id_ed25519"
+tgt = "по умолчанию ключи агента или ~/.ssh/id_ed25519"
+draft = "machine"
+
+[msg.94d41342c3b5667b]
+src = "Makes everything in the window larger: sidebar, tabs, menus, dialogs, settings and the terminal (its font size counts from here). Applies at once to every window. What the operating system draws keeps its size: the menu bar, file dialogs and the title bar. A window too small for the new size grows; how small you can make it by hand follows at the next start."
+tgt = "Увеличивает всё в окне: боковую панель, вкладки, меню, диалоги, настройки и терминал (размер его шрифта отсчитывается отсюда). Применяется сразу ко всем окнам. То, что рисует операционная система, сохраняет размер: строка меню, диалоги файлов и заголовок окна. Слишком маленькое окно для нового размера увеличивается; насколько его можно уменьшить вручную, определится при следующем запуске."
+draft = "machine"
+
+[msg.951d9e08caf1def1]
+src = "app setting   (e.g. {example})"
+tgt = "из настроек приложения   (напр. {example})"
+draft = "machine"
+
+[msg.9547c78ce5d3edeb]
+src = "Removing “{label}” from the {store}…"
+tgt = "Удаление «{label}» из {store}…"
+draft = "machine"
+
+[msg.9556b2f6ba1b5fae]
+src = "Opens in vncviewer (TigerVNC) or Remmina if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
+tgt = "Открывается в vncviewer (TigerVNC) или Remmina, если установлены, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают вкладку MyXterm. Программа просмотра запросит пароль."
+draft = "machine"
+
+[msg.95f609838655e5d7]
+src = "Copy on select"
+tgt = "Копировать при выделении"
+draft = "machine"
+
+[msg.960bfa24071f53e7]
+src = "RDP in a tab only: the credential's password is sent for you inside Network Level Authentication, after the server's certificate is verified. The system client always asks itself."
+tgt = "RDP только во вкладке: пароль из учётных данных отправляется за вас внутри проверки подлинности на уровне сети (NLA), после проверки сертификата сервера. Системный клиент всегда спрашивает сам."
+draft = "machine"
+
+[msg.97ceb6b457bcb2ca]
+src = "program and arguments; quote words with spaces; %h %p %r = host, port, user"
+tgt = "программа и аргументы; слова с пробелами берите в кавычки; %h %p %r = хост, порт, пользователь"
+draft = "machine"
+
 [msg.97d1dc2a3d0d6060]
 src = "Close and disconnect"
 tgt = "Закрыть и отключить"
+draft = "machine"
+
+[msg.981bc7d01572425f]
+src = "applies to new sessions"
+tgt = "действует для новых сессий"
 draft = "machine"
 
 [msg.98603a913ce14960]
@@ -276,9 +1782,130 @@ src = "Stop logging"
 tgt = "Остановить запись"
 draft = "machine"
 
+[msg.9884b9b8f340e7b1]
+src = "Agent forwarding"
+tgt = "Переадресация агента"
+draft = "machine"
+
+[msg.98996e922920e695]
+ctx = "setting search words"
+src = "log, directory, path, location"
+tgt = "журнал, каталог, путь, расположение"
+draft = "machine"
+
+[msg.98ac518da51b6347]
+ctx = "setting search words"
+src = "colour, color, colors, scheme, palette, background, foreground, ansi, light, dark"
+tgt = "цвет, цвета, схема, палитра, фон, текст, ansi, светлая, тёмная"
+draft = "machine"
+
+[msg.991937d094248f52]
+ctx = "setting search words"
+src = "colour, color, colors, palette, ansi, 16 colours, vga, classic, mc, midnight commander, contrast, custom"
+tgt = "цвет, цвета, палитра, ansi, 16 цветов, vga, классическая, mc, midnight commander, контраст, своя"
+draft = "machine"
+
+[msg.99282f8bb9ed2d65]
+src = "always on for PROD unless the host is 127.0.0.1, ::1 or localhost on the SSH server"
+tgt = "всегда включено для PROD, если только хост не 127.0.0.1, ::1 или localhost на SSH-сервере"
+draft = "machine"
+
+[msg.9940f013bd18ea68]
+src = "Locked by {origin}: {why}"
+tgt = "Заблокировано: {origin}: {why}"
+draft = "machine"
+
+[msg.99b91bce7d14a678]
+src = "App setting"
+tgt = "Из настроек приложения"
+draft = "machine"
+
+[msg.99f17ab746a96a7f]
+src = "{frequency} (default)"
+tgt = "{frequency} (по умолчанию)"
+draft = "machine"
+
+[msg.9a90fb0b89ece94d]
+src = "Ctrl+PgUp / Ctrl+PgDn switch tabs"
+tgt = "Ctrl+PgUp / Ctrl+PgDn переключают вкладки"
+draft = "machine"
+
+[msg.9b9d06bdd27af03d]
+src = "Forget password"
+tgt = "Забыть пароль"
+draft = "machine"
+
+[msg.9be48b7016d4eac9]
+src = "serial port: pick a port or type its path"
+tgt = "последовательный порт: выберите порт или введите его путь"
+draft = "machine"
+
+[msg.9d0e43b378371a03]
+src = "Forwards"
+tgt = "Переадресации"
+draft = "machine"
+
+[msg.9d60f68deca3e95c]
+src = "Log file name"
+tgt = "Имя файла журнала"
+draft = "machine"
+
+[msg.9e20f80e6d37a04c]
+src = "Host names are resolved by the proxy (no local DNS lookup). With jump hosts (built-in engine only), the proxy carries the first one."
+tgt = "Имена хостов разрешает прокси (локальный запрос DNS не выполняется). С промежуточными хостами (только во встроенном движке) прокси проводит первый из них."
+draft = "machine"
+
+[msg.9ee756e8ce5cdfb8]
+src = "Tab width"
+tgt = "Ширина вкладки"
+draft = "machine"
+
+[msg.9f27f62e67901ff5]
+src = "Sign in with"
+tgt = "Способ входа"
+draft = "machine"
+
+[msg.a05d56513fca8747]
+ctx = "setting value"
+src = "On"
+tgt = "Вкл."
+draft = "machine"
+
+[msg.a0b2c188f988e170]
+src = "The tunnel signs in with SSH keys or the agent and needs that session's host key to be saved already (open it once)."
+tgt = "Туннель входит по ключам SSH или через агент и требует, чтобы ключ хоста этой сессии уже был сохранён (откройте её один раз)."
+draft = "machine"
+
+[msg.a1c41b2a4b1eec3c]
+src = "Telnet is unencrypted: everything you type, passwords included, crosses the network in clear text. Use SSH where the device supports it."
+tgt = "Telnet не шифруется: всё, что вы вводите, включая пароли, идёт по сети открытым текстом. Используйте SSH там, где устройство это поддерживает."
+draft = "machine"
+
 [msg.a1fa237c0624ee50]
 src = "Close MyXterm?"
 tgt = "Закрыть MyXterm?"
+draft = "machine"
+
+[msg.a1fafcda25678c42]
+ctx = "placeholder"
+src = "optional"
+tgt = "необязательно"
+draft = "machine"
+
+[msg.a32d19f474527b4a]
+src = "Both"
+tgt = "Оба"
+draft = "machine"
+
+[msg.a364e53d95018081]
+ctx = "setting search words"
+src = "arrangement, drag, drop, freeze, folders, read only"
+tgt = "расположение, перетаскивание, заморозить, папки, только чтение"
+draft = "machine"
+
+[msg.a43ea9a00360d96f]
+src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
+tgt = "Встроенный (по умолчанию): сессии VNC открываются во вкладке MyXterm, с полосой идентификации и входом прямо во вкладке; другое приложение не нужно. У вкладки пока нет буфера обмена и передачи файлов. Системное приложение: они открываются в приложении VNC этого компьютера (Screen Sharing, TigerVNC, Remmina). Если движок VNC MyXterm не установлен, открывается системное приложение. Собственный выбор «Открыть в» у сессии приоритетнее. Через туннель SSH вкладка запускает клиент OpenSSH этого компьютера с вашими ключами SSH или агентом (запроса пароля нет); сессию SSH туннеля нужно хотя бы раз открыть, чтобы ключ её хоста был сохранён."
 draft = "machine"
 
 [msg.a5281fb908e704ee]
@@ -289,9 +1916,40 @@ tgt_few = "Будут отключены {n} активные сессии. Вс
 tgt_many = "Будут отключены {n} активных сессий. Всё, что там ещё выполняется, будет остановлено."
 draft = "machine"
 
+[msg.a56a0aa1eabed85a]
+ctx = "remote desktop client"
+src = "Built-in"
+tgt = "Встроенный"
+draft = "machine"
+
+[msg.a65209117f73a2c8]
+src = "Flow control"
+tgt = "Управление потоком"
+draft = "machine"
+
+[msg.a68e5834c3d4bf83]
+src = "Header and footer lines"
+tgt = "Строки заголовка и итога"
+draft = "machine"
+
+[msg.a69283494dabd92e]
+src = "Alt+key sends ESC and the key (Alt+B: ESC b, word back in a shell) instead of the character the input system gives. Off by default."
+tgt = "Alt+клавиша отправляет ESC и клавишу (Alt+B: ESC b, слово назад в оболочке) вместо символа, который даёт система ввода. По умолчанию выключено."
+draft = "machine"
+
 [msg.a6ce6b79dc21b6d6]
 src = "the Commander tab “{title}”"
 tgt = "вкладка Commander «{title}»"
+draft = "machine"
+
+[msg.a6e7bff144b67508]
+src = "Saving the new password of “{label}” in the {store}…"
+tgt = "Сохранение нового пароля для «{label}» в {store}…"
+draft = "machine"
+
+[msg.a7abaef62c9dbd1f]
+src = "Full path of the log folder"
+tgt = "Полный путь к папке журналов"
 draft = "machine"
 
 [msg.a8365d456eb4d907]
@@ -299,9 +1957,70 @@ src = "{key} pastes only outside PROD sessions:"
 tgt = "{key} вставляет только вне сессий PROD:"
 draft = "machine"
 
+[msg.a92d102bb8b6da47]
+src = "Connect…"
+tgt = "Подключиться…"
+draft = "machine"
+
+[msg.a94ac0cfadad5d5d]
+src = "Removes the PROD mark: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
+tgt = "Снимает отметку PROD: {changes}. Пока ничего не сохранено: нажмите «Подтвердить сохранение» (или «Подтвердить и подключиться»), чтобы применить."
+draft = "machine"
+
+[msg.a9cb5b95e460cf31]
+src = "Bookmark"
+tgt = "Закладка"
+draft = "machine"
+
+[msg.aa15e6bea7e5ac71]
+ctx = "settings section"
+src = "Security"
+tgt = "Безопасность"
+draft = "machine"
+
+[msg.ab6af5fe5ab3e3c5]
+src = "New session"
+tgt = "Новая сессия"
+draft = "machine"
+
+[msg.abfdb63aa5752a3f]
+src = "While the tab is idle, moves the remote pointer one pixel and back at this interval so the remote doesn't lock or sign you out. No keys are sent. MyXterm tab only."
+tgt = "Пока вкладка простаивает, с этим интервалом сдвигает удалённый указатель на один пиксель и обратно, чтобы удалённая сторона не блокировалась и не завершала ваш сеанс. Клавиши не отправляются. Только во вкладке MyXterm."
+draft = "machine"
+
+[msg.ac1625a563114f7c]
+src = "server.example or 192.0.2.10"
+tgt = "server.example или 192.0.2.10"
+draft = "machine"
+
+[msg.ac21f14cca7d05ce]
+src = "the remote host can use your keys while connected"
+tgt = "удалённый хост может использовать ваши ключи, пока вы подключены"
+draft = "machine"
+
+[msg.acb1c346df73e995]
+src = "New file"
+tgt = "Новый файл"
+draft = "machine"
+
 [msg.acfe7a3280fb0340]
 src = "You're about to paste into an ADMIN shell (administrator rights), and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Вы собираетесь вставить текст в оболочку ADMIN (права администратора), и он заканчивается переводом строки: он выполнится сразу, как только дойдёт."
+draft = "machine"
+
+[msg.ad5ebd2d02a20d27]
+src = "uses a jump host: not in the VNC tab on Windows yet"
+tgt = "использует промежуточный хост: пока не поддерживается во вкладке VNC в Windows"
+draft = "machine"
+
+[msg.ad6c6cf9ece49d80]
+src = "This credential no longer exists."
+tgt = "Эти учётные данные больше не существуют."
+draft = "machine"
+
+[msg.ad9cd411c1ad100e]
+src = "Session name"
+tgt = "Имя сессии"
 draft = "machine"
 
 [msg.adba71e9d10b2a76]
@@ -312,15 +2031,318 @@ tgt_few = "{n} текущие файловые операции (останов�
 tgt_many = "{n} текущих файловых операций (остановятся на полпути)"
 draft = "machine"
 
+[msg.ae2923d4c4697037]
+ctx = "session editor"
+src = "Choose…"
+tgt = "Выбрать…"
+draft = "machine"
+
+[msg.ae32919fc63a6336]
+src = "Couldn't list ports: {e}"
+tgt = "Не удалось получить список портов: {e}"
+draft = "machine"
+
+[msg.aea559ff11a904dc]
+src = "proxy command: type the program and its arguments"
+tgt = "команда прокси: введите программу и её аргументы"
+draft = "machine"
+
+[msg.b0040fb4c8228e32]
+src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says the system app: vncviewer (TigerVNC) or Remmina if installed, which asks for the password itself."
+tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают системное приложение: vncviewer (TigerVNC) или Remmina, если установлены, которое само спрашивает пароль."
+draft = "machine"
+
+[msg.b118521415ac2895]
+src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
+tgt = "Вход во вкладке, сохранённые пароли и «Файлы» через то же соединение. ~/.ssh/config не читается; переадресации агента пока нет."
+draft = "machine"
+
+[msg.b1910e693386f018]
+src = "Reset"
+tgt = "Сбросить"
+draft = "machine"
+
+[msg.b1c97c1f8b8d3cae]
+src = "New file: a number is added (name-1.log). Append: continue your own private file, with a header line per connection; appended logs are never split by size."
+tgt = "Новый файл: добавляется номер (name-1.log). Дописывать: продолжать ваш собственный закрытый файл, со строкой заголовка на каждое подключение; дописываемые журналы никогда не делятся по размеру."
+draft = "machine"
+
+[msg.b1e2739fee8ee37e]
+src = "port must be 1–65535"
+tgt = "порт должен быть от 1 до 65535"
+draft = "machine"
+
+[msg.b3042b361b05ebc8]
+src = "Full screen"
+tgt = "Во весь экран"
+draft = "machine"
+
+[msg.b3468adb670650eb]
+src = "System OpenSSH on Windows: the credential's login name is used when Username is empty; ssh asks for the password in the terminal, and stored or remembered passwords aren't used. The built-in SSH engine (Advanced) uses them."
+tgt = "Системный OpenSSH в Windows: если «Имя пользователя» пусто, берётся логин из учётных данных; ssh запрашивает пароль в терминале, а сохранённые или запомненные пароли не используются. Встроенный движок SSH («Расширенные») их использует."
+draft = "machine"
+
+[msg.b39a63113e870181]
+ctx = "setting search words"
+src = "zoom, scale, ui size, ui scale, dpi, hidpi, bigger, larger, smaller, small text, magnify, accessibility"
+tgt = "масштаб, увеличить, размер интерфейса, размер ui, dpi, hidpi, крупнее, больше, меньше, мелкий текст, лупа, доступность"
+draft = "machine"
+
+[msg.b441a223bad1fa75]
+src = "Set as TERM for the shell. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
+tgt = "Задаётся как TERM для оболочки. Выберите vt100 для старого сетевого оборудования, которое печатает лишние символы. MyXterm по-прежнему ведёт себя как xterm. Действует при следующем открытии сессии."
+draft = "machine"
+
+[msg.b4513382787b5948]
+src = "Left"
+tgt = "Левая"
+draft = "machine"
+
+[msg.b459532412833f06]
+src = "Unpinned, it takes no space; ☰ in the tab bar shows it."
+tgt = "Если не закреплена, не занимает места; ☰ на панели вкладок показывает её."
+draft = "machine"
+
+[msg.b49fdbf8aa698f0d]
+src = "Plain text (printable output)"
+tgt = "Простой текст (печатаемый вывод)"
+draft = "machine"
+
+[msg.b74dc67965b4ca2e]
+src = "Ctrl+C copies the selection"
+tgt = "Ctrl+C копирует выделение"
+draft = "machine"
+
+[msg.b78bf42cd74fe533]
+src = "SSH keys / agent"
+tgt = "Ключи SSH / агент"
+draft = "machine"
+
+[msg.b8f73e3d70cff0c9]
+src = "Any fixed-width font installed on this computer. JetBrains Mono is built in (ligatures off). On Windows, Consolas and Cascadia Mono are drawn for ClearType and often look sharper on a light background."
+tgt = "Любой моноширинный шрифт, установленный на этом компьютере. JetBrains Mono встроен (лигатуры выключены). В Windows Consolas и Cascadia Mono отрисовываются для ClearType и на светлом фоне часто выглядят чётче."
+draft = "machine"
+
+[msg.b8fc73e8e7201d81]
+src = "As in Settings"
+tgt = "Как в настройках"
+draft = "machine"
+
+[msg.b91bc11a3cbb7f1b]
+src = "servers without TLS are refused; off, MyXterm asks once per host and port before a connection without encryption"
+tgt = "серверы без TLS отклоняются; если выключено, MyXterm один раз для каждого хоста и порта спрашивает перед подключением без шифрования"
+draft = "machine"
+
+[msg.b93e1ff9d9cfabc6]
+ctx = "setting search words"
+src = "environment, label, tag, prod, production, colour, color, custom, qa, dev, dr"
+tgt = "среда, метка, тег, prod, production, цвет, цвета, своя, qa, dev, dr"
+draft = "machine"
+
+[msg.b94db2c6ceb6ecc9]
+src = "Off for a switch or router without SFTP"
+tgt = "Отключите для коммутатора или маршрутизатора без SFTP"
+draft = "machine"
+
+[msg.ba7fafb9a2aaab03]
+src = "Forgot “{label}”: it was removed from the {store}, for every session that used it. Save this session to keep it without a stored password."
+tgt = "Забыто «{label}»: удалено из {store} для всех сессий, которые его использовали. Сохраните эту сессию, чтобы она осталась без сохранённого пароля."
+draft = "machine"
+
+[msg.bb7819665df3d753]
+ctx = "setting search words"
+src = "putty, paste, copy, right click, middle click, mouse, clipboard, button, windows terminal"
+tgt = "putty, вставка, копирование, правый клик, средний клик, мышь, буфер обмена, кнопка, windows terminal"
+draft = "machine"
+
+[msg.bba04e1893ec4e5c]
+src = "Colour scheme"
+tgt = "Цветовая схема"
+draft = "machine"
+
+[msg.bd164dea2b18f9f0]
+src = "environment: at most {max} characters"
+tgt = "среда: не более {max} символов"
+draft = "machine"
+
+[msg.bd92f936315c8654]
+src = "Run directly, never through a shell: each word reaches the program as written. It is stopped when the session closes."
+tgt = "Запускается напрямую, никогда через оболочку: каждое слово доходит до программы как есть. Останавливается при закрытии сессии."
+draft = "machine"
+
+[msg.be601466538ab641]
+src = "Off: your system ssh (reads ~/.ssh/config, asks for passwords in the terminal)."
+tgt = "Выкл.: системный ssh (читает ~/.ssh/config, запрашивает пароли в терминале)."
+draft = "machine"
+
+[msg.bee48e40e1352fe1]
+src = "→ {path} (a number is added if it exists) · outside the app log folder"
+tgt = "→ {path} (добавляется номер, если файл существует) · вне папки журналов приложения"
+draft = "machine"
+
 [msg.bf7521ba2620e453]
 ctx = "two sentences"
 src = "{first} {second}"
 tgt = "{first} {second}"
 draft = "machine"
 
+[msg.bf95f1c9584764ae]
+src = "Runs instead of the login shell, so leaving root ends the session. su asks for the root password, sudo for yours, in the tab: type it there. MyXterm doesn't store or send that password. Works with both SSH engines."
+tgt = "Выполняется вместо оболочки входа, поэтому выход из root завершает сессию. su запрашивает пароль root, sudo — ваш, во вкладке: вводите его там. MyXterm этот пароль не хранит и не отправляет. Работает с обоими движками SSH."
+draft = "machine"
+
+[msg.bfb607e521b07622]
+src = "Terminal font"
+tgt = "Шрифт терминала"
+draft = "machine"
+
+[msg.bfcdd71b72942bde]
+src = "Jump hosts"
+tgt = "Промежуточные хосты"
+draft = "machine"
+
+[msg.c109aa61c9eae3ef]
+src = "Confirm & connect"
+tgt = "Подтвердить и подключиться"
+draft = "machine"
+
+[msg.c17fc93679530ffc]
+src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
+tgt = "Mosh входит через ssh (ключи, агент или пароль, введённый во вкладке), затем переключается на UDP 60000–61000. На хосте нужен mosh-server; промежуточные хосты не поддерживаются."
+draft = "machine"
+
+[msg.c2510c70ba1e978d]
+ctx = "keyboard hint after the keys"
+src = "save"
+tgt = "сохранить"
+draft = "machine"
+
+[msg.c3460bb623508983]
+src = "Open Updates"
+tgt = "Открыть «Обновления»"
+draft = "machine"
+
+[msg.c4eefb65da8c3ba1]
+src = "The language of menus, buttons, dialogs and Settings. System follows the operating system's language when MyXterm has a translation a native speaker reviewed; otherwise English. Host names, commands, terminal output and the plates PROD, STG and ADMIN stay as they are. Applies at the next start."
+tgt = "Язык меню, кнопок, диалогов и настроек. «Система» следует языку операционной системы, если у MyXterm есть перевод, проверенный носителем языка; иначе английский. Имена хостов, команды, вывод терминала и метки PROD, STG и ADMIN остаются как есть. Действует со следующего запуска."
+draft = "machine"
+
+[msg.c4f0768790782cea]
+src = "Clear"
+tgt = "Очистить"
+draft = "machine"
+
+[msg.c5105273bf74f5a0]
+src = "App setting (on)"
+tgt = "Из настроек приложения (вкл.)"
+draft = "machine"
+
+[msg.c51bc8c6d9742e90]
+src = "Opens in the system VNC app: the built-in VNC tab is not included in this build."
+tgt = "Открывается в системном приложении VNC: встроенной вкладки VNC нет в этой сборке."
+draft = "machine"
+
+[msg.c58a6b79741dde43]
+src = "Stop bits"
+tgt = "Стоповые биты"
+draft = "machine"
+
+[msg.c5fc705bc8a318c1]
+src = "→ {path} (appended to if it exists) · outside the app log folder"
+tgt = "→ {path} (дописывается, если существует) · вне папки журналов приложения"
+draft = "machine"
+
+[msg.c6320c0a80535aa3]
+src = "{shell} (not found)"
+tgt = "{shell} (не найдена)"
+draft = "machine"
+
+[msg.c6c877b80e91485c]
+src = "Never only stops the automatic start: Pane › Start or stop logging still works and uses the settings below."
+tgt = "«Никогда» лишь отключает автоматический запуск: «Панель» › «Начать или остановить журналирование» по-прежнему работает и использует настройки ниже."
+draft = "machine"
+
+[msg.c7337260ac6153cd]
+src = "If the log file exists"
+tgt = "Если файл журнала существует"
+draft = "machine"
+
+[msg.c740964f5e3045c7]
+src = "None (type it)"
+tgt = "Нет (ввести вручную)"
+draft = "machine"
+
+[msg.c7634f2690ab1bc5]
+ctx = "setting search words"
+src = "log, template, file name, pattern, naming"
+tgt = "журнал, шаблон, имя файла, образец, именование"
+draft = "machine"
+
+[msg.c7648684184e4d6f]
+src = "Custom colours"
+tgt = "Свои цвета"
+draft = "machine"
+
+[msg.c7c747fa3fe74921]
+src = "Terminal and files over SSH."
+tgt = "Терминал и файлы по SSH."
+draft = "machine"
+
+[msg.c85a0cc9353cd679]
+src = "Follow the system, or always dark, light or high contrast."
+tgt = "Следовать системе или всегда тёмная, светлая либо высококонтрастная."
+draft = "machine"
+
+[msg.c86f9d76ac4906b3]
+src = "Words beside the icons. Narrow windows drop them by themselves."
+tgt = "Слова рядом со значками. Узкие окна убирают их сами."
+draft = "machine"
+
+[msg.c8727af8ef59cfd1]
+ctx = "placeholder"
+src = "custom"
+tgt = "своя"
+draft = "machine"
+
+[msg.c8b27ecfe7f6f817]
+src = "AES-CBC ciphers"
+tgt = "Шифры AES-CBC"
+draft = "machine"
+
 [msg.c9afbc4d67b1ac7a]
 src = "{enter}: paste   ·   {esc}: cancel"
 tgt = "{enter}: вставить   ·   {esc}: отмена"
+draft = "machine"
+
+[msg.ca05ba663830f35b]
+src = "e.g. QA"
+tgt = "напр. QA"
+draft = "machine"
+
+[msg.ca3f6ef8566db329]
+src = "Shell"
+tgt = "Оболочка"
+draft = "machine"
+
+[msg.cb0a8f8450ba086a]
+ctx = "session editor"
+src = "None"
+tgt = "Нет"
+draft = "machine"
+
+[msg.cbcfb82a4cbb61d4]
+src = "“Open all” and “Open selected” add the tabs and wait for Connect in each. Off: they connect four at a time (PROD always waits)."
+tgt = "«Открыть все» и «Открыть выбранные» добавляют вкладки и ждут «Подключиться» в каждой. Выкл.: они подключаются по четыре за раз (PROD всегда ждёт)."
+draft = "machine"
+
+[msg.cc58faf21c842322]
+src = "System OpenSSH: the credential's login name is used when Username is empty. With OpenSSH 8.4 or newer its password is sent for you once, at ssh's own password prompt for this host, when the host key was already in known_hosts, and that prompt's card offers “Remember this password”. Jump hosts and keyboard-interactive questions are asked in the terminal, never stored."
+tgt = "Системный OpenSSH: если «Имя пользователя» пусто, берётся логин из учётных данных. В OpenSSH 8.4 и новее пароль отправляется за вас один раз, на собственный запрос пароля ssh для этого хоста, если ключ хоста уже был в known_hosts, и карточка этого запроса предлагает «Запомнить этот пароль». Промежуточные хосты и вопросы keyboard-interactive задаются в терминале и никогда не сохраняются."
+draft = "machine"
+
+[msg.cc66db31f046f910]
+src = "Open in"
+tgt = "Открыть в"
 draft = "machine"
 
 [msg.cd00c5ccbfd30bc6]
@@ -329,6 +2351,89 @@ src_other = "Close {n} tabs?"
 tgt_one = "Закрыть {n} вкладку?"
 tgt_few = "Закрыть {n} вкладки?"
 tgt_many = "Закрыть {n} вкладок?"
+draft = "machine"
+
+[msg.cd16bb99f286a391]
+src = "Remote host *"
+tgt = "Удалённый хост *"
+draft = "machine"
+
+[msg.ce439802bd5271c8]
+src = "Forgotten: {host}:{port} through {via} will be treated as never seen (other tunnels to it keep theirs)."
+tgt = "Забыто: {host}:{port} через {via} будет считаться ни разу не виденным (другие туннели к нему сохраняют свои записи)."
+draft = "machine"
+
+[msg.ceed8731521157ab]
+ctx = "setting search words"
+src = "ctrl+v, paste, clipboard, windows terminal, shortcut, keyboard"
+tgt = "ctrl+v, вставка, буфер обмена, windows terminal, сочетание, клавиатура"
+draft = "machine"
+
+[msg.cf0647022096824d]
+src = "When a log can't be written (disk full, folder removed), nothing you type reaches the session until you retry or stop logging."
+tgt = "Если журнал не удаётся записать (диск заполнен, папка удалена), то, что вы набираете, не доходит до сессии, пока вы не повторите попытку или не остановите журналирование."
+draft = "machine"
+
+[msg.cf09b64a88b1f22e]
+src = "empty = 1080"
+tgt = "пусто = 1080"
+draft = "machine"
+
+[msg.cf0fb7465b599c1b]
+src = "uses a jump host: not in the VNC tab of a portable install yet"
+tgt = "использует промежуточный хост: пока не поддерживается во вкладке VNC портативной установки"
+draft = "machine"
+
+[msg.d064ff45d9a86e7f]
+src = "Sent when the server asks for the terminal type. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
+tgt = "Отправляется, когда сервер запрашивает тип терминала. Выберите vt100 для старого сетевого оборудования, которое печатает лишние символы. MyXterm по-прежнему ведёт себя как xterm. Действует при следующем открытии сессии."
+draft = "machine"
+
+[msg.d12b58ce71229f28]
+ctx = "setting search words"
+src = "portable, usb, data folder, profile, appdata, location, config"
+tgt = "портативная, usb, папка данных, профиль, appdata, расположение, конфигурация"
+draft = "machine"
+
+[msg.d14d7dd17d4fe5f7]
+src = "Light"
+tgt = "Светлая"
+draft = "machine"
+
+[msg.d177dba7716159f8]
+src = "Start directory"
+tgt = "Начальный каталог"
+draft = "machine"
+
+[msg.d23bf180d6744289]
+src = "Letters, digits and . _ + - only, up to 64 characters, starting with a letter or digit."
+tgt = "Только буквы, цифры и . _ + -, до 64 символов, начинается с буквы или цифры."
+draft = "machine"
+
+[msg.d40bc2bf289d6dc3]
+src = "Language"
+tgt = "Язык"
+draft = "machine"
+
+[msg.d40f105550184347]
+ctx = "setting search words"
+src = "password, keychain, credential manager, secrets, vault, portable"
+tgt = "пароль, связка ключей, менеджер учётных данных, секреты, хранилище, портативная"
+draft = "machine"
+
+[msg.d497861a91684e86]
+src = "Legacy algorithms (old network equipment)"
+tgt = "Устаревшие алгоритмы (старое сетевое оборудование)"
+draft = "machine"
+
+[msg.d6589155340f22ae]
+src = "Forget TLS record…"
+tgt = "Забыть запись TLS…"
+draft = "machine"
+
+[msg.d69d5e1648e5ee18]
+src = "The full path of the VNC viewer that opens VNC sessions in the system app, for example TigerVNC unpacked from its .zip (on Windows an .exe; scripts and shortcuts are refused). It comes before the viewers MyXterm looks for, gets only the address (no other options, never a password), and is checked again at every launch; the launch note names it. Empty: MyXterm looks for one. Connecting to macOS Screen Sharing: turn on “VNC viewers may control screen with password” on the Mac, or use a viewer that supports Apple’s sign-in."
+tgt = "Полный путь к программе просмотра VNC, которая открывает сессии VNC в системном приложении, например TigerVNC, распакованный из .zip (в Windows — .exe; скрипты и ярлыки отклоняются). Она ставится перед программами, которые ищет MyXterm, получает только адрес (без других параметров, никогда пароль) и проверяется заново при каждом запуске; заметка о запуске называет её. Пусто: MyXterm ищет сам. Для подключения к Screen Sharing в macOS включите на Mac «Программы просмотра VNC могут управлять экраном с помощью пароля» или используйте программу, поддерживающую вход Apple."
 draft = "machine"
 
 [msg.d6b487fca3310502]
@@ -349,10 +2454,125 @@ src = "Close “{name}” ({env})?"
 tgt = "Закрыть «{name}» ({env})?"
 draft = "machine"
 
+[msg.d7ac539dc60cca0d]
+ctx = "settings section"
+src = "Appearance"
+tgt = "Оформление"
+draft = "machine"
+
+[msg.d84b00372d96959b]
+src = "{tokens}; / makes sub-folders. Characters the OS can't use become _; names always end in .log or .txt. Each saved session can override this in its Logging tab."
+tgt = "{tokens}; символ / создаёт вложенные папки. Символы, недопустимые в ОС, заменяются на _; имена всегда оканчиваются на .log или .txt. Каждая сохранённая сессия может переопределить это на вкладке «Журналирование»."
+draft = "machine"
+
+[msg.d8aaf2c9814e0bfe]
+src = "Vendor values follow each vendor's console documentation."
+tgt = "Значения производителей соответствуют документации по консоли каждого производителя."
+draft = "machine"
+
+[msg.d911681673bffefd]
+src = "Keepalive (s)"
+tgt = "Проверка связи (с)"
+draft = "machine"
+
+[msg.da33f333a87458c9]
+src = "ISO 8601 with milliseconds, local time or UTC. Plain logs only."
+tgt = "ISO 8601 с миллисекундами, местное время или UTC. Только для простых журналов."
+draft = "machine"
+
+[msg.da3b535e36df5888]
+src = "Confirm save"
+tgt = "Подтвердить сохранение"
+draft = "machine"
+
+[msg.da487c931c7c6a6f]
+src = "If the file exists"
+tgt = "Если файл существует"
+draft = "machine"
+
+[msg.daf58a2d33161c28]
+src = "telnet host is required"
+tgt = "нужен хост telnet"
+draft = "machine"
+
+[msg.db5c2ffe87932b05]
+ctx = "tab width"
+src = "Compact"
+tgt = "Компактная"
+draft = "machine"
+
+[msg.dc16b07c08ad6725]
+ctx = "setting search words"
+src = "option, alt, meta, escape, esc, emacs, readline, word, modifier"
+tgt = "option, alt, meta, escape, esc, emacs, readline, слово, модификатор"
+draft = "machine"
+
+[msg.dcda57ee3d6e33b9]
+src = "login (optional)"
+tgt = "логин (необязательно)"
+draft = "machine"
+
+[msg.dd16f5b59a76e143]
+src = "sends a probe when idle"
+tgt = "отправляет проверочный пакет в простое"
+draft = "machine"
+
+[msg.dd5466910bdbdd09]
+src = "Option as Meta"
+tgt = "Option как Meta"
+draft = "machine"
+
 [msg.ddb10abf548242ba]
 ctx = "identity strip: a saved password sent over telnet or serial"
 src = "unencrypted"
 tgt = "без шифрования"
+draft = "machine"
+
+[msg.ddd94af1758b93b7]
+ctx = "setting search words"
+src = "log, header, footer, banner, start, end"
+tgt = "журнал, заголовок, итог, баннер, начало, конец"
+draft = "machine"
+
+[msg.ded3501af748db4e]
+src = "Forget it everywhere? Click again"
+tgt = "Забыть везде? Нажмите ещё раз"
+draft = "machine"
+
+[msg.df4688fee7f10707]
+src = "App setting (plain)"
+tgt = "Из настроек приложения (plain)"
+draft = "machine"
+
+[msg.e06d5709f09dd80c]
+src = "Changes a PROD session: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
+tgt = "Меняет сессию PROD: {changes}. Пока ничего не сохранено: нажмите «Подтвердить сохранение» (или «Подтвердить и подключиться»), чтобы применить."
+draft = "machine"
+
+[msg.e09c3bd910911fe3]
+src = "Ctrl+V pastes the clipboard as Ctrl+Shift+V does; several lines or hidden characters still wait for Enter. Off by default: vim uses Ctrl+V for block selection and the shell for typing the next key as is. Never in PROD sessions: there Ctrl+V goes to the program; paste with Ctrl+Shift+V."
+tgt = "Ctrl+V вставляет буфер обмена так же, как Ctrl+Shift+V; несколько строк или скрытые символы по-прежнему ждут Enter. По умолчанию выключено: vim использует Ctrl+V для блочного выделения, а оболочка — для ввода следующей клавиши как есть. Никогда в сессиях PROD: там Ctrl+V уходит программе; вставляйте через Ctrl+Shift+V."
+draft = "machine"
+
+[msg.e0c51096f8c545c4]
+src = "Empty: vncviewer or Remmina from PATH"
+tgt = "Пусто: vncviewer или Remmina из PATH"
+draft = "machine"
+
+[msg.e0fb748e91ec1daa]
+src = "File name"
+tgt = "Имя файла"
+draft = "machine"
+
+[msg.e195dd6e8570d94f]
+src = "Where MyXterm keeps its files"
+tgt = "Где MyXterm хранит свои файлы"
+draft = "machine"
+
+[msg.e1c0790456cf4c00]
+ctx = "log if exists"
+src = "Append"
+tgt = "Дописывать"
 draft = "machine"
 
 [msg.e205091dfcd0ea7a]
@@ -361,9 +2581,41 @@ src = "Send saved password “{label}”"
 tgt = "Отправить сохранённый пароль «{label}»"
 draft = "machine"
 
+[msg.e26d464645793a8d]
+src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says the system app: Screen Sharing, which asks for the password itself."
+tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают системное приложение: Screen Sharing, который сам спрашивает пароль."
+draft = "machine"
+
+[msg.e27b156342d35d62]
+ctx = "setting search words"
+src = "update, upgrade, new version, release, preview, beta, auto update"
+tgt = "обновление, апгрейд, новая версия, релиз, предварительная, бета, автообновление"
+draft = "machine"
+
+[msg.e27bc6b18af85352]
+src = "Raw logs have no timestamps: they keep the bytes exactly as received."
+tgt = "У необработанных журналов нет меток времени: они хранят байты в точности как получены."
+draft = "machine"
+
 [msg.e335ea78c6acc403]
 src = "Cancel"
 tgt = "Отмена"
+draft = "machine"
+
+[msg.e46416a147a6b779]
+src = "environment: letters, digits, spaces, - _ and . only"
+tgt = "среда: только буквы, цифры, пробелы, - _ и ."
+draft = "machine"
+
+[msg.e4915a904c1bc39d]
+src = "Looking for serial ports…"
+tgt = "Поиск последовательных портов…"
+draft = "machine"
+
+[msg.e4cd293d06b1be67]
+ctx = "placeholder"
+src = "off"
+tgt = "выкл."
 draft = "machine"
 
 [msg.e50806845ee9c1ca]
@@ -374,9 +2626,30 @@ tgt_few = "Вы собираетесь вставить {n} строки в об
 tgt_many = "Вы собираетесь вставить {n} строк в оболочку ADMIN (права администратора)."
 draft = "machine"
 
+[msg.e50b7483ad39cc42]
+src = "Sent to the server when the session opens. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
+tgt = "Отправляется на сервер при открытии сессии. Выберите vt100 для старого сетевого оборудования, которое печатает лишние символы. MyXterm по-прежнему ведёт себя как xterm. Действует при следующем открытии сессии."
+draft = "machine"
+
+[msg.e5349e806e1a1cfd]
+src = "Compression"
+tgt = "Сжатие"
+draft = "machine"
+
+[msg.e5c5cf2b81cd4f9c]
+src = "always on for PROD on a direct connection"
+tgt = "всегда включено для PROD при прямом подключении"
+draft = "machine"
+
 [msg.e5ed754215d60afa]
 src = "Close “{name}”?"
 tgt = "Закрыть «{name}»?"
+draft = "machine"
+
+[msg.e6160319a257cd6d]
+ctx = "session editor"
+src = "Off"
+tgt = "Выкл."
 draft = "machine"
 
 [msg.e658341e426d01f4]
@@ -384,14 +2657,149 @@ src = "Press again to control"
 tgt = "Нажмите ещё раз для управления"
 draft = "machine"
 
+[msg.e708ec1b5f661ec2]
+src = "Connect timeout (s)"
+tgt = "Тайм-аут подключения (с)"
+draft = "machine"
+
 [msg.e71357fc71985178]
 src = "{plate} · {tab} to Close, then {enter} · {esc} cancels"
 tgt = "{plate} · {tab} — к кнопке «Закрыть», затем {enter} · {esc} — отмена"
 draft = "machine"
 
+[msg.e79382099985ebca]
+src = "The text editor that F4 (Edit) in the Files panel opens remote files in: a command, with {file} where the file goes (else it is added at the end), run without a shell. Empty: the default text editor (open -t) on macOS, Notepad on Windows, the plain-text editor on Linux. Programs that open files by type (open, xdg-open, start) are refused."
+tgt = "Текстовый редактор, в котором F4 («Правка») в панели «Файлы» открывает удалённые файлы: команда, где {file} — место для файла (иначе он добавляется в конец), запускается без оболочки. Пусто: текстовый редактор по умолчанию (open -t) в macOS, «Блокнот» в Windows, простой текстовый редактор в Linux. Программы, открывающие файлы по типу (open, xdg-open, start), отклоняются."
+draft = "machine"
+
+[msg.e7b4122ebd07e090]
+ctx = "setting search words"
+src = "vnc, remote desktop, screen sharing, tigervnc, built-in, embedded, tab"
+tgt = "vnc, удалённый рабочий стол, общий экран, tigervnc, встроенный, вкладка"
+draft = "machine"
+
+[msg.e80a15b2635e3291]
+src = "SSH that survives roaming and sleep (needs mosh on both ends)."
+tgt = "SSH, переживающий роуминг и спящий режим (mosh нужен на обоих концах)."
+draft = "machine"
+
+[msg.e8baa20d0f83527f]
+ctx = "settings section"
+src = "Updates"
+tgt = "Обновления"
+draft = "machine"
+
+[msg.e8c283b2fc2491da]
+src = "Format"
+tgt = "Формат"
+draft = "machine"
+
+[msg.e8db6e22272fb720]
+src = "Write what every new terminal pane receives to a file. Pane → Start or stop logging works any time."
+tgt = "Записывать в файл всё, что получает каждая новая панель терминала. «Панель» → «Начать или остановить журналирование» работает в любой момент."
+draft = "machine"
+
+[msg.e8ed740980a48a08]
+src = "Your own environments beside PROD, STG and LAB: a name and a colour. Production-like ones get every PROD guard. Edited below."
+tgt = "Ваши собственные среды рядом с PROD, STG и LAB: имя и цвет. Среды, похожие на боевые, получают все защиты PROD. Редактируются ниже."
+draft = "machine"
+
+[msg.ea8f2f6091841e87]
+ctx = "setting search words"
+src = "plus, +, new tab, tab strip, button, default, open, saved session"
+tgt = "плюс, +, новая вкладка, панель вкладок, кнопка, по умолчанию, открыть, сохранённая сессия"
+draft = "machine"
+
+[msg.ea965a2c98524c96]
+src = "proxy host is required"
+tgt = "нужен хост прокси"
+draft = "machine"
+
+[msg.eac67cb3d46635af]
+src = """Proxy sign-in isn't encrypted: the credential must list the proxy host exactly and be marked "May be sent unencrypted" in Credentials. Never used for PROD sessions."""
+tgt = "Вход через прокси не шифруется: в учётных данных должен быть точно указан хост прокси и отмечено «Можно отправлять без шифрования» в «Учётных данных». Никогда не используется для сессий PROD."
+draft = "machine"
+
+[msg.eaccbcf7886ed39f]
+src = "Text you select with the mouse in a terminal goes to the clipboard as soon as you release the button, as in PuTTY. It replaces what the clipboard held. Off: copy with ⌘C (Ctrl+Shift+C on Windows and Linux)."
+tgt = "Текст, выделенный мышью в терминале, попадает в буфер обмена, как только вы отпускаете кнопку, как в PuTTY. Он заменяет то, что было в буфере. Выкл.: копируйте через ⌘C (Ctrl+Shift+C в Windows и Linux)."
+draft = "machine"
+
+[msg.eaec822438fdfe47]
+src = "New file after"
+tgt = "Новый файл после"
+draft = "machine"
+
+[msg.eb2291968f574d0e]
+src = "Option+key sends ESC and the key (Option+B: ESC b, word back in a shell), as the remote program expects, instead of the character the layout gives (∫). Choose one side to keep the other for characters like @ or €. Off by default."
+tgt = "Option+клавиша отправляет ESC и клавишу (Option+B: ESC b, слово назад в оболочке), как ожидает удалённая программа, вместо символа, который даёт раскладка (∫). Выберите одну сторону, чтобы другая оставалась для символов вроде @ или €. По умолчанию выключено."
+draft = "machine"
+
+[msg.ebb45dc7f14c4c50]
+src = "Reopens the tabs you had open, without connecting: each waits for Connect. Remembers open tabs, including unsaved hosts and folders, in last-session.toml; turning this off deletes it."
+tgt = "Заново открывает вкладки, которые были открыты, без подключения: каждая ждёт «Подключиться». Открытые вкладки, включая несохранённые хосты и папки, запоминаются в last-session.toml; при выключении файл удаляется."
+draft = "machine"
+
+[msg.ebc3547744518729]
+src = "Right click"
+tgt = "Правый клик"
+draft = "machine"
+
 [msg.ebfaf465ad949031]
 src = "System ({language})"
 tgt = "Как в системе ({language})"
+draft = "machine"
+
+[msg.ec134bdd26ee215a]
+src = "WSL distributions open with wsl.exe -d <name>; their start directory is ~ or an absolute Linux path."
+tgt = "Дистрибутивы WSL открываются через wsl.exe -d <имя>; их начальный каталог — ~ или абсолютный путь Linux."
+draft = "machine"
+
+[msg.eca4f619a3aad2e9]
+src = "Interface size"
+tgt = "Размер интерфейса"
+draft = "machine"
+
+[msg.ecb17d3b6e25a426]
+ctx = "keyboard hint after the keys"
+src = "connect"
+tgt = "подключиться"
+draft = "machine"
+
+[msg.ed97637f7a66ee5b]
+src = "with an EtM MAC and no strict key exchange, open to the Terrapin attack"
+tgt = "с MAC типа EtM и без строгого обмена ключами, уязвимо к атаке Terrapin"
+draft = "machine"
+
+[msg.edfddc3a7c5f1e4f]
+src = "defaults to user@host"
+tgt = "по умолчанию user@host"
+draft = "machine"
+
+[msg.eef070005ef090b3]
+src = "Proxy host"
+tgt = "Хост прокси"
+draft = "machine"
+
+[msg.eef75acbfe1eb11b]
+src = "proxy.example or 192.0.2.1"
+tgt = "proxy.example или 192.0.2.1"
+draft = "machine"
+
+[msg.ef2c9dfc42485db4]
+src = "Direct"
+tgt = "Напрямую"
+draft = "machine"
+
+[msg.ef425a612a29ad02]
+ctx = "setting search words"
+src = "log, time, timestamp, date, utc, iso"
+tgt = "журнал, время, метка времени, дата, utc, iso"
+draft = "machine"
+
+[msg.ef53286105f426ce]
+src = "Check for updates"
+tgt = "Проверять обновления"
 draft = "machine"
 
 [msg.f12ac9b2c27ff7a7]
@@ -402,12 +2810,63 @@ tgt_few = "Завершатся {n} удалённые сессии вместе
 tgt_many = "Завершатся {n} удалённых сессий вместе со всем, что в них ещё выполняется. Вкладка останется открытой, с выводом и кнопкой Reconnect:"
 draft = "machine"
 
+[msg.f1d1002b307a3943]
+ctx = "tab width"
+src = "Normal"
+tgt = "Обычная"
+draft = "machine"
+
+[msg.f2ffda8a8b029796]
+src = "Timestamp each line"
+tgt = "Метка времени в каждой строке"
+draft = "machine"
+
+[msg.f30ef2e1a56f715b]
+src = "Plain-text terminal for legacy devices. Unencrypted."
+tgt = "Текстовый терминал для устаревших устройств. Без шифрования."
+draft = "machine"
+
+[msg.f311962a4a46faae]
+src = "via {name} ({mark})"
+tgt = "через {name} ({mark})"
+draft = "machine"
+
+[msg.f34741e21aada1e9]
+src = "Local time"
+tgt = "Местное время"
+draft = "machine"
+
+[msg.f3e6d225426554ed]
+src = "Network"
+tgt = "Сеть"
+draft = "machine"
+
+[msg.f411f3c9fe883922]
+src = "Trusted X11"
+tgt = "Доверенный X11"
+draft = "machine"
+
 [msg.f5128671251ab40d]
 src_one = "and {n} more"
 src_other = "and {n} more"
 tgt_one = "и ещё {n}"
 tgt_few = "и ещё {n}"
 tgt_many = "и ещё {n}"
+draft = "machine"
+
+[msg.f518ada4c0767018]
+src = "Off unless a device offers nothing newer. They are weaker than the defaults, so turn on only what the device needs. Offered after every modern algorithm, for this host only (never a jump host), never turned on by themselves; the connection strip shows when they are allowed and when they are in use. 3DES is not offered."
+tgt = "Выключено, пока устройство не предложит ничего новее. Они слабее значений по умолчанию, поэтому включайте только то, что нужно устройству. Предлагаются после всех современных алгоритмов, только для этого хоста (никогда для промежуточного), сами никогда не включаются; полоса подключения показывает, когда они разрешены и когда используются. 3DES не предлагается."
+draft = "machine"
+
+[msg.f565d5572a4ca673]
+src = "Type the password"
+tgt = "Ввести пароль"
+draft = "machine"
+
+[msg.f58d2294d3871573]
+src = "Through SSH: a local forward to this host's port, then the client connects to 127.0.0.1. Keys or agent only."
+tgt = "Через SSH: локальная переадресация на порт этого хоста, затем клиент подключается к 127.0.0.1. Только ключи или агент."
 draft = "machine"
 
 [msg.f605631b7f2866a9]
@@ -424,12 +2883,132 @@ tgt_few = "Закрыть «{name}» и ещё {n} хоста ({env})?"
 tgt_many = "Закрыть «{name}» и ещё {n} хостов ({env})?"
 draft = "machine"
 
+[msg.f6747a5e7f64680d]
+src = "Couldn't forget: {e}"
+tgt = "Не удалось забыть: {e}"
+draft = "machine"
+
+[msg.f6c1cf700af63fe7]
+src = "SHA-1 key exchange (group14-sha1, group-exchange-sha1)"
+tgt = "Обмен ключами SHA-1 (group14-sha1, group-exchange-sha1)"
+draft = "machine"
+
+[msg.f759637aa96148d6]
+src = "Logging"
+tgt = "Журналирование"
+draft = "machine"
+
+[msg.f7657787ac9e35db]
+src = "Close"
+tgt = "Закрыть"
+draft = "machine"
+
 [msg.f7d05a2656723ab0]
 src = "{key} paste off in PROD:"
 tgt = "Вставка {key} в PROD выкл.:"
 draft = "machine"
 
+[msg.f84db318fcf639c3]
+src = "SHA-1 is broken for signatures; use only for equipment that offers nothing newer"
+tgt = "SHA-1 ненадёжен для подписей; используйте только для оборудования, которое не предлагает ничего новее"
+draft = "machine"
+
+[msg.f8bd69ebc80cc9cc]
+src = "Tunnel through a saved SSH session…"
+tgt = "Туннель через сохранённую сессию SSH…"
+draft = "machine"
+
+[msg.f9d595185cee631d]
+ctx = "setting search words"
+src = "reopen, startup, tabs, resume, session restore"
+tgt = "открыть заново, запуск, вкладки, продолжить, восстановление сессии"
+draft = "machine"
+
+[msg.f9fbafc1e0966a98]
+src = "A shell on this computer."
+tgt = "Оболочка на этом компьютере."
+draft = "machine"
+
+[msg.fa076cd4618fd8ed]
+src = "Rotation never splits a line: a file ends at the first line end after the size."
+tgt = "Ротация никогда не разрезает строку: файл заканчивается на первом конце строки после этого размера."
+draft = "machine"
+
+[msg.fa92d8428b6f7d0d]
+src = "terminal type: type a name such as xterm-256color, or pick one"
+tgt = "тип терминала: введите имя, например xterm-256color, или выберите из списка"
+draft = "machine"
+
+[msg.faf6958159147eee]
+src = "Off: the system ssh in the terminal. Windows OpenSSH can't share the connection, so Files signs in again."
+tgt = "Выкл.: системный ssh в терминале. Windows OpenSSH не умеет делить соединение, поэтому «Файлы» входят заново."
+draft = "machine"
+
+[msg.fb1f35a050bac472]
+ctx = "session editor"
+src = "Never"
+tgt = "Никогда"
+draft = "machine"
+
+[msg.fb6fdcd7c8fac30a]
+src = "proxy port"
+tgt = "порт прокси"
+draft = "machine"
+
+[msg.fb7e987bd6eb6520]
+ctx = "field named in an error"
+src = "keepalive"
+tgt = "проверка связи"
+draft = "machine"
+
+[msg.fb8278f8243573df]
+src = "Ctrl+V pastes"
+tgt = "Ctrl+V вставляет"
+draft = "machine"
+
+[msg.fb87d43abac3c428]
+src = "log folder: use a full path, ~/…, or a folder inside the app log folder"
+tgt = "папка журналов: полный путь, ~/… или папка внутри папки журналов приложения"
+draft = "machine"
+
+[msg.fcb7f605b08c5913]
+src = "Use MyXterm's SSH engine (instead of system ssh)"
+tgt = "Использовать движок SSH MyXterm (вместо системного ssh)"
+draft = "machine"
+
+[msg.fce009cd3ebb40a1]
+src = "your key signs with SHA-1 for servers that accept nothing else"
+tgt = "ваш ключ подписывает SHA-1 для серверов, которые не принимают ничего другого"
+draft = "machine"
+
+[msg.fd440062937db7fa]
+ctx = "setting search words"
+src = "rdp, remote desktop, windows, windows app, embedded, built-in, mstsc, tab"
+tgt = "rdp, удалённый рабочий стол, windows, windows app, встроенный, mstsc, вкладка"
+draft = "machine"
+
+[msg.fea89381c9b89648]
+src = "VNC viewer program"
+tgt = "Программа просмотра VNC"
+draft = "machine"
+
 [msg.fec466b3632642b5]
 src = "Mouse paste is off in PROD sessions:"
 tgt = "Вставка мышью в сессиях PROD отключена:"
+draft = "machine"
+
+[msg.feee394ebe21c0bd]
+ctx = "settings section"
+src = "Workspaces"
+tgt = "Рабочие пространства"
+draft = "machine"
+
+[msg.ff557a01ced7866f]
+src = "Presets"
+tgt = "Пресеты"
+draft = "machine"
+
+[msg.ff83d18d815b44c0]
+src = "ProxyJump, in order"
+tgt = "ProxyJump, по порядку"
 draft = "machine"
