@@ -7736,7 +7736,7 @@ draft = "machine"
 
 [msg.fec466b3632642b5]
 src = "Mouse paste is off in PROD sessions:"
-tgt = "Вставляння мишею вимкнено в сесіях PROD:"
+tgt = "Вставка мишею вимкнена в PROD:"
 draft = "machine"
 
 [msg.feee394ebe21c0bd]
