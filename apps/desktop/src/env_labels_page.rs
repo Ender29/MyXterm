@@ -539,7 +539,7 @@ impl Workspace {
                         .child(
                             div()
                                 .text_color(c(color::TEXT_SECONDARY))
-                                .child("Production-like"),
+                                .child(tr!("Production-like")),
                         ),
                 )
                 .child(
