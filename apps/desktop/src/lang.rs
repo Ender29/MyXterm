@@ -187,13 +187,42 @@ mod tests {
     fn the_language_row_needs_two_languages() {
         assert!(!row_shown(info(&[], &[])));
         assert!(row_shown(info(&[Lang::Ru], &[])));
-        // The catalogs built into this binary: today no language is offered, so no row.
+        // The catalogs built into this binary: since 0.1.4 the seven drafts are offered, so the row is shown.
         assert_eq!(
             row_shown(myxterm_l10n::catalog),
             Lang::SHIPPED[1..]
                 .iter()
                 .any(|l| myxterm_l10n::catalog(*l).offered)
         );
+        assert!(row_shown(myxterm_l10n::catalog));
+    }
+
+    /// APP-111 0.1.4: with the built-in catalogs the row offers System, English and the seven drafts, each by its own
+    /// name; an OS language that is only a draft does not change what System resolves to.
+    #[test]
+    fn the_built_in_row_offers_all_eight_languages() {
+        let os = vec!["ru-RU".to_string()];
+        let c = choices(&os, myxterm_l10n::catalog);
+        assert_eq!(c.len(), 9);
+        assert_eq!(c[0].label, "System (English)");
+        let codes: Vec<&str> = c.iter().map(|c| c.code).collect();
+        assert_eq!(
+            codes,
+            ["", "en", "de", "es", "fr", "pt-BR", "ru", "uk", "zh-CN"]
+        );
+        for (c, name) in c[2..].iter().zip([
+            "Deutsch",
+            "Español",
+            "Français",
+            "Português (Brasil)",
+            "Русский",
+            "Українська",
+            "简体中文",
+        ]) {
+            assert!(c.label.starts_with(name), "{}", c.label);
+        }
+        // English output of the English UI: the Language row's own text is unchanged.
+        assert_eq!(tr!("Language"), "Language");
     }
 
     #[test]

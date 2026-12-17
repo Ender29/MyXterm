@@ -228,6 +228,29 @@ mod tests {
         assert_eq!(choose(None, "", &[], info(&offered, &offered)), Lang::En);
     }
 
+    /// APP-111, 0.1.4: the seven drafts are offered, none is reviewed. The OS language never selects one; only an
+    /// explicit Settings choice does; English stays English. Uses the catalogs built into this binary.
+    #[test]
+    fn built_in_drafts_are_offered_but_opt_in() {
+        for l in Lang::SHIPPED.into_iter().filter(|l| *l != Lang::En) {
+            let i = catalog(l);
+            assert!(i.offered, "{l:?} is offered");
+            assert!(!i.approved, "{l:?} is not reviewed yet");
+            // The OS asking for it does not switch (M13) ...
+            assert_eq!(
+                choose(None, "", &os(&[l.code()]), catalog),
+                Lang::En,
+                "{l:?}"
+            );
+            // ... the explicit setting does.
+            assert_eq!(choose(None, l.code(), &os(&["en-US"]), catalog), l, "{l:?}");
+        }
+        assert_eq!(choose(None, "", &os(&["ru-RU"]), catalog), Lang::En);
+        assert_eq!(choose(None, "ru", &os(&["ru-RU"]), catalog), Lang::Ru);
+        assert_eq!(choose(None, "", &[], catalog), Lang::En);
+        assert_eq!(choose(None, "en", &os(&["ru"]), catalog), Lang::En);
+    }
+
     #[test]
     fn the_pseudo_locale_is_never_chosen() {
         let all = Lang::SHIPPED;

@@ -9,7 +9,7 @@ into the app as static tables (`crates/l10n/build.rs`). Design: `docs/design/UI_
 | `app/<code>.toml` | One language: only the translated messages. A message without an entry shows English. |
 | `migrated.txt` | The source files whose UI text is translatable; `cargo xtask l10n audit` keeps them that way. |
 
-Languages: `de`, `es`, `fr`, `pt-BR`, `ru`, `uk`, `zh-CN`.
+Languages: `de`, `es`, `fr`, `pt-BR`, `ru`, `uk`, `zh-CN` (all offered in 0.1.4 as machine drafts; none reviewed).
 
 ## What stays as it is in every language
 

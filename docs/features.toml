@@ -3012,11 +3012,18 @@ id = "APP-111"
 name = "UI localisation: externalised strings, English default, community translations, locale-aware dates/numbers, RTL-safe chrome"
 area = "app"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "none"
 source = "Royal TSX multi-language support (royalapps.com/ts/mac/features-all); UI_REVIEW_R1 open item 'which languages ship'"
-notes = "Terminal content, hostnames and commands are never translated; externalising strings early avoids a retrofit; which languages ship is an open decision."
+notes = "0.1.4: machine drafts in ru, de, es, fr, pt-BR, uk and zh-CN are offered in Settings > Language (explicit choice only; never follows the OS until a native reader approves); workspace chrome, Settings, session editor and safety cards are converted, remaining surfaces still English; no native review yet; number and date formats stay English. Terminal content, hostnames and commands are never translated; externalising strings early avoids a retrofit; which languages ship is an open decision."
+acceptance = '''
+- Settings > Appearance > Language offers System, English and the seven machine-translated languages, each by its own name; a change applies at the next start.
+- An unreviewed language is never chosen from the operating system's language; only the explicit setting selects it.
+- Unreviewed safety text on a modal shows the English original under the draft; on the identity strip and on buttons English shows.
+- With English selected the interface output is unchanged.
+- Remaining (not met): every surface converted, native review per language, number and date formats, zh-CN Han line-breaking and IME checks.
+'''
 
 [[feature]]
 id = "APP-112"
