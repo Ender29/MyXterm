@@ -570,6 +570,8 @@ pub struct Workspace {
     /// "New tab button" (issue #356): what a click on "+" opens, and the saved session for `PlusOpens::Saved`.
     plus_opens: crate::app_settings::PlusOpens,
     plus_session: Option<String>,
+    /// Settings › Workspaces › Tab width (issue #358).
+    tab_width: crate::app_settings::TabWidth,
     /// Settings › Remote desktop › VNC viewer program (issue #362): its field, made when Settings opens.
     vnc_viewer_input: Option<Entity<TextInput>>,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
@@ -941,6 +943,7 @@ impl Workspace {
             },
             plus_opens: settings.plus_opens,
             plus_session: settings.plus_session.clone(),
+            tab_width: settings.tab_width,
             vnc_viewer_input: {
                 // Only a path that passes the checks is used (Fable M10); one that no longer does is refused at launch.
                 if crate::remote_desktop::check_viewer(
@@ -4086,6 +4089,7 @@ impl Workspace {
             .when(!self.sidebar_open, |d| d.pl(px(self.top_inset().max(4.0))));
         // APP_REVIEW_R1 #6: when the tabs don't fit at their minimum width, draw the ones that do (always the active
         // tab and Hosts) and a trailing "N open" button that lists them all.
+        let size = crate::tab_overflow::tab_size(self.tab_width);
         let order: Vec<usize> = {
             use crate::tab_overflow as ov;
             let side = if self.sidebar_open {
@@ -4105,7 +4109,7 @@ impl Workspace {
                 + ov::NEW_TAB_W
                 + ov::PLUS_MENU_W
                 + self.tab_bar_tail_w(window);
-            ov::plan(n_tabs, home, self.active, avail, fixed)
+            ov::plan(n_tabs, home, self.active, avail, fixed, size.min)
                 .unwrap_or_else(|| (0..n_tabs).collect())
         };
         let open_tabs = self.tabs.iter().filter(|t| !matches!(t, Tab::Home)).count();
@@ -4139,9 +4143,17 @@ impl Workspace {
                 }
                 // A renamed tab's tooltip keeps the real name (TAB_MENU_R1 M7).
                 Tab::Terminal(t) if custom.is_some() => (1, Some(self.tab_tooltip(t, cx))),
-                _ if custom.is_some() => (1, Some(self.tab_title(tab, cx))),
-                _ => (1, None),
+                // The full name of a tab too narrow for it (issue #358).
+                _ => (1, Some(self.tab_title(tab, cx))),
             };
+            // Compact tabs show PROD as a dot: the tooltip says it in words (issue #358).
+            let tooltip = tooltip.map(|t| {
+                if size.dot && prod {
+                    format!("{t}\n{}", env_label(env.as_deref().unwrap_or_default()))
+                } else {
+                    t
+                }
+            });
             // The menu is about this tab (it may not be the active one): show it (TAB_MENU_R1 M8).
             // (The strip menu is about no tab, so nothing is marked for it.)
             let targeted = matches!(self.menu.as_ref().map(|m| &m.target), Some(MenuTarget::Tab(k)) if *k == key);
@@ -4154,6 +4166,7 @@ impl Workspace {
             let is_renaming = renaming.is_some();
             let custom_title_for_drag = custom.clone().unwrap_or_else(|| self.tab_title(tab, cx));
             let mut t = focusable(div().id(("tab", i)))
+                .debug_selector(move || format!("tab-pill-{i}"))
                 .group(group.clone())
                 .relative()
                 .h(px(28.0))
@@ -4295,8 +4308,8 @@ impl Workspace {
                     }))
                     .child(icon("close", 12.0, color::TEXT_TERTIARY));
                 t = t
-                    .w(px(180.0))
-                    .min_w(px(96.0))
+                    .w(px(size.max))
+                    .min_w(px(size.min))
                     .flex_shrink(1.0)
                     .when(is_renaming, |d| d.min_w(px(180.0)).flex_none())
                     .pl(px(12.0))
@@ -4355,7 +4368,20 @@ impl Workspace {
                     })
                     // R3 T6: the pane count is a quiet chip, not "+1" in the title (that read as unread count).
                     .when(panes > 1, |d| d.child(count_chip(panes)))
-                    .when(prod, |d| d.child(plate("PROD".into(), color::PROD, false)))
+                    .when(prod && !size.dot, |d| {
+                        d.child(plate("PROD".into(), color::PROD, false))
+                    })
+                    // Tab width Compact (issue #358): the label is a dot; the band and the identity strip stay.
+                    .when(prod && size.dot, |d| {
+                        d.child(
+                            div()
+                                .debug_selector(move || format!("tab-prod-dot-{i}"))
+                                .size(px(8.0))
+                                .flex_none()
+                                .rounded_full()
+                                .bg(c(color::PROD)),
+                        )
+                    })
                     .when(exited, |d| {
                         d.child(icon("disconnected", 14.0, color::TEXT_TERTIARY))
                     })
@@ -7008,6 +7034,7 @@ impl Workspace {
             plus_opens: self.plus_opens,
             plus_session: self.plus_session.clone(),
             vnc_viewer: crate::remote_desktop::vnc_viewer(),
+            tab_width: self.tab_width,
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));
@@ -9647,11 +9674,12 @@ mod tests {
                 code(include_str!("terminal_view.rs")),
                 "crate::workspace::env_plate(\"prod\", true)",
             ),
-            // The tab's PROD plate was tinted before ENV_COLOUR_R1 and stays exactly as it was.
+            // The tab's PROD plate was tinted before ENV_COLOUR_R1 and stays exactly as it was; only Tab width Compact
+            // (issue #358, the owner's option) draws it as a dot instead.
             (
                 "tab",
                 code(include_str!("workspace.rs")),
-                ".when(prod, |d| d.child(plate(\"PROD\".into(), color::PROD, false)))",
+                ".when(prod && !size.dot, |d| {\n                        d.child(plate(\"PROD\".into(), color::PROD, false))\n                    })",
             ),
             // Palette rows: filled for PROD (Enter would connect there).
             (
@@ -11644,5 +11672,53 @@ mod plus_ui_tests {
         let (palette, _, info) = click(&ws, cx, PlusOpens::Saved, None);
         assert!(palette);
         assert!(info.is_some_and(|i| i.contains("No saved session is chosen")));
+    }
+}
+
+/// Issue #358: Settings › Tab width sizes the tabs, and Compact draws a PROD tab's label as a dot.
+#[cfg(test)]
+mod tab_width_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use crate::app_settings::TabWidth;
+    use gpui::{Modifiers, TestAppContext};
+    use myxterm_sessions::workspaces::{SavedPane, SavedTab};
+
+    #[test]
+    fn tab_width_sizes_tabs_and_compact_shows_prod_as_a_dot() {
+        in_profile("workspace::tab_width_ui_tests::tab_width");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by tab_width_sizes_tabs_and_compact_shows_prod_as_a_dot"]
+    fn tab_width(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 1);
+        // A PROD session's tab, waiting for Connect (nothing is started). The session is no longer saved, so the
+        // environment it was saved with counts.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.wsp.closed.push(SavedTab {
+                panes: vec![SavedPane::session("gone-id", "db-primary", Some("prod"))],
+                ..SavedTab::default()
+            });
+            ws.reopen_closed_tab(window, cx);
+        });
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+        let i = ws.read_with(cx, |ws, _| ws.tabs.len() - 1);
+        // debug_bounds takes a 'static selector (a test leaks two short strings).
+        let pill: &'static str = Box::leak(format!("tab-pill-{i}").into_boxed_str());
+        let dot: &'static str = Box::leak(format!("tab-prod-dot-{i}").into_boxed_str());
+        let mut widths = Vec::new();
+        for w in TabWidth::ALL {
+            ws.update(cx, |ws, cx| {
+                ws.tab_width = w;
+                cx.notify();
+            });
+            cx.run_until_parked();
+            let b = cx.debug_bounds(pill).expect("the tab");
+            widths.push(f32::from(b.size.width));
+            let has_dot = cx.debug_bounds(dot).is_some();
+            assert_eq!(has_dot, w == TabWidth::Compact, "{w:?}");
+        }
+        assert_eq!(widths, [140.0, 180.0, 300.0]);
     }
 }

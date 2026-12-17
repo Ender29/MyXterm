@@ -24,6 +24,10 @@ const MOUSE_PASTE_LABELS: [&str; crate::app_settings::MousePaste::ALL.len()] = [
     "Right: copy or paste",
 ];
 
+/// The "Tab width" choices, in [`crate::app_settings::TabWidth::ALL`] order (checked when compiling).
+const TAB_WIDTH_LABELS: [&str; crate::app_settings::TabWidth::ALL.len()] =
+    ["Compact", "Normal", "Wide"];
+
 /// The "New tab button (+)" choices, in [`crate::app_settings::PlusOpens::ALL`] order (checked when compiling).
 const PLUS_OPENS_LABELS: [&str; crate::app_settings::PlusOpens::ALL.len()] = [
     "Local terminal",
@@ -42,7 +46,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 43] = [
+pub(crate) const SETTINGS: [SettingDef; 44] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -548,6 +552,25 @@ pub(crate) const SETTINGS: [SettingDef; 43] = [
         ],
         needs: Needs::Now,
     },
+    // Issue #358.
+    SettingDef {
+        id: "tab_width",
+        section: "Workspaces",
+        label: "Tab width",
+        help: "How wide a tab in the strip can be. Wide fits long session names; Compact fits more tabs and shows the PROD label as a coloured dot (the tab\u{2019}s PROD colour and the identity strip above the terminal stay as they are). Hover a tab for its full name.",
+        synonyms: &[
+            "tab",
+            "width",
+            "narrow",
+            "wide",
+            "compact",
+            "long names",
+            "dot",
+            "label",
+            "environment",
+        ],
+        needs: Needs::Now,
+    },
     // WS-001 / SESS-102 (WORKSPACES_R1): PROD never connects by itself; that is not a setting.
     SettingDef {
         id: "restore_last_session",
@@ -771,6 +794,7 @@ impl Workspace {
             "rdp_clipboard" => self.rdp_clipboard != d.rdp_clipboard,
             "restore_last_session" => self.restore_last != d.restore_last_session,
             "plus_opens" => self.plus_opens != d.plus_opens || self.plus_session != d.plus_session,
+            "tab_width" => self.tab_width != d.tab_width,
             "option_as_meta" => self.option_as_meta != d.option_as_meta,
             "connect_restored" => self.connect_restored != d.connect_restored,
             "open_many_cold" => self.open_many_cold != d.open_many_cold,
@@ -851,6 +875,7 @@ impl Workspace {
                 self.plus_opens = d.plus_opens;
                 self.plus_session = d.plus_session;
             }
+            "tab_width" => self.tab_width = d.tab_width,
             "log_sessions" => self.log_settings.enabled = d.logging.enabled,
             "log_folder" | "log_template" => {
                 let folder = id == "log_folder";
@@ -1309,6 +1334,22 @@ impl Workspace {
                 .plus_opens_control(locked.is_none(), cx)
                 .into_any_element(),
             "vnc_viewer" => self.vnc_viewer_control(locked.is_none(), cx),
+            "tab_width" => {
+                use crate::app_settings::TabWidth;
+                let choice = TabWidth::ALL
+                    .iter()
+                    .position(|w| *w == self.tab_width)
+                    .unwrap_or(1);
+                self.segments(
+                    "set-tab-width",
+                    &TAB_WIDTH_LABELS,
+                    choice,
+                    locked.is_none(),
+                    cx,
+                    |ws, i| ws.tab_width = TabWidth::ALL.get(i).copied().unwrap_or_default(),
+                )
+                .into_any_element()
+            }
             "recent" => div()
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(format!("{} saved", self.recent.len()))
@@ -1972,7 +2013,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 43] = [
+const SETTING_RESET_IDS: [&str; 44] = [
     "reset-theme",
     "reset-pin",
     "reset-labels",
@@ -2010,6 +2051,7 @@ const SETTING_RESET_IDS: [&str; 43] = [
     "reset-vnc-viewer",
     "reset-rdp-clipboard",
     "reset-plus",
+    "reset-tab-width",
     "reset-restore-last",
     "reset-connect-restored",
     "reset-open-cold",

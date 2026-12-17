@@ -105,7 +105,7 @@ pub(super) struct WsState {
     last_task: Option<gpui::Task<()>>,
     last_written: Option<String>,
     /// Tabs closed in this window, newest last (Reopen closed tab, at most `tab_menu::CLOSED_MAX`).
-    closed: Vec<SavedTab>,
+    pub(super) closed: Vec<SavedTab>,
 }
 
 impl WsState {

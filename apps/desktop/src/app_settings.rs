@@ -59,6 +59,21 @@ impl PlusOpens {
     ];
 }
 
+/// How wide a tab in the strip can be (issue #358). Compact also shows the PROD label as a coloured dot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum TabWidth {
+    Compact,
+    /// As before: up to 180 px.
+    #[default]
+    Normal,
+    Wide,
+}
+
+impl TabWidth {
+    pub const ALL: [TabWidth; 3] = [TabWidth::Compact, TabWidth::Normal, TabWidth::Wide];
+}
+
 fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }
@@ -311,6 +326,9 @@ pub struct Settings {
     /// The saved session "+" opens with [`PlusOpens::Saved`] (its id; no secrets).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plus_session: Option<String>,
+    /// "Tab width" (issue #358). Normal by default.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub tab_width: TabWidth,
 }
 
 fn is_auto_scheme(s: &TerminalScheme) -> bool {
@@ -536,6 +554,7 @@ impl Default for Settings {
             plus_opens: PlusOpens::Local,
             plus_session: None,
             vnc_viewer: String::new(),
+            tab_width: TabWidth::Normal,
         }
     }
 }
@@ -940,6 +959,25 @@ mod tests {
         assert!(back.contains("ctrl_c_copies = true"), "{back}");
         let again: Settings = toml::from_str(&back).expect("parse");
         assert!(again.ctrl_c_copies && again.ctrl_v_pastes);
+    }
+
+    /// Issue #358: tabs are Normal width unless chosen, the choice round-trips, and an unknown value falls back alone.
+    #[test]
+    fn tab_width_is_normal_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert_eq!(d.tab_width, TabWidth::Normal);
+        assert!(!toml::to_string(&d).expect("write").contains("tab_width"));
+        for (text, want) in [("compact", TabWidth::Compact), ("wide", TabWidth::Wide)] {
+            let s: Settings = toml::from_str(&format!("tab_width = \"{text}\"")).expect(text);
+            assert_eq!(s.tab_width, want);
+            let back = toml::to_string(&s).expect("write");
+            assert!(back.contains(&format!("tab_width = \"{text}\"")), "{back}");
+        }
+        let table: toml::Table =
+            toml::from_str("tab_width = \"huge\"\ntheme = \"light\"").expect("t");
+        let (read, bad) = lenient(&table);
+        assert_eq!(read.tab_width, TabWidth::Normal);
+        assert_eq!(bad, vec!["tab_width".to_string()]);
     }
 
     /// Issue #362: the VNC viewer program is empty by default, not written while empty, and round-trips.
