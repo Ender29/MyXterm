@@ -12,6 +12,32 @@ offered = false
 # follows the OS language (M13). Set only by the maintainer (CODEOWNERS; the fork check refuses it).
 approved_by = ""
 
+[msg.0014973858c370ec]
+src = "/path/on/device or flash:/image.bin"
+tgt = "/путь/на/устройстве или flash:/image.bin"
+draft = "machine"
+
+[msg.00797a44596b5953]
+src = "Saving the new secret of “{label}” in the {store}…"
+tgt = "Сохранение нового секрета «{label}» в {store}…"
+draft = "machine"
+
+[msg.00cea2b9edaf3ff6]
+src = "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: cancel this connection"
+tgt = "Enter: войти · Tab: флажок, Пробел отмечает его · Esc: отменить это подключение"
+draft = "machine"
+
+[msg.00e058a2e3212026]
+ctx = "files toolbar"
+src = "Refresh"
+tgt = "Обновить"
+draft = "machine"
+
+[msg.0118db173bbc0d97]
+src = "Transfers are verified with SHA-256 (click for size + date only)"
+tgt = "Передачи проверяются по SHA-256 (нажмите, чтобы проверять только размер и дату)"
+draft = "machine"
+
 [msg.0144c37410235d58]
 src = "Add named logins in Shell > Credentials. Secrets stay in the system store."
 tgt = "Добавьте именованные логины в разделе «Оболочка» > «Учётные данные». Секреты хранятся в системном хранилище."
@@ -33,6 +59,14 @@ src = "Menus and commands"
 tgt = "Меню и команды"
 draft = "machine"
 
+[msg.01e2e1f78465c9c4]
+src_one = "Delete, including {n} item"
+src_other = "Delete, including {n} items"
+tgt_one = "Удалить, включая {n} элемент"
+tgt_few = "Удалить, включая {n} элемента"
+tgt_many = "Удалить, включая {n} элементов"
+draft = "machine"
+
 [msg.01e97364ec0ee915]
 src = "Not connected · Connect in the tab"
 tgt = "Нет подключения · подключитесь во вкладке"
@@ -51,9 +85,20 @@ tgt_few = "{n} PROD-панели ещё не переподключены: вы�
 tgt_many = "{n} PROD-панелей ещё не переподключены: выполните «Переподключить вкладку» ещё раз или нажмите R в панели."
 draft = "machine"
 
+[msg.02625825eeed7cb5]
+ctx = "transfers header"
+src = "Clear"
+tgt = "Очистить"
+draft = "machine"
+
 [msg.02c0c8961c00aa23]
 src = "Use key"
 tgt = "Использовать ключ"
+draft = "machine"
+
+[msg.02e5433519f7a3b8]
+src = "Already gone."
+tgt = "Уже удалено."
 draft = "machine"
 
 [msg.02ec79a31f304e23]
@@ -78,6 +123,12 @@ src = "Local"
 tgt = "Локальное"
 draft = "machine"
 
+[msg.03676c2151c8e896]
+ctx = "about row"
+src = "Data"
+tgt = "Данные"
+draft = "machine"
+
 [msg.037cf134fd57196b]
 src = "Never sent by itself. The tab shows Send saved password (one key press, one send) when the credential is marked “May be sent unencrypted” in Credentials and lists this host (for serial: serial: plus the port name, e.g. serial:ttyUSB0 or serial:COM3). Never on PROD sessions."
 tgt = "Никогда не отправляется само. Вкладка показывает «Отправить сохранённый пароль» (одно нажатие, одна отправка), если учётные данные отмечены как «Можно отправлять без шифрования» в «Учётных данных» и перечисляют этот хост (для последовательного порта: serial: и имя порта, например serial:ttyUSB0 или serial:COM3). Никогда для сессий PROD."
@@ -93,9 +144,25 @@ src = "Edit selected session…"
 tgt = "Изменить выбранную сессию…"
 draft = "machine"
 
+[msg.0402b230b56ca99b]
+src = "OK, a secret was received. {cli} {version} at {path} (owner {owner})."
+tgt = "Готово, секрет получен. {cli} {version}, {path} (владелец: {owner})."
+draft = "machine"
+
 [msg.04116da23bc7148a]
 src = "No dragging, cut and paste, renaming or deleting in the Sessions sidebar. For shared consoles."
 tgt = "В боковой панели «Сессии» нельзя перетаскивать, вырезать и вставлять, переименовывать и удалять. Для общих консолей."
+draft = "machine"
+
+[msg.0457ec512edea29d]
+ctx = "password sheet"
+src = "Save new password"
+tgt = "Сохранить новый пароль"
+draft = "machine"
+
+[msg.0458c43916ac8099]
+src = "Uploading from this computer"
+tgt = "Отправка с этого компьютера"
 draft = "machine"
 
 [msg.04e5d6c68483c328]
@@ -131,6 +198,12 @@ src = "Send BREAK"
 tgt = "Отправить BREAK"
 draft = "machine"
 
+[msg.05736e1416c2dfa4]
+ctx = "toolbar"
+src = "Show hidden files"
+tgt = "Показать скрытые файлы"
+draft = "machine"
+
 [msg.05c8938c23fcf19b]
 ctx = "session menu"
 src = "Duplicate"
@@ -147,6 +220,11 @@ draft = "machine"
 ctx = "setting search words"
 src = "TERM, emulation, terminal type, vt100, vt220, xterm, xterm-256color"
 tgt = "TERM, эмуляция, тип терминала, vt100, vt220, xterm, xterm-256color"
+draft = "machine"
+
+[msg.062fbc8efe738258]
+src = "Stop tracking {name}: an unchanged copy is deleted, a changed one asks first"
+tgt = "Прекратить отслеживание {name}: неизменённая копия удаляется, для изменённой сначала будет вопрос"
 draft = "machine"
 
 [msg.06a91ddeb9457ffa]
@@ -167,10 +245,21 @@ tgt_few = "{n} метки"
 tgt_many = "{n} меток"
 draft = "machine"
 
+[msg.0776094de8773d13]
+ctx = "host key card"
+src = "Key type"
+tgt = "Тип ключа"
+draft = "machine"
+
 [msg.079b0c820b44617f]
 ctx = "session tree"
 src = "New folder"
 tgt = "Новая папка"
+draft = "machine"
+
+[msg.081e4d3aef65fd7a]
+src = "Stored in system keychain"
+tgt = "В системной связке ключей"
 draft = "machine"
 
 [msg.087b38e7ab12e782]
@@ -183,9 +272,20 @@ src = "Edit session · {name}"
 tgt = "Правка сессии · {name}"
 draft = "machine"
 
+[msg.0886c59b5ed10aad]
+ctx = "program card"
+src = "Program"
+tgt = "Программа"
+draft = "machine"
+
 [msg.0912f88ec54663eb]
 src = "Kept only in this computer's system keychain, never in a file of MyXterm's."
 tgt = "Хранятся только в системной связке ключей этого компьютера, а не в файле MyXterm."
+draft = "machine"
+
+[msg.091b85c245951f89]
+src = "Loading…"
+tgt = "Загрузка…"
 draft = "machine"
 
 [msg.0934fc74339b2deb]
@@ -208,9 +308,26 @@ src = "Pane: {title}"
 tgt = "Панель: {title}"
 draft = "machine"
 
+[msg.0a740fba6612954c]
+src = "Stored only in the {store}, never in the sessions file."
+tgt = "Хранится только в {store}, не в файле сессий."
+draft = "machine"
+
+[msg.0aa1f898a60eee09]
+ctx = "files toolbar"
+src = "New folder"
+tgt = "Новая папка"
+draft = "machine"
+
 [msg.0af1df3aeced30d1]
 src = "Empty tab"
 tgt = "Пустая вкладка"
+draft = "machine"
+
+[msg.0af61dcdb1b47183]
+ctx = "credential kind"
+src = "Key passphrase"
+tgt = "Парольная фраза ключа"
 draft = "machine"
 
 [msg.0afbf97ab3b66826]
@@ -221,6 +338,12 @@ draft = "machine"
 [msg.0b934e5a8dd14f08]
 src = "Couldn't save the session: {e}"
 tgt = "Не удалось сохранить сеанс: {e}"
+draft = "machine"
+
+[msg.0c4ec5bf666956fb]
+ctx = "password field"
+src = "new password"
+tgt = "новый пароль"
 draft = "machine"
 
 [msg.0c4fde3ad88ec182]
@@ -255,6 +378,11 @@ src = "App setting (raw)"
 tgt = "Из настроек приложения (raw)"
 draft = "machine"
 
+[msg.0df56fdd0b6caaea]
+src = "{path}: {before} when you opened it, {now} now"
+tgt = "{path}: {before} при открытии, сейчас {now}"
+draft = "machine"
+
 [msg.0e1facac884344eb]
 src = "No saved session is chosen for “+” yet (Settings → New tab button): pick a host"
 tgt = "Для «+» ещё не выбрана сохранённая сессия (Настройки → Кнопка новой вкладки): выберите хост"
@@ -265,6 +393,17 @@ src = "A remote desktop can't share a tab"
 tgt = "Удалённый рабочий стол не может делить вкладку с другим"
 draft = "machine"
 
+[msg.0e87da092098f60c]
+ctx = "conflict card"
+src = "Overwrite"
+tgt = "Перезаписать"
+draft = "machine"
+
+[msg.0e9e35dfa57519a5]
+src = "Keep the existing file; nothing is written (Esc)"
+tgt = "Оставить существующий файл; ничего не записывается (Esc)"
+draft = "machine"
+
 [msg.0efcc65443fc18e3]
 src = "Menus"
 tgt = "Меню"
@@ -273,6 +412,11 @@ draft = "machine"
 [msg.0f01962b176c0f59]
 src = "Telnet · not encrypted"
 tgt = "Telnet · без шифрования"
+draft = "machine"
+
+[msg.0f19b59ce58c441b]
+src = "Allow unencrypted"
+tgt = "Разрешить без шифрования"
 draft = "machine"
 
 [msg.0f1b2b3c05fe648e]
@@ -301,9 +445,19 @@ src = "{why}."
 tgt = "{why}."
 draft = "machine"
 
+[msg.0fc044abbbf306b2]
+src = "jump host {user}@{host} ({n}/{total})"
+tgt = "промежуточный хост {user}@{host} ({n}/{total})"
+draft = "machine"
+
 [msg.102a5463a8373b24]
 src = "Connect to it with ⌘K"
 tgt = "Подключиться через ⌘K"
+draft = "machine"
+
+[msg.104d2036d069f120]
+src = "Secret reference"
+tgt = "Ссылка на секрет"
 draft = "machine"
 
 [msg.10cce85cd2f2b07b]
@@ -320,14 +474,39 @@ tgt_few = "Также закроются {n} локальные оболочки
 tgt_many = "Также закроются {n} локальных оболочек. Всё, что ещё выполняется, будет остановлено."
 draft = "machine"
 
+[msg.112ed7342482ed23]
+src = "Login password"
+tgt = "Пароль для входа"
+draft = "machine"
+
 [msg.114a5ae2663b12ef]
 src = "{forward} · not running"
 tgt = "{forward} · не запущен"
 draft = "machine"
 
+[msg.114eb1564786c6fc]
+src = "Sign-in question"
+tgt = "Вопрос при входе"
+draft = "machine"
+
+[msg.11b36698a4223bc0]
+src = "Password for {user}@{host} (system OpenSSH asks for it)."
+tgt = "Пароль для {user}@{host} (его запрашивает системный OpenSSH)."
+draft = "machine"
+
 [msg.11caddb55cacb645]
 src = "Interface font"
 tgt = "Шрифт интерфейса"
+draft = "machine"
+
+[msg.11e12ef0540e8574]
+src = "Copy version info"
+tgt = "Скопировать сведения о версии"
+draft = "machine"
+
+[msg.11f1702580a6851e]
+src = "entry path in the database, e.g. Network/core-switch"
+tgt = "путь записи в базе, например Network/core-switch"
 draft = "machine"
 
 [msg.1262f5edbf5e8762]
@@ -338,6 +517,11 @@ draft = "machine"
 [msg.12639886a132da86]
 src = "{short} console"
 tgt = "{short} (консоль)"
+draft = "machine"
+
+[msg.12b74e6247a58f3b]
+src = "skipped: {why}"
+tgt = "пропущено: {why}"
 draft = "machine"
 
 [msg.12c742dad1acd9da]
@@ -363,6 +547,11 @@ draft = "machine"
 [msg.13c31b9e4def37f8]
 src = "Open an SSH session to browse its files."
 tgt = "Откройте SSH-сеанс, чтобы просматривать его файлы."
+draft = "machine"
+
+[msg.13f225655df4dcfa]
+src = "Press again: {label}"
+tgt = "Нажмите ещё раз: {label}"
 draft = "machine"
 
 [msg.140624db8e23eb7d]
@@ -432,6 +621,11 @@ src = "System app"
 tgt = "Системное приложение"
 draft = "machine"
 
+[msg.15418ef04d3bf687]
+src = "Enter: disconnect and close this tab"
+tgt = "Enter: отключиться и закрыть эту вкладку"
+draft = "machine"
+
 [msg.155bcda946baf2a1]
 src = "Not connected. ↩ connects."
 tgt = "Не подключено. ↩ — подключить."
@@ -459,14 +653,36 @@ src = "Proxy"
 tgt = "Прокси"
 draft = "machine"
 
+[msg.1601a58c2759479e]
+ctx = "credential form"
+src = "Type"
+tgt = "Тип"
+draft = "machine"
+
+[msg.165f273e2a1611e4]
+src = "Now: {path}"
+tgt = "Сейчас: {path}"
+draft = "machine"
+
 [msg.16640c832c1b34c0]
 src = "The last session couldn't be restored ({e}); the file was left untouched."
 tgt = "Не удалось восстановить прошлый сеанс ({e}); файл не тронут."
 draft = "machine"
 
+[msg.1666cb772433dd26]
+ctx = "credential form"
+src = "Again"
+tgt = "Ещё раз"
+draft = "machine"
+
 [msg.167eeb2cc86b3aea]
 src = "Serial port *"
 tgt = "Последовательный порт *"
+draft = "machine"
+
+[msg.16c772fc0b66670e]
+src = "demo memory store (discarded on quit)"
+tgt = "демо-хранилище в памяти (удаляется при выходе)"
 draft = "machine"
 
 [msg.1716bef6d6029eb9]
@@ -522,9 +738,19 @@ src = "Only received output is logged, never what you type, so passwords never r
 tgt = "Журналируется только полученный вывод, никогда то, что вы вводите, поэтому пароли не попадают в журнал. Записи сбрасываются на диск непрерывно. Действует со следующего подключения."
 draft = "machine"
 
+[msg.18b36156273cfec1]
+src = "only for Test: used once, never stored"
+tgt = "только для проверки: используется один раз, не сохраняется"
+draft = "machine"
+
 [msg.18b8939f73d8b174]
 src = "The saved address isn't valid"
 tgt = "Сохранённый адрес недопустим"
+draft = "machine"
+
+[msg.18c854ccaf358c35]
+src = "Upload files…"
+tgt = "Отправить файлы…"
 draft = "machine"
 
 [msg.191b1480034908b5]
@@ -556,6 +782,11 @@ src = "host can't contain spaces or control characters"
 tgt = "имя хоста не может содержать пробелы и управляющие символы"
 draft = "machine"
 
+[msg.1a445beb66fd73c7]
+src = "Following the terminal folder, but this server doesn't show where the terminal is (Linux /proc or OSC 7 needed: see docs/user/OSC7.md). Click to stop"
+tgt = "Файлы следуют за папкой терминала, но этот сервер не сообщает, где находится терминал (нужны Linux /proc или OSC 7: см. docs/user/OSC7.md). Нажмите, чтобы остановить"
+draft = "machine"
+
 [msg.1a4e8ae5988508c3]
 src = "Open Files automatically"
 tgt = "Открывать «Файлы» автоматически"
@@ -580,6 +811,16 @@ draft = "machine"
 [msg.1b61400c5cd1440a]
 src = "e.g. sudo -i   (runs instead of the login shell)"
 tgt = "напр. sudo -i   (выполняется вместо оболочки входа)"
+draft = "machine"
+
+[msg.1b78dbf9ae59ec99]
+src = "Look for saves in your editor now (also done when you come back to MyXterm)"
+tgt = "Проверить сохранения в вашем редакторе сейчас (это также происходит при возврате в MyXterm)"
+draft = "machine"
+
+[msg.1b894b0d51b45ba9]
+src = "The file is now empty: uploading empties it on the server too."
+tgt = "Теперь файл пуст: отправка опустошит его и на сервере."
 draft = "machine"
 
 [msg.1b976afaf1cac893]
@@ -646,6 +887,12 @@ src = "Sent only to the proxy, never to an SSH server, and not encrypted. The cr
 tgt = "Отправляется только прокси, никогда SSH-серверу, и не шифруется. В списке хостов учётных данных должен быть хост прокси; логин используется, если «Пользователь прокси» пуст."
 draft = "machine"
 
+[msg.1d03c903146d1b09]
+ctx = "about row"
+src = "License"
+tgt = "Лицензия"
+draft = "machine"
+
 [msg.1d1a9cf3cdf63918]
 src = "Not chosen"
 tgt = "Не выбрано"
@@ -683,6 +930,11 @@ src = "Search tabs, hosts and commands, or type user@host"
 tgt = "Искать вкладки, хосты и команды или ввести user@host"
 draft = "machine"
 
+[msg.1d8cfcad837e4da3]
+src = "{full} — click to open in file manager"
+tgt = "{full} — нажмите, чтобы открыть в файловом менеджере"
+draft = "machine"
+
 [msg.1d99af4ff96d8c64]
 src = "Network listeners allowed for this session until MyXterm quits. They start at its next connection: disconnect and reconnect this tab."
 tgt = "Сетевые прослушиватели разрешены для этого сеанса до выхода из MyXterm. Они запустятся при следующем подключении: отключите и снова подключите эту вкладку."
@@ -691,6 +943,16 @@ draft = "machine"
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
 tgt = "Копирование {key} в PROD выкл.:"
+draft = "machine"
+
+[msg.1e20aa18025bd8e3]
+src = "Change saved password"
+tgt = "Изменить сохранённый пароль"
+draft = "machine"
+
+[msg.1e36d4dced783bba]
+src = "Edit in local editor: {why}"
+tgt = "Править в локальном редакторе: {why}"
 draft = "machine"
 
 [msg.1e43d9349a52cdf9]
@@ -737,6 +999,12 @@ src = "Recent hosts"
 tgt = "Недавние хосты"
 draft = "machine"
 
+[msg.1fb2c4d16a546401]
+ctx = "sign-in card title"
+src = "Key passphrase"
+tgt = "Парольная фраза ключа"
+draft = "machine"
+
 [msg.1fc318db3773601c]
 src = "This session's credential no longer exists. Pick another or use keys."
 tgt = "Учётные данные этой сессии больше не существуют. Выберите другие или используйте ключи."
@@ -745,6 +1013,26 @@ draft = "machine"
 [msg.1fe2e988ab78b62b]
 src = "e.g. L 8080 db:5432; D 1080; R 9000 localhost:3000"
 tgt = "напр. L 8080 db:5432; D 1080; R 9000 localhost:3000"
+draft = "machine"
+
+[msg.208be4ed20f62da8]
+src = "Change the secret of “{label}”"
+tgt = "Смена секрета «{label}»"
+draft = "machine"
+
+[msg.208c77509ff2f6c8]
+src = "Testing… {manager} may ask you to confirm."
+tgt = "Проверка… {manager} может запросить подтверждение."
+draft = "machine"
+
+[msg.20a9a7050cb41bc8]
+src = "It will be able to read your 1Password vaults through the 1Password app's authorization."
+tgt = "Она сможет читать ваши хранилища 1Password с разрешения приложения 1Password."
+draft = "machine"
+
+[msg.20df1e94f89a28bc]
+src = "Secret comes from"
+tgt = "Секрет берётся из"
 draft = "machine"
 
 [msg.214670426d49bd18]
@@ -869,10 +1157,25 @@ src = "Parity"
 tgt = "Чётность"
 draft = "machine"
 
+[msg.24c8455e387f699d]
+src = "Uploading would change the owner of “{name}” on {host}"
+tgt = "Отправка изменит владельца «{name}» на {host}"
+draft = "machine"
+
+[msg.24e610bd3600c137]
+src = "Send stored password"
+tgt = "Отправить сохранённый пароль"
+draft = "machine"
+
 [msg.253c1b26f23088bd]
 ctx = "setting search words"
 src = "auto connect, reconnect, cold tabs, startup"
 tgt = "автоподключение, переподключение, холодные вкладки, запуск"
+draft = "machine"
+
+[msg.256e8dd827305f6c]
+src = "Named logins shared by many sessions. Secrets are kept only in the {store} or in your password manager (1Password, Bitwarden, KeePassXC); MyXterm never shows them."
+tgt = "Именованные логины, общие для многих сессий. Секреты хранятся только в {store} или в вашем менеджере паролей (1Password, Bitwarden, KeePassXC); MyXterm никогда их не показывает."
 draft = "machine"
 
 [msg.265009eccacba41c]
@@ -883,6 +1186,12 @@ draft = "machine"
 [msg.2668bdb915a2ac35]
 src = "Vendor values follow each vendor's console documentation. On Linux, serial devices need the dialout group (uucp on Arch)."
 tgt = "Значения производителей соответствуют документации по консоли каждого производителя. В Linux для последовательных устройств нужна группа dialout (в Arch — uucp)."
+draft = "machine"
+
+[msg.2689f4cac126f7c2]
+ctx = "empty folder"
+src = "Show hidden files"
+tgt = "Показать скрытые файлы"
 draft = "machine"
 
 [msg.26b07de03662e57c]
@@ -898,16 +1207,32 @@ src = "BREAK length must be 1–5000 ms"
 tgt = "Длительность BREAK должна быть от 1 до 5000 мс"
 draft = "machine"
 
+[msg.26d6a3fdd06ed1a4]
+src = "Arrive with the first public release: opt-in, signed, no tracking"
+tgt = "Появятся с первым публичным выпуском: по желанию, с подписью, без слежки"
+draft = "machine"
+
 [msg.26dabb4dcb293390]
 ctx = "session editor"
 src = "Append"
 tgt = "Дописывать"
 draft = "machine"
 
+[msg.26e00628025211db]
+src = "“{label}” is sent only over encrypted connections again."
+tgt = "«{label}» снова передаётся только по зашифрованным соединениям."
+draft = "machine"
+
 [msg.271aa08db3ccf7d8]
 ctx = "hosts page title"
 src = "Hosts"
 tgt = "Хосты"
+draft = "machine"
+
+[msg.276674a651429e6c]
+ctx = "file dialog"
+src = "Upload"
+tgt = "Отправить"
 draft = "machine"
 
 [msg.27740c12416b54a1]
@@ -945,6 +1270,12 @@ src = "Log automatically"
 tgt = "Журналировать автоматически"
 draft = "machine"
 
+[msg.2848b0ca4d7c03ee]
+ctx = "host key stop"
+src = "Disconnect"
+tgt = "Отключиться"
+draft = "machine"
+
 [msg.28534026be783db8]
 ctx = "status bar hint"
 src = "New tab"
@@ -954,6 +1285,11 @@ draft = "machine"
 [msg.287819046d67449b]
 src = "No password"
 tgt = "Без пароля"
+draft = "machine"
+
+[msg.288471fd7f05f09d]
+src = "Keep both: save the new one as “{renamed}” (or the next free name)"
+tgt = "Оставить оба: сохранить новый как «{renamed}» (или под следующим свободным именем)"
 draft = "machine"
 
 [msg.28bb523c2de3f222]
@@ -995,6 +1331,11 @@ src = "Files"
 tgt = "Файлы"
 draft = "machine"
 
+[msg.29af059806ec097d]
+src = "Couldn't open this folder"
+tgt = "Не удалось открыть эту папку"
+draft = "machine"
+
 [msg.29b92a7524b638f8]
 ctx = "setting search words"
 src = "syntax, keywords, colour, color, errors, warnings, highlighting"
@@ -1015,6 +1356,12 @@ src = "Light"
 tgt = "Светлая"
 draft = "machine"
 
+[msg.2a14b88585b92504]
+ctx = "host key card"
+src = "Presented"
+tgt = "Предъявлен"
+draft = "machine"
+
 [msg.2a5359ee2e20ed74]
 src = "Looking for shells…"
 tgt = "Поиск оболочек…"
@@ -1023,6 +1370,11 @@ draft = "machine"
 [msg.2b18b0ee6f1958db]
 src = "Moved to the new folder {place}."
 tgt = "Перемещено в новую папку {place}."
+draft = "machine"
+
+[msg.2b448835c3fd1624]
+src = "Give the credential a name."
+tgt = "Дайте учётным данным имя."
 draft = "machine"
 
 [msg.2b7c737c0baee92f]
@@ -1034,6 +1386,11 @@ tgt_few = "{n} сеанса"
 tgt_many = "{n} сеансов"
 draft = "machine"
 
+[msg.2b7d70f2a0ab886c]
+src = "Type in terminal"
+tgt = "Ввести в терминале"
+draft = "machine"
+
 [msg.2bc244bbeccac8d3]
 src = "Data bits"
 tgt = "Биты данных"
@@ -1042,6 +1399,17 @@ draft = "machine"
 [msg.2be5b8d715e630e5]
 src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords."
 tgt = "Настройки, сохранённые сессии, туннели, журналы и известные хосты. Никогда не пароли."
+draft = "machine"
+
+[msg.2c3056dd47256ad5]
+src = "{path} was deleted or moved since you opened it."
+tgt = "{path} удалён или перемещён с момента открытия."
+draft = "machine"
+
+[msg.2c47fe5fd17a18fa]
+ctx = "sign-in card"
+src = "Passphrase"
+tgt = "Парольная фраза"
 draft = "machine"
 
 [msg.2c95004665eeb973]
@@ -1092,9 +1460,24 @@ src = "history, recent, last used"
 tgt = "история, недавние, последние, использованные"
 draft = "machine"
 
+[msg.2dc7b7ea944bd1bc]
+src = "queued"
+tgt = "в очереди"
+draft = "machine"
+
+[msg.2ded4190b2f07659]
+src = "Replace in place"
+tgt = "Заменить на месте"
+draft = "machine"
+
 [msg.2e8eb6a31601095d]
 src = "Saved on this computer in settings.toml. No account, nothing synced."
 tgt = "Хранится на этом компьютере в settings.toml. Без учётной записи, без синхронизации."
+draft = "machine"
+
+[msg.2ecec610c30f9e0b]
+src = "Type a path on the device. Download copies that file into your Downloads folder; Upload sends the files you pick into that folder."
+tgt = "Введите путь на устройстве. «Скачать» копирует этот файл в папку «Загрузки»; «Отправить» загружает выбранные файлы в эту папку."
 draft = "machine"
 
 [msg.2ecf5c825edfb3d9]
@@ -1118,6 +1501,12 @@ src = "Logging"
 tgt = "Журналирование"
 draft = "machine"
 
+[msg.2f2f9ec91ecae749]
+ctx = "files card"
+src = "Delete"
+tgt = "Удалить"
+draft = "machine"
+
 [msg.2f98818591e7530f]
 src = "Previous tab"
 tgt = "Предыдущая вкладка"
@@ -1126,6 +1515,11 @@ draft = "machine"
 [msg.2fed73b7add63491]
 src = "Require TLS (VeNCrypt with a certificate)"
 tgt = "Требовать TLS (VeNCrypt с сертификатом)"
+draft = "machine"
+
+[msg.301b299545131ac8]
+src = "Host key can't be checked: not connecting"
+tgt = "Ключ хоста нельзя проверить: подключение не выполняется"
 draft = "machine"
 
 [msg.302443ecef3a1ebf]
@@ -1137,6 +1531,11 @@ draft = "machine"
 [msg.304493971109dc8b]
 src = "Multi-input"
 tgt = "Мультиввод"
+draft = "machine"
+
+[msg.306aa08519a2cf7e]
+src = "Discard changes to {name}"
+tgt = "Отменить изменения в {name}"
 draft = "machine"
 
 [msg.306c780d5e8b7783]
@@ -1187,6 +1586,11 @@ src = "Proxy sign-in (user and password) needs the built-in SSH engine: turn it 
 tgt = "Вход через прокси (пользователь и пароль) требует встроенного движка SSH: включите его в «Расширенных настройках SSH»."
 draft = "machine"
 
+[msg.32275ea25c4c54d3]
+src = "{n} ACTIVE"
+tgt = "{n} АКТИВНО"
+draft = "machine"
+
 [msg.322869d79b787245]
 ctx = "tab menu"
 src = "Move tab ›"
@@ -1196,6 +1600,11 @@ draft = "machine"
 [msg.32621b7a85fae938]
 src = "New from template: {name}"
 tgt = "Новая из шаблона: {name}"
+draft = "machine"
+
+[msg.32e20e0fac359b2e]
+src = "“{name}” is no longer on {host}"
+tgt = "«{name}» больше нет на {host}"
 draft = "machine"
 
 [msg.32ee3f1efc332d75]
@@ -1263,9 +1672,19 @@ src = "opens as PROD: its tunnel session is PROD"
 tgt = "открывается как PROD: сессия его туннеля — PROD"
 draft = "machine"
 
+[msg.34f3bd9a0d57c92c]
+src = "Allow unencrypted?"
+tgt = "Разрешить без шифрования?"
+draft = "machine"
+
 [msg.354379efb727e24a]
 src = "Command bar labels"
 tgt = "Подписи на панели команд"
+draft = "machine"
+
+[msg.355cbd71f6a85c3f]
+src = "Unlock {key} to sign in. The passphrase never leaves this computer."
+tgt = "Разблокируйте {key}, чтобы войти. Парольная фраза не покидает этот компьютер."
 draft = "machine"
 
 [msg.3582f4d0d4704892]
@@ -1292,6 +1711,16 @@ draft = "machine"
 [msg.3688e3a03fdbbac0]
 src = "Templates"
 tgt = "Шаблоны"
+draft = "machine"
+
+[msg.377d38d059a2c8cb]
+src = "Tab to choose, Enter or Space to press; destructive buttons need a second press on PROD. Esc is the safe choice."
+tgt = "Tab: выбрать, Enter или Пробел: нажать; кнопки с необратимым действием на PROD требуют повторного нажатия. Esc: безопасный выбор."
+draft = "machine"
+
+[msg.377fdcfcdb9575e6]
+src = "Tab or arrows to choose, Enter or Space to press, Esc is the safe choice."
+tgt = "Tab или стрелки: выбрать, Enter или Пробел: нажать, Esc: безопасный выбор."
 draft = "machine"
 
 [msg.37a6e58f2e811fc5]
@@ -1334,6 +1763,11 @@ src = "No home directory: saved sessions are unavailable."
 tgt = "Нет домашней папки: сохранённые сеансы недоступны."
 draft = "machine"
 
+[msg.3946881994b6db04]
+src = "cancelled"
+tgt = "отменено"
+draft = "machine"
+
 [msg.395c7a587c8290fb]
 src = "No dropped sessions in this tab."
 tgt = "В этой вкладке нет оборвавшихся сеансов."
@@ -1359,12 +1793,28 @@ src = "Sort folder by name"
 tgt = "Сортировать папку по имени"
 draft = "machine"
 
+[msg.3ad3e5062b24c023]
+src = "Typing was paused for a moment when this card appeared: nothing typed was sent."
+tgt = "Ввод был приостановлен, когда появилась эта карточка: ничего из набранного не отправлено."
+draft = "machine"
+
+[msg.3b2f7ddbd804d2d2]
+ctx = "page title"
+src = "Credentials"
+tgt = "Учётные данные"
+draft = "machine"
+
 [msg.3b6a703175c42b52]
 src_one = "Delete {label} and its {n} session?"
 src_other = "Delete {label} and its {n} sessions?"
 tgt_one = "Удалить {label} и его {n} сеанс?"
 tgt_few = "Удалить {label} и его {n} сеанса?"
 tgt_many = "Удалить {label} и его {n} сеансов?"
+draft = "machine"
+
+[msg.3ba5d7839fe0e1e4]
+src = "Go to terminal folder"
+tgt = "Перейти в папку терминала"
 draft = "machine"
 
 [msg.3c20302795ef4913]
@@ -1390,9 +1840,19 @@ src = "invalid WSL distribution name `{name}`"
 tgt = "недопустимое имя дистрибутива WSL `{name}`"
 draft = "machine"
 
+[msg.3ce30e2c32bcf749]
+src = "{expected}  (known_hosts line {line})"
+tgt = "{expected}  (строка known_hosts {line})"
+draft = "machine"
+
 [msg.3d331da344262456]
 src = "Labels on command bar buttons"
 tgt = "Подписи на кнопках панели команд"
+draft = "machine"
+
+[msg.3d3af1c5f064fa03]
+src = "{n} more waiting"
+tgt = "Ещё ожидают: {n}"
 draft = "machine"
 
 [msg.3d5e972e5ce2c762]
@@ -1413,6 +1873,11 @@ draft = "machine"
 [msg.3dbf13b26d7f5967]
 src = "Saved sessions are unavailable right now."
 tgt = "Сохранённые сеансы сейчас недоступны."
+draft = "machine"
+
+[msg.3dcfa5364d814f40]
+src = "an unnamed host"
+tgt = "безымянный хост"
 draft = "machine"
 
 [msg.3dd41d5492286789]
@@ -1449,9 +1914,19 @@ src = "Also stops: {stops}."
 tgt = "Также будут остановлены: {stops}."
 draft = "machine"
 
+[msg.3eb42b808a66f1ce]
+src = "unavailable (no home folder)"
+tgt = "недоступно (нет домашней папки)"
+draft = "machine"
+
 [msg.3f00aaaa956edbbe]
 src = "Remove from favorites"
 tgt = "Убрать из избранного"
+draft = "machine"
+
+[msg.3f5419b32d299b04]
+src = "Forget"
+tgt = "Забыть"
 draft = "machine"
 
 [msg.3f5d203450c63d87]
@@ -1467,6 +1942,14 @@ draft = "machine"
 [msg.3f92f34bab909144]
 src = "Colours errors, warnings and state changes (a link going down or up), and dims timestamps. Only text the server left uncoloured; off in full-screen apps; copied text and logs are unchanged."
 tgt = "Раскрашивает ошибки, предупреждения и смену состояния (обрыв или восстановление связи) и притушает метки времени. Только текст, который сервер оставил без цвета; выключено в полноэкранных программах; скопированный текст и журналы не меняются."
+draft = "machine"
+
+[msg.3fdf1c97c968a216]
+src_one = "{n} hidden item"
+src_other = "{n} hidden items"
+tgt_one = "{n} скрытый элемент"
+tgt_few = "{n} скрытых элемента"
+tgt_many = "{n} скрытых элементов"
 draft = "machine"
 
 [msg.401ef4b3270f2c68]
@@ -1516,6 +1999,12 @@ src = "Opens in a MyXterm tab unless “Open in” or Settings > RDP client says
 tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент RDP» не указывают системное приложение: Remmina или FreeRDP, которые сами спрашивают пароль. Если ни одного нет, откроется вкладка."
 draft = "machine"
 
+[msg.41ed29741befac52]
+ctx = "program card"
+src = "Found at"
+tgt = "Найдена в"
+draft = "machine"
+
 [msg.41fc348d6ba88606]
 src = "Unpin the command bar (☰ in the tab bar brings it back)"
 tgt = "Открепить панель команд (вернуть её можно кнопкой ☰ в строке вкладок)"
@@ -1547,9 +2036,20 @@ src = "The last sessions you opened, shown at the top of Hosts. Ids only, kept o
 tgt = "Последние открытые сессии, показываются вверху «Хостов». Только идентификаторы, хранятся на этом компьютере."
 draft = "machine"
 
+[msg.431fe08f5d3ac55d]
+src = "Permissions are 3 or 4 octal digits, like 644 or 0755"
+tgt = "Права — это 3 или 4 восьмеричные цифры, например 644 или 0755"
+draft = "machine"
+
 [msg.43600494feb21783]
 src = "The saved session for “+” no longer exists: pick a host, or choose another in Settings"
 tgt = "Сохранённой сессии для «+» больше нет: выберите хост или укажите другую в настройках"
+draft = "machine"
+
+[msg.4378573c95292f07]
+ctx = "about row"
+src = "Developed by"
+tgt = "Разработчик"
 draft = "machine"
 
 [msg.43899103ec1310e7]
@@ -1561,6 +2061,12 @@ draft = "machine"
 [msg.438cdbcbd4d8e1d0]
 src = "A tab holds at most {max} panes."
 tgt = "В одной вкладке не больше {max} панелей."
+draft = "machine"
+
+[msg.438eac9561c510b9]
+ctx = "credential form"
+src = "New credential"
+tgt = "Новые учётные данные"
 draft = "machine"
 
 [msg.43d22b983d220a19]
@@ -1582,6 +2088,21 @@ draft = "machine"
 [msg.44b2146864052c7c]
 src = "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect."
 tgt = "Восстановленные и массово открытые вкладки подключаются сами, по четыре за раз. Никогда PROD, сессии с командой запуска и несохранённые хосты: они ждут «Подключиться»."
+draft = "machine"
+
+[msg.44f1e6950d39538b]
+src = "Encrypted only"
+tgt = "Только с шифрованием"
+draft = "machine"
+
+[msg.4504edd1af144ed7]
+src = "Type the path of a file on the device to download it."
+tgt = "Введите путь к файлу на устройстве, чтобы скачать его."
+draft = "machine"
+
+[msg.451617aaef95ac6f]
+src = "Check now"
+tgt = "Проверить сейчас"
 draft = "machine"
 
 [msg.45378a881bf3c37c]
@@ -1610,10 +2131,21 @@ src = "forwards: {e}"
 tgt = "переадресации: {e}"
 draft = "machine"
 
+[msg.45ecce19789c1703]
+src = "known_hosts marks the key this host presented as @revoked. This can mean an attack. Verify with the host owner."
+tgt = "known_hosts помечает ключ, который предъявил этот хост, как @revoked. Это может означать атаку. Уточните у владельца хоста."
+draft = "machine"
+
 [msg.4603200565f47040]
 ctx = "tab menu"
 src = "Reconnect"
 tgt = "Переподключить"
+draft = "machine"
+
+[msg.460d0096627fe2fe]
+ctx = "edited file"
+src = "Show in folder"
+tgt = "Показать в папке"
 draft = "machine"
 
 [msg.4661bdd0846150b5]
@@ -1632,9 +2164,20 @@ src = "page up, page down, pgup, pgdn, tabs, next tab, previous tab, vim, shortc
 tgt = "page up, page down, pgup, pgdn, вкладки, следующая вкладка, предыдущая вкладка, vim, сочетание, клавиатура"
 draft = "machine"
 
+[msg.468821b9a50fe956]
+src = "Your copy is not written through a changed path; it stays on this computer."
+tgt = "Ваша копия не записывается по изменившемуся пути; она остаётся на этом компьютере."
+draft = "machine"
+
 [msg.4691a75f4a9cccc9]
 src = "The session has ended: reconnect first"
 tgt = "Сессия завершена: сначала переподключитесь"
+draft = "machine"
+
+[msg.46954b49f0d9ab5d]
+ctx = "install kind"
+src = "Portable"
+tgt = "Портативная"
 draft = "machine"
 
 [msg.469f2845a31183bd]
@@ -1652,10 +2195,27 @@ src = "Start XQuartz (X11)"
 tgt = "Запустить XQuartz (X11)"
 draft = "machine"
 
+[msg.470e934c9d798e70]
+ctx = "credential kind"
+src = "login password"
+tgt = "пароль для входа"
+draft = "machine"
+
+[msg.4726914c24691eb7]
+ctx = "install kind"
+src = "Microsoft Store"
+tgt = "Microsoft Store"
+draft = "machine"
+
 [msg.47377bebd591629d]
 ctx = "session tree group"
 src = "Local"
 tgt = "Локально"
+draft = "machine"
+
+[msg.47557e4591ba7184]
+src = "Files aren't available for this tab yet"
+tgt = "Файлы для этой вкладки пока недоступны"
 draft = "machine"
 
 [msg.475f419324eb3d61]
@@ -1679,6 +2239,16 @@ src = "Dismiss"
 tgt = "Закрыть"
 draft = "machine"
 
+[msg.47d9fd3971948710]
+src = "Portable mode: settings, sessions, logs and known hosts are kept in {location}. Nothing is written to this computer's profile. {passwords}"
+tgt = "Портативный режим: настройки, сессии, журналы и известные хосты хранятся в {location}. В профиль этого компьютера ничего не записывается. {passwords}"
+draft = "machine"
+
+[msg.48120db0f5d6358c]
+src = "Update the saved password “{label}” in the {store} (only after a successful sign-in)"
+tgt = "Обновить сохранённый пароль «{label}» в {store} (только после успешного входа)"
+draft = "machine"
+
 [msg.4812842c2a0db4e3]
 src = "The session tree is locked (Settings › Hosts)"
 tgt = "Дерево сессий заблокировано (Настройки › Хосты)"
@@ -1692,6 +2262,11 @@ draft = "machine"
 [msg.485d71f0b11fe9cb]
 src = "Opens in the system VNC app until Settings > Remote desktop > VNC client is set to Built-in."
 tgt = "Открывается в системном приложении VNC, пока «Настройки» > «Удалённый рабочий стол» > «Клиент VNC» не переключён на «Встроенный»."
+draft = "machine"
+
+[msg.48932059e99d7ee5]
+src = "Don't run it"
+tgt = "Не запускать"
 draft = "machine"
 
 [msg.48bb999ad14f9ce4]
@@ -1710,6 +2285,27 @@ src = "Off"
 tgt = "Выкл."
 draft = "machine"
 
+[msg.493079cd8b092fd0]
+src = "Follow terminal folder (only on this host)"
+tgt = "Следовать за папкой терминала (только на этом хосте)"
+draft = "machine"
+
+[msg.493ca0b2319c54d1]
+src = "This device has no SFTP"
+tgt = "На этом устройстве нет SFTP"
+draft = "machine"
+
+[msg.4951b64bd2248f3d]
+ctx = "password manager test"
+src = "Test"
+tgt = "Проверить"
+draft = "machine"
+
+[msg.495cecf196841a6d]
+src = "Read with keepassxc-cli. The database password is asked each time it's needed, goes straight to keepassxc-cli and is never stored. Databases that need a key file or hardware key aren't supported yet."
+tgt = "Чтение через keepassxc-cli. Пароль базы запрашивается каждый раз, когда он нужен, передаётся прямо в keepassxc-cli и нигде не сохраняется. Базы с файлом-ключом или аппаратным ключом пока не поддерживаются."
+draft = "machine"
+
 [msg.496a5a404949b8e6]
 src = "On: Ctrl+PgUp and Ctrl+PgDn go to the previous and next tab. Off: in a terminal they go to the program (vim -p, tmux, mc), and tabs switch with Ctrl+Tab and Ctrl+Shift+Tab."
 tgt = "Вкл.: Ctrl+PgUp и Ctrl+PgDn переключают на предыдущую и следующую вкладку. Выкл.: в терминале они уходят программе (vim -p, tmux, mc), а вкладки переключаются через Ctrl+Tab и Ctrl+Shift+Tab."
@@ -1718,6 +2314,16 @@ draft = "machine"
 [msg.4994e6e70e379f27]
 src = "Couldn't delete: {e}"
 tgt = "Не удалось удалить: {e}"
+draft = "machine"
+
+[msg.49973ff90b3fafde]
+src = "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable."
+tgt = "Сохранённые пароли остаются на этом компьютере: они хранятся в его системной связке ключей, а не в портативной папке. Зашифрованный файл хранилища (в разработке) сделает их переносимыми."
+draft = "machine"
+
+[msg.49e929bf4b68e941]
+src = "new password or passphrase"
+tgt = "новый пароль или парольная фраза"
 draft = "machine"
 
 [msg.4a15925213f1b1ad]
@@ -1757,6 +2363,12 @@ src = "on: MyXterm can't read its TLS record or trusted certificates (see below)
 tgt = "вкл.: MyXterm не может прочитать запись TLS или доверенные сертификаты (см. ниже)"
 draft = "machine"
 
+[msg.4bb33a30e1b02f63]
+ctx = "credential kind"
+src = "key passphrase"
+tgt = "парольная фраза ключа"
+draft = "machine"
+
 [msg.4be89baa095ce5e6]
 src = "Saved sessions are unavailable, so sessions can't be created or edited."
 tgt = "Сохранённые сеансы недоступны, поэтому сеансы нельзя создавать и изменять."
@@ -1767,9 +2379,19 @@ src = "On"
 tgt = "Вкл."
 draft = "machine"
 
+[msg.4c2c0c062193ea4c]
+src = "Password for {user}@{host}."
+tgt = "Пароль для {user}@{host}."
+draft = "machine"
+
 [msg.4c402bc3479ad0dc]
 src = "Quitting stops {stops}."
 tgt = "При выходе будут остановлены: {stops}."
+draft = "machine"
+
+[msg.4c844342c6a7c4bb]
+src = "Asks the server for SFTP again on the same connection"
+tgt = "Снова запрашивает у сервера SFTP в том же соединении"
 draft = "machine"
 
 [msg.4c8f9e751d77e88d]
@@ -1797,6 +2419,11 @@ src = "This tab is not connected: press Connect first, then split it."
 tgt = "Эта вкладка не подключена: сначала нажмите «Подключить», затем разделите её."
 draft = "machine"
 
+[msg.4d0ebf3910788214]
+src = "Too many"
+tgt = "Слишком много"
+draft = "machine"
+
 [msg.4d635c70bdc085d9]
 src = "From “{via}” to this host the connection is not encrypted unless the server offers TLS."
 tgt = "От «{via}» до этого хоста соединение не шифруется, если сервер не предлагает TLS."
@@ -1812,6 +2439,17 @@ draft = "machine"
 ctx = "field named in an error"
 src = "port"
 tgt = "порт"
+draft = "machine"
+
+[msg.4ddedf099d28b7bc]
+src = "Download to your Downloads folder"
+tgt = "Скачать в папку «Загрузки»"
+draft = "machine"
+
+[msg.4e26a735c5ea5f5e]
+ctx = "permissions"
+src = "Owner"
+tgt = "Владелец"
 draft = "machine"
 
 [msg.4e2c65e47dd0b5d7]
@@ -1843,6 +2481,23 @@ draft = "machine"
 [msg.4fd317e289c107b0]
 src = "This proxy credential no longer exists. Pick another."
 tgt = "Учётные данные этого прокси больше не существуют. Выберите другие."
+draft = "machine"
+
+[msg.506ebba554dada14]
+src = "Nothing was sent to this host: no password, no key signature."
+tgt = "На этот хост ничего не отправлено: ни пароля, ни подписи ключа."
+draft = "machine"
+
+[msg.507df13f65837fbc]
+ctx = "permissions"
+src = "Others"
+tgt = "Остальные"
+draft = "machine"
+
+[msg.5105329881c74f14]
+ctx = "conflict card"
+src = "Skip"
+tgt = "Пропустить"
 draft = "machine"
 
 [msg.513a26e310bb5262]
@@ -1936,6 +2591,11 @@ src = "Stop"
 tgt = "Стоп"
 draft = "machine"
 
+[msg.537ecc52bd895a3c]
+src = "Forget, used by sessions?"
+tgt = "Забыть? Используется сессиями"
+draft = "machine"
+
 [msg.538ca99c3a63b912]
 src = "Demo store unavailable: {e}"
 tgt = "Демонстрационное хранилище недоступно: {e}"
@@ -1985,6 +2645,12 @@ draft = "machine"
 [msg.554c045f758cff2e]
 src = "Quit"
 tgt = "Выйти"
+draft = "machine"
+
+[msg.5556e64eb22ea446]
+ctx = "placeholder, Linux path"
+src = "e.g. ~/Passwords.kdbx (absolute path or ~/)"
+tgt = "например ~/Passwords.kdbx (абсолютный путь или ~/)"
 draft = "machine"
 
 [msg.555b0b57a7fe3fd1]
@@ -2044,6 +2710,16 @@ src = "Replace “{name}”"
 tgt = "Заменить «{name}»"
 draft = "machine"
 
+[msg.56751bea94371b93]
+src = "Updating “{label}” in the {store}…"
+tgt = "Обновление «{label}» в {store}…"
+draft = "machine"
+
+[msg.5692d4974a91f03f]
+src = "This device has no SFTP, so its folders can't be listed. Files are copied one at a time over SCP."
+tgt = "На этом устройстве нет SFTP, поэтому список его папок получить нельзя. Файлы копируются по одному через SCP."
+draft = "machine"
+
 [msg.569a4a397352f589]
 src = "The user name has characters a shell would misread"
 tgt = "В имени пользователя есть символы, которые оболочка поймёт неверно"
@@ -2053,6 +2729,12 @@ draft = "machine"
 ctx = "workspace sheet"
 src = "Cancel"
 tgt = "Отмена"
+draft = "machine"
+
+[msg.56d49ff03556345a]
+ctx = "about row"
+src = "Version"
+tgt = "Версия"
 draft = "machine"
 
 [msg.577c6f7bacfcbd5f]
@@ -2066,6 +2748,11 @@ src = "Raw"
 tgt = "Необработанный"
 draft = "machine"
 
+[msg.579cdf7052663d07]
+src = "Item id"
+tgt = "ID записи"
+draft = "machine"
+
 [msg.57a89a55ff9f81f7]
 ctx = "hosts page group"
 src = "Recent"
@@ -2077,9 +2764,29 @@ src = "Close this pane?"
 tgt = "Закрыть эту панель?"
 draft = "machine"
 
+[msg.57cb019a4bf5bc86]
+src = "New host key"
+tgt = "Новый ключ хоста"
+draft = "machine"
+
 [msg.57fd8f1e05d7138f]
 src = "Speed (baud)"
 tgt = "Скорость (бод)"
+draft = "machine"
+
+[msg.58068bdc718b808e]
+src = "Files uses the same connection, so you won't be asked again."
+tgt = "«Файлы» используют то же соединение, поэтому повторного запроса не будет."
+draft = "machine"
+
+[msg.582a3b521372acaf]
+src = "Edit in local editor: saving there offers to upload it back"
+tgt = "Править в локальном редакторе: после сохранения там будет предложено отправить файл обратно"
+draft = "machine"
+
+[msg.582dfca874ef3010]
+src = " from {manager}"
+tgt = " из {manager}"
 draft = "machine"
 
 [msg.585925dbc59b9ad2]
@@ -2105,10 +2812,30 @@ src = "New subfolder"
 tgt = "Новая вложенная папка"
 draft = "machine"
 
+[msg.5965b8ddde31e0b8]
+src = "Sign in to the proxy?"
+tgt = "Войти на прокси?"
+draft = "machine"
+
+[msg.5978540c6c7c8c3f]
+src = "Signed in to {who}."
+tgt = "Вход выполнен: {who}."
+draft = "machine"
+
 [msg.598b266e1bac17f1]
 ctx = "tab menu"
 src = "Connect…"
 tgt = "Подключиться…"
+draft = "machine"
+
+[msg.59a47de7bd73b199]
+src = "Off: sent only over SSH, FTPS with a verified certificate or RDP with NLA."
+tgt = "Выкл.: отправляется только по SSH, FTPS с проверенным сертификатом или RDP с NLA."
+draft = "machine"
+
+[msg.59d47c3a6ef3bca6]
+src = '"{credential}" asks for confirmation before each use. Send it as {user} to the {proxy} proxy?'
+tgt = "«{credential}» требует подтверждения при каждом использовании. Отправить как {user} на прокси {proxy}?"
 draft = "machine"
 
 [msg.59dba72d14688637]
@@ -2120,6 +2847,14 @@ draft = "machine"
 ctx = "setting search words"
 src = "tab, width, narrow, wide, compact, long names, dot, label, environment"
 tgt = "вкладка, ширина, узкая, широкая, компактная, длинные имена, точка, метка, среда"
+draft = "machine"
+
+[msg.5a279e3a9d2aaddd]
+src_one = "Deletes the {n} copy with your changes; this can't be undone"
+src_other = "Deletes the {n} copies with your changes; this can't be undone"
+tgt_one = "Удаляет {n} копию с вашими изменениями; это нельзя отменить"
+tgt_few = "Удаляет {n} копии с вашими изменениями; это нельзя отменить"
+tgt_many = "Удаляет {n} копий с вашими изменениями; это нельзя отменить"
 draft = "machine"
 
 [msg.5a90375e6a4b1bf1]
@@ -2169,6 +2904,11 @@ src = "Notes"
 tgt = "Заметки"
 draft = "machine"
 
+[msg.5bb1aebafc449d9d]
+src = "Trust and save"
+tgt = "Доверять и сохранить"
+draft = "machine"
+
 [msg.5bb64fe878752496]
 src = "Custom…"
 tgt = "Своё…"
@@ -2178,6 +2918,16 @@ draft = "machine"
 ctx = "session tree menu"
 src = "Rename"
 tgt = "Переименовать"
+draft = "machine"
+
+[msg.5c2377d02b57322d]
+src = "Report an issue"
+tgt = "Сообщить о проблеме"
+draft = "machine"
+
+[msg.5c2a0a99551dee90]
+src = "Up one folder"
+tgt = "На уровень вверх"
 draft = "machine"
 
 [msg.5c2c6e3a3cba8383]
@@ -2195,6 +2945,11 @@ src = "shell `{path}` isn't an absolute path"
 tgt = "оболочка `{path}` — не абсолютный путь"
 draft = "machine"
 
+[msg.5c63a1dcf47edb58]
+src = "▸ What the CLI printed"
+tgt = "▸ Что вывела CLI"
+draft = "machine"
+
 [msg.5c9d8931df5e3270]
 src = "via {name}"
 tgt = "через {name}"
@@ -2210,6 +2965,11 @@ src = "X11 forwarding"
 tgt = "Переадресация X11"
 draft = "machine"
 
+[msg.5ccf3658dd75293c]
+src = "Type it instead"
+tgt = "Ввести самому"
+draft = "machine"
+
 [msg.5d73f8494b278120]
 ctx = "command bar button"
 src = "Tunnels"
@@ -2219,6 +2979,11 @@ draft = "machine"
 [msg.5dabb715e1e06428]
 src = "Opens in another app, so it never opens by itself. ↩ opens it."
 tgt = "Открывается в другом приложении, поэтому сам не откроется. ↩ — открыть."
+draft = "machine"
+
+[msg.5e142d0e40fb2aa1]
+src = "May be sent unencrypted (plain FTP, Telnet, serial consoles)"
+tgt = "Можно передавать без шифрования (обычный FTP, Telnet, последовательные консоли)"
 draft = "machine"
 
 [msg.5e3ffca8463f16b5]
@@ -2248,6 +3013,11 @@ src = "Save tabs as template"
 tgt = "Сохранить вкладки как шаблон"
 draft = "machine"
 
+[msg.5f3810f6ca04d426]
+src = '"{credential}" asks for confirmation before each use. Send it to {user}@{host}:{port}?'
+tgt = "«{credential}» требует подтверждения при каждом использовании. Отправить на {user}@{host}:{port}?"
+draft = "machine"
+
 [msg.5f80aba3bf0f1e79]
 src = "SHA-1 signatures with my RSA key (ssh-rsa)"
 tgt = "Подписи SHA-1 моим ключом RSA (ssh-rsa)"
@@ -2261,6 +3031,22 @@ draft = "machine"
 [msg.5fb7ccf53e4a11a3]
 src = "Can't move a folder into itself or one of its sub-folders."
 tgt = "Нельзя переместить папку в саму себя или в её подпапку."
+draft = "machine"
+
+[msg.5fd4298de5486074]
+src = "Octal"
+tgt = "Восьмеричное"
+draft = "machine"
+
+[msg.5ff593bac6a1bf73]
+src = "Apply to the other {rest} in this batch ({key}; asks again for a new batch)"
+tgt = "Применить к остальным ({rest}) в этой пачке ({key}; для новой пачки спросит снова)"
+draft = "machine"
+
+[msg.60336087a99f885b]
+ctx = "about row"
+src = "Website"
+tgt = "Сайт"
 draft = "machine"
 
 [msg.6088fde563fdc3fe]
@@ -2286,6 +3072,11 @@ tgt_few = "Закрыть «{name}» и ещё {n} хоста?"
 tgt_many = "Закрыть «{name}» и ещё {n} хостов?"
 draft = "machine"
 
+[msg.60e0d000f5af7c13]
+src = "The terminal is on a different host"
+tgt = "Терминал на другом хосте"
+draft = "machine"
+
 [msg.618cc94b2f6f2f18]
 src_one = "“{name}” exists: replace its {n} tab with these {now}?"
 src_other = "“{name}” exists: replace its {n} tabs with these {now}?"
@@ -2294,9 +3085,19 @@ tgt_few = "«{name}» уже существует: заменить её {n} в�
 tgt_many = "«{name}» уже существует: заменить её {n} вкладок этими ({now})?"
 draft = "machine"
 
+[msg.61da823ff16ab989]
+src = "Password managers as credential sources are not available on Windows yet: MyXterm can't yet stop a CLI together with the helpers it starts there."
+tgt = "Менеджеры паролей как источники учётных данных пока недоступны в Windows: MyXterm пока не умеет останавливать CLI вместе с запускаемыми им помощниками."
+draft = "machine"
+
 [msg.6201f594b0dcd93b]
 src = "Links on screen…"
 tgt = "Ссылки на экране…"
+draft = "machine"
+
+[msg.624551fc2d98c158]
+src = "login name (optional)"
+tgt = "имя для входа (необязательно)"
 draft = "machine"
 
 [msg.628deaadb43720be]
@@ -2314,6 +3115,11 @@ draft = "machine"
 [msg.62e867fa6d2ee1bc]
 src = "Created folder {place}."
 tgt = "Создана папка {place}."
+draft = "machine"
+
+[msg.6310672dc9496883]
+src = "Send to the proxy"
+tgt = "Отправить на прокси"
 draft = "machine"
 
 [msg.633cb7a874b0353f]
@@ -2336,9 +3142,25 @@ src = "Search tabs, hosts or commands"
 tgt = "Поиск вкладок, хостов и команд"
 draft = "machine"
 
+[msg.63d7816b2935012f]
+src = "Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart"
+tgt = "Привязано к SSH-соединению этой вкладки. Следует только за сообщениями о папке, в которых точно указан этот хост; вложенный хост с таким же именем отличить нельзя"
+draft = "machine"
+
+[msg.63eb43adfca19eeb]
+ctx = "sign-in card"
+src = "Password"
+tgt = "Пароль"
+draft = "machine"
+
 [msg.63f4aedce3f98a52]
 src = "Undone: {what}"
 tgt = "Отменено: {what}"
+draft = "machine"
+
+[msg.6406d96f4bf2109b]
+src = "This host's key changed. This can mean an attack. Verify with the host owner."
+tgt = "Ключ этого хоста изменился. Это может означать атаку. Уточните у владельца хоста."
 draft = "machine"
 
 [msg.6443ed87d12b9376]
@@ -2359,9 +3181,25 @@ src = "Type name"
 tgt = "Имя типа"
 draft = "machine"
 
+[msg.648b642b02b8bd70]
+src = "Go to terminal folder: {p}"
+tgt = "Перейти в папку терминала: {p}"
+draft = "machine"
+
 [msg.648be0bb35d9a138]
 src = "Convert PuTTY codes"
 tgt = "Преобразовывать коды PuTTY"
+draft = "machine"
+
+[msg.649038013df6ff9c]
+src = "Not saved: {e}. Nothing was written anywhere else; type the secret again to retry."
+tgt = "Не сохранено: {e}. В другие места ничего не записано; введите секрет ещё раз, чтобы повторить."
+draft = "machine"
+
+[msg.64927a4090148959]
+ctx = "placeholder, Windows path"
+src = 'e.g. C:\Users\you\Documents\Passwords.kdbx'
+tgt = 'например C:\Users\you\Documents\Passwords.kdbx'
 draft = "machine"
 
 [msg.64c01fceec24c923]
@@ -2372,6 +3210,11 @@ draft = "machine"
 [msg.64c8d6e3b7c5a237]
 src = "Appearance"
 tgt = "Оформление"
+draft = "machine"
+
+[msg.64fa6938325a4925]
+src = "Updated the secret of “{label}”."
+tgt = "Секрет «{label}» обновлён."
 draft = "machine"
 
 [msg.6513b6788dea52d0]
@@ -2410,6 +3253,11 @@ src = "uses less memory and CPU in the RDP engine but more network traffic (on x
 tgt = "использует меньше памяти и процессора в движке RDP, но больше сетевого трафика (на xrdp: в 4–6 раз меньше памяти, на треть меньше процессора, в 1,5 раза больше байт при прокрутке текста); у GNOME Remote Desktop другой графики нет, и он отклоняет подключение"
 draft = "machine"
 
+[msg.67176c17acebcca7]
+src = "Apply to the other {rest} in this batch ({key}); on PROD each overwrite is still asked"
+tgt = "Применить к остальным ({rest}) в этой пачке ({key}); на PROD каждая перезапись всё равно запрашивается"
+draft = "machine"
+
 [msg.67229882bf09a5c5]
 ctx = "settings section"
 src = "Remote desktop"
@@ -2421,15 +3269,30 @@ src = "Keep alive"
 tgt = "Поддержание связи"
 draft = "machine"
 
+[msg.674e73336184e28c]
+src = "Not saved: {e}."
+tgt = "Не сохранено: {e}."
+draft = "machine"
+
 [msg.677051bee775e44f]
 ctx = "tab width"
 src = "Wide"
 tgt = "Широкая"
 draft = "machine"
 
+[msg.6788b22944e2393d]
+src = "Type the new password."
+tgt = "Введите новый пароль."
+draft = "machine"
+
 [msg.67aa12ae1bb8901d]
 src = "Save this Telnet session to duplicate it."
 tgt = "Сохраните этот Telnet-сеанс, чтобы продублировать его."
+draft = "machine"
+
+[msg.67b13d8de6c48d09]
+src = "Credential “{label}” of session “{session}”, {uses}: all of them sign in with the new password."
+tgt = "Учётные данные «{label}» сессии «{session}», {uses}: все они будут входить с новым паролем."
 draft = "machine"
 
 [msg.67b350b1f02b838c]
@@ -2460,6 +3323,12 @@ draft = "machine"
 [msg.693d8ecab7c830b3]
 src = "Passwords are never imported."
 tgt = "Пароли никогда не импортируются."
+draft = "machine"
+
+[msg.69c2d08b58d34041]
+ctx = "form hint"
+src = " cancel   · only the reference is saved, never the secret"
+tgt = " отмена   · сохраняется только ссылка, но не сам секрет"
 draft = "machine"
 
 [msg.69d6d1be1549c479]
@@ -2499,6 +3368,16 @@ src = "Settings"
 tgt = "Настройки"
 draft = "machine"
 
+[msg.6a8167674955faa7]
+src = "Click the card (or the file list) to answer from the keyboard; Esc is the safe choice."
+tgt = "Нажмите на карточку (или на список файлов), чтобы отвечать с клавиатуры; Esc: безопасный выбор."
+draft = "machine"
+
+[msg.6ab36858a6aa932a]
+src = "It will receive your Bitwarden session key (BW_SESSION), which unlocks your whole vault."
+tgt = "Она получит ключ сессии Bitwarden (BW_SESSION), который открывает всё ваше хранилище."
+draft = "machine"
+
 [msg.6ac3de3ee121e908]
 ctx = "session type"
 src = "Local"
@@ -2530,10 +3409,21 @@ src = "Save"
 tgt = "Сохранить"
 draft = "machine"
 
+[msg.6c77ae64fa728411]
+src = "Enter: sign in · Esc: cancel this connection"
+tgt = "Enter: войти · Esc: отменить это подключение"
+draft = "machine"
+
 [msg.6d56ad74ad2a2dab]
 ctx = "setting search words"
 src = "log, plain, raw, ansi, escape, text"
 tgt = "журнал, простой, raw, ansi, escape, текст"
+draft = "machine"
+
+[msg.6dabae36c1e76fa5]
+ctx = "conflict card"
+src = "Rename"
+tgt = "Переименовать"
 draft = "machine"
 
 [msg.6e265cff3696a8b6]
@@ -2591,6 +3481,11 @@ src = "Move to…"
 tgt = "Переместить…"
 draft = "machine"
 
+[msg.70e96b9041b8d74a]
+src = "PROD: the password is kept for this host only and never sent to another one."
+tgt = "PROD: пароль хранится только для этого хоста и никогда не отправляется на другой."
+draft = "machine"
+
 [msg.710a85912101844c]
 src = "This tab is not connected"
 tgt = "Эта вкладка не подключена"
@@ -2613,9 +3508,19 @@ src = "Not forgotten: {e}."
 tgt = "Не забыто: {e}."
 draft = "machine"
 
+[msg.71db237bba27801f]
+src = "Security issues: SECURITY.md (private advisories). Third-party licences: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, modified copy in third_party/russh)."
+tgt = "Уязвимости: SECURITY.md (закрытые рекомендации). Лицензии сторонних компонентов: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, изменённая копия в third_party/russh)."
+draft = "machine"
+
 [msg.7211263a00e590f8]
 src = "Local terminal"
 tgt = "Локальный терминал"
+draft = "machine"
+
+[msg.721a7c7b9a3ace42]
+src = "This credential no longer exists, or isn't a password MyXterm stores."
+tgt = "Эти учётные данные больше не существуют или это не пароль, который хранит MyXterm."
 draft = "machine"
 
 [msg.721b24679b2d66c7]
@@ -2644,10 +3549,25 @@ src = "Rename template"
 tgt = "Переименовать шаблон"
 draft = "machine"
 
+[msg.732d3cce33ad9a9e]
+src = "Enter the password or passphrase."
+tgt = "Введите пароль или парольную фразу."
+draft = "machine"
+
+[msg.739b3dcc4a128b41]
+src = "It will receive the master password of the database you test with."
+tgt = "Она получит мастер-пароль базы, с которой вы проверяете."
+draft = "machine"
+
 [msg.73a32e9882fba6c7]
 ctx = "plus button tooltip"
 src = "New local terminal"
 tgt = "Новый локальный терминал"
+draft = "machine"
+
+[msg.73b40e2e372e43cc]
+src = "Enter: close this tab"
+tgt = "Enter: закрыть эту вкладку"
 draft = "machine"
 
 [msg.73bb131acffff552]
@@ -2674,6 +3594,22 @@ src = "Terminal type"
 tgt = "Тип терминала"
 draft = "machine"
 
+[msg.74433cd618aa6b2f]
+src = "Discard your changes to “{name}”?"
+tgt = "Отменить ваши изменения в «{name}»?"
+draft = "machine"
+
+[msg.74c1a1ada9997e3d]
+src = "No saved credentials yet"
+tgt = "Пока нет сохранённых учётных данных"
+draft = "machine"
+
+[msg.74dd3d5027c85b1f]
+ctx = "password sheet"
+src = "Saving…"
+tgt = "Сохранение…"
+draft = "machine"
+
 [msg.75a4bf350c575a29]
 src = "Local shells can't be logged on Windows yet: their output isn't tapped."
 tgt = "Локальные оболочки в Windows пока нельзя журналировать: их вывод не перехватывается."
@@ -2682,6 +3618,23 @@ draft = "machine"
 [msg.75daa9a93dc2a280]
 src = "Paste with the mouse"
 tgt = "Вставка мышью"
+draft = "machine"
+
+[msg.75e2c98683966d40]
+ctx = "permission bit"
+src = "write"
+tgt = "запись"
+draft = "machine"
+
+[msg.75e7b1ac0c39c52b]
+src = "Open parent"
+tgt = "Открыть родительскую"
+draft = "machine"
+
+[msg.75ea189da884856e]
+ctx = "program card"
+src = "Owner"
+tgt = "Владелец"
 draft = "machine"
 
 [msg.76017a1c8076df18]
@@ -2696,6 +3649,11 @@ src = "New tab"
 tgt = "Новая вкладка"
 draft = "machine"
 
+[msg.762f00d4ae304e4b]
+src = "This sets setuid/setgid/sticky bits."
+tgt = "Это устанавливает биты setuid/setgid/sticky."
+draft = "machine"
+
 [msg.764250248bba2830]
 ctx = "session editor"
 src = "Username"
@@ -2705,6 +3663,11 @@ draft = "machine"
 [msg.767d4667d5abc90f]
 src = "Next tab"
 tgt = "Следующая вкладка"
+draft = "machine"
+
+[msg.76996951104ac6e5]
+src = "Following the terminal folder (click to stop)"
+tgt = "Следование за папкой терминала (нажмите, чтобы остановить)"
 draft = "machine"
 
 [msg.76c97f79553cb980]
@@ -2748,6 +3711,11 @@ src = "Save new password"
 tgt = "Сохранить новый пароль"
 draft = "machine"
 
+[msg.782b21d47a1442c2]
+src = "Try again"
+tgt = "Попробовать снова"
+draft = "machine"
+
 [msg.783a206bd75a6ae1]
 src = "none, or the credential's login"
 tgt = "нет или логин из учётных данных"
@@ -2758,6 +3726,11 @@ src = "home folder"
 tgt = "домашняя папка"
 draft = "machine"
 
+[msg.78a0e84e3c58bf59]
+src = "Waiting for the terminal to sign in"
+tgt = "Ожидание входа в терминале"
+draft = "machine"
+
 [msg.78cbeb4cb4b0821f]
 src = "Confirm closing live sessions"
 tgt = "Подтверждать закрытие активных сессий"
@@ -2766,6 +3739,12 @@ draft = "machine"
 [msg.78dbf555621471dc]
 src = "Saved by a newer MyXterm. Read-only here: changes to sessions and folders are off."
 tgt = "Сохранено более новой версией MyXterm. Здесь только чтение: изменения сеансов и папок отключены."
+draft = "machine"
+
+[msg.79000d06ffb62778]
+ctx = "install kind"
+src = "Installed"
+tgt = "Установленная"
 draft = "machine"
 
 [msg.793f2131e2337ef8]
@@ -2799,6 +3778,11 @@ src = "Needs a split terminal tab (two panes or more)"
 tgt = "Нужна вкладка с разделённым терминалом (две панели или больше)"
 draft = "machine"
 
+[msg.7ac860a4673608aa]
+src = "Enter: sign in · Esc: type it in the terminal instead"
+tgt = "Enter: войти · Esc: ввести в терминале вместо этого"
+draft = "machine"
+
 [msg.7b0154142b956de4]
 ctx = "session menu"
 src = "Rename"
@@ -2821,6 +3805,16 @@ src = "font, typeface, text"
 tgt = "шрифт, начертание, текст"
 draft = "machine"
 
+[msg.7bfd783d4781d8f6]
+src = "Change password"
+tgt = "Сменить пароль"
+draft = "machine"
+
+[msg.7c1bd9fe5beb8e80]
+src = "Anyone on the network path can read it. Needs an explicit host list; never sent to PROD sessions; Telnet and serial send it only when you press Send saved password."
+tgt = "Любой, кто есть на пути в сети, сможет это прочитать. Нужен явный список хостов; никогда не отправляется в сессии PROD; Telnet и последовательные консоли отправляют его только по нажатию «Отправить сохранённый пароль»."
+draft = "machine"
+
 [msg.7c1dc9c42c18a673]
 src = "Saved sessions and local shells only: no folders, no unsaved hosts. Tab names are kept."
 tgt = "Только сохранённые сеансы и локальные оболочки: без папок и несохранённых хостов. Имена вкладок сохраняются."
@@ -2831,9 +3825,19 @@ src = "Connect"
 tgt = "Подключиться"
 draft = "machine"
 
+[msg.7c67a14c668e6e8d]
+src = "item id (UUID) from `bw list items --search <name>`"
+tgt = "ID записи (UUID) из `bw list items --search <имя>`"
+draft = "machine"
+
 [msg.7cae7a9f4f993fb2]
 src = "Log sessions"
 tgt = "Журналировать сессии"
+draft = "machine"
+
+[msg.7cbcda22b8b6134f]
+src = "Saving “{label}” in the {store}…"
+tgt = "Сохранение «{label}» в {store}…"
 draft = "machine"
 
 [msg.7cc3f369a3ad61cf]
@@ -2852,6 +3856,11 @@ src = "Edit session…"
 tgt = "Изменить сессию…"
 draft = "machine"
 
+[msg.7d763e2df5f51b6c]
+src = "“{label}” may now be sent over plain FTP, Telnet and serial to its allowed hosts (never to PROD sessions). The identity strip says so whenever it is used."
+tgt = "«{label}» теперь можно передавать по обычному FTP, Telnet и последовательному соединению на разрешённые хосты (но не в сессии PROD). Полоса идентичности сообщает об этом при каждом использовании."
+draft = "machine"
+
 [msg.7d7c62aa4691ac4a]
 src = "{name}: {why}"
 tgt = "{name}: {why}"
@@ -2862,9 +3871,32 @@ src = "Copied"
 tgt = "Скопировано"
 draft = "machine"
 
+[msg.7d877f03b2d4886d]
+src = "Replace {name} (only the version shown here)"
+tgt = "Заменить {name} (только версию, показанную здесь)"
+draft = "machine"
+
 [msg.7db84bb728cd0a74]
 src = "Save & connect"
 tgt = "Сохранить и подключиться"
+draft = "machine"
+
+[msg.7dd444ff073198c8]
+ctx = "about row"
+src = "Source code"
+tgt = "Исходный код"
+draft = "machine"
+
+[msg.7df57714e605f46a]
+ctx = "host key card"
+src = "Fingerprint"
+tgt = "Отпечаток"
+draft = "machine"
+
+[msg.7e5e31bb69261597]
+ctx = "form hint"
+src = " save   "
+tgt = " сохранить   "
 draft = "machine"
 
 [msg.7eee86108cd40510]
@@ -2876,6 +3908,16 @@ draft = "machine"
 ctx = "theme"
 src = "System"
 tgt = "Системная"
+draft = "machine"
+
+[msg.7fd62d257a618d66]
+src = "{reason}. The built-in engine can't validate this host's key yet; the system ssh may."
+tgt = "{reason}. Встроенный движок пока не может проверить ключ этого хоста; системный ssh, возможно, сможет."
+draft = "machine"
+
+[msg.8015100ac86ee391]
+src = "Host key can't be verified: not connecting"
+tgt = "Ключ хоста нельзя подтвердить: подключение не выполняется"
 draft = "machine"
 
 [msg.8017c8b66ecbbe6f]
@@ -2904,6 +3946,11 @@ src = "Opens in a MyXterm tab unless “Open in” or Settings > RDP client says
 tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент RDP» не указывают системное приложение: «Подключение к удалённому рабочему столу» (mstsc), которое само спрашивает пароль."
 draft = "machine"
 
+[msg.81e5596a59c0fe36]
+src = "Change permissions of {full} on {host} from {old} ({old_perms}) to {new} ({new_perms})?"
+tgt = "Изменить права {full} на {host} с {old} ({old_perms}) на {new} ({new_perms})?"
+draft = "machine"
+
 [msg.81eb8508fd515f3a]
 src = "Save as template"
 tgt = "Сохранить как шаблон"
@@ -2922,6 +3969,17 @@ draft = "machine"
 [msg.831682cf6fd4fd77]
 src = "Demo mode: workspaces aren't saved"
 tgt = "Демонстрационный режим: рабочие пространства не сохраняются"
+draft = "machine"
+
+[msg.8378cd9e9eb97350]
+src = "Create one, then pick it in a session's Basic settings. One change updates every session that uses it."
+tgt = "Создайте их, затем выберите в основных настройках сессии. Одно изменение обновляет все сессии, которые их используют."
+draft = "machine"
+
+[msg.83b0beacefe849d9]
+ctx = "credential form"
+src = "Allowed hosts"
+tgt = "Разрешённые хосты"
 draft = "machine"
 
 [msg.8427c0eda78b98d3]
@@ -2984,6 +4042,11 @@ src = "→ {path} (a number is added if it exists)"
 tgt = "→ {path} (добавляется номер, если файл существует)"
 draft = "machine"
 
+[msg.8625e375e9251d43]
+src = "Opened: {path}"
+tgt = "Открыт: {path}"
+draft = "machine"
+
 [msg.869a0cbbf64b639c]
 ctx = "setting search words"
 src = "font, size, zoom, bigger, smaller, text size, points"
@@ -3025,12 +4088,23 @@ src = "Help"
 tgt = "Справка"
 draft = "machine"
 
+[msg.8908dfa609a7139d]
+ctx = "version info"
+src = "Copied"
+tgt = "Скопировано"
+draft = "machine"
+
 [msg.897fcc83af3287b0]
 src_one = "Ungrouped {name}: {n} session moved to {place}."
 src_other = "Ungrouped {name}: {n} sessions moved to {place}."
 tgt_one = "Папка «{name}» разгруппирована: {n} сеанс перемещён в {place}."
 tgt_few = "Папка «{name}» разгруппирована: {n} сеанса перемещено в {place}."
 tgt_many = "Папка «{name}» разгруппирована: {n} сеансов перемещено в {place}."
+draft = "machine"
+
+[msg.89a46806bc688d27]
+src = "Show the copy of {name} in the file manager"
+tgt = "Показать копию {name} в файловом менеджере"
 draft = "machine"
 
 [msg.89f34d9816e43e93]
@@ -3080,6 +4154,11 @@ src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says
 tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают системное приложение: TigerVNC, RealVNC, TightVNC или UltraVNC, если установлены, которое само спрашивает пароль."
 draft = "machine"
 
+[msg.8c6a10bd964e53ad]
+src = "Permission denied"
+tgt = "Доступ запрещён"
+draft = "machine"
+
 [msg.8c74cf71daa43380]
 src = "Renamed to “{name}”."
 tgt = "Переименовано в «{name}»."
@@ -3110,10 +4189,20 @@ src = "Demo mode: invented hosts on documentation networks. Your saved sessions 
 tgt = "Демо-режим: вымышленные хосты в сетях для документации. Ваши сохранённые сессии не загружены."
 draft = "machine"
 
+[msg.8e0c9f510d961f75]
+src = "system keyring (Secret Service)"
+tgt = "системная связка ключей (Secret Service)"
+draft = "machine"
+
 [msg.8e1f2b89aac9f3aa]
 ctx = "setting search words"
 src = "rich, mobaxterm, addresses, interfaces, urls, colour, color"
 tgt = "насыщенная, mobaxterm, адреса, интерфейсы, urls, цвет, цвета"
+draft = "machine"
+
+[msg.8e3ed8a2071698d3]
+src = "Go to terminal folder (this server doesn't show where the terminal is: see docs/user/OSC7.md)"
+tgt = "Перейти в папку терминала (этот сервер не сообщает, где находится терминал: см. docs/user/OSC7.md)"
 draft = "machine"
 
 [msg.8ebc5dfa6ecf3387]
@@ -3164,6 +4253,11 @@ src = "VNC client"
 tgt = "Клиент VNC"
 draft = "machine"
 
+[msg.915c12f7e5da2371]
+src = "Host key revoked: not connecting"
+tgt = "Ключ хоста отозван: подключение не выполняется"
+draft = "machine"
+
 [msg.9169d07cb4269928]
 src = "{port} is already open in this tab; a serial port can't be shared"
 tgt = "{port} уже открыт в этой вкладке; последовательный порт нельзя использовать совместно"
@@ -3177,6 +4271,12 @@ draft = "machine"
 [msg.917b7557d6565a7f]
 src = "Files for {label}  {keys}"
 tgt = "Файлы для {label}  {keys}"
+draft = "machine"
+
+[msg.91e3ad74934e3ec6]
+ctx = "permission bit"
+src = "run"
+tgt = "запуск"
 draft = "machine"
 
 [msg.91f57a32863f3cda]
@@ -3197,6 +4297,11 @@ src = "Workspaces"
 tgt = "Рабочие области"
 draft = "machine"
 
+[msg.92afa163e7101a82]
+src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
+tgt = "Копия и её папка удаляются; {path} на {host} остаётся как есть. Это нельзя отменить."
+draft = "machine"
+
 [msg.93041bf783b171b0]
 src = "Needs a terminal tab"
 tgt = "Нужна вкладка с терминалом"
@@ -3207,9 +4312,19 @@ src = "Refresh"
 tgt = "Обновить"
 draft = "machine"
 
+[msg.934c9369ac86edbf]
+src = "Select a file to edit"
+tgt = "Выберите файл для правки"
+draft = "machine"
+
 [msg.937d73ae79b6e4a4]
 src = "App setting (off)"
 tgt = "Из настроек приложения (выкл.)"
+draft = "machine"
+
+[msg.93c33ea1addf5656]
+src = "Replace {name} on {host}?"
+tgt = "Заменить {name} на {host}?"
 draft = "machine"
 
 [msg.93e8ad6f08e5c8a3]
@@ -3221,6 +4336,11 @@ draft = "machine"
 [msg.94001c100ba26222]
 src = "A serial port can only be open in one tab"
 tgt = "Последовательный порт можно открыть только в одной вкладке"
+draft = "machine"
+
+[msg.941d6081d6398bbe]
+src = "SCP mode: no browsing"
+tgt = "Режим SCP: без просмотра"
 draft = "machine"
 
 [msg.942179362bfd8090]
@@ -3263,6 +4383,14 @@ src = "Makes everything in the window larger: sidebar, tabs, menus, dialogs, set
 tgt = "Увеличивает всё в окне: боковую панель, вкладки, меню, диалоги, настройки и терминал (размер его шрифта отсчитывается отсюда). Применяется сразу ко всем окнам. То, что рисует операционная система, сохраняет размер: строка меню, диалоги файлов и заголовок окна. Слишком маленькое окно для нового размера увеличивается; насколько его можно уменьшить вручную, определится при следующем запуске."
 draft = "machine"
 
+[msg.950ce95531cc1a52]
+src_one = "The server asks {n} question (keyboard-interactive). The text below is the server's own; check it before answering."
+src_other = "The server asks {n} questions (keyboard-interactive). The text below is the server's own; check it before answering."
+tgt_one = "Сервер задаёт {n} вопрос (keyboard-interactive). Текст ниже принадлежит серверу; проверьте его, прежде чем отвечать."
+tgt_few = "Сервер задаёт {n} вопроса (keyboard-interactive). Текст ниже принадлежит серверу; проверьте его, прежде чем отвечать."
+tgt_many = "Сервер задаёт {n} вопросов (keyboard-interactive). Текст ниже принадлежит серверу; проверьте его, прежде чем отвечать."
+draft = "machine"
+
 [msg.951d9e08caf1def1]
 src = "app setting   (e.g. {example})"
 tgt = "из настроек приложения   (напр. {example})"
@@ -3288,9 +4416,20 @@ src = "Reconnect this tab"
 tgt = "Переподключить эту вкладку"
 draft = "machine"
 
+[msg.95b5e910f9b2dbb3]
+src = "Ask me to confirm before each use (Touch ID / system prompt, coming with the sign-in broker)"
+tgt = "Спрашивать подтверждение при каждом использовании (Touch ID / системный запрос, появится вместе с брокером входа)"
+draft = "machine"
+
 [msg.95db74a15034e9a6]
 src = "Next prompt"
 tgt = "Следующее приглашение"
+draft = "machine"
+
+[msg.95e8adfc92b7f6ba]
+ctx = "sign-in card"
+src = "Sign in"
+tgt = "Войти"
 draft = "machine"
 
 [msg.95f609838655e5d7]
@@ -3322,6 +4461,16 @@ src = "{name}  {keys}"
 tgt = "{name}  {keys}"
 draft = "machine"
 
+[msg.96e36747c9c51d88]
+src = "Program: {path}"
+tgt = "Программа: {path}"
+draft = "machine"
+
+[msg.97bfcf836b9e8bba]
+src = "Folders can't be edited: select a file"
+tgt = "Папки нельзя править: выберите файл"
+draft = "machine"
+
 [msg.97ceb6b457bcb2ca]
 src = "program and arguments; quote words with spaces; %h %p %r = host, port, user"
 tgt = "программа и аргументы; слова с пробелами берите в кавычки; %h %p %r = хост, порт, пользователь"
@@ -3341,6 +4490,11 @@ draft = "machine"
 ctx = "identity strip"
 src = "Stop logging"
 tgt = "Остановить запись"
+draft = "machine"
+
+[msg.987c36b5b016339f]
+src = "EDITED FILES"
+tgt = "ПРАВЛЕННЫЕ ФАЙЛЫ"
 draft = "machine"
 
 [msg.9884b9b8f340e7b1]
@@ -3363,6 +4517,11 @@ draft = "machine"
 [msg.98c9970379e7ad1b]
 src = "Go to Hosts"
 tgt = "Перейти к хостам"
+draft = "machine"
+
+[msg.98f04b84fbc160c9]
+src = "“{name}” isn't a valid folder name (no “/”, “.” or “..”)"
+tgt = "«{name}» — недопустимое имя папки (без «/», «.» и «..»)"
 draft = "machine"
 
 [msg.991937d094248f52]
@@ -3392,9 +4551,19 @@ src = "Address"
 tgt = "Адрес"
 draft = "machine"
 
+[msg.99ad2ffc88ed8201]
+src = "Download"
+tgt = "Скачать"
+draft = "machine"
+
 [msg.99b91bce7d14a678]
 src = "App setting"
 tgt = "Из настроек приложения"
+draft = "machine"
+
+[msg.99d4b9b999e50ba4]
+src = "New password saved for “{label}” in the {store}. Every session that uses it sends the new one from now on."
+tgt = "Новый пароль для «{label}» сохранён в {store}. Все сессии, которые его используют, с этого момента отправляют новый."
 draft = "machine"
 
 [msg.99f17ab746a96a7f]
@@ -3402,14 +4571,34 @@ src = "{frequency} (default)"
 tgt = "{frequency} (по умолчанию)"
 draft = "machine"
 
+[msg.9a5689fb820b456c]
+src = "Open in Commander: this computer and this host side by side, on this connection"
+tgt = "Открыть в Commander: этот компьютер и этот хост рядом, в этом соединении"
+draft = "machine"
+
 [msg.9a90fb0b89ece94d]
 src = "Ctrl+PgUp / Ctrl+PgDn switch tabs"
 tgt = "Ctrl+PgUp / Ctrl+PgDn переключают вкладки"
 draft = "machine"
 
+[msg.9ab1c95b0fe1c2d7]
+src = "{label}: {size} · {when}"
+tgt = "{label}: {size} · {when}"
+draft = "machine"
+
+[msg.9b00143cc8d2f392]
+src = "Trust once"
+tgt = "Доверять один раз"
+draft = "machine"
+
 [msg.9b06553b3b17f7fe]
 src = "List view"
 tgt = "Вид списком"
+draft = "machine"
+
+[msg.9b2da5d4529f8837]
+src = "Unticked: the typed password is used for this sign-in only; the saved one stays as it is."
+tgt = "Флажок снят: введённый пароль используется только для этого входа; сохранённый остаётся как был."
 draft = "machine"
 
 [msg.9b9d06bdd27af03d]
@@ -3420,6 +4609,11 @@ draft = "machine"
 [msg.9be48b7016d4eac9]
 src = "serial port: pick a port or type its path"
 tgt = "последовательный порт: выберите порт или введите его путь"
+draft = "machine"
+
+[msg.9be670ff54acd5a0]
+src = "Couldn't forget “{label}”: {e}"
+tgt = "Не удалось забыть «{label}»: {e}"
 draft = "machine"
 
 [msg.9c120844a72e9e62]
@@ -3434,6 +4628,11 @@ draft = "machine"
 ctx = "tab title"
 src = "Settings"
 tgt = "Настройки"
+draft = "machine"
+
+[msg.9d09587ca24255ce]
+src = "Keep the existing file"
+tgt = "Оставить существующий файл"
 draft = "machine"
 
 [msg.9d0e43b378371a03]
@@ -3452,9 +4651,19 @@ src = "Log file name"
 tgt = "Имя файла журнала"
 draft = "machine"
 
+[msg.9dbb351d8b5f78fc]
+src = "Folder name"
+tgt = "Имя папки"
+draft = "machine"
+
 [msg.9e20f80e6d37a04c]
 src = "Host names are resolved by the proxy (no local DNS lookup). With jump hosts (built-in engine only), the proxy carries the first one."
 tgt = "Имена хостов разрешает прокси (локальный запрос DNS не выполняется). С промежуточными хостами (только во встроенном движке) прокси проводит первый из них."
+draft = "machine"
+
+[msg.9e4172d2a70a61dd]
+src = "Click to forget"
+tgt = "Нажмите, чтобы забыть"
 draft = "machine"
 
 [msg.9ea8896e39f270d2]
@@ -3467,9 +4676,25 @@ src = "Tab width"
 tgt = "Ширина вкладки"
 draft = "machine"
 
+[msg.9eefc75083dc5e83]
+src = "First connection to {host}:{port} from this computer: its identity can't be checked yet. Compare the fingerprint with one from the host's owner before trusting it."
+tgt = "Первое подключение к {host}:{port} с этого компьютера: подлинность пока нельзя проверить. Прежде чем доверять, сверьте отпечаток с тем, что сообщил владелец хоста."
+draft = "machine"
+
+[msg.9f169c5ac8d6e6f5]
+ctx = "form hint"
+src = " cancel   · the secret is never shown again"
+tgt = " отмена   · секрет больше никогда не показывается"
+draft = "machine"
+
 [msg.9f1b5422d7f9b345]
 src = "Copy to saved sessions…"
 tgt = "Скопировать в сохранённые сессии…"
+draft = "machine"
+
+[msg.9f1f89f795384d16]
+src = "{state} · your copy is kept; files that need root (sudo) can't be saved this way"
+tgt = "{state} · ваша копия сохранена; файлы, для которых нужен root (sudo), так сохранить нельзя"
 draft = "machine"
 
 [msg.9f27f62e67901ff5]
@@ -3483,6 +4708,22 @@ src_other = "{n} tabs"
 tgt_one = "{n} вкладка"
 tgt_few = "{n} вкладки"
 tgt_many = "{n} вкладок"
+draft = "machine"
+
+[msg.9f51fcc496303bb3]
+src = "Apply"
+tgt = "Применить"
+draft = "machine"
+
+[msg.9f55ffd3c20977c3]
+ctx = "toolbar"
+src = "Hide hidden files"
+tgt = "Скрыть скрытые файлы"
+draft = "machine"
+
+[msg.9fbf41c0edc34a96]
+src = "Enter: send · Tab: next field · Esc: cancel this connection"
+tgt = "Enter: отправить · Tab: следующее поле · Esc: отменить это подключение"
 draft = "machine"
 
 [msg.9fc7ce85836a19b5]
@@ -3516,6 +4757,11 @@ draft = "machine"
 [msg.a0c887c302986dee]
 src = "Duplicate"
 tgt = "Дублировать"
+draft = "machine"
+
+[msg.a1083c77fb8691ea]
+src = "Saved “{label}” in the {store}."
+tgt = "«{label}» сохранено в {store}."
 draft = "machine"
 
 [msg.a1aa563588b27aac]
@@ -3555,6 +4801,27 @@ src = "Theme: follow system, dark, light, high contrast"
 tgt = "Тема: как в системе, тёмная, светлая, высокая контрастность"
 draft = "machine"
 
+[msg.a28420c4cdfe1dfe]
+src = "Opening a shell…"
+tgt = "Открывается оболочка…"
+draft = "machine"
+
+[msg.a286be9a1943e657]
+src = "Save to system store"
+tgt = "Сохранить в системное хранилище"
+draft = "machine"
+
+[msg.a2cebeff425e3f81]
+src = "Downloading from {host}"
+tgt = "Скачивание с {host}"
+draft = "machine"
+
+[msg.a2dedb0e3fd1a835]
+ctx = "KeePassXC"
+src = "Database"
+tgt = "База данных"
+draft = "machine"
+
 [msg.a301f2234ecdf39f]
 src = "Can't save workspaces: {why}."
 tgt = "Нельзя сохранить рабочие пространства: {why}."
@@ -3587,6 +4854,16 @@ src = "Save this Telnet session to duplicate it"
 tgt = "Сохраните эту сессию Telnet, чтобы дублировать её"
 draft = "machine"
 
+[msg.a3ca510028c96d85]
+src = "Copies the typed file into your Downloads folder"
+tgt = "Копирует указанный файл в папку «Загрузки»"
+draft = "machine"
+
+[msg.a3e837abaded2210]
+src = "{receives} Only confirm a program you installed yourself. MyXterm remembers this choice in the {store} and asks again if the file changes."
+tgt = "{receives} Подтверждайте только программу, которую установили сами. MyXterm запомнит этот выбор в {store} и спросит снова, если файл изменится."
+draft = "machine"
+
 [msg.a43ea9a00360d96f]
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
 tgt = "Встроенный (по умолчанию): сессии VNC открываются во вкладке MyXterm, с полосой идентификации и входом прямо во вкладке; другое приложение не нужно. У вкладки пока нет буфера обмена и передачи файлов. Системное приложение: они открываются в приложении VNC этого компьютера (Screen Sharing, TigerVNC, Remmina). Если движок VNC MyXterm не установлен, открывается системное приложение. Собственный выбор «Открыть в» у сессии приоритетнее. Через туннель SSH вкладка запускает клиент OpenSSH этого компьютера с вашими ключами SSH или агентом (запроса пароля нет); сессию SSH туннеля нужно хотя бы раз открыть, чтобы ключ её хоста был сохранён."
@@ -3600,6 +4877,11 @@ draft = "machine"
 [msg.a487df4f4a68b56b]
 src = "{shown} of {total}"
 tgt = "{shown} из {total}"
+draft = "machine"
+
+[msg.a4c00396a4deb15b]
+src = "Type the folder on the device to upload into (for example /tmp or flash:)."
+tgt = "Введите папку на устройстве, куда отправлять (например /tmp или flash:)."
 draft = "machine"
 
 [msg.a5281fb908e704ee]
@@ -3625,6 +4907,11 @@ src = "Built-in"
 tgt = "Встроенный"
 draft = "machine"
 
+[msg.a58ec88ba4a46461]
+src = "It is {uses}: all of them sign in with the new password. If the sign-in fails, nothing is changed."
+tgt = "Он {uses}: все они будут входить с новым паролем. Если вход не удастся, ничего не изменится."
+draft = "machine"
+
 [msg.a5a564e5633760f6]
 src_one = "New workspace from “{name}”: {n} tab added, not connected. Save workspace to keep it."
 src_other = "New workspace from “{name}”: {n} tabs added, not connected. Save workspace to keep it."
@@ -3641,6 +4928,11 @@ draft = "machine"
 [msg.a5f880e5c21346e1]
 src = "Tab actions…"
 tgt = "Действия с вкладкой…"
+draft = "machine"
+
+[msg.a63a588283066e0e]
+src = "Connecting to {who}…"
+tgt = "Подключение к {who}…"
 draft = "machine"
 
 [msg.a65209117f73a2c8]
@@ -3678,9 +4970,20 @@ src = "Move divider down"
 tgt = "Сдвинуть разделитель вниз"
 draft = "machine"
 
+[msg.a79b29fe7f0a3ea5]
+src = "Skip key"
+tgt = "Пропустить ключ"
+draft = "machine"
+
 [msg.a7abaef62c9dbd1f]
 src = "Full path of the log folder"
 tgt = "Полный путь к папке журналов"
+draft = "machine"
+
+[msg.a7c2979e416bf7ef]
+ctx = "edited file"
+src = "Stop tracking"
+tgt = "Прекратить отслеживание"
 draft = "machine"
 
 [msg.a8365d456eb4d907]
@@ -3713,6 +5016,11 @@ src = "Couldn't update the session: {err}"
 tgt = "Не удалось обновить сеанс: {err}"
 draft = "machine"
 
+[msg.a9ae1ed0d541dbdb]
+src = "Also verify transfers with SHA-256 (needs a shell on the server)"
+tgt = "Дополнительно проверять передачи по SHA-256 (нужна оболочка на сервере)"
+draft = "machine"
+
 [msg.a9cb5b95e460cf31]
 src = "Bookmark"
 tgt = "Закладка"
@@ -3729,6 +5037,30 @@ src = "Folder: {path}."
 tgt = "Папка: {path}."
 draft = "machine"
 
+[msg.aa65e3619e2f11b2]
+src_one = "Delete the folder {full} on {host} and everything inside it ({n} item in all, recursively)? This can't be undone."
+src_other = "Delete the folder {full} on {host} and everything inside it ({n} items in all, recursively)? This can't be undone."
+tgt_one = "Удалить папку {full} на {host} и всё внутри неё (всего {n} элемент, рекурсивно)? Это нельзя отменить."
+tgt_few = "Удалить папку {full} на {host} и всё внутри неё (всего {n} элемента, рекурсивно)? Это нельзя отменить."
+tgt_many = "Удалить папку {full} на {host} и всё внутри неё (всего {n} элементов, рекурсивно)? Это нельзя отменить."
+draft = "machine"
+
+[msg.aa8b67cf7097d363]
+src = "Files disconnected"
+tgt = "«Файлы» отключены"
+draft = "machine"
+
+[msg.aabcb70aec72fa74]
+ctx = "program card"
+src = "Was"
+tgt = "Была"
+draft = "machine"
+
+[msg.aad0bf309a597065]
+src = "↩ saves · tab moves · esc cancels"
+tgt = "↩ сохранить · tab — перейти · esc — отмена"
+draft = "machine"
+
 [msg.aad8b14b292b8afa]
 src = "No open tab matches."
 tgt = "Нет подходящих открытых вкладок."
@@ -3737,6 +5069,12 @@ draft = "machine"
 [msg.ab6af5fe5ab3e3c5]
 src = "New session"
 tgt = "Новая сессия"
+draft = "machine"
+
+[msg.aba9e5fdbc46c8d5]
+ctx = "files error"
+src = "Back"
+tgt = "Назад"
 draft = "machine"
 
 [msg.abfdb63aa5752a3f]
@@ -3759,9 +5097,20 @@ src = '"{name}" has no serial port. Edit the session and pick one.'
 tgt = "У «{name}» не задан последовательный порт. Измените сеанс и выберите порт."
 draft = "machine"
 
+[msg.aca2e32015bfc0b8]
+src = "{items} · {hidden} hidden"
+tgt = "{items} · скрыто: {hidden}"
+draft = "machine"
+
 [msg.acb1c346df73e995]
 src = "New file"
 tgt = "Новый файл"
+draft = "machine"
+
+[msg.acc38e9a976d5b56]
+ctx = "credential form"
+src = "Secret"
+tgt = "Секрет"
 draft = "machine"
 
 [msg.ace4a6f9aaf3ea30]
@@ -3846,6 +5195,14 @@ src = "proxy command: type the program and its arguments"
 tgt = "команда прокси: введите программу и её аргументы"
 draft = "machine"
 
+[msg.af12c2dbc6b51102]
+src_one = "used by {n} session"
+src_other = "used by {n} sessions"
+tgt_one = "используется {n} сессией"
+tgt_few = "используется {n} сессиями"
+tgt_many = "используется {n} сессиями"
+draft = "machine"
+
 [msg.af376b7fa04aa2e4]
 src_one = "Saved workspace “{name}” ({n} tab)."
 src_other = "Saved workspace “{name}” ({n} tabs)."
@@ -3864,6 +5221,11 @@ src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says
 tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают системное приложение: vncviewer (TigerVNC) или Remmina, если установлены, которое само спрашивает пароль."
 draft = "machine"
 
+[msg.b0127b7a4f05124d]
+src = "Test cancelled. If the password manager still shows a prompt, dismiss it: the request was abandoned."
+tgt = "Проверка отменена. Если менеджер паролей всё ещё показывает запрос, закройте его: запрос был прерван."
+draft = "machine"
+
 [msg.b021c577027299b5]
 src = "Can't delete: {why}."
 tgt = "Нельзя удалить: {why}."
@@ -3872,6 +5234,23 @@ draft = "machine"
 [msg.b061c20c30615b4c]
 src = '"{name}": {why}; signing in without it.'
 tgt = "«{name}»: {why}; входим без него."
+draft = "machine"
+
+[msg.b0a5bc49ae5bd94c]
+ctx = "sign-in card"
+src = "Cancel"
+tgt = "Отмена"
+draft = "machine"
+
+[msg.b0acb544917cb48b]
+ctx = "server question label"
+src = "SERVER:"
+tgt = "СЕРВЕР:"
+draft = "machine"
+
+[msg.b0bd9011b8c22314]
+src = "Password managers are not available on Windows yet."
+tgt = "Менеджеры паролей пока недоступны в Windows."
 draft = "machine"
 
 [msg.b0dda1624d497c36]
@@ -3890,6 +5269,11 @@ src = "Reset"
 tgt = "Сбросить"
 draft = "machine"
 
+[msg.b1973c6a2db2089e]
+src = "Unlock key"
+tgt = "Разблокировать ключ"
+draft = "machine"
+
 [msg.b1c97c1f8b8d3cae]
 src = "New file: a number is added (name-1.log). Append: continue your own private file, with a header line per connection; appended logs are never split by size."
 tgt = "Новый файл: добавляется номер (name-1.log). Дописывать: продолжать ваш собственный закрытый файл, со строкой заголовка на каждое подключение; дописываемые журналы никогда не делятся по размеру."
@@ -3900,6 +5284,16 @@ src = "port must be 1–65535"
 tgt = "порт должен быть от 1 до 65535"
 draft = "machine"
 
+[msg.b254017df3cf6c22]
+src = "“{name}” from {host} already exists on your computer"
+tgt = "«{name}» с {host} уже существует на вашем компьютере"
+draft = "machine"
+
+[msg.b26790b599627c4b]
+src = "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
+tgt = "Строка {line} в known_hosts закрепляет этот хост, но её нельзя прочитать ({reason}), поэтому предъявленный ключ не с чем сравнить. Уточните у владельца хоста."
+draft = "machine"
+
 [msg.b296188a9c1916be]
 src = "Move divider left"
 tgt = "Сдвинуть разделитель влево"
@@ -3908,6 +5302,11 @@ draft = "machine"
 [msg.b3042b361b05ebc8]
 src = "Full screen"
 tgt = "Во весь экран"
+draft = "machine"
+
+[msg.b32f30a7053f97ce]
+src = "{path} ({place})"
+tgt = "{path} ({place})"
 draft = "machine"
 
 [msg.b3468adb670650eb]
@@ -3921,6 +5320,11 @@ src = "zoom, scale, ui size, ui scale, dpi, hidpi, bigger, larger, smaller, smal
 tgt = "масштаб, увеличить, размер интерфейса, размер ui, dpi, hidpi, крупнее, больше, меньше, мелкий текст, лупа, доступность"
 draft = "machine"
 
+[msg.b3af7982c3480098]
+src = "Send stored password?"
+tgt = "Отправить сохранённый пароль?"
+draft = "machine"
+
 [msg.b3b72f5967cd4a5f]
 src = "Missing session"
 tgt = "Сеанс не найден"
@@ -3931,9 +5335,29 @@ src = "The open tabs couldn't be remembered: {e}"
 tgt = "Не удалось запомнить открытые вкладки: {e}"
 draft = "machine"
 
+[msg.b3fee6eac042ebd7]
+src = "Password for {user}@{host} (a jump host, not the target)."
+tgt = "Пароль для {user}@{host} (промежуточный хост, не конечный)."
+draft = "machine"
+
+[msg.b4057b8c2e8293f4]
+src = "This folder is empty"
+tgt = "Эта папка пуста"
+draft = "machine"
+
 [msg.b4147bb17555275a]
 src = "Windows OpenSSH can't hand its password prompt to MyXterm"
 tgt = "Windows OpenSSH не может передать запрос пароля в MyXterm"
+draft = "machine"
+
+[msg.b415173e7dd20dcd]
+src = "Confirm the {manager} program first."
+tgt = "Сначала подтвердите программу {manager}."
+draft = "machine"
+
+[msg.b43af198a2cfad67]
+src = "Remember this password in the {store} as “{label}” (stored only after a successful sign-in)"
+tgt = "Запомнить этот пароль в {store} как «{label}» (сохраняется только после успешного входа)"
 draft = "machine"
 
 [msg.b441a223bad1fa75]
@@ -3957,6 +5381,11 @@ src = "Unpinned, it takes no space; ☰ in the tab bar shows it."
 tgt = "Если не закреплена, не занимает места; ☰ на панели вкладок показывает её."
 draft = "machine"
 
+[msg.b4700f5e652febd6]
+src = "“{name}” already exists on {host}"
+tgt = "«{name}» уже существует на {host}"
+draft = "machine"
+
 [msg.b484875e9da83e13]
 src = "{open} open"
 tgt = "Открыто: {open}"
@@ -3972,6 +5401,11 @@ src = "another tab"
 tgt = "другая вкладка"
 draft = "machine"
 
+[msg.b4b8bf55c83a7674]
+src = "Press again: {label} on PROD"
+tgt = "Нажмите ещё раз: {label} на PROD"
+draft = "machine"
+
 [msg.b4c29b9cb5ad7852]
 src = "Copy last command output"
 tgt = "Копировать вывод последней команды"
@@ -3980,6 +5414,12 @@ draft = "machine"
 [msg.b501a6de2ed21202]
 src = """Can't open "{name}": {why}. Edit the session."""
 tgt = "Не удалось открыть «{name}»: {why}. Измените сеанс."
+draft = "machine"
+
+[msg.b516193b123e95d3]
+ctx = "edited file"
+src = "Upload"
+tgt = "Отправить"
 draft = "machine"
 
 [msg.b56b2e55cd5a3682]
@@ -4014,6 +5454,17 @@ src = "SSH keys / agent"
 tgt = "Ключи SSH / агент"
 draft = "machine"
 
+[msg.b7a28e49cd6d060f]
+src = "Passwords can't be stored on this computer right now: {problem}."
+tgt = "Сейчас пароли нельзя сохранить на этом компьютере: {problem}."
+draft = "machine"
+
+[msg.b7b55f8a3a94f386]
+ctx = "conflict card"
+src = "Newer only"
+tgt = "Только более новые"
+draft = "machine"
+
 [msg.b7be7438c13bc5f1]
 ctx = "palette group"
 src = "Commands"
@@ -4023,6 +5474,11 @@ draft = "machine"
 [msg.b84d523353847b14]
 src = "Move tab left"
 tgt = "Переместить вкладку влево"
+draft = "machine"
+
+[msg.b86be2e70d84eda8]
+src = "{full} holds more than {max} items; delete it from the terminal instead."
+tgt = "В {full} больше {max} элементов; удалите её из терминала."
 draft = "machine"
 
 [msg.b8c14a1ff5d84a94]
@@ -4062,6 +5518,11 @@ src = "Off for a switch or router without SFTP"
 tgt = "Отключите для коммутатора или маршрутизатора без SFTP"
 draft = "machine"
 
+[msg.ba47b5702a8fc9eb]
+src = "The terminal is on a different host ({host}); Files stays on {bound}"
+tgt = "Терминал на другом хосте ({host}); «Файлы» остаются на {bound}"
+draft = "machine"
+
 [msg.ba51e0e203749e40]
 src = "the session no longer exists"
 tgt = "сеанса больше нет"
@@ -4070,6 +5531,16 @@ draft = "machine"
 [msg.ba7fafb9a2aaab03]
 src = "Forgot “{label}”: it was removed from the {store}, for every session that used it. Save this session to keep it without a stored password."
 tgt = "Забыто «{label}»: удалено из {store} для всех сессий, которые его использовали. Сохраните эту сессию, чтобы она осталась без сохранённого пароля."
+draft = "machine"
+
+[msg.bacd3c272915d1fd]
+src = "Kept for this host only, never in the sessions file. If the sign-in fails, nothing is stored."
+tgt = "Хранится только для этого хоста, не в файле сессий. Если вход не удастся, ничего не сохраняется."
+draft = "machine"
+
+[msg.bb0e399bda5e0835]
+src = "“{to}” isn't a valid name (no “/”, “.” or “..”)"
+tgt = "«{to}» — недопустимое имя (без «/», «.» и «..»)"
 draft = "machine"
 
 [msg.bb1f2b8717803537]
@@ -4093,9 +5564,25 @@ src = "putty, paste, copy, right click, middle click, mouse, clipboard, button, 
 tgt = "putty, вставка, копирование, правый клик, средний клик, мышь, буфер обмена, кнопка, windows terminal"
 draft = "machine"
 
+[msg.bb80413bcac8ecc1]
+ctx = "password field"
+src = "type it again"
+tgt = "повторите ввод"
+draft = "machine"
+
 [msg.bba04e1893ec4e5c]
 src = "Colour scheme"
 tgt = "Цветовая схема"
+draft = "machine"
+
+[msg.bba37ea76db37596]
+src = "password or key passphrase"
+tgt = "пароль или парольная фраза ключа"
+draft = "machine"
+
+[msg.bc2130693a0cf8a1]
+src = "Retry"
+tgt = "Повторить"
 draft = "machine"
 
 [msg.bc30f606f69cbd0c]
@@ -4112,6 +5599,11 @@ draft = "machine"
 ctx = "cold tab"
 src = "Connect"
 tgt = "Подключить"
+draft = "machine"
+
+[msg.bcd96add9d4ac5dd]
+src = "On this computer"
+tgt = "На этом компьютере"
 draft = "machine"
 
 [msg.bce536799457d44e]
@@ -4131,9 +5623,20 @@ src = "or press"
 tgt = "или нажмите"
 draft = "machine"
 
+[msg.bd5f11ef1e7b6919]
+src = "Drop files here to upload them."
+tgt = "Перетащите файлы сюда, чтобы отправить их."
+draft = "machine"
+
 [msg.bd92f936315c8654]
 src = "Run directly, never through a shell: each word reaches the program as written. It is stopped when the session closes."
 tgt = "Запускается напрямую, никогда через оболочку: каждое слово доходит до программы как есть. Останавливается при закрытии сессии."
+draft = "machine"
+
+[msg.be01f1169bdb5079]
+ctx = "permission bit"
+src = "read"
+tgt = "чтение"
 draft = "machine"
 
 [msg.be601466538ab641]
@@ -4197,6 +5700,27 @@ src = "Jump hosts"
 tgt = "Промежуточные хосты"
 draft = "machine"
 
+[msg.bfdb7dc20e8fbf44]
+src = "Trust and test"
+tgt = "Доверять и проверить"
+draft = "machine"
+
+[msg.bff9d3ebcdc292bb]
+src = "e.g. *.lab.example, 192.0.2.*  (empty = any host)"
+tgt = "например *.lab.example, 192.0.2.*  (пусто = любой хост)"
+draft = "machine"
+
+[msg.c0538138e9699d74]
+src = "Typing was paused while this question is open: nothing typed was sent."
+tgt = "Ввод приостановлен, пока открыт этот вопрос: ничего из набранного не отправлено."
+draft = "machine"
+
+[msg.c0821044dcaff391]
+ctx = "install kind"
+src = "Portable (read-only)"
+tgt = "Портативная (только чтение)"
+draft = "machine"
+
 [msg.c0c9f26af782608d]
 ctx = "palette group"
 src = "Open tabs"
@@ -4222,6 +5746,17 @@ draft = "machine"
 [msg.c17fc93679530ffc]
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
 tgt = "Mosh входит через ssh (ключи, агент или пароль, введённый во вкладке), затем переключается на UDP 60000–61000. На хосте нужен mosh-server; промежуточные хосты не поддерживаются."
+draft = "machine"
+
+[msg.c18363dfb5db1d4a]
+ctx = "credential form"
+src = "Login name"
+tgt = "Имя для входа"
+draft = "machine"
+
+[msg.c1974f89e4867cf5]
+src = "Verifying the host key of {who}…"
+tgt = "Проверка ключа хоста {who}…"
 draft = "machine"
 
 [msg.c1d0fee86c81a496]
@@ -4257,6 +5792,16 @@ src = "Select a saved session first"
 tgt = "Сначала выберите сохранённую сессию"
 draft = "machine"
 
+[msg.c26613d6e311f855]
+src = "{done} / {seen}+ files"
+tgt = "{done} / {seen}+ файлов"
+draft = "machine"
+
+[msg.c2c03e6454773d3e]
+src = "Create it again"
+tgt = "Создать снова"
+draft = "machine"
+
 [msg.c30042ccb0e68ccb]
 ctx = "drag chip"
 src = "{folders}, {sessions}"
@@ -4284,6 +5829,14 @@ src = "Your hosts will live here. Nothing leaves this machine."
 tgt = "Здесь будут ваши хосты. Ничто не покидает этот компьютер."
 draft = "machine"
 
+[msg.c416232e2c155071]
+src_one = "{n} more upload waits for an answer."
+src_other = "{n} more uploads wait for an answer."
+tgt_one = "Ещё {n} отправка ждёт ответа."
+tgt_few = "Ещё {n} отправки ждут ответа."
+tgt_many = "Ещё {n} отправок ждут ответа."
+draft = "machine"
+
 [msg.c4c9ceadb109cc0f]
 src = "Couldn't save preferences: {e}"
 tgt = "Не удалось сохранить настройки: {e}"
@@ -4309,6 +5862,11 @@ src = "Opens in the system VNC app: the built-in VNC tab is not included in this
 tgt = "Открывается в системном приложении VNC: встроенной вкладки VNC нет в этой сборке."
 draft = "machine"
 
+[msg.c53212c0b797196d]
+src = "Save reference"
+tgt = "Сохранить ссылку"
+draft = "machine"
+
 [msg.c58a6b79741dde43]
 src = "Stop bits"
 tgt = "Стоповые биты"
@@ -4327,6 +5885,11 @@ draft = "machine"
 [msg.c634e13cded197dd]
 src = "Start or stop logging"
 tgt = "Начать или остановить журнал"
+draft = "machine"
+
+[msg.c63f02bb0125266d]
+src = "Upload anyway"
+tgt = "Всё равно отправить"
 draft = "machine"
 
 [msg.c67316d0cf67f301]
@@ -4422,6 +5985,17 @@ src = "Check for Updates…"
 tgt = "Проверить обновления…"
 draft = "machine"
 
+[msg.c8dea3712a28630c]
+ctx = "KeePassXC"
+src = "Entry"
+tgt = "Запись"
+draft = "machine"
+
+[msg.c912a61b62eceb1c]
+src = "Edit path"
+tgt = "Править путь"
+draft = "machine"
+
 [msg.c9afbc4d67b1ac7a]
 src = "{enter}: paste   ·   {esc}: cancel"
 tgt = "{enter}: вставить   ·   {esc}: отмена"
@@ -4431,6 +6005,11 @@ draft = "machine"
 ctx = "cold tab pane"
 src = "Local terminal"
 tgt = "Локальный терминал"
+draft = "machine"
+
+[msg.c9b9a8749541471c]
+src = "This {manager} program changed since you confirmed it. Run it?"
+tgt = "Программа {manager} изменилась с момента вашего подтверждения. Запустить её?"
 draft = "machine"
 
 [msg.ca05ba663830f35b]
@@ -4451,6 +6030,27 @@ draft = "machine"
 [msg.ca3f6ef8566db329]
 src = "Shell"
 tgt = "Оболочка"
+draft = "machine"
+
+[msg.ca5e25af4e513dc1]
+src = "{path} is a file, not a folder"
+tgt = "{path} — это файл, а не папка"
+draft = "machine"
+
+[msg.caaeea05437f1815]
+src = "{note} Allowed hosts are required for password managers."
+tgt = "{note} Для менеджеров паролей обязательны разрешённые хосты."
+draft = "machine"
+
+[msg.cad43459b8dec9b8]
+ctx = "credential form"
+src = "Saving…"
+tgt = "Сохранение…"
+draft = "machine"
+
+[msg.cae5aefb0c2ca713]
+src = "Keep my copy"
+tgt = "Оставить мою копию"
 draft = "machine"
 
 [msg.caf518fba10511b6]
@@ -4474,6 +6074,11 @@ src = "Deleted."
 tgt = "Удалено."
 draft = "machine"
 
+[msg.cbb8d55834fd1af1]
+src = "{name}: {detail}"
+tgt = "{name}: {detail}"
+draft = "machine"
+
 [msg.cbcfb82a4cbb61d4]
 src = "“Open all” and “Open selected” add the tabs and wait for Connect in each. Off: they connect four at a time (PROD always waits)."
 tgt = "«Открыть все» и «Открыть выбранные» добавляют вкладки и ждут «Подключиться» в каждой. Выкл.: они подключаются по четыре за раз (PROD всегда ждёт)."
@@ -4487,14 +6092,30 @@ tgt_few = "Шаблон «{name}» сохранён. Пропущено {n} не
 tgt_many = "Шаблон «{name}» сохранён. Пропущено {n} несохранённых хостов (сохраните их как сеансы, чтобы оставить)."
 draft = "machine"
 
+[msg.cc0afc9684c473d8]
+ctx = "transfers header"
+src = "TRANSFERS"
+tgt = "ПЕРЕДАЧИ"
+draft = "machine"
+
 [msg.cc58faf21c842322]
 src = "System OpenSSH: the credential's login name is used when Username is empty. With OpenSSH 8.4 or newer its password is sent for you once, at ssh's own password prompt for this host, when the host key was already in known_hosts, and that prompt's card offers “Remember this password”. Jump hosts and keyboard-interactive questions are asked in the terminal, never stored."
 tgt = "Системный OpenSSH: если «Имя пользователя» пусто, берётся логин из учётных данных. В OpenSSH 8.4 и новее пароль отправляется за вас один раз, на собственный запрос пароля ssh для этого хоста, если ключ хоста уже был в known_hosts, и карточка этого запроса предлагает «Запомнить этот пароль». Промежуточные хосты и вопросы keyboard-interactive задаются в терминале и никогда не сохраняются."
 draft = "machine"
 
+[msg.cc60e79f31eac173]
+src = "“{name}” changed on {host} since you opened it"
+tgt = "«{name}» изменился на {host} с момента открытия"
+draft = "machine"
+
 [msg.cc66db31f046f910]
 src = "Open in"
 tgt = "Открыть в"
+draft = "machine"
+
+[msg.ccb0c5147a80f69a]
+src = "If the sign-in fails, nothing is changed."
+tgt = "Если вход не удастся, ничего не изменится."
 draft = "machine"
 
 [msg.cd00c5ccbfd30bc6]
@@ -4518,6 +6139,11 @@ draft = "machine"
 [msg.cdbc36f7966142ed]
 src = "Choose a .mxtsessions or MobaXterm.ini file…"
 tgt = "Выберите файл .mxtsessions или MobaXterm.ini…"
+draft = "machine"
+
+[msg.cdcc2d2402e1b84a]
+src = "“{name}” was saved in your editor. Upload it to {path} on {host}?"
+tgt = "«{name}» сохранён в вашем редакторе. Отправить его в {path} на {host}?"
 draft = "machine"
 
 [msg.ce439802bd5271c8]
@@ -4552,15 +6178,46 @@ src = "Delete…"
 tgt = "Удалить…"
 draft = "machine"
 
+[msg.cfaeb00e5e32e695]
+ctx = "sign-in card title"
+src = "Password"
+tgt = "Пароль"
+draft = "machine"
+
 [msg.cfef51bbf938766c]
 ctx = "command bar button"
 src = "Files"
 tgt = "Файлы"
 draft = "machine"
 
+[msg.d0052a76f9aed309]
+src = "Database password"
+tgt = "Пароль базы"
+draft = "machine"
+
 [msg.d064ff45d9a86e7f]
 src = "Sent when the server asks for the terminal type. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
 tgt = "Отправляется, когда сервер запрашивает тип терминала. Выберите vt100 для старого сетевого оборудования, которое печатает лишние символы. MyXterm по-прежнему ведёт себя как xterm. Действует при следующем открытии сессии."
+draft = "machine"
+
+[msg.d08078c87100204d]
+src = "Press again: delete them"
+tgt = "Нажмите ещё раз: удалить их"
+draft = "machine"
+
+[msg.d0ad0ff11a7cba93]
+src = "Remote infrastructure workstation for macOS, Windows and Linux"
+tgt = "Рабочее место для удалённой инфраструктуры на macOS, Windows и Linux"
+draft = "machine"
+
+[msg.d0d49a770a17858a]
+src = "no home directory"
+tgt = "нет домашней папки"
+draft = "machine"
+
+[msg.d0f9fab3a8aba5ff]
+src = "Run this program for {manager}?"
+tgt = "Запустить эту программу для {manager}?"
 draft = "machine"
 
 [msg.d12b58ce71229f28]
@@ -4590,6 +6247,21 @@ src = "Move divider up"
 tgt = "Сдвинуть разделитель вверх"
 draft = "machine"
 
+[msg.d1a687ca6a4e197a]
+src = "Cancel transfer"
+tgt = "Отменить передачу"
+draft = "machine"
+
+[msg.d1e671aa8f63b6d7]
+src = "▾ What the CLI printed (untrusted text, not from MyXterm)"
+tgt = "▾ Что вывела CLI (недоверенный текст, не от MyXterm)"
+draft = "machine"
+
+[msg.d1ec591cf604435b]
+src = "The two entries don't match. Type them again."
+tgt = "Введённые значения не совпадают. Введите их ещё раз."
+draft = "machine"
+
 [msg.d1edf711b7b00432]
 src_one = "{n} session"
 src_other = "{n} sessions"
@@ -4601,6 +6273,26 @@ draft = "machine"
 [msg.d23bf180d6744289]
 src = "Letters, digits and . _ + - only, up to 64 characters, starting with a letter or digit."
 tgt = "Только буквы, цифры и . _ + -, до 64 символов, начинается с буквы или цифры."
+draft = "machine"
+
+[msg.d2a1f56fdc98dada]
+src = "Signing in to {who}…"
+tgt = "Вход на {who}…"
+draft = "machine"
+
+[msg.d2ce45842ee3d1eb]
+src = "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: type it in the terminal instead"
+tgt = "Enter: войти · Tab: флажок, Пробел отмечает его · Esc: вместо этого ввести в терминале"
+draft = "machine"
+
+[msg.d2d25a1bcb6e1817]
+src = "Host key changed: not connecting"
+tgt = "Ключ хоста изменился: подключение не выполняется"
+draft = "machine"
+
+[msg.d3c2677296598103]
+src = "FROM THE SERVER · NOT VERIFIED"
+tgt = "ОТ СЕРВЕРА · НЕ ПРОВЕРЕНО"
 draft = "machine"
 
 [msg.d40bc2bf289d6dc3]
@@ -4620,6 +6312,21 @@ src = "and type user@host"
 tgt = "и введите user@host"
 draft = "machine"
 
+[msg.d42fe158f4f0b619]
+src = "shown while typing (server's choice)"
+tgt = "отображается при вводе (выбор сервера)"
+draft = "machine"
+
+[msg.d470a0d01214401d]
+src = "Credential “{label}” of session “{session}”."
+tgt = "Учётные данные «{label}» сессии «{session}»."
+draft = "machine"
+
+[msg.d47e678e78076fe3]
+src = "Read with the Bitwarden CLI (bw). Run `bw unlock` in a terminal and start MyXterm from that shell; MyXterm never asks for your master password. {state}"
+tgt = "Чтение через CLI Bitwarden (bw). Выполните `bw unlock` в терминале и запустите MyXterm из этой оболочки; MyXterm никогда не спрашивает ваш мастер-пароль. {state}"
+draft = "machine"
+
 [msg.d497861a91684e86]
 src = "Legacy algorithms (old network equipment)"
 tgt = "Устаревшие алгоритмы (старое сетевое оборудование)"
@@ -4628,6 +6335,11 @@ draft = "machine"
 [msg.d4c3ba91d389ec4b]
 src = "Filter open tabs"
 tgt = "Фильтр открытых вкладок"
+draft = "machine"
+
+[msg.d508eac8234203e0]
+src = "{path}: owner {from} → {to} (the server didn't let MyXterm keep it); a service that reads it may stop working."
+tgt = "{path}: владелец {from} → {to} (сервер не позволил MyXterm сохранить прежнего); служба, которая его читает, может перестать работать."
 draft = "machine"
 
 [msg.d5d76079cff25639]
@@ -4674,6 +6386,12 @@ src_other = "{n} runs on hosts in progress are cancelled."
 tgt_one = "{n} запуск на хостах будет отменён."
 tgt_few = "{n} запуска на хостах будут отменены."
 tgt_many = "{n} запусков на хостах будут отменены."
+draft = "machine"
+
+[msg.d726f0e65227f125]
+ctx = "password sheet"
+src = "Cancel"
+tgt = "Отмена"
 draft = "machine"
 
 [msg.d753db268d2e7bfc]
@@ -4736,6 +6454,28 @@ src = "TELNET · unencrypted"
 tgt = "TELNET · без шифрования"
 draft = "machine"
 
+[msg.d99008cf5d84d214]
+ctx = "credential form"
+src = "Cancel"
+tgt = "Отмена"
+draft = "machine"
+
+[msg.d991a01f7621f4bd]
+src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
+tgt = "Не изменено: {e}. Старый пароль по-прежнему сохранён; больше нигде ничего не записано."
+draft = "machine"
+
+[msg.d9ddad8e64b1129c]
+ctx = "conflict card"
+src = "On {host}"
+tgt = "На {host}"
+draft = "machine"
+
+[msg.d9f5bc495bcab4f1]
+src = "Cancel test"
+tgt = "Отменить проверку"
+draft = "machine"
+
 [msg.da02dc04356f467f]
 src = "Can't copy the ssh command: {why}"
 tgt = "Не удаётся скопировать команду ssh: {why}"
@@ -4775,6 +6515,11 @@ tgt_few = "В нём {n} вкладки. Открытые вкладки ост�
 tgt_many = "В нём {n} вкладок. Открытые вкладки остаются открытыми; ни один сеанс не удаляется."
 draft = "machine"
 
+[msg.dacd11d76cd199bd]
+src = "e.g. Lab admin, Core switches (RADIUS)"
+tgt = "например Lab admin, Core switches (RADIUS)"
+draft = "machine"
+
 [msg.daf58a2d33161c28]
 src = "telnet host is required"
 tgt = "нужен хост telnet"
@@ -4807,6 +6552,21 @@ src = "Open a terminal tab first, then start logging."
 tgt = "Сначала откройте терминальную вкладку, затем включите запись журнала."
 draft = "machine"
 
+[msg.dc4d23c0e5529d52]
+src = "The terminal works as usual."
+tgt = "Терминал работает как обычно."
+draft = "machine"
+
+[msg.dc5d75c08427409b]
+src = "Forgot “{label}”: the secret was removed from the {store}. Sessions that used it ask for the password again."
+tgt = "«{label}» забыто: секрет удалён из {store}. Сессии, которые его использовали, снова запросят пароль."
+draft = "machine"
+
+[msg.dc7fb71c1646ea9a]
+src = "Saved “{label}”. The secret stays in {manager} and is fetched only when a session connects."
+tgt = "«{label}» сохранено. Секрет остаётся в {manager} и запрашивается только при подключении сессии."
+draft = "machine"
+
 [msg.dcbd6989942acdf1]
 src = "Split down"
 tgt = "Разделить вниз"
@@ -4827,6 +6587,12 @@ src = "sends a probe when idle"
 tgt = "отправляет проверочный пакет в простое"
 draft = "machine"
 
+[msg.dd251ce7e97f66d6]
+ctx = "about row"
+src = "Contact"
+tgt = "Контакт"
+draft = "machine"
+
 [msg.dd5466910bdbdd09]
 src = "Option as Meta"
 tgt = "Option как Meta"
@@ -4844,9 +6610,20 @@ src = "log, header, footer, banner, start, end"
 tgt = "журнал, заголовок, итог, баннер, начало, конец"
 draft = "machine"
 
+[msg.de151648ec5653b4]
+ctx = "files card"
+src = "Cancel"
+tgt = "Отмена"
+draft = "machine"
+
 [msg.de21b3fa7d4d5619]
 src = "user@host, ssh command, or a saved name"
 tgt = "user@host, команда ssh или имя сохранённой сессии"
+draft = "machine"
+
+[msg.de75a270fc6a3b63]
+src = "Overwrite theirs"
+tgt = "Перезаписать чужую"
 draft = "machine"
 
 [msg.ded3501af748db4e]
@@ -4868,6 +6645,11 @@ draft = "machine"
 [msg.df4688fee7f10707]
 src = "App setting (plain)"
 tgt = "Из настроек приложения (plain)"
+draft = "machine"
+
+[msg.df65cd4be2f64a13]
+src = "date unknown"
+tgt = "дата неизвестна"
 draft = "machine"
 
 [msg.df738215a80db1c2]
@@ -4904,6 +6686,11 @@ src = "Ctrl+V pastes the clipboard as Ctrl+Shift+V does; several lines or hidden
 tgt = "Ctrl+V вставляет буфер обмена так же, как Ctrl+Shift+V; несколько строк или скрытые символы по-прежнему ждут Enter. По умолчанию выключено: vim использует Ctrl+V для блочного выделения, а оболочка — для ввода следующей клавиши как есть. Никогда в сессиях PROD: там Ctrl+V уходит программе; вставляйте через Ctrl+Shift+V."
 draft = "machine"
 
+[msg.e0a826ae6c6b9533]
+src = "The terminal is not affected."
+tgt = "Терминал это не затрагивает."
+draft = "machine"
+
 [msg.e0c51096f8c545c4]
 src = "Empty: vncviewer or Remmina from PATH"
 tgt = "Пусто: vncviewer или Remmina из PATH"
@@ -4917,6 +6704,11 @@ draft = "machine"
 [msg.e129edd3378191c2]
 src = "Environment labels couldn't be read ({e}); environments.toml was left untouched. Until it is fixed, every session with a custom label is treated as PROD."
 tgt = "Не удалось прочитать метки окружений ({e}); файл environments.toml не тронут. Пока это не исправлено, каждый сеанс с собственной меткой считается PROD."
+draft = "machine"
+
+[msg.e13141a4eb45da11]
+src = "No default: click Send, or Tab to it and press Enter · Esc: type the password instead"
+tgt = "Без варианта по умолчанию: нажмите «Отправить» или перейдите к нему клавишей Tab и нажмите Enter · Esc: ввести пароль самому"
 draft = "machine"
 
 [msg.e195dd6e8570d94f]
@@ -4988,9 +6780,24 @@ src = "Cancel"
 tgt = "Отмена"
 draft = "machine"
 
+[msg.e34830f483deb136]
+src = "Upload files… (or drop them on the list)"
+tgt = "Отправить файлы… (или перетащите их в список)"
+draft = "machine"
+
+[msg.e38866c1d38a83af]
+src = "Change to {mode}"
+tgt = "Изменить на {mode}"
+draft = "machine"
+
 [msg.e3b488538e4b7c77]
 src = "Open a terminal tab first."
 tgt = "Сначала откройте терминальную вкладку."
+draft = "machine"
+
+[msg.e44a8c4218d06787]
+src = "Change passphrase"
+tgt = "Сменить парольную фразу"
 draft = "machine"
 
 [msg.e46416a147a6b779]
@@ -5035,6 +6842,11 @@ draft = "machine"
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "Сжатие"
+draft = "machine"
+
+[msg.e56b46b6ad408a1e]
+src = "Upload {name} to {path} on {host}"
+tgt = "Отправить {name} в {path} на {host}"
 draft = "machine"
 
 [msg.e5a6e7fa132eca48]
@@ -5084,6 +6896,16 @@ src = "Delete…"
 tgt = "Удалить…"
 draft = "machine"
 
+[msg.e6fa6ad31026f5cb]
+src = "{path} ({size} bytes)"
+tgt = "{path} ({size} байт)"
+draft = "machine"
+
+[msg.e702447a87909ade]
+src = "The credential store isn't available: {e}. Passwords are never written to a plain file instead."
+tgt = "Хранилище учётных данных недоступно: {e}. Пароли никогда не записываются вместо этого в обычный файл."
+draft = "machine"
+
 [msg.e708ec1b5f661ec2]
 src = "Connect timeout (s)"
 tgt = "Тайм-аут подключения (с)"
@@ -5120,6 +6942,11 @@ src = "vnc, remote desktop, screen sharing, tigervnc, built-in, embedded, tab"
 tgt = "vnc, удалённый рабочий стол, общий экран, tigervnc, встроенный, вкладка"
 draft = "machine"
 
+[msg.e8009eb679595762]
+src = "Counting what's in {full}…"
+tgt = "Подсчёт содержимого {full}…"
+draft = "machine"
+
 [msg.e801aa45afbba6d9]
 ctx = "tab menu"
 src = "Disconnect"
@@ -5131,16 +6958,36 @@ src = "SSH that survives roaming and sleep (needs mosh on both ends)."
 tgt = "SSH, переживающий роуминг и спящий режим (mosh нужен на обоих концах)."
 draft = "machine"
 
+[msg.e831220b3067620f]
+src = "Enter: unlock (on an empty field: skip this key) · Esc: cancel"
+tgt = "Enter: разблокировать (в пустом поле: пропустить этот ключ) · Esc: отмена"
+draft = "machine"
+
 [msg.e8746039139f2ece]
 ctx = "workspaces page title"
 src = "Workspaces"
 tgt = "Рабочие пространства"
 draft = "machine"
 
+[msg.e877579972349a40]
+src = "An unencrypted copy of “{name}” stays on this computer until you stop tracking it."
+tgt = "Незашифрованная копия «{name}» остаётся на этом компьютере, пока вы не прекратите её отслеживание."
+draft = "machine"
+
+[msg.e87d5f8cdaa4df7b]
+src = "“{name}” on {host} is not the file you opened any more"
+tgt = "«{name}» на {host} — это уже не тот файл, который вы открывали"
+draft = "machine"
+
 [msg.e8964fe1a75f7750]
 ctx = "tab title"
 src = "Workspaces"
 tgt = "Рабочие области"
+draft = "machine"
+
+[msg.e8a96cede3a998d6]
+src = "Waiting for the SSH agent to sign with {fingerprint} (touch or confirm your key if it asks)…"
+tgt = "Ожидание подписи SSH-агента с {fingerprint} (коснитесь или подтвердите ключ, если он запросит)…"
 draft = "machine"
 
 [msg.e8baa20d0f83527f]
@@ -5169,9 +7016,25 @@ src = "Your own environments beside PROD, STG and LAB: a name and a colour. Prod
 tgt = "Ваши собственные среды рядом с PROD, STG и LAB: имя и цвет. Среды, похожие на боевые, получают все защиты PROD. Редактируются ниже."
 draft = "machine"
 
+[msg.e900765b73647a89]
+src_one = "{n} copy couldn't be deleted (open in another MyXterm?)"
+src_other = "{n} copies couldn't be deleted (open in another MyXterm?)"
+tgt_one = "Не удалось удалить {n} копию (открыта в другом MyXterm?)"
+tgt_few = "Не удалось удалить {n} копии (открыты в другом MyXterm?)"
+tgt_many = "Не удалось удалить {n} копий (открыты в другом MyXterm?)"
+draft = "machine"
+
 [msg.e95de6fd8f19e2f0]
 src = "The host name has characters a shell would misread"
 tgt = "В имени хоста есть символы, которые оболочка поймёт неверно"
+draft = "machine"
+
+[msg.e9c5950b3d198e50]
+src_one = "{n} item"
+src_other = "{n} items"
+tgt_one = "{n} элемент"
+tgt_few = "{n} элемента"
+tgt_many = "{n} элементов"
 draft = "machine"
 
 [msg.e9cc825ef9bedc78]
@@ -5195,6 +7058,11 @@ src = "proxy host is required"
 tgt = "нужен хост прокси"
 draft = "machine"
 
+[msg.eac17aba0809c46c]
+src = "Couldn't connect ({category})"
+tgt = "Не удалось подключиться ({category})"
+draft = "machine"
+
 [msg.eac67cb3d46635af]
 src = """Proxy sign-in isn't encrypted: the credential must list the proxy host exactly and be marked "May be sent unencrypted" in Credentials. Never used for PROD sessions."""
 tgt = "Вход через прокси не шифруется: в учётных данных должен быть точно указан хост прокси и отмечено «Можно отправлять без шифрования» в «Учётных данных». Никогда не используется для сессий PROD."
@@ -5210,14 +7078,35 @@ src = "Change split layout"
 tgt = "Изменить раскладку панелей"
 draft = "machine"
 
+[msg.eaddafdd4b6de8df]
+ctx = "credentials page"
+src = "New credential"
+tgt = "Новые учётные данные"
+draft = "machine"
+
 [msg.eaec822438fdfe47]
 src = "New file after"
 tgt = "Новый файл после"
 draft = "machine"
 
+[msg.eaf08f95c81ab23a]
+src = "Read with the 1Password CLI (op) when a session connects. Turn on Settings > Developer > Integrate with 1Password CLI; the 1Password app asks for Touch ID / Windows Hello. MyXterm never sees your 1Password password."
+tgt = "Чтение через CLI 1Password (op) при подключении сессии. Включите «Настройки > Разработчик > Интеграция с CLI 1Password»; приложение 1Password запросит Touch ID / Windows Hello. MyXterm никогда не видит ваш пароль 1Password."
+draft = "machine"
+
+[msg.eb1034c1f6560d15]
+src = "Overwrite theirs replaces that version with yours; Keep my copy uploads nothing."
+tgt = "«Перезаписать чужую» заменяет ту версию вашей; «Оставить мою копию» ничего не отправляет."
+draft = "machine"
+
 [msg.eb2291968f574d0e]
 src = "Option+key sends ESC and the key (Option+B: ESC b, word back in a shell), as the remote program expects, instead of the character the layout gives (∫). Choose one side to keep the other for characters like @ or €. Off by default."
 tgt = "Option+клавиша отправляет ESC и клавишу (Option+B: ESC b, слово назад в оболочке), как ожидает удалённая программа, вместо символа, который даёт раскладка (∫). Выберите одну сторону, чтобы другая оставалась для символов вроде @ или €. По умолчанию выключено."
+draft = "machine"
+
+[msg.eb38f9df0601518d]
+src = "Typing was paused while this host key is unconfirmed: nothing typed was sent."
+tgt = "Ввод приостановлен, пока ключ хоста не подтверждён: ничего из набранного не отправлено."
 draft = "machine"
 
 [msg.ebb45dc7f14c4c50]
@@ -5260,6 +7149,12 @@ src = "WSL distributions open with wsl.exe -d <name>; their start directory is ~
 tgt = "Дистрибутивы WSL открываются через wsl.exe -d <имя>; их начальный каталог — ~ или абсолютный путь Linux."
 draft = "machine"
 
+[msg.ec13f03c877bbfe7]
+ctx = "leftover copies"
+src = "Discard"
+tgt = "Отбросить"
+draft = "machine"
+
 [msg.eca0771ae547d6d7]
 src = "Open a terminal, a new session, or a recent saved session"
 tgt = "Открыть терминал, новую сессию или недавнюю сохранённую сессию"
@@ -5274,6 +7169,11 @@ draft = "machine"
 ctx = "keyboard hint after the keys"
 src = "connect"
 tgt = "подключиться"
+draft = "machine"
+
+[msg.eccefc783c1c15bc]
+src = "Saving “{label}”…"
+tgt = "Сохранение «{label}»…"
 draft = "machine"
 
 [msg.ed78d12900ebd1b6]
@@ -5294,6 +7194,17 @@ draft = "machine"
 [msg.edfddc3a7c5f1e4f]
 src = "defaults to user@host"
 tgt = "по умолчанию user@host"
+draft = "machine"
+
+[msg.ee7b6f45f2f886c6]
+ctx = "host key card"
+src = "Expected"
+tgt = "Ожидался"
+draft = "machine"
+
+[msg.eeb55999ad51a20e]
+src = "Reconnect"
+tgt = "Подключить снова"
 draft = "machine"
 
 [msg.eef070005ef090b3]
@@ -5322,6 +7233,21 @@ src = "Check for updates"
 tgt = "Проверить обновления"
 draft = "machine"
 
+[msg.f0ac801c5f5ab177]
+src = "Opens the folder with the copies; they stay until you delete them"
+tgt = "Открывает папку с копиями; они остаются, пока вы их не удалите"
+draft = "machine"
+
+[msg.f0ce2ccbf1b358f3]
+src = "Delete the file {full} on {host}? This can't be undone."
+tgt = "Удалить файл {full} на {host}? Это нельзя отменить."
+draft = "machine"
+
+[msg.f0d4d7e524fa2de6]
+src = "Not now"
+tgt = "Не сейчас"
+draft = "machine"
+
 [msg.f0f1f6966740100a]
 src = "this session is now marked PROD; press Reconnect again to confirm"
 tgt = "этот сеанс теперь помечен как PROD; нажмите «Переподключить» ещё раз для подтверждения"
@@ -5345,10 +7271,20 @@ src = "Import from PuTTY…"
 tgt = "Импорт из PuTTY…"
 draft = "machine"
 
+[msg.f1c55e8c083b4e70]
+src = "It doesn't offer file transfer, as usual for switches, routers and firewalls."
+tgt = "Оно не предлагает передачу файлов, как обычно у коммутаторов, маршрутизаторов и межсетевых экранов."
+draft = "machine"
+
 [msg.f1d1002b307a3943]
 ctx = "tab width"
 src = "Normal"
 tgt = "Обычная"
+draft = "machine"
+
+[msg.f20d055b964a427b]
+src = "Sends the files you pick into the typed folder"
+tgt = "Отправляет выбранные файлы в указанную папку"
 draft = "machine"
 
 [msg.f2d071d6ac8f202c]
@@ -5377,9 +7313,21 @@ src = "via {name} ({mark})"
 tgt = "через {name} ({mark})"
 draft = "machine"
 
+[msg.f31d87af26f439b2]
+ctx = "placeholder, macOS path"
+src = "e.g. ~/Documents/Passwords.kdbx (absolute path or ~/)"
+tgt = "например ~/Documents/Passwords.kdbx (абсолютный путь или ~/)"
+draft = "machine"
+
 [msg.f34741e21aada1e9]
 src = "Local time"
 tgt = "Местное время"
+draft = "machine"
+
+[msg.f36c6c9523e1f924]
+ctx = "about row"
+src = "Updates"
+tgt = "Обновления"
 draft = "machine"
 
 [msg.f3d197d32017e586]
@@ -5400,6 +7348,11 @@ draft = "machine"
 [msg.f4ab5a5e48734f47]
 src = "Open workspace: {name}"
 tgt = "Открыть рабочую область: {name}"
+draft = "machine"
+
+[msg.f4b538359daf05ea]
+src = "Replace only if the new file is newer; otherwise skip"
+tgt = "Заменять, только если новый файл новее; иначе пропустить"
 draft = "machine"
 
 [msg.f509ca668836b54b]
@@ -5433,6 +7386,14 @@ draft = "machine"
 [msg.f58d2294d3871573]
 src = "Through SSH: a local forward to this host's port, then the client connects to 127.0.0.1. Keys or agent only."
 tgt = "Через SSH: локальная переадресация на порт этого хоста, затем клиент подключается к 127.0.0.1. Только ключи или агент."
+draft = "machine"
+
+[msg.f5964ffc70a82832]
+src_one = "{n} edited file from last time was not uploaded."
+src_other = "{n} edited files from last time were not uploaded."
+tgt_one = "{n} правленый файл с прошлого раза не был отправлен."
+tgt_few = "{n} правленых файла с прошлого раза не были отправлены."
+tgt_many = "{n} правленых файлов с прошлого раза не были отправлены."
 draft = "machine"
 
 [msg.f5ce30670504a349]
@@ -5478,6 +7439,16 @@ src = "SHA-1 key exchange (group14-sha1, group-exchange-sha1)"
 tgt = "Обмен ключами SHA-1 (group14-sha1, group-exchange-sha1)"
 draft = "machine"
 
+[msg.f73bcca094f18141]
+src = "{prod}No default: click a button, or Tab to one and press Enter. Trust and save adds the key to known_hosts; Trust once is for this connection only · Esc: cancel"
+tgt = "{prod}Без варианта по умолчанию: нажмите кнопку или перейдите к ней клавишей Tab и нажмите Enter. «Доверять и сохранить» добавляет ключ в known_hosts; «Доверять один раз» действует только для этого подключения · Esc: отмена"
+draft = "machine"
+
+[msg.f74e943548c94ddb]
+src = "No default: click Send, or Tab to it and press Enter · Esc: cancel this connection"
+tgt = "Без варианта по умолчанию: нажмите «Отправить» или перейдите к нему клавишей Tab и нажмите Enter · Esc: отменить это подключение"
+draft = "machine"
+
 [msg.f750ec1aded9a520]
 ctx = "workspace row fact"
 src = "{n} missing"
@@ -5487,6 +7458,11 @@ draft = "machine"
 [msg.f759637aa96148d6]
 src = "Logging"
 tgt = "Журналирование"
+draft = "machine"
+
+[msg.f75a017ba2bfb28f]
+src = "Permissions of {name} ({perms})"
+tgt = "Права {name} ({perms})"
 draft = "machine"
 
 [msg.f7657787ac9e35db]
@@ -5514,9 +7490,20 @@ src = "{key} paste off in PROD:"
 tgt = "Вставка {key} в PROD выкл.:"
 draft = "machine"
 
+[msg.f80c37b1f3efda1b]
+src = "Shows which program will run, then fetches the secret once. The value is never shown."
+tgt = "Показывает, какая программа будет запущена, затем один раз получает секрет. Само значение не показывается."
+draft = "machine"
+
 [msg.f84db318fcf639c3]
 src = "SHA-1 is broken for signatures; use only for equipment that offers nothing newer"
 tgt = "SHA-1 ненадёжен для подписей; используйте только для оборудования, которое не предлагает ничего новее"
+draft = "machine"
+
+[msg.f8866f90c39c3c52]
+ctx = "permissions"
+src = "Group"
+tgt = "Группа"
 draft = "machine"
 
 [msg.f8bc45cd6feb585e]
@@ -5582,6 +7569,11 @@ src = "Delete template “{name}”?"
 tgt = "Удалить шаблон «{name}»?"
 draft = "machine"
 
+[msg.fae6e906ba7253c7]
+src = "Open a terminal here (new pane on this host, in the selected or current folder)"
+tgt = "Открыть здесь терминал (новая панель на этом хосте, в выбранной или текущей папке)"
+draft = "machine"
+
 [msg.faf6958159147eee]
 src = "Off: the system ssh in the terminal. Windows OpenSSH can't share the connection, so Files signs in again."
 tgt = "Выкл.: системный ssh в терминале. Windows OpenSSH не умеет делить соединение, поэтому «Файлы» входят заново."
@@ -5629,6 +7621,12 @@ src = "{app} closed unexpectedly last time. A report was saved on this computer:
 tgt = "{app} неожиданно закрылся в прошлый раз. Отчёт сохранён на этом компьютере: {path}. Ничего никуда не отправлялось."
 draft = "machine"
 
+[msg.fc2401c117bcd7fd]
+ctx = "credential form"
+src = "Name"
+tgt = "Название"
+draft = "machine"
+
 [msg.fc4199a622b8e658]
 src = "Card view"
 tgt = "Вид карточками"
@@ -5645,10 +7643,25 @@ src = "{forward} · requested (system OpenSSH)"
 tgt = "{forward} · запрошен (системный OpenSSH)"
 draft = "machine"
 
+[msg.fc6d218c8e71a8fe]
+src = "Reuses the terminal's sign-in; it never asks again"
+tgt = "Использует вход терминала; повторно не спрашивает"
+draft = "machine"
+
 [msg.fc82756557c5bc1b]
 ctx = "tab menu"
 src = "Close tabs to the right ({count})"
 tgt = "Закрыть вкладки справа ({count})"
+draft = "machine"
+
+[msg.fc8f3fe21f17c3c1]
+src = "Free and open source forever. No accounts. No telemetry."
+tgt = "Свободное и открытое ПО навсегда. Без учётных записей. Без телеметрии."
+draft = "machine"
+
+[msg.fc977e609c40675f]
+src = "Enter the database password to test."
+tgt = "Введите пароль базы для проверки."
 draft = "machine"
 
 [msg.fcb7f605b08c5913]
@@ -5702,6 +7715,11 @@ src = "Workspaces"
 tgt = "Рабочие пространства"
 draft = "machine"
 
+[msg.fdfb0426239da091]
+src = "a server rejected it: not sent again until you change it"
+tgt = "сервер отклонил его: больше не отправляется, пока вы его не смените"
+draft = "machine"
+
 [msg.fea89381c9b89648]
 src = "VNC viewer program"
 tgt = "Программа просмотра VNC"
@@ -5739,7 +7757,17 @@ src = "ProxyJump, in order"
 tgt = "ProxyJump, по порядку"
 draft = "machine"
 
+[msg.ff83e7dd13058057]
+src = "Couldn't change “{label}”: {e}"
+tgt = "Не удалось изменить «{label}»: {e}"
+draft = "machine"
+
 [msg.ff91561574a57db5]
 src = "Minimize"
 tgt = "Свернуть"
+draft = "machine"
+
+[msg.ffe98228b53d4315]
+src = "Proxy sign-in is not encrypted: anyone on the path to the proxy can read it."
+tgt = "Вход на прокси не шифруется: любой на пути к прокси может его прочитать."
 draft = "machine"

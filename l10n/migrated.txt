@@ -1,10 +1,15 @@
 # Files whose UI text is translatable (APP-111, review M10). `cargo xtask l10n audit` fails CI on any bare UI text in
 # them: wrap it in tr!/trn!, or mark the line `// l10n: not-ui <reason>`. A PR that converts a file adds it here.
+apps/desktop/src/about.rs
+apps/desktop/src/auth_card.rs
 apps/desktop/src/close_sheet.rs
 apps/desktop/src/command_bar.rs
+apps/desktop/src/credentials_view.rs
+apps/desktop/src/files_panel.rs
 apps/desktop/src/lang.rs
 apps/desktop/src/main.rs
 apps/desktop/src/palette.rs
+apps/desktop/src/password_change.rs
 apps/desktop/src/session_editor.rs
 apps/desktop/src/settings_page.rs
 apps/desktop/src/sidebar_tree.rs

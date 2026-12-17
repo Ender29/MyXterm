@@ -18,11 +18,16 @@ use gpui::{
     App, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight, KeyDownEvent, Task,
     Window, div, prelude::*, px,
 };
+use myxterm_l10n::{tr, trn};
 
 /// What the editor says when the first field is empty.
-pub(crate) const EMPTY: &str = "Type the new password.";
+pub(crate) fn empty_text() -> &'static str {
+    tr!("Type the new password.")
+}
 /// What it says when the two entries differ.
-pub(crate) const MISMATCH: &str = "The two entries don't match. Type them again.";
+pub(crate) fn mismatch_text() -> &'static str {
+    tr!("The two entries don't match. Type them again.")
+}
 
 /// The two masked fields of a password change.
 pub(crate) struct PasswordFields {
@@ -33,8 +38,8 @@ pub(crate) struct PasswordFields {
 impl PasswordFields {
     pub(crate) fn new<T: 'static>(cx: &mut Context<T>) -> PasswordFields {
         PasswordFields {
-            secret: cx.new(|cx| SecureInput::new("new password", cx)),
-            again: cx.new(|cx| SecureInput::new("type it again", cx)),
+            secret: cx.new(|cx| SecureInput::new(tr!(ctx = "password field", "new password"), cx)),
+            again: cx.new(|cx| SecureInput::new(tr!(ctx = "password field", "type it again"), cx)),
         }
     }
 
@@ -45,7 +50,7 @@ impl PasswordFields {
         }
     }
 
-    /// The typed password as the vault's zeroizing secret, or why not ([`EMPTY`], [`MISMATCH`]). Both fields are
+    /// The typed password as the vault's zeroizing secret, or why not ([`empty_text`], [`mismatch_text`]). Both fields are
     /// wiped either way.
     pub(crate) fn take(&self, cx: &mut App) -> Result<myxterm_vault::Secret, &'static str> {
         let verdict = self.secret.read(cx).check_again(self.again.read(cx));
@@ -55,8 +60,8 @@ impl PasswordFields {
         self.again.update(cx, |t, cx| t.clear(cx));
         match verdict {
             Ok(()) => Ok(secret),
-            Err(Again::Empty) => Err(EMPTY),
-            Err(Again::Mismatch) => Err(MISMATCH),
+            Err(Again::Empty) => Err(empty_text()),
+            Err(Again::Mismatch) => Err(mismatch_text()),
             Err(Again::Composing) => Err(crate::secure_input::COMPOSING_TEXT),
             Err(Again::Dropped) => Err(crate::secure_input::DROPPED_TEXT),
         }
@@ -91,14 +96,19 @@ pub(crate) fn rotate_blocking(id: &str, secret: &myxterm_vault::Secret) -> Resul
 
 /// After a successful change.
 pub(crate) fn saved_text(label: &str, store: &str) -> String {
-    format!(
-        "New password saved for \u{201c}{label}\u{201d} in the {store}. Every session that uses it sends the new one from now on."
+    tr!(
+        "New password saved for \u{201c}{label}\u{201d} in the {store}. Every session that uses it sends the new one from now on.",
+        label = label,
+        store = store
     )
 }
 
 /// After a failed change.
 pub(crate) fn not_saved_text(e: &str) -> String {
-    format!("Not changed: {e}. The old password is still stored; nothing was saved anywhere else.")
+    tr!(
+        "Not changed: {e}. The old password is still stored; nothing was saved anywhere else.",
+        e = e
+    )
 }
 
 /// Runs a store `job` on the vault thread for view `T`. If the store hasn't answered after
@@ -248,15 +258,16 @@ impl PasswordSheet {
         // Checked again right before writing: the credential may have been deleted or changed meanwhile.
         if stored_password(&self.id).is_none() {
             self.error = Some(
-                "This credential no longer exists, or isn't a password MyXterm stores.".into(),
+                tr!("This credential no longer exists, or isn't a password MyXterm stores.").into(),
             );
             cx.notify();
             return;
         }
         let store = crate::credentials_view::store_name();
-        self.busy = Some(format!(
-            "Saving the new password of \u{201c}{}\u{201d} in the {store}\u{2026}",
-            self.label
+        self.busy = Some(tr!(
+            "Saving the new password of \u{201c}{label}\u{201d} in the {store}\u{2026}",
+            label = self.label,
+            store = store
         ));
         self.error = None;
         let id = self.id.clone();
@@ -310,14 +321,23 @@ impl PasswordSheet {
 impl Render for PasswordSheet {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let busy = self.busy.is_some();
-        let who = match myxterm_vault::remember::shared_text(self.shared) {
-            Some(n) => format!(
-                "Credential \u{201c}{}\u{201d} of session \u{201c}{}\u{201d}, {n}: all of them sign in with the new password.",
-                self.label, self.session
+        let who = match (self.shared > 1).then(|| {
+            trn!(
+                n = self.shared,
+                one = "used by {n} session",
+                other = "used by {n} sessions"
+            )
+        }) {
+            Some(n) => tr!(
+                "Credential \u{201c}{label}\u{201d} of session \u{201c}{session}\u{201d}, {uses}: all of them sign in with the new password.",
+                label = self.label,
+                session = self.session,
+                uses = n
             ),
-            None => format!(
-                "Credential \u{201c}{}\u{201d} of session \u{201c}{}\u{201d}.",
-                self.label, self.session
+            None => tr!(
+                "Credential \u{201c}{label}\u{201d} of session \u{201c}{session}\u{201d}.",
+                label = self.label,
+                session = self.session
             ),
         };
         let field = |e: &Entity<SecureInput>| div().w(px(200.0)).child(e.clone());
@@ -343,9 +363,9 @@ impl Render for PasswordSheet {
                 div()
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(format!(
-                        "Stored only in the {}, never in the sessions file.",
-                        crate::credentials_view::store_name()
+                    .child(tr!(
+                        "Stored only in the {store}, never in the sessions file.",
+                        store = crate::credentials_view::store_name()
                     )),
             );
         if let Some(b) = &self.busy {
@@ -374,18 +394,23 @@ impl Render for PasswordSheet {
             .justify_end()
             .gap_2()
             .child(
-                Workspace::button("pw-sheet-cancel", "", "Cancel", false)
-                    .track_focus(&self.cancel_focus)
-                    .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
+                Workspace::button(
+                    "pw-sheet-cancel",
+                    "",
+                    tr!(button, ctx = "password sheet", "Cancel"),
+                    false,
+                )
+                .track_focus(&self.cancel_focus)
+                .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
             )
             .child(
                 Workspace::button(
                     "pw-sheet-save",
                     "lock",
                     if busy {
-                        "Saving\u{2026}"
+                        tr!(button, ctx = "password sheet", "Saving\u{2026}")
                     } else {
-                        "Save new password"
+                        tr!(button, ctx = "password sheet", "Save new password")
                     },
                     true,
                 )
@@ -405,7 +430,7 @@ impl Render for PasswordSheet {
                     .id("pw-sheet")
                     .track_focus(&self.focus)
                     .role(gpui::Role::Dialog)
-                    .aria_label("Change saved password")
+                    .aria_label(tr!("Change saved password"))
                     .on_key_down(cx.listener(Self::on_key))
                     // Tab on a button arrives as the workspace's FocusNextControl / FocusPrevControl (Tab in the
                     // secret fields is a key event): both stay inside the sheet.
@@ -435,7 +460,7 @@ impl Render for PasswordSheet {
                             .text_size(px(14.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child("Change saved password"),
+                            .child(tr!("Change saved password")),
                     )
                     .child(body)
                     .child(buttons)
@@ -443,7 +468,7 @@ impl Render for PasswordSheet {
                         div()
                             .text_size(px(size::CAPTION))
                             .text_color(c(color::TEXT_TERTIARY))
-                            .child("\u{21a9} saves \u{b7} tab moves \u{b7} esc cancels"),
+                            .child(tr!("\u{21a9} saves \u{b7} tab moves \u{b7} esc cancels")),
                     ),
             )
     }
@@ -581,12 +606,12 @@ mod ui_tests {
         type_injected(&secret, "qa-test-three", cx);
         focus(&again, cx);
         type_injected(&again, "qa-test-thrXX", cx);
-        assert_eq!(take(cx).err(), Some(MISMATCH));
+        assert_eq!(take(cx).err(), Some(mismatch_text()));
         assert!(wiped(cx));
 
         focus(&again, cx);
         type_injected(&again, "qa-test-three", cx);
-        assert_eq!(take(cx).err(), Some(EMPTY));
+        assert_eq!(take(cx).err(), Some(empty_text()));
         assert!(wiped(cx));
 
         focus(&secret, cx);
@@ -638,7 +663,11 @@ mod ui_tests {
                 cx.run_until_parked();
             }
             sheet.read_with(cx, |s, _| {
-                assert_eq!(s.error.as_deref(), Some(MISMATCH), "by_enter {by_enter}");
+                assert_eq!(
+                    s.error.as_deref(),
+                    Some(mismatch_text()),
+                    "by_enter {by_enter}"
+                );
                 assert!(s.busy.is_none() && s._task.is_none(), "nothing was written");
             });
             assert!(is_focused(&secret, cx), "the keyboard stays in the form");
@@ -647,7 +676,7 @@ mod ui_tests {
         // Nothing typed: refused the same way.
         cx.simulate_keystrokes("enter");
         sheet.read_with(cx, |s, _| {
-            assert_eq!(s.error.as_deref(), Some(EMPTY));
+            assert_eq!(s.error.as_deref(), Some(empty_text()));
             assert!(s.busy.is_none());
         });
     }

@@ -1790,7 +1790,7 @@ impl Workspace {
                         .gap_2()
                         .items_center()
                         .text_color(c(color::TEXT))
-                        .child(crate::about::install_kind()),
+                        .child(crate::about::install_kind_label()),
                 )
                 .child(
                     div()
@@ -1821,7 +1821,7 @@ impl Workspace {
                 .text_size(px(size::UI_SECONDARY))
                 .when(myxterm_paths::is_portable(), |d| {
                     d.text_color(c(color::WARN))
-                        .child(crate::about::PORTABLE_PASSWORDS)
+                        .child(crate::about::portable_passwords())
                 })
                 .when(!myxterm_paths::is_portable(), |d| {
                     d.text_color(c(color::TEXT_SECONDARY))
