@@ -11,6 +11,7 @@
 //! - **Offering local files** ([`Offer`]): regular files only (no folders, no symlinks), opened once when offered
 //!   and read through that handle afterwards, with size and modification time re-checked on every read (R1 B11).
 
+use myxterm_l10n::{tr, trn};
 use myxterm_rdp::proto::{
     LocalFile, MAX_CHUNK, MAX_FILE_NAME, MAX_OFFER_FILES, RemoteFile, ServeRefusal,
 };
@@ -39,7 +40,7 @@ const DEVICE_NAMES: [&str; 24] = [
 /// (R1 B9): the user is told which files were skipped.
 pub fn clean_name(raw: &str) -> Result<String, &'static str> {
     if raw.contains(['/', '\\']) {
-        return Err("contains a path");
+        return Err(tr!("contains a path"));
     }
     if raw.chars().any(|c| {
         c.is_control()
@@ -47,21 +48,21 @@ pub fn clean_name(raw: &str) -> Result<String, &'static str> {
             // Bidirectional and invisible format characters can disguise an extension ("txt.exe" shown as "exe.txt").
             || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
     }) {
-        return Err("contains characters that aren't allowed in file names");
+        return Err(tr!("contains characters that aren't allowed in file names"));
     }
     let name = raw.trim_end_matches([' ', '.']).trim_start();
     if name.is_empty() || name == "." || name == ".." {
-        return Err("has no usable name");
+        return Err(tr!("has no usable name"));
     }
     if name.starts_with('.') {
-        return Err("is a hidden file");
+        return Err(tr!("is a hidden file"));
     }
     if name.len() > MAX_FILE_NAME {
-        return Err("name is too long");
+        return Err(tr!("name is too long"));
     }
     let stem = name.split('.').next().unwrap_or(name).trim_end();
     if DEVICE_NAMES.iter().any(|d| stem.eq_ignore_ascii_case(d)) {
-        return Err("is a reserved device name");
+        return Err(tr!("is a reserved device name"));
     }
     Ok(name.to_string())
 }
@@ -101,7 +102,9 @@ pub fn create_part(dir: &Path) -> std::io::Result<(File, PathBuf)> {
             Err(e) => return Err(e),
         }
     }
-    Err(std::io::Error::other("couldn't create a temporary file"))
+    Err(std::io::Error::other(tr!(
+        "couldn't create a temporary file"
+    )))
 }
 
 /// Gives a finished `.part` file its final name without replacing anything: a hard link fails if the name exists
@@ -118,7 +121,7 @@ pub fn finish_part(part: &Path, dir: &Path, name: &str) -> std::io::Result<PathB
             Err(e) => return Err(e),
         }
     }
-    Err(std::io::Error::other("too many files with this name"))
+    Err(std::io::Error::other(tr!("too many files with this name")))
 }
 
 /// Marks a saved file as downloaded content, as a browser would (R1 B10): the macOS quarantine attribute, the
@@ -145,6 +148,7 @@ pub fn mark_downloaded(path: &Path) {
     {
         let mut ads = path.as_os_str().to_owned();
         ads.push(":Zone.Identifier");
+        // l10n: not-ui the Zone.Identifier stream's own text
         let _ = std::fs::write(PathBuf::from(ads), "[ZoneTransfer]\r\nZoneId=3\r\n");
     }
     #[cfg(not(any(target_os = "macos", windows)))]
@@ -175,7 +179,7 @@ pub fn is_staged(p: &Path) -> bool {
 /// same user as the cache folder. `None` when that can't be ensured: staging is then refused (R2 B4).
 fn checked_root() -> std::io::Result<PathBuf> {
     let cache =
-        myxterm_paths::cache_dir().ok_or_else(|| std::io::Error::other("no cache folder"))?;
+        myxterm_paths::cache_dir().ok_or_else(|| std::io::Error::other(tr!("no cache folder")))?;
     std::fs::create_dir_all(&cache)?;
     let root = cache.join("rdp-clipboard");
     match std::fs::create_dir(&root) {
@@ -185,17 +189,17 @@ fn checked_root() -> std::io::Result<PathBuf> {
     }
     let meta = std::fs::symlink_metadata(&root)?;
     if meta.file_type().is_symlink() || !meta.is_dir() {
-        return Err(std::io::Error::other(
-            "the staging folder isn't a plain folder",
-        ));
+        return Err(std::io::Error::other(tr!(
+            "the staging folder isn't a plain folder"
+        )));
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         if meta.uid() != std::fs::metadata(&cache)?.uid() {
-            return Err(std::io::Error::other(
-                "the staging folder belongs to another user",
-            ));
+            return Err(std::io::Error::other(tr!(
+                "the staging folder belongs to another user"
+            )));
         }
         let _ = std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700));
     }
@@ -257,12 +261,13 @@ pub fn new_staging_dir() -> std::io::Result<PathBuf> {
 /// the OS's own tool does it, with the paths as plain arguments or a list file, never through a shell.
 pub fn put_files_on_clipboard(paths: &[PathBuf]) -> Result<(), String> {
     if paths.is_empty() {
-        return Err("no files".into());
+        return Err(tr!("no files").into());
     }
     #[cfg(target_os = "macos")]
     {
         // A JS array bridged with `$()`: an NSMutableArray built in JXA put only its first URL on the pasteboard
         // (seen live with two files, 2026-11-29). The item count is checked so a short write is an error.
+        // l10n: not-ui the script handed to osascript
         const SCRIPT: &str = "function run(argv) { ObjC.import('AppKit'); \
             var pb = $.NSPasteboard.generalPasteboard; pb.clearContents; \
             var a = []; \
@@ -277,7 +282,7 @@ pub fn put_files_on_clipboard(paths: &[PathBuf]) -> Result<(), String> {
         if String::from_utf8_lossy(&out.stdout).trim() == "ok" {
             Ok(())
         } else {
-            Err("macOS refused the clipboard update".into())
+            Err(tr!("macOS refused the clipboard update").into())
         }
     }
     #[cfg(windows)]
@@ -285,7 +290,7 @@ pub fn put_files_on_clipboard(paths: &[PathBuf]) -> Result<(), String> {
         // The list goes in a file beside the copies; the script names it through an environment variable.
         let list = paths[0]
             .parent()
-            .ok_or("no folder")?
+            .ok_or(tr!(ctx = "downloads", "no folder"))?
             .join(".clipboard-list.txt");
         let text: String = paths
             .iter()
@@ -295,7 +300,7 @@ pub fn put_files_on_clipboard(paths: &[PathBuf]) -> Result<(), String> {
         // The system copy by its full path, never one found through the search path or the program's own folder
         // (removable media in portable mode), and without a console window (R2 B6).
         let home = crate::platform::system32()
-            .ok_or("no Windows system folder")?
+            .ok_or(tr!("no Windows system folder"))?
             .join("WindowsPowerShell")
             .join("v1.0");
         let mut cmd = std::process::Command::new(home.join("powershell.exe"));
@@ -317,7 +322,7 @@ pub fn put_files_on_clipboard(paths: &[PathBuf]) -> Result<(), String> {
         let _ = std::fs::remove_file(&list);
         match status? {
             s if s.success() => Ok(()),
-            _ => Err("Windows refused the clipboard update".into()),
+            _ => Err(tr!("Windows refused the clipboard update").into()),
         }
     }
     #[cfg(not(any(target_os = "macos", windows)))]
@@ -346,7 +351,8 @@ pub fn put_files_on_clipboard(paths: &[PathBuf]) -> Result<(), String> {
             .stderr(std::process::Stdio::null())
             .spawn()
             .map_err(|_| {
-                "needs wl-copy (Wayland) or xclip (X11) to put files on the clipboard".to_string()
+                tr!("needs wl-copy (Wayland) or xclip (X11) to put files on the clipboard")
+                    .to_string()
             })?;
         if let Some(mut stdin) = child.stdin.take() {
             stdin
@@ -356,7 +362,7 @@ pub fn put_files_on_clipboard(paths: &[PathBuf]) -> Result<(), String> {
         // wl-copy and xclip fork a server for the clipboard and exit; their own exit status is the answer.
         match child.wait() {
             Ok(st) if st.success() => Ok(()),
-            _ => Err("the clipboard tool failed".into()),
+            _ => Err(tr!("the clipboard tool failed").into()),
         }
     }
 }
@@ -396,11 +402,11 @@ pub fn plan(files: &[RemoteFile]) -> Plan {
     let mut p = Plan::default();
     for f in files {
         let reason = if f.dir {
-            Some("folders aren't copied yet")
+            Some(tr!("folders aren't copied yet"))
         } else if f.nested {
-            Some("is inside a folder")
+            Some(tr!("is inside a folder"))
         } else if f.size.is_none() {
-            Some("size unknown")
+            Some(tr!("size unknown"))
         } else {
             None
         };
@@ -542,16 +548,16 @@ impl Download {
         let len = data.len() as u64;
         let past_size = self.offset.checked_add(len).is_none_or(|end| end > f.size);
         if data.len() > asked as usize || past_size {
-            return self.fail_current("the remote sent more than the file's size".into());
+            return self.fail_current(tr!("the remote sent more than the file's size").into());
         }
         if data.is_empty() {
-            return self.fail_current("the remote file ended early".into());
+            return self.fail_current(tr!("the remote file ended early").into());
         }
         if self
             .limit
             .is_some_and(|limit| self.written.saturating_add(len) > limit)
         {
-            return self.fail_current("it is more than the clipboard takes".into());
+            return self.fail_current(tr!("it is more than the clipboard takes").into());
         }
         let Some((file, _)) = self.part.as_mut() else {
             return;
@@ -567,7 +573,7 @@ impl Download {
 
     /// The remote refused or lost the current file.
     pub fn chunk_failed(&mut self) {
-        self.fail_current("the remote didn't send it (its clipboard may have changed)".into());
+        self.fail_current(tr!("the remote didn't send it (its clipboard may have changed)").into());
     }
 
     /// Stops: the unfinished `.part` file is removed.
@@ -715,7 +721,7 @@ impl Sending {
     pub fn name(&self, index: u32) -> &str {
         self.names
             .get(index as usize)
-            .map_or("a file", String::as_str)
+            .map_or_else(|| tr!("a file"), String::as_str)
     }
 
     /// The files the remote has started reading.
@@ -742,33 +748,50 @@ impl Sending {
     /// has started reading; `None` before it reads anything.
     pub fn text(&self) -> Option<String> {
         let started: Vec<usize> = self.started().collect();
-        let what = match started.as_slice() {
-            [] => return None,
-            [i] => format!("\u{201c}{}\u{201d}", self.names[*i]),
-            many => format!("{} files", many.len()),
-        };
+        if started.is_empty() {
+            return None;
+        }
         let (done, total) = self.totals();
-        Some(if self.in_progress() {
-            format!(
-                "Copying {what} to the remote: {} of {}\u{2026}",
-                crate::file_list::human_size(done),
-                crate::file_list::human_size(total)
-            )
-        } else {
-            format!(
-                "Copied {what} to the remote ({}).",
-                crate::file_list::human_size(total)
-            )
+        let (done, total) = (
+            crate::file_list::human_size(done),
+            crate::file_list::human_size(total),
+        );
+        let progress = self.in_progress();
+        Some(match (started.as_slice(), progress) {
+            ([i], true) => tr!(
+                "Copying “{name}” to the remote: {done} of {total}…",
+                name = self.names[*i],
+                done = done,
+                total = total
+            ),
+            ([i], false) => tr!(
+                "Copied “{name}” to the remote ({total}).",
+                name = self.names[*i],
+                total = total
+            ),
+            (many, true) => trn!(
+                n = many.len(),
+                one = "Copying {n} file to the remote: {done} of {total}…",
+                other = "Copying {n} files to the remote: {done} of {total}…",
+                done = done,
+                total = total
+            ),
+            (many, false) => trn!(
+                n = many.len(),
+                one = "Copied {n} file to the remote ({total}).",
+                other = "Copied {n} files to the remote ({total}).",
+                total = total
+            ),
         })
     }
 
     /// The copy stopped without an error from either side: the remote stopped asking.
     pub fn stalled_text(&self) -> String {
         let (done, total) = self.totals();
-        format!(
-            "The copy to the remote stopped at {} of {}: the remote stopped asking for data. Paste again on the remote to retry.",
-            crate::file_list::human_size(done),
-            crate::file_list::human_size(total)
+        tr!(
+            "The copy to the remote stopped at {done} of {total}: the remote stopped asking for data. Paste again on the remote to retry.",
+            done = crate::file_list::human_size(done),
+            total = crate::file_list::human_size(total)
         )
     }
 }
@@ -776,33 +799,49 @@ impl Sending {
 /// Why a file didn't reach the remote, in words, for the helper's refusal `why` of file `name` (`None`: a file of an
 /// offer that is gone, name unknown).
 pub fn refusal_text(why: ServeRefusal, name: Option<&str>) -> String {
-    let who = name.map_or_else(|| "A file".to_string(), |n| format!("\u{201c}{n}\u{201d}"));
-    match why {
-        ServeRefusal::NotOffered => format!(
-            "{who} didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again."
+    match (why, name) {
+        (ServeRefusal::NotOffered, Some(name)) => tr!(
+            "“{name}” didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again.",
+            name = name
         ),
-        ServeRefusal::OutOfRange => {
-            "The remote asked for a file that wasn't offered; nothing was sent.".to_string()
+        (ServeRefusal::NotOffered, None) => tr!(
+            "A file didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again."
+        )
+        .into(),
+        (ServeRefusal::OutOfRange, _) => {
+            tr!("The remote asked for a file that wasn't offered; nothing was sent.").to_string()
         }
-        ServeRefusal::TooManyRequests => format!(
-            "{who} didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote."
+        (ServeRefusal::TooManyRequests, Some(name)) => tr!(
+            "“{name}” didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote.",
+            name = name
         ),
-        ServeRefusal::TimedOut => format!(
-            "{who} didn't reach the remote: reading it on this computer took longer than 30 seconds."
+        (ServeRefusal::TooManyRequests, None) => tr!(
+            "A file didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote."
+        )
+        .into(),
+        (ServeRefusal::TimedOut, Some(name)) => tr!(
+            "“{name}” didn't reach the remote: reading it on this computer took longer than 30 seconds.",
+            name = name
         ),
+        (ServeRefusal::TimedOut, None) => tr!(
+            "A file didn't reach the remote: reading it on this computer took longer than 30 seconds."
+        )
+        .into(),
     }
 }
 
 /// The local read for file `name` failed (it changed or vanished since it was offered, or the offer expired).
 pub fn read_failed_text(name: &str, expired: bool) -> String {
     if expired {
-        format!(
-            "\u{201c}{name}\u{201d} didn't reach the remote: files stay on the remote clipboard for {} minutes. Copy it again.",
-            OFFER_LIFETIME.as_secs() / 60
+        tr!(
+            "“{name}” didn't reach the remote: files stay on the remote clipboard for {minutes} minutes. Copy it again.",
+            name = name,
+            minutes = OFFER_LIFETIME.as_secs() / 60
         )
     } else {
-        format!(
-            "\u{201c}{name}\u{201d} didn't reach the remote: it changed or couldn't be read on this computer after it was copied. Copy it again."
+        tr!(
+            "“{name}” didn't reach the remote: it changed or couldn't be read on this computer after it was copied. Copy it again.",
+            name = name
         )
     }
 }
@@ -818,7 +857,7 @@ pub fn open_for_offer(paths: &[PathBuf]) -> (Vec<OfferedFile>, Vec<(String, &'st
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| p.display().to_string());
         if files.len() >= MAX_OFFER_FILES {
-            skipped.push((shown, "more than 1000 files at once"));
+            skipped.push((shown, tr!("more than 1000 files at once")));
             continue;
         }
         match open_one(p) {
@@ -830,32 +869,32 @@ pub fn open_for_offer(paths: &[PathBuf]) -> (Vec<OfferedFile>, Vec<(String, &'st
 }
 
 fn open_one(p: &Path) -> Result<OfferedFile, &'static str> {
-    let meta = std::fs::symlink_metadata(p).map_err(|_| "can't be read")?;
+    let meta = std::fs::symlink_metadata(p).map_err(|_| tr!("can't be read"))?;
     if meta.file_type().is_symlink() {
-        return Err("is a link");
+        return Err(tr!("is a link"));
     }
     if meta.is_dir() {
-        return Err("folders aren't copied yet");
+        return Err(tr!("folders aren't copied yet"));
     }
     if !meta.is_file() {
-        return Err("isn't a regular file");
+        return Err(tr!("isn't a regular file"));
     }
     let name = p
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or("name isn't valid text")?
+        .ok_or(tr!("name isn't valid text"))?
         .to_string();
     if name.is_empty()
         || name.len() > MAX_FILE_NAME
         || name.encode_utf16().count() > 259
         || name.contains(':')
     {
-        return Err("name can't be used on the remote");
+        return Err(tr!("name can't be used on the remote"));
     }
-    let file = File::open(p).map_err(|_| "can't be opened")?;
-    let opened = file.metadata().map_err(|_| "can't be read")?;
+    let file = File::open(p).map_err(|_| tr!("can't be opened"))?;
+    let opened = file.metadata().map_err(|_| tr!("can't be read"))?;
     if !same_file(&meta, &opened) {
-        return Err("changed while being opened");
+        return Err(tr!("changed while being opened"));
     }
     Ok(OfferedFile {
         file,
