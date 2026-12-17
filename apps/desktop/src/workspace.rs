@@ -9811,7 +9811,7 @@ mod hosts_ui_tests {
         );
     }
 
-    fn profile(sessions: usize) {
+    pub(super) fn profile(sessions: usize) {
         let dir = std::path::PathBuf::from(
             std::env::var_os(PROFILE).expect("run by in_profile, never on its own"),
         );

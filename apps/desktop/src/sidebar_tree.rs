@@ -240,7 +240,10 @@ impl Workspace {
         let agrees = match (&self.tree.cursor, self.selected.as_deref()) {
             (Some(Key::Folder(_)), None) => true,
             (Some(Key::Local), Some("local")) => true,
-            (Some(Key::Session(a) | Key::Favorite(a) | Key::SshConfig(a)), Some(b)) => a == b,
+            (
+                Some(Key::Session(a) | Key::Favorite(a) | Key::LocalSaved(a) | Key::SshConfig(a)),
+                Some(b),
+            ) => a == b,
             (None, None) => true,
             _ => false,
         };
@@ -263,7 +266,9 @@ impl Workspace {
     pub(super) fn set_cursor(&mut self, key: Option<Key>) {
         self.selected = match &key {
             Some(Key::Local) => Some("local".into()),
-            Some(Key::Session(id) | Key::Favorite(id) | Key::SshConfig(id)) => Some(id.clone()),
+            Some(
+                Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id) | Key::SshConfig(id),
+            ) => Some(id.clone()),
             Some(Key::Folder(_)) | None => None,
         };
         self.tree.cursor = key;
@@ -305,7 +310,11 @@ impl Workspace {
         let i = self.tree.rows.iter().position(|r| {
             matches!(
                 r,
-                Row::Session { .. } | Row::Favorite { .. } | Row::SshConfig { .. } | Row::Local
+                Row::Session { .. }
+                    | Row::Favorite { .. }
+                    | Row::LocalSaved { .. }
+                    | Row::SshConfig { .. }
+                    | Row::Local
             )
         })?;
         self.key_at(i)
@@ -412,9 +421,9 @@ impl Workspace {
         let at = self.row_anchor(i, window);
         let target = match self.tree.cursor.clone() {
             Some(Key::Folder(p)) => MenuTarget::Folder(p),
-            Some(Key::Session(id) | Key::Favorite(id) | Key::SshConfig(id)) => {
-                MenuTarget::Session(id)
-            }
+            Some(
+                Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id) | Key::SshConfig(id),
+            ) => MenuTarget::Session(id),
             _ => return false,
         };
         self.open_menu(target, at, cx);
@@ -431,7 +440,10 @@ impl Workspace {
                 self.tree.rows.iter().position(|r| {
                     matches!(
                         r,
-                        Row::Session { .. } | Row::Favorite { .. } | Row::SshConfig { .. }
+                        Row::Session { .. }
+                            | Row::Favorite { .. }
+                            | Row::LocalSaved { .. }
+                            | Row::SshConfig { .. }
                     )
                 })
             };
@@ -735,14 +747,14 @@ impl Workspace {
                 if self.store.as_ref().is_some_and(|s| s.get(id).is_none()) {
                     return true;
                 }
-                if !matches!(&self.tree.cursor, Some(Key::Session(c) | Key::Favorite(c)) if c == id)
-                {
+                if !matches!(
+                    &self.tree.cursor,
+                    Some(Key::Session(c) | Key::Favorite(c) | Key::LocalSaved(c)) if c == id
+                ) {
                     self.tree.sel.clear();
                     self.set_cursor(Some(Key::Session(id.to_string())));
                 }
-                let in_sel = self.tree.sel.len() > 1
-                    && (self.tree.sel.contains(&Key::Session(id.to_string()))
-                        || self.tree.sel.contains(&Key::Favorite(id.to_string())));
+                let in_sel = self.tree.sel.len() > 1 && self.sel_holds_session(id);
                 match key {
                     "r" => self.start_rename(window, cx),
                     "m" => self.open_move_picker(window, cx),
@@ -933,7 +945,13 @@ impl Workspace {
     /// The virtualized tree (R1 F3): only the visible rows are built each frame.
     pub(super) fn tree_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let n = self.tree.rows.len();
-        let can_drop = self.tree.drag.as_ref().is_some_and(|t| t.valid);
+        // A target with a hint (Local, issue #361) takes the drop too, to say why nothing moved; the drop moves
+        // only on a valid target.
+        let can_drop = self
+            .tree
+            .drag
+            .as_ref()
+            .is_some_and(|t| t.valid || t.hint.is_some());
         div()
             .id("session-tree")
             .flex_1()
@@ -1022,6 +1040,15 @@ impl Workspace {
                     return div().h(px(ROW_H)).into_any_element();
                 };
                 // Favorites list a session twice; drag it from its folder (R1 §2.1).
+                let data = SessionRowData::of(e, 0, false);
+                self.session_row(i, data, tree_focused, wide, cx)
+            }
+            Row::LocalSaved { entry } => {
+                let Some(e) = self.saved_entries().get(entry as usize) else {
+                    return div().h(px(ROW_H)).into_any_element();
+                };
+                // Issue #361: the Local copy of a saved local shell; like a Favorites copy, it is dragged from its
+                // folder, and everything else (open, menu, rename, delete) works the same here.
                 let data = SessionRowData::of(e, 0, false);
                 self.session_row(i, data, tree_focused, wide, cx)
             }
@@ -1716,7 +1743,7 @@ impl Workspace {
                 let name = p.last().cloned().unwrap_or_default();
                 self.begin_edit(EditTarget::RenameFolder(p), &name, window, cx);
             }
-            Some(Key::Session(id) | Key::Favorite(id)) => {
+            Some(Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id)) => {
                 let Some(name) = self
                     .store
                     .as_ref()
@@ -1784,9 +1811,18 @@ impl Workspace {
                 .iter()
                 .position(|r| matches!(r, Row::NewFolder { .. })),
             EditTarget::RenameFolder(p) => self.row_of(&Key::Folder(p.clone())),
+            // The row the rename started on (the cursor's: a folder row, a Favorites or a Local copy), else any.
             EditTarget::RenameSession(id) => self
-                .row_of(&Key::Session(id.clone()))
-                .or_else(|| self.row_of(&Key::Favorite(id.clone()))),
+                .cursor_row()
+                .filter(|_| {
+                    matches!(
+                        &self.tree.cursor,
+                        Some(Key::Session(c) | Key::Favorite(c) | Key::LocalSaved(c)) if c == id
+                    )
+                })
+                .or_else(|| self.row_of(&Key::Session(id.clone())))
+                .or_else(|| self.row_of(&Key::Favorite(id.clone())))
+                .or_else(|| self.row_of(&Key::LocalSaved(id.clone()))),
         }
     }
 
@@ -1981,7 +2017,7 @@ impl Workspace {
         for k in keys {
             match k {
                 Key::Folder(p) => folders.push(p.clone()),
-                Key::Session(id) | Key::Favorite(id) => {
+                Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id) => {
                     if let Some(e) = by_id.get(id.as_str()) {
                         sessions.push((id.clone(), e.folder.clone()));
                     }
@@ -2448,6 +2484,8 @@ pub(super) struct DropTarget {
     pub valid: bool,
     /// Between two sessions (issue #228): the line is drawn there and the folder takes this order.
     pub place: Option<Place>,
+    /// Why nothing drops here, said on the drag chip and after the drop (issue #361: over Local).
+    pub hint: Option<&'static str>,
 }
 
 /// A drop between sessions (issue #228).
@@ -2462,8 +2500,10 @@ pub(super) struct Place {
 
 impl DropTarget {
     fn line(&self) -> Option<String> {
-        let to = self.to.as_ref().filter(|_| self.valid)?;
-        Some(format!("→ {}", place(to)))
+        match self.to.as_ref().filter(|_| self.valid) {
+            Some(to) => Some(format!("→ {}", place(to))),
+            None => self.hint.map(str::to_string),
+        }
     }
 
     /// The highlighted destination: a folder path, or the empty path for the top level ("Saved" header). A drop
@@ -2813,7 +2853,18 @@ impl Workspace {
         if let Some(t) = self.place_target(row, payload, lower) {
             return t;
         }
-        let to: Option<Vec<String>> = match row.and_then(|i| self.tree.rows.get(i)) {
+        let over = row.and_then(|i| self.tree.rows.get(i));
+        // Issue #361: Local lists local shells (saved ones too) but is not a folder; say so instead of refusing
+        // silently.
+        if over.is_some_and(st::in_local_group) {
+            return DropTarget {
+                to: None,
+                valid: false,
+                place: None,
+                hint: Some(st::LOCAL_DROP_HINT),
+            };
+        }
+        let to: Option<Vec<String>> = match over {
             None => Some(Vec::new()),
             Some(Row::Group(Group::Saved, _)) => Some(Vec::new()),
             Some(Row::Folder { folder, .. }) => {
@@ -2837,6 +2888,7 @@ impl Workspace {
             to,
             valid,
             place: None,
+            hint: None,
         }
     }
 
@@ -2874,6 +2926,7 @@ impl Workspace {
                 after,
                 order,
             }),
+            hint: None,
         })
     }
 
@@ -3029,6 +3082,7 @@ impl Workspace {
                 to: Some(to),
                 valid: true,
                 place: Some(place),
+                ..
             }) => {
                 let (moved, _) = self.payload(&self.drag_keys(&d.origin));
                 let moved: Vec<String> = moved.into_iter().map(|(id, _)| id).collect();
@@ -3038,10 +3092,15 @@ impl Workspace {
                 to: Some(to),
                 valid: true,
                 place: None,
+                ..
             }) => {
                 let keys = self.drag_keys(&d.origin);
                 self.move_keys(&keys, &to, cx);
             }
+            // Issue #361: a drop on Local moves nothing, and says why rather than nothing.
+            Some(DropTarget {
+                hint: Some(hint), ..
+            }) => self.banner = Some(hint.to_string()),
             _ => {}
         }
         cx.notify();
@@ -3164,7 +3223,12 @@ impl Workspace {
         let keys: Vec<Key> = self
             .selected_keys()
             .into_iter()
-            .filter(|k| matches!(k, Key::Session(_) | Key::Favorite(_) | Key::Folder(_)))
+            .filter(|k| {
+                matches!(
+                    k,
+                    Key::Session(_) | Key::Favorite(_) | Key::LocalSaved(_) | Key::Folder(_)
+                )
+            })
             .collect();
         if keys.is_empty() {
             return;
@@ -3841,5 +3905,135 @@ mod manual_order_ui_tests {
             "{:?}",
             on_disk()
         );
+    }
+}
+
+/// Issue #361: saved local shells under Local in the real sidebar, in a throw-away profile.
+#[cfg(test)]
+mod local_group_ui_tests {
+    use super::super::hosts_ui_tests::{in_profile, profile};
+    use super::*;
+    use gpui::{Entity, Modifiers, TestAppContext, VisualTestContext};
+
+    fn open_with_a_local_shell(
+        cx: &mut TestAppContext,
+    ) -> (Entity<Workspace>, String, &mut VisualTestContext) {
+        profile(2);
+        let data = myxterm_sessions::data_dir().expect("data dir");
+        let mut store = Store::load(data.join("sessions.toml")).expect("store");
+        store
+            .add(Entry {
+                name: "cmd".into(),
+                kind: Kind::Local,
+                folder: vec!["Shells".into()],
+                ..Entry::default()
+            })
+            .expect("add");
+        let id = store
+            .entries()
+            .iter()
+            .find(|e| e.name == "cmd")
+            .expect("cmd")
+            .id
+            .clone();
+        let (ws, cx) = cx.add_window_view(Workspace::new);
+        cx.simulate_resize(gpui::size(px(1024.0), px(700.0)));
+        cx.run_until_parked();
+        (ws, id, cx)
+    }
+
+    fn row(ws: &Entity<Workspace>, key: &Key, cx: &mut VisualTestContext) -> usize {
+        ws.update(cx, |ws, _| {
+            ws.refresh_tree();
+            ws.row_of(key).unwrap_or_else(|| panic!("no row {key:?}"))
+        })
+    }
+
+    fn folder_on_disk(name: &str) -> Vec<String> {
+        let data = myxterm_sessions::data_dir().expect("data dir");
+        let store = Store::load(data.join("sessions.toml")).expect("reload");
+        let e = store.entries().iter().find(|e| e.name == name).cloned();
+        e.expect(name).folder
+    }
+
+    #[test]
+    fn saved_local_shells_work_from_the_local_group() {
+        in_profile("workspace::sidebar_tree::local_group_ui_tests::local_group_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by saved_local_shells_work_from_the_local_group"]
+    fn local_group_child(cx: &mut TestAppContext) {
+        let (ws, id, cx) = open_with_a_local_shell(cx);
+        let local_copy = Key::LocalSaved(id.clone());
+        let in_folder = Key::Session(id.clone());
+        // Listed right under the default shell, and still in its folder.
+        let (l, c, f) = (
+            row(&ws, &Key::Local, cx),
+            row(&ws, &local_copy, cx),
+            row(&ws, &in_folder, cx),
+        );
+        assert_eq!(c, l + 1, "under the default shell");
+        assert!(f > c, "and in Shells under Saved");
+
+        // Keyboard: Down from the default shell lands on it; it selects the session like its folder row.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.set_cursor(Some(Key::Local));
+            window.focus(&ws.tree.focus, cx);
+        });
+        cx.simulate_keystrokes("down");
+        ws.read_with(cx, |ws, _| {
+            assert_eq!(ws.tree.cursor.as_ref(), Some(&local_copy));
+            assert_eq!(
+                ws.selected.as_deref(),
+                Some(id.as_str()),
+                "what Enter opens"
+            );
+            assert_eq!(
+                ws.payload_of(std::slice::from_ref(&local_copy)),
+                (vec![id.clone()], Vec::new()),
+                "what Delete deletes"
+            );
+        });
+
+        // F2 renames it in the Local row it was started on.
+        cx.simulate_keystrokes("f2");
+        ws.update(cx, |ws, _| {
+            assert_eq!(ws.edit_row(), Some(c), "the field is in the Local row");
+        });
+        cx.simulate_keystrokes("w s l enter");
+        cx.run_until_parked();
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.entry_by_id(&id).map(|e| e.name.clone())),
+            Some("wsl".to_string())
+        );
+
+        // Dragging it from its folder onto Local moves nothing and says why, on the chip and after the drop.
+        let from = row(&ws, &in_folder, cx);
+        let onto = row(&ws, &Key::Local, cx);
+        let at = |i: usize, cx: &mut VisualTestContext| {
+            let s: &'static str = Box::leak(format!("session-row-{i}").into_boxed_str());
+            cx.debug_bounds(s).expect(s).center()
+        };
+        let (start, end) = (at(from, cx), at(onto, cx));
+        cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(
+            start + gpui::point(px(0.0), px(4.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        cx.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+        ws.read_with(cx, |ws, _| {
+            let t = ws.tree.drag.as_ref().expect("a drag target");
+            assert!(!t.valid);
+            assert_eq!(t.line().as_deref(), Some(st::LOCAL_DROP_HINT));
+        });
+        cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.banner.clone()).as_deref(),
+            Some(st::LOCAL_DROP_HINT)
+        );
+        assert_eq!(folder_on_disk("wsl"), ["Shells"], "nothing moved");
     }
 }
