@@ -1414,7 +1414,7 @@ draft = "machine"
 [msg.2848b0ca4d7c03ee]
 ctx = "host key stop"
 src = "Disconnect"
-tgt = "Отключиться"
+tgt = "Отключить"
 draft = "machine"
 
 [msg.28534026be783db8]

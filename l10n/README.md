@@ -58,7 +58,7 @@ approved language; a draft language is chosen in Settings › Appearance › Lan
 ```sh
 cargo xtask l10n extract          # after changing English text in the code
 cargo xtask l10n check            # what CI runs: index current, catalogs valid, dependency rule
-cargo xtask l10n check --strict   # also fail on the style errors below (until the catalogs are clean, CI runs it without)
+cargo xtask l10n check --strict   # same, and also lists the style warnings below
 cargo xtask l10n audit            # no bare UI text in the migrated files
 cargo xtask l10n status           # per language: translated, reviewed, draft, stale
 cargo xtask l10n carry OLD NEW    # an English edit that kept the meaning: move the translations
@@ -71,8 +71,7 @@ translates the new text (or the PR that changed it ran `carry` because the meani
 
 ## Style checks (`cargo xtask l10n check`)
 
-Error level: they fail `check --strict`; without `--strict` they are only counted. The plan is to make them the default
-once the catalogs pass.
+Error level: they fail `check` (CI runs it). Warnings are only counted; `--strict` lists them.
 
 - **Button glossary (all languages).** A `button` message whose English is Save, Cancel, Delete, Close, Connect,
   Disconnect, Overwrite, Skip, Rename, Copy, Paste, OK or Open has one translation in a language, whatever its `ctx`.

@@ -774,7 +774,7 @@ fn check(root: &Path, untrusted_base: Option<&str>, strict: bool) -> Result<Stri
                 }
             }
         }
-        // Style checks (`l10n_style`): the error-level ones fail only with `--strict` until the catalogs are clean.
+        // Style checks (`l10n_style`): the error-level ones always fail; the warnings are only counted (`--strict` lists them).
         let joined: Vec<(String, &Msg, &toml::Table)> = c
             .msgs
             .iter()
@@ -814,14 +814,7 @@ fn check(root: &Path, untrusted_base: Option<&str>, strict: bool) -> Result<Stri
                 }
             }
         }
-        if strict {
-            fail.extend(style_errors);
-        } else if !style_errors.is_empty() {
-            notes.push(format!(
-                "{code}: {} style errors, not enforced yet (`cargo xtask l10n check --strict` lists them)",
-                style_errors.len()
-            ));
-        }
+        fail.extend(style_errors);
         if !spacing.is_empty() {
             notes.push(format!(
                 "{code}: {} warnings: no space between Han and Latin or digits",

@@ -723,6 +723,7 @@ pub fn open_failure(stderr: &str, t: &Target) -> String {
 // Launcher: the app-side state (tunnels, PROD confirmation, outcome notices). Owned by the workspace for the life of
 // the window; dropping it stops the tunnels it started.
 
+use crate::workspace::toasts::Severity;
 use gpui::{AppContext, Context, EventEmitter, Task};
 use myxterm_tunnels::{
     Event as TunnelEvent, Kind as TunnelKind, RunOptions, SshVia, State, Tunnel, Tunnels, Via,
@@ -730,7 +731,10 @@ use myxterm_tunnels::{
 use std::collections::HashMap;
 
 /// A one-line outcome for the workspace banner: "Opened … in Windows App", or the precise reason it didn't.
-pub struct Notice(pub String);
+pub struct Notice {
+    pub severity: crate::workspace::toasts::Severity,
+    pub text: String,
+}
 
 enum Msg {
     Tunnel(TunnelEvent),
@@ -809,8 +813,20 @@ impl Launcher {
         self.runner.as_ref().map_or(0, |r| r.running_ids().len())
     }
 
-    fn notice(&self, text: String, cx: &mut Context<Self>) {
-        cx.emit(Notice(text));
+    /// A problem: stays a banner until dismissed. The call site decides, never the wording (it is translated).
+    fn warn(&self, text: String, cx: &mut Context<Self>) {
+        cx.emit(Notice {
+            severity: Severity::Warning,
+            text,
+        });
+    }
+
+    /// A confirmation or progress note: a short-lived toast.
+    fn info(&self, text: String, cx: &mut Context<Self>) {
+        cx.emit(Notice {
+            severity: Severity::Info,
+            text,
+        });
     }
 
     /// Opens a saved RDP/VNC session. `via`: the saved session named by `desktop.tunnel_via`, resolved by the
@@ -829,13 +845,13 @@ impl Launcher {
         let t = match target(e) {
             Ok(t) => t,
             Err(m) => {
-                return self.notice(format!("Can't open \"{name}\": {m}. Edit the session."), cx);
+                return self.warn(format!("Can't open \"{name}\": {m}. Edit the session."), cx);
             }
         };
         let prod = launch_is_prod(e, via, t.protocol);
         if prod && self.armed.as_deref() != Some(e.id.as_str()) {
             self.armed = Some(e.id.clone());
-            return self.notice(
+            return self.info(
                 format!(
                     "\"{name}\" is a PROD session. Open it again to launch the {} client to {}.",
                     t.protocol.name(),
@@ -850,13 +866,13 @@ impl Launcher {
             return self.launch(t, name, None, fallback, cx);
         }
         match via {
-            None => self.notice(
+            None => self.warn(
                 format!(
                     "\"{name}\": the SSH session for its tunnel no longer exists. Edit the session."
                 ),
                 cx,
             ),
-            Some(v) if v.kind != Kind::Ssh => self.notice(
+            Some(v) if v.kind != Kind::Ssh => self.warn(
                 format!(
                     "\"{name}\": its tunnel session \"{}\" isn't an SSH session.",
                     clean_name(&v.name)
@@ -895,7 +911,7 @@ impl Launcher {
                 }
             }
             State::Starting { .. } => {
-                return self.notice(
+                return self.info(
                     format!("The SSH tunnel for \"{name}\" is still connecting…"),
                     cx,
                 );
@@ -909,7 +925,7 @@ impl Launcher {
         {
             Ok(a) => a.port(),
             Err(err) => {
-                return self.notice(
+                return self.warn(
                     format!("Couldn't pick a local port for the tunnel: {err}."),
                     cx,
                 );
@@ -917,7 +933,7 @@ impl Launcher {
         };
         let ssh = match tunnel_carrier(via) {
             Ok(s) => s,
-            Err(m) => return self.notice(m, cx),
+            Err(m) => return self.warn(m, cx),
         };
         let mut tun = Tunnel::new(
             &format!("{name} ({})", t.protocol.name()),
@@ -929,7 +945,7 @@ impl Launcher {
         tun.target_host = Some(t.host.clone());
         tun.target_port = Some(t.port);
         if let Err(err) = runner.start(&tun, &ssh) {
-            return self.notice(
+            return self.warn(
                 format!("Couldn't start the SSH tunnel for \"{name}\": {err}."),
                 cx,
             );
@@ -943,7 +959,7 @@ impl Launcher {
                 via: via_name.clone(),
             },
         );
-        self.notice(
+        self.info(
             format!("Connecting an SSH tunnel through \"{via_name}\" for \"{name}\"…"),
             cx,
         );
@@ -967,7 +983,7 @@ impl Launcher {
                 State::Failed { reason, .. } => {
                     if let Some(p) = self.pending.remove(&id) {
                         self.stop_tunnel(&id);
-                        self.notice(
+                        self.warn(
                             format!(
                                 "The SSH tunnel through \"{}\" failed: {reason}. \"{}\" wasn't opened (tunnels sign in with keys or the SSH agent only).",
                                 p.via, p.name
@@ -996,7 +1012,7 @@ impl Launcher {
                     } else {
                         format!(": {}", exit.tail)
                     };
-                    self.notice(format!("{} closed right away{code}{tail}", exit.client), cx);
+                    self.warn(format!("{} closed right away{code}{tail}", exit.client), cx);
                 }
             }
         }
@@ -1031,7 +1047,7 @@ impl Launcher {
                         ),
                         None => String::new(),
                     };
-                    l.notice(format!("Opened \"{name}\" in {client}{how}."), cx);
+                    l.info(format!("Opened \"{name}\" in {client}{how}."), cx);
                 }
                 Err(m) => {
                     if let Some(id) = &tunnel_id {
@@ -1042,7 +1058,7 @@ impl Launcher {
                         Some(session) if is_no_client(Os::current(), protocol, &m) => {
                             cx.emit(NoSystemClient { session, message })
                         }
-                        _ => l.notice(message, cx),
+                        _ => l.warn(message, cx),
                     }
                 }
             });

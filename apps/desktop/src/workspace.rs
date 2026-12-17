@@ -1951,12 +1951,13 @@ impl Workspace {
             None => {
                 let l = cx.new(crate::remote_desktop::Launcher::new);
                 let sub = cx.subscribe(&l, |ws, _, n: &crate::remote_desktop::Notice, cx| {
-                    // Launcher notes can be either ("Opened …" / "No app opens .rdp files"): sort by wording.
-                    if crate::workspace::toasts::is_warning(&n.0) {
-                        ws.banner = Some(n.0.clone());
-                    } else {
-                        ws.info = Some(n.0.clone());
-                    }
+                    // The launcher raises each note with its severity (problems stay banners, "Opened …" is a toast).
+                    crate::workspace::toasts::place(
+                        n.severity,
+                        n.text.clone(),
+                        &mut ws.banner,
+                        &mut ws.info,
+                    );
                     cx.notify();
                 });
                 self._subs.push(sub);

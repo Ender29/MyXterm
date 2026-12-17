@@ -36,8 +36,8 @@ Commands:
                     Write l10n/app/source.toml, every tr!/trn! message of the app (--check: fail if out of date)
   l10n check [--strict] [--untrusted-base <git-ref>]
                     Check the source index, the catalogs, the dependency rule and SharedString copies (with a base: a
-                    fork's change may not mark text reviewed; --strict: also the style errors
-                    of the catalogs, see l10n/README.md)
+                    fork's change may not mark text reviewed; --strict: also list the style warnings
+                    of the catalogs; style errors always fail, see l10n/README.md)
   l10n audit        Fail on bare UI text in the files of l10n/migrated.txt
   l10n status       Per language: translated, reviewed, draft, stale
   l10n carry <old-key> <new-key>

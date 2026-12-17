@@ -1085,6 +1085,7 @@ impl KeysView {
             ),
         };
         let cert_line = e.certificate.as_ref().map(|ct| {
+            let mut expired = false;
             let until = if ct.valid_before == u64::MAX {
                 "no expiry".to_string()
             } else {
@@ -1097,19 +1098,24 @@ impl KeysView {
                         .map(|t| t.strftime("%Y-%m-%d %H:%M UTC").to_string())
                         .unwrap_or_else(|_| ct.valid_before.to_string());
                 if ct.valid_before <= now {
+                    expired = true;
                     format!("EXPIRED {when}")
                 } else {
                     format!("valid until {when}")
                 }
             };
-            format!(
-                "certificate \u{201c}{}\u{201d} for {} · {until}",
-                ct.key_id,
-                if ct.principals.is_empty() {
-                    "any principal".to_string()
-                } else {
-                    ct.principals.join(", ")
-                }
+            // The flag, not the wording, picks the warning colour (the text may be translated).
+            (
+                format!(
+                    "certificate \u{201c}{}\u{201d} for {} · {until}",
+                    ct.key_id,
+                    if ct.principals.is_empty() {
+                        "any principal".to_string()
+                    } else {
+                        ct.principals.join(", ")
+                    }
+                ),
+                expired,
             )
         });
         // Deploy only a key whose private file is here and agrees with its .pub (KEY_MANAGER_R1 B4, R2 M3).
@@ -1166,11 +1172,11 @@ impl KeysView {
                                 .child(line2),
                         )
                     })
-                    .when_some(cert_line, |d, t| {
+                    .when_some(cert_line, |d, (t, expired)| {
                         d.child(
                             div()
                                 .text_size(px(size::CAPTION))
-                                .text_color(c(if t.contains("EXPIRED") {
+                                .text_color(c(if expired {
                                     color::WARN
                                 } else {
                                     color::TEXT_TERTIARY
