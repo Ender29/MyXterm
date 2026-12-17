@@ -1066,8 +1066,8 @@ pub fn display_command(t: &SshTarget) -> String {
     let mut args = cmd.args.iter().peekable();
     while let Some(a) = args.next() {
         // The private ControlMaster plumbing is MyXterm's business, not part of the user's command line.
+        // l10n: not-ui ssh option prefix
         if a == "-o" && args.peek().is_some_and(|v| v.starts_with("Control")) {
-            // l10n: not-ui ssh option prefix
             args.next();
             continue;
         }

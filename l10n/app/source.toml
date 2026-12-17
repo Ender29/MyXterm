@@ -4125,12 +4125,6 @@ kind = "plain"
 src = "Custom…"
 files = ["apps/desktop/src/session_editor.rs"]
 
-[msg.5bd68b1a719ee9d9]
-kind = "button"
-ctx = "key deploy"
-src = "Cancel"
-files = ["apps/desktop/src/keys_view.rs"]
-
 [msg.5bd8d58ea389ea92]
 kind = "plain"
 ctx = "session tree menu"
@@ -9078,12 +9072,6 @@ files = ["apps/desktop/src/connect.rs"]
 kind = "safety"
 src = "Built in. PROD always has every production guard."
 files = ["apps/desktop/src/env_labels_page.rs"]
-
-[msg.ccde64fe8999d01c]
-kind = "button"
-ctx = "zmodem upload"
-src = "Decline (Esc)"
-files = ["apps/desktop/src/zmodem_card.rs"]
 
 [msg.ccf259c50bd41c3e]
 kind = "plain"

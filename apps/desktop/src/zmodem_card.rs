@@ -447,7 +447,7 @@ impl TerminalView {
                 buttons.push(
                     button(
                         "zm-decline",
-                        tr!(button, ctx = "zmodem upload", "Decline (Esc)"),
+                        tr!(button, ctx = "zmodem download", "Decline (Esc)"),
                         false,
                     )
                     .on_click(cx.listener(|v, _, _, cx| {

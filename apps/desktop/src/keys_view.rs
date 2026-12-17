@@ -1027,7 +1027,7 @@ impl KeysView {
                     .gap_2()
                     .when(!d.busy, |el| {
                         el.child(
-                            Workspace::button("deploy-cancel", "", tr!(button, ctx = "key deploy", "Cancel"), false)
+                            Workspace::button("deploy-cancel", "", tr!(button, ctx = "key form", "Cancel"), false)
                                 .on_click(cx.listener(|this, _, window, cx| this.close_deploy(window, cx))),
                         )
                     })
