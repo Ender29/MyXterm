@@ -758,6 +758,7 @@ impl Workspace {
                         jump: None,
                     }),
                     env: r.environment(),
+                    admin: false,
                 }]
             }
             _ => self

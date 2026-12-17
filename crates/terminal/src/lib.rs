@@ -52,6 +52,7 @@ use alacritty_terminal::sync::FairMutex;
 use alacritty_terminal::term::cell::{Flags, Hyperlink};
 use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::tty;
+pub use myxterm_elevation::Token;
 use notice::{Pending, clip_title};
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -447,6 +448,9 @@ pub struct Session {
     input_lock: InputLock,
     /// The PTY child's process id (PTY sessions on Unix).
     child_pid: Option<u32>,
+    /// Whether the PTY child was started elevated (issue #360): read once from its own process handle when it
+    /// started (Windows); [`Token::NotRead`] elsewhere and for stream sessions.
+    token: Token,
     /// Output filter mailbox (in-band transfers, XFER-101); `None` where output can't be filtered (Windows PTY).
     filter: Option<Arc<filter::FilterSlot>>,
     gate: Arc<filter::WireGate>,
@@ -456,6 +460,17 @@ pub struct Session {
     links: Option<Arc<LinkTable>>,
     /// The link under the pointer / keyboard focus, drawn underlined.
     hover: Mutex<Option<LinkKey>>,
+}
+
+/// Reads the elevation of the shell just started (`handle`: its own process handle) and logs a failed read, which
+/// counts as elevated (fail-closed, issue #360 review M3).
+#[cfg(windows)]
+fn shell_token(handle: isize) -> Token {
+    let (token, why) = myxterm_elevation::of_process(handle);
+    if let Some(why) = why {
+        eprintln!("myxterm: the shell's token could not be read ({why}); the pane is marked ADMIN");
+    }
+    token
 }
 
 /// Lines of scrollback per session for the interim engine. `alacritty_terminal` stores ~24 bytes × columns per line,
@@ -515,6 +530,12 @@ impl Session {
         let child_pid = Some(pty.child().id());
         #[cfg(not(unix))]
         let child_pid = None;
+        // Issue #360 (ADR-0015 Amendment 1): the child's token, read once, from the handle CreateProcess returned
+        // (never re-opened by pid). A failed read counts as elevated; why is logged.
+        #[cfg(windows)]
+        let token = shell_token(pty.child_watcher().raw_handle() as isize);
+        #[cfg(not(windows))]
+        let token = Token::NotRead;
         let config = Config {
             scrolling_history: SCROLLBACK_LINES,
             ..Config::default()
@@ -582,6 +603,7 @@ impl Session {
             tee,
             input_lock,
             child_pid,
+            token,
             filter: filter_slot,
             gate,
             feeder,
@@ -663,6 +685,7 @@ impl Session {
             tee: Some(tee),
             input_lock,
             child_pid: None,
+            token: Token::NotRead,
             filter: Some(filter_slot),
             gate,
             feeder: None,
@@ -865,6 +888,12 @@ impl Session {
     /// The PTY child's process id (`None` for stream sessions and on Windows).
     pub fn child_pid(&self) -> Option<u32> {
         self.child_pid
+    }
+
+    /// Whether the PTY child was started elevated, as read when it started (issue #360). [`Token::NotRead`] for
+    /// stream sessions and off Windows. Fixed for this process: a restarted shell is a new session with its own read.
+    pub fn shell_token(&self) -> Token {
+        self.token
     }
 
     pub fn size(&self) -> Size {
@@ -1534,6 +1563,19 @@ mod tests {
         };
         let s = Session::spawn(&cmd, size(), |_| {}).expect("spawn");
         assert!(wait_for(&s, "hello-myxterm"));
+    }
+
+    /// Issue #360: the ADMIN class is Windows only; a Unix shell's token is never read, so never ADMIN.
+    #[test]
+    fn a_unix_shell_has_no_elevation_read() {
+        let cmd = Command {
+            program: Some("/bin/sh".into()),
+            args: vec!["-c".into(), "sleep 1".into()],
+            ..Default::default()
+        };
+        let s = Session::spawn(&cmd, size(), |_| {}).expect("spawn");
+        assert_eq!(s.shell_token(), Token::NotRead);
+        assert!(!s.shell_token().is_admin());
     }
 
     /// VAULT-102 F10: a Bitwarden session key never reaches a shell, even if something put it in the env list.
@@ -2651,5 +2693,20 @@ mod windows_tests {
                 history_text(&s)
             );
         }
+    }
+    /// Issue #360 T13 (Windows CI): a local shell's token is read from its own handle when it starts, and it says
+    /// what this process is (a shell MyXterm starts with CreateProcess has MyXterm's elevation).
+    #[test]
+    fn a_local_shell_reads_its_own_elevation() {
+        let cmd = Command {
+            program: Some("cmd.exe".into()),
+            args: vec!["/q".into(), "/k".into(), "prompt $G".into()],
+            ..Default::default()
+        };
+        let s = Session::spawn(&cmd, size(80, 24), |_| {}).expect("spawn");
+        let me = myxterm_elevation::this_process();
+        assert_ne!(s.shell_token(), Token::NotRead);
+        assert_ne!(s.shell_token(), Token::Unreadable, "the read failed");
+        assert_eq!(s.shell_token(), me);
     }
 }

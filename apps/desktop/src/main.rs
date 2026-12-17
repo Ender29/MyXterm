@@ -6,6 +6,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod about;
+mod admin;
 mod app_settings;
 mod assets;
 mod auth_card;
@@ -608,7 +609,10 @@ fn main() {
                 window_bounds: Some(bounds),
                 display_id,
                 titlebar: Some(TitlebarOptions {
-                    title: Some("MyXterm".into()),
+                    // Issue #360 M6: "Administrator: MyXterm" when MyXterm itself runs elevated.
+                    title: Some(
+                        admin::window_title("MyXterm", myxterm_elevation::app_elevated()).into(),
+                    ),
                     // macOS: content under a transparent title bar, traffic lights in the command bar row. Windows
                     // and Linux keep the OS title bar (DES-006 B1: a hidden one has no caption buttons and no
                     // drag region unless the app draws them).

@@ -471,7 +471,8 @@ impl Workspace {
         layout: Option<Layout>,
         cx: &mut Context<Self>,
     ) {
-        let joining_prod = self.pane_is_prod(&pane);
+        // A joining PROD or ADMIN pane (issue #360) ends an inclusion: it must be given again.
+        let joining_prod = self.pane_is_guarded(&pane, cx);
         let mut excluded_again = false;
         if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) {
             t.fit_splits();

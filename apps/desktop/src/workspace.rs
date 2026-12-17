@@ -572,6 +572,8 @@ pub struct Workspace {
     plus_session: Option<String>,
     /// Settings › Workspaces › Tab width (issue #358).
     tab_width: crate::app_settings::TabWidth,
+    /// The one-time "running as administrator" note was shown (issue #360 M6).
+    elevated_note_shown: bool,
     /// Settings › Remote desktop › VNC viewer program (issue #362): its field, made when Settings opens.
     vnc_viewer_input: Option<Entity<TextInput>>,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
@@ -944,6 +946,7 @@ impl Workspace {
             plus_opens: settings.plus_opens,
             plus_session: settings.plus_session.clone(),
             tab_width: settings.tab_width,
+            elevated_note_shown: settings.elevated_note_shown,
             vnc_viewer_input: {
                 // Only a path that passes the checks is used (Fable M10); one that no longer does is refused at launch.
                 if crate::remote_desktop::check_viewer(
@@ -1111,6 +1114,15 @@ impl Workspace {
         // WS-001: the last session's tabs come back cold (nothing connects; local shells start when looked at).
         if ws.restore_last && !demo {
             ws.restore_last_session(window, cx);
+        }
+        // Issue #360 M6: MyXterm runs as administrator: say what that means, once per install. A banner: not modal,
+        // it takes no focus, and it stays until dismissed.
+        if let Some(note) =
+            crate::admin::elevated_note(myxterm_elevation::app_elevated(), ws.elevated_note_shown)
+        {
+            ws.banner = Some(note.to_string());
+            ws.elevated_note_shown = true;
+            ws.save_settings();
         }
         // Layout checks (like MYXTERM_WINDOW): MYXTERM_OPEN=updates opens the Updates tab at start, and
         // MYXTERM_OPEN=updates-sheet also its restart sheet. UI only: nothing is checked, downloaded or installed.
@@ -2059,9 +2071,19 @@ impl Workspace {
             .is_some_and(myxterm_sessions::is_prod_env)
     }
 
-    /// Whether pane `p` of tab `t` takes part in multi-input right now (PROD only when included).
-    fn pane_receives(&self, t: &TermTab, p: &Pane) -> bool {
-        t.broadcast && (t.broadcast_prod || !self.pane_is_prod(p))
+    /// Whether pane `p` is an elevated local shell (issue #360): its own token says so, read when it started.
+    fn pane_is_admin(&self, p: &Pane, cx: &App) -> bool {
+        p.view.read(cx).admin()
+    }
+
+    /// PROD or ADMIN: excluded from multi-input until the user includes it (UI_SPEC §5, issue #360).
+    fn pane_is_guarded(&self, p: &Pane, cx: &App) -> bool {
+        crate::admin::guarded(self.pane_is_prod(p), self.pane_is_admin(p, cx))
+    }
+
+    /// Whether pane `p` of tab `t` takes part in multi-input right now (PROD and ADMIN only when included).
+    fn pane_receives(&self, t: &TermTab, p: &Pane, cx: &App) -> bool {
+        t.broadcast && (t.broadcast_prod || !self.pane_is_guarded(p, cx))
     }
 
     /// Multi-input: applies `f` to every other participating pane of the tab that holds `from`.
@@ -2078,7 +2100,7 @@ impl Workspace {
                 && t.panes.iter().any(|p| &p.view == from)
             {
                 for p in t.panes.iter().filter(|p| &p.view != from) {
-                    if self.pane_receives(t, p) {
+                    if self.pane_receives(t, p, cx) {
                         targets.push(p.view.clone());
                     }
                 }
@@ -2102,7 +2124,7 @@ impl Workspace {
         let flags: Vec<(Entity<TerminalView>, bool)> = t
             .panes
             .iter()
-            .map(|p| (p.view.clone(), self.pane_receives(t, p)))
+            .map(|p| (p.view.clone(), self.pane_receives(t, p, cx)))
             .collect();
         for (v, on) in flags {
             v.update(cx, |v, _| v.set_broadcast(on));
@@ -2295,6 +2317,7 @@ impl Workspace {
         LivePane {
             remote,
             env: self.session_env(p.session.as_deref()),
+            admin: self.pane_is_admin(p, cx),
         }
     }
 
@@ -2347,6 +2370,7 @@ impl Workspace {
                                     jump: None,
                                 }),
                                 env: r.environment(),
+                                admin: false,
                             })
                         }
                         Some(Tab::Vnc(v)) if v.read(cx).is_live() => {
@@ -2358,6 +2382,7 @@ impl Workspace {
                                     jump: None,
                                 }),
                                 env: r.environment(),
+                                admin: false,
                             })
                         }
                         _ => None,
@@ -2464,6 +2489,10 @@ impl Workspace {
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(c(color::TEXT))
                                 .when(prod, |d| d.child(env_plate("prod", true)))
+                                // Issue #360: the ADMIN tag on every confirmation that ends an ADMIN shell.
+                                .when(sheet.admin > 0, |d| {
+                                    d.child(admin_plate().debug_selector(|| "close-admin".into()))
+                                })
                                 .child(sheet.title.clone()),
                         )
                         .child(
@@ -4132,6 +4161,8 @@ impl Workspace {
             let group: gpui::SharedString = format!("tab-{i}").into();
             let env = self.tab_env(tab, cx);
             let prod = env_style(env.as_deref()).is_some_and(|(col, _)| col == color::PROD);
+            // Issue #360: an elevated local shell in any pane; the tag is text, shown at every tab width.
+            let admin = matches!(tab, Tab::Terminal(t) if t.panes.iter().any(|p| self.pane_is_admin(p, cx)));
             let key = tab.key();
             let custom = self.tab_names.get(&key).cloned();
             let cold = matches!(tab, Tab::Cold(_));
@@ -4315,16 +4346,20 @@ impl Workspace {
                     .pl(px(12.0))
                     .pr(px(6.0))
                     .gap(px(6.0))
-                    .children(band(env.as_deref(), true).map(|b| {
-                        div()
-                            .absolute()
-                            .left(px(4.0))
-                            .top(px(6.0))
-                            .bottom(px(6.0))
-                            .rounded(px(2.0))
-                            .overflow_hidden()
-                            .child(b)
-                    }))
+                    .children(
+                        band(env.as_deref(), true)
+                            .or_else(|| admin.then(|| admin_band(true)))
+                            .map(|b| {
+                                div()
+                                    .absolute()
+                                    .left(px(4.0))
+                                    .top(px(6.0))
+                                    .bottom(px(6.0))
+                                    .rounded(px(2.0))
+                                    .overflow_hidden()
+                                    .child(b)
+                            }),
+                    )
                     .child(icon(
                         tab.icon(cx),
                         16.0,
@@ -4381,6 +4416,9 @@ impl Workspace {
                                 .rounded_full()
                                 .bg(c(color::PROD)),
                         )
+                    })
+                    .when(admin, |d| {
+                        d.child(admin_plate().debug_selector(move || format!("tab-admin-{i}")))
                     })
                     .when(exited, |d| {
                         d.child(icon("disconnected", 14.0, color::TEXT_TERTIARY))
@@ -4519,6 +4557,16 @@ impl Workspace {
                         .child(plate("DEMO".into(), color::LOCAL, false)),
                 )
             })
+            // Issue #360 M6: MyXterm itself runs as administrator: always said, in words, wherever the app is.
+            .when(myxterm_elevation::app_elevated(), |d| {
+                d.child(
+                    div()
+                        .id("app-admin-plate")
+                        .debug_selector(|| "app-admin-plate".into())
+                        .tooltip(crate::files_panel::tip(crate::admin::APP_MARK_TIP, &[]))
+                        .child(plate(crate::admin::APP_MARK.to_uppercase(), color::TEXT, false)),
+                )
+            })
             // APP-101: portable mode is always visible; hover says where the data is. Never takes focus.
             .when(myxterm_paths::is_portable(), |d| {
                 let read_only = myxterm_paths::layout().read_only().is_some();
@@ -4540,7 +4588,12 @@ impl Workspace {
                 let focused_env = self.session_env(t.pane().session.as_deref());
                 match v.identity() {
                     Identity::Local { shell } => {
-                        // ENV_COLOUR_R1 §5.2: no LOCAL plate here; the identity strip already says it.
+                        // ENV_COLOUR_R1 §5.2: no LOCAL plate here; the identity strip already says it. ADMIN is
+                        // said here too (issue #360): it is where keys go.
+                        if v.admin() {
+                            left =
+                                left.child(admin_plate().debug_selector(|| "status-admin".into()));
+                        }
                         left = left.child(mono_fact(shell.clone()));
                     }
                     Identity::Ssh(t) => {
@@ -5324,6 +5377,51 @@ pub(crate) fn band(env: Option<&str>, vertical: bool) -> Option<gpui::AnyElement
             d.into_any_element()
         }
     })
+}
+
+/// The ADMIN band's pattern (issue #360): dash-dot, unlike PROD (solid), STG (dashes) and LAB (dots), so the class
+/// is told by pattern and text, never by colour alone. (on, off) lengths in px, repeated.
+pub(crate) const ADMIN_BAND: [(f32, f32); 2] = [(9.0, 3.0), (3.0, 3.0)];
+
+/// The ADMIN band (issue #360): 3 px, dash-dot, in the primary text colour (the strongest neutral of every theme,
+/// no environment's hue).
+pub(crate) fn admin_band(vertical: bool) -> gpui::AnyElement {
+    let mut d = if vertical {
+        div().w(px(size::BAND)).h_full().flex_col()
+    } else {
+        div().h(px(size::BAND)).w_full()
+    }
+    .flex_none()
+    .overflow_hidden()
+    .flex();
+    for i in 0..64 {
+        let (on, off) = ADMIN_BAND[i % ADMIN_BAND.len()];
+        let seg = if vertical {
+            div().w_full().h(px(on)).mb(px(off))
+        } else {
+            div().h_full().w(px(on)).mr(px(off))
+        };
+        d = d.child(seg.flex_none().bg(c(color::TEXT)));
+    }
+    d.into_any_element()
+}
+
+/// The ADMIN tag (issue #360): the word, on an inverted neutral plate (primary text colour behind the app plane's
+/// colour), so it reads as its own class next to every environment plate in dark, light and high contrast.
+pub(crate) fn admin_plate() -> gpui::Div {
+    div()
+        .h(px(18.0))
+        .px(px(5.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .rounded(px(size::R_SM))
+        .text_size(px(size::TAG))
+        .font_family(theme::UI_FONT)
+        .font_weight(FontWeight::BOLD)
+        .bg(c(color::TEXT))
+        .text_color(c(color::APP))
+        .child(crate::admin::TAG)
 }
 
 /// Keyboard focus ring (UI review R2 #1): every clickable control is a Tab stop and shows this ring only when it
@@ -7035,6 +7133,7 @@ impl Workspace {
             plus_session: self.plus_session.clone(),
             vnc_viewer: crate::remote_desktop::vnc_viewer(),
             tab_width: self.tab_width,
+            elevated_note_shown: self.elevated_note_shown,
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));
@@ -7807,7 +7906,7 @@ impl Workspace {
             |frame: gpui::Stateful<gpui::Div>, i: usize, cx: &mut Context<Self>| {
                 let p = &t.panes[i];
                 let focused = i == t.focused;
-                let receives = self.pane_receives(t, p);
+                let receives = self.pane_receives(t, p, cx);
                 let excluded = t.broadcast && !receives;
                 let view = p.view.clone();
                 let took = view.clone();
@@ -7879,8 +7978,17 @@ impl Workspace {
             return grid.into_any_element();
         }
         // Persistent multi-input strip (not the shared banner: nothing can overwrite it while it is on).
-        let receiving = t.panes.iter().filter(|p| self.pane_receives(t, p)).count();
+        let receiving = t
+            .panes
+            .iter()
+            .filter(|p| self.pane_receives(t, p, cx))
+            .count();
         let prod = t.panes.iter().filter(|p| self.pane_is_prod(p)).count();
+        let admin = t
+            .panes
+            .iter()
+            .filter(|p| !self.pane_is_prod(p) && self.pane_is_admin(p, cx))
+            .count();
         let armed = self.broadcast_armed;
         let strip = div()
             .h(px(28.0))
@@ -7901,32 +8009,28 @@ impl Workspace {
                         "MULTI-INPUT: typing goes to {receiving} of {n} panes"
                     )),
             )
-            .when(prod > 0, |d| {
-                let label = if t.broadcast_prod {
-                    format!("PROD included ({prod}) · exclude")
-                } else if armed {
-                    format!("Click again to include {prod} PROD pane(s)")
-                } else {
-                    format!("{prod} PROD pane(s) excluded · include…")
-                };
-                d.child(
-                    div()
-                        .id("mi-prod")
-                        .px_2()
-                        .h(px(22.0))
-                        .flex()
-                        .items_center()
-                        .rounded(px(size::R_SM))
-                        .cursor_pointer()
-                        .border_1()
-                        .border_color(c(color::ON_FILL))
-                        .on_click(cx.listener(|ws, _, window, cx| {
-                            ws.toggle_broadcast_prod(cx);
-                            ws.refocus_active(window, cx);
-                        }))
-                        .child(label),
-                )
-            })
+            .when_some(
+                crate::admin::excluded_label(prod, admin, t.broadcast_prod, armed),
+                |d, label| {
+                    d.child(
+                        div()
+                            .id("mi-prod")
+                            .px_2()
+                            .h(px(22.0))
+                            .flex()
+                            .items_center()
+                            .rounded(px(size::R_SM))
+                            .cursor_pointer()
+                            .border_1()
+                            .border_color(c(color::ON_FILL))
+                            .on_click(cx.listener(|ws, _, window, cx| {
+                                ws.toggle_broadcast_prod(cx);
+                                ws.refocus_active(window, cx);
+                            }))
+                            .child(label),
+                    )
+                },
+            )
             .child(
                 div()
                     .id("mi-stop")
@@ -11720,5 +11824,127 @@ mod tab_width_ui_tests {
             assert_eq!(has_dot, w == TabWidth::Compact, "{w:?}");
         }
         assert_eq!(widths, [140.0, 180.0, 300.0]);
+    }
+}
+
+/// Issue #360 (ADR-0015 Amendment 1): ADMIN panes in the real workspace, with a fake token (the token is read on
+/// Windows only), in a throw-away profile.
+#[cfg(test)]
+mod admin_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{ClipboardItem, TestAppContext, VisualTestContext};
+
+    /// A local pane whose token says `admin`. Its stream never opens (no thread posts to the test scheduler).
+    fn local_pane(
+        ws: &mut Workspace,
+        admin: bool,
+        window: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Pane {
+        let spec = StreamSpec {
+            connecting: None,
+            connect: Box::new(|| {
+                loop {
+                    std::thread::park();
+                }
+            }),
+        };
+        let identity = Identity::Local {
+            shell: "cmd".into(),
+        };
+        let view = TerminalView::open_stream(spec, identity, cx).expect("view");
+        view.update(cx, |v, _| v.set_admin_for_test(admin));
+        ws.wire_pane(view, None, window, cx)
+    }
+
+    fn shown(cx: &mut VisualTestContext, selector: String) -> bool {
+        let s: &'static str = Box::leak(selector.into_boxed_str());
+        cx.debug_bounds(s).is_some()
+    }
+
+    fn receives(ws: &Entity<Workspace>, ti: usize, cx: &mut VisualTestContext) -> (bool, bool) {
+        ws.read_with(cx, |ws, cx| {
+            let Some(Tab::Terminal(t)) = ws.tabs.get(ti) else {
+                panic!("terminal tab");
+            };
+            (
+                ws.pane_receives(t, &t.panes[0], cx),
+                ws.pane_receives(t, &t.panes[1], cx),
+            )
+        })
+    }
+
+    #[test]
+    fn admin_panes_are_marked_guarded_and_confirmed() {
+        in_profile("workspace::admin_ui_tests::admin_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by admin_panes_are_marked_guarded_and_confirmed"]
+    fn admin_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (ti, admin, plain) = ws.update_in(cx, |ws, window, cx| {
+            let a = local_pane(ws, true, window, cx);
+            let admin = a.view.clone();
+            ws.tabs.push(Tab::Terminal(TermTab::single(a, cx)));
+            let ti = ws.tabs.len() - 1;
+            let b = local_pane(ws, false, window, cx);
+            let plain = b.view.clone();
+            ws.insert_pane(ti, 1, b, Some(Layout::Columns), cx);
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ti) {
+                t.focused = 0;
+            }
+            ws.activate(ti, window, cx);
+            (ti, admin, plain)
+        });
+        cx.run_until_parked();
+
+        // T8: the tag in the identity strip, the tab and the status bar (the focused pane is the ADMIN one).
+        assert!(shown(cx, "strip-admin".into()), "identity strip");
+        assert!(shown(cx, format!("tab-admin-{ti}")), "tab");
+        assert!(shown(cx, "status-admin".into()), "status bar");
+        assert!(ws.read_with(cx, |_, cx| admin.read(cx).admin()));
+        assert!(
+            !ws.read_with(cx, |_, cx| plain.read(cx).admin()),
+            "a plain shell is never ADMIN"
+        );
+
+        // T2 / T5: one line ending in Enter waits in ADMIN, and the card holds the text that was checked even when
+        // the clipboard changes meanwhile; a plain local pane keeps the general rule.
+        admin.update(cx, |v, cx| v.paste_for_test("del /s /q C:\\x\r\n", cx));
+        cx.write_to_clipboard(ClipboardItem::new_string("echo other\r\n".into()));
+        assert_eq!(
+            admin.read_with(cx, |v, _| v.pending_paste_for_test()),
+            Some(("del /s /q C:\\x\r\n".to_string(), false, true))
+        );
+        plain.update(cx, |v, cx| v.paste_for_test("dir\n", cx));
+        assert_eq!(plain.read_with(cx, |v, _| v.pending_paste_for_test()), None);
+
+        // T6: multi-input leaves the ADMIN pane out until it is included (a second, deliberate click).
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        assert_eq!(receives(&ws, ti, cx), (false, true), "ADMIN excluded");
+        ws.update(cx, |ws, cx| ws.toggle_broadcast_prod(cx));
+        assert_eq!(receives(&ws, ti, cx), (false, true), "armed only");
+        ws.update(cx, |ws, cx| ws.toggle_broadcast_prod(cx));
+        assert_eq!(receives(&ws, ti, cx), (true, true), "included");
+        // A paste mirrored to the included ADMIN pane asks there.
+        plain.update(cx, |v, cx| v.paste_for_test("whoami\n", cx));
+        cx.run_until_parked();
+        assert_eq!(
+            admin.read_with(cx, |v, _| v.pending_paste_for_test()),
+            Some(("whoami\n".to_string(), false, true))
+        );
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+
+        // T8 / T10: the close sheet names the ADMIN shell; it is not a PROD sheet.
+        ws.update_in(cx, |ws, window, cx| ws.request_close(vec![ti], window, cx));
+        cx.run_until_parked();
+        let sheet = ws.read_with(cx, |ws, cx| {
+            ws.pending_tabs().map(|tabs| ws.close_sheet_text(&tabs, cx))
+        });
+        let sheet = sheet.expect("live local shells ask");
+        assert_eq!((sheet.admin, sheet.prod), (1, false));
+        assert!(shown(cx, "close-admin".into()), "the tag on the sheet");
     }
 }

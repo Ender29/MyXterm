@@ -4017,6 +4017,7 @@ dependencies = [
  "gpui_platform",
  "image",
  "jiff",
+ "myxterm-elevation",
  "myxterm-files",
  "myxterm-highlight",
  "myxterm-kbd-probe",
@@ -4051,6 +4052,10 @@ dependencies = [
  "unicode-width",
  "zeroize",
 ]
+
+[[package]]
+name = "myxterm-elevation"
+version = "0.1.0"
 
 [[package]]
 name = "myxterm-files"
@@ -4253,6 +4258,7 @@ dependencies = [
  "alacritty_terminal",
  "memchr",
  "myxterm-alloc-count",
+ "myxterm-elevation",
  "myxterm-pty-tap",
  "rustix",
 ]

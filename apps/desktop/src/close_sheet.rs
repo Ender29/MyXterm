@@ -25,6 +25,9 @@ pub(crate) struct LivePane {
     pub remote: Option<Remote>,
     /// The environment of *this pane's* session (`prod`, `staging`, ...), never the tab's aggregate.
     pub env: Option<String>,
+    /// An elevated local shell (issue #360): the sheet carries the ADMIN tag. Whether the close asks follows the
+    /// general local-shell rule (review M5); ADMIN adds no confirmation of its own.
+    pub admin: bool,
 }
 
 /// What is being closed.
@@ -77,6 +80,8 @@ pub(crate) struct Sheet {
     pub tail: String,
     /// A PROD session is among the live panes (filled PROD plate, red border and confirm button, no keyboard default).
     pub prod: bool,
+    /// ADMIN shells among the live panes (issue #360): the ADMIN tag on the sheet, and the count in words.
+    pub admin: usize,
 }
 
 fn plural(n: usize, one: &str, many: &str) -> String {
@@ -212,6 +217,7 @@ pub(crate) fn sheet_with_runs(scope: &Scope, live: &[LivePane], runs: usize) -> 
             more: 0,
             tail: String::new(),
             prod: false,
+            admin: 0,
         };
     }
     let mut s = sheet(scope, live);
@@ -235,6 +241,7 @@ pub(crate) fn quit_sheet(live: &[LivePane], runs: usize, work: &Sharing) -> Shee
             more: 0,
             tail: String::new(),
             prod: false,
+            admin: 0,
         };
     }
     let mut s = sheet_with_runs(&Scope::Quit, live, runs);
@@ -253,6 +260,24 @@ pub(crate) fn quit_sheet(live: &[LivePane], runs: usize, work: &Sharing) -> Shee
 /// nothing live doesn't ask). A local-only close keeps the original wording; a close that disconnects remote
 /// sessions names them.
 pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
+    let mut s = sheet_of(scope, live);
+    s.admin = live.iter().filter(|p| p.admin).count();
+    if s.admin > 0 {
+        let line = format!(
+            "{} running with administrator rights ({}).",
+            plural(s.admin, "of them is a shell", "of them are shells"),
+            crate::admin::TAG
+        );
+        if s.tail.is_empty() {
+            s.body = format!("{} {line}", s.body);
+        } else {
+            s.tail = format!("{} {line}", s.tail);
+        }
+    }
+    s
+}
+
+fn sheet_of(scope: &Scope, live: &[LivePane]) -> Sheet {
     let prod = live.iter().any(|p| is_prod(p.env.as_deref()));
     let remotes: Vec<(&Remote, Option<&str>)> = live
         .iter()
@@ -277,6 +302,7 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
             more: 0,
             tail: String::new(),
             prod,
+            admin: 0,
         };
     }
 
@@ -349,6 +375,7 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
         more,
         tail,
         prod,
+        admin: 0,
     }
 }
 
@@ -364,6 +391,7 @@ mod tests {
                 jump: jump.map(str::to_string),
             }),
             env: env.map(str::to_string),
+            admin: false,
         }
     }
 
@@ -371,7 +399,45 @@ mod tests {
         LivePane {
             remote: None,
             env: None,
+            admin: false,
         }
+    }
+
+    /// Issue #360 T8/T10: a closing ADMIN shell is named on the sheet (tag and words); it never makes the sheet a
+    /// PROD sheet.
+    #[test]
+    fn an_admin_shell_is_named_on_the_close_sheet() {
+        let admin = LivePane {
+            admin: true,
+            ..local()
+        };
+        let s = sheet(&Scope::Tab("cmd".into()), std::slice::from_ref(&admin));
+        assert_eq!(s.admin, 1);
+        assert!(!s.prod);
+        assert!(
+            s.body
+                .contains("1 of them is a shell running with administrator rights (ADMIN)."),
+            "{}",
+            s.body
+        );
+        let s = sheet(
+            &Scope::Quit,
+            &[
+                admin.clone(),
+                admin,
+                local(),
+                ssh("db", "pg@db", None, None),
+            ],
+        );
+        assert_eq!(s.admin, 2);
+        assert!(
+            s.tail.contains("2 of them are shells running"),
+            "{}",
+            s.tail
+        );
+        let s = sheet(&Scope::Pane, &[local()]);
+        assert_eq!(s.admin, 0);
+        assert!(!s.body.contains("administrator"));
     }
 
     #[test]

@@ -502,6 +502,9 @@ pub struct TerminalView {
     drawn_frames: Vec<((u16, u16), (u16, u16))>,
     /// Multi-input: report typed bytes and pastes as events so the workspace can mirror them.
     broadcast: bool,
+    /// Tests: the ADMIN class as a fake token would give it (the token is never read off Windows).
+    #[cfg(test)]
+    admin_override: Option<bool>,
     /// Padding from the last layout, grown by up to a device pixel so the grid starts on one (issue #277).
     pad: (Pixels, Pixels),
     /// The plain device-pixel-snapped padding the grid fit uses ([`grid_dims`], [`Self::cols_at`]). The grid may then
@@ -804,6 +807,8 @@ struct PendingPaste {
     preview: crate::paste_guard::Preview,
     /// Asked because the pane is PROD (a line break in any paste).
     prod: bool,
+    /// The pane is ADMIN (issue #360): the same strict rule as PROD, and the card says so.
+    admin: bool,
     /// Mirrored here by multi-input from another pane.
     mirrored: bool,
 }
@@ -955,6 +960,8 @@ impl TerminalView {
             #[cfg(test)]
             drawn_frames: Vec::new(),
             broadcast: false,
+            #[cfg(test)]
+            admin_override: None,
             pad: (px(PAD_X), px(PAD_Y)),
             fit_pad: (px(PAD_X), px(PAD_Y)),
             find: None,
@@ -1596,6 +1603,39 @@ impl TerminalView {
         self.exited
     }
 
+    /// Whether this pane is ADMIN (issue #360): a local shell whose own token was elevated (or unreadable) when it
+    /// started. Read from the session, so a restarted shell answers for its new process.
+    pub fn admin(&self) -> bool {
+        #[cfg(test)]
+        if let Some(admin) = self.admin_override {
+            return admin;
+        }
+        crate::admin::pane_admin(
+            matches!(self.identity, Identity::Local { .. }),
+            self.session.shell_token(),
+        )
+    }
+
+    /// Tests: what a fake token says about this pane.
+    #[cfg(test)]
+    pub(crate) fn set_admin_for_test(&mut self, admin: bool) {
+        self.admin_override = Some(admin);
+    }
+
+    /// Tests: a paste as ⌘V / Ctrl+Shift+V or a mouse paste makes it (all go through `paste_text`).
+    #[cfg(test)]
+    pub(crate) fn paste_for_test(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.paste_text(Some(text.to_string()), cx);
+    }
+
+    /// Tests: the paste waiting on the card: (text, PROD, ADMIN).
+    #[cfg(test)]
+    pub(crate) fn pending_paste_for_test(&self) -> Option<(String, bool, bool)> {
+        self.pending_paste
+            .as_ref()
+            .map(|p| (p.text.clone(), p.prod, p.admin))
+    }
+
     /// The shell's process id when this is a live local shell (for the idle check at close, S3.01).
     pub fn local_shell_pid(&self) -> Option<u32> {
         if self.exited || !matches!(self.identity, Identity::Local { .. }) {
@@ -1619,20 +1659,24 @@ impl TerminalView {
         cx.notify();
     }
 
-    /// A paste mirrored from another pane (multi-input), confirmed there by that pane's rules. A PROD pane asks again
-    /// for anything its own guard would ask for (BUG-021): a non-PROD source never asks for one line ending in Enter.
+    /// A paste mirrored from another pane (multi-input), confirmed there by that pane's rules. A PROD or ADMIN pane
+    /// asks again for anything its own guard would ask for (BUG-021, issue #360): a plain source never asks for one
+    /// line ending in Enter.
     pub fn send_paste(&mut self, text: &str, cx: &mut Context<Self>) {
         if self.exited || self.input_blocked(cx) {
             return;
         }
         let prod = self.link.prod();
+        let admin = self.admin();
+        let strict = crate::admin::strict_paste(prod, admin);
         let check = crate::paste_guard::check(text);
-        if prod && check.needs_confirm(true) {
+        if strict && check.needs_confirm(strict) {
             self.pending_paste = Some(PendingPaste {
                 text: text.to_string(),
                 preview: crate::paste_guard::preview(text),
                 check,
                 prod,
+                admin,
                 mirrored: true,
             });
             cx.emit(TerminalEvent::Attention);
@@ -2801,15 +2845,16 @@ impl TerminalView {
         if self.mouse_press(button, ev, was_focused, window, cx) {
             return;
         }
-        // The same PROD state as every other guard of the pane (kept current by `rebind_safety`).
-        let prod = self.link.prod();
+        // The same PROD state as every other guard of the pane (kept current by `rebind_safety`). Refused for PROD
+        // only: an ADMIN pane follows the setting, and its paste takes the strict rule in `paste_text` (issue #360 M1).
+        let refused = crate::admin::mouse_paste_refused(self.link.prod(), self.admin());
         let setting = mouse_paste_setting();
         // Only a selection with something in it is copied: a press that never moved selected nothing, so that right
         // click pastes (an empty copy would wipe the clipboard and paste nothing; Fable M3.10).
         let selection = (right && setting.right_copies())
             .then(|| self.session.selection_text())
             .flatten();
-        match click_paste(setting, right, prod, selection.is_some()) {
+        match click_paste(setting, right, refused, selection.is_some()) {
             ClickPaste::Ignore => {}
             ClickPaste::Copy => {
                 window.focus(&self.focus, cx);
@@ -2824,6 +2869,14 @@ impl TerminalView {
                 self.break_note = Some(prod_paste_note(cfg!(target_os = "macos")));
                 cx.notify();
             }
+            // Issue #360 S1: the click that brings an ADMIN pane forward only focuses it.
+            ClickPaste::Paste
+                if !crate::admin::activation_click_pastes(self.admin(), was_focused) =>
+            {
+                window.focus(&self.focus, cx);
+                cx.notify();
+            }
+            // M2: one clipboard read, and the text read is the text checked, shown and sent (`paste_text`).
             ClickPaste::Paste => {
                 window.focus(&self.focus, cx);
                 let text = cx.read_from_clipboard().and_then(|i| i.text());
@@ -3271,15 +3324,18 @@ impl TerminalView {
             return;
         }
         // Paste guard (TERM-009 / SAFE-101, UI_SPEC §5): never send multi-line or hidden-character pastes without a
-        // deliberate Enter, and on PROD nothing with a line break at all (BUG-021).
+        // deliberate Enter, and on PROD or ADMIN nothing with a line break at all (BUG-021, issue #360 M1).
         let check = crate::paste_guard::check(&text);
         let prod = self.link.prod();
-        if check.needs_confirm(prod) {
+        let admin = self.admin();
+        let strict = crate::admin::strict_paste(prod, admin);
+        if check.needs_confirm(strict) {
             self.pending_paste = Some(PendingPaste {
                 preview: crate::paste_guard::preview(&text),
                 text,
                 check,
                 prod,
+                admin,
                 mirrored: false,
             });
         } else {
@@ -3518,6 +3574,12 @@ impl TerminalView {
             }
         };
         let spec = strip_spec(&self.identity, self.environment.as_deref());
+        let admin = self.admin();
+        // The account an ADMIN shell runs as (different from the desktop user under over-the-shoulder elevation).
+        let text = match crate::connect::local_user().filter(|_| admin) {
+            Some(user) => format!("{text}  ·  as {user}"),
+            None => text,
+        };
         let state = if self.exited {
             Some((
                 if self.identity.is_stream() {
@@ -3610,6 +3672,21 @@ impl TerminalView {
                     })
                     .when(kind == "LOCAL", |d| {
                         d.child(crate::workspace::plate("LOCAL".into(), color::LOCAL, false))
+                    })
+                    // Issue #360: an elevated local shell says ADMIN, and as whom it runs, always (no per-tab switch).
+                    .when(admin, |d| {
+                        d.child(
+                            div()
+                                .id("strip-admin")
+                                .debug_selector(|| "strip-admin".into())
+                                .flex_none()
+                                .tooltip(crate::files_panel::tip(
+                                    "This shell was started with administrator rights. Elevation later inside \
+                                     it (sudo, gsudo, runas) is not tracked.",
+                                    &[],
+                                ))
+                                .child(crate::workspace::admin_plate()),
+                        )
                     })
                     .child(
                         div()
@@ -3905,6 +3982,8 @@ impl TerminalView {
                     ),
             )
             .child(match spec.band {
+                // Issue #360: ADMIN draws its own band (a local shell has no environment band to replace).
+                _ if admin => crate::workspace::admin_band(false),
                 StripBand::Env => crate::workspace::band(self.environment.as_deref(), false)
                     .unwrap_or_else(|| div().h(px(size::BAND)).into_any_element()),
                 StripBand::Plain(col) => div()
@@ -4024,15 +4103,8 @@ impl TerminalView {
                 }
         } else if let Some(p) = &self.pending_paste {
             let lines = p.check.lines;
-            let mut body = if p.prod && lines <= 1 && p.check.breaks > 0 {
-                "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives.".to_string()
-            } else {
-                format!(
-                    "You're about to paste {lines} line{}{}.",
-                    if lines == 1 { "" } else { "s" },
-                    if p.prod { " into a PROD session" } else { "" }
-                )
-            };
+            let mut body =
+                crate::admin::paste_card_body(lines, p.check.breaks > 0, p.prod, p.admin);
             if p.mirrored {
                 body.push_str(" Multi-input sent it from another pane.");
             }
@@ -5978,6 +6050,52 @@ mod tests {
             assert_eq!(click(Both, false, true), ClickPaste::RefusedProd);
             assert_eq!(click(RightClick, false, true), ClickPaste::Ignore);
         }
+    }
+
+    /// Issue #360 T3: an ADMIN pane's mouse paste follows the user's setting for every choice, exactly as a plain
+    /// pane's; PROD (ADMIN or not) refuses wherever a button would paste.
+    #[test]
+    fn admin_mouse_paste_follows_the_setting() {
+        use crate::admin::mouse_paste_refused;
+        use crate::app_settings::MousePaste;
+        for setting in MousePaste::ALL {
+            for right in [false, true] {
+                for selected in [false, true] {
+                    let plain = click_paste(setting, right, false, selected);
+                    let admin =
+                        click_paste(setting, right, mouse_paste_refused(false, true), selected);
+                    assert_eq!(
+                        admin, plain,
+                        "{setting:?} right={right} selected={selected}"
+                    );
+                    let prod =
+                        click_paste(setting, right, mouse_paste_refused(true, true), selected);
+                    if plain == ClickPaste::Paste {
+                        assert_eq!(prod, ClickPaste::RefusedProd, "{setting:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// Issue #360 M2: every mouse paste goes through `paste_text` with the clipboard read once (the text checked is
+    /// the text shown and sent), and the refusal is decided by the one predicate.
+    #[test]
+    fn a_mouse_paste_reads_the_clipboard_once_and_takes_the_guarded_path() {
+        let src = include_str!("terminal_view.rs");
+        let code = src.split("#[cfg(test)]\nmod tests").next().expect("code");
+        let body = code
+            .split("fn mouse_paste(&mut self")
+            .nth(1)
+            .and_then(|b| b.split("\n    fn ").next())
+            .expect("fn mouse_paste");
+        assert_eq!(body.matches("read_from_clipboard").count(), 1);
+        assert_eq!(body.matches("self.paste_text(").count(), 1);
+        assert!(body.contains("crate::admin::mouse_paste_refused(self.link.prod(), self.admin())"));
+        assert!(
+            !body.contains("self.session.paste("),
+            "a paste around the guard"
+        );
     }
 
     /// Issue #344 (Fable M7): "Right: copy or paste" copies a selection in every pane, PROD too; with none (an empty
