@@ -159,7 +159,10 @@ mod tests {
     fn environment_then_setting_then_os() {
         let all = [Lang::De, Lang::Ru];
         // MYXTERM_LANG wins, offered or not (translators).
-        assert_eq!(choose(Some("fr"), "de", &os(&["ru"]), info(&all, &all)), Lang::Fr);
+        assert_eq!(
+            choose(Some("fr"), "de", &os(&["ru"]), info(&all, &all)),
+            Lang::Fr
+        );
         // Then the setting, when offered.
         assert_eq!(choose(None, "de", &os(&["ru"]), info(&all, &all)), Lang::De);
         assert_eq!(choose(Some(" "), "de", &[], info(&all, &[])), Lang::De);
@@ -168,24 +171,44 @@ mod tests {
         // An unknown value means system.
         assert_eq!(choose(None, "klingon", &[], info(&all, &all)), Lang::En);
         assert_eq!(choose(None, "en", &os(&["ru"]), info(&all, &all)), Lang::En);
-        assert_eq!(choose(None, "system", &os(&["ru"]), info(&all, &all)), Lang::Ru);
+        assert_eq!(
+            choose(None, "system", &os(&["ru"]), info(&all, &all)),
+            Lang::Ru
+        );
     }
 
     /// M13: the OS language is followed only for a natively reviewed catalog; a draft language is opt-in.
     #[test]
     fn the_os_language_is_followed_only_when_reviewed() {
         let offered = [Lang::De, Lang::Ru, Lang::Uk];
-        assert_eq!(choose(None, "", &os(&["de-DE"]), info(&offered, &[])), Lang::En);
-        assert_eq!(choose(None, "", &os(&["de-DE"]), info(&offered, &[Lang::De])), Lang::De);
+        assert_eq!(
+            choose(None, "", &os(&["de-DE"]), info(&offered, &[])),
+            Lang::En
+        );
+        assert_eq!(
+            choose(None, "", &os(&["de-DE"]), info(&offered, &[Lang::De])),
+            Lang::De
+        );
         // Approved but not offered: English.
-        assert_eq!(choose(None, "", &os(&["fr"]), info(&offered, &[Lang::Fr])), Lang::En);
+        assert_eq!(
+            choose(None, "", &os(&["fr"]), info(&offered, &[Lang::Fr])),
+            Lang::En
+        );
         // The user's list in order: an unshipped first entry is skipped.
         assert_eq!(
-            choose(None, "", &os(&["be", "ru", "en"]), info(&offered, &[Lang::Ru])),
+            choose(
+                None,
+                "",
+                &os(&["be", "ru", "en"]),
+                info(&offered, &[Lang::Ru])
+            ),
             Lang::Ru
         );
         // English earlier in the list wins.
-        assert_eq!(choose(None, "", &os(&["en-US", "ru"]), info(&offered, &[Lang::Ru])), Lang::En);
+        assert_eq!(
+            choose(None, "", &os(&["en-US", "ru"]), info(&offered, &[Lang::Ru])),
+            Lang::En
+        );
         // Never across languages: Ukrainian unreviewed is English, not Russian.
         assert_eq!(
             choose(None, "", &os(&["uk", "ru"]), info(&offered, &[Lang::Ru])),
@@ -193,7 +216,12 @@ mod tests {
         );
         // Traditional Chinese is skipped, never shown as Simplified.
         assert_eq!(
-            choose(None, "", &os(&["zh-Hant-TW"]), info(&[Lang::ZhCn], &[Lang::ZhCn])),
+            choose(
+                None,
+                "",
+                &os(&["zh-Hant-TW"]),
+                info(&[Lang::ZhCn], &[Lang::ZhCn])
+            ),
             Lang::En
         );
         assert_eq!(choose(None, "", &[], info(&offered, &offered)), Lang::En);
@@ -202,7 +230,10 @@ mod tests {
     #[test]
     fn the_pseudo_locale_is_never_chosen() {
         let all = Lang::SHIPPED;
-        assert_eq!(choose(Some("en-XA"), "en-XA", &os(&["en-XA"]), info(&all, &all)), Lang::En);
+        assert_eq!(
+            choose(Some("en-XA"), "en-XA", &os(&["en-XA"]), info(&all, &all)),
+            Lang::En
+        );
         assert_eq!(Lang::from_code("en-XA"), None);
         assert!(!catalog(Lang::Pseudo).offered);
     }

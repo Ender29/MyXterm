@@ -50,8 +50,29 @@ pub fn categories(code: &str) -> &'static [&'static str] {
 /// translation of a message that contains one must contain it too, unchanged; the pseudo-locale leaves them alone.
 #[allow(dead_code)]
 pub const PROTECTED: [&str; 24] = [
-    "PROD", "STG", "LAB", "ADMIN", "LOCAL", "LEGACY", "LAN", "TELNET", "MyXterm", "SSH", "SFTP", "RDP", "VNC",
-    "Telnet", "mosh", "X11", "WSL", "PowerShell", "Bitwarden", "1Password", "KeePassXC", "Commander", "SOCKS",
+    "PROD",
+    "STG",
+    "LAB",
+    "ADMIN",
+    "LOCAL",
+    "LEGACY",
+    "LAN",
+    "TELNET",
+    "MyXterm",
+    "SSH",
+    "SFTP",
+    "RDP",
+    "VNC",
+    "Telnet",
+    "mosh",
+    "X11",
+    "WSL",
+    "PowerShell",
+    "Bitwarden",
+    "1Password",
+    "KeePassXC",
+    "Commander",
+    "SOCKS",
     "OpenSSH",
 ];
 
@@ -124,8 +145,13 @@ pub fn has_word(t: &str, w: &str) -> bool {
 /// that logic depends on stay English in every language). `Err` names the first one missing.
 #[allow(dead_code)]
 pub fn protected_kept(src: &str, tgt: &str) -> Result<(), String> {
-    match PROTECTED.iter().find(|w| has_word(src, w) && !has_word(tgt, w)) {
-        Some(w) => Err(format!("the translation drops or changes {w:?}, which stays as it is")),
+    match PROTECTED
+        .iter()
+        .find(|w| has_word(src, w) && !has_word(tgt, w))
+    {
+        Some(w) => Err(format!(
+            "the translation drops or changes {w:?}, which stays as it is"
+        )),
         None => Ok(()),
     }
 }

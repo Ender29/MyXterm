@@ -360,7 +360,10 @@ mod tests {
              it runs as soon as it arrives. It contains 1 hidden or control character (zero-width, bidi or control \
              codes)."
         );
-        assert_eq!(paste_card_body(1, false, false, false), "You're about to paste 1 line.");
+        assert_eq!(
+            paste_card_body(1, false, false, false),
+            "You're about to paste 1 line."
+        );
         assert_eq!(
             paste_card_body(1, true, true, false),
             "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it \
@@ -379,7 +382,10 @@ mod tests {
         myxterm_l10n::with_lang(myxterm_l10n::Lang::Ru, || {
             let c = paste_card(2, false, true, false, false, 0);
             assert!(c.text.body.contains("PROD"), "{}", c.text.body);
-            assert_ne!(c.text.body, "You're about to paste 2 lines into a PROD session.");
+            assert_ne!(
+                c.text.body,
+                "You're about to paste 2 lines into a PROD session."
+            );
             let o = c.original.expect("an unreviewed draft has its original");
             assert_eq!(o.body, "You're about to paste 2 lines into a PROD session.");
             assert_eq!(o.title, "Confirm paste");
@@ -392,7 +398,11 @@ mod tests {
         // The pseudo-locale: every word wrapped, the plates and the count untouched.
         myxterm_l10n::with_lang(myxterm_l10n::Lang::Pseudo, || {
             let c = paste_card(5, false, false, true, false, 0);
-            assert!(c.text.body.starts_with('\u{27e6}') && c.text.body.contains("ADMIN") && c.text.body.contains('5'));
+            assert!(
+                c.text.body.starts_with('\u{27e6}')
+                    && c.text.body.contains("ADMIN")
+                    && c.text.body.contains('5')
+            );
         });
     }
 

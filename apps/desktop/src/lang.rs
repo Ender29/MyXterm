@@ -59,10 +59,7 @@ pub(crate) fn choices(os: &[String], info: impl Fn(Lang) -> CatalogInfo + Copy) 
             label: if info(l).approved {
                 l.autonym().to_string()
             } else {
-                tr!(
-                    "{language} (not reviewed yet)",
-                    language = l.autonym()
-                )
+                tr!("{language} (not reviewed yet)", language = l.autonym())
             },
         });
     }
@@ -73,7 +70,12 @@ pub(crate) fn choices(os: &[String], info: impl Fn(Lang) -> CatalogInfo + Copy) 
 /// the segment control can take `&'static str` labels.
 pub(crate) fn choices_here() -> &'static [Choice] {
     static CHOICES: std::sync::OnceLock<Vec<Choice>> = std::sync::OnceLock::new();
-    CHOICES.get_or_init(|| choices(&crate::platform::preferred_languages(), myxterm_l10n::catalog))
+    CHOICES.get_or_init(|| {
+        choices(
+            &crate::platform::preferred_languages(),
+            myxterm_l10n::catalog,
+        )
+    })
 }
 
 /// The one-time note of M13: the OS asks for a language that MyXterm has as an unreviewed draft, and the app runs in
@@ -152,9 +154,7 @@ pub(crate) fn original_block(title: Option<String>, lines: Vec<String>) -> gpui:
                 .text_color(c(color::TEXT_TERTIARY))
                 .child(myxterm_l10n::DRAFT_CAPTION),
         )
-        .children(
-            title.map(|t| div().font_weight(FontWeight::SEMIBOLD).child(t)),
-        )
+        .children(title.map(|t| div().font_weight(FontWeight::SEMIBOLD).child(t)))
         .children(
             lines
                 .into_iter()
@@ -171,7 +171,10 @@ use myxterm_l10n::tr;
 mod tests {
     use super::*;
 
-    fn info(offered: &'static [Lang], approved: &'static [Lang]) -> impl Fn(Lang) -> CatalogInfo + Copy {
+    fn info(
+        offered: &'static [Lang],
+        approved: &'static [Lang],
+    ) -> impl Fn(Lang) -> CatalogInfo + Copy {
         move |l| CatalogInfo {
             offered: l == Lang::En || offered.contains(&l),
             approved: l == Lang::En || approved.contains(&l),
@@ -220,16 +223,30 @@ mod tests {
         let os = vec!["de-AT".to_string(), "en".to_string()];
         let n = draft_note(&os, Lang::En, info(&[Lang::De], &[]), false).expect("note");
         assert!(n.contains("Deutsch") && n.contains("Settings"), "{n}");
-        assert_eq!(draft_note(&os, Lang::En, info(&[Lang::De], &[]), true), None);
+        assert_eq!(
+            draft_note(&os, Lang::En, info(&[Lang::De], &[]), true),
+            None
+        );
         assert_eq!(draft_note(&os, Lang::En, info(&[], &[]), false), None);
-        assert_eq!(draft_note(&os, Lang::En, info(&[Lang::De], &[Lang::De]), false), None);
-        assert_eq!(draft_note(&os, Lang::De, info(&[Lang::De], &[]), false), None);
-        assert_eq!(draft_note(&["en-US".into()], Lang::En, info(&[Lang::De], &[]), false), None);
+        assert_eq!(
+            draft_note(&os, Lang::En, info(&[Lang::De], &[Lang::De]), false),
+            None
+        );
+        assert_eq!(
+            draft_note(&os, Lang::De, info(&[Lang::De], &[]), false),
+            None
+        );
+        assert_eq!(
+            draft_note(&["en-US".into()], Lang::En, info(&[Lang::De], &[]), false),
+            None
+        );
     }
 
     /// The body of the item that starts with `start` in `src` (to its matching brace).
     fn item_body<'a>(src: &'a str, start: &str) -> &'a str {
-        let i = src.find(start).unwrap_or_else(|| panic!("{start} is gone: update this test"));
+        let i = src
+            .find(start)
+            .unwrap_or_else(|| panic!("{start} is gone: update this test"));
         let open = i + src[i..].find('{').expect("a body");
         let mut depth = 0;
         for (k, c) in src[open..].char_indices() {
@@ -252,7 +269,11 @@ mod tests {
     #[test]
     fn text_written_into_the_grid_is_never_translated() {
         for (file, src, start) in [
-            ("terminal_view.rs", include_str!("terminal_view.rs"), "fn local_notice("),
+            (
+                "terminal_view.rs",
+                include_str!("terminal_view.rs"),
+                "fn local_notice(",
+            ),
             ("connect.rs", include_str!("connect.rs"), "impl SystemX11 {"),
         ] {
             let body = item_body(src, start);
@@ -260,7 +281,10 @@ mod tests {
                 !body.contains("tr!(") && !body.contains("trn!(") && !body.contains("l10n"),
                 "{file} {start}: text for the grid goes through a translation"
             );
-            assert!(body.is_ascii(), "{file} {start}: text for the grid is ASCII");
+            assert!(
+                body.is_ascii(),
+                "{file} {start}: text for the grid is ASCII"
+            );
         }
     }
 

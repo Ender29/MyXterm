@@ -177,7 +177,12 @@ fn title_hosts(verb: Verb, name: &str, others: usize, env: Option<&str>) -> Stri
 /// "Close 3 tabs?" / "Close 3 tabs (PROD)?".
 fn title_tabs(n: usize, env: Option<&str>) -> String {
     match env {
-        None => trn!(safety, n = n, one = "Close {n} tab?", other = "Close {n} tabs?"),
+        None => trn!(
+            safety,
+            n = n,
+            one = "Close {n} tab?",
+            other = "Close {n} tabs?"
+        ),
         Some(env) => trn!(
             safety,
             n = n,
@@ -300,7 +305,10 @@ pub(crate) fn disconnect_asks(live: &[LivePane], sharing: &Sharing) -> bool {
 /// The Disconnect confirmation (tab menu): the hosts it disconnects, that the tab stays, and exactly what else stops.
 pub(crate) fn disconnect_sheet(tab: &str, live: &[LivePane], sharing: &Sharing) -> Sheet {
     // Same names, plates and host lines as Close; the verb and the consequences differ.
-    let mut s = with_admin(sheet_of(Verb::Disconnect, &Scope::Tab(tab.to_string()), live), live);
+    let mut s = with_admin(
+        sheet_of(Verb::Disconnect, &Scope::Tab(tab.to_string()), live),
+        live,
+    );
     let n = live.iter().filter(|p| p.remote.is_some()).count();
     s.body = if n == 0 {
         tr!(safety, "The session has already ended.").to_owned()
@@ -424,7 +432,8 @@ fn sheet_of(verb: Verb, scope: &Scope, live: &[LivePane]) -> Sheet {
                 safety,
                 n = live.len(),
                 one = "{n} live session will be disconnected. Anything still running there stops.",
-                other = "{n} live sessions will be disconnected. Anything still running there stops."
+                other =
+                    "{n} live sessions will be disconnected. Anything still running there stops."
             ),
             hosts: Vec::new(),
             more: 0,
@@ -456,7 +465,8 @@ fn sheet_of(verb: Verb, scope: &Scope, live: &[LivePane]) -> Sheet {
         }
     }
     // The plate word (PROD, STG, a label's own name): never translated.
-    let env = most_severe_env(remotes.iter().map(|(_, e)| e.map(str::to_string))).map(|e| env_label(&e));
+    let env =
+        most_severe_env(remotes.iter().map(|(_, e)| e.map(str::to_string))).map(|e| env_label(&e));
     let env = env.as_deref();
     let title = match scope {
         Scope::Pane | Scope::Tab(_) => match names.len() {

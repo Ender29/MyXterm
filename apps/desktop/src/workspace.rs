@@ -2738,7 +2738,9 @@ impl Workspace {
                                                     .flex_none()
                                                     .text_size(px(size::UI_SECONDARY))
                                                     .text_color(c(color::TEXT_TERTIARY))
-                                                    .child(crate::close_sheet::panes_label(h.panes)),
+                                                    .child(crate::close_sheet::panes_label(
+                                                        h.panes,
+                                                    )),
                                             )
                                         }),
                                 );
@@ -2806,16 +2808,16 @@ impl Workspace {
                                         crate::close_sheet::cancel_button(),
                                         false,
                                     )
-                                        .when(!self.close_on_confirm, |d| {
-                                            d.shadow(theme::focus_ring())
-                                        })
-                                        .on_click(cx.listener(|ws, _, window, cx| {
+                                    .when(!self.close_on_confirm, |d| d.shadow(theme::focus_ring()))
+                                    .on_click(cx.listener(
+                                        |ws, _, window, cx| {
                                             ws.pending_close = None;
                                             ws.pending_disconnect = false;
                                             ws.pending_quit = false;
                                             ws.pending_pane = None;
                                             ws.activate(ws.active, window, cx);
-                                        })),
+                                        },
+                                    )),
                                 )
                                 .child(
                                     Self::button_kind(

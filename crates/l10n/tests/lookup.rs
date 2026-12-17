@@ -41,7 +41,9 @@ fn english_until_installed_and_english_is_format() {
     assert_eq!(safe(), SAFE);
     assert_eq!(button(), BUTTON);
     // Not in the catalog: English in every language.
-    with_lang(Lang::Ru, || assert_eq!(tr!("Not translated"), "Not translated"));
+    with_lang(Lang::Ru, || {
+        assert_eq!(tr!("Not translated"), "Not translated")
+    });
 }
 
 #[test]
@@ -119,7 +121,9 @@ fn a_test_language_stays_on_its_thread() {
     use_fixture();
     with_lang(Lang::Ru, || {
         assert_eq!(plain(), PLAIN_RU);
-        let other = std::thread::spawn(|| (current(), plain())).join().expect("thread");
+        let other = std::thread::spawn(|| (current(), plain()))
+            .join()
+            .expect("thread");
         assert_eq!(other, (Lang::En, PLAIN));
     });
 }
@@ -134,7 +138,10 @@ fn the_pseudo_locale_brackets_and_keeps_values_and_plates() {
         let h = host("db-01");
         assert!(h.contains("db-01"), "the value is untouched: {h}");
         let t = tr!("Close {n} PROD tabs over SSH?", n = 3);
-        assert!(t.contains("PROD") && t.contains("SSH") && t.contains('3'), "{t}");
+        assert!(
+            t.contains("PROD") && t.contains("SSH") && t.contains('3'),
+            "{t}"
+        );
         assert!(lines(1).contains('1') && lines(5).contains('5'));
     });
 }
@@ -150,7 +157,10 @@ fn context_separates_homonyms() {
         myxterm_l10n::key("", "", "Open"),
         myxterm_l10n::key("", "Open", "")
     );
-    assert_eq!(tr!(ctx = "state", note = "A tunnel's state.", "Open"), "Open");
+    assert_eq!(
+        tr!(ctx = "state", note = "A tunnel's state.", "Open"),
+        "Open"
+    );
 }
 
 #[test]

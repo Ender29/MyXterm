@@ -78,7 +78,9 @@ const ENTRIES: [Entry; 6] = [
     },
 ];
 
-static SORTED_KEYS: [u64; 6] = [KEYS[0].0, KEYS[1].0, KEYS[2].0, KEYS[3].0, KEYS[4].0, KEYS[5].0];
+static SORTED_KEYS: [u64; 6] = [
+    KEYS[0].0, KEYS[1].0, KEYS[2].0, KEYS[3].0, KEYS[4].0, KEYS[5].0,
+];
 static SORTED: [Entry; 6] = [
     pick(KEYS[0].1),
     pick(KEYS[1].1),

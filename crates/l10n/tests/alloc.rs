@@ -27,7 +27,11 @@ fn lines(n: usize) -> String {
 fn static_text_allocates_nothing_after_first_use() {
     let mut serial = myxterm_alloc_count::serial();
     use_fixture();
-    assert!(PLAIN_RU.len() >= 60, "a long translation: {}", PLAIN_RU.len());
+    assert!(
+        PLAIN_RU.len() >= 60,
+        "a long translation: {}",
+        PLAIN_RU.len()
+    );
     // English.
     black_box(plain());
     let n = myxterm_alloc_count::count(&mut serial, || {

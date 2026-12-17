@@ -441,9 +441,7 @@ impl Slot {
         match self.found() {
             Found::En => None,
             Found::Tr(lang, e) => match &e.forms {
-                Forms::Plural(p) => {
-                    Some(p[category(lang, n) as usize]).filter(|t| !t.is_empty())
-                }
+                Forms::Plural(p) => Some(p[category(lang, n) as usize]).filter(|t| !t.is_empty()),
                 Forms::Text(t) => Some(t),
             },
             Found::Pseudo => Some(if n == 1 {

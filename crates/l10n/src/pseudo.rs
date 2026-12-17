@@ -35,11 +35,18 @@ pub fn transform(en: &str) -> String {
             continue;
         }
         // A protected word at a word start: as is.
-        let at_start = i == 0 || !en[..i].chars().next_back().is_some_and(char::is_alphanumeric);
+        let at_start = i == 0
+            || !en[..i]
+                .chars()
+                .next_back()
+                .is_some_and(char::is_alphanumeric);
         if at_start
             && let Some(w) = PROTECTED.iter().find(|w| {
                 rest.starts_with(**w)
-                    && !rest[w.len()..].chars().next().is_some_and(char::is_alphanumeric)
+                    && !rest[w.len()..]
+                        .chars()
+                        .next()
+                        .is_some_and(char::is_alphanumeric)
             })
         {
             out.push_str(w);

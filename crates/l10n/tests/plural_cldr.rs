@@ -64,5 +64,9 @@ fn russian_and_ukrainian() {
 
 #[test]
 fn chinese() {
-    check(Lang::ZhCn, Cat::Other, "0~15, 100, 1000, 10000, 100000, 1000000");
+    check(
+        Lang::ZhCn,
+        Cat::Other,
+        "0~15, 100, 1000, 10000, 100000, 1000000",
+    );
 }

@@ -98,14 +98,44 @@ pub struct Scan {
 
 /// Macros whose literals are never UI: tests, panics, logs, compile-time text.
 const NOT_UI_MACROS: [&str; 24] = [
-    "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne", "panic", "unreachable",
-    "todo", "unimplemented", "trace", "debug", "info", "warn", "error", "log", "concat", "include_str", "include_bytes",
-    "env", "option_env", "stringify", "matches", "compile_error",
+    "assert",
+    "assert_eq",
+    "assert_ne",
+    "debug_assert",
+    "debug_assert_eq",
+    "debug_assert_ne",
+    "panic",
+    "unreachable",
+    "todo",
+    "unimplemented",
+    "trace",
+    "debug",
+    "info",
+    "warn",
+    "error",
+    "log",
+    "concat",
+    "include_str",
+    "include_bytes",
+    "env",
+    "option_env",
+    "stringify",
+    "matches",
+    "compile_error",
 ];
 
 /// Methods whose arguments are never UI: element ids, selectors, key contexts, panic messages, process arguments.
 const NOT_UI_METHODS: [&str; 10] = [
-    "expect", "expect_err", "id", "debug_selector", "key_context", "font_family", "arg", "args", "env", "var",
+    "expect",
+    "expect_err",
+    "id",
+    "debug_selector",
+    "key_context",
+    "font_family",
+    "arg",
+    "args",
+    "env",
+    "var",
 ];
 
 pub fn scan(text: &str) -> Result<Scan, String> {
@@ -132,7 +162,11 @@ fn walk(ts: TokenStream, in_test: bool, not_ui: bool, lines: &[&str], out: &mut 
                     && g.delimiter() == Delimiter::Bracket
                 {
                     let a = g.stream().to_string().replace(' ', "");
-                    if a == "test" || a == "cfg(test)" || a.starts_with("cfg(all(test") || a.ends_with("::test") {
+                    if a == "test"
+                        || a == "cfg(test)"
+                        || a.starts_with("cfg(all(test")
+                        || a.ends_with("::test")
+                    {
                         pending_test = true;
                     }
                     i = j + 1;
@@ -142,7 +176,8 @@ fn walk(ts: TokenStream, in_test: bool, not_ui: bool, lines: &[&str], out: &mut 
             TokenTree::Punct(p) if p.as_char() == ';' => pending_test = false,
             TokenTree::Ident(id) => {
                 let name = id.to_string();
-                let bang = matches!(toks.get(i + 1), Some(TokenTree::Punct(p)) if p.as_char() == '!');
+                let bang =
+                    matches!(toks.get(i + 1), Some(TokenTree::Punct(p)) if p.as_char() == '!');
                 if bang && let Some(TokenTree::Group(g)) = toks.get(i + 2) {
                     if name == "tr" || name == "trn" {
                         if !in_test {
@@ -166,8 +201,12 @@ fn walk(ts: TokenStream, in_test: bool, not_ui: bool, lines: &[&str], out: &mut 
                 // `SharedString::from(… tr!(…) …)` (M5).
                 if name == "SharedString"
                     && !in_test
-                    && let [TokenTree::Punct(a), TokenTree::Punct(b), TokenTree::Ident(f), TokenTree::Group(g)] =
-                        toks.get(i + 1..i + 5).unwrap_or(&[])
+                    && let [
+                        TokenTree::Punct(a),
+                        TokenTree::Punct(b),
+                        TokenTree::Ident(f),
+                        TokenTree::Group(g),
+                    ] = toks.get(i + 1..i + 5).unwrap_or(&[])
                     && a.as_char() == ':'
                     && b.as_char() == ':'
                     && f == "from"
@@ -202,11 +241,12 @@ fn walk(ts: TokenStream, in_test: bool, not_ui: bool, lines: &[&str], out: &mut 
                     && looks_like_ui(&v)
                 {
                     let line = l.span().start().line;
-                    let marked = |n: usize| n >= 1 && lines.get(n - 1).is_some_and(|t| t.contains(NOT_UI));
+                    let marked =
+                        |n: usize| n >= 1 && lines.get(n - 1).is_some_and(|t| t.contains(NOT_UI));
                     let above = line >= 2
-                        && lines
-                            .get(line - 2)
-                            .is_some_and(|t| t.trim_start().starts_with("//") && t.contains(NOT_UI));
+                        && lines.get(line - 2).is_some_and(|t| {
+                            t.trim_start().starts_with("//") && t.contains(NOT_UI)
+                        });
                     if !marked(line) && !above {
                         out.bare.push(Finding { line, what: v });
                     }
@@ -248,7 +288,10 @@ pub fn looks_like_ui(s: &str) -> bool {
     }
     let words = plain
         .split_whitespace()
-        .filter(|w| w.chars().filter(|c| c.is_alphabetic()).count() >= 2 && w.chars().any(char::is_lowercase))
+        .filter(|w| {
+            w.chars().filter(|c| c.is_alphabetic()).count() >= 2
+                && w.chars().any(char::is_lowercase)
+        })
         .count();
     if words >= 2 {
         return true;
@@ -386,7 +429,10 @@ fn rust_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 fn rel(root: &Path, p: &Path) -> String {
-    p.strip_prefix(root).unwrap_or(p).to_string_lossy().replace('\\', "/")
+    p.strip_prefix(root)
+        .unwrap_or(p)
+        .to_string_lossy()
+        .replace('\\', "/")
 }
 
 /// Every message of the app, by key, with the files using it, and the call-site count.
@@ -411,7 +457,9 @@ fn index(root: &Path) -> Result<Index, String> {
         }
         for m in s.msgs {
             let k = m.key();
-            let e = msgs.entry(k).or_insert_with(|| (m.clone(), BTreeSet::new(), 0));
+            let e = msgs
+                .entry(k)
+                .or_insert_with(|| (m.clone(), BTreeSet::new(), 0));
             if e.0.kind != m.kind || e.0.src != m.src {
                 problems.push(format!(
                     "{name}: {:?} is used as {} and as {}: one message, one kind",
@@ -474,7 +522,9 @@ fn extract(root: &Path, check_only: bool) -> Result<String, String> {
         return if have == want {
             Ok(format!("{SOURCE} is current ({} messages)", ix.msgs.len()))
         } else {
-            Err(format!("{SOURCE} is out of date: run `cargo xtask l10n extract` and commit it"))
+            Err(format!(
+                "{SOURCE} is out of date: run `cargo xtask l10n extract` and commit it"
+            ))
         };
     }
     if have != want {
@@ -517,7 +567,9 @@ fn parse_catalog(code: &'static str, text: &str) -> Result<Catalog, String> {
     let mut msgs = BTreeMap::new();
     if let Some(m) = t.get("msg").and_then(toml::Value::as_table) {
         for (k, v) in m {
-            let v = v.as_table().ok_or_else(|| format!("{code}.toml: [msg.{k}] is not a table"))?;
+            let v = v
+                .as_table()
+                .ok_or_else(|| format!("{code}.toml: [msg.{k}] is not a table"))?;
             msgs.insert(k.clone(), v.clone());
         }
     }
@@ -535,8 +587,19 @@ fn catalog_text(c: &Catalog) -> String {
     let mut o = c.header.clone();
     o.push('\n');
     const ORDER: [&str; 13] = [
-        "ctx", "src", "src_one", "src_other", "tgt", "tgt_one", "tgt_few", "tgt_many", "tgt_other", "draft", "reviewed",
-        "carried_from", "comment",
+        "ctx",
+        "src",
+        "src_one",
+        "src_other",
+        "tgt",
+        "tgt_one",
+        "tgt_few",
+        "tgt_many",
+        "tgt_other",
+        "draft",
+        "reviewed",
+        "carried_from",
+        "comment",
     ];
     for (k, m) in &c.msgs {
         let _ = write!(o, "\n[msg.{k}]\n");
@@ -574,8 +637,12 @@ fn entry_problems(code: &str, hex: &str, m: &toml::Table) -> Vec<String> {
         if t.trim().is_empty() {
             return Err("empty translation".into());
         }
-        if t.ends_with('\u{2026}') != src.ends_with('\u{2026}') && t.ends_with("...") != src.ends_with("...") {
-            return Err("an ellipsis added or dropped (it means \"asks for more\" on a button)".into());
+        if t.ends_with('\u{2026}') != src.ends_with('\u{2026}')
+            && t.ends_with("...") != src.ends_with("...")
+        {
+            return Err(
+                "an ellipsis added or dropped (it means \"asks for more\" on a button)".into(),
+            );
         }
         Ok(())
     };
@@ -589,7 +656,10 @@ fn entry_problems(code: &str, hex: &str, m: &toml::Table) -> Vec<String> {
     } else if let (Some(one), Some(other)) = (s("src_one"), s("src_other")) {
         let cats = shared::categories(code);
         for cat in ["one", "few", "many", "other"] {
-            match (m.get(&format!("tgt_{cat}")).and_then(toml::Value::as_str), cats.contains(&cat)) {
+            match (
+                m.get(&format!("tgt_{cat}")).and_then(toml::Value::as_str),
+                cats.contains(&cat),
+            ) {
                 (Some(t), true) => {
                     if let Err(e) = text_ok(other, t) {
                         out.push(format!("tgt_{cat}: {e}"));
@@ -634,7 +704,9 @@ fn check(root: &Path, untrusted_base: Option<&str>) -> Result<String, String> {
     let mut notes = Vec::new();
     let ix = index(root)?;
     if std::fs::read_to_string(root.join(SOURCE)).unwrap_or_default() != source_text(&ix) {
-        fail.push(format!("{SOURCE} is out of date: run `cargo xtask l10n extract`"));
+        fail.push(format!(
+            "{SOURCE} is out of date: run `cargo xtask l10n extract`"
+        ));
     }
     // M5.
     fail.extend(ix.copies.iter().cloned());
@@ -668,7 +740,10 @@ fn check(root: &Path, untrusted_base: Option<&str>) -> Result<String, String> {
             for p in entry_problems(code, hex, m) {
                 fail.push(format!("{code}.toml [msg.{hex}]: {p}"));
             }
-            let Some(k) = u64::from_str_radix(hex, 16).ok().and_then(|k| ix.msgs.get(&k)) else {
+            let Some(k) = u64::from_str_radix(hex, 16)
+                .ok()
+                .and_then(|k| ix.msgs.get(&k))
+            else {
                 stale += 1;
                 continue;
             };
@@ -687,7 +762,9 @@ fn check(root: &Path, untrusted_base: Option<&str>) -> Result<String, String> {
             }
         }
         if stale > 0 {
-            notes.push(format!("{code}: {stale} stale entries (English shows; `cargo xtask l10n status`)"));
+            notes.push(format!(
+                "{code}: {stale} stale entries (English shows; `cargo xtask l10n status`)"
+            ));
         }
     }
     // M1.
@@ -708,14 +785,24 @@ fn check(root: &Path, untrusted_base: Option<&str>) -> Result<String, String> {
 fn only_desktop_depends(root: &Path) -> Result<Vec<String>, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let out = std::process::Command::new(cargo)
-        .args(["metadata", "--no-deps", "--format-version", "1", "--offline"])
+        .args([
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+        ])
         .current_dir(root)
         .output()
         .map_err(|e| format!("cargo metadata: {e}"))?;
     if !out.status.success() {
-        return Err(format!("cargo metadata: {}", String::from_utf8_lossy(&out.stderr)));
+        return Err(format!(
+            "cargo metadata: {}",
+            String::from_utf8_lossy(&out.stderr)
+        ));
     }
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
+    let v: serde_json::Value =
+        serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
     Ok(users(&v))
 }
 
@@ -767,12 +854,20 @@ fn review_changes(old: &Catalog, now: &Catalog) -> Vec<String> {
     let mut bad = Vec::new();
     let code = now.code;
     if old.language.get("approved_by") != now.language.get("approved_by")
-        && now.language.get("approved_by").and_then(toml::Value::as_str).is_some_and(|s| !s.is_empty())
+        && now
+            .language
+            .get("approved_by")
+            .and_then(toml::Value::as_str)
+            .is_some_and(|s| !s.is_empty())
     {
-        bad.push(format!("{code}.toml: approved_by changed; only the maintainer sets it"));
+        bad.push(format!(
+            "{code}.toml: approved_by changed; only the maintainer sets it"
+        ));
     }
     if old.language.get("offered") != now.language.get("offered") {
-        bad.push(format!("{code}.toml: offered changed; only the maintainer sets it"));
+        bad.push(format!(
+            "{code}.toml: offered changed; only the maintainer sets it"
+        ));
     }
     for (k, m) in &now.msgs {
         let r = m.get("reviewed");
@@ -792,7 +887,8 @@ fn review_changes(old: &Catalog, now: &Catalog) -> Vec<String> {
 // ---------- Audit, status, carry ----------
 
 fn audit(root: &Path) -> Result<String, String> {
-    let list = std::fs::read_to_string(root.join(MIGRATED)).map_err(|e| format!("{MIGRATED}: {e}"))?;
+    let list =
+        std::fs::read_to_string(root.join(MIGRATED)).map_err(|e| format!("{MIGRATED}: {e}"))?;
     let files: Vec<&str> = list
         .lines()
         .map(|l| l.split('#').next().unwrap_or("").trim())
@@ -811,7 +907,10 @@ fn audit(root: &Path) -> Result<String, String> {
     }
     let total = rust_files(&root.join(SRC_DIR))?.len();
     if bad.is_empty() {
-        Ok(format!("l10n audit: ok, {} of {total} files of {SRC_DIR} migrated", files.len()))
+        Ok(format!(
+            "l10n audit: ok, {} of {total} files of {SRC_DIR} migrated",
+            files.len()
+        ))
     } else {
         Err(bad.join("\n"))
     }
@@ -820,12 +919,16 @@ fn audit(root: &Path) -> Result<String, String> {
 fn status(root: &Path) -> Result<String, String> {
     let ix = index(root)?;
     let total = ix.msgs.len();
-    let mut o = format!("{total} messages in the app\n\nlang     offered  approved  translated  reviewed  draft  stale\n");
+    let mut o = format!(
+        "{total} messages in the app\n\nlang     offered  approved  translated  reviewed  draft  stale\n"
+    );
     for code in &shared::CODES[1..] {
         let c = read_catalog(root, code)?;
         let (mut tr, mut rev, mut draft, mut stale) = (0, 0, 0, 0);
         for (hex, m) in &c.msgs {
-            let live = u64::from_str_radix(hex, 16).ok().is_some_and(|k| ix.msgs.contains_key(&k));
+            let live = u64::from_str_radix(hex, 16)
+                .ok()
+                .is_some_and(|k| ix.msgs.contains_key(&k));
             if !live {
                 stale += 1;
                 continue;
@@ -840,8 +943,16 @@ fn status(root: &Path) -> Result<String, String> {
                 draft += 1;
             }
         }
-        let offered = c.language.get("offered").and_then(toml::Value::as_bool).unwrap_or(false);
-        let approved = c.language.get("approved_by").and_then(toml::Value::as_str).is_some_and(|s| !s.is_empty());
+        let offered = c
+            .language
+            .get("offered")
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(false);
+        let approved = c
+            .language
+            .get("approved_by")
+            .and_then(toml::Value::as_str)
+            .is_some_and(|s| !s.is_empty());
         let pct = if total == 0 { 0 } else { tr * 100 / total };
         let _ = writeln!(
             o,
@@ -871,11 +982,16 @@ fn fmt(root: &Path) -> Result<String, String> {
 fn carry(root: &Path, old: &str, new: &str) -> Result<String, String> {
     let ix = index(root)?;
     let new_k = u64::from_str_radix(new, 16).map_err(|_| format!("{new}: not a key"))?;
-    let (m, _, _) = ix.msgs.get(&new_k).ok_or_else(|| format!("{new} is not a message of the app"))?;
+    let (m, _, _) = ix
+        .msgs
+        .get(&new_k)
+        .ok_or_else(|| format!("{new} is not a message of the app"))?;
     let mut moved = 0;
     for code in &shared::CODES[1..] {
         let mut c = read_catalog(root, code)?;
-        let Some(mut e) = c.msgs.remove(old) else { continue };
+        let Some(mut e) = c.msgs.remove(old) else {
+            continue;
+        };
         e.remove("src");
         e.remove("src_one");
         e.remove("src_other");
@@ -905,9 +1021,15 @@ mod tests {
 
     #[test]
     fn literals_unescape() {
-        assert_eq!(string_value(r#""a\u{201c}b\n""#).as_deref(), Some("a\u{201c}b\n"));
+        assert_eq!(
+            string_value(r#""a\u{201c}b\n""#).as_deref(),
+            Some("a\u{201c}b\n")
+        );
         assert_eq!(string_value(r##"r#"x "y""#"##).as_deref(), Some("x \"y\""));
-        assert_eq!(string_value("\"one \\\n    two\"").as_deref(), Some("one two"));
+        assert_eq!(
+            string_value("\"one \\\n    two\"").as_deref(),
+            Some("one two")
+        );
         assert_eq!(string_value("42"), None);
         assert_eq!(string_value("'c'"), None);
     }
@@ -927,13 +1049,21 @@ mod tests {
             "#,
         )
         .expect("scan");
-        let got: Vec<(&str, &str, Src)> = s.msgs.iter().map(|m| (m.kind, m.ctx.as_str(), m.src.clone())).collect();
+        let got: Vec<(&str, &str, Src)> = s
+            .msgs
+            .iter()
+            .map(|m| (m.kind, m.ctx.as_str(), m.src.clone()))
+            .collect();
         assert_eq!(
             got,
             [
                 ("plain", "", Src::One("Close all".into())),
                 ("safety", "menu", Src::One("Close {host}?".into())),
-                ("safety", "", Src::Plural("{n} tab".into(), "{n} tabs".into())),
+                (
+                    "safety",
+                    "",
+                    Src::Plural("{n} tab".into(), "{n} tabs".into())
+                ),
                 ("button", "", Src::One("Quit".into())),
             ]
         );
@@ -991,10 +1121,27 @@ mod tests {
 
     #[test]
     fn ui_text_heuristic() {
-        for ui in ["Close tab", "Cancel", "Quit", "Close and disconnect", "Paste anyway?", "Open\u{2026}"] {
+        for ui in [
+            "Close tab",
+            "Cancel",
+            "Quit",
+            "Close and disconnect",
+            "Paste anyway?",
+            "Open\u{2026}",
+        ] {
             assert!(looks_like_ui(ui), "{ui}");
         }
-        for not in ["PROD", "tab", "set-ui-scale", "MYXTERM_LANG", "", "{n}", "/usr/bin/ssh", "Ok", "a b"] {
+        for not in [
+            "PROD",
+            "tab",
+            "set-ui-scale",
+            "MYXTERM_LANG",
+            "",
+            "{n}",
+            "/usr/bin/ssh",
+            "Ok",
+            "a b",
+        ] {
             assert!(!looks_like_ui(not), "{not}");
         }
     }
@@ -1055,9 +1202,18 @@ mod tests {
             .expect("catalog")
         };
         assert!(review_changes(&cat(None, "x", ""), &cat(None, "y", "")).is_empty());
-        assert_eq!(review_changes(&cat(None, "x", ""), &cat(Some("me"), "x", "")).len(), 1);
-        assert_eq!(review_changes(&cat(Some("me"), "x", ""), &cat(Some("me"), "y", "")).len(), 1);
+        assert_eq!(
+            review_changes(&cat(None, "x", ""), &cat(Some("me"), "x", "")).len(),
+            1
+        );
+        assert_eq!(
+            review_changes(&cat(Some("me"), "x", ""), &cat(Some("me"), "y", "")).len(),
+            1
+        );
         assert!(review_changes(&cat(Some("me"), "x", ""), &cat(Some("me"), "x", "")).is_empty());
-        assert_eq!(review_changes(&cat(None, "x", ""), &cat(None, "x", "someone")).len(), 1);
+        assert_eq!(
+            review_changes(&cat(None, "x", ""), &cat(None, "x", "someone")).len(),
+            1
+        );
     }
 }

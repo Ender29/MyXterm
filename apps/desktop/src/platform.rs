@@ -201,13 +201,19 @@ pub fn preferred_languages() -> Vec<String> {
     {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
         // LANGUAGE is ignored by gettext when the locale is C/POSIX; so here too.
-        let locale = env("LC_ALL").or_else(|| env("LC_MESSAGES")).or_else(|| env("LANG"));
+        let locale = env("LC_ALL")
+            .or_else(|| env("LC_MESSAGES"))
+            .or_else(|| env("LANG"));
         let c = locale
             .as_deref()
             .is_some_and(|l| matches!(l.split(['.', '@']).next(), Some("C" | "POSIX")));
         let mut out: Vec<String> = Vec::new();
         if !c && let Some(list) = env("LANGUAGE") {
-            out.extend(list.split(':').filter(|s| !s.is_empty()).map(str::to_string));
+            out.extend(
+                list.split(':')
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string),
+            );
         }
         out.extend(locale);
         out

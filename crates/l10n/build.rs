@@ -55,7 +55,9 @@ fn load(code: &str, text: &str) -> (bool, String, BTreeMap<u64, Built>) {
     let table: toml::Table = match text.parse() {
         Ok(t) => t,
         Err(e) => {
-            println!("cargo:warning=l10n/app/{code}.toml is not valid TOML, the language is English: {e}");
+            println!(
+                "cargo:warning=l10n/app/{code}.toml is not valid TOML, the language is English: {e}"
+            );
             return (false, String::new(), BTreeMap::new());
         }
     };
@@ -172,7 +174,10 @@ fn build<'a>(
 }
 
 fn emit(out: &mut String, offered: bool, approved: &str, entries: &BTreeMap<u64, Built>) {
-    let _ = write!(out, "  Table {{ offered: {offered}, approved_by: {approved:?}, keys: &[");
+    let _ = write!(
+        out,
+        "  Table {{ offered: {offered}, approved_by: {approved:?}, keys: &["
+    );
     for k in entries.keys() {
         let _ = write!(out, "{k:#018x},");
     }
@@ -185,7 +190,11 @@ fn emit(out: &mut String, offered: bool, approved: &str, entries: &BTreeMap<u64,
                 b.plural[0], b.plural[1], b.plural[2], b.plural[3]
             ),
         };
-        let _ = writeln!(out, "    Entry {{ reviewed: {}, forms: {forms} }},", b.reviewed);
+        let _ = writeln!(
+            out,
+            "    Entry {{ reviewed: {}, forms: {forms} }},",
+            b.reviewed
+        );
     }
     out.push_str("  ] },\n");
 }
