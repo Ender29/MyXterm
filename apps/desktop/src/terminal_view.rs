@@ -21,8 +21,8 @@ use gpui::{
 use myxterm_sshterm::{Note, NoteAction, NoteLevel};
 use myxterm_terminal::mouse::{self, MouseMode};
 use myxterm_terminal::{
-    Command, LinkAction, LinkHit, Notice, NoticeInbox, NoticeSet, Palette, SelectKind, Session,
-    Size, Snapshot, StreamSpec, Why,
+    CellSide, Command, LinkAction, LinkHit, Notice, NoticeInbox, NoticeSet, Palette, SelectKind,
+    Session, Size, Snapshot, StreamSpec, Why,
 };
 use unicode_width::UnicodeWidthChar;
 
@@ -1926,11 +1926,15 @@ impl TerminalView {
         Some(((w / cell) + 1e-3).floor().clamp(2.0, 1000.0) as u16)
     }
 
-    fn cell_at(&self, pos: Point<Pixels>) -> (u16, u16) {
-        let Some(b) = self.bounds else { return (0, 0) };
-        let x = (f32::from(pos.x - b.origin.x - self.pad.0)) / f32::from(self.cell.0);
+    /// The cell under a window position (col, row) and the half of it the pointer is over (issue #365: a selection
+    /// end takes a cell in or leaves it out by that half). Left of the grid it is the first cell's left half.
+    fn cell_at(&self, pos: Point<Pixels>) -> (u16, u16, CellSide) {
+        let Some(b) = self.bounds else {
+            return (0, 0, CellSide::Left);
+        };
+        let x = ((f32::from(pos.x - b.origin.x - self.pad.0)) / f32::from(self.cell.0)).max(0.0);
         let y = (f32::from(pos.y - b.origin.y - self.pad.1)) / f32::from(self.cell.1);
-        (x.max(0.0) as u16, y.max(0.0) as u16)
+        (x as u16, y.max(0.0) as u16, CellSide::at(x.fract()))
     }
 
     fn key_down(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -2154,7 +2158,7 @@ impl TerminalView {
         if self.mouse_press(mouse::Button::Left, ev, was_focused, window, cx) {
             return;
         }
-        let (col, row) = self.cell_at(ev.position);
+        let (col, row, _) = self.cell_at(ev.position);
         // ⌘-click (Ctrl-click on Windows/Linux): an OSC 8 link goes through the scheme policy (TERM-008); a plain web
         // address gets the link card first and opens in the browser on Enter (TERM-107, S3.08).
         if ev.modifiers.secondary(cx) && ev.click_count == 1 {
@@ -2167,7 +2171,8 @@ impl TerminalView {
                 if shown {
                     self.activate_link(hit, cx);
                 } else {
-                    self.hover_cell = Some(self.cell_at(ev.position));
+                    let (col, row, _) = self.cell_at(ev.position);
+                    self.hover_cell = Some((col, row));
                     self.set_hover(Some(hit), cx);
                     self.break_note = Some(StripNote::new(
                         "Check the link address shown, then click again",
@@ -2200,8 +2205,8 @@ impl TerminalView {
         // Shift+click extends the selection there is to the click (keeping where it started), as in xterm and
         // most terminals; dragging on from it goes on extending (issue #275). With none, it starts one.
         if ev.click_count == 1 && ev.modifiers.shift && self.session.has_selection() {
-            let (col, row) = self.grid_cell_clamped(ev.position);
-            self.session.selection_update(col, row);
+            let (col, row, side) = self.grid_cell_clamped(ev.position);
+            self.session.selection_update(col, row, side);
             self.selecting = true;
             cx.notify();
             return;
@@ -2212,7 +2217,9 @@ impl TerminalView {
             _ if ev.modifiers.alt => SelectKind::Block,
             _ => SelectKind::Simple,
         };
-        self.session.selection_start(col, row, kind);
+        // A press in the padding right of the grid is past the last cell: its right half (see `grid_cell_clamped`).
+        let (col, row, side) = self.grid_cell_clamped(ev.position);
+        self.session.selection_start(col, row, side, kind);
         self.selecting = true;
         cx.notify();
     }
@@ -2224,8 +2231,8 @@ impl TerminalView {
             return;
         }
         self.sel_pointer = Some(pos);
-        let (col, row) = self.grid_cell_clamped(pos);
-        self.session.selection_update(col, row);
+        let (col, row, side) = self.grid_cell_clamped(pos);
+        self.session.selection_update(col, row, side);
         cx.notify();
         if self.autoscroll.is_none()
             && self.autoscroll_step(pos) != 0
@@ -2269,8 +2276,8 @@ impl TerminalView {
             return false;
         };
         self.session.scroll(step);
-        let (col, row) = self.grid_cell_clamped(pos);
-        self.session.selection_update(col, row);
+        let (col, row, side) = self.grid_cell_clamped(pos);
+        self.session.selection_update(col, row, side);
         self.sb_poke(cx);
         cx.notify();
         true
@@ -2301,7 +2308,10 @@ impl TerminalView {
             self.drag_selection(ev.position, window, cx);
         } else if ev.pressed_button.is_none() {
             let hit = self.link_under(ev.position);
-            self.hover_cell = hit.as_ref().map(|_| self.cell_at(ev.position));
+            self.hover_cell = hit.as_ref().map(|_| {
+                let (col, row, _) = self.cell_at(ev.position);
+                (col, row)
+            });
             self.set_hover(hit, cx);
         }
     }
@@ -2320,19 +2330,20 @@ impl TerminalView {
         if x < 0.0 || y < 0.0 {
             return None;
         }
-        let (col, row) = self.cell_at(pos);
+        let (col, row, _) = self.cell_at(pos);
         let size = self.session.size();
         (col < size.cols && row < size.rows).then_some((col, row))
     }
 
-    /// The grid cell nearest a window position (a drag or release outside the grid reports the edge, as in xterm).
-    fn grid_cell_clamped(&self, pos: Point<Pixels>) -> (u16, u16) {
-        let (col, row) = self.cell_at(pos);
+    /// The grid cell nearest a window position (a drag or release outside the grid reports the edge, as in xterm),
+    /// and the half of it the pointer is over. Right of the last column the pointer is past that cell: its right half,
+    /// so a selection dragged there takes the line to its end.
+    fn grid_cell_clamped(&self, pos: Point<Pixels>) -> (u16, u16, CellSide) {
+        let (col, row, side) = self.cell_at(pos);
         let size = self.session.size();
-        (
-            col.min(size.cols.saturating_sub(1)),
-            row.min(size.rows.saturating_sub(1)),
-        )
+        let last = size.cols.saturating_sub(1);
+        let side = if col > last { CellSide::Right } else { side };
+        (col.min(last), row.min(size.rows.saturating_sub(1)), side)
     }
 
     /// Something of the pane's own waits for the user (a link card, link keyboard focus, a paste or sign-in card, a
@@ -2501,7 +2512,8 @@ impl TerminalView {
             return true;
         }
         // A held drag follows the pointer to the grid's edge.
-        let cell = self.grid_cell_clamped(ev.position);
+        let (col, row, _) = self.grid_cell_clamped(ev.position);
+        let cell = (col, row);
         if self.mouse_cell != Some(cell) {
             self.mouse_cell = Some(cell);
             let report = mouse::MouseEvent {
@@ -2534,7 +2546,7 @@ impl TerminalView {
         self.mouse_held = None;
         // The press was reported, so the release is too, Shift or not.
         if let Some(mode) = self.release_target(cx) {
-            let (col, row) = self.grid_cell_clamped(ev.position);
+            let (col, row, _) = self.grid_cell_clamped(ev.position);
             self.mouse_cell = Some((col, row));
             let report = mouse::MouseEvent {
                 action: mouse::Action::Release,
@@ -2881,8 +2893,8 @@ impl TerminalView {
             self.session.scroll(lines as i32);
             if self.selecting {
                 // The wheel during a selection drag scrolls it on, as autoscroll does.
-                let (col, row) = self.grid_cell_clamped(ev.position);
-                self.session.selection_update(col, row);
+                let (col, row, side) = self.grid_cell_clamped(ev.position);
+                self.session.selection_update(col, row, side);
             }
             self.sb_poke(cx);
         }
@@ -7625,19 +7637,89 @@ mod mouse_report_tests {
     use gpui::{Modifiers, ScrollDelta, TestAppContext, VisualTestContext, point};
 
     /// The centre of grid cell (col, row), 0-based, in window px.
-    fn at(
+    pub(super) fn at(
         term: &Entity<TerminalView>,
         cx: &mut VisualTestContext,
         col: f32,
         row: f32,
     ) -> Point<Pixels> {
+        at_x(term, cx, col + 0.5, row)
+    }
+
+    /// A point `x` cell widths from the grid's left edge (2.25: the left half of the third cell), in the middle of
+    /// `row`, in window px. A selection end takes a cell in or leaves it out by the half it is on (issue #365).
+    pub(super) fn at_x(
+        term: &Entity<TerminalView>,
+        cx: &mut VisualTestContext,
+        x: f32,
+        row: f32,
+    ) -> Point<Pixels> {
         term.read_with(cx, |t, _| {
             let b = t.bounds.expect("laid out");
             point(
-                b.origin.x + t.pad.0 + t.cell.0 * (col + 0.5),
+                b.origin.x + t.pad.0 + t.cell.0 * x,
                 b.origin.y + t.pad.1 + t.cell.1 * (row + 0.5),
             )
         })
+    }
+
+    /// A left-button drag from `from` to `to` with `mods`; the selected text after it.
+    fn drag(
+        term: &Entity<TerminalView>,
+        cx: &mut VisualTestContext,
+        from: Point<Pixels>,
+        to: Point<Pixels>,
+        mods: Modifiers,
+    ) -> Option<String> {
+        cx.simulate_mouse_move(from, None, mods);
+        cx.simulate_mouse_down(from, MouseButton::Left, mods);
+        cx.simulate_mouse_move(to, MouseButton::Left, mods);
+        cx.simulate_mouse_up(to, MouseButton::Left, mods);
+        settle(cx);
+        term.read_with(cx, |t, _| t.session.selection_text())
+    }
+
+    /// Issue #365: dragging upward keeps the first character of the top line (the press and the pointer each use
+    /// the half of the cell they are on); downward, a single cell, past the line's end and a block (Alt) too.
+    #[gpui::test]
+    fn a_selection_dragged_upward_keeps_the_first_character(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx, b"hello world\r\nsecond line");
+        let none = Modifiers::none();
+        // Up within the top line, from the right half of the 'o' to the left half of the 'h'.
+        let (from, to) = (at_x(&term, cx, 4.75, 0.0), at_x(&term, cx, 0.25, 0.0));
+        assert_eq!(drag(&term, cx, from, to, none).as_deref(), Some("hello"));
+        // Up across lines.
+        let (from, to) = (at_x(&term, cx, 3.25, 1.0), at_x(&term, cx, 0.25, 0.0));
+        assert_eq!(
+            drag(&term, cx, from, to, none).as_deref(),
+            Some("hello world\nsec")
+        );
+        // Down, as before.
+        let (from, to) = (at_x(&term, cx, 0.25, 0.0), at_x(&term, cx, 2.75, 1.0));
+        assert_eq!(
+            drag(&term, cx, from, to, none).as_deref(),
+            Some("hello world\nsec")
+        );
+        // One cell: across its middle it is in, within one half nothing is.
+        let (from, to) = (at_x(&term, cx, 0.25, 0.0), at_x(&term, cx, 0.75, 0.0));
+        assert_eq!(drag(&term, cx, from, to, none).as_deref(), Some("h"));
+        let (from, to) = (at_x(&term, cx, 0.75, 0.0), at_x(&term, cx, 0.25, 0.0));
+        assert_eq!(drag(&term, cx, from, to, none).as_deref(), Some("h"));
+        let (from, to) = (at_x(&term, cx, 0.1, 0.0), at_x(&term, cx, 0.4, 0.0));
+        assert_eq!(drag(&term, cx, from, to, none), None);
+        // Past the right edge of the grid: the rest of the line.
+        let b = term.read_with(cx, |t, _| t.bounds.expect("laid out"));
+        let from = at_x(&term, cx, 6.25, 0.0);
+        let to = point(b.right() + px(50.0), from.y);
+        assert_eq!(drag(&term, cx, from, to, none).as_deref(), Some("world"));
+        // A block (Alt-drag) up and to the left keeps its top-left cell.
+        let alt = Modifiers {
+            alt: true,
+            ..Modifiers::none()
+        };
+        let (from, to) = (at_x(&term, cx, 2.75, 1.0), at_x(&term, cx, 0.25, 0.0));
+        assert_eq!(drag(&term, cx, from, to, alt).as_deref(), Some("hel\nsec"));
+        assert_eq!(sent(&wire), "", "nothing reached the program");
     }
 
     fn sent(wire: &Wire) -> String {
@@ -7844,7 +7926,8 @@ mod mouse_report_tests {
         let (term, wire, cx) = pane(cx, &out);
         settle(cx);
         let rows = term.read_with(cx, |t, _| t.grid_size().1);
-        let p = at(&term, cx, 0.0, 0.0);
+        // The left half of the first cell: the selection starts at the line's first character (issue #365).
+        let p = at_x(&term, cx, 0.25, 0.0);
         // Scrolled back 50 lines (Shift+wheel: the program has the mouse), click the first visible line.
         wheel(cx, p, 50.0, shift());
         let first = term.read_with(cx, |t, _| {
@@ -8040,8 +8123,9 @@ mod mouse_report_tests {
     #[gpui::test]
     fn without_tracking_the_mouse_selects_as_before(cx: &mut TestAppContext) {
         let (term, wire, cx) = pane(cx, b"hello world");
-        let p = at(&term, cx, 0.0, 0.0);
-        let q = at(&term, cx, 4.0, 0.0);
+        // From the left half of the first cell to the right half of the fifth (issue #365: the halves count).
+        let p = at_x(&term, cx, 0.25, 0.0);
+        let q = at_x(&term, cx, 4.75, 0.0);
         cx.simulate_mouse_move(p, None, Modifiers::none());
         cx.simulate_mouse_down(p, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_move(q, MouseButton::Left, Modifiers::none());
@@ -8309,8 +8393,8 @@ mod mouse_report_tests {
                         .store(true, std::sync::atomic::Ordering::SeqCst);
                 }
             });
-            let p = at(&term, cx, 0.0, 0.0);
-            let q = at(&term, cx, 4.0, 0.0);
+            let p = at_x(&term, cx, 0.25, 0.0);
+            let q = at_x(&term, cx, 4.75, 0.0);
             cx.simulate_mouse_move(p, None, Modifiers::none());
             cx.simulate_mouse_down(p, MouseButton::Left, Modifiers::none());
             cx.simulate_mouse_move(q, MouseButton::Left, Modifiers::none());
@@ -9020,8 +9104,9 @@ mod ctrl_clip_tests {
     /// Selects the first word on screen and returns its text.
     fn select(term: &Entity<TerminalView>, cx: &mut VisualTestContext) -> String {
         term.update(cx, |t, _| {
-            t.session.selection_start(0, 0, SelectKind::Simple);
-            t.session.selection_update(3, 0);
+            t.session
+                .selection_start(0, 0, CellSide::Left, SelectKind::Simple);
+            t.session.selection_update(3, 0, CellSide::Right);
             t.session.selection_text().expect("selected text")
         })
     }
