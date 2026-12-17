@@ -19,6 +19,7 @@ use gpui::{
     App, ClipboardItem, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent,
     Subscription, Task, UniformListScrollHandle, Window, div, prelude::*, px, uniform_list,
 };
+use myxterm_l10n::{tr, trn};
 use myxterm_ssh::keys::{self, KeyFileEntry, KeyGenRequest, KeyScan, KeyType};
 use myxterm_ssh::{AgentListing, AgentSource, HostsView, KnownHostLine, KnownHostsFile};
 use std::cell::RefCell;
@@ -123,14 +124,30 @@ impl GenForm {
     }
 }
 
+/// What the removal card is titled (rendered when drawn, so the card follows the safety-text rules).
+#[derive(Clone)]
+enum CardTitle {
+    /// One line of known_hosts.
+    Line(usize),
+    /// Every entry of a host (its name as looked up).
+    Host(String),
+}
+
+/// Why the removal card refused the button (rendered when drawn).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CardError {
+    TooSoon,
+    Mismatch,
+}
+
 struct RemoveCard {
-    title: String,
+    title: CardTitle,
     lines: Vec<KnownHostLine>,
     /// What must be typed: the last 6 characters of the first readable fingerprint, else "remove".
     expected: String,
     typed: Entity<TextInput>,
     opened: Instant,
-    error: Option<String>,
+    error: Option<CardError>,
 }
 
 /// Where a public key can be deployed: an open, signed-in SSH pane on the built-in engine (SSH-111).
@@ -231,7 +248,7 @@ fn host_lines(file: &KnownHostsFile, q: &str) -> HostLines {
 /// Runs `f`, turning a panic into an error (one bad file costs one message, not the window).
 fn guarded<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
-        .unwrap_or_else(|_| Err("internal error while reading the file".into()))
+        .unwrap_or_else(|_| Err(tr!("internal error while reading the file").into()))
 }
 
 fn filter_lines(file: &KnownHostsFile, q: &str) -> Vec<usize> {
@@ -260,12 +277,12 @@ fn confirm_text(lines: &[KnownHostLine]) -> String {
             let n = fp.chars().count();
             fp.chars().skip(n.saturating_sub(6)).collect()
         })
-        .unwrap_or_else(|| "remove".to_string())
+        .unwrap_or_else(|| "remove".to_string()) // l10n: not-ui the word the user types to confirm
 }
 
 fn hosts_label(h: &HostsView) -> String {
     match h {
-        HostsView::Hashed => "hashed entry (name not stored)".into(),
+        HostsView::Hashed => tr!("hashed entry (name not stored)").into(),
         HostsView::Names(n) => n.join(", "),
     }
 }
@@ -274,7 +291,7 @@ impl KeysView {
     pub fn new(targets: TargetSource, cx: &mut Context<Self>) -> KeysView {
         let filter = cx.new(|cx| {
             TextInput::new(
-                "Filter: host, host:port or fingerprint (hashed entries match the exact host)",
+                tr!("Filter: host, host:port or fingerprint (hashed entries match the exact host)"),
                 "",
                 cx,
             )
@@ -316,7 +333,8 @@ impl KeysView {
 
     fn reload_keys(&mut self, cx: &mut Context<Self>) {
         let Some(dir) = self.key_dir.clone() else {
-            self.keys = Load::Failed("There is no home directory, so there is no ~/.ssh.".into());
+            self.keys =
+                Load::Failed(tr!("There is no home directory, so there is no ~/.ssh.").into());
             return;
         };
         self.keys = Load::Loading;
@@ -338,8 +356,9 @@ impl KeysView {
 
     fn reload_hosts(&mut self, cx: &mut Context<Self>) {
         let Some(path) = self.kh_path.clone() else {
-            self.hosts =
-                Load::Failed("There is no home directory, so there is no known_hosts file.".into());
+            self.hosts = Load::Failed(
+                tr!("There is no home directory, so there is no known_hosts file.").into(),
+            );
             return;
         };
         self.hosts = Load::Loading;
@@ -389,7 +408,8 @@ impl KeysView {
         let rt = match myxterm_sshterm::runtime() {
             Ok(rt) => rt,
             Err(e) => {
-                self.agent = AgentState::Done(Err(format!("Couldn't start the SSH engine: {e}")));
+                self.agent =
+                    AgentState::Done(Err(tr!("Couldn't start the SSH engine: {e}", e = e)));
                 cx.notify();
                 return;
             }
@@ -402,7 +422,7 @@ impl KeysView {
         self._agent_task = Some(cx.spawn(async move |this, cx| {
             let res = rx
                 .await
-                .unwrap_or_else(|_| Err("the agent query stopped".into()));
+                .unwrap_or_else(|_| Err(tr!("the agent query stopped").into()));
             let _ = this.update(cx, |this, cx| {
                 this.agent = AgentState::Done(res);
                 cx.notify();
@@ -432,18 +452,23 @@ impl KeysView {
         let secret = |placeholder: &'static str, cx: &mut Context<Self>| {
             cx.new(move |cx| SecureInput::new(placeholder, cx))
         };
-        let name = field("file name in ~/.ssh", self.free_name(kt).as_str(), 64, cx);
+        let name = field(
+            tr!("file name in ~/.ssh"),
+            self.free_name(kt).as_str(),
+            64,
+            cx,
+        );
         let form = GenForm {
             key_type: kt,
             name,
             comment: field(
-                "comment, e.g. you@laptop (optional)",
+                tr!("comment, e.g. you@laptop (optional)"),
                 "",
                 keys::MAX_COMMENT_CHARS,
                 cx,
             ),
-            pass: secret("passphrase (at least 5 characters)", cx),
-            again: secret("type it again", cx),
+            pass: secret(tr!("passphrase (at least 5 characters)"), cx),
+            again: secret(tr!("type it again"), cx),
             no_passphrase: false,
             busy: false,
             error: None,
@@ -544,7 +569,10 @@ impl KeysView {
                 window.focus(&f.pass.focus_handle(cx), cx);
                 return fail(
                     f,
-                    format!("Use at least {} characters.", keys::MIN_PASSPHRASE_CHARS),
+                    tr!(
+                        "Use at least {n} characters.",
+                        n = keys::MIN_PASSPHRASE_CHARS
+                    ),
                     cx,
                 );
             }
@@ -567,18 +595,23 @@ impl KeysView {
                 Ok(g) => {
                     this.notice = Some((
                         true,
-                        format!(
-                            "Created {} ({}{}). Fingerprint {}. Public key: {}.",
-                            g.private_path.display(),
-                            g.info.kind,
-                            if g.encrypted {
-                                ", passphrase-protected"
-                            } else {
-                                ", no passphrase"
-                            },
-                            g.info.sha256,
-                            g.public_path.display()
-                        ),
+                        if g.encrypted {
+                            tr!(
+                                "Created {path} ({kind}, passphrase-protected). Fingerprint {fp}. Public key: {public}.",
+                                path = g.private_path.display(),
+                                kind = g.info.kind,
+                                fp = g.info.sha256,
+                                public = g.public_path.display()
+                            )
+                        } else {
+                            tr!(
+                                "Created {path} ({kind}, no passphrase). Fingerprint {fp}. Public key: {public}.",
+                                path = g.private_path.display(),
+                                kind = g.info.kind,
+                                fp = g.info.sha256,
+                                public = g.public_path.display()
+                            )
+                        },
                     ));
                     // Refocus only if the user is still here: a finished background job never moves focus
                     // (KEY_MANAGER_R2 M4).
@@ -648,7 +681,7 @@ impl KeysView {
 
     fn open_card(
         &mut self,
-        title: String,
+        title: CardTitle,
         lines: Vec<KnownHostLine>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -657,7 +690,7 @@ impl KeysView {
             return;
         }
         let typed = cx.new(|cx| {
-            TextInput::new("type the characters shown", "", cx)
+            TextInput::new(tr!("type the characters shown"), "", cx)
                 .mono()
                 .max_len(16)
         });
@@ -688,13 +721,12 @@ impl KeysView {
             return;
         };
         if card.opened.elapsed() < MIN_CONFIRM {
-            card.error =
-                Some("Read the card first: removal is possible 5 seconds after it opens.".into());
+            card.error = Some(CardError::TooSoon);
             cx.notify();
             return;
         }
         if card.typed.read(cx).text().trim() != card.expected {
-            card.error = Some(format!("Type {} to confirm.", card.expected));
+            card.error = Some(CardError::Mismatch);
             cx.notify();
             return;
         }
@@ -708,12 +740,14 @@ impl KeysView {
                 this.notice = Some(match res {
                     Ok(n) => (
                         true,
-                        format!(
-                            "Removed {n} line{}; the previous file is kept next to it with .old added to its name. A host with no other entry left is offered as a first use on its next connection.",
-                            if n == 1 { "" } else { "s" }
+                        trn!(
+                            safety,
+                            n = n,
+                            one = "Removed {n} line; the previous file is kept next to it with .old added to its name. A host with no other entry left is offered as a first use on its next connection.",
+                            other = "Removed {n} lines; the previous file is kept next to it with .old added to its name. A host with no other entry left is offered as a first use on its next connection."
                         ),
                     ),
-                    Err(e) => (false, format!("Removal failed: {e}")),
+                    Err(e) => (false, tr!("Removal failed: {e}", e = e)),
                 });
                 this.reload_hosts(cx);
             });
@@ -814,14 +848,14 @@ impl KeysView {
             return;
         }
         let Some(t) = d.chosen.and_then(|i| d.targets.get(i)).cloned() else {
-            d.error = Some("Choose the SSH tab whose host gets the key.".into());
+            d.error = Some(tr!("Choose the SSH tab whose host gets the key.").into());
             cx.notify();
             return;
         };
         let account = match &d.account {
             Some(Ok(a)) => a.clone(),
             Some(Err(e)) => {
-                d.error = Some(format!("That tab's connection can't be used: {e}"));
+                d.error = Some(tr!("That tab's connection can't be used: {e}", e = e));
                 cx.notify();
                 return;
             }
@@ -833,8 +867,10 @@ impl KeysView {
                 .is_none_or(|at| at.elapsed() < Duration::from_secs(1))
         {
             d.armed.get_or_insert_with(Instant::now);
-            d.error = Some(format!(
-                "{account} is PROD. Press \u{201c}Add key to PROD\u{201d} once more to add the key there."
+            d.error = Some(tr!(
+                safety,
+                "{account} is PROD. Press \u{201c}Add key to PROD\u{201d} once more to add the key there.",
+                account = account
             ));
             cx.notify();
             return;
@@ -851,11 +887,17 @@ impl KeysView {
                         this.notice = Some((
                             true,
                             match outcome {
-                                myxterm_ssh::deploy::DeployOutcome::Added => format!(
-                                    "Added {fp} to ~/.ssh/authorized_keys of {target}. Test it by opening a new connection with this key (the server may read keys from another file)."
+                                myxterm_ssh::deploy::DeployOutcome::Added => tr!(
+                                    "Added {fp} to ~/.ssh/authorized_keys of {target}. Test it by opening a new connection with this key (the server may read keys from another file).",
+                                    fp = fp,
+                                    target = target
                                 ),
                                 myxterm_ssh::deploy::DeployOutcome::AlreadyPresent => {
-                                    format!("{target} already has an active line with {fp} in ~/.ssh/authorized_keys; nothing was changed.")
+                                    tr!(
+                                        "{target} already has an active line with {fp} in ~/.ssh/authorized_keys; nothing was changed.",
+                                        target = target,
+                                        fp = fp
+                                    )
                                 }
                             },
                         ));
@@ -865,7 +907,7 @@ impl KeysView {
                         if let Some(d) = this.deploy.as_mut() {
                             d.busy = false;
                             d.armed = None;
-                            d.error = Some(format!("Not deployed: {e}"));
+                            d.error = Some(tr!("Not deployed: {e}", e = e));
                         }
                     }
                 }
@@ -907,7 +949,7 @@ impl KeysView {
                     .when(on, |d| d.bg(c(color::SELECTED)))
                     .hover(|s| s.bg(c(color::HOVER)))
                     .when(t.prod, |d| {
-                        d.child(plate("PROD".into(), color::PROD, false))
+                        d.child(plate("PROD".into(), color::PROD, false)) // l10n: not-ui the PROD plate
                     })
                     .child(div().min_w_0().truncate().child(t.label.clone()))
                     .on_click(cx.listener(move |this, _, _, cx| this.choose_target(i, cx))),
@@ -916,11 +958,14 @@ impl KeysView {
         let account = match &d.account {
             None => None,
             Some(Ok(a)) => Some((
-                format!("The key will be added for {a} (read from that tab's connection)."),
+                tr!(
+                    "The key will be added for {a} (read from that tab's connection).",
+                    a = a
+                ),
                 color::TEXT,
             )),
             Some(Err(e)) => Some((
-                format!("That tab's connection can't be used: {e}"),
+                tr!("That tab's connection can't be used: {e}", e = e),
                 color::WARN,
             )),
         };
@@ -939,13 +984,16 @@ impl KeysView {
                     .text_size(px(14.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c(color::TEXT))
-                    .child(format!("Deploy the public key \u{201c}{}\u{201d}", d.key_name)),
+                    .child(tr!(
+                        "Deploy the public key \u{201c}{name}\u{201d}",
+                        name = d.key_name
+                    )),
             )
             .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
                 "{} · {}",
                 d.info.kind, d.info.sha256
             )))
-            .child(div().text_color(c(color::TEXT_SECONDARY)).child("This exact line is appended to ~/.ssh/authorized_keys on the host (nothing else in the file changes; a key that is already there is left alone):"))
+            .child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(safety, "This exact line is appended to ~/.ssh/authorized_keys on the host (nothing else in the file changes; a key that is already there is left alone):")))
             .child(
                 div()
                     .font_family(crate::theme::MONO_FONT)
@@ -956,11 +1004,11 @@ impl KeysView {
             .map(|el| {
                 if d.targets.is_empty() {
                     el.child(Self::message(
-                        "Open an SSH tab to the host first (built-in SSH engine): the key is sent over that tab's connection, with no second sign-in. Tabs that use the system ssh are not supported yet.".into(),
+                        tr!("Open an SSH tab to the host first (built-in SSH engine): the key is sent over that tab's connection, with no second sign-in. Tabs that use the system ssh are not supported yet."),
                         color::TEXT_SECONDARY,
                     ))
                 } else {
-                    el.child(div().text_color(c(color::TEXT_SECONDARY)).child("Send it over the connection of:"))
+                    el.child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!("Send it over the connection of:")))
                         .child(targets)
                 }
             })
@@ -969,7 +1017,7 @@ impl KeysView {
                 div()
                     .text_size(px(size::CAPTION))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child("Needs a POSIX sh on the host: network devices and Windows servers are not supported."),
+                    .child(tr!("Needs a POSIX sh on the host: network devices and Windows servers are not supported.")),
             )
             .when_some(d.error.clone(), |el, e| el.child(div().text_color(c(color::ERROR)).child(e)))
             .child(
@@ -979,17 +1027,21 @@ impl KeysView {
                     .gap_2()
                     .when(!d.busy, |el| {
                         el.child(
-                            Workspace::button("deploy-cancel", "", "Cancel", false)
+                            Workspace::button("deploy-cancel", "", tr!(button, ctx = "key form", "Cancel"), false)
                                 .on_click(cx.listener(|this, _, window, cx| this.close_deploy(window, cx))),
                         )
                     })
                     .child(if d.busy {
-                        Workspace::button("deploy-busy", "clock", "Adding…", true).into_any_element()
+                        Workspace::button("deploy-busy", "clock", tr!(button, "Adding…"), true).into_any_element()
                     } else {
                         Workspace::button(
                             "deploy-go",
                             "upload",
-                            if d.armed.is_some() { "Add key to PROD" } else { "Add key" },
+                            if d.armed.is_some() {
+                                tr!(button, "Add key to PROD")
+                            } else {
+                                tr!(button, "Add key")
+                            },
                             true,
                         )
                             .on_click(cx.listener(|this, _, _, cx| this.confirm_deploy(cx)))
@@ -1001,7 +1053,7 @@ impl KeysView {
 
     // ---- rendering -----------------------------------------------------------------------------------------------
 
-    fn section_title(text: &'static str, sub: String) -> gpui::Div {
+    fn section_title(text: &'static str, sub: impl Into<gpui::SharedString>) -> gpui::Div {
         div()
             .flex()
             .flex_col()
@@ -1016,7 +1068,7 @@ impl KeysView {
                 div()
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(sub),
+                    .child(sub.into()),
             )
     }
 
@@ -1030,29 +1082,42 @@ impl KeysView {
             .overflow_hidden()
     }
 
-    fn message(text: String, col: u32) -> gpui::Div {
+    fn message(text: impl Into<gpui::SharedString>, col: u32) -> gpui::Div {
         div()
             .px_3()
             .py_2()
             .rounded(px(6.0))
             .bg(c(color::SURFACE))
             .text_color(c(col))
-            .child(text)
+            .child(text.into())
     }
 
     fn key_row(&self, i: usize, e: &KeyFileEntry, cx: &mut Context<Self>) -> gpui::AnyElement {
         let mut tags: Vec<gpui::AnyElement> = Vec::new();
         match e.encrypted {
-            Some(true) => {
-                tags.push(plate("PASSPHRASE".into(), color::OK, false).into_any_element())
-            }
-            Some(false) if e.private_path.is_some() => {
-                tags.push(plate("NO PASSPHRASE".into(), color::WARN, false).into_any_element())
-            }
+            Some(true) => tags.push(
+                plate(tr!(ctx = "key tag", "PASSPHRASE").into(), color::OK, false)
+                    .into_any_element(),
+            ),
+            Some(false) if e.private_path.is_some() => tags.push(
+                plate(
+                    tr!(ctx = "key tag", "NO PASSPHRASE").into(),
+                    color::WARN,
+                    false,
+                )
+                .into_any_element(),
+            ),
             _ => {}
         }
         if e.private_path.is_none() {
-            tags.push(plate("PUBLIC ONLY".into(), color::TEXT_SECONDARY, false).into_any_element());
+            tags.push(
+                plate(
+                    tr!(ctx = "key tag", "PUBLIC ONLY").into(),
+                    color::TEXT_SECONDARY,
+                    false,
+                )
+                .into_any_element(),
+            );
         }
         if let Some(fmt) = e.format.filter(|f| *f != keys::KeyFormat::OpenSsh) {
             tags.push(
@@ -1060,17 +1125,26 @@ impl KeysView {
             );
         }
         if e.certificate.is_some() {
-            tags.push(plate("CERT".into(), color::ACCENT, false).into_any_element());
+            tags.push(
+                plate(tr!(ctx = "key tag", "CERT").into(), color::ACCENT, false).into_any_element(),
+            );
         }
         if e.key.as_ref().is_some_and(|k| self.in_agent(&k.sha256)) {
-            tags.push(plate("IN AGENT".into(), color::ACCENT, false).into_any_element());
+            tags.push(
+                plate(
+                    tr!(ctx = "key tag", "IN AGENT").into(),
+                    color::ACCENT,
+                    false,
+                )
+                .into_any_element(),
+            );
         }
         let (line1, line2) = match &e.key {
             Some(k) => (
                 format!(
                     "{}{}{}",
                     k.kind,
-                    k.bits.map(|b| format!(" · {b} bits")).unwrap_or_default(),
+                    k.bits.map(bits_suffix).unwrap_or_default(),
                     if k.comment.is_empty() {
                         String::new()
                     } else {
@@ -1080,14 +1154,14 @@ impl KeysView {
                 format!("{}   {}", k.sha256, k.md5),
             ),
             None => (
-                "public key unknown (no .pub file, and the key file does not carry it)".into(),
+                tr!("public key unknown (no .pub file, and the key file does not carry it)").into(),
                 String::new(),
             ),
         };
         let cert_line = e.certificate.as_ref().map(|ct| {
             let mut expired = false;
             let until = if ct.valid_before == u64::MAX {
-                "no expiry".to_string()
+                tr!("no expiry").to_string()
             } else {
                 let now = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -1099,21 +1173,22 @@ impl KeysView {
                         .unwrap_or_else(|_| ct.valid_before.to_string());
                 if ct.valid_before <= now {
                     expired = true;
-                    format!("EXPIRED {when}")
+                    tr!("EXPIRED {when}", when = when)
                 } else {
-                    format!("valid until {when}")
+                    tr!("valid until {when}", when = when)
                 }
             };
             // The flag, not the wording, picks the warning colour (the text may be translated).
             (
-                format!(
-                    "certificate \u{201c}{}\u{201d} for {} · {until}",
-                    ct.key_id,
-                    if ct.principals.is_empty() {
-                        "any principal".to_string()
+                tr!(
+                    "certificate \u{201c}{id}\u{201d} for {principals} \u{b7} {until}",
+                    id = ct.key_id,
+                    principals = if ct.principals.is_empty() {
+                        tr!("any principal").to_string()
                     } else {
                         ct.principals.join(", ")
-                    }
+                    },
+                    until = until
                 ),
                 expired,
             )
@@ -1193,7 +1268,7 @@ impl KeysView {
             )
             .when_some(deployable, |d, (name, info)| {
                 d.child(
-                    Workspace::button("key-deploy", "upload", "Deploy…", false)
+                    Workspace::button("key-deploy", "upload", tr!(button, "Deploy…"), false)
                         .id(("deploy", i))
                         .h(px(28.0))
                         .on_click(cx.listener(move |this, _, window, cx| {
@@ -1203,12 +1278,12 @@ impl KeysView {
             })
             .when_some(public, |d, text| {
                 d.child(
-                    Workspace::button("key-copy", "copy", "Copy public key", false)
+                    Workspace::button("key-copy", "copy", tr!(button, "Copy public key"), false)
                         .id(("copy", i))
                         .h(px(28.0))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                            this.notice = Some((true, "Public key copied.".into()));
+                            this.notice = Some((true, tr!("Public key copied.").into()));
                             cx.notify();
                         })),
                 )
@@ -1228,26 +1303,33 @@ impl KeysView {
                 .items_center()
                 .gap_3()
                 .child(div().flex_1().min_w_0().child(Self::section_title(
-                    "Keys",
-                    format!("Key files in {dir}. Private keys are never shown or copied."),
+                    tr!(ctx = "keys section", "Keys"),
+                    tr!(
+                        "Key files in {dir}. Private keys are never shown or copied.",
+                        dir = dir
+                    ),
                 )))
                 .child(
-                    Workspace::button("keys-reload", "refresh", "Reload", false)
-                        .on_click(cx.listener(|this, _, _, cx| this.reload_keys(cx))),
+                    Workspace::button(
+                        "keys-reload",
+                        "refresh",
+                        tr!(button, ctx = "keys section", "Reload"),
+                        false,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.reload_keys(cx))),
                 ),
         );
         s = match &self.keys {
             Load::Loading => s.child(Self::message(
-                "Reading key files…".into(),
+                tr!("Reading key files…"),
                 color::TEXT_SECONDARY,
             )),
             Load::Failed(e) => s.child(Self::message(
-                format!("Couldn't read {dir}: {e}"),
+                tr!("Couldn't read {dir}: {e}", dir = dir, e = e),
                 color::WARN,
             )),
             Load::Ready(scan) if scan.entries.is_empty() => s.child(Self::message(
-                "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."
-                    .into(),
+                tr!("No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."),
                 color::TEXT_SECONDARY,
             )),
             Load::Ready(scan) => {
@@ -1257,9 +1339,10 @@ impl KeysView {
                 }
                 s.child(list).when(scan.truncated, |d| {
                     d.child(Self::message(
-                        format!(
-                            "Only the first {} files of {dir} were looked at.",
-                            keys::MAX_SCAN_ENTRIES
+                        tr!(
+                            "Only the first {n} files of {dir} were looked at.",
+                            n = keys::MAX_SCAN_ENTRIES,
+                            dir = dir
                         ),
                         color::WARN,
                     ))
@@ -1271,8 +1354,8 @@ impl KeysView {
 
     fn agent_section(&self, cx: &mut Context<Self>) -> gpui::Div {
         let label = match self.agent {
-            AgentState::NotAsked => "Ask the agent",
-            _ => "Ask again",
+            AgentState::NotAsked => tr!(button, "Ask the agent"),
+            _ => tr!(button, "Ask again"),
         };
         let mut s = div().flex().flex_col().gap_2().child(
             div()
@@ -1280,8 +1363,8 @@ impl KeysView {
                 .items_center()
                 .gap_3()
                 .child(div().flex_1().min_w_0().child(Self::section_title(
-                    "Agent",
-                    "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window.".into(),
+                    tr!(ctx = "keys section", "Agent"),
+                    tr!("Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."),
                 )))
                 .child(
                     Workspace::button("agent-ask", "plug", label, false)
@@ -1291,19 +1374,19 @@ impl KeysView {
         s = match &self.agent {
             AgentState::NotAsked => s,
             AgentState::Asking => s.child(Self::message(
-                "Asking the agent…".into(),
+                tr!("Asking the agent…"),
                 color::TEXT_SECONDARY,
             )),
             AgentState::Done(Err(e)) => s.child(Self::message(
-                format!("The agent didn't answer: {e}"),
+                tr!("The agent didn't answer: {e}", e = e),
                 color::WARN,
             )),
             AgentState::Done(Ok(None)) => s.child(Self::message(
-                "No agent is running (SSH_AUTH_SOCK is not set or nothing answers).".into(),
+                tr!("No agent is running (SSH_AUTH_SOCK is not set or nothing answers)."),
                 color::TEXT_SECONDARY,
             )),
             AgentState::Done(Ok(Some(l))) if l.identities.is_empty() => s.child(Self::message(
-                format!("The agent ({}) holds no keys.", l.agent),
+                tr!("The agent ({agent}) holds no keys.", agent = l.agent),
                 color::TEXT_SECONDARY,
             )),
             AgentState::Done(Ok(Some(l))) => {
@@ -1324,15 +1407,16 @@ impl KeysView {
                                     .items_center()
                                     .gap_2()
                                     .child(div().text_color(c(color::TEXT)).child(format!(
-                                            "{}{}",
-                                            k.info.kind,
-                                            k.info
-                                                .bits
-                                                .map(|b| format!(" · {b} bits"))
-                                                .unwrap_or_default()
-                                        )))
+                                        "{}{}",
+                                        k.info.kind,
+                                        k.info.bits.map(bits_suffix).unwrap_or_default()
+                                    )))
                                     .when(k.certificate, |d| {
-                                        d.child(plate("CERT".into(), color::ACCENT, false))
+                                        d.child(plate(
+                                            tr!(ctx = "key tag", "CERT").into(),
+                                            color::ACCENT,
+                                            false,
+                                        ))
                                     })
                                     .child(
                                         div()
@@ -1351,15 +1435,15 @@ impl KeysView {
                     );
                 }
                 s.child(Self::message(
-                    format!("{} answered.", l.agent),
+                    tr!("{agent} answered.", agent = l.agent),
                     color::TEXT_SECONDARY,
                 ))
                 .child(list)
                 .when(l.truncated, |d| {
                     d.child(Self::message(
-                        format!(
-                            "Only the first {} keys are listed.",
-                            keys::MAX_AGENT_IDENTITIES
+                        tr!(
+                            "Only the first {n} keys are listed.",
+                            n = keys::MAX_AGENT_IDENTITIES
                         ),
                         color::WARN,
                     ))
@@ -1384,11 +1468,11 @@ impl KeysView {
                 let l = file.lines.get(idx)?.clone();
                 let (alg, fp) = match &l.key {
                     Ok((a, f)) => (a.clone(), f.clone()),
-                    Err(e) => ("unreadable key".into(), e.clone()),
+                    Err(e) => (tr!(ctx = "key list", "unreadable key").into(), e.clone()),
                 };
                 let removable = l.removable.is_ok();
                 let reason = l.removable.err().unwrap_or("");
-                let title = format!("Remove line {} of known_hosts", l.line);
+                let title = CardTitle::Line(l.line);
                 Some(
                     div()
                         .id(("kh", r))
@@ -1436,23 +1520,35 @@ impl KeysView {
                                         .font_family(crate::theme::MONO_FONT)
                                         .text_size(px(size::CAPTION))
                                         .text_color(c(color::TEXT_TERTIARY))
-                                        .child(format!("line {} · {alg} · {fp}", l.line)),
+                                        .child(tr!(
+                                            "line {line} \u{b7} {alg} \u{b7} {fp}",
+                                            line = l.line,
+                                            alg = alg,
+                                            fp = fp
+                                        )),
                                 ),
                         )
                         .map(|d| {
                             if removable {
                                 d.child(
-                                    Workspace::button("kh-remove", "trash", "Remove…", false)
-                                        .id(("kh-rm", r))
-                                        .h(px(28.0))
-                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                    Workspace::button(
+                                        "kh-remove",
+                                        "trash",
+                                        tr!(button, ctx = "known hosts row", "Remove…"),
+                                        false,
+                                    )
+                                    .id(("kh-rm", r))
+                                    .h(px(28.0))
+                                    .on_click(cx.listener(
+                                        move |this, _, window, cx| {
                                             this.open_card(
                                                 title.clone(),
                                                 vec![l.clone()],
                                                 window,
                                                 cx,
                                             )
-                                        })),
+                                        },
+                                    )),
                                 )
                             } else {
                                 d.child(
@@ -1482,11 +1578,11 @@ impl KeysView {
                 .items_center()
                 .gap_3()
                 .child(div().flex_1().min_w_0().child(Self::section_title(
-                    "Known hosts",
-                    format!("Host keys MyXterm checks against, from {path}. A changed key is always refused when connecting; nothing here replaces a key."),
+                    tr!(ctx = "keys section", "Known hosts"),
+                    tr!(safety, "Host keys MyXterm checks against, from {path}. A changed key is always refused when connecting; nothing here replaces a key.", path = path),
                 )))
                 .child(
-                    Workspace::button("kh-reload", "refresh", "Reload", false)
+                    Workspace::button("kh-reload", "refresh", tr!(button, ctx = "keys section", "Reload"), false)
                         .on_click(cx.listener(|this, _, _, cx| this.reload_hosts(cx))),
                 ),
         );
@@ -1502,22 +1598,33 @@ impl KeysView {
             true,
         ));
         s = match &self.hosts {
-            Load::Loading => s.child(Self::message("Reading known_hosts…".into(), color::TEXT_SECONDARY)),
-            Load::Failed(e) => s.child(Self::message(format!("Couldn't read {path}: {e}"), color::WARN)),
+            Load::Loading => s.child(Self::message(tr!("Reading known_hosts…"), color::TEXT_SECONDARY)),
+            Load::Failed(e) => s.child(Self::message(tr!("Couldn't read {path}: {e}", path = path, e = e), color::WARN)),
             Load::Ready(f) if f.lines.is_empty() => s.child(Self::message(
-                "No known hosts yet. A host is added when you choose \u{201c}Trust and save\u{201d} on its first connection.".into(),
+                tr!("No known hosts yet. A host is added when you choose \u{201c}Trust and save\u{201d} on its first connection."),
                 color::TEXT_SECONDARY,
             )),
             Load::Ready(f) => {
                 let host_action = self.host_lines.clone();
                 let count = format!(
-                    "{} of {} entries{}",
-                    self.shown.len(),
-                    f.lines.len(),
+                    "{}{}",
+                    trn!(
+                        n = f.lines.len(),
+                        one = "{shown} of {n} entry",
+                        other = "{shown} of {n} entries",
+                        shown = self.shown.len()
+                    ),
                     if f.skipped.is_empty() {
                         String::new()
                     } else {
-                        format!(" · {} unreadable lines skipped", f.skipped.len())
+                        format!(
+                            " \u{b7} {}",
+                            trn!(
+                                n = f.skipped.len(),
+                                one = "{n} unreadable line skipped",
+                                other = "{n} unreadable lines skipped"
+                            )
+                        )
                     }
                 );
                 s = s.child(
@@ -1534,17 +1641,22 @@ impl KeysView {
                         )
                         .when_some(host_action, |d, (h, p, lines)| {
                             let name = myxterm_ssh::lookup_name(&h, p);
-                            let label = format!("Remove host {name} ({} line{})…", lines.len(), if lines.len() == 1 { "" } else { "s" });
+                            let label = trn!(
+                                n = lines.len(),
+                                one = "Remove host {name} ({n} line)…",
+                                other = "Remove host {name} ({n} lines)…",
+                                name = name
+                            );
                             d.child(
                                 Workspace::button_kind("kh-remove-host", "trash", label, crate::workspace::ButtonKind::Danger)
                                     .on_click(cx.listener(move |this, _, window, cx| {
-                                        this.open_card(format!("Remove every entry for {name}"), lines.clone(), window, cx)
+                                        this.open_card(CardTitle::Host(name.clone()), lines.clone(), window, cx)
                                     })),
                             )
                         }),
                 );
                 if self.shown.is_empty() {
-                    s.child(Self::message("Nothing matches the filter.".into(), color::TEXT_SECONDARY))
+                    s.child(Self::message(tr!("Nothing matches the filter."), color::TEXT_SECONDARY))
                 } else {
                     let rows = self.shown.len();
                     s.child(
@@ -1633,7 +1745,7 @@ impl KeysView {
             .child(
                 chip(
                     "pp-yes",
-                    "Passphrase (recommended)",
+                    tr!("Passphrase (recommended)"),
                     !no_pass,
                     GenStop::WithPassphrase,
                 )
@@ -1645,16 +1757,20 @@ impl KeysView {
                 })),
             )
             .child(
-                chip("pp-no", "No passphrase", no_pass, GenStop::NoPassphrase).on_click(
-                    cx.listener(|this, _, _, cx| {
-                        if let Some(f) = this.form.as_mut() {
-                            f.no_passphrase = true;
-                            f.pass.update(cx, |t, cx| t.clear(cx));
-                            f.again.update(cx, |t, cx| t.clear(cx));
-                        }
-                        cx.notify();
-                    }),
-                ),
+                chip(
+                    "pp-no",
+                    tr!("No passphrase"),
+                    no_pass,
+                    GenStop::NoPassphrase,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    if let Some(f) = this.form.as_mut() {
+                        f.no_passphrase = true;
+                        f.pass.update(cx, |t, cx| t.clear(cx));
+                        f.again.update(cx, |t, cx| t.clear(cx));
+                    }
+                    cx.notify();
+                })),
             );
         let mut d = div()
             .on_key_down(cx.listener(Self::on_form_key))
@@ -1683,20 +1799,32 @@ impl KeysView {
                     .text_size(px(14.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c(color::TEXT))
-                    .child("Generate an SSH key"),
+                    .child(tr!("Generate an SSH key")),
             )
-            .child(row("Type", types.into_any_element()))
-            .child(row("File name", input(&f.name, window, cx)))
-            .child(row("Comment", input(&f.comment, window, cx)))
-            .child(row("Protection", pass_mode.into_any_element()));
+            .child(row(tr!(ctx = "key form", "Type"), types.into_any_element()))
+            .child(row(
+                tr!(ctx = "key form", "File name"),
+                input(&f.name, window, cx),
+            ))
+            .child(row(
+                tr!(ctx = "key form", "Comment"),
+                input(&f.comment, window, cx),
+            ))
+            .child(row(tr!("Protection"), pass_mode.into_any_element()));
         if !no_pass {
             d = d
                 // Secret fields draw their own box (and their keyboard-layout / Caps Lock hint under it).
-                .child(row("Passphrase", f.pass.clone().into_any_element()))
-                .child(row("Again", f.again.clone().into_any_element()));
+                .child(row(
+                    tr!(ctx = "key form", "Passphrase"),
+                    f.pass.clone().into_any_element(),
+                ))
+                .child(row(
+                    tr!(ctx = "key form", "Again"),
+                    f.again.clone().into_any_element(),
+                ));
         } else {
             d = d.child(Self::message(
-                "Anyone who gets a copy of the key file can use it. Prefer a passphrase, or keep the key in your agent.".into(),
+                tr!("Anyone who gets a copy of the key file can use it. Prefer a passphrase, or keep the key in your agent."),
                 color::WARN,
             ));
         }
@@ -1704,7 +1832,7 @@ impl KeysView {
             div()
                 .text_size(px(size::CAPTION))
                 .text_color(c(color::TEXT_TERTIARY))
-                .child("OpenSSH format, encrypted with aes256-ctr and bcrypt-pbkdf (24 rounds) like ssh-keygen. Existing files are never overwritten. PuTTY (.ppk) export is not available yet."),
+                .child(tr!("OpenSSH format, encrypted with aes256-ctr and bcrypt-pbkdf (24 rounds) like ssh-keygen. Existing files are never overwritten. PuTTY (.ppk) export is not available yet.")),
         );
         if let Some(e) = &f.error {
             d = d.child(div().text_color(c(color::ERROR)).child(e.clone()));
@@ -1716,17 +1844,21 @@ impl KeysView {
                 .gap_2()
                 .when(!f.busy, |d| {
                     d.child(
-                        Workspace::button("gen-cancel", "", "Cancel", false)
-                            .track_focus(&f.stop_handle(GenStop::Cancel, cx))
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.close_form(window, cx)),
-                            ),
+                        Workspace::button(
+                            "gen-cancel",
+                            "",
+                            tr!(button, ctx = "key form", "Cancel"),
+                            false,
+                        )
+                        .track_focus(&f.stop_handle(GenStop::Cancel, cx))
+                        .on_click(cx.listener(|this, _, window, cx| this.close_form(window, cx))),
                     )
                 })
                 .child(if f.busy {
-                    Workspace::button("gen-busy", "clock", "Generating…", true).into_any_element()
+                    Workspace::button("gen-busy", "clock", tr!(button, "Generating…"), true)
+                        .into_any_element()
                 } else {
-                    Workspace::button("gen-go", "key", "Generate", true)
+                    Workspace::button("gen-go", "key", tr!(button, "Generate"), true)
                         .track_focus(&f.stop_handle(GenStop::Generate, cx))
                         .on_click(cx.listener(|this, _, window, cx| this.submit_form(window, cx)))
                         .into_any_element()
@@ -1746,20 +1878,59 @@ impl KeysView {
         for l in &card.lines {
             let (alg, fp) = match &l.key {
                 Ok((a, f)) => (a.clone(), f.clone()),
-                Err(e) => ("unreadable key".into(), e.clone()),
+                Err(e) => (tr!(ctx = "key deploy", "unreadable key").into(), e.clone()),
             };
             lines = lines.child(
                 div()
                     .font_family(crate::theme::MONO_FONT)
                     .text_size(px(size::CAPTION))
                     .text_color(c(color::TEXT_SECONDARY))
-                    .child(format!(
-                        "line {}: {} · {alg} {fp}",
-                        l.line,
-                        hosts_label(&l.hosts)
+                    .child(tr!(
+                        "line {line}: {hosts} \u{b7} {alg} {fp}",
+                        line = l.line,
+                        hosts = hosts_label(&l.hosts),
+                        alg = alg,
+                        fp = fp
                     )),
             );
         }
+        // A confirmation card: an unreviewed translation shows with its English original under it (review M7).
+        let m = myxterm_l10n::modal(|| {
+            (
+                match &card.title {
+                    CardTitle::Line(n) => {
+                        tr!(safety, "Remove line {line} of known_hosts", line = n)
+                    }
+                    CardTitle::Host(name) => {
+                        tr!(safety, "Remove every entry for {name}", name = name)
+                    }
+                },
+                tr!(
+                    safety,
+                    "After removal, a host on these lines that has no other entry left is offered as a first use on its next connection, and whatever key the server then presents can be trusted. Remove a host key only when you know why it changed (reinstalled server, new hardware)."
+                ),
+                tr!(
+                    safety,
+                    "Type {expected} (the end of the fingerprint) to confirm:",
+                    expected = card.expected
+                ),
+                match card.error {
+                    None => String::new(),
+                    Some(CardError::TooSoon) => tr!(
+                        safety,
+                        "Read the card first: removal is possible 5 seconds after it opens."
+                    )
+                    .to_string(),
+                    Some(CardError::Mismatch) => tr!(
+                        safety,
+                        "Type {expected} to confirm.",
+                        expected = card.expected
+                    ),
+                },
+            )
+        });
+        let (title, body, prompt, error) = m.text;
+        let original = m.original;
         div()
             .on_key_down(cx.listener(Self::on_card_key))
             .p_4()
@@ -1775,35 +1946,48 @@ impl KeysView {
                     .text_size(px(14.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c(color::TEXT))
-                    .child(card.title.clone()),
+                    .child(title),
             )
-            .child(div().text_color(c(color::TEXT)).child(
-                "After removal, a host on these lines that has no other entry left is offered as a first use on its next connection, and whatever key the server then presents can be trusted. Remove a host key only when you know why it changed (reinstalled server, new hardware).",
-            ))
+            .child(div().text_color(c(color::TEXT)).child(body))
             .child(lines)
-            .child(
-                div()
-                    .text_color(c(color::TEXT_SECONDARY))
-                    .child(format!("Type {} (the end of the fingerprint) to confirm:", card.expected)),
-            )
+            .child(div().text_color(c(color::TEXT_SECONDARY)).child(prompt))
             .child(crate::text_input::field_box(
-                div().h(px(30.0)).px_2().flex().items_center().child(card.typed.clone()),
+                div()
+                    .h(px(30.0))
+                    .px_2()
+                    .flex()
+                    .items_center()
+                    .child(card.typed.clone()),
                 focused,
                 true,
             ))
-            .when_some(card.error.clone(), |d, e| d.child(div().text_color(c(color::ERROR)).child(e)))
+            .when(!error.is_empty(), |d| {
+                d.child(div().text_color(c(color::ERROR)).child(error.clone()))
+            })
+            .when_some(original, |d, (otitle, obody, oprompt, oerror)| {
+                d.child(crate::lang::original_block(
+                    Some(otitle),
+                    vec![obody.to_string(), oprompt, oerror],
+                ))
+            })
             .child(
                 div()
                     .flex()
                     .justify_end()
                     .gap_2()
                     .child(
-                        Workspace::button("kh-cancel", "", "Keep", false)
-                            .on_click(cx.listener(|this, _, window, cx| this.close_card(window, cx))),
+                        Workspace::button("kh-cancel", "", tr!(button, "Keep"), false).on_click(
+                            cx.listener(|this, _, window, cx| this.close_card(window, cx)),
+                        ),
                     )
                     .child(
-                        Workspace::button_kind("kh-confirm", "trash", "Remove", crate::workspace::ButtonKind::Danger)
-                            .on_click(cx.listener(|this, _, window, cx| this.confirm_card(window, cx))),
+                        Workspace::button_kind(
+                            "kh-confirm",
+                            "trash",
+                            tr!(button, ctx = "known hosts card", "Remove"),
+                            crate::workspace::ButtonKind::Danger,
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| this.confirm_card(window, cx))),
                     ),
             )
             .into_any_element()
@@ -1827,18 +2011,18 @@ impl Render for KeysView {
                             .text_size(px(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child("SSH keys"),
+                            .child(tr!("SSH keys")),
                     )
                     .child(
                         div()
                             .text_size(px(size::UI_SECONDARY))
                             .text_color(c(color::TEXT_TERTIARY))
-                            .child("Your key files, your agent's keys and the hosts you trust. Shortcuts on this page: G generate, A ask the agent, F filter hosts."),
+                            .child(tr!("Your key files, your agent's keys and the hosts you trust. Shortcuts on this page: G generate, A ask the agent, F filter hosts.")),
                     ),
             )
             .when(self.form.is_none(), |d| {
                 d.child(
-                    Workspace::button("keys-gen", "plus", "Generate key", true)
+                    Workspace::button("keys-gen", "plus", tr!(button, "Generate key"), true)
                         .on_click(cx.listener(|this, _, window, cx| this.open_form(window, cx))),
                 )
             });
@@ -1892,11 +2076,19 @@ impl Render for KeysView {
     }
 }
 
+/// " · 256 bits" after a key's type.
+fn bits_suffix(b: u32) -> String {
+    format!(
+        " \u{b7} {}",
+        trn!(ctx = "key size", n = b, one = "{n} bit", other = "{n} bits")
+    )
+}
+
 /// What Keys > New key says when the passphrase pair is refused ([`crate::secure_input::check_again`]).
 fn passphrase_refused(why: Again) -> &'static str {
     match why {
-        Again::Empty => "Enter a passphrase, or choose \u{201c}No passphrase\u{201d}.",
-        Again::Mismatch => "The two passphrases don't match. Type them again.",
+        Again::Empty => tr!("Enter a passphrase, or choose \u{201c}No passphrase\u{201d}."),
+        Again::Mismatch => tr!("The two passphrases don't match. Type them again."),
         Again::Composing => crate::secure_input::composing_text(),
         Again::Dropped => crate::secure_input::dropped_text(),
     }

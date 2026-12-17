@@ -8,6 +8,7 @@
 //! Detection runs off the UI thread, on demand (when the session editor shows a Local shell session), never at
 //! startup. Everything is passed as structured arguments; a saved shell is re-checked when the session opens.
 
+use myxterm_l10n::tr;
 use std::path::{Path, PathBuf};
 
 /// One detected shell.
@@ -108,17 +109,17 @@ pub fn shell_args(path: &str, windows: bool) -> Vec<String> {
 pub fn display_name(path: &str) -> String {
     let lower = path.to_ascii_lowercase().replace('/', "\\");
     if lower.ends_with("\\git\\bin\\bash.exe") || lower.ends_with("\\git\\usr\\bin\\bash.exe") {
-        return "Git Bash".into();
+        return "Git Bash".into(); // l10n: not-ui product name
     }
     if lower.contains("\\msys64\\") {
-        return "MSYS2".into();
+        return "MSYS2".into(); // l10n: not-ui product name
     }
     if lower.contains("\\cygwin") {
-        return "Cygwin".into();
+        return "Cygwin".into(); // l10n: not-ui product name
     }
     match file_stem(path).as_str() {
         "pwsh" => "PowerShell 7".into(),
-        "powershell" => "Windows PowerShell".into(),
+        "powershell" => "Windows PowerShell".into(), // l10n: not-ui product name
         "nu" => "nushell".into(),
         s => s.to_string(),
     }
@@ -134,14 +135,14 @@ pub fn command_for(
 ) -> Result<Option<(String, Vec<String>, String)>, String> {
     if let Some(d) = wsl_distro {
         if !windows {
-            return Err("WSL distributions are only available on Windows".into());
+            return Err(tr!("WSL distributions are only available on Windows").into());
         }
         if !valid_wsl_distro(d) {
-            return Err(format!("invalid WSL distribution name `{d}`"));
+            return Err(tr!("invalid WSL distribution name `{d}`", d = d));
         }
         let wsl = wsl_exe
             .filter(|p| is_program(p))
-            .ok_or("wsl.exe wasn't found: WSL isn't installed on this PC")?;
+            .ok_or(tr!("wsl.exe wasn't found: WSL isn't installed on this PC"))?;
         return Ok(Some((
             wsl.to_string_lossy().into_owned(),
             vec!["-d".into(), d.to_string()],
@@ -153,10 +154,10 @@ pub fn command_for(
     };
     let p = Path::new(path);
     if !p.is_absolute() || path.chars().any(char::is_control) {
-        return Err(format!("shell `{path}` isn't an absolute path"));
+        return Err(tr!("shell `{path}` isn't an absolute path", path = path));
     }
     if !is_program(p) {
-        return Err(format!("{path} isn't an executable any more"));
+        return Err(tr!("{path} isn't an executable any more", path = path));
     }
     Ok(Some((
         path.to_string(),
@@ -192,7 +193,12 @@ pub fn session_command(
         Ok(Some((p, a, n))) => (p, a, n, None),
         Ok(None) => (dprog, dargs, dname, None),
         Err(m) => {
-            let notice = format!("\"{}\": {m}; opened {dname} instead.", e.name);
+            let notice = tr!(
+                "\"{name}\": {m}; opened {dname} instead.",
+                name = e.name,
+                m = m,
+                dname = dname
+            );
             (dprog, dargs, dname, Some(notice))
         }
     };

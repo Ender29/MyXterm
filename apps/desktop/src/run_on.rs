@@ -6,6 +6,7 @@
 //! excluded up front, never prompted mid-run. Only sessions on the built-in engine run in this version (B6).
 
 use crate::connect;
+use myxterm_l10n::tr;
 use myxterm_runon::{AuthPlan, Candidate, Endpoint, Env, Exclusion, HopPlan, Resolved};
 use myxterm_sessions::{Engine, Entry, Kind};
 use std::path::PathBuf;
@@ -123,9 +124,9 @@ fn resolve_inner(
     let mut jumps = Vec::with_capacity(t.jumps.len());
     for j in &t.jumps {
         let auth = env.fallback().ok_or_else(|| {
-            Exclusion::NeedsSignIn(format!(
-                "jump host {} would need a password (no SSH agent or key file)",
-                j.label()
+            Exclusion::NeedsSignIn(tr!(
+                "jump host {host} would need a password (no SSH agent or key file)",
+                host = j.label()
             ))
         })?;
         jumps.push(HopPlan {
@@ -137,26 +138,26 @@ fn resolve_inner(
         match cred {
             None => {
                 return Err(Exclusion::NeedsSignIn(
-                    "its saved credential isn't available (credential store locked or entry missing)".into(),
+                    tr!("its saved credential isn't available (credential store locked or entry missing)").into(),
                 ));
             }
             Some(c) if c.external => {
-                return Err(Exclusion::NeedsSignIn(format!(
-                    "\"{}\" comes from a password manager, not used in runs yet",
-                    c.label
+                return Err(Exclusion::NeedsSignIn(tr!(
+                    "\"{label}\" comes from a password manager, not used in runs yet",
+                    label = c.label
                 )));
             }
             Some(c) if c.require_presence => {
-                return Err(Exclusion::NeedsSignIn(format!(
-                    "\"{}\" asks before each use, which a run can't do",
-                    c.label
+                return Err(Exclusion::NeedsSignIn(tr!(
+                    "\"{label}\" asks before each use, which a run can't do",
+                    label = c.label
                 )));
             }
             Some(c) => {
                 if c.username.as_deref().is_some_and(|u| u != endpoint.user) {
-                    return Err(Exclusion::NeedsSignIn(format!(
-                        "\"{}\" is for another user name",
-                        c.label
+                    return Err(Exclusion::NeedsSignIn(tr!(
+                        "\"{label}\" is for another user name",
+                        label = c.label
                     )));
                 }
                 AuthPlan::StoredPassword {
@@ -172,17 +173,17 @@ fn resolve_inner(
             .identity_files
             .first()
             .cloned()
-            .ok_or_else(|| Exclusion::Invalid("no key file".into()))?;
+            .ok_or_else(|| Exclusion::Invalid(tr!("no key file").into()))?;
         if !key.is_file() {
-            return Err(Exclusion::NeedsSignIn(format!(
-                "key file {} not found",
-                key.display()
+            return Err(Exclusion::NeedsSignIn(tr!(
+                "key file {path} not found",
+                path = key.display()
             )));
         }
         AuthPlan::KeyFiles { files: vec![key] }
     } else {
         env.fallback().ok_or_else(|| {
-            Exclusion::NeedsSignIn("no SSH agent, key file or saved password".into())
+            Exclusion::NeedsSignIn(tr!("no SSH agent, key file or saved password").into())
         })?
     };
     Ok(Resolved {

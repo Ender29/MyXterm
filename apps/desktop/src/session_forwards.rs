@@ -8,6 +8,7 @@
 //!   or restored file never opens a LAN listener by itself.
 //! - **PROD:** network listeners of a PROD session wait for a confirmation once per app run (tab menu > Forwards).
 
+use myxterm_l10n::{tr, trn};
 use myxterm_sessions::SessionForward;
 use myxterm_sshterm::NoteLevel;
 use std::collections::BTreeSet;
@@ -41,7 +42,10 @@ pub(crate) fn plan(
     if let Some(tab) = owner {
         p.notes.push((
             NoteLevel::Info,
-            format!("This session's forwards run in the tab \"{tab}\"; this tab runs none."),
+            tr!(
+                "This session's forwards run in the tab \"{tab}\"; this tab runs none.",
+                tab = tab
+            ),
         ));
         return p;
     }
@@ -57,8 +61,9 @@ pub(crate) fn plan(
     if let Err(e) = myxterm_sessions::validate_forwards(&as_allowed) {
         p.notes.push((
             NoteLevel::Warn,
-            format!(
-                "This session's forwards weren't started: {e}. Fix them in Edit session > Forwards."
+            tr!(
+                "This session's forwards weren't started: {e}. Fix them in Edit session > Forwards.",
+                e = e
             ),
         ));
         return p;
@@ -67,9 +72,10 @@ pub(crate) fn plan(
         if f.listens_on_network() && !(f.network && consent.allows(&f.consent_key(session))) {
             p.notes.push((
                 NoteLevel::Warn,
-                format!(
-                    "Forward {} would accept connections from the network. It stays off until you allow that on this computer in Edit session > Forwards (an imported or shared session never allows it by itself).",
-                    f.label()
+                tr!(
+                    safety,
+                    "Forward {label} would accept connections from the network. It stays off until you allow that on this computer in Edit session > Forwards (an imported or shared session never allows it by itself).",
+                    label = f.label()
                 ),
             ));
         } else if f.listens_on_network() && prod && !prod_allowed {
@@ -81,9 +87,11 @@ pub(crate) fn plan(
     if p.waiting > 0 {
         p.notes.push((
             NoteLevel::Warn,
-            format!(
-                "PROD session: {} forward(s) would accept connections from the network. They stay off until you allow them for this app run in the tab menu > Forwards; they then start at the next connection.",
-                p.waiting
+            trn!(
+                safety,
+                n = p.waiting,
+                one = "PROD session: {n} forward would accept connections from the network. It stays off until you allow it for this app run in the tab menu > Forwards; it then starts at the next connection.",
+                other = "PROD session: {n} forwards would accept connections from the network. They stay off until you allow them for this app run in the tab menu > Forwards; they then start at the next connection."
             ),
         ));
     }
@@ -138,7 +146,7 @@ impl Consent {
     }
 
     pub fn save(&self) -> Result<(), String> {
-        let path = Self::path().ok_or("no config folder")?;
+        let path = Self::path().ok_or("no config folder")?; // l10n: not-ui error text for logs
         let text = toml::to_string(self).map_err(|e| e.to_string())?;
         if let Some(dir) = path.parent() {
             myxterm_paths::store::ensure_private_dir(dir).map_err(|e| e.to_string())?;
@@ -151,9 +159,11 @@ impl Consent {
 pub(crate) fn status_line(s: &myxterm_sshterm::ForwardStatus) -> String {
     use myxterm_sshterm::ForwardState;
     match &s.state {
-        ForwardState::Starting => format!("{} · starting", s.rule.label),
-        ForwardState::Listening(at) => format!("{} · listening on {at}", s.rule.label),
-        ForwardState::Failed(e) => format!("{} · failed: {e}", s.rule.label),
+        ForwardState::Starting => tr!("{label} · starting", label = s.rule.label),
+        ForwardState::Listening(at) => {
+            tr!("{label} · listening on {at}", label = s.rule.label, at = at)
+        }
+        ForwardState::Failed(e) => tr!("{label} · failed: {e}", label = s.rule.label, e = e),
     }
 }
 
@@ -165,18 +175,21 @@ pub(crate) fn lan_mark(binds: &[String], requested: bool) -> Option<(String, Str
     } else {
         format!("LAN ×{}", binds.len())
     };
-    let how = if requested {
-        "requested from system OpenSSH, which doesn't report whether it is listening"
+    let list = binds.join(", ");
+    let tip = if requested {
+        tr!(
+            safety,
+            "Accepts connections from the network (requested from system OpenSSH, which doesn't report whether it is listening): {binds}. Forwards are in the tab menu.",
+            binds = list
+        )
     } else {
-        "listening"
+        tr!(
+            safety,
+            "Accepts connections from the network (listening): {binds}. Forwards are in the tab menu.",
+            binds = list
+        )
     };
-    Some((
-        label,
-        format!(
-            "Accepts connections from the network ({how}): {}. Forwards are in the tab menu.",
-            binds.join(", ")
-        ),
-    ))
+    Some((label, tip))
 }
 
 #[cfg(test)]

@@ -11,6 +11,7 @@ use crate::theme::{c, color, size};
 use gpui::{
     ClipboardItem, Context, FontWeight, IntoElement, PathPromptOptions, Task, div, prelude::*, px,
 };
+use myxterm_l10n::{tr, trn};
 use myxterm_zmodem::{Direction, Offer, Outcome, Pane, Status};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -39,7 +40,7 @@ pub(super) struct Zm {
 
 fn downloads_dir() -> PathBuf {
     crate::platform::home_dir()
-        .map(|h| h.join("Downloads"))
+        .map(|h| h.join("Downloads")) // l10n: not-ui the folder name on disk
         .unwrap_or_else(std::env::temp_dir)
 }
 
@@ -58,7 +59,7 @@ pub(super) fn human(n: u64) -> String {
     }
 }
 
-fn button(id: &'static str, label: String, strong: bool) -> gpui::Stateful<gpui::Div> {
+fn button(id: &'static str, label: &'static str, strong: bool) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
         .h(px(22.0))
@@ -220,9 +221,9 @@ impl TerminalView {
                 Some(files) => z
                     .pane
                     .start_upload(wire, files.into_iter().map(|(p, _)| p).collect()),
-                None => Err("choose files first".into()),
+                None => Err(tr!("choose files first").into()),
             },
-            _ => Err("the remote program stopped waiting; run it again".into()),
+            _ => Err(tr!("the remote program stopped waiting; run it again").into()),
         };
         z.note = result.err();
         cx.notify();
@@ -233,7 +234,7 @@ impl TerminalView {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Send".into()),
+            prompt: Some(tr!(ctx = "file dialog", "Send").into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -262,7 +263,7 @@ impl TerminalView {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Save here".into()),
+            prompt: Some(tr!(ctx = "file dialog", "Save here").into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(mut paths))) = rx.await else {
@@ -301,24 +302,30 @@ impl TerminalView {
                 offer: Offer::Download,
                 ..
             } => {
-                title = "ZMODEM: the remote program wants to send files".into();
-                lines.push((format!("Save in {}", z.dir.display()), color::TEXT));
+                title = tr!("ZMODEM: the remote program wants to send files").into();
+                lines.push((tr!("Save in {dir}", dir = z.dir.display()), color::TEXT));
                 lines.push((
-                    format!(
-                        "Names are chosen by the remote end and made safe; existing files are never replaced; at most \
-                         {} files of up to 4 GiB each.",
-                        myxterm_zmodem::MAX_FILES
+                    tr!(
+                        safety,
+                        "Names are chosen by the remote end and made safe; existing files are never replaced; at most {max} files of up to 4 GiB each.",
+                        max = myxterm_zmodem::MAX_FILES
                     ),
                     color::TEXT_SECONDARY,
                 ));
                 if prod {
                     lines.push((
                         if armed {
-                            format!(
-                                "PROD {host}: press Receive again to accept files from this host."
+                            tr!(
+                                safety,
+                                "PROD {host}: press Receive again to accept files from this host.",
+                                host = host
                             )
                         } else {
-                            format!("PROD {host}: files will leave this production host.")
+                            tr!(
+                                safety,
+                                "PROD {host}: files will leave this production host.",
+                                host = host
+                            )
                         },
                         color::PROD_TEXT,
                     ));
@@ -327,44 +334,51 @@ impl TerminalView {
                     button(
                         "zm-accept",
                         if armed {
-                            "Receive (confirm)".into()
+                            tr!(button, ctx = "zmodem", "Receive (confirm)")
                         } else {
-                            "Receive".into()
+                            tr!(button, ctx = "zmodem", "Receive")
                         },
                         true,
                     )
                     .on_click(cx.listener(|v, _, _, cx| v.zm_accept(cx))),
                 );
                 buttons.push(
-                    button("zm-dir", "Folder…".into(), false)
+                    button("zm-dir", tr!(button, ctx = "zmodem", "Folder…"), false)
                         .on_click(cx.listener(|v, _, _, cx| v.zm_choose_dir(cx))),
                 );
                 buttons.push(
-                    button("zm-decline", "Decline (Esc)".into(), false).on_click(cx.listener(
-                        |v, _, _, cx| {
-                            if let Some(z) = &v.zm {
-                                z.pane.decline(&v.session.raw_writer());
-                            }
-                            cx.notify();
-                        },
-                    )),
+                    button(
+                        "zm-decline",
+                        tr!(button, ctx = "zmodem download", "Decline (Esc)"),
+                        false,
+                    )
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        if let Some(z) = &v.zm {
+                            z.pane.decline(&v.session.raw_writer());
+                        }
+                        cx.notify();
+                    })),
                 );
             }
             Status::Offered {
                 offer: Offer::Upload,
                 ..
             } => {
-                title = "ZMODEM: the remote program is waiting for files".into();
+                title = tr!("ZMODEM: the remote program is waiting for files").into();
                 match &z.files {
-                    None => lines.push(("Choose the files to send.".into(), color::TEXT_SECONDARY)),
+                    None => lines.push((
+                        tr!("Choose the files to send.").into(),
+                        color::TEXT_SECONDARY,
+                    )),
                     Some(files) => {
                         let total: u64 = files.iter().map(|(_, n)| n).sum();
                         lines.push((
-                            format!(
-                                "{} file{}, {} to {host}, into the remote program's current folder:",
-                                files.len(),
-                                if files.len() == 1 { "" } else { "s" },
-                                human(total)
+                            trn!(
+                                n = files.len(),
+                                one = "{n} file, {size} to {host}, into the remote program's current folder:",
+                                other = "{n} files, {size} to {host}, into the remote program's current folder:",
+                                size = human(total),
+                                host = host
                             ),
                             color::TEXT,
                         ));
@@ -377,7 +391,10 @@ impl TerminalView {
                         }
                         if files.len() > LISTED {
                             lines.push((
-                                format!("  and {} more", files.len() - LISTED),
+                                format!(
+                                    "  {}",
+                                    tr!("and {more} more", more = files.len() - LISTED)
+                                ),
                                 color::TEXT_SECONDARY,
                             ));
                         }
@@ -386,11 +403,17 @@ impl TerminalView {
                 if prod {
                     lines.push((
                         if armed {
-                            format!(
-                                "PROD {host}: press Send again to write these files on this host."
+                            tr!(
+                                safety,
+                                "PROD {host}: press Send again to write these files on this host.",
+                                host = host
                             )
                         } else {
-                            format!("PROD {host}: files will be written on this production host.")
+                            tr!(
+                                safety,
+                                "PROD {host}: files will be written on this production host.",
+                                host = host
+                            )
                         },
                         color::PROD_TEXT,
                     ));
@@ -400,9 +423,9 @@ impl TerminalView {
                         button(
                             "zm-accept",
                             if armed {
-                                "Send (confirm)".into()
+                                tr!(button, ctx = "zmodem", "Send (confirm)")
                             } else {
-                                "Send".into()
+                                tr!(button, ctx = "zmodem", "Send")
                             },
                             true,
                         )
@@ -413,53 +436,70 @@ impl TerminalView {
                     button(
                         "zm-files",
                         if z.files.is_some() {
-                            "Choose again…".into()
+                            tr!(button, ctx = "zmodem", "Choose again…")
                         } else {
-                            "Choose files…".into()
+                            tr!(button, ctx = "zmodem", "Choose files…")
                         },
                         z.files.is_none(),
                     )
                     .on_click(cx.listener(|v, _, _, cx| v.zm_choose_files(cx))),
                 );
                 buttons.push(
-                    button("zm-decline", "Decline (Esc)".into(), false).on_click(cx.listener(
-                        |v, _, _, cx| {
-                            if let Some(z) = &v.zm {
-                                z.pane.decline(&v.session.raw_writer());
-                            }
-                            cx.notify();
-                        },
-                    )),
+                    button(
+                        "zm-decline",
+                        tr!(button, ctx = "zmodem download", "Decline (Esc)"),
+                        false,
+                    )
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        if let Some(z) = &v.zm {
+                            z.pane.decline(&v.session.raw_writer());
+                        }
+                        cx.notify();
+                    })),
                 );
             }
             Status::Running(p) | Status::Stopping(p) => {
                 let stopping = matches!(status, Status::Stopping(_));
-                let verb = match p.direction {
-                    Direction::Download => "Receiving",
-                    Direction::Upload => "Sending",
-                };
+                let down = p.direction == Direction::Download;
                 title = if stopping {
-                    "ZMODEM: stopping…".into()
+                    tr!("ZMODEM: stopping…").into()
                 } else if p.file.is_empty() {
-                    format!("ZMODEM: {verb}… (waiting for the remote program)")
+                    if down {
+                        tr!("ZMODEM: Receiving… (waiting for the remote program)").into()
+                    } else {
+                        tr!("ZMODEM: Sending… (waiting for the remote program)").into()
+                    }
+                } else if down {
+                    tr!("ZMODEM: Receiving {file}", file = p.file)
                 } else {
-                    format!("ZMODEM: {verb} {}", p.file)
+                    tr!("ZMODEM: Sending {file}", file = p.file)
                 };
                 let secs = p.started.elapsed().as_secs_f64().max(0.001);
                 let mut line = if p.size > 0 {
-                    format!("{} of {}", human(p.done), human(p.size))
+                    tr!(
+                        "{done} of {size}",
+                        done = human(p.done),
+                        size = human(p.size)
+                    )
                 } else {
                     human(p.done)
                 };
-                line.push_str(&format!(
-                    "  ·  {} file{} done{}  ·  {}/s",
-                    p.files_done,
-                    if p.files_done == 1 { "" } else { "s" },
-                    p.files_total
-                        .map(|t| format!(" of {t}"))
-                        .unwrap_or_default(),
-                    human((p.bytes as f64 / secs) as u64)
-                ));
+                line.push_str("  \u{b7}  ");
+                line.push_str(&match p.files_total {
+                    Some(total) => trn!(
+                        n = p.files_done,
+                        one = "{n} file done of {total}",
+                        other = "{n} files done of {total}",
+                        total = total
+                    ),
+                    None => trn!(
+                        n = p.files_done,
+                        one = "{n} file done",
+                        other = "{n} files done"
+                    ),
+                });
+                line.push_str("  \u{b7}  ");
+                line.push_str(&format!("{}/s", human((p.bytes as f64 / secs) as u64)));
                 lines.push((line, color::TEXT_SECONDARY));
                 if prod {
                     lines.push((format!("PROD {host}"), color::PROD_TEXT));
@@ -469,14 +509,14 @@ impl TerminalView {
                 }
                 if !stopping {
                     buttons.push(
-                        button("zm-cancel", "Cancel (Ctrl+C)".into(), false).on_click(cx.listener(
-                            |v, _, _, cx| {
+                        button("zm-cancel", tr!(button, "Cancel (Ctrl+C)"), false).on_click(
+                            cx.listener(|v, _, _, cx| {
                                 if let Some(z) = &v.zm {
                                     z.pane.cancel();
                                 }
                                 cx.notify();
-                            },
-                        )),
+                            }),
+                        ),
                     );
                 }
             }
@@ -487,61 +527,66 @@ impl TerminalView {
                     .filter(|f| matches!(f.outcome, Outcome::Saved(_) | Outcome::Sent))
                     .count();
                 title = match (s.direction, &s.error, s.cancelled) {
-                    (_, _, true) => "ZMODEM: cancelled".into(),
-                    (_, Some(_), _) => "ZMODEM: transfer failed".into(),
-                    (Direction::Download, None, _) => format!(
-                        "ZMODEM: received {ok} file{}",
-                        if ok == 1 { "" } else { "s" }
+                    (_, _, true) => tr!("ZMODEM: cancelled").into(),
+                    (_, Some(_), _) => tr!("ZMODEM: transfer failed").into(),
+                    (Direction::Download, None, _) => trn!(
+                        n = ok,
+                        one = "ZMODEM: received {n} file",
+                        other = "ZMODEM: received {n} files"
                     ),
-                    (Direction::Upload, None, _) => {
-                        format!("ZMODEM: sent {ok} file{}", if ok == 1 { "" } else { "s" })
-                    }
+                    (Direction::Upload, None, _) => trn!(
+                        n = ok,
+                        one = "ZMODEM: sent {n} file",
+                        other = "ZMODEM: sent {n} files"
+                    ),
                 };
                 if let Some(e) = &s.error {
                     lines.push((e.clone(), color::ERROR));
                 }
                 for f in s.files.iter().take(LISTED) {
                     let (text, col) = match &f.outcome {
-                        Outcome::Saved(p) => (
-                            format!(
-                                "{} → {}  {}  SHA-256 {}{}",
-                                f.name,
-                                p.display(),
-                                human(f.size),
-                                f.sha256.as_deref().unwrap_or(""),
-                                if f.larger_than_announced {
-                                    "  (larger than announced)"
-                                } else {
-                                    ""
-                                }
-                            ),
-                            color::TEXT_SECONDARY,
-                        ),
+                        Outcome::Saved(p) => {
+                            let mut t = tr!(
+                                "{name} → {path}  {size}  SHA-256 {sha}",
+                                name = f.name,
+                                path = p.display(),
+                                size = human(f.size),
+                                sha = f.sha256.as_deref().unwrap_or("")
+                            );
+                            if f.larger_than_announced {
+                                t.push_str("  ");
+                                t.push_str(tr!("(larger than announced)"));
+                            }
+                            (t, color::TEXT_SECONDARY)
+                        }
                         Outcome::Sent => (
-                            format!("{}  {}  sent", f.name, human(f.size)),
+                            tr!("{name}  {size}  sent", name = f.name, size = human(f.size)),
                             color::TEXT_SECONDARY,
                         ),
                         Outcome::SkippedByRemote => (
-                            format!(
-                                "{}: skipped by the remote program (a file with that name exists there?)",
-                                f.name
+                            tr!(
+                                "{name}: skipped by the remote program (a file with that name exists there?)",
+                                name = f.name
                             ),
                             color::WARN,
                         ),
-                        Outcome::Skipped(r) => (format!("{}: skipped: {r}", f.name), color::WARN),
+                        Outcome::Skipped(r) => (
+                            tr!("{name}: skipped: {why}", name = f.name, why = r),
+                            color::WARN,
+                        ),
                         Outcome::Failed(r) => (format!("{}: {r}", f.name), color::ERROR),
                     };
                     lines.push((text, col));
                 }
                 if s.files.len() > LISTED {
                     lines.push((
-                        format!("and {} more", s.files.len() - LISTED),
+                        tr!("and {more} more", more = s.files.len() - LISTED),
                         color::TEXT_SECONDARY,
                     ));
                 }
                 if s.direction == Direction::Download && ok > 0 {
                     lines.push((
-                        "SHA-256 is of what arrived (integrity, not proof of origin).".into(),
+                        tr!("SHA-256 is of what arrived (integrity, not proof of origin).").into(),
                         color::TEXT_TERTIARY,
                     ));
                 }
@@ -560,29 +605,27 @@ impl TerminalView {
                         o => format!("{}  {}  {o:?}\n", f.name, f.size),
                     })
                     .collect();
-                buttons.push(
-                    button("zm-copy", "Copy list".into(), false).on_click(cx.listener(
-                        move |_, _, _, cx| {
-                            cx.write_to_clipboard(ClipboardItem::new_string(report.clone()))
-                        },
-                    )),
-                );
+                buttons.push(button("zm-copy", tr!(button, "Copy list"), false).on_click(
+                    cx.listener(move |_, _, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(report.clone()))
+                    }),
+                ));
                 if s.direction == Direction::Download && ok > 0 {
                     let dir = z.dir.clone();
                     buttons.push(
-                        button("zm-reveal", "Show folder".into(), false)
+                        button("zm-reveal", tr!(button, "Show folder"), false)
                             .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&dir))),
                     );
                 }
                 buttons.push(
-                    button("zm-close", "Close".into(), false).on_click(cx.listener(
-                        |v, _, _, cx| {
+                    button("zm-close", tr!(button, ctx = "zmodem", "Close"), false).on_click(
+                        cx.listener(|v, _, _, cx| {
                             if let Some(z) = &v.zm {
                                 z.pane.dismiss();
                             }
                             cx.notify();
-                        },
-                    )),
+                        }),
+                    ),
                 );
             }
         }
