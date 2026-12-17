@@ -1,11 +1,64 @@
 # App UI translation (APP-111, issue #305)
 
-Status: **design, for review by Fable before any code.** Target release 0.1.5. No product code exists for this yet.
+Status: **reviewed** (Fable, 2026-12-17; the review is a separate file, not reproduced here). **Phase 1 is
+implemented** on `feature/ui-i18n` with the reduced 0.1.4 scope; see "Review outcome" below. The sections after it
+are the design as reviewed; where phase 1 differs, the Review outcome says so.
 Base: `release/batch-0.1.4` at `0e365d5f`.
 
 Tags used below: **[measured]** = counted in this tree with the method in Appendix A. **[estimate]** = reasoned, not
 measured. **[verify]** = a claim about a library or OS behaviour that must be checked before it is relied on. No
 benchmark was run for this document, so it makes no performance claims. §6 lists what to measure.
+
+## Review outcome (2026-12-17, phase 1)
+
+Written by the implementer. The review's own text is in `docs/reviews/ui-i18n/FABLE_UI_I18N_2026-12-17.md` (kept
+outside the repository); this section only says how each of its required changes M1–M13 is met in code, what is
+not done yet, and where phase 1 departs from it. The decision record for the reduced scope is in the collaboration
+log of the same date.
+
+**Owner decision, 2026-12-17.** Environment labels and plates (PROD, STG, LAB, ADMIN, LOCAL, LEGACY, LAN, TELNET),
+and every word that logic depends on, stay English in every UI language, plate names in tooltips included.
+Everything else of the main interface is translated (buttons, menus, tooltips, dialogs, Settings). M2 is
+recognition only: a localized production word makes a session PROD; its plate still says PROD.
+
+**Reduced scope for 0.1.4.** Phase 1 is the framework plus the safety work the review requires, proven on two real
+safety surfaces. Phase 2 converts whole surfaces in this order: workspace chrome (sidebar, tabs, status bar, menus,
+palette), Settings, the session editor, connect and auth cards, Files actions, common errors. Number and date
+formats stay English in 0.1.4. Packaging metadata, search folding and zh-CN on the website are out of 0.1.4.
+Release gate: English output unchanged, not translation coverage.
+
+### How each required change is met
+
+| | Met by | Not done yet |
+|---|---|---|
+| M1 behaviour never depends on the language | Only `apps/desktop` may depend on `myxterm-l10n`: `deny.toml` (`wrappers`) and `cargo xtask l10n check` (from `cargo metadata`) both fail otherwise. | |
+| M2 localized production words | `crates/sessions`: 17 production words of the shipped languages (`prod`, `produktion`, `producción`, `produção`, `прод`, `продакшн`, `бойовий`, `生产`, `线上` …) compared case- and accent-folded; tests in `sessions` and `workspaces`. The plate stays `PROD`. | |
+| M3 key lifecycle | Key = FNV-1a 64 of `ctx`, singular and plural, 16 hex digits in tables and catalogs alike; the build recomputes it from `src`. `cargo xtask l10n carry <old> <new>` moves a translation and writes `carried_from`. `check` fails on a one- or two-word message used at more than one place without `ctx`. `trn!` takes exactly one count by its signature. | The CI job summary line "N safety entries carried" (the command prints it; CI does not collect it yet). |
+| M4 feature PRs don't touch catalogs | A language catalog holds only entries with a translation; staleness is computed by `check` and `status`; file locations live only in the generated `l10n/app/source.toml`. A feature PR's CI checks that the index is current, `check` and `audit`. | `xtask l10n sync` (writes `stale_since`/`old_src`); nothing needs it while no catalog is reviewed. |
+| M5 no per-frame allocation | `tr!` returns `&'static str` for static text, cached per call site; it goes to GPUI with `SharedString::new_static`. `check` refuses `SharedString::from(tr!(…))`. Counting-allocator tests: `crates/l10n/tests/alloc.rs` (lookup allocates nothing) and `apps/desktop/tests/l10n_alloc.rs` (a Cyrillic draft borrowed, not copied; text with values: one allocation). | |
+| M6 identity strip | `apps/desktop/src/strip_fit.rs`: every part is measured with the platform's shaper (per face and size, cached), and gives way in one written order (UI_SPEC §5): pane buttons, the note's long form, saved password and BREAK, LOG, the session state, the note's short form; plates, kind and host never. The note is never cut. Tests: the order, with fixed widths; and on macOS every shipped language plus the pseudo-locale shaped by CoreText at 100 % and 200 %: each PROD note (paste and Ctrl+C/V, both platforms' keys) fits whole on SSH, Telnet and serial strips in 600 px (widest measured 561 px, pseudo-locale; English 531 px). VNC: the armed label's reserved width scales with its shaped translation over the English (English unchanged). | The real-shaping test runs on macOS only; Windows (DirectWrite) and Linux shaping are not measured. No build-time English fallback for a translation that doesn't fit: the test is the gate. |
+| M7 safety text | Three states in the crate: `Kind::Safety` on a modal surface shows a current draft with the English original under it (caption "Translation not reviewed yet. Original:"); on a space-limited surface a draft shows English; a stale or failed entry shows English. Buttons (`Kind::Button`) show only reviewed text. `check`: no two buttons of one file with the same words, no added or dropped ellipsis, protected words kept. A fork PR may not add or change `reviewed`/`approved_by` (`check --untrusted-base`, in CI); CODEOWNERS on `l10n/app/`. | The glossary of fixed button verbs and its check: required before any safety button is marked reviewed. The back-translation rule is process, not code. de, es, fr, pt-BR, uk and zh-CN have no native reviewer: their safety text will show draft-plus-English (modal) or English (strip) for an open-ended time. Only ru can be reviewed, by the owner. |
+| M8 numbers and typed tokens | The session editor's forwards hint takes `allow-network`, `L`/`R`/`D`, separators and flags as placeholders from constants (`sessions::ALLOW_NETWORK`); a test checks them. Numbers are English-formatted in 0.1.4. | Composing "Settings › Files › Edit with" from its label slots: guarded by a test that the setting's path is the row's own, not composed. The y/n grep is for phase 2. |
+| M9 grid, logs, files stay English ASCII | A test scans `local_notice` and the X11 status line: no `tr!`, ASCII only. The engine marker is one shared constant (`remote_display::ENGINE_USAGE_MARKER`) on both sides; the auth card compares `ssh::ErrorKind`, not a word. Session log headers are untouched (M1 keeps `l10n` out of that crate). | |
+| M10 migration gate | `cargo xtask l10n audit` with `l10n/migrated.txt` (close sheet, language module, strip fit), a CI step in both workflows. The pseudo-locale leaves placeholders, plates, protected words and keys alone (tests). | |
+| M11 English unless installed | The language is English until `main()` calls `lang::install_at_start()` on the GUI path; tests and CLI paths never call it. Tests that want a language use `with_lang`, which is per thread (stronger than the serialized global the review asks for: parallel tests can't see each other's language). | |
+| M12 prove it on real safety files | `admin::paste_card_body` and `close_sheet.rs` are converted, with tests that English reads exactly as before and that a draft comes with its original. The Language row in Settings is hidden while fewer than two languages are offered (today: English only). | The §6 time measurements are not recorded; only the allocation thresholds are tested. |
+| M13 OS language only when reviewed | `choose()` follows the OS list only for a language that is offered and has `approved_by` set; otherwise English, plus a one-time note that a draft exists for the OS language. A chosen language in Settings applies at the next start. | |
+
+zh-CN: the catalog is empty and not offered. Han line breaking, missing glyphs without CJK fonts and IME
+Enter/Esc are checks that must pass before zh-CN is offered; none is done yet.
+
+### Day-2 go/no-go
+
+Framework and safety fixes: **green** on macOS (build, tests of the touched crates and the desktop app, workspace
+clippy with `-D warnings`, `fmt --check`, clippy of the translation crate for `x86_64-pc-windows-msvc`, the
+counting-allocator tests, `l10n check` and `audit`). English text is unchanged: the tests that compare English strings
+(close sheet, paste card, strip notes, forwards hint) pass with their English expectations as before. The tests of
+the strip's old width estimate were rewritten for the measured model, and one test's cases of when the short note
+form shows changed, because widths are now measured instead of estimated; the words shown are the same. **Go** for the framework in 0.1.4.
+No language is offered yet: Russian has machine drafts only (`offered = false`, not approved), and offering it
+needs the phase 2 surfaces, the button glossary and the owner's review. Until then the framework ships dark and
+the app is English. Nothing of this has been checked on a screen; Windows and Linux are verified by CI only.
 
 ## 0. Owner decisions (fixed)
 
