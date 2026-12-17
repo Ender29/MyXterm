@@ -196,6 +196,7 @@ enum Group {
     LogFormat,
     LogStamps,
     Folders,
+    FilesAuto,
 }
 
 impl Group {
@@ -212,6 +213,7 @@ impl Group {
             Group::Via => "g-via",
             Group::OpenIn => "g-open-in",
             Group::Become => "g-become",
+            Group::FilesAuto => "g-files-auto",
             Group::KeepAlive => "g-keep-alive",
             Group::SignIn => "g-sign-in",
             Group::Env => "g-env",
@@ -459,7 +461,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
                 if s.x11 {
                     o.push(C::X11Trusted.into());
                 }
-                o.push(C::Engine.into());
+                o.extend([Stop::from(C::Engine), G::FilesAuto.into()]);
                 // #346: the legacy-algorithm switches, in the order they are shown.
                 o.extend([
                     Stop::from(C::LegacyKex),
@@ -794,6 +796,8 @@ pub struct SessionEditor {
     engine: Engine,
     /// Legacy algorithms for old network equipment (#346): each switch separate, off by default.
     legacy: myxterm_sessions::SshLegacy,
+    /// "Open Files automatically" for this session (issue #348); `None` = as in Settings.
+    files_auto: Option<bool>,
     favorite: bool,
     env: Option<String>,
     /// "Custom…" is picked: `env` is what `env_text` holds.
@@ -1329,6 +1333,7 @@ impl SessionEditor {
             agent: base.ssh.agent_forwarding,
             engine: base.ssh.engine,
             legacy: base.ssh.legacy,
+            files_auto: base.files_auto,
             favorite: base.favorite,
             env: base.environment.clone(),
             env_custom,
@@ -1735,6 +1740,7 @@ impl SessionEditor {
                 e.ssh.agent_forwarding = self.agent;
                 e.ssh.engine = self.engine;
                 e.ssh.legacy = self.legacy;
+                e.files_auto = self.files_auto;
                 e.ssh.remote_command = none_if_empty(self.text(&self.remote_cmd, cx));
                 e.ssh.keepalive_secs = parse_num("keepalive", &self.text(&self.keepalive, cx))?;
                 e.ssh.connect_timeout_secs =
@@ -2305,6 +2311,29 @@ impl SessionEditor {
             )
     }
 
+    /// Issue #348: whether this session's Files panel opens by itself. "As in Settings" writes nothing.
+    fn files_auto_choices(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let mut items = Vec::new();
+        for (key, label, value) in [
+            ("files-auto-app", "As in Settings", None),
+            ("files-auto-on", "On", Some(true)),
+            ("files-auto-off", "Off", Some(false)),
+        ] {
+            let on = self.files_auto == value;
+            items.push((
+                Self::chip(key.into(), label.to_string(), on, cx),
+                on,
+                pick(move |this, _, _| this.files_auto = value),
+            ));
+        }
+        Self::row(
+            "Open Files automatically",
+            self.choices(Group::FilesAuto, div().flex().gap_1(), items, cx),
+            Some("Off for a switch or router without SFTP"),
+        )
+        .into_any_element()
+    }
+
     /// #346: "Legacy algorithms" on the Advanced SSH page. Separate switches (a device that needs only `hmac-sha1` gets
     /// only that), off by default; the text names the risk of each.
     fn legacy_group(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
@@ -2773,6 +2802,7 @@ impl SessionEditor {
                                 .child(engine_hint(self.engine)),
                         ),
                 )
+                .child(self.files_auto_choices(cx))
                 .child(self.legacy_group(cx)))
                 .into_any_element(),
             Page::Network => body
@@ -5336,6 +5366,7 @@ mod tests {
                     c(C::X11),
                     c(C::Agent),
                     c(C::Engine),
+                    g(G::FilesAuto),
                     c(C::LegacyKex),
                     c(C::LegacyGroup1),
                     c(C::LegacyHostKey),
@@ -5747,6 +5778,7 @@ mod tests {
                 G::LogFormat,
                 G::LogStamps,
                 G::Folders,
+                G::FilesAuto,
             ]
             .map(Stop::Group),
         )

@@ -396,7 +396,7 @@ pub(crate) const SETTINGS: [SettingDef; 41] = [
         id: "files_auto_open",
         section: "Files",
         label: "Open Files automatically",
-        help: "When an SSH session's server offers SFTP, the Files panel connects and opens by itself.",
+        help: "When an SSH session's server offers SFTP, the Files panel connects and opens by itself. A session can turn it off or on for itself in Edit session > Advanced SSH.",
         synonyms: &["sftp", "browser", "file manager", "auto", "panel", "dock"],
         needs: Needs::Reconnect,
     },

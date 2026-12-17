@@ -731,6 +731,10 @@ pub struct Entry {
     /// first in that order, the rest follow by name. Absent = by name. Cleared when the session leaves the folder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<u32>,
+    /// SSH sessions: open the Files panel by itself (issue #348). `None` = follow Settings ("Open Files
+    /// automatically"); `Some(false)` for a switch or router without SFTP. Written only when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files_auto: Option<bool>,
     #[serde(skip)]
     pub origin: Origin,
 }
@@ -2870,6 +2874,28 @@ mod tests {
         // A misspelt switch is an error, not silently ignored.
         assert!(toml::from_str::<SshLegacy>("des = true").is_err());
         assert!(!SshLegacy::all().is_off());
+    }
+
+    /// Issue #348: "Open Files automatically" per session. Not written unless set (0.1.3 refuses unknown keys), so an
+    /// untouched session round-trips byte for byte; set values round-trip; `None` follows Settings.
+    #[test]
+    fn files_auto_is_written_only_when_set() {
+        let plain = entry("sw", "192.0.2.7", Some("admin"), None);
+        let text = file_text(std::slice::from_ref(&plain), &[]).expect("serialise");
+        assert!(!text.contains("files_auto"), "{text}");
+        let (entries, folders) =
+            file_state(parse_file(Path::new("sessions.toml"), text.as_bytes()).expect("reparse"));
+        assert_eq!(file_text(&entries, &folders).expect("again"), text);
+        assert_eq!(entries[0].files_auto, None);
+        for v in [false, true] {
+            let mut e = plain.clone();
+            e.files_auto = Some(v);
+            let text = file_text(std::slice::from_ref(&e), &[]).expect("serialise");
+            assert!(text.contains(&format!("files_auto = {v}")), "{text}");
+            let (back, _) =
+                file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
+            assert_eq!(back[0].files_auto, Some(v));
+        }
     }
 
     #[test]

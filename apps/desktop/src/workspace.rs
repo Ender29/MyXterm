@@ -1437,7 +1437,8 @@ impl Workspace {
             .map_err(std::io::Error::other)?;
         let mut pane = self.wire_pane(view, session, window, cx);
         pane.link = Some(link.clone());
-        self.auto_files(&pane.view, Some(link), window, cx);
+        let auto = self.session_files_auto(pane.session.as_deref());
+        self.auto_files(&pane.view, Some(link), auto, window, cx);
         Ok(pane)
     }
 
@@ -1886,7 +1887,8 @@ impl Workspace {
             self.start_pane_log(&view, session.as_deref(), forced, cx);
         }
         if matches!(view.read(cx).identity(), Identity::Ssh(t) if !t.is_builtin()) {
-            self.auto_files(&view, None, window, cx);
+            let auto = self.session_files_auto(session.as_deref());
+            self.auto_files(&view, None, auto, window, cx);
         }
         // The Files column is decided now, before the shell exists: there from the tab's first frame for a session
         // whose server had SFTP, absent otherwise. The SFTP answer that arrives later changes nothing (BUG-075).
@@ -1903,6 +1905,23 @@ impl Workspace {
             link: None,
             dock: None,
             auto_dock,
+        }
+    }
+
+    /// "Open Files automatically" for saved session `id`: its own choice (issue #348), else Settings.
+    fn session_files_auto(&self, id: Option<&str>) -> bool {
+        crate::files_auto::for_session(
+            self.files_auto,
+            id.and_then(|id| self.entry_by_id(id))
+                .and_then(|e| e.files_auto),
+        )
+    }
+
+    /// "Open Files automatically" as it applies to the active tab: its focused pane's session, else Settings.
+    fn active_files_auto(&self) -> bool {
+        match self.tabs.get(self.active) {
+            Some(Tab::Terminal(t)) => self.session_files_auto(t.pane().session.as_deref()),
+            _ => self.files_auto,
         }
     }
 
@@ -1975,7 +1994,12 @@ impl Workspace {
             _ => None,
         };
         sftp.is_some_and(|s| {
-            crate::files_auto::ready_hint(self.files_auto, self.files_hidden, self.dock_tab(), s)
+            crate::files_auto::ready_hint(
+                self.active_files_auto(),
+                self.files_hidden,
+                self.dock_tab(),
+                s,
+            )
         })
     }
 
@@ -1986,10 +2010,11 @@ impl Workspace {
         &mut self,
         view: &Entity<TerminalView>,
         link: Option<myxterm_sshterm::EngineLink>,
+        auto: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.files_auto || !crate::files_auto::tries_sftp(view.read(cx).identity()) {
+        if !auto || !crate::files_auto::tries_sftp(view.read(cx).identity()) {
             return;
         }
         let weak = view.downgrade();
@@ -2017,7 +2042,7 @@ impl Workspace {
     /// Whether the Files dock is shown for the active tab (files_auto::dock_open).
     fn dock_visible(&self, _cx: &App) -> bool {
         crate::files_auto::dock_open(
-            self.files_auto,
+            self.active_files_auto(),
             self.files_open,
             self.files_hidden,
             self.dock_tab(),
@@ -4899,7 +4924,7 @@ impl Render for Workspace {
             }))
             .on_action(cx.listener(|ws, _: &ToggleFiles, window, cx| {
                 let open = !ws.dock_visible(cx);
-                let auto = ws.files_auto;
+                let auto = ws.active_files_auto();
                 match ws.tabs.get_mut(ws.active) {
                     // Auto mode: the choice belongs to this pane, and it is remembered for the panes without a
                     // choice of their own, in every tab and after a restart (issue #212 item 5): closed by hand,

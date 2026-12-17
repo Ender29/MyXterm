@@ -1396,6 +1396,69 @@ impl Link {
     }
 }
 
+/// The SFTP byte stream as lent to `russh_sftp` (issue #348): [`Lent::take_back`] gets it back, after which the client
+/// sees end of stream, so a channel the server answered with something other than SFTP is never closed by MyXterm.
+#[derive(Clone)]
+struct Lent(Arc<Mutex<Option<Box<dyn SftpIo>>>>);
+
+impl Lent {
+    fn new(io: Box<dyn SftpIo>) -> Lent {
+        Lent(Arc::new(Mutex::new(Some(io))))
+    }
+
+    fn take_back(&self) -> Option<Box<dyn SftpIo>> {
+        self.0.lock().ok()?.take()
+    }
+
+    fn with<T>(
+        &self,
+        gone: T,
+        f: impl FnOnce(std::pin::Pin<&mut (dyn SftpIo + 'static)>) -> std::task::Poll<T>,
+    ) -> std::task::Poll<T> {
+        match self.0.lock() {
+            Ok(mut g) => match g.as_mut() {
+                Some(io) => f(std::pin::Pin::new(&mut **io)),
+                None => std::task::Poll::Ready(gone),
+            },
+            Err(_) => std::task::Poll::Ready(gone),
+        }
+    }
+}
+
+impl tokio::io::AsyncRead for Lent {
+    fn poll_read(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &mut tokio::io::ReadBuf<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        self.with(Ok(()), |io| io.poll_read(cx, buf))
+    }
+}
+
+impl tokio::io::AsyncWrite for Lent {
+    fn poll_write(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &[u8],
+    ) -> std::task::Poll<std::io::Result<usize>> {
+        self.with(Err(std::io::ErrorKind::BrokenPipe.into()), |io| {
+            io.poll_write(cx, buf)
+        })
+    }
+    fn poll_flush(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        self.with(Ok(()), |io| io.poll_flush(cx))
+    }
+    fn poll_shutdown(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        self.with(Ok(()), |io| io.poll_shutdown(cx))
+    }
+}
+
 /// Reports end of stream (or a read error) on the SFTP byte stream once, so a channel that closes by itself is noticed
 /// even while no request is running.
 struct Watched {
@@ -1702,25 +1765,32 @@ async fn worker(
             return scp_worker(&transport, options, rx, notify, control, reason).await;
         }
     };
-    let sftp = match tokio::time::timeout(
+    // Issue #348: the stream is lent to the SFTP client so it can be taken back if the server doesn't speak SFTP.
+    let slot = Lent::new(stream);
+    let failed = match tokio::time::timeout(
         SFTP_INIT_TIMEOUT,
-        SftpSession::new_with_config(stream, sftp_config()),
+        SftpSession::new_with_config(slot.clone(), sftp_config()),
     )
     .await
     {
-        Ok(Ok(s)) => s,
-        Ok(Err(e)) => {
-            link.shutdown().await;
-            let reason =
-                format!("this server doesn't offer SFTP ({e}); the terminal keeps working");
-            return scp_worker(&transport, options, rx, notify, control, reason).await;
-        }
-        Err(_) => {
-            link.shutdown().await;
-            let reason =
-                "SFTP didn't answer within 5 s (no SFTP subsystem?); the terminal keeps working"
-                    .into();
-            return scp_worker(&transport, options, rx, notify, control, reason).await;
+        Ok(Ok(s)) => Ok(s),
+        Ok(Err(e)) => Err(format!(
+            "this server doesn't offer SFTP ({e}); the terminal keeps working"
+        )),
+        Err(_) => Err(
+            "SFTP didn't answer within 5 s (no SFTP subsystem?); the terminal keeps working".into(),
+        ),
+    };
+    let sftp = match failed {
+        Ok(s) => s,
+        Err(reason) => {
+            // Issue #348: a switch or router that accepted the `sftp` request but answers with its CLI (or
+            // nothing) may end the whole SSH connection, the terminal's included, when that channel is closed. So the
+            // channel (system ssh: its `ssh -s sftp` client) stays open, unused, until Files stops with the tab.
+            let parked = (slot.take_back(), link);
+            scp_worker(&transport, options, rx, notify, control, reason).await;
+            drop(parked);
+            return;
         }
     };
     sftp.set_timeout(SFTP_REQUEST_TIMEOUT.as_secs());
@@ -5635,6 +5705,9 @@ mod tests {
         software: Option<String>,
         /// Refuse every command (an SFTP-only account: no checksum helper).
         no_exec: AtomicBool,
+        /// Issue #348: the "server" accepts the subsystem but answers with its CLI; the test holds the device's end.
+        cli: Mutex<Option<tokio::io::DuplexStream>>,
+        cli_mode: AtomicBool,
     }
 
     impl FakeChannels {
@@ -5649,6 +5722,8 @@ mod tests {
                 sink_opened: AtomicBool::new(false),
                 software: None,
                 no_exec: AtomicBool::new(false),
+                cli: Mutex::new(None),
+                cli_mode: AtomicBool::new(false),
             })
         }
     }
@@ -5668,6 +5743,11 @@ mod tests {
         }
         fn open_sftp(&self) -> BoxFuture<'_, Result<Box<dyn SftpIo>, OpenError>> {
             Box::pin(async move {
+                if self.cli_mode.load(Ordering::Relaxed) {
+                    let (ours, device) = tokio::io::duplex(4096);
+                    *self.cli.lock().unwrap() = Some(device);
+                    return Ok(Box::new(ours) as Box<dyn SftpIo>);
+                }
                 if !self.sftp {
                     return Err(OpenError::NoSftp("the server has no SFTP subsystem".into()));
                 }
@@ -5797,6 +5877,51 @@ mod tests {
             ch.execs.load(Ordering::Relaxed) >= 2,
             "checksums ran as exec channels"
         );
+    }
+
+    /// Issue #348: a switch that accepts the `sftp` subsystem request and answers with its CLI. Files says there is no
+    /// SFTP and never closes that channel while the tab lives (on such devices closing it can end the whole
+    /// connection, terminal included); it closes when Files stops with the tab.
+    #[test]
+    fn a_cli_answering_the_sftp_request_keeps_its_channel_open() {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let ch = FakeChannels::new(PathBuf::from("/nonexistent"), true, true);
+        ch.cli_mode.store(true, Ordering::Relaxed);
+        let h = channels_harness("ch-cli", ch.clone());
+        // The device: reads the SFTP INIT, then prints its prompt.
+        let mut device = loop {
+            if let Some(d) = ch.cli.lock().unwrap().take() {
+                break d;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        rt.block_on(async {
+            let mut init = [0u8; 9];
+            device.read_exact(&mut init).await.expect("SFTP INIT");
+            assert_eq!(init[4], 1, "SSH_FXP_INIT");
+            device.write_all(b"\r\nswitch-01>").await.expect("prompt");
+        });
+        match h.next() {
+            Event::NoSftp { reason } => assert!(reason.contains("doesn't offer SFTP"), "{reason}"),
+            other => panic!("expected NoSftp, got {other:?}"),
+        }
+        assert!(matches!(h.next(), Event::ScpMode { .. }));
+        let mut buf = [0u8; 64];
+        let still_open = rt.block_on(async {
+            tokio::time::timeout(Duration::from_millis(300), device.read(&mut buf)).await
+        });
+        assert!(
+            still_open.is_err(),
+            "the channel stays open: {still_open:?}"
+        );
+        drop(h);
+        let closed = rt.block_on(async {
+            tokio::time::timeout(Duration::from_secs(5), device.read(&mut buf)).await
+        });
+        assert!(matches!(closed, Ok(Ok(0))), "closed with Files: {closed:?}");
     }
 
     #[test]
