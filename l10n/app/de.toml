@@ -102,6 +102,11 @@ src = "BREAK length (ms)"
 tgt = "BREAK-Dauer (ms)"
 draft = "machine"
 
+[msg.03079c9ca856bc3e]
+src = "Some of what was typed couldn't be put into the field. Nothing was saved: type it again."
+tgt = "Ein Teil der Eingabe konnte nicht ins Feld übernommen werden. Nichts wurde gespeichert: Bitte erneut eingeben."
+draft = "machine"
+
 [msg.0327f873d87f5733]
 ctx = "setting search words"
 src = "log, record, transcript, capture, save output, history"
@@ -212,6 +217,13 @@ src = "Sort by name"
 tgt = "Nach Name sortieren"
 draft = "machine"
 
+[msg.05d4798e44ae51d1]
+src_one = "Delete {what}, {n} items in all"
+src_other = "Delete {what}, {n} items in all"
+tgt_one = "{what} löschen, insgesamt {n} Element"
+tgt_other = "{what} löschen, insgesamt {n} Elemente"
+draft = "machine"
+
 [msg.06187dd75c40d536]
 ctx = "setting search words"
 src = "TERM, emulation, terminal type, vt100, vt220, xterm, xterm-256color"
@@ -238,6 +250,16 @@ src_one = "{n} label"
 src_other = "{n} labels"
 tgt_one = "{n} Label"
 tgt_other = "{n} Labels"
+draft = "machine"
+
+[msg.07139c97abaac073]
+src = "{check} · moved"
+tgt = "{check} · verschoben"
+draft = "machine"
+
+[msg.073b45482c996690]
+src = "Import SecureCRT sessions (XML or Config folder)"
+tgt = "SecureCRT-Sessions importieren (XML oder Config-Ordner)"
 draft = "machine"
 
 [msg.0776094de8773d13]
@@ -293,6 +315,11 @@ src = "Saved sessions are unavailable"
 tgt = "Gespeicherte Sessions sind nicht verfügbar"
 draft = "machine"
 
+[msg.097cfa0e703ad76a]
+src = "Couldn't save imported sessions: {e}"
+tgt = "Importierte Sessions konnten nicht gespeichert werden: {e}"
+draft = "machine"
+
 [msg.098f96331a089aa0]
 src = "Disconnect “{name}” ({env})?"
 tgt = "„{name}“ ({env}) trennen?"
@@ -301,6 +328,27 @@ draft = "machine"
 [msg.09987eddce26c8af]
 src = "Pane: {title}"
 tgt = "Bereich: {title}"
+draft = "machine"
+
+[msg.09e102d953c6f99a]
+src = "this computer has no folder for MyXterm's data"
+tgt = "dieser Computer hat keinen Ordner für die Daten von MyXterm"
+draft = "machine"
+
+[msg.09e1b060c612ccd2]
+ctx = "commander"
+src = "Disconnected"
+tgt = "Getrennt"
+draft = "machine"
+
+[msg.0a6766fb4e6533f0]
+src = "This device has no SFTP, so the Commander can't list its folders."
+tgt = "Dieses Gerät hat kein SFTP, daher kann der Commander seine Ordner nicht auflisten."
+draft = "machine"
+
+[msg.0a6c9d5fa58ffbf1]
+src = "{sessions}, at the top level."
+tgt = "{sessions}, auf oberster Ebene."
 draft = "machine"
 
 [msg.0a740fba6612954c]
@@ -330,9 +378,22 @@ src = "{language} (not reviewed yet)"
 tgt = "{language} (noch nicht geprüft)"
 draft = "machine"
 
+[msg.0b1d6ea2e66e2bc2]
+src = "Apply to the other {rest} in this batch (A)"
+tgt = "Auf die übrigen {rest} dieses Stapels anwenden (A)"
+draft = "machine"
+
 [msg.0b934e5a8dd14f08]
 src = "Couldn't save the session: {e}"
 tgt = "Session konnte nicht gespeichert werden: {e}"
+draft = "machine"
+
+[msg.0bd6ac29393d2e54]
+ctx = "restore bar"
+src_one = "{n} unsaved"
+src_other = "{n} unsaved"
+tgt_one = "{n} nicht gespeichert"
+tgt_other = "{n} nicht gespeichert"
 draft = "machine"
 
 [msg.0c4ec5bf666956fb]
@@ -381,6 +442,11 @@ draft = "machine"
 [msg.0e1facac884344eb]
 src = "No saved session is chosen for “+” yet (Settings → New tab button): pick a host"
 tgt = "Für „+“ ist noch keine gespeicherte Session gewählt (Einstellungen → Schaltfläche „Neuer Tab“): Host wählen"
+draft = "machine"
+
+[msg.0e2628f40d32e753]
+src = "Saved sessions are unavailable right now"
+tgt = "Gespeicherte Sessions sind derzeit nicht verfügbar"
 draft = "machine"
 
 [msg.0e3ed3d714e11aec]
@@ -473,6 +539,13 @@ src = "Login password"
 tgt = "Login-Passwort"
 draft = "machine"
 
+[msg.113731e1c42e7e1a]
+src_one = "{n} ended tab couldn't reconnect (see the tab)"
+src_other = "{n} ended tabs couldn't reconnect (see the tab)"
+tgt_one = "{n} beendeter Tab konnte nicht neu verbunden werden (siehe Tab)"
+tgt_other = "{n} beendete Tabs konnten nicht neu verbunden werden (siehe Tabs)"
+draft = "machine"
+
 [msg.114a5ae2663b12ef]
 src = "{forward} · not running"
 tgt = "{forward} · läuft nicht"
@@ -563,6 +636,12 @@ src = "→ {path} (appended to if it exists)"
 tgt = "→ {path} (wird angehängt, falls vorhanden)"
 draft = "machine"
 
+[msg.146c21acb2f7f7bc]
+ctx = "keyboard hint"
+src = "input method"
+tgt = "Eingabemethode"
+draft = "machine"
+
 [msg.148406267623a66a]
 src = "Theme"
 tgt = "Design"
@@ -651,6 +730,14 @@ draft = "machine"
 ctx = "credential form"
 src = "Type"
 tgt = "Typ"
+draft = "machine"
+
+[msg.160e7d7fc17492d0]
+ctx = "commander"
+src_one = "{n} item"
+src_other = "{n} items"
+tgt_one = "{n} Element"
+tgt_other = "{n} Elemente"
 draft = "machine"
 
 [msg.165f273e2a1611e4]
@@ -793,6 +880,11 @@ draft = "machine"
 [msg.1ab0bf65dcfc8899]
 src = "Credentials"
 tgt = "Zugangsdaten"
+draft = "machine"
+
+[msg.1ac869c9cc76bec0]
+src = "the terminal was disconnected"
+tgt = "das Terminal wurde getrennt"
 draft = "machine"
 
 [msg.1b1edfc331f8b6c6]
@@ -987,9 +1079,20 @@ src = "Close other tabs ›"
 tgt = "Andere Tabs schließen ›"
 draft = "machine"
 
+[msg.1f6fec6803921870]
+ctx = "modified column"
+src = "{n} min"
+tgt = "{n} Min."
+draft = "machine"
+
 [msg.1f8b575bcc72034d]
 src = "Recent hosts"
 tgt = "Zuletzt verwendete Hosts"
+draft = "machine"
+
+[msg.1f8dfb43bb7ca554]
+src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps waiting and shows the result here; nothing is saved anywhere else."
+tgt = "{store} hat nach {secs} Sekunden nicht geantwortet. {hint} MyXterm wartet weiter und zeigt das Ergebnis hier an; sonst wird nirgendwo etwas gespeichert."
 draft = "machine"
 
 [msg.1fb2c4d16a546401]
@@ -1006,6 +1109,13 @@ draft = "machine"
 [msg.1fe2e988ab78b62b]
 src = "e.g. L 8080 db:5432; D 1080; R 9000 localhost:3000"
 tgt = "z. B. L 8080 db:5432; D 1080; R 9000 localhost:3000"
+draft = "machine"
+
+[msg.1ff7c4584c15615a]
+src_one = "in {n} folder: {names}."
+src_other = "in {n} folders: {names}."
+tgt_one = "in {n} Ordner: {names}."
+tgt_other = "in {n} Ordnern: {names}."
 draft = "machine"
 
 [msg.208be4ed20f62da8]
@@ -1028,6 +1138,12 @@ src = "Secret comes from"
 tgt = "Geheimnis stammt aus"
 draft = "machine"
 
+[msg.20f8bb936360ffa4]
+ctx = "import summary"
+src = "{sessions} {place}"
+tgt = "{sessions} {place}"
+draft = "machine"
+
 [msg.214670426d49bd18]
 src = "Couldn't change the saved sessions: {why}"
 tgt = "Gespeicherte Sessions konnten nicht geändert werden: {why}"
@@ -1036,6 +1152,12 @@ draft = "machine"
 [msg.2183fe44831e3194]
 src = "Move Tab Left"
 tgt = "Tab nach links verschieben"
+draft = "machine"
+
+[msg.21a36b1b8dafd5cd]
+ctx = "import result"
+src = "{counts} {tail}"
+tgt = "{counts} {tail}"
 draft = "machine"
 
 [msg.21d323c81a264f23]
@@ -1079,6 +1201,11 @@ src = "No tab waiting to connect can connect in bulk"
 tgt = "Kein wartender Tab kann gesammelt verbunden werden"
 draft = "machine"
 
+[msg.236337cbd82cac1b]
+src = "copied for editing · {check}"
+tgt = "zum Bearbeiten kopiert · {check}"
+draft = "machine"
+
 [msg.237d3048304376c5]
 src = "Create folder “{path}” here"
 tgt = "Ordner „{path}“ hier anlegen"
@@ -1099,6 +1226,14 @@ draft = "machine"
 [msg.23c2701369211ea4]
 src = "Saved template “{name}”."
 tgt = "Vorlage „{name}“ gespeichert."
+draft = "machine"
+
+[msg.23cb8a17ae681076]
+ctx = "restore bar"
+src_one = "{n} with a startup command"
+src_other = "{n} with startup commands"
+tgt_one = "{n} mit Startbefehl"
+tgt_other = "{n} mit Startbefehlen"
 draft = "machine"
 
 [msg.2406e1a09f1eac7d]
@@ -1286,6 +1421,11 @@ src = "Can't add a folder: {why}."
 tgt = "Ordner kann nicht hinzugefügt werden: {why}."
 draft = "machine"
 
+[msg.28bd581bc53a4619]
+src = "There is no Trash for this folder: this is permanent."
+tgt = "Für diesen Ordner gibt es keinen Papierkorb: Das Löschen ist endgültig."
+draft = "machine"
+
 [msg.28c2a3c4f9aa28f1]
 src = "Copied {host}"
 tgt = "{host} kopiert"
@@ -1435,6 +1575,14 @@ src = "Workspaces couldn't be read ({e}); the file was left untouched."
 tgt = "Workspaces konnten nicht gelesen werden ({e}); die Datei blieb unverändert."
 draft = "machine"
 
+[msg.2d6c04b821811c42]
+ctx = "restore bar"
+src_one = "{n} opening in another app"
+src_other = "{n} opening in another app"
+tgt_one = "{n} öffnet in einer anderen App"
+tgt_other = "{n} öffnen in einer anderen App"
+draft = "machine"
+
 [msg.2d784d7fff2b8e5b]
 src = "unsaved host: never connects in bulk"
 tgt = "nicht gespeicherter Host: verbindet nie gesammelt"
@@ -1514,6 +1662,12 @@ src = "Connect…"
 tgt = "Verbinden…"
 draft = "machine"
 
+[msg.30335cb1507b5d2f]
+ctx = "modified column"
+src = "{month} {year}"
+tgt = "{month} {year}"
+draft = "machine"
+
 [msg.304493971109dc8b]
 src = "Multi-input"
 tgt = "Mehrfacheingabe"
@@ -1550,6 +1704,11 @@ src = "Files are shown for SSH sessions. This tab is a local shell: use {manager
 tgt = "Dateien werden für SSH-Sessions angezeigt. Dieser Tab ist eine lokale Shell: Für lokale Dateien {manager} verwenden."
 draft = "machine"
 
+[msg.31c2d81dfb5af88e]
+src = "Copy {what}"
+tgt = "{what} kopieren"
+draft = "machine"
+
 [msg.31d15c2525a7bac7]
 ctx = "tab menu"
 src = "Connect"
@@ -1560,6 +1719,12 @@ draft = "machine"
 ctx = "setting search words"
 src = "toolbar text, icons only, captions"
 tgt = "Symbolleistentext, nur Symbole, Beschriftungen"
+draft = "machine"
+
+[msg.31dd1830338025dd]
+ctx = "commander bar"
+src = "Copy"
+tgt = "Kopieren"
 draft = "machine"
 
 [msg.31dfff555aabf728]
@@ -1588,6 +1753,11 @@ src = "New from template: {name}"
 tgt = "Neu aus Vorlage: {name}"
 draft = "machine"
 
+[msg.32a6d24aa6a9d369]
+src = "No Trash here ({why})."
+tgt = "Hier gibt es keinen Papierkorb ({why})."
+draft = "machine"
+
 [msg.32e20e0fac359b2e]
 src = "“{name}” is no longer on {host}"
 tgt = "„{name}“ ist nicht mehr auf {host}"
@@ -1608,6 +1778,11 @@ draft = "machine"
 ctx = "tab title"
 src = "Run on hosts"
 tgt = "Auf Hosts ausführen"
+draft = "machine"
+
+[msg.332ec3262aa3f0a0]
+src = "size verified (checked by name)"
+tgt = "Größe geprüft (per Name geprüft)"
 draft = "machine"
 
 [msg.33a31eb9fc46a5e4]
@@ -1650,6 +1825,11 @@ draft = "machine"
 [msg.34c41bcf3ec24c42]
 src = "uses a proxy"
 tgt = "nutzt einen Proxy"
+draft = "machine"
+
+[msg.34c8641e9a978d62]
+src = "The copy is ready, but the editor didn't start: {e}"
+tgt = "Die Kopie ist bereit, aber der Editor wurde nicht gestartet: {e}"
 draft = "machine"
 
 [msg.34d0ccb04a5d4bcc]
@@ -1698,6 +1878,13 @@ src = "Templates"
 tgt = "Vorlagen"
 draft = "machine"
 
+[msg.371e4160e7bc817c]
+src_one = "{n} already saved: left as it is."
+src_other = "{n} already saved: left as they are."
+tgt_one = "{n} bereits gespeichert: unverändert gelassen."
+tgt_other = "{n} bereits gespeichert: unverändert gelassen."
+draft = "machine"
+
 [msg.377d38d059a2c8cb]
 src = "Tab to choose, Enter or Space to press; destructive buttons need a second press on PROD. Esc is the safe choice."
 tgt = "Tab zum Wählen, Enter oder Leertaste zum Drücken; zerstörerische Schaltflächen brauchen in PROD einen zweiten Druck. Esc ist die sichere Wahl."
@@ -1721,6 +1908,19 @@ draft = "machine"
 [msg.3839c0be1e6a5047]
 src = "on: this host and port used TLS before (Forget TLS record… to change that)"
 tgt = "an: Dieser Host und Port haben bereits TLS verwendet (zum Ändern „TLS-Eintrag vergessen…“)"
+draft = "machine"
+
+[msg.3849484cb458ae67]
+ctx = "commander card"
+src = "To {to}"
+tgt = "Nach {to}"
+draft = "machine"
+
+[msg.386cb81886ccd520]
+src_one = "Import {n} session from {source}?"
+src_other = "Import {n} sessions from {source}?"
+tgt_one = "{n} Session aus {source} importieren?"
+tgt_other = "{n} Sessions aus {source} importieren?"
 draft = "machine"
 
 [msg.38bd2e4d2abf7394]
@@ -1763,6 +1963,11 @@ src = "Copy and paste text between this computer and the remote session. Your te
 tgt = "Text zwischen diesem Computer und der entfernten Session kopieren und einfügen. Ihr Text geht nur dann an die Gegenseite, wenn sie ihn anfordert, während Sie in diesem Tab arbeiten; von der Gegenseite kopierter Text erreicht Ihre Zwischenablage nur direkt nach Ihrer Nutzung des Tabs (sonst erscheint „Entfernten Text kopieren“). PROD-Hosts erhalten Ihren Text nur beim Einfügen, und mehrzeiliger Text braucht einen zweiten Einfügen-Druck. Unter macOS werden ⌘C, ⌘X und ⌘V als Ctrl gesendet. Dateien (nicht für PROD-Hosts): Von der Gegenseite kopierte Dateien erscheinen als „N entfernte Dateien speichern…“ und werden erst beim Wählen eines Ordners geladen, nie unter Ersetzen einer Datei; Ihre Dateien gehen über „Dateien senden…“, per Ablegen auf dem Desktop oder per Einfügen von im Finder oder Explorer kopierten Dateien hinüber und werden beim Verlassen des Tabs aus der entfernten Zwischenablage entfernt. Ordner: noch nicht."
 draft = "machine"
 
+[msg.39a8460eb6f2e76d]
+src = "Editing needs SFTP: over SCP a file can't be replaced safely. Download it instead."
+tgt = "Bearbeiten braucht SFTP: Über SCP lässt sich eine Datei nicht sicher ersetzen. Laden Sie sie stattdessen herunter."
+draft = "machine"
+
 [msg.39a9c58b1e069484]
 src = "Rename tab…"
 tgt = "Tab umbenennen…"
@@ -1789,6 +1994,18 @@ src = "Credentials"
 tgt = "Zugangsdaten"
 draft = "machine"
 
+[msg.3b4bc520c9f268cc]
+src_one = "{n} saved password in the file was not read: add them as credentials."
+src_other = "{n} saved passwords in the file were not read: add them as credentials."
+tgt_one = "{n} gespeichertes Passwort in der Datei wurde nicht gelesen: als Zugangsdaten hinzufügen."
+tgt_other = "{n} gespeicherte Passwörter in der Datei wurden nicht gelesen: als Zugangsdaten hinzufügen."
+draft = "machine"
+
+[msg.3b4ea5c604e6bd52]
+src = "Import MobaXterm sessions"
+tgt = "MobaXterm-Sessions importieren"
+draft = "machine"
+
 [msg.3b6a703175c42b52]
 src_one = "Delete {label} and its {n} session?"
 src_other = "Delete {label} and its {n} sessions?"
@@ -1806,6 +2023,17 @@ src = "Edit with"
 tgt = "Bearbeiten mit"
 draft = "machine"
 
+[msg.3c27c40ccbadbdc3]
+src = "SHA-256 verified (checked by name)"
+tgt = "SHA-256 geprüft (per Name geprüft)"
+draft = "machine"
+
+[msg.3c3f319ef81e0502]
+ctx = "commander"
+src = "This computer"
+tgt = "Dieser Computer"
+draft = "machine"
+
 [msg.3c998448219cc4ae]
 src_one = "Open {n} session?"
 src_other = "Open {n} sessions?"
@@ -1816,6 +2044,12 @@ draft = "machine"
 [msg.3cc272a77145159d]
 src = "terminal type: letters, digits and . _ + - only, up to 64, starting with a letter or digit"
 tgt = "Terminaltyp: nur Buchstaben, Ziffern und . _ + -, bis zu 64 Zeichen, beginnend mit Buchstabe oder Ziffer"
+draft = "machine"
+
+[msg.3cd90cf7eb045488]
+ctx = "commander path bar"
+src = "Rename to"
+tgt = "Umbenennen in"
 draft = "machine"
 
 [msg.3ce031ea7d133a02]
@@ -1879,6 +2113,11 @@ src = "New session"
 tgt = "Neue Session"
 draft = "machine"
 
+[msg.3e285d73e4b69abd]
+src = "the folder for edited copies is a link; MyXterm doesn't follow it (remove the link and try again)"
+tgt = "der Ordner für bearbeitete Kopien ist ein Link; MyXterm folgt ihm nicht (Link entfernen und erneut versuchen)"
+draft = "machine"
+
 [msg.3e600c377276dd0d]
 src_one = "{n} of them is a shell running with administrator rights ({admin})."
 src_other = "{n} of them are shells running with administrator rights ({admin})."
@@ -1938,6 +2177,12 @@ tgt_one = "{n} verstecktes Element"
 tgt_other = "{n} versteckte Elemente"
 draft = "machine"
 
+[msg.4001a63d8024b35f]
+ctx = "edit state"
+src = "waiting for your answer"
+tgt = "wartet auf Ihre Antwort"
+draft = "machine"
+
 [msg.401ef4b3270f2c68]
 src = "Import from SecureCRT…"
 tgt = "Aus SecureCRT importieren…"
@@ -1972,6 +2217,19 @@ draft = "machine"
 [msg.411956ba5b53d4b6]
 src = "Network tools"
 tgt = "Netzwerktools"
+draft = "machine"
+
+[msg.41a497c0a42c5f9c]
+ctx = "commander"
+src = "Edit path"
+tgt = "Pfad bearbeiten"
+draft = "machine"
+
+[msg.41ca9a73b753ab25]
+src_one = "Delete {what}, more than {n} items: too many to delete here"
+src_other = "Delete {what}, more than {n} items: too many to delete here"
+tgt_one = "{what} löschen, mehr als {n} Element: zu viele zum Löschen hier"
+tgt_other = "{what} löschen, mehr als {n} Elemente: zu viele zum Löschen hier"
 draft = "machine"
 
 [msg.41e0c61b18adac06]
@@ -2076,9 +2334,21 @@ src = "Restored and opened-in-bulk tabs connect by themselves, four at a time. N
 tgt = "Wiederhergestellte und gesammelt geöffnete Tabs verbinden sich selbst, vier gleichzeitig. Nie PROD, Sessions mit Startbefehl oder nicht gespeicherte Hosts: Diese warten auf „Verbinden“."
 draft = "machine"
 
+[msg.44b472c53d714b7b]
+src = "That's a file, not a folder."
+tgt = "Das ist eine Datei, kein Ordner."
+draft = "machine"
+
 [msg.44f1e6950d39538b]
 src = "Encrypted only"
 tgt = "Nur verschlüsselt"
+draft = "machine"
+
+[msg.4500c30931353066]
+src_one = "{n} PROD tab opened without connecting"
+src_other = "{n} PROD tabs opened without connecting"
+tgt_one = "{n} PROD-Tab ohne Verbindung geöffnet"
+tgt_other = "{n} PROD-Tabs ohne Verbindung geöffnet"
 draft = "machine"
 
 [msg.4504edd1af144ed7]
@@ -2459,6 +2729,11 @@ src = "Empty: TigerVNC, RealVNC, TightVNC or UltraVNC if installed"
 tgt = "Leer: TigerVNC, RealVNC, TightVNC oder UltraVNC, sofern installiert"
 draft = "machine"
 
+[msg.4f509fb02ea4dbb9]
+src = "That file is already open for editing: your copy was opened again"
+tgt = "Diese Datei ist bereits zum Bearbeiten geöffnet: Ihre Kopie wurde erneut geöffnet"
+draft = "machine"
+
 [msg.4f53250229077432]
 src = "tab to Replace, then ↩ · esc cancels"
 tgt = "Tab zu „Ersetzen“, dann ↩ · Esc bricht ab"
@@ -2610,6 +2885,11 @@ src = "Couldn't duplicate: {err}"
 tgt = "Duplizieren nicht möglich: {err}"
 draft = "machine"
 
+[msg.54451e9fef4bdd40]
+src = "the secret-store task stopped unexpectedly; nothing was saved anywhere else"
+tgt = "die Aufgabe des Geheimnisspeichers wurde unerwartet beendet; sonst wurde nirgendwo etwas gespeichert"
+draft = "machine"
+
 [msg.54648eb9e6f3eeec]
 src = "Add to favorites"
 tgt = "Zu Favoriten hinzufügen"
@@ -2669,6 +2949,11 @@ src = "Remove from tab"
 tgt = "Aus Tab entfernen"
 draft = "machine"
 
+[msg.561909a0a185720f]
+src = "Keyboard: {name} — passwords usually need a Latin layout"
+tgt = "Tastatur: {name} — Passwörter brauchen meist ein lateinisches Layout"
+draft = "machine"
+
 [msg.5629d49dfb964277]
 ctx = "command bar button"
 src = "Split"
@@ -2717,6 +3002,11 @@ draft = "machine"
 ctx = "about row"
 src = "Version"
 tgt = "Version"
+draft = "machine"
+
+[msg.574da7b071a9b688]
+src = "{source} import: {sessions}, {dup} already present, {skipped} skipped (session types not imported yet), {unsupported}."
+tgt = "{source}-Import: {sessions}, {dup} bereits vorhanden, {skipped} übersprungen (Session-Typen noch nicht importierbar), {unsupported}."
 draft = "machine"
 
 [msg.577c6f7bacfcbd5f]
@@ -2798,6 +3088,17 @@ src = "Sign in to the proxy?"
 tgt = "Am Proxy anmelden?"
 draft = "machine"
 
+[msg.5968a1744b672a93]
+src = "Switch panel"
+tgt = "Bereich wechseln"
+draft = "machine"
+
+[msg.596decdb34d2c715]
+ctx = "edit state"
+src = "uploading…"
+tgt = "wird hochgeladen…"
+draft = "machine"
+
 [msg.5978540c6c7c8c3f]
 src = "Signed in to {who}."
 tgt = "Angemeldet bei {who}."
@@ -2807,6 +3108,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Connect…"
 tgt = "Verbinden…"
+draft = "machine"
+
+[msg.59996a8d662a9362]
+src = "PROD: nothing is selected, so Enter does nothing. Tab to the button and press it twice. Esc cancels."
+tgt = "PROD: Nichts ist ausgewählt, daher bewirkt Enter nichts. Mit Tab zur Schaltfläche wechseln und sie zweimal drücken. Esc bricht ab."
 draft = "machine"
 
 [msg.59a47de7bd73b199]
@@ -2900,6 +3206,11 @@ src = "Rename"
 tgt = "Umbenennen"
 draft = "machine"
 
+[msg.5bf0b27423da6f33]
+src = "{name} is a file. F5 copies it to {host}."
+tgt = "{name} ist eine Datei. F5 kopiert sie nach {host}."
+draft = "machine"
+
 [msg.5c2377d02b57322d]
 src = "Report an issue"
 tgt = "Problem melden"
@@ -2913,6 +3224,12 @@ draft = "machine"
 [msg.5c2c6e3a3cba8383]
 src = "Nothing to undo in the session tree."
 tgt = "Im Session-Baum gibt es nichts rückgängig zu machen."
+draft = "machine"
+
+[msg.5c4de6de672f41f6]
+ctx = "import summary"
+src = "{summary} Passwords are never imported."
+tgt = "{summary} Passwörter werden nie importiert."
 draft = "machine"
 
 [msg.5c570a314684289f]
@@ -2954,6 +3271,13 @@ draft = "machine"
 ctx = "command bar button"
 src = "Tunnels"
 tgt = "Tunnel"
+draft = "machine"
+
+[msg.5d9951d66a2c62ce]
+src_one = "{n} item with names that aren't valid UTF-8 is not shown."
+src_other = "{n} items with names that aren't valid UTF-8 are not shown."
+tgt_one = "{n} Element mit einem Namen, der kein gültiges UTF-8 ist, wird nicht angezeigt."
+tgt_other = "{n} Elemente mit Namen, die kein gültiges UTF-8 sind, werden nicht angezeigt."
 draft = "machine"
 
 [msg.5dabb715e1e06428]
@@ -3008,6 +3332,13 @@ src = "Split right: open a terminal first"
 tgt = "Rechts teilen: zuerst ein Terminal öffnen"
 draft = "machine"
 
+[msg.5fa8ad48db6aabe1]
+src_one = "{n} of {total} marked · {size}"
+src_other = "{n} of {total} marked · {size}"
+tgt_one = "{n} von {total} markiert · {size}"
+tgt_other = "{n} von {total} markiert · {size}"
+draft = "machine"
+
 [msg.5fb7ccf53e4a11a3]
 src = "Can't move a folder into itself or one of its sub-folders."
 tgt = "Ein Ordner kann nicht in sich selbst oder einen seiner Unterordner verschoben werden."
@@ -3016,6 +3347,11 @@ draft = "machine"
 [msg.5fd4298de5486074]
 src = "Octal"
 tgt = "Oktal"
+draft = "machine"
+
+[msg.5fe90ab9dd73becb]
+src = "Delete {what}, counting…"
+tgt = "{what} löschen, Zählung läuft…"
 draft = "machine"
 
 [msg.5ff593bac6a1bf73]
@@ -3029,6 +3365,12 @@ src = "Website"
 tgt = "Website"
 draft = "machine"
 
+[msg.60452a05d4f2e6a8]
+ctx = "commander card"
+src = "Copy"
+tgt = "Kopieren"
+draft = "machine"
+
 [msg.6088fde563fdc3fe]
 src = "Not set"
 tgt = "Nicht gesetzt"
@@ -3037,6 +3379,11 @@ draft = "machine"
 [msg.60906bcd3f39607a]
 src = "Session tree locked: click to unlock"
 tgt = "Session-Baum gesperrt: Klicken zum Entsperren"
+draft = "machine"
+
+[msg.60b0eacf3ec9965b]
+src = "Transfers that were running failed; nothing half-written was kept."
+tgt = "Laufende Übertragungen sind fehlgeschlagen; nichts Halbgeschriebenes wurde behalten."
 draft = "machine"
 
 [msg.60c0efdcdfe39d3b]
@@ -3163,6 +3510,11 @@ src = "Go to terminal folder: {p}"
 tgt = "Zum Terminalordner wechseln: {p}"
 draft = "machine"
 
+[msg.648ba99f6228c0ea]
+src = "Queued: {n} of {of}. Starts when one of the {max} tabs signing in is done; ↩ connects now."
+tgt = "In der Warteschlange: {n} von {of}. Startet, sobald sich einer der {max} anmeldenden Tabs fertig angemeldet hat; ↩ verbindet sofort."
+draft = "machine"
+
 [msg.648be0bb35d9a138]
 src = "Convert PuTTY codes"
 tgt = "PuTTY-Codes umwandeln"
@@ -3204,6 +3556,11 @@ src = "Move {what} to…"
 tgt = "{what} verschieben nach…"
 draft = "machine"
 
+[msg.659bf5f010b415c1]
+src = "Saved sessions are unavailable."
+tgt = "Gespeicherte Sessions sind nicht verfügbar."
+draft = "machine"
+
 [msg.65d56791d37aeb02]
 src = "This can't be undone."
 tgt = "Das lässt sich nicht rückgängig machen."
@@ -3217,6 +3574,13 @@ draft = "machine"
 [msg.66050625b690ed2e]
 src = "Connect: user@host, an ssh command, or a saved name  {keys}"
 tgt = "Verbinden: user@host, ein ssh-Befehl oder ein gespeicherter Name  {keys}"
+draft = "machine"
+
+[msg.661cae709add5ad2]
+src_one = "{n} item · {hidden} hidden"
+src_other = "{n} items · {hidden} hidden"
+tgt_one = "{n} Element · {hidden} versteckt"
+tgt_other = "{n} Elemente · {hidden} versteckt"
 draft = "machine"
 
 [msg.6667422397f636b0]
@@ -3250,6 +3614,12 @@ draft = "machine"
 [msg.6727b142b92c6fd1]
 src = "Keep alive"
 tgt = "Keep-Alive"
+draft = "machine"
+
+[msg.67474b3eee91168e]
+ctx = "commander"
+src = "Reconnect"
+tgt = "Neu verbinden"
 draft = "machine"
 
 [msg.674e73336184e28c]
@@ -3288,6 +3658,17 @@ src = "Remote screen, opened in the system VNC viewer."
 tgt = "Remote-Bildschirm, im VNC-Viewer des Systems geöffnet."
 draft = "machine"
 
+[msg.67c66af7a13c0b9e]
+src = "Apply to the rest (A); on PROD each overwrite is still asked"
+tgt = "Auf die übrigen anwenden (A); in PROD wird jedes Überschreiben weiterhin einzeln gefragt"
+draft = "machine"
+
+[msg.67f2382f79255ecf]
+ctx = "edit state"
+src = "copying from the server…"
+tgt = "wird vom Server kopiert…"
+draft = "machine"
+
 [msg.682fc4a150771b81]
 src = "serial port: {e}"
 tgt = "Serieller Port: {e}"
@@ -3303,9 +3684,20 @@ src = "log file name: {e}"
 tgt = "Log-Dateiname: {e}"
 draft = "machine"
 
+[msg.687f9ca9ffe8eb2b]
+ctx = "commander transfers"
+src = "skipped: {why}"
+tgt = "übersprungen: {why}"
+draft = "machine"
+
 [msg.693d8ecab7c830b3]
 src = "Passwords are never imported."
 tgt = "Passwörter werden nie importiert."
+draft = "machine"
+
+[msg.69a57d0e9a92a3f3]
+src = "size verified (no checksum: {why})"
+tgt = "Größe geprüft (keine Prüfsumme: {why})"
 draft = "machine"
 
 [msg.69c2d08b58d34041]
@@ -3330,6 +3722,11 @@ src = "template workspace new"
 tgt = "Vorlage, Workspace, neu"
 draft = "machine"
 
+[msg.6a2854443c0e18f3]
+src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
+tgt = "Tastatur: Eingabemethode — Passwörter brauchen ein lateinisches Layout. Nichts wurde gespeichert: Wechseln Sie zu einem lateinischen Layout und geben Sie es erneut ein."
+draft = "machine"
+
 [msg.6a57a56be0b88596]
 src = "Change password…"
 tgt = "Passwort ändern…"
@@ -3349,6 +3746,11 @@ draft = "machine"
 [msg.6a65fcd0f0408370]
 src = "Settings"
 tgt = "Einstellungen"
+draft = "machine"
+
+[msg.6a787cc66e80b228]
+src = "via tab {title}"
+tgt = "über Tab {title}"
 draft = "machine"
 
 [msg.6a8167674955faa7]
@@ -3372,6 +3774,11 @@ src = "Close MyXterm ({env})?"
 tgt = "MyXterm schließen ({env})?"
 draft = "machine"
 
+[msg.6b44dc1f319459ed]
+src = "the folder for edited copies belongs to another user; MyXterm doesn't use it"
+tgt = "der Ordner für bearbeitete Kopien gehört einem anderen Benutzer; MyXterm verwendet ihn nicht"
+draft = "machine"
+
 [msg.6bc4699a95f1031d]
 src = "Advanced SSH"
 tgt = "Erweitertes SSH"
@@ -3380,6 +3787,13 @@ draft = "machine"
 [msg.6c0fbe845bebeb5a]
 src = "Remote desktop (Windows, xrdp, GNOME): in a MyXterm tab or the system RDP client, as set in “Open in” below."
 tgt = "Remote-Desktop (Windows, xrdp, GNOME): in einem MyXterm-Tab oder im RDP-Client des Systems, wie unten bei „Öffnen in“ festgelegt."
+draft = "machine"
+
+[msg.6c1e29aadd44e6f0]
+src_one = "{n} log setting pointed outside the app's log folder: reset to it."
+src_other = "{n} log settings pointed outside the app's log folder: reset to it."
+tgt_one = "{n} Log-Einstellung zeigte außerhalb des Log-Ordners der App: darauf zurückgesetzt."
+tgt_other = "{n} Log-Einstellungen zeigten außerhalb des Log-Ordners der App: darauf zurückgesetzt."
 draft = "machine"
 
 [msg.6c271e2ad0c4a1a6]
@@ -3395,6 +3809,13 @@ draft = "machine"
 [msg.6c77ae64fa728411]
 src = "Enter: sign in · Esc: cancel this connection"
 tgt = "Enter: anmelden · Esc: diese Verbindung abbrechen"
+draft = "machine"
+
+[msg.6ce1e38a3f656c78]
+src_one = "{n} item ({size})"
+src_other = "{n} items ({size})"
+tgt_one = "{n} Element ({size})"
+tgt_other = "{n} Elemente ({size})"
 draft = "machine"
 
 [msg.6d56ad74ad2a2dab]
@@ -3474,6 +3895,12 @@ src = "This tab is not connected"
 tgt = "Dieser Tab ist nicht verbunden"
 draft = "machine"
 
+[msg.7134827b9a417396]
+ctx = "commander card"
+src = "folders"
+tgt = "Ordner"
+draft = "machine"
+
 [msg.715b852f97684339]
 ctx = "hosts page group"
 src = "Favorites"
@@ -3548,6 +3975,11 @@ src = "New local terminal"
 tgt = "Neues lokales Terminal"
 draft = "machine"
 
+[msg.73aeaec24b584428]
+src = "{names} and {more} more"
+tgt = "{names} und {more} weitere"
+draft = "machine"
+
 [msg.73b40e2e372e43cc]
 src = "Enter: close this tab"
 tgt = "Enter: diesen Tab schließen"
@@ -3586,10 +4018,20 @@ src = "No saved credentials yet"
 tgt = "Noch keine gespeicherten Zugangsdaten"
 draft = "machine"
 
+[msg.74c7900a9cc057aa]
+src = "Caps Lock is on"
+tgt = "Die Feststelltaste ist aktiv"
+draft = "machine"
+
 [msg.74dd3d5027c85b1f]
 ctx = "password sheet"
 src = "Saving…"
 tgt = "Wird gespeichert…"
+draft = "machine"
+
+[msg.752e8c2ac61b7973]
+src = "They open as tabs without connecting; press Connect in each, or Connect all."
+tgt = "Sie öffnen sich als Tabs ohne Verbindung; in jedem „Verbinden“ drücken oder „Alle verbinden“."
 draft = "machine"
 
 [msg.75a4bf350c575a29]
@@ -3617,6 +4059,11 @@ draft = "machine"
 ctx = "program card"
 src = "Owner"
 tgt = "Eigentümer"
+draft = "machine"
+
+[msg.75ea69e8b8739ede]
+src = "Move {what}"
+tgt = "{what} verschieben"
 draft = "machine"
 
 [msg.76017a1c8076df18]
@@ -3678,6 +4125,17 @@ src = 'Forwarded by the tab "{tab}"'
 tgt = "Weitergeleitet vom Tab „{tab}“"
 draft = "machine"
 
+[msg.7768700a059a210a]
+src = "Each file is written to a temporary name, verified, then moved into place; existing files are asked about."
+tgt = "Jede Datei wird unter einem temporären Namen geschrieben, geprüft und dann an ihren Platz verschoben; bei vorhandenen Dateien wird nachgefragt."
+draft = "machine"
+
+[msg.7791029b2f5c09f8]
+ctx = "open all notes"
+src = "{all}."
+tgt = "{all}."
+draft = "machine"
+
 [msg.7797cca602231b1b]
 src = "use {key}"
 tgt = "{key} verwenden"
@@ -3706,6 +4164,11 @@ draft = "machine"
 [msg.787860ec4a9975da]
 src = "home folder"
 tgt = "Home-Ordner"
+draft = "machine"
+
+[msg.7883847f997d3085]
+src = "{source} import: nothing new to save ({dup} already saved, {skipped} skipped)."
+tgt = "{source}-Import: nichts Neues zu speichern ({dup} bereits gespeichert, {skipped} übersprungen)."
 draft = "machine"
 
 [msg.78a0e84e3c58bf59]
@@ -3758,6 +4221,18 @@ draft = "machine"
 [msg.7aa16176a274a61a]
 src = "Needs a split terminal tab (two panes or more)"
 tgt = "Braucht einen geteilten Terminal-Tab (zwei Bereiche oder mehr)"
+draft = "machine"
+
+[msg.7ac8059d4133d53c]
+ctx = "modified column"
+src = "{n} h"
+tgt = "{n} Std."
+draft = "machine"
+
+[msg.7ac8099d4133dc08]
+ctx = "modified column"
+src = "{n} d"
+tgt = "{n} T."
 draft = "machine"
 
 [msg.7ac860a4673608aa]
@@ -3832,6 +4307,19 @@ src = "RDP client"
 tgt = "RDP-Client"
 draft = "machine"
 
+[msg.7d28245e84d09879]
+src = "Too large to edit here (over {mib} MiB): download it instead"
+tgt = "Zu groß zum Bearbeiten hier (über {mib} MiB): stattdessen herunterladen"
+draft = "machine"
+
+[msg.7d3cab6b85a98c36]
+ctx = "import result"
+src_one = "{n} session added"
+src_other = "{n} sessions added"
+tgt_one = "{n} Session hinzugefügt"
+tgt_other = "{n} Sessions hinzugefügt"
+draft = "machine"
+
 [msg.7d6459f35f281129]
 ctx = "tab menu"
 src = "Edit session…"
@@ -3875,6 +4363,16 @@ src = "Fingerprint"
 tgt = "Fingerprint"
 draft = "machine"
 
+[msg.7e064096c95d047e]
+src = "Enter runs the selected button · Tab or arrows choose · Esc cancels."
+tgt = "Enter führt die gewählte Schaltfläche aus · Tab oder Pfeiltasten wählen · Esc bricht ab."
+draft = "machine"
+
+[msg.7e4436cf99008017]
+src = "You can restore them from the Trash."
+tgt = "Sie können sie aus dem Papierkorb wiederherstellen."
+draft = "machine"
+
 [msg.7e5e31bb69261597]
 ctx = "form hint"
 src = " save   "
@@ -3892,9 +4390,28 @@ src = "System"
 tgt = "System"
 draft = "machine"
 
+[msg.7fb39dc05576645a]
+ctx = "short month"
+src = "Aug"
+tgt = "Aug."
+draft = "machine"
+
+[msg.7fbd78c0557e7a00]
+ctx = "short month"
+src = "Apr"
+tgt = "Apr."
+draft = "machine"
+
 [msg.7fd62d257a618d66]
 src = "{reason}. The built-in engine can't validate this host's key yet; the system ssh may."
 tgt = "{reason}. Die eingebaute Engine kann den Schlüssel dieses Hosts noch nicht prüfen; das System-ssh eventuell schon."
+draft = "machine"
+
+[msg.7feb40f7e1f9ce7d]
+src_one = "{n} skipped ({kinds}): these session types aren't imported yet."
+src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
+tgt_one = "{n} übersprungen ({kinds}): Diese Session-Typen werden noch nicht importiert."
+tgt_other = "{n} übersprungen ({kinds}): Diese Session-Typen werden noch nicht importiert."
 draft = "machine"
 
 [msg.8015100ac86ee391]
@@ -3938,14 +4455,37 @@ src = "Save as template"
 tgt = "Als Vorlage speichern"
 draft = "machine"
 
+[msg.81f31db5aa10a8ee]
+src = "Files isn't connected; reconnect, then press Upload again (the copy is kept)"
+tgt = "Dateien ist nicht verbunden; neu verbinden, dann erneut „Hochladen“ drücken (die Kopie bleibt erhalten)"
+draft = "machine"
+
 [msg.826c95394411eb85]
 src = "empty = 3128"
 tgt = "leer = 3128"
 draft = "machine"
 
+[msg.8277a18b3f4ae009]
+ctx = "commander"
+src = "Loading…"
+tgt = "Wird geladen…"
+draft = "machine"
+
 [msg.82785e9ff46a58a6]
 src = "More commands"
 tgt = "Weitere Befehle"
+draft = "machine"
+
+[msg.82de40910e69d1bb]
+ctx = "keyboard hint"
+src = "not a Latin layout"
+tgt = "kein lateinisches Layout"
+draft = "machine"
+
+[msg.82f3cc839b636c61]
+ctx = "commander bar"
+src = "Mark"
+tgt = "Markieren"
 draft = "machine"
 
 [msg.831682cf6fd4fd77]
@@ -3968,6 +4508,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Files and forwards ›"
 tgt = "Dateien und Weiterleitungen ›"
+draft = "machine"
+
+[msg.8451bbd6a3cfe392]
+src = "Import PuTTY sessions (.reg or sessions folder)"
+tgt = "PuTTY-Sessions importieren (.reg oder Sessions-Ordner)"
 draft = "machine"
 
 [msg.845410d96412d58e]
@@ -4034,6 +4579,17 @@ src = "font, size, zoom, bigger, smaller, text size, points"
 tgt = "Schrift, Größe, Zoom, größer, kleiner, Textgröße, Punkt"
 draft = "machine"
 
+[msg.86a4bd2223e21473]
+src = "SHA-256 verified"
+tgt = "SHA-256 geprüft"
+draft = "machine"
+
+[msg.86db96afcb4ff3c2]
+ctx = "commander bar"
+src = "New folder"
+tgt = "Neuer Ordner"
+draft = "machine"
+
 [msg.872366c98dfdcbf8]
 src = "Not used: {why}. Still using {saved}."
 tgt = "Nicht verwendet: {why}. Weiter in Verwendung: {saved}."
@@ -4063,6 +4619,12 @@ src = "Save"
 tgt = "Speichern"
 draft = "machine"
 
+[msg.88aa26d727b19fd4]
+ctx = "commander transfers"
+src = "cancelled"
+tgt = "abgebrochen"
+draft = "machine"
+
 [msg.88ac32af1cb2645b]
 ctx = "menu title"
 src = "Help"
@@ -4073,6 +4635,11 @@ draft = "machine"
 ctx = "version info"
 src = "Copied"
 tgt = "Kopiert"
+draft = "machine"
+
+[msg.8916a9a8a0e46cd0]
+src = "The connection isn't ready."
+tgt = "Die Verbindung ist nicht bereit."
 draft = "machine"
 
 [msg.897fcc83af3287b0]
@@ -4096,6 +4663,11 @@ draft = "machine"
 [msg.8a9bdd25996e95b0]
 src = "serial port can't contain control characters"
 tgt = "Der serielle Port darf keine Steuerzeichen enthalten"
+draft = "machine"
+
+[msg.8ac8ef5105795a3f]
+src = "Disconnected: reconnect the terminal to use Files again."
+tgt = "Getrennt: Verbinden Sie das Terminal neu, um Dateien wieder zu nutzen."
 draft = "machine"
 
 [msg.8b13abe1fef4851a]
@@ -4183,6 +4755,11 @@ draft = "machine"
 [msg.8e3ed8a2071698d3]
 src = "Go to terminal folder (this server doesn't show where the terminal is: see docs/user/OSC7.md)"
 tgt = "Zum Terminalordner wechseln (dieser Server zeigt nicht, wo sich das Terminal befindet: siehe docs/user/OSC7.md)"
+draft = "machine"
+
+[msg.8ea3959eaa161e70]
+src = "{name} is a file. F5 copies it to this computer."
+tgt = "{name} ist eine Datei. F5 kopiert sie auf diesen Computer."
 draft = "machine"
 
 [msg.8ebc5dfa6ecf3387]
@@ -4292,6 +4869,11 @@ src = "Refresh"
 tgt = "Aktualisieren"
 draft = "machine"
 
+[msg.931fb36285f6fcad]
+src = "Only the first {max} items are shown."
+tgt = "Es werden nur die ersten {max} Elemente angezeigt."
+draft = "machine"
+
 [msg.934c9369ac86edbf]
 src = "Select a file to edit"
 tgt = "Datei zum Bearbeiten wählen"
@@ -4329,6 +4911,14 @@ src = "log, lock, audit, compliance, failure, block"
 tgt = "Log, sperren, Audit, Compliance, Fehler, blockieren"
 draft = "machine"
 
+[msg.94293a20e528b1bc]
+ctx = "restore bar"
+src_one = "{n} missing a session"
+src_other = "{n} missing a session"
+tgt_one = "{n} ohne Session"
+tgt_other = "{n} ohne Session"
+draft = "machine"
+
 [msg.944f281fb8700e7d]
 ctx = "tab menu"
 src = "Reopen closed tab"
@@ -4345,6 +4935,12 @@ draft = "machine"
 [msg.948e80b18cced55c]
 src = "Copied the ssh command for {host}"
 tgt = "ssh-Befehl für {host} kopiert"
+draft = "machine"
+
+[msg.949836f95c642b97]
+ctx = "commander card"
+src = "From {from}"
+tgt = "Von {from}"
 draft = "machine"
 
 [msg.94a67fbb6cefb1f4]
@@ -4372,6 +4968,12 @@ draft = "machine"
 [msg.951d9e08caf1def1]
 src = "app setting   (e.g. {example})"
 tgt = "App-Einstellung   (z. B. {example})"
+draft = "machine"
+
+[msg.953c2c83a604894d]
+ctx = "commander bar"
+src = "Move"
+tgt = "Verschieben"
 draft = "machine"
 
 [msg.9547c78ce5d3edeb]
@@ -4443,6 +5045,13 @@ src = "Program: {path}"
 tgt = "Programm: {path}"
 draft = "machine"
 
+[msg.977afe70ced942d5]
+src_one = "{n} saved password(s) were not imported: add them as credentials."
+src_other = "{n} saved password(s) were not imported: add them as credentials."
+tgt_one = "{n} gespeichertes Passwort wurde nicht importiert: als Zugangsdaten hinzufügen."
+tgt_other = "{n} gespeicherte Passwörter wurden nicht importiert: als Zugangsdaten hinzufügen."
+draft = "machine"
+
 [msg.97bfcf836b9e8bba]
 src = "Folders can't be edited: select a file"
 tgt = "Ordner können nicht bearbeitet werden: Wählen Sie eine Datei"
@@ -4499,6 +5108,12 @@ draft = "machine"
 [msg.98f04b84fbc160c9]
 src = "“{name}” isn't a valid folder name (no “/”, “.” or “..”)"
 tgt = "„{name}“ ist kein gültiger Ordnername (kein „/“, „.“ oder „..“)"
+draft = "machine"
+
+[msg.99061bc0639df674]
+ctx = "short month"
+src = "Feb"
+tgt = "Feb."
 draft = "machine"
 
 [msg.991937d094248f52]
@@ -4606,6 +5221,17 @@ src = "Settings"
 tgt = "Einstellungen"
 draft = "machine"
 
+[msg.9c662f2e60b1d3aa]
+src = "{shown}; and {more} more"
+tgt = "{shown}; und {more} weitere"
+draft = "machine"
+
+[msg.9cfef189aaeb4f8b]
+ctx = "edit state"
+src = "changed, not uploaded"
+tgt = "geändert, nicht hochgeladen"
+draft = "machine"
+
 [msg.9d09587ca24255ce]
 src = "Keep the existing file"
 tgt = "Bestehende Datei behalten"
@@ -4706,6 +5332,18 @@ src = """Can't open "{name}": {why}"""
 tgt = "„{name}“ kann nicht geöffnet werden: {why}"
 draft = "machine"
 
+[msg.9fce18ac99c19706]
+src_one = "{n} tab not connected"
+src_other = "{n} tabs not connected"
+tgt_one = "{n} Tab nicht verbunden"
+tgt_other = "{n} Tabs nicht verbunden"
+draft = "machine"
+
+[msg.9fec45bd7b8e179e]
+src = "the folder for edited copies is a file; remove it and try again"
+tgt = "der Ordner für bearbeitete Kopien ist eine Datei; entfernen Sie sie und versuchen Sie es erneut"
+draft = "machine"
+
 [msg.a003df5e461587e6]
 ctx = "delete sheet"
 src = "Delete"
@@ -4769,6 +5407,11 @@ draft = "machine"
 ctx = "hosts first run tile"
 src = "Local terminal"
 tgt = "Lokales Terminal"
+draft = "machine"
+
+[msg.a217a75e8f8e0848]
+src = "size verified"
+tgt = "Größe geprüft"
 draft = "machine"
 
 [msg.a259411ac35a3a4c]
@@ -4890,6 +5533,14 @@ src_one = "New workspace from “{name}”: {n} tab added, not connected. Save w
 src_other = "New workspace from “{name}”: {n} tabs added, not connected. Save workspace to keep it."
 tgt_one = "Neuer Workspace aus „{name}“: {n} Tab hinzugefügt, nicht verbunden. „Workspace speichern“ zum Behalten."
 tgt_other = "Neuer Workspace aus „{name}“: {n} Tabs hinzugefügt, nicht verbunden. „Workspace speichern“ zum Behalten."
+draft = "machine"
+
+[msg.a5c0cdb3053f3106]
+ctx = "drag chip"
+src_one = "{n} item"
+src_other = "{n} items"
+tgt_one = "{n} Element"
+tgt_other = "{n} Elemente"
 draft = "machine"
 
 [msg.a5f5abdcc47c367a]
@@ -5037,6 +5688,17 @@ src = "No open tab matches."
 tgt = "Kein offener Tab passt."
 draft = "machine"
 
+[msg.aad96407a9fc108c]
+src = "The Commander uses the same connection, so you won't be asked again."
+tgt = "Der Commander nutzt dieselbe Verbindung, daher werden Sie nicht erneut gefragt."
+draft = "machine"
+
+[msg.ab3256c06e2659c9]
+ctx = "short month"
+src = "Dec"
+tgt = "Dez."
+draft = "machine"
+
 [msg.ab6af5fe5ab3e3c5]
 src = "New session"
 tgt = "Neue Session"
@@ -5073,6 +5735,11 @@ src = "{items} · {hidden} hidden"
 tgt = "{items} · {hidden} versteckt"
 draft = "machine"
 
+[msg.acab4d80cd93b2c6]
+src = "Move {what} to the Trash"
+tgt = "{what} in den Papierkorb verschieben"
+draft = "machine"
+
 [msg.acb1c346df73e995]
 src = "New file"
 tgt = "Neue Datei"
@@ -5082,6 +5749,11 @@ draft = "machine"
 ctx = "credential form"
 src = "Secret"
 tgt = "Geheimnis"
+draft = "machine"
+
+[msg.accbcb9367bb7ba8]
+src = "not uploaded: {why}"
+tgt = "nicht hochgeladen: {why}"
 draft = "machine"
 
 [msg.ace4a6f9aaf3ea30]
@@ -5124,6 +5796,11 @@ src = "Duplicate tab"
 tgt = "Tab duplizieren"
 draft = "machine"
 
+[msg.ad90cdefa7a73231]
+src = "“{name}” ({size})"
+tgt = "„{name}“ ({size})"
+draft = "machine"
+
 [msg.ad9cd411c1ad100e]
 src = "Session name"
 tgt = "Session-Name"
@@ -5164,6 +5841,11 @@ src = "proxy command: type the program and its arguments"
 tgt = "Proxy-Befehl: Programm und seine Argumente eingeben"
 draft = "machine"
 
+[msg.aebd37404dd42113]
+src = "{max} files are being edited on this connection; stop tracking one first"
+tgt = "Auf dieser Verbindung werden {max} Dateien bearbeitet; beenden Sie zuerst die Überwachung einer Datei"
+draft = "machine"
+
 [msg.af12c2dbc6b51102]
 src_one = "used by {n} session"
 src_other = "used by {n} sessions"
@@ -5171,11 +5853,24 @@ tgt_one = "von {n} Session verwendet"
 tgt_other = "von {n} Sessions verwendet"
 draft = "machine"
 
+[msg.af36e4149d9dfdfe]
+src = "Files isn't connected"
+tgt = "Dateien ist nicht verbunden"
+draft = "machine"
+
 [msg.af376b7fa04aa2e4]
 src_one = "Saved workspace “{name}” ({n} tab)."
 src_other = "Saved workspace “{name}” ({n} tabs)."
 tgt_one = "Workspace „{name}“ gespeichert ({n} Tab)."
 tgt_other = "Workspace „{name}“ gespeichert ({n} Tabs)."
+draft = "machine"
+
+[msg.afa78d64bd4a095d]
+ctx = "import summary"
+src_one = "{n} new session"
+src_other = "{n} new sessions"
+tgt_one = "{n} neue Session"
+tgt_other = "{n} neue Sessions"
 draft = "machine"
 
 [msg.afba8f7736ba4a2f]
@@ -5249,6 +5944,11 @@ draft = "machine"
 [msg.b1e2739fee8ee37e]
 src = "port must be 1–65535"
 tgt = "Port muss 1–65535 sein"
+draft = "machine"
+
+[msg.b23c83abb9a299ec]
+src = "Paused: “{name}” ended while signing in. The other tabs wait so a wrong password isn't tried on each."
+tgt = "Pausiert: „{name}“ wurde beim Anmelden beendet. Die übrigen Tabs warten, damit ein falsches Passwort nicht bei jedem versucht wird."
 draft = "machine"
 
 [msg.b254017df3cf6c22]
@@ -5343,6 +6043,12 @@ src = "Left"
 tgt = "Links"
 draft = "machine"
 
+[msg.b45365485b858dd7]
+ctx = "commander path bar"
+src = "New folder"
+tgt = "Neuer Ordner"
+draft = "machine"
+
 [msg.b459532412833f06]
 src = "Unpinned, it takes no space; ☰ in the tab bar shows it."
 tgt = "Gelöst belegt sie keinen Platz; ☰ in der Tab-Leiste zeigt sie."
@@ -5395,9 +6101,22 @@ src = "Files"
 tgt = "Dateien"
 draft = "machine"
 
+[msg.b5a354a558af69da]
+src = "{size} + folders"
+tgt = "{size} + Ordner"
+draft = "machine"
+
 [msg.b5ff6bea9d38baaa]
 src = "XQuartz is for macOS"
 tgt = "XQuartz gibt es für macOS"
+draft = "machine"
+
+[msg.b625b162ec6433be]
+ctx = "import result"
+src_one = "{n} unsupported setting not applied"
+src_other = "{n} unsupported settings not applied"
+tgt_one = "{n} nicht unterstützte Einstellung nicht angewendet"
+tgt_other = "{n} nicht unterstützte Einstellungen nicht angewendet"
 draft = "machine"
 
 [msg.b6cc5dc2409d7d02]
@@ -5446,6 +6165,17 @@ draft = "machine"
 [msg.b86be2e70d84eda8]
 src = "{full} holds more than {max} items; delete it from the terminal instead."
 tgt = "{full} enthält mehr als {max} Elemente; löschen Sie es stattdessen im Terminal."
+draft = "machine"
+
+[msg.b8b0e8e70bcd2a73]
+src = "Upload or download single files by path in the Files panel. The terminal is not affected."
+tgt = "Laden Sie einzelne Dateien per Pfad im Dateibereich hoch oder herunter. Das Terminal ist nicht betroffen."
+draft = "machine"
+
+[msg.b8b2f9321aa9582d]
+ctx = "commander"
+src = "Permission denied"
+tgt = "Zugriff verweigert"
 draft = "machine"
 
 [msg.b8c14a1ff5d84a94]
@@ -5579,9 +6309,21 @@ src = "Pane"
 tgt = "Bereich"
 draft = "machine"
 
+[msg.bce6aa2f7f71088d]
+ctx = "edit state"
+src = "not changed"
+tgt = "unverändert"
+draft = "machine"
+
 [msg.bd164dea2b18f9f0]
 src = "environment: at most {max} characters"
 tgt = "Umgebung: höchstens {max} Zeichen"
+draft = "machine"
+
+[msg.bd19d259c853894a]
+ctx = "commander transfers"
+src = "Cancel transfer"
+tgt = "Übertragung abbrechen"
 draft = "machine"
 
 [msg.bd264aa98ee4dbbb]
@@ -5590,9 +6332,27 @@ src = "or press"
 tgt = "oder drücken"
 draft = "machine"
 
+[msg.bd4393c07897f8cc]
+ctx = "short month"
+src = "Jun"
+tgt = "Juni"
+draft = "machine"
+
+[msg.bd4395c07897fc32]
+ctx = "short month"
+src = "Jul"
+tgt = "Juli"
+draft = "machine"
+
 [msg.bd5f11ef1e7b6919]
 src = "Drop files here to upload them."
 tgt = "Dateien hier ablegen, um sie hochzuladen."
+draft = "machine"
+
+[msg.bd6c93c078bafde0]
+ctx = "short month"
+src = "Jan"
+tgt = "Jan."
 draft = "machine"
 
 [msg.bd92f936315c8654]
@@ -5609,6 +6369,12 @@ draft = "machine"
 [msg.be601466538ab641]
 src = "Off: your system ssh (reads ~/.ssh/config, asks for passwords in the terminal)."
 tgt = "Aus: Ihr System-ssh (liest ~/.ssh/config, fragt im Terminal nach Passwörtern)."
+draft = "machine"
+
+[msg.be9206293e2c2274]
+ctx = "modified column"
+src = "{month} {day}"
+tgt = "{day}. {month}"
 draft = "machine"
 
 [msg.be9c8850d606d25d]
@@ -5674,6 +6440,11 @@ draft = "machine"
 [msg.bff9d3ebcdc292bb]
 src = "e.g. *.lab.example, 192.0.2.*  (empty = any host)"
 tgt = "z. B. *.lab.example, 192.0.2.*  (leer = jeder Host)"
+draft = "machine"
+
+[msg.bffe4bbc77d7a425]
+src = "Not applied: {list}."
+tgt = "Nicht angewendet: {list}."
 draft = "machine"
 
 [msg.c0538138e9699d74]
@@ -5768,10 +6539,21 @@ src = "Create it again"
 tgt = "Neu anlegen"
 draft = "machine"
 
+[msg.c2dd4737d6f5c386]
+src = "“{name}” isn't a valid folder name"
+tgt = "„{name}“ ist kein gültiger Ordnername"
+draft = "machine"
+
 [msg.c30042ccb0e68ccb]
 ctx = "drag chip"
 src = "{folders}, {sessions}"
 tgt = "{folders}, {sessions}"
+draft = "machine"
+
+[msg.c3371659471a3440]
+ctx = "commander card"
+src = "Move"
+tgt = "Verschieben"
 draft = "machine"
 
 [msg.c3460bb623508983]
@@ -5779,10 +6561,28 @@ src = "Open Updates"
 tgt = "Updates öffnen"
 draft = "machine"
 
+[msg.c35263d388362d2b]
+src_one = "{n} was already open"
+src_other = "{n} were already open"
+tgt_one = "{n} war bereits geöffnet"
+tgt_other = "{n} waren bereits geöffnet"
+draft = "machine"
+
 [msg.c37e15063f5fca58]
 ctx = "window control"
 src = "Minimize"
 tgt = "Minimieren"
+draft = "machine"
+
+[msg.c3a6c9f41b6070b4]
+ctx = "modified column"
+src = "now"
+tgt = "jetzt"
+draft = "machine"
+
+[msg.c3b894d3754a74e7]
+src = "Couldn't read {path}: {e}"
+tgt = "{path} konnte nicht gelesen werden: {e}"
 draft = "machine"
 
 [msg.c3c73a22a4e617a6]
@@ -5820,6 +6620,11 @@ draft = "machine"
 [msg.c5105273bf74f5a0]
 src = "App setting (on)"
 tgt = "App-Einstellung (an)"
+draft = "machine"
+
+[msg.c5168ad8dc2fdf00]
+src = "the connection ended"
+tgt = "die Verbindung wurde beendet"
 draft = "machine"
 
 [msg.c51bc8c6d9742e90]
@@ -6038,6 +6843,11 @@ src = "Deleted."
 tgt = "Gelöscht."
 draft = "machine"
 
+[msg.cb294280e3aeb408]
+src = "the credential “{label}” couldn't be read: {e}"
+tgt = "die Zugangsdaten „{label}“ konnten nicht gelesen werden: {e}"
+draft = "machine"
+
 [msg.cbb8d55834fd1af1]
 src = "{name}: {detail}"
 tgt = "{name}: {detail}"
@@ -6059,6 +6869,11 @@ draft = "machine"
 ctx = "transfers header"
 src = "TRANSFERS"
 tgt = "ÜBERTRAGUNGEN"
+draft = "machine"
+
+[msg.cc20fe5a686cd12c]
+src = "Import {n}"
+tgt = "{n} importieren"
 draft = "machine"
 
 [msg.cc58faf21c842322]
@@ -6167,6 +6982,18 @@ src = "Press again: delete them"
 tgt = "Erneut drücken: löschen"
 draft = "machine"
 
+[msg.d090f9afb9151be8]
+src = "{check} · copied, source kept ({why})"
+tgt = "{check} · kopiert, Quelle behalten ({why})"
+draft = "machine"
+
+[msg.d0a28930b4c79981]
+src_one = "{n} is PROD: it opens without connecting; press Connect in each."
+src_other = "{n} are PROD: they open without connecting; press Connect in each."
+tgt_one = "{n} ist PROD: Er öffnet ohne Verbindung; in jedem „Verbinden“ drücken."
+tgt_other = "{n} sind PROD: Sie öffnen ohne Verbindung; in jedem „Verbinden“ drücken."
+draft = "machine"
+
 [msg.d0ad0ff11a7cba93]
 src = "Remote infrastructure workstation for macOS, Windows and Linux"
 tgt = "Workstation für Remote-Infrastruktur unter macOS, Windows und Linux"
@@ -6180,6 +7007,12 @@ draft = "machine"
 [msg.d0f9fab3a8aba5ff]
 src = "Run this program for {manager}?"
 tgt = "Dieses Programm für {manager} ausführen?"
+draft = "machine"
+
+[msg.d11db99b3261a17b]
+ctx = "commander bar"
+src = "Delete"
+tgt = "Löschen"
 draft = "machine"
 
 [msg.d12b58ce71229f28]
@@ -6251,6 +7084,11 @@ src = "Host key changed: not connecting"
 tgt = "Host-Key geändert: keine Verbindung"
 draft = "machine"
 
+[msg.d3b1da729cc5458c]
+src = "That link doesn't lead to a folder."
+tgt = "Dieser Link führt nicht zu einem Ordner."
+draft = "machine"
+
 [msg.d3c2677296598103]
 src = "FROM THE SERVER · NOT VERIFIED"
 tgt = "VOM SERVER · NICHT GEPRÜFT"
@@ -6281,6 +7119,13 @@ draft = "machine"
 [msg.d470a0d01214401d]
 src = "Credential “{label}” of session “{session}”."
 tgt = "Zugangsdaten „{label}“ der Session „{session}“."
+draft = "machine"
+
+[msg.d47834d4f7a0598d]
+src_one = "{n} ended tab connects again"
+src_other = "{n} ended tabs connect again"
+tgt_one = "{n} beendeter Tab verbindet sich erneut"
+tgt_other = "{n} beendete Tabs verbinden sich erneut"
 draft = "machine"
 
 [msg.d47e678e78076fe3]
@@ -6329,6 +7174,12 @@ draft = "machine"
 [msg.d6589155340f22ae]
 src = "Forget TLS record…"
 tgt = "TLS-Eintrag vergessen…"
+draft = "machine"
+
+[msg.d69d16c086c5b213]
+ctx = "short month"
+src = "Oct"
+tgt = "Okt."
 draft = "machine"
 
 [msg.d69d5e1648e5ee18]
@@ -6473,6 +7324,11 @@ tgt_one = "Sie führt {n} Tab auf. Offene Tabs bleiben offen; keine Session wird
 tgt_other = "Sie führt {n} Tabs auf. Offene Tabs bleiben offen; keine Session wird gelöscht."
 draft = "machine"
 
+[msg.dabafd4fa459e4a2]
+src = "not connected to the same server as when it was opened; the copy is kept"
+tgt = "nicht mit demselben Server verbunden wie beim Öffnen; die Kopie bleibt erhalten"
+draft = "machine"
+
 [msg.dacd11d76cd199bd]
 src = "e.g. Lab admin, Core switches (RADIUS)"
 tgt = "z. B. Lab-Admin, Core-Switches (RADIUS)"
@@ -6540,6 +7396,12 @@ src = "Connect to it with Ctrl+Shift+K"
 tgt = "Mit Ctrl+Shift+K verbinden"
 draft = "machine"
 
+[msg.dcf63e20e68a00a1]
+ctx = "conflict card"
+src = "Keep both"
+tgt = "Beide behalten"
+draft = "machine"
+
 [msg.dd16f5b59a76e143]
 src = "sends a probe when idle"
 tgt = "sendet im Leerlauf eine Probe"
@@ -6554,6 +7416,12 @@ draft = "machine"
 [msg.dd5466910bdbdd09]
 src = "Option as Meta"
 tgt = "Option als Meta"
+draft = "machine"
+
+[msg.dd8d4fc08a37406a]
+ctx = "short month"
+src = "Nov"
+tgt = "Nov."
 draft = "machine"
 
 [msg.ddb10abf548242ba]
@@ -6582,6 +7450,11 @@ draft = "machine"
 [msg.de75a270fc6a3b63]
 src = "Overwrite theirs"
 tgt = "Fremde überschreiben"
+draft = "machine"
+
+[msg.dea4b63cdc4165bc]
+src = """On Windows, Files share the connection of built-in-engine tabs: tick "Built-in SSH engine" in this session's Advanced SSH settings. The terminal works as usual."""
+tgt = "Unter Windows nutzt Dateien die Verbindung von Tabs mit der eingebauten Engine: „Eingebaute SSH-Engine“ in den erweiterten SSH-Einstellungen dieser Session aktivieren. Das Terminal funktioniert wie gewohnt."
 draft = "machine"
 
 [msg.ded3501af748db4e]
@@ -6633,6 +7506,11 @@ src = '"{name}" is PROD: open it again, or press R in the pane, to reconnect.'
 tgt = "„{name}“ ist PROD: Zum Neuverbinden erneut öffnen oder R im Bereich drücken."
 draft = "machine"
 
+[msg.e02eb70b06c38d5b]
+src = "“{name}” no longer exists in your saved sessions"
+tgt = "„{name}“ existiert nicht mehr in Ihren gespeicherten Sessions"
+draft = "machine"
+
 [msg.e06d5709f09dd80c]
 src = "Changes a PROD session: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
 tgt = "Ändert eine PROD-Session: {changes}. Noch nichts ist gespeichert: „Speichern bestätigen“ (oder „Bestätigen & verbinden“) drücken, um es anzuwenden."
@@ -6656,6 +7534,11 @@ draft = "machine"
 [msg.e0fb748e91ec1daa]
 src = "File name"
 tgt = "Dateiname"
+draft = "machine"
+
+[msg.e1079c5642d89119]
+src = "If your keyring is asking to be unlocked, answer it."
+tgt = "Wenn Ihr Schlüsselbund zum Entsperren auffordert, beantworten Sie die Anfrage."
 draft = "machine"
 
 [msg.e129edd3378191c2]
@@ -6690,6 +7573,11 @@ src = "Quit MyXterm"
 tgt = "MyXterm beenden"
 draft = "machine"
 
+[msg.e1ec08ff3f978b55]
+src = "its tab was closed"
+tgt = "sein Tab wurde geschlossen"
+draft = "machine"
+
 [msg.e205091dfcd0ea7a]
 ctx = "identity strip"
 src = "Send saved password “{label}”"
@@ -6722,6 +7610,11 @@ src = "Raw logs have no timestamps: they keep the bytes exactly as received."
 tgt = "Rohe Logs haben keine Zeitstempel: Sie behalten die Bytes genau wie empfangen."
 draft = "machine"
 
+[msg.e286bd8c60e2f4db]
+src = "Apply to the rest of this folder and batch (A)"
+tgt = "Auf den Rest dieses Ordners und Stapels anwenden (A)"
+draft = "machine"
+
 [msg.e2c36a5558e8bf7b]
 src = "New SSH host"
 tgt = "Neuer SSH-Host"
@@ -6752,9 +7645,25 @@ src = "Open a terminal tab first."
 tgt = "Öffnen Sie zuerst einen Terminal-Tab."
 draft = "machine"
 
+[msg.e41ab2bffd6c113d]
+ctx = "short month"
+src = "Sep"
+tgt = "Sept."
+draft = "machine"
+
+[msg.e4453171288995b0]
+src = "{why}; the copy is kept"
+tgt = "{why}; die Kopie bleibt erhalten"
+draft = "machine"
+
 [msg.e44a8c4218d06787]
 src = "Change passphrase"
 tgt = "Passphrase ändern"
+draft = "machine"
+
+[msg.e44fef502cd4e972]
+src = "Couldn't import {path}: {e}"
+tgt = "{path} konnte nicht importiert werden: {e}"
 draft = "machine"
 
 [msg.e46416a147a6b779]
@@ -6795,6 +7704,11 @@ src = "Actual size"
 tgt = "Originalgröße"
 draft = "machine"
 
+[msg.e529e34b61574af3]
+src = "If macOS is showing a keychain dialog (it can open behind other windows), answer it."
+tgt = "Wenn macOS einen Schlüsselbund-Dialog anzeigt (er kann hinter anderen Fenstern erscheinen), beantworten Sie ihn."
+draft = "machine"
+
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "Kompression"
@@ -6803,6 +7717,11 @@ draft = "machine"
 [msg.e56b46b6ad408a1e]
 src = "Upload {name} to {path} on {host}"
 tgt = "{name} nach {path} auf {host} hochladen"
+draft = "machine"
+
+[msg.e59fcbaefcd4e323]
+src = "couldn't make a private folder for the copy: {e}"
+tgt = "für die Kopie konnte kein privater Ordner angelegt werden: {e}"
 draft = "machine"
 
 [msg.e5a6e7fa132eca48]
@@ -6830,10 +7749,25 @@ src = "Close “{name}”?"
 tgt = "„{name}“ schließen?"
 draft = "machine"
 
+[msg.e5ff41b6f96dad50]
+src = "Delete {what}"
+tgt = "{what} löschen"
+draft = "machine"
+
 [msg.e6160319a257cd6d]
 ctx = "session editor"
 src = "Off"
 tgt = "Aus"
+draft = "machine"
+
+[msg.e628f52aaf4e301a]
+src = "uploaded · {check}"
+tgt = "hochgeladen · {check}"
+draft = "machine"
+
+[msg.e63a84232838901b]
+src = "There's no private control-socket directory, so Files can't share the terminal's sign-in. The terminal works as usual."
+tgt = "Es gibt kein privates Verzeichnis für Control-Sockets, daher kann Dateien die Anmeldung des Terminals nicht mitnutzen. Das Terminal funktioniert wie gewohnt."
 draft = "machine"
 
 [msg.e653b6ffdbb40afe]
@@ -6935,6 +7869,11 @@ src = "“{name}” on {host} is not the file you opened any more"
 tgt = "„{name}“ auf {host} ist nicht mehr die Datei, die Sie geöffnet haben"
 draft = "machine"
 
+[msg.e894b5d2784b4c81]
+src = "The {store} hasn't answered after {secs} seconds. MyXterm keeps waiting and shows the result here; nothing is saved anywhere else."
+tgt = "{store} hat nach {secs} Sekunden nicht geantwortet. MyXterm wartet weiter und zeigt das Ergebnis hier an; sonst wird nirgendwo etwas gespeichert."
+draft = "machine"
+
 [msg.e8964fe1a75f7750]
 ctx = "tab title"
 src = "Workspaces"
@@ -6955,6 +7894,23 @@ draft = "machine"
 [msg.e8c283b2fc2491da]
 src = "Format"
 tgt = "Format"
+draft = "machine"
+
+[msg.e8c366c09149cd69]
+ctx = "short month"
+src = "Mar"
+tgt = "März"
+draft = "machine"
+
+[msg.e8c36bc09149d5e8]
+ctx = "short month"
+src = "May"
+tgt = "Mai"
+draft = "machine"
+
+[msg.e8d6097977355bb6]
+src = "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
+tgt = "Jede Quelldatei wird erst gelöscht, nachdem ihre Kopie am Ziel geprüft wurde; alles, was fehlschlägt, bleibt, wo es ist."
 draft = "machine"
 
 [msg.e8db6e22272fb720]
@@ -7063,6 +8019,19 @@ src = "Typing was paused while this host key is unconfirmed: nothing typed was s
 tgt = "Die Eingabe ist pausiert, solange dieser Host-Key unbestätigt ist: Nichts von dem Getippten wurde gesendet."
 draft = "machine"
 
+[msg.eb394b265e1b3ce4]
+ctx = "restore bar"
+src = "{summary} · {parts} stay manual"
+tgt = "{summary} · {parts} bleiben manuell"
+draft = "machine"
+
+[msg.eb586d3a2b381038]
+src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
+src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
+tgt_one = "{n} beendeter PROD-Tab wurde nicht neu verbunden: dort „Neu verbinden“ drücken"
+tgt_other = "{n} beendete PROD-Tabs wurden nicht neu verbunden: in jedem „Neu verbinden“ drücken"
+draft = "machine"
+
 [msg.ebb45dc7f14c4c50]
 src = "Reopens the tabs you had open, without connecting: each waits for Connect. Remembers open tabs, including unsaved hosts and folders, in last-session.toml; turning this off deletes it."
 tgt = "Öffnet die zuletzt offenen Tabs wieder, ohne zu verbinden: Jeder wartet auf „Verbinden“. Merkt sich offene Tabs, auch nicht gespeicherte Hosts und Ordner, in last-session.toml; beim Ausschalten wird sie gelöscht."
@@ -7119,6 +8088,11 @@ src = "Interface size"
 tgt = "Oberflächengröße"
 draft = "machine"
 
+[msg.ecaac839da182170]
+src = "Its tab was closed. The Commander never connects anywhere else on its own."
+tgt = "Sein Tab wurde geschlossen. Der Commander verbindet sich nie von selbst anderswohin."
+draft = "machine"
+
 [msg.ecb17d3b6e25a426]
 ctx = "keyboard hint after the keys"
 src = "connect"
@@ -7169,6 +8143,11 @@ draft = "machine"
 [msg.eef75acbfe1eb11b]
 src = "proxy.example or 192.0.2.1"
 tgt = "proxy.example oder 192.0.2.1"
+draft = "machine"
+
+[msg.ef27f8486197b513]
+src = "Move to Trash"
+tgt = "In den Papierkorb"
 draft = "machine"
 
 [msg.ef2c9dfc42485db4]
@@ -7251,6 +8230,11 @@ src = "Folder"
 tgt = "Ordner"
 draft = "machine"
 
+[msg.f2ec439da8bf5125]
+src = "{target} exists; not replaced unless you choose to"
+tgt = "{target} existiert bereits; wird nur ersetzt, wenn Sie es wählen"
+draft = "machine"
+
 [msg.f2ffda8a8b029796]
 src = "Timestamp each line"
 tgt = "Jede Zeile mit Zeitstempel versehen"
@@ -7281,6 +8265,11 @@ draft = "machine"
 ctx = "about row"
 src = "Updates"
 tgt = "Updates"
+draft = "machine"
+
+[msg.f39d1c69ad9429f6]
+src = "They connect a few at a time ({max} at once); a failed sign-in pauses the rest."
+tgt = "Sie verbinden sich nur wenige gleichzeitig ({max} auf einmal); eine fehlgeschlagene Anmeldung hält den Rest an."
 draft = "machine"
 
 [msg.f3d197d32017e586]
@@ -7388,6 +8377,20 @@ src = "SHA-1 key exchange (group14-sha1, group-exchange-sha1)"
 tgt = "SHA-1-Schlüsselaustausch (group14-sha1, group-exchange-sha1)"
 draft = "machine"
 
+[msg.f6ca81e1592cb296]
+ctx = "commander"
+src_one = "{n} hidden item"
+src_other = "{n} hidden items"
+tgt_one = "{n} verstecktes Element"
+tgt_other = "{n} versteckte Elemente"
+draft = "machine"
+
+[msg.f7365649ebaefe2f]
+ctx = "open all notes"
+src = "{a}; {b}"
+tgt = "{a}; {b}"
+draft = "machine"
+
 [msg.f73bcca094f18141]
 src = "{prod}No default: click a button, or Tab to one and press Enter. Trust and save adds the key to known_hosts; Trust once is for this connection only · Esc: cancel"
 tgt = "{prod}Keine Vorgabe: Schaltfläche klicken oder mit Tab dorthin und Enter drücken. „Vertrauen und speichern“ nimmt den Schlüssel in known_hosts auf; „Einmal vertrauen“ gilt nur für diese Verbindung · Esc: abbrechen"
@@ -7412,6 +8415,13 @@ draft = "machine"
 [msg.f75a017ba2bfb28f]
 src = "Permissions of {name} ({perms})"
 tgt = "Berechtigungen von {name} ({perms})"
+draft = "machine"
+
+[msg.f75ab310e1f29a0d]
+src_one = "Only the first {n} of {total} open at once."
+src_other = "Only the first {n} of {total} open at once."
+tgt_one = "Nur die ersten {n} von {total} werden gleichzeitig geöffnet."
+tgt_other = "Nur die ersten {n} von {total} werden gleichzeitig geöffnet."
 draft = "machine"
 
 [msg.f7657787ac9e35db]
@@ -7570,6 +8580,11 @@ src = "{app} closed unexpectedly last time. A report was saved on this computer:
 tgt = "{app} wurde beim letzten Mal unerwartet beendet. Ein Bericht wurde auf diesem Computer gespeichert: {path}. Es wurde nichts irgendwohin gesendet."
 draft = "machine"
 
+[msg.fbc04d4be6be7ab5]
+src = "written, not verified: {reason}"
+tgt = "geschrieben, nicht geprüft: {reason}"
+draft = "machine"
+
 [msg.fc2401c117bcd7fd]
 ctx = "credential form"
 src = "Name"
@@ -7639,6 +8654,12 @@ draft = "machine"
 ctx = "setting search words"
 src = "rdp, remote desktop, windows, windows app, embedded, built-in, mstsc, tab"
 tgt = "rdp, Remote-Desktop, Windows, Windows App, eingebettet, eingebaut, mstsc, Tab"
+draft = "machine"
+
+[msg.fd512f881b2aa08c]
+ctx = "commander transfers"
+src = "queued"
+tgt = "in Warteschlange"
 draft = "machine"
 
 [msg.fd57283b67c1595b]
