@@ -50,6 +50,8 @@ myxterm-remote-display = { path = "../../crates/remote-display" }
 myxterm-tlstrust = { path = "../../crates/tlstrust" }
 # The keyboard input source for the password-field hint (the OS calls and their unsafe live in that crate).
 myxterm-kbd-probe = { path = "../../crates/kbd-probe" }
+# Interface size (issue #347): the GPUI platform decorator that scales the whole interface.
+myxterm-ui-scale = { path = "../../crates/ui-scale" }
 # Only to wrap BGRA tiles of a remote desktop as GPUI images (already in the graph through GPUI; no codecs).
 image = { version = "0.25", default-features = false }
 myxterm-update = { path = "../../crates/update", default-features = false }
@@ -94,6 +96,8 @@ proptest = { version = "1", default-features = false, features = ["std"] }
 # test with the receiving end of the pane's answer.
 gpui = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", features = ["test-support"] }
 myxterm-sshterm = { path = "../../crates/sshterm", features = ["test-cards"] }
+# GPUI's test support (above) adds provided methods to its window trait; the decorator forwards them then.
+myxterm-ui-scale = { path = "../../crates/ui-scale", features = ["test-support"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", features = ["wayland", "x11"] }

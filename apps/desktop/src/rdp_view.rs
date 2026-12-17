@@ -80,6 +80,19 @@ const RESIZE_DEBOUNCE: Duration = Duration::from_millis(300);
 /// Desktop size before the pane has been measured.
 const DEFAULT_SIZE: (u16, u16) = (1280, 800);
 
+/// The remote desktop's size for a pane of `w` x `h` layout px at interface size `u` (issue #347): the pane's size in
+/// OS px, so one remote pixel is one OS px (S device px) at every interface size and the image stays sharp, as at
+/// 100 %. Review M3: the layout size came from a division by `u`, so it is turned back with
+/// [`myxterm_ui_scale::os_px_floor`], never a plain `floor` (one pixel short, and the whole image resampled). A pane
+/// below 50 layout px (not laid out yet) asks for the default size.
+fn pane_pixels(w: f32, h: f32, u: f32) -> (u16, u16) {
+    if w < 50.0 || h < 50.0 {
+        return DEFAULT_SIZE;
+    }
+    let side = |v: f32| myxterm_ui_scale::os_px_floor(v, u) as u16;
+    (side(w), side(h))
+}
+
 /// Settings > Remote desktop > "Clipboard in RDP tabs" (RDP_CLIPBOARD.md §6). Off: the channel isn't even registered.
 static CLIPBOARD_ALLOWED: AtomicBool = AtomicBool::new(true);
 
@@ -2018,13 +2031,10 @@ impl RdpView {
         }
     }
 
-    fn pane_size(&self) -> (u16, u16) {
+    /// The remote desktop's size for the pane at interface size `u` ([`pane_pixels`]).
+    fn pane_size(&self, u: f32) -> (u16, u16) {
         let b = self.bounds.get();
-        let (w, h) = (f32::from(b.size.width), f32::from(b.size.height));
-        if w < 50.0 || h < 50.0 {
-            return DEFAULT_SIZE;
-        }
-        (w.floor() as u16, h.floor() as u16)
+        pane_pixels(f32::from(b.size.width), f32::from(b.size.height), u)
     }
 
     /// Connect pressed (or Reconnect).
@@ -2119,7 +2129,7 @@ impl RdpView {
         });
         self.connect_user = user.clone();
         let (domain, username) = split_domain(&user);
-        let (width, height) = self.pane_size();
+        let (width, height) = self.pane_size(myxterm_ui_scale::current(cx));
         self.requested = (width, height);
         self.sequence = Some(myxterm_rdp::Sequence::new(policy, pin));
         let legacy_graphics = self.legacy_graphics || std::mem::take(&mut self.legacy_once);
@@ -2895,8 +2905,8 @@ impl RdpView {
         }
         self.resize_task = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(RESIZE_DEBOUNCE).await;
-            let _ = this.update(cx, |v, _| {
-                let want = v.pane_size();
+            let _ = this.update(cx, |v, cx| {
+                let want = v.pane_size(myxterm_ui_scale::current(cx));
                 if v.requested != want && matches!(v.phase, Phase::Connected) {
                     v.requested = want;
                     v.send(&[Command::Resize {
@@ -3909,7 +3919,8 @@ impl Render for RdpView {
             },
             move |bounds, _, window, cx| {
                 // Committed text (typing, IME, dictation) reaches the pane only through the OS text-input system.
-                window.handle_input(
+                myxterm_ui_scale::handle_input(
+                    window,
                     &input_focus,
                     ElementInputHandler::new(bounds, input_entity),
                     cx,
@@ -4103,6 +4114,31 @@ impl EntityInputHandler for RdpView {
 
     fn accepts_text_input(&self, _: &mut Window, _: &mut Context<Self>) -> bool {
         self.takes_text()
+    }
+}
+
+#[cfg(test)]
+mod pane_size_tests {
+    use super::{DEFAULT_SIZE, pane_pixels};
+
+    /// Issue #347, design review M3 / required test 3: a pane whose OS size is k px reports k / U layout px; the
+    /// remote desktop is then asked for exactly k at every interface size and at the odd factors the review
+    /// simulated (0.9, 1.1, 1.75), where a plain `floor` asks for k - 1 for a few percent of the sizes.
+    #[test]
+    fn the_remote_size_is_the_panes_os_size_at_every_interface_size() {
+        let factors = [1.0f32, 1.1, 1.25, 1.5, 1.75, 2.0, 0.9, 1.375];
+        for u in factors {
+            for k in 101..=8000u32 {
+                let layout = f32::from(myxterm_ui_scale::to_layout(gpui::px(k as f32), u));
+                let want = k as u16;
+                assert_eq!(pane_pixels(layout, layout, u), (want, want), "{k} at {u}");
+            }
+        }
+        // At 100 % exactly the old rule: whole layout px, rounded down.
+        assert_eq!(pane_pixels(1023.9, 700.2, 1.0), (1023, 700));
+        assert_eq!(pane_pixels(49.0, 700.0, 1.25), DEFAULT_SIZE);
+        // 812.5 layout px at 125 % is 1015.6 OS px: 1015.
+        assert_eq!(pane_pixels(812.5, 600.0, 1.25), (1015, 750));
     }
 }
 

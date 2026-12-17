@@ -4037,6 +4037,7 @@ dependencies = [
  "myxterm-title-bar",
  "myxterm-tlstrust",
  "myxterm-tunnels",
+ "myxterm-ui-scale",
  "myxterm-update",
  "myxterm-vault",
  "myxterm-vnc",
@@ -4289,6 +4290,22 @@ dependencies = [
  "serde",
  "toml 0.9.12+spec-1.1.0",
  "win32job",
+]
+
+[[package]]
+name = "myxterm-ui-scale"
+version = "0.1.0"
+dependencies = [
+ "accesskit",
+ "anyhow",
+ "futures",
+ "gpui",
+ "image",
+ "myxterm-alloc-count",
+ "raw-window-handle",
+ "serde_json",
+ "smallvec",
+ "windows 0.62.2",
 ]
 
 [[package]]

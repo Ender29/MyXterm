@@ -572,7 +572,12 @@ impl Render for SecureInput {
                     move |b, _, _| bounds.set(Some(b)),
                     // Typed characters arrive here as the OS commits them (BUG-088); only while focused.
                     move |b, _, window, cx| {
-                        window.handle_input(&focus, ElementInputHandler::new(b, input), cx)
+                        myxterm_ui_scale::handle_input(
+                            window,
+                            &focus,
+                            ElementInputHandler::new(b, input),
+                            cx,
+                        )
                     },
                 )
                 .absolute()

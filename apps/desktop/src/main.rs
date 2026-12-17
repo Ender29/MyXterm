@@ -25,6 +25,7 @@ mod files_panel;
 mod host_index;
 #[cfg(test)]
 mod host_index_reference;
+mod interface_size;
 mod keys;
 mod keys_view;
 mod list_picker;
@@ -69,7 +70,6 @@ use gpui::{
     App, Bounds, KeyBinding, Menu, MenuItem, SystemMenuType, TitlebarOptions, WindowBounds,
     WindowOptions, actions, point, prelude::*, px, size,
 };
-use gpui_platform::application;
 use workspace::Workspace;
 
 actions!(
@@ -430,6 +430,13 @@ fn initial_window(cx: &App) -> (WindowBounds, Option<gpui::DisplayId>) {
         primary,
         wg::Chrome::platform(),
     );
+    // Issue #347: never below the minimum at the current interface size (a window saved at 100 % and opened at 200 %).
+    let p = wg::at_least(
+        p,
+        wg::min_size(myxterm_ui_scale::current(cx)),
+        &screens,
+        wg::Chrome::platform(),
+    );
     let b = Bounds::new(
         point(px(p.bounds.x), px(p.bounds.y)),
         size(px(p.bounds.w), px(p.bounds.h)),
@@ -587,9 +594,17 @@ fn main() {
             }
         }
     }
-    application()
+    // Interface size (issue #347): the platform GPUI runs on is wrapped so the whole interface is drawn at the user's
+    // factor; read before the first window. At 100 % the wrapper changes nothing.
+    let factor = interface_size::startup_factor(app_settings::saved_ui_scale());
+    let platform = myxterm_ui_scale::ScaledPlatform::new(
+        gpui_platform::current_platform(false),
+        factor.clone(),
+    );
+    gpui::Application::with_platform(std::rc::Rc::new(platform))
         .with_assets(assets::Assets)
-        .run(|cx: &mut App| {
+        .run(move |cx: &mut App| {
+            cx.set_global(factor);
             // Bundled mono font before the first frame measures any text. A failure only means the per-OS fallback.
             if let Err(e) = cx.text_system().add_fonts(assets::fonts()) {
                 eprintln!("myxterm: couldn't load the bundled font, using the system mono: {e}");
@@ -618,11 +633,14 @@ fn main() {
                     // and Linux keep the OS title bar (DES-006 B1: a hidden one has no caption buttons and no
                     // drag region unless the app draws them).
                     appears_transparent: platform::IS_MAC,
-                    traffic_light_position: Some(point(px(12.0), px(10.0))),
+                    traffic_light_position: Some(interface_size::traffic_lights(
+                        myxterm_ui_scale::current(cx),
+                    )),
                 }),
                 // Linux: ask for server-side decorations; compositors without them (GNOME Wayland) fall back to
                 // client-side, and the top row then draws the window controls itself.
                 window_decorations: (!platform::IS_MAC).then_some(gpui::WindowDecorations::Server),
+                // Layout px: the platform wrapper multiplies the minimum by the interface size.
                 window_min_size: Some(size(
                     px(window_geometry::MIN_SIZE.0),
                     px(window_geometry::MIN_SIZE.1),

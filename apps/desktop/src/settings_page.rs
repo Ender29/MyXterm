@@ -28,6 +28,10 @@ const MOUSE_PASTE_LABELS: [&str; crate::app_settings::MousePaste::ALL.len()] = [
 const TAB_WIDTH_LABELS: [&str; crate::app_settings::TabWidth::ALL.len()] =
     ["Compact", "Normal", "Wide"];
 
+/// The "Interface size" choices, in [`myxterm_ui_scale::STEPS`] order (checked when compiling).
+const UI_SCALE_LABELS: [&str; myxterm_ui_scale::STEPS.len()] =
+    ["100%", "110%", "125%", "150%", "175%", "200%"];
+
 /// The "New tab button (+)" choices, in [`crate::app_settings::PlusOpens::ALL`] order (checked when compiling).
 const PLUS_OPENS_LABELS: [&str; crate::app_settings::PlusOpens::ALL.len()] = [
     "Local terminal",
@@ -35,6 +39,16 @@ const PLUS_OPENS_LABELS: [&str; crate::app_settings::PlusOpens::ALL.len()] = [
     "Connect\u{2026}",
     "Saved session",
 ];
+
+/// What a segment control does with the choice: set a field (then the settings are saved), or a choice that needs
+/// the window and the app and saves itself.
+type LivePick = fn(&mut Workspace, usize, &mut Window, &mut Context<Workspace>);
+
+#[derive(Clone, Copy)]
+enum Pick {
+    Saved(fn(&mut Workspace, usize)),
+    Live(LivePick),
+}
 
 /// One setting's schema row. `synonyms` make it findable by the words people actually type.
 pub(crate) struct SettingDef {
@@ -46,7 +60,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 44] = [
+pub(crate) const SETTINGS: [SettingDef; 45] = [
     SettingDef {
         id: "theme",
         section: "Appearance",
@@ -61,6 +75,28 @@ pub(crate) const SETTINGS: [SettingDef; 44] = [
             "appearance",
             "high contrast",
             "night",
+        ],
+        needs: Needs::Now,
+    },
+    // Issue #347.
+    SettingDef {
+        id: "ui_scale",
+        section: "Appearance",
+        label: "Interface size",
+        help: "Makes everything in the window larger: sidebar, tabs, menus, dialogs, settings and the terminal (its font size counts from here). Applies at once to every window. What the operating system draws keeps its size: the menu bar, file dialogs and the title bar. A window too small for the new size grows; how small you can make it by hand follows at the next start.",
+        synonyms: &[
+            "zoom",
+            "scale",
+            "ui size",
+            "ui scale",
+            "dpi",
+            "hidpi",
+            "bigger",
+            "larger",
+            "smaller",
+            "small text",
+            "magnify",
+            "accessibility",
         ],
         needs: Needs::Now,
     },
@@ -761,10 +797,11 @@ impl Workspace {
     }
 
     /// Whether a setting differs from its default (shows the Reset button).
-    fn setting_changed(&self, id: &str) -> bool {
+    pub(super) fn setting_changed(&self, id: &str) -> bool {
         let d = crate::app_settings::Settings::default();
         match id {
             "theme" => self.theme_choice != d.theme,
+            "ui_scale" => self.ui_scale != d.ui_scale,
             "command_bar_pinned" => self.bar_pinned != d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_auto_open" => self.files_auto != d.files_auto_open,
@@ -806,10 +843,11 @@ impl Workspace {
         }
     }
 
-    fn reset_setting(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn reset_setting(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let d = crate::app_settings::Settings::default();
         match id {
             "theme" => return self.set_theme_choice(d.theme, window, cx),
+            "ui_scale" => return self.set_ui_scale(d.ui_scale, cx),
             "command_bar_pinned" => self.bar_pinned = d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
             "files_auto_open" => self.files_auto = d.files_auto_open,
@@ -1036,6 +1074,27 @@ impl Workspace {
         let changed = self.setting_changed(id);
         let control: gpui::AnyElement = match id {
             "theme" => self.theme_segments(locked.is_none(), cx).into_any_element(),
+            "ui_scale" => {
+                let choice = myxterm_ui_scale::STEPS
+                    .iter()
+                    .position(|s| *s == self.ui_scale)
+                    .unwrap_or(0);
+                self.segments_live(
+                    "set-ui-scale",
+                    &UI_SCALE_LABELS,
+                    choice,
+                    locked.is_none(),
+                    cx,
+                    |ws, i, _, cx| {
+                        let percent = myxterm_ui_scale::STEPS
+                            .get(i)
+                            .copied()
+                            .unwrap_or(myxterm_ui_scale::DEFAULT_PERCENT);
+                        ws.set_ui_scale(percent, cx);
+                    },
+                )
+                .into_any_element()
+            }
             "command_bar_pinned" => self
                 .switch(
                     "set-pin",
@@ -1920,6 +1979,36 @@ impl Workspace {
         cx: &mut Context<Self>,
         pick: fn(&mut Workspace, usize),
     ) -> impl IntoElement {
+        self.segment_track(group, labels, selected, enabled, cx, Pick::Saved(pick))
+    }
+
+    /// [`Self::segments`] whose choice needs the window and the app to take effect (Interface size, issue #347):
+    /// `pick` applies and saves it itself.
+    pub(super) fn segments_live(
+        &self,
+        group: &'static str,
+        labels: &[&'static str],
+        selected: usize,
+        enabled: bool,
+        cx: &mut Context<Self>,
+        pick: LivePick,
+    ) -> impl IntoElement {
+        let labels: Vec<gpui::SharedString> = labels
+            .iter()
+            .map(|l| gpui::SharedString::from(*l))
+            .collect();
+        self.segment_track(group, labels, selected, enabled, cx, Pick::Live(pick))
+    }
+
+    fn segment_track(
+        &self,
+        group: &'static str,
+        labels: Vec<gpui::SharedString>,
+        selected: usize,
+        enabled: bool,
+        cx: &mut Context<Self>,
+        pick: Pick,
+    ) -> impl IntoElement {
         // Wraps instead of running past its card in narrow windows (five update frequencies, owner report).
         let mut track = div()
             .flex()
@@ -1953,9 +2042,14 @@ impl Workspace {
                             .shadow(theme::elevation(1))
                     })
                     .when(enabled, |d| {
-                        d.on_click(cx.listener(move |ws, _, _, cx| {
-                            pick(ws, i);
-                            ws.save_settings();
+                        d.on_click(cx.listener(move |ws, _, window, cx| {
+                            match pick {
+                                Pick::Saved(pick) => {
+                                    pick(ws, i);
+                                    ws.save_settings();
+                                }
+                                Pick::Live(pick) => pick(ws, i, window, cx),
+                            }
                             cx.notify();
                         }))
                     })
@@ -2013,8 +2107,9 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 44] = [
+const SETTING_RESET_IDS: [&str; 45] = [
     "reset-theme",
+    "reset-ui-scale",
     "reset-pin",
     "reset-labels",
     "reset-ui-font",

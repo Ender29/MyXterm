@@ -4504,7 +4504,8 @@ impl Render for TerminalView {
                                         v.drawn_frames.push((drawn, grid));
                                     });
                                 }
-                                window.handle_input(
+                                myxterm_ui_scale::handle_input(
+                                    window,
                                     &input_focus,
                                     ElementInputHandler::new(bounds, input_entity),
                                     cx,
@@ -5903,6 +5904,47 @@ mod tests {
                     (w - advance).abs() <= 0.5 / scale + 1e-4,
                     "{advance} at {scale}: {w}"
                 );
+            }
+        }
+    }
+
+    /// Issue #347 (design review required test 7): with an interface size the window's scale factor is the product
+    /// S x U (display scale times interface size), which takes values no display has (1.1, 1.375, 2.75, up to 4).
+    /// Every column edge and the grid origin still land on a whole device pixel, and a cell is at least one.
+    #[test]
+    fn the_grid_stays_on_device_pixels_at_interface_sizes() {
+        use super::{aligned_pad, cell_width, padding};
+        let mut products = vec![0.8f32, 0.9, 1.1, 1.375, 1.875, 2.75];
+        for s in [1.0f32, 1.25, 1.5, 1.75, 2.0] {
+            for u in myxterm_ui_scale::STEPS {
+                products.push(s * f32::from(u) / 100.0);
+            }
+        }
+        for scale in products {
+            for tenth in 40..=200 {
+                let advance = tenth as f32 / 10.0;
+                let w = cell_width(advance, scale);
+                assert!(w * scale >= 1.0 - 1e-4, "{advance} at {scale}");
+                for col in [1.0f32, 80.0, 200.0, 400.0] {
+                    let edge = w * col * scale;
+                    assert!(
+                        (edge - edge.round()).abs() < 2e-2,
+                        "column {col}, {advance} at {scale}: {w}"
+                    );
+                }
+            }
+            let (pad_x, pad_y) = padding(scale);
+            for quarter in (0..4000).step_by(3) {
+                let origin = quarter as f32 / 4.0;
+                for pad in [pad_x, pad_y] {
+                    let aligned = aligned_pad(origin, pad, scale);
+                    let edge = (origin + aligned) * scale;
+                    assert!(
+                        (edge - edge.round()).abs() < 1e-2,
+                        "{origin} at {scale}: {aligned}"
+                    );
+                    assert!(aligned >= pad - 1e-4, "{origin} at {scale}");
+                }
             }
         }
     }
