@@ -17,13 +17,18 @@
 use crate::connect::SshTarget;
 use crate::terminal_view::{Identity, Launch};
 use myxterm_sessions::{Entry, Kind};
+use myxterm_l10n::tr;
 use myxterm_terminal::Command;
 
 /// The reason a pane shows after the user's own Disconnect (not a lost connection).
-pub const BY_USER: &str = "disconnected by you";
+pub fn by_user() -> &'static str {
+    tr!("disconnected by you")
+}
 
 /// The reconnect bar after the user's own Disconnect: only R or the button reconnects.
-pub const BY_USER_BAR: &str = "Disconnected by you. Press R or click Reconnect to connect again.";
+pub fn by_user_bar() -> &'static str {
+    tr!("Disconnected by you. Press R or click Reconnect to connect again.")
+}
 
 /// Where the pane's session is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -229,9 +234,9 @@ impl Link {
     /// The user disconnected this live session on purpose (the bar says so; see [`Link::key_with`]).
     pub fn disconnected_by_user(&mut self) {
         let was_live = !self.is_down();
-        self.dropped(Some(BY_USER.into()));
+        self.dropped(Some(by_user().into()));
         if was_live {
-            self.reason = Some(BY_USER.into());
+            self.reason = Some(by_user().into());
             self.by_user = true;
         }
     }
@@ -354,7 +359,7 @@ pub fn plan(
 ) -> Result<Relaunch, String> {
     if session.is_some() && entry.is_none() {
         return Err(
-            "the saved session no longer exists; open the host again from Hosts or the sidebar"
+            tr!("the saved session no longer exists; open the host again from Hosts or the sidebar")
                 .into(),
         );
     }
@@ -408,26 +413,26 @@ pub fn plan(
         },
         (Identity::Serial { .. }, Some(e)) if e.kind == Kind::Serial => {
             if e.serial.port.trim().is_empty() {
-                return Err("the saved session has no serial port any more".into());
+                return Err(tr!("the saved session has no serial port any more").into());
             }
             Relaunch::Serial(Box::new(e.clone()))
         }
         (Identity::Serial { .. }, None) => {
-            return Err("this serial tab has no saved session to reopen".into());
+            return Err(tr!("this serial tab has no saved session to reopen").into());
         }
         (_, Some(e)) => {
-            return Err(format!(
-                "\"{}\" is now a different kind of session; open it from Hosts",
-                e.name
+            return Err(tr!(
+                "\"{name}\" is now a different kind of session; open it from Hosts",
+                name = e.name
             ));
         }
     };
     let next = relaunch.identity();
     if !same_destination(current, &next) {
-        return Err(format!(
-            "the saved session now points to {} (this tab was {}); open it from Hosts to connect there",
-            describe(&next),
-            describe(current)
+        return Err(tr!(
+            "the saved session now points to {now} (this tab was {was}); open it from Hosts to connect there",
+            now = describe(&next),
+            was = describe(current)
         ));
     }
     Ok(relaunch)
@@ -497,11 +502,15 @@ pub fn launch(
 /// "PROD: press R again or click Reconnect to connect to …"). `None` for Close, which is never armed.
 pub fn armed_text(ask: Ask, dest: &str) -> Option<String> {
     match ask {
-        Ask::Reconnect => Some(format!(
-            "PROD: press R again or click Reconnect to connect to {dest}"
+        Ask::Reconnect => Some(tr!(
+            safety,
+            "PROD: press R again or click Reconnect to connect to {dest}",
+            dest = dest
         )),
-        Ask::Duplicate => Some(format!(
-            "PROD: press N again or click Duplicate to open {dest} in a new tab"
+        Ask::Duplicate => Some(tr!(
+            safety,
+            "PROD: press N again or click Duplicate to open {dest} in a new tab",
+            dest = dest
         )),
         Ask::Close => None,
     }
@@ -530,11 +539,12 @@ pub fn clock_hhmm() -> String {
 /// other session is a new process (no tmux/screen detection yet, so it never claims the old one survived).
 pub fn marker(identity: &Identity, hhmm: &str) -> String {
     match identity {
-        Identity::Serial { .. } => format!("— reconnected {hhmm} —"),
+        Identity::Serial { .. } => format!("— reconnected {hhmm} —"), // l10n: not-ui drawn into the terminal grid
         Identity::Local { .. } => {
+            // l10n: not-ui drawn into the terminal grid, English in every language
             format!("— restarted {hhmm} · new shell, previous process lost —")
         }
-        _ => format!("— reconnected {hhmm} · new shell, previous process lost —"),
+        _ => format!("— reconnected {hhmm} · new shell, previous process lost —"), // l10n: not-ui drawn into the terminal grid
     }
 }
 
@@ -549,11 +559,11 @@ mod tests {
         l.disconnected_by_user();
         assert!(l.is_by_user());
         assert!(l.is_down());
-        assert_eq!(l.reason(), Some(BY_USER));
+        assert_eq!(l.reason(), Some(by_user()));
         assert_eq!(l.armed(), None);
         // A late exit notice from the hung-up process keeps the user's reason.
         l.dropped(Some("exit code 129".into()));
-        assert_eq!(l.reason(), Some(BY_USER));
+        assert_eq!(l.reason(), Some(by_user()));
         assert_eq!(l.press(Ask::Reconnect), Press::Run(Ask::Reconnect));
         let mut p = Link::default();
         p.bind(Some("db".into()), true);

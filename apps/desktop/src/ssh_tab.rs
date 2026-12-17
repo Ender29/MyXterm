@@ -5,6 +5,7 @@
 use crate::connect::{self, SshTarget};
 use crate::terminal_view::{Identity, TerminalView};
 use gpui::{App, Entity};
+use myxterm_l10n::tr;
 use myxterm_sessions::{Entry, Kind};
 use myxterm_sshterm::{
     CredentialPlan, EngineLink, JumpCredential, NoteLevel, RememberSlot, SignIn, UiBroker, Vault,
@@ -334,14 +335,14 @@ pub fn system_sign_in(
     cmd: &mut myxterm_terminal::Command,
 ) -> Result<SystemPlan, String> {
     let dir =
-        connect::control_dir().ok_or("MyXterm has no private folder for ssh's control socket")?;
+        connect::control_dir().ok_or(tr!("MyXterm has no private folder for ssh's control socket"))?;
     let remote = target
         .files_remote()
-        .ok_or("this target's ssh options can't be shared with MyXterm's sign-in helper")?;
+        .ok_or(tr!("this target's ssh options can't be shared with MyXterm's sign-in helper"))?;
     let helper = askpass_helper()
-        .ok_or("MyXterm's own program file changed or is no longer where it started (an update or an unmounted AppImage); restart MyXterm")?;
+        .ok_or(tr!("MyXterm's own program file changed or is no longer where it started (an update or an unmounted AppImage); restart MyXterm"))?;
     let sign_in = myxterm_sshterm::system::SystemSignIn::bind(&dir)
-        .map_err(|e| format!("the sign-in helper couldn't start: {e}"))?;
+        .map_err(|e| tr!("the sign-in helper couldn't start: {e}", e = e))?;
     cmd.env.extend(sign_in.env(&helper));
     let mut plan = SignIn {
         target: entry.and_then(plan_for),
@@ -374,12 +375,14 @@ pub fn system_sign_in(
 pub fn unavailable_note(entry: Option<&Entry>, why: &str) -> Option<String> {
     let e = entry.filter(|e| !e.id.is_empty())?;
     Some(if e.credential.is_some() {
-        format!(
-            "The stored password isn't sent in this tab: {why}. ssh asks for it in the terminal. The built-in SSH engine (session editor, Advanced) can use stored passwords."
+        tr!(
+            "The stored password isn't sent in this tab: {why}. ssh asks for it in the terminal. The built-in SSH engine (session editor, Advanced) can use stored passwords.",
+            why = why
         )
     } else {
-        format!(
-            "\u{201c}Remember this password\u{201d} isn't available in this tab: {why}. ssh asks in the terminal. The built-in SSH engine (session editor, Advanced) can remember it."
+        tr!(
+            "\u{201c}Remember this password\u{201d} isn't available in this tab: {why}. ssh asks in the terminal. The built-in SSH engine (session editor, Advanced) can remember it.",
+            why = why
         )
     })
 }
@@ -437,14 +440,14 @@ pub fn prepare(
         && let Some(id) = p.credential.as_deref()
         && let Some(myxterm_ssh::Proxy::Server(server)) = t.proxy.as_mut()
     {
-        let cred = proxy_credential(id).ok_or("the proxy's credential no longer exists")?;
+        let cred = proxy_credential(id).ok_or(tr!("the proxy's credential no longer exists"))?;
         let auth = broker.proxy_auth(cred, p.username.as_deref(), server)?;
         server.auth = Some(auth);
     }
     if target.options.compression {
         broker.note(
             NoteLevel::Info,
-            "Compression is set for this session; the built-in SSH engine doesn't use it.",
+            tr!("Compression is set for this session; the built-in SSH engine doesn't use it."),
         );
     }
     let spec = myxterm_sshterm::stream_spec_linked(&t, broker, size, link);

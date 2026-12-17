@@ -4671,7 +4671,7 @@ impl TerminalView {
             None => match (link.error(), link.reason()) {
                 (Some(e), _) => (format!("Couldn't reconnect: {e}"), color::ERROR),
                 (None, _) if link.is_by_user() => (
-                    crate::reconnect::BY_USER_BAR.to_string(),
+                    crate::reconnect::by_user_bar().to_string(),
                     color::TEXT_SECONDARY,
                 ),
                 (None, Some(r)) => (r.to_string(), color::TEXT_SECONDARY),

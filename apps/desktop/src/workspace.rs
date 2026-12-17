@@ -4865,7 +4865,7 @@ impl Workspace {
                     div()
                         .id("app-admin-plate")
                         .debug_selector(|| "app-admin-plate".into())
-                        .tooltip(crate::files_panel::tip(crate::admin::APP_MARK_TIP, &[]))
+                        .tooltip(crate::files_panel::tip(crate::admin::app_mark_tip(), &[]))
                         .child(plate(crate::admin::APP_MARK.to_uppercase(), color::TEXT, false)),
                 )
             })

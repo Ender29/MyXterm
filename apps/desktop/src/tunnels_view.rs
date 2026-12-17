@@ -13,6 +13,7 @@ use gpui::{
     App, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent, Window, div,
     prelude::*, px,
 };
+use myxterm_l10n::tr;
 use myxterm_sessions::{Entry, Kind as SessionKind};
 use myxterm_tunnels::{
     Event, Kind, RunOptions, SshVia, State, Tunnel, TunnelStore, Tunnels, Via, conflicts,
@@ -69,7 +70,7 @@ fn open_store() -> Result<TunnelStore, String> {
     } else {
         TunnelStore::default_path()
     };
-    let path = path.ok_or("no home directory")?;
+    let path = path.ok_or(tr!("no home directory"))?;
     TunnelStore::load(path).map_err(|e| e.to_string())
 }
 
@@ -205,17 +206,17 @@ impl TunnelsView {
         let num = |p: Option<u16>| p.map(|p| p.to_string()).unwrap_or_default();
         let form = Form {
             editing: editing.map(|t| t.id),
-            name: cx.new(|cx| TextInput::new("e.g. Grafana via bastion", &t.name, cx).max_len(64)),
+            name: cx.new(|cx| TextInput::new(tr!("e.g. Grafana via bastion"), &t.name, cx).max_len(64)),
             port: Self::field("8080", &num((t.bind_port != 0).then_some(t.bind_port)), cx),
             target_host: Self::field(
-                "host as seen from the SSH server, e.g. 127.0.0.1",
+                tr!("host as seen from the SSH server, e.g. 127.0.0.1"),
                 t.target_host.as_deref().unwrap_or(""),
                 cx,
             ),
             target_port: Self::field("80", &num(t.target_port), cx),
             other: !destination.is_empty(),
             destination: Self::field("user@ssh-server[:port]", &destination, cx),
-            carrier_query: Self::field("Find a saved SSH session, or type user@host", "", cx),
+            carrier_query: Self::field(tr!("Find a saved SSH session, or type user@host"), "", cx),
             kind: t.kind,
             // Never preselect a carrier: tunnelling through the wrong (e.g. PROD) host must be a deliberate choice.
             session,
@@ -240,16 +241,20 @@ impl TunnelsView {
             return;
         };
         let text = |e: &Entity<TextInput>| e.read(cx).text().trim().to_string();
-        let port = |s: String, what: &str| -> Result<Option<u16>, String> {
+        let port = |s: String, listen: bool| -> Result<Option<u16>, String> {
             if s.is_empty() {
                 return Ok(None);
             }
-            s.parse()
-                .map(Some)
-                .map_err(|_| format!("{what}: `{s}` is not a port number"))
+            s.parse().map(Some).map_err(|_| {
+                if listen {
+                    tr!("listen port: `{s}` is not a port number", s = s)
+                } else {
+                    tr!("target port: `{s}` is not a port number", s = s)
+                }
+            })
         };
         let built = (|| -> Result<Tunnel, String> {
-            let bind_port = port(text(&f.port), "listen port")?.ok_or("listen port is required")?;
+            let bind_port = port(text(&f.port), true)?.ok_or(tr!("listen port is required"))?;
             let via = match (&f.session, f.other) {
                 (Some(id), _) => Via::Session(id.clone()),
                 (None, true) => Via::Ssh(SshVia {
@@ -263,7 +268,7 @@ impl TunnelsView {
                     ..SshVia::default()
                 }),
                 (None, false) => {
-                    return Err("Choose the SSH server that carries the tunnel.".into());
+                    return Err(tr!("Choose the SSH server that carries the tunnel.").into());
                 }
             };
             let mut t = Tunnel::new(&text(&f.name), f.kind, bind_port, via);
@@ -278,7 +283,7 @@ impl TunnelsView {
             if f.kind != Kind::Dynamic {
                 let h = text(&f.target_host);
                 t.target_host = (!h.is_empty()).then_some(h);
-                t.target_port = port(text(&f.target_port), "target port")?;
+                t.target_port = port(text(&f.target_port), false)?;
             }
             t.autostart = f.autostart;
             t.validate().map_err(|e| e.to_string())?;
@@ -289,11 +294,11 @@ impl TunnelsView {
             if t.id.is_empty() {
                 store
                     .add(t)
-                    .map(|_| format!("Saved \u{201c}{name}\u{201d}."))
+                    .map(|_| tr!("Saved \u{201c}{name}\u{201d}.", name = name))
             } else {
                 store
                     .update(t)
-                    .map(|_| format!("Updated \u{201c}{name}\u{201d}."))
+                    .map(|_| tr!("Updated \u{201c}{name}\u{201d}.", name = name))
             }
             .map_err(|e| e.to_string())
         });
@@ -319,7 +324,7 @@ impl TunnelsView {
         if let Ok(store) = self.store.as_mut()
             && let Err(e) = store.remove(id)
         {
-            self.notice = Some(format!("Couldn't delete: {e}"));
+            self.notice = Some(tr!("Couldn't delete: {e}", e = e));
         }
         cx.notify();
     }
@@ -390,7 +395,7 @@ impl TunnelsView {
                         .child(e.label()),
                 )
                 .child(
-                    Self::chip("via-change", false, "Change").on_click(cx.listener(
+                    Self::chip("via-change", false, tr!(ctx = "tunnel carrier", "Change")).on_click(cx.listener(
                         |this, _, window, cx| {
                             if let Some(f) = this.form.as_mut() {
                                 f.session = None;
@@ -404,7 +409,7 @@ impl TunnelsView {
         }
         if f.other {
             return div().flex().items_center().gap_2().child(
-                Self::chip("via-saved", false, "Use a saved session instead").on_click(
+                Self::chip("via-saved", false, tr!("Use a saved session instead")).on_click(
                     cx.listener(|this, _, window, cx| {
                         if let Some(f) = this.form.as_mut() {
                             f.other = false;
@@ -464,7 +469,7 @@ impl TunnelsView {
         let typed = q.trim().to_string();
         if typed.contains('@') {
             list = list.child(
-                Self::chip("via-typed", false, format!("Use {typed} directly")).on_click(
+                Self::chip("via-typed", false, tr!("Use {typed} directly", typed = typed)).on_click(
                     cx.listener(move |this, _, _, cx| {
                         if let Some(f) = this.form.as_mut() {
                             f.other = true;
@@ -482,7 +487,7 @@ impl TunnelsView {
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT_TERTIARY))
                     .child(
-                        "No saved SSH session matches. Type user@host to use a server directly.",
+                        tr!("No saved SSH session matches. Type user@host to use a server directly."),
                     ),
             );
         }
@@ -510,13 +515,13 @@ impl TunnelsView {
                 .child(div().flex_1().min_w_0().child(control))
         };
         let mut kinds = div().flex().gap_2();
-        for (k, label) in [
+        for (k, id, label) in [
             // Short labels: the long ones ran past the form at 1280 px (lab test). The hint under the row explains.
-            (Kind::Local, "Local → remote"),
-            (Kind::Remote, "Remote → local"),
-            (Kind::Dynamic, "SOCKS proxy"),
+            (Kind::Local, "t-kind-local", tr!("Local → remote")),
+            (Kind::Remote, "t-kind-remote", tr!("Remote → local")),
+            (Kind::Dynamic, "t-kind-dynamic", tr!("SOCKS proxy")),
         ] {
-            kinds = kinds.child(Self::chip(label, f.kind == k, label).on_click(cx.listener(
+            kinds = kinds.child(Self::chip(id, f.kind == k, label).on_click(cx.listener(
                 move |this, _, _, cx| {
                     if let Some(f) = this.form.as_mut() {
                         f.kind = k;
@@ -543,20 +548,20 @@ impl TunnelsView {
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c(color::TEXT))
                     .child(if f.editing.is_some() {
-                        "Edit tunnel"
+                        tr!(ctx = "tunnel form title", "Edit tunnel")
                     } else {
-                        "New tunnel"
+                        tr!(ctx = "tunnel form title", "New tunnel")
                     }),
             )
-            .child(row("Name", f.name.clone().into_any_element()))
-            .child(row("Type", kinds.into_any_element()))
+            .child(row(tr!(ctx = "tunnel form", "Name"), f.name.clone().into_any_element()))
+            .child(row(tr!(ctx = "tunnel form", "Type"), kinds.into_any_element()))
             .child(row(
-                "Listen port",
+                tr!("Listen port"),
                 div().w(px(110.0)).child(f.port.clone()).into_any_element(),
             ));
         if f.kind != Kind::Dynamic {
             d = d.child(row(
-                "Target",
+                tr!(ctx = "tunnel form", "Target"),
                 div()
                     .flex()
                     .gap_2()
@@ -565,9 +570,9 @@ impl TunnelsView {
                     .into_any_element(),
             ));
         }
-        d = d.child(row("Through SSH", carriers.into_any_element()));
+        d = d.child(row(tr!("Through SSH"), carriers.into_any_element()));
         if f.other {
-            d = d.child(row("SSH server", f.destination.clone().into_any_element()));
+            d = d.child(row(tr!("SSH server"), f.destination.clone().into_any_element()));
         }
         d.child(row(
             "",
@@ -602,7 +607,7 @@ impl TunnelsView {
                                 .child(icon("check", 12.0, color::ON_FILL))
                         }),
                 )
-                .child("Start when MyXterm opens (never for PROD sessions)")
+                .child(tr!(safety, "Start when MyXterm opens (never for PROD sessions)"))
                 .into_any_element(),
         ))
         .when_some(f.error.clone(), |d, e| {
@@ -622,12 +627,16 @@ impl TunnelsView {
                         .text_size(px(size::CAPTION))
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(keycap("↩"))
-                        .child(" save   ")
+                        .child(format!(" {}   ", tr!(ctx = "tunnel form hint", "save")))
                         .child(keycap("esc"))
-                        .child(" cancel   · listens on 127.0.0.1 only · key / agent sign-in"),
+                        .child(format!(
+                            " {}   \u{b7} {}",
+                            tr!(ctx = "tunnel form hint", "cancel"),
+                            tr!("listens on 127.0.0.1 only · key / agent sign-in")
+                        )),
                 )
                 .child(
-                    Workspace::button("t-cancel", "close", "Cancel", false).on_click(cx.listener(
+                    Workspace::button("t-cancel", "close", tr!(button, ctx = "tunnel form", "Cancel"), false).on_click(cx.listener(
                         |this, _, window, cx| {
                             this.form = None;
                             window.focus(&this.focus, cx);
@@ -636,7 +645,7 @@ impl TunnelsView {
                     )),
                 )
                 .child(
-                    Workspace::button("t-save", "check", "Save tunnel", true)
+                    Workspace::button("t-save", "check", tr!(button, "Save tunnel"), true)
                         .on_click(cx.listener(|this, _, window, cx| this.save(window, cx))),
                 ),
         )
@@ -663,17 +672,18 @@ impl Render for TunnelsView {
         }
         match &self.store {
             Err(e) => {
-                body = body.child(div().text_color(c(color::WARN)).child(format!(
-                    "Saved tunnels couldn't be read: {e}. The file was left untouched."
+                body = body.child(div().text_color(c(color::WARN)).child(tr!(
+                    "Saved tunnels couldn't be read: {e}. The file was left untouched.",
+                    e = e
                 )))
             }
             Ok(store) if store.tunnels().is_empty() && self.form.is_none() => {
                 // DES-007 §5.12: the empty state carries the action itself (the header button hides meanwhile).
                 body = body.child(Workspace::empty_state(
                     "link",
-                    "No tunnels yet",
-                    "Forward a remote port to this computer (e.g. a database or a web console behind a bastion), or run a SOCKS proxy.",
-                    Workspace::button("t-new-empty", "plus", "New tunnel", true)
+                    tr!("No tunnels yet"),
+                    tr!("Forward a remote port to this computer (e.g. a database or a web console behind a bastion), or run a SOCKS proxy."),
+                    Workspace::button("t-new-empty", "plus", tr!(button, "New tunnel"), true)
                                     .on_click(cx.listener(|this, _, window, cx| this.open_form(None, window, cx))),
                 ))
             }
@@ -687,7 +697,7 @@ impl Render for TunnelsView {
                             .rounded(px(6.0))
                             .bg(c(color::SURFACE))
                             .text_color(c(color::WARN))
-                            .child(format!("Conflict: {cl}")),
+                            .child(tr!("Conflict: {cl}", cl = cl)),
                     );
                 }
                 let mut list = div()
@@ -705,7 +715,7 @@ impl Render for TunnelsView {
                             .sessions
                             .iter()
                             .find(|e| &e.id == id)
-                            .map_or_else(|| "missing session".to_string(), |e| e.name.clone()),
+                            .map_or_else(|| tr!("missing session").to_string(), |e| e.name.clone()),
                         Via::Ssh(v) => v.destination.clone(),
                     };
                     let (id1, id2, id3, edit) =
@@ -748,15 +758,16 @@ impl Render for TunnelsView {
                                                     .font_family(theme::MONO_FONT)
                                                     .text_size(px(size::CAPTION))
                                                     .text_color(c(color::TEXT_TERTIARY))
-                                                    .child(format!(
-                                                        "{} · via {carrier}",
-                                                        t.summary()
+                                                    .child(tr!(
+                                                        "{summary} · via {carrier}",
+                                                        summary = t.summary(),
+                                                        carrier = carrier
                                                     )),
                                             ),
                                     )
                                     .when_some(url, |d, url| {
                                         d.child(
-                                            Workspace::button("t-open", "globe", "Open", false)
+                                            Workspace::button("t-open", "globe", tr!(button, ctx = "tunnels", "Open"), false)
                                                 .id(("open", i))
                                                 .h(px(28.0))
                                                 .on_click(cx.listener(move |_, _, _, cx| {
@@ -768,7 +779,11 @@ impl Render for TunnelsView {
                                         Workspace::button(
                                             "t-run",
                                             if active { "close" } else { "plug" },
-                                            if active { "Stop" } else { "Start" },
+                                            if active {
+                                                tr!(button, ctx = "tunnels", "Stop")
+                                            } else {
+                                                tr!(button, ctx = "tunnels", "Start")
+                                            },
                                             !active,
                                         )
                                         .id(("run", i))
@@ -780,7 +795,7 @@ impl Render for TunnelsView {
                                         ),
                                     )
                                     .child(
-                                        Workspace::button("t-edit", "gear", "Edit", false)
+                                        Workspace::button("t-edit", "gear", tr!(button, ctx = "tunnels", "Edit"), false)
                                             .id(("edit", i))
                                             .h(px(28.0))
                                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -792,9 +807,9 @@ impl Render for TunnelsView {
                                             "t-del",
                                             "close",
                                             if confirming {
-                                                "Click to delete"
+                                                tr!(button, ctx = "tunnels", "Click to delete")
                                             } else {
-                                                "Delete"
+                                                tr!(button, ctx = "tunnels", "Delete")
                                             },
                                             false,
                                         )
@@ -877,13 +892,13 @@ impl Render for TunnelsView {
                                             .text_size(px(20.0))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(c(color::TEXT))
-                                            .child("Tunnels"),
+                                            .child(tr!(ctx = "tunnels page", "Tunnels")),
                                     )
                                     .child(
                                         div()
                                             .text_size(px(size::UI_SECONDARY))
                                             .text_color(c(color::TEXT_TERTIARY))
-                                            .child("SSH port forwarding. Tunnels keep running when this tab is closed; they stop when MyXterm quits."),
+                                            .child(tr!("SSH port forwarding. Tunnels keep running when this tab is closed; they stop when MyXterm quits.")),
                                     ),
                             )
                             .when(
@@ -891,7 +906,7 @@ impl Render for TunnelsView {
                                     && self.store.as_ref().is_ok_and(|st| !st.tunnels().is_empty()),
                                 |d| {
                                 d.child(
-                                    Workspace::button("t-new", "plus", "New tunnel", true)
+                                    Workspace::button("t-new", "plus", tr!(button, "New tunnel"), true)
                                         .on_click(cx.listener(|this, _, window, cx| this.open_form(None, window, cx))),
                                 )
                             }),

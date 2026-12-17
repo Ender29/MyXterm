@@ -16,27 +16,28 @@
 //! - **MyXterm itself elevated** (M6, M7): "Administrator:" in the window title, a mark in the status bar and a
 //!   one-time note; the drag-and-drop message filter is never widened.
 
+use myxterm_l10n::tr;
 use myxterm_terminal::Token;
 
 /// The tag, in words: the class is never told by colour alone.
 pub const TAG: &str = "ADMIN";
 
 /// The window-title prefix and status-bar mark of an elevated MyXterm (the Windows console's convention).
-pub const APP_MARK: &str = "Administrator";
+pub const APP_MARK: &str = "Administrator"; // l10n: not-ui the Windows title convention and a plate: English in every language
 
 /// What the status-bar mark says on hover.
-pub const APP_MARK_TIP: &str = "MyXterm runs as administrator: every local shell it opens is ADMIN, and so is every \
-                                program it starts.";
+pub fn app_mark_tip() -> &'static str {
+    tr!(safety, "MyXterm runs as administrator: every local shell it opens is ADMIN, and so is every program it starts.")
+}
 
 /// The one-time note when MyXterm runs elevated (M6): non-modal, never takes focus, shown once per install.
-pub const ELEVATED_NOTE: &str = "MyXterm is running as administrator. Everything it starts runs elevated too: local \
-     shells (marked ADMIN), ssh, helpers, the external editor and a browser opened from a link. Windows blocks \
-     dragging files from Explorer onto an elevated window. To work as administrator in one shell only, start \
-     MyXterm normally.";
+pub fn elevated_note_text() -> &'static str {
+    tr!(safety, "MyXterm is running as administrator. Everything it starts runs elevated too: local shells (marked ADMIN), ssh, helpers, the external editor and a browser opened from a link. Windows blocks dragging files from Explorer onto an elevated window. To work as administrator in one shell only, start MyXterm normally.")
+}
 
 /// The one-time note to show at start: when MyXterm runs elevated and the note was never shown on this install.
 pub fn elevated_note(app_elevated: bool, shown: bool) -> Option<&'static str> {
-    (app_elevated && !shown).then_some(ELEVATED_NOTE)
+    (app_elevated && !shown).then_some(elevated_note_text())
 }
 
 /// Whether a pane is ADMIN: a local shell whose token was read elevated, or could not be read (fail-closed, M3).
@@ -82,14 +83,17 @@ pub fn excluded_label(prod: usize, admin: usize, included: bool, armed: bool) ->
         (0, 0) => return None,
         (p, 0) => (format!("{p} PROD"), "PROD".to_string()),
         (0, a) => (format!("{a} {TAG}"), TAG.to_string()),
-        (p, a) => (format!("{p} PROD and {a} {TAG}"), format!("PROD and {TAG}")),
+        (p, a) => (
+            tr!(safety, "{p} PROD and {a} ADMIN", p = p, a = a),
+            tr!(safety, "PROD and ADMIN").to_string(),
+        ),
     };
     Some(if included {
-        format!("{short} included ({}) · exclude", prod + admin)
+        tr!(safety, "{short} included ({n}) · exclude", short = short, n = prod + admin)
     } else if armed {
-        format!("Click again to include {what} pane(s)")
+        tr!(safety, "Click again to include {what} pane(s)", what = what)
     } else {
-        format!("{what} pane(s) excluded · include…")
+        tr!(safety, "{what} pane(s) excluded · include…", what = what)
     })
 }
 
@@ -272,14 +276,14 @@ mod tests {
         assert_eq!(window_title("MyXterm", true), "Administrator: MyXterm");
         assert_eq!(window_title("MyXterm", false), "MyXterm");
         for point in ["runs elevated too", "Explorer", "one shell only"] {
-            assert!(ELEVATED_NOTE.contains(point), "{point}");
+            assert!(elevated_note_text().contains(point), "{point}");
         }
     }
 
     /// T11: the note comes once, and only for an elevated MyXterm.
     #[test]
     fn the_elevated_note_is_shown_once() {
-        assert_eq!(elevated_note(true, false), Some(ELEVATED_NOTE));
+        assert_eq!(elevated_note(true, false), Some(elevated_note_text()));
         assert_eq!(
             elevated_note(true, true),
             None,

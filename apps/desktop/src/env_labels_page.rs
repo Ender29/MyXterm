@@ -54,10 +54,13 @@ pub(crate) fn arm_text(names: &[String], n: usize) -> String {
         .map(|n| format!("\u{201c}{n}\u{201d}"))
         .collect::<Vec<_>>()
         .join(", ");
-    format!(
-        "{n} session{} labelled {what} would lose the PROD guards. Press again within {} s to confirm.",
-        if n == 1 { "" } else { "s" },
-        ARM.as_secs()
+    trn!(
+        safety,
+        n = n,
+        one = "{n} session labelled {what} would lose the PROD guards. Press again within {secs} s to confirm.",
+        other = "{n} sessions labelled {what} would lose the PROD guards. Press again within {secs} s to confirm.",
+        what = what,
+        secs = ARM.as_secs()
     )
 }
 
@@ -68,7 +71,7 @@ impl Workspace {
             return;
         }
         let input = cx.new(|cx| {
-            TextInput::new("New label, e.g. QA or Acme DR", "", cx)
+            TextInput::new(tr!("New label, e.g. QA or Acme DR"), "", cx)
                 .first_line_paste()
                 .max_len(env_labels::MAX_NAME)
         });
@@ -116,7 +119,7 @@ impl Workspace {
         self.envl.armed = None;
         let result = match (env_labels::path(), myxterm_sessions::data_writable()) {
             (_, Err(why)) => Err(why),
-            (None, _) => Err("no data folder".to_string()),
+            (None, _) => Err(tr!("no data folder").to_string()),
             (Some(p), Ok(())) => next.save(&p).map_err(|e| e.to_string()),
         };
         match result {
@@ -130,7 +133,10 @@ impl Workspace {
             }
             Err(e) => {
                 self.envl.notice = Some((
-                    format!("The labels couldn't be saved ({e}); nothing changed."),
+                    tr!(
+                        "The labels couldn't be saved ({e}); nothing changed.",
+                        e = e
+                    ),
                     true,
                 ));
                 cx.notify();
@@ -152,7 +158,7 @@ impl Workspace {
             production_like: self.envl.production_like,
         };
         if let Err(e) = next.add(label) {
-            self.envl.notice = Some((format!("Not added: {e}."), true));
+            self.envl.notice = Some((tr!("Not added: {e}.", e = e), true));
             cx.notify();
             return;
         }
@@ -161,7 +167,10 @@ impl Workspace {
             .last()
             .map(|l| l.name.clone())
             .unwrap_or_default();
-        let done = format!("Added \u{201c}{added}\u{201d}. Pick it in a session's Environment.");
+        let done = tr!(
+            "Added \u{201c}{added}\u{201d}. Pick it in a session's Environment.",
+            added = added
+        );
         if self.env_labels_commit(format!("add {added}"), next, done, cx) {
             input.update(cx, |i, cx| i.set_text("", cx));
             self.envl.production_like = false;
@@ -179,19 +188,23 @@ impl Workspace {
             return;
         };
         change(&mut l);
-        let done = format!(
-            "\u{201c}{}\u{201d}: {}, {}.",
-            l.name,
-            l.colour.name().to_lowercase(),
-            if l.production_like {
-                "production-like (PROD guards)"
-            } else {
-                "not production-like"
-            }
-        );
+        let colour = l.colour.name().to_lowercase();
+        let done = if l.production_like {
+            tr!(
+                "\u{201c}{name}\u{201d}: {colour}, production-like (PROD guards).",
+                name = l.name,
+                colour = colour
+            )
+        } else {
+            tr!(
+                "\u{201c}{name}\u{201d}: {colour}, not production-like.",
+                name = l.name,
+                colour = colour
+            )
+        };
         let key = format!("change {name} {} {}", l.colour.name(), l.production_like);
         if let Err(e) = next.update(&name, l) {
-            self.envl.notice = Some((format!("Not changed: {e}."), true));
+            self.envl.notice = Some((tr!("Not changed: {e}.", e = e), true));
             cx.notify();
             return;
         }
@@ -205,11 +218,13 @@ impl Workspace {
         }
         let n = usage(&self.env_entries(), &name);
         let done = if n == 0 {
-            format!("Deleted \u{201c}{name}\u{201d}.")
+            tr!("Deleted \u{201c}{name}\u{201d}.", name = name)
         } else {
-            format!(
-                "Deleted \u{201c}{name}\u{201d}. {n} session{} keep the tag as plain text.",
-                if n == 1 { "" } else { "s" }
+            trn!(
+                n = n,
+                one = "Deleted \u{201c}{name}\u{201d}. {n} session keeps the tag as plain text.",
+                other = "Deleted \u{201c}{name}\u{201d}. {n} sessions keep the tag as plain text.",
+                name = name
             )
         };
         self.env_labels_commit(format!("delete {name}"), next, done, cx);
@@ -222,8 +237,15 @@ impl Workspace {
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(path))) = rx.await else { return };
             let msg = match myxterm_paths::store::write_atomic(&path, body.as_bytes(), false) {
-                Ok(()) => (format!("Exported to {}.", path.display()), false),
-                Err(e) => (format!("Couldn't export to {}: {e}.", path.display()), true),
+                Ok(()) => (tr!("Exported to {path}.", path = path.display()), false),
+                Err(e) => (
+                    tr!(
+                        "Couldn't export to {path}: {e}.",
+                        path = path.display(),
+                        e = e
+                    ),
+                    true,
+                ),
             };
             let _ = this.update(cx, |ws, cx| {
                 ws.envl.notice = Some(msg);
@@ -238,7 +260,7 @@ impl Workspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Import labels".into()),
+            prompt: Some(tr!("Import labels").into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -262,14 +284,21 @@ impl Workspace {
     ) {
         let imported = match read {
             Ok(l) if l.is_empty() => {
-                self.envl.notice = Some((format!("{} has no labels.", path.display()), true));
+                self.envl.notice = Some((tr!("{path} has no labels.", path = path.display()), true));
                 cx.notify();
                 return;
             }
             Ok(l) => l,
             Err(e) => {
                 self.envl.notice =
-                    Some((format!("Not imported from {}: {e}.", path.display()), true));
+                    Some((
+                        tr!(
+                            "Not imported from {path}: {e}.",
+                            path = path.display(),
+                            e = e
+                        ),
+                        true,
+                    ));
                 cx.notify();
                 return;
             }
@@ -277,15 +306,23 @@ impl Workspace {
         let mut next = (*env_labels::installed()).clone();
         match next.merge(&imported) {
             Ok((added, replaced)) => {
-                let done = format!(
-                    "Imported from {}: {added} added, {replaced} updated.",
-                    path.display()
+                let done = tr!(
+                    "Imported from {path}: {added} added, {replaced} updated.",
+                    path = path.display(),
+                    added = added,
+                    replaced = replaced
                 );
                 self.env_labels_commit(format!("import {}", path.display()), next, done, cx);
             }
             Err(e) => {
-                self.envl.notice =
-                    Some((format!("Not imported from {}: {e}.", path.display()), true));
+                self.envl.notice = Some((
+                    tr!(
+                        "Not imported from {path}: {e}.",
+                        path = path.display(),
+                        e = e
+                    ),
+                    true,
+                ));
                 cx.notify();
             }
         }
@@ -384,12 +421,12 @@ impl Workspace {
                     div()
                         .flex_1()
                         .text_color(c(color::TEXT_SECONDARY))
-                        .child("Built in. PROD always has every production guard."),
+                        .child(tr!(safety, "Built in. PROD always has every production guard.")),
                 ),
         );
         if env_labels::failed_closed() {
             card = card.child(row().child(div().text_color(c(color::PROD_TEXT)).child(
-                "environments.toml couldn't be read: every custom-labelled session is treated as PROD until it is fixed or replaced here.",
+                tr!(safety, "environments.toml couldn't be read: every custom-labelled session is treated as PROD until it is fixed or replaced here."),
             )));
         }
         for (i, l) in labels.labels().iter().enumerate() {
@@ -433,9 +470,9 @@ impl Workspace {
                                     },
                                 ))
                                 .child(div().text_color(c(color::TEXT_SECONDARY)).child(if prod {
-                                    "Production-like: PROD guards"
+                                    tr!("Production-like: PROD guards")
                                 } else {
-                                    "Production-like"
+                                    tr!("Production-like")
                                 })),
                         )
                         .child(
@@ -443,13 +480,17 @@ impl Workspace {
                                 .flex_none()
                                 .text_color(c(color::TEXT_SECONDARY))
                                 .child(match n {
-                                    0 => "unused".to_string(),
-                                    1 => "1 session".to_string(),
-                                    n => format!("{n} sessions"),
+                                    0 => tr!(ctx = "label usage", "unused").to_string(),
+                                    n => trn!(
+                                        ctx = "label usage",
+                                        n = n,
+                                        one = "{n} session",
+                                        other = "{n} sessions"
+                                    ),
                                 }),
                         )
                         .child(
-                            Self::button_kind(("envl-del", i), "", "Delete", ButtonKind::Ghost)
+                            Self::button_kind(("envl-del", i), "", tr!(button, ctx = "label list", "Delete"), ButtonKind::Ghost)
                                 .on_click(cx.listener(move |ws, _, _, cx| {
                                     ws.env_label_delete(n3.clone(), cx)
                                 })),
@@ -461,7 +502,7 @@ impl Workspace {
                 row().child(
                     div()
                         .text_color(c(color::TEXT_SECONDARY))
-                        .child("No labels of your own yet. Add DEV, QA, DR, a customer name…"),
+                        .child(tr!("No labels of your own yet. Add DEV, QA, DR, a customer name…")),
                 ),
             );
         }
@@ -502,7 +543,7 @@ impl Workspace {
                         ),
                 )
                 .child(
-                    Self::button_kind("envl-add", "plus", "Add", ButtonKind::Primary)
+                    Self::button_kind("envl-add", "plus", tr!(button, ctx = "label list", "Add"), ButtonKind::Primary)
                         .on_click(cx.listener(|ws, _, _, cx| ws.env_label_add(cx))),
                 ),
         );
@@ -513,11 +554,11 @@ impl Workspace {
             .items_center()
             .gap_3()
             .child(
-                Self::button_kind("envl-import", "", "Import…", ButtonKind::Secondary)
+                Self::button_kind("envl-import", "", tr!(button, ctx = "label list", "Import…"), ButtonKind::Secondary)
                     .on_click(cx.listener(|ws, _, _, cx| ws.env_labels_import(cx))),
             )
             .child(
-                Self::button_kind("envl-export", "", "Export…", ButtonKind::Secondary)
+                Self::button_kind("envl-export", "", tr!(button, ctx = "label list", "Export…"), ButtonKind::Secondary)
                     .on_click(cx.listener(|ws, _, _, cx| ws.env_labels_export(cx))),
             );
         if let Some((text, err)) = &self.envl.notice {

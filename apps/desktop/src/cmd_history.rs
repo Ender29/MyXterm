@@ -17,6 +17,7 @@ use gpui::{
     App, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight, Global, KeyDownEvent,
     UniformListScrollHandle, WeakEntity, Window, div, prelude::*, px, uniform_list,
 };
+use myxterm_l10n::tr;
 use myxterm_terminal::{CellPoint, LineBeforeCursor};
 
 use crate::terminal_view::TerminalView;
@@ -277,7 +278,7 @@ impl HistorySheet {
         cx: &mut Context<Self>,
     ) -> Self {
         let filter = cx.new(|cx| {
-            TextInput::new("Filter commands", "", cx)
+            TextInput::new(tr!("Filter commands"), "", cx)
                 .first_line_paste()
                 .max_len(256)
         });
@@ -329,12 +330,16 @@ impl HistorySheet {
         let sent = self
             .target
             .update(cx, |v, cx| v.insert_command(&e.text, cx))
-            .unwrap_or(Err("The terminal it was opened from is closed."));
+            .unwrap_or(Err(tr!("The terminal it was opened from is closed.")));
         match sent {
             Ok(()) => {
                 // A command from another session going into a PROD pane says where it came from (R1 answer 5).
                 let note = (self.target_prod && e.source != self.source)
-                    .then(|| format!("Inserted a command from {} into a PROD terminal.", e.label));
+                    .then(|| tr!(
+                        safety,
+                        "Inserted a command from {source} into a PROD terminal.",
+                        source = e.label
+                    ));
                 self.close(note, cx);
             }
             Err(why) => {
@@ -354,7 +359,7 @@ impl HistorySheet {
     fn copy(&mut self, row: usize, cx: &mut Context<Self>) {
         if let Some(e) = self.entry(row, cx) {
             cx.write_to_clipboard(gpui::ClipboardItem::new_string(e.text));
-            self.note = Some("Copied.".into());
+            self.note = Some(tr!("Copied.").into());
             cx.notify();
         }
     }
@@ -488,9 +493,9 @@ impl gpui::Render for HistorySheet {
                 .text_size(px(size::UI_SECONDARY))
                 .text_color(c(color::TEXT_TERTIARY))
                 .child(if total == 0 {
-                    "No commands yet. Commands you type and run in a terminal appear here (not what you type at a password prompt)."
+                    tr!("No commands yet. Commands you type and run in a terminal appear here (not what you type at a password prompt).")
                 } else {
-                    "No command matches."
+                    tr!("No command matches.")
                 })
                 .into_any_element()
         } else {
@@ -516,7 +521,7 @@ impl gpui::Render for HistorySheet {
                     .id("history-sheet")
                     .track_focus(&self.focus)
                     .role(gpui::Role::Dialog)
-                    .aria_label("Command history")
+                    .aria_label(tr!("Command history"))
                     .capture_key_down(cx.listener(Self::on_key))
                     .w(px(620.0))
                     .max_w(gpui::relative(0.92))
@@ -540,15 +545,15 @@ impl gpui::Render for HistorySheet {
                                     .text_size(px(14.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::TEXT))
-                                    .child("Command history"),
+                                    .child(tr!("Command history")),
                             )
-                            .child(chip("history-this", "This session", !self.all).on_click(
+                            .child(chip("history-this", tr!("This session"), !self.all).on_click(
                                 cx.listener(|this, _, _, cx| {
                                     this.all = false;
                                     this.refilter(cx);
                                 }),
                             ))
-                            .child(chip("history-all", "All sessions", self.all).on_click(
+                            .child(chip("history-all", tr!("All sessions"), self.all).on_click(
                                 cx.listener(|this, _, _, cx| {
                                     this.all = true;
                                     this.refilter(cx);
@@ -577,7 +582,7 @@ impl gpui::Render for HistorySheet {
                                 Workspace::button(
                                     "history-pause",
                                     "",
-                                    if paused { "Resume recording" } else { "Pause recording" },
+                                    if paused { tr!(button, "Resume recording") } else { tr!(button, "Pause recording") },
                                     false,
                                 )
                                 .on_click(cx.listener(|this, _, _, cx| {
@@ -585,9 +590,9 @@ impl gpui::Render for HistorySheet {
                                     h.paused = !h.paused;
                                     this.note = Some(
                                         if h.paused {
-                                            "Recording paused: new commands are not kept until you resume."
+                                            tr!("Recording paused: new commands are not kept until you resume.")
                                         } else {
-                                            "Recording resumed."
+                                            tr!("Recording resumed.")
                                         }
                                         .into(),
                                     );
@@ -595,7 +600,7 @@ impl gpui::Render for HistorySheet {
                                 })),
                             )
                             .child(
-                                Workspace::button("history-clear", "trash", "Clear all", false)
+                                Workspace::button("history-clear", "trash", tr!(button, "Clear all"), false)
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         cx.default_global::<History>().clear();
                                         this.refilter(cx);
@@ -603,11 +608,11 @@ impl gpui::Render for HistorySheet {
                             )
                             .child(div().flex_1())
                             .child(
-                                Workspace::button("history-close", "", "Close", false)
+                                Workspace::button("history-close", "", tr!(button, "Close"), false)
                                     .on_click(cx.listener(|this, _, _, cx| this.close(None, cx))),
                             )
                             .child(
-                                Workspace::button("history-insert", "", "Insert", true).on_click(
+                                Workspace::button("history-insert", "", tr!(button, "Insert"), true).on_click(
                                     cx.listener(|this, _, _, cx| this.insert(this.selected, cx)),
                                 ),
                             ),
@@ -617,7 +622,7 @@ impl gpui::Render for HistorySheet {
                             .text_size(px(size::CAPTION))
                             .text_color(c(color::TEXT_TERTIARY))
                             .child(
-                                "\u{21a9} inserts without running \u{b7} \u{2191}\u{2193} select \u{b7} delete removes (empty filter) \u{b7} esc closes \u{b7} kept in memory only, cleared at quit",
+                                tr!("\u{21a9} inserts without running \u{b7} \u{2191}\u{2193} select \u{b7} delete removes (empty filter) \u{b7} esc closes \u{b7} kept in memory only, cleared at quit"),
                             ),
                     ),
             )

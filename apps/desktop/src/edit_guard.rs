@@ -37,32 +37,39 @@ pub(super) struct EditsGuard {
 
 /// The card's words (pure, tested).
 pub(super) fn guard_text(quit: bool, count: usize) -> (String, String, String, String) {
-    let files = if count == 1 {
-        "1 edited file".to_string()
-    } else {
-        format!("{count} edited files")
-    };
     let title = if quit {
-        format!("Quit with {files} not uploaded?")
+        trn!(
+            safety,
+            n = count,
+            one = "Quit with {n} edited file not uploaded?",
+            other = "Quit with {n} edited files not uploaded?"
+        )
     } else {
-        format!("Close with {files} not uploaded?")
+        trn!(
+            safety,
+            n = count,
+            one = "Close with {n} edited file not uploaded?",
+            other = "Close with {n} edited files not uploaded?"
+        )
     };
-    let body = format!(
-        "Your changes are only in the {} on this computer:",
-        if count == 1 { "copy" } else { "copies" }
-    );
-    let keep = if quit {
-        "Quit and keep the copies"
+    let body = if count == 1 {
+        tr!(safety, "Your changes are only in the copy on this computer:")
     } else {
-        "Close and keep the copies"
+        tr!(safety, "Your changes are only in the copies on this computer:")
+    };
+    let keep = if quit {
+        tr!(button, "Quit and keep the copies")
+    } else {
+        tr!(button, "Close and keep the copies")
     }
     .to_string();
-    let discard = if count == 1 {
-        "Discard 1 copy".to_string()
-    } else {
-        format!("Discard {count} copies")
-    };
-    (title, body, keep, discard)
+    let discard = trn!(
+        safety,
+        n = count,
+        one = "Discard {n} copy",
+        other = "Discard {n} copies"
+    );
+    (title, body.to_string(), keep, discard)
 }
 
 impl Workspace {
@@ -279,7 +286,7 @@ impl Workspace {
             Some(p) => p.update(cx, |p, cx| p.edit_selected(cx)),
             None => {
                 self.banner = Some(
-                    "Edit in local editor works on the file selected in the Files panel of an SSH tab: open Files and select a file."
+                    tr!("Edit in local editor works on the file selected in the Files panel of an SSH tab: open Files and select a file.")
                         .into(),
                 );
                 cx.notify();
@@ -294,11 +301,11 @@ impl Workspace {
             return;
         }
         let placeholder = crate::platform::key(
-            "Empty: open -t (the default text editor)",
+            tr!("Empty: open -t (the default text editor)"),
             if crate::platform::IS_WINDOWS {
-                "Empty: Notepad"
+                tr!("Empty: Notepad")
             } else {
-                "Empty: the plain-text editor"
+                tr!("Empty: the plain-text editor")
             },
         );
         let input = cx.new(|cx| {
@@ -359,12 +366,17 @@ impl Workspace {
                 window_close: false
             }
         );
-        let (title, body, keep, discard) = guard_text(quit, g.count);
-        let discard = if g.armed {
-            format!("Press again: {discard}")
-        } else {
-            discard
-        };
+        let m = myxterm_l10n::modal(|| {
+            let (title, body, keep, discard) = guard_text(quit, g.count);
+            let discard = if g.armed {
+                tr!(safety, "Press again: {discard}", discard = discard)
+            } else {
+                discard
+            };
+            (title, body, keep, discard)
+        });
+        let (title, body, keep, discard) = m.text;
+        let original = m.original;
         let more = g.lines.len().saturating_sub(MAX_LINES);
         let ring = |d: gpui::Stateful<gpui::Div>, on: bool| {
             if on { d.shadow(theme::focus_ring()) } else { d }
@@ -455,16 +467,22 @@ impl Workspace {
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::TEXT))
                                 .children(g.lines.iter().take(MAX_LINES).cloned())
-                                .when(more > 0, |d| d.child(format!("and {more} more"))),
+                                .when(more > 0, |d| d.child(tr!("and {more} more", more = more))),
                         )
                         .child(
                             div()
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::TEXT_SECONDARY))
-                                .child(
-                                    "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there.",
-                                ),
+                                .child(tr!(
+                                    "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there."
+                                )),
                         )
+                        .when_some(original, |d, (otitle, obody, okeep, odiscard)| {
+                            d.child(crate::lang::original_block(
+                                Some(otitle),
+                                vec![obody, format!("{okeep} · {odiscard}")],
+                            ))
+                        })
                         .child(
                             div()
                                 .flex()
@@ -473,7 +491,7 @@ impl Workspace {
                                 .items_center()
                                 .gap_3()
                                 .child(
-                                    ring(Self::button("edits-guard-cancel", "close", "Cancel", false), g.selected == 0)
+                                    ring(Self::button("edits-guard-cancel", "close", tr!(button, "Cancel"), false), g.selected == 0)
                                         .on_click(cx.listener(|ws, _, window, cx| {
                                             ws.edits_guard_press(0, window, cx)
                                         })),
