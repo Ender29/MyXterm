@@ -29,6 +29,7 @@ apps/desktop/src/secure_input.rs
 apps/desktop/src/vault_io.rs
 apps/desktop/src/keys_view.rs
 apps/desktop/src/run_on.rs
+apps/desktop/src/nettools_view.rs
 apps/desktop/src/zmodem_card.rs
 apps/desktop/src/tunnels_view.rs
 apps/desktop/src/env_labels_page.rs

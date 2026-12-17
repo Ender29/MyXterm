@@ -15,6 +15,7 @@ use gpui::{
     App, ClipboardItem, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent, Task,
     Window, div, prelude::*, px,
 };
+use myxterm_l10n::{tr, trn};
 use myxterm_nettools::{
     self as nt, Event, Hop, Outcome, PingEvent, PingOptions, PingSummary, PortState, Run,
 };
@@ -33,12 +34,26 @@ enum Tool {
     Wol,
 }
 
-const TOOLS: [(Tool, &str, &str); 5] = [
-    (Tool::Ping, "Ping", "clock"),
-    (Tool::Ports, "Port check", "plug"),
-    (Tool::Dns, "DNS", "globe"),
-    (Tool::Trace, "Traceroute", "link"),
-    (Tool::Wol, "Wake-on-LAN", "bolt"),
+/// Each tool: its name (a function, so it is looked up in the language shown when it is drawn) and its icon.
+type ToolName = fn() -> &'static str;
+const TOOLS: [(Tool, ToolName, &str); 5] = [
+    (Tool::Ping, || tr!(ctx = "network tool", "Ping"), "clock"),
+    (
+        Tool::Ports,
+        || tr!(ctx = "network tool", "Port check"),
+        "plug",
+    ),
+    (Tool::Dns, || tr!(ctx = "network tool", "DNS"), "globe"),
+    (
+        Tool::Trace,
+        || tr!(ctx = "network tool", "Traceroute"),
+        "link",
+    ),
+    (
+        Tool::Wol,
+        || tr!(ctx = "network tool", "Wake-on-LAN"),
+        "bolt",
+    ),
 ];
 
 impl Tool {
@@ -47,7 +62,7 @@ impl Tool {
     }
 
     fn name(self) -> &'static str {
-        TOOLS[self.index()].1
+        (TOOLS[self.index()].1)()
     }
 }
 
@@ -152,14 +167,14 @@ impl NettoolsView {
             tool: Tool::Ping,
             states: Default::default(),
             target: field(
-                "host name or IP, e.g. 192.0.2.10 or switch01.lab.example",
+                tr!("host name or IP, e.g. 192.0.2.10 or switch01.lab.example"),
                 prefill.as_deref().unwrap_or(""),
                 253,
                 cx,
             ),
             count: field("4", "4", 3, cx),
-            ports: field("e.g. 22,80,443,3389,8000-8010", "22,80,443", 200, cx),
-            mac: field("e.g. 00:11:22:33:44:55 or 0011.2233.4455", "", 32, cx),
+            ports: field(tr!("e.g. 22,80,443,3389,8000-8010"), "22,80,443", 200, cx),
+            mac: field(tr!("e.g. 00:11:22:33:44:55 or 0011.2233.4455"), "", 32, cx),
             broadcast: field("255.255.255.255", "", 15, cx),
             resolve_names: false,
             suggestion: None,
@@ -217,7 +232,7 @@ impl NettoolsView {
                     },
                     notify,
                 ),
-                _ => Err("Count: enter a number from 1 to 100.".into()),
+                _ => Err(tr!("Count: enter a number from 1 to 100.").into()),
             },
             Tool::Ports => nt::port_check(
                 &target,
@@ -303,8 +318,12 @@ impl NettoolsView {
                 st.push(Row::Timing(a.elapsed_ms));
             }
             Event::Hop(h) => st.push(Row::Hop(h)),
-            Event::WolSent { mac, to, copies } => st.push(Row::Wol(format!(
-                "Sent {copies} magic packets for {mac} to {to}. The computer should wake within a few seconds if Wake-on-LAN is enabled on it."
+            Event::WolSent { mac, to, copies } => st.push(Row::Wol(trn!(
+                n = copies,
+                one = "Sent {n} magic packet for {mac} to {to}. The computer should wake within a few seconds if Wake-on-LAN is enabled on it.",
+                other = "Sent {n} magic packets for {mac} to {to}. The computer should wake within a few seconds if Wake-on-LAN is enabled on it.",
+                mac = mac,
+                to = to
             ))),
             Event::Finished(o) => {
                 st.run = None;
@@ -319,21 +338,25 @@ impl NettoolsView {
         cx.notify();
     }
 
+    /// The text "Copy results" puts on the clipboard: English in every language (it is pasted into tickets and logs).
     fn results_text(&self) -> String {
-        let st = self.state();
-        let mut out = format!(
-            "MyXterm {} \u{2014} {}\n",
-            self.tool.name(),
-            status_label(&st.status())
-        );
-        for row in &st.rows {
-            out.push_str(&row_text(row));
-            out.push('\n');
-        }
-        if st.truncated {
-            out.push_str("(more results were not kept)\n");
-        }
-        out
+        myxterm_l10n::english(|| {
+            let st = self.state();
+            let mut out = format!(
+                "MyXterm {} \u{2014} {}\n", // l10n: not-ui clipboard text
+                self.tool.name(),
+                status_label(&st.status())
+            );
+            for row in &st.rows {
+                out.push_str(&row_text(row));
+                out.push('\n');
+            }
+            if st.truncated {
+                out.push_str(tr!("(more results were not kept)"));
+                out.push('\n');
+            }
+            out
+        })
     }
 
     fn on_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -383,7 +406,10 @@ impl NettoolsView {
             .flex_col()
             .gap_2();
         if self.tool != Tool::Wol {
-            d = d.child(row("Target", self.target.clone().into_any_element()));
+            d = d.child(row(
+                tr!(ctx = "network tools form", "Target"),
+                self.target.clone().into_any_element(),
+            ));
             if let Some(host) = self.suggestion.clone() {
                 let h = host.clone();
                 d = d.child(row(
@@ -404,7 +430,7 @@ impl NettoolsView {
                             cx.notify();
                         }))
                         .child(icon("server", 12.0, color::ACCENT))
-                        .child(format!("Use the selected session's host: {host}"))
+                        .child(tr!("Use the selected session's host: {host}", host = host))
                         .into_any_element(),
                 ));
             }
@@ -412,31 +438,34 @@ impl NettoolsView {
         match self.tool {
             Tool::Ping => {
                 d = d.child(row(
-                    "Count",
+                    tr!(ctx = "network tools form", "Count"),
                     div()
                         .flex()
                         .items_center()
                         .gap_2()
                         .child(div().w(px(64.0)).child(self.count.clone()))
-                        .child(caption(
-                            "echo requests (1\u{2013}100), 2 s wait for each reply",
-                        ))
+                        .child(caption(tr!(
+                            "echo requests (1\u{2013}100), 2 s wait for each reply"
+                        )))
                         .into_any_element(),
                 ));
             }
             Tool::Ports => {
                 d = d
-                    .child(row("Ports", self.ports.clone().into_any_element()))
+                    .child(row(
+                        tr!(ctx = "network tools form", "Ports"),
+                        self.ports.clone().into_any_element(),
+                    ))
                     .child(row(
                         "",
-                        caption("Up to 64 ports, 16 at a time, 3 s each. A reachability check with a full TCP connect, not a port scanner: no SYN scans, no host ranges.")
+                        caption(tr!("Up to 64 ports, 16 at a time, 3 s each. A reachability check with a full TCP connect, not a port scanner: no SYN scans, no host ranges."))
                             .into_any_element(),
                     ));
             }
             Tool::Dns => {
                 d = d.child(row(
                     "",
-                    caption("A and AAAA records from this computer's resolver (hosts file, VPN DNS included). Reverse (PTR) lookup isn't available yet.")
+                    caption(tr!("A and AAAA records from this computer's resolver (hosts file, VPN DNS included). Reverse (PTR) lookup isn't available yet."))
                         .into_any_element(),
                 ));
             }
@@ -470,19 +499,25 @@ impl NettoolsView {
                                         .border_color(c(if on { color::ACCENT } else { color::CONTROL_BORDER }))
                                         .when(on, |d| d.bg(c(color::ACCENT)).child(icon("check", 12.0, color::ON_FILL))),
                                 )
-                                .child("Resolve hop names (slower)"),
+                                .child(tr!("Resolve hop names (slower)")),
                         )
-                        .child(caption("Up to 30 hops, 3 probes per hop, 2 s wait, using this computer's traceroute."))
+                        .child(caption(tr!("Up to 30 hops, 3 probes per hop, 2 s wait, using this computer's traceroute.")))
                         .into_any_element(),
                 ));
             }
             Tool::Wol => {
                 d = d
-                    .child(row("MAC address", self.mac.clone().into_any_element()))
-                    .child(row("Broadcast", self.broadcast.clone().into_any_element()))
+                    .child(row(
+                        tr!("MAC address"),
+                        self.mac.clone().into_any_element(),
+                    ))
+                    .child(row(
+                        tr!("Broadcast"),
+                        self.broadcast.clone().into_any_element(),
+                    ))
                     .child(row(
                         "",
-                        caption("Sends 3 magic packets to UDP port 9. Reaches the local network (or a directed broadcast such as 192.0.2.255 that your router forwards).")
+                        caption(tr!("Sends 3 magic packets to UDP port 9. Reaches the local network (or a directed broadcast such as 192.0.2.255 that your router forwards)."))
                             .into_any_element(),
                     ));
             }
@@ -507,22 +542,25 @@ impl NettoolsView {
                         .text_size(px(size::CAPTION))
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(keycap("↩"))
-                        .child(if self.tool == Tool::Wol {
-                            " send   "
-                        } else {
-                            " run   "
-                        })
+                        .child(format!(
+                            " {}   ",
+                            if self.tool == Tool::Wol {
+                                tr!(ctx = "network tools hint", "send")
+                            } else {
+                                tr!(ctx = "network tools hint", "run")
+                            }
+                        ))
                         .child(keycap("esc"))
-                        .child(" stop"),
+                        .child(format!(" {}", tr!(ctx = "network tools hint", "stop"))),
                 )
                 .child(
                     Workspace::button(
                         "nt-copy",
                         if self.copied { "check" } else { "copy" },
                         if self.copied {
-                            "Copied"
+                            tr!(button, ctx = "network tools", "Copied")
                         } else {
-                            "Copy results"
+                            tr!(button, "Copy results")
                         },
                         false,
                     )
@@ -536,16 +574,16 @@ impl NettoolsView {
                     }),
                 )
                 .child(if running {
-                    Workspace::button("nt-stop", "close", "Stop", false)
+                    Workspace::button("nt-stop", "close", tr!(button, ctx = "network tools", "Stop"), false)
                         .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
                 } else {
                     Workspace::button(
                         "nt-run",
                         "chevron-right",
                         if self.tool == Tool::Wol {
-                            "Send"
+                            tr!(button, ctx = "network tools", "Send")
                         } else {
-                            "Run"
+                            tr!(button, ctx = "network tools", "Run")
                         },
                         true,
                     )
@@ -567,7 +605,7 @@ impl NettoolsView {
                 .gap_2()
                 .text_color(c(color::TEXT_TERTIARY))
                 .child(icon(TOOLS[self.tool.index()].2, 28.0, color::TEXT_TERTIARY))
-                .child("Results appear here. Nothing runs until you press Run.")
+                .child(tr!("Results appear here. Nothing runs until you press Run."))
                 .into_any_element();
         }
         let (label_color, label) = (status_color(&status), status_label(&status));
@@ -605,7 +643,7 @@ impl NettoolsView {
             list = list.child(
                 div()
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child("(more results were not kept)"),
+                    .child(tr!("(more results were not kept)")),
             );
         }
         list.into_any_element()
@@ -619,7 +657,7 @@ impl NettoolsView {
         match row {
             Row::Command(cmd) => line()
                 .text_color(c(color::TEXT_TERTIARY))
-                .child(format!("$ {cmd}"))
+                .child(format!("$ {cmd}")) // l10n: not-ui the command line as typed
                 .into_any_element(),
             Row::Note(n) => line()
                 .text_color(c(color::TEXT_SECONDARY))
@@ -632,10 +670,10 @@ impl NettoolsView {
                     0.02
                 };
                 line()
-                    .child(cell(70.0, format!("seq {}", r.seq), color::TEXT_TERTIARY))
+                    .child(cell(70.0, format!("seq {}", r.seq), color::TEXT_TERTIARY)) // l10n: not-ui ICMP field name
                     .child(cell(
                         64.0,
-                        r.ttl.map_or_else(String::new, |t| format!("ttl {t}")),
+                        r.ttl.map_or_else(String::new, |t| format!("ttl {t}")), // l10n: not-ui IP field name
                         color::TEXT_TERTIARY,
                     ))
                     .child(cell(
@@ -664,10 +702,10 @@ impl NettoolsView {
                     .into_any_element()
             }
             Row::Lost { seq, reason } => line()
-                .child(cell(70.0, format!("seq {seq}"), color::TEXT_TERTIARY))
+                .child(cell(70.0, format!("seq {seq}"), color::TEXT_TERTIARY)) // l10n: not-ui ICMP field name
                 .child(div().text_color(c(color::WARN)).child(match reason {
-                    Some(r) => format!("no reply \u{2014} {r}"),
-                    None => "timeout, no reply".to_string(),
+                    Some(r) => tr!("no reply \u{2014} {reason}", reason = r),
+                    None => tr!("timeout, no reply").to_string(),
                 }))
                 .into_any_element(),
             Row::Summary(s) => {
@@ -713,22 +751,38 @@ impl NettoolsView {
                     .into_any_element()
             }
             Row::Port { port, state } => {
-                let (col, text) = match state {
-                    None => (color::TEXT_TERTIARY, "\u{2026}".to_string()),
-                    Some(PortState::Open(ms)) => (color::OK, format!("open      {}", fmt_ms(*ms))),
+                // The state word has its own column, so a longer translation keeps the detail aligned.
+                let (col, word, detail) = match state {
+                    None => (color::TEXT_TERTIARY, "\u{2026}", String::new()),
+                    Some(PortState::Open(ms)) => (
+                        color::OK,
+                        tr!(ctx = "port state", "open"),
+                        fmt_ms(*ms),
+                    ),
                     Some(PortState::Closed) => (
                         color::TEXT_SECONDARY,
-                        "closed    (connection refused)".into(),
+                        tr!(ctx = "port state", "closed"),
+                        tr!("(connection refused)").to_string(),
                     ),
                     Some(PortState::Filtered) => (
                         color::WARN,
-                        "filtered  (no answer before the timeout)".into(),
+                        tr!(ctx = "port state", "filtered"),
+                        tr!("(no answer before the timeout)").to_string(),
                     ),
-                    Some(PortState::Error(e)) => (color::ERROR, format!("error     {e}")),
+                    Some(PortState::Error(e)) => {
+                        (color::ERROR, tr!(ctx = "port state", "error"), e.clone())
+                    }
                 };
                 line()
-                    .child(cell(80.0, format!("{port}/tcp"), color::TEXT))
-                    .child(div().text_color(c(col)).child(text))
+                    .child(cell(80.0, format!("{port}/tcp"), color::TEXT)) // l10n: not-ui protocol
+                    .child(
+                        div()
+                            .flex()
+                            .gap_3()
+                            .text_color(c(col))
+                            .child(div().w(px(96.0)).flex_none().child(word))
+                            .child(detail),
+                    )
                     .into_any_element()
             }
             Row::Addr { kind, ip } => line()
@@ -737,7 +791,7 @@ impl NettoolsView {
                 .into_any_element(),
             Row::Timing(ms) => line()
                 .text_color(c(color::TEXT_TERTIARY))
-                .child(format!("answered in {}", fmt_ms(*ms)))
+                .child(tr!("answered in {time}", time = fmt_ms(*ms)))
                 .into_any_element(),
             Row::Hop(h) => line()
                 .child(cell(
@@ -770,12 +824,12 @@ impl NettoolsView {
 
 fn status_label(s: &Status) -> String {
     match s {
-        Status::Idle => "Ready".into(),
-        Status::Running => "Running\u{2026}".into(),
-        Status::Done => "Done".into(),
-        Status::Stopped => "Stopped".into(),
-        Status::TimedOut => "Timed out (the run's time limit was reached)".into(),
-        Status::Failed(m) => format!("Error: {m}"),
+        Status::Idle => tr!(ctx = "network tools status", "Ready").into(),
+        Status::Running => tr!(ctx = "network tools status", "Running\u{2026}").into(),
+        Status::Done => tr!(ctx = "network tools status", "Done").into(),
+        Status::Stopped => tr!(ctx = "network tools status", "Stopped").into(),
+        Status::TimedOut => tr!("Timed out (the run's time limit was reached)").into(),
+        Status::Failed(m) => tr!("Error: {m}", m = m),
     }
 }
 
@@ -790,15 +844,15 @@ fn status_color(s: &Status) -> u32 {
 }
 
 fn summary_text(s: &PingSummary) -> String {
-    let mut t = format!(
-        "{} sent \u{00b7} {} received \u{00b7} {:.0}% loss",
-        s.sent,
-        s.received,
-        s.loss_pct()
+    let mut t = tr!(
+        "{sent} sent \u{00b7} {received} received \u{00b7} {loss}% loss",
+        sent = s.sent,
+        received = s.received,
+        loss = format!("{:.0}", s.loss_pct())
     );
     if let (Some(min), Some(avg), Some(max)) = (s.min_ms, s.avg_ms, s.max_ms) {
         t.push_str(&format!(
-            " \u{00b7} min/avg/max {min:.2}/{avg:.2}/{max:.2} ms"
+            " \u{00b7} min/avg/max {min:.2}/{avg:.2}/{max:.2} ms" // l10n: not-ui ping statistics, as ping prints them
         ));
     }
     t
@@ -809,7 +863,7 @@ fn hop_addr(h: &Hop) -> String {
         (Some(name), Some(ip)) => format!("{name} ({ip})"),
         (Some(name), None) => name.clone(),
         (None, Some(ip)) => ip.to_string(),
-        (None, None) => h.note.clone().unwrap_or_else(|| "* no answer".into()),
+        (None, None) => h.note.clone().unwrap_or_else(|| "* no answer".into()), // l10n: not-ui traceroute prints it so
     }
 }
 
@@ -832,14 +886,14 @@ fn row_text(row: &Row) -> String {
         Row::Command(c) => format!("$ {c}"),
         Row::Note(n) => n.clone(),
         Row::Reply(r) => format!(
-            "seq {:<4} {:<8} {}{}",
+            "seq {:<4} {:<8} {}{}", // l10n: not-ui clipboard text
             r.seq,
-            r.ttl.map_or_else(String::new, |t| format!("ttl {t}")),
+            r.ttl.map_or_else(String::new, |t| format!("ttl {t}")), // l10n: not-ui clipboard text
             if r.below { "<" } else { "" },
             fmt_ms(r.rtt_ms)
         ),
         Row::Lost { seq, reason } => format!(
-            "seq {seq:<4} no reply{}",
+            "seq {seq:<4} no reply{}", // l10n: not-ui clipboard text
             reason
                 .as_ref()
                 .map_or_else(String::new, |r| format!(" ({r})"))
@@ -849,15 +903,16 @@ fn row_text(row: &Row) -> String {
             "{:<10} {}",
             format!("{port}/tcp"),
             match state {
+                // l10n: not-ui clipboard text
                 None => "not checked".to_string(),
-                Some(PortState::Open(ms)) => format!("open ({})", fmt_ms(*ms)),
+                Some(PortState::Open(ms)) => format!("open ({})", fmt_ms(*ms)), // l10n: not-ui clipboard text
                 Some(PortState::Closed) => "closed".into(),
-                Some(PortState::Filtered) => "filtered (timeout)".into(),
-                Some(PortState::Error(e)) => format!("error: {e}"),
+                Some(PortState::Filtered) => "filtered (timeout)".into(), // l10n: not-ui clipboard text
+                Some(PortState::Error(e)) => format!("error: {e}"), // l10n: not-ui clipboard text
             }
         ),
         Row::Addr { kind, ip } => format!("{kind:<5} {ip}"),
-        Row::Timing(ms) => format!("answered in {}", fmt_ms(*ms)),
+        Row::Timing(ms) => format!("answered in {}", fmt_ms(*ms)), // l10n: not-ui clipboard text
         Row::Hop(h) => format!(
             "{:>2}  {:<45} {}",
             h.hop.map_or_else(String::new, |n| n.to_string()),
@@ -880,15 +935,15 @@ impl Render for NettoolsView {
                         .text_size(px(20.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(color::TEXT))
-                        .child("Network tools"),
+                        .child(tr!("Network tools")),
                 )
                 .child(
                     div()
                         .text_size(px(size::UI_SECONDARY))
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child(format!(
-                            "Run from {}. Nothing is sent until you press Run.",
-                            crate::platform::local_label()
+                        .child(tr!(
+                            "Run from {place}. Nothing is sent until you press Run.",
+                            place = crate::platform::local_label()
                         )),
                 ),
         );
@@ -939,7 +994,7 @@ impl Render for NettoolsView {
                             color::TEXT_TERTIARY
                         },
                     ))
-                    .child(label)
+                    .child(label())
                     // A running tool is marked (static dot, no animation).
                     .when(busy, |d| {
                         d.child(div().size(px(6.0)).rounded_full().bg(c(color::ACCENT)))
