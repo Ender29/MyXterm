@@ -97,6 +97,9 @@ pub(super) struct TreeState {
     pub cursor: Option<Key>,
     pub imported_gen: u64,
     pub confirm: Option<Confirm>,
+    /// The English title and lines of `confirm` when its words include a translation no native reader reviewed yet
+    /// (review M7); the sheet shows them under the draft. `None` in English and for a reviewed translation.
+    pub confirm_original: Option<(String, Vec<String>)>,
     pub confirm_focus: FocusHandle,
     /// The inline create / rename row.
     pub edit: Option<TreeEdit>,
@@ -142,6 +145,7 @@ impl TreeState {
             cursor: None,
             imported_gen: 0,
             confirm: None,
+            confirm_original: None,
             confirm_focus: cx.focus_handle(),
             edit: None,
             undo: Vec::new(),
@@ -209,7 +213,10 @@ impl Workspace {
             self.tree.index_of = Some(index_key);
         }
         let f = self.filter.trim().to_lowercase();
-        let local = f.is_empty() || "local terminal".contains(&f) || shell_name().contains(&f);
+        let local = f.is_empty()
+            || "local terminal".contains(&f) // l10n: not-ui search word (English always matches)
+            || tr!(ctx = "session tree search word", "local terminal").contains(&f)
+            || shell_name().contains(&f);
         let new_in = match self.tree.edit.as_ref().map(|e| &e.target) {
             Some(EditTarget::NewFolder(p)) => Some(p.clone()),
             _ => None,
@@ -791,7 +798,12 @@ impl Workspace {
             .as_ref()
             .map(|s| s.in_folder(path))
             .unwrap_or_default();
-        self.request_open_many(ids, format!("Folder: {}.", path.join(" / ")), window, cx);
+        self.request_open_many(
+            ids,
+            tr!("Folder: {path}.", path = path.join(" / ")),
+            window,
+            cx,
+        );
     }
 
     /// "Open N selected" / Enter on a multi-selection: the selected sessions, and every session inside selected
@@ -806,14 +818,28 @@ impl Workspace {
         }
         let mut seen = HashSet::new();
         ids.retain(|id| seen.insert(id.clone()));
-        self.request_open_many(ids, "From the selection.".into(), window, cx);
+        self.request_open_many(ids, tr!("From the selection.").to_owned(), window, cx);
     }
 
     pub(super) fn ask(&mut self, confirm: Confirm, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
         self.tree.confirm = Some(confirm);
+        self.tree.confirm_original = None;
         window.focus(&self.tree.confirm_focus, cx);
         cx.notify();
+    }
+
+    /// [`Self::ask`] for a sheet built from `tr!(safety, …)` text: under an unreviewed draft it also keeps the
+    /// English original to show beneath (review M7). `build` runs twice then, so it must not consume anything.
+    pub(super) fn ask_modal(
+        &mut self,
+        build: impl FnMut() -> Confirm,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let m = myxterm_l10n::modal(build);
+        self.ask(m.text, window, cx);
+        self.tree.confirm_original = m.original.map(|o| (o.title, o.lines));
     }
 
     fn close_confirm(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -838,6 +864,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
         let conf = self.tree.confirm.as_ref()?;
+        let original = self.tree.confirm_original.clone();
         let prod = conf.prod > 0;
         let on = conf.on_confirm;
         let mut body = div().flex().flex_col().gap_1();
@@ -902,11 +929,20 @@ impl Workspace {
                                 .child(conf.title.clone()),
                         )
                         .child(body)
+                        .when_some(original, |d, (title, lines)| {
+                            d.child(
+                                div()
+                                    .id("tree-confirm-original")
+                                    .max_h(px(160.0))
+                                    .overflow_y_scroll()
+                                    .child(crate::lang::original_block(Some(title), lines)),
+                            )
+                        })
                         .child(
                             div()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child("tab to the other button, then ↩ · esc cancels"),
+                                .child(tr!("tab to the other button, then ↩ · esc cancels")),
                         )
                         .child(
                             div()
@@ -916,11 +952,16 @@ impl Workspace {
                                 .items_center()
                                 .gap_3()
                                 .child(
-                                    Self::button("tree-confirm-cancel", "", "Cancel", false)
-                                        .when(!on, |d| d.shadow(theme::focus_ring()))
-                                        .on_click(cx.listener(|ws, _, window, cx| {
-                                            ws.close_confirm(false, window, cx)
-                                        })),
+                                    Self::button(
+                                        "tree-confirm-cancel",
+                                        "",
+                                        tr!(button, ctx = "session tree", "Cancel"),
+                                        false,
+                                    )
+                                    .when(!on, |d| d.shadow(theme::focus_ring()))
+                                    .on_click(cx.listener(
+                                        |ws, _, window, cx| ws.close_confirm(false, window, cx),
+                                    )),
                                 )
                                 .child(
                                     Self::button_kind(
@@ -1573,14 +1614,47 @@ pub(super) struct UndoItem {
 
 pub(super) const UNDO_MAX: usize = 20;
 
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
+/// "3 folders", "1 folder": a count with its noun, one message per noun (the noun agrees with the count).
+fn folders_n(n: usize) -> String {
+    trn!(
+        ctx = "count of folders",
+        n = n,
+        one = "{n} folder",
+        other = "{n} folders"
+    )
+}
+
+/// "3 sessions", "1 session".
+fn sessions_n(n: usize) -> String {
+    trn!(
+        ctx = "count of sessions",
+        n = n,
+        one = "{n} session",
+        other = "{n} sessions"
+    )
+}
+
+/// "2 folders and 5 sessions" (only the nonzero parts), for messages.
+fn what_n(folders: usize, sessions: usize) -> String {
+    let mut parts = Vec::new();
+    if folders > 0 {
+        parts.push(folders_n(folders));
+    }
+    if sessions > 0 {
+        parts.push(sessions_n(sessions));
+    }
+    crate::lang::and_list(parts)
+}
+
+/// "{why}." as a sentence: the full stop is the language's own.
+fn sentence(why: &str) -> String {
+    tr!(ctx = "refusal sentence", "{why}.", why = why)
 }
 
 /// A folder path for messages ("the top level" for the root).
 fn place(path: &[String]) -> String {
     if path.is_empty() {
-        "the top level".into()
+        tr!("the top level").to_owned()
     } else {
         path.join(" / ")
     }
@@ -1609,7 +1683,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Result<bool, String> {
         if let Some(why) = self.tree_lock_reason() {
-            return Err(format!("{why}."));
+            return Err(sentence(why));
         }
         let collapsed = self.tree.collapsed.clone();
         let Some(store) = self.store.as_mut() else {
@@ -1648,7 +1722,7 @@ impl Workspace {
         match self.tree_apply(op, done, cx) {
             Ok(changed) => changed,
             Err(why) => {
-                self.banner = Some(format!("Couldn't change the saved sessions: {why}"));
+                self.banner = Some(tr!("Couldn't change the saved sessions: {why}", why = why));
                 cx.notify();
                 false
             }
@@ -1659,12 +1733,13 @@ impl Workspace {
     /// Refused when the store changed in between, so an undo never overwrites a later edit.
     pub(super) fn tree_undo(&mut self, seq: Option<u64>, cx: &mut Context<Self>) {
         let Some(top) = self.tree.undo.last() else {
-            self.info = Some("Nothing to undo in the session tree.".into());
+            self.info = Some(tr!("Nothing to undo in the session tree.").to_owned());
             cx.notify();
             return;
         };
         if seq.is_some_and(|s| s != top.seq) {
-            self.banner = Some("Can't undo that any more: a later change came after it.".into());
+            self.banner =
+                Some(tr!("Can't undo that any more: a later change came after it.").to_owned());
             cx.notify();
             return;
         }
@@ -1673,8 +1748,10 @@ impl Workspace {
         };
         if store.revision() != top.after {
             self.tree.undo.clear();
-            self.banner =
-                Some("Can't undo: the saved sessions changed since (nothing was changed).".into());
+            self.banner = Some(
+                tr!("Can't undo: the saved sessions changed since (nothing was changed).")
+                    .to_owned(),
+            );
             cx.notify();
             return;
         }
@@ -1690,9 +1767,12 @@ impl Workspace {
                 }
                 self.tree.collapsed = item.collapsed;
                 self.collapsed_changed();
-                self.push_toast(format!("Undone: {}", item.label.trim_end_matches('.')), cx);
+                self.push_toast(
+                    tr!("Undone: {what}", what = item.label.trim_end_matches('.')),
+                    cx,
+                );
             }
-            Err(e) => self.banner = Some(format!("Couldn't undo: {e}")),
+            Err(e) => self.banner = Some(tr!("Couldn't undo: {e}", e = e)),
         }
         cx.notify();
     }
@@ -1719,7 +1799,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         if let Some(why) = self.tree_lock_reason() {
-            self.banner = Some(format!("Can't add a folder: {why}."));
+            self.banner = Some(tr!("Can't add a folder: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -1731,13 +1811,18 @@ impl Workspace {
         if !self.filter.is_empty() {
             self.set_filter(String::new(), cx);
         }
-        self.begin_edit(EditTarget::NewFolder(parent), "New folder", window, cx);
+        self.begin_edit(
+            EditTarget::NewFolder(parent),
+            tr!(ctx = "session tree", "New folder"),
+            window,
+            cx,
+        );
     }
 
     /// F2: rename the cursor's folder or saved session inline.
     pub(super) fn start_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(why) = self.tree_lock_reason() {
-            self.banner = Some(format!("Can't rename: {why}."));
+            self.banner = Some(tr!("Can't rename: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -1770,8 +1855,8 @@ impl Workspace {
     ) {
         self.menu = None;
         let placeholder = match target {
-            EditTarget::RenameSession(_) => "Session name",
-            _ => "Folder name",
+            EditTarget::RenameSession(_) => tr!(ctx = "session tree", "Session name"),
+            _ => tr!(ctx = "session tree", "Folder name"),
         };
         let max = if matches!(target, EditTarget::RenameSession(_)) {
             128
@@ -1878,7 +1963,7 @@ impl Workspace {
                 }
                 let mut path = parent.clone();
                 path.push(name);
-                let done = format!("Created folder {}.", place(&path));
+                let done = tr!("Created folder {place}.", place = place(&path));
                 match self.tree_apply(Op::CreateFolder(path.clone()), done, cx) {
                     Ok(_) => {
                         self.end_edit(from_blur, window, cx);
@@ -1895,9 +1980,10 @@ impl Workspace {
                 if let Err(why) = myxterm_sessions::validate_folder_name(&name) {
                     return fail(self, why, window, cx);
                 }
-                let done = format!(
-                    "Renamed {} to {name}.",
-                    path.last().map(String::as_str).unwrap_or_default()
+                let done = tr!(
+                    "Renamed {old} to {name}.",
+                    old = path.last().map(String::as_str).unwrap_or_default(),
+                    name = name
                 );
                 let op = Op::RenameFolder {
                     path: path.clone(),
@@ -1925,7 +2011,7 @@ impl Workspace {
                 }
                 // One undoable operation (RC1 S12.02): ⌘Z right after F2 restores the old name, and the toast
                 // offers Undo. A plain `update` here left the history pointing past it ("changed since").
-                let done = format!("Renamed {old} to {name}.");
+                let done = tr!("Renamed {old} to {name}.", old = old, name = name);
                 match self.tree_apply(Op::RenameSession { id, name }, done, cx) {
                     Ok(_) => self.end_edit(from_blur, window, cx),
                     Err(why) => fail(self, why, window, cx),
@@ -2040,7 +2126,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         if let Some(why) = self.tree_lock_reason() {
-            self.banner = Some(format!("Can't delete: {why}."));
+            self.banner = Some(tr!("Can't delete: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -2087,16 +2173,7 @@ impl Workspace {
                 "\u{201c}{}\u{201d}",
                 store.get(id).map(|e| e.name.as_str()).unwrap_or_default()
             ),
-            (f, s) => {
-                let mut parts = Vec::new();
-                if !f.is_empty() {
-                    parts.push(plural(f.len(), "folder", "folders"));
-                }
-                if !s.is_empty() {
-                    parts.push(plural(s.len(), "session", "sessions"));
-                }
-                parts.join(" and ")
-            }
+            (f, s) => what_n(f.len(), s.len()),
         };
         let action = ConfirmAction::Delete {
             sessions,
@@ -2107,58 +2184,70 @@ impl Workspace {
             // Empty folders destroy nothing: no question, the toast offers Undo (R1 §1.5).
             return self.run_delete(action, cx);
         }
-        let title = if one_folder {
-            format!(
-                "Delete {label} and its {}?",
-                plural(n, "session", "sessions")
-            )
-        } else {
-            format!("Delete {label}?")
+        let labelled = label.clone();
+        let build = move || {
+            let title = if one_folder {
+                trn!(
+                    safety,
+                    n = n,
+                    one = "Delete {label} and its {n} session?",
+                    other = "Delete {label} and its {n} sessions?",
+                    label = labelled
+                )
+            } else {
+                tr!(safety, "Delete {label}?", label = labelled)
+            };
+            let mut lines = Vec::new();
+            if subfolders > 0 {
+                lines.push(trn!(
+                    safety,
+                    n = subfolders,
+                    one = "{n} subfolder.",
+                    other = "{n} subfolders."
+                ));
+            }
+            if prod > 0 {
+                lines.push(trn!(
+                    safety,
+                    n = prod,
+                    one = "{n} session is PROD.",
+                    other = "{n} sessions are PROD."
+                ));
+            }
+            if open > 0 {
+                lines.push(trn!(
+                    safety,
+                    n = open,
+                    one = "{n} is open now: its tab stays open and becomes unsaved.",
+                    other = "{n} are open now: their tabs stay open and become unsaved."
+                ));
+            }
+            lines.push(
+                tr!(
+                    safety,
+                    "Saved credentials in the keychain are not deleted. Undo brings everything back."
+                )
+                .to_owned(),
+            );
+            (title, lines)
         };
-        let mut lines = Vec::new();
-        if subfolders > 0 {
-            lines.push(format!(
-                "{}.",
-                plural(subfolders, "subfolder", "subfolders")
-            ));
-        }
-        if prod > 0 {
-            lines.push(format!(
-                "{} PROD.",
-                plural(prod, "session is", "sessions are")
-            ));
-        }
-        if open > 0 {
-            lines.push(format!(
-                "{} open now: {} stay open and become unsaved.",
-                if open == 1 {
-                    "1 is".to_string()
-                } else {
-                    format!("{open} are")
-                },
-                if open == 1 {
-                    "its tab stays"
-                } else {
-                    "their tabs"
+        let sessions_for = action.clone();
+        self.ask_modal(
+            || {
+                let (title, lines) = build();
+                Confirm {
+                    title,
+                    lines,
+                    prod,
+                    button: trn!(
+                        safety,
+                        n = n,
+                        one = "Delete {n} session",
+                        other = "Delete {n} sessions"
+                    ),
+                    action: sessions_for.clone(),
+                    on_confirm: false,
                 }
-            ));
-        }
-        lines.push(
-            "Saved credentials in the keychain are not deleted. Undo brings everything back."
-                .into(),
-        );
-        self.ask(
-            Confirm {
-                title,
-                lines,
-                prod,
-                button: if n == 1 {
-                    "Delete 1 session".into()
-                } else {
-                    format!("Delete {n} sessions")
-                },
-                action,
-                on_confirm: false,
             },
             window,
             cx,
@@ -2213,11 +2302,12 @@ impl Workspace {
     pub(super) fn ungroup(&mut self, path: &[String], cx: &mut Context<Self>) {
         let n = self.tree.index.folder(path).map_or(0, |f| f.total as usize);
         let parent = path[..path.len().saturating_sub(1)].to_vec();
-        let done = format!(
-            "Ungrouped {}: {} moved to {}.",
-            path.last().map(String::as_str).unwrap_or_default(),
-            plural(n, "session", "sessions"),
-            place(&parent)
+        let done = trn!(
+            n = n,
+            one = "Ungrouped {name}: {n} session moved to {place}.",
+            other = "Ungrouped {name}: {n} sessions moved to {place}.",
+            name = path.last().map(String::as_str).unwrap_or_default(),
+            place = place(&parent)
         );
         if self.tree_apply_or_say(Op::Ungroup(path.to_vec()), done, cx) {
             let at = path.len() - 1;
@@ -2385,7 +2475,7 @@ impl Workspace {
                     .py_1()
                     .text_size(px(size::CAPTION))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(format!("{why}.")),
+                    .child(sentence(why)),
             );
         }
         items
@@ -2425,7 +2515,7 @@ pub(super) fn menu_disabled(
         .rounded(px(size::R_MD))
         .text_size(px(size::UI_TEXT))
         .text_color(c(color::TEXT_TERTIARY))
-        .tooltip(crate::files_panel::tip(format!("{why}."), &[]))
+        .tooltip(crate::files_panel::tip(sentence(why), &[]))
         .child(icon(icon_name, 14.0, color::TEXT_TERTIARY))
         .child(label)
         .into_any_element()
@@ -2691,7 +2781,7 @@ impl Workspace {
     /// Cmd/Ctrl+X: mark the selection for a move (rows dim until pasted or Escape).
     pub(super) fn tree_cut(&mut self, cx: &mut Context<Self>) {
         if let Some(why) = self.arrangement_locked() {
-            self.banner = Some(format!("Can't move: {why}."));
+            self.banner = Some(tr!("Can't move: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -2723,7 +2813,8 @@ impl Workspace {
     ) -> bool {
         let (sessions, folders) = self.payload(keys);
         if folders.iter().any(|f| to.starts_with(f)) {
-            self.banner = Some("Can't move a folder into itself or one of its sub-folders.".into());
+            self.banner =
+                Some(tr!("Can't move a folder into itself or one of its sub-folders.").to_owned());
             cx.notify();
             return false;
         }
@@ -2746,16 +2837,7 @@ impl Workspace {
                 .map(|e| e.name.clone())
                 .unwrap_or_default(),
             ([], [f]) => f.last().cloned().unwrap_or_default(),
-            (i, f) => {
-                let mut parts = Vec::new();
-                if !f.is_empty() {
-                    parts.push(plural(f.len(), "folder", "folders"));
-                }
-                if !i.is_empty() {
-                    parts.push(plural(i.len(), "session", "sessions"));
-                }
-                parts.join(" and ")
-            }
+            (i, f) => what_n(f.len(), i.len()),
         };
         let mut ops: Vec<Op> = folders
             .iter()
@@ -2770,7 +2852,7 @@ impl Workspace {
                 folder: to.to_vec(),
             });
         }
-        let done = format!("Moved {what} to {}.", place(to));
+        let done = tr!("Moved {what} to {place}.", what = what, place = place(to));
         if !self.tree_apply_or_say(Op::Batch(ops), done, cx) {
             return false;
         }
@@ -2825,14 +2907,17 @@ impl Workspace {
     pub(super) fn chip_label(&self, origin: &Key) -> gpui::SharedString {
         if self.tree.sel.len() > 1 && self.tree.sel.contains(origin) {
             let (ids, folders) = self.payload_of(&self.selected_keys());
-            let mut parts = Vec::new();
-            if !folders.is_empty() {
-                parts.push(plural(folders.len(), "folder", "folders"));
+            return match (folders.len(), ids.len()) {
+                (f, i) if f > 0 && i > 0 => tr!(
+                    ctx = "drag chip",
+                    "{folders}, {sessions}",
+                    folders = folders_n(f),
+                    sessions = sessions_n(i)
+                ),
+                (f, 0) => folders_n(f),
+                (_, i) => sessions_n(i),
             }
-            if !ids.is_empty() {
-                parts.push(plural(ids.len(), "session", "sessions"));
-            }
-            return parts.join(", ").into();
+            .into();
         }
         self.row_of(origin)
             .map(|i| self.single_label(i))
@@ -3129,7 +3214,7 @@ impl Workspace {
                 .and_then(|s| s.get(id))
                 .map(|e| e.name.clone())
                 .unwrap_or_default(),
-            m => plural(m.len(), "session", "sessions"),
+            m => sessions_n(m.len()),
         };
         let from_elsewhere = moved.iter().any(|id| {
             store
@@ -3137,9 +3222,13 @@ impl Workspace {
                 .is_some_and(|e| e.folder != to)
         });
         let done = if from_elsewhere {
-            format!("Moved {what} to {}.", place(to))
+            tr!("Moved {what} to {place}.", what = what, place = place(to))
         } else {
-            format!("Moved {what}. This folder now keeps your order; its menu has Sort by name.")
+            tr!(
+                "Moved {what}. This folder now keeps your order; its menu has {sort}.",
+                what = what,
+                sort = tr!(ctx = "session tree menu", "Sort by name")
+            )
         };
         if !self.tree_apply_or_say(
             Op::Arrange {
@@ -3166,7 +3255,7 @@ impl Workspace {
 
     /// "Sort by name" (issue #228): the folder's sessions go back to name order. One write, one Undo.
     pub(super) fn sort_by_name(&mut self, path: &[String], cx: &mut Context<Self>) {
-        let done = format!("Sorted {} by name.", place(path));
+        let done = tr!("Sorted {place} by name.", place = place(path));
         self.tree_apply_or_say(Op::SortByName(path.to_vec()), done, cx);
     }
 
@@ -3182,7 +3271,7 @@ impl Workspace {
             return;
         }
         if let Some(why) = self.arrangement_locked() {
-            self.banner = Some(format!("Can't move: {why}."));
+            self.banner = Some(tr!("Can't move: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -3224,7 +3313,7 @@ impl Workspace {
     /// "Move to…": the keyboard and accessibility route for moves (R1 §2.6).
     pub(super) fn open_move_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(why) = self.arrangement_locked() {
-            self.banner = Some(format!("Can't move: {why}."));
+            self.banner = Some(tr!("Can't move: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -3247,7 +3336,7 @@ impl Workspace {
             .map(|i| self.row_anchor(i, window))
             .unwrap_or_else(|| gpui::point(px(sidebar_w(window) - 40.0), px(120.0)));
         let input = cx.new(|cx| {
-            TextInput::new("Folder (type a new path to create it)", "", cx)
+            TextInput::new(tr!("Folder (type a new path to create it)"), "", cx)
                 .bare()
                 .max_len(256)
         });
@@ -3282,7 +3371,11 @@ impl Workspace {
             .map(str::to_string)
             .collect();
         let mut items = Vec::new();
-        if w.is_empty() || "top level".contains(&text.trim().to_lowercase()) {
+        if w.is_empty() || "top level".contains(&text.trim().to_lowercase()) // l10n: not-ui search word (English always matches)
+                || tr!(ctx = "move picker", "Top level")
+                    .to_lowercase()
+                    .contains(&text.trim().to_lowercase())
+        {
             items.push(PickItem::Top);
         }
         let mut folders: Vec<&st::Folder> = self
@@ -3366,7 +3459,7 @@ impl Workspace {
                         folder: to.clone(),
                     });
                 }
-                let done = format!("Moved to the new folder {}.", place(&to));
+                let done = tr!("Moved to the new folder {place}.", place = place(&to));
                 self.tree_apply_or_say(Op::Batch(ops), done, cx);
             }
         }
@@ -3407,14 +3500,7 @@ impl Workspace {
         let n = p.items.len();
         let what = {
             let (ids, folders) = self.payload_of(&p.keys);
-            let mut parts = Vec::new();
-            if !folders.is_empty() {
-                parts.push(plural(folders.len(), "folder", "folders"));
-            }
-            if !ids.is_empty() {
-                parts.push(plural(ids.len(), "session", "sessions"));
-            }
-            parts.join(" and ")
+            what_n(folders.len(), ids.len())
         };
         let list_h = (n.clamp(1, 10) as f32) * ROW_H;
         Some(
@@ -3443,7 +3529,7 @@ impl Workspace {
                                 .pt_1()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child(format!("Move {what} to…")),
+                                .child(tr!("Move {what} to…", what = what)),
                         )
                         .child(
                             div()
@@ -3479,7 +3565,7 @@ impl Workspace {
                                 .pb_1()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child("↑↓ choose · ↩ move · esc cancel"),
+                                .child(tr!("↑↓ choose · ↩ move · esc cancel")),
                         ),
                 ),
             )
@@ -3496,7 +3582,11 @@ impl Workspace {
         };
         let on = p.cursor == i;
         let (icon_name, label, count) = match item {
-            PickItem::Top => ("home", "Top level".to_string(), None),
+            PickItem::Top => (
+                "home",
+                tr!(ctx = "move picker", "Top level").to_string(),
+                None,
+            ),
             PickItem::Folder(path) => (
                 "folder",
                 path.join(" / "),
@@ -3504,7 +3594,10 @@ impl Workspace {
             ),
             PickItem::Create(path) => (
                 "folder-plus",
-                format!("Create folder \u{201c}{}\u{201d} here", path.join(" / ")),
+                tr!(
+                    "Create folder \u{201c}{path}\u{201d} here",
+                    path = path.join(" / ")
+                ),
                 None,
             ),
         };
@@ -3549,9 +3642,9 @@ impl Workspace {
         self.tree.cut.clear();
         self.save_settings();
         self.info = Some(if self.tree.locked {
-            "Session tree locked: no dragging, renaming or deleting.".into()
+            tr!("Session tree locked: no dragging, renaming or deleting.").to_owned()
         } else {
-            "Session tree unlocked.".into()
+            tr!("Session tree unlocked.").to_owned()
         });
         cx.notify();
     }

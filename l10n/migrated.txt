@@ -11,3 +11,5 @@ apps/desktop/src/strip_fit.rs
 apps/desktop/src/tab_menu.rs
 apps/desktop/src/tab_menu_view.rs
 apps/desktop/src/tab_overflow.rs
+apps/desktop/src/sidebar_tree.rs
+apps/desktop/src/workspaces_view.rs
