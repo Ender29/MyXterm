@@ -605,15 +605,18 @@ fn chars(bytes: &[u8]) -> usize {
 }
 
 /// The pane's note for keys typed while a session with a remote command connects (shown once: notes are unique).
-const REMOTE_COMMAND_TYPE_AHEAD: &str = "Keys typed while connecting were not sent: this session runs its remote \
-     command instead of the login shell, and it may ask for a password first.";
+fn remote_command_type_ahead() -> &'static str {
+    myxterm_l10n::tr!(
+        "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
+    )
+}
 
 /// The pane's note for type-ahead that was dropped.
 fn type_ahead_note(n: usize) -> String {
-    format!(
-        "{n} typed character{} not sent: a sign-in question came up, or the connection failed, before the shell \
-         opened.",
-        if n == 1 { " was" } else { "s were" }
+    myxterm_l10n::trn!(
+        n = n,
+        one = "{n} typed character was not sent: a sign-in question came up, or the connection failed, before the shell opened.",
+        other = "{n} typed characters were not sent: a sign-in question came up, or the connection failed, before the shell opened."
     )
 }
 
@@ -778,7 +781,10 @@ fn remote_command_note(identity: &Identity, prod: bool) -> Option<Note> {
         } else {
             NoteLevel::Info
         },
-        text: format!("This session runs its remote command instead of the login shell: {shown}"),
+        text: myxterm_l10n::tr!(
+            "This session runs its remote command instead of the login shell: {shown}",
+            shown = shown
+        ),
         action: None,
     })
 }
@@ -786,7 +792,10 @@ fn remote_command_note(identity: &Identity, prod: bool) -> Option<Note> {
 fn xquartz_note() -> Note {
     Note {
         level: NoteLevel::Warn,
-        text: "XQuartz isn't running, so this connection has no X11: start XQuartz, then reconnect the tab.".into(),
+        text: myxterm_l10n::tr!(
+            "XQuartz isn't running, so this connection has no X11: start XQuartz, then reconnect the tab."
+        )
+        .into(),
         action: Some(NoteAction::StartXQuartz),
     }
 }
@@ -796,13 +805,15 @@ fn started_note(r: std::io::Result<()>) -> Note {
     match r {
         Ok(()) => Note {
             level: NoteLevel::Info,
-            text: "XQuartz is starting. Reconnect this tab (or open a new one) to forward X11."
-                .into(),
+            text: myxterm_l10n::tr!(
+                "XQuartz is starting. Reconnect this tab (or open a new one) to forward X11."
+            )
+            .into(),
             action: None,
         },
         Err(e) => Note {
             level: NoteLevel::Warn,
-            text: format!("Couldn't start XQuartz: {e}"),
+            text: myxterm_l10n::tr!("Couldn't start XQuartz: {e}", e = e),
             action: None,
         },
     }
@@ -1234,12 +1245,21 @@ impl TerminalView {
                             v.line_buf.poison();
                             v.session.write(saved_password_bytes(secret.expose()));
                             (
-                                format!("Sent the saved password of \u{201c}{label}\u{201d}"),
+                                myxterm_l10n::tr!(
+                                    "Sent the saved password of \u{201c}{label}\u{201d}",
+                                    label = label
+                                ),
                                 false,
                             )
                         }
-                        Ok(_) => ("Not sent: the session ended".into(), true),
-                        Err(e) => (format!("Saved password not sent: {e}"), true),
+                        Ok(_) => (
+                            myxterm_l10n::tr!("Not sent: the session ended").into(),
+                            true,
+                        ),
+                        Err(e) => (
+                            myxterm_l10n::tr!("Saved password not sent: {e}", e = e),
+                            true,
+                        ),
                     }
                     .into(),
                 );
@@ -1414,10 +1434,10 @@ impl TerminalView {
     ) -> Result<(), String> {
         crate::app_settings::logging_allowed().map_err(str::to_string)?;
         if !self.session.can_observe_output() {
-            return Err(
+            return Err(myxterm_l10n::tr!(
                 "Can't log this pane: output of local shells can't be logged on this platform yet."
-                    .into(),
-            );
+            )
+            .into());
         }
         self.end_log();
         let config = settings.config(Some(self.session.input_lock()))?;
@@ -1425,14 +1445,14 @@ impl TerminalView {
         let logger = myxterm_sessionlog::start(config, names.clone(), move |e| {
             let _ = tx.unbounded_send(e);
         })
-        .map_err(|e| format!("Can't start logging: {e}"))?;
+        .map_err(|e| myxterm_l10n::tr!("Can't start logging: {e}", e = e))?;
         // Plain logs join soft-wrapped rows and apply a shell's redraw to the right row: they need the width, before
         // the first chunk and after every resize.
         logger.set_columns(self.session.size().cols);
         let mut tap = logger.tap();
         self.session
             .set_output_sink(Some(Box::new(move |b: &[u8]| tap.observe(b))))
-            .map_err(|e| format!("Can't start logging: {e}"))?;
+            .map_err(|e| myxterm_l10n::tr!("Can't start logging: {e}", e = e))?;
         let events = cx.spawn(async move |this, cx| {
             while let Some(e) = rx.next().await {
                 if this.update(cx, |v, cx| v.on_log_event(e, cx)).is_err() {
@@ -1456,9 +1476,11 @@ impl TerminalView {
     /// Stops logging (queued output is still written). Refused when a policy requires logging on this pane.
     pub fn stop_logging(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
         if self.log.as_ref().is_some_and(|l| l.forced) {
-            return Err(
-                "Logging can't be stopped: a policy requires it for production sessions.".into(),
-            );
+            return Err(myxterm_l10n::tr!(
+                safety,
+                "Logging can't be stopped: a policy requires it for production sessions."
+            )
+            .into());
         }
         self.end_log();
         cx.notify();
@@ -1574,7 +1596,7 @@ impl TerminalView {
             && remote_command(&self.identity).is_some()
         {
             self.drop_type_ahead(cx);
-            self.add_note(NoteLevel::Info, REMOTE_COMMAND_TYPE_AHEAD.into(), cx);
+            self.add_note(NoteLevel::Info, remote_command_type_ahead().into(), cx);
             return false;
         }
         if self.exited || fate != Some(TypeAheadFate::Hold) {
@@ -1603,9 +1625,10 @@ impl TerminalView {
                 if over > 0 {
                     self.add_note(
                         NoteLevel::Info,
-                        format!(
-                            "{over} typed character{} not sent: more was typed while connecting than is kept.",
-                            if over == 1 { " was" } else { "s were" }
+                        myxterm_l10n::trn!(
+                            n = over,
+                            one = "{n} typed character was not sent: more was typed while connecting than is kept.",
+                            other = "{n} typed characters were not sent: more was typed while connecting than is kept."
                         ),
                         cx,
                     );
@@ -2050,8 +2073,9 @@ impl TerminalView {
         }
         if std::env::var_os("MYXTERM_DEBUG_KEYS").is_some() {
             // Opt-in diagnostics; never on by default (typed secrets must not reach logs).
+            // l10n: not-ui developer diagnostics on stderr
             eprintln!(
-                "key: key={:?} key_char={:?} mods={:?} held={} prefer_char={}",
+                "key: key={:?} key_char={:?} mods={:?} held={} prefer_char={}", // l10n: not-ui developer diagnostics
                 k.key, k.key_char, k.modifiers, ev.is_held, ev.prefer_character_input
             );
         }
@@ -2279,7 +2303,7 @@ impl TerminalView {
                     self.hover_cell = Some((col, row));
                     self.set_hover(Some(hit), cx);
                     self.break_note = Some(StripNote::new(
-                        "Check the link address shown, then click again",
+                        myxterm_l10n::tr!("Check the link address shown, then click again"),
                         false,
                     ));
                 }
@@ -2763,7 +2787,10 @@ impl TerminalView {
                 "c" if plain => {
                     cx.write_to_clipboard(ClipboardItem::new_string(uri));
                     self.link_card = None;
-                    self.break_note = Some(StripNote::new("Link address copied", false));
+                    self.break_note = Some(StripNote::new(
+                        myxterm_l10n::tr!("Link address copied"),
+                        false,
+                    ));
                 }
                 "o" if plain && card.action == LinkAction::CopyFirst => {
                     cx.open_url(&uri);
@@ -2789,7 +2816,10 @@ impl TerminalView {
             }
             "c" if plain => {
                 cx.write_to_clipboard(ClipboardItem::new_string(links[*idx].uri.clone()));
-                self.break_note = Some(StripNote::new("Link address copied", false));
+                self.break_note = Some(StripNote::new(
+                    myxterm_l10n::tr!("Link address copied"),
+                    false,
+                ));
                 return;
             }
             "enter" if plain => {
@@ -2808,7 +2838,10 @@ impl TerminalView {
     fn focus_links(&mut self, _: &FocusLinks, _window: &mut Window, cx: &mut Context<Self>) {
         let links = self.session.visible_links();
         if links.is_empty() {
-            self.break_note = Some(StripNote::new("No links on screen", false));
+            self.break_note = Some(StripNote::new(
+                myxterm_l10n::tr!("No links on screen"),
+                false,
+            ));
         } else {
             self.session.set_link_hover(Some(links[0].key.clone()));
             self.link_focus = Some((links, 0));
@@ -2821,9 +2854,9 @@ impl TerminalView {
         if !self.session.jump_prompt(older) {
             self.break_note = Some(StripNote::new(
                 if older {
-                    "No earlier prompt (needs shell integration, OSC 133)"
+                    myxterm_l10n::tr!("No earlier prompt (needs shell integration, OSC 133)")
                 } else {
-                    "No later prompt"
+                    myxterm_l10n::tr!("No later prompt")
                 },
                 false,
             ));
@@ -2845,15 +2878,17 @@ impl TerminalView {
                     let lines = text.lines().count();
                     cx.write_to_clipboard(ClipboardItem::new_string(text));
                     (
-                        format!(
-                            "Copied {lines} line{} of output",
-                            if lines == 1 { "" } else { "s" }
+                        myxterm_l10n::trn!(
+                            n = lines,
+                            one = "Copied {n} line of output",
+                            other = "Copied {n} lines of output"
                         ),
                         false,
                     )
                 }
                 None => (
-                    "No command output found (needs shell integration, OSC 133)".into(),
+                    myxterm_l10n::tr!("No command output found (needs shell integration, OSC 133)")
+                        .into(),
                     false,
                 ),
             }
@@ -3218,7 +3253,7 @@ impl TerminalView {
             None => {
                 let placeholder = Note {
                     level: NoteLevel::Info,
-                    text: "Starting XQuartz…".into(),
+                    text: myxterm_l10n::tr!("Starting XQuartz…").into(),
                     action: None,
                 };
                 push_note(&mut self.notes, placeholder.clone());
@@ -3298,7 +3333,7 @@ impl TerminalView {
                         d.child(
                             crate::workspace::focusable(Self::strip_button(
                                 "note-start-xquartz",
-                                "Start XQuartz",
+                                myxterm_l10n::tr!(button, "Start XQuartz"),
                             ))
                             .flex_none()
                             .on_click(cx.listener(
@@ -3316,7 +3351,10 @@ impl TerminalView {
                             .rounded(px(size::R_SM))
                             .cursor_pointer()
                             .hover(|s| s.bg(c(color::HOVER)))
-                            .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                            .tooltip(crate::files_panel::tip(
+                                myxterm_l10n::tr!(ctx = "pane note", "Dismiss"),
+                                &[],
+                            ))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.dismiss_note(i, window, cx)
                             }))
@@ -3338,8 +3376,11 @@ impl TerminalView {
         }
         self.break_note = Some(
             match self.session.send_break(*break_len) {
-                Ok(()) => (format!("BREAK sent ({} ms)", break_len.as_millis()), false),
-                Err(e) => (format!("BREAK failed: {e}"), true),
+                Ok(()) => (
+                    myxterm_l10n::tr!("BREAK sent ({ms} ms)", ms = break_len.as_millis()),
+                    false,
+                ),
+                Err(e) => (myxterm_l10n::tr!("BREAK failed: {e}", e = e), true),
             }
             .into(),
         );
@@ -3366,10 +3407,14 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) -> Result<(), &'static str> {
         if self.exited {
-            return Err("That terminal has ended: nothing was inserted.");
+            return Err(myxterm_l10n::tr!(
+                "That terminal has ended: nothing was inserted."
+            ));
         }
         if self.input_blocked(cx) || self.link_card.is_some() || self.link_focus.is_some() {
-            return Err("That terminal can't take input right now: nothing was inserted.");
+            return Err(myxterm_l10n::tr!(
+                "That terminal can't take input right now: nothing was inserted."
+            ));
         }
         self.paste_text(Some(text.to_string()), cx);
         Ok(())
@@ -3440,8 +3485,9 @@ impl TerminalView {
                 Ok(Ok(Some(p))) => p,
                 Ok(Err(e)) => {
                     let _ = this.update(cx, |_, cx| {
-                        cx.emit(TerminalEvent::Log(crate::session_log::Tell::Warn(format!(
-                            "Couldn't open the save dialog: {e}"
+                        cx.emit(TerminalEvent::Log(crate::session_log::Tell::Warn(myxterm_l10n::tr!(
+                            "Couldn't open the save dialog: {e}",
+                            e = e
                         ))))
                     });
                     return;
@@ -3466,21 +3512,47 @@ impl TerminalView {
                 .await;
             let tell = match result {
                 (Ok(n), path, label, alt) => {
-                    let what = match scope {
-                        myxterm_terminal::export::Scope::Scrollback if alt => {
-                            " (a full-screen program was showing: only its screen was saved)"
-                        }
-                        _ => "",
-                    };
-                    let unit = if html { "rows" } else { "lines" };
-                    crate::session_log::Tell::Info(format!(
-                        "Saved {n} {unit} from {label} to {}{what}.",
-                        path.display()
-                    ))
+                    let screen_only = matches!(
+                        scope,
+                        myxterm_terminal::export::Scope::Scrollback
+                    ) && alt;
+                    let place = path.display().to_string();
+                    // Whole messages: the unit and the note are not assembled from English fragments.
+                    crate::session_log::Tell::Info(match (html, screen_only) {
+                        (true, false) => myxterm_l10n::trn!(
+                            n = n,
+                            one = "Saved {n} row from {label} to {place}.",
+                            other = "Saved {n} rows from {label} to {place}.",
+                            label = label,
+                            place = place
+                        ),
+                        (true, true) => myxterm_l10n::trn!(
+                            n = n,
+                            one = "Saved {n} row from {label} to {place} (a full-screen program was showing: only its screen was saved).",
+                            other = "Saved {n} rows from {label} to {place} (a full-screen program was showing: only its screen was saved).",
+                            label = label,
+                            place = place
+                        ),
+                        (false, false) => myxterm_l10n::trn!(
+                            n = n,
+                            one = "Saved {n} line from {label} to {place}.",
+                            other = "Saved {n} lines from {label} to {place}.",
+                            label = label,
+                            place = place
+                        ),
+                        (false, true) => myxterm_l10n::trn!(
+                            n = n,
+                            one = "Saved {n} line from {label} to {place} (a full-screen program was showing: only its screen was saved).",
+                            other = "Saved {n} lines from {label} to {place} (a full-screen program was showing: only its screen was saved).",
+                            label = label,
+                            place = place
+                        ),
+                    })
                 }
-                (Err(e), path, _, _) => crate::session_log::Tell::Warn(format!(
-                    "Couldn't save the output to {}: {e}",
-                    path.display()
+                (Err(e), path, _, _) => crate::session_log::Tell::Warn(myxterm_l10n::tr!(
+                    "Couldn't save the output to {place}: {e}",
+                    place = path.display().to_string(),
+                    e = e
                 )),
             };
             let _ = this.update(cx, |_, cx| cx.emit(TerminalEvent::Log(tell)));
@@ -3597,7 +3669,12 @@ impl TerminalView {
                 let via = t
                     .jump
                     .as_ref()
-                    .map(|j| format!("  ·  via {j}"))
+                    .map(|j| {
+                        format!(
+                            "  ·  {}",
+                            myxterm_l10n::tr!(ctx = "identity strip", "via {jump}", jump = j)
+                        )
+                    })
                     .unwrap_or_default();
                 let engine = if t.is_builtin() {
                     match self.auth.as_ref().and_then(|a| {
@@ -3606,13 +3683,25 @@ impl TerminalView {
                             .and_then(|c| c.hops.last())
                             .map(|h| h.known)
                     }) {
-                        Some(true) => "built-in SSH (verified)",
-                        Some(false) => "built-in SSH (verified · key trusted now)",
-                        None if self.exited => "built-in SSH",
-                        None => "built-in SSH (connecting)",
+                        Some(true) => myxterm_l10n::tr!(
+                            safety,
+                            ctx = "identity strip",
+                            "built-in SSH (verified)"
+                        ),
+                        Some(false) => myxterm_l10n::tr!(
+                            safety,
+                            ctx = "identity strip",
+                            "built-in SSH (verified · key trusted now)"
+                        ),
+                        None if self.exited => {
+                            myxterm_l10n::tr!(ctx = "identity strip", "built-in SSH")
+                        }
+                        None => {
+                            myxterm_l10n::tr!(ctx = "identity strip", "built-in SSH (connecting)")
+                        }
                     }
                 } else {
-                    "system OpenSSH (reported)"
+                    myxterm_l10n::tr!(ctx = "identity strip", "system OpenSSH (reported)")
                 };
                 let used = self.auth.as_ref().and_then(|a| {
                     a.read(cx)
@@ -3630,14 +3719,17 @@ impl TerminalView {
             Identity::Mosh { label, .. } => (
                 "MOSH",
                 label.clone(),
-                "  ·  mosh over SSH + UDP (reported)".to_string(),
+                format!(
+                    "  ·  {}",
+                    myxterm_l10n::tr!(ctx = "identity strip", "mosh over SSH + UDP (reported)")
+                ),
             ),
             Identity::Serial { port, settings, .. } => {
                 ("SERIAL", format!("{port}  {settings}"), String::new())
             }
             Identity::Telnet { host, port } => {
                 const { assert!(myxterm_telnet::CLEARTEXT) };
-                warn_text = Some("unencrypted");
+                warn_text = Some(crate::strip_fit::words::unencrypted());
                 (
                     "TELNET",
                     if *port == myxterm_sessions::TELNET_PORT {
@@ -3654,7 +3746,10 @@ impl TerminalView {
         // The account an ADMIN shell runs as (different from the desktop user under over-the-shoulder elevation),
         // read from the shell's own token, never from the environment (review M2). Unread: not shown.
         let text = match self.session.shell_account().filter(|_| admin) {
-            Some(user) => format!("{text}  ·  as {user}"),
+            Some(user) => format!(
+                "{text}  ·  {}",
+                myxterm_l10n::tr!(ctx = "identity strip", "as {user}", user = user)
+            ),
             None => text,
         };
         let state = if self.exited {
@@ -3767,8 +3862,10 @@ impl TerminalView {
                                 .debug_selector(|| "strip-admin".into())
                                 .flex_none()
                                 .tooltip(crate::files_panel::tip(
-                                    "This shell was started with administrator rights. Elevation later inside \
-                                     it (sudo, gsudo, runas) is not tracked.",
+                                    myxterm_l10n::tr!(
+                                        safety,
+                                        "This shell was started with administrator rights. Elevation later inside it (sudo, gsudo, runas) is not tracked."
+                                    ),
                                     &[],
                                 ))
                                 .child(crate::workspace::admin_plate()),
@@ -4001,7 +4098,10 @@ impl TerminalView {
                                 .text_size(px(11.0))
                                 .text_color(c(color::TEXT))
                                 .tooltip(crate::files_panel::tip(
-                                    "Types the saved password of this credential once, in clear text. Never sent by itself.",
+                                    myxterm_l10n::tr!(
+                                        safety,
+                                        "Types the saved password of this credential once, in clear text. Never sent by itself."
+                                    ),
                                     &[],
                                 ))
                                 .on_click(cx.listener(|this, _, window, cx| {
@@ -4033,10 +4133,10 @@ impl TerminalView {
                                     d.child(
                                         Self::pane_button("pane-split-r", "split-right", focused)
                                             .tooltip(crate::files_panel::tip(
-                                                "Split right",
+                                                myxterm_l10n::tr!("Split right"),
                                                 crate::platform::keys(
                                                     &["⌘", "D"],
-                                                    &["Alt", "Shift", "="],
+                                                    &["Alt", "Shift", "="], // l10n: not-ui key names
                                                 ),
                                             ))
                                             .on_click(cx.listener(|_, _, _, cx| {
@@ -4046,10 +4146,10 @@ impl TerminalView {
                                     .child(
                                         Self::pane_button("pane-split-d", "split-down", focused)
                                             .tooltip(crate::files_panel::tip(
-                                                "Split down",
+                                                myxterm_l10n::tr!("Split down"),
                                                 crate::platform::keys(
                                                     &["⇧", "⌘", "D"],
-                                                    &["Alt", "Shift", "-"],
+                                                    &["Alt", "Shift", "-"], // l10n: not-ui key names
                                                 ),
                                             ))
                                             .on_click(cx.listener(|_, _, _, cx| {
@@ -4060,10 +4160,10 @@ impl TerminalView {
                                 .child(
                                     Self::pane_button("pane-close", "close", focused)
                                         .tooltip(crate::files_panel::tip(
-                                            "Close pane",
+                                            myxterm_l10n::tr!("Close pane"),
                                             crate::platform::keys(
                                                 &["⌘", "W"],
-                                                &["Ctrl", "Shift", "W"],
+                                                &["Ctrl", "Shift", "W"], // l10n: not-ui key names
                                             ),
                                         ))
                                         .on_click(cx.listener(|_, _, _, cx| {
@@ -4085,7 +4185,7 @@ impl TerminalView {
                             .when(focused, |d| {
                                 d.child(crate::assets::icon("keyboard", 12.0, color::ACCENT))
                                     .tooltip(crate::files_panel::tip(
-                                        "Keyboard input goes to this pane",
+                                        myxterm_l10n::tr!("Keyboard input goes to this pane"),
                                         &[],
                                     ))
                             }),
@@ -4164,52 +4264,85 @@ impl TerminalView {
                 .split_once(':')
                 .map_or("", |(s, _)| s)
                 .to_ascii_lowercase();
-            let copy = "C: copy address";
+            // Link cards are safety text: a reviewed translation or English, with the key names inside each message.
             match &card.action {
                     LinkAction::Confirm(why) => (
                         match why {
-                            Why::Scheme => format!("Open this {scheme}: link?"),
-                            Why::TextDiffers => "The text and the link go to different places".into(),
-                            Why::OddAuthority => "Check this address before opening it".into(),
-                            Why::PlainText => "Open this web address?".into(),
-                        },
-                        match why {
-                            Why::Scheme => "It opens in the app your system uses for it. It goes to:".into(),
-                            Why::TextDiffers => format!(
-                                "The text on screen says \u{201c}{}\u{201d}, but the link goes to:",
-                                card.text.trim()
-                            ),
+                            Why::Scheme => {
+                                myxterm_l10n::tr!(safety, "Open this {scheme}: link?", scheme = scheme)
+                            }
+                            Why::TextDiffers => myxterm_l10n::tr!(
+                                safety,
+                                "The text and the link go to different places"
+                            )
+                            .into(),
                             Why::OddAuthority => {
-                                "The address hides its real host (user info or escaped characters). It goes to:"
-                                    .into()
+                                myxterm_l10n::tr!(safety, "Check this address before opening it").into()
                             }
                             Why::PlainText => {
-                                "It was found in the text; the program didn't mark it as a link. It opens in your browser:"
-                                    .into()
+                                myxterm_l10n::tr!(safety, "Open this web address?").into()
                             }
                         },
+                        match why {
+                            Why::Scheme => myxterm_l10n::tr!(
+                                safety,
+                                "It opens in the app your system uses for it. It goes to:"
+                            )
+                            .into(),
+                            Why::TextDiffers => myxterm_l10n::tr!(
+                                safety,
+                                "The text on screen says \u{201c}{text}\u{201d}, but the link goes to:",
+                                text = card.text.trim()
+                            ),
+                            Why::OddAuthority => myxterm_l10n::tr!(
+                                safety,
+                                "The address hides its real host (user info or escaped characters). It goes to:"
+                            )
+                            .into(),
+                            Why::PlainText => myxterm_l10n::tr!(
+                                safety,
+                                "It was found in the text; the program didn't mark it as a link. It opens in your browser:"
+                            )
+                            .into(),
+                        },
                         Some(card.uri.clone()),
-                        format!("Enter: open   ·   {copy}   ·   Esc: cancel"),
+                        myxterm_l10n::tr!(safety, "Enter: open   ·   C: copy address   ·   Esc: cancel")
+                            .into(),
                     ),
                     LinkAction::CopyFirst => (
-                        format!("Unknown kind of link ({scheme}:)"),
-                        "MyXterm doesn't know what opens this. Copy it, or open it with your system's handler:"
-                            .into(),
+                        myxterm_l10n::tr!(safety, "Unknown kind of link ({scheme}:)", scheme = scheme),
+                        myxterm_l10n::tr!(
+                            safety,
+                            "MyXterm doesn't know what opens this. Copy it, or open it with your system's handler:"
+                        )
+                        .into(),
                         Some(card.uri.clone()),
-                        format!("{copy}   ·   O: open with the system handler   ·   Esc: close"),
+                        myxterm_l10n::tr!(
+                            safety,
+                            "C: copy address   ·   O: open with the system handler   ·   Esc: close"
+                        )
+                        .into(),
                     ),
                     LinkAction::Reveal(path) => (
-                        crate::platform::key("Show this file in Finder?", "Show this file in the file manager?")
-                            .into(),
-                        "The file is selected in a window; it is never opened or run from here.".into(),
+                        crate::platform::key(
+                            myxterm_l10n::tr!(safety, "Show this file in Finder?"),
+                            myxterm_l10n::tr!(safety, "Show this file in the file manager?"),
+                        )
+                        .into(),
+                        myxterm_l10n::tr!(
+                            safety,
+                            "The file is selected in a window; it is never opened or run from here."
+                        )
+                        .into(),
                         Some(path.display().to_string()),
-                        format!("Enter: show   ·   {copy}   ·   Esc: cancel"),
+                        myxterm_l10n::tr!(safety, "Enter: show   ·   C: copy address   ·   Esc: cancel")
+                            .into(),
                     ),
                     LinkAction::Refuse(why) => (
-                        "This link isn't opened".into(),
+                        myxterm_l10n::tr!(safety, "This link isn't opened").into(),
                         format!("{}{}.", why[..1].to_uppercase(), &why[1..]),
                         Some(card.uri.clone()),
-                        format!("{copy}   ·   Esc: close"),
+                        myxterm_l10n::tr!(safety, "C: copy address   ·   Esc: close").into(),
                     ),
                     LinkAction::Open => return None,
                 }
@@ -4303,17 +4436,20 @@ impl TerminalView {
         let (uri, hint) = match &self.link_focus {
             Some((links, i)) => (
                 links[*i].uri.as_str(),
-                Some(format!(
-                    "Link {} of {}   ·   Tab: next   ·   Enter: open   ·   C: copy   ·   Esc: done",
-                    i + 1,
-                    links.len()
+                Some(myxterm_l10n::tr!(
+                    "Link {n} of {total}   ·   Tab: next   ·   Enter: open   ·   C: copy   ·   Esc: done",
+                    n = i + 1,
+                    total = links.len()
                 )),
             ),
             None => (self.hover_link.as_ref()?.uri.as_str(), None),
         };
         let shown = myxterm_terminal::links::display(uri, 140);
         let (head, host, tail) = split_host(&shown);
-        let open_hint = crate::platform::key("⌘-click to open", "Ctrl+click to open");
+        let open_hint = crate::platform::key(
+            myxterm_l10n::tr!("⌘-click to open"),
+            myxterm_l10n::tr!("Ctrl+click to open"),
+        );
         let plate = self.plate_bounds.clone();
         Some(
             div()
@@ -4656,11 +4792,12 @@ impl TerminalView {
     fn reconnect_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let link = &self.link;
         let (state, state_col) = match link.phase() {
+            // l10n: not-ui state plates stay English in every language
             Phase::Failed => ("RECONNECT FAILED", color::ERROR),
-            Phase::Reconnecting => ("RECONNECTING", color::ACCENT),
-            _ if link.is_by_user() => ("DISCONNECTED", color::TEXT_SECONDARY),
-            _ if self.identity.is_stream() => ("DISCONNECTED", color::WARN),
-            _ => ("EXITED", color::WARN),
+            Phase::Reconnecting => ("RECONNECTING", color::ACCENT), // l10n: not-ui state plate
+            _ if link.is_by_user() => ("DISCONNECTED", color::TEXT_SECONDARY), // l10n: not-ui state plate
+            _ if self.identity.is_stream() => ("DISCONNECTED", color::WARN), // l10n: not-ui state plate
+            _ => ("EXITED", color::WARN), // l10n: not-ui state plate
         };
         let dest = self.identity.default_title();
         let armed = link
@@ -4669,17 +4806,21 @@ impl TerminalView {
         let (detail, detail_col) = match armed {
             Some(text) => (text, color::PROD_TEXT),
             None => match (link.error(), link.reason()) {
-                (Some(e), _) => (format!("Couldn't reconnect: {e}"), color::ERROR),
+                (Some(e), _) => (
+                    myxterm_l10n::tr!("Couldn't reconnect: {e}", e = e),
+                    color::ERROR,
+                ),
                 (None, _) if link.is_by_user() => (
                     crate::reconnect::by_user_bar().to_string(),
                     color::TEXT_SECONDARY,
                 ),
                 (None, Some(r)) => (r.to_string(), color::TEXT_SECONDARY),
-                (None, None) if self.identity.is_stream() => {
-                    ("The connection closed.".to_string(), color::TEXT_SECONDARY)
-                }
+                (None, None) if self.identity.is_stream() => (
+                    myxterm_l10n::tr!("The connection closed.").to_string(),
+                    color::TEXT_SECONDARY,
+                ),
                 (None, None) => (
-                    "The process in this pane has exited.".to_string(),
+                    myxterm_l10n::tr!("The process in this pane has exited.").to_string(),
                     color::TEXT_SECONDARY,
                 ),
             },
@@ -4753,21 +4894,19 @@ impl TerminalView {
                     .child(detail),
             )
             .when(attempts > 0 && link.phase() == Phase::Dropped, |d| {
-                d.child(
-                    div()
-                        .flex_none()
-                        .text_color(c(color::TEXT_TERTIARY))
-                        .child(format!(
-                            "after {attempts} reconnect{}",
-                            if attempts == 1 { "" } else { "s" }
-                        )),
-                )
+                d.child(div().flex_none().text_color(c(color::TEXT_TERTIARY)).child(
+                    myxterm_l10n::trn!(
+                        n = attempts,
+                        one = "after {n} reconnect",
+                        other = "after {n} reconnects"
+                    ),
+                ))
             })
             .when(prod, |d| d.child(crate::workspace::env_plate("prod", true)))
             .on_key_down(cx.listener(Self::bar_key))
             .child(button(
                 "rc-reconnect",
-                "Reconnect",
+                myxterm_l10n::tr!(button, ctx = "reconnect bar", "Reconnect"),
                 "R",
                 Ask::Reconnect,
                 &self.bar_focus[0],
@@ -4775,7 +4914,7 @@ impl TerminalView {
             ))
             .child(button(
                 "rc-duplicate",
-                "Duplicate as new tab",
+                myxterm_l10n::tr!(button, "Duplicate as new tab"),
                 "N",
                 Ask::Duplicate,
                 &self.bar_focus[1],
@@ -4783,7 +4922,7 @@ impl TerminalView {
             ))
             .child(button(
                 "rc-close",
-                "Close",
+                myxterm_l10n::tr!(button, ctx = "reconnect bar", "Close"),
                 crate::platform::key("⌘W", "Ctrl+Shift+W"),
                 Ask::Close,
                 &self.bar_focus[2],
@@ -4880,7 +5019,7 @@ fn ctrl_page_tabs() -> bool {
 /// The terminal's key context: `Terminal`, plus [`CTRL_PAGE_TO_PROGRAM`] while the tab keys are turned off.
 fn terminal_key_context(ctrl_page_tabs: bool) -> gpui::KeyContext {
     let mut kc = gpui::KeyContext::default();
-    kc.add("Terminal");
+    kc.add("Terminal"); // l10n: not-ui key context name
     if !ctrl_page_tabs {
         kc.add(CTRL_PAGE_TO_PROGRAM);
     }
@@ -5624,24 +5763,32 @@ fn legacy_mark(
         .join(", ");
     if !used.is_empty() {
         return Some((
-            "LEGACY IN USE",
-            format!(
-                "Weaker, legacy algorithms are in use on this connection: {}. Allowed for this session in Edit session > Advanced SSH.",
-                used.join(", ")
+            "LEGACY IN USE", // l10n: not-ui a plate: English in every language
+            myxterm_l10n::tr!(
+                safety,
+                "Weaker, legacy algorithms are in use on this connection: {names}. Allowed for this session in Edit session > Advanced SSH.",
+                names = used.join(", ")
             ),
         ));
     }
     if allowed.is_off() {
         return None;
     }
-    let how = if builtin {
-        "None was needed on this connection so far."
-    } else {
-        "System OpenSSH doesn't report which ones it negotiated."
-    };
     Some((
-        "LEGACY ALLOWED",
-        format!("Legacy algorithms allowed for this session: {names}. {how}"),
+        "LEGACY ALLOWED", // l10n: not-ui a plate: English in every language
+        if builtin {
+            myxterm_l10n::tr!(
+                safety,
+                "Legacy algorithms allowed for this session: {names}. None was needed on this connection so far.",
+                names = names
+            )
+        } else {
+            myxterm_l10n::tr!(
+                safety,
+                "Legacy algorithms allowed for this session: {names}. System OpenSSH doesn't report which ones it negotiated.",
+                names = names
+            )
+        },
     ))
 }
 
@@ -7507,7 +7654,7 @@ mod type_ahead_tests {
         let n = notes(&term, cx);
         assert_eq!(
             n.iter()
-                .filter(|t| **t == REMOTE_COMMAND_TYPE_AHEAD)
+                .filter(|t| **t == remote_command_type_ahead())
                 .count(),
             1,
             "said once: {n:?}"

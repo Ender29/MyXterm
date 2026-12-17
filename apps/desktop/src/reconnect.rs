@@ -16,8 +16,8 @@
 
 use crate::connect::SshTarget;
 use crate::terminal_view::{Identity, Launch};
-use myxterm_sessions::{Entry, Kind};
 use myxterm_l10n::tr;
+use myxterm_sessions::{Entry, Kind};
 use myxterm_terminal::Command;
 
 /// The reason a pane shows after the user's own Disconnect (not a lost connection).
@@ -358,10 +358,10 @@ pub fn plan(
     local_default: impl Fn() -> Command,
 ) -> Result<Relaunch, String> {
     if session.is_some() && entry.is_none() {
-        return Err(
-            tr!("the saved session no longer exists; open the host again from Hosts or the sidebar")
-                .into(),
-        );
+        return Err(tr!(
+            "the saved session no longer exists; open the host again from Hosts or the sidebar"
+        )
+        .into());
     }
     let ssh = |target: SshTarget| {
         if target.is_builtin() {

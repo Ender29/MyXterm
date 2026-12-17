@@ -53,9 +53,15 @@ pub(super) fn guard_text(quit: bool, count: usize) -> (String, String, String, S
         )
     };
     let body = if count == 1 {
-        tr!(safety, "Your changes are only in the copy on this computer:")
+        tr!(
+            safety,
+            "Your changes are only in the copy on this computer:"
+        )
     } else {
-        tr!(safety, "Your changes are only in the copies on this computer:")
+        tr!(
+            safety,
+            "Your changes are only in the copies on this computer:"
+        )
     };
     let keep = if quit {
         tr!(button, "Quit and keep the copies")

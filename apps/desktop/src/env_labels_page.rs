@@ -284,21 +284,21 @@ impl Workspace {
     ) {
         let imported = match read {
             Ok(l) if l.is_empty() => {
-                self.envl.notice = Some((tr!("{path} has no labels.", path = path.display()), true));
+                self.envl.notice =
+                    Some((tr!("{path} has no labels.", path = path.display()), true));
                 cx.notify();
                 return;
             }
             Ok(l) => l,
             Err(e) => {
-                self.envl.notice =
-                    Some((
-                        tr!(
-                            "Not imported from {path}: {e}.",
-                            path = path.display(),
-                            e = e
-                        ),
-                        true,
-                    ));
+                self.envl.notice = Some((
+                    tr!(
+                        "Not imported from {path}: {e}.",
+                        path = path.display(),
+                        e = e
+                    ),
+                    true,
+                ));
                 cx.notify();
                 return;
             }
@@ -421,7 +421,10 @@ impl Workspace {
                     div()
                         .flex_1()
                         .text_color(c(color::TEXT_SECONDARY))
-                        .child(tr!(safety, "Built in. PROD always has every production guard.")),
+                        .child(tr!(
+                            safety,
+                            "Built in. PROD always has every production guard."
+                        )),
                 ),
         );
         if env_labels::failed_closed() {
@@ -434,76 +437,78 @@ impl Workspace {
             let n = usage(&entries, &name);
             let (n1, n2, n3) = (name.clone(), name.clone(), name.clone());
             let prod = l.production_like;
-            card =
-                card.child(
-                    row()
-                        .child(
-                            div()
-                                .w(px(150.0))
-                                .flex_none()
-                                .child(env_plate(&name, false)),
+            card = card.child(
+                row()
+                    .child(
+                        div()
+                            .w(px(150.0))
+                            .flex_none()
+                            .child(env_plate(&name, false)),
+                    )
+                    .child(Self::env_swatches(
+                        &format!("envl-{i}"),
+                        l.colour,
+                        cx,
+                        move |ws, colour, cx| {
+                            ws.env_label_change(n1.clone(), |l| l.colour = colour, cx)
+                        },
+                    ))
+                    .child(
+                        div()
+                            .flex_1()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .child(Self::env_switch(
+                                ("envl-prod", i),
+                                prod,
+                                cx,
+                                move |ws, cx| {
+                                    ws.env_label_change(
+                                        n2.clone(),
+                                        |l| l.production_like = !l.production_like,
+                                        cx,
+                                    )
+                                },
+                            ))
+                            .child(div().text_color(c(color::TEXT_SECONDARY)).child(if prod {
+                                tr!("Production-like: PROD guards")
+                            } else {
+                                tr!("Production-like")
+                            })),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_color(c(color::TEXT_SECONDARY))
+                            .child(match n {
+                                0 => tr!(ctx = "label usage", "unused").to_string(),
+                                n => trn!(
+                                    ctx = "label usage",
+                                    n = n,
+                                    one = "{n} session",
+                                    other = "{n} sessions"
+                                ),
+                            }),
+                    )
+                    .child(
+                        Self::button_kind(
+                            ("envl-del", i),
+                            "",
+                            tr!(button, ctx = "label list", "Delete"),
+                            ButtonKind::Ghost,
                         )
-                        .child(Self::env_swatches(
-                            &format!("envl-{i}"),
-                            l.colour,
-                            cx,
-                            move |ws, colour, cx| {
-                                ws.env_label_change(n1.clone(), |l| l.colour = colour, cx)
-                            },
-                        ))
-                        .child(
-                            div()
-                                .flex_1()
-                                .flex()
-                                .items_center()
-                                .gap_2()
-                                .child(Self::env_switch(
-                                    ("envl-prod", i),
-                                    prod,
-                                    cx,
-                                    move |ws, cx| {
-                                        ws.env_label_change(
-                                            n2.clone(),
-                                            |l| l.production_like = !l.production_like,
-                                            cx,
-                                        )
-                                    },
-                                ))
-                                .child(div().text_color(c(color::TEXT_SECONDARY)).child(if prod {
-                                    tr!("Production-like: PROD guards")
-                                } else {
-                                    tr!("Production-like")
-                                })),
-                        )
-                        .child(
-                            div()
-                                .flex_none()
-                                .text_color(c(color::TEXT_SECONDARY))
-                                .child(match n {
-                                    0 => tr!(ctx = "label usage", "unused").to_string(),
-                                    n => trn!(
-                                        ctx = "label usage",
-                                        n = n,
-                                        one = "{n} session",
-                                        other = "{n} sessions"
-                                    ),
-                                }),
-                        )
-                        .child(
-                            Self::button_kind(("envl-del", i), "", tr!(button, ctx = "label list", "Delete"), ButtonKind::Ghost)
-                                .on_click(cx.listener(move |ws, _, _, cx| {
-                                    ws.env_label_delete(n3.clone(), cx)
-                                })),
+                        .on_click(
+                            cx.listener(move |ws, _, _, cx| ws.env_label_delete(n3.clone(), cx)),
                         ),
-                );
+                    ),
+            );
         }
         if labels.is_empty() {
             card = card.child(
-                row().child(
-                    div()
-                        .text_color(c(color::TEXT_SECONDARY))
-                        .child(tr!("No labels of your own yet. Add DEV, QA, DR, a customer name…")),
-                ),
+                row().child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
+                    "No labels of your own yet. Add DEV, QA, DR, a customer name…"
+                ))),
             );
         }
         // The add row.
@@ -543,8 +548,13 @@ impl Workspace {
                         ),
                 )
                 .child(
-                    Self::button_kind("envl-add", "plus", tr!(button, ctx = "label list", "Add"), ButtonKind::Primary)
-                        .on_click(cx.listener(|ws, _, _, cx| ws.env_label_add(cx))),
+                    Self::button_kind(
+                        "envl-add",
+                        "plus",
+                        tr!(button, ctx = "label list", "Add"),
+                        ButtonKind::Primary,
+                    )
+                    .on_click(cx.listener(|ws, _, _, cx| ws.env_label_add(cx))),
                 ),
         );
         let mut footer = div()
@@ -554,12 +564,22 @@ impl Workspace {
             .items_center()
             .gap_3()
             .child(
-                Self::button_kind("envl-import", "", tr!(button, ctx = "label list", "Import…"), ButtonKind::Secondary)
-                    .on_click(cx.listener(|ws, _, _, cx| ws.env_labels_import(cx))),
+                Self::button_kind(
+                    "envl-import",
+                    "",
+                    tr!(button, ctx = "label list", "Import…"),
+                    ButtonKind::Secondary,
+                )
+                .on_click(cx.listener(|ws, _, _, cx| ws.env_labels_import(cx))),
             )
             .child(
-                Self::button_kind("envl-export", "", tr!(button, ctx = "label list", "Export…"), ButtonKind::Secondary)
-                    .on_click(cx.listener(|ws, _, _, cx| ws.env_labels_export(cx))),
+                Self::button_kind(
+                    "envl-export",
+                    "",
+                    tr!(button, ctx = "label list", "Export…"),
+                    ButtonKind::Secondary,
+                )
+                .on_click(cx.listener(|ws, _, _, cx| ws.env_labels_export(cx))),
             );
         if let Some((text, err)) = &self.envl.notice {
             footer = footer.child(

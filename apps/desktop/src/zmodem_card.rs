@@ -303,10 +303,7 @@ impl TerminalView {
                 ..
             } => {
                 title = tr!("ZMODEM: the remote program wants to send files").into();
-                lines.push((
-                    tr!("Save in {dir}", dir = z.dir.display()),
-                    color::TEXT,
-                ));
+                lines.push((tr!("Save in {dir}", dir = z.dir.display()), color::TEXT));
                 lines.push((
                     tr!(
                         safety,
@@ -350,14 +347,14 @@ impl TerminalView {
                         .on_click(cx.listener(|v, _, _, cx| v.zm_choose_dir(cx))),
                 );
                 buttons.push(
-                    button("zm-decline", tr!(button, "Decline (Esc)"), false).on_click(cx.listener(
-                        |v, _, _, cx| {
+                    button("zm-decline", tr!(button, "Decline (Esc)"), false).on_click(
+                        cx.listener(|v, _, _, cx| {
                             if let Some(z) = &v.zm {
                                 z.pane.decline(&v.session.raw_writer());
                             }
                             cx.notify();
-                        },
-                    )),
+                        }),
+                    ),
                 );
             }
             Status::Offered {
@@ -391,7 +388,10 @@ impl TerminalView {
                         }
                         if files.len() > LISTED {
                             lines.push((
-                                format!("  {}", tr!("and {more} more", more = files.len() - LISTED)),
+                                format!(
+                                    "  {}",
+                                    tr!("and {more} more", more = files.len() - LISTED)
+                                ),
                                 color::TEXT_SECONDARY,
                             ));
                         }
@@ -442,14 +442,14 @@ impl TerminalView {
                     .on_click(cx.listener(|v, _, _, cx| v.zm_choose_files(cx))),
                 );
                 buttons.push(
-                    button("zm-decline", tr!(button, "Decline (Esc)"), false).on_click(cx.listener(
-                        |v, _, _, cx| {
+                    button("zm-decline", tr!(button, "Decline (Esc)"), false).on_click(
+                        cx.listener(|v, _, _, cx| {
                             if let Some(z) = &v.zm {
                                 z.pane.decline(&v.session.raw_writer());
                             }
                             cx.notify();
-                        },
-                    )),
+                        }),
+                    ),
                 );
             }
             Status::Running(p) | Status::Stopping(p) => {
@@ -503,14 +503,14 @@ impl TerminalView {
                 }
                 if !stopping {
                     buttons.push(
-                        button("zm-cancel", tr!(button, "Cancel (Ctrl+C)"), false).on_click(cx.listener(
-                            |v, _, _, cx| {
+                        button("zm-cancel", tr!(button, "Cancel (Ctrl+C)"), false).on_click(
+                            cx.listener(|v, _, _, cx| {
                                 if let Some(z) = &v.zm {
                                     z.pane.cancel();
                                 }
                                 cx.notify();
-                            },
-                        )),
+                            }),
+                        ),
                     );
                 }
             }
@@ -599,13 +599,11 @@ impl TerminalView {
                         o => format!("{}  {}  {o:?}\n", f.name, f.size),
                     })
                     .collect();
-                buttons.push(
-                    button("zm-copy", tr!(button, "Copy list"), false).on_click(cx.listener(
-                        move |_, _, _, cx| {
-                            cx.write_to_clipboard(ClipboardItem::new_string(report.clone()))
-                        },
-                    )),
-                );
+                buttons.push(button("zm-copy", tr!(button, "Copy list"), false).on_click(
+                    cx.listener(move |_, _, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(report.clone()))
+                    }),
+                ));
                 if s.direction == Direction::Download && ok > 0 {
                     let dir = z.dir.clone();
                     buttons.push(
@@ -614,14 +612,14 @@ impl TerminalView {
                     );
                 }
                 buttons.push(
-                    button("zm-close", tr!(button, ctx = "zmodem", "Close"), false).on_click(cx.listener(
-                        |v, _, _, cx| {
+                    button("zm-close", tr!(button, ctx = "zmodem", "Close"), false).on_click(
+                        cx.listener(|v, _, _, cx| {
                             if let Some(z) = &v.zm {
                                 z.pane.dismiss();
                             }
                             cx.notify();
-                        },
-                    )),
+                        }),
+                    ),
                 );
             }
         }

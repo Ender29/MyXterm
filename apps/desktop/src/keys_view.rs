@@ -333,7 +333,8 @@ impl KeysView {
 
     fn reload_keys(&mut self, cx: &mut Context<Self>) {
         let Some(dir) = self.key_dir.clone() else {
-            self.keys = Load::Failed(tr!("There is no home directory, so there is no ~/.ssh.").into());
+            self.keys =
+                Load::Failed(tr!("There is no home directory, so there is no ~/.ssh.").into());
             return;
         };
         self.keys = Load::Loading;
@@ -355,8 +356,9 @@ impl KeysView {
 
     fn reload_hosts(&mut self, cx: &mut Context<Self>) {
         let Some(path) = self.kh_path.clone() else {
-            self.hosts =
-                Load::Failed(tr!("There is no home directory, so there is no known_hosts file.").into());
+            self.hosts = Load::Failed(
+                tr!("There is no home directory, so there is no known_hosts file.").into(),
+            );
             return;
         };
         self.hosts = Load::Loading;
@@ -406,7 +408,8 @@ impl KeysView {
         let rt = match myxterm_sshterm::runtime() {
             Ok(rt) => rt,
             Err(e) => {
-                self.agent = AgentState::Done(Err(tr!("Couldn't start the SSH engine: {e}", e = e)));
+                self.agent =
+                    AgentState::Done(Err(tr!("Couldn't start the SSH engine: {e}", e = e)));
                 cx.notify();
                 return;
             }
@@ -449,7 +452,12 @@ impl KeysView {
         let secret = |placeholder: &'static str, cx: &mut Context<Self>| {
             cx.new(move |cx| SecureInput::new(placeholder, cx))
         };
-        let name = field(tr!("file name in ~/.ssh"), self.free_name(kt).as_str(), 64, cx);
+        let name = field(
+            tr!("file name in ~/.ssh"),
+            self.free_name(kt).as_str(),
+            64,
+            cx,
+        );
         let form = GenForm {
             key_type: kt,
             name,
@@ -1087,22 +1095,18 @@ impl KeysView {
     fn key_row(&self, i: usize, e: &KeyFileEntry, cx: &mut Context<Self>) -> gpui::AnyElement {
         let mut tags: Vec<gpui::AnyElement> = Vec::new();
         match e.encrypted {
-            Some(true) => {
-                tags.push(
-                    plate(tr!(ctx = "key tag", "PASSPHRASE").into(), color::OK, false)
-                        .into_any_element(),
-                )
-            }
-            Some(false) if e.private_path.is_some() => {
-                tags.push(
-                    plate(
-                        tr!(ctx = "key tag", "NO PASSPHRASE").into(),
-                        color::WARN,
-                        false,
-                    )
+            Some(true) => tags.push(
+                plate(tr!(ctx = "key tag", "PASSPHRASE").into(), color::OK, false)
                     .into_any_element(),
+            ),
+            Some(false) if e.private_path.is_some() => tags.push(
+                plate(
+                    tr!(ctx = "key tag", "NO PASSPHRASE").into(),
+                    color::WARN,
+                    false,
                 )
-            }
+                .into_any_element(),
+            ),
             _ => {}
         }
         if e.private_path.is_none() {
@@ -1127,8 +1131,12 @@ impl KeysView {
         }
         if e.key.as_ref().is_some_and(|k| self.in_agent(&k.sha256)) {
             tags.push(
-                plate(tr!(ctx = "key tag", "IN AGENT").into(), color::ACCENT, false)
-                    .into_any_element(),
+                plate(
+                    tr!(ctx = "key tag", "IN AGENT").into(),
+                    color::ACCENT,
+                    false,
+                )
+                .into_any_element(),
             );
         }
         let (line1, line2) = match &e.key {
@@ -1302,8 +1310,13 @@ impl KeysView {
                     ),
                 )))
                 .child(
-                    Workspace::button("keys-reload", "refresh", tr!(button, ctx = "keys section", "Reload"), false)
-                        .on_click(cx.listener(|this, _, _, cx| this.reload_keys(cx))),
+                    Workspace::button(
+                        "keys-reload",
+                        "refresh",
+                        tr!(button, ctx = "keys section", "Reload"),
+                        false,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.reload_keys(cx))),
                 ),
         );
         s = match &self.keys {
@@ -1394,10 +1407,10 @@ impl KeysView {
                                     .items_center()
                                     .gap_2()
                                     .child(div().text_color(c(color::TEXT)).child(format!(
-                                            "{}{}",
-                                            k.info.kind,
-                                            k.info.bits.map(bits_suffix).unwrap_or_default()
-                                        )))
+                                        "{}{}",
+                                        k.info.kind,
+                                        k.info.bits.map(bits_suffix).unwrap_or_default()
+                                    )))
                                     .when(k.certificate, |d| {
                                         d.child(plate(
                                             tr!(ctx = "key tag", "CERT").into(),
@@ -1518,17 +1531,24 @@ impl KeysView {
                         .map(|d| {
                             if removable {
                                 d.child(
-                                    Workspace::button("kh-remove", "trash", tr!(button, ctx = "known hosts row", "Remove…"), false)
-                                        .id(("kh-rm", r))
-                                        .h(px(28.0))
-                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                    Workspace::button(
+                                        "kh-remove",
+                                        "trash",
+                                        tr!(button, ctx = "known hosts row", "Remove…"),
+                                        false,
+                                    )
+                                    .id(("kh-rm", r))
+                                    .h(px(28.0))
+                                    .on_click(cx.listener(
+                                        move |this, _, window, cx| {
                                             this.open_card(
                                                 title.clone(),
                                                 vec![l.clone()],
                                                 window,
                                                 cx,
                                             )
-                                        })),
+                                        },
+                                    )),
                                 )
                             } else {
                                 d.child(
@@ -1737,16 +1757,20 @@ impl KeysView {
                 })),
             )
             .child(
-                chip("pp-no", tr!("No passphrase"), no_pass, GenStop::NoPassphrase).on_click(
-                    cx.listener(|this, _, _, cx| {
-                        if let Some(f) = this.form.as_mut() {
-                            f.no_passphrase = true;
-                            f.pass.update(cx, |t, cx| t.clear(cx));
-                            f.again.update(cx, |t, cx| t.clear(cx));
-                        }
-                        cx.notify();
-                    }),
-                ),
+                chip(
+                    "pp-no",
+                    tr!("No passphrase"),
+                    no_pass,
+                    GenStop::NoPassphrase,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    if let Some(f) = this.form.as_mut() {
+                        f.no_passphrase = true;
+                        f.pass.update(cx, |t, cx| t.clear(cx));
+                        f.again.update(cx, |t, cx| t.clear(cx));
+                    }
+                    cx.notify();
+                })),
             );
         let mut d = div()
             .on_key_down(cx.listener(Self::on_form_key))
@@ -1779,13 +1803,22 @@ impl KeysView {
             )
             .child(row(tr!(ctx = "key form", "Type"), types.into_any_element()))
             .child(row(tr!("File name"), input(&f.name, window, cx)))
-            .child(row(tr!(ctx = "key form", "Comment"), input(&f.comment, window, cx)))
+            .child(row(
+                tr!(ctx = "key form", "Comment"),
+                input(&f.comment, window, cx),
+            ))
             .child(row(tr!("Protection"), pass_mode.into_any_element()));
         if !no_pass {
             d = d
                 // Secret fields draw their own box (and their keyboard-layout / Caps Lock hint under it).
-                .child(row(tr!(ctx = "key form", "Passphrase"), f.pass.clone().into_any_element()))
-                .child(row(tr!(ctx = "key form", "Again"), f.again.clone().into_any_element()));
+                .child(row(
+                    tr!(ctx = "key form", "Passphrase"),
+                    f.pass.clone().into_any_element(),
+                ))
+                .child(row(
+                    tr!(ctx = "key form", "Again"),
+                    f.again.clone().into_any_element(),
+                ));
         } else {
             d = d.child(Self::message(
                 tr!("Anyone who gets a copy of the key file can use it. Prefer a passphrase, or keep the key in your agent."),
@@ -1808,15 +1841,19 @@ impl KeysView {
                 .gap_2()
                 .when(!f.busy, |d| {
                     d.child(
-                        Workspace::button("gen-cancel", "", tr!(button, ctx = "key form", "Cancel"), false)
-                            .track_focus(&f.stop_handle(GenStop::Cancel, cx))
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.close_form(window, cx)),
-                            ),
+                        Workspace::button(
+                            "gen-cancel",
+                            "",
+                            tr!(button, ctx = "key form", "Cancel"),
+                            false,
+                        )
+                        .track_focus(&f.stop_handle(GenStop::Cancel, cx))
+                        .on_click(cx.listener(|this, _, window, cx| this.close_form(window, cx))),
                     )
                 })
                 .child(if f.busy {
-                    Workspace::button("gen-busy", "clock", tr!(button, "Generating…"), true).into_any_element()
+                    Workspace::button("gen-busy", "clock", tr!(button, "Generating…"), true)
+                        .into_any_element()
                 } else {
                     Workspace::button("gen-go", "key", tr!(button, "Generate"), true)
                         .track_focus(&f.stop_handle(GenStop::Generate, cx))
@@ -1912,7 +1949,12 @@ impl KeysView {
             .child(lines)
             .child(div().text_color(c(color::TEXT_SECONDARY)).child(prompt))
             .child(crate::text_input::field_box(
-                div().h(px(30.0)).px_2().flex().items_center().child(card.typed.clone()),
+                div()
+                    .h(px(30.0))
+                    .px_2()
+                    .flex()
+                    .items_center()
+                    .child(card.typed.clone()),
                 focused,
                 true,
             ))
@@ -1931,12 +1973,18 @@ impl KeysView {
                     .justify_end()
                     .gap_2()
                     .child(
-                        Workspace::button("kh-cancel", "", tr!(button, "Keep"), false)
-                            .on_click(cx.listener(|this, _, window, cx| this.close_card(window, cx))),
+                        Workspace::button("kh-cancel", "", tr!(button, "Keep"), false).on_click(
+                            cx.listener(|this, _, window, cx| this.close_card(window, cx)),
+                        ),
                     )
                     .child(
-                        Workspace::button_kind("kh-confirm", "trash", tr!(button, ctx = "known hosts card", "Remove"), crate::workspace::ButtonKind::Danger)
-                            .on_click(cx.listener(|this, _, window, cx| this.confirm_card(window, cx))),
+                        Workspace::button_kind(
+                            "kh-confirm",
+                            "trash",
+                            tr!(button, ctx = "known hosts card", "Remove"),
+                            crate::workspace::ButtonKind::Danger,
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| this.confirm_card(window, cx))),
                     ),
             )
             .into_any_element()

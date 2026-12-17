@@ -574,8 +574,13 @@ impl NettoolsView {
                     }),
                 )
                 .child(if running {
-                    Workspace::button("nt-stop", "close", tr!(button, ctx = "network tools", "Stop"), false)
-                        .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
+                    Workspace::button(
+                        "nt-stop",
+                        "close",
+                        tr!(button, ctx = "network tools", "Stop"),
+                        false,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
                 } else {
                     Workspace::button(
                         "nt-run",
@@ -605,7 +610,9 @@ impl NettoolsView {
                 .gap_2()
                 .text_color(c(color::TEXT_TERTIARY))
                 .child(icon(TOOLS[self.tool.index()].2, 28.0, color::TEXT_TERTIARY))
-                .child(tr!("Results appear here. Nothing runs until you press Run."))
+                .child(tr!(
+                    "Results appear here. Nothing runs until you press Run."
+                ))
                 .into_any_element();
         }
         let (label_color, label) = (status_color(&status), status_label(&status));
@@ -754,11 +761,9 @@ impl NettoolsView {
                 // The state word has its own column, so a longer translation keeps the detail aligned.
                 let (col, word, detail) = match state {
                     None => (color::TEXT_TERTIARY, "\u{2026}", String::new()),
-                    Some(PortState::Open(ms)) => (
-                        color::OK,
-                        tr!(ctx = "port state", "open"),
-                        fmt_ms(*ms),
-                    ),
+                    Some(PortState::Open(ms)) => {
+                        (color::OK, tr!(ctx = "port state", "open"), fmt_ms(*ms))
+                    }
                     Some(PortState::Closed) => (
                         color::TEXT_SECONDARY,
                         tr!(ctx = "port state", "closed"),

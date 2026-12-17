@@ -184,8 +184,12 @@ impl SshTarget {
         if !self.has_proxy() {
             return Ok(None);
         }
-        let exe = std::env::current_exe()
-            .map_err(|e| tr!("can't find MyXterm's own program for the proxy helper: {e}", e = e))?;
+        let exe = std::env::current_exe().map_err(|e| {
+            tr!(
+                "can't find MyXterm's own program for the proxy helper: {e}",
+                e = e
+            )
+        })?;
         let exe = quote_program(&exe)?;
         if let Some(p) = &o.proxy {
             if !myxterm_sessions::valid_proxy_host(&p.host) || p.port == 0 {
@@ -234,7 +238,7 @@ impl SshTarget {
         let o = &self.options;
         let mut opt = |k: &str, v: String| args.extend(["-o".to_string(), format!("{k}={v}")]);
         if o.compression {
-            opt("Compression", "yes".into());
+            opt("Compression", "yes".into()); // l10n: not-ui ssh option name
         }
         let x11 = self.system_x11();
         let mut env = Vec::new();
@@ -514,7 +518,7 @@ pub fn join_args(argv: &[String]) -> String {
 
 /// A ProxyCommand that fails without connecting (backstop for a proxy that can't be expressed; see `proxy_option`).
 const FAIL_CLOSED: &str = if cfg!(windows) {
-    "cmd.exe /c exit 1"
+    "cmd.exe /c exit 1" // l10n: not-ui shell command
 } else {
     "false"
 };
@@ -758,7 +762,9 @@ pub fn parse(input: &str) -> Result<SshTarget, String> {
                 }
                 t.jump = Some((*v).to_string());
             }
-            "-i" => t.identity_file = Some(it.next().ok_or(tr!("-i needs a key file"))?.to_string()),
+            "-i" => {
+                t.identity_file = Some(it.next().ok_or(tr!("-i needs a key file"))?.to_string())
+            }
             "--" => {
                 dest = it.next().copied();
                 break;
@@ -806,7 +812,10 @@ fn clean_text(what: TextField, v: &str, max: usize) -> Result<(), String> {
         return Err(match what {
             TextField::KeyFile => tr!("key file is too long (max {max} characters)", max = max),
             TextField::RemoteCommand => {
-                tr!("remote command is too long (max {max} characters)", max = max)
+                tr!(
+                    "remote command is too long (max {max} characters)",
+                    max = max
+                )
             }
         });
     }
@@ -917,11 +926,17 @@ fn mosh_word(w: &str) -> bool {
 /// Install hint when `mosh` isn't found.
 pub fn mosh_install_hint() -> &'static str {
     if cfg!(target_os = "macos") {
-        tr!("mosh isn't installed. Install it with Homebrew (brew install mosh) or MacPorts (sudo port install mosh).")
+        tr!(
+            "mosh isn't installed. Install it with Homebrew (brew install mosh) or MacPorts (sudo port install mosh)."
+        )
     } else if cfg!(windows) {
-        tr!("mosh isn't available for Windows. Run it in a WSL distribution (sudo apt install mosh) from a WSL local shell session.")
+        tr!(
+            "mosh isn't available for Windows. Run it in a WSL distribution (sudo apt install mosh) from a WSL local shell session."
+        )
     } else {
-        tr!("mosh isn't installed. Install it with your package manager (sudo apt install mosh, sudo dnf install mosh).")
+        tr!(
+            "mosh isn't installed. Install it with your package manager (sudo apt install mosh, sudo dnf install mosh)."
+        )
     }
 }
 
@@ -938,10 +953,14 @@ pub fn mosh_command(
 ) -> Result<Command, String> {
     let t = from_entry(e)?;
     if t.jump.is_some() {
-        return Err(tr!("mosh can't use jump hosts: its UDP traffic goes straight to the host").into());
+        return Err(
+            tr!("mosh can't use jump hosts: its UDP traffic goes straight to the host").into(),
+        );
     }
     if t.options.proxy.is_some() || !t.options.proxy_command.is_empty() {
-        return Err(tr!("mosh can't use a proxy: its UDP traffic goes straight to the host").into());
+        return Err(
+            tr!("mosh can't use a proxy: its UDP traffic goes straight to the host").into(),
+        );
     }
     let ssh = if mosh_word(ssh_program) {
         ssh_program
@@ -1048,6 +1067,7 @@ pub fn display_command(t: &SshTarget) -> String {
     while let Some(a) = args.next() {
         // The private ControlMaster plumbing is MyXterm's business, not part of the user's command line.
         if a == "-o" && args.peek().is_some_and(|v| v.starts_with("Control")) {
+            // l10n: not-ui ssh option prefix
             args.next();
             continue;
         }
@@ -1187,15 +1207,15 @@ impl SshTarget {
                 }
                 own
             }
-            None => myxterm_ssh::default_known_hosts()
-                .ok_or(tr!(
-                    "no home directory, so there is no known_hosts file to verify host keys"
-                ))?,
+            None => myxterm_ssh::default_known_hosts().ok_or(tr!(
+                "no home directory, so there is no known_hosts file to verify host keys"
+            ))?,
         };
         let mut t = myxterm_sshterm::Target::new(hop, vec![known]);
         if let Some(j) = &self.jump {
             for spec in j.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-                let (u, h, p) = parse_destination(spec).map_err(|m| tr!("jump host: {m}", m = m))?;
+                let (u, h, p) =
+                    parse_destination(spec).map_err(|m| tr!("jump host: {m}", m = m))?;
                 let u = match u {
                     Some(u) => u,
                     None => need_user()?,

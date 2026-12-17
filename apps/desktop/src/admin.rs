@@ -27,12 +27,18 @@ pub const APP_MARK: &str = "Administrator"; // l10n: not-ui the Windows title co
 
 /// What the status-bar mark says on hover.
 pub fn app_mark_tip() -> &'static str {
-    tr!(safety, "MyXterm runs as administrator: every local shell it opens is ADMIN, and so is every program it starts.")
+    tr!(
+        safety,
+        "MyXterm runs as administrator: every local shell it opens is ADMIN, and so is every program it starts."
+    )
 }
 
 /// The one-time note when MyXterm runs elevated (M6): non-modal, never takes focus, shown once per install.
 pub fn elevated_note_text() -> &'static str {
-    tr!(safety, "MyXterm is running as administrator. Everything it starts runs elevated too: local shells (marked ADMIN), ssh, helpers, the external editor and a browser opened from a link. Windows blocks dragging files from Explorer onto an elevated window. To work as administrator in one shell only, start MyXterm normally.")
+    tr!(
+        safety,
+        "MyXterm is running as administrator. Everything it starts runs elevated too: local shells (marked ADMIN), ssh, helpers, the external editor and a browser opened from a link. Windows blocks dragging files from Explorer onto an elevated window. To work as administrator in one shell only, start MyXterm normally."
+    )
 }
 
 /// The one-time note to show at start: when MyXterm runs elevated and the note was never shown on this install.
@@ -89,7 +95,12 @@ pub fn excluded_label(prod: usize, admin: usize, included: bool, armed: bool) ->
         ),
     };
     Some(if included {
-        tr!(safety, "{short} included ({n}) · exclude", short = short, n = prod + admin)
+        tr!(
+            safety,
+            "{short} included ({n}) · exclude",
+            short = short,
+            n = prod + admin
+        )
     } else if armed {
         tr!(safety, "Click again to include {what} pane(s)", what = what)
     } else {

@@ -206,7 +206,8 @@ impl TunnelsView {
         let num = |p: Option<u16>| p.map(|p| p.to_string()).unwrap_or_default();
         let form = Form {
             editing: editing.map(|t| t.id),
-            name: cx.new(|cx| TextInput::new(tr!("e.g. Grafana via bastion"), &t.name, cx).max_len(64)),
+            name: cx
+                .new(|cx| TextInput::new(tr!("e.g. Grafana via bastion"), &t.name, cx).max_len(64)),
             port: Self::field("8080", &num((t.bind_port != 0).then_some(t.bind_port)), cx),
             target_host: Self::field(
                 tr!("host as seen from the SSH server, e.g. 127.0.0.1"),
@@ -395,16 +396,15 @@ impl TunnelsView {
                         .child(e.label()),
                 )
                 .child(
-                    Self::chip("via-change", false, tr!(ctx = "tunnel carrier", "Change")).on_click(cx.listener(
-                        |this, _, window, cx| {
+                    Self::chip("via-change", false, tr!(ctx = "tunnel carrier", "Change"))
+                        .on_click(cx.listener(|this, _, window, cx| {
                             if let Some(f) = this.form.as_mut() {
                                 f.session = None;
                                 f.other = false;
                                 window.focus(&f.carrier_query.focus_handle(cx), cx);
                             }
                             cx.notify();
-                        },
-                    )),
+                        })),
                 );
         }
         if f.other {
@@ -469,26 +469,29 @@ impl TunnelsView {
         let typed = q.trim().to_string();
         if typed.contains('@') {
             list = list.child(
-                Self::chip("via-typed", false, tr!("Use {typed} directly", typed = typed)).on_click(
-                    cx.listener(move |this, _, _, cx| {
-                        if let Some(f) = this.form.as_mut() {
-                            f.other = true;
-                            f.session = None;
-                            let t = typed.clone();
-                            f.destination.update(cx, |d, cx| d.set_text(&t, cx));
-                        }
-                        cx.notify();
-                    }),
-                ),
+                Self::chip(
+                    "via-typed",
+                    false,
+                    tr!("Use {typed} directly", typed = typed),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(f) = this.form.as_mut() {
+                        f.other = true;
+                        f.session = None;
+                        let t = typed.clone();
+                        f.destination.update(cx, |d, cx| d.set_text(&t, cx));
+                    }
+                    cx.notify();
+                })),
             );
         } else if ranked.is_empty() {
             list = list.child(
                 div()
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(
-                        tr!("No saved SSH session matches. Type user@host to use a server directly."),
-                    ),
+                    .child(tr!(
+                        "No saved SSH session matches. Type user@host to use a server directly."
+                    )),
             );
         }
         div()
@@ -553,8 +556,14 @@ impl TunnelsView {
                         tr!(ctx = "tunnel form title", "New tunnel")
                     }),
             )
-            .child(row(tr!(ctx = "tunnel form", "Name"), f.name.clone().into_any_element()))
-            .child(row(tr!(ctx = "tunnel form", "Type"), kinds.into_any_element()))
+            .child(row(
+                tr!(ctx = "tunnel form", "Name"),
+                f.name.clone().into_any_element(),
+            ))
+            .child(row(
+                tr!(ctx = "tunnel form", "Type"),
+                kinds.into_any_element(),
+            ))
             .child(row(
                 tr!("Listen port"),
                 div().w(px(110.0)).child(f.port.clone()).into_any_element(),
@@ -572,7 +581,10 @@ impl TunnelsView {
         }
         d = d.child(row(tr!("Through SSH"), carriers.into_any_element()));
         if f.other {
-            d = d.child(row(tr!("SSH server"), f.destination.clone().into_any_element()));
+            d = d.child(row(
+                tr!("SSH server"),
+                f.destination.clone().into_any_element(),
+            ));
         }
         d.child(row(
             "",
@@ -607,7 +619,10 @@ impl TunnelsView {
                                 .child(icon("check", 12.0, color::ON_FILL))
                         }),
                 )
-                .child(tr!(safety, "Start when MyXterm opens (never for PROD sessions)"))
+                .child(tr!(
+                    safety,
+                    "Start when MyXterm opens (never for PROD sessions)"
+                ))
                 .into_any_element(),
         ))
         .when_some(f.error.clone(), |d, e| {
@@ -636,13 +651,17 @@ impl TunnelsView {
                         )),
                 )
                 .child(
-                    Workspace::button("t-cancel", "close", tr!(button, ctx = "tunnel form", "Cancel"), false).on_click(cx.listener(
-                        |this, _, window, cx| {
-                            this.form = None;
-                            window.focus(&this.focus, cx);
-                            cx.notify();
-                        },
-                    )),
+                    Workspace::button(
+                        "t-cancel",
+                        "close",
+                        tr!(button, ctx = "tunnel form", "Cancel"),
+                        false,
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.form = None;
+                        window.focus(&this.focus, cx);
+                        cx.notify();
+                    })),
                 )
                 .child(
                     Workspace::button("t-save", "check", tr!(button, "Save tunnel"), true)
@@ -767,12 +786,17 @@ impl Render for TunnelsView {
                                     )
                                     .when_some(url, |d, url| {
                                         d.child(
-                                            Workspace::button("t-open", "globe", tr!(button, ctx = "tunnels", "Open"), false)
-                                                .id(("open", i))
-                                                .h(px(28.0))
-                                                .on_click(cx.listener(move |_, _, _, cx| {
-                                                    cx.open_url(&url)
-                                                })),
+                                            Workspace::button(
+                                                "t-open",
+                                                "globe",
+                                                tr!(button, ctx = "tunnels", "Open"),
+                                                false,
+                                            )
+                                            .id(("open", i))
+                                            .h(px(28.0))
+                                            .on_click(
+                                                cx.listener(move |_, _, _, cx| cx.open_url(&url)),
+                                            ),
                                         )
                                     })
                                     .child(
@@ -795,12 +819,19 @@ impl Render for TunnelsView {
                                         ),
                                     )
                                     .child(
-                                        Workspace::button("t-edit", "gear", tr!(button, ctx = "tunnels", "Edit"), false)
-                                            .id(("edit", i))
-                                            .h(px(28.0))
-                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                        Workspace::button(
+                                            "t-edit",
+                                            "gear",
+                                            tr!(button, ctx = "tunnels", "Edit"),
+                                            false,
+                                        )
+                                        .id(("edit", i))
+                                        .h(px(28.0))
+                                        .on_click(
+                                            cx.listener(move |this, _, window, cx| {
                                                 this.open_form(Some(edit.clone()), window, cx)
-                                            })),
+                                            }),
+                                        ),
                                     )
                                     .child(
                                         Workspace::button(

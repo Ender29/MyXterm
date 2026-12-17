@@ -28,8 +28,10 @@ apps/desktop/src/edit_copy.rs
 apps/desktop/src/secure_input.rs
 apps/desktop/src/vault_io.rs
 apps/desktop/src/keys_view.rs
+apps/desktop/src/terminal_view.rs
 apps/desktop/src/run_on_view.rs
 apps/desktop/src/run_on.rs
+apps/desktop/src/connect.rs
 apps/desktop/src/nettools_view.rs
 apps/desktop/src/zmodem_card.rs
 apps/desktop/src/tunnels_view.rs

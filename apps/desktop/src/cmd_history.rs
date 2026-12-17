@@ -334,12 +334,13 @@ impl HistorySheet {
         match sent {
             Ok(()) => {
                 // A command from another session going into a PROD pane says where it came from (R1 answer 5).
-                let note = (self.target_prod && e.source != self.source)
-                    .then(|| tr!(
+                let note = (self.target_prod && e.source != self.source).then(|| {
+                    tr!(
                         safety,
                         "Inserted a command from {source} into a PROD terminal.",
                         source = e.label
-                    ));
+                    )
+                });
                 self.close(note, cx);
             }
             Err(why) => {

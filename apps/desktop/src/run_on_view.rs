@@ -576,7 +576,11 @@ impl RunOnView {
             let Ok(Ok(Some(path))) = rx.await else { return };
             let msg = match write_private(&path, body.as_bytes()) {
                 Ok(()) => Ok(tr!("Saved to {path}", path = path.display())),
-                Err(e) => Err(tr!("Couldn't save {path}: {e}", path = path.display(), e = e)),
+                Err(e) => Err(tr!(
+                    "Couldn't save {path}: {e}",
+                    path = path.display(),
+                    e = e
+                )),
             };
             let _ = this.update(cx, |v, cx| {
                 match msg {
@@ -685,7 +689,7 @@ impl RunOnView {
         match env {
             Env::Prod => env_plate("prod", true),
             Env::Other(t) => env_plate(t, true),
-            Env::Unset => plate("ENV NOT SET".into(), color::PROD, false) // l10n: not-ui a PROD-class plate stays English,
+            Env::Unset => plate("ENV NOT SET".into(), color::PROD, false), // l10n: not-ui a PROD-class plate stays English,
         }
     }
 
@@ -792,7 +796,10 @@ impl RunOnView {
             );
         }
         if more > 0 {
-            picker = picker.child(Self::caption(tr!("{more} more: refine the filter", more = more)));
+            picker = picker.child(Self::caption(tr!(
+                "{more} more: refine the filter",
+                more = more
+            )));
         }
         let o = self.flow.options;
         let stop_first = o.stop.first_failure;
@@ -986,18 +993,20 @@ impl RunOnView {
                     })),
                 ),
             };
-            row = row.child(ghost(("ro-remove", id), tr!(ctx = "run on row", "Remove")).on_click(cx.listener(
-                move |this, _, _, cx| {
-                    if this.flow.remove_target(id).is_ok() {
-                        // The plan changed: the typed count no longer applies (C3).
-                        this.typed.update(cx, |t, cx| t.set_text("", cx));
-                        this.flow.set_typed_count("");
-                        this.reset_results();
-                    }
-                    this.arm_dwell(cx);
-                    cx.notify();
-                },
-            )));
+            row = row.child(
+                ghost(("ro-remove", id), tr!(ctx = "run on row", "Remove")).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        if this.flow.remove_target(id).is_ok() {
+                            // The plan changed: the typed count no longer applies (C3).
+                            this.typed.update(cx, |t, cx| t.set_text("", cx));
+                            this.flow.set_typed_count("");
+                            this.reset_results();
+                        }
+                        this.arm_dwell(cx);
+                        cx.notify();
+                    },
+                )),
+            );
             out.push(row.into_any_element());
         }
         out
@@ -1071,13 +1080,14 @@ impl RunOnView {
                 let names = if s.targets.len() == 1 {
                     plan.targets[s.targets[0]].name.clone()
                 } else {
-                    trn!(
-                        n = s.targets.len(),
-                        one = "{n} host",
-                        other = "{n} hosts"
-                    )
+                    trn!(n = s.targets.len(), one = "{n} host", other = "{n} hosts")
                 };
-                tr!("{i}. {what}: {names}", i = i + 1, what = what, names = names)
+                tr!(
+                    "{i}. {what}: {names}",
+                    i = i + 1,
+                    what = what,
+                    names = names
+                )
             })
             .collect();
         let ticks = self.flow.uses_ticks();
@@ -1100,14 +1110,10 @@ impl RunOnView {
                     .child(myxterm_runon::command::visible_command(&plan.command)),
             )
             .when(!notes.is_empty(), |d| {
-                d.child(
-                    div()
-                        .text_color(c(color::WARN))
-                        .child(tr!(
-                            "Check the command: {notes}.",
-                            notes = join_notes(notes)
-                        )),
-                )
+                d.child(div().text_color(c(color::WARN)).child(tr!(
+                    "Check the command: {notes}.",
+                    notes = join_notes(notes)
+                )))
             })
             .child(Self::caption(tr!(
                 "Order: {stages}",
@@ -1336,7 +1342,8 @@ impl RunOnView {
             ip = r.connected_ip.as_deref().unwrap_or("–"),
             key = r.host_key.as_deref().unwrap_or("–")
         )));
-        for (label, o) in [("stdout", &r.stdout), ("stderr", &r.stderr)] { // l10n: not-ui stream names
+        for (label, o) in [("stdout", &r.stdout), ("stderr", &r.stderr)] {
+            // l10n: not-ui stream names
             if o.is_empty() {
                 continue;
             }
@@ -1359,8 +1366,8 @@ impl RunOnView {
             return div().into_any_element();
         };
         let summary = results::summary(plan, self.flow.results());
-        let mut s =
-            Self::section(tr!(ctx = "run on", "Results")).child(div().font_weight(FontWeight::MEDIUM).child(summary));
+        let mut s = Self::section(tr!(ctx = "run on", "Results"))
+            .child(div().font_weight(FontWeight::MEDIUM).child(summary));
         if let Some(a) = &self.audit_error {
             s = s.child(div().text_color(c(color::ERROR)).child(a.clone()));
         }
@@ -1428,13 +1435,21 @@ impl RunOnView {
             } else {
                 "Ctrl+↩"
             }))
-            .child(format!(" {}", tr!("next step (Enter alone never runs anything)")));
+            .child(format!(
+                " {}",
+                tr!("next step (Enter alone never runs anything)")
+            ));
         let mut bar = div().flex().flex_wrap().items_center().gap_3().pt_1();
         match step {
             Step::Running { .. } => {
                 bar = bar.child(div().flex_1().child(hint)).child(
-                    Workspace::button_kind("ro-cancel", "close", tr!(button, "Cancel run"), ButtonKind::Danger)
-                        .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
+                    Workspace::button_kind(
+                        "ro-cancel",
+                        "close",
+                        tr!(button, "Cancel run"),
+                        ButtonKind::Danger,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
                 );
             }
             Step::Preview | Step::Review { .. } => {
@@ -1516,8 +1531,13 @@ impl RunOnView {
                             .on_click(cx.listener(|this, _, _, cx| this.export(true, cx))),
                         )
                         .child(
-                            Workspace::button_kind("ro-new", "", tr!(button, "New run"), ButtonKind::Secondary)
-                                .on_click(cx.listener(|this, _, _, cx| this.back_to_compose(cx))),
+                            Workspace::button_kind(
+                                "ro-new",
+                                "",
+                                tr!(button, "New run"),
+                                ButtonKind::Secondary,
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| this.back_to_compose(cx))),
                         );
                 }
                 bar = bar.child(
