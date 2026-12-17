@@ -56,6 +56,10 @@ pub(crate) struct Facts {
     /// The tab can move one place left / right (never past the pinned Hosts tab).
     pub can_left: bool,
     pub can_right: bool,
+    /// Issue #335: the session's forwards as the tab shows them (one line each: label and state); empty hides the row.
+    pub forwards: Vec<String>,
+    /// Issue #335: a PROD session's network listeners wait for "Allow network listeners (this app run)".
+    pub forwards_waiting: bool,
 }
 
 /// Which rows the open tab menu shows: its own, or one of its in-place sections (each with a Back row).
@@ -66,6 +70,8 @@ pub(crate) enum Section {
     Close,
     Move,
     Copy,
+    /// Issue #335: the session's forwards (and Open Files, when the menu would pass 12 rows).
+    Forwards,
 }
 
 /// A row's action.
@@ -93,6 +99,12 @@ pub(crate) enum Action {
     MoveMore,
     /// Opens the "Copy" section (host address / SSH command) when the menu would pass 12 rows.
     CopyMore,
+    /// Issue #335: opens the "Forwards" section.
+    ForwardsMore,
+    /// A forward's line in that section (its state; nothing to run).
+    ForwardInfo,
+    /// A PROD session's network listeners: allowed until the app quits, from the next connection (M6.7).
+    AllowNetworkForwards,
     /// Back from that section.
     Back,
     CloseLeft,
@@ -291,6 +303,9 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
             ..row(Action::OpenFiles, "Open Files (SFTP)", "f", 3)
         });
     }
+    if f.kind == TabKind::Remote && !f.forwards.is_empty() {
+        out.push(row(Action::ForwardsMore, "Forwards \u{203a}", "w", 3));
+    }
     if terminal {
         out.push(Row {
             shortcut: shortcut(SPLIT_RIGHT_SHORTCUT),
@@ -328,6 +343,47 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
     {
         out.splice(at..at + 2, [row(Action::CopyMore, "Copy \u{203a}", "y", 4)]);
     }
+    // Issue #335: still over, Open Files moves into the Forwards section (its shortcut works as before).
+    if out.len() > MAX_ROWS
+        && let Some(at) = out.iter().position(|r| r.action == Action::OpenFiles)
+        && let Some(fw) = out.iter_mut().find(|r| r.action == Action::ForwardsMore)
+    {
+        fw.label = "Files and forwards \u{203a}".into();
+        out.remove(at);
+    }
+    out
+}
+
+/// The "Forwards" section (issue #335): Back, Open Files when the main menu had no room for it, one line per forward
+/// with its state, and for a PROD session whose network listeners wait, the row that allows them for this app run.
+pub(crate) fn forward_rows(f: &Facts) -> Vec<Row> {
+    let mut out = vec![row(Action::Back, "\u{2039} Back", "b", 0)];
+    if let Some(files) = rows(f)
+        .iter()
+        .any(|r| r.action == Action::ForwardsMore && r.label.starts_with("Files"))
+        .then(|| {
+            rows(&Facts {
+                forwards: Vec::new(),
+                ..f.clone()
+            })
+        })
+        .and_then(|all| all.into_iter().find(|r| r.action == Action::OpenFiles))
+    {
+        out.push(Row { group: 1, ..files });
+    }
+    out.extend(
+        f.forwards
+            .iter()
+            .map(|line| row(Action::ForwardInfo, line.clone(), "", 2)),
+    );
+    if f.forwards_waiting {
+        out.push(row(
+            Action::AllowNetworkForwards,
+            "Allow network listeners (this app run)",
+            "a",
+            3,
+        ));
+    }
     out
 }
 
@@ -356,6 +412,7 @@ pub(crate) fn section_rows(f: &Facts, s: Section) -> Vec<Row> {
         Section::Close => close_rows(f),
         Section::Move => move_rows(f),
         Section::Copy => copy_rows(f),
+        Section::Forwards => forward_rows(f),
     }
 }
 
@@ -608,11 +665,74 @@ mod tests {
             right: 2,
             can_left: false,
             can_right: false,
+            forwards: Vec::new(),
+            forwards_waiting: false,
         }
     }
 
     fn actions(f: &Facts) -> Vec<Action> {
         rows(f).iter().map(|r| r.action).collect()
+    }
+
+    /// Issue #335: a tab whose session has forwards gets "Forwards ›" with Files' tools; the section lists each
+    /// forward's state and, for a waiting PROD session, the one row that allows its network listeners. The fullest
+    /// menu still keeps 12 rows (Open Files moves into the section, its shortcut unchanged).
+    #[test]
+    fn forwards_get_a_section_and_the_menu_keeps_its_cap() {
+        let mut f = facts(TabKind::Remote);
+        f.forwards = vec!["L 8080 → db:5432 · listening on 127.0.0.1:8080".into()];
+        let a = actions(&f);
+        let at = a.iter().position(|x| *x == ForwardsMore).expect("row");
+        assert_eq!(a[at - 1], OpenFiles);
+        assert_eq!(a[at + 1], SplitRight);
+        assert!(!actions(&facts(TabKind::Remote)).contains(&ForwardsMore));
+        assert!(
+            !actions(&Facts {
+                forwards: f.forwards.clone(),
+                ..facts(TabKind::Local)
+            })
+            .contains(&ForwardsMore)
+        );
+        let s = section_rows(&f, Section::Forwards);
+        assert_eq!(
+            s.iter().map(|r| r.action).collect::<Vec<_>>(),
+            vec![Back, ForwardInfo]
+        );
+        assert!(s[1].label.contains("listening"));
+        f.forwards_waiting = true;
+        let s = forward_rows(&f);
+        assert_eq!(s.last().unwrap().action, AllowNetworkForwards);
+        assert_eq!(action_for_key(&s, "a"), Some(AllowNetworkForwards));
+        // The fullest menu.
+        let mut full = f.clone();
+        full.dropped = true;
+        full.password = true;
+        full.can_left = true;
+        let r = rows(&full);
+        assert_eq!(
+            r.len(),
+            MAX_ROWS,
+            "{:?}",
+            r.iter().map(|r| &r.label).collect::<Vec<_>>()
+        );
+        assert!(!r.iter().any(|r| r.action == OpenFiles));
+        assert!(r.iter().any(|r| r.label == "Files and forwards \u{203a}"));
+        let s = forward_rows(&full);
+        assert_eq!(s[1].action, OpenFiles);
+        assert_eq!(s[1].shortcut, Some(key("⌘⇧L", "Ctrl+Shift+L")));
+        // Keys stay unique in every section.
+        for sec in [Section::Main, Section::Forwards] {
+            let rows = section_rows(&full, sec);
+            let mut keys: Vec<_> = rows
+                .iter()
+                .map(|r| r.key)
+                .filter(|k| !k.is_empty())
+                .collect();
+            let n = keys.len();
+            keys.sort();
+            keys.dedup();
+            assert_eq!(keys.len(), n, "{sec:?}");
+        }
     }
 
     use Action::*;

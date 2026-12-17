@@ -6,7 +6,7 @@ use crate::broker::{
     Unverified,
 };
 use crate::channel::ChannelStream;
-use crate::config::{AgentSource, ConnectConfig, HopConfig};
+use crate::config::{AgentSource, ConnectConfig, HopConfig, LegacyAlgorithms};
 use crate::error::{Error, Result};
 use crate::known_hosts::{HostKey, HostKeyCheck, KnownHosts};
 use crate::proxy::{self, Proxy};
@@ -49,6 +49,8 @@ pub struct Negotiated {
     /// The server's SSH identification line (`SSH-2.0-OpenSSH_9.6`), printable ASCII only, at most 255 bytes
     /// (server-chosen text: for display and coarse decisions such as "Windows OpenSSH", never trusted further).
     pub server_id: String,
+    /// Strict key exchange (`kex-strict-*-v00@openssh.com`, the Terrapin countermeasure) is in effect.
+    pub strict_kex: bool,
 }
 
 /// [`Negotiated::mac`] for AEAD ciphers, as OpenSSH prints it (`ssh -v`: "MAC: <implicit>").
@@ -261,15 +263,26 @@ impl client::Handler for ClientHandler {
 
     async fn server_channel_open_forwarded_tcpip(
         &mut self,
-        _channel: russh::Channel<client::Msg>,
+        channel: russh::Channel<client::Msg>,
         _connected_address: &str,
-        _connected_port: u32,
+        connected_port: u32,
         _originator_address: &str,
         _originator_port: u32,
         reply: client::ChannelOpenHandle,
         _session: &mut client::Session,
     ) -> std::result::Result<(), Self::Error> {
-        refuse(reply).await;
+        // Issue #335: only for a remote forward this connection asked for (target hop only; jump hops have no gate).
+        match self
+            .inbound
+            .as_ref()
+            .and_then(|g| g.admit_forwarded(connected_port))
+        {
+            Some(grant) => {
+                reply.accept().await;
+                grant.spawn(channel);
+            }
+            None => refuse(reply).await,
+        }
         Ok(())
     }
 
@@ -357,6 +370,7 @@ impl client::Handler for ClientHandler {
                 host_key: names.key.as_str().to_string(),
                 cipher: names.cipher.as_ref().to_string(),
                 mac: mac_in_use(&names.cipher, names.client_mac.as_ref()),
+                strict_kex: names.strict_kex(),
             });
         }
         Ok(())
@@ -508,7 +522,11 @@ const HOST_KEY_ALGS: &[Algorithm] = &[
 ];
 
 /// Puts algorithms we already have keys for first, so a genuine server presents a key we can compare (as OpenSSH does).
-pub(crate) fn host_key_preference(known: &[Algorithm]) -> Vec<Algorithm> {
+/// SHA-1 `ssh-rsa` only with the hop's legacy switch, and then last of all, also when an RSA key is known (#346 M5.5).
+pub(crate) fn host_key_preference(
+    known: &[Algorithm],
+    legacy: &LegacyAlgorithms,
+) -> Vec<Algorithm> {
     let is_known = |a: &Algorithm| {
         known.iter().any(|k| match (k, a) {
             (Algorithm::Rsa { .. }, Algorithm::Rsa { .. }) => true,
@@ -521,12 +539,15 @@ pub(crate) fn host_key_preference(known: &[Algorithm]) -> Vec<Algorithm> {
         .cloned()
         .collect();
     out.extend(HOST_KEY_ALGS.iter().filter(|a| !is_known(a)).cloned());
+    if legacy.ssh_rsa_host_key {
+        out.push(Algorithm::Rsa { hash: None });
+    }
     out
 }
 
-/// russh's safe KEX list plus the NIST ECDH groups (modern, needed by many devices and FIPS hosts: F22), before the
-/// extension pseudo-algorithms.
-fn kex_preference() -> Vec<russh::kex::Name> {
+/// russh's safe KEX list plus the NIST ECDH groups (modern, needed by many devices and FIPS hosts: F22), then the
+/// hop's legacy SHA-1 exchanges (#346: after every modern one), before the extension pseudo-algorithms.
+fn kex_preference(legacy: &LegacyAlgorithms) -> Vec<russh::kex::Name> {
     let mut kex: Vec<russh::kex::Name> = Preferred::DEFAULT.kex.to_vec();
     let at = kex
         .iter()
@@ -547,7 +568,112 @@ fn kex_preference() -> Vec<russh::kex::Name> {
             kex.insert(at + i, n);
         }
     }
+    let at = kex
+        .iter()
+        .position(|n| {
+            let s: &str = n.as_ref();
+            s.starts_with("ext-info") || s.starts_with("kex-strict")
+        })
+        .unwrap_or(kex.len());
+    let legacy: Vec<russh::kex::Name> = legacy
+        .kex()
+        .into_iter()
+        .filter_map(|name| {
+            [
+                russh::kex::DH_G14_SHA1,
+                russh::kex::DH_GEX_SHA1,
+                russh::kex::DH_G1_SHA1,
+            ]
+            .into_iter()
+            .find(|n| n.as_ref() == name)
+        })
+        .collect();
+    kex.splice(at..at, legacy);
     kex
+}
+
+/// The cipher list: russh's safe defaults, then AES-CBC with the hop's legacy switch.
+fn cipher_preference(legacy: &LegacyAlgorithms) -> Vec<russh::cipher::Name> {
+    let mut v = Preferred::DEFAULT.cipher.to_vec();
+    if legacy.cbc_ciphers {
+        v.extend([
+            russh::cipher::AES_128_CBC,
+            russh::cipher::AES_192_CBC,
+            russh::cipher::AES_256_CBC,
+        ]);
+    }
+    v
+}
+
+/// The MAC list: russh's safe defaults (SHA-2), then the SHA-1 HMACs with the hop's legacy switch.
+fn mac_preference(legacy: &LegacyAlgorithms) -> Vec<russh::mac::Name> {
+    let mut v = Preferred::DEFAULT.mac.to_vec();
+    if legacy.hmac_sha1 {
+        v.extend([russh::mac::HMAC_SHA1_ETM, russh::mac::HMAC_SHA1]);
+    }
+    v
+}
+
+/// The legacy algorithms a connection actually negotiated, in words for the identity strip (#346 M5.7). A CBC cipher
+/// with an EtM MAC and no strict key exchange is the Terrapin-affected combination: said so (S5).
+pub(crate) fn negotiated_legacy(n: &Negotiated) -> Vec<String> {
+    let mut v = Vec::new();
+    if crate::config::LEGACY_KEX.contains(&n.kex.as_str()) {
+        v.push(format!("key exchange {}", n.kex));
+    }
+    if n.host_key == "ssh-rsa" {
+        v.push("host key ssh-rsa".to_string());
+    }
+    let cbc = crate::config::LEGACY_CIPHERS.contains(&n.cipher.as_str());
+    if cbc {
+        v.push(format!("cipher {}", n.cipher));
+    }
+    if crate::config::LEGACY_MACS.contains(&n.mac.as_str()) {
+        v.push(format!("MAC {}", n.mac));
+    }
+    if cbc && n.mac.contains("-etm@") && !n.strict_kex {
+        v.push(
+            "CBC with an EtM MAC and no strict key exchange (open to the Terrapin attack)"
+                .to_string(),
+        );
+    }
+    v
+}
+
+/// For "no common algorithm": which legacy switch of this session would add a name the server offers (never
+/// applied by itself, M5.6). `None` when no switch would help or it is already on.
+pub(crate) fn legacy_hint(e: &russh::Error, legacy: &LegacyAlgorithms) -> Option<String> {
+    let russh::Error::NoCommonAlgo { kind, theirs, .. } = e else {
+        return None;
+    };
+    let offers = |names: &[&str]| theirs.iter().any(|t| names.contains(&t.as_str()));
+    let switch = match kind {
+        russh::AlgorithmKind::Kex
+            if !legacy.sha1_kex && offers(&crate::config::LEGACY_KEX[..2]) =>
+        {
+            "SHA-1 key exchange"
+        }
+        russh::AlgorithmKind::Kex
+            if !legacy.group1_kex && offers(&crate::config::LEGACY_KEX[2..]) =>
+        {
+            "group1 key exchange (1024-bit)"
+        }
+        russh::AlgorithmKind::Key if !legacy.ssh_rsa_host_key && offers(&["ssh-rsa"]) => {
+            "ssh-rsa host key"
+        }
+        russh::AlgorithmKind::Cipher
+            if !legacy.cbc_ciphers && offers(crate::config::LEGACY_CIPHERS) =>
+        {
+            "CBC ciphers"
+        }
+        russh::AlgorithmKind::Mac if !legacy.hmac_sha1 && offers(crate::config::LEGACY_MACS) => {
+            "hmac-sha1"
+        }
+        _ => return None,
+    };
+    Some(format!(
+        "The server offers only older algorithms. If it is old equipment you trust, allow \"{switch}\" for this session in Edit session > Advanced SSH > Legacy algorithms; it is never turned on by itself."
+    ))
 }
 
 #[cfg(feature = "test-fixture")]
@@ -560,10 +686,16 @@ fn consumer_window(_: &ConnectConfig) -> bool {
     true
 }
 
-fn russh_config(cfg: &ConnectConfig, known_algs: &[Algorithm]) -> Arc<client::Config> {
+fn russh_config(
+    cfg: &ConnectConfig,
+    hop: &HopConfig,
+    known_algs: &[Algorithm],
+) -> Arc<client::Config> {
     let preferred = Preferred {
-        kex: Cow::Owned(kex_preference()),
-        key: Cow::Owned(host_key_preference(known_algs)),
+        kex: Cow::Owned(kex_preference(&hop.legacy)),
+        key: Cow::Owned(host_key_preference(known_algs, &hop.legacy)),
+        cipher: Cow::Owned(cipher_preference(&hop.legacy)),
+        mac: Cow::Owned(mac_preference(&hop.legacy)),
         // No compression unless asked for (F22).
         compression: Cow::Borrowed(&[russh::compression::NONE]),
         ..Preferred::DEFAULT
@@ -697,7 +829,11 @@ async fn connect_hop(ctx: HopCtx<'_>, prev: Option<&SshHandle>) -> Result<Connec
         ended: ended_tx,
         inbound,
     };
-    let rcfg = russh_config(cfg, &known.known_algorithms(&hop_cfg.host, hop_cfg.port));
+    let rcfg = russh_config(
+        cfg,
+        hop_cfg,
+        &known.known_algorithms(&hop_cfg.host, hop_cfg.port),
+    );
     let phase = |p: ConnectPhase| broker.notice_dyn(&label, Notice::Phase(p));
     phase(ConnectPhase::Connecting);
 
@@ -793,9 +929,14 @@ async fn connect_hop(ctx: HopCtx<'_>, prev: Option<&SshHandle>) -> Result<Connec
             });
         }
         Some(Err(source)) => {
+            let mut message = source.to_string();
+            if let Some(hint) = legacy_hint(&source, &hop_cfg.legacy) {
+                message.push_str(". ");
+                message.push_str(&hint);
+            }
             return Err(take_refusal().unwrap_or(Error::Protocol {
                 hop: label.into(),
-                message: source.to_string(),
+                message,
             }));
         }
         Some(Ok(h)) => h,
@@ -853,6 +994,11 @@ async fn connect_hop(ctx: HopCtx<'_>, prev: Option<&SshHandle>) -> Result<Connec
         .ok()
         .map(|mut s| (s.banner.take(), s.negotiated.take()))
         .unwrap_or_default();
+    let mut legacy_used = negotiated
+        .as_ref()
+        .map(negotiated_legacy)
+        .unwrap_or_default();
+    legacy_used.extend(done.legacy_used);
     Ok(ConnectedHop {
         handle,
         ended,
@@ -863,7 +1009,7 @@ async fn connect_hop(ctx: HopCtx<'_>, prev: Option<&SshHandle>) -> Result<Connec
             banner,
             negotiated,
             authenticated_with: done.method,
-            legacy_used: done.legacy_used,
+            legacy_used,
             peer_addr,
         },
     })
@@ -1059,17 +1205,21 @@ async fn authenticate(
             }
         }
     }
-    if hop.methods.password
-        && st.offers(MethodKind::Password)
-        && let Step::Done = auth_password(handle, &user, asker, &mut st).await?
-    {
-        return done("password", st);
-    }
+    // Keyboard-interactive before password when the server offers both (#359), as OpenSSH
+    // (`PreferredAuthentications`) and PuTTY do: a server that needs a second factor asks it only there, and refuses
+    // the plain password. Lockout exposure does not grow: each method keeps its own MAX_ATTEMPTS and the broker's
+    // once-per-connection release, so a stored password is still sent at most once.
     if hop.methods.keyboard_interactive
         && st.offers(MethodKind::KeyboardInteractive)
         && let Step::Done = auth_kbd(handle, &user, asker, &mut st).await?
     {
         return done("keyboard-interactive", st);
+    }
+    if hop.methods.password
+        && st.offers(MethodKind::Password)
+        && let Step::Done = auth_password(handle, &user, asker, &mut st).await?
+    {
+        return done("password", st);
     }
     Err(Error::AuthFailed {
         hop: label.into(),
@@ -1743,7 +1893,7 @@ mod tests {
         // SSH-106: the hybrid ML-KEM-768 + X25519 exchange leads the list, so every server that supports it
         // (OpenSSH 9.9+) gets a post-quantum session; classic curves follow for older servers, and the extension
         // pseudo-algorithms stay last.
-        let kex = super::kex_preference();
+        let kex = super::kex_preference(&LegacyAlgorithms::default());
         let names: Vec<&str> = kex.iter().map(|n| n.as_ref()).collect();
         assert_eq!(names.first(), Some(&"mlkem768x25519-sha256"), "{names:?}");
         assert!(names.contains(&"curve25519-sha256"));
@@ -1809,10 +1959,13 @@ mod tests {
 
     #[test]
     fn host_key_preference_puts_known_first_and_drops_sha1_rsa() {
-        let def = host_key_preference(&[]);
+        let def = host_key_preference(&[], &LegacyAlgorithms::default());
         assert_eq!(def[0], Algorithm::Ed25519);
         assert!(!def.contains(&Algorithm::Rsa { hash: None }));
-        let rsa_known = host_key_preference(&[Algorithm::Rsa { hash: None }]);
+        let rsa_known = host_key_preference(
+            &[Algorithm::Rsa { hash: None }],
+            &LegacyAlgorithms::default(),
+        );
         assert_eq!(
             rsa_known[0],
             Algorithm::Rsa {
@@ -1824,7 +1977,7 @@ mod tests {
 
     #[test]
     fn kex_list_adds_nist_ecdh_before_extensions() {
-        let kex = kex_preference();
+        let kex = kex_preference(&LegacyAlgorithms::default());
         let names: Vec<&str> = kex.iter().map(|n| n.as_ref()).collect();
         let ecdh = names
             .iter()
@@ -1836,6 +1989,218 @@ mod tests {
             .unwrap();
         assert!(ecdh < ext, "{names:?}");
         assert!(!names.iter().any(|n| n.contains("sha1")), "{names:?}");
+    }
+
+    fn all_legacy() -> LegacyAlgorithms {
+        LegacyAlgorithms {
+            rsa_sha1_user_sig: true,
+            sha1_kex: true,
+            group1_kex: true,
+            ssh_rsa_host_key: true,
+            cbc_ciphers: true,
+            hmac_sha1: true,
+        }
+    }
+
+    /// #346 M5.1/M5.3/M5.5: with every legacy switch on, each list minus the legacy names is the default list in the
+    /// same order; legacy names come after every modern one (KEX: before the extension markers), in the order
+    /// group14-sha1, group-exchange-sha1, group1-sha1; ssh-rsa is last also when an RSA key is known.
+    #[test]
+    fn legacy_names_come_after_every_modern_one() {
+        fn check<T: Clone + PartialEq + std::fmt::Debug>(on: Vec<T>, off: Vec<T>, legacy: &[T]) {
+            let modern: Vec<T> = on.iter().filter(|n| !legacy.contains(n)).cloned().collect();
+            assert_eq!(modern, off, "modern order unchanged");
+            for l in legacy {
+                let at = on.iter().position(|n| n == l).expect("legacy offered");
+                assert!(
+                    off.iter()
+                        .all(|m| on.iter().position(|n| n == m).unwrap() < at),
+                    "{l:?} after every modern name"
+                );
+            }
+        }
+        let none = LegacyAlgorithms::default();
+        let all = all_legacy();
+        // KEX: every legacy name before the first extension marker and after every real modern exchange.
+        let on = kex_preference(&all);
+        let names: Vec<&str> = on.iter().map(|n| n.as_ref()).collect();
+        let legacy = [
+            "diffie-hellman-group14-sha1",
+            "diffie-hellman-group-exchange-sha1",
+            "diffie-hellman-group1-sha1",
+        ];
+        let off_names = kex_preference(&none);
+        let off: Vec<&str> = off_names.iter().map(|n| n.as_ref()).collect();
+        let modern: Vec<&str> = names
+            .iter()
+            .filter(|n| !legacy.contains(n))
+            .copied()
+            .collect();
+        assert_eq!(modern, off);
+        let first_ext = names
+            .iter()
+            .position(|n| n.starts_with("ext-info") || n.starts_with("kex-strict"))
+            .unwrap();
+        let pos: Vec<usize> = legacy
+            .iter()
+            .map(|l| names.iter().position(|n| n == l).unwrap())
+            .collect();
+        assert_eq!(
+            pos,
+            vec![first_ext - 3, first_ext - 2, first_ext - 1],
+            "{names:?}"
+        );
+        // Only the switch that is on adds its names.
+        let g1_only: Vec<String> = kex_preference(&LegacyAlgorithms {
+            group1_kex: true,
+            ..none
+        })
+        .iter()
+        .map(|n| n.as_ref().to_string())
+        .collect();
+        assert!(g1_only.contains(&"diffie-hellman-group1-sha1".to_string()));
+        assert!(!g1_only.iter().any(|n| n.contains("group14-sha1")));
+        // Host keys, ciphers, MACs.
+        for known in [
+            vec![],
+            vec![Algorithm::Rsa { hash: None }],
+            vec![Algorithm::Ed25519],
+        ] {
+            let on = host_key_preference(&known, &all);
+            assert_eq!(on.last(), Some(&Algorithm::Rsa { hash: None }));
+            check(
+                on,
+                host_key_preference(&known, &none),
+                &[Algorithm::Rsa { hash: None }],
+            );
+        }
+        let cbc = [
+            russh::cipher::AES_128_CBC,
+            russh::cipher::AES_192_CBC,
+            russh::cipher::AES_256_CBC,
+        ];
+        let on = cipher_preference(&all);
+        assert_eq!(on[on.len() - 3..], cbc);
+        check(on, cipher_preference(&none), &cbc);
+        assert!(
+            !cipher_preference(&all)
+                .iter()
+                .any(|c| c.as_ref() == "3des-cbc")
+        );
+        let sha1 = [russh::mac::HMAC_SHA1_ETM, russh::mac::HMAC_SHA1];
+        let on = mac_preference(&all);
+        assert_eq!(on[on.len() - 2..], sha1);
+        check(on, mac_preference(&none), &sha1);
+        // Nothing legacy by default.
+        assert!(
+            !cipher_preference(&none)
+                .iter()
+                .any(|c| c.as_ref().ends_with("-cbc"))
+        );
+        assert!(
+            !mac_preference(&none)
+                .iter()
+                .any(|m| m.as_ref().contains("sha1"))
+        );
+    }
+
+    #[test]
+    fn negotiated_legacy_names_what_is_in_use_and_flags_terrapin() {
+        let n = |kex: &str, key: &str, cipher: &str, mac: &str, strict: bool| Negotiated {
+            kex: kex.into(),
+            host_key: key.into(),
+            cipher: cipher.into(),
+            mac: mac.into(),
+            server_id: String::new(),
+            strict_kex: strict,
+        };
+        let modern = n(
+            "curve25519-sha256",
+            "ssh-ed25519",
+            "chacha20-poly1305@openssh.com",
+            IMPLICIT_MAC,
+            true,
+        );
+        assert!(negotiated_legacy(&modern).is_empty());
+        let old = n(
+            "diffie-hellman-group14-sha1",
+            "ssh-rsa",
+            "aes128-cbc",
+            "hmac-sha1",
+            false,
+        );
+        assert_eq!(
+            negotiated_legacy(&old),
+            vec![
+                "key exchange diffie-hellman-group14-sha1",
+                "host key ssh-rsa",
+                "cipher aes128-cbc",
+                "MAC hmac-sha1"
+            ]
+        );
+        let terrapin = n(
+            "curve25519-sha256",
+            "ssh-ed25519",
+            "aes256-cbc",
+            "hmac-sha1-etm@openssh.com",
+            false,
+        );
+        assert!(
+            negotiated_legacy(&terrapin)
+                .last()
+                .unwrap()
+                .contains("Terrapin")
+        );
+        let strict = Negotiated {
+            strict_kex: true,
+            ..terrapin
+        };
+        assert!(
+            !negotiated_legacy(&strict)
+                .iter()
+                .any(|s| s.contains("Terrapin"))
+        );
+    }
+
+    #[test]
+    fn no_common_algorithm_names_the_switch_that_would_help() {
+        let err = |kind, theirs: &[&str]| russh::Error::NoCommonAlgo {
+            kind,
+            ours: vec![],
+            theirs: theirs.iter().map(|s| s.to_string()).collect(),
+        };
+        let none = LegacyAlgorithms::default();
+        let kex = err(russh::AlgorithmKind::Kex, &["diffie-hellman-group1-sha1"]);
+        assert!(
+            legacy_hint(&kex, &none)
+                .unwrap()
+                .contains("group1 key exchange")
+        );
+        let kex14 = err(
+            russh::AlgorithmKind::Kex,
+            &["diffie-hellman-group14-sha1", "diffie-hellman-group1-sha1"],
+        );
+        assert!(
+            legacy_hint(&kex14, &none)
+                .unwrap()
+                .contains("\"SHA-1 key exchange\"")
+        );
+        let mac = err(russh::AlgorithmKind::Mac, &["hmac-sha1"]);
+        assert!(legacy_hint(&mac, &none).unwrap().contains("hmac-sha1"));
+        assert!(
+            legacy_hint(
+                &mac,
+                &LegacyAlgorithms {
+                    hmac_sha1: true,
+                    ..none
+                }
+            )
+            .is_none(),
+            "already on: nothing to suggest"
+        );
+        let unknown = err(russh::AlgorithmKind::Cipher, &["3des-cbc"]);
+        assert!(legacy_hint(&unknown, &none).is_none(), "no 3DES switch");
+        assert!(legacy_hint(&russh::Error::Version, &none).is_none());
     }
 
     #[tokio::test(start_paused = true)]

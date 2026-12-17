@@ -552,6 +552,12 @@ pub struct Workspace {
     files_open: bool,
     /// "Open Files automatically" (files_auto).
     files_auto: bool,
+    /// Issue #335: the tab that runs each saved session's forwards (one owner; gone when its view is).
+    forward_owner: std::collections::HashMap<String, gpui::WeakEntity<TerminalView>>,
+    /// Network listeners the user allowed on this machine (session_forwards::Consent).
+    forward_consent: crate::session_forwards::Consent,
+    /// PROD sessions whose network listeners the user allowed for this app run.
+    forward_prod_allowed: std::collections::HashSet<String>,
     /// Ids of the saved sessions whose server had SFTP the last time it answered: their tabs open with the Files
     /// column already in place (files_auto, BUG-075).
     files_seen: Vec<String>,
@@ -913,6 +919,9 @@ impl Workspace {
             sidebar_open: !settings.sidebar_hidden,
             files_open: false,
             files_auto: settings.files_auto_open,
+            forward_owner: Default::default(),
+            forward_consent: crate::session_forwards::Consent::load(),
+            forward_prod_allowed: Default::default(),
             files_seen: settings.files_seen.clone(),
             files_hidden: settings.files_dock_hidden,
             highlight: {
@@ -1388,6 +1397,155 @@ impl Workspace {
     /// sharing one connection across panes is the next step).
     fn ssh_pane(
         &mut self,
+        mut target: SshTarget,
+        session: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> std::io::Result<Pane> {
+        // Issue #335: only the tab that owns the session's forwards runs them (decided from the saved session, never
+        // from the target this pane was copied from).
+        let forwards = {
+            let entry = session
+                .as_deref()
+                .and_then(|id| self.entry_by_id(id))
+                .cloned();
+            self.forward_plan(session.as_deref(), entry.as_ref(), None, cx)
+        };
+        target.options.forwards = forwards.run.clone();
+        let pane = self.ssh_pane_inner(target, session, window, cx)?;
+        self.forwards_started(&pane.view, pane.session.as_deref(), forwards, cx);
+        Ok(pane)
+    }
+
+    /// Issue #335: what a tab of session `id` does about its forwards. `view`: the tab itself when it reconnects
+    /// (it stays the owner).
+    fn forward_plan(
+        &self,
+        id: Option<&str>,
+        entry: Option<&Entry>,
+        view: Option<&Entity<TerminalView>>,
+        cx: &App,
+    ) -> crate::session_forwards::Plan {
+        let (Some(id), Some(e)) = (id, entry) else {
+            return Default::default();
+        };
+        if e.kind != Kind::Ssh || e.ssh.forwards.is_empty() {
+            return Default::default();
+        }
+        let owner = self
+            .forward_owner
+            .get(id)
+            .and_then(|w| w.upgrade())
+            .filter(|o| Some(o) != view);
+        let owner_label = owner.map(|o| self.view_tab_label(&o, cx));
+        crate::session_forwards::plan(
+            &e.ssh.forwards,
+            id,
+            owner_label.as_deref(),
+            &self.forward_consent,
+            e.environment
+                .as_deref()
+                .is_some_and(myxterm_sessions::is_prod_env),
+            self.forward_prod_allowed.contains(id),
+        )
+    }
+
+    /// The tab holding `view`, as its tab strip names it.
+    fn view_tab_label(&self, view: &Entity<TerminalView>, cx: &App) -> String {
+        self.tabs
+            .iter()
+            .find(|t| matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == view)))
+            .map(|t| self.tab_label(t, cx))
+            .unwrap_or_else(|| "another tab".into())
+    }
+
+    /// A pane of session `id` started (or restarted) with `plan`: it becomes the owner, and its notes are shown.
+    fn forwards_started(
+        &mut self,
+        view: &Entity<TerminalView>,
+        id: Option<&str>,
+        plan: crate::session_forwards::Plan,
+        cx: &mut Context<Self>,
+    ) {
+        if plan.owns
+            && let Some(id) = id
+        {
+            self.forward_owner.insert(id.to_string(), view.downgrade());
+        }
+        for (level, text) in plan.notes {
+            view.update(cx, |v, cx| v.add_note(level, text, cx));
+        }
+    }
+
+    /// The tab menu's "Allow network listeners (this app run)" for a PROD session (issue #335, M6.7).
+    pub(super) fn allow_prod_forwards(
+        &mut self,
+        id: &str,
+        view: &Entity<TerminalView>,
+        cx: &mut Context<Self>,
+    ) {
+        self.forward_prod_allowed.insert(id.to_string());
+        view.update(cx, |v, cx| {
+            v.add_note(
+                myxterm_sshterm::NoteLevel::Info,
+                "Network listeners allowed for this session until MyXterm quits. They start at its next connection: disconnect and reconnect this tab.".into(),
+                cx,
+            )
+        });
+        cx.notify();
+    }
+
+    /// The forwards lines of the tab menu for the pane showing `view` (issue #335): empty when its session has none.
+    pub(super) fn forward_menu(
+        &self,
+        view: &Entity<TerminalView>,
+        session: Option<&str>,
+        cx: &App,
+    ) -> (Vec<String>, bool) {
+        let Some(e) = session.and_then(|id| self.entry_by_id(id)) else {
+            return (Vec::new(), false);
+        };
+        if e.kind != Kind::Ssh || e.ssh.forwards.is_empty() {
+            return (Vec::new(), false);
+        }
+        let id = e.id.as_str();
+        let owner = self.forward_owner.get(id).and_then(|w| w.upgrade());
+        if owner.as_ref().is_some_and(|o| o != view) {
+            let tab = self.view_tab_label(owner.as_ref().unwrap_or(view), cx);
+            return (vec![format!("Forwarded by the tab \"{tab}\"")], false);
+        }
+        let v = view.read(cx);
+        let live = v.forward_status(cx);
+        let prod = e
+            .environment
+            .as_deref()
+            .is_some_and(myxterm_sessions::is_prod_env);
+        let waiting = prod
+            && !self.forward_prod_allowed.contains(id)
+            && e.ssh.forwards.iter().any(|f| f.listens_on_network());
+        let lines = match (live, v.identity()) {
+            (Some(live), _) if !live.is_empty() => live
+                .iter()
+                .map(crate::session_forwards::status_line)
+                .collect(),
+            (_, Identity::Ssh(t)) if !t.is_builtin() && !t.options.forwards.is_empty() => t
+                .options
+                .forwards
+                .iter()
+                .map(|f| format!("{} · requested (system OpenSSH)", f.label()))
+                .collect(),
+            _ => e
+                .ssh
+                .forwards
+                .iter()
+                .map(|f| format!("{} · not running", f.label()))
+                .collect(),
+        };
+        (lines, waiting)
+    }
+
+    fn ssh_pane_inner(
+        &mut self,
         target: SshTarget,
         session: Option<String>,
         window: &mut Window,
@@ -1437,7 +1595,8 @@ impl Workspace {
             .map_err(std::io::Error::other)?;
         let mut pane = self.wire_pane(view, session, window, cx);
         pane.link = Some(link.clone());
-        self.auto_files(&pane.view, Some(link), window, cx);
+        let auto = self.session_files_auto(pane.session.as_deref());
+        self.auto_files(&pane.view, Some(link), auto, window, cx);
         Ok(pane)
     }
 
@@ -1886,7 +2045,8 @@ impl Workspace {
             self.start_pane_log(&view, session.as_deref(), forced, cx);
         }
         if matches!(view.read(cx).identity(), Identity::Ssh(t) if !t.is_builtin()) {
-            self.auto_files(&view, None, window, cx);
+            let auto = self.session_files_auto(session.as_deref());
+            self.auto_files(&view, None, auto, window, cx);
         }
         // The Files column is decided now, before the shell exists: there from the tab's first frame for a session
         // whose server had SFTP, absent otherwise. The SFTP answer that arrives later changes nothing (BUG-075).
@@ -1903,6 +2063,23 @@ impl Workspace {
             link: None,
             dock: None,
             auto_dock,
+        }
+    }
+
+    /// "Open Files automatically" for saved session `id`: its own choice (issue #348), else Settings.
+    fn session_files_auto(&self, id: Option<&str>) -> bool {
+        crate::files_auto::for_session(
+            self.files_auto,
+            id.and_then(|id| self.entry_by_id(id))
+                .and_then(|e| e.files_auto),
+        )
+    }
+
+    /// "Open Files automatically" as it applies to the active tab: its focused pane's session, else Settings.
+    fn active_files_auto(&self) -> bool {
+        match self.tabs.get(self.active) {
+            Some(Tab::Terminal(t)) => self.session_files_auto(t.pane().session.as_deref()),
+            _ => self.files_auto,
         }
     }
 
@@ -1975,7 +2152,12 @@ impl Workspace {
             _ => None,
         };
         sftp.is_some_and(|s| {
-            crate::files_auto::ready_hint(self.files_auto, self.files_hidden, self.dock_tab(), s)
+            crate::files_auto::ready_hint(
+                self.active_files_auto(),
+                self.files_hidden,
+                self.dock_tab(),
+                s,
+            )
         })
     }
 
@@ -1986,10 +2168,11 @@ impl Workspace {
         &mut self,
         view: &Entity<TerminalView>,
         link: Option<myxterm_sshterm::EngineLink>,
+        auto: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.files_auto || !crate::files_auto::tries_sftp(view.read(cx).identity()) {
+        if !auto || !crate::files_auto::tries_sftp(view.read(cx).identity()) {
             return;
         }
         let weak = view.downgrade();
@@ -2017,7 +2200,7 @@ impl Workspace {
     /// Whether the Files dock is shown for the active tab (files_auto::dock_open).
     fn dock_visible(&self, _cx: &App) -> bool {
         crate::files_auto::dock_open(
-            self.files_auto,
+            self.active_files_auto(),
             self.files_open,
             self.files_hidden,
             self.dock_tab(),
@@ -4899,7 +5082,7 @@ impl Render for Workspace {
             }))
             .on_action(cx.listener(|ws, _: &ToggleFiles, window, cx| {
                 let open = !ws.dock_visible(cx);
-                let auto = ws.files_auto;
+                let auto = ws.active_files_auto();
                 match ws.tabs.get_mut(ws.active) {
                     // Auto mode: the choice belongs to this pane, and it is remembered for the panes without a
                     // choice of their own, in every tab and after a restart (issue #212 item 5): closed by hand,
@@ -6554,12 +6737,14 @@ impl Workspace {
         let log_settings = self.log_settings.clone();
         let vnc_tab_possible = self.vnc_client == crate::app_settings::VncClient::Builtin
             && myxterm_vnc::engine_path().is_some();
+        let consent = self.forward_consent.clone();
         let editor = cx.new(|cx| {
             let creds = crate::credentials_view::labels();
             let mut ed = SessionEditor::new(entry.as_ref(), folder, folders, creds, window, cx);
             ed.set_tunnel_hosts(ssh_hosts, cx);
             ed.set_app_log(log_settings);
             ed.set_vnc_tab_possible(vnc_tab_possible);
+            ed.set_forward_consent(&consent);
             if entry.as_ref().is_some_and(|e| e.id.is_empty()) {
                 ed.mark_new();
             }
@@ -6583,6 +6768,14 @@ impl Workspace {
                     };
                     match result {
                         Ok(id) => {
+                            // Issue #335: network listeners ticked in the editor are allowed on this machine only.
+                            if ws.forward_consent.set_session(&id, &entry.ssh.forwards)
+                                && let Err(e) = ws.forward_consent.save()
+                            {
+                                ws.banner = Some(format!(
+                                    "Couldn't record the network forwards on this computer: {e}"
+                                ));
+                            }
                             ws.selected = Some(id.clone());
                             if entry.credential.is_some() {
                                 // "used by N sessions" on the sign-in cards stays right.
@@ -8644,11 +8837,19 @@ impl Workspace {
             Identity::Ssh(t) => self.jump_sessions(t.jump.as_deref()),
             _ => Vec::new(),
         };
+        // Issue #335: the pane keeps (or takes) its session's forwards only as the owner.
+        let forwards = self.forward_plan(req.session.as_deref(), entry.as_ref(), Some(view), cx);
+        let run = forwards.run.clone();
         let planned = crate::reconnect::plan(
             &current,
             req.session.as_deref(),
             entry.as_ref(),
-            target_of,
+            |e| {
+                target_of(e).map(|mut t| {
+                    t.options.forwards = run.clone();
+                    t
+                })
+            },
             || local_command(None),
         )
         .and_then(|r| crate::reconnect::launch(r, entry.as_ref(), &sessions, bound_prod, size));
@@ -8666,6 +8867,9 @@ impl Workspace {
                 }
             }
         });
+        if !view.read(cx).exited() {
+            self.forwards_started(view, req.session.as_deref(), forwards, cx);
+        }
         if let Some(link) = new_link {
             self.rebind_files(view, link, cx);
         } else if !view.read(cx).exited() {

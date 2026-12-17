@@ -3,7 +3,9 @@ use crate::channel::{self, ChannelStream, Exec, ExecOutput, Pty, Shell};
 use crate::client::{self, ClosedTx, HopInfo, SshHandle};
 use crate::config::ConnectConfig;
 use crate::error::{Error, Result};
-use crate::forward::{self, ForwardHandle, LocalForward};
+use crate::forward::{
+    self, DynamicForward, ForwardHandle, LocalForward, RemoteForward, RemoteForwardHandle,
+};
 use crate::x11::{self, InboundGate, X11Forwarding, X11Mode, X11Outcome};
 use std::sync::Arc;
 use std::time::Duration;
@@ -420,8 +422,43 @@ impl Connection {
         forward::start(forward::Ctx {
             handle: self.target().clone(),
             spec,
+            socks: false,
             stop: self.stop.subscribe(),
             closed: self.closed.subscribe(),
+            open_timeout: self.request_timeout,
+            limits: self.limits,
+            rt: self.rt.clone(),
+        })
+        .await
+    }
+
+    /// Starts a dynamic (SOCKS5) forward, `ssh -D` (issue #335). Loopback-only unless `spec.allow_non_loopback`; it
+    /// stops like [`Connection::forward_local`].
+    pub async fn forward_dynamic(&self, spec: DynamicForward) -> Result<ForwardHandle> {
+        let mut local = LocalForward::new("", 0);
+        local.bind = spec.bind;
+        local.allow_non_loopback = spec.allow_non_loopback;
+        local.max_connections = spec.max_connections;
+        forward::start(forward::Ctx {
+            handle: self.target().clone(),
+            spec: local,
+            socks: true,
+            stop: self.stop.subscribe(),
+            closed: self.closed.subscribe(),
+            open_timeout: self.request_timeout,
+            limits: self.limits,
+            rt: self.rt.clone(),
+        })
+        .await
+    }
+
+    /// Asks the target server to listen and carry connections back here, `ssh -R` (issue #335). Only its port's
+    /// `forwarded-tcpip` channels are accepted; it stops when its handle or the Connection is dropped.
+    pub async fn forward_remote(&self, spec: RemoteForward) -> Result<RemoteForwardHandle> {
+        forward::start_remote(forward::RemoteCtx {
+            handle: self.target().clone(),
+            gate: self.gate.clone(),
+            spec,
             open_timeout: self.request_timeout,
             limits: self.limits,
             rt: self.rt.clone(),

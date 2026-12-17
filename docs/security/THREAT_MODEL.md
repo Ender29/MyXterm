@@ -140,7 +140,7 @@ connect ─▶ TCP (direct, SOCKS5, HTTP CONNECT, ProxyCommand as argv, or a cha
         ─▶ key exchange ─▶ host key ─▶ known_hosts:  Known → go on
                                                      Unknown → card, no default button on PROD; connect once
                                                      Changed / @revoked / CA-only / unreadable → refused
-        ─▶ only now: auth.  agent → key files → password → keyboard-interactive
+        ─▶ only now: auth.  agent → key files → keyboard-interactive → password (#359: kbd first, as OpenSSH)
              each prompt: labelled with hop, host, port, user and the verified key
              stored secret: released only inside its scope, never to a jump hop, once; rejected → marked, not re-sent
 System OpenSSH engine: ssh itself checks the host key (the user's ~/.ssh/config applies);

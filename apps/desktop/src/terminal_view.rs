@@ -1099,6 +1099,44 @@ impl TerminalView {
     }
 
     /// A note in the pane's note bar (e.g. why this tab can't use stored passwords).
+    /// The built-in engine's forwards of this connection and their states (issue #335); `None` for a pane without
+    /// in-pane sign-in (system OpenSSH, local).
+    pub fn forward_status(&self, cx: &App) -> Option<Vec<myxterm_sshterm::ForwardStatus>> {
+        self.auth.as_ref().map(|a| a.read(cx).forwards().to_vec())
+    }
+
+    /// The strip's LAN plate (issue #335, M6.4): the built-in engine's network listeners that are up; for system
+    /// OpenSSH, the network forwards it was asked for while it runs (it reports no state).
+    fn lan_mark(&self, cx: &App) -> Option<(String, String)> {
+        let Identity::Ssh(t) = &self.identity else {
+            return None;
+        };
+        if self.exited {
+            return None;
+        }
+        if t.is_builtin() {
+            let live = self.forward_status(cx)?;
+            let binds: Vec<String> = live
+                .iter()
+                .filter(|s| s.lan())
+                .map(|s| match &s.state {
+                    myxterm_sshterm::ForwardState::Listening(at) => at.clone(),
+                    _ => String::new(),
+                })
+                .collect();
+            crate::session_forwards::lan_mark(&binds, false)
+        } else {
+            let binds: Vec<String> = t
+                .options
+                .forwards
+                .iter()
+                .filter(|f| f.listens_on_network())
+                .map(|f| format!("{}:{}", f.bind, f.port))
+                .collect();
+            crate::session_forwards::lan_mark(&binds, true)
+        }
+    }
+
     pub fn add_note(&mut self, level: NoteLevel, text: String, cx: &mut Context<Self>) {
         push_note(
             &mut self.notes,
@@ -3433,6 +3471,10 @@ impl TerminalView {
 
     fn identity_strip(&self, focused: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let mut warn_text: Option<&'static str> = None;
+        // #346: LEGACY whenever the session allows legacy algorithms; never hidden, never cut.
+        let mut legacy: Option<(&'static str, String)> = None;
+        // Issue #335 (M6.4): LAN while a forward of this tab accepts connections from the network; never hidden.
+        let lan = self.lan_mark(cx);
         // `text` (who and where) is never cut; `detail` (how: engine, confidence) gives way first when the pane is
         // narrow, so a note at the strip's end stays inside the pane (BUG-081).
         let (kind, text, detail) = match &self.identity {
@@ -3462,6 +3504,13 @@ impl TerminalView {
                 } else {
                     "system OpenSSH (reported)"
                 };
+                let used = self.auth.as_ref().and_then(|a| {
+                    a.read(cx)
+                        .connected()
+                        .and_then(|c| c.hops.last())
+                        .map(|h| h.legacy.clone())
+                });
+                legacy = legacy_mark(&t.options.legacy, used.as_deref(), t.is_builtin());
                 (
                     "SSH",
                     format!("{}{via}", t.label()),
@@ -3528,6 +3577,8 @@ impl TerminalView {
             log: log.map(|(failed, _)| failed),
             note_chars: note.as_ref().map_or(0, |n| n.text.chars().count()),
             serial: serial_live,
+            legacy: legacy.is_some(),
+            lan: lan.is_some(),
             saved_chars: if saved_live {
                 self.saved_password
                     .as_ref()
@@ -3634,6 +3685,26 @@ impl TerminalView {
                     })
                     .when(kind == "TELNET", |d| {
                         d.child(crate::workspace::plate("TELNET".into(), color::WARN, true))
+                    })
+                    .when_some(legacy, |d, (label, tip)| {
+                        d.child(
+                            div()
+                                .id("strip-legacy")
+                                .debug_selector(|| "strip-legacy".into())
+                                .flex_none()
+                                .tooltip(crate::files_panel::tip(tip, &[]))
+                                .child(crate::workspace::plate(label.into(), color::WARN, true)),
+                        )
+                    })
+                    .when_some(lan, |d, (label, tip)| {
+                        d.child(
+                            div()
+                                .id("strip-lan")
+                                .debug_selector(|| "strip-lan".into())
+                                .flex_none()
+                                .tooltip(crate::files_panel::tip(tip, &[]))
+                                .child(crate::workspace::plate(label, color::WARN, true)),
+                        )
                     })
                     .when_some(warn_text, |d, w| {
                         d.child("·").child(
@@ -5360,6 +5431,10 @@ struct StripContent {
     log: Option<bool>,
     note_chars: usize,
     serial: bool,
+    /// The LEGACY plate (#346).
+    legacy: bool,
+    /// The LAN plate (issue #335).
+    lan: bool,
     /// The "Send saved password" button's label length (0 when it isn't shown).
     saved_chars: usize,
 }
@@ -5373,6 +5448,41 @@ const NOTE_LINE: f32 = size::IDENTITY_STRIP / NOTE_LINES as f32;
 /// How much faster than a note's text the strip's engine detail shrinks (flex-shrink weight): it is gone before the
 /// note loses a character (BUG-084).
 const STRIP_DETAIL_SHRINK: f32 = 1000.0;
+
+/// The strip's legacy-algorithm plate and its tooltip (#346 M5.6): shown whenever the session allows legacy
+/// algorithms, or the built-in engine reports one in use. "LEGACY IN USE" when the built-in engine negotiated one,
+/// "LEGACY ALLOWED" otherwise (system OpenSSH doesn't tell which were negotiated).
+fn legacy_mark(
+    allowed: &myxterm_sessions::SshLegacy,
+    used: Option<&[String]>,
+    builtin: bool,
+) -> Option<(&'static str, String)> {
+    let used = used.unwrap_or_default();
+    let names = crate::connect::legacy_algorithms(allowed)
+        .allowed()
+        .join(", ");
+    if !used.is_empty() {
+        return Some((
+            "LEGACY IN USE",
+            format!(
+                "Weaker, legacy algorithms are in use on this connection: {}. Allowed for this session in Edit session > Advanced SSH.",
+                used.join(", ")
+            ),
+        ));
+    }
+    if allowed.is_off() {
+        return None;
+    }
+    let how = if builtin {
+        "None was needed on this connection so far."
+    } else {
+        "System OpenSSH doesn't report which ones it negotiated."
+    };
+    Some((
+        "LEGACY ALLOWED",
+        format!("Legacy algorithms allowed for this session: {names}. {how}"),
+    ))
+}
 
 /// Width the strip needs without the pane buttons, in logical px. Estimates from the 12 px UI and mono faces
 /// (JetBrains Mono advances 0.6 em); a little generous so the buttons go before the text could be cut.
@@ -5410,6 +5520,12 @@ fn strip_needs(s: &StripContent) -> f32 {
     }
     if s.serial {
         add(150.0);
+    }
+    if s.legacy {
+        add(112.0);
+    }
+    if s.lan {
+        add(80.0);
     }
     if s.saved_chars > 0 {
         add(260.0 + s.saved_chars as f32 * 6.8);
@@ -6383,6 +6499,69 @@ mod tests {
 #[cfg(test)]
 mod pane_tests {
     use super::*;
+
+    /// #346 M5.6: the strip shows LEGACY whenever the session allows legacy algorithms, and IN USE with the names when
+    /// the built-in engine negotiated one. Nothing for a session without them; the plate is counted in the width.
+    #[test]
+    fn the_strip_marks_legacy_algorithms_allowed_and_in_use() {
+        let off = myxterm_sessions::SshLegacy::default();
+        assert_eq!(legacy_mark(&off, Some(&[]), true), None);
+        assert_eq!(legacy_mark(&off, None, false), None);
+        let on = myxterm_sessions::SshLegacy {
+            hmac_sha1: true,
+            ..off
+        };
+        let (label, tip) = legacy_mark(&on, None, false).expect("allowed");
+        assert_eq!(label, "LEGACY ALLOWED");
+        assert!(
+            tip.contains("hmac-sha1") && tip.contains("OpenSSH"),
+            "{tip}"
+        );
+        let used = vec!["MAC hmac-sha1".to_string()];
+        let (label, tip) = legacy_mark(&on, Some(&used), true).expect("in use");
+        assert_eq!(label, "LEGACY IN USE");
+        assert!(tip.contains("MAC hmac-sha1"), "{tip}");
+        let base = StripContent {
+            text_chars: 20,
+            kind: true,
+            ..Default::default()
+        };
+        assert!(
+            strip_needs(&StripContent {
+                legacy: true,
+                ..base
+            }) > strip_needs(&base) + 100.0
+        );
+        // Drawn as its own plate, after the text and before the notes (never inside the detail that gives way).
+        let src = include_str!("terminal_view.rs");
+        let strip = &src[src.find("fn identity_strip").unwrap()
+            ..src.find("fn strip_button").unwrap_or(src.len())];
+        let at = strip.find("\"strip-legacy\"").expect("legacy plate");
+        assert!(at > strip.find("\"strip-detail\"").unwrap());
+        assert!(at < strip.find(".when_some(note,").unwrap());
+    }
+
+    /// Issue #335 M6.4: the LAN plate is its own plate with room reserved, drawn beside LEGACY (never inside the
+    /// detail that gives way, never behind a setting), from the live listeners or the system-ssh request.
+    #[test]
+    fn the_strip_marks_network_listeners() {
+        let base = StripContent {
+            text_chars: 20,
+            kind: true,
+            ..Default::default()
+        };
+        assert!(strip_needs(&StripContent { lan: true, ..base }) > strip_needs(&base) + 60.0);
+        let src = include_str!("terminal_view.rs");
+        let strip = &src[src.find("fn identity_strip").unwrap()
+            ..src.find("fn strip_button").unwrap_or(src.len())];
+        let at = strip.find("\"strip-lan\"").expect("LAN plate");
+        assert!(at > strip.find("\"strip-legacy\"").unwrap());
+        assert!(at < strip.find(".when_some(note,").unwrap());
+        let mark = &src[src.find("fn lan_mark(&self").unwrap()..];
+        let mark = &mark[..mark.find("pub fn add_note").unwrap()];
+        assert!(mark.contains("s.lan()") && mark.contains("listens_on_network()"));
+        assert!(!mark.contains("settings"), "not hideable");
+    }
 
     /// APP_REVIEW_R1 #5: in a narrow pane the split and close buttons go first; the identity text always stays.
     #[test]

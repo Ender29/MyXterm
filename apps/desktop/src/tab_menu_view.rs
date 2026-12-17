@@ -205,6 +205,8 @@ impl Workspace {
             can_left: tab_menu::step_target(n, i, true, is_home).is_some(),
             can_right: tab_menu::step_target(n, i, false, is_home).is_some(),
             right: tab_menu::right_of(n, i, is_home).len(),
+            forwards: Vec::new(),
+            forwards_waiting: false,
         };
         match tab {
             Tab::Home => return None,
@@ -230,6 +232,9 @@ impl Workspace {
                             _ => Ok(()),
                         };
                         if let Identity::Ssh(target) = id {
+                            // Issue #335: the session's forwards, as this pane sees them.
+                            (f.forwards, f.forwards_waiting) =
+                                self.forward_menu(&t.pane().view, t.pane().session.as_deref(), cx);
                             f.files = Some(if v.exited() {
                                 Err("The session has ended: reconnect first")
                             } else {
@@ -298,12 +303,17 @@ impl Workspace {
         // The close section opens in place: the menu stays, the keyboard cursor goes to its first row.
         if matches!(
             action,
-            Action::CloseMore | Action::MoveMore | Action::CopyMore | Action::Back
+            Action::CloseMore
+                | Action::MoveMore
+                | Action::CopyMore
+                | Action::ForwardsMore
+                | Action::Back
         ) {
             self.menu_section = match action {
                 Action::CloseMore => tab_menu::Section::Close,
                 Action::MoveMore => tab_menu::Section::Move,
                 Action::CopyMore => tab_menu::Section::Copy,
+                Action::ForwardsMore => tab_menu::Section::Forwards,
                 _ => tab_menu::Section::Main,
             };
             self.menu_cursor = Some(usize::from(action != Action::Back));
@@ -354,7 +364,8 @@ impl Workspace {
             }
             (Action::OpenFiles, Some(_)) => {
                 if !self.dock_visible(cx) {
-                    let auto = self.files_auto;
+                    // #348: the session's own "Open Files automatically" decides where the panel goes.
+                    let auto = self.active_files_auto();
                     match self.tabs.get_mut(self.active) {
                         Some(Tab::Terminal(t)) if auto => t.pane_mut().dock = Some(true),
                         _ => self.files_open = true,
@@ -363,6 +374,16 @@ impl Workspace {
                 self.ensure_files(window, cx);
             }
             (Action::SplitRight, Some(_)) => self.split(Layout::Columns, window, cx),
+            (Action::ForwardInfo, Some(_)) => self.give_focus_back(window, cx),
+            (Action::AllowNetworkForwards, Some(i)) => {
+                self.give_focus_back(window, cx);
+                if let Some(Tab::Terminal(t)) = self.tabs.get(i)
+                    && let Some(id) = t.pane().session.clone()
+                {
+                    let view = t.pane().view.clone();
+                    self.allow_prod_forwards(&id, &view, cx);
+                }
+            }
             (Action::CopyAddress, Some(i)) => {
                 self.give_focus_back(window, cx);
                 if let Some(host) = self.tab_address(&self.tabs[i], cx) {
@@ -486,7 +507,10 @@ impl Workspace {
                 if let Some(r) = self.menu_cursor.and_then(|c| rows.get(c))
                     && matches!(
                         r.action,
-                        Action::CloseMore | Action::MoveMore | Action::CopyMore
+                        Action::CloseMore
+                            | Action::MoveMore
+                            | Action::CopyMore
+                            | Action::ForwardsMore
                     )
                 {
                     let a = r.action;
