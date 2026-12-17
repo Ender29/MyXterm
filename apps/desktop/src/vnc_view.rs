@@ -3414,7 +3414,8 @@ impl Render for VncView {
                 }
             },
             move |bounds, _, window, cx| {
-                window.handle_input(
+                myxterm_ui_scale::handle_input(
+                    window,
                     &input_focus,
                     ElementInputHandler::new(bounds, input_entity),
                     cx,

@@ -37,7 +37,7 @@ const ROW_H: f32 = 28.0;
 /// cuts it (16-24 px asked; one spacer element, so it counts in the scroll extent whatever the padding rules).
 const HOME_SCROLL_END: f32 = 24.0;
 /// Room for the macOS traffic lights in the transparent title bar.
-const TRAFFIC_LIGHTS_W: f32 = 78.0;
+pub(crate) const TRAFFIC_LIGHTS_W: f32 = 78.0;
 
 #[path = "command_bar.rs"]
 mod command_bar;
@@ -572,6 +572,9 @@ pub struct Workspace {
     plus_session: Option<String>,
     /// Settings › Workspaces › Tab width (issue #358).
     tab_width: crate::app_settings::TabWidth,
+    /// Settings › Appearance › Interface size, in percent (issue #347): the saved step. `MYXTERM_UI_SCALE` (QA) may
+    /// have started the app at another size; choosing one here applies and saves it.
+    ui_scale: u16,
     /// Settings › Remote desktop › VNC viewer program (issue #362): its field, made when Settings opens.
     vnc_viewer_input: Option<Entity<TextInput>>,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), on by default.
@@ -944,6 +947,7 @@ impl Workspace {
             plus_opens: settings.plus_opens,
             plus_session: settings.plus_session.clone(),
             tab_width: settings.tab_width,
+            ui_scale: myxterm_ui_scale::step_of(settings.ui_scale),
             vnc_viewer_input: {
                 // Only a path that passes the checks is used (Fable M10); one that no longer does is refused at launch.
                 if crate::remote_desktop::check_viewer(
@@ -2691,6 +2695,14 @@ impl Workspace {
         apply_theme(choice, window);
         self.save_settings();
         window.refresh();
+        cx.notify();
+    }
+
+    /// Settings › Interface size (issue #347): saves the step and applies it to every window at once.
+    pub(crate) fn set_ui_scale(&mut self, percent: u16, cx: &mut Context<Self>) {
+        self.ui_scale = myxterm_ui_scale::step_of(percent);
+        self.save_settings();
+        crate::interface_size::apply(self.ui_scale, cx);
         cx.notify();
     }
 
@@ -7035,6 +7047,7 @@ impl Workspace {
             plus_session: self.plus_session.clone(),
             vnc_viewer: crate::remote_desktop::vnc_viewer(),
             tab_width: self.tab_width,
+            ui_scale: self.ui_scale,
         };
         if let Err(e) = crate::app_settings::save(&s) {
             self.banner = Some(format!("Couldn't save preferences: {e}"));
@@ -11720,5 +11733,81 @@ mod tab_width_ui_tests {
             assert_eq!(has_dot, w == TabWidth::Compact, "{w:?}");
         }
         assert_eq!(widths, [140.0, 180.0, 300.0]);
+    }
+}
+
+/// Issue #347: Settings › Interface size saves and resets its step, applies it to the window through the factor, and
+/// the workspace survives the smallest layout a live change can leave before the next start (design review M4).
+#[cfg(test)]
+mod ui_scale_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::TestAppContext;
+    use myxterm_ui_scale::Factor;
+
+    #[test]
+    fn interface_size_saves_resets_and_applies() {
+        in_profile("workspace::ui_scale_ui_tests::saves_resets_applies");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by interface_size_saves_resets_and_applies"]
+    fn saves_resets_applies(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 2);
+        // GPUI's test window is not wrapped by the decorator; the factor is what the live change sets.
+        let factor = Factor::default();
+        cx.update(|_, cx| cx.set_global(factor.clone()));
+        ws.update_in(cx, |ws, window, cx| ws.open_settings(window, cx));
+        cx.run_until_parked();
+        assert!(!ws.read_with(cx, |ws, _| ws.setting_changed("ui_scale")));
+        ws.update(cx, |ws, cx| ws.set_ui_scale(150, cx));
+        cx.run_until_parked();
+        assert_eq!(factor.get(), 1.5, "applied to the windows");
+        assert_eq!(crate::app_settings::load().0.ui_scale, 150, "saved");
+        assert!(ws.read_with(cx, |ws, _| ws.setting_changed("ui_scale")));
+        // A number that is not a step is used as the nearest one.
+        ws.update(cx, |ws, cx| ws.set_ui_scale(180, cx));
+        cx.run_until_parked();
+        assert_eq!(factor.get(), 1.75);
+        ws.update_in(cx, |ws, window, cx| {
+            ws.reset_setting("ui_scale", window, cx)
+        });
+        cx.run_until_parked();
+        assert_eq!(factor.get(), 1.0, "reset");
+        assert_eq!(crate::app_settings::load().0.ui_scale, 100);
+        assert!(!ws.read_with(cx, |ws, _| ws.setting_changed("ui_scale")));
+    }
+
+    #[test]
+    fn the_workspace_survives_the_smallest_layout() {
+        in_profile("workspace::ui_scale_ui_tests::smallest_layout");
+    }
+
+    /// The OS minimum is set when the window opens (480 x 300 layout px at the size then); after a live change from
+    /// 100 % to 200 % the window can be dragged down to 240 x 150 layout px until the next start. Every page still
+    /// lays out and paints there, and back.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_workspace_survives_the_smallest_layout"]
+    fn smallest_layout(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 3);
+        ws.update_in(cx, |ws, window, cx| ws.open_settings(window, cx));
+        cx.run_until_parked();
+        let tabs = ws.read_with(cx, |ws, _| ws.tabs.len());
+        for (w, h) in [
+            (240.0, 150.0),
+            (200.0, 120.0),
+            (480.0, 300.0),
+            (240.0, 150.0),
+        ] {
+            cx.simulate_resize(gpui::size(px(w), px(h)));
+            cx.run_until_parked();
+            for i in 0..tabs {
+                ws.update_in(cx, |ws, window, cx| ws.activate(i, window, cx));
+                cx.run_until_parked();
+            }
+        }
+        cx.simulate_resize(gpui::size(px(1024.0), px(700.0)));
+        cx.run_until_parked();
+        assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs);
     }
 }

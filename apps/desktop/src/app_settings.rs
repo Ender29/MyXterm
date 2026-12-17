@@ -329,6 +329,21 @@ pub struct Settings {
     /// "Tab width" (issue #358). Normal by default.
     #[serde(default, skip_serializing_if = "is_default")]
     pub tab_width: TabWidth,
+    /// "Interface size" in percent (issue #347): one of `myxterm_ui_scale::STEPS`, 100 by default and then not
+    /// written. Another number read from the file is used as the nearest step.
+    #[serde(
+        default = "default_ui_scale",
+        skip_serializing_if = "is_default_ui_scale"
+    )]
+    pub ui_scale: u16,
+}
+
+fn default_ui_scale() -> u16 {
+    myxterm_ui_scale::DEFAULT_PERCENT
+}
+
+fn is_default_ui_scale(v: &u16) -> bool {
+    *v == myxterm_ui_scale::DEFAULT_PERCENT
 }
 
 fn is_auto_scheme(s: &TerminalScheme) -> bool {
@@ -555,6 +570,7 @@ impl Default for Settings {
             plus_session: None,
             vnc_viewer: String::new(),
             tab_width: TabWidth::Normal,
+            ui_scale: default_ui_scale(),
         }
     }
 }
@@ -852,6 +868,16 @@ pub fn saved_theme() -> ThemeChoice {
         .unwrap_or_default()
 }
 
+/// The interface size saved on disk, as a step (read only, before the first window: the platform is built with it).
+/// 100 % on any problem.
+pub fn saved_ui_scale() -> u16 {
+    let saved = path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .map_or(default_ui_scale(), |t| lenient(&t).0.ui_scale);
+    myxterm_ui_scale::step_of(saved)
+}
+
 /// Writes `settings.toml` (see the module notes). A read-only portable folder saves nothing (the startup banner says so).
 pub fn save(s: &Settings) -> std::io::Result<()> {
     if myxterm_paths::ensure_writable().is_err() {
@@ -959,6 +985,33 @@ mod tests {
         assert!(back.contains("ctrl_c_copies = true"), "{back}");
         let again: Settings = toml::from_str(&back).expect("parse");
         assert!(again.ctrl_c_copies && again.ctrl_v_pastes);
+    }
+
+    /// Issue #347: the interface size is 100 % unless chosen, not written then, round-trips, and a value that is not
+    /// a percent falls back alone.
+    #[test]
+    fn ui_scale_is_100_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert_eq!(d.ui_scale, 100);
+        assert!(!toml::to_string(&d).expect("write").contains("ui_scale"));
+        let s: Settings = toml::from_str("ui_scale = 150").expect("150");
+        assert_eq!(s.ui_scale, 150);
+        assert!(
+            toml::to_string(&s)
+                .expect("write")
+                .contains("ui_scale = 150")
+        );
+        // A hand-edited number is kept as written and used as the nearest step.
+        let s: Settings = toml::from_str("ui_scale = 130").expect("130");
+        assert_eq!(myxterm_ui_scale::step_of(s.ui_scale), 125);
+        for bad in ["ui_scale = -5", "ui_scale = \"big\"", "ui_scale = 70000"] {
+            let table: toml::Table =
+                toml::from_str(&format!("{bad}\ntheme = \"light\"")).expect(bad);
+            let (read, keys) = lenient(&table);
+            assert_eq!(read.ui_scale, 100, "{bad}");
+            assert_eq!(read.theme, ThemeChoice::Light);
+            assert_eq!(keys, vec!["ui_scale".to_string()], "{bad}");
+        }
     }
 
     /// Issue #358: tabs are Normal width unless chosen, the choice round-trips, and an unknown value falls back alone.

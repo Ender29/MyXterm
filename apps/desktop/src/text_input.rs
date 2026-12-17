@@ -688,7 +688,8 @@ impl Element for TextElement {
         cx: &mut App,
     ) {
         let focus_handle = self.input.read(cx).focus_handle.clone();
-        window.handle_input(
+        myxterm_ui_scale::handle_input(
+            window,
             &focus_handle,
             ElementInputHandler::new(bounds, self.input.clone()),
             cx,
