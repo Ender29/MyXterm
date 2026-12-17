@@ -3624,8 +3624,9 @@ impl TerminalView {
         };
         let spec = strip_spec(&self.identity, self.environment.as_deref());
         let admin = self.admin();
-        // The account an ADMIN shell runs as (different from the desktop user under over-the-shoulder elevation).
-        let text = match crate::connect::local_user().filter(|_| admin) {
+        // The account an ADMIN shell runs as (different from the desktop user under over-the-shoulder elevation),
+        // read from the shell's own token, never from the environment (review M2). Unread: not shown.
+        let text = match self.session.shell_account().filter(|_| admin) {
             Some(user) => format!("{text}  ·  as {user}"),
             None => text,
         };

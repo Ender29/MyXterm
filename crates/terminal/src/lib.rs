@@ -451,6 +451,9 @@ pub struct Session {
     /// Whether the PTY child was started elevated (issue #360): read once from its own process handle when it
     /// started (Windows); [`Token::NotRead`] elsewhere and for stream sessions.
     token: Token,
+    /// The account the PTY child runs as (issue #360), read from its own token with `token`; `None` off Windows, for
+    /// stream sessions, and when the read failed.
+    account: Option<String>,
     /// Output filter mailbox (in-band transfers, XFER-101); `None` where output can't be filtered (Windows PTY).
     filter: Option<Arc<filter::FilterSlot>>,
     gate: Arc<filter::WireGate>,
@@ -533,9 +536,15 @@ impl Session {
         // Issue #360 (ADR-0015 Amendment 1): the child's token, read once, from the handle CreateProcess returned
         // (never re-opened by pid). A failed read counts as elevated; why is logged.
         #[cfg(windows)]
-        let token = shell_token(pty.child_watcher().raw_handle() as isize);
+        let (token, account) = {
+            let handle = pty.child_watcher().raw_handle() as isize;
+            (
+                shell_token(handle),
+                myxterm_elevation::process_account(handle).ok(),
+            )
+        };
         #[cfg(not(windows))]
-        let token = Token::NotRead;
+        let (token, account) = (Token::NotRead, None);
         let config = Config {
             scrolling_history: SCROLLBACK_LINES,
             ..Config::default()
@@ -604,6 +613,7 @@ impl Session {
             input_lock,
             child_pid,
             token,
+            account,
             filter: filter_slot,
             gate,
             feeder,
@@ -686,6 +696,7 @@ impl Session {
             input_lock,
             child_pid: None,
             token: Token::NotRead,
+            account: None,
             filter: Some(filter_slot),
             gate,
             feeder: None,
@@ -894,6 +905,12 @@ impl Session {
     /// stream sessions and off Windows. Fixed for this process: a restarted shell is a new session with its own read.
     pub fn shell_token(&self) -> Token {
         self.token
+    }
+
+    /// The account the PTY child runs as, from its own token (issue #360): `DOMAIN\\name` on Windows, `None`
+    /// elsewhere, for stream sessions and when the read failed. Never from the environment.
+    pub fn shell_account(&self) -> Option<&str> {
+        self.account.as_deref()
     }
 
     pub fn size(&self) -> Size {
@@ -1576,6 +1593,7 @@ mod tests {
         let s = Session::spawn(&cmd, size(), |_| {}).expect("spawn");
         assert_eq!(s.shell_token(), Token::NotRead);
         assert!(!s.shell_token().is_admin());
+        assert_eq!(s.shell_account(), None, "never from the environment");
     }
 
     /// VAULT-102 F10: a Bitwarden session key never reaches a shell, even if something put it in the env list.
@@ -2708,5 +2726,9 @@ mod windows_tests {
         assert_ne!(s.shell_token(), Token::NotRead);
         assert_ne!(s.shell_token(), Token::Unreadable, "the read failed");
         assert_eq!(s.shell_token(), me);
+        let account = s
+            .shell_account()
+            .expect("the shell's account, from its token");
+        assert!(!account.is_empty());
     }
 }

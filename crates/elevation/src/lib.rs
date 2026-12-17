@@ -107,6 +107,26 @@ pub fn app_elevated() -> bool {
     this_process().is_admin()
 }
 
+/// The account the process behind `handle` runs as, from its own token (`TokenUser`, then `LookupAccountSidW`):
+/// `DOMAIN\name`. Never from the environment: under over-the-shoulder elevation the shell's account is not the
+/// desktop user's, and `USERNAME` can say anything (issue #360 review M2). Off Windows: an `Unsupported` error.
+pub fn process_account(handle: isize) -> std::io::Result<String> {
+    imp::account(handle)
+}
+
+/// `DOMAIN\\name`, or the name alone when there is no domain; control characters are dropped (the text is shown in
+/// the identity strip).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn account_text(domain: &str, name: &str) -> String {
+    let clean = |s: &str| s.chars().filter(|c| !c.is_control()).collect::<String>();
+    let (domain, name) = (clean(domain), clean(name));
+    if domain.is_empty() {
+        name
+    } else {
+        format!("{domain}\\{name}")
+    }
+}
+
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod imp {
@@ -120,10 +140,17 @@ mod imp {
     /// `TOKEN_QUERY` (winnt.h).
     const TOKEN_QUERY: u32 = 0x0008;
     /// `TOKEN_INFORMATION_CLASS` values (winnt.h).
+    const TOKEN_USER: i32 = 1;
     const TOKEN_ELEVATION: i32 = 20;
     const TOKEN_INTEGRITY_LEVEL: i32 = 25;
     /// A `TOKEN_MANDATORY_LABEL` with its SID is far below this; anything bigger is refused, never allocated.
     const MAX_LABEL: u32 = 256;
+    /// A `TOKEN_USER` with its SID (at most 68 bytes) is far below this; anything bigger is refused.
+    const MAX_USER: u32 = 256;
+    /// Account and domain names are at most 256 UTF-16 units each (UNLEN / DNLEN are smaller).
+    const MAX_NAME: u32 = 256;
+    /// `ERROR_INSUFFICIENT_BUFFER` (winerror.h).
+    const ERROR_INSUFFICIENT_BUFFER: i32 = 122;
 
     #[link(name = "advapi32")]
     unsafe extern "system" {
@@ -138,6 +165,15 @@ mod imp {
         fn IsValidSid(sid: *mut c_void) -> i32;
         fn GetSidSubAuthorityCount(sid: *mut c_void) -> *mut u8;
         fn GetSidSubAuthority(sid: *mut c_void, index: u32) -> *mut u32;
+        fn LookupAccountSidW(
+            system: *const u16,
+            sid: *mut c_void,
+            name: *mut u16,
+            name_len: *mut u32,
+            domain: *mut u16,
+            domain_len: *mut u32,
+            usage: *mut i32,
+        ) -> i32;
     }
 
     #[link(name = "kernel32")]
@@ -246,6 +282,76 @@ mod imp {
         read(unsafe { GetCurrentProcess() })
     }
 
+    pub fn account(process: isize) -> std::io::Result<String> {
+        if process == 0 {
+            return Err(Error::new(ErrorKind::InvalidInput, "no process handle"));
+        }
+        let mut raw: Handle = 0;
+        // SAFETY: as in `read`.
+        if unsafe { OpenProcessToken(process, TOKEN_QUERY, &raw mut raw) } == 0 {
+            return Err(Error::last_os_error());
+        }
+        let token = TokenHandle(raw);
+        let mut need: u32 = 0;
+        // SAFETY: a null buffer with length 0 only asks for the size.
+        let _ = unsafe {
+            GetTokenInformation(token.0, TOKEN_USER, std::ptr::null_mut(), 0, &raw mut need)
+        };
+        if need == 0 || need > MAX_USER {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                format!("token user of {need} bytes"),
+            ));
+        }
+        let mut buf = vec![0u64; (need as usize).div_ceil(8)];
+        // SAFETY: `buf` holds at least `need` writable bytes, 8-byte aligned, for the call.
+        let ok = unsafe {
+            GetTokenInformation(
+                token.0,
+                TOKEN_USER,
+                buf.as_mut_ptr().cast::<c_void>(),
+                need,
+                &raw mut need,
+            )
+        };
+        if ok == 0 {
+            return Err(Error::last_os_error());
+        }
+        // TOKEN_USER { User: SID_AND_ATTRIBUTES { Sid: PSID, .. } }: the SID pointer is the first field.
+        // SAFETY: the buffer is aligned for a pointer and Windows filled at least the structure.
+        let sid = unsafe { buf.as_ptr().cast::<*mut c_void>().read() };
+        // SAFETY: IsValidSid only reads the SID, which lies inside `buf`.
+        if sid.is_null() || unsafe { IsValidSid(sid) } == 0 {
+            return Err(Error::new(ErrorKind::InvalidData, "invalid user SID"));
+        }
+        let mut name = [0u16; MAX_NAME as usize];
+        let mut domain = [0u16; MAX_NAME as usize];
+        let (mut name_len, mut domain_len, mut usage) = (MAX_NAME, MAX_NAME, 0i32);
+        // SAFETY: both buffers are live and writable for the lengths passed; `sid` is valid (checked above).
+        let ok = unsafe {
+            LookupAccountSidW(
+                std::ptr::null(),
+                sid,
+                name.as_mut_ptr(),
+                &raw mut name_len,
+                domain.as_mut_ptr(),
+                &raw mut domain_len,
+                &raw mut usage,
+            )
+        };
+        if ok == 0 {
+            let e = Error::last_os_error();
+            if e.raw_os_error() == Some(ERROR_INSUFFICIENT_BUFFER) {
+                return Err(Error::new(ErrorKind::InvalidData, "account name too long"));
+            }
+            return Err(e);
+        }
+        // On success the lengths are the characters written, without the terminating NUL.
+        let name = String::from_utf16_lossy(&name[..(name_len.min(MAX_NAME)) as usize]);
+        let domain = String::from_utf16_lossy(&domain[..(domain_len.min(MAX_NAME)) as usize]);
+        Ok(super::account_text(&domain, &name))
+    }
+
     #[cfg(test)]
     pub fn handle_count() -> u32 {
         #[link(name = "kernel32")]
@@ -274,11 +380,53 @@ mod imp {
     pub fn current() -> std::io::Result<Facts> {
         read(0)
     }
+
+    pub fn account(_process: isize) -> std::io::Result<String> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "the account is read on Windows only",
+        ))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_account_reads_domain_backslash_name_without_control_characters() {
+        assert_eq!(account_text("LAB", "admin"), "LAB\\admin");
+        assert_eq!(account_text("", "admin"), "admin");
+        assert_eq!(account_text("LA\u{1b}B", "ad\nmin"), "LAB\\admin");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn no_account_is_read_off_windows() {
+        assert!(process_account(1234).is_err());
+    }
+
+    /// Windows CI: a spawned child's account is read from its own handle, names a user, and the token handle is
+    /// closed every time.
+    #[cfg(windows)]
+    #[test]
+    fn a_child_has_an_account_and_leaks_no_handle() {
+        use std::os::windows::io::AsRawHandle;
+        let mut child = std::process::Command::new("cmd.exe")
+            .args(["/d", "/c", "exit"])
+            .spawn()
+            .expect("cmd");
+        let handle = child.as_raw_handle() as isize;
+        let account = process_account(handle).expect("the token user");
+        assert!(!account.is_empty());
+        assert!(!account.chars().any(char::is_control));
+        let before = imp::handle_count();
+        for _ in 0..200 {
+            assert_eq!(process_account(handle).expect("again"), account);
+        }
+        assert!(imp::handle_count() <= before + 2, "token handles leak");
+        let _ = child.wait();
+    }
 
     /// T1: `Ok(true)` is ADMIN, `Ok(false)` is not, an error is ADMIN (fail-closed); nothing read is never ADMIN.
     #[test]
