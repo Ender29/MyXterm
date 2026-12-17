@@ -13,6 +13,7 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 ### Fixed
 - **Windows: no console window with RDP and VNC tabs (issue #324, BUG-138)**: each RDP or VNC tab opened an extra console window titled `myxterm-rdp-engine` (or `myxterm-vnc-engine`), the helper program that runs the session. The helper now starts without a window. Checked by hand on a Windows 11 test machine with an RDP session; VNC not yet checked by hand.
 - **RDP tab: the cursor follows the remote pointer (issue #324, BUG-139)**: over a remote window's border the cursor now turns into the resize arrow, over text into the I-beam and over links into the hand, as in the system's own RDP client. Before, it always stayed an arrow. The remote's busy and move pointers still show the arrow. Covered by automated tests, including Windows 11's own cursor files and an xrdp server; not yet checked by hand.
+- **Opening a dropped session again reconnects it (issue #327, BUG-140)**: after "Connection lost", double-clicking the session in the sidebar (or opening it from the Hosts page) only switched to the dead tab. It now reconnects that tab in place, as the Reconnect bar under the pane does; a PROD session asks for a second open (or R in the pane). A session whose tab is still connected is only shown, as before; Shift+double-click still opens another tab. Covered by automated tests; not yet checked by hand.
 
 ## [0.1.3] - 2026-12-14
 
