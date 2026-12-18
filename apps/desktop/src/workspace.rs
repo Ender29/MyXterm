@@ -12218,16 +12218,13 @@ mod plus_ui_tests {
         let labels: Vec<String> = ws.read_with(cx, |ws, cx| {
             ws.menu_rows(&t, cx).into_iter().map(|r| r.label).collect()
         });
-        assert_eq!(
-            labels,
-            [
-                "New local terminal",
-                "New session…",
-                "Connect…",
-                "imported-002",
-                "imported-000"
-            ]
-        );
+        // Issue #360: on Windows "New terminal as administrator" sits under "New local terminal".
+        let mut expected = vec!["New local terminal"];
+        if cfg!(windows) {
+            expected.push("New terminal as administrator");
+        }
+        expected.extend(["New session…", "Connect…", "imported-002", "imported-000"]);
+        assert_eq!(labels, expected);
         // It owns the keyboard: Esc closes it.
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
