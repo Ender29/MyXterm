@@ -474,7 +474,7 @@ draft = "machine"
 [msg.07d48fb10fc49270]
 ctx = "run stage"
 src = "canary"
-tgt = "canario"
+tgt = "canary"
 draft = "machine"
 
 [msg.07d760385c1ae60d]
@@ -843,7 +843,7 @@ draft = "machine"
 
 [msg.0ee54fbabdea1b10]
 src = "no program at that path (for an app, choose the program in its Contents/MacOS folder)"
-tgt = "no hay ningún programa en esa ruta (para una app, elija el programa en su carpeta Contents/MacOS)"
+tgt = "no hay ningún programa en esa ruta (para una aplicación, elija el programa en su carpeta Contents/MacOS)"
 draft = "machine"
 
 [msg.0efcc65443fc18e3]
@@ -1186,7 +1186,7 @@ draft = "machine"
 [msg.158e71c27d7dff00]
 ctx = "setting search words"
 src = "color, colour, dark, light, mode, appearance, high contrast, night"
-tgt = "color, colores, oscuro, claro, modo, apariencia, alto contraste, noche"
+tgt = "color, colores, oscuro, claro, modo, apariencia, contraste alto, alto contraste, noche"
 draft = "machine"
 
 [msg.15a9850c280acda5]
@@ -1407,7 +1407,7 @@ draft = "machine"
 
 [msg.1990f38fadb551b8]
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
-tgt = "Motor SSH integrado: se usa el nombre de inicio de sesión de la credencial cuando Usuario está vacío, y su contraseña se envía una sola vez en el propio aviso de contraseña de este host (un host de salto usa la credencial de su propia sesión guardada, nunca esta). Sin credencial, la tarjeta de inicio de sesión ofrece «Recordar esta contraseña»."
+tgt = "Motor SSH integrado: se usa el nombre de inicio de sesión de la credencial cuando Usuario está vacío, y su contraseña se envía una sola vez en la propia solicitud de contraseña de este host (un host de salto usa la credencial de su propia sesión guardada, nunca esta). Sin credencial, la tarjeta de inicio de sesión ofrece «Recordar esta contraseña»."
 draft = "machine"
 
 [msg.199f5b6557e06fdf]
@@ -1443,7 +1443,7 @@ draft = "machine"
 
 [msg.1a664f3df29f6af8]
 src = "High contrast is on. This scheme isn’t a high-contrast one."
-tgt = "El alto contraste está activado. Este esquema no es de alto contraste."
+tgt = "El contraste alto está activado. Esta combinación de colores no es de contraste alto."
 draft = "machine"
 
 [msg.1a824e1041f60f8b]
@@ -1595,7 +1595,7 @@ draft = "machine"
 [msg.1c38a84256cae5f4]
 ctx = "setting search words"
 src = "open all, folder, bulk, cold tabs, many"
-tgt = "abrir todo, carpeta, masivo, pestañas inactivas, muchas"
+tgt = "abrir todo, carpeta, masivo, pestañas inactivas, pestañas en frío, muchas"
 draft = "machine"
 
 [msg.1c3bdb0759ba0ffe]
@@ -1689,7 +1689,7 @@ draft = "machine"
 
 [msg.1d5f13bca80696e2]
 src = "Sends 3 magic packets to UDP port 9. Reaches the local network (or a directed broadcast such as 192.0.2.255 that your router forwards)."
-tgt = "Envía 3 paquetes mágicos al puerto UDP 9. Llega a la red local (o a un broadcast dirigido, como 192.0.2.255, que su router reenvíe)."
+tgt = "Envía 3 paquetes mágicos al puerto UDP 9. Llega a la red local (o a una difusión dirigida (directed broadcast), como 192.0.2.255, que su router reenvíe)."
 draft = "machine"
 
 [msg.1d65a3135f301993]
@@ -2006,7 +2006,7 @@ draft = "machine"
 
 [msg.2363209fe59b26f8]
 src = "No tab waiting to connect can connect in bulk"
-tgt = "Ninguna pestaña a la espera de conectar puede conectarse de forma masiva"
+tgt = "Ninguna pestaña en espera puede conectarse de forma masiva"
 draft = "machine"
 
 [msg.236337cbd82cac1b]
@@ -2122,7 +2122,7 @@ draft = "machine"
 
 [msg.24a23680e788c1ae]
 src = "Preview, then one canary host, then the rest after you look. PROD hosts come last and each needs a tick. Nothing runs until you press the run button."
-tgt = "Vista previa, luego un host canario y después el resto cuando usted lo revise. Los hosts PROD van al final y cada uno requiere marcarse. No se ejecuta nada hasta que pulse el botón de ejecutar."
+tgt = "Vista previa, luego un host canary y después el resto cuando usted lo revise. Los hosts PROD van al final y cada uno requiere marcarse. No se ejecuta nada hasta que pulse el botón de ejecutar."
 draft = "machine"
 
 [msg.24a34c085dc22436]
@@ -2167,7 +2167,7 @@ draft = "machine"
 [msg.253c1b26f23088bd]
 ctx = "setting search words"
 src = "auto connect, reconnect, cold tabs, startup"
-tgt = "conexión automática, reconectar, pestañas inactivas, inicio"
+tgt = "conexión automática, reconectar, pestañas inactivas, pestañas en frío, inicio"
 draft = "machine"
 
 [msg.256e8dd827305f6c]
@@ -2261,7 +2261,7 @@ draft = "machine"
 
 [msg.27c2435ed1663199]
 src = "High contrast"
-tgt = "Alto contraste"
+tgt = "Contraste alto"
 draft = "machine"
 
 [msg.27e1a3f1007e7e16]
@@ -2296,7 +2296,7 @@ draft = "machine"
 
 [msg.2829b1d355febd2e]
 src = "There is no home directory, so there is no known_hosts file."
-tgt = "No hay directorio personal, por lo que no hay archivo known_hosts."
+tgt = "No hay carpeta personal, por lo que no hay archivo known_hosts."
 draft = "machine"
 
 [msg.2848b0ca4d7c03ee]
@@ -2465,7 +2465,7 @@ draft = "machine"
 [msg.2b49a2e1c53706c8]
 ctx = "colour scheme kind"
 src = "High contrast"
-tgt = "Alto contraste"
+tgt = "Contraste alto"
 draft = "machine"
 
 [msg.2b5d90b6e1c01752]
@@ -2607,9 +2607,9 @@ draft = "machine"
 ctx = "restore bar"
 src_one = "{n} opening in another app"
 src_other = "{n} opening in another app"
-tgt_one = "{n} se abre en otra app"
-tgt_many = "{n} se abren en otra app"
-tgt_other = "{n} se abren en otra app"
+tgt_one = "{n} se abre en otra aplicación"
+tgt_many = "{n} se abren en otra aplicación"
+tgt_other = "{n} se abren en otra aplicación"
 draft = "machine"
 
 [msg.2d784d7fff2b8e5b]
@@ -2640,7 +2640,7 @@ draft = "machine"
 
 [msg.2ded4190b2f07659]
 src = "Replace in place"
-tgt = "Reemplazar en el lugar"
+tgt = "Reemplazar en su sitio"
 draft = "machine"
 
 [msg.2df72a550337db48]
@@ -2882,7 +2882,7 @@ draft = "machine"
 
 [msg.326b6557fba22cec]
 src = "Skip the canary (only when every host is tagged non-PROD)"
-tgt = "Omitir el canario (solo cuando todos los hosts tengan una etiqueta que no sea PROD)"
+tgt = "Omitir el canary (solo cuando todos los hosts tengan una etiqueta que no sea PROD)"
 draft = "machine"
 
 [msg.32741335b9b70d57]
@@ -3147,7 +3147,7 @@ draft = "machine"
 
 [msg.37914587d7a828f5]
 src = "If you trust it, your password will be sent to this computer. Compare the fingerprint with the one its administrator sees (Remote Desktop certificate)."
-tgt = "Si confía en él, su contraseña se enviará a este equipo. Compare la huella con la que ve su administrador (certificado de escritorio remoto)."
+tgt = "Si confía en él, su contraseña se enviará a este equipo. Compare la huella digital con la que ve su administrador (certificado de escritorio remoto)."
 draft = "machine"
 
 [msg.37a6e58f2e811fc5]
@@ -3251,7 +3251,7 @@ draft = "machine"
 
 [msg.3910437fe898b0a2]
 src = "No home directory: saved sessions are unavailable."
-tgt = "No hay carpeta de inicio: las sesiones guardadas no están disponibles."
+tgt = "No hay carpeta personal: las sesiones guardadas no están disponibles."
 draft = "machine"
 
 [msg.39341d02834e0e3a]
@@ -3537,7 +3537,7 @@ draft = "machine"
 
 [msg.3db60447dc113cc9]
 src = "MyXterm has a translation into {language} that no native speaker has reviewed yet. Switch to it in Settings › Appearance › Language; reviewers are welcome on GitHub."
-tgt = "MyXterm tiene una traducción al {language} que ningún hablante nativo ha revisado todavía. Cámbiese a ella en Configuración › Apariencia › Idioma; los revisores son bienvenidos en GitHub."
+tgt = "MyXterm tiene una traducción al {language} que ningún hablante nativo ha revisado todavía. Cambie a ella en Configuración › Apariencia › Idioma; los revisores son bienvenidos en GitHub."
 draft = "machine"
 
 [msg.3db668c263e556b5]
@@ -3576,12 +3576,12 @@ draft = "machine"
 
 [msg.3e1459a536632083]
 src = "The new installer runs after you quit. Windows then asks for permission to run msiexec with the MyXterm installer, which is not code-signed yet, so the prompt shows an unknown publisher. MyXterm never elevates itself."
-tgt = "El nuevo instalador se ejecuta al salir. Windows pedirá permiso para ejecutar msiexec con el instalador de MyXterm, que aún no está firmado, así que el aviso mostrará un editor desconocido. MyXterm nunca se eleva por sí mismo."
+tgt = "El nuevo instalador se ejecuta al salir. Windows pedirá permiso para ejecutar msiexec con el instalador de MyXterm, que aún no tiene firma de código, así que el aviso mostrará un editor desconocido. MyXterm nunca eleva sus propios privilegios."
 draft = "machine"
 
 [msg.3e285d73e4b69abd]
 src = "the folder for edited copies is a link; MyXterm doesn't follow it (remove the link and try again)"
-tgt = "la carpeta de copias editadas es un enlace; MyXterm no lo sigue (elimine el enlace e inténtelo de nuevo)"
+tgt = "la carpeta de copias editadas es un enlace simbólico; MyXterm no lo sigue (elimine el enlace e inténtelo de nuevo)"
 draft = "machine"
 
 [msg.3e600c377276dd0d]
@@ -3617,7 +3617,7 @@ draft = "machine"
 
 [msg.3eb42b808a66f1ce]
 src = "unavailable (no home folder)"
-tgt = "no disponible (sin carpeta de inicio)"
+tgt = "no disponible (sin carpeta personal)"
 draft = "machine"
 
 [msg.3ecffc792e5e2ab4]
@@ -3756,7 +3756,7 @@ draft = "machine"
 
 [msg.40f6ed3cf95e52a0]
 src = "this target's ssh options can't be shared with MyXterm's sign-in helper"
-tgt = "las opciones de ssh de este destino no pueden compartirse con el asistente de inicio de sesión de MyXterm"
+tgt = "las opciones de ssh de este destino no pueden compartirse con el auxiliar de inicio de sesión de MyXterm"
 draft = "machine"
 
 [msg.411956ba5b53d4b6]
@@ -4367,7 +4367,7 @@ draft = "machine"
 
 [msg.4aec380397d04faf]
 src = "↩ inserts without running · ↑↓ select · delete removes (empty filter) · esc closes · kept in memory only, cleared at quit"
-tgt = "↩ inserta sin ejecutar · ↑↓ seleccionar · Supr elimina (filtro vacío) · Esc cierra · solo se guarda en memoria, se borra al salir"
+tgt = "↩ inserta sin ejecutar · ↑↓ seleccionar · Delete elimina (filtro vacío) · Esc cierra · solo se guarda en memoria, se borra al salir"
 draft = "machine"
 
 [msg.4af56fb28f32ceff]
@@ -4403,7 +4403,7 @@ draft = "machine"
 
 [msg.4b92fddcb955f25d]
 src = "↑↓ choose · ↩ open · F2 rename · Delete deletes."
-tgt = "↑↓ elegir · ↩ abrir · F2 cambiar nombre · Supr elimina."
+tgt = "↑↓ elegir · ↩ abrir · F2 cambiar nombre · Delete elimina."
 draft = "machine"
 
 [msg.4b950602f5f88404]
@@ -4819,7 +4819,7 @@ draft = "machine"
 
 [msg.5402e32021d6689e]
 src = "Since this card came, {address} was marked as using TLS (it connected with TLS, a certificate was trusted for it, or Require TLS was turned on), and this attempt had no TLS. MyXterm stopped before sending a password or any input."
-tgt = "Desde que apareció esta tarjeta, {address} se marcó como que usa TLS (se conectó con TLS, se confió en un certificado para él o se activó «Exigir TLS»), y este intento no tenía TLS. MyXterm se detuvo antes de enviar una contraseña o cualquier entrada."
+tgt = "Desde que apareció esta tarjeta, {address} se marcó como que usa TLS (se conectó con TLS, se confió en un certificado para él o se activó «Requerir TLS»), y este intento no tenía TLS. MyXterm se detuvo antes de enviar una contraseña o cualquier entrada."
 draft = "machine"
 
 [msg.5406094204e91dd9]
@@ -5210,7 +5210,7 @@ draft = "machine"
 
 [msg.5a882a9ff8e68b47]
 src = 'User name (DOMAIN\user or user@domain)'
-tgt = 'Nombre de usuario (DOMINIO\usuario o user@domain)'
+tgt = 'Nombre de usuario (DOMINIO\usuario o usuario@dominio)'
 draft = "machine"
 
 [msg.5a90375e6a4b1bf1]
@@ -5756,7 +5756,7 @@ draft = "machine"
 [msg.64927a4090148959]
 ctx = "placeholder, Windows path"
 src = 'e.g. C:\Users\you\Documents\Passwords.kdbx'
-tgt = 'p. ej. C:\Users\usted\Documents\Passwords.kdbx'
+tgt = 'p. ej. C:\Users\usuario\Documents\Passwords.kdbx'
 draft = "machine"
 
 [msg.64a75672b4d233f1]
@@ -5786,7 +5786,7 @@ draft = "machine"
 
 [msg.6513b6788dea52d0]
 src = "Your own 16 ANSI colours over the scheme, for programs such as Midnight Commander. Paste #RRGGBB colours (16, then optionally foreground, background and cursor), or a script that sets them, and press Enter. Empty: the scheme's colours."
-tgt = "Sus propios 16 colores ANSI sobre el esquema, para programas como Midnight Commander. Pegue colores #RRGGBB (16 y, opcionalmente, primer plano, fondo y cursor), o un script que los defina, y pulse Enter. Vacío: los colores del esquema."
+tgt = "Sus propios 16 colores ANSI sobre la combinación de colores, para programas como Midnight Commander. Pegue colores #RRGGBB (16 y, opcionalmente, primer plano, fondo y cursor), o un script que los defina, y pulse Enter. Vacío: los colores del esquema."
 draft = "machine"
 
 [msg.651dfac7fe6d8e19]
@@ -5870,7 +5870,7 @@ draft = "machine"
 
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
-tgt = "Todos los destinos son PROD o no tienen entorno: elija el canario PROD con «Hacer canario PROD»."
+tgt = "Todos los destinos son PROD o no tienen entorno: elija el canary PROD con «Usar como canary PROD»."
 draft = "machine"
 
 [msg.66d0cd80e8685859]
@@ -5963,7 +5963,7 @@ draft = "machine"
 
 [msg.67ef3bfe4b810214]
 src = "MyXterm's VNC engine ({engine}) isn't installed next to the app."
-tgt = "El motor VNC de MyXterm ({engine}) no está instalado junto a la app."
+tgt = "El motor VNC de MyXterm ({engine}) no está instalado junto a la aplicación."
 draft = "machine"
 
 [msg.67f2382f79255ecf]
@@ -6171,9 +6171,9 @@ draft = "machine"
 [msg.6c1e29aadd44e6f0]
 src_one = "{n} log setting pointed outside the app's log folder: reset to it."
 src_other = "{n} log settings pointed outside the app's log folder: reset to it."
-tgt_one = "{n} ajuste de registro apuntaba fuera de la carpeta de registros de la app: restablecido a ella."
-tgt_many = "{n} ajustes de registro apuntaban fuera de la carpeta de registros de la app: restablecidos a ella."
-tgt_other = "{n} ajustes de registro apuntaban fuera de la carpeta de registros de la app: restablecidos a ella."
+tgt_one = "{n} ajuste de registro apuntaba fuera de la carpeta de registros de la aplicación: restablecido a ella."
+tgt_many = "{n} ajustes de registro apuntaban fuera de la carpeta de registros de la aplicación: restablecidos a ella."
+tgt_other = "{n} ajustes de registro apuntaban fuera de la carpeta de registros de la aplicación: restablecidos a ella."
 draft = "machine"
 
 [msg.6c271e2ad0c4a1a6]
@@ -6183,7 +6183,7 @@ draft = "machine"
 
 [msg.6c2e49bcf6023995]
 src = "Select SSH sessions in the sidebar (⌘/Ctrl-click, Shift-click, a folder), or add them below."
-tgt = "Seleccione sesiones SSH en la barra lateral (⌘/Ctrl-clic, Mayús-clic, una carpeta) o agréguelas abajo."
+tgt = "Seleccione sesiones SSH en la barra lateral (⌘/Ctrl-clic, Shift-clic, una carpeta) o agréguelas abajo."
 draft = "machine"
 
 [msg.6c372171bd8a70b0]
@@ -6513,7 +6513,7 @@ draft = "machine"
 
 [msg.7366f3e8b0e0d038]
 src = "{address} presented a different certificate from the one you trusted. Someone may be intercepting the connection. Nothing was sent."
-tgt = "{address} presentó un certificado distinto del que usted había aceptado. Es posible que alguien esté interceptando la conexión. No se envió nada."
+tgt = "{address} presentó un certificado distinto del certificado en el que usted confió. Es posible que alguien esté interceptando la conexión. No se envió nada."
 draft = "machine"
 
 [msg.739b3dcc4a128b41]
@@ -6600,7 +6600,7 @@ draft = "machine"
 
 [msg.74c7900a9cc057aa]
 src = "Caps Lock is on"
-tgt = "Bloq Mayús está activado"
+tgt = "Caps Lock está activado"
 draft = "machine"
 
 [msg.74dd3d5027c85b1f]
@@ -7026,7 +7026,7 @@ draft = "machine"
 
 [msg.7caf875ad83f9f73]
 src = "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on for this host and port. The server receives the password itself. Compare the fingerprint with the one its administrator sees."
-tgt = "Si confía en él, MyXterm se conecta de nuevo y solo acepta este certificado: una vez o, a partir de ahora, para este host y puerto. El servidor recibe la contraseña misma. Compare la huella con la que ve su administrador."
+tgt = "Si confía en él, MyXterm se conecta de nuevo y solo acepta este certificado: una vez o, a partir de ahora, para este host y puerto. El servidor recibe la contraseña misma. Compare la huella digital con la que ve su administrador."
 draft = "machine"
 
 [msg.7cbcda22b8b6134f]
@@ -7371,7 +7371,7 @@ draft = "machine"
 
 [msg.83e857f0b4611990]
 src = "Continue although the canary failed"
-tgt = "Continuar aunque el canario falló"
+tgt = "Continuar aunque haya fallado el canary"
 draft = "machine"
 
 [msg.8427c0eda78b98d3]
@@ -7451,7 +7451,7 @@ draft = "machine"
 
 [msg.857a7c41465b2f94]
 src = "No home directory: workspaces are unavailable."
-tgt = "No hay carpeta de inicio: los espacios de trabajo no están disponibles."
+tgt = "No hay carpeta personal: los espacios de trabajo no están disponibles."
 draft = "machine"
 
 [msg.85a9949ca8e9996b]
@@ -7471,7 +7471,7 @@ draft = "machine"
 
 [msg.85ea59bdd7cac2e7]
 src = "Release candidates and other pre-release builds, checked against the same MyXterm signature. On by default while this copy is itself a pre-release; a stable copy gets stable releases only unless you turn this on."
-tgt = "Candidatas a versión final y otras compilaciones preliminares, comprobadas con la misma firma de MyXterm. Activado de forma predeterminada mientras esta copia sea una versión preliminar; una copia estable solo recibe versiones estables a menos que lo active."
+tgt = "Versiones candidatas y otras compilaciones preliminares, comprobadas con la misma firma de MyXterm. Activado de forma predeterminada mientras esta copia sea una versión preliminar; una copia estable solo recibe versiones estables a menos que lo active."
 draft = "machine"
 
 [msg.85f0eb778d070934]
@@ -7701,7 +7701,7 @@ draft = "machine"
 [msg.8b46728e9454d953]
 ctx = "list name"
 src = "Colour scheme"
-tgt = "Esquema de color"
+tgt = "Combinación de colores"
 draft = "machine"
 
 [msg.8b4ec568732fb55a]
@@ -7950,12 +7950,12 @@ draft = "machine"
 
 [msg.909e14560cdf0cd3]
 src = "MyXterm is running as administrator. Everything it starts runs elevated too: local shells (marked ADMIN), ssh, helpers, the external editor and a browser opened from a link. Windows blocks dragging files from Explorer onto an elevated window. To work as administrator in one shell only, start MyXterm normally."
-tgt = "MyXterm se ejecuta como administrador. Todo lo que inicia también se ejecuta con privilegios elevados: los shells locales (marcados ADMIN), ssh, los asistentes, el editor externo y el navegador abierto desde un enlace. Windows impide arrastrar archivos desde el Explorador a una ventana elevada. Para trabajar como administrador en un solo shell, inicie MyXterm normalmente."
+tgt = "MyXterm se ejecuta como administrador. Todo lo que inicia también se ejecuta con privilegios elevados: los shells locales (marcados ADMIN), ssh, los auxiliares, el editor externo y el navegador abierto desde un enlace. Windows impide arrastrar archivos desde el Explorador a una ventana elevada. Para trabajar como administrador en un solo shell, inicie MyXterm normalmente."
 draft = "machine"
 
 [msg.90b6f8dc5a4eeb89]
 src = "Make canary"
-tgt = "Hacer canario"
+tgt = "Usar como canary"
 draft = "machine"
 
 [msg.90ed0f4e69a00d5b]
@@ -8252,7 +8252,7 @@ draft = "machine"
 
 [msg.95b5e910f9b2dbb3]
 src = "Ask me to confirm before each use (Touch ID / system prompt, coming with the sign-in broker)"
-tgt = "Pedir confirmación antes de cada uso (Touch ID / aviso del sistema, próximamente con el broker de inicio de sesión)"
+tgt = "Pedir confirmación antes de cada uso (Touch ID / solicitud del sistema, próximamente con el broker de inicio de sesión)"
 draft = "machine"
 
 [msg.95c7b7047240d247]
@@ -8267,7 +8267,7 @@ draft = "machine"
 
 [msg.95db74a15034e9a6]
 src = "Next prompt"
-tgt = "Aviso siguiente"
+tgt = "Prompt siguiente"
 draft = "machine"
 
 [msg.95e8adfc92b7f6ba]
@@ -8283,12 +8283,12 @@ draft = "machine"
 
 [msg.960bfa24071f53e7]
 src = "RDP in a tab only: the credential's password is sent for you inside Network Level Authentication, after the server's certificate is verified. The system client always asks itself."
-tgt = "Solo en RDP en una pestaña: la contraseña de la credencial se envía por usted dentro de la Autenticación a nivel de red, después de verificar el certificado del servidor. El cliente del sistema siempre la pide por sí mismo."
+tgt = "Solo en RDP en una pestaña: la contraseña de la credencial se envía por usted dentro de la autenticación a nivel de red, después de verificar el certificado del servidor. El cliente del sistema siempre la pide por sí mismo."
 draft = "machine"
 
 [msg.961883df83bf785e]
 src = "is a link"
-tgt = "es un enlace"
+tgt = "es un enlace simbólico"
 draft = "machine"
 
 [msg.9628a4caf7459e96]
@@ -8418,7 +8418,7 @@ draft = "machine"
 [msg.98ac518da51b6347]
 ctx = "setting search words"
 src = "colour, color, colors, scheme, palette, background, foreground, ansi, light, dark"
-tgt = "color, colores, esquema, paleta, fondo, primer plano, ansi, claro, oscuro"
+tgt = "color, colores, esquema, combinación de colores, paleta, fondo, primer plano, ansi, claro, oscuro"
 draft = "machine"
 
 [msg.98b72ac415efe99d]
@@ -8489,7 +8489,7 @@ draft = "machine"
 
 [msg.99aac9520818bab8]
 src = "comment, e.g. you@laptop (optional)"
-tgt = "comentario, p. ej. usted@portatil (opcional)"
+tgt = "comentario, p. ej. usuario@portatil (opcional)"
 draft = "machine"
 
 [msg.99acce7b1c1d233b]
@@ -8529,7 +8529,7 @@ draft = "machine"
 
 [msg.9a033ac67e1ce16f]
 src = "your file manager"
-tgt = "su gestor de archivos"
+tgt = "su administrador de archivos"
 draft = "machine"
 
 [msg.9a4ef95860e7c702]
@@ -8594,7 +8594,7 @@ draft = "machine"
 
 [msg.9b34c59cd58bce9c]
 src = "No commands yet. Commands you type and run in a terminal appear here (not what you type at a password prompt)."
-tgt = "Aún no hay comandos. Los comandos que escriba y ejecute en un terminal aparecen aquí (no lo que escriba en un prompt de contraseña)."
+tgt = "Aún no hay comandos. Los comandos que escriba y ejecute en un terminal aparecen aquí (no lo que escriba en un solicitud de contraseña)."
 draft = "machine"
 
 [msg.9b9d06bdd27af03d]
@@ -8649,7 +8649,7 @@ draft = "machine"
 [msg.9c9959b85defa2b2]
 ctx = "run plate"
 src = "canary"
-tgt = "canario"
+tgt = "canary"
 draft = "machine"
 
 [msg.9cfef189aaeb4f8b]
@@ -8747,7 +8747,7 @@ draft = "machine"
 
 [msg.9e6992cc7de970ac]
 src = "Make PROD canary"
-tgt = "Hacer canario PROD"
+tgt = "Usar como canary PROD"
 draft = "machine"
 
 [msg.9ea8896e39f270d2]
@@ -8906,7 +8906,7 @@ draft = "machine"
 
 [msg.a17fbabe9df3e19e]
 src = "can't find MyXterm's own program for the proxy helper: {e}"
-tgt = "no se encuentra el programa propio de MyXterm para el asistente de proxy: {e}"
+tgt = "no se encuentra el programa propio de MyXterm para el auxiliar de proxy: {e}"
 draft = "machine"
 
 [msg.a1aa563588b27aac]
@@ -8963,7 +8963,7 @@ draft = "machine"
 
 [msg.a259411ac35a3a4c]
 src = "Theme: follow system, dark, light, high contrast"
-tgt = "Tema: seguir el sistema, oscuro, claro, alto contraste"
+tgt = "Tema: seguir el sistema, oscuro, claro, contraste alto"
 draft = "machine"
 
 [msg.a269a030cbf817de]
@@ -8995,7 +8995,7 @@ draft = "machine"
 
 [msg.a2f97d18b02835ea]
 src = "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on for this host and port. Compare the fingerprint with the one its administrator sees."
-tgt = "Si confía en él, MyXterm se conecta de nuevo y solo acepta este certificado: una vez o, a partir de ahora, para este host y puerto. Compare la huella con la que ve su administrador."
+tgt = "Si confía en él, MyXterm se conecta de nuevo y solo acepta este certificado: una vez o, a partir de ahora, para este host y puerto. Compare la huella digital con la que ve su administrador."
 draft = "machine"
 
 [msg.a301f2234ecdf39f]
@@ -9685,7 +9685,7 @@ draft = "machine"
 
 [msg.b0127b7a4f05124d]
 src = "Test cancelled. If the password manager still shows a prompt, dismiss it: the request was abandoned."
-tgt = "Prueba cancelada. Si el administrador de contraseñas sigue mostrando un aviso, ciérrelo: la solicitud se abandonó."
+tgt = "Prueba cancelada. Si el administrador de contraseñas sigue mostrando una solicitud, ciérrelo: la solicitud se abandonó."
 draft = "machine"
 
 [msg.b01b32e39efc376d]
@@ -10244,7 +10244,7 @@ draft = "machine"
 
 [msg.b94db2c6ceb6ecc9]
 src = "Off for a switch or router without SFTP"
-tgt = "Desactivado para un conmutador o enrutador sin SFTP"
+tgt = "Desactivado para un switch o router sin SFTP"
 draft = "machine"
 
 [msg.b9b3d94dee68610c]
@@ -10299,7 +10299,7 @@ draft = "machine"
 
 [msg.babc8db3ecce507a]
 src = "the sign-in helper couldn't start: {e}"
-tgt = "no se pudo iniciar el asistente de inicio de sesión: {e}"
+tgt = "no se pudo iniciar el auxiliar de inicio de sesión: {e}"
 draft = "machine"
 
 [msg.bacd3c272915d1fd]
@@ -10397,12 +10397,12 @@ draft = "machine"
 
 [msg.bc9745b326a2fda2]
 src = "No tab waiting to connect can connect in bulk."
-tgt = "Ninguna pestaña a la espera de conectar puede conectarse de forma masiva."
+tgt = "Ninguna pestaña en espera puede conectarse de forma masiva."
 draft = "machine"
 
 [msg.bca06b71c71772b6]
 src = "Deploy…"
-tgt = "Implantar…"
+tgt = "Implementar…"
 draft = "machine"
 
 [msg.bca57f4299b00754]
@@ -10941,7 +10941,7 @@ draft = "machine"
 
 [msg.c3c73a22a4e617a6]
 src = "Previous prompt"
-tgt = "Aviso anterior"
+tgt = "Prompt anterior"
 draft = "machine"
 
 [msg.c3f534d23fe4b04f]
@@ -10999,7 +10999,7 @@ draft = "machine"
 
 [msg.c4eb403b8723566f]
 src = "No app on this Mac opens .rdp files. Install Microsoft's Windows App: {url}"
-tgt = "Ninguna app de este Mac abre archivos .rdp. Instale Windows App de Microsoft: {url}"
+tgt = "Ninguna aplicación de este Mac abre archivos .rdp. Instale Windows App de Microsoft: {url}"
 draft = "machine"
 
 [msg.c4ebba4a4fd92b54]
@@ -11142,12 +11142,12 @@ draft = "machine"
 
 [msg.c7f811b0d58dc6db]
 src = "Open in system VNC app"
-tgt = "Abrir en la app VNC del sistema"
+tgt = "Abrir en la aplicación VNC del sistema"
 draft = "machine"
 
 [msg.c825b2703c35be36]
 src = "Theme: high contrast"
-tgt = "Tema: alto contraste"
+tgt = "Tema: contraste alto"
 draft = "machine"
 
 [msg.c85074698bad9d68]
@@ -11157,7 +11157,7 @@ draft = "machine"
 
 [msg.c85a0cc9353cd679]
 src = "Follow the system, or always dark, light or high contrast."
-tgt = "Seguir el sistema, o siempre oscuro, claro o de alto contraste."
+tgt = "Seguir el sistema, o siempre oscuro, claro o de contraste alto."
 draft = "machine"
 
 [msg.c86eeb7d9f3b48d3]
@@ -11180,7 +11180,7 @@ draft = "machine"
 [msg.c881aa1be90286a8]
 ctx = "setting value"
 src = "High contrast"
-tgt = "Alto contraste"
+tgt = "Contraste alto"
 draft = "machine"
 
 [msg.c887e4cdc1d5445c]
@@ -11418,7 +11418,7 @@ draft = "machine"
 
 [msg.cc58faf21c842322]
 src = "System OpenSSH: the credential's login name is used when Username is empty. With OpenSSH 8.4 or newer its password is sent for you once, at ssh's own password prompt for this host, when the host key was already in known_hosts, and that prompt's card offers “Remember this password”. Jump hosts and keyboard-interactive questions are asked in the terminal, never stored."
-tgt = "OpenSSH del sistema: se usa el nombre de inicio de sesión de la credencial cuando Usuario está vacío. Con OpenSSH 8.4 o posterior, su contraseña se envía por usted una sola vez, en el propio aviso de contraseña de ssh para este host, cuando la clave del host ya estaba en known_hosts, y la tarjeta de ese aviso ofrece «Recordar esta contraseña». Los hosts de salto y las preguntas keyboard-interactive se piden en el terminal y nunca se almacenan."
+tgt = "OpenSSH del sistema: se usa el nombre de inicio de sesión de la credencial cuando Usuario está vacío. Con OpenSSH 8.4 o posterior, su contraseña se envía por usted una sola vez, en la propia solicitud de contraseña de ssh para este host, cuando la clave del host ya estaba en known_hosts, y la tarjeta de esa solicitud ofrece «Recordar esta contraseña». Los hosts de salto y las preguntas keyboard-interactive se piden en el terminal y nunca se almacenan."
 draft = "machine"
 
 [msg.cc60e79f31eac173]
@@ -11483,7 +11483,7 @@ draft = "machine"
 [msg.cd4358c3364d281f]
 ctx = "run stage"
 src = "PROD canary"
-tgt = "Canario PROD"
+tgt = "Canary PROD"
 draft = "machine"
 
 [msg.cd477925d7835c83]
@@ -11564,7 +11564,7 @@ draft = "machine"
 
 [msg.cfa9e8f91fda9cf7]
 src = "click or press Enter to control"
-tgt = "haga clic o pulse Intro para controlar"
+tgt = "haga clic o pulse Enter para controlar"
 draft = "machine"
 
 [msg.cfaeb00e5e32e695]
@@ -11624,7 +11624,7 @@ draft = "machine"
 
 [msg.d0d49a770a17858a]
 src = "no home directory"
-tgt = "sin carpeta de inicio"
+tgt = "sin carpeta personal"
 draft = "machine"
 
 [msg.d0e46df263fc55d3]
@@ -11743,7 +11743,7 @@ draft = "machine"
 
 [msg.d25362889386a913]
 src = "Deploy the public key “{name}”"
-tgt = "Implantar la clave pública «{name}»"
+tgt = "Implementar la clave pública «{name}»"
 draft = "machine"
 
 [msg.d26fc53bd2e84d6a]
@@ -11832,7 +11832,7 @@ draft = "machine"
 
 [msg.d3f44a15089fab01]
 src = "Not deployed: {e}"
-tgt = "No implantada: {e}"
+tgt = "No implementada: {e}"
 draft = "machine"
 
 [msg.d40bc2bf289d6dc3]
@@ -12506,7 +12506,7 @@ draft = "machine"
 [msg.df311eb88f62ecad]
 ctx = "run plate"
 src = "PROD canary"
-tgt = "Canario PROD"
+tgt = "Canary PROD"
 draft = "machine"
 
 [msg.df3dfea1bf1d0bb0]
@@ -12819,7 +12819,7 @@ draft = "machine"
 [msg.e41ab2bffd6c113d]
 ctx = "short month"
 src = "Sep"
-tgt = "sept"
+tgt = "sep"
 draft = "machine"
 
 [msg.e41b90bcee7bf3ca]
@@ -12829,7 +12829,7 @@ draft = "machine"
 
 [msg.e4210e91282d61a4]
 src = "the default RDP app"
-tgt = "la app RDP predeterminada"
+tgt = "la aplicación RDP predeterminada"
 draft = "machine"
 
 [msg.e4453171288995b0]
@@ -13391,7 +13391,7 @@ draft = "machine"
 
 [msg.ebf886310cf8cc2c]
 src = "The certificate of {address} is not the one you trusted. MyXterm stopped before sending anything."
-tgt = "El certificado de {address} no es el que usted aceptó. MyXterm se detuvo antes de enviar nada."
+tgt = "El certificado de {address} no es el certificado en el que usted confió. MyXterm se detuvo antes de enviar nada."
 draft = "machine"
 
 [msg.ebfa5fb55a148d02]
@@ -13580,7 +13580,7 @@ draft = "machine"
 
 [msg.f00de1f1afedd498]
 src = "{sent} sent · {received} received · {loss}% loss"
-tgt = "{sent} enviados · {received} recibidos · {loss}% de pérdida"
+tgt = "{sent} enviados · {received} recibidos · {loss} % de pérdida"
 draft = "machine"
 
 [msg.f01b59962e058cf3]
@@ -13658,12 +13658,12 @@ draft = "machine"
 
 [msg.f1acda5e509e39cd]
 src = "Sends Ctrl+Alt+Del to the remote computer. Clicking also releases the keyboard: click the desktop or press Enter to control it again."
-tgt = "Envía Ctrl+Alt+Del al equipo remoto. Al hacer clic también se libera el teclado: haga clic en el escritorio o pulse Intro para controlarlo de nuevo."
+tgt = "Envía Ctrl+Alt+Del al equipo remoto. Al hacer clic también se libera el teclado: haga clic en el escritorio o pulse Enter para controlarlo de nuevo."
 draft = "machine"
 
 [msg.f1c55e8c083b4e70]
 src = "It doesn't offer file transfer, as usual for switches, routers and firewalls."
-tgt = "No ofrece transferencia de archivos, como es habitual en conmutadores, enrutadores y cortafuegos."
+tgt = "No ofrece transferencia de archivos, como es habitual en switches, routers y firewalls."
 draft = "machine"
 
 [msg.f1d1002b307a3943]
