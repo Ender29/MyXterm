@@ -3991,6 +3991,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "myxterm-admin-shell"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "gpui",
+ "gpui_platform",
+ "myxterm-elevation",
+ "myxterm-terminal",
+ "unicode-width",
+]
+
+[[package]]
 name = "myxterm-alloc-cap"
 version = "0.1.0"
 

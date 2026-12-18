@@ -1,0 +1,34 @@
+[package]
+name = "myxterm-admin-shell"
+version = "0.1.0"
+publish = false
+description = "MyXterm administrator shell (issue #360, ADR-0015 decision B): a separate, minimal elevated window with a local shell from a fixed list. Terminal view and ConPTY only; Windows only (a stub elsewhere)"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# The program the consent prompt elevates. It must stay minimal (ADR-0015, review section 6): no saved sessions,
+# vault, SSH, RDP, VNC, tunnels, updater, importers, plugins, file transfer or network crates, and nothing that reads
+# the user profile (myxterm-paths, myxterm-sessions, settings, themes, logs). tests/deps.rs fails the build when the
+# dependency graph pulls any of them in, on every target.
+[[bin]]
+name = "myxterm-admin-shell"
+path = "src/main.rs"
+
+[dependencies]
+# Token reads, the folder check, the fixed shell list and the first calls of the elevated program (all its unsafe).
+myxterm-elevation = { path = "../elevation" }
+
+# The window and text rendering: the app's pinned GPUI revision (M02 gate 1). Already in the graph. Windows runs the
+# program; macOS builds the view too, for its tests and the development preview (examples/preview.rs). Linux builds
+# only the stub: GPUI's Linux backend brings a D-Bus stack (zbus, socket2) the program has no use for.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+# PTY (ConPTY on Windows) + VT engine: the same terminal core as the app.
+myxterm-terminal = { path = "../terminal" }
+unicode-width = "0.2"
+gpui = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377" }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", features = ["font-kit", "runtime_shaders"] }
+
+# Windows: the version resource that names the program in the consent prompt (build.rs). Already in the graph.
+[build-dependencies]
+embed-resource = "3"

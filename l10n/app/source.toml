@@ -1725,6 +1725,11 @@ kind = "plain"
 src = "A serial port can only be open in one tab."
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.1ed9e9a0ea5370b8]
+kind = "plain"
+src = "{shell} opened as administrator in its own window."
+files = ["apps/desktop/src/admin_launch.rs"]
+
 [msg.1ee04e5c27f77614]
 kind = "plain"
 ctx = "saved pane title"
@@ -1975,6 +1980,11 @@ files = ["apps/desktop/src/nettools_view.rs"]
 kind = "plain"
 src = "Create folder “{path}” here"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.23932e2fcde16f4e]
+kind = "plain"
+src = "No administrator shell was opened: Windows asked, and the answer was no."
+files = ["apps/desktop/src/admin_launch.rs"]
 
 [msg.2395658e3a4c99a3]
 kind = "safety"
@@ -3605,6 +3615,12 @@ src_one = "{n} hidden item"
 src_other = "{n} hidden items"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.3fe8e7ac65aa9fd6]
+kind = "plain"
+ctx = "tab menu"
+src = "New terminal as administrator"
+files = ["apps/desktop/src/tab_menu.rs"]
+
 [msg.4001a63d8024b35f]
 kind = "plain"
 ctx = "edit state"
@@ -5125,6 +5141,11 @@ kind = "plain"
 src = "XQuartz isn't running, so this connection has no X11: start XQuartz, then reconnect the tab."
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.5b0ac9a6c82ece21]
+kind = "safety"
+src = "Administrator shells need MyXterm installed with the MSI installer. This copy's folder can be changed without administrator rights, so a file planted there could run as administrator."
+files = ["apps/desktop/src/admin_launch.rs"]
+
 [msg.5b21782bc4cc249a]
 kind = "safety"
 src = "The session has already ended."
@@ -6288,6 +6309,12 @@ kind = "plain"
 src = "Every {m} min without input, the remote pointer moves one pixel and back, so the remote session doesn't lock or log off. No keys are sent. Edit the session to turn it off."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.71cd2e5a7447f3c4]
+kind = "plain"
+ctx = "tab menu"
+src = "Open as administrator"
+files = ["apps/desktop/src/tab_menu.rs"]
+
 [msg.71db237bba27801f]
 kind = "plain"
 src = "Security issues: SECURITY.md (private advisories). Third-party licences: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, modified copy in third_party/russh)."
@@ -7232,6 +7259,11 @@ kind = "safety"
 src = "The certificate is trusted for this host and port. Reconnect to use it."
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.843fafa35cf07c8a]
+kind = "plain"
+src = "The administrator shell program is missing from MyXterm's folder. Reinstall MyXterm to use it."
+files = ["apps/desktop/src/admin_launch.rs"]
+
 [msg.8451bbd6a3cfe392]
 kind = "plain"
 src = "Import PuTTY sessions (.reg or sessions folder)"
@@ -8066,6 +8098,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "safety"
 src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.955563f137c2cc7e]
+kind = "plain"
+src = "Windows is already asking about an administrator shell."
+files = ["apps/desktop/src/admin_launch.rs"]
 
 [msg.9556b2f6ba1b5fae]
 kind = "plain"
@@ -12098,6 +12135,11 @@ kind = "plain"
 src = "size unknown"
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.dcbd26f115df9de4]
+kind = "plain"
+src = "Windows did not open the administrator shell (error {code})."
+files = ["apps/desktop/src/admin_launch.rs"]
+
 [msg.dcbd6989942acdf1]
 kind = "plain"
 src = "Split down"
@@ -13523,6 +13565,11 @@ kind = "plain"
 ctx = "label form"
 src = "Production-like"
 files = ["apps/desktop/src/env_labels_page.rs"]
+
+[msg.f452dc3d396c6866]
+kind = "plain"
+src = "Administrator shells are not available in the Microsoft Store version yet."
+files = ["apps/desktop/src/admin_launch.rs"]
 
 [msg.f46e2ac82b5e40af]
 kind = "plain"

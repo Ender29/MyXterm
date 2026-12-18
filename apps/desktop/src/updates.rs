@@ -91,6 +91,12 @@ fn probe_paths() -> Probe {
     }
 }
 
+/// How this copy was installed, from file checks only (no write test): whether "Open as administrator" is offered
+/// (issue #360). The folder's real permissions are checked separately ([`myxterm_elevation::folder`]).
+pub fn install_kind() -> InstallKind {
+    target::detect(Os::current(), target::PACKAGE_MARKER, &probe_paths())
+}
+
 /// What this process looks like on disk (for [`target::detect`]).
 pub fn probe() -> Probe {
     let exe = std::env::current_exe().unwrap_or_default();

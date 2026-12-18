@@ -1772,6 +1772,11 @@ src = "A serial port can only be open in one tab."
 tgt = "Последовательный порт может быть открыт только в одной вкладке."
 draft = "machine"
 
+[msg.1ed9e9a0ea5370b8]
+src = "{shell} opened as administrator in its own window."
+tgt = "{shell} открыт от имени администратора в отдельном окне."
+draft = "machine"
+
 [msg.1ee04e5c27f77614]
 ctx = "saved pane title"
 src = "Unsaved host"
@@ -2024,6 +2029,11 @@ draft = "machine"
 [msg.237d3048304376c5]
 src = "Create folder “{path}” here"
 tgt = "Создать папку «{path}» здесь"
+draft = "machine"
+
+[msg.23932e2fcde16f4e]
+src = "No administrator shell was opened: Windows asked, and the answer was no."
+tgt = "Оболочка администратора не открыта: Windows спросила, и ответ был «нет»."
 draft = "machine"
 
 [msg.2395658e3a4c99a3]
@@ -3703,6 +3713,12 @@ tgt_few = "{n} скрытых элемента"
 tgt_many = "{n} скрытых элементов"
 draft = "machine"
 
+[msg.3fe8e7ac65aa9fd6]
+ctx = "tab menu"
+src = "New terminal as administrator"
+tgt = "Новый терминал от имени администратора"
+draft = "machine"
+
 [msg.4001a63d8024b35f]
 ctx = "edit state"
 src = "waiting for your answer"
@@ -5251,6 +5267,11 @@ src = "XQuartz isn't running, so this connection has no X11: start XQuartz, then
 tgt = "XQuartz не запущен, поэтому в этом подключении нет X11: запустите XQuartz и переподключите вкладку."
 draft = "machine"
 
+[msg.5b0ac9a6c82ece21]
+src = "Administrator shells need MyXterm installed with the MSI installer. This copy's folder can be changed without administrator rights, so a file planted there could run as administrator."
+tgt = "Для оболочек администратора MyXterm нужно установить через установщик MSI. Папку этой копии можно изменить без прав администратора, поэтому подброшенный туда файл мог бы запуститься от имени администратора."
+draft = "machine"
+
 [msg.5b21782bc4cc249a]
 src = "The session has already ended."
 tgt = "Сессия уже завершена."
@@ -6439,6 +6460,12 @@ src = "Every {m} min without input, the remote pointer moves one pixel and back,
 tgt = "Каждые {m} мин без ввода указатель на удалённом компьютере сдвигается на один пиксель и обратно, чтобы удалённый сеанс не блокировался и не завершался. Клавиши не отправляются. Чтобы отключить, измените сеанс."
 draft = "machine"
 
+[msg.71cd2e5a7447f3c4]
+ctx = "tab menu"
+src = "Open as administrator"
+tgt = "Открыть от имени администратора"
+draft = "machine"
+
 [msg.71db237bba27801f]
 src = "Security issues: SECURITY.md (private advisories). Third-party licences: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, modified copy in third_party/russh)."
 tgt = "Уязвимости: SECURITY.md (закрытые рекомендации). Лицензии сторонних компонентов: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, изменённая копия в third_party/russh)."
@@ -7392,6 +7419,11 @@ src = "The certificate is trusted for this host and port. Reconnect to use it."
 tgt = "Сертификат доверен для этого хоста и порта. Подключитесь заново, чтобы использовать его."
 draft = "machine"
 
+[msg.843fafa35cf07c8a]
+src = "The administrator shell program is missing from MyXterm's folder. Reinstall MyXterm to use it."
+tgt = "В папке MyXterm нет программы оболочки администратора. Чтобы ею пользоваться, переустановите MyXterm."
+draft = "machine"
+
 [msg.8451bbd6a3cfe392]
 src = "Import PuTTY sessions (.reg or sessions folder)"
 tgt = "Импорт сеансов PuTTY (.reg или папка сеансов)"
@@ -8235,6 +8267,11 @@ draft = "machine"
 [msg.9552d8578de97640]
 src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card."
 tgt = "Сертификат для {address} уже в доверенных. MyXterm не заменяет его отсюда: подключитесь снова, и если сертификат изменился, следуйте карточке об изменённом сертификате."
+draft = "machine"
+
+[msg.955563f137c2cc7e]
+src = "Windows is already asking about an administrator shell."
+tgt = "Windows уже запрашивает разрешение на оболочку администратора."
 draft = "machine"
 
 [msg.9556b2f6ba1b5fae]
@@ -12351,6 +12388,11 @@ src = "size unknown"
 tgt = "размер неизвестен"
 draft = "machine"
 
+[msg.dcbd26f115df9de4]
+src = "Windows did not open the administrator shell (error {code})."
+tgt = "Windows не открыла оболочку администратора (ошибка {code})."
+draft = "machine"
+
 [msg.dcbd6989942acdf1]
 src = "Split down"
 tgt = "Разделить вниз"
@@ -13801,6 +13843,11 @@ draft = "machine"
 ctx = "label form"
 src = "Production-like"
 tgt = "Как PROD"
+draft = "machine"
+
+[msg.f452dc3d396c6866]
+src = "Administrator shells are not available in the Microsoft Store version yet."
+tgt = "В версии из Microsoft Store оболочки администратора пока недоступны."
 draft = "machine"
 
 [msg.f46e2ac82b5e40af]

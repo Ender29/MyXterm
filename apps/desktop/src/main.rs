@@ -7,6 +7,7 @@
 
 mod about;
 mod admin;
+mod admin_launch;
 mod app_settings;
 mod assets;
 mod auth_card;

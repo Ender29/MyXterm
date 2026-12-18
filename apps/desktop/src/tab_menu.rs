@@ -61,6 +61,9 @@ pub(crate) struct Facts {
     pub forwards: Vec<String>,
     /// Issue #335: a PROD session's network listeners wait for "Allow network listeners (this app run)".
     pub forwards_waiting: bool,
+    /// Issue #360: "Open as administrator" on a local tab. `None` hides it (not Windows), `Err` greys it with the
+    /// reason (portable, Scoop, Store, a folder others can change).
+    pub admin: Option<Result<(), &'static str>>,
 }
 
 /// Which rows the open tab menu shows: its own, or one of its in-place sections (each with a Back row).
@@ -111,8 +114,12 @@ pub(crate) enum Action {
     CloseLeft,
     CloseOthers,
     CloseRight,
+    /// Issue #360: the local tab's shell in a separate administrator window (the consent prompt).
+    OpenAsAdmin,
     // The tab strip's empty area (and the Hosts tab).
     NewLocal,
+    /// Issue #360: a new administrator window with the default local shell (the consent prompt).
+    NewAsAdmin,
     NewSession,
     Connect,
     /// The tab closed last comes back: local shells start, a remote session comes back not connected (its card).
@@ -285,6 +292,19 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
                 Action::Duplicate,
                 tr!(ctx = "tab menu", "Duplicate tab"),
                 "d",
+                2,
+            )
+        });
+    }
+    if f.kind == TabKind::Local
+        && let Some(admin) = f.admin
+    {
+        out.push(Row {
+            enabled: admin,
+            ..row(
+                Action::OpenAsAdmin,
+                tr!(ctx = "tab menu", "Open as administrator"),
+                "a",
                 2,
             )
         });
@@ -590,17 +610,29 @@ pub(crate) fn close_rows(f: &Facts) -> Vec<Row> {
 
 /// The tab strip's empty area (and Shift+F10 on the Hosts tab): global commands, shortcuts always shown.
 /// `closed`: tabs closed in this window that can come back (RC1 S5.04); none greys "Reopen closed tab" with the reason.
-pub(crate) fn strip_rows(closed: usize) -> Vec<Row> {
-    vec![
-        Row {
-            shortcut: Some(key("⌘T", "Ctrl+Shift+T")),
+/// `admin` (issue #360): "New terminal as administrator", `None` hidden (not Windows), `Err` greyed with the reason.
+pub(crate) fn strip_rows(closed: usize, admin: Option<Result<(), &'static str>>) -> Vec<Row> {
+    let mut out = vec![Row {
+        shortcut: Some(key("⌘T", "Ctrl+Shift+T")),
+        ..row(
+            Action::NewLocal,
+            tr!(ctx = "tab menu", "New local terminal"),
+            "t",
+            1,
+        )
+    }];
+    if let Some(admin) = admin {
+        out.push(Row {
+            enabled: admin,
             ..row(
-                Action::NewLocal,
-                tr!(ctx = "tab menu", "New local terminal"),
-                "t",
+                Action::NewAsAdmin,
+                tr!(ctx = "tab menu", "New terminal as administrator"),
+                "a",
                 1,
             )
-        },
+        });
+    }
+    out.extend([
         Row {
             shortcut: Some(key("⌘N", "Ctrl+Shift+N")),
             ..row(
@@ -624,7 +656,8 @@ pub(crate) fn strip_rows(closed: usize) -> Vec<Row> {
                 2,
             )
         },
-    ]
+    ]);
+    out
 }
 
 /// How many recent saved sessions the "+" menu lists.
@@ -640,8 +673,11 @@ pub(crate) fn no_longer_saved() -> &'static str {
 
 /// The "+" menu (right click on "+", or its arrow; issue #356): the three ways to open a tab, then the recent saved
 /// sessions, newest first, with keys 1-8. `sessions`: each one's name, `None` when it is gone since (greyed).
-pub(crate) fn plus_rows(sessions: &[Option<String>]) -> Vec<Row> {
-    let mut out = strip_rows(0);
+pub(crate) fn plus_rows(
+    sessions: &[Option<String>],
+    admin: Option<Result<(), &'static str>>,
+) -> Vec<Row> {
+    let mut out = strip_rows(0, admin);
     out.retain(|r| r.action != Action::ReopenClosed);
     for (i, (name, k)) in sessions.iter().zip(PLUS_KEYS).enumerate() {
         let n = u8::try_from(i).unwrap_or(u8::MAX);
@@ -819,17 +855,42 @@ pub(crate) fn host_only(address: &str) -> String {
 mod plus_tests {
     use super::*;
 
+    /// Issue #360: "New terminal as administrator" sits under "New local terminal" in both New-tab menus on
+    /// Windows, greyed with the reason where this copy can't offer it, and is absent elsewhere.
+    #[test]
+    fn the_new_tab_menus_offer_an_administrator_terminal_on_windows_only() {
+        for rows in [strip_rows(0, Some(Ok(()))), plus_rows(&[], Some(Ok(())))] {
+            assert_eq!(rows[0].action, Action::NewLocal);
+            assert_eq!(rows[1].action, Action::NewAsAdmin);
+            assert_eq!(rows[1].group, 1);
+            assert_eq!(action_for_key(&rows, "a"), Some(Action::NewAsAdmin));
+        }
+        let greyed = strip_rows(0, Some(Err("portable")));
+        assert_eq!(greyed[1].enabled, Err("portable"));
+        assert_eq!(
+            action_for_key(&greyed, "a"),
+            None,
+            "a greyed row's key does nothing"
+        );
+        assert!(
+            !strip_rows(0, None)
+                .iter()
+                .chain(plus_rows(&[], None).iter())
+                .any(|r| r.action == Action::NewAsAdmin)
+        );
+    }
+
     /// Issue #356: the "+" menu has the three ways to open a tab and at most eight recent sessions, keyed 1-8; a
     /// session deleted since is greyed with the reason, and its key does nothing.
     #[test]
     fn the_plus_menu_lists_the_commands_and_up_to_eight_sessions() {
-        let none = plus_rows(&[]);
+        let none = plus_rows(&[], None);
         assert_eq!(
             none.iter().map(|r| r.action).collect::<Vec<_>>(),
             [Action::NewLocal, Action::NewSession, Action::Connect]
         );
         let names: Vec<Option<String>> = (0..12).map(|i| Some(format!("host-{i}"))).collect();
-        let rows = plus_rows(&names);
+        let rows = plus_rows(&names, None);
         assert_eq!(rows.len(), 3 + PLUS_RECENT_MAX);
         assert_eq!(rows[3].label, "host-0");
         assert_eq!(rows[3].key, "1");
@@ -838,7 +899,7 @@ mod plus_tests {
         assert!(rows[3..].iter().all(|r| r.group == 2));
         assert_eq!(action_for_key(&rows, "8"), Some(Action::OpenSaved(7)));
         assert_eq!(action_for_key(&rows, "t"), Some(Action::NewLocal));
-        let gone = plus_rows(&[Some("a".into()), None]);
+        let gone = plus_rows(&[Some("a".into()), None], None);
         assert_eq!(gone[4].enabled, Err(no_longer_saved()));
         assert_eq!(action_for_key(&gone, "2"), None);
         assert_eq!(action_for_key(&gone, "1"), Some(Action::OpenSaved(0)));
@@ -873,11 +934,59 @@ mod tests {
             can_right: false,
             forwards: Vec::new(),
             forwards_waiting: false,
+            admin: None,
         }
     }
 
     fn actions(f: &Facts) -> Vec<Action> {
         rows(f).iter().map(|r| r.action).collect()
+    }
+
+    /// Issue #360: a local tab offers "Open as administrator" right after Duplicate (greyed with the reason where
+    /// this copy can't); remote, RDP, cold and tool tabs never do, and nothing shows it off Windows.
+    #[test]
+    fn only_a_local_tab_opens_as_administrator() {
+        let local = Facts {
+            admin: Some(Ok(())),
+            ..facts(TabKind::Local)
+        };
+        let a = actions(&local);
+        let at = a
+            .iter()
+            .position(|x| *x == Action::OpenAsAdmin)
+            .expect("offered");
+        assert_eq!(a[at - 1], Action::Duplicate);
+        assert!(rows(&local).len() <= MAX_ROWS);
+        assert_eq!(
+            action_for_key(&rows(&local), "a"),
+            Some(Action::OpenAsAdmin)
+        );
+        let greyed = rows(&Facts {
+            admin: Some(Err("portable")),
+            ..facts(TabKind::Local)
+        });
+        let r = greyed
+            .iter()
+            .find(|r| r.action == Action::OpenAsAdmin)
+            .expect("shown");
+        assert_eq!(r.enabled, Err("portable"));
+        assert!(
+            !actions(&facts(TabKind::Local)).contains(&Action::OpenAsAdmin),
+            "None: hidden"
+        );
+        for kind in [
+            TabKind::Remote,
+            TabKind::Rdp,
+            TabKind::Cold,
+            TabKind::Tool,
+            TabKind::Commander,
+        ] {
+            let f = Facts {
+                admin: Some(Ok(())),
+                ..facts(kind)
+            };
+            assert!(!actions(&f).contains(&Action::OpenAsAdmin), "{kind:?}");
+        }
     }
 
     /// Issue #335: a tab whose session has forwards gets "Forwards ›" with Files' tools; the section lists each
@@ -1098,7 +1207,7 @@ mod tests {
                 Some(5)
             );
         }
-        let s = strip_rows(0);
+        let s = strip_rows(0, None);
         assert_eq!(
             s.iter().map(|r| r.action).collect::<Vec<_>>(),
             [NewLocal, NewSession, Connect, ReopenClosed]
@@ -1153,15 +1262,18 @@ mod tests {
     #[test]
     fn reopen_closed_tab_is_offered_and_remembers_the_newest() {
         let row = |n: usize| {
-            strip_rows(n)
+            strip_rows(n, None)
                 .into_iter()
                 .find(|r| r.action == ReopenClosed)
                 .expect("Reopen closed tab row")
         };
         assert_eq!(row(0).enabled, Err(nothing_closed()));
-        assert_eq!(action_for_key(&strip_rows(0), "r"), None);
+        assert_eq!(action_for_key(&strip_rows(0, None), "r"), None);
         assert_eq!(row(1).enabled, Ok(()));
-        assert_eq!(action_for_key(&strip_rows(1), "r"), Some(ReopenClosed));
+        assert_eq!(
+            action_for_key(&strip_rows(1, None), "r"),
+            Some(ReopenClosed)
+        );
         let mut stack = Vec::new();
         for i in 0..CLOSED_MAX + 3 {
             remember_closed(&mut stack, i);
@@ -1291,7 +1403,7 @@ mod tests {
         f.active = false;
         assert!(rows(&f).iter().all(|r| r.shortcut.is_none()));
         assert!(
-            strip_rows(1)
+            strip_rows(1, None)
                 .iter()
                 .filter(|r| !matches!(r.action, Connect | ReopenClosed))
                 .all(|r| r.shortcut.is_some())

@@ -1770,6 +1770,11 @@ src = "A serial port can only be open in one tab."
 tgt = "Un puerto serie solo puede estar abierto en una pestaña."
 draft = "machine"
 
+[msg.1ed9e9a0ea5370b8]
+src = "{shell} opened as administrator in its own window."
+tgt = "{shell} se abrió como administrador en su propia ventana."
+draft = "machine"
+
 [msg.1ee04e5c27f77614]
 ctx = "saved pane title"
 src = "Unsaved host"
@@ -2022,6 +2027,11 @@ draft = "machine"
 [msg.237d3048304376c5]
 src = "Create folder “{path}” here"
 tgt = "Crear aquí la carpeta «{path}»"
+draft = "machine"
+
+[msg.23932e2fcde16f4e]
+src = "No administrator shell was opened: Windows asked, and the answer was no."
+tgt = "No se abrió ningún shell de administrador: Windows preguntó y la respuesta fue no."
 draft = "machine"
 
 [msg.2395658e3a4c99a3]
@@ -3701,6 +3711,12 @@ tgt_many = "{n} elementos ocultos"
 tgt_other = "{n} elementos ocultos"
 draft = "machine"
 
+[msg.3fe8e7ac65aa9fd6]
+ctx = "tab menu"
+src = "New terminal as administrator"
+tgt = "Nuevo terminal como administrador"
+draft = "machine"
+
 [msg.4001a63d8024b35f]
 ctx = "edit state"
 src = "waiting for your answer"
@@ -5249,6 +5265,11 @@ src = "XQuartz isn't running, so this connection has no X11: start XQuartz, then
 tgt = "XQuartz no se está ejecutando, por lo que esta conexión no tiene X11: inicie XQuartz y luego reconecte la pestaña."
 draft = "machine"
 
+[msg.5b0ac9a6c82ece21]
+src = "Administrator shells need MyXterm installed with the MSI installer. This copy's folder can be changed without administrator rights, so a file planted there could run as administrator."
+tgt = "Los shells de administrador requieren instalar MyXterm con el instalador MSI. La carpeta de esta copia se puede modificar sin derechos de administrador, así que un archivo colocado allí podría ejecutarse como administrador."
+draft = "machine"
+
 [msg.5b21782bc4cc249a]
 src = "The session has already ended."
 tgt = "La sesión ya ha terminado."
@@ -6437,6 +6458,12 @@ src = "Every {m} min without input, the remote pointer moves one pixel and back,
 tgt = "Cada {m} min sin entrada, el puntero remoto se mueve un píxel y vuelve, para que la sesión remota no se bloquee ni cierre sesión. No se envían teclas. Edite la sesión para desactivarlo."
 draft = "machine"
 
+[msg.71cd2e5a7447f3c4]
+ctx = "tab menu"
+src = "Open as administrator"
+tgt = "Abrir como administrador"
+draft = "machine"
+
 [msg.71db237bba27801f]
 src = "Security issues: SECURITY.md (private advisories). Third-party licences: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, modified copy in third_party/russh)."
 tgt = "Problemas de seguridad: SECURITY.md (avisos privados). Licencias de terceros: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, copia modificada en third_party/russh)."
@@ -7390,6 +7417,11 @@ src = "The certificate is trusted for this host and port. Reconnect to use it."
 tgt = "El certificado es de confianza para este host y puerto. Vuelva a conectarse para usarlo."
 draft = "machine"
 
+[msg.843fafa35cf07c8a]
+src = "The administrator shell program is missing from MyXterm's folder. Reinstall MyXterm to use it."
+tgt = "Falta el programa del shell de administrador en la carpeta de MyXterm. Reinstale MyXterm para usarlo."
+draft = "machine"
+
 [msg.8451bbd6a3cfe392]
 src = "Import PuTTY sessions (.reg or sessions folder)"
 tgt = "Importar sesiones de PuTTY (.reg o carpeta de sesiones)"
@@ -8233,6 +8265,11 @@ draft = "machine"
 [msg.9552d8578de97640]
 src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card."
 tgt = "Ya hay un certificado de confianza para {address}. MyXterm no lo reemplaza desde aquí: conéctese de nuevo y, si el certificado cambió, siga la tarjeta de certificado cambiado."
+draft = "machine"
+
+[msg.955563f137c2cc7e]
+src = "Windows is already asking about an administrator shell."
+tgt = "Windows ya está preguntando por un shell de administrador."
 draft = "machine"
 
 [msg.9556b2f6ba1b5fae]
@@ -12349,6 +12386,11 @@ src = "size unknown"
 tgt = "tamaño desconocido"
 draft = "machine"
 
+[msg.dcbd26f115df9de4]
+src = "Windows did not open the administrator shell (error {code})."
+tgt = "Windows no abrió el shell de administrador (error {code})."
+draft = "machine"
+
 [msg.dcbd6989942acdf1]
 src = "Split down"
 tgt = "Dividir hacia abajo"
@@ -13799,6 +13841,11 @@ draft = "machine"
 ctx = "label form"
 src = "Production-like"
 tgt = "Similar a producción"
+draft = "machine"
+
+[msg.f452dc3d396c6866]
+src = "Administrator shells are not available in the Microsoft Store version yet."
+tgt = "Los shells de administrador aún no están disponibles en la versión de Microsoft Store."
 draft = "machine"
 
 [msg.f46e2ac82b5e40af]

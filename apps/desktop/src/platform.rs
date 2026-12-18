@@ -197,6 +197,26 @@ pub fn match_title_bar(window: &gpui::Window, dark: bool) {
     let _ = (window, dark);
 }
 
+/// Windows: the window's `HWND`, so a consent prompt is attributed to it (issue #360, review M7); 0 elsewhere or
+/// when GPUI has no native handle.
+pub fn window_hwnd(window: &gpui::Window) -> isize {
+    #[cfg(windows)]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        if let Ok(handle) = HasWindowHandle::window_handle(window)
+            && let RawWindowHandle::Win32(h) = handle.as_raw()
+        {
+            return h.hwnd.get();
+        }
+        0
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        0
+    }
+}
+
 /// The user's home directory (`HOME`, or `USERPROFILE` on Windows).
 /// The user's preferred UI languages, most preferred first, as BCP 47-ish tags (APP-111). macOS: the Language & Region
 /// list; Windows: the user's preferred UI languages; Linux and BSD: `LANGUAGE` (a colon list, GNU gettext), then

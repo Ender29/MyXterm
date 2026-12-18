@@ -18,10 +18,18 @@
 //!
 //! macOS and Linux: nothing is read ([`Token::NotRead`], never ADMIN). The class is Windows only (review M8).
 //!
-//! This crate exists so that the `unsafe` these OS calls need lives in one small reviewed file and the rest of the
-//! app stays `#![forbid(unsafe_code)]` (the same arrangement as `myxterm-title-bar`). It reads state only.
+//! Step 3 (the separate administrator window, ADR-0015 decision B) adds three modules: [`folder`] (whether a
+//! program's folder can be changed by non-administrators), [`shells`] (the fixed shell list and where Windows keeps
+//! them) and [`launch`] (the consent-prompt launch and the elevated program's first calls).
+//!
+//! This crate exists so that the `unsafe` these OS calls need lives in a few small reviewed modules and the rest of
+//! the app stays `#![forbid(unsafe_code)]` (the same arrangement as `myxterm-title-bar`).
 
 #![deny(unsafe_code)]
+
+pub mod folder;
+pub mod launch;
+pub mod shells;
 
 use std::sync::OnceLock;
 
@@ -112,6 +120,12 @@ pub fn app_elevated() -> bool {
 /// desktop user's, and `USERNAME` can say anything (issue #360 review M2). Off Windows: an `Unsupported` error.
 pub fn process_account(handle: isize) -> std::io::Result<String> {
     imp::account(handle)
+}
+
+/// The account MyXterm's own process runs as (the administrator window shows it: under over-the-shoulder
+/// elevation it is not the desktop user). Off Windows: an `Unsupported` error.
+pub fn this_account() -> std::io::Result<String> {
+    imp::this_account()
 }
 
 /// `DOMAIN\\name`, or the name alone when there is no domain; control characters are dropped (the text is shown in
@@ -352,6 +366,11 @@ mod imp {
         Ok(super::account_text(&domain, &name))
     }
 
+    pub fn this_account() -> std::io::Result<String> {
+        // SAFETY: GetCurrentProcess takes nothing and returns a pseudo-handle that needs no closing.
+        account(unsafe { GetCurrentProcess() })
+    }
+
     #[cfg(test)]
     pub fn handle_count() -> u32 {
         #[link(name = "kernel32")]
@@ -386,6 +405,10 @@ mod imp {
             std::io::ErrorKind::Unsupported,
             "the account is read on Windows only",
         ))
+    }
+
+    pub fn this_account() -> std::io::Result<String> {
+        account(0)
     }
 }
 

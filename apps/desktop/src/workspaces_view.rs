@@ -2702,7 +2702,7 @@ mod tests {
             assert!(remember < b.find("self.tabs.remove(i)").expect(f), "{f}");
         }
         let view = include_str!("tab_menu_view.rs");
-        assert!(view.contains("tab_menu::strip_rows(self.closed_tabs())"));
+        assert!(view.contains("tab_menu::strip_rows(self.closed_tabs(), admin_row())"));
         assert!(view.contains("self.reopen_closed_tab(window, cx);"));
     }
 

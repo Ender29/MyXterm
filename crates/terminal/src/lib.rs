@@ -13,6 +13,7 @@ pub mod export;
 pub mod fd_limit;
 mod feed;
 mod filter;
+pub mod keys;
 pub mod links;
 pub mod marks;
 pub mod mouse;

@@ -7,8 +7,16 @@
 //! The target is the tab's key, resolved when a row runs (R1 M1).
 
 use super::*;
+use crate::admin_launch;
 use crate::tab_menu::{self, Action, Facts, Row, TabKind};
+use myxterm_elevation::shells::AdminShell;
 use myxterm_l10n::tr;
+
+/// Issue #360: the administrator rows' state on this copy: `None` hides them (not Windows), `Err` greys them with the
+/// reason (found once per run, see [`admin_launch::current`]).
+fn admin_row() -> Option<Result<(), &'static str>> {
+    admin_launch::current().map(admin_launch::Offer::row)
+}
 
 /// Runs `ssh … -O exit` off the UI thread and reaps it (bounded: ssh answers from the local socket).
 fn end_control_master(args: Vec<String>) {
@@ -62,6 +70,24 @@ impl Render for TabChip {
             .text_size(px(size::UI_TEXT))
             .text_color(c(color::TEXT))
             .child(self.0.clone())
+    }
+}
+
+impl Workspace {
+    /// Issue #360: the administrator shell that matches a local tab, by name only: its saved session's shell, else
+    /// the shell it runs. The elevated program resolves the path itself.
+    fn local_admin_shell(&self, t: &TermTab, cx: &App) -> AdminShell {
+        let saved = t
+            .pane()
+            .session
+            .as_deref()
+            .and_then(|id| self.entry_by_id(id))
+            .and_then(|e| e.shell.clone());
+        let running = match t.pane().view.read(cx).identity() {
+            Identity::Local { shell } => Some(shell.clone()),
+            _ => None,
+        };
+        AdminShell::for_program(saved.or(running).as_deref())
     }
 }
 
@@ -241,13 +267,13 @@ impl Workspace {
     /// The rows for a menu target (empty when the tab is gone).
     pub(super) fn menu_rows(&self, target: &MenuTarget, cx: &App) -> Vec<Row> {
         match target {
-            MenuTarget::Strip => tab_menu::strip_rows(self.closed_tabs()),
+            MenuTarget::Strip => tab_menu::strip_rows(self.closed_tabs(), admin_row()),
             MenuTarget::Plus(ids) => {
                 let names: Vec<Option<String>> = ids
                     .iter()
                     .map(|id| self.stored_session(id).map(|e| e.name.clone()))
                     .collect();
-                tab_menu::plus_rows(&names)
+                tab_menu::plus_rows(&names, admin_row())
             }
             MenuTarget::Tab(k) => self
                 .tab_facts(*k, cx)
@@ -301,6 +327,7 @@ impl Workspace {
             right: tab_menu::right_of(n, i, is_home).len(),
             forwards: Vec::new(),
             forwards_waiting: false,
+            admin: None,
         };
         match tab {
             Tab::Home => return None,
@@ -312,7 +339,10 @@ impl Workspace {
                     !v.exited() && !matches!(v.identity(), Identity::Local { .. })
                 });
                 match v.identity() {
-                    Identity::Local { .. } => f.kind = TabKind::Local,
+                    Identity::Local { .. } => {
+                        f.kind = TabKind::Local;
+                        f.admin = admin_row();
+                    }
                     id => {
                         f.kind = TabKind::Remote;
                         f.address = !matches!(id, Identity::Serial { .. });
@@ -544,6 +574,28 @@ impl Workspace {
             (Action::NewLocal, _) => {
                 self.menu_return = None;
                 self.open_local(window, cx);
+            }
+            // Issue #360: the consent prompt only ever follows one of these two rows (a direct gesture).
+            (Action::OpenAsAdmin | Action::NewAsAdmin, i) => {
+                self.give_focus_back(window, cx);
+                let shell = match i.and_then(|i| self.tabs.get(i)) {
+                    Some(Tab::Terminal(t)) if action == Action::OpenAsAdmin => {
+                        self.local_admin_shell(t, cx)
+                    }
+                    _ => AdminShell::for_program(Some(&crate::platform::local_shell().2)),
+                };
+                if let Some(gesture) = admin_launch::Gesture::from_action(action) {
+                    let answer =
+                        admin_launch::launch(gesture, shell, crate::platform::window_hwnd(window));
+                    cx.spawn(async move |this, cx| {
+                        if let Ok(outcome) = answer.await {
+                            let _ = this.update(cx, |ws, cx| {
+                                ws.push_toast(admin_launch::outcome_text(&outcome), cx);
+                            });
+                        }
+                    })
+                    .detach();
+                }
             }
             (Action::NewSession, _) => {
                 self.menu_return = None;

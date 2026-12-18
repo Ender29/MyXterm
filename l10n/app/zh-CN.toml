@@ -1734,6 +1734,11 @@ src = "A serial port can only be open in one tab."
 tgt = "一个串口只能在一个标签页中打开。"
 draft = "machine"
 
+[msg.1ed9e9a0ea5370b8]
+src = "{shell} opened as administrator in its own window."
+tgt = "{shell} 已在单独的窗口中以管理员身份打开。"
+draft = "machine"
+
 [msg.1ee04e5c27f77614]
 ctx = "saved pane title"
 src = "Unsaved host"
@@ -1982,6 +1987,11 @@ draft = "machine"
 [msg.237d3048304376c5]
 src = "Create folder “{path}” here"
 tgt = "在此处创建文件夹“{path}”"
+draft = "machine"
+
+[msg.23932e2fcde16f4e]
+src = "No administrator shell was opened: Windows asked, and the answer was no."
+tgt = "未打开管理员 Shell：Windows 已询问，回答是“否”。"
 draft = "machine"
 
 [msg.2395658e3a4c99a3]
@@ -3613,6 +3623,12 @@ src_other = "{n} hidden items"
 tgt_other = "{n} 个隐藏项"
 draft = "machine"
 
+[msg.3fe8e7ac65aa9fd6]
+ctx = "tab menu"
+src = "New terminal as administrator"
+tgt = "以管理员身份新建终端"
+draft = "machine"
+
 [msg.4001a63d8024b35f]
 ctx = "edit state"
 src = "waiting for your answer"
@@ -5133,6 +5149,11 @@ src = "XQuartz isn't running, so this connection has no X11: start XQuartz, then
 tgt = "XQuartz 未运行，因此此连接没有 X11：请启动 XQuartz，然后重新连接此标签页。"
 draft = "machine"
 
+[msg.5b0ac9a6c82ece21]
+src = "Administrator shells need MyXterm installed with the MSI installer. This copy's folder can be changed without administrator rights, so a file planted there could run as administrator."
+tgt = "管理员 Shell 需要使用 MSI 安装程序安装 MyXterm。此副本所在的文件夹无需管理员权限即可修改，放入其中的文件可能会以管理员身份运行。"
+draft = "machine"
+
 [msg.5b21782bc4cc249a]
 src = "The session has already ended."
 tgt = "会话已经结束。"
@@ -6295,6 +6316,12 @@ src = "Every {m} min without input, the remote pointer moves one pixel and back,
 tgt = "每 {m} 分钟无输入时，远程指针会移动一个像素再移回，使远程会话不会锁定或注销。不发送任何按键。编辑会话可将其关闭。"
 draft = "machine"
 
+[msg.71cd2e5a7447f3c4]
+ctx = "tab menu"
+src = "Open as administrator"
+tgt = "以管理员身份打开"
+draft = "machine"
+
 [msg.71db237bba27801f]
 src = "Security issues: SECURITY.md (private advisories). Third-party licences: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, modified copy in third_party/russh)."
 tgt = "安全问题：SECURITY.md（私密公告）。第三方许可证：THIRD_PARTY_LICENSES.md（JetBrains Mono，OFL-1.1；russh，Apache-2.0，修改版副本位于 third_party/russh）。"
@@ -7238,6 +7265,11 @@ src = "The certificate is trusted for this host and port. Reconnect to use it."
 tgt = "已为此主机和端口信任该证书。请重新连接以使用它。"
 draft = "machine"
 
+[msg.843fafa35cf07c8a]
+src = "The administrator shell program is missing from MyXterm's folder. Reinstall MyXterm to use it."
+tgt = "MyXterm 文件夹中缺少管理员 Shell 程序。请重新安装 MyXterm 以使用它。"
+draft = "machine"
+
 [msg.8451bbd6a3cfe392]
 src = "Import PuTTY sessions (.reg or sessions folder)"
 tgt = "导入 PuTTY 会话（.reg 或会话文件夹）"
@@ -8071,6 +8103,11 @@ draft = "machine"
 [msg.9552d8578de97640]
 src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card."
 tgt = "已信任 {address} 的证书。MyXterm 不会从这里替换它：请再次连接，如果证书已更改，请按“证书已更改”卡片操作。"
+draft = "machine"
+
+[msg.955563f137c2cc7e]
+src = "Windows is already asking about an administrator shell."
+tgt = "Windows 已在询问是否打开管理员 Shell。"
 draft = "machine"
 
 [msg.9556b2f6ba1b5fae]
@@ -12103,6 +12140,11 @@ src = "size unknown"
 tgt = "大小未知"
 draft = "machine"
 
+[msg.dcbd26f115df9de4]
+src = "Windows did not open the administrator shell (error {code})."
+tgt = "Windows 未打开管理员 Shell（错误 {code}）。"
+draft = "machine"
+
 [msg.dcbd6989942acdf1]
 src = "Split down"
 tgt = "向下拆分"
@@ -13527,6 +13569,11 @@ draft = "machine"
 ctx = "label form"
 src = "Production-like"
 tgt = "类生产环境"
+draft = "machine"
+
+[msg.f452dc3d396c6866]
+src = "Administrator shells are not available in the Microsoft Store version yet."
+tgt = "Microsoft Store 版本暂不提供管理员 Shell。"
 draft = "machine"
 
 [msg.f46e2ac82b5e40af]
