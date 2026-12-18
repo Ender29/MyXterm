@@ -824,6 +824,60 @@ mod tests {
         }
     }
 
+    /// Issue #332: off macOS, Shift+Insert / Ctrl+Insert / Shift+Delete paste, copy and cut in a text field (left-handed
+    /// users and CUA habits); before, only the terminal's Paste and Copy matched them, which a field doesn't handle.
+    /// In a terminal they stay the terminal's. On macOS fields keep ⌘V / ⌘C / ⌘X only.
+    #[test]
+    fn insert_and_delete_clipboard_keys_work_in_text_fields_off_mac() {
+        use gpui::{KeyContext, Keymap, Keystroke};
+        let mut keymap = Keymap::new(super::key_bindings());
+        keymap.add_bindings(super::text_input::key_bindings());
+        let stack = |names: &[&str]| -> Vec<KeyContext> {
+            names
+                .iter()
+                .map(|n| KeyContext::parse(n).unwrap())
+                .collect()
+        };
+        let winner = |typed: &'static str, at: &[KeyContext]| -> Option<String> {
+            let ks = Keystroke::parse(typed).unwrap();
+            keymap
+                .bindings_for_input(&[ks], at)
+                .0
+                .first()
+                .map(|b| b.action().name().to_string())
+        };
+        let field = stack(&["Workspace", "TextInput"]);
+        let terminal = stack(&["Workspace", "Terminal"]);
+        for (typed, want) in [
+            ("shift-insert", "Paste"),
+            ("ctrl-insert", "Copy"),
+            ("shift-delete", "Cut"),
+        ] {
+            let got = winner(typed, &field);
+            if super::platform::IS_MAC {
+                assert!(
+                    !got.as_deref()
+                        .is_some_and(|n| n.starts_with("text_input::")),
+                    "{typed} in a field on macOS: {got:?}"
+                );
+            } else {
+                assert_eq!(
+                    got.as_deref(),
+                    Some(format!("text_input::{want}").as_str()),
+                    "{typed} in a field"
+                );
+                if want != "Cut" {
+                    let t = winner(typed, &terminal);
+                    assert!(
+                        t.as_deref()
+                            .is_some_and(|n| !n.starts_with("text_input::") && n.ends_with(want)),
+                        "{typed} in the terminal: {t:?}"
+                    );
+                }
+            }
+        }
+    }
+
     /// S5.02: the menu bar offers Move tab left/right (fails while the Window menu holds only Minimize).
     #[test]
     fn the_window_menu_moves_tabs() {
