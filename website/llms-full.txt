@@ -8,11 +8,15 @@ URL: https://myxterm.org/
 
 Free and open source · Apache-2.0
 
+The open-source workstation for network and infrastructure engineers.
+
+[★ 303 on GitHub](https://github.com/adramelech/MyXterm/stargazers)
+
 MyXterm is a free, open-source SSH client and connection manager: saved hosts, tabbed terminals, SFTP, tunnels and serial consoles in one app that always shows which host your keystrokes go to. No accounts, no telemetry, no paid edition.
 
 [View on GitHub](https://github.com/adramelech/MyXterm) · [Build from source](https://myxterm.org/download#build)
 
-0.1.3 v0.1.3 is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux; 0.1.1 is covered by automated tests only, 0.1.2's fixes were partly checked by hand on all three, and most of 0.1.3's changes have automated tests only so far. [Known limitations](https://myxterm.org/docs/changelog#v0.1.0-limitations)
+0.1.3 v0.1.3 is the current stable release. [Testing status](https://myxterm.org/docs/changelog)
 
 Inside the app
 
@@ -118,7 +122,7 @@ MyXterm v0.1.3 is ready for macOS, Windows and Linux. Each download page links t
 - **For**: Network, security and systems engineers (NOC, SOC, SRE, sysadmins)
 - **Price**: 0. Free for everyone, no paid edition, no license keys, no account
 - **License**: [Apache-2.0](https://github.com/adramelech/MyXterm/blob/main/LICENSE)
-- **Platforms**: macOS (Apple silicon and Intel, a separate build for each), Windows 10/11 x64, Linux x64. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux, 0.1.1 by automated tests only, 0.1.2's fixes partly by hand, 0.1.3 mostly by automated tests; packages are built and tested in CI
+- **Platforms**: macOS (Apple silicon and Intel, a separate build for each), Windows 10/11 x64, Linux x64. Packages are built and tested in CI; what was tested by hand is listed per release in the [changelog](https://myxterm.org/docs/changelog)
 - **Status**: v0.1.3, the latest stable release
 - **Language**: Rust; the UI uses GPUI, the GPU UI framework of the Zed editor
 - **First commit**: 2026-11-27

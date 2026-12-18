@@ -293,6 +293,16 @@ pages = ["index"]
 src = "Free, open-source SSH client and connection manager for macOS, Linux and Windows"
 tgt = "Бесплатный SSH-клиент и менеджер подключений с открытым кодом для macOS, Linux и Windows"
 
+[segments.42185e10ad67]
+pages = ["index"]
+src = "The open-source workstation for network and infrastructure engineers."
+tgt = "Открытая рабочая станция для сетевых инженеров и инженеров инфраструктуры."
+
+[segments.c7f57fa76cd0]
+pages = ["index"]
+src = '''<a href="https://github.com/adramelech/MyXterm/stargazers" class="gh-stars"><span>★</span> <data/> on GitHub</a>'''
+tgt = '''<a href="https://github.com/adramelech/MyXterm/stargazers" class="gh-stars"><span>★</span> <data/> на GitHub</a>'''
+
 [segments.e280fbe0b8e3]
 pages = ["index"]
 fact = true
@@ -310,11 +320,11 @@ pages = ["index"]
 src = '''<a href="https://github.com/adramelech/MyXterm" class="text-action">View on GitHub</a> · <a href="/download#build">Build from source</a>'''
 tgt = '''<a href="https://github.com/adramelech/MyXterm" class="text-action">Открыть на GitHub</a> · <a href="/download#build">Собрать из исходного кода</a>'''
 
-[segments.f04297e78791]
+[segments.a5cec7b9b8e3]
 pages = ["index"]
 fact = true
-src = '''<data/> <data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux; 0.1.1 is covered by automated tests only, 0.1.2's fixes were partly checked by hand on all three, and most of 0.1.3's changes have automated tests only so far. <a href="/docs/changelog#v0.1.0-limitations">Known limitations</a>'''
-tgt = '''<data/> <data/>&nbsp;— текущий стабильный релиз. Сборки для macOS подписаны и нотаризованы; сборки для Windows и Linux пока не подписаны. Релизы до 0.1.0 тестировались вручную на macOS (Apple silicon), Windows 11 / Windows Server 2022 и Linux; 0.1.1 покрыт только автоматическими тестами, исправления 0.1.2 частично проверены вручную на всех трёх, а большинство изменений 0.1.3 пока проверены только автоматическими тестами. <a href="/docs/changelog#v0.1.0-limitations">Известные ограничения</a>'''
+src = '''<data/> <data/> is the current stable release. <a href="/docs/changelog">Testing status</a>'''
+tgt = '''<data/> <data/> — текущий стабильный релиз. <a href="/docs/changelog">Статус тестирования</a>'''
 
 [segments.ca4124417678]
 pages = ["index"]
@@ -930,11 +940,11 @@ fact = true
 src = "Platforms"
 tgt = "Платформы"
 
-[segments.f76391ac1c93]
+[segments.729a49fb19eb]
 pages = ["index"]
 fact = true
-src = "macOS (Apple silicon and Intel, a separate build for each), Windows 10/11 x64, Linux x64. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux, 0.1.1 by automated tests only, 0.1.2's fixes partly by hand, 0.1.3 mostly by automated tests; packages are built and tested in CI"
-tgt = "macOS (Apple silicon и Intel, отдельная сборка для каждого), Windows 10/11 x64, Linux x64. Релизы до 0.1.0 тестировались вручную на macOS (Apple silicon), Windows 11 / Windows Server 2022 и Linux, 0.1.1&nbsp;— только автоматическими тестами, исправления 0.1.2&nbsp;— частично вручную, 0.1.3&nbsp;— в основном автоматическими тестами; пакеты собираются и тестируются в CI"
+src = '''macOS (Apple silicon and Intel, a separate build for each), Windows 10/11 x64, Linux x64. Packages are built and tested in CI; what was tested by hand is listed per release in the <a href="/docs/changelog">changelog</a>'''
+tgt = '''macOS (Apple silicon и Intel, отдельная сборка для каждой), Windows 10/11 x64, Linux x64. Пакеты собираются и тестируются в CI; что проверено вручную, указано по каждому релизу в <a href="/docs/changelog">журнале изменений</a>'''
 
 [segments.920e413c7d41]
 pages = ["index", "download", "docs/getting-started", "docs/features"]
