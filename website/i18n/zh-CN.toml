@@ -3950,8 +3950,7 @@ tgt = "支持 RDP、VNC、SSH 等协议的远程管理方案 <a href=\"#s-royal\
 pages = ["termius-securecrt-alternative"]
 fact = true
 src = "Windows (Royal TS), macOS (Royal TSX), iOS, Android"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Windows（Royal TS）、macOS（Royal TSX）、iOS、Android"
 
 [segments.48ffb331c999]
 pages = ["termius-securecrt-alternative"]
@@ -4240,8 +4239,7 @@ tgt = "Royal TS for Windows 的功能和版本：<a href=\"https://www.royalapps
 pages = ["termius-securecrt-alternative"]
 fact = true
 src = '''Remote Desktop Manager: <a href="https://devolutions.net/remote-desktop-manager/">devolutions.net/remote-desktop-manager</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Remote Desktop Manager：<a href=\"https://devolutions.net/remote-desktop-manager/\">devolutions.net/remote-desktop-manager</a>"
 
 [segments.3a45f9346893]
 pages = ["termius-securecrt-alternative"]
@@ -20821,8 +20819,7 @@ tgt = "OpenSSH <code>ssh_config(5)</code>：<a href=\"https://man.openbsd.org/ss
 pages = ["docs/guides/manage-many-ssh-sessions", "articles/what-is-a-connection-manager"]
 fact = true
 src = '''Remote Desktop Connection Manager, Microsoft Sysinternals: <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/rdcman">learn.microsoft.com/en-us/sysinternals/downloads/rdcman</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Remote Desktop Connection Manager，Microsoft Sysinternals：<a href=\"https://learn.microsoft.com/en-us/sysinternals/downloads/rdcman\">learn.microsoft.com/en-us/sysinternals/downloads/rdcman</a>"
 
 [segments.da6bce6f51cf]
 pages = ["docs/guides/manage-many-ssh-sessions"]
@@ -21874,8 +21871,7 @@ tgt = "来源 1 至 6 阅读于 2026 年 12 月 1 日，7 至 18 阅读于 2026 
 pages = ["docs/guides/network-engineer-ssh-serial-telnet", "articles/cisco-console-mac-usb-serial"]
 fact = true
 src = '''Cisco, Troubleshoot and Apply Correct Terminal Emulator Settings for Console Connections: <a href="https://www.cisco.com/c/en/us/support/docs/dial-access/asynchronous-connections/9321-terminal-settings.html">cisco.com/c/en/us/support/docs/dial-access/asynchronous-connections/9321-terminal-settings.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Cisco，Troubleshoot and Apply Correct Terminal Emulator Settings for Console Connections：<a href=\"https://www.cisco.com/c/en/us/support/docs/dial-access/asynchronous-connections/9321-terminal-settings.html\">cisco.com/c/en/us/support/docs/dial-access/asynchronous-connections/9321-terminal-settings.html</a>"
 
 [segments.001c596d2dec]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
@@ -21887,8 +21883,7 @@ tgt = "OpenSSH 8.8 发行说明：<a href=\"https://www.openssh.org/txt/release-
 pages = ["docs/guides/network-engineer-ssh-serial-telnet", "articles/ssh-no-matching-host-key-type-ssh-rsa"]
 fact = true
 src = '''OpenSSH, Using OpenSSH with legacy SSH implementations: <a href="https://www.openssh.org/legacy.html">openssh.org/legacy.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "OpenSSH，Using OpenSSH with legacy SSH implementations：<a href=\"https://www.openssh.org/legacy.html\">openssh.org/legacy.html</a>"
 
 [segments.624faa5cf4ef]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
@@ -21924,15 +21919,13 @@ tgt = "PuTTY 手册，§4.2（日志记录）和 §4.2.1（日志文件名）：
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
 fact = true
 src = '''VanDyke, How to configure SecureCRT to automatically log session data to a file: <a href="https://www.vandyke.com/support/tips/configure-automated-logging-in-securecrt.html">vandyke.com/support/tips/configure-automated-logging-in-securecrt.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "VanDyke，How to configure SecureCRT to automatically log session data to a file：<a href=\"https://www.vandyke.com/support/tips/configure-automated-logging-in-securecrt.html\">vandyke.com/support/tips/configure-automated-logging-in-securecrt.html</a>"
 
 [segments.8257fb5d3ef8]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
 fact = true
 src = '''VanDyke, Using the Command window to send commands to multiple SecureCRT sessions: <a href="https://www.vandyke.com/support/tips/chatsendcom.html">vandyke.com/support/tips/chatsendcom.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "VanDyke，Using the Command window to send commands to multiple SecureCRT sessions：<a href=\"https://www.vandyke.com/support/tips/chatsendcom.html\">vandyke.com/support/tips/chatsendcom.html</a>"
 
 [segments.75f6c1bf4bbc]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
@@ -23173,8 +23166,7 @@ tgt = "多协议工作站"
 pages = ["articles/what-is-a-connection-manager"]
 fact = true
 src = "MobaXterm, Royal TS, Remote Desktop Manager, mRemoteNG, electerm, MyXterm"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MobaXterm、Royal TS、Remote Desktop Manager、mRemoteNG、electerm、MyXterm"
 
 [segments.f060886e6f05]
 pages = ["articles/what-is-a-connection-manager"]
@@ -24893,8 +24885,7 @@ tgt = "OpenSSH 发行说明（10.0、10.1）：<a href=\"https://www.openssh.org
 pages = ["articles/terminals-and-ssh-clients-2026"]
 fact = true
 src = '''Microsoft, "Windows App to replace Remote Desktop app for Windows": <a href="https://techcommunity.microsoft.com/blog/windows-itpro-blog/windows-app-to-replace-remote-desktop-app-for-windows/4390893">techcommunity.microsoft.com/blog/windows-itpro-blog/windows-app-to-replace-remote-desktop-app-for-windows/4390893</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Microsoft，“Windows App to replace Remote Desktop app for Windows”：<a href=\"https://techcommunity.microsoft.com/blog/windows-itpro-blog/windows-app-to-replace-remote-desktop-app-for-windows/4390893\">techcommunity.microsoft.com/blog/windows-itpro-blog/windows-app-to-replace-remote-desktop-app-for-windows/4390893</a>"
 
 [segments.1b6ec1b38753]
 pages = ["articles/terminals-and-ssh-clients-2026"]
@@ -26238,8 +26229,7 @@ tgt = "阅读日期：2026年12月3日。MyXterm 的签名细节来自构建 0bb
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
 src = '''Apple, Notarizing macOS software before distribution: <a href="https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution">developer.apple.com</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Apple，Notarizing macOS software before distribution：<a href=\"https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution\">developer.apple.com</a>"
 
 [segments.e7fca1d5fe2e]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -26251,8 +26241,7 @@ tgt = "Apple 支持，Safely open apps on your Mac：<a href=\"https://support.a
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
 src = '''Microsoft, SmartScreen reputation for Windows app developers: <a href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation">learn.microsoft.com</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Microsoft，SmartScreen reputation for Windows app developers：<a href=\"https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation\">learn.microsoft.com</a>"
 
 [segments.e474305b93e7]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -28968,8 +28957,7 @@ tgt = "Termius 帮助中心，“Why am I required to create an account?”：<a
 pages = ["articles/termius-without-account-or-subscription"]
 fact = true
 src = '''Termix README: <a href="https://github.com/Termix-SSH/Termix">github.com/Termix-SSH/Termix</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Termix README：<a href=\"https://github.com/Termix-SSH/Termix\">github.com/Termix-SSH/Termix</a>"
 
 [segments.f9058c880e31]
 pages = ["articles/termius-without-account-or-subscription"]
@@ -29377,15 +29365,13 @@ tgt = "厂商页面阅读于 2026年12月4日。厂商会更改其页面和价�
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = '''Microsoft Learn, "What is Windows App?": <a href="https://learn.microsoft.com/en-us/windows-app/overview">learn.microsoft.com/en-us/windows-app/overview</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Microsoft Learn，“What is Windows App?”：<a href=\"https://learn.microsoft.com/en-us/windows-app/overview\">learn.microsoft.com/en-us/windows-app/overview</a>"
 
 [segments.6c93543f842d]
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = '''Microsoft Learn, "What's new in Windows App", macOS: <a href="https://learn.microsoft.com/en-us/windows-app/whats-new?tabs=macos">learn.microsoft.com/en-us/windows-app/whats-new</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Microsoft Learn，“What's new in Windows App”，macOS：<a href=\"https://learn.microsoft.com/en-us/windows-app/whats-new?tabs=macos\">learn.microsoft.com/en-us/windows-app/whats-new</a>"
 
 [segments.8a9a7b4b3f90]
 pages = ["articles/free-rdp-client-mac"]
@@ -29397,8 +29383,7 @@ tgt = "FreeRDP：<a href=\"https://www.freerdp.com/\">freerdp.com</a>"
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = '''Homebrew formula freerdp: <a href="https://formulae.brew.sh/formula/freerdp">formulae.brew.sh/formula/freerdp</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Homebrew formula freerdp：<a href=\"https://formulae.brew.sh/formula/freerdp\">formulae.brew.sh/formula/freerdp</a>"
 
 [segments.88cfe897fe3a]
 pages = ["articles/free-rdp-client-mac"]
@@ -30207,15 +30192,13 @@ tgt = "均读取于 2026年12月4日。厂商会更改他们的页面和驱动�
 pages = ["articles/cisco-console-mac-usb-serial"]
 fact = true
 src = '''Cisco C9350 Series Smart Switches Hardware Installation Guide, Access the CLI through the console port: <a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/cisco9350/hig/c9350-smart-hig/configuring-the-switch/accessing-the-cli-through-the-console-port.html">cisco.com/c/en/us/td/docs/switches/lan/cisco9350/hig/c9350-smart-hig/configuring-the-switch/accessing-the-cli-through-the-console-port.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Cisco C9350 Series Smart Switches Hardware Installation Guide，Access the CLI through the console port：<a href=\"https://www.cisco.com/c/en/us/td/docs/switches/lan/cisco9350/hig/c9350-smart-hig/configuring-the-switch/accessing-the-cli-through-the-console-port.html\">cisco.com/c/en/us/td/docs/switches/lan/cisco9350/hig/c9350-smart-hig/configuring-the-switch/accessing-the-cli-through-the-console-port.html</a>"
 
 [segments.44d4c5e644d7]
 pages = ["articles/cisco-console-mac-usb-serial"]
 fact = true
 src = '''Apple, Technical Note TN2315, Introducing the Apple AppleUSBFTDI kernel driver: <a href="https://developer.apple.com/library/archive/technotes/tn2315/_index.html">developer.apple.com/library/archive/technotes/tn2315</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Apple，Technical Note TN2315，Introducing the Apple AppleUSBFTDI kernel driver：<a href=\"https://developer.apple.com/library/archive/technotes/tn2315/_index.html\">developer.apple.com/library/archive/technotes/tn2315</a>"
 
 [segments.fce2ab47b746]
 pages = ["articles/cisco-console-mac-usb-serial"]
@@ -30227,8 +30210,7 @@ tgt = "Prolific Technology，Mac App Store 上的 PL2303 Serial：<a href=\"http
 pages = ["articles/cisco-console-mac-usb-serial"]
 fact = true
 src = '''Cisco, Possible Key Combinations for Break Sequence During Password Recovery: <a href="https://www.cisco.com/E-Learning/bulk/public/tac/cim/cib/using_cisco_ios_software/linked/breakkey.htm">cisco.com/E-Learning/bulk/public/tac/cim/cib/using_cisco_ios_software/linked/breakkey.htm</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Cisco，Possible Key Combinations for Break Sequence During Password Recovery：<a href=\"https://www.cisco.com/E-Learning/bulk/public/tac/cim/cib/using_cisco_ios_software/linked/breakkey.htm\">cisco.com/E-Learning/bulk/public/tac/cim/cib/using_cisco_ios_software/linked/breakkey.htm</a>"
 
 [segments.e1f218a33728]
 pages = ["articles/cisco-console-mac-usb-serial"]
@@ -30670,8 +30652,7 @@ tgt = "pssh（Parallel SSH Tools），README 和 <code>pssh</code> 手册页：<
 pages = ["articles/run-command-on-multiple-servers"]
 fact = true
 src = '''Ansible, Introduction to ad hoc commands: <a href="https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html">docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Ansible，Introduction to ad hoc commands：<a href=\"https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html\">docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html</a>"
 
 [segments.a39cf935ffb7]
 pages = ["articles/run-command-on-multiple-servers"]
@@ -32084,8 +32065,7 @@ tgt = "阅读日期：2026年12月4日。macOS 上的观察结果来自我们当
 pages = ["articles/openssh-post-quantum-key-exchange-warning"]
 fact = true
 src = '''OpenSSH, Post-Quantum Cryptography: <a href="https://www.openssh.org/pq.html">openssh.org/pq.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "OpenSSH，Post-Quantum Cryptography：<a href=\"https://www.openssh.org/pq.html\">openssh.org/pq.html</a>"
 
 [segments.506df609fbeb]
 pages = ["articles/openssh-post-quantum-key-exchange-warning"]
@@ -36232,22 +36212,19 @@ tgt = "阅读日期：2026年12月16日。MyXterm 的状态取自当天的 <a hr
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = '''Apple, Keychain services: <a href="https://developer.apple.com/documentation/security/keychain-services">developer.apple.com/documentation/security/keychain-services</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Apple，Keychain services：<a href=\"https://developer.apple.com/documentation/security/keychain-services\">developer.apple.com/documentation/security/keychain-services</a>"
 
 [segments.8ffdbdb5c641]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = '''Microsoft, Credential Manager: <a href="https://learn.microsoft.com/en-us/windows/win32/secauthn/credentials-management">learn.microsoft.com/windows/win32/secauthn/credentials-management</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "Microsoft，Credential Manager：<a href=\"https://learn.microsoft.com/en-us/windows/win32/secauthn/credentials-management\">learn.microsoft.com/windows/win32/secauthn/credentials-management</a>"
 
 [segments.48f76510813d]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = '''freedesktop.org, Secret Service API: <a href="https://specifications.freedesktop.org/secret-service-spec/latest/">specifications.freedesktop.org/secret-service-spec</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "freedesktop.org，Secret Service API：<a href=\"https://specifications.freedesktop.org/secret-service-spec/latest/\">specifications.freedesktop.org/secret-service-spec</a>"
 
 [segments.8281484b643c]
 pages = ["articles/store-ssh-passwords-os-keychain"]
