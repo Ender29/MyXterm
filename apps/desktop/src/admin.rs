@@ -221,6 +221,23 @@ mod tests {
         }
     }
 
+    /// T9: in a MyXterm that itself runs elevated, a remote pane keeps its own class (never ADMIN, whatever the
+    /// token reads), and a PROD pane still refuses mouse paste and keeps the strict rule.
+    #[test]
+    fn t9_a_remote_pane_in_an_elevated_app_keeps_its_class() {
+        for token in [
+            Token::Elevated,
+            Token::Unreadable,
+            Token::NotElevated,
+            Token::NotRead,
+        ] {
+            assert!(!pane_admin(false, token), "{token:?}");
+        }
+        assert!(mouse_paste_refused(true, false));
+        assert!(strict_paste(true, false));
+        assert!(!mouse_paste_refused(false, false));
+    }
+
     /// T1, the property half: no session field can produce or remove ADMIN. `pane_admin` reads no session at all,
     /// so this pins the signature: a session's environment, name or any other field reaching it fails to compile.
     #[test]

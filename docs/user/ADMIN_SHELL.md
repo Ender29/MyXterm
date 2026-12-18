@@ -14,11 +14,14 @@ Windows then asks for consent (the User Account Control prompt). Choose **Yes** 
 **No**, MyXterm shows a short note that no administrator shell was opened. Nothing is retried.
 
 MyXterm only asks after one of these two menu clicks. Restoring tabs, presets, workspaces, Run on N, pasted
-addresses and command-line arguments never open an administrator shell.
+addresses and command-line arguments never open an administrator shell. Other programs on your computer can still
+start the administrator shell program and cause the same prompt. **If a consent prompt appears that you didn't ask
+for, choose No.**
 
 ## "Unknown publisher" in the consent prompt
 
-MyXterm's programs are not code-signed yet, so Windows shows **Unknown publisher** and a yellow banner. The program
+MyXterm's programs are not code-signed yet (0.1.4 included), so Windows shows **Unknown publisher** and a yellow
+banner. The program
 named in the prompt is **MyXterm administrator shell** (`myxterm-admin-shell.exe`) in
 `C:\Program Files\MyXterm`. If the prompt names any other program or folder, choose **No**.
 
@@ -30,19 +33,29 @@ custom program) open Windows PowerShell instead.
 
 The shell starts in `C:\Windows\System32`, as Windows' own administrator consoles do.
 
-## Your profile scripts are not run
+## Your profile scripts and environment are not used
 
-The administrator shell starts **without your profile code**:
+Any program running as you can change your profile scripts, your registry settings and your environment variables.
+If the administrator shell used them, that program would get administrator rights. So:
 
 - PowerShell starts with `-NoProfile`, so `$PROFILE` scripts are not run.
 - Command Prompt starts with `/D`, so the AutoRun commands in the registry are not run.
+- The shell gets a fresh set of environment variables: the computer-wide ones Windows keeps for all users, and your
+  account's own folders (`USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP`). Variables set only for your account, or
+  in the program that started it, are not passed on. Folders inside your profile are left out of `PATH` and
+  `PSModulePath`. .NET profiler and start-up-hook variables are never passed on.
 
-Any program running as you can change those files and registry values. Running them in the administrator shell would
-give that program administrator rights. To load your profile anyway, run it yourself in the window:
+To load your profile anyway, run it yourself in the window:
 
 ```powershell
 . $PROFILE
 ```
+
+**What this does not cover.** PowerShell itself loads the PSReadLine module when it starts, and other modules when
+you use their commands, from your own module folder (`Documents\WindowsPowerShell\Modules` or
+`Documents\PowerShell\Modules`) before the system ones. Any program running as you can put a module there. In this
+respect the window is **as safe as Windows' own "Run as administrator", not safer**. Command Prompt has no such
+module search.
 
 ## How to recognise the window
 
@@ -53,9 +66,15 @@ give that program administrator rights. To load your profile anyway, run it your
 
 ## Pasting
 
-Pasting text that contains a line break, or a hidden character, shows the text first. Press **Enter** to paste it or
-**Esc** to cancel. Copy with Ctrl+Shift+C or Ctrl+Insert, paste with Ctrl+Shift+V or Shift+Insert. A right click
-copies the selection; it never pastes.
+Paste with Ctrl+Shift+V or Shift+Insert. If the text contains a line break or a hidden character, a bar shows it
+first: the first 3 lines (up to 80 characters each), with line breaks, tabs and hidden characters written out, such
+as `<CR><LF>`, `<TAB>`, `<ESC>` or `<U+200B>`, and "+N more lines" for the rest. Press **Enter** to paste it or
+**Esc** to cancel.
+
+Copy with Ctrl+Shift+C or Ctrl+Insert. A right click copies the selection; it never pastes.
+
+**Ctrl+V** is not MyXterm's paste: it goes to the shell, and in PowerShell it is PowerShell's own paste (PSReadLine),
+which MyXterm's bar doesn't see.
 
 ## Which copies of MyXterm offer it
 
@@ -81,7 +100,8 @@ same way.
   profile, which this window never does.
 - The window uses MyXterm's bundled font. For characters that font doesn't have, Windows may use a font installed
   only for your account.
-- PowerShell can still load a module from your own module folder when you type a command that the module provides.
+- PowerShell loads PSReadLine at start, and other modules when used, from your own module folder (see above).
+- The program is not code-signed: the consent prompt says "Unknown publisher".
 - The window follows light, dark and Windows high-contrast mode. High contrast is read when the window opens. Switch
   it before opening the window.
 - Not yet checked by hand on Windows 10 or 11; covered by automated tests only.

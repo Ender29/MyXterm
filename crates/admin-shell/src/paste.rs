@@ -82,6 +82,86 @@ pub fn confirm_text(text: &str) -> String {
     s
 }
 
+/// How much of a paste the bar shows (review M3): the first lines, each cut at a width, then "+N more lines".
+pub const PREVIEW_LINES: usize = 3;
+pub const PREVIEW_WIDTH: usize = 80;
+
+/// What the bar shows of a paste: the first [`PREVIEW_LINES`] lines, escaped, and how many more there are.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Preview {
+    pub lines: Vec<String>,
+    pub more: usize,
+}
+
+/// How a character appears in the preview: line breaks, tabs, controls and hidden characters as a visible name in
+/// angle brackets; everything else as itself.
+pub fn shown(ch: char) -> Option<String> {
+    let name = match ch {
+        '\n' => "<LF>".to_string(),
+        '\r' => "<CR>".to_string(),
+        '\t' => "<TAB>".to_string(),
+        '\u{1b}' => "<ESC>".to_string(),
+        '\u{7f}' => "<DEL>".to_string(),
+        c if is_break(c) || is_hidden(c) => format!("<U+{:04X}>", u32::from(c)),
+        _ => return None,
+    };
+    Some(name)
+}
+
+/// The paste as the bar shows it (review M3): what will be typed, with every break, tab, control and hidden
+/// character made visible, at most [`PREVIEW_LINES`] lines of [`PREVIEW_WIDTH`] characters ("…" marks a cut line).
+pub fn preview(text: &str) -> Preview {
+    let mut lines: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut width = 0usize;
+    let mut cut = false;
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if is_break(ch) {
+            // A line ends with its break, always shown (it is what makes the line run).
+            let marker = if ch == '\r' && chars.peek() == Some(&'\n') {
+                chars.next();
+                "<CR><LF>".to_string()
+            } else {
+                shown(ch).unwrap_or_default()
+            };
+            if cut {
+                cur.push('…');
+            }
+            cur.push_str(&marker);
+            lines.push(std::mem::take(&mut cur));
+            (width, cut) = (0, false);
+            continue;
+        }
+        let piece = shown(ch).unwrap_or_else(|| ch.to_string());
+        let n = piece.chars().count();
+        if !cut && width + n <= PREVIEW_WIDTH {
+            cur.push_str(&piece);
+            width += n;
+        } else {
+            cut = true;
+        }
+    }
+    if !cur.is_empty() || cut {
+        if cut {
+            cur.push('…');
+        }
+        lines.push(cur);
+    }
+    let more = lines.len().saturating_sub(PREVIEW_LINES);
+    lines.truncate(PREVIEW_LINES);
+    Preview { lines, more }
+}
+
+/// The bar's "+N more lines" note, or nothing.
+pub fn more_text(more: usize) -> Option<String> {
+    match more {
+        0 => None,
+        1 => Some("+1 more line".into()),
+        n => Some(format!("+{n} more lines")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,5 +218,53 @@ mod tests {
         assert!(confirm_text("a\nb\nc").contains("3 lines"));
         assert!(confirm_text("a\u{200B}\n").contains("1 hidden or control character."));
         assert!(confirm_text("x\n").starts_with("ADMIN"));
+    }
+
+    /// Review M3: the bar shows the pasted text itself, every break and hidden character visible.
+    #[test]
+    fn the_bar_shows_the_text_escaped() {
+        assert_eq!(
+            preview("echo PWNED\r\n"),
+            Preview {
+                lines: vec!["echo PWNED<CR><LF>".into()],
+                more: 0
+            }
+        );
+        assert_eq!(
+            preview("a\tb\u{1b}[31m\u{200B}c\u{7f}").lines,
+            ["a<TAB>b<ESC>[31m<U+200B>c<DEL>"]
+        );
+        assert_eq!(
+            preview("x\u{202E}y\u{2028}z").lines,
+            ["x<U+202E>y<U+2028>", "z"]
+        );
+        assert_eq!(preview("rm -rf /\nls").lines, ["rm -rf /<LF>", "ls"]);
+        assert_eq!(preview("a\rb").lines, ["a<CR>", "b"]);
+        assert_eq!(preview("привет 世界\n").lines, ["привет 世界<LF>"]);
+    }
+
+    /// Review M3: capped at three lines of 80 characters, with "+N more lines".
+    #[test]
+    fn the_preview_is_capped() {
+        let p = preview("1\n2\n3\n4\n5\n");
+        assert_eq!(p.lines, ["1<LF>", "2<LF>", "3<LF>"]);
+        assert_eq!(p.more, 2);
+        assert_eq!(more_text(p.more).as_deref(), Some("+2 more lines"));
+        assert_eq!(more_text(1).as_deref(), Some("+1 more line"));
+        assert_eq!(more_text(0), None);
+        let long = "x".repeat(500) + "\n";
+        let p = preview(&long);
+        assert_eq!(p.lines.len(), 1);
+        assert_eq!(
+            p.lines[0].chars().count(),
+            PREVIEW_WIDTH + "…<LF>".chars().count()
+        );
+        assert!(p.lines[0].ends_with("…<LF>"));
+        // An escape that doesn't fit isn't split: the line is cut before it.
+        let edge = "y".repeat(PREVIEW_WIDTH - 2) + "\u{1b}";
+        assert_eq!(
+            preview(&edge).lines,
+            [format!("{}…", "y".repeat(PREVIEW_WIDTH - 2))]
+        );
     }
 }

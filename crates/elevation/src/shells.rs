@@ -174,18 +174,18 @@ pub fn locate(shell: AdminShell) -> std::io::Result<Option<PathBuf>> {
 
 #[cfg(windows)]
 #[allow(unsafe_code)]
-mod imp {
+pub(crate) mod imp {
     use std::ffi::{OsString, c_void};
     use std::io::{Error, ErrorKind};
     use std::os::windows::ffi::OsStringExt;
     use std::path::PathBuf;
 
     #[repr(C)]
-    struct Guid {
-        data1: u32,
-        data2: u16,
-        data3: u16,
-        data4: [u8; 8],
+    pub(crate) struct Guid {
+        pub data1: u32,
+        pub data2: u16,
+        pub data3: u16,
+        pub data4: [u8; 8],
     }
 
     /// `FOLDERID_ProgramFiles` {905E63B6-C1BF-494E-B29C-65B732D3D21A} (knownfolders.h).
@@ -234,10 +234,15 @@ mod imp {
     }
 
     pub fn program_files_dir() -> std::io::Result<PathBuf> {
+        known_folder(&FOLDERID_PROGRAM_FILES)
+    }
+
+    /// A known folder's path (`SHGetKnownFolderPath`, no token: the current user's).
+    pub(crate) fn known_folder(id: &Guid) -> std::io::Result<PathBuf> {
         let mut out = std::ptr::null_mut::<u16>();
-        // SAFETY: the GUID is a live constant; `out` is a live out pointer. The string is freed below whether or not
+        // SAFETY: the GUID is live for the call; `out` is a live out pointer. The string is freed below whether or not
         // the call succeeded (CoTaskMemFree accepts null).
-        let hr = unsafe { SHGetKnownFolderPath(&FOLDERID_PROGRAM_FILES, 0, 0, &raw mut out) };
+        let hr = unsafe { SHGetKnownFolderPath(id, 0, 0, &raw mut out) };
         let result = if hr < 0 || out.is_null() {
             Err(Error::other(format!(
                 "SHGetKnownFolderPath failed ({hr:#x})"
@@ -251,7 +256,7 @@ mod imp {
             if len == MAX_KNOWN {
                 Err(Error::new(
                     ErrorKind::InvalidData,
-                    "Program Files path too long",
+                    "known folder path too long",
                 ))
             } else {
                 // SAFETY: `len` initialized units precede the NUL (counted above).
