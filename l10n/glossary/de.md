@@ -10,6 +10,7 @@ Status: machine draft, researched against public German UIs. Not reviewed by a n
 - **Dash:** " – " (en dash with spaces) instead of an em dash.
 - **Numbers:** decimal comma, thousands period (9,9 / 10.000); a no-break space before % and units is not required, but "{pct} %" keeps its space.
 - **Capitalization:** German noun capitalization. Button labels use sentence case ("Neu verbinden"), not Title Case. No period after a single word or a button.
+- **Verb forms:** labels, buttons, menu items and hints without a subject use the infinitive ("Host wählen", "Tab schließen"); full sentences address the reader with the Sie-imperative ("Geben Sie … ein", "Wählen Sie …"), as the Microsoft style guide asks. Safety texts are not changed for this rule (see `de-open-questions.md`).
 - **Compounds:** one word where the second part is German ("Sitzungsbaum", "Hostschlüssel"); a hyphen only with a foreign or acronym part ("SSH-Sitzung", "Log-Datei", "Remote-Ordner").
 - **Key names stay English** as printed on the key in the app (`Ctrl`, `Shift`, `Alt`, `Delete`, `Enter`, `Esc`, `Tab`, `Insert`, `PgUp`/`PgDn`), the same as in the website glossary. "Leertaste" is spelled out for Space.
 - **Never translated:** MyXterm, SSH, SFTP, SCP, RDP, VNC, Telnet, Mosh, SOCKS, ProxyJump, PuTTY, MobaXterm, SecureCRT, known_hosts, PROD / STG / LAB plates, keyboard-interactive, Canary, Workspace, Broadcast, Snippet, Prompt, Shell, Proxy, Port, Host, Jump-Host, Log, Tab, PEM, Passphrase.
@@ -101,3 +102,97 @@ Sources (only pages that were opened): MS-StyleGuide = Microsoft German style gu
 | refresh | Aktualisieren | | VSC | |
 | card (UI) | Karte | | | Open question. |
 | cold tab | Kalter Tab | | | Open question. |
+| name | Name | Bezeichnung | Konsole, Remmina, FileZilla | Sitzungsname, Dateiname. |
+| file | Datei | | Konsole, GNOME-T, Remmina, FileZilla | |
+| folder | Ordner | | Konsole | |
+| directory | Verzeichnis | | FileZilla | Used for remote paths and "Terminalordner" is the app's own word. |
+| path | Pfad | | FileZilla | |
+| address | Adresse | | | |
+| port | Port | Anschluss | Konsole, FileZilla "Port"; Remmina uses "Anschluss" only for serial | Serial port in the sidebar is "Serieller Port". |
+| server | Server | | Remmina, FileZilla | |
+| user / username | Benutzer / Benutzername | Nutzer | Konsole, Remmina, FileZilla | |
+| login (name) | Login | Anmeldename | | Mixed with "Anmeldung" for the act (open question). |
+| sign-in (noun) | Anmeldung | | | Verb: anmelden. |
+| key | Schlüssel | | Konsole, Remmina | Keyboard key: Taste. |
+| key pair | Schlüsselpaar | | | |
+| command | Befehl | Kommando | Konsole, GNOME-T, Remmina, FileZilla | |
+| program | Programm | | | |
+| label | Label | Bezeichnung | | Kept for the PROD/STG label chip. |
+| certificate | Zertifikat | | FileZilla | |
+| proxy | Proxy | | Remmina | |
+| agent | Agent | | | SSH-Agent. |
+| client | Client | | | VNC-Client. |
+| viewer | Viewer | Betrachter | | VNC-Viewer. |
+| size | Größe | | Konsole, Remmina, FileZilla | |
+| line | Zeile | | | |
+| default | Standard | Vorgabe | Konsole, Remmina, FileZilla; GNOME-T "Vorgabe" | |
+| version | Version | | Remmina | |
+| edit | Bearbeiten | | Konsole, GNOME-T, Remmina, FileZilla | |
+| add | Hinzufügen | | Konsole, FileZilla | |
+| remove | Entfernen | | Konsole, Remmina, FileZilla | |
+| confirm | Bestätigen | | | |
+| filter | Filter | | Konsole | Verb: filtern. |
+| search | Suchen | | Konsole, GNOME-T, FileZilla | |
+| template | Vorlage | | | |
+| hidden | Versteckt | Ausgeblendet | Remmina, FileZilla "Versteckt"; Konsole "Ausgeblendet" | "Versteckte Dateien". |
+| preview | Vorschau | | FileZilla | |
+| select | Auswählen | | Remmina | |
+| show / hide | Anzeigen / Ausblenden | Zeigen | Konsole, VSC | |
+| output | Ausgabe | | Konsole | |
+| input | Eingabe | | Konsole | |
+| environment | Umgebung | | Konsole "Umgebungsvariablen" | The PROD/STG/LAB setting. |
+| identity | Identität | | | Identitätsstreifen (identity strip), as in the website glossary. |
+| workspace | Workspace | Arbeitsbereich | | Kept English; open question. |
+| passphrase | Passphrase | | | |
+| advanced | Erweitert | | Konsole, Remmina, FileZilla | |
+| language | Sprache | | FileZilla | |
+| encrypted | Verschlüsselt | | FileZilla | |
+| unlock | Entsperren | | Remmina | |
+| install | Installieren | | Remmina | |
+| restart | Neu starten | | | |
+| security | Sicherheit | | Remmina | |
+| window | Fenster | | Konsole, GNOME-T | |
+| menu | Menü | | Remmina | |
+| title | Titel | | Konsole, FileZilla | |
+| mouse | Maus | | Konsole | |
+| keyboard | Tastatur | | Konsole, Remmina | |
+| desktop | Desktop | | FileZilla | |
+| protocol | Protokoll | | Remmina, FileZilla | |
+| error | Fehler | | FileZilla | |
+| warning | Warnung | Achtung | Konsole "Achtung:" is a label only | |
+| unknown | Unbekannt | | FileZilla | |
+| connection | Verbindung | | FileZilla | |
+| details | Details | | FileZilla | |
+| help | Hilfe | | Konsole, GNOME-T, FileZilla | |
+| about | Info | Über | GNOME-T "Info", Remmina/FileZilla "Über" | |
+| next / previous | Weiter / Zurück, Nächster / Vorheriger | | Konsole, GNOME-T | "Nächster Tab", "Vorheriger Prompt". |
+| trust | Vertrauen | | Remmina "Vertrauen Sie dem neuen öffentlichen Schlüssel?" | Buttons: "Vertrauen und speichern", "Einmal vertrauen". |
+| forget | Vergessen | | | |
+| record (TLS record) | Eintrag | Datensatz | | |
+| card (UI) | Karte | | | See open questions. |
+| strip (tab / identity) | Leiste / Streifen | | VSC "Leiste" | Tab-Leiste; Identitätsstreifen. |
+| commander | Commander | | | Product feature name; kept. |
+| engine (built-in) | Engine | | | "Eingebaute SSH-Engine". |
+| keychain | Schlüsselbund | | macOS name | |
+| viewer / manager / editor | Viewer / Manager / Editor | | | Dateimanager, Passwortmanager, Texteditor. |
+| link | Link | Verknüpfung | | Symbolic link: Symbolische Verknüpfung. |
+| canary | Canary | | | |
+| production | Produktion | | | PROD plate stays; "Produktions-Host" in sentences. |
+| quit (app) | Beenden | | | |
+| undo | Rückgängig | | VSC | |
+| continue | Fortsetzen | Weiter | VSC | |
+| revert | Zurücksetzen | | GNOME-T "Zurücksetzen" (Reset) | |
+| lock | Sperren | | | |
+| display / screen | Bildschirm | Display | | RDP display. |
+| console | Konsole | | | Linux console. |
+| device | Gerät | | | |
+| source | Quelle | | | |
+| mode | Modus | | | |
+| level | Ebene / Stufe | | | NLA: "Netzwerkebene". |
+| transfer | Übertragung | | | |
+| tracking | Verfolgen | | | "Nicht mehr verfolgen" for edited remote copies. |
+| trash | Papierkorb | | | |
+| root | root | | | Not translated. |
+| colour / color | Farbe | | Konsole, WT | |
+| encrypted vs plain | Verschlüsselt / Unverschlüsselt | Klartext | | |
+| sudo, ZMODEM, XQuartz, FreeRDP, TigerVNC, WSL, OpenSSH, TLS | unchanged | | | Product and protocol names. |

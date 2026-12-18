@@ -68,7 +68,7 @@ draft = "machine"
 
 [msg.0144c37410235d58]
 src = "Add named logins in Shell > Credentials. Secrets stay in the system store."
-tgt = "Benannte Logins unter Shell > Zugangsdaten hinzufügen. Geheimnisse bleiben im Systemspeicher."
+tgt = "Fügen Sie benannte Logins unter Shell > Zugangsdaten hinzu. Geheimnisse bleiben im Systemspeicher."
 draft = "machine"
 
 [msg.014a748e4f9bbd23]
@@ -174,7 +174,7 @@ draft = "machine"
 
 [msg.03079c9ca856bc3e]
 src = "Some of what was typed couldn't be put into the field. Nothing was saved: type it again."
-tgt = "Ein Teil der Eingabe konnte nicht ins Feld übernommen werden. Nichts wurde gespeichert: Bitte erneut eingeben."
+tgt = "Ein Teil der Eingabe konnte nicht ins Feld übernommen werden. Nichts wurde gespeichert: Geben Sie die Eingabe erneut ein."
 draft = "machine"
 
 [msg.0307cc53a62ee8c4]
@@ -789,7 +789,7 @@ draft = "machine"
 
 [msg.0e1facac884344eb]
 src = "No saved session is chosen for “+” yet (Settings → New tab button): pick a host"
-tgt = "Für „+“ ist noch keine gespeicherte Sitzung gewählt (Einstellungen → Schaltfläche „Neuer Tab“): Host wählen"
+tgt = "Für „+“ ist noch keine gespeicherte Sitzung gewählt (Einstellungen → Schaltfläche „Neuer Tab“): Wählen Sie einen Host"
 draft = "machine"
 
 [msg.0e2628f40d32e753]
@@ -1258,7 +1258,7 @@ draft = "machine"
 
 [msg.1716bef6d6029eb9]
 src = "On Windows, stored passwords need the built-in SSH engine: turn it on in Advanced SSH."
-tgt = "Unter Windows brauchen gespeicherte Passwörter die eingebaute SSH-Engine: unter Erweitertes SSH aktivieren."
+tgt = "Unter Windows brauchen gespeicherte Passwörter die eingebaute SSH-Engine: aktivieren Sie sie unter Erweitertes SSH."
 draft = "machine"
 
 [msg.1753db08dafafdf1]
@@ -1707,7 +1707,7 @@ draft = "machine"
 
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
-tgt = "{key} kopieren in PROD aus:"
+tgt = "Kopieren mit {key} ist in PROD aus:"
 draft = "machine"
 
 [msg.1e20aa18025bd8e3]
@@ -2785,7 +2785,7 @@ draft = "machine"
 
 [msg.316c34e242715fe5]
 src = "Files are shown for SSH sessions. This tab is a local shell: use {manager} for local files."
-tgt = "Dateien werden für SSH-Sitzungen angezeigt. Dieser Tab ist eine lokale Shell: Für lokale Dateien {manager} verwenden."
+tgt = "Dateien werden für SSH-Sitzungen angezeigt. Dieser Tab ist eine lokale Shell: Verwenden Sie für lokale Dateien {manager}."
 draft = "machine"
 
 [msg.31c2d81dfb5af88e]
@@ -2818,7 +2818,7 @@ draft = "machine"
 
 [msg.31f547707c6d01c4]
 src = "Proxy sign-in (user and password) needs the built-in SSH engine: turn it on in Advanced SSH."
-tgt = "Proxy-Anmeldung (Benutzer und Passwort) braucht die eingebaute SSH-Engine: unter Erweitertes SSH aktivieren."
+tgt = "Proxy-Anmeldung (Benutzer und Passwort) braucht die eingebaute SSH-Engine: aktivieren Sie sie unter Erweitertes SSH."
 draft = "machine"
 
 [msg.320b9242e16b13f7]
@@ -3337,8 +3337,8 @@ draft = "machine"
 [msg.3b4bc520c9f268cc]
 src_one = "{n} saved password in the file was not read: add them as credentials."
 src_other = "{n} saved passwords in the file were not read: add them as credentials."
-tgt_one = "{n} gespeichertes Passwort in der Datei wurde nicht gelesen: als Zugangsdaten hinzufügen."
-tgt_other = "{n} gespeicherte Passwörter in der Datei wurden nicht gelesen: als Zugangsdaten hinzufügen."
+tgt_one = "{n} gespeichertes Passwort in der Datei wurde nicht gelesen: fügen Sie sie als Zugangsdaten hinzu."
+tgt_other = "{n} gespeicherte Passwörter in der Datei wurden nicht gelesen: fügen Sie sie als Zugangsdaten hinzu."
 draft = "machine"
 
 [msg.3b4ea5c604e6bd52]
@@ -3540,7 +3540,7 @@ draft = "machine"
 
 [msg.3e285d73e4b69abd]
 src = "the folder for edited copies is a link; MyXterm doesn't follow it (remove the link and try again)"
-tgt = "der Ordner für bearbeitete Kopien ist ein Link; MyXterm folgt ihm nicht (Link entfernen und erneut versuchen)"
+tgt = "der Ordner für bearbeitete Kopien ist ein Link; MyXterm folgt ihm nicht (entfernen Sie den Link und versuchen Sie es erneut)"
 draft = "machine"
 
 [msg.3e600c377276dd0d]
@@ -3691,7 +3691,7 @@ draft = "machine"
 
 [msg.40a4e090639fa1e9]
 src = "Nothing matches. Type user@host to connect."
-tgt = "Keine Treffer. Zum Verbinden user@host eingeben."
+tgt = "Keine Treffer. Geben Sie zum Verbinden user@host ein."
 draft = "machine"
 
 [msg.40d10221b2176ee3]
@@ -3852,7 +3852,7 @@ draft = "machine"
 
 [msg.43600494feb21783]
 src = "The saved session for “+” no longer exists: pick a host, or choose another in Settings"
-tgt = "Die gespeicherte Sitzung für „+“ existiert nicht mehr: Host wählen oder in den Einstellungen eine andere wählen"
+tgt = "Die gespeicherte Sitzung für „+“ existiert nicht mehr: Wählen Sie einen Host oder in den Einstellungen eine andere Sitzung"
 draft = "machine"
 
 [msg.4378573c95292f07]
@@ -4019,7 +4019,7 @@ draft = "machine"
 
 [msg.4691a75f4a9cccc9]
 src = "The session has ended: reconnect first"
-tgt = "Die Sitzung wurde beendet: zuerst neu verbinden"
+tgt = "Die Sitzung wurde beendet: verbinden Sie zuerst neu"
 draft = "machine"
 
 [msg.46954b49f0d9ab5d]
@@ -5209,7 +5209,7 @@ draft = "machine"
 
 [msg.5b6ec9591dfcc322]
 src = "This password lives in a password manager: change it there."
-tgt = "Dieses Passwort liegt in einem Passwortmanager: Dort ändern."
+tgt = "Dieses Passwort liegt in einem Passwortmanager: Ändern Sie es dort."
 draft = "machine"
 
 [msg.5b7a4dc819495893]
@@ -5292,7 +5292,7 @@ draft = "machine"
 
 [msg.5ca2c08bb5931970]
 src = "Mouse paste off in PROD:"
-tgt = "Mauseinfügen in PROD aus:"
+tgt = "Einfügen per Maus ist in PROD aus:"
 draft = "machine"
 
 [msg.5caa8f01217d4507]
@@ -8261,8 +8261,8 @@ draft = "machine"
 [msg.977afe70ced942d5]
 src_one = "{n} saved password(s) were not imported: add them as credentials."
 src_other = "{n} saved password(s) were not imported: add them as credentials."
-tgt_one = "{n} gespeichertes Passwort wurde nicht importiert: als Zugangsdaten hinzufügen."
-tgt_other = "{n} gespeicherte Passwörter wurden nicht importiert: als Zugangsdaten hinzufügen."
+tgt_one = "{n} gespeichertes Passwort wurde nicht importiert: fügen Sie sie als Zugangsdaten hinzu."
+tgt_other = "{n} gespeicherte Passwörter wurden nicht importiert: fügen Sie sie als Zugangsdaten hinzu."
 draft = "machine"
 
 [msg.97995f4ff82487b9]
@@ -8525,7 +8525,7 @@ draft = "machine"
 
 [msg.9be48b7016d4eac9]
 src = "serial port: pick a port or type its path"
-tgt = "Serieller Port: Port wählen oder Pfad eingeben"
+tgt = "Serieller Port: Wählen Sie einen Port oder geben Sie einen Pfad ein"
 draft = "machine"
 
 [msg.9be670ff54acd5a0]
@@ -9506,7 +9506,7 @@ draft = "machine"
 
 [msg.aea559ff11a904dc]
 src = "proxy command: type the program and its arguments"
-tgt = "Proxy-Befehl: Programm und seine Argumente eingeben"
+tgt = "Proxy-Befehl: Geben Sie das Programm und seine Argumente ein"
 draft = "machine"
 
 [msg.aeb68969bdc1661c]
@@ -9599,7 +9599,7 @@ draft = "machine"
 
 [msg.b061c20c30615b4c]
 src = '"{name}": {why}; signing in without it.'
-tgt = "„{name}“: {why}; Anmeldung ohne."
+tgt = "„{name}“: {why}; die Anmeldung erfolgt ohne sie."
 draft = "machine"
 
 [msg.b065f6b8e53891f7]
@@ -12826,7 +12826,7 @@ draft = "machine"
 
 [msg.e5d7968e80553d3e]
 src = "Select an SSH pane to open its files"
-tgt = "Einen SSH-Bereich wählen, um seine Dateien zu öffnen"
+tgt = "Wählen Sie einen SSH-Bereich, um seine Dateien zu öffnen"
 draft = "machine"
 
 [msg.e5e290c2703aabca]
@@ -13226,8 +13226,8 @@ draft = "machine"
 [msg.eb586d3a2b381038]
 src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
-tgt_one = "{n} beendeter PROD-Tab wurde nicht neu verbunden: dort „Neu verbinden“ drücken"
-tgt_other = "{n} beendete PROD-Tabs wurden nicht neu verbunden: in jedem „Neu verbinden“ drücken"
+tgt_one = "{n} beendeter PROD-Tab wurde nicht neu verbunden: drücken Sie dort „Neu verbinden“"
+tgt_other = "{n} beendete PROD-Tabs wurden nicht neu verbunden: drücken Sie in jedem „Neu verbinden“"
 draft = "machine"
 
 [msg.eba9680a2821085a]
@@ -13262,7 +13262,7 @@ draft = "machine"
 
 [msg.ebfa5fb55a148d02]
 src = "No serial port: edit the session and pick one"
-tgt = "Kein serieller Port: Sitzung bearbeiten und einen wählen"
+tgt = "Kein serieller Port: bearbeiten Sie die Sitzung und wählen Sie einen"
 draft = "machine"
 
 [msg.ebfaf465ad949031]
@@ -13891,7 +13891,7 @@ draft = "machine"
 
 [msg.f7d05a2656723ab0]
 src = "{key} paste off in PROD:"
-tgt = "{key} einfügen in PROD aus:"
+tgt = "Einfügen mit {key} ist in PROD aus:"
 draft = "machine"
 
 [msg.f7dd4475a0127fd9]
@@ -14035,7 +14035,7 @@ draft = "machine"
 
 [msg.fa92d8428b6f7d0d]
 src = "terminal type: type a name such as xterm-256color, or pick one"
-tgt = "Terminaltyp: einen Namen wie xterm-256color eingeben oder einen wählen"
+tgt = "Terminaltyp: Geben Sie einen Namen wie xterm-256color ein oder wählen Sie einen"
 draft = "machine"
 
 [msg.fa95d3a03c5f5148]
@@ -14130,7 +14130,7 @@ draft = "machine"
 
 [msg.fb87d43abac3c428]
 src = "log folder: use a full path, ~/…, or a folder inside the app log folder"
-tgt = "Log-Ordner: einen vollständigen Pfad, ~/… oder einen Ordner im App-Log-Ordner verwenden"
+tgt = "Log-Ordner: Verwenden Sie einen vollständigen Pfad, ~/… oder einen Ordner im App-Log-Ordner"
 draft = "machine"
 
 [msg.fbb67c6dc75f29ec]
@@ -14312,7 +14312,7 @@ draft = "machine"
 
 [msg.fec466b3632642b5]
 src = "Mouse paste is off in PROD sessions:"
-tgt = "Mauseinfügen ist in PROD-Sitzungen aus:"
+tgt = "Einfügen per Maus ist in PROD-Sitzungen aus:"
 draft = "machine"
 
 [msg.feee394ebe21c0bd]
