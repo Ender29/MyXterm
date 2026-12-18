@@ -5,13 +5,22 @@
 //!
 //! What it contains: a terminal view and ConPTY ([`view`]), nothing else. No saved sessions, vault, SSH, RDP, VNC,
 //! tunnels, updater, importers, plugins, file transfer or network crates (`tests/deps.rs` fails the build if the
-//! dependency graph pulls one in). It reads nothing from the user profile: no session store, settings, themes, logs
-//! or crash reports, and it writes no file. The shell starts without profile code: PowerShell with `-NoProfile`,
-//! Command Prompt with `/D` (no AutoRun) ([`myxterm_elevation::shells::AdminShell::args`]).
+//! dependency graph pulls one in). It reads none of MyXterm's own profile data (no session store, settings, themes,
+//! logs or crash reports) and writes no file.
 //!
-//! Known limitations in 0.1.4: the text uses the bundled font, but Windows' system font collection, used for fallback
-//! glyphs, includes fonts installed for the user only (to be replaced by a `System32\Fonts`-only collection);
-//! PowerShell can still auto-load a module from the user's module folder when a command of that name is typed.
+//! What the shell gets: a fresh environment built from the machine environment and the account's identity, never the
+//! inherited one ([`myxterm_elevation::env`]); PowerShell with `-NoProfile`, Command Prompt with `/D` (no AutoRun)
+//! ([`myxterm_elevation::shells::AdminShell::args`]); the shell's resolved, checked path, quoted
+//! ([`start::quoted_program`]).
+//!
+//! What it does not protect against (ADR-0015 Decision and amendment 3):
+//! - In admin-approval mode it is as strong as Windows' own "Run as administrator", not stronger: PowerShell loads
+//!   PSReadLine at start, and other modules on use, from the user's own module folder, which any program of the user
+//!   can write.
+//! - Any program of the user can start this program and cause a consent prompt for it.
+//! - It is unsigned in 0.1.4: the consent prompt says "Unknown publisher".
+//! - Fallback glyphs come from Windows' system font collection, which includes fonts installed for the user only (to
+//!   be replaced by a `System32\Fonts`-only collection).
 //!
 //! What it accepts: exactly one argument, a shell id from the fixed list (`powershell`, `cmd`, `pwsh`). It finds the
 //! shell itself in system locations, never through `PATH` or the environment ([`myxterm_elevation::shells`]).
@@ -51,7 +60,7 @@ pub fn main_entry() -> ExitCode {
 
 #[cfg(windows)]
 fn windows_main() -> ExitCode {
-    use myxterm_elevation::{folder, launch, shells};
+    use myxterm_elevation::{env, folder, launch, shells};
     use start::{Facts, PRODUCT, decide};
 
     // First: libraries loaded from now on come from System32 only.
@@ -61,6 +70,21 @@ fn windows_main() -> ExitCode {
             &format!("Windows refused the safe library search ({e}). Nothing was started."),
         );
         return ExitCode::from(2);
+    }
+    // Second, before any thread exists: the inherited environment goes; the shell gets the machine environment and
+    // the account's own values only (review M4).
+    if let Err(e) = env::clean_process_env() {
+        launch::tell(
+            PRODUCT,
+            &format!(
+                "The administrator shell's environment could not be built ({e}). Nothing was started."
+            ),
+        );
+        return ExitCode::from(2);
+    }
+    // Review S1: this program's own working folder is System32 too.
+    if let Ok(sys) = shells::system_dir() {
+        let _ = std::env::set_current_dir(sys);
     }
     let args = shells::parse_args(std::env::args_os().skip(1));
     let shell = match &args {
@@ -100,7 +124,8 @@ fn windows_main() -> ExitCode {
     };
     // The working folder of every elevated console: System32. No profile script or AutoRun command (ADR-0015).
     let command = myxterm_terminal::Command {
-        program: Some(plan.program.to_string_lossy().into_owned()),
+        // Quoted (review M2): the PTY layer passes this to CreateProcessW as the start of the command line.
+        program: Some(plan.command.clone()),
         args: plan.shell.args().iter().map(|a| a.to_string()).collect(),
         working_directory: shells::system_dir().ok(),
         env: Vec::new(),

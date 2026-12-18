@@ -433,6 +433,42 @@ jobs:
                   if not flags & bit:
                       sys.exit(f"::error::{path} is linked without {name}")
           PY
+      # Review M7: the administrator shell's DLL rule is in the file. /DEPENDENTLOADFLAG:0x800 (build.rs) puts
+      # LOAD_LIBRARY_SEARCH_SYSTEM32 into IMAGE_LOAD_CONFIG_DIRECTORY64.DependentLoadFlags (offset 0x4E), so the
+      # loader resolves the program's own imports from System32 only. Read from the PE, not assumed from the flag.
+      - name: Administrator shell loads its imports from System32 only (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          python - target/release/myxterm-admin-shell.exe <<'PY'
+          import struct, sys
+          path = sys.argv[1]
+          data = open(path, "rb").read()
+          pe = struct.unpack_from("<I", data, 0x3C)[0]
+          assert data[pe:pe + 4] == b"PE\0\0", path
+          sections = struct.unpack_from("<H", data, pe + 6)[0]
+          opt_size = struct.unpack_from("<H", data, pe + 20)[0]
+          opt = pe + 24
+          if struct.unpack_from("<H", data, opt)[0] != 0x20B:
+              sys.exit(f"::error::{path} is not a PE32+ image")
+          rva, size = struct.unpack_from("<II", data, opt + 112 + 10 * 8)   # IMAGE_DIRECTORY_ENTRY_LOAD_CONFIG
+          if rva == 0 or size == 0:
+              sys.exit(f"::error::{path} has no load configuration")
+          table = opt + opt_size
+          offset = None
+          for i in range(sections):
+              vsize, vaddr, raw_size, raw_ptr = struct.unpack_from("<IIII", data, table + i * 40 + 8)
+              if vaddr <= rva < vaddr + max(vsize, raw_size):
+                  offset = raw_ptr + (rva - vaddr)
+          if offset is None:
+              sys.exit(f"::error::{path}: load configuration outside every section")
+          struct_size = struct.unpack_from("<I", data, offset)[0]
+          if struct_size < 0x50:
+              sys.exit(f"::error::{path}: load configuration too short ({struct_size} bytes) for DependentLoadFlags")
+          flags = struct.unpack_from("<H", data, offset + 0x4E)[0]
+          print(f"{path}: load configuration {struct_size} bytes, DependentLoadFlags {flags:#06x}")
+          if flags != 0x800:
+              sys.exit(f"::error::{path}: DependentLoadFlags is {flags:#x}, expected 0x800 (LOAD_LIBRARY_SEARCH_SYSTEM32)")
+          PY
       - name: Signing hook self-test (Windows, throw-away certificate, copies only)
         if: runner.os == 'Windows'
         shell: powershell
@@ -791,6 +827,34 @@ jobs:
           $adm = (Get-Item (Join-Path $dir 'myxterm-admin-shell.exe')).VersionInfo
           Write-Output "admin shell version resource: $($adm.FileDescription) $($adm.ProductVersion) by $($adm.CompanyName)"
           if ($adm.FileDescription -ne 'MyXterm administrator shell' -or $adm.CompanyName -ne 'Pavel Stegnii') { throw 'admin shell version resource missing' }
+          # Review M7: the installed administrator shell starts. Started without -Wait, so this step never blocks on it.
+          # A missing import under the System32-only rule ends the process at once (0xC0000135), so being alive after
+          # 5 s means the loader resolved everything. Its window then tells how far it got: our own window
+          # ("Administrator: ADMIN …") if this runner's token is elevated, or the refusal message box (caption
+          # "MyXterm administrator shell") if not. Either is fine here; anything else, or an exit, fails. Then the
+          # whole tree (the shell included) is ended, before the uninstall below needs the file.
+          $admExe = Join-Path $dir 'myxterm-admin-shell.exe'
+          $ap = Start-Process -FilePath $admExe -ArgumentList 'cmd' -WorkingDirectory $env:SystemRoot -PassThru
+          Start-Sleep -Seconds 5
+          $title = ''
+          foreach ($i in 0..10) {
+            $ap.Refresh()
+            if ($ap.HasExited) { throw ('the administrator shell exited (exit code 0x{0:X8})' -f $ap.ExitCode) }
+            $title = $ap.MainWindowTitle
+            if ($title) { break }
+            Start-Sleep -Seconds 1
+          }
+          Write-Output "administrator shell alive after 5 s; window: '$title'"
+          if ($title -like 'Administrator: ADMIN*') {
+            Write-Output 'it opened its own window (this runner is elevated and the install folder passed the check)'
+          } elseif ($title -eq 'MyXterm administrator shell') {
+            Write-Output 'it shows its refusal message (this runner is not elevated, or a check refused); the imports loaded'
+          } else {
+            & taskkill.exe /T /F /PID $ap.Id | Out-Null
+            throw "unexpected administrator shell window title '$title'"
+          }
+          & taskkill.exe /T /F /PID $ap.Id | Out-Null
+          if (-not $ap.WaitForExit(10000)) { throw 'the administrator shell did not end' }
 
           # 3. A downgrade is refused with the message, and leaves the new version installed.
           $c = Msi @('/i', "`"$old`"") 'downgrade.log'

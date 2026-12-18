@@ -13,7 +13,7 @@
 //! app's ADMIN band pattern, so it is told by shape and text, not colour), and a strip with the ADMIN plate, the shell
 //! and the account it runs as. None of it can be hidden.
 
-use crate::paste::{Check, confirm_text};
+use crate::paste::{Check, confirm_text, more_text, preview};
 use gpui::{
     App, Bounds, ClipboardItem, Context, ElementInputHandler, EntityInputHandler, FocusHandle,
     FontStyle, FontWeight, Hsla, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
@@ -517,7 +517,11 @@ impl Render for AdminView {
         } else {
             self.labels.strip.clone()
         };
-        let pending = self.pending_paste.as_deref().map(confirm_text);
+        // Review M3: the bar shows the text itself (escaped, capped), not only a count.
+        let pending = self
+            .pending_paste
+            .as_deref()
+            .map(|t| (confirm_text(t), preview(t)));
 
         let plate = div()
             .flex_none()
@@ -545,7 +549,24 @@ impl Render for AdminView {
                     .whitespace_nowrap()
                     .child(strip),
             );
-        let paste_bar = pending.map(|text| {
+        let mono = self.font.clone();
+        let paste_bar = pending.map(|(text, shown)| {
+            let more = more_text(shown.more);
+            let body = div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(px(2.0))
+                .child(div().child(text))
+                .children(shown.lines.into_iter().map(|line| {
+                    div()
+                        .font(mono.clone())
+                        .whitespace_nowrap()
+                        .overflow_hidden()
+                        .child(line)
+                }))
+                .children(more.map(|m| div().child(m)));
             div()
                 .flex_none()
                 .px(px(8.0))
@@ -558,7 +579,7 @@ impl Render for AdminView {
                 .text_size(px(12.0))
                 .border_t_1()
                 .border_color(chrome.strong)
-                .child(div().flex_1().child(text))
+                .child(body)
                 .child(
                     div()
                         .id("paste-yes")

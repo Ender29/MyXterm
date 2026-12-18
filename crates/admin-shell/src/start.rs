@@ -8,7 +8,7 @@
 use myxterm_elevation::Token;
 use myxterm_elevation::folder::Refusal;
 use myxterm_elevation::shells::{AdminShell, Args};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The product name in titles and messages.
 pub const PRODUCT: &str = "MyXterm administrator shell"; // the program's own name (English in 0.1.4)
@@ -20,12 +20,12 @@ pub const TAG: &str = "ADMIN";
 pub struct Facts {
     pub args: Args,
     pub token: Token,
-    /// The check on the program's own path.
-    pub own_folder: Result<(), Refusal>,
+    /// The check on the program's own path (the resolved path on success).
+    pub own_folder: Result<PathBuf, Refusal>,
     /// The shell's path, once the argument named one (`Ok(None)`: not installed).
     pub shell_path: Option<std::io::Result<Option<PathBuf>>>,
-    /// The check on the shell's path.
-    pub shell_folder: Option<Result<(), Refusal>>,
+    /// The check on the shell's path: the resolved path, the one that is started (review M1).
+    pub shell_folder: Option<Result<PathBuf, Refusal>>,
 }
 
 /// Why the program stops.
@@ -43,6 +43,8 @@ pub enum Stop {
     ShellUnknown(AdminShell, String),
     /// The shell's folder can be changed by non-administrators.
     ShellFolder(AdminShell, String),
+    /// The shell's path can't be written as a command line (not Unicode, or a character Windows paths don't have).
+    ShellPath(AdminShell, String),
 }
 
 impl Stop {
@@ -64,6 +66,10 @@ impl Stop {
                 "The folder of {} can be changed by users who are not administrators, so it is not started as administrator. ({why})",
                 s.name()
             ),
+            Stop::ShellPath(s, why) => format!(
+                "The path of {} can't be passed to Windows safely, so it is not started. ({why})",
+                s.name()
+            ),
         }
     }
 }
@@ -72,7 +78,27 @@ impl Stop {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Plan {
     pub shell: AdminShell,
+    /// The resolved path that passed the folder check.
     pub program: PathBuf,
+    /// `program` as the first part of the command line: in double quotes ([`quoted_program`]).
+    pub command: String,
+}
+
+/// The program part of the shell's command line, in double quotes (review M2). The PTY layer starts the shell with
+/// `CreateProcessW` and no application name, so an unquoted `C:\Program Files\…\pwsh.exe` would make Windows try
+/// `C:\Program.exe` first. Refused: a path that is not Unicode (never changed by a lossy conversion), and one with
+/// a double quote or a control character (no Windows path has them; they would end or break the quoting).
+pub fn quoted_program(program: &Path) -> Result<String, String> {
+    let text = program
+        .to_str()
+        .ok_or_else(|| "the path is not valid Unicode".to_string())?;
+    if text.is_empty() {
+        return Err("the path is empty".into());
+    }
+    if text.chars().any(|c| c == '"' || c.is_control()) {
+        return Err("the path has a quote or a control character".into());
+    }
+    Ok(format!("\"{text}\""))
 }
 
 /// The decision. Only `Token::Elevated` passes: an unreadable token is not proof of elevation here (the opposite
@@ -86,17 +112,23 @@ pub fn decide(f: Facts) -> Result<Plan, Stop> {
         return Err(Stop::NotElevated);
     }
     f.own_folder.map_err(|r| Stop::OwnFolder(r.to_string()))?;
-    let program = match f.shell_path {
-        Some(Ok(Some(p))) => p,
+    match f.shell_path {
+        Some(Ok(Some(_))) => {}
         Some(Ok(None)) | None => return Err(Stop::NoShell(shell)),
         Some(Err(e)) => return Err(Stop::ShellUnknown(shell, e.to_string())),
-    };
-    match f.shell_folder {
-        Some(Ok(())) => {}
+    }
+    // The resolved path that passed is the one started (review M1), never the path that was looked up.
+    let program = match f.shell_folder {
+        Some(Ok(real)) => real,
         Some(Err(r)) => return Err(Stop::ShellFolder(shell, r.to_string())),
         None => return Err(Stop::ShellFolder(shell, "not checked".into())),
-    }
-    Ok(Plan { shell, program })
+    };
+    let command = quoted_program(&program).map_err(|why| Stop::ShellPath(shell, why))?;
+    Ok(Plan {
+        shell,
+        program,
+        command,
+    })
 }
 
 /// The window title: the Windows "Administrator:" convention, the ADMIN tag, the shell and the account. The shell's
@@ -135,9 +167,11 @@ mod tests {
         Facts {
             args: Args::Shell(AdminShell::Cmd),
             token: Token::Elevated,
-            own_folder: Ok(()),
+            own_folder: Ok(PathBuf::from(
+                r"C:\Program Files\MyXterm\myxterm-admin-shell.exe",
+            )),
             shell_path: Some(Ok(Some(PathBuf::from(r"C:\Windows\System32\cmd.exe")))),
-            shell_folder: Some(Ok(())),
+            shell_folder: Some(Ok(PathBuf::from(r"C:\Windows\System32\cmd.exe"))),
         }
     }
 
@@ -148,8 +182,67 @@ mod tests {
             Ok(Plan {
                 shell: AdminShell::Cmd,
                 program: PathBuf::from(r"C:\Windows\System32\cmd.exe"),
+                command: r#""C:\Windows\System32\cmd.exe""#.into(),
             })
         );
+    }
+
+    /// Review M1: the shell started is the resolved path the folder check returned, not the looked-up one.
+    #[test]
+    fn the_checked_path_is_the_one_started() {
+        let real = PathBuf::from(r"C:\Program Files\PowerShell\7\pwsh.exe");
+        let plan = decide(Facts {
+            args: Args::Shell(AdminShell::Pwsh),
+            shell_path: Some(Ok(Some(PathBuf::from(
+                r"C:\PROGRA~1\PowerShell\7\pwsh.exe",
+            )))),
+            shell_folder: Some(Ok(real.clone())),
+            ..ok()
+        })
+        .expect("plan");
+        assert_eq!(plan.program, real);
+    }
+
+    /// Review M2: the program is quoted, so `C:\Program.exe` is never tried; a non-Unicode path or a quote refuses.
+    #[test]
+    fn the_shell_program_is_quoted() {
+        assert_eq!(
+            quoted_program(Path::new(r"C:\Program Files\PowerShell\7\pwsh.exe")),
+            Ok(r#""C:\Program Files\PowerShell\7\pwsh.exe""#.to_string())
+        );
+        assert_eq!(
+            quoted_program(Path::new(r"C:\Windows\System32\cmd.exe")),
+            Ok(r#""C:\Windows\System32\cmd.exe""#.to_string())
+        );
+        for bad in ["", "C:\\a\"b.exe", "C:\\a\nb.exe"] {
+            assert!(quoted_program(Path::new(bad)).is_err(), "{bad:?}");
+        }
+        assert!(matches!(
+            decide(Facts {
+                shell_folder: Some(Ok(PathBuf::from("C:\\x\"y.exe"))),
+                ..ok()
+            }),
+            Err(Stop::ShellPath(..))
+        ));
+    }
+
+    /// Review M2: a path that isn't valid Unicode is refused, never converted lossily.
+    #[cfg(windows)]
+    #[test]
+    fn a_non_unicode_path_is_refused() {
+        use std::ffi::OsString;
+        use std::os::windows::ffi::OsStringExt;
+        let lone_surrogate =
+            OsString::from_wide(&[0x43, 0x3a, 0x5c, 0xd800, 0x2e, 0x65, 0x78, 0x65]);
+        assert!(quoted_program(Path::new(&lone_surrogate)).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_non_unicode_path_is_refused() {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt;
+        assert!(quoted_program(Path::new(OsStr::from_bytes(b"C:\\\xff.exe"))).is_err());
     }
 
     /// Argument rejection: anything but one known id stops before anything else is looked at.

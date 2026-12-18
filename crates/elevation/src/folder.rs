@@ -64,8 +64,10 @@ pub const PROGRAM_FORBIDDEN: u32 = rights::WRITE_DATA_OR_ADD_FILE
     | rights::GENERIC_WRITE;
 /// What an untrusted principal must not hold on the program's own folder.
 pub const FOLDER_FORBIDDEN: u32 = PROGRAM_FORBIDDEN | rights::DELETE_CHILD;
-/// What an untrusted principal must not hold on a folder above the program's folder.
-pub const ABOVE_FORBIDDEN: u32 = rights::DELETE
+/// What an untrusted principal must not hold on a folder above the program's folder. Adding a folder is allowed (a
+/// default `C:\` grants that); adding a file is not, so no `C:\Program.exe` can appear beside the chain (review S3).
+pub const ABOVE_FORBIDDEN: u32 = rights::WRITE_DATA_OR_ADD_FILE
+    | rights::DELETE
     | rights::DELETE_CHILD
     | rights::WRITE_DAC
     | rights::WRITE_OWNER
@@ -279,21 +281,39 @@ fn is_drive_absolute(s: &str) -> bool {
     b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')
 }
 
-/// Checks `program` (an absolute path to an executable): its own path and, when it differs, the path with every
-/// junction and link resolved. Windows reads the descriptors; elsewhere [`Refusal::NotWindows`].
-pub fn check_program(program: &Path) -> Result<(), Refusal> {
+/// The path to start once `program` passed: the canonical path (every junction, link and `subst` drive resolved), as
+/// a plain drive path. A canonical path that is not on a local drive (`\\?\UNC\…`) is refused. Pure.
+///
+/// Review M1: the path that was checked is the path that is started. A junction the user owns can be pointed
+/// elsewhere after the check; the resolved path can't, since every folder on it passed the check.
+pub fn start_path(program: &Path, canonical: &Path) -> Result<PathBuf, Refusal> {
+    let Some(text) = canonical.to_str() else {
+        return Err(Refusal::NotLocal(program.to_path_buf()));
+    };
+    let plain = strip_verbatim(text);
+    if !is_drive_absolute(plain) {
+        return Err(Refusal::NotLocal(program.to_path_buf()));
+    }
+    Ok(PathBuf::from(plain))
+}
+
+/// Checks `program` (an absolute path to an executable): its own path and the path with every junction and link
+/// resolved. Returns the resolved path, the one to start ([`start_path`]). Windows reads the descriptors; elsewhere
+/// [`Refusal::NotWindows`].
+pub fn check_program(program: &Path) -> Result<PathBuf, Refusal> {
     if !cfg!(windows) {
         return Err(Refusal::NotWindows);
     }
-    check_chain(program)?;
-    let real = std::fs::canonicalize(program).map_err(|e| Refusal::Unreadable {
+    let canonical = std::fs::canonicalize(program).map_err(|e| Refusal::Unreadable {
         path: program.to_path_buf(),
         error: e.to_string(),
     })?;
+    let real = start_path(program, &canonical)?;
+    check_chain(program)?;
     if real != program {
         check_chain(&real)?;
     }
-    Ok(())
+    Ok(real)
 }
 
 fn check_chain(program: &Path) -> Result<(), Refusal> {
@@ -696,16 +716,19 @@ mod tests {
         assert!(matches!(judge(&c), Err(Refusal::Writable { .. })));
     }
 
-    /// Above the folder, creating a sibling is fine (C:\ allows it), but renaming or deleting the chain is not.
+    /// Above the folder, creating a sub-folder is fine (C:\ allows it), but adding a file (a `C:\Program.exe`),
+    /// renaming or deleting the chain is not.
     #[test]
-    fn folders_above_may_allow_new_siblings_but_not_renames() {
+    fn folders_above_may_allow_new_folders_but_not_files_or_renames() {
         let mut c = installed();
-        c[2].2.dacl.as_mut().expect("dacl").push(allow(
-            AUTH_USERS,
-            rights::APPEND_DATA_OR_ADD_SUBDIRECTORY | rights::WRITE_DATA_OR_ADD_FILE,
-        ));
-        assert_eq!(judge(&c), Ok(()), "new entries beside the chain");
+        c[2].2
+            .dacl
+            .as_mut()
+            .expect("dacl")
+            .push(allow(AUTH_USERS, rights::APPEND_DATA_OR_ADD_SUBDIRECTORY));
+        assert_eq!(judge(&c), Ok(()), "new folders beside the chain");
         for mask in [
+            rights::WRITE_DATA_OR_ADD_FILE,
             rights::DELETE,
             rights::DELETE_CHILD,
             rights::WRITE_DAC,
@@ -770,6 +793,38 @@ mod tests {
         assert_eq!(judge(&c), Ok(()));
     }
 
+    /// Review M1: a program reached through a junction (or a `subst` drive) is started at its resolved path, never
+    /// at the junction path that was handed in.
+    #[test]
+    fn a_junction_path_starts_the_resolved_target() {
+        let via = Path::new(r"C:\Foo\MyXterm\myxterm-admin-shell.exe");
+        let real = Path::new(r"\\?\C:\Program Files\MyXterm\myxterm-admin-shell.exe");
+        assert_eq!(
+            start_path(via, real),
+            Ok(PathBuf::from(
+                r"C:\Program Files\MyXterm\myxterm-admin-shell.exe"
+            ))
+        );
+        let subst = Path::new(r"X:\myxterm-admin-shell.exe");
+        assert_eq!(
+            start_path(subst, real),
+            Ok(PathBuf::from(
+                r"C:\Program Files\MyXterm\myxterm-admin-shell.exe"
+            ))
+        );
+        // A junction to a share, or anything that doesn't resolve to a local drive path: refused.
+        for bad in [
+            r"\\?\UNC\server\share\myxterm-admin-shell.exe",
+            r"\\server\share\myxterm-admin-shell.exe",
+            r"relative\myxterm-admin-shell.exe",
+        ] {
+            assert!(
+                matches!(start_path(via, Path::new(bad)), Err(Refusal::NotLocal(_))),
+                "{bad}"
+            );
+        }
+    }
+
     #[cfg(not(windows))]
     #[test]
     fn nothing_is_offered_off_windows() {
@@ -786,8 +841,43 @@ mod tests {
     fn real_permissions_pass_system32_and_refuse_a_build_folder() {
         let sys = crate::shells::system_dir().expect("System32");
         let cmd = sys.join("cmd.exe");
-        assert_eq!(check_program(&cmd), Ok(()), "{}", cmd.display());
+        let got = check_program(&cmd).expect("System32 cmd.exe passes");
+        assert!(
+            got.as_os_str().eq_ignore_ascii_case(cmd.as_os_str()),
+            "{}",
+            got.display()
+        );
         let me = std::env::current_exe().expect("own path");
         assert!(check_program(&me).is_err(), "{}", me.display());
+    }
+
+    /// Windows CI, review M1 / section 5.2 item 6: a junction in the temp folder pointing at System32. The temp
+    /// folder belongs to the runner's user, so the junction path is refused; if it ever passed, the path to start
+    /// would still be System32's own, never the junction's.
+    #[cfg(windows)]
+    #[test]
+    fn a_real_junction_is_refused_or_resolved() {
+        let sys = crate::shells::system_dir().expect("System32");
+        let dir = std::env::temp_dir().join(format!("myxterm-junction-{}", std::process::id()));
+        let _ = std::fs::remove_dir(&dir);
+        let made = std::process::Command::new(sys.join("cmd.exe"))
+            .args(["/D", "/C", "mklink", "/J"])
+            .arg(&dir)
+            .arg(&sys)
+            .output()
+            .expect("run mklink");
+        assert!(made.status.success(), "mklink /J: {made:?}");
+        let via = dir.join("cmd.exe");
+        let got = check_program(&via);
+        let _ = std::fs::remove_dir(&dir);
+        match got {
+            Err(_) => {}
+            Ok(p) => assert!(
+                p.as_os_str()
+                    .eq_ignore_ascii_case(sys.join("cmd.exe").as_os_str()),
+                "{}",
+                p.display()
+            ),
+        }
     }
 }

@@ -71,7 +71,7 @@ pub fn missing_text() -> &'static str {
 pub fn offer(
     windows: bool,
     kind: &InstallKind,
-    helper: Option<&Result<(), Refusal>>,
+    helper: Option<&Result<PathBuf, Refusal>>,
 ) -> Option<Offer> {
     if !windows {
         return None;
@@ -84,7 +84,7 @@ pub fn offer(
         _ => match helper {
             None => Offer::Explain(missing_text()),
             Some(Err(_)) => Offer::Explain(writable_text()),
-            Some(Ok(())) => Offer::Ready,
+            Some(Ok(_)) => Offer::Ready,
         },
     })
 }
@@ -227,15 +227,20 @@ fn run(wanted: AdminShell, owner: isize) -> Outcome {
     let Some(program) = program_path().filter(|p| p.is_file()) else {
         return Outcome::Refused(missing_text());
     };
-    if let Err(why) = myxterm_elevation::folder::check_program(&program) {
-        eprintln!("myxterm: administrator shell refused: {why}"); // l10n: not-ui log text
-        return Outcome::Refused(writable_text());
-    }
+    // Review M1: the path that passed is the path started: the resolved one, never a junction that could be
+    // pointed elsewhere between the check and the prompt.
+    let checked = match myxterm_elevation::folder::check_program(&program) {
+        Ok(real) => real,
+        Err(why) => {
+            eprintln!("myxterm: administrator shell refused: {why}"); // l10n: not-ui log text
+            return Outcome::Refused(writable_text());
+        }
+    };
     let shell = effective_shell(wanted, |s| {
         myxterm_elevation::shells::locate(s).is_ok_and(|p| p.is_some())
     });
     Outcome::from_launch(
-        myxterm_elevation::launch::run_as_admin(&program, shell.id(), owner),
+        myxterm_elevation::launch::run_as_admin(&checked, shell.id(), owner),
         shell,
     )
 }
@@ -246,8 +251,10 @@ mod tests {
     use crate::tab_menu::Action;
     use std::path::{Path, PathBuf};
 
-    fn ok() -> Result<(), Refusal> {
-        Ok(())
+    fn ok() -> Result<PathBuf, Refusal> {
+        Ok(PathBuf::from(
+            r"C:\Program Files\MyXterm\myxterm-admin-shell.exe",
+        ))
     }
 
     /// Install-kind gating: MSI (and any install whose folder passes) is offered; portable, zip and Scoop explain;
@@ -256,7 +263,7 @@ mod tests {
     #[test]
     fn the_offer_follows_the_install() {
         let pass = ok();
-        let fail: Result<(), Refusal> = Err(Refusal::Writable {
+        let fail: Result<PathBuf, Refusal> = Err(Refusal::Writable {
             path: PathBuf::from(r"C:\x"),
             sid: "S-1-5-32-545".into(),
             mask: 2,
@@ -371,6 +378,25 @@ mod tests {
                 if text.contains("admin_launch::launch(") {
                     callers.push(name.clone());
                 }
+                // Review S9: no other way to name it. Outside this file, `admin_launch::launch` only appears as a
+                // direct call: a `use` of it (plain, in a list, renamed, through a glob) or a function pointer to it
+                // fails, so the one spelled call site above is the only way in.
+                if name != "admin_launch.rs" && text.contains("admin_launch") {
+                    let flat: String = text.split_whitespace().collect();
+                    let path = "admin_launch::launch";
+                    for (at, _) in flat.match_indices(path) {
+                        let next = flat[at + path.len()..].chars().next();
+                        let call_or_longer =
+                            next.is_some_and(|c| c == '(' || c == '_' || c.is_alphanumeric());
+                        assert!(call_or_longer, "{name}: `{path}` named but not called");
+                    }
+                    for bad in ["admin_launch::*", "admin_launch::{"] {
+                        assert!(
+                            !flat.contains(bad),
+                            "{name}: `{bad}` imports from admin_launch"
+                        );
+                    }
+                }
                 if text.contains("run_as_admin(") {
                     runas.push(name);
                 }
@@ -385,10 +411,12 @@ mod tests {
         let me = src("admin_launch.rs").expect("admin_launch.rs");
         let code = me.split("#[cfg(test)]\nmod tests").next().expect("code");
         assert_eq!(
-            code.matches("run_as_admin(&program").count(),
+            code.matches("run_as_admin(").count(),
             1,
             "asked once per gesture"
         );
+        // Review M1: what is started is what the folder check returned.
+        assert_eq!(code.matches("run_as_admin(&checked,").count(), 1);
         for banned in ["loop {", "while ", "retry"] {
             assert!(!code.contains(banned), "{banned}");
         }

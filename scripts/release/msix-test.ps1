@@ -132,6 +132,7 @@ try {
     if (-not (Test-Path (Join-Path $dir $f))) { Fail "missing $f in $dir" }
   }
   if (Test-Path (Join-Path $dir 'MyXterm.portable')) { Fail 'the package carries the portable marker' }
+  if (Test-Path (Join-Path $dir 'myxterm-admin-shell.exe')) { Fail 'the package carries the administrator shell (MSI only)' }
 
   Step 'app execution alias: --version'
   $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\myxterm.exe'

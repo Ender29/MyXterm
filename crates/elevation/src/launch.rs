@@ -162,6 +162,10 @@ mod imp {
         }
         let verb = wide("runas");
         let params = wide(arg);
+        // Review S1: the elevated program starts in System32, not in whatever folder MyXterm was started from.
+        let directory: Option<Vec<u16>> = crate::shells::system_dir()
+            .ok()
+            .map(|d| d.as_os_str().encode_wide().chain(Some(0)).collect());
         let mut info = ShellExecuteInfo {
             cb_size: std::mem::size_of::<ShellExecuteInfo>() as u32,
             f_mask: SEE_MASK_NOASYNC,
@@ -169,7 +173,7 @@ mod imp {
             verb: verb.as_ptr(),
             file: file.as_ptr(),
             parameters: params.as_ptr(),
-            directory: std::ptr::null(),
+            directory: directory.as_ref().map_or(std::ptr::null(), |d| d.as_ptr()),
             show: SW_SHOWNORMAL,
             inst_app: 0,
             id_list: std::ptr::null_mut(),

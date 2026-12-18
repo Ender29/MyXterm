@@ -18,9 +18,15 @@ Users want a local `cmd` / PowerShell with administrator rights without elevatin
   ACLs, PID checks and nonces don't touch that path. Windows Terminal refuses to mix elevated and non-elevated tabs
   for this reason. sudo for Windows defaults to a new window and documents inline mode as the weaker option.
 - **What B's elevated program contains:** terminal view + ConPTY only. No saved sessions, vault, SSH, RDP, tunnels,
-  updater, importers, plugins or network code is linked in. Nothing is read from the user profile that could load code
-  or write a file (no session store, no custom shell paths, no user fonts or themes, no logs). Shells come from a
-  fixed list that the elevated program resolves itself.
+  updater, importers, plugins or network code is linked in. MyXterm's own profile data is never read: no session
+  store, custom shell paths, settings, themes or logs. Shells come from a fixed list that the elevated program
+  resolves itself.
+- **What it does not protect against (amendment 3):**
+  - In admin-approval mode the window is **as strong as Windows' own "Run as administrator", not stronger**. The
+    shell is the user's shell. PowerShell loads PSReadLine at start, and other modules on use, from the user's own
+    module folder, which any program of the user can write; `-NoProfile` does not change that.
+  - **Any program of the user can start `myxterm-admin-shell.exe` and cause a consent prompt for it.** MyXterm only
+    asks after a menu click, but a prompt alone does not prove that MyXterm asked.
 - **When a consent prompt appears:** only on a direct user gesture ("Open as administrator" in a local session's menu or the
   New-tab menu). Never on restore, presets, paste-to-connect, Run on N or command-line arguments, and never retried
   automatically. `ShellExecuteExW` with verb `runas` runs off the UI thread, and a refusal is reported calmly.
@@ -105,11 +111,14 @@ Step 3 ships in 0.1.4. These points record how it was built and what it does not
   SSH, RDP, VNC, tunnels, updater, file transfer, profile paths, translations or any network crate. GPUI brings Zed's
   `http_client`, `http` and `url`: these are interface types with no transport, and they are allowed. Linux builds
   only a stub, so GPUI's Linux D-Bus stack is not part of it.
-- **No profile code.** PowerShell starts with `-NoLogo -NoProfile`. Command Prompt starts with `/D`. Any
+- **No profile scripts.** PowerShell starts with `-NoLogo -NoProfile`. Command Prompt starts with `/D`. Any
   medium-integrity process can write `$PROFILE` and the `HKCU` AutoRun value. The user can still run `. $PROFILE`.
+  This does not stop PowerShell from loading PSReadLine and other modules from the user's module folder (see the
+  Decision and amendment 3).
 - **Shipping.** Only the MSI carries the program, in `Program Files\MyXterm`. The portable zip never carries it, and
-  neither does the MSIX, which is made from that zip. The release workflow checks both. The program is signed in
-  `sign-windows` together with the other programs.
+  neither does the MSIX, which is made from that zip. The release workflow checks both. **The program is not signed
+  in 0.1.4**: no code-signing certificate exists, so the consent prompt says "Unknown publisher". `sign-windows` will
+  sign it with the other programs once a certificate exists.
 - **Offer.** The launcher offers it only when the program beside `myxterm.exe` passes the folder check.
   - Portable, zip and Scoop installs (Scoop global installs included) show an explanation instead.
   - The Microsoft Store package says "not yet".
@@ -121,5 +130,56 @@ Step 3 ships in 0.1.4. These points record how it was built and what it does not
     user profile.
   - Fallback glyphs come from Windows' system font collection, which includes fonts installed for the user only. The
     fix is a collection of `System32\Fonts` only.
-  - PowerShell can still auto-load a module from the user's module folder when a command of that name is typed.
+  - PowerShell loads PSReadLine at start, and other modules on use, from the user's module folder.
   - The Win32 behaviours of Plan step 1 and the lab tests T14–T17 have not been run yet.
+
+## Amendment 3 (2026-12-18): implementation review
+
+An independent review of the step-3 code found gaps between this ADR and the code. Fixed in 0.1.4:
+
+- **The checked path is the started path (M1).** `folder::check_program` returns the resolved path (junctions, links
+  and `subst` drives resolved, `\\?\` removed; a share is refused). The launcher starts that path. The elevated
+  program starts the shell at the resolved path that passed.
+- **The shell's program is quoted (M2).** The PTY layer passes the program to `CreateProcessW` as the start of the
+  command line with no application name, so it goes in double quotes (`C:\Program.exe` is never tried). A path that
+  is not valid Unicode is refused, never converted.
+- **The paste bar shows the text (M3).** The first 3 lines, at most 80 characters each, with breaks, tabs, controls
+  and hidden characters written out (`<CR><LF>`, `<TAB>`, `<ESC>`, `<U+200B>`), then "+N more lines".
+- **A clean environment (M4).** The elevated program first replaces its inherited environment with one it builds:
+  - system values it reads itself;
+  - the machine environment from `HKLM`, `REG_EXPAND_SZ` expanded against that;
+  - the account's identity values from the token and the known folders.
+
+  Dropped from every source: `COR_*`, `CORECLR_*`, `COMPlus_*`, `DOTNET_*`, `__PSLockdownPolicy`,
+  `PSExecutionPolicyPreference`. `PATH` and `PSModulePath` keep no folder under the user's profile. Nothing the
+  launcher or `HKCU\Environment` set reaches the shell.
+- **The documents (M5).** The Decision now says what the window does not protect against, and amendment 2 says the
+  program is unsigned in 0.1.4.
+- **CI (M7).**
+  - The release build reads `DependentLoadFlags` from the program's load configuration and fails unless it is
+    `0x800`.
+  - The MSI test starts the installed program and requires it to be alive after 5 s with either its own window or
+    its refusal message box, then ends it.
+- **Smaller fixes:**
+  - System32 is the elevated program's working folder and the launch directory (S1).
+  - Folders above the program's folder may not allow adding files (S3).
+  - The T9 test has its marker (S4).
+  - The Store package is checked not to carry the program (S7).
+  - The gesture source scan also refuses imports of the launch function (S9).
+
+**T7 (snippets into an ADMIN pane go through preview):** MyXterm has no snippets yet. The test comes with that
+feature.
+
+**Follow-ups, not in 0.1.4:**
+- **S2:** build `myxterm-admin-shell` in its own `cargo build` invocation, so the shipped features are the ones
+  `tests/deps.rs` checks.
+- **S5:** when the folder check refuses an MSI install, show the path and the principal in the greyed row or a
+  details line, not only on stderr.
+- **S6:** fallback glyphs from a `System32\Fonts`-only collection.
+- **S8:** closing the window while a program other than the shell runs asks first.
+- **S10:** after lab check L3, keep the user's module folder out of PowerShell's search if a verified way exists.
+  Otherwise consider Command Prompt for "New terminal as administrator" when the default shell is not
+  PowerShell-specific.
+
+**Release gate:** M6 (lab checks L1–L5, L7, L9, L10 and T14–T17 on Windows 10 and 11) is the owner's and the lab's.
+Until it passes, the release notes say "not verified on Windows" for this feature by name.
