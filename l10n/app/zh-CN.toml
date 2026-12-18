@@ -2604,7 +2604,7 @@ draft = "machine"
 
 [msg.2e8eb6a31601095d]
 src = "Saved on this computer in settings.toml. No account, nothing synced."
-tgt = "保存在此计算机的 settings.toml 中。无需账号，不同步任何内容。"
+tgt = "保存在此计算机的 settings.toml 中。无需账户，不同步任何内容。"
 draft = "machine"
 
 [msg.2e91697be30e3ff6]
@@ -5735,7 +5735,7 @@ draft = "machine"
 
 [msg.66904848dc2919a4]
 src = "exit {code}"
-tgt = "退出码 {code}"
+tgt = "退出代码 {code}"
 draft = "machine"
 
 [msg.66b3c5a46e337761]
@@ -10465,7 +10465,7 @@ draft = "machine"
 [msg.c031fd6fd5b38138]
 ctx = "strip plate"
 src = "Bell"
-tgt = "提示音"
+tgt = "响铃"
 draft = "machine"
 
 [msg.c043f0270f1f411e]
@@ -14044,7 +14044,7 @@ draft = "machine"
 
 [msg.fc8f3fe21f17c3c1]
 src = "Free and open source forever. No accounts. No telemetry."
-tgt = "永久免费开源。无需账号。无遥测。"
+tgt = "永久免费开源。无需账户。无遥测。"
 draft = "machine"
 
 [msg.fc9310599ccd6561]
