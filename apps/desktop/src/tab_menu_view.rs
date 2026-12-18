@@ -8,6 +8,7 @@
 
 use super::*;
 use crate::tab_menu::{self, Action, Facts, Row, TabKind};
+use myxterm_l10n::tr;
 
 /// Runs `ssh … -O exit` off the UI thread and reaps it (bounded: ssh answers from the local socket).
 fn end_control_master(args: Vec<String>) {
@@ -79,7 +80,7 @@ impl Workspace {
         }
         let reopened = matches!(
             self.menu.as_ref().map(|m| &m.target),
-            Some(MenuTarget::Tab(_) | MenuTarget::Strip)
+            Some(MenuTarget::Tab(_) | MenuTarget::Strip | MenuTarget::Plus(_))
         );
         if !reopened {
             self.menu_return = window.focused(cx).filter(|h| *h != self.menu_focus);
@@ -135,6 +136,92 @@ impl Workspace {
         self.open_tab_menu(target, at, true, window, cx);
     }
 
+    /// A saved session (not an imported, unsaved or detached one) by id.
+    pub(super) fn stored_session(&self, id: &str) -> Option<&myxterm_sessions::Entry> {
+        self.entry_by_id(id)
+            .filter(|e| e.origin == myxterm_sessions::Origin::Saved)
+    }
+
+    /// The saved sessions the "+" menu offers (issue #356): the recent ones that are still saved, newest first.
+    pub(super) fn plus_sessions(&self) -> Vec<String> {
+        self.recent
+            .iter()
+            .filter(|id| self.stored_session(id).is_some())
+            .take(tab_menu::PLUS_RECENT_MAX)
+            .cloned()
+            .collect()
+    }
+
+    /// The "+" menu at `at` (a right click on "+", or its arrow). `keyboard`: opened from the keyboard.
+    pub(super) fn open_plus_menu(
+        &mut self,
+        at: gpui::Point<gpui::Pixels>,
+        keyboard: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let ids = self.plus_sessions();
+        self.open_tab_menu(MenuTarget::Plus(ids), at, keyboard, window, cx);
+    }
+
+    /// A click on "+" (issue #356): what Settings → "New tab button" says. A saved session that is gone opens the
+    /// host picker with a note, never something else in its place.
+    pub(super) fn plus_click(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::app_settings::PlusOpens;
+        match self.plus_opens {
+            PlusOpens::Local => self.open_local(window, cx),
+            PlusOpens::NewSession => self.open_editor(None, Vec::new(), window, cx),
+            PlusOpens::Connect => self.open_palette_with(connect_placeholder(), "", window, cx),
+            PlusOpens::Saved => {
+                let entry = self
+                    .plus_session
+                    .as_deref()
+                    .and_then(|id| self.stored_session(id))
+                    .cloned();
+                match entry {
+                    Some(e) => self.open_entry(&e, false, window, cx),
+                    None => {
+                        self.info = Some(match self.plus_session {
+                            Some(_) => tr!("The saved session for \u{201c}+\u{201d} no longer exists: pick a host, or choose another in Settings"),
+                            None => tr!("No saved session is chosen for \u{201c}+\u{201d} yet (Settings \u{2192} New tab button): pick a host"),
+                        }.into());
+                        self.open_palette_with(connect_placeholder(), "", window, cx);
+                    }
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// What "+" says it opens, and its shortcut when it has one.
+    pub(super) fn plus_tooltip(&self) -> (String, &'static [&'static str]) {
+        use crate::app_settings::PlusOpens;
+        match self.plus_opens {
+            PlusOpens::Local => (
+                tr!(ctx = "plus button tooltip", "New local terminal").into(),
+                crate::platform::keys(&["⌘", "T"], &["Ctrl", "Shift", "T"]), // l10n: not-ui key name
+            ),
+            PlusOpens::NewSession => (
+                tr!(ctx = "plus button tooltip", "New session…").into(),
+                crate::platform::keys(&["⌘", "N"], &["Ctrl", "Shift", "N"]), // l10n: not-ui key name
+            ),
+            PlusOpens::Connect => (tr!("Connect… (pick a host)").into(), &[]),
+            PlusOpens::Saved => (
+                match self
+                    .plus_session
+                    .as_deref()
+                    .and_then(|id| self.stored_session(id))
+                {
+                    Some(e) => tr!("Open {name}", name = e.name),
+                    None => {
+                        tr!("Connect… (no saved session chosen, or it no longer exists)").into()
+                    }
+                },
+                &[],
+            ),
+        }
+    }
+
     /// Closes the menu and gives the keyboard back to what had it (R1 M3).
     pub(super) fn dismiss_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
@@ -155,6 +242,13 @@ impl Workspace {
     pub(super) fn menu_rows(&self, target: &MenuTarget, cx: &App) -> Vec<Row> {
         match target {
             MenuTarget::Strip => tab_menu::strip_rows(self.closed_tabs()),
+            MenuTarget::Plus(ids) => {
+                let names: Vec<Option<String>> = ids
+                    .iter()
+                    .map(|id| self.stored_session(id).map(|e| e.name.clone()))
+                    .collect();
+                tab_menu::plus_rows(&names)
+            }
             MenuTarget::Tab(k) => self
                 .tab_facts(*k, cx)
                 .map(|f| tab_menu::section_rows(&f, self.menu_section))
@@ -185,7 +279,7 @@ impl Workspace {
             .filter(|e| e.origin == myxterm_sessions::Origin::Saved);
         let edit = match &saved {
             Some(_) => Ok(()),
-            None => Err("Not a saved session"),
+            None => Err(tr!("Not a saved session")),
         };
         let mut f = Facts {
             kind: TabKind::Tool,
@@ -205,6 +299,8 @@ impl Workspace {
             can_left: tab_menu::step_target(n, i, true, is_home).is_some(),
             can_right: tab_menu::step_target(n, i, false, is_home).is_some(),
             right: tab_menu::right_of(n, i, is_home).len(),
+            forwards: Vec::new(),
+            forwards_waiting: false,
         };
         match tab {
             Tab::Home => return None,
@@ -222,16 +318,19 @@ impl Workspace {
                         f.address = !matches!(id, Identity::Serial { .. });
                         f.duplicate = match id {
                             Identity::Serial { .. } => {
-                                Err("A serial port can only be open in one tab")
+                                Err(tr!("A serial port can only be open in one tab"))
                             }
                             Identity::Telnet { .. } if saved.is_none() => {
-                                Err("Save this Telnet session to duplicate it")
+                                Err(tr!("Save this Telnet session to duplicate it"))
                             }
                             _ => Ok(()),
                         };
                         if let Identity::Ssh(target) = id {
+                            // Issue #335: the session's forwards, as this pane sees them.
+                            (f.forwards, f.forwards_waiting) =
+                                self.forward_menu(&t.pane().view, t.pane().session.as_deref(), cx);
                             f.files = Some(if v.exited() {
-                                Err("The session has ended: reconnect first")
+                                Err(tr!("The session has ended: reconnect first"))
                             } else {
                                 Ok(())
                             });
@@ -265,7 +364,7 @@ impl Workspace {
                     {
                         Ok(())
                     }
-                    _ => Err("Not a saved session"),
+                    _ => Err(tr!("Not a saved session")),
                 };
             }
             _ => {}
@@ -298,19 +397,28 @@ impl Workspace {
         // The close section opens in place: the menu stays, the keyboard cursor goes to its first row.
         if matches!(
             action,
-            Action::CloseMore | Action::MoveMore | Action::CopyMore | Action::Back
+            Action::CloseMore
+                | Action::MoveMore
+                | Action::CopyMore
+                | Action::ForwardsMore
+                | Action::Back
         ) {
             self.menu_section = match action {
                 Action::CloseMore => tab_menu::Section::Close,
                 Action::MoveMore => tab_menu::Section::Move,
                 Action::CopyMore => tab_menu::Section::Copy,
+                Action::ForwardsMore => tab_menu::Section::Forwards,
                 _ => tab_menu::Section::Main,
             };
             self.menu_cursor = Some(usize::from(action != Action::Back));
             cx.notify();
             return;
         }
-        self.menu = None;
+        // The "+" menu's sessions, as captured when it opened (R1 M1: ids, not places in a list that may move).
+        let plus_ids = match self.menu.take().map(|m| m.target) {
+            Some(MenuTarget::Plus(ids)) => ids,
+            _ => Vec::new(),
+        };
         self.menu_cursor = None;
         self.menu_section = tab_menu::Section::Main;
         let i = match key {
@@ -354,7 +462,8 @@ impl Workspace {
             }
             (Action::OpenFiles, Some(_)) => {
                 if !self.dock_visible(cx) {
-                    let auto = self.files_auto;
+                    // #348: the session's own "Open Files automatically" decides where the panel goes.
+                    let auto = self.active_files_auto();
                     match self.tabs.get_mut(self.active) {
                         Some(Tab::Terminal(t)) if auto => t.pane_mut().dock = Some(true),
                         _ => self.files_open = true,
@@ -363,11 +472,21 @@ impl Workspace {
                 self.ensure_files(window, cx);
             }
             (Action::SplitRight, Some(_)) => self.split(Layout::Columns, window, cx),
+            (Action::ForwardInfo, Some(_)) => self.give_focus_back(window, cx),
+            (Action::AllowNetworkForwards, Some(i)) => {
+                self.give_focus_back(window, cx);
+                if let Some(Tab::Terminal(t)) = self.tabs.get(i)
+                    && let Some(id) = t.pane().session.clone()
+                {
+                    let view = t.pane().view.clone();
+                    self.allow_prod_forwards(&id, &view, cx);
+                }
+            }
             (Action::CopyAddress, Some(i)) => {
                 self.give_focus_back(window, cx);
                 if let Some(host) = self.tab_address(&self.tabs[i], cx) {
                     cx.write_to_clipboard(gpui::ClipboardItem::new_string(host.clone()));
-                    self.info = Some(format!("Copied {host}"));
+                    self.info = Some(tr!("Copied {host}", host = host));
                 }
             }
             (Action::CopySsh, Some(i)) => {
@@ -383,10 +502,11 @@ impl Workspace {
                     ) {
                         Ok(cmd) => {
                             cx.write_to_clipboard(gpui::ClipboardItem::new_string(cmd));
-                            self.info = Some(format!("Copied the ssh command for {}", target.host));
+                            self.info =
+                                Some(tr!("Copied the ssh command for {host}", host = target.host));
                         }
                         Err(why) => {
-                            self.banner = Some(format!("Can't copy the ssh command: {why}."))
+                            self.banner = Some(tr!("Can't copy the ssh command: {why}.", why = why))
                         }
                     }
                 }
@@ -431,11 +551,24 @@ impl Workspace {
             }
             (Action::Connect, _) => {
                 self.menu_return = None;
-                self.open_palette_with(CONNECT_PLACEHOLDER, "", window, cx);
+                self.open_palette_with(connect_placeholder(), "", window, cx);
             }
             (Action::ReopenClosed, _) => {
                 self.menu_return = None;
                 self.reopen_closed_tab(window, cx);
+            }
+            (Action::OpenSaved(n), _) => {
+                let entry = plus_ids
+                    .get(usize::from(n))
+                    .and_then(|id| self.stored_session(id))
+                    .cloned();
+                match entry {
+                    Some(e) => {
+                        self.menu_return = None;
+                        self.open_entry(&e, false, window, cx);
+                    }
+                    None => self.give_focus_back(window, cx),
+                }
             }
             _ => self.give_focus_back(window, cx),
         }
@@ -486,7 +619,10 @@ impl Workspace {
                 if let Some(r) = self.menu_cursor.and_then(|c| rows.get(c))
                     && matches!(
                         r.action,
-                        Action::CloseMore | Action::MoveMore | Action::CopyMore
+                        Action::CloseMore
+                            | Action::MoveMore
+                            | Action::CopyMore
+                            | Action::ForwardsMore
                     )
                 {
                     let a = r.action;
@@ -650,6 +786,7 @@ impl Workspace {
                         jump: None,
                     }),
                     env: r.environment(),
+                    admin: false,
                 }]
             }
             _ => self
@@ -854,7 +991,7 @@ impl Workspace {
             .cloned()
             .unwrap_or_else(|| self.tab_title(&self.tabs[i], cx));
         let input = cx.new(|cx| {
-            TextInput::new("Tab name", &current, cx)
+            TextInput::new(tr!("Tab name"), &current, cx)
                 .bare()
                 .first_line_paste()
                 .max_len(tab_menu::MAX_TITLE * 4)

@@ -6,6 +6,7 @@
 use super::*;
 use crate::session_tree::{self as st, Group, Index, Key, Row};
 use gpui::{ScrollStrategy, UniformListScrollHandle};
+use myxterm_l10n::{tr, trn};
 use myxterm_sessions::Op;
 use std::collections::HashSet;
 
@@ -96,6 +97,9 @@ pub(super) struct TreeState {
     pub cursor: Option<Key>,
     pub imported_gen: u64,
     pub confirm: Option<Confirm>,
+    /// The English title and lines of `confirm` when its words include a translation no native reader reviewed yet
+    /// (review M7); the sheet shows them under the draft. `None` in English and for a reviewed translation.
+    pub confirm_original: Option<(String, Vec<String>)>,
     pub confirm_focus: FocusHandle,
     /// The inline create / rename row.
     pub edit: Option<TreeEdit>,
@@ -141,6 +145,7 @@ impl TreeState {
             cursor: None,
             imported_gen: 0,
             confirm: None,
+            confirm_original: None,
             confirm_focus: cx.focus_handle(),
             edit: None,
             undo: Vec::new(),
@@ -208,7 +213,10 @@ impl Workspace {
             self.tree.index_of = Some(index_key);
         }
         let f = self.filter.trim().to_lowercase();
-        let local = f.is_empty() || "local terminal".contains(&f) || shell_name().contains(&f);
+        let local = f.is_empty()
+            || "local terminal".contains(&f) // l10n: not-ui search word (English always matches)
+            || tr!(ctx = "session tree search word", "local terminal").contains(&f)
+            || shell_name().contains(&f);
         let new_in = match self.tree.edit.as_ref().map(|e| &e.target) {
             Some(EditTarget::NewFolder(p)) => Some(p.clone()),
             _ => None,
@@ -240,7 +248,10 @@ impl Workspace {
         let agrees = match (&self.tree.cursor, self.selected.as_deref()) {
             (Some(Key::Folder(_)), None) => true,
             (Some(Key::Local), Some("local")) => true,
-            (Some(Key::Session(a) | Key::Favorite(a) | Key::SshConfig(a)), Some(b)) => a == b,
+            (
+                Some(Key::Session(a) | Key::Favorite(a) | Key::LocalSaved(a) | Key::SshConfig(a)),
+                Some(b),
+            ) => a == b,
             (None, None) => true,
             _ => false,
         };
@@ -263,7 +274,9 @@ impl Workspace {
     pub(super) fn set_cursor(&mut self, key: Option<Key>) {
         self.selected = match &key {
             Some(Key::Local) => Some("local".into()),
-            Some(Key::Session(id) | Key::Favorite(id) | Key::SshConfig(id)) => Some(id.clone()),
+            Some(
+                Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id) | Key::SshConfig(id),
+            ) => Some(id.clone()),
             Some(Key::Folder(_)) | None => None,
         };
         self.tree.cursor = key;
@@ -305,7 +318,11 @@ impl Workspace {
         let i = self.tree.rows.iter().position(|r| {
             matches!(
                 r,
-                Row::Session { .. } | Row::Favorite { .. } | Row::SshConfig { .. } | Row::Local
+                Row::Session { .. }
+                    | Row::Favorite { .. }
+                    | Row::LocalSaved { .. }
+                    | Row::SshConfig { .. }
+                    | Row::Local
             )
         })?;
         self.key_at(i)
@@ -412,9 +429,9 @@ impl Workspace {
         let at = self.row_anchor(i, window);
         let target = match self.tree.cursor.clone() {
             Some(Key::Folder(p)) => MenuTarget::Folder(p),
-            Some(Key::Session(id) | Key::Favorite(id) | Key::SshConfig(id)) => {
-                MenuTarget::Session(id)
-            }
+            Some(
+                Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id) | Key::SshConfig(id),
+            ) => MenuTarget::Session(id),
             _ => return false,
         };
         self.open_menu(target, at, cx);
@@ -431,7 +448,10 @@ impl Workspace {
                 self.tree.rows.iter().position(|r| {
                     matches!(
                         r,
-                        Row::Session { .. } | Row::Favorite { .. } | Row::SshConfig { .. }
+                        Row::Session { .. }
+                            | Row::Favorite { .. }
+                            | Row::LocalSaved { .. }
+                            | Row::SshConfig { .. }
                     )
                 })
             };
@@ -735,14 +755,14 @@ impl Workspace {
                 if self.store.as_ref().is_some_and(|s| s.get(id).is_none()) {
                     return true;
                 }
-                if !matches!(&self.tree.cursor, Some(Key::Session(c) | Key::Favorite(c)) if c == id)
-                {
+                if !matches!(
+                    &self.tree.cursor,
+                    Some(Key::Session(c) | Key::Favorite(c) | Key::LocalSaved(c)) if c == id
+                ) {
                     self.tree.sel.clear();
                     self.set_cursor(Some(Key::Session(id.to_string())));
                 }
-                let in_sel = self.tree.sel.len() > 1
-                    && (self.tree.sel.contains(&Key::Session(id.to_string()))
-                        || self.tree.sel.contains(&Key::Favorite(id.to_string())));
+                let in_sel = self.tree.sel.len() > 1 && self.sel_holds_session(id);
                 match key {
                     "r" => self.start_rename(window, cx),
                     "m" => self.open_move_picker(window, cx),
@@ -778,7 +798,12 @@ impl Workspace {
             .as_ref()
             .map(|s| s.in_folder(path))
             .unwrap_or_default();
-        self.request_open_many(ids, format!("Folder: {}.", path.join(" / ")), window, cx);
+        self.request_open_many(
+            ids,
+            tr!("Folder: {path}.", path = path.join(" / ")),
+            window,
+            cx,
+        );
     }
 
     /// "Open N selected" / Enter on a multi-selection: the selected sessions, and every session inside selected
@@ -793,14 +818,28 @@ impl Workspace {
         }
         let mut seen = HashSet::new();
         ids.retain(|id| seen.insert(id.clone()));
-        self.request_open_many(ids, "From the selection.".into(), window, cx);
+        self.request_open_many(ids, tr!("From the selection.").to_owned(), window, cx);
     }
 
     pub(super) fn ask(&mut self, confirm: Confirm, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
         self.tree.confirm = Some(confirm);
+        self.tree.confirm_original = None;
         window.focus(&self.tree.confirm_focus, cx);
         cx.notify();
+    }
+
+    /// [`Self::ask`] for a sheet built from `tr!(safety, …)` text: under an unreviewed draft it also keeps the
+    /// English original to show beneath (review M7). `build` runs twice then, so it must not consume anything.
+    pub(super) fn ask_modal(
+        &mut self,
+        build: impl FnMut() -> Confirm,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let m = myxterm_l10n::modal(build);
+        self.ask(m.text, window, cx);
+        self.tree.confirm_original = m.original.map(|o| (o.title, o.lines));
     }
 
     fn close_confirm(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -825,6 +864,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
         let conf = self.tree.confirm.as_ref()?;
+        let original = self.tree.confirm_original.clone();
         let prod = conf.prod > 0;
         let on = conf.on_confirm;
         let mut body = div().flex().flex_col().gap_1();
@@ -889,11 +929,20 @@ impl Workspace {
                                 .child(conf.title.clone()),
                         )
                         .child(body)
+                        .when_some(original, |d, (title, lines)| {
+                            d.child(
+                                div()
+                                    .id("tree-confirm-original")
+                                    .max_h(px(160.0))
+                                    .overflow_y_scroll()
+                                    .child(crate::lang::original_block(Some(title), lines)),
+                            )
+                        })
                         .child(
                             div()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child("tab to the other button, then ↩ · esc cancels"),
+                                .child(tr!("tab to the other button, then ↩ · esc cancels")),
                         )
                         .child(
                             div()
@@ -903,11 +952,16 @@ impl Workspace {
                                 .items_center()
                                 .gap_3()
                                 .child(
-                                    Self::button("tree-confirm-cancel", "", "Cancel", false)
-                                        .when(!on, |d| d.shadow(theme::focus_ring()))
-                                        .on_click(cx.listener(|ws, _, window, cx| {
-                                            ws.close_confirm(false, window, cx)
-                                        })),
+                                    Self::button(
+                                        "tree-confirm-cancel",
+                                        "",
+                                        tr!(button, ctx = "session tree", "Cancel"),
+                                        false,
+                                    )
+                                    .when(!on, |d| d.shadow(theme::focus_ring()))
+                                    .on_click(cx.listener(
+                                        |ws, _, window, cx| ws.close_confirm(false, window, cx),
+                                    )),
                                 )
                                 .child(
                                     Self::button_kind(
@@ -933,7 +987,13 @@ impl Workspace {
     /// The virtualized tree (R1 F3): only the visible rows are built each frame.
     pub(super) fn tree_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let n = self.tree.rows.len();
-        let can_drop = self.tree.drag.as_ref().is_some_and(|t| t.valid);
+        // A target with a hint (Local, issue #361) takes the drop too, to say why nothing moved; the drop moves
+        // only on a valid target.
+        let can_drop = self
+            .tree
+            .drag
+            .as_ref()
+            .is_some_and(|t| t.valid || t.hint.is_some());
         div()
             .id("session-tree")
             .flex_1()
@@ -1025,6 +1085,15 @@ impl Workspace {
                 let data = SessionRowData::of(e, 0, false);
                 self.session_row(i, data, tree_focused, wide, cx)
             }
+            Row::LocalSaved { entry } => {
+                let Some(e) = self.saved_entries().get(entry as usize) else {
+                    return div().h(px(ROW_H)).into_any_element();
+                };
+                // Issue #361: the Local copy of a saved local shell; like a Favorites copy, it is dragged from its
+                // folder, and everything else (open, menu, rename, delete) works the same here.
+                let data = SessionRowData::of(e, 0, false);
+                self.session_row(i, data, tree_focused, wide, cx)
+            }
             Row::SshConfig { entry } => {
                 let Some(e) = self.imported.get(entry as usize) else {
                     return div().h(px(ROW_H)).into_any_element();
@@ -1044,10 +1113,10 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
         let label = match g {
-            Group::Local => "Local",
-            Group::Favorites => "Favorites",
-            Group::Saved => "Saved",
-            Group::SshConfig => "~/.ssh/config",
+            Group::Local => tr!(ctx = "session tree group", "Local"),
+            Group::Favorites => tr!(ctx = "session tree group", "Favorites"),
+            Group::Saved => tr!(ctx = "session tree group", "Saved"),
+            Group::SshConfig => "~/.ssh/config", // l10n: not-ui a file path
         };
         let _ = cx;
         // ENV_COLOUR_R1 §5.3: caps 11 px secondary with 12 px above, so the labels read as headings and not as two
@@ -1123,11 +1192,11 @@ impl Workspace {
         // "N prod" on a collapsed folder that holds PROD sessions, from the index (ENV_COLOUR_R1 §2.5).
         let prod = st::collapsed_prod(node, expanded);
         let empty = node.total == 0;
-        let tip = format!(
-            "{} · {} session{}",
-            path.join(" / "),
-            node.total,
-            if node.total == 1 { "" } else { "s" }
+        let tip = trn!(
+            n = node.total,
+            one = "{path} · {n} session",
+            other = "{path} · {n} sessions",
+            path = path.join(" / ")
         );
         let selected = selected || self.row_in_selection(i);
         let cut = self.row_cut(i);
@@ -1283,7 +1352,7 @@ impl Workspace {
                         .text_size(px(size::UI_SECONDARY))
                         .font_weight(FontWeight::NORMAL)
                         .text_color(c(color::PROD_TEXT))
-                        .child(format!("{n} prod")),
+                        .child(tr!("{n} prod", n = n)),
                 )
             })
             .child(
@@ -1545,14 +1614,47 @@ pub(super) struct UndoItem {
 
 pub(super) const UNDO_MAX: usize = 20;
 
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
+/// "3 folders", "1 folder": a count with its noun, one message per noun (the noun agrees with the count).
+fn folders_n(n: usize) -> String {
+    trn!(
+        ctx = "count of folders",
+        n = n,
+        one = "{n} folder",
+        other = "{n} folders"
+    )
+}
+
+/// "3 sessions", "1 session".
+fn sessions_n(n: usize) -> String {
+    trn!(
+        ctx = "count of sessions",
+        n = n,
+        one = "{n} session",
+        other = "{n} sessions"
+    )
+}
+
+/// "2 folders and 5 sessions" (only the nonzero parts), for messages.
+fn what_n(folders: usize, sessions: usize) -> String {
+    let mut parts = Vec::new();
+    if folders > 0 {
+        parts.push(folders_n(folders));
+    }
+    if sessions > 0 {
+        parts.push(sessions_n(sessions));
+    }
+    crate::lang::and_list(parts)
+}
+
+/// "{why}." as a sentence: the full stop is the language's own.
+fn sentence(why: &str) -> String {
+    tr!(ctx = "refusal sentence", "{why}.", why = why)
 }
 
 /// A folder path for messages ("the top level" for the root).
 fn place(path: &[String]) -> String {
     if path.is_empty() {
-        "the top level".into()
+        tr!("the top level").to_owned()
     } else {
         path.join(" / ")
     }
@@ -1562,10 +1664,12 @@ impl Workspace {
     /// Why the tree can't be changed right now (mutation items show this and stay disabled), or `None`.
     pub(super) fn tree_lock_reason(&self) -> Option<&'static str> {
         match &self.store {
-            None => Some("Saved sessions are unavailable"),
-            Some(s) if s.read_only() => Some("Saved by a newer MyXterm: read-only here"),
-            Some(s) if s.locked().is_some() => Some("The portable data folder is read-only"),
-            Some(_) if self.tree.locked => Some("The session tree is locked (Settings › Hosts)"),
+            None => Some(tr!("Saved sessions are unavailable")),
+            Some(s) if s.read_only() => Some(tr!("Saved by a newer MyXterm: read-only here")),
+            Some(s) if s.locked().is_some() => Some(tr!("The portable data folder is read-only")),
+            Some(_) if self.tree.locked => {
+                Some(tr!("The session tree is locked (Settings › Hosts)"))
+            }
             Some(_) => None,
         }
     }
@@ -1579,7 +1683,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Result<bool, String> {
         if let Some(why) = self.tree_lock_reason() {
-            return Err(format!("{why}."));
+            return Err(sentence(why));
         }
         let collapsed = self.tree.collapsed.clone();
         let Some(store) = self.store.as_mut() else {
@@ -1618,7 +1722,7 @@ impl Workspace {
         match self.tree_apply(op, done, cx) {
             Ok(changed) => changed,
             Err(why) => {
-                self.banner = Some(format!("Couldn't change the saved sessions: {why}"));
+                self.banner = Some(tr!("Couldn't change the saved sessions: {why}", why = why));
                 cx.notify();
                 false
             }
@@ -1629,12 +1733,13 @@ impl Workspace {
     /// Refused when the store changed in between, so an undo never overwrites a later edit.
     pub(super) fn tree_undo(&mut self, seq: Option<u64>, cx: &mut Context<Self>) {
         let Some(top) = self.tree.undo.last() else {
-            self.info = Some("Nothing to undo in the session tree.".into());
+            self.info = Some(tr!("Nothing to undo in the session tree.").to_owned());
             cx.notify();
             return;
         };
         if seq.is_some_and(|s| s != top.seq) {
-            self.banner = Some("Can't undo that any more: a later change came after it.".into());
+            self.banner =
+                Some(tr!("Can't undo that any more: a later change came after it.").to_owned());
             cx.notify();
             return;
         }
@@ -1643,8 +1748,10 @@ impl Workspace {
         };
         if store.revision() != top.after {
             self.tree.undo.clear();
-            self.banner =
-                Some("Can't undo: the saved sessions changed since (nothing was changed).".into());
+            self.banner = Some(
+                tr!("Can't undo: the saved sessions changed since (nothing was changed).")
+                    .to_owned(),
+            );
             cx.notify();
             return;
         }
@@ -1660,9 +1767,12 @@ impl Workspace {
                 }
                 self.tree.collapsed = item.collapsed;
                 self.collapsed_changed();
-                self.push_toast(format!("Undone: {}", item.label.trim_end_matches('.')), cx);
+                self.push_toast(
+                    tr!("Undone: {what}", what = item.label.trim_end_matches('.')),
+                    cx,
+                );
             }
-            Err(e) => self.banner = Some(format!("Couldn't undo: {e}")),
+            Err(e) => self.banner = Some(tr!("Couldn't undo: {e}", e = e)),
         }
         cx.notify();
     }
@@ -1689,7 +1799,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         if let Some(why) = self.tree_lock_reason() {
-            self.banner = Some(format!("Can't add a folder: {why}."));
+            self.banner = Some(tr!("Can't add a folder: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -1701,13 +1811,18 @@ impl Workspace {
         if !self.filter.is_empty() {
             self.set_filter(String::new(), cx);
         }
-        self.begin_edit(EditTarget::NewFolder(parent), "New folder", window, cx);
+        self.begin_edit(
+            EditTarget::NewFolder(parent),
+            tr!(ctx = "session tree", "New folder"),
+            window,
+            cx,
+        );
     }
 
     /// F2: rename the cursor's folder or saved session inline.
     pub(super) fn start_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(why) = self.tree_lock_reason() {
-            self.banner = Some(format!("Can't rename: {why}."));
+            self.banner = Some(tr!("Can't rename: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -1716,7 +1831,7 @@ impl Workspace {
                 let name = p.last().cloned().unwrap_or_default();
                 self.begin_edit(EditTarget::RenameFolder(p), &name, window, cx);
             }
-            Some(Key::Session(id) | Key::Favorite(id)) => {
+            Some(Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id)) => {
                 let Some(name) = self
                     .store
                     .as_ref()
@@ -1740,8 +1855,8 @@ impl Workspace {
     ) {
         self.menu = None;
         let placeholder = match target {
-            EditTarget::RenameSession(_) => "Session name",
-            _ => "Folder name",
+            EditTarget::RenameSession(_) => tr!(ctx = "session tree", "Session name"),
+            _ => tr!(ctx = "session tree", "Folder name"),
         };
         let max = if matches!(target, EditTarget::RenameSession(_)) {
             128
@@ -1784,9 +1899,18 @@ impl Workspace {
                 .iter()
                 .position(|r| matches!(r, Row::NewFolder { .. })),
             EditTarget::RenameFolder(p) => self.row_of(&Key::Folder(p.clone())),
+            // The row the rename started on (the cursor's: a folder row, a Favorites or a Local copy), else any.
             EditTarget::RenameSession(id) => self
-                .row_of(&Key::Session(id.clone()))
-                .or_else(|| self.row_of(&Key::Favorite(id.clone()))),
+                .cursor_row()
+                .filter(|_| {
+                    matches!(
+                        &self.tree.cursor,
+                        Some(Key::Session(c) | Key::Favorite(c) | Key::LocalSaved(c)) if c == id
+                    )
+                })
+                .or_else(|| self.row_of(&Key::Session(id.clone())))
+                .or_else(|| self.row_of(&Key::Favorite(id.clone())))
+                .or_else(|| self.row_of(&Key::LocalSaved(id.clone()))),
         }
     }
 
@@ -1839,7 +1963,7 @@ impl Workspace {
                 }
                 let mut path = parent.clone();
                 path.push(name);
-                let done = format!("Created folder {}.", place(&path));
+                let done = tr!("Created folder {place}.", place = place(&path));
                 match self.tree_apply(Op::CreateFolder(path.clone()), done, cx) {
                     Ok(_) => {
                         self.end_edit(from_blur, window, cx);
@@ -1856,9 +1980,10 @@ impl Workspace {
                 if let Err(why) = myxterm_sessions::validate_folder_name(&name) {
                     return fail(self, why, window, cx);
                 }
-                let done = format!(
-                    "Renamed {} to {name}.",
-                    path.last().map(String::as_str).unwrap_or_default()
+                let done = tr!(
+                    "Renamed {old} to {name}.",
+                    old = path.last().map(String::as_str).unwrap_or_default(),
+                    name = name
                 );
                 let op = Op::RenameFolder {
                     path: path.clone(),
@@ -1886,7 +2011,7 @@ impl Workspace {
                 }
                 // One undoable operation (RC1 S12.02): ⌘Z right after F2 restores the old name, and the toast
                 // offers Undo. A plain `update` here left the history pointing past it ("changed since").
-                let done = format!("Renamed {old} to {name}.");
+                let done = tr!("Renamed {old} to {name}.", old = old, name = name);
                 match self.tree_apply(Op::RenameSession { id, name }, done, cx) {
                     Ok(_) => self.end_edit(from_blur, window, cx),
                     Err(why) => fail(self, why, window, cx),
@@ -1981,7 +2106,7 @@ impl Workspace {
         for k in keys {
             match k {
                 Key::Folder(p) => folders.push(p.clone()),
-                Key::Session(id) | Key::Favorite(id) => {
+                Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id) => {
                     if let Some(e) = by_id.get(id.as_str()) {
                         sessions.push((id.clone(), e.folder.clone()));
                     }
@@ -2001,7 +2126,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         if let Some(why) = self.tree_lock_reason() {
-            self.banner = Some(format!("Can't delete: {why}."));
+            self.banner = Some(tr!("Can't delete: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -2048,16 +2173,7 @@ impl Workspace {
                 "\u{201c}{}\u{201d}",
                 store.get(id).map(|e| e.name.as_str()).unwrap_or_default()
             ),
-            (f, s) => {
-                let mut parts = Vec::new();
-                if !f.is_empty() {
-                    parts.push(plural(f.len(), "folder", "folders"));
-                }
-                if !s.is_empty() {
-                    parts.push(plural(s.len(), "session", "sessions"));
-                }
-                parts.join(" and ")
-            }
+            (f, s) => what_n(f.len(), s.len()),
         };
         let action = ConfirmAction::Delete {
             sessions,
@@ -2068,58 +2184,70 @@ impl Workspace {
             // Empty folders destroy nothing: no question, the toast offers Undo (R1 §1.5).
             return self.run_delete(action, cx);
         }
-        let title = if one_folder {
-            format!(
-                "Delete {label} and its {}?",
-                plural(n, "session", "sessions")
-            )
-        } else {
-            format!("Delete {label}?")
+        let labelled = label.clone();
+        let build = move || {
+            let title = if one_folder {
+                trn!(
+                    safety,
+                    n = n,
+                    one = "Delete {label} and its {n} session?",
+                    other = "Delete {label} and its {n} sessions?",
+                    label = labelled
+                )
+            } else {
+                tr!(safety, "Delete {label}?", label = labelled)
+            };
+            let mut lines = Vec::new();
+            if subfolders > 0 {
+                lines.push(trn!(
+                    safety,
+                    n = subfolders,
+                    one = "{n} subfolder.",
+                    other = "{n} subfolders."
+                ));
+            }
+            if prod > 0 {
+                lines.push(trn!(
+                    safety,
+                    n = prod,
+                    one = "{n} session is PROD.",
+                    other = "{n} sessions are PROD."
+                ));
+            }
+            if open > 0 {
+                lines.push(trn!(
+                    safety,
+                    n = open,
+                    one = "{n} is open now: its tab stays open and becomes unsaved.",
+                    other = "{n} are open now: their tabs stay open and become unsaved."
+                ));
+            }
+            lines.push(
+                tr!(
+                    safety,
+                    "Saved credentials in the keychain are not deleted. Undo brings everything back."
+                )
+                .to_owned(),
+            );
+            (title, lines)
         };
-        let mut lines = Vec::new();
-        if subfolders > 0 {
-            lines.push(format!(
-                "{}.",
-                plural(subfolders, "subfolder", "subfolders")
-            ));
-        }
-        if prod > 0 {
-            lines.push(format!(
-                "{} PROD.",
-                plural(prod, "session is", "sessions are")
-            ));
-        }
-        if open > 0 {
-            lines.push(format!(
-                "{} open now: {} stay open and become unsaved.",
-                if open == 1 {
-                    "1 is".to_string()
-                } else {
-                    format!("{open} are")
-                },
-                if open == 1 {
-                    "its tab stays"
-                } else {
-                    "their tabs"
+        let sessions_for = action.clone();
+        self.ask_modal(
+            || {
+                let (title, lines) = build();
+                Confirm {
+                    title,
+                    lines,
+                    prod,
+                    button: trn!(
+                        safety,
+                        n = n,
+                        one = "Delete {n} session",
+                        other = "Delete {n} sessions"
+                    ),
+                    action: sessions_for.clone(),
+                    on_confirm: false,
                 }
-            ));
-        }
-        lines.push(
-            "Saved credentials in the keychain are not deleted. Undo brings everything back."
-                .into(),
-        );
-        self.ask(
-            Confirm {
-                title,
-                lines,
-                prod,
-                button: if n == 1 {
-                    "Delete 1 session".into()
-                } else {
-                    format!("Delete {n} sessions")
-                },
-                action,
-                on_confirm: false,
             },
             window,
             cx,
@@ -2174,11 +2302,12 @@ impl Workspace {
     pub(super) fn ungroup(&mut self, path: &[String], cx: &mut Context<Self>) {
         let n = self.tree.index.folder(path).map_or(0, |f| f.total as usize);
         let parent = path[..path.len().saturating_sub(1)].to_vec();
-        let done = format!(
-            "Ungrouped {}: {} moved to {}.",
-            path.last().map(String::as_str).unwrap_or_default(),
-            plural(n, "session", "sessions"),
-            place(&parent)
+        let done = trn!(
+            n = n,
+            one = "Ungrouped {name}: {n} session moved to {place}.",
+            other = "Ungrouped {name}: {n} sessions moved to {place}.",
+            name = path.last().map(String::as_str).unwrap_or_default(),
+            place = place(&parent)
         );
         if self.tree_apply_or_say(Op::Ungroup(path.to_vec()), done, cx) {
             let at = path.len() - 1;
@@ -2220,10 +2349,11 @@ impl Workspace {
                 .py_1()
                 .text_size(px(size::CAPTION))
                 .text_color(c(color::TEXT_TERTIARY))
-                .child(format!(
-                    "{} · {}",
-                    path.join(" / "),
-                    plural(n, "session", "sessions")
+                .child(trn!(
+                    n = n,
+                    one = "{path} · {n} session",
+                    other = "{path} · {n} sessions",
+                    path = path.join(" / ")
                 )),
         );
         let entry = |id: &'static str,
@@ -2250,7 +2380,7 @@ impl Workspace {
             .child(entry(
                 "f-new",
                 "plus",
-                "New session here…".into(),
+                tr!("New session here…").into(),
                 "s",
                 false,
                 false,
@@ -2259,7 +2389,7 @@ impl Workspace {
             .child(entry(
                 "f-sub",
                 "folder-plus",
-                "New subfolder".into(),
+                tr!("New subfolder").into(),
                 "n",
                 false,
                 true,
@@ -2268,7 +2398,7 @@ impl Workspace {
             .child(entry(
                 "f-open",
                 "plug",
-                format!("Open all ({n})"),
+                tr!("Open all ({n})", n = n),
                 "o",
                 false,
                 false,
@@ -2278,7 +2408,11 @@ impl Workspace {
             .child(entry(
                 "f-run",
                 "server",
-                format!("Run command on {n} hosts\u{2026}"),
+                trn!(
+                    n = n,
+                    one = "Run command on {n} hosts\u{2026}",
+                    other = "Run command on {n} hosts\u{2026}"
+                ),
                 "x",
                 false,
                 false,
@@ -2288,7 +2422,7 @@ impl Workspace {
             .child(entry(
                 "f-move",
                 "arrow-right",
-                "Move to…".into(),
+                tr!(ctx = "session tree menu", "Move to…").into(),
                 "m",
                 false,
                 true,
@@ -2297,7 +2431,7 @@ impl Workspace {
             .child(entry(
                 "f-rename",
                 "gear",
-                "Rename".into(),
+                tr!(ctx = "session tree menu", "Rename").into(),
                 "r",
                 false,
                 true,
@@ -2306,7 +2440,7 @@ impl Workspace {
             .child(entry(
                 "f-ungroup",
                 "folder",
-                "Ungroup".into(),
+                tr!("Ungroup").into(),
                 "u",
                 false,
                 true,
@@ -2317,7 +2451,7 @@ impl Workspace {
                 d.child(entry(
                     "f-sort-name",
                     "arrow-down",
-                    "Sort by name".into(),
+                    tr!(ctx = "session tree menu", "Sort by name").into(),
                     "b",
                     false,
                     true,
@@ -2328,7 +2462,7 @@ impl Workspace {
             .child(entry(
                 "f-delete",
                 "trash",
-                "Delete folder…".into(),
+                tr!("Delete folder…").into(),
                 "d",
                 true,
                 true,
@@ -2341,7 +2475,7 @@ impl Workspace {
                     .py_1()
                     .text_size(px(size::CAPTION))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(format!("{why}.")),
+                    .child(sentence(why)),
             );
         }
         items
@@ -2381,7 +2515,7 @@ pub(super) fn menu_disabled(
         .rounded(px(size::R_MD))
         .text_size(px(size::UI_TEXT))
         .text_color(c(color::TEXT_TERTIARY))
-        .tooltip(crate::files_panel::tip(format!("{why}."), &[]))
+        .tooltip(crate::files_panel::tip(sentence(why), &[]))
         .child(icon(icon_name, 14.0, color::TEXT_TERTIARY))
         .child(label)
         .into_any_element()
@@ -2448,6 +2582,8 @@ pub(super) struct DropTarget {
     pub valid: bool,
     /// Between two sessions (issue #228): the line is drawn there and the folder takes this order.
     pub place: Option<Place>,
+    /// Why nothing drops here, said on the drag chip and after the drop (issue #361: over Local).
+    pub hint: Option<&'static str>,
 }
 
 /// A drop between sessions (issue #228).
@@ -2462,8 +2598,10 @@ pub(super) struct Place {
 
 impl DropTarget {
     fn line(&self) -> Option<String> {
-        let to = self.to.as_ref().filter(|_| self.valid)?;
-        Some(format!("→ {}", place(to)))
+        match self.to.as_ref().filter(|_| self.valid) {
+            Some(to) => Some(format!("→ {}", place(to))),
+            None => self.hint.map(str::to_string),
+        }
     }
 
     /// The highlighted destination: a folder path, or the empty path for the top level ("Saved" header). A drop
@@ -2643,7 +2781,7 @@ impl Workspace {
     /// Cmd/Ctrl+X: mark the selection for a move (rows dim until pasted or Escape).
     pub(super) fn tree_cut(&mut self, cx: &mut Context<Self>) {
         if let Some(why) = self.arrangement_locked() {
-            self.banner = Some(format!("Can't move: {why}."));
+            self.banner = Some(tr!("Can't move: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -2675,7 +2813,8 @@ impl Workspace {
     ) -> bool {
         let (sessions, folders) = self.payload(keys);
         if folders.iter().any(|f| to.starts_with(f)) {
-            self.banner = Some("Can't move a folder into itself or one of its sub-folders.".into());
+            self.banner =
+                Some(tr!("Can't move a folder into itself or one of its sub-folders.").to_owned());
             cx.notify();
             return false;
         }
@@ -2698,16 +2837,7 @@ impl Workspace {
                 .map(|e| e.name.clone())
                 .unwrap_or_default(),
             ([], [f]) => f.last().cloned().unwrap_or_default(),
-            (i, f) => {
-                let mut parts = Vec::new();
-                if !f.is_empty() {
-                    parts.push(plural(f.len(), "folder", "folders"));
-                }
-                if !i.is_empty() {
-                    parts.push(plural(i.len(), "session", "sessions"));
-                }
-                parts.join(" and ")
-            }
+            (i, f) => what_n(f.len(), i.len()),
         };
         let mut ops: Vec<Op> = folders
             .iter()
@@ -2722,7 +2852,7 @@ impl Workspace {
                 folder: to.to_vec(),
             });
         }
-        let done = format!("Moved {what} to {}.", place(to));
+        let done = tr!("Moved {what} to {place}.", what = what, place = place(to));
         if !self.tree_apply_or_say(Op::Batch(ops), done, cx) {
             return false;
         }
@@ -2777,14 +2907,17 @@ impl Workspace {
     pub(super) fn chip_label(&self, origin: &Key) -> gpui::SharedString {
         if self.tree.sel.len() > 1 && self.tree.sel.contains(origin) {
             let (ids, folders) = self.payload_of(&self.selected_keys());
-            let mut parts = Vec::new();
-            if !folders.is_empty() {
-                parts.push(plural(folders.len(), "folder", "folders"));
+            return match (folders.len(), ids.len()) {
+                (f, i) if f > 0 && i > 0 => tr!(
+                    ctx = "drag chip",
+                    "{folders}, {sessions}",
+                    folders = folders_n(f),
+                    sessions = sessions_n(i)
+                ),
+                (f, 0) => folders_n(f),
+                (_, i) => sessions_n(i),
             }
-            if !ids.is_empty() {
-                parts.push(plural(ids.len(), "session", "sessions"));
-            }
-            return parts.join(", ").into();
+            .into();
         }
         self.row_of(origin)
             .map(|i| self.single_label(i))
@@ -2813,7 +2946,18 @@ impl Workspace {
         if let Some(t) = self.place_target(row, payload, lower) {
             return t;
         }
-        let to: Option<Vec<String>> = match row.and_then(|i| self.tree.rows.get(i)) {
+        let over = row.and_then(|i| self.tree.rows.get(i));
+        // Issue #361: Local lists local shells (saved ones too) but is not a folder; say so instead of refusing
+        // silently.
+        if over.is_some_and(st::in_local_group) {
+            return DropTarget {
+                to: None,
+                valid: false,
+                place: None,
+                hint: Some(st::LOCAL_DROP_HINT),
+            };
+        }
+        let to: Option<Vec<String>> = match over {
             None => Some(Vec::new()),
             Some(Row::Group(Group::Saved, _)) => Some(Vec::new()),
             Some(Row::Folder { folder, .. }) => {
@@ -2837,6 +2981,7 @@ impl Workspace {
             to,
             valid,
             place: None,
+            hint: None,
         }
     }
 
@@ -2874,6 +3019,7 @@ impl Workspace {
                 after,
                 order,
             }),
+            hint: None,
         })
     }
 
@@ -3029,6 +3175,7 @@ impl Workspace {
                 to: Some(to),
                 valid: true,
                 place: Some(place),
+                ..
             }) => {
                 let (moved, _) = self.payload(&self.drag_keys(&d.origin));
                 let moved: Vec<String> = moved.into_iter().map(|(id, _)| id).collect();
@@ -3038,10 +3185,15 @@ impl Workspace {
                 to: Some(to),
                 valid: true,
                 place: None,
+                ..
             }) => {
                 let keys = self.drag_keys(&d.origin);
                 self.move_keys(&keys, &to, cx);
             }
+            // Issue #361: a drop on Local moves nothing, and says why rather than nothing.
+            Some(DropTarget {
+                hint: Some(hint), ..
+            }) => self.banner = Some(hint.to_string()),
             _ => {}
         }
         cx.notify();
@@ -3062,7 +3214,7 @@ impl Workspace {
                 .and_then(|s| s.get(id))
                 .map(|e| e.name.clone())
                 .unwrap_or_default(),
-            m => plural(m.len(), "session", "sessions"),
+            m => sessions_n(m.len()),
         };
         let from_elsewhere = moved.iter().any(|id| {
             store
@@ -3070,9 +3222,13 @@ impl Workspace {
                 .is_some_and(|e| e.folder != to)
         });
         let done = if from_elsewhere {
-            format!("Moved {what} to {}.", place(to))
+            tr!("Moved {what} to {place}.", what = what, place = place(to))
         } else {
-            format!("Moved {what}. This folder now keeps your order; its menu has Sort by name.")
+            tr!(
+                "Moved {what}. This folder now keeps your order; its menu has {sort}.",
+                what = what,
+                sort = tr!(ctx = "session tree menu", "Sort by name")
+            )
         };
         if !self.tree_apply_or_say(
             Op::Arrange {
@@ -3099,7 +3255,7 @@ impl Workspace {
 
     /// "Sort by name" (issue #228): the folder's sessions go back to name order. One write, one Undo.
     pub(super) fn sort_by_name(&mut self, path: &[String], cx: &mut Context<Self>) {
-        let done = format!("Sorted {} by name.", place(path));
+        let done = tr!("Sorted {place} by name.", place = place(path));
         self.tree_apply_or_say(Op::SortByName(path.to_vec()), done, cx);
     }
 
@@ -3115,7 +3271,7 @@ impl Workspace {
             return;
         }
         if let Some(why) = self.arrangement_locked() {
-            self.banner = Some(format!("Can't move: {why}."));
+            self.banner = Some(tr!("Can't move: {why}.", why = why));
             cx.notify();
             return;
         }
@@ -3157,14 +3313,19 @@ impl Workspace {
     /// "Move to…": the keyboard and accessibility route for moves (R1 §2.6).
     pub(super) fn open_move_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(why) = self.arrangement_locked() {
-            self.banner = Some(format!("Can't move: {why}."));
+            self.banner = Some(tr!("Can't move: {why}.", why = why));
             cx.notify();
             return;
         }
         let keys: Vec<Key> = self
             .selected_keys()
             .into_iter()
-            .filter(|k| matches!(k, Key::Session(_) | Key::Favorite(_) | Key::Folder(_)))
+            .filter(|k| {
+                matches!(
+                    k,
+                    Key::Session(_) | Key::Favorite(_) | Key::LocalSaved(_) | Key::Folder(_)
+                )
+            })
             .collect();
         if keys.is_empty() {
             return;
@@ -3175,7 +3336,7 @@ impl Workspace {
             .map(|i| self.row_anchor(i, window))
             .unwrap_or_else(|| gpui::point(px(sidebar_w(window) - 40.0), px(120.0)));
         let input = cx.new(|cx| {
-            TextInput::new("Folder (type a new path to create it)", "", cx)
+            TextInput::new(tr!("Folder (type a new path to create it)"), "", cx)
                 .bare()
                 .max_len(256)
         });
@@ -3210,7 +3371,11 @@ impl Workspace {
             .map(str::to_string)
             .collect();
         let mut items = Vec::new();
-        if w.is_empty() || "top level".contains(&text.trim().to_lowercase()) {
+        if w.is_empty() || "top level".contains(&text.trim().to_lowercase()) // l10n: not-ui search word (English always matches)
+                || tr!(ctx = "move picker", "Top level")
+                    .to_lowercase()
+                    .contains(&text.trim().to_lowercase())
+        {
             items.push(PickItem::Top);
         }
         let mut folders: Vec<&st::Folder> = self
@@ -3294,7 +3459,7 @@ impl Workspace {
                         folder: to.clone(),
                     });
                 }
-                let done = format!("Moved to the new folder {}.", place(&to));
+                let done = tr!("Moved to the new folder {place}.", place = place(&to));
                 self.tree_apply_or_say(Op::Batch(ops), done, cx);
             }
         }
@@ -3335,14 +3500,7 @@ impl Workspace {
         let n = p.items.len();
         let what = {
             let (ids, folders) = self.payload_of(&p.keys);
-            let mut parts = Vec::new();
-            if !folders.is_empty() {
-                parts.push(plural(folders.len(), "folder", "folders"));
-            }
-            if !ids.is_empty() {
-                parts.push(plural(ids.len(), "session", "sessions"));
-            }
-            parts.join(" and ")
+            what_n(folders.len(), ids.len())
         };
         let list_h = (n.clamp(1, 10) as f32) * ROW_H;
         Some(
@@ -3371,7 +3529,7 @@ impl Workspace {
                                 .pt_1()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child(format!("Move {what} to…")),
+                                .child(tr!("Move {what} to…", what = what)),
                         )
                         .child(
                             div()
@@ -3407,7 +3565,7 @@ impl Workspace {
                                 .pb_1()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child("↑↓ choose · ↩ move · esc cancel"),
+                                .child(tr!("↑↓ choose · ↩ move · esc cancel")),
                         ),
                 ),
             )
@@ -3424,7 +3582,11 @@ impl Workspace {
         };
         let on = p.cursor == i;
         let (icon_name, label, count) = match item {
-            PickItem::Top => ("home", "Top level".to_string(), None),
+            PickItem::Top => (
+                "home",
+                tr!(ctx = "move picker", "Top level").to_string(),
+                None,
+            ),
             PickItem::Folder(path) => (
                 "folder",
                 path.join(" / "),
@@ -3432,7 +3594,10 @@ impl Workspace {
             ),
             PickItem::Create(path) => (
                 "folder-plus",
-                format!("Create folder \u{201c}{}\u{201d} here", path.join(" / ")),
+                tr!(
+                    "Create folder \u{201c}{path}\u{201d} here",
+                    path = path.join(" / ")
+                ),
                 None,
             ),
         };
@@ -3477,9 +3642,9 @@ impl Workspace {
         self.tree.cut.clear();
         self.save_settings();
         self.info = Some(if self.tree.locked {
-            "Session tree locked: no dragging, renaming or deleting.".into()
+            tr!("Session tree locked: no dragging, renaming or deleting.").to_owned()
         } else {
-            "Session tree unlocked.".into()
+            tr!("Session tree unlocked.").to_owned()
         });
         cx.notify();
     }
@@ -3841,5 +4006,135 @@ mod manual_order_ui_tests {
             "{:?}",
             on_disk()
         );
+    }
+}
+
+/// Issue #361: saved local shells under Local in the real sidebar, in a throw-away profile.
+#[cfg(test)]
+mod local_group_ui_tests {
+    use super::super::hosts_ui_tests::{in_profile, profile};
+    use super::*;
+    use gpui::{Entity, Modifiers, TestAppContext, VisualTestContext};
+
+    fn open_with_a_local_shell(
+        cx: &mut TestAppContext,
+    ) -> (Entity<Workspace>, String, &mut VisualTestContext) {
+        profile(2);
+        let data = myxterm_sessions::data_dir().expect("data dir");
+        let mut store = Store::load(data.join("sessions.toml")).expect("store");
+        store
+            .add(Entry {
+                name: "cmd".into(),
+                kind: Kind::Local,
+                folder: vec!["Shells".into()],
+                ..Entry::default()
+            })
+            .expect("add");
+        let id = store
+            .entries()
+            .iter()
+            .find(|e| e.name == "cmd")
+            .expect("cmd")
+            .id
+            .clone();
+        let (ws, cx) = cx.add_window_view(Workspace::new);
+        cx.simulate_resize(gpui::size(px(1024.0), px(700.0)));
+        cx.run_until_parked();
+        (ws, id, cx)
+    }
+
+    fn row(ws: &Entity<Workspace>, key: &Key, cx: &mut VisualTestContext) -> usize {
+        ws.update(cx, |ws, _| {
+            ws.refresh_tree();
+            ws.row_of(key).unwrap_or_else(|| panic!("no row {key:?}"))
+        })
+    }
+
+    fn folder_on_disk(name: &str) -> Vec<String> {
+        let data = myxterm_sessions::data_dir().expect("data dir");
+        let store = Store::load(data.join("sessions.toml")).expect("reload");
+        let e = store.entries().iter().find(|e| e.name == name).cloned();
+        e.expect(name).folder
+    }
+
+    #[test]
+    fn saved_local_shells_work_from_the_local_group() {
+        in_profile("workspace::sidebar_tree::local_group_ui_tests::local_group_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by saved_local_shells_work_from_the_local_group"]
+    fn local_group_child(cx: &mut TestAppContext) {
+        let (ws, id, cx) = open_with_a_local_shell(cx);
+        let local_copy = Key::LocalSaved(id.clone());
+        let in_folder = Key::Session(id.clone());
+        // Listed right under the default shell, and still in its folder.
+        let (l, c, f) = (
+            row(&ws, &Key::Local, cx),
+            row(&ws, &local_copy, cx),
+            row(&ws, &in_folder, cx),
+        );
+        assert_eq!(c, l + 1, "under the default shell");
+        assert!(f > c, "and in Shells under Saved");
+
+        // Keyboard: Down from the default shell lands on it; it selects the session like its folder row.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.set_cursor(Some(Key::Local));
+            window.focus(&ws.tree.focus, cx);
+        });
+        cx.simulate_keystrokes("down");
+        ws.read_with(cx, |ws, _| {
+            assert_eq!(ws.tree.cursor.as_ref(), Some(&local_copy));
+            assert_eq!(
+                ws.selected.as_deref(),
+                Some(id.as_str()),
+                "what Enter opens"
+            );
+            assert_eq!(
+                ws.payload_of(std::slice::from_ref(&local_copy)),
+                (vec![id.clone()], Vec::new()),
+                "what Delete deletes"
+            );
+        });
+
+        // F2 renames it in the Local row it was started on.
+        cx.simulate_keystrokes("f2");
+        ws.update(cx, |ws, _| {
+            assert_eq!(ws.edit_row(), Some(c), "the field is in the Local row");
+        });
+        cx.simulate_keystrokes("w s l enter");
+        cx.run_until_parked();
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.entry_by_id(&id).map(|e| e.name.clone())),
+            Some("wsl".to_string())
+        );
+
+        // Dragging it from its folder onto Local moves nothing and says why, on the chip and after the drop.
+        let from = row(&ws, &in_folder, cx);
+        let onto = row(&ws, &Key::Local, cx);
+        let at = |i: usize, cx: &mut VisualTestContext| {
+            let s: &'static str = Box::leak(format!("session-row-{i}").into_boxed_str());
+            cx.debug_bounds(s).expect(s).center()
+        };
+        let (start, end) = (at(from, cx), at(onto, cx));
+        cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(
+            start + gpui::point(px(0.0), px(4.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        cx.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+        ws.read_with(cx, |ws, _| {
+            let t = ws.tree.drag.as_ref().expect("a drag target");
+            assert!(!t.valid);
+            assert_eq!(t.line().as_deref(), Some(st::LOCAL_DROP_HINT));
+        });
+        cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.banner.clone()).as_deref(),
+            Some(st::LOCAL_DROP_HINT)
+        );
+        assert_eq!(folder_on_disk("wsl"), ["Shells"], "nothing moved");
     }
 }

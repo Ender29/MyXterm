@@ -52,7 +52,8 @@ for f in *; do
   [[ "$f" == SHA256SUMS ]] && continue
   printf '%s\n' "${files[@]}" | grep -cxF -- "$f" > /dev/null || { echo "not a release file, left out: $f"; rm -rf -- "$f"; }
 done
-# Linux 4 + macOS 4 (Apple silicon 2, Intel 2) + Windows 2: one missing package means no preview at all.
+# Linux 8 (x86_64 4, aarch64 4) + macOS 4 (Apple silicon 2, Intel 2) + Windows 2: one missing package means no
+# preview at all.
 want=(
   "myxterm-windows-x86_64-${tag}.zip"
   "myxterm-windows-x86_64-${tag}.msi"
@@ -61,13 +62,15 @@ want=(
   "myxterm-macos-x86_64-${tag}.zip"
   "myxterm-macos-x86_64-${tag}.dmg"
   "myxterm-linux-x86_64-${tag}.tar.gz"
+  "myxterm-linux-aarch64-${tag}.tar.gz"
 )
 for f in "${want[@]}"; do test -f "$f" || { echo "::error::missing $f"; exit 1; }; done
-for g in 'myxterm_*_amd64.deb' 'myxterm-*-1.x86_64.rpm' 'MyXterm-*-x86_64.AppImage'; do
+# One line: scripts/website/generated.py counts the packages from this list and the one above.
+for g in 'myxterm_*_amd64.deb' 'myxterm-*-1.x86_64.rpm' 'MyXterm-*-x86_64.AppImage' 'myxterm_*_arm64.deb' 'myxterm-*-1.aarch64.rpm' 'MyXterm-*-aarch64.AppImage'; do
   # shellcheck disable=SC2086
   [[ $(compgen -G "$g" | wc -l) -eq 1 ]] || { echo "::error::expected exactly one $g"; exit 1; }
 done
-if [[ ${#files[@]} -ne 10 ]]; then echo "::error::SHA256SUMS lists ${#files[@]} files, expected 10"; exit 1; fi
+if [[ ${#files[@]} -ne 14 ]]; then echo "::error::SHA256SUMS lists ${#files[@]} files, expected 14"; exit 1; fi
 ls -l
 cd - > /dev/null
 
@@ -116,6 +119,7 @@ ${signing_note} Check every download against \`SHA256SUMS\` (\`sha256sum -c SHA2
 | macOS (Apple silicon) | \`.dmg\`, \`.zip\` (\`macos-arm64\`) |
 | macOS (Intel) | \`.dmg\`, \`.zip\` (\`macos-x86_64\`) |
 | Linux x64 | \`.deb\`, \`.rpm\`, \`.AppImage\`, portable \`.tar.gz\` |
+| Linux ARM64 (aarch64; Raspberry Pi 4/5) | \`.deb\` (\`arm64\`), \`.rpm\`, \`.AppImage\`, portable \`.tar.gz\` (\`aarch64\`) |
 
 ${since}:
 

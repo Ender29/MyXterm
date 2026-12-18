@@ -1,12 +1,15 @@
 # Shipping builds (`release` profile: fat LTO, 1 CGU) of the desktop app on Linux, macOS and Windows, packaged as
 #   Linux:   myxterm-linux-x86_64-<tag>.tar.gz, myxterm_<ver>_amd64.deb, myxterm-<ver>-1.x86_64.rpm, MyXterm-<ver>-x86_64.AppImage
+#            myxterm-linux-aarch64-<tag>.tar.gz, myxterm_<ver>_arm64.deb, myxterm-<ver>-1.aarch64.rpm,
+#            MyXterm-<ver>-aarch64.AppImage (64-bit ARM: Raspberry Pi 4/5 and others; built and started natively on
+#            GitHub's ubuntu-24.04-arm runner, #363)
 #   macOS:   myxterm-macos-arm64-<tag>.zip, myxterm-macos-arm64-<tag>.dmg (Apple silicon)
 #            myxterm-macos-x86_64-<tag>.zip, myxterm-macos-x86_64-<tag>.dmg (Intel; built natively on an Intel runner,
 #            ADR-0013: one package per architecture, never a universal binary)
 #   Windows: myxterm-windows-x86_64-<tag>.zip, myxterm-windows-x86_64-<tag>.msi
 #            (+ myxterm-windows-x86_64-<tag>-store.msix for Microsoft Store upload: never in SHA256SUMS or latest.json;
 #            attached, with its own build provenance, only to the draft release of a v* tag; job `msix`, ADR-0012)
-# plus one SHA256SUMS over all of them (10 files). The names are what website/assets/releases.js matches (website/README.md).
+# plus one SHA256SUMS over all of them (14 files). The names are what website/assets/releases.js matches (website/README.md).
 # <tag> = the ref name with "/" replaced by "-"; <ver> = a v* tag without the "v", or 0.0.0-dev+<commit> on any other run.
 # Portable mode (APP-101): the Windows .zip and the Linux .tar.gz carry packaging/portable/MyXterm.portable, so they keep
 # everything in a data/ folder beside the program; the .msi, .deb, .rpm, AppImage, macOS .zip and .dmg never do (checked).
@@ -75,18 +78,23 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
-  # Linux build environment (glibc 2.34 baseline), pinned by digest: almalinux:9 as of 2026-11-16.
+  # Linux build environment (glibc 2.34 baseline), pinned by digest: almalinux:9 as of 2026-11-16. This digest, and
+  # every other image digest in this file, is a multi-arch index (amd64 and arm64 v8, checked 2026-12-17): Docker
+  # pulls the runner's own architecture, so the x86_64 and the aarch64 legs build in the same AlmaLinux 9 release.
   LINUX_BUILD_IMAGE: almalinux:9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
   # A bare Ubuntu for the "does the portable archive start on a stock desktop" check: ubuntu:24.04 as of 2026-11-23.
   BARE_UBUNTU_IMAGE: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
   # Packaging tools, pinned. appimagetool and its runtime come from their official GitHub releases and are checked
-  # against these SHA-256s (taken from the GitHub release asset digests) before use.
+  # against these SHA-256s (taken from the GitHub release asset digests; the aarch64 ones also downloaded and hashed
+  # by hand on 2026-12-17) before use. One pair per architecture: each leg runs its own architecture's tool.
   CARGO_DEB_VERSION: 3.8.0
   CARGO_GENERATE_RPM_VERSION: 0.21.1
   APPIMAGETOOL_VERSION: 1.9.1
-  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+  APPIMAGETOOL_SHA256_X86_64: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+  APPIMAGETOOL_SHA256_AARCH64: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
   APPIMAGE_RUNTIME_VERSION: "20251108"
-  APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  APPIMAGE_RUNTIME_SHA256_X86_64: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  APPIMAGE_RUNTIME_SHA256_AARCH64: 00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444
   # cargo-about (third-party notices): the official release binary, checked against the release asset's SHA-256.
   CARGO_ABOUT_VERSION: 0.9.3
   CARGO_ABOUT_SHA256: 3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4
@@ -189,7 +197,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, label: linux-x86_64 }
+          - { os: ubuntu-24.04, label: linux-x86_64, arch: x86_64 }
+          # 64-bit ARM Linux (#363): built, packed and started natively on GitHub's ARM runner, not cross-compiled.
+          - { os: ubuntu-24.04-arm, label: linux-aarch64, arch: aarch64 }
           - { os: macos-15, label: macos-arm64, arch: arm64 }
           # Intel Macs (APP-112, ADR-0013): built and tested natively on GitHub's Intel macOS image.
           - { os: macos-15-intel, label: macos-x86_64, arch: x86_64 }
@@ -222,6 +232,31 @@ jobs:
             pkg-config \
             libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libx11-xcb-dev libwayland-dev \
             libfontconfig-dev libfreetype-dev patchelf
+      # Each Linux leg builds and packs its own architecture only (#363): the x86_64 packages on the x64 runner, the
+      # aarch64 ones on the ARM runner. Every package name and package header below comes from these values, and the
+      # binaries are checked against them after the build.
+      - name: Linux architecture
+        if: runner.os == 'Linux'
+        env:
+          WANT_ARCH: ${{ matrix.arch }}
+        run: |
+          arch=$(uname -m)
+          echo "runner: $arch, dpkg: $(dpkg --print-architecture)"
+          [[ "$arch" == "$WANT_ARCH" ]] || { echo "::error::the $WANT_ARCH packages are built on a $arch runner"; exit 1; }
+          case "$arch" in
+            x86_64)  deb_arch=amd64; elf_machine='Advanced Micro Devices X86-64' ;;
+            aarch64) deb_arch=arm64; elf_machine='AArch64' ;;
+            *) echo "::error::no Linux packages for $arch"; exit 1 ;;
+          esac
+          [[ "$(dpkg --print-architecture)" == "$deb_arch" ]] || { echo "::error::dpkg says $(dpkg --print-architecture), expected $deb_arch"; exit 1; }
+          {
+            echo "LINUX_ARCH=$arch"          # .rpm, AppImage, tar.gz
+            echo "DEB_ARCH=$deb_arch"        # .deb
+            echo "ELF_MACHINE=$elf_machine"  # readelf -h of every shipped binary
+            # The container build mounts the runner's Rust toolchain: wherever this image keeps it.
+            echo "HOST_CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}"
+            echo "HOST_RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}"
+          } >> "$GITHUB_ENV"
       - name: Toolchain (from rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - name: Version and commit
@@ -302,7 +337,7 @@ jobs:
         run: |
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
-            -v "$HOME/.cargo:/root/.cargo" -v "$HOME/.rustup:/root/.rustup" \
+            -v "$HOST_CARGO_HOME:/root/.cargo" -v "$HOST_RUSTUP_HOME:/root/.rustup" \
             -e CARGO_HOME=/root/.cargo -e RUSTUP_HOME=/root/.rustup \
             -e MYXTERM_VERSION -e MYXTERM_COMMIT -e CARGO_TERM_COLOR -e RUSTFLAGS \
             -e CARGO_PROFILE_RELEASE_LTO -e CARGO_PROFILE_RELEASE_CODEGEN_UNITS \
@@ -336,10 +371,16 @@ jobs:
               f=$(find /usr/share/licenses /usr/share/doc -ipath "*/libxcb*/*" -type f -iname "*copying*" 2>/dev/null | sort | head -n1)
               cp -L "${f:-packaging/licenses/libxcb-COPYING}" target/bundle-libs/licenses/libxcb-COPYING
             '
-          sudo chown -R "$(id -u):$(id -g)" target "$HOME/.cargo"
+          sudo chown -R "$(id -u):$(id -g)" target "$HOST_CARGO_HOME"
+      # Also: every shipped binary (and every bundled library) is of this leg's architecture.
       - name: Linux binaries need at most glibc 2.34
         if: runner.os == 'Linux'
         run: |
+          for b in target/release/myxterm target/release/myxterm-rdp-engine target/release/myxterm-vnc-engine target/bundle-libs/*.so.*; do
+            machine=$(readelf -h "$b" | sed -n 's/^ *Machine: *//p')
+            echo "$b: $machine"
+            [[ "$machine" == "$ELF_MACHINE" ]] || { echo "::error::$b is '$machine', expected $ELF_MACHINE ($LINUX_ARCH)"; exit 1; }
+          done
           for b in target/release/myxterm target/release/myxterm-rdp-engine target/release/myxterm-vnc-engine; do
             need=$(objdump -T "$b" | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -n1)
             echo "$b needs glibc $need"
@@ -500,9 +541,11 @@ jobs:
       - name: .deb (unsigned)
         if: runner.os == 'Linux'
         run: |
-          deb="myxterm_${MYXTERM_VERSION}_amd64.deb"
+          deb="myxterm_${MYXTERM_VERSION}_${DEB_ARCH}.deb"
           cargo deb -p myxterm-desktop --no-build --no-strip --deb-version "$PKG_VER" --output "$deb"
           echo "--- dpkg-deb -I"; dpkg-deb -I "$deb"
+          # The header must say what the file name says: apt refuses a package of another architecture.
+          [[ "$(dpkg-deb -f "$deb" Architecture)" == "$DEB_ARCH" ]] || { echo "::error::the .deb says Architecture: $(dpkg-deb -f "$deb" Architecture), expected $DEB_ARCH"; exit 1; }
           echo "--- dpkg-deb -c"; dpkg-deb -c "$deb"
           if dpkg-deb -c "$deb" | grep -c 'MyXterm.portable' > /dev/null; then echo "::error::the .deb must not carry the portable marker"; exit 1; fi
           # grep -c reads the whole listing: grep -q would close the pipe early, tar would fail with SIGPIPE and,
@@ -514,9 +557,10 @@ jobs:
       - name: .rpm (unsigned)
         if: runner.os == 'Linux'
         run: |
-          rpm="myxterm-${MYXTERM_VERSION}-1.x86_64.rpm"
+          rpm="myxterm-${MYXTERM_VERSION}-1.${LINUX_ARCH}.rpm"
           cargo generate-rpm -p apps/desktop --set-metadata "version = \"$PKG_VER\"" -o "$rpm"
           echo "--- rpm -qip"; rpm -qip "$rpm"
+          [[ "$(rpm -qp --qf '%{ARCH}' "$rpm")" == "$LINUX_ARCH" ]] || { echo "::error::the .rpm says arch $(rpm -qp --qf '%{ARCH}' "$rpm"), expected $LINUX_ARCH"; exit 1; }
           echo "--- rpm -qlp"; rpm -qlp "$rpm"
           if rpm -qlp "$rpm" | grep -c 'MyXterm.portable' > /dev/null; then echo "::error::the .rpm must not carry the portable marker"; exit 1; fi
           if ! rpm -qlp "$rpm" | grep -c 'hicolor/256x256/apps/org.myxterm.MyXterm.png' > /dev/null; then echo "::error::the .rpm has no app icon"; exit 1; fi
@@ -529,12 +573,18 @@ jobs:
         run: |
           tools="$RUNNER_TEMP/appimage-tools"
           mkdir -p "$tools"
+          # This leg's architecture: the tool runs here, and the runtime becomes the head of the AppImage.
+          case "$LINUX_ARCH" in
+            x86_64)  tool_sha=$APPIMAGETOOL_SHA256_X86_64;  runtime_sha=$APPIMAGE_RUNTIME_SHA256_X86_64 ;;
+            aarch64) tool_sha=$APPIMAGETOOL_SHA256_AARCH64; runtime_sha=$APPIMAGE_RUNTIME_SHA256_AARCH64 ;;
+          esac
+          runtime="$tools/runtime-$LINUX_ARCH"
           curl -fsSL --proto '=https' --tlsv1.2 -o "$tools/appimagetool" \
-            "https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-x86_64.AppImage"
-          curl -fsSL --proto '=https' --tlsv1.2 -o "$tools/runtime-x86_64" \
-            "https://github.com/AppImage/type2-runtime/releases/download/${APPIMAGE_RUNTIME_VERSION}/runtime-x86_64"
-          echo "${APPIMAGETOOL_SHA256}  $tools/appimagetool" | sha256sum -c -
-          echo "${APPIMAGE_RUNTIME_SHA256}  $tools/runtime-x86_64" | sha256sum -c -
+            "https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-${LINUX_ARCH}.AppImage"
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$runtime" \
+            "https://github.com/AppImage/type2-runtime/releases/download/${APPIMAGE_RUNTIME_VERSION}/runtime-${LINUX_ARCH}"
+          echo "${tool_sha}  $tools/appimagetool" | sha256sum -c -
+          echo "${runtime_sha}  $runtime" | sha256sum -c -
           chmod +x "$tools/appimagetool"
 
           appdir="$RUNNER_TEMP/MyXterm.AppDir"
@@ -561,11 +611,14 @@ jobs:
           find "$appdir" | sort
           if find "$appdir" -iname 'MyXterm.portable' | grep -c . > /dev/null; then echo "::error::the AppImage must not carry the portable marker"; exit 1; fi
 
-          appimage="MyXterm-${MYXTERM_VERSION}-x86_64.AppImage"
+          appimage="MyXterm-${MYXTERM_VERSION}-${LINUX_ARCH}.AppImage"
           # appimagetool is itself an AppImage; the runner has no FUSE for it, so it extracts and runs.
-          ARCH=x86_64 VERSION="$MYXTERM_VERSION" APPIMAGE_EXTRACT_AND_RUN=1 \
-            "$tools/appimagetool" --runtime-file "$tools/runtime-x86_64" "$appdir" "$appimage"
+          ARCH=$LINUX_ARCH VERSION="$MYXTERM_VERSION" APPIMAGE_EXTRACT_AND_RUN=1 \
+            "$tools/appimagetool" --runtime-file "$runtime" "$appdir" "$appimage"
           chmod +x "$appimage"
+          # The AppImage's own head (the runtime) is this architecture's too.
+          machine=$(readelf -h "$appimage" | sed -n 's/^ *Machine: *//p')
+          [[ "$machine" == "$ELF_MACHINE" ]] || { echo "::error::$appimage starts with a '$machine' runtime, expected $ELF_MACHINE"; exit 1; }
           echo "--- $appimage --version"
           if ! "./$appimage" --version; then
             echo "(no FUSE on this runner: running it extracted)"
@@ -1255,10 +1308,12 @@ jobs:
   # own keyboard libraries are what loads. `--self-check` runs first; `--version` alone proved nothing (RC1 passed it
   # and still crashed before its window). On a crash the script prints a gdb backtrace. SHA256SUMS, and with it every
   # publish step and release-gate, waits for this job; it runs whenever the builds run (pull requests included).
+  # Both architectures (#363): the aarch64 packages start natively on the ARM runner, in the same three distributions
+  # (the image digests are multi-arch indexes, so each runner pulls its own architecture).
   linux-smoke:
-    name: linux-smoke ${{ matrix.kind }} ${{ matrix.os }}
+    name: linux-smoke ${{ matrix.kind }} ${{ matrix.os }} ${{ matrix.arch }}
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -1267,6 +1322,7 @@ jobs:
       matrix:
         kind: [tar, appimage, deb]
         os: [ubuntu-24.04, ubuntu-26.04, debian-12]
+        arch: [x86_64, aarch64]
         include:
           - os: ubuntu-24.04
             image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
@@ -1274,19 +1330,27 @@ jobs:
             image: ubuntu:26.04@sha256:2431ef40ba297198424288808116592542a461063c4abe97e2bbe048582b8d49
           - os: debian-12
             image: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
-          - kind: tar
-            pattern: myxterm-linux-x86_64-*.tar.gz
-          - kind: appimage
-            pattern: MyXterm-*-x86_64.AppImage
-          - kind: deb
-            pattern: myxterm_*_amd64.deb
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Package name pattern
+        id: pattern
+        env:
+          KIND: ${{ matrix.kind }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          [[ "$(uname -m)" == "$ARCH" ]] || { echo "::error::the $ARCH smoke test runs on a $(uname -m) runner"; exit 1; }
+          case "$ARCH" in x86_64) deb_arch=amd64 ;; aarch64) deb_arch=arm64 ;; esac
+          case "$KIND" in
+            tar)      pattern="myxterm-linux-$ARCH-*.tar.gz" ;;
+            appimage) pattern="MyXterm-*-$ARCH.AppImage" ;;
+            deb)      pattern="myxterm_*_$deb_arch.deb" ;;
+          esac
+          echo "pattern=$pattern" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: ${{ matrix.pattern }}
+          pattern: ${{ steps.pattern.outputs.pattern }}
           path: pkg
           merge-multiple: true
           skip-decompress: true
@@ -1324,8 +1388,8 @@ jobs:
           find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | LC_ALL=C sort | xargs -d '\n' sha256sum -- > SHA256SUMS
           cat SHA256SUMS
           sha256sum -c SHA256SUMS
-          # Linux 4 + macOS 4 (Apple silicon 2, Intel 2) + Windows 2, on a pull-request rehearsal too.
-          test "$(wc -l < SHA256SUMS)" -eq 10
+          # Linux 8 (x86_64 4, aarch64 4) + macOS 4 (Apple silicon 2, Intel 2) + Windows 2, on a pull-request rehearsal too.
+          test "$(wc -l < SHA256SUMS)" -eq 14
       # UPD-001: build provenance for every package. update-sign.yml checks it, so only hashes of files this
       # workflow built (from this repository, at the release tag) are ever signed into latest.json.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -1341,7 +1405,7 @@ jobs:
 
   # The Linux packages of this run installed, started, upgraded from the last published preview and removed again on
   # the distributions they are for (package-install.yml). On version tags and manual runs; nightly it runs on its own
-  # against the newest published preview. Not on pull requests or pushes to main (ten containers).
+  # against the newest published preview. Not on pull requests or pushes to main (fifteen containers).
   install-tests:
     name: install
     needs: checksums
@@ -1382,7 +1446,7 @@ jobs:
   # only the newest 5 preview-* pre-releases are kept (older ones deleted with their tags; nothing else is touched).
   # `needs` makes it all-or-nothing: if any platform build or check (the Windows import check, MSI tests, portable
   # checks, the MSIX install test) or SHA256SUMS fails, this job is skipped and nothing is published. The script
-  # publishes only the files SHA256SUMS lists and fails unless all 10 are there. No latest.json is attached: the in-app
+  # publishes only the files SHA256SUMS lists and fails unless all 14 are there. No latest.json is attached: the in-app
   # updater only trusts signed metadata, so it never offers these builds. The website's download buttons never offer
   # them either; only its separate "Preview builds" section lists the newest one (website/assets/releases.js).
   publish-preview:

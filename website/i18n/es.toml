@@ -2677,6 +2677,48 @@ fact = true
 src = '''<a href="https://github.com/adramelech/MyXterm/releases">All files on GitHub Releases</a> · Other systems: <a href="/download-windows">Windows</a>, <a href="/download-macos">macOS</a>'''
 tgt = '''<a href="https://github.com/adramelech/MyXterm/releases">Todos los archivos en GitHub Releases</a> · Otros sistemas: <a href="/download-windows">Windows</a>, <a href="/download-macos">macOS</a>'''
 
+[segments.9b3215717c6e]
+pages = ["download-linux"]
+fact = true
+src = ".deb, .rpm, AppImage and .tar.gz, ARM64"
+tgt = ".deb, .rpm, AppImage y .tar.gz, ARM64"
+
+[segments.0d7eeb72aaec]
+pages = ["download-linux"]
+fact = true
+src = "<svg/>Linux ARM64 downloads"
+tgt = "<svg/>Descargas para Linux ARM64"
+
+[segments.758f82aaa123]
+pages = ["download-linux"]
+fact = true
+src = "64-bit ARM (aarch64), such as a Raspberry Pi 4 or 5 with a 64-bit system; Wayland or X11 and a Vulkan driver. Built and started in CI; not yet tested on real ARM hardware."
+tgt = "ARM de 64 bits (aarch64), como una Raspberry Pi 4 o 5 con un sistema de 64 bits; Wayland o X11 y un controlador Vulkan. Compilados e iniciados en la CI; aún no probados en hardware ARM real."
+
+[segments.21691ac1d498]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.deb, arm64 (Debian, Ubuntu)</span>'''
+tgt = '''<span class="dl-label">.deb, arm64 (Debian, Ubuntu)</span>'''
+
+[segments.cea4064faec3]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.rpm, aarch64 (Fedora, RHEL, openSUSE)</span>'''
+tgt = '''<span class="dl-label">.rpm, aarch64 (Fedora, RHEL, openSUSE)</span>'''
+
+[segments.09d2ee808c6c]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.AppImage, aarch64 (other distributions)</span>'''
+tgt = '''<span class="dl-label">.AppImage, aarch64 (otras distribuciones)</span>'''
+
+[segments.608ff2a16a66]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.tar.gz, aarch64 (other distributions)</span>'''
+tgt = '''<span class="dl-label">.tar.gz, aarch64 (otras distribuciones)</span>'''
+
 [segments.83f55ec80f8d]
 pages = ["download-linux"]
 fact = true
@@ -2709,11 +2751,11 @@ pages = ["download-linux"]
 src = '''<a href="#linux">On Linux</a>'''
 tgt = '''<a href="#linux">En Linux</a>'''
 
-[segments.5b5e1e5067ad]
+[segments.4ec9de45be19]
 pages = ["download-linux"]
 fact = true
-src = "<strong>x64 (x86_64).</strong> The packages are x64 only; ARM64 is a source-build target that is not built in CI."
-tgt = "<strong>x64 (x86_64).</strong> Los paquetes son solo para x64; ARM64 es un destino de compilación desde el código fuente que no se compila en CI."
+src = "<strong>x64 (x86_64) or 64-bit ARM (aarch64).</strong> Every release has x64 packages. ARM64 packages are built and started in CI and appear in their own list above once a release includes them; they have not been tested on real ARM hardware yet. Until then, build from source on ARM64."
+tgt = "<strong>x64 (x86_64) o ARM de 64 bits (aarch64).</strong> Cada versión tiene paquetes para x64. Los paquetes ARM64 se compilan y se inician en la CI y aparecen en su propia lista más arriba en cuanto una versión los incluye; todavía no se han probado en hardware ARM real. Hasta entonces, en ARM64 compile desde el código fuente."
 
 [segments.cd09877ee55d]
 pages = ["download-linux"]
@@ -13611,11 +13653,11 @@ fact = true
 src = "<strong>Copy on select</strong>: text you select with the mouse goes to the clipboard when you release the button, as in PuTTY."
 tgt = "<strong>Copy on select</strong>: el texto que selecciona con el ratón pasa al portapapeles al soltar el botón, como en PuTTY."
 
-[segments.5bb67c874964]
+[segments.8e5662f98781]
 pages = ["docs/getting-started"]
 fact = true
-src = "<strong>Paste with the mouse</strong>: a right click, a middle click or either pastes the clipboard."
-tgt = "<strong>Paste with the mouse</strong>: un clic derecho, un clic central o cualquiera de los dos pega el portapapeles."
+src = "<strong>Paste with the mouse</strong>: a right click, a middle click or either pastes the clipboard. <strong>Right: copy or paste</strong> works as in Windows Terminal: a right click copies the selected text and clears the selection, or pastes when nothing is selected. Selecting alone copies nothing."
+tgt = "<strong>Paste with the mouse</strong>: un clic derecho, un clic central o cualquiera de los dos pega el portapapeles. <strong>Right: copy or paste</strong> funciona como en Windows Terminal: un clic derecho copia el texto seleccionado y quita la selección, o pega cuando no hay nada seleccionado. Seleccionar por sí solo no copia nada."
 
 [segments.fae3403ecfcc]
 pages = ["docs/getting-started"]
@@ -13629,11 +13671,11 @@ fact = true
 src = "<strong>Ctrl+V pastes</strong> (Windows and Linux): <kbd>Ctrl+V</kbd> pastes as <kbd>Ctrl+Shift+V</kbd> does, through the same Enter check. It is a separate option because programs use <kbd>Ctrl+V</kbd> too: vim for block selection, and shells to type the next key as it is. With it on, they no longer get it."
 tgt = "<strong>Ctrl+V pastes</strong> (Windows y Linux): <kbd>Ctrl+V</kbd> pega como <kbd>Ctrl+Shift+V</kbd>, con la misma comprobación antes de Enter. Es una opción aparte porque los programas también usan <kbd>Ctrl+V</kbd>: vim para la selección en bloque y los shells para escribir la siguiente tecla tal cual. Con ella activada, ya no la reciben."
 
-[segments.18ab0df71e84]
+[segments.d1c5a8d42a48]
 pages = ["docs/getting-started"]
 fact = true
-src = "In PROD sessions these options never apply. <kbd>Ctrl+C</kbd> always interrupts, <kbd>Ctrl+V</kbd> always goes to the program, and the mouse never pastes. The selection stays, and a note at the top of the pane names <kbd>Ctrl+Shift+C</kbd> or <kbd>Ctrl+Shift+V</kbd>."
-tgt = "En las sesiones PROD estas opciones nunca se aplican. <kbd>Ctrl+C</kbd> siempre interrumpe, <kbd>Ctrl+V</kbd> siempre va al programa y el ratón nunca pega. La selección se mantiene y una nota en la parte superior del panel indica <kbd>Ctrl+Shift+C</kbd> o <kbd>Ctrl+Shift+V</kbd>."
+src = "In PROD sessions these options never apply. <kbd>Ctrl+C</kbd> always interrupts, <kbd>Ctrl+V</kbd> always goes to the program, and the mouse never pastes (a right click with <strong>Right: copy or paste</strong> still copies a selection). The selection stays, and a note at the top of the pane names <kbd>Ctrl+Shift+C</kbd> or <kbd>Ctrl+Shift+V</kbd>."
+tgt = "En las sesiones PROD estas opciones nunca se aplican. <kbd>Ctrl+C</kbd> siempre interrumpe, <kbd>Ctrl+V</kbd> siempre va al programa y el ratón nunca pega (un clic derecho con <strong>Right: copy or paste</strong> sigue copiando una selección). La selección se mantiene y una nota en la parte superior del panel indica <kbd>Ctrl+Shift+C</kbd> o <kbd>Ctrl+Shift+V</kbd>."
 
 [segments.23557a27dcea]
 pages = ["docs/getting-started"]
@@ -13652,6 +13694,42 @@ pages = ["docs/getting-started"]
 fact = true
 src = "RDP sessions open in a MyXterm tab by default. Settings &gt; Remote desktop &gt; <strong>RDP client</strong> chooses Built-in or System app, and each session can choose for itself in the editor under <strong>Open in</strong>. If the system app is chosen but none is installed, the tab opens; a session through an SSH tunnel opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Not there yet: drives, sound, several monitors, RD Gateway. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper."
 tgt = "Las sesiones RDP se abren por defecto en una pestaña de MyXterm. Settings &gt; Remote desktop &gt; <strong>RDP client</strong> elige entre Built-in y System app, y cada sesión puede elegir por su cuenta en el editor, en <strong>Open in</strong>. Si se elige la aplicación del sistema pero no hay ninguna instalada, se abre la pestaña; una sesión a través de un túnel SSH se abre en la aplicación del sistema. La pestaña inicia sesión dentro del panel, usa Network Level Authentication siempre que el servidor la ofrece (y pregunta antes de iniciar sesión sin ella) y se ejecuta en su propio proceso auxiliar, así que un fallo solo cierra esa pestaña. El texto y los archivos se pueden copiar y pegar en ambos sentidos. Todavía no: unidades, sonido, varios monitores, RD Gateway. El dictado y otras escrituras sintéticas llegan a las consolas de Windows (comprobado en una máquina de laboratorio con Windows Server 2022 el 30 de noviembre). Todos los paquetes de Linux incluyen el programa auxiliar de RDP."
+
+[segments.ef01bc673052]
+pages = ["docs/getting-started"]
+fact = true
+src = "VNC: your own viewer, and macOS Screen Sharing"
+tgt = "VNC: tu propio visor y Compartir pantalla de macOS"
+
+[segments.1790e5260569]
+pages = ["docs/getting-started"]
+fact = true
+src = "VNC sessions that open in the system app use the first viewer MyXterm finds. To use another one, for example TigerVNC unpacked from its <code>.zip</code>, enter its full path in Settings &gt; Remote desktop &gt; <strong>VNC viewer program</strong> (on Windows an <code>.exe</code>; scripts and shortcuts are refused). It gets only the address, never a password, and the path is checked again every time it starts; the note after opening names the program."
+tgt = "Las sesiones VNC que se abren en la aplicación del sistema usan el primer visor que encuentra MyXterm. Para usar otro, por ejemplo TigerVNC descomprimido de su <code>.zip</code>, escribe su ruta completa en Settings &gt; Remote desktop &gt; <strong>VNC viewer program</strong> (en Windows, un <code>.exe</code>; se rechazan scripts y accesos directos). Solo recibe la dirección, nunca una contraseña, y la ruta se vuelve a comprobar cada vez que se inicia; la nota tras abrir indica el programa."
+
+[segments.e8dd4a75fcd6]
+pages = ["docs/getting-started"]
+fact = true
+src = "Connecting to a Mac's Screen Sharing: if the built-in client reports that the security type is not supported, turn on <strong>VNC viewers may control screen with password</strong> on the Mac (System Settings &gt; General &gt; Sharing &gt; Screen Sharing, the <strong>i</strong> button) and set a password there, or use a viewer that supports Apple's own sign-in."
+tgt = "Conectar con Compartir pantalla de un Mac: si el cliente integrado informa de que el tipo de seguridad no es compatible, activa <strong>VNC viewers may control screen with password</strong> en el Mac (Ajustes del Sistema &gt; General &gt; Compartir &gt; Compartir pantalla, botón <strong>i</strong>) y define allí una contraseña, o usa un visor compatible con el inicio de sesión propio de Apple."
+
+[segments.e0a25caeb6dc]
+pages = ["docs/getting-started"]
+fact = true
+src = "Interface size"
+tgt = "Tamaño de la interfaz"
+
+[segments.1165131fe059]
+pages = ["docs/getting-started"]
+fact = true
+src = "Settings &gt; Appearance &gt; <strong>Interface size</strong> makes everything in the window larger: 100 % (as before), 110, 125, 150, 175 or 200 %. It is independent of the display scale your operating system uses, so a large monitor at 100 % can have larger menus, tabs and text. The sidebar, tabs, menus, dialogs, Settings, the Files panel and the terminal all grow; the terminal font size counts from the interface size, and <kbd>Ctrl+=</kbd> zoom still works on top. The change applies at once; the terminals reflow to the new size. Remote desktops keep their resolution and stay sharp."
+tgt = "Settings &gt; Appearance &gt; <strong>Interface size</strong> agranda todo lo que hay en la ventana: 100 % (como antes), 110, 125, 150, 175 o 200 %. Es independiente de la escala de pantalla del sistema operativo, así que un monitor grande al 100 % puede tener menús, pestañas y texto más grandes. Crecen la barra lateral, las pestañas, los menús, los diálogos, Settings, el panel Files y el terminal; el tamaño de letra del terminal cuenta a partir del tamaño de la interfaz, y el zoom con <kbd>Ctrl+=</kbd> sigue funcionando encima. El cambio se aplica al momento; los terminales se reajustan al nuevo tamaño. Los escritorios remotos conservan su resolución y se ven nítidos."
+
+[segments.dddc40c87ccf]
+pages = ["docs/getting-started"]
+fact = true
+src = "What the operating system draws keeps its size: the macOS menu bar, the Windows and Linux title bars, file dialogs, the mouse pointer. A window too small for the new size grows; the smallest size you can drag it to follows at the next start. For a quick try without changing the setting, start MyXterm with <code>MYXTERM_UI_SCALE=1.25</code> (1.0 to 2.0). Checked in automated tests; not yet checked on screen on every system."
+tgt = "Lo que dibuja el sistema operativo mantiene su tamaño: la barra de menús de macOS, las barras de título de Windows y Linux, los diálogos de archivos y el puntero del ratón. Una ventana demasiado pequeña para el nuevo tamaño crece; el tamaño mínimo al que se puede arrastrar se ajusta en el siguiente inicio. Para probarlo rápido sin cambiar el ajuste, inicie MyXterm con <code>MYXTERM_UI_SCALE=1.25</code> (de 1.0 a 2.0). Comprobado con pruebas automáticas; todavía no se ha comprobado en pantalla en todos los sistemas."
 
 [segments.a090f2a4bfd3]
 pages = ["docs/getting-started"]

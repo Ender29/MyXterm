@@ -104,6 +104,9 @@ deny = [
     { crate = "cxx-qt", reason = "Qt is LGPL-3.0/GPL/commercial; needs an ADR" },
     { crate = "cxx-qt-lib", reason = "Qt is LGPL-3.0/GPL/commercial; needs an ADR" },
     { crate = "qmetaobject", reason = "Qt is LGPL-3.0/GPL/commercial; needs an ADR" },
+    # APP-111 review M1: behaviour never depends on the UI language. Only the desktop app may translate; a crate that
+    # writes files, logs, wire data or CLI output can't reach tr! (also `cargo xtask l10n check`).
+    { crate = "myxterm-l10n", wrappers = ["myxterm-desktop"], reason = "UI translations: the desktop app only (APP-111 M1)" },
 ]
 skip = []
 skip-tree = []

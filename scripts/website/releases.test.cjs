@@ -75,7 +75,8 @@ test("today's shape: no stable, release candidates and newer preview builds: eve
   assert.equal(p.stable, null);
   assert.equal(p.candidate.tag_name, "v0.1.0-rc.5");
   for (const [slot, s] of Object.entries(p.slots)) {
-    if (slot === "mac-intel") { assert.equal(s.kind, "none", slot); continue; }
+    // No Intel Mac package and no ARM64 Linux packages in these releases yet.
+    if (slot === "mac-intel" || ["deb-arm", "rpm-arm", "appimage-arm", "tar-arm"].includes(slot)) { assert.equal(s.kind, "none", slot); continue; }
     assert.equal(s.kind, "candidate", slot);
     assert.equal(s.release.tag_name, "v0.1.0-rc.5", slot);
   }
@@ -112,6 +113,32 @@ test("arm64-only Linux packages never fill the x64 slots", () => {
   ])]);
   for (const slot of ["deb", "rpm", "appimage", "tar", "mac-intel", "win-zip"]) assert.equal(p.slots[slot].kind, "none", slot);
   assert.equal(p.slots["mac-arm"].kind, "stable");
+});
+
+test("ARM64 Linux slots (#363): each takes its own aarch64/arm64 file, never an x64 one", () => {
+  const tag = "v0.1.5", ver = "0.1.5";
+  const x64 = [`myxterm_${ver}_amd64.deb`, `myxterm-${ver}-1.x86_64.rpm`, `MyXterm-${ver}-x86_64.AppImage`,
+    `myxterm-linux-x86_64-${tag}.tar.gz`];
+  const arm = [`myxterm_${ver}_arm64.deb`, `myxterm-${ver}-1.aarch64.rpm`, `MyXterm-${ver}-aarch64.AppImage`,
+    `myxterm-linux-aarch64-${tag}.tar.gz`];
+  const both = r.plan([rel(tag, "2027-01-01T00:00:00Z", false, x64.concat(arm, [`myxterm-macos-arm64-${tag}.zip`]))]);
+  const pairs = [["deb", 0], ["rpm", 1], ["appimage", 2], ["tar", 3]];
+  for (const [slot, i] of pairs) {
+    assert.equal(both.slots[slot].asset.name, x64[i], slot);
+    assert.equal(both.slots[slot + "-arm"].asset.name, arm[i], slot + "-arm");
+  }
+  assert.equal(r.cardSummary(["deb-arm", "rpm-arm", "appimage-arm", "tar-arm"], both).kind, "all");
+  // A release with x64 Linux files only (every release before #363): the ARM64 card is empty, so the page hides it.
+  const old = r.plan([rel("v0.1.3", "2026-12-15T00:00:00Z", false, x64)]);
+  for (const [slot] of pairs) {
+    assert.equal(old.slots[slot].kind, "stable", slot);
+    assert.equal(old.slots[slot + "-arm"].kind, "none", slot + "-arm");
+  }
+  assert.equal(r.cardSummary(["deb-arm", "rpm-arm", "appimage-arm", "tar-arm"], old).kind, "empty");
+  // A preview build with ARM64 files fills only the preview list, never an ARM64 button.
+  const pv = r.plan([rel("preview-abc1234", "2027-02-01T00:00:00Z", true, arm), rel("v0.1.3", "2026-12-15T00:00:00Z", false, x64)]);
+  assert.equal(pv.slots["deb-arm"].kind, "none");
+  assert.equal(pv.previewSlots["deb-arm"].asset.name, arm[0]);
 });
 
 test("x64 macOS file is not offered as Apple silicon and vice versa", () => {

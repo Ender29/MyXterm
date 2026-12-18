@@ -42,6 +42,7 @@ use gpui::{
     UTF16Selection, Window, div, prelude::*, px,
 };
 use myxterm_kbd_probe::{InputSource, SecureEntry};
+use myxterm_l10n::tr;
 use myxterm_ssh::Secret;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -235,15 +236,16 @@ pub fn password_hints(
     if non_latin.is_some() || composing {
         let name = match non_latin.map(|s| s.name.trim()) {
             Some(n) if !n.is_empty() => n,
-            Some(_) => "not a Latin layout",
-            None => "input method",
+            Some(_) => tr!(ctx = "keyboard hint", "not a Latin layout"),
+            None => tr!(ctx = "keyboard hint", "input method"),
         };
-        out.push(format!(
-            "Keyboard: {name} \u{2014} passwords usually need a Latin layout"
+        out.push(tr!(
+            "Keyboard: {name} \u{2014} passwords usually need a Latin layout",
+            name = name
         ));
     }
     if caps_lock {
-        out.push("Caps Lock is on".to_string());
+        out.push(tr!("Caps Lock is on").to_string());
     }
     out
 }
@@ -263,19 +265,24 @@ pub enum Again {
 }
 
 /// What a form says when [`Again::Composing`] refuses it: the field's keyboard hint, and what to do.
-pub const COMPOSING_TEXT: &str = "Keyboard: input method \u{2014} passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again.";
+pub fn composing_text() -> &'static str {
+    tr!(
+        "Keyboard: input method \u{2014} passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
+    )
+}
 
 /// What a single-entry form (sign-in card, RDP card) says for [`SecureInput::input_problem`].
 pub fn problem_text(why: Again) -> &'static str {
     match why {
-        Again::Dropped => DROPPED_TEXT,
-        _ => COMPOSING_TEXT,
+        Again::Dropped => dropped_text(),
+        _ => composing_text(),
     }
 }
 
 /// What a form says when [`Again::Dropped`] refuses it.
-pub const DROPPED_TEXT: &str =
-    "Some of what was typed couldn't be put into the field. Nothing was saved: type it again.";
+pub fn dropped_text() -> &'static str {
+    tr!("Some of what was typed couldn't be put into the field. Nothing was saved: type it again.")
+}
 
 /// The one rule of every "type it again" pair (credential form, Change password, the Change saved password sheet,
 /// key generation): the first entry is not empty and the second is byte-for-byte the same. Compared in place.
@@ -528,7 +535,7 @@ impl Render for SecureInput {
         };
         let hints = if focused && self.dropped {
             let mut h = hints;
-            h.push(DROPPED_TEXT.to_string());
+            h.push(dropped_text().to_string());
             h
         } else {
             hints
@@ -572,7 +579,12 @@ impl Render for SecureInput {
                     move |b, _, _| bounds.set(Some(b)),
                     // Typed characters arrive here as the OS commits them (BUG-088); only while focused.
                     move |b, _, window, cx| {
-                        window.handle_input(&focus, ElementInputHandler::new(b, input), cx)
+                        myxterm_ui_scale::handle_input(
+                            window,
+                            &focus,
+                            ElementInputHandler::new(b, input),
+                            cx,
+                        )
                     },
                 )
                 .absolute()
@@ -1138,9 +1150,10 @@ mod tests {
         );
         assert!(password_hints(src("U.S.", true).as_ref(), false, false).is_empty());
         assert!(
-            COMPOSING_TEXT.contains("Latin layout") && COMPOSING_TEXT.contains("Nothing was saved")
+            composing_text().contains("Latin layout")
+                && composing_text().contains("Nothing was saved")
         );
-        assert!(DROPPED_TEXT.contains("Nothing was saved"));
+        assert!(dropped_text().contains("Nothing was saved"));
         // The handler: pre-edit sets the flag only (never the buffer), a commit or unmark clears it, a commit for a
         // range it can't apply marks the field; `check_again` and `input_problem` refuse on either.
         let src = include_str!("secure_input.rs");

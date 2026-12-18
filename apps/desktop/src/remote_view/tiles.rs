@@ -85,6 +85,11 @@ pub fn upload(
 }
 
 /// Paints `tiles` of a `remote` desktop letterboxed into `bounds`, aspect kept.
+///
+/// Every tile edge is snapped to a whole device pixel (#354): at a fractional display scale (125 %, 150 %) or a
+/// fractional fit the edges would otherwise fall between pixels, and the GPU's edge blending left a visible grid of
+/// lines where tiles meet. Both edges of a tile come from the same function of the remote coordinate, so the right
+/// edge of one tile is exactly the left edge of the next: no gap and no overlap.
 pub fn paint(
     bounds: Bounds<Pixels>,
     remote: (u16, u16),
@@ -101,15 +106,85 @@ pub fn paint(
         remote.1,
     );
     let scale = fit.w / f32::from(remote.0);
+    let device = window.scale_factor();
+    let x0 = f32::from(bounds.origin.x) + fit.x;
+    let y0 = f32::from(bounds.origin.y) + fit.y;
     for (r, img) in tiles {
-        let origin = point(
-            bounds.origin.x + px(fit.x + f32::from(r.x) * scale),
-            bounds.origin.y + px(fit.y + f32::from(r.y) * scale),
-        );
+        let (left, right) = snapped_span(x0, scale, device, r.x, r.w);
+        let (top, bottom) = snapped_span(y0, scale, device, r.y, r.h);
         let tb = Bounds {
-            origin,
-            size: gsize(px(f32::from(r.w) * scale), px(f32::from(r.h) * scale)),
+            origin: point(px(left), px(top)),
+            size: gsize(px(right - left), px(bottom - top)),
         };
         let _ = window.paint_image(tb, tb, Corners::default(), img, 0, false);
+    }
+}
+
+/// The logical start and end of a tile that covers remote pixels `start .. start + len`, placed at `origin` with
+/// `scale` logical pixels per remote pixel, both ends rounded to a whole device pixel (`device` = window scale
+/// factor). Adjacent tiles share the edge value because it depends only on the remote coordinate.
+pub fn snapped_span(origin: f32, scale: f32, device: f32, start: u16, len: u16) -> (f32, f32) {
+    let device = if device.is_finite() && device > 0.0 {
+        device
+    } else {
+        1.0
+    };
+    let edge = |at: u16| ((origin + f32::from(at) * scale) * device).round() / device;
+    (edge(start), edge(start.saturating_add(len)))
+}
+
+#[cfg(test)]
+mod snap_tests {
+    use super::*;
+
+    /// Tiles of a desktop, laid side by side at fractional fits and display scales, meet exactly on whole device
+    /// pixels: no gap, no overlap (#354).
+    #[test]
+    fn adjacent_tiles_share_whole_device_pixel_edges() {
+        for device in [1.0_f32, 1.25, 1.5, 1.75, 2.0] {
+            for (origin, scale) in [
+                (0.0, 1.0),
+                (7.3, 0.6667),
+                (12.5, 0.8333),
+                (3.1, 1.137),
+                (0.4, 0.5003),
+            ] {
+                let tiles = tiles_for(1920, 1080);
+                for (i, a) in tiles.iter().enumerate() {
+                    let (l, r) = snapped_span(origin, scale, device, a.x, a.w);
+                    for v in [l, r] {
+                        let d = v * device;
+                        assert!(
+                            (d - d.round()).abs() < 1e-3,
+                            "edge {v} is not on a device pixel at {device}"
+                        );
+                    }
+                    assert!(r > l, "tile {i} has no width");
+                    if let Some(b) = tiles.get(i + 1).filter(|b| b.y == a.y) {
+                        let (nl, _) = snapped_span(origin, scale, device, b.x, b.w);
+                        assert_eq!(
+                            r.to_bits(),
+                            nl.to_bits(),
+                            "gap or overlap between tiles {i} and {}",
+                            i + 1
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_whole_picture_keeps_its_size_within_a_device_pixel() {
+        for device in [1.0_f32, 1.25, 1.5, 1.75] {
+            let (l, r) = snapped_span(10.0, 0.75, device, 0, 1920);
+            assert!(((r - l) - 1440.0).abs() <= 1.0 / device + 1e-3);
+        }
+    }
+
+    #[test]
+    fn a_bad_scale_factor_falls_back_to_one() {
+        assert_eq!(snapped_span(0.4, 1.0, 0.0, 0, 10), (0.0, 10.0));
+        assert_eq!(snapped_span(0.4, 1.0, f32::NAN, 0, 10), (0.0, 10.0));
     }
 }

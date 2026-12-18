@@ -5148,3 +5148,142 @@ title = "Opening an RDP tab on Windows shows no console window and the session s
 expected = "Windows 11 lab VM, the app started from Explorer (no console of its own): opening an RDP tab to a test server shows the remote desktop, no window titled myxterm-rdp-engine exists, the helper process runs. Not testable from cargo test: a test run inherits cargo's console, so the helper never gets a window of its own either way."
 status = "implemented"
 test = "by hand on the Windows 11 lab VM with the preview build (no automated test)"
+
+[[bug]]
+id = "BUG-139"
+title = "RDP tab: the mouse cursor kept the arrow shape over the remote's window borders, text and links"
+source = "GitHub issue #324 (alexey-us, 0.1.3, Windows): 'In an RDP session, the cursor doesn't change when working with windows (at least when resizing).'"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-198"
+# Root cause: the RDP helper built IronRDP's session with enable_server_pointer = false, so the server's pointer
+# updates (the cursor bitmaps Windows and xrdp send) were dropped and the tab always showed the arrow. GPUI offers only
+# fixed system cursors (no custom bitmap, no hidden cursor). Fix: the helper decodes pointer updates (no software
+# rendering: nothing is drawn into the picture) and names the closest standard shape from the bitmap's geometry and
+# hotspot (crates/remote-display pointer::classify: arrow, text, hand, the four resize arrows, move, hidden); only
+# that one byte goes to the app (Event::Pointer, pipe protocol v10), which sets the matching cursor over the desktop.
+# Move and hidden show the arrow (GPUI has neither). Checked against every cursor file of Windows 11's C:\Windows\Cursors
+# (aero scheme at 32-128 px: all correct; a few legacy large-scheme files at 32 px fall back to the arrow).
+
+[[regression]]
+id = "REG-198"
+title = "The RDP tab shows the remote pointer's shape: resize arrows over window borders, I-beam over text, hand over links"
+expected = "classify: drawn arrow, hand, left-right, up-down, I-beam, both diagonals and move at 1x-3x, rotated and padded with a soft shadow; busy ring, empty, malformed and oversized bitmaps are an arrow or hidden, never a panic. Event::Pointer round-trips and is refused before the session is connected. The view maps each shape to the GPUI cursor. Against xrdp the helper reports the logon screen's pointer."
+status = "passing"
+test = "myxterm-remote-display: pointer::tests (6 tests); myxterm-rdp: proto round trip, sequence::tests::pointer_shapes_only_in_a_connected_session; myxterm-desktop: rdp_view::pointer_tests::remote_pointer_shapes_map_to_local_cursors; myxterm-rdp-engine tests/xrdp.rs xrdp_end_to_end (CI job rdp-interop); real cursor files by hand: pointer::real_cursor_files (ignored, MYXTERM_CURSOR_DIR)"
+
+[[bug]]
+id = "BUG-140"
+title = "After 'Connection lost', opening the session again only showed the dead tab"
+source = "GitHub issue #327 (a user on Pikabu, 0.1.3, probably Windows): 'On an unstable link, when SSH drops, a Connection lost message appears, and that's it. No reconnect. Clicking the server again switches to the same dead tab. Until you close it and open it again, it won't connect.'"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-199"
+# Root cause: opening a saved session (sidebar double-click / Enter, Hosts page, quick switcher) focuses a tab that
+# already has it (UI_SPEC §3: never a duplicate) without looking at whether that tab's connection is still up. Fix:
+# Workspace::open_entry prefers a live pane of the session; when only a dropped one is left, it brings that pane to
+# the front and presses its Reconnect, as the Reconnect bar does (a PROD pane arms on the first open and reconnects on
+# the second, or on R). Shift+double-click still opens another tab. Automatic reconnect with backoff (SSH-012) is a
+# separate change.
+
+[[regression]]
+id = "REG-199"
+title = "Opening a session again while its tab is dropped reconnects that tab; a live tab is only shown; PROD asks twice"
+expected = "Telnet session opened: live, attempt 0. Opened again: same tab, not reconnected. Dropped ('connection lost'), opened again: one tab, the same pane in front, reconnecting (attempt 1). A PROD session dropped and opened again: not reconnected, the banner names PROD; opened once more: reconnecting."
+status = "passing"
+test = "myxterm-desktop: workspace::reopen_dropped_ui_tests::opening_a_dropped_session_again_reconnects_it"
+
+[[bug]]
+id = "BUG-141"
+title = "Dragging a selection upward dropped the first character of the top line"
+source = "GitHub issue #365"
+report_date = "2026-12-16"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-200"
+# Root cause: a selection was always anchored on the left edge of the pressed cell and its moving end on the right edge
+# of the cell under the pointer (side was only ever Left or Right). Dragging upward, the top cell became the end and sat
+# on its right edge, so its character was left out. Fix: both ends use the half of the cell the pointer is over; past
+# the grid's right edge the end is the last cell's right half. Word and line selection are unaffected. Automated tests
+# only; not verified by hand on screen.
+
+[[regression]]
+id = "REG-200"
+title = "A selection dragged upward keeps the first character; downward, single-cell, block, word and line selections are unchanged"
+expected = "Anchor and moving end use the cell half under the pointer (below the middle: left half). Upward drag includes the first cell of the top line; downward drag unchanged; a single cell is selected only across its middle; block selection uses the halves both ways; word and line selection ignore the half."
+status = "passing"
+test = "myxterm-terminal: selection_dragged_upward_keeps_the_first_character, selection_dragged_downward_is_unchanged, a_single_cell_is_selected_only_across_its_middle, block_selection_uses_the_cell_halves_both_ways, word_and_line_selection_ignore_the_cell_half; myxterm-desktop: terminal_view::a_selection_dragged_upward_keeps_the_first_character"
+
+[[bug]]
+id = "BUG-142"
+title = "Windows 10 in light mode: the dark title bar stayed white until the window was minimized and restored"
+source = "GitHub issue #356"
+report_date = "2026-12-16"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-201"
+# Root cause: Windows draws new caption colours only on the next frame change. Fix: after DWM accepts the dark-mode
+# attribute, SetWindowPos with SWP_FRAMECHANGED (no move, size, Z order or activation) asks for the redraw now.
+# Automated test covers only that the call keeps the window where it is; the repaint itself is NOT verified by hand on
+# Windows 10.
+
+[[regression]]
+id = "REG-201"
+title = "The frame redraw after the dark-mode attribute does not move, resize, reorder or activate the window"
+expected = "SetWindowPos is called with SWP_FRAMECHANGED and the no-move, no-size, no-z-order and no-activate flags only."
+status = "passing"
+test = "myxterm-title-bar: the_frame_redraw_keeps_the_window_where_it_is (the repaint on Windows 10 light mode: not verified by hand)"
+
+[[bug]]
+id = "BUG-143"
+title = "A device that refuses SFTP lost its terminal about 5 s after connecting"
+source = "GitHub issue #348"
+report_date = "2026-12-15"
+affected_version = "0.1.3 and earlier"
+verification = "unverified"
+severity = "medium"
+status = "fixed"
+regression = "REG-202"
+# Verification: not reproduced on a device (the enum has no such value; unverified is the closest). Probable root cause (matches the report): a switch that accepts the sftp
+# subsystem request but answers with its CLI (or nothing) made Files give up after the 5 s SFTP handshake limit and
+# close that channel; such devices may end the whole SSH connection when a channel closes. Fix: the stream is lent to
+# the SFTP client and taken back on failure; the channel (system ssh: its `ssh -s sftp` client) stays open, unused,
+# until Files stops with the tab. The automated test uses a fake CLI answer only.
+
+[[regression]]
+id = "REG-202"
+title = "A device that answers the sftp request with a CLI keeps its channel open after the SFTP handshake fails"
+expected = "The SFTP stream is taken back on failure and not closed; the terminal's connection is untouched. Not verified on a real device."
+status = "passing"
+test = "myxterm-files: a_cli_answering_the_sftp_request_keeps_its_channel_open (fake CLI; a real device: not verified)"
+
+[[bug]]
+id = "BUG-144"
+title = "RDP and VNC tabs showed thin seams between picture tiles at fractional display scales"
+source = "GitHub issue #354"
+report_date = "2026-12-15"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-203"
+# Root cause: tile edges at fractional scale landed between device pixels. Fix: tile edges snap to whole device
+# pixels (snapped_span), so neighbours share one edge and the whole picture keeps its size within a device pixel.
+# Windows and Linux runtime check is open; not verified by hand on screen.
+
+[[regression]]
+id = "REG-203"
+title = "Remote-display tile edges are whole device pixels and the picture keeps its size within one device pixel"
+expected = "For fractional scales the spans of adjacent tiles meet exactly; the sum of spans equals the picture size within a device pixel."
+status = "passing"
+test = "myxterm-desktop: remote_view::tiles::the_whole_picture_keeps_its_size_within_a_device_pixel (runtime look on Windows/Linux: not verified)"

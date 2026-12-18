@@ -37,6 +37,7 @@ pub fn stream_spec_linked(
     let term = target.term.clone();
     let x11 = target.x11;
     let command = target.command.clone();
+    let forwards = target.forwards.clone();
     let runs_command = command.is_some();
     let hop_count = target.jumps.len() + 1;
     let target_label = HopLabel {
@@ -84,6 +85,8 @@ pub fn stream_spec_linked(
             let (conn, shell) = opened;
             let conn = Arc::new(conn);
             broker.connected(&conn);
+            // Issue #335: in the background, after the shell; never delays or ends the terminal.
+            crate::forwards::start(&conn, forwards, broker.clone(), rt.handle());
             let banner = connected_line(&conn);
             let (reader, writer) = shell.split();
             let writer = Arc::new(writer);

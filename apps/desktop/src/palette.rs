@@ -4,6 +4,7 @@
 use crate::host_index::HostHits;
 use crate::platform::key;
 use crate::*;
+use myxterm_l10n::tr;
 
 pub struct Cmd {
     pub id: &'static str,
@@ -18,13 +19,45 @@ pub struct Cmd {
 }
 
 /// The in-window menus (Windows/Linux) and the native macOS menus, in menu-bar order (DES-006).
-pub const MENUS: [&str; 6] = ["Session", "Edit", "View", "Pane", "Tools", "Help"];
+pub const MENUS: [&str; 6] = [SESSION, EDIT, VIEW, PANE, TOOLS, HELP];
+
+// The menu ids: English words that the code compares and groups by, whatever the UI language is. What is drawn is
+// `menu_title(id)`.
+pub const SESSION: &str = "Session"; // l10n: not-ui menu id
+pub const EDIT: &str = "Edit"; // l10n: not-ui menu id
+pub const VIEW: &str = "View"; // l10n: not-ui menu id
+pub const PANE: &str = "Pane"; // l10n: not-ui menu id
+pub const TOOLS: &str = "Tools"; // l10n: not-ui menu id
+pub const HELP: &str = "Help"; // l10n: not-ui menu id
+
+/// The title a menu shows, in the UI language. [`MENUS`] and `Cmd::section` stay the English ids that the code
+/// compares and groups by; only what is drawn goes through here.
+pub fn menu_title(id: &str) -> &'static str {
+    match id {
+        SESSION => tr!(ctx = "menu title", "Session"),
+        EDIT => tr!(ctx = "menu title", "Edit"),
+        VIEW => tr!(ctx = "menu title", "View"),
+        PANE => tr!(ctx = "menu title", "Pane"),
+        TOOLS => tr!(ctx = "menu title", "Tools"),
+        HELP => tr!(ctx = "menu title", "Help"),
+        _ => "", // l10n: not-ui an unknown id has no title
+    }
+}
+
+/// The English label of a command (by id), whatever the UI language is: the palette also matches it (design §9).
+pub fn english_label(id: &str) -> &'static str {
+    static EN: std::sync::OnceLock<Vec<(&'static str, &'static str)>> = std::sync::OnceLock::new();
+    let t = EN.get_or_init(|| {
+        myxterm_l10n::english(|| commands().iter().map(|c| (c.id, c.label)).collect())
+    });
+    t.iter().find(|(i, _)| *i == id).map_or("", |(_, l)| *l)
+}
 
 /// Every app command, grouped by `section` (one of [`MENUS`]) in menu order. The command bar, the menus, the macOS
 /// menu bar and the palette are all built from this one list.
 pub fn commands() -> Vec<Cmd> {
     macro_rules! c {
-        ($id:literal, $sec:literal, $icon:literal, $label:literal, $short:expr, $action:expr) => {
+        ($id:literal, $sec:expr, $icon:literal, $label:expr, $short:expr, $action:expr) => {
             Cmd {
                 id: $id,
                 section: $sec,
@@ -48,187 +81,194 @@ pub fn commands() -> Vec<Cmd> {
     vec![
         c!(
             "a-new",
-            "Session",
+            SESSION,
             "plus",
-            "New session…",
+            tr!("New session…"),
             key("⌘N", "Ctrl+Shift+N"),
             NewSession
         ),
-        c!("a-connect", "Session", "bolt", "Connect…", "", QuickConnect),
+        c!(
+            "a-connect",
+            SESSION,
+            "bolt",
+            tr!("Connect…"),
+            "",
+            QuickConnect
+        ),
         c!(
             "a-local",
-            "Session",
+            SESSION,
             "terminal",
-            "New local terminal",
+            tr!("New local terminal"),
             key("⌘T", "Ctrl+Shift+T"),
             NewTab
         ),
         c!(
             "a-hosts",
-            "Session",
+            SESSION,
             "home",
-            "Go to Hosts",
+            tr!("Go to Hosts"),
             key("⌘⇧H", "Ctrl+Shift+H"),
             ShowHosts
         ),
         c!(
             "a-edit",
-            "Session",
+            SESSION,
             "gear",
-            "Edit selected session…",
+            tr!("Edit selected session…"),
             key("⌘E", "Ctrl+Shift+E"),
             EditSession
         ),
         c!(
             "a-dup",
-            "Session",
+            SESSION,
             "copy",
-            "Duplicate selected session",
+            tr!("Duplicate selected session"),
             "",
             DuplicateSession
         ),
         c!(
             "a-actions",
-            "Session",
+            SESSION,
             "list",
-            "Session actions…",
+            tr!("Session actions…"),
             "⇧F10",
             SessionActions
         ),
         c!(
             "a-imp-moba",
-            "Session",
+            SESSION,
             "import",
-            "Import from MobaXterm…",
+            tr!("Import from MobaXterm…"),
             "",
             ImportMobaXterm
         ),
         c!(
             "a-imp-putty",
-            "Session",
+            SESSION,
             "import",
-            "Import from PuTTY…",
+            tr!("Import from PuTTY…"),
             "",
             ImportPutty
         ),
         c!(
             "a-imp-crt",
-            "Session",
+            SESSION,
             "import",
-            "Import from SecureCRT…",
+            tr!("Import from SecureCRT…"),
             "",
             ImportSecureCrt
         ),
         c!(
             "a-reconnect",
-            "Session",
+            SESSION,
             "refresh",
-            "Reconnect this tab",
+            tr!("Reconnect this tab"),
             "",
             ReconnectDropped
         ),
         c!(
             "a-close",
-            "Session",
+            SESSION,
             "close",
-            "Close tab or pane",
+            tr!("Close tab or pane"),
             key("⌘W", "Ctrl+Shift+W"),
             CloseTab
         ),
         c!(
             "a-copy",
-            "Edit",
+            EDIT,
             "copy",
-            "Copy",
+            tr!("Copy"),
             key("⌘C", "Ctrl+Shift+C"),
             Copy
         ),
         c!(
             "a-paste",
-            "Edit",
+            EDIT,
             "file",
-            "Paste",
+            tr!("Paste"),
             key("⌘V", "Ctrl+Shift+V"),
             Paste
         ),
         c!(
             "a-find",
-            "Edit",
+            EDIT,
             "search",
-            "Find in scrollback",
+            tr!("Find in scrollback"),
             key("⌘F", "Ctrl+Shift+F"),
             Find
         ),
         // TERM-014: save the output on demand, right above Clear scrollback (people save, then clear; R1 Q7).
         c!(
             "a-save-out",
-            "Edit",
+            EDIT,
             "download",
-            "Save output to file…",
+            tr!("Save output to file…"),
             "",
             SaveOutput
         ),
         c!(
             "a-save-html",
-            "Edit",
+            EDIT,
             "download",
-            "Save output as HTML…",
+            tr!("Save output as HTML…"),
             "",
             SaveOutputHtml
         ),
         p!(
             "a-save-screen",
-            "Edit",
+            EDIT,
             "download",
-            "Save visible screen to file…",
+            tr!("Save visible screen to file…"),
             "",
             SaveScreen
         ),
         c!(
             "a-prev-prompt",
-            "Edit",
+            EDIT,
             "arrow-up",
-            "Previous prompt",
+            tr!("Previous prompt"),
             key("⌘↑", "Ctrl+Shift+PgUp"),
             PrevPrompt
         ),
         c!(
             "a-next-prompt",
-            "Edit",
+            EDIT,
             "arrow-down",
-            "Next prompt",
+            tr!("Next prompt"),
             key("⌘↓", "Ctrl+Shift+PgDn"),
             NextPrompt
         ),
         c!(
             "a-copy-output",
-            "Edit",
+            EDIT,
             "copy",
-            "Copy last command output",
+            tr!("Copy last command output"),
             "",
             CopyLastOutput
         ),
         c!(
             "a-links",
-            "Edit",
+            EDIT,
             "link",
-            "Links on screen…",
+            tr!("Links on screen…"),
             "",
             FocusLinks
         ),
         c!(
             "a-clear",
-            "Edit",
+            EDIT,
             "refresh",
-            "Clear scrollback",
+            tr!("Clear scrollback"),
             key("⌘⇧K", "Ctrl+Alt+K"),
             ClearScrollback
         ),
         c!(
             "a-palette",
-            "Edit",
+            EDIT,
             "search",
-            "Search or connect…",
+            tr!("Search or connect…"),
             key("⌘K", "Ctrl+Shift+K"),
             OpenPalette
         ),
@@ -236,139 +276,155 @@ pub fn commands() -> Vec<Cmd> {
         // Palette only (Edit is at its 12-row cap): also in the tab menu and on their shortcuts.
         p!(
             "a-tab-left",
-            "Edit",
+            EDIT,
             "chevron-left",
-            "Move tab left",
+            tr!("Move tab left"),
             crate::tab_menu::MOVE_LEFT_SHORTCUT,
             MoveTabLeft
         ),
         p!(
             "a-tab-right",
-            "Edit",
+            EDIT,
             "chevron-right",
-            "Move tab right",
+            tr!("Move tab right"),
             crate::tab_menu::MOVE_RIGHT_SHORTCUT,
             MoveTabRight
         ),
         c!(
             "a-sidebar",
-            "View",
+            VIEW,
             "sidebar",
-            "Sessions sidebar",
+            tr!("Sessions sidebar"),
             key("⌘B", "Ctrl+Shift+B"),
             ToggleSidebar
         ),
         c!(
             "a-files",
-            "View",
+            VIEW,
             "panel-right",
-            "Files panel",
+            tr!("Files panel"),
             key("⌘⇧L", "Ctrl+Shift+L"),
             ToggleFiles
         ),
         c!(
             "a-files-auto",
-            "View",
+            VIEW,
             "panel-right",
-            "Open Files automatically",
+            tr!("Open Files automatically"),
             "",
             ToggleFilesAuto
         ),
+        // SFTP-006: palette only (F4 and the Edit button in the Files panel; the View menu has no room).
+        p!(
+            "a-files-edit",
+            VIEW,
+            "file",
+            tr!("Edit in local editor"),
+            "",
+            EditInLocalEditor
+        ),
         c!(
             "a-bar-pin",
-            "View",
+            VIEW,
             "pin",
-            "Pin or unpin command bar",
+            tr!("Pin or unpin command bar"),
             "",
             ToggleCommandBar
         ),
         c!(
             "a-bar-labels",
-            "View",
+            VIEW,
             "list",
-            "Command bar labels",
+            tr!("Command bar labels"),
             "",
             ToggleCommandBarLabels
         ),
         c!(
             "a-zoom-in",
-            "View",
+            VIEW,
             "plus",
-            "Zoom in",
+            tr!("Zoom in"),
             key("⌘=", "Ctrl+="),
             ZoomIn
         ),
         c!(
             "a-zoom-out",
-            "View",
+            VIEW,
             "minus",
-            "Zoom out",
+            tr!("Zoom out"),
             key("⌘-", "Ctrl+-"),
             ZoomOut
         ),
         c!(
             "a-zoom-0",
-            "View",
+            VIEW,
             "refresh",
-            "Actual size",
+            tr!("Actual size"),
             key("⌘0", "Ctrl+0"),
             ZoomReset
         ),
         c!(
             "a-theme-system",
-            "View",
+            VIEW,
             "eye",
-            "Theme: follow system",
+            tr!("Theme: follow system"),
             "",
             ThemeSystem
         ),
-        c!("a-theme-dark", "View", "eye", "Theme: dark", "", ThemeDark),
+        c!(
+            "a-theme-dark",
+            VIEW,
+            "eye",
+            tr!("Theme: dark"),
+            "",
+            ThemeDark
+        ),
         c!(
             "a-theme-light",
-            "View",
+            VIEW,
             "eye",
-            "Theme: light",
+            tr!("Theme: light"),
             "",
             ThemeLight
         ),
         c!(
             "a-theme-hc",
-            "View",
+            VIEW,
             "eye",
-            "Theme: high contrast",
+            tr!("Theme: high contrast"),
             "",
             ThemeHighContrast
         ),
         c!(
             "a-split-r",
-            "Pane",
+            PANE,
             "split-right",
-            "Split right",
+            tr!("Split right"),
             crate::tab_menu::SPLIT_RIGHT_SHORTCUT,
             SplitRight
         ),
         c!(
             "a-split-d",
-            "Pane",
+            PANE,
             "split-down",
-            "Split down",
+            tr!("Split down"),
             crate::tab_menu::SPLIT_DOWN_SHORTCUT,
             SplitDown
         ),
         c!(
             "a-layout",
-            "Pane",
+            PANE,
             "grid",
-            "Change split layout",
+            tr!("Change split layout"),
             "",
             CycleLayout
         ),
         // Palette only: the Pane menu is at its 12-row cap; double-click on a divider is the pointer route.
         p!(
             "a-size-eq",
-            "Pane",
+            PANE,
             "columns",
-            "Equal pane sizes",
+            tr!("Equal pane sizes"),
             "",
             EqualPaneSizes
         ),
@@ -376,236 +432,236 @@ pub fn commands() -> Vec<Cmd> {
         // chord for it (UI_SPEC §6 amendment, BUG-048), so these rows and dragging the divider are the routes there.
         p!(
             "a-size-l",
-            "Pane",
+            PANE,
             "chevron-left",
-            "Move divider left",
+            tr!("Move divider left"),
             key("⌃⌘←", ""),
             ResizePaneLeft
         ),
         p!(
             "a-size-r",
-            "Pane",
+            PANE,
             "chevron-right",
-            "Move divider right",
+            tr!("Move divider right"),
             key("⌃⌘→", ""),
             ResizePaneRight
         ),
         p!(
             "a-size-u",
-            "Pane",
+            PANE,
             "chevron-up",
-            "Move divider up",
+            tr!("Move divider up"),
             key("⌃⌘↑", ""),
             ResizePaneUp
         ),
         p!(
             "a-size-d",
-            "Pane",
+            PANE,
             "chevron-down",
-            "Move divider down",
+            tr!("Move divider down"),
             key("⌃⌘↓", ""),
             ResizePaneDown
         ),
         c!(
             "a-next",
-            "Pane",
+            PANE,
             "chevron-right",
-            "Next pane",
+            tr!("Next pane"),
             key("⌘]", "Alt+]"),
             NextPane
         ),
         c!(
             "a-prev",
-            "Pane",
+            PANE,
             "chevron-left",
-            "Previous pane",
+            tr!("Previous pane"),
             key("⌘[", "Alt+["),
             PrevPane
         ),
         // TERM-014: per pane; the strip shows LOG while it runs.
         c!(
             "a-log",
-            "Pane",
+            PANE,
             "file",
-            "Start or stop logging",
+            tr!("Start or stop logging"),
             "",
             ToggleLogging
         ),
         c!(
             "a-next-tab",
-            "Pane",
+            PANE,
             "chevron-right",
-            "Next tab",
+            tr!("Next tab"),
             key("⌘⇧]", "Ctrl+PageDown"),
             NextTab
         ),
         c!(
             "a-prev-tab",
-            "Pane",
+            PANE,
             "chevron-left",
-            "Previous tab",
+            tr!("Previous tab"),
             key("⌘⇧[", "Ctrl+PgUp"),
             PrevTab
         ),
         c!(
             "a-tabs",
-            "Pane",
+            PANE,
             "list",
-            "Go to open tab…",
+            tr!("Go to open tab…"),
             "",
             ShowOpenTabs
         ),
         c!(
             "a-notes",
-            "Pane",
+            PANE,
             "close",
-            "Dismiss pane notes",
+            tr!("Dismiss pane notes"),
             "",
             DismissPaneNotes
         ),
         c!(
             "a-rename-tab",
-            "Pane",
+            PANE,
             "file",
-            "Rename tab…",
+            tr!("Rename tab…"),
             crate::tab_menu::RENAME_SHORTCUT,
             RenameTab
         ),
         // TAB_MENU_R1: the active tab's context menu from the keyboard (inside a terminal Shift+F10 is the shell's).
         c!(
             "a-tab-actions",
-            "Pane",
+            PANE,
             "list",
-            "Tab actions…",
+            tr!("Tab actions…"),
             "",
             TabActions
         ),
         // TERM-125 (issue #202): in Tools; no shortcut in v1 (review CMD_HISTORY_R1 M1: ⌘⇧H / Ctrl+Shift+H is Go to Hosts).
         c!(
             "a-history",
-            "Tools",
+            TOOLS,
             "list",
-            "Command history…",
+            tr!("Command history…"),
             "",
             CommandHistory
         ),
         c!(
             "a-creds",
-            "Tools",
+            TOOLS,
             "key",
-            "Credentials",
+            tr!("Credentials"),
             "",
             OpenCredentials
         ),
         c!(
             "a-keys",
-            "Tools",
+            TOOLS,
             "lock",
-            "SSH keys and known hosts",
+            tr!("SSH keys and known hosts"),
             "",
             OpenSshKeys
         ),
-        c!("a-tunnels", "Tools", "link", "Tunnels", "", OpenTunnels),
+        c!("a-tunnels", TOOLS, "link", tr!("Tunnels"), "", OpenTunnels),
         c!(
             "a-nettools",
-            "Tools",
+            TOOLS,
             "globe",
-            "Network tools",
+            tr!("Network tools"),
             "",
             OpenNetTools
         ),
         // AUTO-002: opens the tab with the sidebar selection; nothing runs from here.
         c!(
             "a-run-on",
-            "Tools",
+            TOOLS,
             "server",
-            "Run command on hosts…",
+            tr!("Run command on hosts…"),
             "",
             RunOnHosts
         ),
         c!(
             "a-multi",
-            "Tools",
+            TOOLS,
             "multi-input",
-            "Multi-input",
+            tr!("Multi-input"),
             key("⌘⌥I", "Ctrl+Shift+I"),
             ToggleMultiInput
         ),
         c!(
             "a-xquartz",
-            "Tools",
+            TOOLS,
             "monitor",
-            "Start XQuartz (X11)",
+            tr!("Start XQuartz (X11)"),
             "",
             StartXQuartz
         ),
         c!(
             "a-settings",
-            "Tools",
+            TOOLS,
             "gear",
-            "Settings…",
+            tr!("Settings…"),
             key("⌘,", "Ctrl+Shift+,"),
             OpenSettings
         ),
         // WS-001 (WORKSPACES_R1 Q8): Tools has room; the rest is palette only.
         c!(
             "a-save-ws",
-            "Tools",
+            TOOLS,
             "download",
-            "Save workspace…",
+            tr!("Save workspace…"),
             "",
             SaveWorkspace
         ),
         c!(
             "a-workspaces",
-            "Tools",
+            TOOLS,
             "grid",
-            "Workspaces…",
+            tr!("Workspaces…"),
             "",
             OpenWorkspaces
         ),
         p!(
             "a-save-template",
-            "Tools",
+            TOOLS,
             "copy",
-            "Save tabs as template…",
+            tr!("Save tabs as template…"),
             "",
             SaveTemplate
         ),
         p!(
             "a-connect-cold",
-            "Tools",
+            TOOLS,
             "plug",
-            "Connect all eligible tabs",
+            tr!("Connect all eligible tabs"),
             "",
             ConnectColdTabs
         ),
         // SFTP-005: the Session menu is at its 12-row cap, so this lives in Tools (and the palette, the dock header).
         c!(
             "a-commander",
-            "Tools",
+            TOOLS,
             "columns",
-            "Open in Commander",
+            tr!("Open in Commander"),
             "",
             OpenCommander
         ),
         c!(
             "a-updates",
-            "Help",
+            HELP,
             "arrow-down",
-            "Updates…",
+            tr!("Updates…"),
             "",
             OpenUpdates
         ),
         c!(
             "a-check-updates",
-            "Help",
+            HELP,
             "refresh",
-            "Check for updates",
+            tr!("Check for updates"),
             "",
             CheckForUpdates
         ),
-        c!("a-about", "Help", "info", "About MyXterm", "", OpenAbout),
+        c!("a-about", HELP, "info", tr!("About MyXterm"), "", OpenAbout),
     ]
 }
 
@@ -642,11 +698,13 @@ impl Item {
     /// The group caption the palette draws where the kind of row changes.
     pub fn group(&self, empty_query: bool) -> Option<&'static str> {
         match self {
-            Item::Tab(_) => Some("Open tabs"),
-            Item::Host(_) if empty_query => Some("Recent hosts"),
-            Item::Host(_) => Some("Hosts"),
-            Item::Command(_) => Some("Commands"),
-            Item::Workspace(_) | Item::Template(_) => Some("Workspaces"),
+            Item::Tab(_) => Some(tr!(ctx = "palette group", "Open tabs")),
+            Item::Host(_) if empty_query => Some(tr!(ctx = "palette group", "Recent hosts")),
+            Item::Host(_) => Some(tr!(ctx = "palette group", "Hosts")),
+            Item::Command(_) => Some(tr!(ctx = "palette group", "Commands")),
+            Item::Workspace(_) | Item::Template(_) => {
+                Some(tr!(ctx = "palette group", "Workspaces"))
+            }
             Item::Connect(_) => None,
         }
     }
@@ -818,13 +876,14 @@ pub fn items_with(query: &str, src: &Sources, hosts: &HostHits) -> (Vec<Item>, u
     }
     let lowered = query.to_lowercase();
     let fz = |_: &str, text: &str| fuzzy_lowered(&lowered, text);
-    let best = |xs: [Option<i32>; 3]| xs.into_iter().flatten().max();
+    let best = |xs: [Option<i32>; 4]| xs.into_iter().flatten().max();
     let mut scored: Vec<(i32, Item)> = Vec::new();
     for t in src.tabs {
         if let Some(sc) = best([
             fz(query, &t.title).map(|s| s + 4),
             fz(query, &t.host).map(|s| s + 2),
             t.env.as_deref().and_then(|e| fz(query, e)),
+            None,
         ]) {
             scored.push((sc, Item::Tab(t.index)));
         }
@@ -833,10 +892,22 @@ pub fn items_with(query: &str, src: &Sources, hosts: &HostHits) -> (Vec<Item>, u
         if !listed(c) {
             continue;
         }
+        // The translated words, then the English ones (design §9): "settings" finds "Einstellungen…" too. In English
+        // the second and fourth are skipped, so nothing is scored twice.
+        let (en, title) = (english_label(c.id), menu_title(c.section));
         if let Some(sc) = best([
             fz(query, c.label),
-            fz(query, c.section).map(|s| s - 6),
-            None,
+            if en == c.label {
+                None
+            } else {
+                fz(query, en).map(|s| s - 1)
+            },
+            fz(query, title).map(|s| s - 6),
+            if title == c.section {
+                None
+            } else {
+                fz(query, c.section).map(|s| s - 7)
+            },
         ]) {
             scored.push((sc, Item::Command(i)));
         }
@@ -855,13 +926,25 @@ pub fn items_with(query: &str, src: &Sources, hosts: &HostHits) -> (Vec<Item>, u
         .iter()
         .filter_map(|w| {
             let words = if w.template {
-                "template workspace new"
+                tr!(ctx = "palette search words", "template workspace new")
             } else {
-                "workspace open"
+                tr!(ctx = "palette search words", "workspace open")
             };
+            let en = myxterm_l10n::english(|| {
+                if w.template {
+                    tr!(ctx = "palette search words", "template workspace new")
+                } else {
+                    tr!(ctx = "palette search words", "workspace open")
+                }
+            });
             best([
                 fz(query, &w.name).map(|s| s + 2),
                 fz(query, &format!("{words} {}", w.name)),
+                if en == words {
+                    None
+                } else {
+                    fz(query, &format!("{en} {}", w.name))
+                },
                 None,
             ])
             .map(|sc| {
@@ -995,6 +1078,39 @@ mod tests {
                 Item::Template(w) => format!("tpl:{w}"),
             })
             .collect()
+    }
+
+    /// Design §9: a command is found by its translated words and by its English ones, in any language.
+    #[test]
+    fn commands_match_translated_and_english_words() {
+        // The table is built in the language of the moment, as the app builds it for every frame.
+        let find = |q: &str| {
+            let cmds = commands();
+            let none = |_: &str| false;
+            let src = Sources {
+                tabs: &[],
+                hosts: &[],
+                recent: &[],
+                cmds: &cmds,
+                hidden: &none,
+                workspaces: &[],
+            };
+            ids(&items(q, &src).0, &cmds)
+        };
+        let settings = "a-settings".to_string();
+        myxterm_l10n::with_lang(myxterm_l10n::Lang::Ru, || {
+            assert!(find("Настройки").contains(&settings));
+            assert!(find("settings").contains(&settings));
+            assert!(
+                find("инструменты").contains(&settings),
+                "the menu's own title"
+            );
+            assert_eq!(menu_title(TOOLS), "Инструменты");
+            assert_eq!(english_label("a-settings"), "Settings…");
+        });
+        assert!(find("settings").contains(&settings));
+        assert!(!find("Настройки").contains(&settings));
+        assert_eq!(menu_title(TOOLS), "Tools");
     }
 
     /// WORKSPACES_R1 Q8: a workspace never outranks a host or tab with the same words, and is never preselected.

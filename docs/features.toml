@@ -670,7 +670,7 @@ status = "partial"
 test_status = "partial"
 mobaxterm = "both"
 source = "M06 T6.2"
-notes = "crates/ssh engine: password and keyboard-interactive answered only by the broker; server text sanitised and marked Unverified; at most 8 prompts per round; once per hop with a correct attempt ledger (R1 M1); never auto-retried (the UiBroker opts into fresh typed answers, up to 3); Cancel sends nothing; outcomes reported. In-pane cards for password, keyboard-interactive (one field per prompt, masked unless the server asks for echo, server text in an 'from the server, not verified' frame) and key passphrase (Skip key) on built-in-engine tabs; secrets typed into SecureInput (fixed zeroizing buffer, no IME/clipboard copy, unit-tested wipe on take/clear/drop). TOTP+password kbdint fixture passes; password and kbd cards tested headless against the in-process server. Not yet: OTP/2-prompt fixture through the UI, log-scan test over a real app log (no logging yet), visual verification. macOS Secure Keyboard Entry is on while a secret field has focus (BUG-074, REG-128; not verified against a real event tap)."
+notes = "crates/ssh engine: password and keyboard-interactive answered only by the broker; server text sanitised and marked Unverified; at most 8 prompts per round; once per hop with a correct attempt ledger (R1 M1); never auto-retried (the UiBroker opts into fresh typed answers, up to 3); Cancel sends nothing; outcomes reported. In-pane cards for password, keyboard-interactive (one field per prompt, masked unless the server asks for echo, server text in an 'from the server, not verified' frame) and key passphrase (Skip key) on built-in-engine tabs; secrets typed into SecureInput (fixed zeroizing buffer, no IME/clipboard copy, unit-tested wipe on take/clear/drop). TOTP+password kbdint fixture passes; password and kbd cards tested headless against the in-process server. Not yet: OTP/2-prompt fixture through the UI, log-scan test over a real app log (no logging yet), visual verification. macOS Secure Keyboard Entry is on while a secret field has focus (BUG-074, REG-128; not verified against a real event tap). | 2026-12-17 (issue #359, commit 2382e5f0): the built-in engine tries keyboard-interactive before password when the server offers both, as OpenSSH and PuTTY do. A stored password is sent once automatically at the first question, never repeated in this app run, and a refused one offers \"Update the saved password\". Per connection at most 1 automatic + 2 typed keyboard-interactive attempts, then up to 3 typed password attempts. Known limitation: second-factor words are English only, so a single hidden one-time question in another language gets the stored password once per app run. Automated tests only; not verified by hand against a real server."
 acceptance = '''
 1. Fixtures for password, keyboard-interactive with 2 prompts and PAM OTP authenticate; every prompt renders in-pane and masked in every window state (REG-029). [all]
 2. Terminal, SFTP and a tunnel on the same connection produce exactly one prompt per credential (REG-008). [all]
@@ -889,10 +889,11 @@ id = "SSH-015"
 name = "Per-host legacy algorithm opt-in (never silent)"
 area = "ssh"
 tier = "P0"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "both"
 source = "M02 T2.4; M11 T11.6"
+notes = "2026-12-17 (issue #346, commit 78f799cd): per-session legacy algorithms, Edit session > Advanced SSH > Legacy algorithms, one switch per class: SHA-1 key exchange, group1-sha1, ssh-rsa host keys, AES-CBC ciphers (no 3DES), hmac-sha1 / hmac-sha1-etm, SHA-1 RSA user signatures. Offered after every modern algorithm, target hop only, never turned on after a failure (\"no common algorithm\" names the switch). Identity strip shows LEGACY ALLOWED / LEGACY IN USE; a PROD session needs a second Save; the file gets [session.ssh.legacy] only when a switch is on. Built-in engine and system OpenSSH (structured -o options). Limitations: system-ssh \"+\" options add to OpenSSH defaults; GEX-SHA1 is refused below 2048-bit groups. Automated tests only; not verified by hand on a real legacy device. Status stays planned here until a hand check and the acceptance list (import flagging, REG-039/REG-055) are done."
 acceptance = '''
 1. Against a server offering only ssh-rsa, diffie-hellman-group1/14-sha1 and CBC ciphers, a default connection fails and names the missing algorithms (REG-039). [all]
 2. A per-host legacy opt-in enables exactly the chosen algorithms for that host only; other hosts' KEXINIT is unchanged (REG-055); while legacy algorithms are in use a warning is visible in the identity strip/diagnostics. [all]
@@ -1017,7 +1018,7 @@ area = "files"
 tier = "P0"
 status = "partial"
 test_status = "partial"
-notes = "v0.3 interim: SFTP over the session's own ControlMaster (system OpenSSH), streamed generations, no-SFTP survival; fixture tests + real-host round trip (1 MiB up/down, byte-exact). Panel restyle + mkdir/cancel/disconnect detection, concurrent browse during transfers (local sftp-server tests). Own pipelined engine and perf budgets still open. 2026-11-28 (SSH-013): the same engine also runs over the built-in engine tab's own connection (Channels seam: SFTP subsystem + the two constant helper commands as new channels; no second login or host-key prompt); refused subsystem = Event::NoSftp (quiet); a dead SFTP channel closes only itself. Tests: 4 fake-Channels unit tests + 4 tests against the in-process russh server with a real sftp-server behind the subsystem (one auth, list, upload/download SHA-256 verified on the server, refused subsystem, channel killed while the shell keeps echoing, tab close ends Files). Auto-open: setting files_auto_open (default on), View > Open Files automatically; SSH panes connect Files after the shell is up and the dock opens only where SFTP is up (files_auto.rs rule + tests). Not visually verified; Windows/Linux not verified 2026-11-30 (scale, docs/performance/SFTP_SCALE_2026-11-30.md): upload pipelining 16 -> 64 writes x 32 KiB in flight (6.4 -> 22.3 MiB/s at an emulated 50 ms RTT); slow links no longer fail with Timeout (600 s request limit only while transfer data moves, per-read/write stall watch 120 s naming the side, cancel seen while waiting; tests a_slow_link_never_fails_a_moving_transfer, a_stalled_link_fails_the_transfer_and_cleans_up, cancel_on_a_stalled_link_is_prompt, cancel_while_an_upload_drains_on_a_dead_link_is_bounded). Acc 2 NOT met: small files ~19 sequential RTTs per upload (3.6x slower than sftp -r at 50 ms, budget wants 10x faster: needs concurrent transfers/cross-file pipelining); CI netem 50 ms with real sshd, 128 MiB: upload 0.89x sftp (size verify), download 1.08x; 0 RTT on Linux the engine is CPU-bound at ~0.55-0.6x OpenSSH (not profiled). 2026-12-02 (FULL_REVIEW F-PERF-6): downloads keep 64 reads in flight (was 16), as OpenSSH sftp; gain expected only against servers without limits@openssh.com (32 KiB reads), not measured there (CI netem uses OpenSSH 9.x with 255 KiB reads); transfer request limit 600 -> 2400 s for the larger queue"
+notes = "v0.3 interim: SFTP over the session's own ControlMaster (system OpenSSH), streamed generations, no-SFTP survival; fixture tests + real-host round trip (1 MiB up/down, byte-exact). Panel restyle + mkdir/cancel/disconnect detection, concurrent browse during transfers (local sftp-server tests). Own pipelined engine and perf budgets still open. 2026-11-28 (SSH-013): the same engine also runs over the built-in engine tab's own connection (Channels seam: SFTP subsystem + the two constant helper commands as new channels; no second login or host-key prompt); refused subsystem = Event::NoSftp (quiet); a dead SFTP channel closes only itself. Tests: 4 fake-Channels unit tests + 4 tests against the in-process russh server with a real sftp-server behind the subsystem (one auth, list, upload/download SHA-256 verified on the server, refused subsystem, channel killed while the shell keeps echoing, tab close ends Files). Auto-open: setting files_auto_open (default on), View > Open Files automatically; SSH panes connect Files after the shell is up and the dock opens only where SFTP is up (files_auto.rs rule + tests). Not visually verified; Windows/Linux not verified 2026-11-30 (scale, docs/performance/SFTP_SCALE_2026-11-30.md): upload pipelining 16 -> 64 writes x 32 KiB in flight (6.4 -> 22.3 MiB/s at an emulated 50 ms RTT); slow links no longer fail with Timeout (600 s request limit only while transfer data moves, per-read/write stall watch 120 s naming the side, cancel seen while waiting; tests a_slow_link_never_fails_a_moving_transfer, a_stalled_link_fails_the_transfer_and_cleans_up, cancel_on_a_stalled_link_is_prompt, cancel_while_an_upload_drains_on_a_dead_link_is_bounded). Acc 2 NOT met: small files ~19 sequential RTTs per upload (3.6x slower than sftp -r at 50 ms, budget wants 10x faster: needs concurrent transfers/cross-file pipelining); CI netem 50 ms with real sshd, 128 MiB: upload 0.89x sftp (size verify), download 1.08x; 0 RTT on Linux the engine is CPU-bound at ~0.55-0.6x OpenSSH (not profiled). 2026-12-02 (FULL_REVIEW F-PERF-6): downloads keep 64 reads in flight (was 16), as OpenSSH sftp; gain expected only against servers without limits@openssh.com (32 KiB reads), not measured there (CI netem uses OpenSSH 9.x with 255 KiB reads); transfer request limit 600 -> 2400 s for the larger queue | 2026-12-17 (issue #348, commit 73cbefc5): per-session \"Open Files automatically\" (Edit session > Advanced SSH: As in Settings / On / Off), and a non-SFTP channel is never closed any more: the stream is lent to the SFTP client and taken back on failure (BUG-143, REG-202). Not verified by hand and not reproduced on the reporter's device."
 mobaxterm = "both"
 source = "M08 T8.1"
 acceptance = '''
@@ -1107,15 +1108,16 @@ id = "SFTP-006"
 name = "External-editor open with safe save (remote-change detection, conflict sheet)"
 area = "files"
 tier = "P0"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
+notes = "2026-12-14: v1 per SFTP_EDIT_R1 §5. Files panel: F4, the Edit toolbar button and the palette's \"Edit in local editor\" copy a file (SFTP only, up to 8 MiB) into a private folder (edit.noindex/<random>/f/<name>, 0700/0600, excluded from Time Machine and Windows indexing) and open it in a text editor (Settings > Files > Edit with; never the OS default handler). Saves are noticed on window activation, Files focus or Check now (no polling); a save card that never takes focus offers Upload (second press on PROD) through the checked engine upload; server-changed, missing, retargeted and owner-change questions are answered on cards. Close/quit asks once about changed copies (keep or discard; no Upload all); clean copies are deleted, changed ones listed once at the next start. Not built: Save mine as .local, Open theirs, diff/merge, OS file events, re-attach after a crash, sudo writes, FTP/SCP. The Files connection exposes no host-key fingerprint, so identity is the session label plus the server's hostname. [Windows DACL not verified] [Linux editor launch not verified] Covered by automated tests; not yet checked by hand"
 mobaxterm = "both"
 source = "M08 T8.4a; REG-010"
 acceptance = '''
 1. Each session gets a private temp directory (mode 0700 on macOS/Linux; user-only ACL on Windows — ambiguity: Windows equivalent of 0700 not specified); temp files are deleted on close and, after a crash, on next launch. [all]
 2. Before upload the remote mtime/size/hash is compared with the values at download; a change by another client shows Overwrite / Keep mine as name.local / Open both, and nothing is overwritten silently (REG-010). [all]
 3. Uploads use temp + rename; "saved" is shown only after the server confirms the rename. [all]
-4. Files are tracked by host+identity+full path; two same-named files from different paths or hosts never cross-save (REG-044); change detection uses OS file events (idle wakeups unchanged). [all]
+4. Files are tracked by host+identity+full path; two same-named files from different paths or hosts never cross-save (REG-044); no polling; idle wakeups unchanged. [all]
 Regression requirements: REG-010, REG-024, REG-044
 '''
 wave = 2
@@ -1618,7 +1620,7 @@ status = "in_progress"
 test_status = "partial"
 mobaxterm = "both"
 source = "M10 T10.3"
-notes = "ADR-0014 (2026-12): RFB parsed only in the myxterm-vnc-engine helper (crates/rfb, CI checks the app's graph), app-side Sequence re-checks every helper event; VeNCrypt X.509 with tlstrust pins (scope vnc), VNC auth, None. Step 5 (VNC-UI-R4): the tab behind Settings > Remote desktop > VNC client (Built-in default since 2026-12-12, System app otherwise and wherever the engine is missing) and the per-session Open in; policy.rs decides the allowed set (PROD direct, Require TLS, a tls record, a pin) and every card (exhaustive over FailKind); records.rs keeps vnc_security.txt (plain-ok / tls, fails closed); first-unencrypted card, PROD start card and view-only with two-press arm, trust/changed certificate cards, password card, card-outlives-the-server rule. Tests: unit (policy, records, sequence, session, input), engine against fake servers, GPUI pane tests (capture, view-only, PROD start, card Tab order, hide). Verified by hand on macOS against TigerVNC (None, VNC auth, VeNCrypt X.509, lockout); NOT verified: the pane by hand on Windows and Linux. Editor: Open in, Require TLS (locked for PROD direct, a tls record or a pin), Forget TLS record. Packaging: myxterm-vnc-engine beside the app in every bundle (not yet run in a release). Tunnel identity: PROD through a tunnel is TLS-only unless the target is a loopback literal; pins and records per via. Step 6 (VNC-TUNNEL-R1/R2): SSH tunnels in the tab. The app spawns ssh -W (system OpenSSH, BatchMode, StrictHostKeyChecking=yes, UserKnownHostsFile in the portable layout) and relays its stdio to the helper as Wire frames with a credit window both ways (pipe VERSION 2, Transport::Relay, no address in the request); the engine reads and writes through the relay, TLS included. Tunnel endings are decided by the app from first byte and ending (S1), 30 s first-byte timer (S2), whole-line stderr classifier (S3), jump chains refused on Windows and portable (S4), process group / job object kill (S5); cards for every end, ssh text only under Details; PROD from the VNC or the via session; via missing, not SSH or proxied spawns nothing. Tests: proto, Flow property test, supervisor, engine through the relay (split-invariance, TLS, key-up before the end), tunnels driver with fake ssh scripts (Unix), GPUI view tests with a fake ssh (Unix). NOT verified: a real sshd + VNC server, Windows (job object and its grandchild test compile and run only in CI), the ssh -G hostile-config check (not built). Not built: Remember password, CI interop (step 7)."
+notes = "ADR-0014 (2026-12): RFB parsed only in the myxterm-vnc-engine helper (crates/rfb, CI checks the app's graph), app-side Sequence re-checks every helper event; VeNCrypt X.509 with tlstrust pins (scope vnc), VNC auth, None. Step 5 (VNC-UI-R4): the tab behind Settings > Remote desktop > VNC client (Built-in default since 2026-12-12, System app otherwise and wherever the engine is missing) and the per-session Open in; policy.rs decides the allowed set (PROD direct, Require TLS, a tls record, a pin) and every card (exhaustive over FailKind); records.rs keeps vnc_security.txt (plain-ok / tls, fails closed); first-unencrypted card, PROD start card and view-only with two-press arm, trust/changed certificate cards, password card, card-outlives-the-server rule. Tests: unit (policy, records, sequence, session, input), engine against fake servers, GPUI pane tests (capture, view-only, PROD start, card Tab order, hide). Verified by hand on macOS against TigerVNC (None, VNC auth, VeNCrypt X.509, lockout); NOT verified: the pane by hand on Windows and Linux. Editor: Open in, Require TLS (locked for PROD direct, a tls record or a pin), Forget TLS record. Packaging: myxterm-vnc-engine beside the app in every bundle (not yet run in a release). Tunnel identity: PROD through a tunnel is TLS-only unless the target is a loopback literal; pins and records per via. Step 6 (VNC-TUNNEL-R1/R2): SSH tunnels in the tab. The app spawns ssh -W (system OpenSSH, BatchMode, StrictHostKeyChecking=yes, UserKnownHostsFile in the portable layout) and relays its stdio to the helper as Wire frames with a credit window both ways (pipe VERSION 2, Transport::Relay, no address in the request); the engine reads and writes through the relay, TLS included. Tunnel endings are decided by the app from first byte and ending (S1), 30 s first-byte timer (S2), whole-line stderr classifier (S3), jump chains refused on Windows and portable (S4), process group / job object kill (S5); cards for every end, ssh text only under Details; PROD from the VNC or the via session; via missing, not SSH or proxied spawns nothing. Tests: proto, Flow property test, supervisor, engine through the relay (split-invariance, TLS, key-up before the end), tunnels driver with fake ssh scripts (Unix), GPUI view tests with a fake ssh (Unix). NOT verified: a real sshd + VNC server, Windows (job object and its grandchild test compile and run only in CI), the ssh -G hostile-config check (not built). Not built: Remember password, CI interop (step 7). | 2026-12-17 (issue #362, commit 7bf699a9, tagged PROTO-004; SESS-111 could also fit, since the setting picks the system VNC viewer, and PROTO-004 was used here): Settings > Remote desktop > VNC viewer program, the absolute path of a viewer used before the ones MyXterm looks for. App-wide only, never read from a session file or import; absolute path to an existing regular file (Windows: .exe only; .bat/.cmd/.ps1/.lnk refused), re-checked at every launch, never replaced by another viewer; the viewer gets host::port only, no user arguments, never a password. Policy-lockable. Automated tests only; not verified by hand."
 
 [[feature]]
 id = "PROTO-005"
@@ -3010,11 +3012,18 @@ id = "APP-111"
 name = "UI localisation: externalised strings, English default, community translations, locale-aware dates/numbers, RTL-safe chrome"
 area = "app"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "none"
 source = "Royal TSX multi-language support (royalapps.com/ts/mac/features-all); UI_REVIEW_R1 open item 'which languages ship'"
-notes = "Terminal content, hostnames and commands are never translated; externalising strings early avoids a retrofit; which languages ship is an open decision."
+notes = "0.1.4: machine drafts in ru, de, es, fr, pt-BR, uk and zh-CN are offered in Settings > Language (explicit choice only; never follows the OS until a native reader approves); workspace chrome, Settings, session editor and safety cards are converted, remaining surfaces still English; no native review yet; number and date formats stay English. Terminal content, hostnames and commands are never translated; externalising strings early avoids a retrofit; which languages ship is an open decision."
+acceptance = '''
+- Settings > Appearance > Language offers System, English and the seven machine-translated languages, each by its own name; a change applies at the next start.
+- An unreviewed language is never chosen from the operating system's language; only the explicit setting selects it.
+- Unreviewed safety text on a modal shows the English original under the draft; on the identity strip and on buttons English shows.
+- With English selected the interface output is unchanged.
+- Remaining (not met): every surface converted, native review per language, number and date formats, zh-CN Han line-breaking and IME checks.
+'''
 
 [[feature]]
 id = "APP-112"
@@ -3222,7 +3231,7 @@ status = "implemented"
 test_status = "partial"
 mobaxterm = "both"
 source = "GitHub discussion #90"
-notes = "2026-12-02: Settings > Terminal > \"Copy on select\" (default off) and \"Paste with the mouse\" (Off / Right click / Middle click / Both, default Off), app-wide atomics read by every terminal pane. Mouse paste calls the same paste_text as the Paste action (paste guard applies); PROD panes refuse it before the clipboard is read (UI_SPEC §5). Tests: copy_on_select_copies_only_when_turned_on_and_selecting, mouse_paste_follows_the_setting_and_is_refused_in_prod, mouse_paste_goes_through_the_guarded_paste_path, copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip. Not tested: real mouse events in the running app on Windows and Linux; no X11 primary selection (the middle click pastes the clipboard)."
+notes = "2026-12-02: Settings > Terminal > \"Copy on select\" (default off) and \"Paste with the mouse\" (Off / Right click / Middle click / Both, default Off), app-wide atomics read by every terminal pane. Mouse paste calls the same paste_text as the Paste action (paste guard applies); PROD panes refuse it before the clipboard is read (UI_SPEC §5). Tests: copy_on_select_copies_only_when_turned_on_and_selecting, mouse_paste_follows_the_setting_and_is_refused_in_prod, mouse_paste_goes_through_the_guarded_paste_path, copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip. Not tested: real mouse events in the running app on Windows and Linux; no X11 primary selection (the middle click pastes the clipboard). | 2026-12-17 (issue #344, commit a9ef5147): \"Paste with the mouse\" has a fifth choice, \"Right: copy or paste\": a right click copies the selection and clears it (also in PROD), or pastes through the paste guard when nothing is selected; in a PROD pane the paste is refused and the clipboard not read; a program that asked for the mouse still gets the button; the middle button does nothing with this choice. Automated tests only; not verified by hand on Windows or Linux."
 acceptance = '''
 1. Both settings are off by default on every OS and round-trip through settings.toml. [all]
 2. With "Copy on select" on, a finished mouse selection is on the clipboard at button release; a plain click leaves the clipboard alone. [all]
@@ -3446,3 +3455,98 @@ status = "planned"
 test_status = "none"
 source = "ROADMAP.md (2026-12-07)"
 notes = "Planned, no date. Local, loopback only, off by default."
+
+[[feature]]
+id = "APP-113"
+name = "Choose what the + button opens; + menu with recent sessions"
+area = "app"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #356"
+notes = "2026-12-17 (commit 98510d9a): Settings > Workspaces > New tab button (+): local terminal (default), New session..., Connect... (host picker) or one saved session. A right click on + or the new arrow opens a menu with New local terminal, New session..., Connect... and up to 8 recent saved sessions (keys 1-8); the recent list keeps 8 instead of 6. An open session is shown, not opened twice; a deleted one opens the host picker with a note. Policy-lockable and resettable. Automated tests only; not verified by hand on screen."
+acceptance = '''
+1. Settings > Workspaces > New tab button (+) chooses what a click opens: local terminal (default), New session..., Connect... or one saved session; a deleted or unchosen session opens the host picker with a note. [all]
+2. A right click on + or its arrow opens a menu with up to 8 recent saved sessions; an already open session is shown, not opened twice. [all]
+3. Dark, light and HC; keyboard-only use. [all; by hand]
+'''
+
+[[feature]]
+id = "APP-114"
+name = "Tab width setting (Compact / Normal / Wide); PROD dot on compact tabs"
+area = "app"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #358"
+notes = "2026-12-17 (commit b4cd697f): Settings > Workspaces > Tab width: Compact (80-140 px), Normal (96-180 px, as before), Wide (120-300 px). Overflow arithmetic uses the chosen minimum. Compact draws a PROD tab's label as a coloured dot (PROD band and identity strip unchanged); every tab shows its full name on hover. Policy-lockable and resettable. Automated tests only; not verified by hand on screen, in dark/light/HC or at high DPI."
+acceptance = '''
+1. Tab width Compact / Normal / Wide changes the tab min and max widths; Normal equals the old behaviour. [all]
+2. Compact tabs show PROD as a dot; the PROD band and identity strip are unchanged; every tab shows its full name on hover. [all]
+3. Dark, light and HC; high DPI. [all; by hand]
+'''
+
+[[feature]]
+id = "APP-115"
+name = "Saved local shells listed under Local in the sidebar"
+area = "sessions"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #361"
+notes = "2026-12-17 (commit 75f4061b): a saved local-shell session (cmd, PowerShell, WSL, ...) is listed in the Local group after the default shell and stays in its Saved folder too. The Local row is a copy like a Favorites row (keyboard, selection, open, menu, rename, delete act on the session); a drag over Local says why nothing drops. Automated tests only; not verified by hand on screen."
+acceptance = '''
+1. A saved local shell is listed under Local after the default shell and stays in its folder. [all]
+2. Open, rename, delete, menu and keyboard navigation on the Local row act on the session; a drag over Local says why nothing drops. [all]
+'''
+
+[[feature]]
+id = "APP-116"
+name = "Interface size setting, 100-200 % for the whole window, independent of the OS scale"
+area = "app"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #347"
+notes = "2026-12-17 (commits 785a1ea9, 9cd2bc1f): Settings > Appearance > Interface size (100, 110, 125, 150, 175, 200 %), live in every window, resettable, policy-lockable; MYXTERM_UI_SCALE=1.0..2.0 overrides it for a run. New crate myxterm-ui-scale decorates GPUI's platform; at 100 % every value is forwarded unchanged (bit-identity tests); a counting-allocator test covers the decorator; CI checks GPUI's Window against the reviewed PlatformWindow methods. Known limitations: a live change applies the new minimum window size only at the next start; a grown window may extend off-screen on Windows. On-screen checks (macOS, Windows, Linux, dark/light/HC, IME) are pending: not verified by hand."
+acceptance = '''
+1. Interface size 100-200 % scales the whole window live, independent of the OS scale, and resets to 100 %. [all]
+2. At 100 % every platform value is forwarded unchanged; the decorator allocates nothing per event or frame. [all]
+3. Hand checks of layout, IME caret, window minimum and restore on macOS, Windows and Linux. [by hand; pending]
+'''
+
+[[feature]]
+id = "SAFE-130"
+name = "ADMIN class for elevated local shells on Windows (strict paste, left out of multi-input)"
+area = "safety"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #360"
+notes = "2026-12-17 (commit 92cc17a8 plus the follow-up in this batch): a local shell whose own process token is elevated (or unreadable: fail closed) is ADMIN. The token is read once, when the shell starts, from the shell's process handle by the new myxterm-elevation crate; nothing polls. ADMIN tag in the identity strip (with the account it runs as), the tab, the status bar and the close sheet; its own dash-dot band. Strict paste rule = PROD || ADMIN on every paste route, but mouse and right-click paste are refused for PROD only; the focusing click never pastes. ADMIN panes are left out of multi-input until included. The strip's \"as DOMAIN\\name\" comes from the shell's own process token (TokenUser + LookupAccountSidW), never from the USERNAME variable. MyXterm itself elevated: Administrator title, status-bar mark, one-time note. The window message filter is never widened. Known limitation: elevation started later inside a shell (sudo/gsudo) is not detected. Windows runtime NOT verified by hand (automated tests only); the admin window itself waits for the lab checks (B44)."
+acceptance = '''
+1. A local shell started elevated on Windows shows ADMIN in the strip, tab, status bar and close sheet; a token that cannot be read counts as ADMIN. [windows; by hand]
+2. Paste into an ADMIN pane follows the strict rule on keyboard and menu routes; mouse and right-click paste follow the setting. [windows]
+3. ADMIN panes are excluded from multi-input until included. [windows]
+'''
+
+[[feature]]
+id = "TUN-003"
+name = "Per-session port forwards (-L, -R, -D) over the session's own connection"
+area = "tunnels"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #335"
+notes = "2026-12-17, phase 1 (commits 5c62385d, design 3e2c14fb; NOTE 3e2c14fb is mis-tagged [SSH-016] but is TUN-003; pushed, not rewritten): a saved SSH session can carry -L, -R and -D forwards over the tab's own connection. Built-in engine: local, SOCKS5 dynamic and remote forwards (remote channels admitted through the inbound gate for the requested ports only), live state in the tab menu (Forwards). System OpenSSH: structured -L/-R/-D with ExitOnForwardFailure=no and its own control master; Files arguments never carry forwards. Only the first tab of a session runs its forwards. A non-loopback bind needs allow-network on the rule AND consent on this computer (forward-consent.toml, written by a second Save), so imported sessions never open a LAN listener by themselves; the identity strip shows a non-hideable LAN :port plate; PROD waits for Allow network listeners (this app run) and confirms forward changes. Caps: 16 rules per session, 64 connections per rule; a failed bind is a pane note and never ends the terminal. Known limitation: with the system-ssh engine forwards show as requested (no live state). Automated tests only; not verified by hand against a real server or from another LAN machine."
+acceptance = '''
+1. A saved SSH session runs its -L, -R and -D forwards over the tab's own connection on both engines; only the first tab of a session runs them. [all]
+2. A non-loopback bind needs allow-network on the rule and consent on this computer; the identity strip shows a LAN :port plate while it is up; PROD waits for per-run consent. [all]
+3. A failed bind is a pane note and never ends the terminal; caps 16 rules per session, 64 connections per rule. [all]
+'''

@@ -60,6 +60,13 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Interface size decorator forwards every GPUI trait method (issue #347)
+        # crates/ui-scale denies clippy::missing_trait_methods. The workspace run above has GPUI's test support on (the
+        # app's tests), where one test-only method cannot be forwarded and the lint is relaxed; this run checks the
+        # crate as the app is built.
+        run: cargo clippy -p myxterm-ui-scale --all-targets --locked -- -D warnings
+      - name: Interface size decorator matches how GPUI calls the window (issue #347)
+        run: scripts/vendor/gpui_ui_scale.sh check
       - name: Tests
         run: cargo nextest run --workspace --locked --no-fail-fast
       - name: SSH flow-control release gate at full volume (F-COR-1, 128 MiB, 5 s pause)
@@ -101,6 +108,22 @@ jobs:
         run: MYXTERM_LRZSZ_BIG=1 cargo nextest run -p myxterm-zmodem --locked --no-fail-fast --test lrzsz
       - name: Status page is current
         run: cargo xtask status --check
+      # APP-111: the translations' source index is current, every catalog passes the build's checks, only the desktop
+      # depends on the translation crate (review M1), and the migrated files have no bare UI text (M10). A fork's PR
+      # may not mark text reviewed (M7): checked against the PR's base.
+      - name: UI translations
+        shell: bash
+        env:
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$FORK" = "true" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+            cargo xtask l10n check --untrusted-base "$BASE"
+          else
+            cargo xtask l10n check
+          fi
+          cargo xtask l10n audit
       # The RDP engine helper is its own workspace (IronRDP's lockfile can't share the app's): same gate.
       - name: RDP engine (fmt, clippy, tests against fake servers)
         run: |

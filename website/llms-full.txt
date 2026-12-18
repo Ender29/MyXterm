@@ -204,10 +204,10 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 
 | Tier | Total | Planned | In progress | Partial | Implemented | Verified |
 |---|---|---|---|---|---|---|
-| P0 (v1.0) | 96 | 30 | 1 | 65 | 0 | 0 |
-| P1 | 78 | 60 | 0 | 14 | 4 | 0 |
+| P0 (v1.0) | 96 | 29 | 1 | 66 | 0 | 0 |
+| P1 | 84 | 60 | 0 | 20 | 4 | 0 |
 | P2 | 59 | 55 | 1 | 3 | 0 | 0 |
-| All | 233 | 145 | 2 | 82 | 4 | 0 |
+| All | 239 | 144 | 2 | 89 | 4 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -2585,7 +2585,7 @@ Linux, 6 December 2026. The Hosts page shows demo hosts on documentation address
 
 ### Requirements
 
-- **x64 (x86_64).** The packages are x64 only; ARM64 is a source-build target that is not built in CI.
+- **x64 (x86_64) or 64-bit ARM (aarch64).** Every release has x64 packages. ARM64 packages are built and started in CI and appear in their own list above once a release includes them; they have not been tested on real ARM hardware yet. Until then, build from source on ARM64.
 - **A Wayland or X11 desktop session.**
 - **A Vulkan driver.** The interface is drawn on the GPU through Vulkan: Mesa's drivers for Intel and AMD (`mesa-vulkan-drivers` on Debian and Ubuntu), or the Vulkan driver that comes with NVIDIA's proprietary driver. `vulkaninfo --summary` (package `vulkan-tools`) shows whether one works.
 - **Libraries:** libxkbcommon (with its X11 part), libxcb, fontconfig, freetype and the Vulkan loader. The .deb and .rpm pull them in; for the AppImage and .tar.gz they must be installed, which they are on most desktops.
@@ -2837,17 +2837,29 @@ On the Mac, copy and paste with `⌘C` and `⌘V`. On Windows and Linux, use `Ct
 Settings > Terminal has four more options, all off by default [partial] `TERM-124` [partial] `TERM-127`:
 
 - **Copy on select**: text you select with the mouse goes to the clipboard when you release the button, as in PuTTY.
-- **Paste with the mouse**: a right click, a middle click or either pastes the clipboard.
+- **Paste with the mouse**: a right click, a middle click or either pastes the clipboard. **Right: copy or paste** works as in Windows Terminal: a right click copies the selected text and clears the selection, or pastes when nothing is selected. Selecting alone copies nothing.
 - **Ctrl+C copies the selection** (Windows and Linux): with text selected, `Ctrl+C` copies it instead of interrupting, and the selection goes away. With nothing selected, `Ctrl+C` interrupts as always. So when text is selected and you need to stop a command, press `Ctrl+C` twice: the first press copies, the second interrupts.
 - **Ctrl+V pastes** (Windows and Linux): `Ctrl+V` pastes as `Ctrl+Shift+V` does, through the same Enter check. It is a separate option because programs use `Ctrl+V` too: vim for block selection, and shells to type the next key as it is. With it on, they no longer get it.
 
-In PROD sessions these options never apply. `Ctrl+C` always interrupts, `Ctrl+V` always goes to the program, and the mouse never pastes. The selection stays, and a note at the top of the pane names `Ctrl+Shift+C` or `Ctrl+Shift+V`.
+In PROD sessions these options never apply. `Ctrl+C` always interrupts, `Ctrl+V` always goes to the program, and the mouse never pastes (a right click with **Right: copy or paste** still copies a selection). The selection stays, and a note at the top of the pane names `Ctrl+Shift+C` or `Ctrl+Shift+V`.
 
 #### Remote desktop: rdp:// and vnc://, RDP in a tab
 
 In the Connect box (⌘K or Ctrl+Shift+K), `rdp://user@host` or `vnc://host` opens an unsaved RDP or VNC session: RDP the way a saved session opens, VNC in the system client.
 
 RDP sessions open in a MyXterm tab by default. Settings > Remote desktop > **RDP client** chooses Built-in or System app, and each session can choose for itself in the editor under **Open in**. If the system app is chosen but none is installed, the tab opens; a session through an SSH tunnel opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Not there yet: drives, sound, several monitors, RD Gateway. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper.
+
+#### VNC: your own viewer, and macOS Screen Sharing
+
+VNC sessions that open in the system app use the first viewer MyXterm finds. To use another one, for example TigerVNC unpacked from its `.zip`, enter its full path in Settings > Remote desktop > **VNC viewer program** (on Windows an `.exe`; scripts and shortcuts are refused). It gets only the address, never a password, and the path is checked again every time it starts; the note after opening names the program.
+
+Connecting to a Mac's Screen Sharing: if the built-in client reports that the security type is not supported, turn on **VNC viewers may control screen with password** on the Mac (System Settings > General > Sharing > Screen Sharing, the **i** button) and set a password there, or use a viewer that supports Apple's own sign-in.
+
+#### Interface size
+
+Settings > Appearance > **Interface size** makes everything in the window larger: 100 % (as before), 110, 125, 150, 175 or 200 %. It is independent of the display scale your operating system uses, so a large monitor at 100 % can have larger menus, tabs and text. The sidebar, tabs, menus, dialogs, Settings, the Files panel and the terminal all grow; the terminal font size counts from the interface size, and `Ctrl+=` zoom still works on top. The change applies at once; the terminals reflow to the new size. Remote desktops keep their resolution and stay sharp.
+
+What the operating system draws keeps its size: the macOS menu bar, the Windows and Linux title bars, file dialogs, the mouse pointer. A window too small for the new size grows; the smallest size you can drag it to follows at the next start. For a quick try without changing the setting, start MyXterm with `MYXTERM_UI_SCALE=1.25` (1.0 to 2.0). Checked in automated tests; not yet checked on screen on every system.
 
 #### Portable mode (Windows .zip, Linux .tar.gz)
 

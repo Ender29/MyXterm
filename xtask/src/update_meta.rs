@@ -13,9 +13,11 @@ pub const VALID_DAYS: i64 = 120;
 
 /// The `targets` id of a release artifact, from its file name (`None`: not an installable artifact).
 /// macOS has one package per architecture (ADR-0013): each id names exactly one of them, so a copy (which looks up
-/// `macos-<its own arch>-app`) never gets the other architecture's package.
+/// `macos-<its own arch>-app`) never gets the other architecture's package. Linux likewise (#363): the aarch64 files
+/// (`aarch64` in the tar.gz, rpm and AppImage names, Debian's `arm64` in the .deb) are the `linux-arm64-*` ids, the
+/// ids an aarch64 copy looks up (`myxterm_update::target::Arch::Arm64`).
 pub fn target_id(name: &str, version: &str, tag: &str) -> Option<&'static str> {
-    let table: [(String, &'static str); 10] = [
+    let table: [(String, &'static str); 14] = [
         (format!("myxterm-macos-arm64-{tag}.zip"), "macos-arm64-app"),
         (format!("myxterm-macos-arm64-{tag}.dmg"), "macos-arm64-dmg"),
         (
@@ -46,6 +48,19 @@ pub fn target_id(name: &str, version: &str, tag: &str) -> Option<&'static str> {
         (
             format!("MyXterm-{version}-x86_64.AppImage"),
             "linux-x86_64-appimage",
+        ),
+        (
+            format!("myxterm-linux-aarch64-{tag}.tar.gz"),
+            "linux-arm64-tar",
+        ),
+        (format!("myxterm_{version}_arm64.deb"), "linux-arm64-deb"),
+        (
+            format!("myxterm-{version}-1.aarch64.rpm"),
+            "linux-arm64-rpm",
+        ),
+        (
+            format!("MyXterm-{version}-aarch64.AppImage"),
+            "linux-arm64-appimage",
         ),
     ];
     table.iter().find(|(n, _)| n == name).map(|(_, id)| *id)
@@ -325,9 +340,12 @@ mod tests {
     fn every_release_artifact_maps_to_a_target_and_the_app_accepts_the_file() {
         let (v, t) = ("0.5.0", "v0.5.0");
         let files = [
+            "MyXterm-0.5.0-aarch64.AppImage",
             "MyXterm-0.5.0-x86_64.AppImage",
             "SHA256SUMS",
+            "myxterm-0.5.0-1.aarch64.rpm",
             "myxterm-0.5.0-1.x86_64.rpm",
+            "myxterm-linux-aarch64-v0.5.0.tar.gz",
             "myxterm-linux-x86_64-v0.5.0.tar.gz",
             "myxterm-macos-arm64-v0.5.0.dmg",
             "myxterm-macos-arm64-v0.5.0.zip",
@@ -336,6 +354,7 @@ mod tests {
             "myxterm-windows-x86_64-v0.5.0.msi",
             "myxterm-windows-x86_64-v0.5.0.zip",
             "myxterm_0.5.0_amd64.deb",
+            "myxterm_0.5.0_arm64.deb",
         ];
         let arts: Vec<Artifact> = files.iter().map(|f| art(f)).collect();
         let rel = Release {
@@ -350,7 +369,7 @@ mod tests {
         };
         let text = build(&rel, &arts).expect("build");
         let r = metadata::parse(text.as_bytes()).expect("parse");
-        assert_eq!(r.targets.len(), 10);
+        assert_eq!(r.targets.len(), 14);
         assert_eq!(r.expires - r.date, VALID_DAYS * 86_400);
         assert_eq!(
             r.targets["macos-arm64-app"].url.to_string(),
@@ -381,6 +400,69 @@ mod tests {
             "linux-x86_64-appimage",
         ] {
             assert!(r.targets.contains_key(id), "{id}");
+        }
+        // #363: each Linux install kind on each architecture finds its own architecture's file, never the other one.
+        for (kind, arm, x64) in [
+            (
+                InstallKind::Deb,
+                "myxterm_0.5.0_arm64.deb",
+                "myxterm_0.5.0_amd64.deb",
+            ),
+            (
+                InstallKind::Rpm,
+                "myxterm-0.5.0-1.aarch64.rpm",
+                "myxterm-0.5.0-1.x86_64.rpm",
+            ),
+            (
+                InstallKind::LinuxTarball,
+                "myxterm-linux-aarch64-v0.5.0.tar.gz",
+                "myxterm-linux-x86_64-v0.5.0.tar.gz",
+            ),
+            (
+                InstallKind::AppImageReadOnly,
+                "MyXterm-0.5.0-aarch64.AppImage",
+                "MyXterm-0.5.0-x86_64.AppImage",
+            ),
+        ] {
+            for (arch, file) in [(Arch::Arm64, arm), (Arch::X86_64, x64)] {
+                let t = select(&r, app_target(Os::Linux, arch, &kind).as_deref()).expect("found");
+                assert_eq!(t.url.file_name(), Some(file), "{kind:?} {arch:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_x86_64_only_release_offers_an_aarch64_copy_nothing() {
+        // A release from before #363 (x86_64 Linux files only): an aarch64 copy must find no target, never the x86_64
+        // package.
+        use myxterm_update::target::{Arch, InstallKind, Os, select, target_id as app_target};
+        let files = [
+            "MyXterm-0.5.0-x86_64.AppImage",
+            "myxterm-0.5.0-1.x86_64.rpm",
+            "myxterm-linux-x86_64-v0.5.0.tar.gz",
+            "myxterm_0.5.0_amd64.deb",
+        ];
+        let arts: Vec<Artifact> = files.iter().map(|f| art(f)).collect();
+        let rel = Release {
+            version: "0.5.0",
+            tag: "v0.5.0",
+            channel: "stable",
+            notes: "x",
+            date: 1_796_083_200,
+            severity: "none",
+            advisories: vec![],
+            min_safe_version: None,
+        };
+        let r = metadata::parse(build(&rel, &arts).expect("build").as_bytes()).expect("parse");
+        for kind in [
+            InstallKind::Deb,
+            InstallKind::Rpm,
+            InstallKind::LinuxTarball,
+            InstallKind::AppImageReadOnly,
+        ] {
+            let id = app_target(Os::Linux, Arch::Arm64, &kind);
+            assert!(select(&r, id.as_deref()).is_none(), "{kind:?}");
+            assert!(select(&r, app_target(Os::Linux, Arch::X86_64, &kind).as_deref()).is_some());
         }
     }
 

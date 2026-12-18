@@ -4,9 +4,11 @@
 #   .deb      Ubuntu 22.04, 24.04, 26.04 and Debian 12
 #   .rpm      Rocky Linux 9, AlmaLinux 9 and the current Fedora
 #   AppImage  Ubuntu 24.04, once mounted through FUSE and once with no FUSE at all (--appimage-extract-and-run)
+# The 64-bit ARM packages (#363) the same way on GitHub's ARM runner, natively: the .deb on Ubuntu 24.04 and Debian 12
+# (Raspberry Pi OS is Debian), the .rpm on AlmaLinux 9 and the current Fedora, the AppImage with and without FUSE.
 # When: every night against the newest published pre-release (so a distribution update that breaks an install shows
 # up within a day); from release-build.yml on version tags and manual runs, against the packages that run just built;
-# and by hand for any release tag. Not on pull requests: nine containers, and the packages there are rehearsal builds.
+# and by hand for any release tag. Not on pull requests: fifteen containers, and the packages there are rehearsal builds.
 # The container images follow their tags on purpose (they are the test subject, not a build tool): a red night can
 # be the distribution's change, not ours.
 # Not covered here: opening a window (needs a GPU or lavapipe), the .msi and .msix (tested in release-build.yml), macOS.
@@ -39,7 +41,7 @@ defaults:
 jobs:
   install:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -54,11 +56,21 @@ jobs:
           - { name: rpm-fedora-latest, kind: rpm, image: "fedora:latest", glob: "myxterm-*-1.x86_64.rpm" }
           - { name: appimage-fuse, kind: appimage-fuse, image: "ubuntu:24.04", glob: "MyXterm-*-x86_64.AppImage" }
           - { name: appimage-no-fuse, kind: appimage-nofuse, image: "ubuntu:24.04", glob: "MyXterm-*-x86_64.AppImage" }
+          # aarch64 (#363). `arm: true`: a published release from before #363 has no aarch64 packages, so there the row
+          # reports a notice instead of failing (every preview and release after it carries all 14 files: publish-preview.sh
+          # and job checksums of release-build.yml refuse fewer).
+          - { name: deb-ubuntu-24.04-arm64, kind: deb, image: "ubuntu:24.04", glob: "myxterm_*_arm64.deb", runner: ubuntu-24.04-arm, arm: true }
+          - { name: deb-debian-12-arm64, kind: deb, image: "debian:12", glob: "myxterm_*_arm64.deb", runner: ubuntu-24.04-arm, arm: true }
+          - { name: rpm-alma-9-aarch64, kind: rpm, image: "almalinux:9", glob: "myxterm-*-1.aarch64.rpm", runner: ubuntu-24.04-arm, arm: true }
+          - { name: rpm-fedora-latest-aarch64, kind: rpm, image: "fedora:latest", glob: "myxterm-*-1.aarch64.rpm", runner: ubuntu-24.04-arm, arm: true }
+          - { name: appimage-fuse-aarch64, kind: appimage-fuse, image: "ubuntu:24.04", glob: "MyXterm-*-aarch64.AppImage", runner: ubuntu-24.04-arm, arm: true }
+          - { name: appimage-no-fuse-aarch64, kind: appimage-nofuse, image: "ubuntu:24.04", glob: "MyXterm-*-aarch64.AppImage", runner: ubuntu-24.04-arm, arm: true }
     env:
       GH_TOKEN: ${{ github.token }}
       GLOB: ${{ matrix.glob }}
       SOURCE: ${{ inputs.source || 'release' }}
       WANT_TAG: ${{ inputs.tag }}
+      ARM_ROW: ${{ matrix.arm && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,6 +86,7 @@ jobs:
       # Published pre-releases, newest first. "New" is the asked tag or the newest one; "old" is the newest preview
       # before it that has this kind of package (the upgrade's starting point).
       - name: Packages from the published releases
+        id: pkgs
         run: |
           mkdir -p pkgs/new pkgs/old
           releases=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=40" \
@@ -83,7 +96,11 @@ jobs:
             new_tag=${WANT_TAG:-$(head -n1 <<< "$releases")}
             [[ -n "$new_tag" ]] || { echo "::error::no published pre-release to test"; exit 1; }
             if ! [[ "$new_tag" =~ ^[A-Za-z0-9._+-]+$ ]]; then echo "::error::not a tag name"; exit 1; fi
-            gh release download "$new_tag" --repo "$GITHUB_REPOSITORY" --pattern "$GLOB" --dir pkgs/new
+            gh release download "$new_tag" --repo "$GITHUB_REPOSITORY" --pattern "$GLOB" --dir pkgs/new || true
+            if [[ "$ARM_ROW" == true && -z "$(ls pkgs/new)" ]]; then
+              echo "::notice::$new_tag has no $GLOB (published before the aarch64 packages, #363): nothing to test"
+              echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
           fi
           echo "new: ${new_tag:-this run} $(ls pkgs/new)"
           [[ $(find pkgs/new -type f | wc -l) -eq 1 ]] || { echo "::error::expected exactly one $GLOB to test"; exit 1; }
@@ -104,6 +121,7 @@ jobs:
             echo "::notice::the previous preview is the same build as the one under test: no upgrade step"; rm -f pkgs/old/*
           fi
       - name: Install, check, upgrade, remove (${{ matrix.image }})
+        if: steps.pkgs.outputs.skip != 'true'
         run: |
           new="/pkgs/new/$(ls pkgs/new)"
           old=""

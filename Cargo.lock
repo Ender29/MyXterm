@@ -3995,6 +3995,10 @@ name = "myxterm-alloc-cap"
 version = "0.1.0"
 
 [[package]]
+name = "myxterm-alloc-count"
+version = "0.1.0"
+
+[[package]]
 name = "myxterm-comport"
 version = "0.1.0"
 dependencies = [
@@ -4008,13 +4012,18 @@ dependencies = [
  "embed-resource",
  "futures",
  "gethostname",
+ "getrandom 0.3.4",
  "gpui",
+ "gpui_apple",
  "gpui_platform",
  "image",
  "jiff",
+ "myxterm-alloc-count",
+ "myxterm-elevation",
  "myxterm-files",
  "myxterm-highlight",
  "myxterm-kbd-probe",
+ "myxterm-l10n",
  "myxterm-nettools",
  "myxterm-package-identity",
  "myxterm-paths",
@@ -4031,6 +4040,7 @@ dependencies = [
  "myxterm-title-bar",
  "myxterm-tlstrust",
  "myxterm-tunnels",
+ "myxterm-ui-scale",
  "myxterm-update",
  "myxterm-vault",
  "myxterm-vnc",
@@ -4039,12 +4049,18 @@ dependencies = [
  "raw-window-handle",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "sys-locale",
  "tokio",
  "toml 0.9.12+spec-1.1.0",
  "unicode-segmentation",
  "unicode-width",
  "zeroize",
 ]
+
+[[package]]
+name = "myxterm-elevation"
+version = "0.1.0"
 
 [[package]]
 name = "myxterm-files"
@@ -4093,6 +4109,14 @@ dependencies = [
 [[package]]
 name = "myxterm-kbd-probe"
 version = "0.1.0"
+
+[[package]]
+name = "myxterm-l10n"
+version = "0.1.0"
+dependencies = [
+ "myxterm-alloc-count",
+ "toml 0.9.12+spec-1.1.0",
+]
 
 [[package]]
 name = "myxterm-nettools"
@@ -4145,6 +4169,7 @@ dependencies = [
  "des",
  "flate2",
  "miniz_oxide 0.9.1",
+ "myxterm-alloc-count",
  "zeroize",
 ]
 
@@ -4154,6 +4179,7 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "jiff",
+ "myxterm-alloc-count",
  "myxterm-ssh",
  "russh",
  "serde",
@@ -4178,6 +4204,7 @@ dependencies = [
  "alacritty_terminal",
  "jiff",
  "memchr",
+ "myxterm-alloc-count",
  "rustix",
  "tempfile",
  "unicode-width",
@@ -4204,6 +4231,7 @@ dependencies = [
  "hmac 0.13.0",
  "libc",
  "md5",
+ "myxterm-alloc-count",
  "myxterm-paths",
  "myxterm-ssh",
  "russh",
@@ -4221,6 +4249,7 @@ name = "myxterm-sshterm"
 version = "0.1.0"
 dependencies = [
  "bytes",
+ "myxterm-alloc-count",
  "myxterm-files",
  "myxterm-ssh",
  "myxterm-terminal",
@@ -4241,6 +4270,8 @@ version = "0.1.0"
 dependencies = [
  "alacritty_terminal",
  "memchr",
+ "myxterm-alloc-count",
+ "myxterm-elevation",
  "myxterm-pty-tap",
  "rustix",
 ]
@@ -4271,6 +4302,22 @@ dependencies = [
  "serde",
  "toml 0.9.12+spec-1.1.0",
  "win32job",
+]
+
+[[package]]
+name = "myxterm-ui-scale"
+version = "0.1.0"
+dependencies = [
+ "accesskit",
+ "anyhow",
+ "futures",
+ "gpui",
+ "image",
+ "myxterm-alloc-count",
+ "raw-window-handle",
+ "serde_json",
+ "smallvec",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -4369,6 +4416,7 @@ dependencies = [
  "alacritty_terminal",
  "getrandom 0.3.4",
  "memchr",
+ "myxterm-alloc-count",
  "myxterm-terminal",
  "sha2 0.10.9",
  "zmodem2",
@@ -8901,6 +8949,7 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "myxterm-update",
+ "proc-macro2",
  "serde",
  "serde_json",
  "toml 0.9.12+spec-1.1.0",

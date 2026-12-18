@@ -2,25 +2,60 @@
 //! always including the active one and the pinned Hosts tab, and a trailing "N open" button opens a filterable list
 //! of every open tab. Pure, so the arithmetic is tested without a window.
 
-/// A tab's minimum width (it shrinks from 180 to this before any tab is moved out of the bar).
+use crate::app_settings::TabWidth;
+use myxterm_l10n::{tr, trn};
+
+/// A tab's minimum width at Normal width (it shrinks from 180 to this before any tab is moved out of the bar).
 pub(crate) const TAB_MIN: f32 = 96.0;
+
+/// How wide a tab is drawn for Settings › Tab width (issue #358): it shrinks from `max` to `min` before any tab is
+/// moved out of the bar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct TabSize {
+    pub min: f32,
+    pub max: f32,
+    /// The PROD label is a coloured dot (the tab's band and the identity strip stay as they are).
+    pub dot: bool,
+}
+
+pub(crate) const fn tab_size(w: TabWidth) -> TabSize {
+    match w {
+        TabWidth::Compact => TabSize {
+            min: 80.0,
+            max: 140.0,
+            dot: true,
+        },
+        TabWidth::Normal => TabSize {
+            min: TAB_MIN,
+            max: 180.0,
+            dot: false,
+        },
+        TabWidth::Wide => TabSize {
+            min: 120.0,
+            max: 300.0,
+            dot: false,
+        },
+    }
+}
 /// The gap after every tab (it carries the divider).
 pub(crate) const TAB_GAP: f32 = 4.0;
 /// The pinned Hosts tab (icon only).
 pub(crate) const HOME_W: f32 = 32.0;
-/// The "+" new-local-terminal button.
+/// The "+" new-tab button.
 pub(crate) const NEW_TAB_W: f32 = 28.0;
+/// The arrow after "+" that opens its menu (issue #356).
+pub(crate) const PLUS_MENU_W: f32 = 16.0;
 /// The "N open" button with its chevron ("100 open" at 12 px, padding included).
 pub(crate) const OVERFLOW_W: f32 = 84.0;
 
-/// How many ordinary (not pinned) tabs fit in `avail` px once `fixed` px (padding, Hosts, "+", the bar's tail and
-/// the overflow button) are taken. At least one, so the active tab is always shown.
-pub(crate) fn capacity(avail: f32, fixed: f32) -> usize {
+/// How many ordinary (not pinned) tabs of minimum width `min` fit in `avail` px once `fixed` px (padding, Hosts,
+/// "+", the bar's tail and the overflow button) are taken. At least one, so the active tab is always shown.
+pub(crate) fn capacity(avail: f32, fixed: f32, min: f32) -> usize {
     let room = avail - fixed;
     if room <= 0.0 {
         return 1;
     }
-    ((room / (TAB_MIN + TAB_GAP)).floor() as usize).max(1)
+    ((room / (min + TAB_GAP)).floor() as usize).max(1)
 }
 
 /// The tab indices the bar draws, in order: the pinned tab (`pinned`, the Hosts tab) and a contiguous run of at
@@ -53,20 +88,26 @@ pub(crate) fn plan(
     active: usize,
     avail: f32,
     fixed: f32,
+    min: f32,
 ) -> Option<Vec<usize>> {
-    visible(n, pinned, active, capacity(avail, fixed))?;
-    visible(n, pinned, active, capacity(avail, fixed + OVERFLOW_W))
+    visible(n, pinned, active, capacity(avail, fixed, min))?;
+    visible(n, pinned, active, capacity(avail, fixed + OVERFLOW_W, min))
 }
 
 /// The overflow button's text: every open tab, Hosts not counted.
 pub(crate) fn label(open: usize) -> String {
-    format!("{open} open")
+    tr!("{open} open", open = open)
 }
 
 /// The overflow button's tooltip.
 pub(crate) fn tooltip(open: usize, shown: usize) -> String {
     let hidden = open.saturating_sub(shown);
-    format!("{open} open tabs, {hidden} not shown here: list and filter them")
+    trn!(
+        n = open,
+        one = "{n} open tabs, {hidden} not shown here: list and filter them",
+        other = "{n} open tabs, {hidden} not shown here: list and filter them",
+        hidden = hidden
+    )
 }
 
 #[cfg(test)]
@@ -75,9 +116,26 @@ mod tests {
 
     #[test]
     fn capacity_counts_tabs_at_their_minimum_width() {
-        assert_eq!(capacity(1000.0, 200.0), 8); // 800 / 100
-        assert_eq!(capacity(1000.0, 1200.0), 1);
-        assert_eq!(capacity(250.0, 200.0), 1);
+        assert_eq!(capacity(1000.0, 200.0, TAB_MIN), 8); // 800 / 100
+        assert_eq!(capacity(1000.0, 1200.0, TAB_MIN), 1);
+        assert_eq!(capacity(250.0, 200.0, TAB_MIN), 1);
+    }
+
+    /// Issue #358: Normal keeps today's sizes; Compact fits more tabs and shows the PROD dot; Wide fits longer names.
+    #[test]
+    fn tab_width_sets_the_sizes_and_how_many_tabs_fit() {
+        let [compact, normal, wide] = TabWidth::ALL.map(tab_size);
+        assert_eq!((normal.min, normal.max, normal.dot), (96.0, 180.0, false));
+        assert!(compact.dot && !wide.dot);
+        assert!(compact.max < normal.max && normal.max < wide.max);
+        for s in [compact, normal, wide] {
+            assert!(s.min < s.max);
+        }
+        let fit = |s: TabSize| capacity(1200.0, 200.0, s.min);
+        assert!(fit(compact) > fit(normal) && fit(normal) > fit(wide));
+        assert_eq!(fit(normal), 10);
+        assert_eq!(fit(compact), 11); // 1000 / 84
+        assert_eq!(fit(wide), 8); // 1000 / 124
     }
 
     #[test]
@@ -110,10 +168,10 @@ mod tests {
     #[test]
     fn plan_reserves_the_button_only_when_tabs_overflow() {
         // 8 tabs fit in 800 px: no button, nothing hidden.
-        assert_eq!(plan(9, Some(0), 3, 1000.0, 200.0), None);
+        assert_eq!(plan(9, Some(0), 3, 1000.0, 200.0, TAB_MIN), None);
         // 9 don't: the button takes its room, so one fewer tab is drawn.
-        let v = plan(10, Some(0), 3, 1000.0, 200.0).expect("overflow");
-        assert_eq!(v.len(), 1 + capacity(1000.0, 200.0 + OVERFLOW_W));
+        let v = plan(10, Some(0), 3, 1000.0, 200.0, TAB_MIN).expect("overflow");
+        assert_eq!(v.len(), 1 + capacity(1000.0, 200.0 + OVERFLOW_W, TAB_MIN));
         assert!(v.contains(&3));
     }
 

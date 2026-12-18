@@ -151,7 +151,7 @@ case "$kind" in
     apt-get install -y -qq --no-install-recommends $pkgs > /dev/null
     app=/tmp/MyXterm.AppImage
     cp "$new" "$app" && chmod +x "$app"
-    want=$(basename "$new" | sed -E 's/^MyXterm-(.*)-x86_64\.AppImage$/\1/')
+    want=$(basename "$new" | sed -E 's/^MyXterm-(.*)-(x86_64|aarch64)\.AppImage$/\1/')
     if [ "$kind" = appimage-fuse ]; then
       test -e /dev/fuse || fail "this container has no /dev/fuse: the FUSE case cannot be tested here"
       say "mounted through FUSE"

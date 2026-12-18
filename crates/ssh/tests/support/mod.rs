@@ -40,8 +40,11 @@ pub struct ServerOpts {
     pub methods: Vec<MethodKind>,
     pub password: Option<String>,
     pub accepted_key: Option<PublicKey>,
-    /// One prompt per keyboard-interactive round: (prompt text, expected answer).
+    /// One prompt per keyboard-interactive round: (prompt text, expected answer). Empty: every keyboard-interactive
+    /// attempt fails at once, before any question.
     pub kbd_rounds: Vec<(String, String)>,
+    /// Rounds (0-based) whose question is shown with echo on (a menu); the others are hidden.
+    pub kbd_echo_rounds: Vec<usize>,
     /// Start every keyboard-interactive attempt with an empty info request (M1).
     pub kbd_empty_first: bool,
     /// Ask this many questions in every keyboard-interactive round (default 1).
@@ -58,6 +61,12 @@ pub struct ServerOpts {
     pub exec_home: Option<PathBuf>,
     /// Offer only these ciphers (default: russh's list).
     pub ciphers: Option<Vec<russh::cipher::Name>>,
+    /// Offer only these key exchanges (default: russh's list). Old network gear: SHA-1 only (#346).
+    pub kex: Option<Vec<russh::kex::Name>>,
+    /// Offer only these MACs (default: russh's list).
+    pub macs: Option<Vec<russh::mac::Name>>,
+    /// Use this host key instead of the seeded Ed25519 one, offered with these algorithms.
+    pub host_key: Option<(PrivateKey, Vec<russh::keys::Algorithm>)>,
     /// Refuse `x11-req` (like sshd with `X11Forwarding no`).
     pub x11_refuse: bool,
     /// Keep session channels so `exec pattern <bytes> <packet>` can stream through the channel's window-aware writer
@@ -65,6 +74,8 @@ pub struct ServerOpts {
     pub pattern: bool,
     /// Re-key after this many bytes in either direction (server side), to test rekeys during a flood.
     pub rekey_bytes: Option<usize>,
+    /// Honour `tcpip-forward` (remote forwards, issue #335) on 127.0.0.1; off = refuse like `AllowTcpForwarding no`.
+    pub remote_forward: bool,
 }
 
 /// Byte `i` of the `pattern` stream: varied enough that a lost, repeated or reordered chunk shows.
@@ -103,7 +114,10 @@ pub struct TestServer {
 
 impl TestServer {
     pub fn start(host_seed: u8, opts: ServerOpts) -> TestServer {
-        let key = ed25519(host_seed);
+        let (key, key_algs) = match &opts.host_key {
+            Some((k, algs)) => (k.clone(), Some(algs.clone())),
+            None => (ed25519(host_seed), None),
+        };
         let host_key = host_key_of(&key);
         let log: Log = Arc::default();
         let (addr_tx, addr_rx) = std::sync::mpsc::channel();
@@ -119,8 +133,11 @@ impl TestServer {
         let adjusts: Arc<std::sync::atomic::AtomicU64> = Arc::default();
         let (sent2, adjusts2) = (sent.clone(), adjusts.clone());
         let thread = std::thread::spawn(move || {
+            // The server is a fixture, not code under test: counting allocators leave its threads out (#338).
+            myxterm_alloc_count::fixture_thread();
             let rt = tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
+                .on_thread_start(myxterm_alloc_count::fixture_thread)
                 .enable_all()
                 .build()
                 .unwrap();
@@ -143,6 +160,15 @@ impl TestServer {
                 }
                 if let Some(c) = &opts.ciphers {
                     config.preferred.cipher = Cow::Owned(c.clone());
+                }
+                if let Some(k) = &opts.kex {
+                    config.preferred.kex = Cow::Owned(k.clone());
+                }
+                if let Some(m) = &opts.macs {
+                    config.preferred.mac = Cow::Owned(m.clone());
+                }
+                if let Some(a) = &key_algs {
+                    config.preferred.key = Cow::Owned(a.clone());
                 }
                 if let Some(b) = opts.rekey_bytes {
                     config.limits = russh::Limits::new(b, b, Duration::from_secs(3600));
@@ -240,10 +266,11 @@ impl Handler {
     fn kbd_prompt(&self) -> Auth {
         let (text, _) = &self.opts.kbd_rounds[self.kbd_round];
         let n = self.opts.kbd_prompts_per_round.max(1);
+        let echo = self.opts.kbd_echo_rounds.contains(&self.kbd_round);
         Auth::Partial {
             name: Cow::Borrowed("test-kbd"),
             instructions: Cow::Borrowed("answer the server"),
-            prompts: Cow::Owned(vec![(Cow::Owned(text.clone()), false); n]),
+            prompts: Cow::Owned(vec![(Cow::Owned(text.clone()), echo); n]),
         }
     }
 }
@@ -314,6 +341,10 @@ impl server::Handler for Handler {
             None => {
                 self.kbd_round = 0;
                 self.log("kbd:start");
+                if self.opts.kbd_rounds.is_empty() {
+                    self.log("kbd:no-question");
+                    return Ok(self.reject());
+                }
                 if self.opts.kbd_empty_first {
                     self.kbd_empty_pending = true;
                     return Ok(Auth::Partial {
@@ -387,6 +418,43 @@ impl server::Handler for Handler {
             }
         }
         Ok(())
+    }
+
+    async fn tcpip_forward(
+        &mut self,
+        address: &str,
+        port: &mut u32,
+        session: &mut Session,
+    ) -> Result<bool, Self::Error> {
+        self.log(format!("tcpip-forward:{address}:{port}"));
+        if !self.opts.remote_forward {
+            return Ok(false);
+        }
+        let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", *port as u16)).await else {
+            return Ok(false);
+        };
+        *port = u32::from(listener.local_addr().map(|a| a.port()).unwrap_or(0));
+        let (handle, addr, p) = (session.handle(), address.to_string(), *port);
+        tokio::spawn(async move {
+            while let Ok((mut sock, peer)) = listener.accept().await {
+                let (h, addr) = (handle.clone(), addr.clone());
+                tokio::spawn(async move {
+                    if let Ok(ch) = h
+                        .channel_open_forwarded_tcpip(
+                            addr,
+                            p,
+                            peer.ip().to_string(),
+                            u32::from(peer.port()),
+                        )
+                        .await
+                    {
+                        let mut st = ch.into_stream();
+                        let _ = tokio::io::copy_bidirectional(&mut sock, &mut st).await;
+                    }
+                });
+            }
+        });
+        Ok(true)
     }
 
     async fn x11_request(
@@ -486,8 +554,10 @@ impl server::Handler for Handler {
         if let Some(args) = cmd.strip_prefix("pattern ")
             && let Some(ch) = self.channels.remove(&channel)
         {
-            let mut it = args.split(' ').map(|a| a.parse::<u64>().unwrap());
-            let (total, packet) = (it.next().unwrap(), it.next().unwrap() as usize);
+            let mut it = args.split(' ');
+            let mut num = || it.next().unwrap().parse::<u64>().unwrap();
+            let (total, packet) = (num(), num() as usize);
+            let hold = args.ends_with(" hold");
             self.sessions.remove(&channel);
             session.channel_success(channel)?;
             tokio::spawn(send_pattern(
@@ -495,6 +565,7 @@ impl server::Handler for Handler {
                 session.handle(),
                 total,
                 packet,
+                hold,
                 self.sent.clone(),
             ));
             return Ok(());
@@ -612,18 +683,20 @@ impl server::Handler for Handler {
     }
 }
 
-/// `exec pattern <total> <packet>`: `total` pattern bytes in `packet`-byte data messages through the channel's writer
-/// (which waits for the client's window), then exit status 0, EOF, close. Reads and ignores what the client sends.
+/// `exec pattern <total> <packet> [hold]`: `total` pattern bytes in `packet`-byte data messages through the channel's
+/// writer (which waits for the client's window), then exit status 0, EOF, close. With `hold`, nothing follows the data
+/// and the channel stays open until the client closes it. Reads and ignores what the client sends.
 async fn send_pattern(
     ch: Channel<Msg>,
     handle: server::Handle,
     total: u64,
     packet: usize,
+    hold: bool,
     sent: Arc<std::sync::atomic::AtomicU64>,
 ) {
     let id = ch.id();
     let (mut rd, wr) = ch.split();
-    tokio::spawn(async move { while rd.wait().await.is_some() {} });
+    let reader = tokio::spawn(async move { while rd.wait().await.is_some() {} });
     let mut at = 0u64;
     // Build one buffer covering every packet start modulo the pattern period is not possible (it depends on i>>16), so
     // build a block per 64 KiB and slice packets out of it.
@@ -643,6 +716,11 @@ async fn send_pattern(
             off += n;
         }
         at += block_len;
+    }
+    if hold {
+        let _ = reader.await;
+        drop(wr);
+        return;
     }
     let _ = handle.exit_status_request(id, 0).await;
     let _ = handle.eof(id).await;

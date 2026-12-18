@@ -1,0 +1,11 @@
+[package]
+name = "myxterm-elevation"
+version = "0.1.0"
+publish = false
+description = "MyXterm: whether a process (a local shell MyXterm started, or MyXterm itself) runs elevated on Windows; its only unsafe is these token reads"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# No dependencies: the advapi32 and kernel32 functions are declared in src/lib.rs, so the reviewed unsafe surface is
+# that one file (the same arrangement as myxterm-title-bar and myxterm-package-identity).

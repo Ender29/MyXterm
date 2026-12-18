@@ -29,9 +29,10 @@ pub struct PasteCheck {
 }
 
 impl PasteCheck {
-    /// Whether this paste waits for Enter on the card. `prod`: the receiving pane is a PROD session.
-    pub fn needs_confirm(&self, prod: bool) -> bool {
-        self.lines > 1 || self.hidden > 0 || (prod && self.breaks > 0)
+    /// Whether this paste waits for Enter on the card. `strict`: the receiving pane is PROD or ADMIN
+    /// ([`crate::admin::strict_paste`]): any line break, a trailing one included, waits too.
+    pub fn needs_confirm(&self, strict: bool) -> bool {
+        self.lines > 1 || self.hidden > 0 || (strict && self.breaks > 0)
     }
 }
 
@@ -437,7 +438,9 @@ mod tests {
             .expect("fn paste_text");
         let paste_fn = paste_fn.split("\n    fn ").next().unwrap_or(paste_fn);
         assert!(paste_fn.contains("let prod = self.link.prod();"));
-        assert!(paste_fn.contains("check.needs_confirm(prod)"));
+        // Issue #360 M1: the strict rule is PROD or ADMIN, through the one predicate.
+        assert!(paste_fn.contains("let strict = crate::admin::strict_paste(prod, admin);"));
+        assert!(paste_fn.contains("check.needs_confirm(strict)"));
         // RC1's count trimmed the trailing newline and so never asked for one line ending in Enter.
         assert!(!code.contains("trim_end_matches(['\\n', '\\r']).lines().count()"));
     }

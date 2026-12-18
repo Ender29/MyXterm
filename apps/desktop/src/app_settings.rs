@@ -9,6 +9,7 @@
 //!   dismissed says so, naming session logging (which a reset turns off). A missing file beside a backup loads the
 //!   backup. A file that is TOML but holds a value this build can't read keeps every key it can read.
 
+use myxterm_l10n::tr;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -32,6 +33,50 @@ pub enum RdpClient {
     Builtin,
     /// The system's RDP app (Windows App, mstsc, Remmina, FreeRDP). Without one, a MyXterm tab opens instead.
     System,
+}
+
+/// What a click on the tab strip's "+" opens (issue #356). A right click on "+", or its arrow, offers all of them
+/// and the recent saved sessions whatever this says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum PlusOpens {
+    /// A new local terminal (as before).
+    #[default]
+    Local,
+    /// The New session… editor.
+    NewSession,
+    /// Connect… (the host picker).
+    Connect,
+    /// One saved session ([`Settings::plus_session`]); the host picker when it is gone.
+    Saved,
+}
+
+impl PlusOpens {
+    pub const ALL: [PlusOpens; 4] = [
+        PlusOpens::Local,
+        PlusOpens::NewSession,
+        PlusOpens::Connect,
+        PlusOpens::Saved,
+    ];
+}
+
+/// How wide a tab in the strip can be (issue #358). Compact also shows the PROD label as a coloured dot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum TabWidth {
+    Compact,
+    /// As before: up to 180 px.
+    #[default]
+    Normal,
+    Wide,
+}
+
+impl TabWidth {
+    pub const ALL: [TabWidth; 3] = [TabWidth::Compact, TabWidth::Normal, TabWidth::Wide];
+}
+
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
 }
 
 fn is_builtin_vnc(c: &VncClient) -> bool {
@@ -64,7 +109,9 @@ pub enum OptionAsMeta {
 }
 
 /// "Paste with the mouse" (TERM-124): which mouse button pastes the clipboard into a terminal, as PuTTY's right
-/// click and the X11 middle click do. Off by default on every OS; never active in PROD panes (UI_SPEC §5).
+/// click and the X11 middle click do. Off by default on every OS; never pastes in PROD panes (UI_SPEC §5).
+/// `RightCopyPaste` (issue #344) is Windows Terminal's right click: it copies the selection and clears it, or pastes
+/// when nothing is selected; its copy works in PROD panes too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum MousePaste {
@@ -73,24 +120,32 @@ pub enum MousePaste {
     RightClick,
     MiddleClick,
     Both,
+    RightCopyPaste,
 }
 
 impl MousePaste {
-    pub const ALL: [MousePaste; 4] = [
+    pub const ALL: [MousePaste; 5] = [
         MousePaste::Off,
         MousePaste::RightClick,
         MousePaste::MiddleClick,
         MousePaste::Both,
+        MousePaste::RightCopyPaste,
     ];
 
-    /// Whether this choice pastes on a right click (`right`) or on a middle click (`!right`).
+    /// Whether this choice pastes on a right click (`right`) or on a middle click (`!right`). With
+    /// `RightCopyPaste` a right click pastes only when nothing is selected (see [`MousePaste::right_copies`]).
     pub fn pastes_on(self, right: bool) -> bool {
         match self {
             MousePaste::Off => false,
-            MousePaste::RightClick => right,
+            MousePaste::RightClick | MousePaste::RightCopyPaste => right,
             MousePaste::MiddleClick => !right,
             MousePaste::Both => true,
         }
+    }
+
+    /// Whether a right click copies the selection (and clears it) when there is one, instead of pasting.
+    pub fn right_copies(self) -> bool {
+        self == MousePaste::RightCopyPaste
     }
 }
 
@@ -254,11 +309,52 @@ pub struct Settings {
     /// Settings → Terminal → Colour scheme.
     #[serde(default, skip_serializing_if = "is_auto_scheme")]
     pub terminal_scheme: TerminalScheme,
+    /// Settings → Files → Edit with (SFTP-006): the text editor command for remote files; empty = the system's.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub files_edit_with: String,
     /// Settings → Terminal → Custom colours (issue #238): `#RRGGBB` words over the scheme, 16 ANSI colours and
     /// optionally foreground, background and cursor (see `myxterm_terminal::ColorOverrides::parse`). Empty: the
     /// scheme's own colours.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub terminal_colors: Vec<String>,
+    /// "VNC viewer program" (issue #362): the full path of the VNC viewer the system client uses; empty: look for one.
+    /// Only here, never in a session file or an import (Fable M10).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub vnc_viewer: String,
+    /// "New tab button" (issue #356): what a click on "+" opens. Local terminal by default.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub plus_opens: PlusOpens,
+    /// The saved session "+" opens with [`PlusOpens::Saved`] (its id; no secrets).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plus_session: Option<String>,
+    /// "Tab width" (issue #358). Normal by default.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub tab_width: TabWidth,
+    /// The one-time note "MyXterm is running as administrator" was shown (issue #360 M6): once per install.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub elevated_note_shown: bool,
+    /// "Interface size" in percent (issue #347): one of `myxterm_ui_scale::STEPS`, 100 by default and then not
+    /// written. Another number read from the file is used as the nearest step.
+    #[serde(
+        default = "default_ui_scale",
+        skip_serializing_if = "is_default_ui_scale"
+    )]
+    pub ui_scale: u16,
+    /// "Language" (APP-111): a language code (`ru`, `pt-BR` …) chosen in Settings, or empty to follow the system.
+    /// Applied at the next start. Read before the first window ([`saved_ui_language`]); not written while empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ui_language: String,
+    /// The one-time note that a draft translation of the system language exists (APP-111, review M13).
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub language_note_shown: bool,
+}
+
+fn default_ui_scale() -> u16 {
+    myxterm_ui_scale::DEFAULT_PERCENT
+}
+
+fn is_default_ui_scale(v: &u16) -> bool {
+    *v == myxterm_ui_scale::DEFAULT_PERCENT
 }
 
 fn is_auto_scheme(s: &TerminalScheme) -> bool {
@@ -357,9 +453,10 @@ impl LogSettings {
             }
         }
         if crate::platform::home_dir().is_some_and(|h| h == root) {
-            return Err(
-                "The log folder can't be the home folder itself: choose a folder inside it.".into(),
-            );
+            return Err(tr!(
+                "The log folder can't be the home folder itself: choose a folder inside it."
+            )
+            .into());
         }
         Ok(root)
     }
@@ -369,22 +466,23 @@ impl LogSettings {
         let f = self.folder.trim();
         if f.is_empty() {
             if myxterm_paths::ensure_writable().is_err() {
-                return Err(
+                return Err(tr!(
                     "The portable data folder is read-only, so logs can't be written there: choose a log folder in Settings."
-                        .into(),
-                );
+                )
+                .into());
             }
-            return default_log_folder()
-                .ok_or_else(|| "No home folder: choose a log folder in Settings.".to_string());
+            return default_log_folder().ok_or_else(|| {
+                tr!("No home folder: choose a log folder in Settings.").to_string()
+            });
         }
         let p = match f.strip_prefix("~/").or_else(|| f.strip_prefix("~\\")) {
             Some(rest) => crate::platform::home_dir()
-                .ok_or_else(|| "No home folder to expand ~ in the log folder.".to_string())?
+                .ok_or_else(|| tr!("No home folder to expand ~ in the log folder.").to_string())?
                 .join(rest),
             None => PathBuf::from(f),
         };
         if !p.is_absolute() {
-            return Err("The log folder must be a full path (or start with ~/).".into());
+            return Err(tr!("The log folder must be a full path (or start with ~/).").into());
         }
         Ok(p)
     }
@@ -395,12 +493,15 @@ impl LogSettings {
         input_lock: Option<myxterm_terminal::InputLock>,
     ) -> Result<myxterm_sessionlog::Config, String> {
         myxterm_sessionlog::validate(&self.template).map_err(|e| {
-            format!("Can't start logging: the file name template is invalid ({e}).")
+            tr!(
+                "Can't start logging: the file name template is invalid ({e}).",
+                e = e
+            )
         })?;
         Ok(myxterm_sessionlog::Config {
             root: self
                 .root()
-                .map_err(|e| format!("Can't start logging: {e}"))?,
+                .map_err(|e| tr!("Can't start logging: {e}", e = e))?,
             template: self.template.clone(),
             format: match self.format {
                 LogFormat::Plain => myxterm_sessionlog::Format::Plain,
@@ -426,14 +527,14 @@ impl LogSettings {
 /// Whether this run may write session logs: demo mode never does.
 pub fn logging_allowed() -> Result<(), &'static str> {
     if std::env::var_os("MYXTERM_DEMO").is_some() {
-        Err("Demo mode never writes session logs.")
+        Err(tr!("Demo mode never writes session logs."))
     } else {
         Ok(())
     }
 }
 
 /// How many recent sessions the Hosts page shows.
-pub const RECENT_MAX: usize = 6;
+pub const RECENT_MAX: usize = 8;
 
 /// `id` becomes the newest recent session (deduplicated, capped).
 pub fn push_recent(list: &mut Vec<String>, id: &str) {
@@ -479,7 +580,16 @@ impl Default for Settings {
             terminal_font: None,
             terminal_font_size: default_terminal_font_size(),
             terminal_scheme: TerminalScheme::Auto,
+            files_edit_with: String::new(),
             terminal_colors: Vec::new(),
+            plus_opens: PlusOpens::Local,
+            plus_session: None,
+            vnc_viewer: String::new(),
+            tab_width: TabWidth::Normal,
+            elevated_note_shown: false,
+            ui_scale: default_ui_scale(),
+            ui_language: String::new(),
+            language_note_shown: false,
         }
     }
 }
@@ -569,7 +679,7 @@ fn merge_tables(base: &toml::Table, ours: &toml::Table, theirs: &toml::Table) ->
     out
 }
 
-const HEADER: &str = "# MyXterm preferences\n\n";
+const HEADER: &str = "# MyXterm preferences\n\n"; // l10n: not-ui text written into the preferences file
 
 fn parse_table(bytes: &[u8]) -> Result<toml::Table, String> {
     std::str::from_utf8(bytes)
@@ -579,18 +689,23 @@ fn parse_table(bytes: &[u8]) -> Result<toml::Table, String> {
 
 /// "Some preferences couldn't be read…", naming session logging when one of its keys is among them.
 fn unreadable_notice(name: &str, bad: &[String]) -> String {
-    let logging = if bad
+    let list = bad.join(", ");
+    if bad
         .iter()
         .any(|k| k == "logging" || k.starts_with("logging."))
     {
-        " Session logging settings are among them: check Settings → Logging."
+        tr!(
+            "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them. Session logging settings are among them: check Settings → Logging.",
+            name = name,
+            list = list
+        )
     } else {
-        ""
-    };
-    format!(
-        "Some preferences in {name} couldn't be read and use their defaults here: {}. The file keeps them.{logging}",
-        bad.join(", ")
-    )
+        tr!(
+            "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them.",
+            name = name,
+            list = list
+        )
+    }
 }
 
 /// `<file>.<what>-<local time>`, with `-2`, `-3`… if that name is taken.
@@ -628,8 +743,10 @@ impl SettingsFile {
                 return (
                     f,
                     s,
-                    Some(format!(
-                        "Preferences couldn't be read ({name}: {e}). MyXterm started with defaults and won't save preferences in this run, so the file stays as it is. Session logging is off unless a session turns it on."
+                    Some(tr!(
+                        "Preferences couldn't be read ({name}: {e}). MyXterm started with defaults and won't save preferences in this run, so the file stays as it is. Session logging is off unless a session turns it on.",
+                        name = name,
+                        e = e
                     )),
                 );
             }
@@ -638,15 +755,24 @@ impl SettingsFile {
         let bak = myxterm_paths::store::backup_path(&f.path);
         let Some(bytes) = bytes else {
             // Missing beside a backup (an interrupted save on a stick without atomic rename): the backup.
-            if let Some((s, notice)) = f.load_backup(&bak) {
-                return (
-                    f,
-                    s,
-                    Some(format!(
-                        "{name} was missing; preferences were restored from {}{notice}. Check Settings, including session logging.",
-                        bak.display()
-                    )),
-                );
+            if let Some((s, bad)) = f.load_backup(&bak) {
+                let backup = bak.display().to_string();
+                let list = bad.join(", ");
+                let note = if bad.is_empty() {
+                    tr!(
+                        "{name} was missing; preferences were restored from {backup}. Check Settings, including session logging.",
+                        name = name,
+                        backup = backup
+                    )
+                } else {
+                    tr!(
+                        "{name} was missing; preferences were restored from {backup} ({list} unreadable there). Check Settings, including session logging.",
+                        name = name,
+                        backup = backup,
+                        list = list
+                    )
+                };
+                return (f, s, Some(note));
             }
             let s = Settings::default();
             f.base = to_table(&s);
@@ -668,31 +794,45 @@ impl SettingsFile {
                     return (
                         f,
                         s,
-                        Some(format!(
-                            "Preferences were damaged ({why}) and couldn't be set aside ({e}). MyXterm started with defaults and won't save preferences in this run: session logging is off unless a session turns it on."
+                        Some(tr!(
+                            "Preferences were damaged ({why}) and couldn't be set aside ({e}). MyXterm started with defaults and won't save preferences in this run: session logging is off unless a session turns it on.",
+                            why = why,
+                            e = e
                         )),
                     );
                 }
                 f.disk = myxterm_paths::store::Fingerprint::MISSING;
-                if let Some((s, notice)) = f.load_backup(&bak) {
-                    return (
-                        f,
-                        s,
-                        Some(format!(
-                            "Preferences were damaged ({why}) and were kept as {}. The previous version ({}) was loaded instead{notice}: check Settings, including session logging.",
-                            aside.display(),
-                            bak.display()
-                        )),
-                    );
+                if let Some((s, bad)) = f.load_backup(&bak) {
+                    let kept = aside.display().to_string();
+                    let backup = bak.display().to_string();
+                    let list = bad.join(", ");
+                    let note = if bad.is_empty() {
+                        tr!(
+                            "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead: check Settings, including session logging.",
+                            why = why,
+                            kept = kept,
+                            backup = backup
+                        )
+                    } else {
+                        tr!(
+                            "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead ({list} unreadable there): check Settings, including session logging.",
+                            why = why,
+                            kept = kept,
+                            backup = backup,
+                            list = list
+                        )
+                    };
+                    return (f, s, Some(note));
                 }
                 let s = Settings::default();
                 f.base = to_table(&s);
                 (
                     f,
                     s,
-                    Some(format!(
-                        "Preferences were damaged ({why}) and were kept as {}. MyXterm started with default preferences: session logging is off until you turn it on again in Settings → Logging.",
-                        aside.display()
+                    Some(tr!(
+                        "Preferences were damaged ({why}) and were kept as {kept}. MyXterm started with default preferences: session logging is off until you turn it on again in Settings → Logging.",
+                        why = why,
+                        kept = aside.display()
                     )),
                 )
             }
@@ -700,17 +840,12 @@ impl SettingsFile {
     }
 
     /// The preferences in the backup, if it reads; the main file is treated as missing (its keys come from there).
-    fn load_backup(&mut self, bak: &std::path::Path) -> Option<(Settings, String)> {
+    fn load_backup(&mut self, bak: &std::path::Path) -> Option<(Settings, Vec<String>)> {
         let t = parse_table(&std::fs::read(bak).ok()?).ok()?;
         let (s, bad) = lenient(&t);
         self.base = to_table(&s);
         self.disk_table = t;
-        let note = if bad.is_empty() {
-            String::new()
-        } else {
-            format!(" ({} unreadable there)", bad.join(", "))
-        };
-        Some((s, note))
+        Some((s, bad))
     }
 
     /// Writes `s`: the keys changed here since the last read or write, on top of the file as it is now.
@@ -728,9 +863,10 @@ impl SettingsFile {
                 OnDisk::Unchanged => merge_tables(&self.base, &ours, &self.disk_table),
                 OnDisk::Changed(Some(b)) => {
                     let theirs = parse_table(&b).map_err(|e| {
-                        std::io::Error::other(format!(
-                            "{} was changed by another program and can't be read ({e}); it was left as it is",
-                            path.display()
+                        std::io::Error::other(tr!(
+                            "{path} was changed by another program and can't be read ({e}); it was left as it is",
+                            path = path.display(),
+                            e = e
                         ))
                     })?;
                     merge_tables(&self.base, &ours, &theirs)
@@ -774,6 +910,26 @@ pub fn saved_theme() -> ThemeChoice {
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|t| t.parse::<toml::Table>().ok())
         .map(|t| lenient(&t).0.theme)
+        .unwrap_or_default()
+}
+
+/// The interface size saved on disk, as a step (read only, before the first window: the platform is built with it).
+/// 100 % on any problem.
+pub fn saved_ui_scale() -> u16 {
+    let saved = path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .map_or(default_ui_scale(), |t| lenient(&t).0.ui_scale);
+    myxterm_ui_scale::step_of(saved)
+}
+
+/// The language chosen in Settings, as saved on disk (read once, before the first window). Empty (follow the system)
+/// on any problem.
+pub fn saved_ui_language() -> String {
+    path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .map(|t| lenient(&t).0.ui_language)
         .unwrap_or_default()
 }
 
@@ -886,6 +1042,98 @@ mod tests {
         assert!(again.ctrl_c_copies && again.ctrl_v_pastes);
     }
 
+    /// Issue #347: the interface size is 100 % unless chosen, not written then, round-trips, and a value that is not
+    /// a percent falls back alone.
+    #[test]
+    fn ui_scale_is_100_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert_eq!(d.ui_scale, 100);
+        assert!(!toml::to_string(&d).expect("write").contains("ui_scale"));
+        let s: Settings = toml::from_str("ui_scale = 150").expect("150");
+        assert_eq!(s.ui_scale, 150);
+        assert!(
+            toml::to_string(&s)
+                .expect("write")
+                .contains("ui_scale = 150")
+        );
+        // A hand-edited number is kept as written and used as the nearest step.
+        let s: Settings = toml::from_str("ui_scale = 130").expect("130");
+        assert_eq!(myxterm_ui_scale::step_of(s.ui_scale), 125);
+        for bad in ["ui_scale = -5", "ui_scale = \"big\"", "ui_scale = 70000"] {
+            let table: toml::Table =
+                toml::from_str(&format!("{bad}\ntheme = \"light\"")).expect(bad);
+            let (read, keys) = lenient(&table);
+            assert_eq!(read.ui_scale, 100, "{bad}");
+            assert_eq!(read.theme, ThemeChoice::Light);
+            assert_eq!(keys, vec!["ui_scale".to_string()], "{bad}");
+        }
+    }
+
+    /// Issue #358: tabs are Normal width unless chosen, the choice round-trips, and an unknown value falls back alone.
+    #[test]
+    fn tab_width_is_normal_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert_eq!(d.tab_width, TabWidth::Normal);
+        assert!(!toml::to_string(&d).expect("write").contains("tab_width"));
+        for (text, want) in [("compact", TabWidth::Compact), ("wide", TabWidth::Wide)] {
+            let s: Settings = toml::from_str(&format!("tab_width = \"{text}\"")).expect(text);
+            assert_eq!(s.tab_width, want);
+            let back = toml::to_string(&s).expect("write");
+            assert!(back.contains(&format!("tab_width = \"{text}\"")), "{back}");
+        }
+        let table: toml::Table =
+            toml::from_str("tab_width = \"huge\"\ntheme = \"light\"").expect("t");
+        let (read, bad) = lenient(&table);
+        assert_eq!(read.tab_width, TabWidth::Normal);
+        assert_eq!(bad, vec!["tab_width".to_string()]);
+    }
+
+    /// Issue #362: the VNC viewer program is empty by default, not written while empty, and round-trips.
+    #[test]
+    fn the_vnc_viewer_program_is_unset_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert!(d.vnc_viewer.is_empty());
+        assert!(!toml::to_string(&d).expect("write").contains("vnc_viewer"));
+        let s: Settings = toml::from_str("vnc_viewer = 'C:\\Tools\\vncviewer.exe'").expect("read");
+        assert_eq!(s.vnc_viewer, "C:\\Tools\\vncviewer.exe");
+        let back = toml::to_string(&s).expect("write");
+        assert!(back.contains("vnc_viewer"), "{back}");
+    }
+
+    /// Issue #356: "+" opens a local terminal by default, and nothing about it is written until it is changed.
+    #[test]
+    fn the_plus_button_opens_a_local_terminal_by_default_and_round_trips() {
+        let d = Settings::default();
+        assert_eq!(
+            (d.plus_opens, d.plus_session.as_deref()),
+            (PlusOpens::Local, None)
+        );
+        let written = toml::to_string(&d).expect("write");
+        assert!(!written.contains("plus_"), "{written}");
+        let s: Settings =
+            toml::from_str("plus_opens = \"saved\"\nplus_session = \"s-1\"").expect("saved");
+        assert_eq!(
+            (s.plus_opens, s.plus_session.as_deref()),
+            (PlusOpens::Saved, Some("s-1"))
+        );
+        let back = toml::to_string(&s).expect("write");
+        assert!(back.contains("plus_opens = \"saved\""), "{back}");
+        for (text, want) in [
+            ("new-session", PlusOpens::NewSession),
+            ("connect", PlusOpens::Connect),
+            ("local", PlusOpens::Local),
+        ] {
+            let s: Settings = toml::from_str(&format!("plus_opens = \"{text}\"")).expect(text);
+            assert_eq!(s.plus_opens, want);
+        }
+        // A value from a newer build drops only that key.
+        let table: toml::Table =
+            toml::from_str("plus_opens = \"tomorrow\"\ntheme = \"light\"").expect("t");
+        let (read, bad) = lenient(&table);
+        assert_eq!(read.plus_opens, PlusOpens::Local);
+        assert_eq!(bad, vec!["plus_opens".to_string()]);
+    }
+
     #[test]
     fn copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip() {
         let d = Settings::default();
@@ -906,6 +1154,26 @@ mod tests {
             !MousePaste::MiddleClick.pastes_on(true) && MousePaste::MiddleClick.pastes_on(false)
         );
         assert!(MousePaste::Both.pastes_on(true) && MousePaste::Both.pastes_on(false));
+        // Issue #344: right click copies a selection, else pastes; the middle button does nothing.
+        assert!(MousePaste::RightCopyPaste.pastes_on(true));
+        assert!(!MousePaste::RightCopyPaste.pastes_on(false));
+        assert!(MousePaste::RightCopyPaste.right_copies());
+        for other in [
+            MousePaste::Off,
+            MousePaste::RightClick,
+            MousePaste::MiddleClick,
+            MousePaste::Both,
+        ] {
+            assert!(!other.right_copies(), "{other:?}");
+        }
+        let s: Settings =
+            toml::from_str("mouse_paste = \"right-copy-paste\"").expect("copy or paste");
+        assert_eq!(s.mouse_paste, MousePaste::RightCopyPaste);
+        let back = toml::to_string(&s).expect("serialize");
+        assert!(
+            back.contains("mouse_paste = \"right-copy-paste\""),
+            "{back}"
+        );
     }
 
     /// TERM-126: font, size and scheme default to the bundled font, 13 and Automatic, are written only when changed,
@@ -952,10 +1220,11 @@ mod tests {
     #[test]
     fn recent_sessions_are_newest_first_unique_and_capped() {
         let mut r = Vec::new();
-        for id in ["a", "b", "c", "a", "d", "e", "f", "g"] {
+        for id in ["a", "b", "c", "a", "d", "e", "f", "g", "h", "i", "j"] {
             push_recent(&mut r, id);
         }
-        assert_eq!(r, ["g", "f", "e", "d", "a", "c"]);
+        // At most eight (the "+" menu lists eight, issue #356).
+        assert_eq!(r, ["j", "i", "h", "g", "f", "e", "d", "a"]);
         let s: Settings = toml::from_str("").expect("empty");
         assert!(s.recent.is_empty());
     }
