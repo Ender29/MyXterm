@@ -417,10 +417,10 @@ Every page of the site exists in every published language: the English pages are
 `scripts/website/i18n.py` writes `website/<lang>/` from them and the catalog `website/i18n/<lang>.toml` (keyed by a
 hash of each English text segment), and `news.py` writes each language's posts, posts block and feed from the
 translated drafts in `scripts/website/news/<lang>/`. `news.py build` runs both, so Cloudflare builds the translated
-pages too, and `news.py check` / `i18n.py check` fail when the committed files differ. Six languages are published (zh-CN, he and ar are scaffolds, not published; see "Adding a language"):
-German (`/de/`), Spanish (`/es/`), French (`/fr/`), Brazilian Portuguese (`/pt-br/`, hreflang `pt-BR`), Russian
-(`/ru/`) and Ukrainian (`/uk/`), all indexable on the site owner's approval of 2026-11-28; no native reviewer is
-listed for any of them yet. Only `llms*.txt`, the commit lists of the development log and the app's own UI stay
+pages too, and `news.py check` / `i18n.py check` fail when the committed files differ. Nine languages are published: German (`/de/`), Spanish (`/es/`), French (`/fr/`), Brazilian Portuguese (`/pt-br/`,
+hreflang `pt-BR`), Russian (`/ru/`) and Ukrainian (`/uk/`), indexable on the site owner's approval of 2026-11-28, and
+Simplified Chinese (`/zh-cn/`, hreflang `zh-CN`), Hebrew (`/he/`) and Arabic (`/ar/`, both right to left), indexable on
+the owner's approval of 2026-12-18 (see "Adding a language"); no native reviewer is listed for any of them yet. Only `llms*.txt`, the commit lists of the development log and the app's own UI stay
 English.
 
 ```bash

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>المساهمة | وثائق MyXterm</title>
+  <meta data-i18n="fact" name="description" content="كيفية المساهمة في MyXterm: القواعد الأساسية، وتوقيع DCO، وسير العمل، والترخيص.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/docs/contributing">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/docs/contributing">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/docs/contributing">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/docs/contributing">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/docs/contributing">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/docs/contributing">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/docs/contributing">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/docs/contributing">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/docs/contributing">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/docs/contributing">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/docs/contributing">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/docs/contributing">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="المساهمة | وثائق MyXterm">
+  <meta property="og:description" content="كيفية المساهمة في MyXterm: القواعد الأساسية، وتوقيع DCO، وسير العمل، والترخيص.">
+  <meta property="og:url" content="https://myxterm.org/ar/docs/contributing">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="المساهمة | وثائق MyXterm">
+  <meta name="twitter:description" content="كيفية المساهمة في MyXterm: القواعد الأساسية، وتوقيع DCO، وسير العمل، والترخيص.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الوثائق", "item": "https://myxterm.org/ar/docs/"}, {"@type": "ListItem", "position": 2, "name": "المساهمة", "item": "https://myxterm.org/ar/docs/contributing"}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/" aria-current="true">الوثائق</a></li>
+          <li><a href="/ar/articles/">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/docs/contributing" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/docs/contributing" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/docs/contributing" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/docs/contributing" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/docs/contributing" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/docs/contributing" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/docs/contributing" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/docs/contributing" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/docs/contributing" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p class="breadcrumbs"><a href="/ar/docs/">الوثائق</a> / المساهمة</p>
+      <details class="docs-mobile"><summary>قائمة الوثائق</summary>      <nav class="docs-nav" aria-label="صفحات الوثائق على الجوال"><ul><li><a href="/ar/docs/">نظرة عامة</a></li><li><a href="/ar/docs/getting-started">البدء</a></li><li><a href="/ar/docs/guides/">الأدلة</a></li><li><a href="/ar/docs/features">الميزات وحالتها</a></li><li><a href="/ar/docs/roadmap">خارطة الطريق</a></li><li><a href="/ar/docs/security">نموذج الأمان</a></li><li><a href="/ar/docs/contributing" aria-current="page">المساهمة</a></li><li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li></ul></nav></details>
+      <div class="docs-layout">
+      <nav class="docs-nav" aria-label="صفحات الوثائق"><ul><li><a href="/ar/docs/">نظرة عامة</a></li><li><a href="/ar/docs/getting-started">البدء</a></li><li><a href="/ar/docs/guides/">الأدلة</a></li><li><a href="/ar/docs/features">الميزات وحالتها</a></li><li><a href="/ar/docs/roadmap">خارطة الطريق</a></li><li><a href="/ar/docs/security">نموذج الأمان</a></li><li><a href="/ar/docs/contributing" aria-current="page">المساهمة</a></li><li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li></ul></nav>
+      <article class="doc">
+      <h1>المساهمة في <bdi dir="ltr">MyXterm</bdi></h1>
+      
+      <p class="doc-meta">المصدر: <a href="https://github.com/adramelech/MyXterm/blob/main/CONTRIBUTING.md"><bdi dir="ltr">CONTRIBUTING.md</bdi></a>، بحسب الإيداع <code>6fb53aa</code>. راجع أيضًا <a href="https://github.com/adramelech/MyXterm/blob/main/CODE_OF_CONDUCT.md">مدونة قواعد السلوك</a> و<a href="https://github.com/adramelech/MyXterm/blob/main/GOVERNANCE.md">الحوكمة</a>.</p>
+      <p>شكرًا لاهتمامك! أحدث إصدار مستقر من <bdi dir="ltr">MyXterm</bdi> هو <data class="rel" value="v0.1.3">v0.1.3</data>: يُطوَّر على <bdi dir="ltr">macOS</bdi>، وتُبنى حزمه لـ <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi> وتُفحص في <bdi dir="ltr">CI</bdi>. أكثر المساهمات فائدة حاليًا هي تقارير الأخطاء، ووصف سير العمل من عمل حقيقي على البنية التحتية، والاختبار على <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi>، ومراجعة وثائق التصميم في <code>docs/</code>. ابدأ من <a href="https://github.com/adramelech/MyXterm/issues">متتبّع المشكلات</a>.</p>
+
+      <h2 id="rules">القواعد الأساسية</h2>
+      <ul>
+        <li><strong>مجاني دائمًا.</strong> يجب ألا تضيف المساهمات ميزات مدفوعة أو فحوص ترخيص أو حسابات إلزامية أو إعلانات أو قياسًا عن بُعد.</li>
+        <li><strong>الأمان والسرعة أولًا.</strong> اقرأ دليل الهندسة للمشروع (دستور الهندسة)، و<a href="https://github.com/adramelech/MyXterm/blob/main/docs/performance/PERFORMANCE_BUDGET.md"><bdi dir="ltr">docs/performance/PERFORMANCE_BUDGET.md</bdi></a> و<a href="https://github.com/adramelech/MyXterm/blob/main/docs/design/UI_SPEC.md"><bdi dir="ltr">docs/design/UI_SPEC.md</bdi></a>.</li>
+        <li><strong>لا بيانات حقيقية.</strong> لا تُدرج أبدًا أسماء مضيفات أو عناوين <bdi dir="ltr">IP</bdi> أو بيانات اعتماد أو مفاتيح أو مخرجات عملاء حقيقية في المشكلات أو الاختبارات أو البيانات التجريبية أو لقطات الشاشة. استخدم بيانات اصطناعية.</li>
+        <li><strong>الصدق.</strong> لا تدّعِ نتيجة لمنصة أو اختبار أو قياس أداء لم تُجرِه فعلًا.</li>
+      </ul>
+
+      <h2 id="dco">شهادة منشأ المطوّر <bdi dir="ltr">(DCO)</bdi></h2>
+      <p>نستخدم <a href="https://developercertificate.org/"><bdi dir="ltr">DCO</bdi></a> بدلًا من <bdi dir="ltr">CLA</bdi>. وقّع كل إيداع:</p>
+<pre><code>git commit -s -m "feat(ssh): host-key store [SSH-004]"</code></pre>
+      <p>يضيف هذا <code>Signed-off-by: Your Name &lt;you@example.com&gt;</code>، مُقرًّا بأن لك الحق في تقديم العمل بموجب ترخيص <bdi dir="ltr">Apache-2.0</bdi>.</p>
+
+      <h2 id="workflow">سير العمل</h2>
+      <ol>
+        <li>افتح <bdi dir="ltr">Issue</bdi> أو اختر واحدة؛ وللتغييرات الأكبر، ناقش التصميم أولًا.</li>
+        <li>أنشئ فرعًا من <code>main</code>: <code>feature/…</code> أو <code>fix/…</code> أو <code>perf/…</code> أو <code>security/…</code> أو <code>docs/…</code>.</li>
+        <li>استخدم الإيداعات التقليدية <bdi dir="ltr">(conventional commits)</bdi> مع المعرّف حيث يوجد: <code>fix(terminal): prevent resize race [REG-005]</code>.</li>
+        <li>افتح طلب سحب باستخدام القالب. تحتاج تغييرات الواجهة إلى لقطات شاشة قبل/بعد (داكن وفاتح وشاشة صغيرة) ببيانات اصطناعية.</li>
+        <li>يجب أن ينجح <bdi dir="ltr">CI</bdi> على <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi>، بما في ذلك بوابات الأداء والانحدار البصري متى وُجدت. ولا تُعطَّل الاختبارات أبدًا للحصول على <bdi dir="ltr">CI</bdi> أخضر.</li>
+      </ol>
+
+      <h2 id="building">البناء</h2>
+      <p>راجع <a href="/ar/docs/getting-started">البدء</a>. باختصار: <bdi dir="ltr">Rust 1.100</bdi>، ثم <code>cargo run -p myxterm-desktop</code>؛ وشغّل <code>./scripts/gate.sh</code> قبل كل إيداع.</p>
+
+      <h2 id="translations">ترجمة الموقع ومراجعته</h2>
+      <p>يحتوي هذا الموقع على صفحات مترجمة ضمن <code>/&lt;lang&gt;/</code>؛ أما التطبيق نفسه ومتتبّع المشكلات فبالإنجليزية (وتُقبل المشكلات بالروسية أيضًا). وتُراجَع الترجمات كما تُراجَع الشيفرة.</p>
+      <ul>
+        <li><strong>أين:</strong> فهرس واحد لكل لغة، <code>website/i18n/&lt;lang&gt;.toml</code>، مع مسرد تلك اللغة (<code>website/i18n/glossary.&lt;lang&gt;.md</code>) ومذكرة كلماتها المفتاحية (<code>website/i18n/&lt;lang&gt;-keywords.md</code>). أما الصفحات في <code>website/&lt;lang&gt;/</code> فمولَّدة: لا تعدّلها يدويًا أبدًا.</li>
+        <li><strong>ما الذي يُترجَم:</strong> كل صفحة في الموقع، بكل لغة يُنشر بها: الصفحات، وهذه الوثائق، وصفحة الأخبار، وكل منشور إخباري (المنشورات مسودات <bdi dir="ltr">Markdown</bdi> في <code>scripts/website/news/&lt;lang&gt;/</code>، واحدة لكل مسودة إنجليزية، وتُنشر في اليوم نفسه). <strong>ما لا يُترجَم:</strong> <code>llms.txt</code>، وقوائم الإيداعات في سجل التطوير، وواجهة التطبيق ولقطات الشاشة (أما النص البديل والتسميات التوضيحية فتُترجَم). تبقى أسماء المنتجات والبروتوكولات وواجهة التطبيق بالإنجليزية؛ ويسردها المسرد.</li>
+        <li><strong>كيف:</strong> غيّر <code>tgt</code> فقط. يجوز للترجمة استخدام وسوم <code>src</code> فقط، منسوخة كما هي (<code>href</code> و<code>class</code> و<code>datetime</code> نفسها)، كلٌّ منها مرة واحدة؛ ويبقى نص <code>&lt;code&gt;</code> كما هو. وأي شيء آخر يُعرض كنص مهرَّب ويفشل في الفحص. ثم شغّل <code>python3 scripts/website/i18n.py check</code> و<code>python3 scripts/website/news.py build</code>، وأودِع الفهرس مع الصفحات المعاد توليدها.</li>
+        <li><strong>فحوص التقادم:</strong> عند تغيّر النص الإنجليزي، يمنح <code>python3 scripts/website/i18n.py extract</code> النص الجديد مدخلًا مع <code>stale_since</code> (والترجمة السابقة مع <code>old_src</code> نقطةَ بداية). وإلى أن تحدّث <code>tgt</code> وتحذف هذين السطرين، يظهر ذلك النص بالإنجليزية. تعرض الصفحة التي تزيد نسبة كلماتها الإنجليزية على 15&nbsp;% ملاحظة؛ وإن زادت على 40&nbsp;% أُخرجت الصفحة (ويُعاد توجيه عنوانها إلى الإنجليزية). والمدخلات الموسومة <code>fact = true</code> (حالة الإصدار والمنصات، والأمان، والخصوصية، والأسعار، والمقارنات) يجب ألا تتقادم أبدًا: يفشل البناء. ويفشل <bdi dir="ltr">CI</bdi> عندما يتقادم أي شيء أكثر من 14 يومًا.</li>
+        <li><strong>صفحات المقارنة:</strong> كل ادعاء فيها مطابق للصفحة الإنجليزية، بالمصادر والتواريخ نفسها، وإخلاء المسؤولية المتعلق بالعلامات التجارية مترجم بالكامل. لا تصف <bdi dir="ltr">MyXterm</bdi> أبدًا بأنه نسخة مجانية أو جديدة أو أي نسخة أخرى من منتج تجري مقارنته به، ولا بأنه استنساخ له؛ والعبارات التي ينبغي تجنبها مذكورة في المسرد.</li>
+        <li><strong>المراجعة:</strong> يقرأ متحدث أصلي الكتالوج أو الصفحات المولّدة ويعلّق على طلب السحب <bdi dir="ltr">(pull request)</bdi>، أو يرسل طلب سحب على الكتالوج. يُذكر المراجعون بالاسم أو باسم المستخدم، بحسب اختيارهم، في صفحات تلك اللغة وفي سجل التغييرات. لا تفهرس محركات البحث اللغة إلا بعد أن يوافق متحدث أصلي واحد على الأقل على كتالوجها، أو بعد أن يوافق مالك الموقع على نشرها؛ وإلى أن يُدرج مراجع أصلي، تذكر صفحات تلك اللغة ذلك وتطلب المساعدة بدلًا من الادعاء بوجود مراجعة.</li>
+        <li>الترجمات مساهمات كغيرها: وقّع كل <bdi dir="ltr">commit</bdi> (<bdi dir="ltr">DCO</bdi>، <code>git commit -s</code>).</li>
+      </ul>
+
+      <h2 id="licensing">ترخيص المساهمات</h2>
+      <p>بالمساهمة، فإنك توافق على ترخيص مساهماتك بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache License 2.0</bdi></a>. يجب أن تكون تراخيص التبعيات الجديدة متوافقة مع <bdi dir="ltr">Apache-2.0</bdi> (يفحصها <code>cargo-deny</code>)؛ ولا تُقبل المكوّنات ذات الترخيص <bdi dir="ltr">copyleft</bdi> إلا كبرامج خارجية منفصلة.</p>
+
+      <h2 id="security">المشكلات الأمنية</h2>
+      <p>يرجى الإبلاغ عنها بشكل خاص، لا كـ <bdi dir="ltr">Issues</bdi> عامة: راجع <a href="/ar/docs/security#report">الإبلاغ عن ثغرة</a>.</p>
+      </article>
+      </div>
+
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/docs/contributing" hreflang="en" lang="en">English</a></li><li><a href="/ar/docs/contributing" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/docs/contributing" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/docs/contributing" hreflang="es" lang="es">Español</a></li><li><a href="/fr/docs/contributing" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/docs/contributing" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/docs/contributing" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/docs/contributing" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/docs/contributing" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/docs/contributing" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-05">05/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

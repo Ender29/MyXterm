@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>نقل جلسات PuTTY إلى Mac أو Linux | MyXterm</title>
+  <meta name="description" content="صدّر جلسات PuTTY من سجل Windows (Registry)، وحوّلها إلى ~/.ssh/config، وحوّل مفاتيح .ppk إلى صيغة OpenSSH، أو استورد ملف .reg إلى MyXterm.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/articles/move-putty-sessions-to-mac-linux">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/move-putty-sessions-to-mac-linux">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/move-putty-sessions-to-mac-linux">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="نقل جلسات PuTTY إلى Mac أو Linux | MyXterm">
+  <meta property="og:description" content="صدّر جلسات PuTTY من سجل Windows (Registry)، وحوّلها إلى ~/.ssh/config، وحوّل مفاتيح .ppk إلى صيغة OpenSSH، أو استورد ملف .reg إلى MyXterm.">
+  <meta property="og:url" content="https://myxterm.org/ar/articles/move-putty-sessions-to-mac-linux">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="نقل جلسات PuTTY إلى Mac أو Linux | MyXterm">
+  <meta name="twitter:description" content="صدّر جلسات PuTTY من سجل Windows (Registry)، وحوّلها إلى ~/.ssh/config، وحوّل مفاتيح .ppk إلى صيغة OpenSSH، أو استورد ملف .reg إلى MyXterm.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="مقالات MyXterm" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://myxterm.org/ar/"}, {"@type": "ListItem", "position": 2, "name": "المقالات", "item": "https://myxterm.org/ar/articles/"}, {"@type": "ListItem", "position": 3, "name": "نقل جلسات PuTTY", "item": "https://myxterm.org/ar/articles/move-putty-sessions-to-mac-linux"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "انقل جلسات PuTTY إلى Mac أو Linux", "description": "صدّر جلسات PuTTY من سجل Windows (Registry)، وحوّلها إلى ~/.ssh/config، وحوّل مفاتيح .ppk إلى صيغة OpenSSH، أو استورد ملف .reg إلى MyXterm.", "datePublished": "2026-12-04", "dateModified": "2026-12-05", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/articles/move-putty-sessions-to-mac-linux", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "أين يخزّن PuTTY الجلسات المحفوظة؟", "acceptedAnswer": {"@type": "Answer", "text": "على Windows، في السجل (Registry) تحت HKEY_CURRENT_USER\\Software\\SimonTatham\\PuTTY\\Sessions. وعلى Linux وأنظمة Unix الأخرى، في المجلد ~/.putty/sessions، بملف واحد لكل جلسة."}}, {"@type": "Question", "name": "كيف أصدّر جلسات PuTTY؟", "acceptedAnswer": {"@type": "Answer", "text": "شغّل reg export HKCU\\Software\\SimonTatham\\PuTTY\\Sessions putty-sessions.reg في Command Prompt على Windows، أو صدّر هذا المفتاح من Registry Editor. والنتيجة ملف نصي فيه كتلة لكل جلسة."}}, {"@type": "Question", "name": "هل يمكنني استخدام جلسات PuTTY على Mac؟", "acceptedAnswer": {"@type": "Answer", "text": "ليس مباشرة: فريق PuTTY لا ينشر إصدارًا لـ Mac، ولا يوجد سجل (Registry) في macOS. أعد كتابة كل جلسة ككتلة Host في ~/.ssh/config للأمر ssh المدمج، أو استورد الملف المصدَّر إلى عميل يقرؤه، مثل MyXterm."}}, {"@type": "Question", "name": "كيف أحوّل مفتاح .ppk إلى صيغة OpenSSH؟", "acceptedAnswer": {"@type": "Answer", "text": "في PuTTYgen على Windows، حمّل المفتاح واختر Conversions ثم Export OpenSSH key. وعلى Linux أو Mac، شغّل puttygen mykey.ppk -O private-openssh -o my-openssh-key."}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/">الوثائق</a></li>
+          <li><a href="/ar/articles/" aria-current="true">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/articles/move-putty-sessions-to-mac-linux" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/move-putty-sessions-to-mac-linux" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/move-putty-sessions-to-mac-linux" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/move-putty-sessions-to-mac-linux" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/move-putty-sessions-to-mac-linux" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/move-putty-sessions-to-mac-linux" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/move-putty-sessions-to-mac-linux" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/move-putty-sessions-to-mac-linux" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/articles/move-putty-sessions-to-mac-linux" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p class="breadcrumbs"><a href="/ar/">الرئيسية</a> / <a href="/ar/articles/">المقالات</a> / نقل جلسات <bdi dir="ltr">PuTTY</bdi></p>
+      <article class="doc guide">
+      <h1>انقل جلسات <bdi dir="ltr">PuTTY</bdi> إلى <bdi dir="ltr">Mac</bdi> أو <bdi dir="ltr">Linux</bdi></h1>
+      <p class="guide-meta">بقلم <bdi dir="ltr">Pavel Stegnii</bdi> · نُشر في <time datetime="2026-12-04">04/12/2026</time> · <a href="/ar/articles/">كل المقالات</a></p>
+      <div class="tldr">
+        <p><strong>الجواب المختصر.</strong> يحفظ <bdi dir="ltr">PuTTY</bdi> جلساته المحفوظة في سجل <bdi dir="ltr">Windows (Registry)</bdi> تحت <code>HKEY_CURRENT_USER\Software\SimonTatham\PuTTY\Sessions</code>. لنقل جلسات <bdi dir="ltr">PuTTY</bdi> إلى <bdi dir="ltr">Mac</bdi> أو <bdi dir="ltr">Linux</bdi>، صدّر مفتاح السجل هذا بالأمر <code>reg export</code>، وانسخ ملف <code>.reg</code> ومفاتيحك، ثم أعد كتابة كل جلسة ككتلة <code>Host</code> في <code>~/.ssh/config</code>. حوّل مفاتيح <code>.ppk</code> إلى صيغة <bdi dir="ltr">OpenSSH</bdi> باستخدام <bdi dir="ltr">PuTTYgen</bdi> أولًا. ولا توجد كلمات مرور لنقلها: ف<bdi dir="ltr">PuTTY</bdi> لم يحفظها قط.</p>
+      </div>
+
+      <p>بعد سنوات من استخدام <bdi dir="ltr">PuTTY</bdi> تتجمع لديك قائمة طويلة من الجلسات المحفوظة ومجلد من مفاتيح <code>.ppk</code>، ولا يفتح أيٌّ منهما على <bdi dir="ltr">Mac</bdi>. يبيّن هذا المقال أين توجد هذه البيانات، وكيف تستخرجها، وكيف تحوّلها إلى صيغة يفهمها الأمر <code>ssh</code> على <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi>، وما الذي يجلبه مستورد <bdi dir="ltr">MyXterm</bdi> وما الذي لا يجلبه.</p>
+
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#where">أين يحفظ <bdi dir="ltr">PuTTY</bdi> الجلسات</a></li><li><a href="#export">تصديرها</a></li><li><a href="#config">التحويل إلى <bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#keys">تحويل مفاتيح <bdi dir="ltr">.ppk</bdi></a></li><li><a href="#hostkeys">مفاتيح المضيف، والتسلسلي، و<bdi dir="ltr">Telnet</bdi></a></li><li><a href="#myxterm">الاستيراد إلى <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+
+      <h2 id="where">أين يحفظ <bdi dir="ltr">PuTTY</bdi> جلساته</h2>
+      <ul data-i18n="fact">
+        <li><strong><bdi dir="ltr">Windows</bdi>.</strong> في السجل <bdi dir="ltr">(Registry)</bdi>: الجلسات المحفوظة تحت <code>HKEY_CURRENT_USER\Software\SimonTatham\PuTTY\Sessions</code>، ومفاتيح المضيف التي قبلها <bdi dir="ltr">PuTTY</bdi> تحت <code>SshHostKeys</code> بجوارها <a class="src" href="#s-putty-ch4">[1]</a> <a class="src" href="#s-putty-faq">[2]</a>.</li>
+        <li><strong><bdi dir="ltr">Linux</bdi> وأنظمة <bdi dir="ltr">Unix</bdi> الأخرى.</strong> في المجلد <code>~/.putty</code> <a class="src" href="#s-putty-faq">[2]</a>، مع ملف واحد لكل جلسة في <code>~/.putty/sessions</code>.</li>
+        <li><strong><bdi dir="ltr">macOS</bdi>.</strong> لا يحفظها في أي مكان: فريق <bdi dir="ltr">PuTTY</bdi> لا ينشر إصدارًا لـ <bdi dir="ltr">Mac</bdi>، وتشكك الأسئلة الشائعة <bdi dir="ltr">(FAQ)</bdi> في أنه سيصدر يومًا ما <a class="src" href="#s-putty-faq">[2]</a>.</li>
+        <li><strong>كلمات المرور.</strong> لا تُخزَّن إطلاقًا. إجابة الأسئلة الشائعة عن <q><bdi dir="ltr">Does PuTTY remember my password</bdi>?</q> هي لا <a class="src" href="#s-putty-faq">[2]</a>.</li>
+      </ul>
+
+      <h2 id="export">تصدير جلسات <bdi dir="ltr">PuTTY</bdi> من <bdi dir="ltr">Windows</bdi></h2>
+      <p>في موجه الأوامر <bdi dir="ltr">(Command Prompt)</bdi> على جهاز <bdi dir="ltr">Windows</bdi>:</p>
+      <pre data-i18n="skip"><code>reg export HKCU\Software\SimonTatham\PuTTY\Sessions putty-sessions.reg</code></pre>
+      <p>أو افتح <bdi dir="ltr">Registry Editor</bdi>، وانتقل إلى هذا المفتاح، وانقر عليه بزر الماوس الأيمن واختر <bdi dir="ltr">Export</bdi>. والنتيجة ملف نصي فيه كتلة لكل جلسة. تُرمَّز الأسماء (يصبح الفراغ <code>%20</code>)، وتُكتب الأرقام بالنظام السداسي عشري:</p>
+      <pre data-i18n="skip"><code>[HKEY_CURRENT_USER\Software\SimonTatham\PuTTY\Sessions\core%20sw1]
+"HostName"="192.0.2.10"
+"PortNumber"=dword:00000016
+"UserName"="netops"
+"Protocol"="ssh"
+"PublicKeyFile"="C:\\Users\\me\\keys\\core.ppk"</code></pre>
+      <p>هنا يمثل <code>dword:00000016</code> المنفذ 22. يسرد الملف كل مضيف واسم مستخدم تعمل معهما، فعامله كأنه جرد: انسخه عبر قناة تثق بها واحذف النسخ التي لا تحتاج إليها.</p>
+
+      <h2 id="config">تحويل الجلسات إلى <bdi dir="ltr">~/.ssh/config</bdi></h2>
+      <p>يقرأ الأمر <code>ssh</code> على <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi> الاتصالات المحفوظة من <code>~/.ssh/config</code>. تصبح جلسة <bdi dir="ltr">PuTTY</bdi> كتلة <code>Host</code>، وتتناظر القيم واحدة بواحدة <a class="src" href="#s-ssh-config">[3]</a>:</p>
+      <pre data-i18n="skip"><code>PuTTY value          ssh_config keyword
+HostName             HostName
+PortNumber           Port
+UserName             User
+PublicKeyFile        IdentityFile   (after converting the key)
+PingIntervalSecs     ServerAliveInterval
+Compression          Compression yes
+X11Forward           ForwardX11 yes
+AgentFwd             ForwardAgent yes
+PortForwardings      LocalForward / RemoteForward / DynamicForward</code></pre>
+      <p>تصبح الجلسة أعلاه:</p>
+      <pre data-i18n="skip"><code>Host core-sw1
+    HostName 192.0.2.10
+    User netops
+    Port 22
+    IdentityFile ~/.ssh/core</code></pre>
+      <p>بعد ذلك يتصل الأمر <code>ssh core-sw1</code>. اختر أسماء بلا فراغات. في <bdi dir="ltr">PuTTY</bdi> تكون كل جلسة محفوظة مستقلة عن <bdi dir="ltr">Default Settings</bdi> <a class="src" href="#s-putty-ch4">[1]</a>؛ أما في <code>ssh_config</code> فتوضع الإعدادات التي تريدها في كل مكان تحت كتلة <code>Host *</code>. وإن زادت الجلسات على بضع عشرات، فقسّم الملف بالتوجيه <code>Include</code>؛ ويعرض الدليل الخاص بـ<a href="/ar/docs/guides/manage-many-ssh-sessions">إدارة جلسات <bdi dir="ltr">SSH</bdi> الكثيرة</a> تنظيمًا يتسع للنمو.</p>
+
+      <h2 id="keys">تحويل مفاتيح <bdi dir="ltr">.ppk</bdi> إلى صيغة <bdi dir="ltr">OpenSSH</bdi></h2>
+      <p>لا يقرأ <bdi dir="ltr">OpenSSH</bdi> ملفات <code>.ppk</code> الخاصة بـ <bdi dir="ltr">PuTTY</bdi>. ويحوّلها <bdi dir="ltr">PuTTYgen</bdi>:</p>
+      <ul>
+        <li><strong>على <bdi dir="ltr">Windows</bdi>:</strong> حمّل المفتاح في <bdi dir="ltr">PuTTYgen</bdi>، وأدخل عبارة المرور الخاصة به، واختر <bdi dir="ltr">Conversions</bdi> ثم <bdi dir="ltr">Export OpenSSH key</bdi> <a class="src" href="#s-putty-ch8">[4]</a>. وإذا كان المفتاح <bdi dir="ltr">RSA</bdi> ويُستخدم مع <bdi dir="ltr">OpenSSH</bdi> حديث فقط، فإن <q><bdi dir="ltr">Export OpenSSH key (force new file format)</bdi></q> يكتب الصيغة الأحدث.</li>
+        <li><strong>على <bdi dir="ltr">Linux</bdi> أو <bdi dir="ltr">Mac</bdi>:</strong> يؤدي الأمر <code>puttygen</code> في سطر الأوامر العمل نفسه <a class="src" href="#s-puttygen">[5]</a>. وهو على <bdi dir="ltr">Debian</bdi> و<bdi dir="ltr">Ubuntu</bdi> في الحزمة <code>putty-tools</code>.</li>
+      </ul>
+      <pre data-i18n="skip"><code>puttygen core.ppk -O private-openssh -o ~/.ssh/core
+chmod 600 ~/.ssh/core</code></pre>
+      <p>تبقى عبارة المرور كما هي بعد التحويل <a class="src" href="#s-putty-ch8">[4]</a>. وجّه <code>IdentityFile</code> إلى الملف الجديد، واحذف النسخ الشاردة من المفتاح الخاص بعد نجاح أول تسجيل دخول.</p>
+
+      <h2 id="hostkeys">ما لا ينتقل: مفاتيح المضيف، والجلسات التسلسلية وجلسات <bdi dir="ltr">Telnet</bdi></h2>
+      <p><strong>مفاتيح المضيف.</strong> تبقى المفاتيح التي قبلها <bdi dir="ltr">PuTTY</bdi> في السجل <bdi dir="ltr">(Registry)</bdi>. على الجهاز الجديد يسألك <code>ssh</code> عن كل مضيف في أول اتصال. لا تجب بنعم بدافع العادة: قارن البصمة التي يعرضها بالبصمة التي يعلنها الخادم أو الجهاز نفسه.</p>
+      <p><strong>الجلسات التسلسلية وجلسات <bdi dir="ltr">Telnet</bdi>.</strong> لا مكان لها في <code>~/.ssh/config</code>. دوّن المنفذ والسرعة وإعدادات الخط وأنشئها من جديد في الطرفية التي تستخدمها؛ ويتناول <a href="/ar/articles/cisco-console-mac-usb-serial">وحدة تحكم <bdi dir="ltr">Cisco</bdi> من جهاز <bdi dir="ltr">Mac</bdi></a> الجانب التسلسلي.</p>
+
+      <h2 id="myxterm">استيراد جلسات <bdi dir="ltr">PuTTY</bdi> إلى <bdi dir="ltr">MyXterm</bdi></h2>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مدير اتصالات وطرفية مجاني ومفتوح المصدر <bdi dir="ltr">(Apache-2.0)</bdi> لأنظمة <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi> و<bdi dir="ltr">Windows</bdi>. <strong>الإصدار <data class="rel" value="v0.1.3">v0.1.3</data> هو الإصدار المستقر الحالي. بنيات <bdi dir="ltr">macOS</bdi> موقّعة وموثّقة <bdi dir="ltr">(notarized)</bdi>؛ أما بنيات <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi> فغير موقّعة رقميًا حتى الآن.</strong></p>
+      <p data-i18n="fact">إذا فضّلت الاحتفاظ بقائمة جلسات ضمن مجلدات بدل ملف إعداد، فإن <bdi dir="ltr">MyXterm</bdi> يقرأ ملف التصدير مباشرة <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SESS-006</bdi></span>. شغّل <q><bdi dir="ltr">Import from PuTTY</bdi>…</q> (من لوحة الأوامر، أو <bdi dir="ltr">Import</bdi> في صفحة <bdi dir="ltr">Hosts</bdi>) واختر ملف <code>.reg</code>، أو المجلد <code>~/.putty/sessions</code> على <bdi dir="ltr">Linux</bdi> <a class="src" href="#s-mx-putty">[6]</a>.</p>
+      <ul data-i18n="fact">
+        <li><strong>ما يُستورد:</strong> جلسات <bdi dir="ltr">SSH</bdi> مع المضيف والمنفذ والمستخدم ومسار ملف المفتاح والضغط وتمرير <bdi dir="ltr">X11</bdi> وتمرير الوكيل <bdi dir="ltr">(agent)</bdi> والإبقاء على الاتصال <bdi dir="ltr">(keepalive)</bdi> والأمر البعيد. والجلسة المسماة <code>Folder/Name</code> تُوضع في ذلك المجلد. واستيراد الملف نفسه مرة أخرى لا ينشئ نسخًا مكررة.</li>
+        <li><strong>يُبلَّغ عنه ولا يُطبَّق:</strong> إعدادات الوكيل <bdi dir="ltr">(proxy)</bdi> وتمرير المنافذ. يُحفظ مسار <code>.ppk</code> ويوسَم للتحويل، ويوسَم مسار مفتاح <bdi dir="ltr">Windows</bdi> الذي يُرى على نظام آخر كي توجّهه إلى مكان المفتاح الجديد.</li>
+        <li><strong>يُتخطى ويُحصى:</strong> جلسات <bdi dir="ltr">Telnet</bdi> و<bdi dir="ltr">Serial</bdi> و<bdi dir="ltr">raw</bdi> و<bdi dir="ltr">Rlogin</bdi> و<bdi dir="ltr">SUPDUP</bdi>. تنشئها من جديد يدويًا.</li>
+        <li><strong>لا يُقرأ أبدًا:</strong> كلمات المرور (لا يحتفظ بها <bdi dir="ltr">PuTTY</bdi>) ومفاتيح المضيف. ويطلب منك <bdi dir="ltr">MyXterm</bdi> فحص كل مفتاح مضيف عند أول اتصال.</li>
+      </ul>
+      <p data-i18n="fact"><strong>ما ليس موجودًا بعد.</strong> لا يقرأ المستورد سجل <bdi dir="ltr">Windows</bdi> الحي <bdi dir="ltr">(Registry)</bdi>، لذا تصدّر الملف أولًا على <bdi dir="ltr">Windows</bdi> أيضًا. وقراءة مفاتيح <code>.ppk</code> غير مختبرة؛ حوّلها كما سبق. واختُبر المستورد على ملفات اختبار الوحدات (تصدير السجل بصيغتي <bdi dir="ltr">UTF-16</bdi> و<bdi dir="ltr">ANSI</bdi>، وتخطيط مجلدات <bdi dir="ltr">Unix</bdi>، ومدخلات تالفة)، ولم يُختبر بعد على تصدير <bdi dir="ltr">PuTTY</bdi> حقيقي كبير. وإن لم ينتقل شيء، فنرجو أن <a href="https://github.com/adramelech/MyXterm/issues">تفتح <bdi dir="ltr">Issue</bdi></a> دون أسماء المضيفات.</p>
+      <p class="actions"><a class="btn btn-primary" href="/ar/download">تنزيل <bdi dir="ltr">MyXterm</bdi></a> <a class="btn" href="/ar/putty-alternative">مقارنة بين <bdi dir="ltr">PuTTY</bdi> و<bdi dir="ltr">MyXterm</bdi></a></p>
+
+      <h2 id="faq">الأسئلة الشائعة</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-pm-1">
+        <h3 id="faq-pm-1">أين يخزّن <bdi dir="ltr">PuTTY</bdi> الجلسات المحفوظة؟</h3>
+        <p>على <bdi dir="ltr">Windows</bdi>، في السجل <bdi dir="ltr">(Registry)</bdi> تحت <bdi dir="ltr">HKEY_CURRENT_USER</bdi>\<bdi dir="ltr">Software</bdi>\<bdi dir="ltr">SimonTatham</bdi>\<bdi dir="ltr">PuTTY</bdi>\<bdi dir="ltr">Sessions</bdi>. وعلى <bdi dir="ltr">Linux</bdi> وأنظمة <bdi dir="ltr">Unix</bdi> الأخرى، في المجلد <bdi dir="ltr">~/.putty/sessions</bdi>، بملف واحد لكل جلسة.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-pm-2">
+        <h3 id="faq-pm-2">كيف أصدّر جلسات <bdi dir="ltr">PuTTY</bdi>؟</h3>
+        <p>شغّل <bdi dir="ltr">reg export HKCU</bdi>\<bdi dir="ltr">Software</bdi>\<bdi dir="ltr">SimonTatham</bdi>\<bdi dir="ltr">PuTTY</bdi>\<bdi dir="ltr">Sessions putty-sessions.reg</bdi> في <bdi dir="ltr">Command Prompt</bdi> على <bdi dir="ltr">Windows</bdi>، أو صدّر هذا المفتاح من <bdi dir="ltr">Registry Editor</bdi>. والنتيجة ملف نصي فيه كتلة لكل جلسة.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-pm-3">
+        <h3 id="faq-pm-3">هل يمكنني استخدام جلسات <bdi dir="ltr">PuTTY</bdi> على <bdi dir="ltr">Mac</bdi>؟</h3>
+        <p>ليس مباشرة: فريق <bdi dir="ltr">PuTTY</bdi> لا ينشر إصدارًا لـ <bdi dir="ltr">Mac</bdi>، ولا يوجد سجل <bdi dir="ltr">(Registry)</bdi> في <bdi dir="ltr">macOS</bdi>. أعد كتابة كل جلسة ككتلة <bdi dir="ltr">Host</bdi> في <bdi dir="ltr">~/.ssh/config</bdi> للأمر <bdi dir="ltr">ssh</bdi> المدمج، أو استورد الملف المصدَّر إلى عميل يقرؤه، مثل <bdi dir="ltr">MyXterm</bdi>.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-pm-4">
+        <h3 id="faq-pm-4">كيف أحوّل مفتاح <bdi dir="ltr">.ppk</bdi> إلى صيغة <bdi dir="ltr">OpenSSH</bdi>؟</h3>
+        <p>في <bdi dir="ltr">PuTTYgen</bdi> على <bdi dir="ltr">Windows</bdi>، حمّل المفتاح واختر <bdi dir="ltr">Conversions</bdi> ثم <bdi dir="ltr">Export OpenSSH key</bdi>. وعلى <bdi dir="ltr">Linux</bdi> أو <bdi dir="ltr">Mac</bdi>، شغّل <bdi dir="ltr">puttygen mykey.ppk</bdi> -<bdi dir="ltr">O private-openssh</bdi> -<bdi dir="ltr">o my-openssh-key</bdi>.</p>
+      </section>
+
+      <h2 id="sources">المصادر</h2>
+      <p data-i18n="fact" class="small muted">جميعها قُرئت في 4 ديسمبر 2026. حالات <bdi dir="ltr">MyXterm</bdi> مأخوذة من <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">features.toml</bdi></a> في اليوم نفسه؛ و<q>جزئي</q> تعني أن الميزة تعمل في التطبيق لكنها لا تستوفي بعد معايير القبول الكاملة.</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-putty-ch4">دليل <bdi dir="ltr">PuTTY</bdi>، §4.1.2 (الجلسات المحفوظة في السجل): <a href="https://the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter4.html"><bdi dir="ltr">the.earth.li</bdi>/<bdi dir="ltr">~sgtatham/putty/latest/htmldoc/Chapter4.html</bdi></a></li>
+        <li id="s-putty-faq">الأسئلة الشائعة في <bdi dir="ltr">PuTTY</bdi>، <bdi dir="ltr">A.2.2</bdi> (كلمات المرور)، <bdi dir="ltr">A.3.2</bdi> (نسخة <bdi dir="ltr">Mac</bdi>)، <bdi dir="ltr">A.5.2</bdi> (مكان تخزين البيانات): <a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/faq.html"><bdi dir="ltr">chiark.greenend.org.uk</bdi>/<bdi dir="ltr">~sgtatham/putty/faq.html</bdi></a></li>
+        <li id="s-ssh-config"><bdi dir="ltr">OpenSSH</bdi>، صفحة دليل <code>ssh_config</code>: <a href="https://man.openbsd.org/ssh_config"><bdi dir="ltr">man.openbsd.org/ssh_config</bdi></a></li>
+        <li id="s-putty-ch8">دليل <bdi dir="ltr">PuTTY</bdi>، §8.2.15 (المفاتيح الخاصة بصيغ أخرى): <a href="https://the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter8.html"><bdi dir="ltr">the.earth.li</bdi>/<bdi dir="ltr">~sgtatham/putty/latest/htmldoc/Chapter8.html</bdi></a></li>
+        <li id="s-puttygen">صفحة دليل <code>puttygen</code> كما تُحزَّم في <bdi dir="ltr">putty-tools</bdi> على <bdi dir="ltr">Debian</bdi>: <a href="https://manpages.debian.org/trixie/putty-tools/puttygen.1.en.html"><bdi dir="ltr">manpages.debian.org/trixie/putty-tools/puttygen.1.en.html</bdi></a></li>
+        <li id="s-mx-putty">مستورد <bdi dir="ltr">PuTTY</bdi> في <bdi dir="ltr">MyXterm</bdi>: <a href="https://github.com/adramelech/MyXterm/blob/main/crates/sessions/src/putty.rs"><bdi dir="ltr">crates/sessions/src/putty.rs</bdi></a> و<bdi dir="ltr">SESS-006</bdi> في <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">features.toml</bdi></a></li>
+      </ol>
+      <p class="updated">آخر تحديث <time datetime="2026-12-05">05/12/2026</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/articles/">المقالات</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/articles/move-putty-sessions-to-mac-linux" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/move-putty-sessions-to-mac-linux" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/articles/move-putty-sessions-to-mac-linux" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/move-putty-sessions-to-mac-linux" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/move-putty-sessions-to-mac-linux" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/move-putty-sessions-to-mac-linux" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/move-putty-sessions-to-mac-linux" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/move-putty-sessions-to-mac-linux" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/move-putty-sessions-to-mac-linux" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/move-putty-sessions-to-mac-linux" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">Rust</bdi> و<bdi dir="ltr">Cargo</bdi> علامتان تجاريتان لمؤسسة <bdi dir="ltr">Rust Foundation. Docker</bdi> علامة تجارية لشركة <bdi dir="ltr">Docker</bdi>, <bdi dir="ltr">Inc</bdi>.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-05">05/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>
