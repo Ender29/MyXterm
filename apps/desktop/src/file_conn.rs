@@ -11,8 +11,8 @@ use crate::edit_copy::{EditAsk, EditState, EditTable, Origin};
 use futures::StreamExt;
 use gpui::{Context, EventEmitter, Task};
 use myxterm_files::{
-    Channels, ConflictChoice, EditAnswer, Event, FileEntry, Files, MAX_EDIT_BYTES, Mode, Remote,
-    SourceAfter, Verified,
+    Channels, ConflictChoice, EditAnswer, Event, ExistingFolder, FileEntry, Files, MAX_EDIT_BYTES,
+    Mode, Remote, SourceAfter, Verified,
 };
 use myxterm_l10n::tr;
 use std::collections::VecDeque;
@@ -453,6 +453,9 @@ pub(crate) struct FileConn {
     pub edits: EditTable,
     /// A look at the copies is running (one at a time).
     edit_look: bool,
+    /// The folder the dock's downloads go to, once the user chose one ("Download to…"); `None` = Downloads.
+    /// Remembered for this tab's connection only (in memory: a stale path never outlives the tab).
+    pub download_dir: Option<PathBuf>,
     _task: Task<()>,
 }
 
@@ -490,6 +493,7 @@ impl FileConn {
             user_disconnected: false,
             edits: EditTable::default(),
             edit_look: false,
+            download_dir: None,
             _task: Task::ready(()),
         };
         c.connect(cx);
@@ -522,6 +526,7 @@ impl FileConn {
             user_disconnected: false,
             edits: EditTable::with_root(root),
             edit_look: false,
+            download_dir: None,
             _task: Task::ready(()),
         }
     }
@@ -787,17 +792,19 @@ impl FileConn {
         }
     }
 
-    /// Downloads remote files or folders into `local_dir` as one batch.
+    /// Downloads remote files or folders into `local_dir` as one batch. `existing` says what a folder does when a
+    /// folder of its name is already there (the dock copies beside it; the Commander merges, asking per file).
     pub(crate) fn download(
         &mut self,
         items: Vec<(String, String, u64)>,
         local_dir: PathBuf,
         mode: Mode,
+        existing: ExistingFolder,
         cx: &mut Context<Self>,
     ) {
         let Some(f) = self.files() else { return };
         let remotes: Vec<String> = items.iter().map(|(r, _, _)| r.clone()).collect();
-        let ids = f.download_batch_as(remotes, local_dir.clone(), mode);
+        let ids = f.download_batch_with(remotes, local_dir.clone(), mode, existing);
         let started = ids
             .into_iter()
             .zip(items)

@@ -87,6 +87,14 @@ src = "next"
 tgt = "suivant"
 draft = "machine"
 
+[msg.01b5d26724256b4e]
+src_one = "Delete {n} item"
+src_other = "Delete {n} items"
+tgt_one = "Supprimer {n} élément"
+tgt_many = "Supprimer {n} éléments"
+tgt_other = "Supprimer {n} éléments"
+draft = "machine"
+
 [msg.01b7e909d60a6e95]
 src = """The SSH tunnel through "{via}" failed: {reason}. "{name}" wasn't opened (tunnels sign in with keys or the SSH agent only)."""
 tgt = "Échec du tunnel SSH via « {via} » : {reason}. « {name} » n’a pas été ouvert (les tunnels se connectent uniquement avec des clés ou l’agent SSH)."
@@ -465,6 +473,11 @@ src = "Un-skip"
 tgt = "Ne plus ignorer"
 draft = "machine"
 
+[msg.079a16ae51d9ed73]
+src = "The folders hold more than {max} items; delete them from the terminal instead."
+tgt = "Les dossiers contiennent plus de {max} éléments ; supprimez-les plutôt depuis le terminal."
+draft = "machine"
+
 [msg.079b0c820b44617f]
 ctx = "session tree"
 src = "New folder"
@@ -687,6 +700,11 @@ draft = "machine"
 [msg.0b1d6ea2e66e2bc2]
 src = "Apply to the other {rest} in this batch (A)"
 tgt = "Appliquer aux {rest} autres de ce lot (A)"
+draft = "machine"
+
+[msg.0b8c4f4c47911868]
+src = "Download to your Downloads folder again"
+tgt = "Télécharger de nouveau dans votre dossier Téléchargements"
 draft = "machine"
 
 [msg.0b934e5a8dd14f08]
@@ -1058,6 +1076,11 @@ draft = "machine"
 [msg.13c31b9e4def37f8]
 src = "Open an SSH session to browse its files."
 tgt = "Ouvrez une session SSH pour parcourir ses fichiers."
+draft = "machine"
+
+[msg.13cae4e86d5a661c]
+src = "The selection changed on the server, so nothing was deleted. Check the list and select again."
+tgt = "La sélection a changé sur le serveur, rien n’a donc été supprimé. Vérifiez la liste et sélectionnez à nouveau."
 draft = "machine"
 
 [msg.13ec90f183df27e3]
@@ -2093,6 +2116,14 @@ src = "Certificate changed"
 tgt = "Certificat modifié"
 draft = "machine"
 
+[msg.2426981ee0068d04]
+src_one = "Delete {n} item in all"
+src_other = "Delete {n} items in all"
+tgt_one = "Supprimer {n} élément au total"
+tgt_many = "Supprimer {n} éléments au total"
+tgt_other = "Supprimer {n} éléments au total"
+draft = "machine"
+
 [msg.242b90aad9442b84]
 src = "the VNC viewer from Settings ({path})"
 tgt = "le visualiseur VNC des Paramètres ({path})"
@@ -2597,6 +2628,11 @@ src = "Anything still running there stops."
 tgt = "Tout ce qui s’y exécute encore s’arrête."
 draft = "machine"
 
+[msg.2d0bed14168a3879]
+src = "Download the selection (folders with everything in them) to {dest}"
+tgt = "Télécharger la sélection (les dossiers avec tout leur contenu) dans {dest}"
+draft = "machine"
+
 [msg.2d1b82bcf0484df8]
 ctx = "session menu"
 src = "Connect"
@@ -2914,6 +2950,11 @@ draft = "machine"
 [msg.32a6d24aa6a9d369]
 src = "No Trash here ({why})."
 tgt = "Pas de corbeille ici ({why})."
+draft = "machine"
+
+[msg.32da312360af8d4d]
+src = "your Downloads folder"
+tgt = "votre dossier Téléchargements"
 draft = "machine"
 
 [msg.32e20e0fac359b2e]
@@ -4348,6 +4389,11 @@ src = "Tunnels"
 tgt = "Tunnels"
 draft = "machine"
 
+[msg.4a27c3db1afb23c4]
+src = "This system has no folder picker; downloads keep going to the folder shown below."
+tgt = "Ce système n’a pas de sélecteur de dossier ; les téléchargements continuent d’aller dans le dossier affiché ci-dessous."
+draft = "machine"
+
 [msg.4a3b5ba6b1c8298e]
 src = "the saved password isn't valid text"
 tgt = "le mot de passe enregistré n’est pas un texte valide"
@@ -4561,11 +4607,6 @@ draft = "machine"
 ctx = "field named in an error"
 src = "port"
 tgt = "port"
-draft = "machine"
-
-[msg.4ddedf099d28b7bc]
-src = "Download to your Downloads folder"
-tgt = "Télécharger dans votre dossier Téléchargements"
 draft = "machine"
 
 [msg.4df071145b72d1ad]
@@ -4894,6 +4935,14 @@ tgt_many = "Afficher toutes les notes ({n} lignes)"
 tgt_other = "Afficher toutes les notes ({n} lignes)"
 draft = "machine"
 
+[msg.54faf1de60326be6]
+src_one = "{n} item is too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started."
+src_other = "{n} items are too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started. Select their folder instead: a folder is one transfer."
+tgt_one = "{n} élément, c’est trop pour le télécharger d’un coup à côté des {busy} transferts déjà en file (au plus {max}) ; rien n’a été lancé."
+tgt_many = "{n} éléments, c’est trop pour les télécharger d’un coup à côté des {busy} transferts déjà en file (au plus {max}) ; rien n’a été lancé. Sélectionnez plutôt leur dossier : un dossier est un seul transfert."
+tgt_other = "{n} éléments, c’est trop pour les télécharger d’un coup à côté des {busy} transferts déjà en file (au plus {max}) ; rien n’a été lancé. Sélectionnez plutôt leur dossier : un dossier est un seul transfert."
+draft = "machine"
+
 [msg.5533b97dff295b55]
 src = "Opens in Screen Sharing unless “Open in” or Settings > VNC client says the MyXterm tab. Screen Sharing asks for the password; MyXterm never stores or passes one."
 tgt = "S’ouvre dans Partage d’écran, sauf si « Ouvrir dans » ou Paramètres > Client VNC indique l’onglet MyXterm. Partage d’écran demande le mot de passe ; MyXterm n’en stocke ni n’en transmet jamais."
@@ -5206,6 +5255,11 @@ draft = "machine"
 ctx = "setting search words"
 src = "tab, width, narrow, wide, compact, long names, dot, label, environment"
 tgt = "onglet, largeur, étroit, large, compact, noms longs, point, étiquette, environnement"
+draft = "machine"
+
+[msg.59f2d9942ca8f579]
+src = "Permissions work on one item: select just that one."
+tgt = "Les permissions ne s’appliquent qu’à un élément : sélectionnez uniquement celui-ci."
 draft = "machine"
 
 [msg.5a279e3a9d2aaddd]
@@ -5626,6 +5680,11 @@ draft = "machine"
 [msg.61da823ff16ab989]
 src = "Password managers as credential sources are not available on Windows yet: MyXterm can't yet stop a CLI together with the helpers it starts there."
 tgt = "Les gestionnaires de mots de passe comme sources d’identifiants ne sont pas encore disponibles sous Windows : MyXterm ne peut pas encore arrêter une CLI avec les assistants qu’elle y démarre."
+draft = "machine"
+
+[msg.61fac6fbfe722a73]
+src = "Several items are selected: select just one file to edit"
+tgt = "Plusieurs éléments sont sélectionnés : sélectionnez un seul fichier à modifier"
 draft = "machine"
 
 [msg.6201f594b0dcd93b]
@@ -6642,6 +6701,11 @@ src = "Saving…"
 tgt = "Enregistrement…"
 draft = "machine"
 
+[msg.750d946a55aaaa4e]
+src = "PROD: every item listed above is deleted on {host}."
+tgt = "PROD : chaque élément listé ci-dessus est supprimé sur {host}."
+draft = "machine"
+
 [msg.752e8c2ac61b7973]
 src = "They open as tabs without connecting; press Connect in each, or Connect all."
 tgt = "Ils s’ouvrent comme onglets sans connexion ; appuyez sur « Connecter » dans chacun, ou sur « Tout connecter »."
@@ -7343,6 +7407,11 @@ src = "Sent the saved password of “{label}”"
 tgt = "Mot de passe enregistré de « {label} » envoyé"
 draft = "machine"
 
+[msg.821d0d40468ce132]
+src = "{dir} isn't a folder here; nothing was downloaded"
+tgt = "{dir} n’est pas un dossier ici ; rien n’a été téléchargé"
+draft = "machine"
+
 [msg.826c95394411eb85]
 src = "empty = 3128"
 tgt = "vide = 3128"
@@ -7367,6 +7436,12 @@ draft = "machine"
 [msg.829600d2bff15890]
 src = "“{name}” didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again."
 tgt = "« {name} » n’est pas arrivé sur l’ordinateur distant : il n’était plus dans le presse-papiers distant lorsque l’ordinateur distant l’a demandé. Copiez-le à nouveau."
+draft = "machine"
+
+[msg.82caa7baa2738170]
+ctx = "download folder"
+src = "Downloads"
+tgt = "Téléchargements"
 draft = "machine"
 
 [msg.82de40910e69d1bb]
@@ -8394,6 +8469,14 @@ draft = "machine"
 [msg.97995f4ff82487b9]
 src = "Reading key files…"
 tgt = "Lecture des fichiers de clé…"
+draft = "machine"
+
+[msg.97b941b908de0e40]
+src_one = "The folders and everything in them go too: {n} more item inside them."
+src_other = "The folders and everything in them go too: {n} more items inside them."
+tgt_one = "Les dossiers et tout leur contenu sont aussi supprimés : {n} élément de plus à l’intérieur."
+tgt_many = "Les dossiers et tout leur contenu sont aussi supprimés : {n} éléments de plus à l’intérieur."
+tgt_other = "Les dossiers et tout leur contenu sont aussi supprimés : {n} éléments de plus à l’intérieur."
 draft = "machine"
 
 [msg.97bfcf836b9e8bba]
@@ -9922,6 +10005,14 @@ src = "The open tabs couldn't be remembered: {e}"
 tgt = "Impossible de mémoriser les onglets ouverts : {e}"
 draft = "machine"
 
+[msg.b3c581199473b999]
+src_one = "{n} of {total} selected"
+src_other = "{n} of {total} selected"
+tgt_one = "{n} sur {total} sélectionné"
+tgt_many = "{n} sur {total} sélectionnés"
+tgt_other = "{n} sur {total} sélectionnés"
+draft = "machine"
+
 [msg.b3e627e704be2cb3]
 src = "{what}."
 tgt = "{what}."
@@ -10892,6 +10983,11 @@ src = "{done} / {seen}+ files"
 tgt = "{done} / {seen}+ fichiers"
 draft = "machine"
 
+[msg.c273d1b17bc5a8ee]
+src = "Rename works on one item: select just that one."
+tgt = "Renommer ne s’applique qu’à un élément : sélectionnez uniquement celui-ci."
+draft = "machine"
+
 [msg.c294d4749a67d179]
 src = "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there."
 tgt = "Les copies conservées sont listées dans Fichiers au prochain démarrage (Afficher dans le dossier / Abandonner) ; elles ne peuvent pas être téléversées depuis là."
@@ -11542,6 +11638,14 @@ draft = "machine"
 [msg.cdbc36f7966142ed]
 src = "Choose a .mxtsessions or MobaXterm.ini file…"
 tgt = "Choisir un fichier .mxtsessions ou MobaXterm.ini…"
+draft = "machine"
+
+[msg.cdc2aa02a3a6df49]
+src_one = "Delete {n} selected item from {dir} on {host}? This can't be undone."
+src_other = "Delete these {n} selected items from {dir} on {host}? This can't be undone."
+tgt_one = "Supprimer {n} élément sélectionné de {dir} sur {host} ? C’est irréversible."
+tgt_many = "Supprimer ces {n} éléments sélectionnés de {dir} sur {host} ? C’est irréversible."
+tgt_other = "Supprimer ces {n} éléments sélectionnés de {dir} sur {host} ? C’est irréversible."
 draft = "machine"
 
 [msg.cdcc2d2402e1b84a]
@@ -12911,6 +13015,11 @@ src = "environment: letters, digits, spaces, - _ and . only"
 tgt = "environnement : lettres, chiffres, espaces, - _ et . uniquement"
 draft = "machine"
 
+[msg.e4687924d665541f]
+src = "Counting what the folders hold…"
+tgt = "Comptage du contenu des dossiers…"
+draft = "machine"
+
 [msg.e4915a904c1bc39d]
 src = "Looking for serial ports…"
 tgt = "Recherche des ports série…"
@@ -13063,6 +13172,12 @@ draft = "machine"
 ctx = "workspace row"
 src = "Delete…"
 tgt = "Supprimer…"
+draft = "machine"
+
+[msg.e6e32b43eed631cf]
+ctx = "files toolbar"
+src = "Delete the selection…"
+tgt = "Supprimer la sélection…"
 draft = "machine"
 
 [msg.e6fa6ad31026f5cb]
@@ -13477,6 +13592,12 @@ draft = "machine"
 ctx = "leftover copies"
 src = "Discard"
 tgt = "Abandonner"
+draft = "machine"
+
+[msg.ec3260efc5ad4155]
+ctx = "file dialog"
+src = "Download here"
+tgt = "Télécharger ici"
 draft = "machine"
 
 [msg.ec46bb6d416a6b43]
@@ -14261,6 +14382,11 @@ src = "key file can't contain control characters"
 tgt = "le fichier de clé ne peut pas contenir de caractères de contrôle"
 draft = "machine"
 
+[msg.fad1dfe69c8a676a]
+src = "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
+tgt = "Les téléchargements de cet onglet vont dans votre dossier Téléchargements. Cliquez pour choisir un autre dossier (Shift+Enter : choisir, puis télécharger la sélection)"
+draft = "machine"
+
 [msg.fae6e906ba7253c7]
 src = "Open a terminal here (new pane on this host, in the selected or current folder)"
 tgt = "Ouvrir un terminal ici (nouveau volet sur cet hôte, dans le dossier sélectionné ou courant)"
@@ -14438,6 +14564,11 @@ src = "Credentials"
 tgt = "Identifiants"
 draft = "machine"
 
+[msg.fd1f273ad25fe016]
+src = "The download folder {dir} is gone; nothing was downloaded. Downloads go to your Downloads folder again."
+tgt = "Le dossier de téléchargement {dir} n’existe plus ; rien n’a été téléchargé. Les téléchargements vont de nouveau dans votre dossier Téléchargements."
+draft = "machine"
+
 [msg.fd1f3eac6a23389b]
 src = 'Opened "{name}" in {client}.'
 tgt = "« {name} » ouvert dans {client}."
@@ -14464,6 +14595,11 @@ draft = "machine"
 [msg.fd683548e5937454]
 src = "Password remembered as “{label}” in the {store}."
 tgt = "Mot de passe mémorisé sous « {label} » dans {store}."
+draft = "machine"
+
+[msg.fd82db73b0f259e5]
+src = "Downloads from this tab go to {dir}. Click to choose another folder (Shift+Enter: choose, then download the selection)"
+tgt = "Les téléchargements de cet onglet vont dans {dir}. Cliquez pour choisir un autre dossier (Shift+Enter : choisir, puis télécharger la sélection)"
 draft = "machine"
 
 [msg.fda97c5fa80712df]
