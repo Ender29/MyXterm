@@ -50,6 +50,7 @@ pub(crate) const OVERFLOW_W: f32 = 84.0;
 
 /// How many ordinary (not pinned) tabs of minimum width `min` fit in `avail` px once `fixed` px (padding, Hosts,
 /// "+", the bar's tail and the overflow button) are taken. At least one, so the active tab is always shown.
+#[cfg(test)]
 pub(crate) fn capacity(avail: f32, fixed: f32, min: f32) -> usize {
     let room = avail - fixed;
     if room <= 0.0 {
@@ -80,18 +81,51 @@ pub(crate) fn visible(
     Some(out)
 }
 
+/// How many of `mins` (tab minimum widths, in order) fit one after another in `room` px, each with its gap. At least
+/// one.
+fn count(mins: impl Iterator<Item = f32>, room: f32) -> usize {
+    let mut used = 0.0;
+    let mut n = 0;
+    for m in mins {
+        used += m + TAB_GAP;
+        if used > room {
+            break;
+        }
+        n += 1;
+    }
+    n.max(1)
+}
+
 /// The bar's plan at `avail` px with `fixed` px taken without the overflow button: `None` when every tab fits,
-/// else the tabs to draw with room left for the button.
+/// else the tabs to draw with room left for the button. `mins[i]` is tab `i`'s minimum width (the pinned tab's is
+/// not used): a tab whose badges need more than the tab width's minimum is counted at its own (BUG-146).
 pub(crate) fn plan(
-    n: usize,
+    mins: &[f32],
     pinned: Option<usize>,
     active: usize,
     avail: f32,
     fixed: f32,
-    min: f32,
 ) -> Option<Vec<usize>> {
-    visible(n, pinned, active, capacity(avail, fixed, min))?;
-    visible(n, pinned, active, capacity(avail, fixed + OVERFLOW_W, min))
+    let n = mins.len();
+    let others: Vec<usize> = (0..n).filter(|i| Some(*i) != pinned).collect();
+    let cost = |i: &usize| mins[*i];
+    visible(
+        n,
+        pinned,
+        active,
+        count(others.iter().map(cost), avail - fixed),
+    )?;
+    let room = avail - fixed - OVERFLOW_W;
+    let cap = count(others.iter().map(cost), room);
+    let pos = others.iter().position(|i| *i == active).unwrap_or(0);
+    // The run starts at the first tab unless the active one is beyond it: then it ends at the active tab, and holds
+    // what fits counting back from there.
+    let cap = if pos < cap {
+        cap
+    } else {
+        count(others[..=pos].iter().rev().map(cost), room)
+    };
+    visible(n, pinned, active, cap)
 }
 
 /// The overflow button's text: every open tab, Hosts not counted.
@@ -168,11 +202,34 @@ mod tests {
     #[test]
     fn plan_reserves_the_button_only_when_tabs_overflow() {
         // 8 tabs fit in 800 px: no button, nothing hidden.
-        assert_eq!(plan(9, Some(0), 3, 1000.0, 200.0, TAB_MIN), None);
+        assert_eq!(plan(&[TAB_MIN; 9], Some(0), 3, 1000.0, 200.0), None);
         // 9 don't: the button takes its room, so one fewer tab is drawn.
-        let v = plan(10, Some(0), 3, 1000.0, 200.0, TAB_MIN).expect("overflow");
+        let v = plan(&[TAB_MIN; 10], Some(0), 3, 1000.0, 200.0).expect("overflow");
         assert_eq!(v.len(), 1 + capacity(1000.0, 200.0 + OVERFLOW_W, TAB_MIN));
         assert!(v.contains(&3));
+    }
+
+    /// BUG-146: a tab wider than the minimum (its badges whole) is counted at its own width, so the bar never draws
+    /// more tabs than fit; the active tab is still always drawn.
+    #[test]
+    fn plan_counts_each_tab_at_its_own_minimum() {
+        // Hosts and 10 tabs; tab 2 needs 196 px (two of the others). 800 px of room: 8 tabs at 100 px, 7 with it.
+        let mut mins = [TAB_MIN; 11];
+        mins[2] = 196.0;
+        assert_eq!(plan(&[TAB_MIN; 9], Some(0), 3, 1000.0, 200.0), None);
+        let mut nine = [TAB_MIN; 9];
+        nine[2] = 196.0;
+        // 8 tabs, one of them double: 900 px needed, 800 there.
+        assert!(plan(&nine, Some(0), 3, 1000.0, 200.0).is_some());
+        // With the button (84 px): 716 px, so 6 tabs from the first (tab 2 counts double).
+        let v = plan(&mins, Some(0), 3, 1000.0, 200.0).expect("overflow");
+        assert_eq!(v, vec![0, 1, 2, 3, 4, 5, 6]);
+        // The active tab at the end: the run ends there and counts back (the double tab is not in it).
+        let v = plan(&mins, Some(0), 10, 1000.0, 200.0).expect("overflow");
+        assert_eq!(v, vec![0, 4, 5, 6, 7, 8, 9, 10]);
+        // Active and wider than the room: still drawn.
+        let v = plan(&mins, Some(0), 2, 200.0, 150.0).expect("overflow");
+        assert_eq!(v, vec![0, 2]);
     }
 
     #[test]
