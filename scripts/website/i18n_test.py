@@ -463,11 +463,14 @@ class Direction(unittest.TestCase):
             self.assertIn(code, got)
             self.assertEqual(got[code].folder, folder)
             self.assertEqual(got[code].name, name)
+            if code == "zh-CN":  # published 2026-12-18, catalog complete
+                self.assertTrue(got[code].published)
+                continue
             self.assertFalse(got[code].published, f"{code} must stay unpublished until its catalog is complete")
         self.assertEqual(got["he"].dir, "rtl")
         self.assertEqual(got["ar"].dir, "rtl")
         self.assertEqual(got["zh-CN"].dir, "ltr")
-        self.assertEqual({l.code for l in i18n.languages(i18n.CATALOGS)}, {"de", "es", "fr", "pt-BR", "ru", "uk"})
+        self.assertEqual({l.code for l in i18n.languages(i18n.CATALOGS)}, {"de", "es", "fr", "pt-BR", "ru", "uk", "zh-CN"})
 
     def test_latin_runs_are_isolated_in_rtl_text(self):
         self.assertEqual(i18n.isolate_ltr("נתחבר ל Windows 11."), 'נתחבר ל <bdi dir="ltr">Windows 11</bdi>.')
@@ -580,7 +583,7 @@ class Publishing(SiteCopy):
     def test_shipped_scaffolds_check_clean(self):
         problems, plan = i18n.check_problems(TODAY, self.site)
         self.assertEqual(problems, [])
-        self.assertEqual({l.code for l in plan.langs}, {"de", "es", "fr", "pt-BR", "ru", "uk"})
+        self.assertEqual({l.code for l in plan.langs}, {"de", "es", "fr", "pt-BR", "ru", "uk", "zh-CN"})
         for code in ("zh-CN", "he", "ar"):
             self.assertTrue((self.site / "i18n" / f"{code}.toml").exists())
 
