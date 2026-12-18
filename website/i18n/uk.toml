@@ -13,6 +13,7 @@
 code = "uk"
 name = "Українська"
 og_locale = "uk_UA"
+published = true
 indexable = true
 approved_by = { name = "Pavel Stegnii", url = "https://github.com/adramelech", date = 2026-11-28 }
 pages = [

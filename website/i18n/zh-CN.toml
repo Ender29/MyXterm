@@ -1,0 +1,369 @@
+# Website translation catalog. Written by `python3 scripts/website/i18n.py extract`; edit `tgt` (and [language]).
+# Rules: docs/contributing (Translating and reviewing the website) and website/i18n/glossary.<lang>.md.
+# - The key of each [segments.<key>] is a hash of the English `src`. Never edit `src`, `pages` or `fact`.
+# - `tgt` may use only the tags of `src`, written exactly as there (same href, class, datetime), each once.
+#   <svg/>, <img/>, <br/> and <time/> stand for elements copied from the English page. &nbsp; is a no-break space.
+# - `stale_since`: the English changed (or is new) on that day; the page shows English until you update `tgt`
+#   and delete the `stale_since` and `old_src` lines. `old_src` is the English your current `tgt` was made from.
+# - `name`: the key of a UI string in assets/releases.js or os.js (entries_one/few/many/other are plural forms).
+# - `fact = true`: a release, platform, security, privacy, price or comparison statement. It must match the
+#   English exactly, and a stale one fails the build.
+
+[language]
+code = "zh-CN"
+name = "简体中文"
+og_locale = "zh_CN"
+published = false
+indexable = false
+pages = []
+months = []
+reviewers = []
+
+[language.strings]
+app_note = ""
+partial_note = ""
+partial_link = ""
+en_marker = ""
+language_label = ""
+credits_pending = ""
+credits_link = ""
+credits_by = ""
+date_short = ""
+date_long = ""
+news_title_suffix = ""
+news_label = ""
+news_published = ""
+news_feed = ""
+news_older = ""
+news_newer = ""
+news_all = ""
+news_more = ""
+news_posts = ""
+news_view_image = ""
+news_none = ""
+feed_title = ""
+feed_subtitle = ""
+credits_unreviewed = ""
+credits_help = ""
+
+[segments.64d42ab1ea93]
+pages = ["scripts"]
+name = "download"
+src = "Download"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.644ad01e9a57]
+pages = ["scripts"]
+name = "download_aria"
+src = "Download {name}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.cd5a23e0264e]
+pages = ["scripts"]
+name = "preview_plate"
+src = "PREVIEW"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.c3fc25a24f27]
+pages = ["scripts"]
+name = "candidate_plate"
+src = "RC"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.3de08a5d471c]
+pages = ["scripts"]
+name = "candidate_note"
+src = "Release candidate (pre-release): no stable release has this file yet"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.8c13c523e0c9]
+pages = ["scripts"]
+name = "sha256"
+src = "SHA-256 {hash}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.a9947803ad93]
+pages = ["scripts"]
+name = "check_failed"
+src = "Couldn't check GitHub."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.6c3ee0182f5a]
+pages = ["scripts"]
+name = "open_releases"
+src = "Open GitHub Releases"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.d04b38604b4a]
+pages = ["scripts"]
+name = "not_released"
+src = "Not released yet"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.862b3decc0a4]
+pages = ["scripts"]
+name = "see_build"
+src = "see build from source"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.afdc00f9a2f7]
+pages = ["scripts"]
+name = "card_error"
+src = "Couldn't check GitHub for files. {link}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.7722a8d07559]
+pages = ["scripts"]
+name = "card_empty"
+src = "Not released yet. {link}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.de34ed4a70a2]
+pages = ["scripts"]
+name = "card_empty_formats"
+src = "Not released yet. Formats when released: {formats}. {link}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.a5cdacc6312f]
+pages = ["scripts"]
+name = "build_from_source"
+src = "Build from source"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.8ab940c8963b]
+pages = ["scripts"]
+name = "card_missing"
+src = "Not published yet: {list}."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.472bd5bb9043]
+pages = ["scripts"]
+name = "nothing_published"
+src = "Nothing published on GitHub Releases yet."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.2214cea2789c]
+pages = ["scripts"]
+name = "use_build"
+src = "Use {link}."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.b574584a847a]
+pages = ["scripts"]
+name = "build_from_source_lower"
+src = "build from source"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.eb29e712e7f5]
+pages = ["scripts"]
+name = "latest_release"
+src = "Latest release: {name}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.51a1d55b04fa]
+pages = ["scripts"]
+name = "release_meta"
+src = "({tag}, {date})"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.9459341123b9]
+pages = ["scripts"]
+name = "no_stable"
+src = "No stable release yet."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.ace5f35e92d7]
+pages = ["scripts"]
+name = "newest_candidate"
+src = "Newest release candidate: {name}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.0627fde8aaa7]
+pages = ["scripts"]
+name = "preview_newest"
+src = "Newest preview build (untested, not a release): {name}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.5717b1501e69]
+pages = ["scripts"]
+name = "preview_none"
+src = "No preview build on GitHub Releases right now."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.8e4ba58354e8]
+pages = ["scripts"]
+name = "release_notes"
+src = "release notes"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.2dd92eda2bf6]
+pages = ["scripts"]
+name = "release_fallback"
+src = "release"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.17d6e26e4967]
+pages = ["scripts"]
+name = "rate_limited"
+src = "GitHub's API limit for your network was reached; try again in a few minutes."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.fae200753dac]
+pages = ["scripts"]
+name = "api_error"
+src = "GitHub answered with an error ({status})."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.5ca6cc29a8c3]
+pages = ["scripts"]
+name = "load_failed"
+src = "The release list could not be loaded (offline, or blocked by the network)."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.95824e9f7797]
+pages = ["scripts"]
+name = "no_fetch"
+src = "This browser can't read the release list. {link}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.8e94613a1b59]
+pages = ["scripts"]
+name = "list_build_meantime"
+src = "{link} in the meantime."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.b8d969a946d9]
+pages = ["scripts"]
+name = "entries_one"
+src = "{n} entry on GitHub Releases, newest first. Entries marked PREVIEW are test builds, not releases."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.fe6f7103fcf5]
+pages = ["scripts"]
+name = "entries_few"
+src = "{n} entries on GitHub Releases, newest first. Entries marked PREVIEW are test builds, not releases."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.e7e2c73e7038]
+pages = ["scripts"]
+name = "entries_many"
+src = "{n} entries on GitHub Releases, newest first. Entries marked PREVIEW are test builds, not releases."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.4ba5c613cb91]
+pages = ["scripts"]
+name = "entries_other"
+src = "{n} entries on GitHub Releases, newest first. Entries marked PREVIEW are test builds, not releases."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.39ccd2bb8907]
+pages = ["scripts"]
+name = "release_title_fallback"
+src = "Release"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.4325593dcb2c]
+pages = ["scripts"]
+name = "no_files"
+src = "No files attached."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.a5a0be377376]
+pages = ["scripts"]
+name = "size_units"
+src = "B KB MB GB"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.c7a96f8e7e0e]
+pages = ["scripts"]
+name = "decimal_separator"
+src = "."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.c5580d3a7e09]
+pages = ["scripts"]
+name = "date"
+src = "{y}-{m}-{d}"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.62bebf44a951]
+pages = ["scripts"]
+name = "os_detected"
+src = "Matches the system you are browsing from."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.2ebea27899d3]
+pages = ["scripts"]
+name = "analytics_on"
+src = "Google Analytics is on in this browser."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.c950e19224ce]
+pages = ["scripts"]
+name = "analytics_off"
+src = "You have opted out: Google Analytics is off in this browser."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.3aba6ae5a802]
+pages = ["scripts"]
+name = "analytics_gpc"
+src = "Your browser sends Global Privacy Control, so Google Analytics is off."
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.bf5680c7dc76]
+pages = ["scripts"]
+name = "analytics_opt_out"
+src = "Opt out of analytics"
+tgt = ""
+stale_since = 2026-12-18
+
+[segments.b0a73a8a0a14]
+pages = ["scripts"]
+name = "analytics_opt_in"
+src = "Turn analytics back on"
+tgt = ""
+stale_since = 2026-12-18

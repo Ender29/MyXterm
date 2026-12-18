@@ -465,6 +465,7 @@ def render_post(post, published, all_slugs, chrome, lang=None, versions=None, lo
     body = Renderer(where, pub_slugs, all_slugs, localize=localize).render(post.body)
     S = strings(lang)
     code = lang.code if lang else "en"
+    rtl = ' dir="rtl"' if i18n.direction(code) == "rtl" else ""
     items = versions or []
     header, footer = language_blocks(chrome, items, code, lang) if items else chrome
     langs = {l.code: l for l in i18n.languages(SITE / "i18n")}
@@ -512,7 +513,7 @@ def render_post(post, published, all_slugs, chrome, lang=None, versions=None, lo
     script = '  <script src="/assets/lightbox.js" defer></script>\n' if "zoom" in figure + body else ""
     t, s = esc(post.title), esc(post.summary)
     return f"""<!doctype html>
-<html lang="{code}">
+<html lang="{code}"{rtl}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -899,7 +900,7 @@ def plan(today):
 def stale_outputs(files):
     stale = [p for p, new in files.items() if not p.exists() or p.read_text(encoding="utf-8") != new]
     extra = [p for p in OUT.glob("*") if p not in files] if OUT.exists() else []
-    for lang in i18n.languages(SITE / "i18n"):
+    for lang in i18n.all_languages(SITE / "i18n"):
         d = SITE / lang.folder
         if d.exists():
             extra += [p for p in sorted(d.rglob("*")) if p.is_file() and p not in files]

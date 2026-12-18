@@ -34,6 +34,11 @@ How it works
 - Per page: more than 15 % of its words in English fallback shows a note with a link to the English page; more than
   40 % drops the page: it is not written, leaves hreflang and the sitemap, and website/_redirects sends its URL to the
   English page with a 302. Other translated pages then link to the English page.
+- A language is built only with `published = true` in its [language] table (the default is false). An unpublished
+  catalog is a work in progress: no page is written, and the language is absent from the switchers, hreflang, the
+  sitemap, llms.txt, the news and _redirects; `extract` and `check` still keep its catalog current, and `check`
+  fails if a folder for it exists. Publishing also needs every UI string of the scaffold and the 12 month names.
+- Right-to-left languages (he, ar; `RTL_LANGS`) get `<html lang=".." dir="rtl">`; see website/README.md.
 - A language with `indexable = false` (the default until a native reviewer approves its catalog) is built with
   <meta name="robots" content="noindex">, is left out of hreflang, the sitemap and the English pages' language
   switcher, and is reachable only by its URL and from its own pages.
@@ -157,6 +162,7 @@ EN = {"code": "en", "name": "English", "og_locale": "en_US", "strings": {"langua
 STALE_DAYS = 14
 NOTE_SHARE, DROP_SHARE = 0.15, 0.40
 TITLE_MAX, DESCRIPTION_MAX = 60, 155
+RTL_LANGS = {"ar", "fa", "he", "ur"}  # base language subtags written right to left
 LANG_CODE = re.compile(r"^[a-z]{2,3}(?:-[A-Z]{2})?$")
 
 INLINE = {"a", "abbr", "b", "bdi", "bdo", "button", "cite", "code", "data", "dfn", "em", "i", "kbd", "mark", "q", "s", "samp",
@@ -658,6 +664,15 @@ class Language:
         return bool(self.config.get("indexable", False))
 
     @property
+    def published(self):
+        """Pages are built only for a published language (`published = true`); the default is unpublished."""
+        return bool(self.config.get("published", False))
+
+    @property
+    def dir(self):
+        return direction(self.code)
+
+    @property
     def pages(self):
         return list(self.config.get("pages", []))
 
@@ -666,6 +681,11 @@ class Language:
         for k, v in vars.items():
             value = value.replace("{" + k + "}", v)
         return value
+
+
+def direction(code):
+    """"rtl" for a right-to-left language code (he, ar, ...), else "ltr"."""
+    return "rtl" if code.split("-")[0].lower() in RTL_LANGS else "ltr"
 
 
 def folder_of(code):
@@ -709,9 +729,15 @@ def load_language(path):
     return Language(code, config, data.get("segments", {}), path)
 
 
-def languages(catalogs=None):
+def all_languages(catalogs=None):
+    """Every catalog, published or not (for `extract`, the catalog and leftover-file checks)."""
     d = catalogs or CATALOGS
     return [load_language(p) for p in sorted(d.glob("*.toml"))] if d.exists() else []
+
+
+def languages(catalogs=None):
+    """The published languages: the only ones that get pages, switcher entries, hreflang, sitemap and llms lines."""
+    return [l for l in all_languages(catalogs) if l.published]
 
 
 def toml_str(s):
@@ -942,6 +968,31 @@ def date_local(lang, iso, long_form):
     return lang.s("date_short", d=f"{d.day:02}", m=f"{d.month:02}", y=str(d.year)) or None
 
 
+# A run of Latin words, numbers and technical tokens (MyXterm, Windows 11, SHA-256, x86_64, v0.1.4, 1.2 MB): words
+# joined by single spaces, with at least one ASCII letter. In an RTL translation each run becomes an LTR isolate so
+# that its internal punctuation and the neighbouring Arabic/Hebrew punctuation stay where the reader expects them.
+# Translators cannot add tags, so the build does it. Trailing punctuation stays outside the run.
+LTR_TOKEN = r"[A-Za-z0-9][A-Za-z0-9_.+#/:@%&-]*"
+LTR_RUN = re.compile(rf"(?=[A-Za-z0-9])(?:{LTR_TOKEN})(?: {LTR_TOKEN})*")
+LTR_TRAIL = ".:,;/-+#@&"
+
+
+def isolate_ltr(s):
+    """Escaped HTML of plain text s with its Latin runs wrapped in <bdi dir="ltr"> (for right-to-left languages)."""
+    out, pos = [], 0
+    for m in LTR_RUN.finditer(s):
+        run = m.group(0)
+        trimmed = run.rstrip(LTR_TRAIL)
+        if not re.search(r"[A-Za-z]", trimmed):
+            continue
+        end = m.start() + len(trimmed)
+        out.append(esc_text(s[pos:m.start()]))
+        out.append(f'<bdi dir="ltr">{esc_text(trimmed)}</bdi>')
+        pos = end
+    out.append(esc_text(s[pos:]))
+    return "".join(out)
+
+
 def rewrite_tag(raw, changes, add=()):
     """Start tag text with attribute values replaced ({name: new value, already escaped}) and attributes added."""
     def sub(m):
@@ -1033,7 +1084,7 @@ class PageRender:
                 out.append(self.t.src[max(n.start, seg.start):min(n.end, seg.end)])
             else:
                 out.append(self.outer(n))
-        return '<span lang="en">' + "".join(out) + "</span>"
+        return '<span lang="en"' + (' dir="ltr"' if self.lang.dir == "rtl" else "") + ">" + "".join(out) + "</span>"
 
     def translated_run(self, seg, tgt, marker=True):
         """Render a translation; returns (html, errors). Unknown markup is escaped."""
@@ -1055,7 +1106,8 @@ class PageRender:
         def text(s, token=False):
             if "<" in s and not token:
                 errs.append(f"stray '<' in {s.strip()[:40]!r} (escaped)")
-            out.append(esc_text(html.unescape(s)))
+            plain_text = html.unescape(s)
+            out.append(isolate_ltr(plain_text) if self.lang.dir == "rtl" else esc_text(plain_text))
 
         def find(pred):
             for i, n in enumerate(sources):
@@ -1305,7 +1357,8 @@ def render_page(template, ctx, langs, share):
         if not isinstance(n, Node) or n.tag == "#root" or inside(n) or template.in_region(n):
             continue
         if n.tag == "html":
-            edits.append((n.start, n.start_end, rewrite_tag(n.raw, {"lang": lang.code})))
+            edits.append((n.start, n.start_end, rewrite_tag(n.raw, {"lang": lang.code},
+                                                            add=(("dir", "rtl"),) if lang.dir == "rtl" else ())))
         elif n.tag == "link" and n.get("rel") == "alternate" and n.get("type") == "application/atom+xml":
             new, _ = ctx.href(n.get("href") or "")
             changes = {"href": esc_attr(new)}
@@ -1572,6 +1625,27 @@ def sitemap_entries(site=None, plan=None):
     return out
 
 
+REQUIRED_STRINGS = ("app_note", "partial_note", "partial_link", "en_marker", "language_label", "credits_pending",
+                    "credits_link", "credits_by", "date_short", "date_long", "news_title_suffix", "news_label",
+                    "news_published", "news_feed", "news_older", "news_newer", "news_all", "news_more", "news_posts",
+                    "news_view_image", "news_none", "feed_title", "feed_subtitle", "credits_unreviewed", "credits_help")
+
+
+def publish_problems(lang):
+    """What a catalog needs before `published = true` may stay in it (an unpublished catalog has no requirements)."""
+    if not lang.published:
+        return []
+    out = [f"{lang.path.name}: published = true needs a non-empty [language.strings] {k}"
+           for k in REQUIRED_STRINGS if not lang.s(k)]
+    if len(lang.config.get("months", [])) != 12:
+        out.append(f"{lang.path.name}: published = true needs [language] months (12 names)")
+    if not lang.config.get("og_locale"):
+        out.append(f"{lang.path.name}: published = true needs [language] og_locale")
+    if not lang.pages:
+        out.append(f"{lang.path.name}: published = true needs [language] pages")
+    return out
+
+
 def indexable_languages(site=None):
     return [(l.code, l.name) for l in languages((site or SITE) / "i18n") if l.indexable]
 
@@ -1580,10 +1654,10 @@ def extra_files(plan, site=None):
     """Files under website/<code>/ that the build would not write."""
     site = site or SITE
     extra = []
-    for lang in plan.langs:
+    for lang in all_languages(site / "i18n"):  # an unpublished language has no outputs: anything it left is extra
         d = site / lang.folder
         if d.exists():
-            extra += [p for p in sorted(d.rglob("*")) if p.is_file() and p not in plan.outputs[lang.code]
+            extra += [p for p in sorted(d.rglob("*")) if p.is_file() and p not in plan.outputs.get(lang.code, set())
                       and not news_owned(p.relative_to(d).as_posix())]
     return extra
 
@@ -1598,11 +1672,13 @@ class Heads(html.parser.HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.lang, self.canonical, self.alternates, self.robots, self.links = None, None, [], None, []
+        self.dir = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "html":
             self.lang = a.get("lang")
+            self.dir = a.get("dir")
         elif tag == "link" and a.get("rel") == "canonical":
             self.canonical = a.get("href")
         elif tag == "link" and a.get("rel") == "alternate" and a.get("hreflang"):
@@ -1638,6 +1714,8 @@ def verify_output(plan, site=None):
             continue
         if h.lang != code:
             problems.append(f"{rel}: <html lang={h.lang!r}>, expected {code!r}")
+        if (h.dir or "ltr") != direction(code):
+            problems.append(f"{rel}: <html dir={h.dir!r}>, expected {direction(code)!r}")
         url_path = TEMPLATES[pid][0]
         if url_path is not None:
             want = BASE + (f"{folder_of(code)}/" if code != "en" else "") + url_path
@@ -1700,14 +1778,14 @@ def cmd_extract(today, site=None):
     site = site or SITE
     source = Source(site)
     changed = []
-    for lang in languages(site / "i18n"):
+    for lang in all_languages(site / "i18n"):
         lang.entries = extract_language(lang, source, today)
         text = write_catalog(lang)
         if lang.path.read_text(encoding="utf-8") != text:
             lang.path.write_text(text, encoding="utf-8")
             changed.append(lang.path.name)
         stale = sum(1 for e in lang.entries.values() if not fresh(e))
-        print(f"i18n extract: {lang.code}: {len(lang.entries)} segments, {stale} to translate"
+        print(f"i18n extract: {lang.code}{'' if lang.published else ' (unpublished)'}: {len(lang.entries)} segments, {stale} to translate"
               + (" (catalog updated)" if lang.path.name in changed else ""))
     return changed
 
@@ -1752,8 +1830,8 @@ def check_problems(today, site=None):
     site = site or SITE
     problems = []
     source = Source(site)
-    langs = languages(site / "i18n")
-    for lang in langs:
+    for lang in all_languages(site / "i18n"):
+        problems += publish_problems(lang)
         want = dataclasses.replace(lang, entries=extract_language(lang, source, today))
         if write_catalog(want) != lang.path.read_text(encoding="utf-8"):
             problems.append(f"{lang.path.name} is not up to date with the English pages; run "
@@ -1789,6 +1867,9 @@ def cmd_status(code, show_stale, site=None):
     site = site or SITE
     plan = make_plan(site)
     source = Source(site)
+    for lang in all_languages(site / "i18n"):
+        if code and lang.code == code and not lang.published:
+            print(f"{lang.code} {lang.name}: unpublished (published = true is not set; no pages are built)")
     for lang in plan.langs:
         if code and lang.code != code:
             continue
