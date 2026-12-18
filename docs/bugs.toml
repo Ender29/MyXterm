@@ -5321,3 +5321,71 @@ title = "Setting rows keep their text readable and their controls inside the car
 expected = "Every setting row at 1024, 819, 683 and 512 px window: text >= 240 px (or the row), control and every segment inside the row. Every strip kind, every language, a 700 px pane at 100-200 %, and 200 px and 160 px panes: env/LOCAL/ADMIN/TELNET whole, the host >= its floor (first label, IPv4 whole or 12 characters), via and user@ gone first, LEGACY/LAN compact and the kind gone before the floor, a keyless note gone before the host. Passing on macOS; Windows retest pending."
 status = "implemented"
 test = "myxterm-desktop: workspace::ui_scale_ui_tests::every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window; strip_fit::tests::every_plate_stays_whole_in_a_narrow_pane_at_every_interface_size; strip_fit::tests::the_host_text_is_cut_last_and_the_account_after_the_shell; strip_fit::tests::a_note_without_a_key_goes_before_the_host_gives_anything; strip_fit::tests::the_host_s_floor_is_its_first_label_or_twelve_characters; terminal_view::strip_ui_tests::a_long_host_is_cut_and_nothing_after_it_leaves_the_strip (Windows rendering: retest pending)"
+
+[[bug]]
+id = "BUG-146"
+title = "Files panel download failed with \"No such file or directory\" on a Linux desktop whose download folder has a translated name"
+source = "GitHub issue #337 (Linux Mint 22, Russian)"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+regression = "REG-205"
+# Root cause: the Files panel (and the ZMODEM card) always downloaded into $HOME/Downloads. On a localised Linux desktop
+# the download folder is another one (~/Загрузки, from ~/.config/user-dirs.dirs) and ~/Downloads doesn't exist, so
+# creating the .part file failed with ENOENT. Commander worked because the user picks its folder. Fix: the download
+# folder comes from myxterm-paths (XDG_DOWNLOAD_DIR in user-dirs.dirs on Linux, ~/Downloads on macOS) and on Windows
+# from the Downloads known folder (also when moved); it is created (0700 on Unix) when missing, and a folder that
+# can't be created is named in the panel's notice. Not yet checked by hand on Linux Mint.
+
+[[regression]]
+id = "REG-205"
+title = "A default download goes into the XDG download folder, created when missing"
+expected = "user-dirs.dirs with XDG_DOWNLOAD_DIR=\"$HOME/Загрузки\" gives ~/Загрузки; no file or line gives ~/Downloads; a missing folder is created before the download; a folder that can't be created is named in the error."
+status = "passing"
+test = "myxterm-paths: tests::linux_downloads_follow_the_xdg_user_dirs_file, tests::mac_and_windows_downloads_are_in_the_home_folder; myxterm-desktop: platform::tests::a_missing_download_folder_is_created_and_a_failure_names_it; myxterm-elevation: shells::tests::the_system_shells_are_found (Windows)"
+
+[[bug]]
+id = "BUG-147"
+title = "A selection stayed highlighted in a text field after the focus moved to another field"
+source = "GitHub issue #351"
+report_date = "2026-12-15"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-206"
+# Root cause: the text field drew its selection whether or not it had the focus, so after selecting in two fields
+# both looked selected while Copy took only the focused one. Fix: only the focused field draws its selection; the
+# selection is kept for when the field gets the focus back.
+
+[[regression]]
+id = "REG-206"
+title = "Only the focused text field shows its selection"
+expected = "A field without the focus draws no selection and no caret; with the focus it draws its selection again."
+status = "passing"
+test = "myxterm-desktop: text_input::tests::only_the_focused_field_shows_its_selection"
+
+[[bug]]
+id = "BUG-148"
+title = "Shift+Insert, Ctrl+Insert and Shift+Delete did nothing in text fields on Windows and Linux"
+source = "GitHub issue #332 (Habr comment)"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-207"
+# Root cause: text fields bound only Ctrl+V/C/X; the app-wide Shift+Insert / Ctrl+Insert (the terminal's Paste and
+# Copy, which only a terminal handles) were the only bindings for those keys, so in a field they did nothing. Fix: off macOS, fields bind
+# Shift+Insert (paste), Ctrl+Insert (copy) and Shift+Delete (cut), which win over the app-wide keys while a field has
+# the focus. Secret fields already took Shift+Insert as their own paste and still never copy out.
+
+[[regression]]
+id = "REG-207"
+title = "Off macOS, Shift+Insert / Ctrl+Insert / Shift+Delete paste, copy and cut in a text field"
+expected = "In a TextInput the three keys resolve to the field's own Paste, Copy and Cut; in a terminal Shift+Insert and Ctrl+Insert stay the terminal's Paste and Copy; macOS fields get none of them."
+status = "passing"
+test = "myxterm-desktop: tests::insert_and_delete_clipboard_keys_work_in_text_fields_off_mac"
+platforms = ["windows", "linux"]
