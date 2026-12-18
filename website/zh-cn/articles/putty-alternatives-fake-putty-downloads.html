@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>2026 年 PuTTY 替代品，以及假冒的 PuTTY 下载 | MyXterm</title>
+  <meta name="description" content="假冒的 PuTTY 安装程序通过搜索广告传播。正版下载在哪里、如何校验，以及附官方来源的 PuTTY 替代品。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/articles/putty-alternatives-fake-putty-downloads">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/putty-alternatives-fake-putty-downloads">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/putty-alternatives-fake-putty-downloads">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/putty-alternatives-fake-putty-downloads">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/putty-alternatives-fake-putty-downloads">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/putty-alternatives-fake-putty-downloads">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/putty-alternatives-fake-putty-downloads">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/putty-alternatives-fake-putty-downloads">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/putty-alternatives-fake-putty-downloads">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/putty-alternatives-fake-putty-downloads">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="2026 年 PuTTY 替代品，以及假冒的 PuTTY 下载 | MyXterm">
+  <meta property="og:description" content="假冒的 PuTTY 安装程序通过搜索广告传播。正版下载在哪里、如何校验，以及附官方来源的 PuTTY 替代品。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/articles/putty-alternatives-fake-putty-downloads">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="2026 年 PuTTY 替代品，以及假冒的 PuTTY 下载 | MyXterm">
+  <meta name="twitter:description" content="假冒的 PuTTY 安装程序通过搜索广告传播。正版下载在哪里、如何校验，以及附官方来源的 PuTTY 替代品。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "PuTTY 替代品与虚假下载", "item": "https://myxterm.org/zh-cn/articles/putty-alternatives-fake-putty-downloads"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "2026 年的 PuTTY 替代品，以及如何避免下载到假冒的 PuTTY", "description": "假冒的 PuTTY 安装程序通过搜索广告传播。正版下载在哪里、如何校验，以及附官方来源的 PuTTY 替代品。", "datePublished": "2026-12-04", "dateModified": "2026-12-04", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/putty-alternatives-fake-putty-downloads", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "PuTTY 安全吗？", "acceptedAnswer": {"@type": "Answer", "text": "安全，前提是它来自项目本身。自2024年以来报告的那些攻击活动并没有利用 PuTTY 的漏洞；它们是诱骗人们从外观相似的网站下载被植入木马的安装程序，而那个网站是通过搜索广告或被操纵的搜索结果找到的。"}}, {"@type": "Question", "name": "PuTTY 的官方下载网站是什么？", "acceptedAnswer": {"@type": "Answer", "text": "PuTTY 的网站是 chiark.greenend.org.uk/~sgtatham/putty/，它的下载链接指向 the.earth.li。开发者还拥有 putty.software。PuTTY FAQ 说 putty.org 不是该项目的网站，也从来都不是。"}}, {"@type": "Question", "name": "如何确认 PuTTY 安装程序是正版？", "acceptedAnswer": {"@type": "Answer", "text": "从官方页面下载安装程序旁边的 .gpg 签名文件，并用 gpg 对照 PuTTY 发布密钥（Release Key）校验，该密钥的指纹在 PuTTY 密钥页面上。在 Windows 上，还要在“属性”中检查安装程序的数字签名。与文件来自同一网站的校验和，只能证明下载没有损坏。"}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/" aria-current="true">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/articles/putty-alternatives-fake-putty-downloads" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/putty-alternatives-fake-putty-downloads" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/putty-alternatives-fake-putty-downloads" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/putty-alternatives-fake-putty-downloads" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/articles/putty-alternatives-fake-putty-downloads" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/putty-alternatives-fake-putty-downloads" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/putty-alternatives-fake-putty-downloads" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/articles/">文章</a> / PuTTY 替代品与假冒下载</p>
+      <article class="doc guide">
+      <h1>2026 年的 PuTTY 替代品，以及如何避免下载到假冒的 PuTTY</h1>
+      <p class="guide-meta">作者 Pavel Stegnii · 发布于 <time datetime="2026-12-04">2026-12-04</time> · <a href="/zh-cn/articles/">全部文章</a></p>
+      <div class="tldr">
+        <p data-i18n="fact"><strong>简短回答：</strong>PuTTY 本身没有问题。危险在于安装程序的来源：自2024年以来，安全公司报告了一起又一起攻击活动，搜索广告和被操纵的搜索结果会把人引向外观相似的网站，那里提供被植入木马的 PuTTY 安装程序。只从 PuTTY 自己的网站 <code>chiark.greenend.org.uk/~sgtatham/putty/</code> 获取，绝不要通过广告，并检查文件的签名。如果你想要标签页、文件面板或 Mac 版本，下面的替代品值得一看，同样的下载规则适用于其中每一个，包括我们自己的。</p>
+      </div>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#campaigns">假冒 PuTTY 的攻击活动</a></li><li><a href="#genuine">如何获取正版 PuTTY</a></li><li><a href="#verify">运行前先检查文件</a></li><li><a href="#ran">如果你已经运行了假冒的程序</a></li><li><a href="#alternatives">PuTTY 的替代品，以及从哪里获取</a></li><li><a href="#myxterm">MyXterm 的情况</a></li><li><a href="#faq">常见问题</a></li><li><a href="#sources">来源</a></li></ul></nav>
+
+      <h2 id="campaigns">假冒 PuTTY 的攻击活动</h2>
+      <p>以下是我们能在原始来源读到的报告，按日期排列。每一份都出自调查该事件的安全公司。</p>
+      <ul data-i18n="fact">
+        <li><strong>2024年3月，Malwarebytes。</strong>一条 Google 搜索广告冒充 PuTTY 主页，把人引到另一个域名上的副本。那里的下载文件是一个用 Go 编写的加载器，它会去获取 Rhadamanthys 信息窃取程序 <a class="src" href="#s-mb">[1]</a>。</li>
+        <li><strong>2024年5月，Rapid7。</strong>PuTTY 和 WinSCP 的木马化安装程序通过搜索广告被推送到外观相似的域名，相关活动自2024年3月初开始。在一起事件中，入侵者还进一步尝试部署勒索软件 <a class="src" href="#s-rapid7">[2]</a>。</li>
+        <li><strong>2025年7月，Arctic Wolf。</strong>自2025年6月初起，被操纵的搜索结果和广告（其中有 Bing 上一条赞助的 PuTTY 结果）把人引向被植入木马的 PuTTY 和 WinSCP 安装程序。它们会安装一个名为 Oyster 或 Broomstick 的后门，以及一个每三分钟运行一次该后门的计划任务 <a class="src" href="#s-aw">[3]</a>。</li>
+        <li><strong>2026年10月，Barracuda。</strong>一份安全公告描述了恶意的 Google 搜索广告，它们把搜索 PuTTY 的人引向带有木马安装程序的外观相似网站，目标是 IT 管理员 <a class="src" href="#s-barracuda">[4]</a>。</li>
+      </ul>
+      <p data-i18n="fact">每次的模式都一样。攻击者盯上的是安装管理工具的人，因为管理员的电脑里有 SSH 密钥、保存的密码，以及通往其他一切的权限。而且入口是搜索，不是 PuTTY 的漏洞。Arctic Wolf 的建议是，根本不要通过搜索引擎去找管理工具：直接访问厂商的网站或公司自己的软件商店 <a class="src" href="#s-aw">[3]</a>。Rapid7 补充说：把官方下载页面加入书签，并校验哈希和签名 <a class="src" href="#s-rapid7">[2]</a>。</p>
+
+      <h2 id="genuine">如何获取正版 PuTTY</h2>
+      <ul data-i18n="fact">
+        <li><strong>项目的官方网站是</strong> <a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/">chiark.greenend.org.uk/~sgtatham/putty/</a>。请手动输入或加入书签。网站上的下载链接指向 <code>the.earth.li</code>，这是正常的：FAQ 中有一条专门解释 <a class="src" href="#s-putty-faq">[6]</a>。</li>
+        <li><strong>putty.org 不是该项目的网站</strong>，PuTTY FAQ 说它从来都不是。自2025年8月起，开发者还拥有 <code>putty.software</code>，作为官方的短地址 <a class="src" href="#s-putty-faq">[6]</a>。</li>
+        <li><strong>Microsoft Store</strong> 也提供该项目自己的安装程序，通常在新版本发布几天之后。请通过官方下载页面上的 Store 链接进入，而不是在 Store 里搜索 <a class="src" href="#s-putty-dl">[5]</a>。</li>
+        <li><strong>跳过搜索结果上方标有“赞助”（Sponsored）或“广告”（Ad）的内容。</strong>上面提到的每一份报告都与之有关。</li>
+        <li><strong>FAQ 里的另一项检查：</strong>已签名的 PuTTY 会在“关于”对话框的 <strong>Visit web site</strong> 下写出真正的网站 <a class="src" href="#s-putty-faq">[6]</a>。</li>
+      </ul>
+      <p data-i18n="fact">2026年12月4日，当前版本是 0.85，发布于2026年8月16日 <a class="src" href="#s-putty-dl">[5]</a>。</p>
+
+      <h2 id="verify">运行前先检查文件</h2>
+      <p data-i18n="fact">PuTTY 下载页面上的每个文件旁边都有一个签名文件，文件名相同，后缀为 <code>.gpg</code>，页面还链接了 <code>sha256sums</code> 之类的校验和文件 <a class="src" href="#s-putty-dl">[5]</a>。签名由项目的发布密钥（Release Key）生成，它的指纹印在 PuTTY 密钥页面上 <a class="src" href="#s-putty-keys">[7]</a>。</p>
+      <ol>
+        <li>从官方页面下载安装程序和它的 <code>.gpg</code> 文件。</li>
+        <li>从密钥页面导入发布密钥，并把它的指纹与页面上印出的指纹比对。</li>
+        <li>校验：</li>
+      </ol>
+      <pre data-i18n="skip"><code>gpg --verify putty-64bit-0.85-installer.msi.gpg putty-64bit-0.85-installer.msi</code></pre>
+      <p>在 Windows 上，你还可以查看安装程序自带的签名。右键单击文件，打开“属性”，再打开“数字签名”，或者运行：</p>
+      <pre data-i18n="skip"><code>Get-AuthenticodeSignature .\putty-64bit-0.85-installer.msi | Format-List</code></pre>
+      <p data-i18n="fact">PuTTY FAQ 说，它的 Windows 二进制文件由 Simon Tatham 的 Authenticode 密钥签名 <a class="src" href="#s-putty-faq">[6]</a>。没有签名的文件，或由你不认识的名称签名的文件，都不是该项目的安装程序。</p>
+      <p>单靠校验和能证明的，比看上去要少。从与文件相同的页面复制来的 SHA-256 值，只能说明下载过程中文件没有损坏；假冒网站完全可以为它的假文件发布一个匹配的校验和。签名则不同，因为对应的密钥不在假冒网站上。</p>
+
+      <h2 id="ran">如果你已经运行了假冒的程序</h2>
+      <p data-i18n="fact">把这台电脑当作已被入侵，而不只是那个程序有问题。断开它的网络，并通知你的安全团队。在一台干净的机器上，替换这台电脑上的每一把 SSH 密钥，并更改在那里保存或输入过的密码。仅仅删除程序是不够的：2025年的那次攻击活动安装了后门和计划任务，它们在程序被删除后依然存在 <a class="src" href="#s-aw">[3]</a>。</p>
+
+      <h2 id="alternatives">PuTTY 的替代品，以及从哪里获取</h2>
+      <p data-i18n="fact">如果让你不满的是 PuTTY 每个会话一个窗口，下面是常见的选择。平台和许可证按各厂商公布的内容列出，阅读日期为2026年11月28日和12月4日。最后一列是唯一应该下载的地方。工具名称链接到更详细的对比。</p>
+      <div data-i18n="fact" class="table-wrap" role="region" aria-label="按平台、许可证和官方下载地址列出的 PuTTY 替代品" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">工具</th><th scope="col">运行平台</th><th scope="col">许可证</th><th scope="col">只从这里获取</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="/zh-cn/putty-alternative">PuTTY</a></th><td data-label="运行平台">Windows 和 Unix <a class="src" href="#s-putty">[8]</a></td><td data-label="许可证">免费，MIT <a class="src" href="#s-putty">[8]</a></td><td data-label="只从这里获取">chiark.greenend.org.uk/~sgtatham/putty/</td></tr>
+            <tr><th scope="row">Windows OpenSSH</th><td data-label="运行平台">Windows 10（build 1809 及更高版本）和 11 <a class="src" href="#s-ms">[9]</a></td><td data-label="许可证">Windows 自带</td><td data-label="只从这里获取">无需下载：Windows 的可选功能，仅限命令行 <a class="src" href="#s-ms">[9]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/tabby-alternative">Tabby</a></th><td data-label="运行平台">Windows、macOS、Linux <a class="src" href="#s-tabby">[10]</a></td><td data-label="许可证">免费，MIT <a class="src" href="#s-tabby">[10]</a></td><td data-label="只从这里获取">github.com/Eugeny/tabby，Releases</td></tr>
+            <tr><th scope="row"><a href="/zh-cn/windterm-alternative">WindTerm</a></th><td data-label="运行平台">Windows、macOS、Linux <a class="src" href="#s-windterm">[11]</a></td><td data-label="许可证">免费，商业使用也免费；部分开源 <a class="src" href="#s-windterm">[11]</a></td><td data-label="只从这里获取">github.com/kingToolbox/WindTerm，Releases</td></tr>
+            <tr><th scope="row"><a href="/zh-cn/mobaxterm-alternative">MobaXterm</a> Home</th><td data-label="运行平台">Windows <a class="src" href="#s-moba">[12]</a></td><td data-label="许可证">免费的 Home 版有限制（12 个会话、2 条 SSH 隧道、4 个宏）；付费的 Professional 版 <a class="src" href="#s-moba">[12]</a></td><td data-label="只从这里获取">mobaxterm.mobatek.net</td></tr>
+            <tr><th scope="row"><a href="/zh-cn/termius-alternative">Termius</a></th><td data-label="运行平台">Mac、Windows、Linux、iOS、Android <a class="src" href="#s-termius">[13]</a></td><td data-label="许可证">免费的 Starter 方案；付费方案 <a class="src" href="#s-termius">[13]</a></td><td data-label="只从这里获取">termius.com 以及从那里链接的应用商店</td></tr>
+            <tr><th scope="row">MyXterm (<data class="rel" value="v0.1.3">v0.1.3</data>)</th><td data-label="运行平台">macOS、Windows、Linux</td><td data-label="许可证">免费，Apache-2.0，只有一个版本</td><td data-label="只从这里获取">myxterm.org/download，它链接到 github.com/adramelech/MyXterm，Releases</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>各工具在标签页、SFTP、串口和已保存密码方面的表现，在<a href="/zh-cn/articles/free-ssh-client-windows">带标签页和 SFTP 的免费 Windows SSH 客户端</a>中有对比，在<a href="/zh-cn/articles/free-ssh-connection-manager">免费 SSH 连接管理器</a>中则对比了十二个工具。本文只讨论下载问题。</p>
+
+      <h2 id="myxterm">按同样的标准看 MyXterm</h2>
+      <p data-i18n="fact">MyXterm 是我们开发的，所以它应该通过本文为 PuTTY 设定的检验。它只是部分通过，你应该知道是哪一部分。</p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v0.1.3">0.1.3</data> <span><strong><data class="rel" value="v0.1.3">v0.1.3</data> 是当前稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未代码签名。</strong></span> <span>各版本已在 macOS（Apple 芯片）、Windows 11 和 Ubuntu Linux 上测试；Linux 安装包还在 10 个发行版上做过安装测试</span> <span><a href="/zh-cn/docs/changelog#v0.1.0-limitations">已知限制</a></span></p>
+      <ul data-i18n="fact">
+        <li><strong>macOS：已签名并经公证。</strong>构建带有开发者的 Apple Developer ID 签名和 Apple 的公证，你可以用 <code>spctl -a -vv /Applications/MyXterm.app</code> 检查这两点。<a href="/zh-cn/articles/is-myxterm-safe-to-install">MyXterm 安装安全吗？</a>给出了预期的输出。</li>
+        <li><strong>Store 之外的 Windows 版本：未代码签名。</strong>GitHub Releases 上的 <code>.msi</code> 和 <code>.zip</code> 没有发布者签名，所以 SmartScreen 会发出警告，你也无法像对 PuTTY 那样确认是谁构建了这个文件。你能检查的是 SHA-256。</li>
+        <li><strong>Microsoft Store：尚未上架。</strong>Store 安装包已于2026年12月4日提交，正在等待认证。在获批之前，Store 里没有 MyXterm。</li>
+        <li><strong>Linux：同样未代码签名</strong>；适用同样的 SHA-256 检查。</li>
+      </ul>
+      <p>要检查 Windows 下载文件，在 PowerShell 中，进入该文件所在的文件夹：</p>
+      <pre data-i18n="skip"><code>(Get-FileHash .\myxterm-windows-x86_64-&lt;tag&gt;.msi -Algorithm SHA256).Hash.ToLower()</code></pre>
+      <p data-i18n="fact">结果必须与 <a href="/zh-cn/download-windows">Windows 下载页面</a>按钮下方显示的值，或 <code>SHA256SUMS</code> 中该文件那一行相同。按本文自己的道理，这只能证明文件与 GitHub 上存储的一致，别无其他。在 Windows 版本签名之前，请先在测试主机上试用，并且只通过 myxterm.org 或 GitHub 仓库获取，绝不要通过广告。</p>
+      <p data-i18n="fact">如果你决定迁移，MyXterm 可以导入 PuTTY 保存的 SSH 会话 <span class="st st-partial">部分完成</span> <span class="id">SESS-006</span>；具体步骤见 <a href="/zh-cn/putty-alternative">PuTTY 替代品</a>页面。</p>
+
+      <h2 id="faq">常见问题</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-fp-1">
+        <h3 id="faq-fp-1">PuTTY 安全吗？</h3>
+        <p>安全，前提是它来自项目本身。自2024年以来报告的那些攻击活动并没有利用 PuTTY 的漏洞；它们是诱骗人们从外观相似的网站下载被植入木马的安装程序，而那个网站是通过搜索广告或被操纵的搜索结果找到的。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-fp-2">
+        <h3 id="faq-fp-2">PuTTY 的官方下载网站是什么？</h3>
+        <p>PuTTY 的网站是 chiark.greenend.org.uk/~sgtatham/putty/，它的下载链接指向 the.earth.li。开发者还拥有 putty.software。PuTTY FAQ 说 putty.org 不是该项目的网站，也从来都不是。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-fp-3">
+        <h3 id="faq-fp-3">如何确认 PuTTY 安装程序是正版？</h3>
+        <p>从官方页面下载安装程序旁边的 .gpg 签名文件，并用 gpg 对照 PuTTY 发布密钥（Release Key）校验，该密钥的指纹在 PuTTY 密钥页面上。在 Windows 上，还要在“属性”中检查安装程序的数字签名。与文件来自同一网站的校验和，只能证明下载没有损坏。</p>
+      </section>
+
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">阅读日期为2026年12月4日；表格背后的厂商页面阅读于2026年11月28日和12月4日。日期均为各份报告上印出的日期。厂商会更改其页面和许可条款，决定之前请核对原始来源。MyXterm 的状态取自同日的 features.toml。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-mb">ThreatDown by Malwarebytes，New Go loader pushes Rhadamanthys stealer，2024年3月24日：<a href="https://www.threatdown.com/blog/new-go-loader-pushes-rhadamanthys-stealer/">threatdown.com/blog/new-go-loader-pushes-rhadamanthys-stealer</a></li>
+        <li id="s-rapid7">Rapid7，Ongoing Malvertising Campaign Leads to Ransomware，2024年5月13日：<a href="https://www.rapid7.com/blog/post/2024/05/13/ongoing-malvertising-campaign-leads-to-ransomware/">rapid7.com/blog/post/2024/05/13/ongoing-malvertising-campaign-leads-to-ransomware</a></li>
+        <li id="s-aw">Arctic Wolf，Malvertising Campaign Delivers Oyster/Broomstick Backdoor via SEO Poisoning and Trojanized Tools，2025年7月3日：<a href="https://arcticwolf.com/resources/blog/malvertising-campaign-delivers-oyster-broomstick-backdoor-via-seo-poisoning-trojanized-tools/">arcticwolf.com/resources/blog/malvertising-campaign-delivers-oyster-broomstick-backdoor-via-seo-poisoning-trojanized-tools</a></li>
+        <li id="s-barracuda">Barracuda (Smarter MSP)，Cybersecurity Threat Advisory: Trojanized PuTTY installers target IT admins，2026年10月22日：<a href="https://smartermsp.com/cybersecurity-threat-advisory-fake-putty-downloads-target-it-administrators/">smartermsp.com/cybersecurity-threat-advisory-fake-putty-downloads-target-it-administrators</a></li>
+        <li id="s-putty-dl">PuTTY 最新版本的下载页面：<a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html">chiark.greenend.org.uk/~sgtatham/putty/latest.html</a></li>
+        <li id="s-putty-faq">PuTTY FAQ，A.9.1（putty.org）、A.9.3（真正的网站在哪里）、A.9.4（the.earth.li）：<a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/faq.html">chiark.greenend.org.uk/~sgtatham/putty/faq.html</a></li>
+        <li id="s-putty-keys">PuTTY 下载密钥与签名：<a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/keys.html">chiark.greenend.org.uk/~sgtatham/putty/keys.html</a></li>
+        <li id="s-putty">PuTTY 主页与许可协议：<a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/">chiark.greenend.org.uk/~sgtatham/putty</a>、<a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/licence.html">licence.html</a></li>
+        <li id="s-ms">Microsoft Learn，OpenSSH for Windows 概述：<a href="https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh-overview">learn.microsoft.com/en-us/windows-server/administration/openssh/openssh-overview</a></li>
+        <li id="s-tabby">Tabby 仓库和 README：<a href="https://github.com/Eugeny/tabby">github.com/Eugeny/tabby</a></li>
+        <li id="s-windterm">WindTerm 代码仓库和 README：<a href="https://github.com/kingToolbox/WindTerm">github.com/kingToolbox/WindTerm</a></li>
+        <li id="s-moba">MobaXterm 主页与版本：<a href="https://mobaxterm.mobatek.net/">mobaxterm.mobatek.net</a>、<a href="https://mobaxterm.mobatek.net/download.html">download.html</a></li>
+        <li id="s-termius">Termius 主页与定价：<a href="https://termius.com/">termius.com</a>、<a href="https://termius.com/pricing">termius.com/pricing</a></li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-04">2026-12-04</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/articles/">文章</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/articles/putty-alternatives-fake-putty-downloads" hreflang="en" lang="en">English</a></li><li><a href="/de/articles/putty-alternatives-fake-putty-downloads" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/putty-alternatives-fake-putty-downloads" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/putty-alternatives-fake-putty-downloads" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/articles/putty-alternatives-fake-putty-downloads" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/putty-alternatives-fake-putty-downloads" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/putty-alternatives-fake-putty-downloads" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/putty-alternatives-fake-putty-downloads" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>PuTTY、WinSCP、Termius、Tabby 和 WindTerm 是其各自所有者的商标；MyXterm 与它们均无关联，也未获得它们的认可或赞助。提到它们只是为了说明兼容性和差异。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-04">2026-12-04</time></p>
+    </div>
+  </footer>
+</body>
+</html>

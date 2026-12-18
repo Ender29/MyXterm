@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>0.1.2 之后用户提出的需求，以及我们做了什么 · MyXterm 新闻</title>
+  <meta name="description" content="0.1.2 之后，你提出了字体、更清晰的文字、缩放和 VNC 的需求。这里列出 0.1.3 在 main 中已有的内容、正在进行的、已计划的，以及尚未测试的部分。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 新闻" href="/zh-cn/news.xml">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/news/user-requests-after-0-1-2">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/news/user-requests-after-0-1-2">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="0.1.2 之后用户提出的需求，以及我们做了什么">
+  <meta property="og:description" content="0.1.2 之后，你提出了字体、更清晰的文字、缩放和 VNC 的需求。这里列出 0.1.3 在 main 中已有的内容、正在进行的、已计划的，以及尚未测试的部分。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/news/user-requests-after-0-1-2">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm on a Mac: an SSH session split into two panes beside the Files panel (SFTP).">
+  <meta property="article:published_time" content="2026-12-13">
+  <meta property="article:author" content="https://github.com/adramelech">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="0.1.2 之后用户提出的需求，以及我们做了什么">
+  <meta name="twitter:description" content="0.1.2 之后，你提出了字体、更清晰的文字、缩放和 VNC 的需求。这里列出 0.1.3 在 main 中已有的内容、正在进行的、已计划的，以及尚未测试的部分。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "0.1.2 之后用户提出的需求，以及我们做了什么", "description": "0.1.2 之后，你提出了字体、更清晰的文字、缩放和 VNC 的需求。这里列出 0.1.3 在 main 中已有的内容、正在进行的、已计划的，以及尚未测试的部分。", "datePublished": "2026-12-13", "dateModified": "2026-12-13", "url": "https://myxterm.org/zh-cn/news/user-requests-after-0-1-2", "mainEntityOfPage": "https://myxterm.org/zh-cn/news/user-requests-after-0-1-2", "inLanguage": "zh-CN", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "新闻", "item": "https://myxterm.org/zh-cn/news"}, {"@type": "ListItem", "position": 2, "name": "0.1.2 之后用户提出的需求，以及我们做了什么", "item": "https://myxterm.org/zh-cn/news/user-requests-after-0-1-2"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news" aria-current="page">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/news/user-requests-after-0-1-2" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/news/user-requests-after-0-1-2" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/news/user-requests-after-0-1-2" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/news/user-requests-after-0-1-2" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/news/user-requests-after-0-1-2" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/news/user-requests-after-0-1-2" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/news/user-requests-after-0-1-2" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/news">新闻</a> / 0.1.2 之后用户提出的需求，以及我们做了什么</p>
+      <article class="doc post">
+<h1>0.1.2 之后用户提出的需求，以及我们做了什么</h1>
+<p class="doc-meta">发布于 <time datetime="2026-12-13">2026年12月13日</time> · <a href="/zh-cn/news.xml">Atom 订阅源</a></p>
+<p><a href="/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts">0.1.2</a> 已于 12月12日发布。此后你一直在 GitHub 和 Habr 上给我们留言，谢谢。下面是截至 2026年12月13日每项需求的进展。<strong>0.1.3 尚未发布。</strong>“新增”下的所有内容都只在 <code>main</code> 中。</p>
+<h2 id="新增">新增</h2>
+<ul>
+<li><strong>终端字体、字号和颜色</strong>（<a href="https://github.com/adramelech/MyXterm/issues/225">#225</a>，<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a> 中的字体部分，<a href="https://github.com/adramelech/MyXterm/pull/276">PR #276</a>）。“设置 &gt; 终端”中有字体选择器、默认字号和配色方案，配色方案不再跟随应用主题：自动、Night、Day、Night HC，另有两个新方案 Slate 和 Sand。</li>
+<li><strong>按住 Ctrl 并滚动鼠标滚轮进行缩放</strong>（<a href="https://github.com/adramelech/MyXterm/issues/278">#278</a>，<a href="https://github.com/adramelech/MyXterm/pull/283">PR #283</a>），所有操作系统都支持。</li>
+<li><strong>更新检查默认开启</strong>（<a href="https://github.com/adramelech/MyXterm/pull/274">PR #274</a>）。元数据带有签名，不包含任何可识别你的信息，你也可以关闭它。更新绝不会在有活动会话时重启应用。</li>
+<li><strong>在 MyXterm 标签页中使用 VNC，也可以通过 SSH 隧道</strong>（<a href="https://github.com/adramelech/MyXterm/pull/268">PR #268</a>）。VNC 的剪贴板和已保存的密码还在开发中。</li>
+</ul>
+<h2 id="已修复">已修复</h2>
+<ul>
+<li><strong>Windows 上的文字更清晰</strong>（<a href="https://github.com/adramelech/MyXterm/issues/277">#277</a>，<a href="https://github.com/adramelech/MyXterm/pull/283">PR #283</a>）。关闭字体平滑后，文字发虚。现在文字不再模糊，终端单元格在所有操作系统上都对齐到整像素。同样只在 <code>main</code> 中。</li>
+</ul>
+<h2 id="进行中">进行中</h2>
+<p>修复已经写好；拉取请求已经提交，正在测试。</p>
+<ul>
+<li>命令栏隐藏时无法移动窗口（<a href="https://github.com/adramelech/MyXterm/pull/284">PR #284</a>，由 Habr 上的用户报告）。</li>
+<li>在 Windows 10 1809 上，窗口无法拖动并会失去焦点（<a href="https://github.com/adramelech/MyXterm/issues/287">#287</a>，<a href="https://github.com/adramelech/MyXterm/pull/290">PR #290</a>）。</li>
+<li>选择超过一屏的文字，以及用 Shift+点击扩展选区（<a href="https://github.com/adramelech/MyXterm/issues/275">#275</a>，<a href="https://github.com/adramelech/MyXterm/pull/291">PR #291</a>）。</li>
+<li>含有 @ 符号的 SSH 用户名，例如 <code>a@b.com</code>（<a href="https://github.com/adramelech/MyXterm/issues/261">#261</a>）。</li>
+<li>记住“文件”的列表或网格视图，并且 SFTP 面板不再每次都重新打开（<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>）。</li>
+<li>新增一个设置，让 Ctrl+PgUp 和 Ctrl+PgDn 传给 vim，而不是切换标签页（<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>）。</li>
+</ul>
+<h2 id="已计划">已计划</h2>
+<p>暂无日期。参见<a href="/zh-cn/roadmap">路线图</a>。</p>
+<ul>
+<li>SSH 登录后的登录步骤：用 <code>su -</code> 或 <code>sudo -i</code> 切换为 root，密码取自系统钥匙串，绝不写入会话文件（<a href="https://github.com/adramelech/MyXterm/issues/292">#292</a>）。</li>
+<li>RDP 保活，避免远程计算机在空闲时锁定（<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>）。</li>
+<li>在“文件”面板中用外部编辑器编辑远程文件（<a href="https://github.com/adramelech/MyXterm/issues/270">#270</a>）。</li>
+<li>用鼠标中键在新标签页中打开连接（<a href="https://github.com/adramelech/MyXterm/issues/259">#259</a>）。</li>
+<li>ANSI 调色板（<a href="https://github.com/adramelech/MyXterm/issues/238">#238</a>）。</li>
+<li>手动调整会话顺序（<a href="https://github.com/adramelech/MyXterm/issues/228">#228</a>）。</li>
+<li>可以跳过关闭确认的选项（<a href="https://github.com/adramelech/MyXterm/issues/227">#227</a>）。</li>
+<li>多行粘贴之前显示剪贴板中的文本（<a href="https://github.com/adramelech/MyXterm/issues/226">#226</a>）。</li>
+<li>把一个标签页拖进当前标签页，并排查看两者，就像 Termius 那样（<a href="https://github.com/adramelech/MyXterm/issues/213">#213</a>）。</li>
+<li>记录所有命令（<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>）。</li>
+<li>在“设置”中完整重新绑定按键（<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>）。</li>
+</ul>
+<p>iOS 和 Android 的移动应用会在桌面应用稳定且功能完整之后推出。</p>
+<h2 id="等你回复">等你回复</h2>
+<p>0.1.2 的三项修复需要报告者回复一句：SSH 密码登录（<a href="https://github.com/adramelech/MyXterm/issues/208">#208</a>）、COM 串口卡死（<a href="https://github.com/adramelech/MyXterm/issues/217">#217</a>）和小屏幕上的窗口（<a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>）。0.1.2 现在对你有效吗？在对应的 Issue 下简单评论一句就够了。</p>
+<h2 id="尚未测试">尚未测试</h2>
+<p>0.1.3 的大多数项目目前只有自动化测试覆盖。发布之前，我们会在 Windows 和 Linux 上手动测试。在那之前，请把它们视为未经测试。</p>
+<h2 id="告诉我们">告诉我们</h2>
+<p>发现问题，或者缺少什么功能？请<a href="https://github.com/adramelech/MyXterm/issues">提交 Issue</a>，或在 <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> 中发起讨论。我们通常会在几小时到几天内修复。</p>
+<nav class="post-nav" aria-label="更多新闻"><a href="/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts" rel="prev">更早： MyXterm 0.1.2：mc 和 vim 中的鼠标，保留跳板机</a> <a href="/zh-cn/news/myxterm-0-1-3" rel="next">更新： MyXterm 0.1.3：Windows 10 1809 标题栏、字体和自定义颜色</a> <a href="/zh-cn/news">全部新闻</a></nav>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/news/user-requests-after-0-1-2" hreflang="en" lang="en">English</a></li><li><a href="/de/news/user-requests-after-0-1-2" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/news/user-requests-after-0-1-2" hreflang="es" lang="es">Español</a></li><li><a href="/fr/news/user-requests-after-0-1-2" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/news/user-requests-after-0-1-2" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/news/user-requests-after-0-1-2" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/news/user-requests-after-0-1-2" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/news/user-requests-after-0-1-2" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-13">2026-12-13</time></p>
+    </div>
+  </footer>
+</body>
+</html>

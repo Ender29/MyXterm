@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>安全地在多台服务器上同时运行一条命令 | MyXterm</title>
+  <meta name="description" content="通过 SSH 在多台服务器或交换机上运行命令：pssh、Ansible、tmux 和 ClusterSSH，可能出什么问题，先在金丝雀主机上运行的做法，以及 MyXterm 的保护机制。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/run-command-on-multiple-servers">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="安全地在多台服务器上同时运行一条命令 | MyXterm">
+  <meta property="og:description" content="通过 SSH 在多台服务器或交换机上运行命令：pssh、Ansible、tmux 和 ClusterSSH，可能出什么问题，先在金丝雀主机上运行的做法，以及 MyXterm 的保护机制。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="安全地在多台服务器上同时运行一条命令 | MyXterm">
+  <meta name="twitter:description" content="通过 SSH 在多台服务器或交换机上运行命令：pssh、Ansible、tmux 和 ClusterSSH，可能出什么问题，先在金丝雀主机上运行的做法，以及 MyXterm 的保护机制。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "一条命令，多台主机", "item": "https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "安全地在多台服务器或交换机上同时运行一条命令", "description": "通过 SSH 在多台服务器或交换机上运行命令：pssh、Ansible、tmux 和 ClusterSSH，可能出什么问题，先在金丝雀主机上运行的做法，以及 MyXterm 的保护机制。", "datePublished": "2026-12-04", "dateModified": "2026-12-06", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "如何通过 SSH 在多台服务器上运行一条命令？", "acceptedAnswer": {"@type": "Answer", "text": "在 Shell 中，pssh 会读取主机文件并在每台主机上并行运行命令，Ansible 的临时命令（ad hoc）也能基于 inventory 做到同样的事。两者在使用密钥或 agent 登录时效果最好。先在一台主机上运行，读完它的输出再扩大范围。"}}, {"@type": "Question", "name": "如何一次向多个会话发送一条命令？", "acceptedAnswer": {"@type": "Answer", "text": "在 tmux 中，为窗口开启 synchronize-panes，你的输入就会发到每个窗格。ClusterSSH 的做法类似，只是每台主机一个窗口。在 MyXterm 中，同步输入会同时输入到一个标签页的所有窗格，并把生产窗格排除在外，直到你主动将其纳入。"}}, {"@type": "Question", "name": "什么是金丝雀主机？", "acceptedAnswer": {"@type": "Answer", "text": "就是比其他主机先收到命令的那一台。你先看它的结果，然后才让其余主机运行。这样，原本会波及四十台主机的错误，就只会出现在一台上。"}}, {"@type": "Question", "name": "MyXterm 能在交换机和路由器上运行命令吗？", "acceptedAnswer": {"@type": "Answer", "text": "“在多台主机上运行命令”通过内置引擎上的 SSH 工作，并在没有终端的情况下发送命令。这适合服务器。网络设备对此的处理方式各不相同，我们没有在真实设备上测试过。Telnet 和串口会话不在支持范围内。"}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/" aria-current="true">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/articles/run-command-on-multiple-servers" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/run-command-on-multiple-servers" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/run-command-on-multiple-servers" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/run-command-on-multiple-servers" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/articles/run-command-on-multiple-servers" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/run-command-on-multiple-servers" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/run-command-on-multiple-servers" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/articles/">文章</a> / 一条命令发往多台主机</p>
+      <article class="doc guide">
+      <h1>安全地在多台服务器或交换机上同时运行一条命令</h1>
+      <p class="guide-meta">作者 Pavel Stegnii · 发布于 <time datetime="2026-12-04">2026-12-04</time> · <a href="/zh-cn/articles/">全部文章</a></p>
+      <div class="tldr">
+        <p><strong>简短回答：</strong>要从 shell 在多台服务器上运行命令，<code>pssh -h hosts.txt -i 'uptime'</code> 或 Ansible 的 ad hoc 命令一行就能完成。要同时向多个已打开的会话输入，tmux 有 <code>synchronize-panes</code>，ClusterSSH 则为每台主机打开一个窗口。无论用哪种工具，安全的顺序都一样：先确定主机清单，在一台主机上运行，看过它的输出，再扩大范围，生产环境留到最后。</p>
+      </div>
+
+      <p>把一条命令发给四十台机器，和发给一台机器一样省事，发出一个笔误也一样省事。本文介绍能做到这件事的工具、它们可能出什么问题、一套把错误控制在小范围内的做法，以及 MyXterm 如何把这套做法内置到应用中。</p>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#two">两种不同的工作</a></li><li><a href="#cli">命令行工具</a></li><li><a href="#risks">可能出什么问题</a></li><li><a href="#routine">一套安全的做法</a></li><li><a href="#myxterm">在 MyXterm 中</a></li><li><a href="#limits">MyXterm 目前还做不到什么</a></li><li><a href="#faq">常见问题</a></li><li><a href="#sources">来源</a></li></ul></nav>
+
+      <h2 id="two">同一个名字下的两种不同工作</h2>
+      <p><q>在所有主机上运行</q>可能有两种意思，各自的工具也不同。</p>
+      <ul>
+        <li><strong>对清单运行。</strong>你给工具一条命令和一份主机清单。它依次连接每台主机，运行命令，并带回每台主机的结果。全程没有交互。</li>
+        <li><strong>广播输入。</strong>你为每台主机打开一个会话，用一个键盘同时输入到所有会话。你能实时看到每个屏幕，每一次按键也会落到每一处，包括不该去的地方。</li>
+      </ul>
+      <p>凡是会改变状态的操作，都用第一种。第二种留给少数几台相似机器上的交互式工作，并且你能同时盯着它们。</p>
+
+      <h2 id="cli">命令行工具</h2>
+      <h3 id="pssh">pssh（Parallel SSH）</h3>
+      <p>pssh 提供 OpenSSH 工具的并行版本 <a class="src" href="#s-pssh">[1]</a>。它从文件中读取主机，并在每台主机上运行一条命令：</p>
+      <pre data-i18n="skip"><code>pssh -h hosts.txt -l admin -i 'uptime'</code></pre>
+      <p><code>-h</code> 指定主机文件，<code>-l</code> 指定默认用户，<code>-i</code> 在每台主机完成时打印其输出。<code>-p</code> 限制并发连接数，<code>-t</code> 设置超时，<code>-o</code> 把每台主机的输出保存为文件夹中的文件 <a class="src" href="#s-pssh">[1]</a>。它最适合配合密钥或代理使用；<code>-A</code> 会询问一次密码，并把它传给每个连接。</p>
+      <h3 id="ansible">Ansible ad hoc 命令</h3>
+      <p>ad hoc 命令无需编写 playbook，就能在一台或多台主机上自动执行单个任务 <a class="src" href="#s-ansible">[2]</a>。主机来自你的 inventory：</p>
+      <pre data-i18n="skip"><code>ansible web -m ansible.builtin.shell -a 'uptime' -f 10</code></pre>
+      <p>不带 <code>-m</code> 时，Ansible 使用它的 <code>command</code> 模块，该模块不支持管道和重定向；<code>shell</code> 模块支持。除非用 <code>-f</code> 调高，否则它一次在五台主机上运行。检查模式（<code>-C</code>）不会对远程系统做任何更改 <a class="src" href="#s-ansible">[2]</a>。</p>
+      <h3 id="tmux">tmux synchronize-panes</h3>
+      <p>如果你在一个 tmux 窗口里已经为每台主机准备了一个窗格，一个窗口选项就能把你的输入复制到所有窗格 <a class="src" href="#s-tmux">[3]</a>：</p>
+      <pre data-i18n="skip"><code>tmux set-option -w synchronize-panes on
+tmux set-option -w synchronize-panes off</code></pre>
+      <p>第二行和第一行同样重要。窗格本身不会显示该选项已开启，你接下来输入的内容会发往所有地方。</p>
+      <h3 id="cssh">ClusterSSH</h3>
+      <p><code>cssh server1 server2 server3</code> 会为每台主机打开一个 xterm，外加一个小型管理控制台。输入到控制台的文本会复制到所有窗口，你仍然可以单独向某一个窗口输入 <a class="src" href="#s-cssh">[4]</a>。它基于 Perl/Tk 和 xterm 构建，所以需要 X 显示。</p>
+
+      <h2 id="risks">可能出什么问题</h2>
+      <ul>
+        <li><strong>笔误会发往所有地方。</strong>没有“第一台主机”来帮你发现错误。</li>
+        <li><strong>没人会去读四十份输出。</strong>一大片文字会掩盖那三台回应不同的主机。</li>
+        <li><strong>清单比你想的更宽。</strong>某个分组或文件匹配模式悄悄包含了一台生产主机，或者今天早上刚被人加进来的主机。</li>
+        <li><strong>提示。</strong>会提问的命令（sudo 密码，或交换机上的 <q>[confirm]</q>）会卡住，或者把下一行输入当作答案。</li>
+        <li><strong>只完成一半的运行。</strong>连接在中途断开，你就不再知道哪些主机收到了命令。</li>
+        <li><strong>退出码说明不了什么。</strong>在网络设备上，一条命令可能<q>成功</q>了，却仍然打印 <code>% Invalid input</code>。</li>
+        <li><strong>广播一直开着。</strong>你做完之后切换去做别的任务，却继续向每个窗格输入。</li>
+      </ul>
+
+      <h2 id="routine">把错误控制在小范围内的做法</h2>
+      <ol>
+        <li><strong>从只读开始。</strong>先运行该命令的 <code>show</code> 或 <code>status</code> 版本。它能零成本地测试清单、登录和语法。</li>
+        <li><strong>固定主机清单。</strong>开始之前先把目标写下来，这样中途修改 inventory 也不会改变谁会收到命令。</li>
+        <li><strong>先跑一台金丝雀。</strong>选一台非生产主机运行。自己读它的输出，不要只看退出码。</li>
+        <li><strong>分步扩大范围</strong>，遇到第一次失败就停下，不要硬着头皮继续。</li>
+        <li><strong>生产环境放在最后</strong>，并单独设一台金丝雀。</li>
+        <li><strong>留下记录</strong>：确切的命令、涉及的主机，以及每台主机的回应。</li>
+        <li>对可能让你断开连接的变更，<strong>要留好退路</strong>。<a href="/zh-cn/docs/guides/network-engineer-ssh-serial-telnet#bulk">网络工程师指南</a>介绍了带确认的提交（confirmed commit）和定时重启。</li>
+      </ol>
+      <p>用 pssh 就是先用只含一行的主机文件，再用完整文件。用 Ansible 则是用更窄的主机匹配模式，把运行限制在一台主机上。广播式输入根本没有金丝雀，所以不该用它来做变更。</p>
+
+      <h2 id="myxterm">MyXterm 的做法</h2>
+      <p data-i18n="fact">MyXterm 是适用于 macOS、Linux 和 Windows 的免费开源（Apache-2.0）连接管理器和终端。<strong><data class="rel" value="v0.1.3">v0.1.3</data> 是当前稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未代码签名。</strong></p>
+      <p data-i18n="fact">两种工具它都有，而上面的流程已内置在第一种里 <a class="src" href="#s-mx">[5]</a>。</p>
+      <h3 id="run-on-hosts">在多台主机上运行命令</h3>
+      <p data-i18n="fact">在侧边栏中选中已保存的 SSH 会话或一个文件夹，然后选择“工具”，<q>在多台主机上运行命令…</q> <span class="st st-partial">部分完成</span> <span class="id">AUTO-002</span>。随后会打开一个标签页，其中有一个命令输入框和以下步骤：</p>
+      <ul data-i18n="fact">
+        <li><strong>预览。</strong>列出每台主机的环境、<code>user@host:port</code>、它的跳板机，以及它将使用的唯一登录方式。无法参与的主机会被列为已排除，并附上原因。指向同一主机的两个会话只运行一次。命令中的隐藏字符会以可见形式显示。</li>
+        <li><strong>先跑金丝雀。</strong>先在一台主机上运行，再运行其余主机。你查看它的结果后按“继续”；如果金丝雀失败，或结果出现后的第一秒内，该按钮是禁用的。</li>
+        <li><strong>生产环境放在最后，绝不会误触发。</strong>非生产主机先于生产主机运行。每台 PROD 主机，以及每台未设置环境的主机，都需要单独勾选；超过十台时，你要输入它们的数量。生产环境有自己的金丝雀。</li>
+        <li><strong>不会误触按键。</strong>Enter 和 Space 都不会开始运行，按住快捷键也只会前进一步。</li>
+        <li><strong>不弹提示。</strong>每台主机使用各自独立的连接，没有终端，也没有端口转发。主机密钥尚未受信任的主机会直接失败，而不是询问。默认在第一次失败后停止运行，连续三次登录失败后则一定会停止。</li>
+        <li><strong>看得懂的结果。</strong>状态、退出码和输出完全相同的主机会归为一组，异常的主机一眼就能看出来。结果会说明一条命令是从未启动、已发出但结果未知，还是已执行完毕。你可以将结果导出为 TSV 或 JSON。</li>
+        <li><strong>留有记录。</strong>在发送任何内容之前，MyXterm 会写入一个仅你本人可读的审计文件：目标、命令，以及每台主机的结果、所连接的地址和主机密钥指纹。如果文件无法写入，包含生产环境的运行会被阻止。</li>
+      </ul>
+      <h3 id="multi-input">同步输入</h3>
+      <p data-i18n="fact">做交互式操作时，同步输入（macOS 上为 ⌘⌥I，Windows 和 Linux 上为 Ctrl+Shift+I）会把你的输入发送到一个标签页中的所有窗格 <span class="st st-partial">部分完成</span> <span class="id">AUTO-003</span>。每个参与的窗格都会有轮廓线和“同步输入”（MULTI-INPUT）徽章，因此这种模式绝不会不为人察觉。PROD 窗格会被排除在外，直到你再点一次把它们纳入；而带换行的粘贴内容如果被镜像到 PROD 窗格，仍会在该窗格中询问确认 <span class="st st-partial">部分完成</span> <span class="id">TERM-009</span>。</p>
+
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-linux.png"><img src="/assets/remote/rdp-linux.png" width="1434" height="1039" loading="lazy" decoding="async" alt="Linux 桌面上的 MyXterm：同步输入已开启，横幅提示输入会发送到 2 个窗格中的 2 个，每个窗格都有“同步输入”（MULTI-INPUT）徽章。"></a><figcaption>Linux 上的 MyXterm 同步输入，通过 Mac 上的远程桌面查看。<span class="view-hint">查看完整窗口</span></figcaption></figure>
+
+      <h2 id="limits">MyXterm 目前还做不到什么</h2>
+      <ul data-i18n="fact">
+        <li><strong>仅支持内置引擎上的 SSH。</strong>“在多台主机上运行命令”会排除使用系统 OpenSSH 引擎的会话、需要手动输入登录信息的主机，以及 Telnet 和串口会话。它们会在预览中显示为已排除。</li>
+        <li><strong>仅限一行。</strong>不支持多行命令，也不支持分批：它先运行金丝雀，再运行其余主机。</li>
+        <li><strong>交换机和路由器。</strong>命令是在没有终端的情况下发送的，这适合服务器。网络设备对此的处理方式各不相同，我们没有在真实设备上测试过。</li>
+        <li><strong>同步输入只限于一个标签页内。</strong>逐个选择窗格，或跨标签页选择会话，<span class="st st-planned">计划中</span> <span class="id">AUTO-108</span>。已在一台实验室虚拟机上用三个窗格手动检查过。</li>
+        <li><strong>尚未在三种主题下实际查看界面</strong>，也还没有在 Windows 或 Linux 上手动测试的记录。</li>
+        <li><strong>不支持脚本。</strong>如果你需要循环、条件或模板，那是 Ansible 的工作，不是终端的工作。</li>
+      </ul>
+      <p class="actions"><a class="btn btn-primary" href="/zh-cn/download">下载 MyXterm</a> <a class="btn" href="/zh-cn/docs/features">功能与状态</a></p>
+
+      <h2 id="faq">常见问题</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-rc-1">
+        <h3 id="faq-rc-1">如何通过 SSH 在多台服务器上运行一条命令？</h3>
+        <p>在 Shell 中，pssh 会读取主机文件并在每台主机上并行运行命令，Ansible 的临时命令（ad hoc）也能基于 inventory 做到同样的事。两者在使用密钥或 agent 登录时效果最好。先在一台主机上运行，读完它的输出再扩大范围。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-rc-2">
+        <h3 id="faq-rc-2">如何一次向多个会话发送一条命令？</h3>
+        <p>在 tmux 中，为窗口开启 synchronize-panes，你的输入就会发到每个窗格。ClusterSSH 的做法类似，只是每台主机一个窗口。在 MyXterm 中，同步输入会同时输入到一个标签页的所有窗格，并把生产窗格排除在外，直到你主动将其纳入。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-rc-3">
+        <h3 id="faq-rc-3">什么是金丝雀主机？</h3>
+        <p>就是比其他主机先收到命令的那一台。你先看它的结果，然后才让其余主机运行。这样，原本会波及四十台主机的错误，就只会出现在一台上。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-rc-4">
+        <h3 id="faq-rc-4">MyXterm 能在交换机和路由器上运行命令吗？</h3>
+        <p>“在多台主机上运行命令”通过内置引擎上的 SSH 工作，并在没有终端的情况下发送命令。这适合服务器。网络设备对此的处理方式各不相同，我们没有在真实设备上测试过。Telnet 和串口会话不在支持范围内。</p>
+      </section>
+
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">全部阅读于 2026 年 12 月 4 日。各项目的选项会变化；依赖前请核对原始来源。MyXterm 的状态取自同一天的 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>；<q>部分完成</q>表示该功能已能在应用中使用，但尚未满足其完整的验收标准。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-pssh">pssh（Parallel SSH Tools），README 和 <code>pssh</code> 手册页：<a href="https://github.com/lilydjwg/pssh">github.com/lilydjwg/pssh</a>、<a href="https://github.com/lilydjwg/pssh/blob/master/man/man1/pssh.1">man/man1/pssh.1</a></li>
+        <li id="s-ansible">Ansible，Introduction to ad hoc commands：<a href="https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html">docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html</a></li>
+        <li id="s-tmux">tmux 手册页（<code>synchronize-panes</code>、<code>set-option</code>）：<a href="https://man.openbsd.org/tmux">man.openbsd.org/tmux</a></li>
+        <li id="s-cssh">ClusterSSH 代码仓库和 README：<a href="https://github.com/duncs/clusterssh">github.com/duncs/clusterssh</a></li>
+        <li id="s-mx">MyXterm：<a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">CHANGELOG.md</a> 中的<q>在多台主机上运行命令</q>和同步输入条目，<a href="https://github.com/adramelech/MyXterm/blob/main/crates/runon/src/lib.rs">crates/runon/src/lib.rs</a> 中的规则，以及 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> 中的 AUTO-002 和 AUTO-003</li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-06">2026-12-06</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/articles/">文章</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/articles/run-command-on-multiple-servers" hreflang="en" lang="en">English</a></li><li><a href="/de/articles/run-command-on-multiple-servers" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/run-command-on-multiple-servers" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/run-command-on-multiple-servers" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/articles/run-command-on-multiple-servers" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/run-command-on-multiple-servers" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/run-command-on-multiple-servers" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/run-command-on-multiple-servers" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Rust 和 Cargo 是 Rust Foundation 的商标。Docker 是 Docker, Inc. 的商标。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-06">2026-12-06</time></p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>修复“no matching host key type found”（ssh-rsa）| MyXterm</title>
+  <meta name="description" content="在 macOS 26 和 OpenSSH 10 上，用按主机设置修复“no matching host key type found. Their offer: ssh-rsa”，以及 ssh-dss 该怎么办。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="修复“no matching host key type found”（ssh-rsa）| MyXterm">
+  <meta property="og:description" content="在 macOS 26 和 OpenSSH 10 上，用按主机设置修复“no matching host key type found. Their offer: ssh-rsa”，以及 ssh-dss 该怎么办。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="修复“no matching host key type found”（ssh-rsa）| MyXterm">
+  <meta name="twitter:description" content="在 macOS 26 和 OpenSSH 10 上，用按主机设置修复“no matching host key type found. Their offer: ssh-rsa”，以及 ssh-dss 该怎么办。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "“no matching host key type found”", "item": "https://myxterm.org/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "“no matching host key type found. Their offer: ssh-rsa”：在 macOS 26 和 OpenSSH 10 上修复到旧 Cisco 和网络设备的 SSH 连接", "description": "在 macOS 26 和 OpenSSH 10 上，用按主机设置修复“no matching host key type found. Their offer: ssh-rsa”，以及 ssh-dss 该怎么办。", "datePublished": "2026-12-04", "dateModified": "2026-12-04", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "如何解决“no matching host key type found. Their offer: ssh-rsa”？", "acceptedAnswer": {"@type": "Answer", "text": "只为那一台主机添加 HostKeyAlgorithms +ssh-rsa，写在 ~/.ssh/config 的 Host 块中，或用 ssh -o 传入。如果你用 RSA 密钥登录，还要加上 PubkeyAcceptedAlgorithms +ssh-rsa。加号能让现代的默认算法保持在前面。不要把这些行放在 Host * 下。"}}, {"@type": "Question", "name": "我能在 macOS 26 上重新启用 ssh-dss 吗？", "acceptedAnswer": {"@type": "Answer", "text": "不能。macOS 26 自带 OpenSSH 10，而 OpenSSH 10.0 已彻底移除 DSA，所以 HostKeyAlgorithms +ssh-dss 会被拒绝，并提示 Bad key types。你可以在设备上生成 RSA 主机密钥、升级设备固件，或者在专用的跳板机上使用仍支持 DSA 的客户端。"}}, {"@type": "Question", "name": "启用 ssh-rsa 和 diffie-hellman-group14-sha1 安全吗？", "acceptedAnswer": {"@type": "Answer", "text": "它们比默认算法弱，因为依赖 SHA-1，这正是 OpenSSH 把它们关掉的原因。在管理网络中，只为某一台指定设备启用它们是常见的权宜之计；为所有主机启用则不是。OpenSSH 本身也将其描述为在设备升级之前的临时做法。"}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/" aria-current="true">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/articles/">文章</a> / “no matching host key type found”</p>
+      <article class="doc guide">
+      <h1>“no matching host key type found. Their offer: ssh-rsa”：在 macOS 26 和 OpenSSH 10 上修复到旧 Cisco 和网络设备的 SSH 连接</h1>
+      <p class="guide-meta">作者 Pavel Stegnii · 发布于 <time datetime="2026-12-04">2026-12-04</time> · <a href="/zh-cn/articles/">全部文章</a></p>
+      <div class="tldr">
+        <p data-i18n="fact"><strong>简短回答：</strong>设备只提供当前 OpenSSH 默认已不再使用的算法。在 <code>~/.ssh/config</code> 中仅为那一台设备把它们重新打开，并加上 <code>+</code> 以保持现代默认算法排在前面。只添加你实际看到对应错误的那几行，并且绝不要把它们放在 <code>Host *</code> 下。有一种情况无法这样修复：<code>ssh-dss</code>（DSA）已从 OpenSSH 10.0 中移除，没有任何选项能把它找回来。</p>
+      </div>
+      <pre data-i18n="skip"><code># ~/.ssh/config
+Host old-switch 192.0.2.50
+    HostKeyAlgorithms +ssh-rsa
+    PubkeyAcceptedAlgorithms +ssh-rsa
+    KexAlgorithms +diffie-hellman-group14-sha1</code></pre>
+      <p>如果只想试一次而不改动文件，可以在命令行上传入同样的选项：</p>
+      <pre data-i18n="skip"><code>ssh -o HostKeyAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1 admin@192.0.2.50</code></pre>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#errors">哪个错误需要哪一行</a></li><li><a href="#why">为什么它不再起作用</a></li><li><a href="#scope">为什么要按主机设置，绝不全局设置</a></li><li><a href="#dss">只提供 ssh-dss 的设备</a></li><li><a href="#tested">我们测试了什么</a></li><li><a href="#myxterm">MyXterm 如何处理旧算法</a></li><li><a href="#faq">常见问题</a></li><li><a href="#sources">来源</a></li></ul></nav>
+
+      <h2 id="errors">哪个错误需要哪一行</h2>
+      <p>每条消息都会指出双方无法达成一致的内容，<q>Their offer</q> 列出设备所支持的算法。从该列表中挑出最强的算法，只添加这一个。</p>
+      <div data-i18n="fact" class="table-wrap" role="region" aria-label="旧设备上的 SSH 协商错误，以及各自对应的 ssh_config 行" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">ssh 打印的内容</th><th scope="col">含义</th><th scope="col">针对该主机的配置行</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>no matching host key type found. Their offer: ssh-rsa</code></th><td data-label="含义">设备仅用 SHA-1 为其 RSA 主机密钥签名</td><td data-label="针对该主机的配置行"><code>HostKeyAlgorithms +ssh-rsa</code></td></tr>
+            <tr><th scope="row"><code>no matching key exchange method found. Their offer: diffie-hellman-group14-sha1,diffie-hellman-group1-sha1</code></th><td data-label="含义">仅提供基于 SHA-1 的密钥交换方法</td><td data-label="针对该主机的配置行"><code>KexAlgorithms +diffie-hellman-group14-sha1</code>。仅当没有提供其他选项时才使用 <code>diffie-hellman-group1-sha1</code></td></tr>
+            <tr><th scope="row"><code>no matching cipher found. Their offer: aes128-cbc,3des-cbc</code></th><td data-label="含义">仅提供 CBC 密码</td><td data-label="针对该主机的配置行"><code>Ciphers +aes128-cbc</code>，如果设备列出了 <code>+aes256-cbc</code>，则用它</td></tr>
+            <tr><th scope="row">主机密钥那一行修复后，使用 RSA 密钥时紧接着出现 <code>Permission denied (publickey)</code></th><td data-label="含义">设备只接受你的 RSA 密钥的 SHA-1 签名</td><td data-label="针对该主机的配置行"><code>PubkeyAcceptedAlgorithms +ssh-rsa</code>。密码登录不需要</td></tr>
+            <tr><th scope="row"><code>no matching host key type found. Their offer: ssh-dss</code></th><td data-label="含义">设备只有 DSA 主机密钥</td><td data-label="针对该主机的配置行">OpenSSH 10 中没有。参见下文的 <a href="#dss">ssh-dss</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>选项名称的拼写与 <code>ssh_config</code> 手册一致 <a class="src" href="#s-man">[1]</a>。要查看你的客户端支持什么，以及某台主机将使用什么：</p>
+      <pre data-i18n="skip"><code>ssh -Q kex                      # key exchange methods this ssh can do at all
+ssh -Q key                      # key types (no ssh-dss on OpenSSH 10)
+ssh -G old-switch | grep -i -E 'kexalgorithms|hostkeyalgorithms|ciphers'</code></pre>
+
+      <h2 id="why">为什么它不再起作用</h2>
+      <p>设备本身没有变。变的是客户端：它一个版本接一个版本地向前走，而 macOS 26 自带的是较新的客户端：在 macOS 26.6 上，<code>ssh -V</code> 会输出 <code>OpenSSH_10.3p1</code>。</p>
+      <ul data-i18n="fact">
+        <li><strong>OpenSSH 7.0</strong>（2015年8月11日）默认禁用了 <code>diffie-hellman-group1-sha1</code> 和 <code>ssh-dss</code> 密钥 <a class="src" href="#s-70">[2]</a>。</li>
+        <li><strong>OpenSSH 8.2</strong>（2020年2月14日）从默认密钥交换列表中移除了 <code>diffie-hellman-group14-sha1</code> <a class="src" href="#s-82">[3]</a>。</li>
+        <li><strong>OpenSSH 8.8</strong>（2021年9月26日）禁用了使用 SHA-1 的 RSA 签名，也就是 <code>ssh-rsa</code> 这个名称所指的算法，并给出了为单台主机重新启用它的方法：<code>HostkeyAlgorithms</code> 和 <code>PubkeyAcceptedAlgorithms</code> 两行配置 <a class="src" href="#s-88">[4]</a>。</li>
+        <li><strong>OpenSSH 9.8</strong>（2024年7月1日）在编译时关闭了 DSA，<strong>OpenSSH 10.0</strong>（2025年4月9日）则将其彻底移除 <a class="src" href="#s-98">[5]</a> <a class="src" href="#s-100">[6]</a>。</li>
+      </ul>
+      <p><code>ssh-rsa</code> 是交换机和路由器上最常见的情况，而且没有看上去那么严重。RSA 密钥本身没有问题。OpenSSH 拒绝的是用它生成的 SHA-1 签名；<code>rsa-sha2-256</code> 和 <code>rsa-sha2-512</code> 使用同一把密钥，只是哈希更好。所以设备升级固件后，这个错误往往不用你改任何设置就消失了。</p>
+
+      <h2 id="scope">为什么按主机配置，而不是全局配置</h2>
+      <p>如果写在 <code>Host *</code> 下，这些配置行会让你连接的每台服务器都回退到 SHA-1，包括那些根本没有理由这样做的服务器。写在 <code>Host</code> 块里，则只对你指定的设备生效，不会影响其他设备。</p>
+      <p>其中的 <code>+</code> 同样重要。没有它，这个值会替换整个默认列表，主机就只剩下旧算法。有了它，旧算法只是追加在列表末尾，等设备哪天支持了更好的算法，ssh 会自动选用 <a class="src" href="#s-legacy">[7]</a>。OpenSSH 把重新启用这些算法称为权宜之计，只用到设备升级为止 <a class="src" href="#s-legacy">[7]</a>。</p>
+      <p>如果你有一整架型号相近的设备，用通配模式可以让配置块保持简短：</p>
+      <pre data-i18n="skip"><code>Host sw-old-* 192.0.2.*
+    HostKeyAlgorithms +ssh-rsa
+    KexAlgorithms +diffie-hellman-group14-sha1</code></pre>
+      <p data-i18n="fact">这个配置块同时也是你的升级清单：每一台匹配它的主机，都是需要升级固件或更换的设备。APNIC Blog 在2026年7月的一篇文章给出了同样的建议：只对匹配的主机放宽设置，并把这份清单当作迁移待办 <a class="src" href="#s-apnic">[10]</a>。</p>
+
+      <h2 id="dss">只提供 ssh-dss 的设备</h2>
+      <p data-i18n="fact">较早的指南会让你添加 <code>HostKeyAlgorithms +ssh-dss</code>。在 OpenSSH 10 上，这一行本身就会报错，因为客户端里已经没有 DSA 了 <a class="src" href="#s-100">[6]</a>。在 macOS 26.6 上我们得到的是：</p>
+      <pre data-i18n="skip"><code>command-line line 0: Bad key types '+ssh-dss'.</code></pre>
+      <p>剩下的办法有：</p>
+      <ul data-i18n="fact">
+        <li><strong>给设备生成 RSA 密钥。</strong>许多提供 DSA 密钥的设备也能生成 RSA 密钥。在 Cisco IOS 上，Cisco 的 SSH 指南使用 <code>crypto key generate rsa</code>，模数为 2048 位或更长，并配合 <code>ip ssh version 2</code> <a class="src" href="#s-cisco">[8]</a>。完成后，你就回到了上面的 <code>ssh-rsa</code> 情形，或者更好。</li>
+        <li><strong>升级固件</strong>，前提是该型号有支持较新 SSH 的版本。</li>
+        <li><strong>在一个受控的地方使用仍带有 DSA 的客户端。</strong>也就是在跳板机上专门保留一个早于 10.0、且编译时带有 DSA 的 OpenSSH，仅用于这个目的；或者使用 PuTTY，它的手册仍把 DSA 列在主机密钥类型中 <a class="src" href="#s-putty">[9]</a>。</li>
+        <li><strong>使用串口控制台</strong>，适用于以上办法都行不通的设备。</li>
+      </ul>
+
+      <h2 id="tested">我们测试了什么</h2>
+      <p data-i18n="fact">2026年12月4日，在装有系统自带 <code>OpenSSH_10.3p1</code> 的 macOS 26.6 上，我们用 <code>ssh</code> 连接一台只允许旧算法的本地测试服务器。只带 <code>ssh-rsa</code> 主机密钥、只支持 SHA-1 密钥交换、只支持 CBC 加密算法的服务器各自产生了表中的报错信息，对应的配置行也各自解决了自己的错误。RSA 密钥只有在加上 <code>PubkeyAcceptedAlgorithms +ssh-rsa</code> 之后才被接受。<code>diffie-hellman-group14-sha1</code> 和 <code>diffie-hellman-group1-sha1</code> 仍在 <code>ssh -Q kex</code> 的输出里；<code>ssh-dss</code> 不在 <code>ssh -Q key</code> 的输出里。我们没有在真实的 Cisco 或其他网络设备上测试，所以你的设备上 <q>Their offer</q> 的具体措辞会有所不同。</p>
+
+      <h2 id="myxterm">MyXterm 如何处理旧算法</h2>
+      <p data-i18n="fact">我们开发 MyXterm，一款免费开源的 SSH 客户端和连接管理器；最新稳定版是 <data class="rel" value="v0.1.3">v0.1.3</data>。下面如实说明它目前如何对待这类设备。它有两个 SSH 引擎，可在“高级 SSH”中按会话选择。</p>
+      <ul data-i18n="fact">
+        <li><strong>系统 OpenSSH</strong> 是 macOS 和 Linux 上的默认引擎。标签页运行的是你自己的 <code>ssh</code>，它会读取 <code>~/.ssh/config</code>，所以上面的 <code>Host</code> 块对 MyXterm 会话原样生效。MyXterm 不会自行传入算法选项，以便由你的配置说了算 <a class="src" href="#s-features">[11]</a>。DSA 的限制与在终端里相同。</li>
+        <li><strong>内置引擎</strong>是 Windows 上的默认引擎，在其他系统上可选。它不提供 SHA-1 的 <code>ssh-rsa</code> 主机密钥、SHA-1 密钥交换、CBC 加密算法和 DSA，目前也没有开关可以打开它们 <a class="src" href="#s-client">[12]</a>。为旧算法提供按主机的手动启用选项<span class="st st-planned">计划中</span> <span class="id">SSH-015</span>。在此之前，只提供 <code>ssh-rsa</code> 的设备无法用这个引擎连接。</li>
+      </ul>
+      <p data-i18n="fact">我们没有在真实的旧网络设备上测试过 MyXterm。关于网络工程师的其他工具（串口控制台、Telnet、向不支持 SFTP 的设备使用 SCP），请参阅<a href="/zh-cn/docs/guides/network-engineer-ssh-serial-telnet">网络工程师指南</a>。</p>
+
+      <h2 id="faq">常见问题</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-1">
+        <h3 id="faq-hk-1">如何解决“no matching host key type found. Their offer: ssh-rsa”？</h3>
+        <p>只为那一台主机添加 HostKeyAlgorithms +ssh-rsa，写在 ~/.ssh/config 的 Host 块中，或用 ssh -o 传入。如果你用 RSA 密钥登录，还要加上 PubkeyAcceptedAlgorithms +ssh-rsa。加号能让现代的默认算法保持在前面。不要把这些行放在 Host * 下。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-2">
+        <h3 id="faq-hk-2">我能在 macOS 26 上重新启用 ssh-dss 吗？</h3>
+        <p>不能。macOS 26 自带 OpenSSH 10，而 OpenSSH 10.0 已彻底移除 DSA，所以 HostKeyAlgorithms +ssh-dss 会被拒绝，并提示 Bad key types。你可以在设备上生成 RSA 主机密钥、升级设备固件，或者在专用的跳板机上使用仍支持 DSA 的客户端。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-3">
+        <h3 id="faq-hk-3">启用 ssh-rsa 和 diffie-hellman-group14-sha1 安全吗？</h3>
+        <p>它们比默认算法弱，因为依赖 SHA-1，这正是 OpenSSH 把它们关掉的原因。在管理网络中，只为某一台指定设备启用它们是常见的权宜之计；为所有主机启用则不是。OpenSSH 本身也将其描述为在设备升级之前的临时做法。</p>
+      </section>
+
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">阅读日期：2026年12月4日。OpenSSH 的相关事实来自其发行说明和手册。MyXterm 的相关说明来自同一天的代码仓库；<q>计划中</q>表示尚未实现。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-man">OpenBSD 手册，ssh_config(5)：<code>HostKeyAlgorithms</code>、<code>PubkeyAcceptedAlgorithms</code>、<code>KexAlgorithms</code>、<code>Ciphers</code>：<a href="https://man.openbsd.org/ssh_config">man.openbsd.org/ssh_config</a></li>
+        <li id="s-70">OpenSSH 7.0 发行说明，2015年8月11日：<a href="https://www.openssh.org/txt/release-7.0">openssh.org/txt/release-7.0</a></li>
+        <li id="s-82">OpenSSH 8.2 发行说明，2020年2月14日：<a href="https://www.openssh.org/txt/release-8.2">openssh.org/txt/release-8.2</a></li>
+        <li id="s-88">OpenSSH 8.8 发行说明，2021年9月26日：<a href="https://www.openssh.org/txt/release-8.8">openssh.org/txt/release-8.8</a></li>
+        <li id="s-98">OpenSSH 9.8 发行说明，2024年7月1日：<a href="https://www.openssh.org/txt/release-9.8">openssh.org/txt/release-9.8</a></li>
+        <li id="s-100">OpenSSH 10.0 发行说明，2025年4月9日：<a href="https://www.openssh.org/txt/release-10.0">openssh.org/txt/release-10.0</a></li>
+        <li id="s-legacy">OpenSSH，Using OpenSSH with legacy SSH implementations：<a href="https://www.openssh.org/legacy.html">openssh.org/legacy.html</a></li>
+        <li id="s-cisco">Cisco，Configure SSH on Routers（文档 4145，更新于2026年7月30日）：<a href="https://www.cisco.com/c/en/us/support/docs/security-vpn/secure-shell-ssh/4145-ssh.html">cisco.com/c/en/us/support/docs/security-vpn/secure-shell-ssh/4145-ssh.html</a></li>
+        <li id="s-putty">PuTTY 手册，第 4 章，主机密钥类型选择：<a href="https://the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter4.html">the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter4.html</a></li>
+        <li id="s-apnic">APNIC Blog，SSH key exchange failures when managing legacy network devices，2026年7月3日：<a href="https://blog.apnic.net/2026/07/03/ssh-key-exchange-failures-when-managing-legacy-network-devices/">blog.apnic.net/2026/07/03/ssh-key-exchange-failures-when-managing-legacy-network-devices</a></li>
+        <li id="s-features">MyXterm 功能列表，SSH-106（不覆盖系统 OpenSSH 的设置）和 SSH-015：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a></li>
+        <li id="s-client">MyXterm 内置 SSH 引擎，算法偏好及其测试：<a href="https://github.com/adramelech/MyXterm/blob/main/crates/ssh/src/client.rs">crates/ssh/src/client.rs</a></li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-04">2026-12-04</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/articles/">文章</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="en" lang="en">English</a></li><li><a href="/de/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>OpenSSH 是 OpenBSD Foundation 的项目。Cisco 和 Cisco IOS 是 Cisco Systems, Inc. 的商标。PuTTY 是其所有者的商标。提及它们只是为了说明兼容性。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-04">2026-12-04</time></p>
+    </div>
+  </footer>
+</body>
+</html>

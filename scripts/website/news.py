@@ -978,7 +978,8 @@ def cmd_list(today):
 def word_count(md):
     md = re.sub(r"```.*?```", " ", md, flags=re.S)
     md = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", md)
-    return len(re.findall(r"[\w’'./+-]+", md))
+    cjk = len(re.findall(r"[\u4e00-\u9fff]", md))  # Chinese has no spaces: about 1.8 characters count as one word
+    return len(re.findall(r"[\w’'./+-]+", re.sub(r"[\u4e00-\u9fff]+", " ", md))) + round(cjk / 1.8)
 
 
 def placeholder_problems(where, md):
