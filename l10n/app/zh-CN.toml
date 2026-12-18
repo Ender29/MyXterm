@@ -12,7 +12,7 @@ approved_by = ""
 
 [msg.0014973858c370ec]
 src = "/path/on/device or flash:/image.bin"
-tgt = "/设备上的路径 或 flash:/image.bin"
+tgt = "/path/on/device 或 flash:/image.bin"
 draft = "machine"
 
 [msg.001d6970d328abfb]
@@ -3426,7 +3426,7 @@ draft = "machine"
 
 [msg.3d61a83e75f3e007]
 src = "None of your own"
-tgt = "无自有"
+tgt = "没有自定义标签"
 draft = "machine"
 
 [msg.3d6abb570b762c83]
@@ -4377,7 +4377,7 @@ draft = "machine"
 
 [msg.4ccc8d943d33630e]
 src = "a 1024-bit group: within reach of a well-funded attacker"
-tgt = "1024 位的群：资金充足的攻击者有能力破解"
+tgt = "1024 位的 Diffie-Hellman 组：资金充足的攻击者有能力破解"
 draft = "machine"
 
 [msg.4cd972539f9b5d4b]
