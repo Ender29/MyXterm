@@ -34007,8 +34007,7 @@ tgt = "首次运行：Gatekeeper 与经公证的应用"
 pages = ["articles/myxterm-on-macos"]
 fact = true
 src = "Builds from 3 December 2026 on are signed with the Developer ID of Pavel Stegnii and notarized by Apple. The first time you open MyXterm, macOS only asks whether to open an app downloaded from the internet: click <strong>Open</strong>. On a Mac with macOS 26, Gatekeeper accepted a downloaded <code>.dmg</code> and the app inside it as Notarized Developer ID. Older preview builds, signed ad hoc, need <strong>System Settings › Privacy &amp; Security › Open Anyway</strong> instead; don't turn Gatekeeper off. If an older preview saved passwords, the first signed build may ask once whether it may use those keychain items: choose <strong>Always Allow</strong> only for a build you trust."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "自 2026年12月3日起的构建已用 Pavel Stegnii 的 Developer ID 签名，并经 Apple 公证。第一次打开 MyXterm 时，macOS 只会询问是否打开从互联网下载的应用：点击<strong>打开</strong>。在 macOS 26 的 Mac 上，Gatekeeper 将下载的 <code>.dmg</code> 及其中的应用识别为经公证的 Developer ID。较早的预览版采用临时签名，需要改用<strong>系统设置 › 隐私与安全性（Privacy &amp; Security） › 仍要打开</strong>；不要关闭 Gatekeeper。如果较早的预览版保存过密码，首个已签名的构建可能会询问一次是否允许它使用这些钥匙串项目：只有对你信任的构建才选择<strong>始终允许</strong>。"
 
 [segments.228350460bd3]
 pages = ["articles/myxterm-on-macos"]
@@ -35682,654 +35681,552 @@ tgt = "对 MyXterm 有疑问？请到 <a href=\"https://github.com/adramelech/My
 pages = ["articles/mobaxterm-professional-license-key"]
 fact = true
 src = '''Read on 14 December 2026. Vendors change their pages, prices and licences; check the source before you buy. MyXterm statuses are from <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> on the same day; <q>partial</q> means it works in the app but does not meet its full acceptance criteria yet.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "阅读日期：2026年12月14日。厂商会更改页面、价格和许可证，购买前请核对原始来源。MyXterm 的状态取自当天的 <a href=\"https://github.com/adramelech/MyXterm/blob/main/docs/features.toml\">features.toml</a>；<q>部分完成</q>表示该功能已能在应用中使用，但尚未满足全部验收标准。"
 
 [segments.edc11a17c187]
 pages = ["articles/mobaxterm-professional-license-key"]
 fact = true
 src = '''MobaXterm documentation, section 6.7 (the customizer): <a href="https://mobaxterm.mobatek.net/documentation.html">mobaxterm.mobatek.net/documentation.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MobaXterm 文档，第 6.7 节（自定义工具）：<a href=\"https://mobaxterm.mobatek.net/documentation.html\">mobaxterm.mobatek.net/documentation.html</a>"
 
 [segments.db590832b0a2]
 pages = ["articles/mobaxterm-professional-license-key"]
 fact = true
 src = '''MobaXterm Professional order page, prices and delivery: <a href="https://mobaxterm.mobatek.net/subscription.html">mobaxterm.mobatek.net/subscription.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MobaXterm Professional 订购页面、价格与交付方式：<a href=\"https://mobaxterm.mobatek.net/subscription.html\">mobaxterm.mobatek.net/subscription.html</a>"
 
 [segments.6c5cfd523a2c]
 pages = ["articles/mobaxterm-professional-license-key"]
 fact = true
 src = '''General Terms and Conditions, MobaXterm Professional Edition, version dated 28 May 2022, articles 3.2, 3.3, 3.6, 3.9, 4, 5.3 and 6.2: <a href="https://mobaxterm.mobatek.net/MobaXterm-Pro-General-Terms-and-Conditions.pdf">MobaXterm-Pro-General-Terms-and-Conditions.pdf</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MobaXterm Professional Edition 通用条款与条件，2022年5月28日版本，第 3.2、3.3、3.6、3.9、4、5.3 和 6.2 条：<a href=\"https://mobaxterm.mobatek.net/MobaXterm-Pro-General-Terms-and-Conditions.pdf\">MobaXterm-Pro-General-Terms-and-Conditions.pdf</a>"
 
 [segments.73dfeb8c72ed]
 pages = ["articles/mobaxterm-professional-license-key"]
 fact = true
 src = "MobaXterm Professional license key"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MobaXterm Professional 许可证密钥"
 
 [segments.6c3b4bbbe6e5]
 pages = ["articles/securecrt-free-license"]
 src = "SecureCRT free license: trial and free options | MyXterm"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SecureCRT 免费许可证：试用版与免费选择 | MyXterm"
 
 [segments.77b3d7f92bc5]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "Is there a free SecureCRT license? VanDyke's 30-day trial, why SecureCRT keys on GitHub are pirated and risky, and open-source clients on GitHub."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SecureCRT 有免费许可证吗？VanDyke 的 30 天试用、GitHub 上的 SecureCRT 密钥为何是盗版且有风险，以及 GitHub 上的开源客户端。"
 
 [segments.b8221b828471]
 pages = ["articles/securecrt-free-license"]
 src = '''<a href="/">Home</a> / <a href="/articles/">Articles</a> / SecureCRT free license'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"/\">首页</a> / <a href=\"/articles/\">文章</a> / SecureCRT 免费许可证"
 
 [segments.df7c0a956a3d]
 pages = ["articles/securecrt-free-license"]
 src = "Is there a free SecureCRT license? The trial, keys on GitHub, and free options"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SecureCRT 有免费许可证吗？试用版、GitHub 上的密钥与免费替代选择"
 
 [segments.20055f3c6795]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "<strong>Short answer.</strong> No. VanDyke Software offers no free SecureCRT licence: the only free way to use it is the 30-day evaluation, which has every feature, and a licence costs $119 after that, according to VanDyke's pages read on 14 December 2026. A SecureCRT license key, keygen or <q>activated</q> build in a GitHub repository is not a licence and can carry malware; if you need a free terminal, GitHub also hosts real open-source ones, MyXterm among them."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>简短回答。</strong>没有。VanDyke Software 不提供免费的 SecureCRT 许可证：免费使用它的唯一方式是 30 天评估期（包含全部功能），之后一份许可证售价 $119，依据是 2026年12月14日阅读的 VanDyke 页面。GitHub 仓库里的 SecureCRT 许可证密钥、注册机或<q>已激活</q>版本都不是许可证，还可能带有恶意软件；如果你需要免费的终端，GitHub 上也有真正的开源产品，MyXterm 就是其中之一。"
 
 [segments.2ca384bc3485]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "Facts about SecureCRT come from VanDyke's own pricing, product and evaluation pages, read on 14 December 2026; the links are at the end. We build MyXterm, so we are not neutral, and VanDyke has nothing to do with this page."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "关于 SecureCRT 的事实来自 VanDyke 自己的定价、产品和评估页面，阅读日期为 2026年12月14日，链接见文末。我们开发 MyXterm，所以并不中立，VanDyke 与本页无关。"
 
 [segments.9e7e3203cc69]
 pages = ["articles/securecrt-free-license"]
 src = '''<a href="#trial">The trial and the price</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#trial\">试用版与价格</a>"
 
 [segments.fd5ca9cb16f5]
 pages = ["articles/securecrt-free-license"]
 src = '''<a href="#github">Keys on GitHub</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#github\">GitHub 上的密钥</a>"
 
 [segments.0ab8cd907e21]
 pages = ["articles/securecrt-free-license"]
 src = '''<a href="#real">Spotting a real project</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#real\">辨别真正的项目</a>"
 
 [segments.dde110111018]
 pages = ["articles/securecrt-free-license"]
 src = '''<a href="#options">Free options on GitHub</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#options\">GitHub 上的免费选择</a>"
 
 [segments.4771de90a165]
 pages = ["articles/securecrt-free-license"]
 src = '''<a href="#myxterm">MyXterm</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#myxterm\">MyXterm</a>"
 
 [segments.b9a38166a868]
 pages = ["articles/securecrt-free-license"]
 src = "The SecureCRT trial, and what a licence costs"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SecureCRT 试用版，以及许可证的价格"
 
 [segments.118183d87ed0]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''SecureCRT runs on Windows, macOS and Linux; the current version on VanDyke's product page is 9.7 <a href="#s-vd-product" class="src">[1]</a>. VanDyke's client products come with a 30-day evaluation licence, and in evaluation mode all functionality is available <a href="#s-vd-eval" class="src">[2]</a>. VanDyke asks for some customer information before the download, because of US export regulations. To evaluate for longer, you contact VanDyke Sales and ask; VanDyke says its software should not be used after the evaluation has expired <a href="#s-vd-eval" class="src">[2]</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SecureCRT 可在 Windows、macOS 和 Linux 上运行；VanDyke 产品页面上的当前版本是 9.7 <a href=\"#s-vd-product\" class=\"src\">[1]</a>。VanDyke 的客户端产品附带 30 天评估许可证，评估模式下所有功能均可使用 <a href=\"#s-vd-eval\" class=\"src\">[2]</a>。由于美国出口管制规定，下载前 VanDyke 会要求填写一些客户信息。如需延长评估期，你要联系 VanDyke 销售部门提出申请；VanDyke 表示，评估期结束后不应继续使用其软件 <a href=\"#s-vd-eval\" class=\"src\">[2]</a>。"
 
 [segments.81b4b1c2efe5]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''After that, you buy a licence <a href="#s-vd-price" class="src">[3]</a>:'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "之后就需要购买许可证 <a href=\"#s-vd-price\" class=\"src\">[3]</a>："
 
 [segments.932b55c1ea94]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "SecureCRT is $119 for one licence, with lower prices per licence from two licences up; SecureCRT with SecureFX, VanDyke's file transfer client, is $129."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SecureCRT 一份许可证 $119，两份及以上时每份价格更低；SecureCRT 搭配 VanDyke 的文件传输客户端 SecureFX 为 $129。"
 
 [segments.9caa6a04225c]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "The licence never expires, and it includes one year of support and updates. Without a renewal, updates installed after that year revert to evaluation mode; the version you bought keeps working."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "许可证永不过期，包含一年的支持和更新。如果不续订，一年后安装的更新会恢复为评估模式；你购买的那个版本仍可继续使用。"
 
 [segments.89b4ea0d179b]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "There is no subscription. The listed prices are for businesses, corporations and nonprofits; government and educational buyers have their own section on the pricing page."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "不采用订阅制。所列价格适用于企业、公司和非营利组织；政府和教育机构在定价页面上有单独的板块。"
 
 [segments.53cd2ac59d3f]
 pages = ["articles/securecrt-free-license"]
 src = '''The full price table, and what MyXterm offers instead, is on <a href="/securecrt-license-key">SecureCRT price and license</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "完整的价格表，以及 MyXterm 提供的替代方案，见 <a href=\"/securecrt-license-key\">SecureCRT 价格与许可证</a>。"
 
 [segments.58e78eace34e]
 pages = ["articles/securecrt-free-license"]
 src = "Why a SecureCRT key from GitHub is a bad idea"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "为什么不该用 GitHub 上的 SecureCRT 密钥"
 
 [segments.2d97259ae35d]
 pages = ["articles/securecrt-free-license"]
 src = "Search for <q>SecureCRT free license GitHub</q> and you find repositories and gists with serial numbers, keygens and patched installers. We don't link to them. Here is what they really are."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "搜索<q>SecureCRT free license GitHub</q>，会找到带有序列号、注册机和已打补丁安装程序的仓库和 gist。我们不提供这些链接。下面说明它们到底是什么。"
 
 [segments.caad3ebbc667]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>Not a licence.</strong> A key that VanDyke did not issue to you gives you no right to use SecureCRT. Publishing it on GitHub doesn't change that."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>不是许可证。</strong>不是 VanDyke 颁发给你的密钥，不会给你使用 SecureCRT 的任何权利。把它发布到 GitHub 上也改变不了这一点。"
 
 [segments.5f1170e125a5]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>Unknown code on your most sensitive computer.</strong> A keygen, a patch or an <q>activator</q> is a program from an anonymous author. You would run it on the machine that holds your sessions, SSH keys and saved passwords, and often your VPN into the network you manage."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>在你最敏感的电脑上运行来路不明的代码。</strong>注册机、补丁或<q>激活工具</q>是匿名作者写的程序。你会在保存着会话、SSH 密钥和已存密码的机器上运行它，而这台机器往往还连着通向你所管理网络的 VPN。"
 
 [segments.62068efa2fab]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>A risk for your employer.</strong> Unlicensed software on a work PC is the company's problem as well as yours, and network teams are often audited."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>给雇主带来风险。</strong>工作电脑上的未授权软件不只是你个人的问题，也是公司的问题，而网络团队经常要接受审计。"
 
 [segments.5b85f9e4ddc8]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>No updates.</strong> A cracked copy stays on the version it was cracked for, without later security fixes."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>没有更新。</strong>破解版会停留在被破解时的版本，得不到后续的安全修复。"
 
 [segments.287bd8a2436b]
 pages = ["articles/securecrt-free-license"]
 src = "If the 30 days are not enough to decide, ask VanDyke for a longer evaluation. If the price is the problem, use a tool that is free for real."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "如果 30 天还不够你做决定，可以向 VanDyke 申请更长的评估期。如果问题出在价格上，就换一个真正免费的工具。"
 
 [segments.bb620d421902]
 pages = ["articles/securecrt-free-license"]
 src = "How to tell a real open-source project from a key dump"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "如何分辨真正的开源项目与密钥堆放仓库"
 
 [segments.1162c3e00071]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>A licence file.</strong> A real project has a <code>LICENSE</code> file, and GitHub shows the licence name, such as MIT or Apache-2.0, on the repository page."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>有许可证文件。</strong>真正的项目有 <code>LICENSE</code> 文件，GitHub 会在仓库页面上显示许可证名称，例如 MIT 或 Apache-2.0。"
 
 [segments.2240e7f287f3]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>Source code.</strong> You can read what the program does. A repository that holds only a ZIP, an <code>.exe</code> and an archive password is not open source."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>有源代码。</strong>你可以读到程序做了什么。只放一个 ZIP、一个 <code>.exe</code> 和一个压缩包密码的仓库不是开源项目。"
 
 [segments.4c4297929a89]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>Releases you can check.</strong> Downloads come from the project's own Releases page, ideally with checksums such as <code>SHA256SUMS</code> or signatures."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>发行版可以核对。</strong>下载来自项目自己的 Releases 页面，最好附有 <code>SHA256SUMS</code> 之类的校验和或签名。"
 
 [segments.5f61a1cc41a1]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>A history.</strong> Commits over months or years, issues that get answers, and more than one person involved."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>有历史记录。</strong>持续数月甚至数年的 commit、得到回复的 Issue，以及不止一个人参与。"
 
 [segments.50049b256b90]
 pages = ["articles/securecrt-free-license"]
 src = "<strong>The vendor's name.</strong> A repository named after a commercial product, published by someone who isn't the vendor, is not the vendor's."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>厂商的名字。</strong>以某个商业产品命名、却由非厂商的人发布的仓库，不是该厂商的仓库。"
 
 [segments.c3d6ab38f04f]
 pages = ["articles/securecrt-free-license"]
 src = "Free SSH clients you can get from GitHub"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "可以从 GitHub 获取的免费 SSH 客户端"
 
 [segments.63326f4cede6]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''These are open source, or free for commercial use, and published by their own authors. Licences as GitHub shows them on 14 December 2026 <a href="#s-gh" class="src">[4]</a>:'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "这些产品要么是开源的，要么可免费用于商业用途，并由各自的作者发布。许可证以 2026年12月14日 GitHub 上显示的为准 <a href=\"#s-gh\" class=\"src\">[4]</a>："
 
 [segments.79e88d67e5f7]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "<strong>Tabby</strong> (MIT): a terminal for Windows, macOS and Linux with SSH, Telnet, serial and an SFTP panel."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>Tabby</strong>（MIT）：适用于 Windows、macOS 和 Linux 的终端，支持 SSH、Telnet、串口，并带有 SFTP 面板。"
 
 [segments.3a4dcae63f14]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "<strong>electerm</strong> (MIT): a terminal and SFTP client for Windows, macOS and Linux."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>electerm</strong>（MIT）：适用于 Windows、macOS 和 Linux 的终端与 SFTP 客户端。"
 
 [segments.1dc7ff3063d1]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "<strong>mRemoteNG</strong> (GPL-2.0): a tabbed connection manager for Windows, with RDP, VNC, SSH and Telnet."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>mRemoteNG</strong>（GPL-2.0）：适用于 Windows 的标签页式连接管理器，支持 RDP、VNC、SSH 和 Telnet。"
 
 [segments.34e0c22240a5]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''<strong>WindTerm</strong>: free for commercial and non-commercial use; partly open source, with the released code under Apache-2.0 <a href="#s-windterm" class="src">[5]</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>WindTerm</strong>：可免费用于商业和非商业用途；部分开源，已发布的代码采用 Apache-2.0 <a href=\"#s-windterm\" class=\"src\">[5]</a>。"
 
 [segments.03f43f83dcc6]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "<strong>MyXterm</strong> (Apache-2.0): our own, described below."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>MyXterm</strong>（Apache-2.0）：我们自己的产品，详见下文。"
 
 [segments.655b73157309]
 pages = ["articles/securecrt-free-license"]
 src = '''PuTTY is free too (MIT), but it is published on its own website, not on GitHub. None of these tools offers SecureCRT's Python scripting; if your work runs on SecureCRT scripts, that matters more than anything else. The comparison for network work, with serial, Telnet, logs and sending commands to many devices, is in <a href="/articles/securecrt-alternatives-network-engineers">free SecureCRT alternatives for network engineers</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "PuTTY 同样免费（MIT），但它发布在自己的网站上，而不在 GitHub。这些工具都不提供 SecureCRT 的 Python 脚本功能；如果你的工作依赖 SecureCRT 脚本，这一点比其他任何因素都重要。面向网络工作的对比（涵盖串口、Telnet、日志和向多台设备发送命令）见<a href=\"/articles/securecrt-alternatives-network-engineers\">网络工程师可用的免费 SecureCRT 替代品</a>。"
 
 [segments.de877f30c8a2]
 pages = ["articles/securecrt-free-license"]
 src = "MyXterm: free, with nothing to activate"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MyXterm：免费，无需激活"
 
 [segments.55e890c20d26]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''MyXterm is a free, open-source (Apache-2.0) SSH, Telnet and serial client and connection manager for Windows, macOS and Linux, developed in the open at <a href="https://github.com/adramelech/MyXterm">github.com/adramelech/MyXterm</a>. There is one edition with every feature: no license key, no evaluation period, no account, and a company may deploy it to every engineer.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MyXterm 是适用于 Windows、macOS 和 Linux 的免费开源（Apache-2.0）SSH、Telnet 和串口客户端兼连接管理器，在 <a href=\"https://github.com/adramelech/MyXterm\">github.com/adramelech/MyXterm</a> 上公开开发。只有一个版本，包含全部功能：无需许可证密钥，没有评估期，不需要账号，公司可以把它部署给每一位工程师。"
 
 [segments.d44c66c1a562]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''SSH with a built-in engine or the system OpenSSH, Telnet and serial consoles with BREAK and vendor presets <span class="st st-partial">partial</span> <span class="id">SSH-001</span> <span class="id">PROTO-001</span> <span class="id">SER-001</span>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SSH 可使用内置引擎或系统 OpenSSH，另有 Telnet 和串口控制台，支持 BREAK 和厂商预设 <span class=\"st st-partial\">部分完成</span> <span class=\"id\">SSH-001</span> <span class=\"id\">PROTO-001</span> <span class=\"id\">SER-001</span>。"
 
 [segments.15e7d07197b7]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''A Files panel on the SSH tab's own connection <span class="st st-partial">partial</span> <span class="id">SFTP-003</span>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "“文件”面板使用 SSH 标签页自己的连接 <span class=\"st st-partial\">部分完成</span> <span class=\"id\">SFTP-003</span>。"
 
 [segments.a9f089094797]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''Run one command on many hosts, starting with a canary host <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "在多台主机上运行同一条命令，先从一台金丝雀主机开始 <span class=\"st st-partial\">部分完成</span> <span class=\"id\">AUTO-002</span>。"
 
 [segments.a82d530e97e7]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''Import of SecureCRT SSH2 sessions from an XML export or the Config folder; saved passwords are never read <span class="st st-partial">partial</span> <span class="id">SESS-008</span>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "从 XML 导出文件或 Config 文件夹导入 SecureCRT SSH2 会话；绝不读取已保存的密码 <span class=\"st st-partial\">部分完成</span> <span class=\"id\">SESS-008</span>。"
 
 [segments.585325805901]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''What it doesn't do yet: no scripting <span class="st st-planned">planned</span> <span class="id">AUTO-001</span>, no button bar, no Telnet/TLS and no SSH-1. Its latest stable release is <data/>; the Windows and Linux builds are not code-signed yet, and serial and Telnet have not been tested on real network devices.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "目前还不支持的：没有脚本功能 <span class=\"st st-planned\">计划中</span> <span class=\"id\">AUTO-001</span>，没有按钮栏，不支持 Telnet/TLS，也不支持 SSH-1。最新的稳定版是 <data/>；Windows 和 Linux 版本尚未代码签名，串口和 Telnet 还没有在真实的网络设备上测试过。"
 
 [segments.019a9e5d8070]
 pages = ["articles/securecrt-free-license"]
 src = "Is SecureCRT free?"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SecureCRT 是免费的吗？"
 
 [segments.15e3b1c996d0]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "No. It is commercial software. You can evaluate it free for 30 days, with every feature; after that it needs a licence."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "不是。它是商业软件。你可以免费评估 30 天，包含全部功能；之后需要许可证。"
 
 [segments.10e47644fcd2]
 pages = ["articles/securecrt-free-license"]
 src = "Can I extend the SecureCRT trial?"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "可以延长 SecureCRT 的试用期吗？"
 
 [segments.a6ce21769e4c]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "VanDyke's evaluation page says to contact VanDyke Sales to ask for permission and instructions."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "VanDyke 的评估页面说，需要联系 VanDyke 销售部门，申请许可并获取操作说明。"
 
 [segments.43d7b97bb0bf]
 pages = ["articles/securecrt-free-license"]
 src = "Is there a free SecureCRT license for students?"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "学生有免费的 SecureCRT 许可证吗？"
 
 [segments.eab089a6c1db]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "VanDyke's pricing page has a separate section for government and educational buyers but shows no prices there. Ask VanDyke directly."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "VanDyke 的定价页面为政府和教育机构设有单独的板块，但那里没有标出价格。请直接询问 VanDyke。"
 
 [segments.b18d7f6e99de]
 pages = ["articles/securecrt-free-license"]
 src = "Is MyXterm on GitHub?"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MyXterm 在 GitHub 上吗？"
 
 [segments.b351a57f9221]
 pages = ["articles/securecrt-free-license"]
 src = '''Yes, at <a href="https://github.com/adramelech/MyXterm">github.com/adramelech/MyXterm</a>, with the source code, releases and the issue tracker.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "是的，地址是 <a href=\"https://github.com/adramelech/MyXterm\">github.com/adramelech/MyXterm</a>，那里有源代码、发行版和 Issue 跟踪器。"
 
 [segments.0fc2c0a3d49a]
 pages = ["articles/securecrt-free-license"]
 src = '''Missing something that keeps you on SecureCRT? Start a discussion in <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> or <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "缺了某个功能而不得不继续用 SecureCRT？欢迎在 <a href=\"https://github.com/adramelech/MyXterm/discussions\">GitHub Discussions</a> 中发起讨论，或<a href=\"https://github.com/adramelech/MyXterm/issues\">提交 Issue</a>。"
 
 [segments.f91266cf2508]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''VanDyke, about evaluation licences: <a href="https://www.vandyke.com/support/about_evaluation.html">vandyke.com/support/about_evaluation.html</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "VanDyke，关于评估许可证：<a href=\"https://www.vandyke.com/support/about_evaluation.html\">vandyke.com/support/about_evaluation.html</a>"
 
 [segments.6322a5bf8627]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = '''Repositories and their licences: <a href="https://github.com/Eugeny/tabby">github.com/Eugeny/tabby</a>, <a href="https://github.com/electerm/electerm">github.com/electerm/electerm</a>, <a href="https://github.com/mRemoteNG/mRemoteNG">github.com/mRemoteNG/mRemoteNG</a>, <a href="https://github.com/adramelech/MyXterm">github.com/adramelech/MyXterm</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "仓库及其许可证：<a href=\"https://github.com/Eugeny/tabby\">github.com/Eugeny/tabby</a>、<a href=\"https://github.com/electerm/electerm\">github.com/electerm/electerm</a>、<a href=\"https://github.com/mRemoteNG/mRemoteNG\">github.com/mRemoteNG/mRemoteNG</a>、<a href=\"https://github.com/adramelech/MyXterm\">github.com/adramelech/MyXterm</a>"
 
 [segments.4854ec55eadf]
 pages = ["articles/securecrt-free-license"]
 fact = true
 src = "SecureCRT free license"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SecureCRT 免费许可证"
 
 [segments.98e44173e7ab]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "Store SSH passwords in the OS keychain, not a file | MyXterm"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "把 SSH 密码存进系统钥匙串，而不是文件 | MyXterm"
 
 [segments.c73b6d32f97d]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''<a href="/">Home</a> / <a href="/articles/">Articles</a> / SSH passwords in the keychain'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"/\">首页</a> / <a href=\"/articles/\">文章</a> / 钥匙串中的 SSH 密码"
 
 [segments.8d6ffe410cb0]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "Where should an SSH client keep your passwords? The OS keychain, and what it does and does not protect"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SSH 客户端该把你的密码存在哪里？系统钥匙串能保护什么，不能保护什么"
 
 [segments.fa8257532c47]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "<strong>Short answer.</strong> Keep saved SSH passwords in the operating system's credential store (macOS Keychain, Windows Credential Manager, Linux Secret Service), not in a session file, a script or a notes app. Prefer SSH keys with a passphrase where the server allows them. The OS store is not a shield against malware running as you, but it keeps secrets out of backups, sync folders and files you send to a colleague."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>简短回答。</strong>把已保存的 SSH 密码放进操作系统的凭据存储（macOS 钥匙串、Windows 凭据管理器、Linux Secret Service），而不是会话文件、脚本或笔记应用。服务器允许时，优先使用带密码短语的 SSH 密钥。系统存储挡不住以你的身份运行的恶意软件，但能让机密不进入备份、同步文件夹，也不会出现在你发给同事的文件里。"
 
 [segments.d18d64dc61cb]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "Every SSH client that can <q>remember</q> a password has to put it somewhere. Where it goes decides what happens when you copy your settings to another computer, attach a session export to a ticket or lose a laptop. This article compares the usual places and says what each one protects against."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "每个能<q>记住</q>密码的 SSH 客户端都得把它存在某个地方。存放位置决定了：把设置复制到另一台电脑、把会话导出文件附到工单里，或者丢了笔记本电脑时，会发生什么。本文比较常见的几种存放位置，并说明各自能防范什么。"
 
 [segments.fd951036afbd]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''<a href="#places">Where saved passwords end up</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#places\">已保存的密码最终存在哪里</a>"
 
 [segments.f8178be5086c]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''<a href="#keychain">What the OS credential stores do</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#keychain\">系统凭据存储能做什么</a>"
 
 [segments.b8ab706887ab]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''<a href="#limits-store">What they don't protect</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#limits-store\">它们保护不了什么</a>"
 
 [segments.08af290c7d18]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''<a href="#keys">Keys instead of passwords</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<a href=\"#keys\">用密钥代替密码</a>"
 
 [segments.7c8fcf8e2f1d]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "Where saved passwords end up"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "已保存的密码最终存在哪里"
 
 [segments.4b429a0651d3]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "Clients differ a lot here, and it is rarely written on the download page. Check these before you trust one with production credentials:"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "各个客户端在这方面差别很大，而且下载页面上很少写明。在把生产环境凭据交给某个客户端之前，请先确认这几点："
 
 [segments.b4e7cf49518d]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "<strong>In the sessions file.</strong> Simple, and the worst option. The password sits in a file that gets copied to backups, cloud folders and bug reports. Some tools scramble it with a fixed key, which stops a casual glance and nothing else."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>存在会话文件里。</strong>最简单，也是最差的做法。密码放在一个会被复制到备份、云端文件夹和 bug 报告里的文件中。有些工具用固定密钥把它打乱，这只能挡住随意一瞥，别无他用。"
 
 [segments.1963a1629857]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "<strong>In the client's own encrypted vault.</strong> Good if it is protected by a master password that is never stored next to the data. The risk moves to that password: forget it and the data is gone, reuse it and one leak opens everything."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>存在客户端自带的加密密码库里。</strong>如果由一个绝不与数据存放在一起的主密码保护，这是个不错的做法。风险转移到了这个密码上：忘了它，数据就没了；重复使用它，一次泄露就会让一切暴露。"
 
 [segments.bfe3d7264eb4]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "<strong>In the OS credential store.</strong> The client asks the system to keep the secret and gets it back when needed. The file with your sessions then holds only a reference."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>存在系统凭据存储里。</strong>客户端请系统保管机密，需要时再取回。保存会话的文件里就只有一个引用。"
 
 [segments.9f71ffedc55b]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "<strong>In a password manager.</strong> The client asks a program such as KeePassXC or 1Password for the secret at connect time. Your team's rules on shared credentials usually point here."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>存在密码管理器里。</strong>客户端在连接时向 KeePassXC 或 1Password 这类程序索取机密。团队关于共享凭据的规定通常指向这种做法。"
 
 [segments.482be8ad258b]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "What the OS credential stores do"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "系统凭据存储能做什么"
 
 [segments.e9dda2641eba]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "All three major systems offer an API for apps to store small secrets, and all three encrypt them with a key tied to your user account:"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "三大主流系统都为应用提供了存放小型机密的 API，并且都用与你的用户账户绑定的密钥对其加密："
 
 [segments.f7fca798fb60]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''<strong>macOS Keychain.</strong> Items are encrypted and unlocked with your login. Apple documents how apps store and read keychain items <a href="#s-apple" class="src">[1]</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>macOS 钥匙串。</strong>条目经过加密，用你的登录凭据解锁。Apple 的文档说明了应用如何存取钥匙串条目 <a href=\"#s-apple\" class=\"src\">[1]</a>。"
 
 [segments.e20bbf416386]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''<strong>Windows Credential Manager.</strong> Credentials are protected with your Windows account and kept in your profile <a href="#s-ms" class="src">[2]</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>Windows 凭据管理器。</strong>凭据由你的 Windows 账户保护，保存在你的用户配置文件中 <a href=\"#s-ms\" class=\"src\">[2]</a>。"
 
 [segments.8d06adeb81cb]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''<strong>Linux Secret Service.</strong> A D-Bus interface that GNOME Keyring, KDE Wallet and KeePassXC can provide <a href="#s-fdo" class="src">[3]</a>. Without one of these running, there is simply nowhere to store the secret, which is common on servers and minimal desktops.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>Linux Secret Service。</strong>一种 D-Bus 接口，可由 GNOME Keyring、KDE Wallet 和 KeePassXC 提供 <a href=\"#s-fdo\" class=\"src\">[3]</a>。如果这些都没有运行，机密就根本没有地方可存，这在服务器和精简桌面环境中很常见。"
 
 [segments.8f008eb9679b]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "The practical gains are the same everywhere: the secret is not in a plain file, it does not travel with a copied settings folder, and it is not in a backup of your documents."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "各处的实际好处是一样的：机密不在明文文件里，不会随复制的设置文件夹一起流转，也不在你的文档备份里。"
 
 [segments.04e997eea8f4]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "What they don't protect"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "它们保护不了什么"
 
 [segments.ed438cf32257]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "<strong>Malware running as your user.</strong> On Windows and Linux, any program of the same user can usually ask for the item while you are logged in. On macOS the first access by a different app normally shows a prompt, but you should not rely on that against a determined attacker."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>以你的用户身份运行的恶意软件。</strong>在 Windows 和 Linux 上，你登录期间，同一用户的任何程序通常都可以请求读取该条目。在 macOS 上，另一个应用首次访问时通常会弹出提示，但面对有针对性的攻击者，你不应依赖这一点。"
 
 [segments.b7f5c61e3b23]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "<strong>A stolen unlocked session.</strong> If the computer is open and logged in, so is the store."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>被盗用的已解锁会话。</strong>如果电脑处于打开并已登录的状态，凭据存储也是开着的。"
 
 [segments.6c648c6bc9de]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "<strong>A password that is weak or reused.</strong> Storing it well does not make it good."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>弱密码或重复使用的密码。</strong>存得再好，也不会让它变成好密码。"
 
 [segments.5e308befb703]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "That is why disk encryption, a screen lock and a separate account for production still matter."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "所以磁盘加密、屏幕锁定和专用于生产环境的独立账户仍然重要。"
 
 [segments.dd4a39a8b725]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "Keys instead of passwords"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "用密钥代替密码"
 
 [segments.a8c8ab73042f]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = "Where the server allows it, an SSH key protected by a passphrase is better than a stored password: nothing reusable is sent to the server, and you can revoke one key without changing a password everywhere. Keep keys in <code>~/.ssh</code> with mode <code>0600</code>, or in an agent. Old network gear often accepts only passwords, which is where a good store matters most."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "只要服务器允许，用密码短语保护的 SSH 密钥就比已存储的密码更好：不会向服务器发送任何可重复使用的内容，而且可以撤销某一把密钥，不必到处修改密码。把密钥放在 <code>~/.ssh</code> 中并设置权限 <code>0600</code>，或交给代理保管。老旧的网络设备往往只接受密码，而这正是好的存储最能发挥作用的地方。"
 
 [segments.e1018682ee46]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = '''<strong>Only the OS store.</strong> Saved passwords go to the macOS Keychain, Windows Credential Manager or Linux Secret Service. They are never written to the sessions file, a log or a plain file, and the sessions file holds only the id of a credential <span class="st st-partial">partial</span> <span class="id">VAULT-001</span> <a href="#s-mx" class="src">[4]</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>只用系统存储。</strong>已保存的密码存入 macOS 钥匙串、Windows 凭据管理器或 Linux Secret Service。它们绝不会写入会话文件、日志或明文文件，会话文件里只保存凭据的 ID <span class=\"st st-partial\">部分完成</span> <span class=\"id\">VAULT-001</span> <a href=\"#s-mx\" class=\"src\">[4]</a>。"
 
 [segments.d12f2a0fc737]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "<strong>Asked, not assumed.</strong> <q>Remember this password</q> is never ticked by default, production sessions included. The password is saved only after the server has accepted it, as a credential for exactly that host. A wrong password, a cancelled sign-in or a one-time code is never stored."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>先询问，不预设。</strong><q>记住此密码</q>默认从不勾选，生产会话也不例外。只有服务器接受密码之后才会保存，并且只作为该主机专用的凭据。输错的密码、取消的登录或一次性验证码都不会被存储。"
 
 [segments.fc3d84c73764]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "<strong>A rejected password is not sent again.</strong> If the server refuses a stored password, MyXterm marks it as rejected in Credentials and asks you for a new one."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>被拒绝的密码不会再次发送。</strong>如果服务器拒绝了已存储的密码，MyXterm 会在“凭据”中将其标记为已拒绝，并请你输入新密码。"
 
 [segments.1c9f9bce1d24]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "<strong>Jump hosts use their own credentials.</strong> The target's password is never sent to a jump host."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>跳板机使用自己的凭据。</strong>目标主机的密码绝不会发送给跳板机。"
 
 [segments.b91d6e004ff6]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "<strong>Typing is guarded.</strong> Password fields keep what you type in a buffer that is wiped after use, and on macOS Secure Keyboard Entry is on while a password field has the keyboard."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>输入受到保护。</strong>密码输入框把你输入的内容放在缓冲区中，用完即清除；在 macOS 上，密码输入框获得键盘焦点期间会开启安全键盘输入（Secure Keyboard Entry）。"
 
 [segments.49de4c7e0afd]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "<strong>Portable copies don't carry passwords.</strong> In portable mode on Windows and Linux the saved passwords stay in the keychain of the computer they were saved on."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>便携版副本不带密码。</strong>在 Windows 和 Linux 的便携模式下，已保存的密码仍留在保存它们的那台电脑的钥匙串中。"
 
 [segments.94d053c8910e]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 src = '''For how credentials fit with folders and many hosts, see <a href="/docs/guides/manage-many-ssh-sessions">managing many SSH sessions</a>, and for the habits that keep you on the right host, <a href="/articles/wrong-production-server-ssh">avoid running a command on the wrong production server</a>.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "关于凭据如何与文件夹和大量主机配合，请参阅<a href=\"/docs/guides/manage-many-ssh-sessions\">管理大量 SSH 会话</a>；关于让你不会连错主机的习惯，请参阅<a href=\"/articles/wrong-production-server-ssh\">如何避免在错误的生产服务器上执行命令</a>。"
 
 [segments.bdcde55ceeff]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = '''<strong>No vault file in the app.</strong> An opt-in encrypted vault file, for Linux machines without a keyring, is planned <span class="id">VAULT-002</span>. The file format is written and tested, but it is not connected to the app yet.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>应用中没有密码库文件。</strong>为没有钥匙环的 Linux 机器准备的、需主动启用的加密密码库文件已列入计划 <span class=\"id\">VAULT-002</span>。文件格式已经编写并测试过，但尚未接入应用。"
 
 [segments.d79c8d897056]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "<strong>No Secret Service, no saving.</strong> On Linux without a keyring service MyXterm says so and saves nothing. It never falls back to a plain file."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>没有 Secret Service，就不保存。</strong>在没有钥匙环服务的 Linux 上，MyXterm 会明确告知，并且什么都不保存。它绝不会退而求其次存进明文文件。"
 
 [segments.2af878642791]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "<strong>Not tested by hand everywhere.</strong> The keychain paths are covered by automated tests, but they have not all been checked by hand on every OS. Try it on your own system before you rely on it."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "<strong>并非在所有系统上都做过手工测试。</strong>钥匙串相关的路径有自动化测试覆盖，但没有在每个操作系统上都手工检查过。依赖它之前，请先在你自己的系统上试一试。"
 
 [segments.90f50e4a95f8]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = '''Read on 16 December 2026. MyXterm statuses are from <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> on the same day; <q>partial</q> means it works in the app but does not meet its full acceptance criteria yet.'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "阅读日期：2026年12月16日。MyXterm 的状态取自当天的 <a href=\"https://github.com/adramelech/MyXterm/blob/main/docs/features.toml\">features.toml</a>；<q>部分完成</q>表示该功能已能在应用中使用，但尚未满足全部验收标准。"
 
 [segments.3a59ffad76ac]
 pages = ["articles/store-ssh-passwords-os-keychain"]
@@ -36356,334 +36253,286 @@ stale_since = 2026-12-18
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = '''MyXterm: VAULT-001, VAULT-002 and VAULT-101 in <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>, and <a href="https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0008-encrypted-vault-file.md">ADR-0008</a>'''
-tgt = ""
-stale_since = 2026-12-18
+tgt = "MyXterm：<a href=\"https://github.com/adramelech/MyXterm/blob/main/docs/features.toml\">features.toml</a> 中的 VAULT-001、VAULT-002 和 VAULT-101，以及 <a href=\"https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0008-encrypted-vault-file.md\">ADR-0008</a>"
 
 [segments.c50cf6d1bad5]
 pages = ["articles/store-ssh-passwords-os-keychain"]
 fact = true
 src = "SSH passwords in the keychain"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "钥匙串中的 SSH 密码"
 
 [segments.64d42ab1ea93]
 pages = ["scripts"]
 name = "download"
 src = "Download"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "下载"
 
 [segments.644ad01e9a57]
 pages = ["scripts"]
 name = "download_aria"
 src = "Download {name}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "下载 {name}"
 
 [segments.cd5a23e0264e]
 pages = ["scripts"]
 name = "preview_plate"
 src = "PREVIEW"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "PREVIEW"
 
 [segments.c3fc25a24f27]
 pages = ["scripts"]
 name = "candidate_plate"
 src = "RC"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "RC"
 
 [segments.3de08a5d471c]
 pages = ["scripts"]
 name = "candidate_note"
 src = "Release candidate (pre-release): no stable release has this file yet"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "候选版本（预发布）：尚无稳定版包含此文件"
 
 [segments.8c13c523e0c9]
 pages = ["scripts"]
 name = "sha256"
 src = "SHA-256 {hash}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "SHA-256 {hash}"
 
 [segments.a9947803ad93]
 pages = ["scripts"]
 name = "check_failed"
 src = "Couldn't check GitHub."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "无法检查 GitHub。"
 
 [segments.6c3ee0182f5a]
 pages = ["scripts"]
 name = "open_releases"
 src = "Open GitHub Releases"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "打开 GitHub Releases"
 
 [segments.d04b38604b4a]
 pages = ["scripts"]
 name = "not_released"
 src = "Not released yet"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "尚未发布"
 
 [segments.862b3decc0a4]
 pages = ["scripts"]
 name = "see_build"
 src = "see build from source"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "见从源代码构建"
 
 [segments.afdc00f9a2f7]
 pages = ["scripts"]
 name = "card_error"
 src = "Couldn't check GitHub for files. {link}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "无法在 GitHub 上检查文件。{link}"
 
 [segments.7722a8d07559]
 pages = ["scripts"]
 name = "card_empty"
 src = "Not released yet. {link}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "尚未发布。{link}"
 
 [segments.de34ed4a70a2]
 pages = ["scripts"]
 name = "card_empty_formats"
 src = "Not released yet. Formats when released: {formats}. {link}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "尚未发布。发布后的格式：{formats}。{link}"
 
 [segments.a5cdacc6312f]
 pages = ["scripts"]
 name = "build_from_source"
 src = "Build from source"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "从源代码构建"
 
 [segments.8ab940c8963b]
 pages = ["scripts"]
 name = "card_missing"
 src = "Not published yet: {list}."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "尚未发布：{list}。"
 
 [segments.472bd5bb9043]
 pages = ["scripts"]
 name = "nothing_published"
 src = "Nothing published on GitHub Releases yet."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "GitHub Releases 上还没有发布任何内容。"
 
 [segments.2214cea2789c]
 pages = ["scripts"]
 name = "use_build"
 src = "Use {link}."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "请使用{link}。"
 
 [segments.b574584a847a]
 pages = ["scripts"]
 name = "build_from_source_lower"
 src = "build from source"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "从源代码构建"
 
 [segments.eb29e712e7f5]
 pages = ["scripts"]
 name = "latest_release"
 src = "Latest release: {name}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "最新版本：{name}"
 
 [segments.51a1d55b04fa]
 pages = ["scripts"]
 name = "release_meta"
 src = "({tag}, {date})"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "（{tag}，{date}）"
 
 [segments.9459341123b9]
 pages = ["scripts"]
 name = "no_stable"
 src = "No stable release yet."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "暂无稳定版。"
 
 [segments.ace5f35e92d7]
 pages = ["scripts"]
 name = "newest_candidate"
 src = "Newest release candidate: {name}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "最新候选版本：{name}"
 
 [segments.0627fde8aaa7]
 pages = ["scripts"]
 name = "preview_newest"
 src = "Newest preview build (untested, not a release): {name}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "最新预览版（未经测试，不是正式版本）：{name}"
 
 [segments.5717b1501e69]
 pages = ["scripts"]
 name = "preview_none"
 src = "No preview build on GitHub Releases right now."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "GitHub Releases 上目前没有预览版。"
 
 [segments.8e4ba58354e8]
 pages = ["scripts"]
 name = "release_notes"
 src = "release notes"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "发行说明"
 
 [segments.2dd92eda2bf6]
 pages = ["scripts"]
 name = "release_fallback"
 src = "release"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "发行版"
 
 [segments.17d6e26e4967]
 pages = ["scripts"]
 name = "rate_limited"
 src = "GitHub's API limit for your network was reached; try again in a few minutes."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "你所在网络的 GitHub API 请求已达上限，请几分钟后重试。"
 
 [segments.fae200753dac]
 pages = ["scripts"]
 name = "api_error"
 src = "GitHub answered with an error ({status})."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "GitHub 返回了错误（{status}）。"
 
 [segments.5ca6cc29a8c3]
 pages = ["scripts"]
 name = "load_failed"
 src = "The release list could not be loaded (offline, or blocked by the network)."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "无法加载发行版列表（已离线，或被网络拦截）。"
 
 [segments.95824e9f7797]
 pages = ["scripts"]
 name = "no_fetch"
 src = "This browser can't read the release list. {link}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "此浏览器无法读取发行版列表。{link}"
 
 [segments.8e94613a1b59]
 pages = ["scripts"]
 name = "list_build_meantime"
 src = "{link} in the meantime."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "请先查看{link}。"
 
 [segments.b8d969a946d9]
 pages = ["scripts"]
 name = "entries_one"
 src = "{n} entry on GitHub Releases, newest first. Entries marked PREVIEW are test builds, not releases."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "GitHub Releases 上共有 {n} 个条目，最新的在前。标有 PREVIEW 的条目是测试版本，不是正式发行版。"
 
 [segments.fe6f7103fcf5]
 pages = ["scripts"]
 name = "entries_few"
 src = "{n} entries on GitHub Releases, newest first. Entries marked PREVIEW are test builds, not releases."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "GitHub Releases 上共有 {n} 个条目，最新的在前。标有 PREVIEW 的条目是测试版本，不是正式发行版。"
 
 [segments.e7e2c73e7038]
 pages = ["scripts"]
 name = "entries_many"
 src = "{n} entries on GitHub Releases, newest first. Entries marked PREVIEW are test builds, not releases."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "GitHub Releases 上共有 {n} 个条目，最新的在前。标有 PREVIEW 的条目是测试版本，不是正式发行版。"
 
 [segments.4ba5c613cb91]
 pages = ["scripts"]
 name = "entries_other"
 src = "{n} entries on GitHub Releases, newest first. Entries marked PREVIEW are test builds, not releases."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "GitHub Releases 上共有 {n} 个条目，最新的在前。标有 PREVIEW 的条目是测试版本，不是正式发行版。"
 
 [segments.39ccd2bb8907]
 pages = ["scripts"]
 name = "release_title_fallback"
 src = "Release"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "发行版"
 
 [segments.4325593dcb2c]
 pages = ["scripts"]
 name = "no_files"
 src = "No files attached."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "没有附带文件。"
 
 [segments.a5a0be377376]
 pages = ["scripts"]
 name = "size_units"
 src = "B KB MB GB"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "B KB MB GB"
 
 [segments.c7a96f8e7e0e]
 pages = ["scripts"]
 name = "decimal_separator"
 src = "."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "."
 
 [segments.c5580d3a7e09]
 pages = ["scripts"]
 name = "date"
 src = "{y}-{m}-{d}"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "{y}-{m}-{d}"
 
 [segments.62bebf44a951]
 pages = ["scripts"]
 name = "os_detected"
 src = "Matches the system you are browsing from."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "与你当前浏览所用的系统一致。"
 
 [segments.2ebea27899d3]
 pages = ["scripts"]
 name = "analytics_on"
 src = "Google Analytics is on in this browser."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "此浏览器中已开启 Google Analytics。"
 
 [segments.c950e19224ce]
 pages = ["scripts"]
 name = "analytics_off"
 src = "You have opted out: Google Analytics is off in this browser."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "你已选择退出：此浏览器中的 Google Analytics 已关闭。"
 
 [segments.3aba6ae5a802]
 pages = ["scripts"]
 name = "analytics_gpc"
 src = "Your browser sends Global Privacy Control, so Google Analytics is off."
-tgt = ""
-stale_since = 2026-12-18
+tgt = "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。"
 
 [segments.bf5680c7dc76]
 pages = ["scripts"]
 name = "analytics_opt_out"
 src = "Opt out of analytics"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "退出分析统计"
 
 [segments.b0a73a8a0a14]
 pages = ["scripts"]
 name = "analytics_opt_in"
 src = "Turn analytics back on"
-tgt = ""
-stale_since = 2026-12-18
+tgt = "重新开启分析统计"
