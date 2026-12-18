@@ -5315,6 +5315,41 @@ regression = "REG-204"
 # STATUS: fixed, Windows retest pending (Dot: Windows 10 1809, 150 %, 1024 x 768, Files dock open, ADMIN and PROD SSH).
 # Checked on macOS only; not "verified".
 
+[[bug]]
+id = "BUG-146"
+title = "At 200 % interface size the ADMIN tag in the tab of a split (two local panes) was cut"
+source = "QA batch B45 (Windows 10, build 3bd3040)"
+report_date = "2026-12-19"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-205"
+# Root cause: a tab pill shrank from its maximum to one fixed minimum per tab width (96 px at Normal) whatever it held,
+# with overflow hidden. A split ADMIN tab needs about 150 px for its icon, the pane-count chip, the ADMIN plate and the
+# close button, so in a crowded bar (more likely at 200 %, which halves the logical window) the pill clipped its right
+# end and the ADMIN plate lost letters. The badges inside the panes were fine. Fix (tab_fit.rs): a pill's minimum is
+# the larger of the tab width's minimum and what its fixed parts need, shaped in their font, with a 12 px title floor;
+# the title ellipsizes. The overflow plan counts each tab at its own minimum, so the bar never draws more than fits.
+# STATUS: fixed, Windows retest pending (Dot: Windows 10, 200 %, a split ADMIN tab among several tabs). macOS only.
+
+[[bug]]
+id = "BUG-147"
+title = "The Reconnect / Duplicate bar under an exited pane ran past the pane's edge at 150 % interface size"
+source = "QA batch B45 (Windows 10, build 3bd3040)"
+report_date = "2026-12-19"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-206"
+# Root cause: the bar was one fixed 28 px row of flex-none items (state, reason, PROD plate, three buttons with their
+# keys); in a pane narrower than their sum the buttons overflowed the pane. Fix: the bar wraps (min 28 px, so one line
+# is unchanged), the reason keeps 96 px beside the state, each button wraps whole onto its own line and, alone on a
+# line narrower than itself, cuts its label with an ellipsis (key letter and accessible name whole). The pane has
+# exited, so a taller bar costs rows of old output only.
+# STATUS: fixed, Windows retest pending. macOS only.
+
 [[regression]]
 id = "REG-204"
 title = "Setting rows keep their text readable and their controls inside the card; strip plates stay whole in a narrow pane at 125-200 %"
@@ -5322,8 +5357,22 @@ expected = "Every setting row at 1024, 819, 683 and 512 px window: text >= 240 p
 status = "implemented"
 test = "myxterm-desktop: workspace::ui_scale_ui_tests::every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window; strip_fit::tests::every_plate_stays_whole_in_a_narrow_pane_at_every_interface_size; strip_fit::tests::the_host_text_is_cut_last_and_the_account_after_the_shell; strip_fit::tests::a_note_without_a_key_goes_before_the_host_gives_anything; strip_fit::tests::the_host_s_floor_is_its_first_label_or_twelve_characters; terminal_view::strip_ui_tests::a_long_host_is_cut_and_nothing_after_it_leaves_the_strip (Windows rendering: retest pending)"
 
+[[regression]]
+id = "REG-205"
+title = "A tab never shrinks past its badges: a split ADMIN tab's plate and close button stay whole in a crowded bar"
+expected = "Pill minimum = max(tab width minimum, padding + icon + 12 px title + chip + PROD + ADMIN + glyphs + close, shaped); in a crowded bar at 1024, 800, 640 and 512 px window the split ADMIN tab's plate and close button are inside the pill and the pill inside the window; the overflow plan counts each tab at its own minimum. Passing on macOS; Windows retest pending."
+status = "implemented"
+test = "myxterm-desktop: tab_fit::tests::a_split_admin_tab_keeps_its_badges_whole; tab_fit::tests::a_plain_tab_keeps_the_tab_width_minimum; tab_fit::tests::every_badge_counts; tab_overflow::tests::plan_counts_each_tab_at_its_own_minimum; workspace::admin_ui_tests::a_split_admin_tab_keeps_its_plate_whole (Windows rendering: retest pending)"
+
+[[regression]]
+id = "REG-206"
+title = "The reconnect bar keeps its buttons inside the pane down to the splits' minimum width"
+expected = "Exited PROD SSH pane in a 1760, 171, 240 and 160 px pane: bar inside the pane, Reconnect / Duplicate / Close inside the bar and not overlapping; one 28 px line when wide. Passing on macOS; Windows retest pending."
+status = "implemented"
+test = "myxterm-desktop: terminal_view::strip_ui_tests::the_reconnect_bar_keeps_its_buttons_inside_a_narrow_pane (Windows rendering: retest pending)"
+
 [[bug]]
-id = "BUG-146"
+id = "BUG-148"
 title = "Files panel download failed with \"No such file or directory\" on a Linux desktop whose download folder has a translated name"
 source = "GitHub issue #337 (Linux Mint 22, Russian)"
 report_date = "2026-12-14"
@@ -5331,7 +5380,7 @@ affected_version = "0.1.3 and earlier"
 verification = "confirmed"
 severity = "high"
 status = "fixed"
-regression = "REG-205"
+regression = "REG-207"
 # Root cause: the Files panel (and the ZMODEM card) always downloaded into $HOME/Downloads. On a localised Linux desktop
 # the download folder is another one (~/Загрузки, from ~/.config/user-dirs.dirs) and ~/Downloads doesn't exist, so
 # creating the .part file failed with ENOENT. Commander worked because the user picks its folder. Fix: the download
@@ -5340,14 +5389,14 @@ regression = "REG-205"
 # can't be created is named in the panel's notice. Not yet checked by hand on Linux Mint.
 
 [[regression]]
-id = "REG-205"
+id = "REG-207"
 title = "A default download goes into the XDG download folder, created when missing"
 expected = "user-dirs.dirs with XDG_DOWNLOAD_DIR=\"$HOME/Загрузки\" gives ~/Загрузки; no file or line gives ~/Downloads; a missing folder is created before the download; a folder that can't be created is named in the error."
 status = "passing"
 test = "myxterm-paths: tests::linux_downloads_follow_the_xdg_user_dirs_file, tests::mac_and_windows_downloads_are_in_the_home_folder; myxterm-desktop: platform::tests::a_missing_download_folder_is_created_and_a_failure_names_it; myxterm-elevation: shells::tests::the_system_shells_are_found (Windows)"
 
 [[bug]]
-id = "BUG-147"
+id = "BUG-149"
 title = "A selection stayed highlighted in a text field after the focus moved to another field"
 source = "GitHub issue #351"
 report_date = "2026-12-15"
@@ -5355,20 +5404,20 @@ affected_version = "0.1.3 and earlier"
 verification = "confirmed"
 severity = "low"
 status = "fixed"
-regression = "REG-206"
+regression = "REG-208"
 # Root cause: the text field drew its selection whether or not it had the focus, so after selecting in two fields
 # both looked selected while Copy took only the focused one. Fix: only the focused field draws its selection; the
 # selection is kept for when the field gets the focus back.
 
 [[regression]]
-id = "REG-206"
+id = "REG-208"
 title = "Only the focused text field shows its selection"
 expected = "A field without the focus draws no selection and no caret; with the focus it draws its selection again."
 status = "passing"
 test = "myxterm-desktop: text_input::tests::only_the_focused_field_shows_its_selection"
 
 [[bug]]
-id = "BUG-148"
+id = "BUG-150"
 title = "Shift+Insert, Ctrl+Insert and Shift+Delete did nothing in text fields on Windows and Linux"
 source = "GitHub issue #332 (Habr comment)"
 report_date = "2026-12-14"
@@ -5376,14 +5425,14 @@ affected_version = "0.1.3 and earlier"
 verification = "confirmed"
 severity = "medium"
 status = "fixed"
-regression = "REG-207"
+regression = "REG-209"
 # Root cause: text fields bound only Ctrl+V/C/X; the app-wide Shift+Insert / Ctrl+Insert (the terminal's Paste and
 # Copy, which only a terminal handles) were the only bindings for those keys, so in a field they did nothing. Fix: off macOS, fields bind
 # Shift+Insert (paste), Ctrl+Insert (copy) and Shift+Delete (cut), which win over the app-wide keys while a field has
 # the focus. Secret fields already took Shift+Insert as their own paste and still never copy out.
 
 [[regression]]
-id = "REG-207"
+id = "REG-209"
 title = "Off macOS, Shift+Insert / Ctrl+Insert / Shift+Delete paste, copy and cut in a text field"
 expected = "In a TextInput the three keys resolve to the field's own Paste, Copy and Cut; in a terminal Shift+Insert and Ctrl+Insert stay the terminal's Paste and Copy; macOS fields get none of them."
 status = "passing"

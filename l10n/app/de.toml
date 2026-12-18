@@ -890,6 +890,12 @@ src = "Connect to it with ⌘K"
 tgt = "Mit ⌘K verbinden"
 draft = "machine"
 
+[msg.102bebcb0f3d0c6d]
+ctx = "palette: the focused pane's identity"
+src = "Show who and where"
+tgt = "Wer und wo anzeigen"
+draft = "machine"
+
 [msg.104d2036d069f120]
 src = "Secret reference"
 tgt = "Geheimnis-Referenz"
@@ -12419,6 +12425,12 @@ draft = "machine"
 ctx = "run on"
 src = "Command"
 tgt = "Befehl"
+draft = "machine"
+
+[msg.defacb1cab70289f]
+ctx = "toast: the identity is the pane's plates, user, host and connection kind"
+src = "This pane: {identity}"
+tgt = "Dieser Bereich: {identity}"
 draft = "machine"
 
 [msg.df0ec4483adbe55e]

@@ -869,6 +869,12 @@ kind = "plain"
 src = "Connect to it with ⌘K"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.102bebcb0f3d0c6d]
+kind = "plain"
+ctx = "palette: the focused pane's identity"
+src = "Show who and where"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.104d2036d069f120]
 kind = "plain"
 src = "Secret reference"
@@ -12292,6 +12298,12 @@ kind = "plain"
 ctx = "run on"
 src = "Command"
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.defacb1cab70289f]
+kind = "plain"
+ctx = "toast: the identity is the pane's plates, user, host and connection kind"
+src = "This pane: {identity}"
+files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.df0ec4483adbe55e]
 kind = "plain"

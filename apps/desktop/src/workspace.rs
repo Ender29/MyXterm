@@ -4431,6 +4431,52 @@ impl Workspace {
         // APP_REVIEW_R1 #6: when the tabs don't fit at their minimum width, draw the ones that do (always the active
         // tab and Hosts) and a trailing "N open" button that lists them all.
         let size = crate::tab_overflow::tab_size(self.tab_width);
+        // What each pill shows besides its title, and so the least it is drawn in (BUG-146): its badges whole, the
+        // title ellipsized. The Hosts tab has its own fixed width.
+        let parts: Vec<Option<crate::tab_fit::Parts>> = self
+            .tabs
+            .iter()
+            .map(|tab| {
+                let (panes, exited, waiting, admin) = match tab {
+                    Tab::Home => return None,
+                    Tab::Terminal(t) => (
+                        t.panes.len(),
+                        t.panes.iter().all(|p| p.view.read(cx).exited()),
+                        // A sign-in card waits in this tab: badge it; the card never takes focus from the active tab.
+                        t.panes.iter().any(|p| p.view.read(cx).needs_attention(cx)),
+                        // Issue #360: an elevated local shell in any pane; the tag is text, shown at every tab width.
+                        t.panes.iter().any(|p| self.pane_is_admin(p, cx)),
+                    ),
+                    Tab::Cold(t) => (t.saved.panes.len(), false, false, false),
+                    _ => (1, false, false, false),
+                };
+                let env = self.tab_env(tab, cx);
+                let prod = env_style(env.as_deref()).is_some_and(|(col, _)| col == color::PROD);
+                Some(crate::tab_fit::Parts {
+                    panes,
+                    prod: match (prod, size.dot) {
+                        (false, _) => crate::tab_fit::Prod::No,
+                        (true, false) => crate::tab_fit::Prod::Plate,
+                        (true, true) => crate::tab_fit::Prod::Dot,
+                    },
+                    admin,
+                    exited,
+                    cold: matches!(tab, Tab::Cold(_)),
+                    waiting,
+                })
+            })
+            .collect();
+        let mins: Vec<f32> = {
+            let mut m = crate::strip_fit::Shaper { window };
+            parts
+                .iter()
+                .map(|p| {
+                    p.as_ref().map_or(crate::tab_overflow::HOME_W, |p| {
+                        crate::tab_fit::min_width(&mut m, size.min, p)
+                    })
+                })
+                .collect()
+        };
         let order: Vec<usize> = {
             use crate::tab_overflow as ov;
             let side = if self.sidebar_open {
@@ -4450,7 +4496,7 @@ impl Workspace {
                 + ov::NEW_TAB_W
                 + ov::PLUS_MENU_W
                 + self.tab_bar_tail_w(window);
-            ov::plan(n_tabs, home, self.active, avail, fixed, size.min)
+            ov::plan(&mins, home, self.active, avail, fixed)
                 .unwrap_or_else(|| (0..n_tabs).collect())
         };
         let open_tabs = self.tabs.iter().filter(|t| !matches!(t, Tab::Home)).count();
@@ -4465,16 +4511,15 @@ impl Workspace {
             };
             let next = order.get(k + 1).copied();
             let active = i == self.active;
-            let exited =
-                matches!(tab, Tab::Terminal(t) if t.panes.iter().all(|p| p.view.read(cx).exited()));
+            let part = parts.get(i).copied().flatten();
+            let exited = part.is_some_and(|p| p.exited);
             let home = matches!(tab, Tab::Home);
-            // A sign-in card waits in this tab: badge it; the card never takes focus from the active tab.
-            let waiting = matches!(tab, Tab::Terminal(t) if t.panes.iter().any(|p| p.view.read(cx).needs_attention(cx)));
+            let waiting = part.is_some_and(|p| p.waiting);
             let group: gpui::SharedString = format!("tab-{i}").into();
             let env = self.tab_env(tab, cx);
-            let prod = env_style(env.as_deref()).is_some_and(|(col, _)| col == color::PROD);
-            // Issue #360: an elevated local shell in any pane; the tag is text, shown at every tab width.
-            let admin = matches!(tab, Tab::Terminal(t) if t.panes.iter().any(|p| self.pane_is_admin(p, cx)));
+            let prod = part.is_some_and(|p| p.prod != crate::tab_fit::Prod::No);
+            let admin = part.is_some_and(|p| p.admin);
+            let min_w = mins.get(i).copied().unwrap_or(size.min);
             let key = tab.key();
             let custom = self.tab_names.get(&key).cloned();
             let cold = matches!(tab, Tab::Cold(_));
@@ -4652,7 +4697,8 @@ impl Workspace {
                     .child(icon("close", 12.0, color::TEXT_TERTIARY));
                 t = t
                     .w(px(size.max))
-                    .min_w(px(size.min))
+                    // BUG-146: never narrower than the badges and the close button need; the title is what gives way.
+                    .min_w(px(min_w))
                     .flex_shrink(1.0)
                     .when(is_renaming, |d| d.min_w(px(180.0)).flex_none())
                     .pl(px(12.0))
@@ -12382,6 +12428,65 @@ mod admin_ui_tests {
                 ws.pane_receives(t, &t.panes[1], cx),
             )
         })
+    }
+
+    /// REG-205 (BUG-146, QA on Windows 10 at 200 %): in a crowded tab bar a split tab with an ADMIN shell shrinks to
+    /// its badges and never past them: the ADMIN plate is whole inside the pill (the title is what gives way), and
+    /// the pill inside the window. A 200 % interface halves the logical window; a narrower window is that layout.
+    #[test]
+    fn a_split_admin_tab_keeps_its_plate_whole() {
+        in_profile("workspace::admin_ui_tests::admin_tab_badge_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_split_admin_tab_keeps_its_plate_whole"]
+    fn admin_tab_badge_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let ti = ws.update_in(cx, |ws, window, cx| {
+            // Plain tabs before it fill the bar, so every pill is down to its minimum.
+            for _ in 0..8 {
+                let p = local_pane(ws, false, window, cx);
+                ws.tabs.push(Tab::Terminal(TermTab::single(p, cx)));
+            }
+            let a = local_pane(ws, true, window, cx);
+            ws.tabs.push(Tab::Terminal(TermTab::single(a, cx)));
+            let ti = ws.tabs.len() - 1;
+            let b = local_pane(ws, false, window, cx);
+            ws.insert_pane(ti, 1, b, Some(Layout::Columns), cx);
+            ws.activate(ti, window, cx);
+            ti
+        });
+        cx.run_until_parked();
+        let selector = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+        for width in [1024.0, 800.0, 640.0, 512.0] {
+            cx.simulate_resize(gpui::size(px(width), px(700.0)));
+            cx.run_until_parked();
+            cx.simulate_mouse_move(
+                gpui::point(px(width / 2.0), px(400.0)),
+                None,
+                gpui::Modifiers::none(),
+            );
+            let pill = cx
+                .debug_bounds(selector(format!("tab-pill-{ti}")))
+                .expect("the active tab is drawn");
+            let plate = cx
+                .debug_bounds(selector(format!("tab-admin-{ti}")))
+                .expect("the ADMIN plate is drawn");
+            assert!(
+                plate.left() >= pill.left() && plate.right() <= pill.right() - px(18.0),
+                "{width} px: the plate and the close button inside the pill: plate {plate:?} pill {pill:?}"
+            );
+            assert!(pill.right() <= px(width), "{width} px: pill {pill:?}");
+            // Every other drawn tab is inside the window too: the bar planned for the wider pill.
+            for i in 0..ti {
+                if let Some(b) = cx.debug_bounds(selector(format!("tab-pill-{i}"))) {
+                    assert!(
+                        b.right() <= pill.left() || b.left() >= pill.right(),
+                        "{width} px: tab {i} overlaps"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

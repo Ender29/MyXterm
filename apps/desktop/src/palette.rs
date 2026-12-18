@@ -462,6 +462,18 @@ pub fn commands() -> Vec<Cmd> {
             key("⌃⌘↓", ""),
             ResizePaneDown
         ),
+        // B45 review S1: who and where of the focused pane, whole, when its identity strip cuts it.
+        p!(
+            "a-who",
+            PANE,
+            "info",
+            tr!(
+                ctx = "palette: the focused pane's identity",
+                "Show who and where"
+            ),
+            "",
+            ShowPaneIdentity
+        ),
         c!(
             "a-next",
             PANE,
