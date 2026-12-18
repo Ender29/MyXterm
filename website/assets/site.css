@@ -568,6 +568,11 @@ details.preview-files summary { cursor: pointer; min-height: 44px; display: flex
 .hero { padding-top: 52px; padding-bottom: 64px; }
 .hero h1 { max-width: 21ch; }
 .eyebrow, .feature-number { display: block; margin-bottom: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; font-weight: 700; }
+.hero .tagline { margin: 0 0 12px; max-width: 68ch; color: var(--text); font-size: 1.3rem; font-weight: 600; line-height: 1.4; }
+.hero-stars { margin: 0 0 16px; font-size: .9375rem; }
+.hero-stars a { display: inline-block; min-height: 24px; color: var(--text-2); text-decoration: none; }
+.hero-stars a:hover { color: var(--accent); text-decoration: underline; }
+.hero-stars [aria-hidden] { color: var(--accent); }
 .hero .lede { max-width: 68ch; }
 .hero .actions { margin: 24px 0 16px; }
 .hero-status { color: var(--text-2); font-size: .9375rem; margin-bottom: 32px; }

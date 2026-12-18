@@ -1,6 +1,6 @@
 # Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
 # Cross-origin requests: the Releases API call made by assets/releases.js (/download, /download-windows,
-# /download-macos, /download-linux, /releases) to api.github.com, and Google: every page's literal Google Tag Manager
+# /download-macos, /download-linux, /releases, and the home page for the star count) to api.github.com, and Google: every page's literal Google Tag Manager
 # tag (www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G) and the Google Analytics script that assets/analytics.js loads
 # (gtag.js, beacons to *.google-analytics.com / *.analytics.google.com) unless the visitor opted out or sends GPC.
 # The dataLayer setup of Google's inline snippet is in assets/consent-default.js. GTM "Custom HTML" tags and the
