@@ -527,6 +527,7 @@ impl Workspace {
             .track_focus(&focus)
             .h(px(28.0))
             .w(px(crate::list_picker::WIDTH - 40.0))
+            .max_w_full()
             .px(px(10.0))
             .flex()
             .items_center()

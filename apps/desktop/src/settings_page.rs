@@ -36,6 +36,9 @@ fn tab_width_labels() -> [&'static str; crate::app_settings::TabWidth::ALL.len()
     ]
 }
 
+/// The least width of a setting's name and help beside its control (B45); narrower, the control goes under them.
+pub(super) const SETTING_TEXT_MIN: f32 = 240.0;
+
 /// The "Interface size" choices, in [`myxterm_ui_scale::STEPS`] order (checked when compiling).
 const UI_SCALE_LABELS: [&str; myxterm_ui_scale::STEPS.len()] =
     ["100%", "110%", "125%", "150%", "175%", "200%"];
@@ -1674,6 +1677,7 @@ impl Workspace {
                 };
                 div()
                     .w(px(300.0))
+                    .max_w_full()
                     .flex()
                     .flex_col()
                     .gap_1()
@@ -1781,6 +1785,7 @@ impl Workspace {
                 .into_any_element(),
             "data_location" => div()
                 .w(px(300.0))
+                .max_w_full()
                 .flex()
                 .flex_col()
                 .gap_1()
@@ -1818,6 +1823,7 @@ impl Workspace {
                 .into_any_element(),
             "saved_passwords" => div()
                 .w(px(300.0))
+                .max_w_full()
                 .text_size(px(size::UI_SECONDARY))
                 .when(myxterm_paths::is_portable(), |d| {
                     d.text_color(c(color::WARN))
@@ -1891,17 +1897,25 @@ impl Workspace {
             Needs::Reconnect => Some(tr!("applies to new sessions")),
             Needs::Restart => Some(tr!("needs a restart")),
         };
+        // B45: the text and the control share a line while the text keeps [`SETTING_TEXT_MIN`]; narrower (a long
+        // control such as Interface size or Language, at 125 % and up, or a small window) the control goes under the
+        // text instead of squeezing it to one character a line, and its segments wrap within the row.
         div()
+            .debug_selector(move || format!("setting-row-{id}"))
             .min_h(px(56.0))
             .px_4()
             .py_3()
             .flex()
+            .flex_wrap()
             .items_center()
-            .gap_4()
+            .gap_x_4()
+            .gap_y_2()
             .when(!last, |d| d.border_b_1().border_color(c(color::SEPARATOR)))
             .child(
                 div()
-                    .flex_1()
+                    .debug_selector(move || format!("setting-text-{id}"))
+                    .flex_grow(1.0)
+                    .flex_basis(px(SETTING_TEXT_MIN))
                     .min_w_0()
                     .flex()
                     .flex_col()
@@ -1909,8 +1923,9 @@ impl Workspace {
                     .child(
                         div()
                             .flex()
+                            .flex_wrap()
                             .items_center()
-                            .gap_2()
+                            .gap_x_2()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(c(color::TEXT))
                             .child(gpui::SharedString::from(def.label.t()))
@@ -1969,12 +1984,20 @@ impl Workspace {
                     ),
                 )
             })
-            .child(div().flex_none().child(control))
+            .child(
+                div()
+                    .debug_selector(move || format!("setting-control-{id}"))
+                    .flex_none()
+                    .max_w_full()
+                    .child(control),
+            )
     }
 
     fn theme_segments(&self, enabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        // Wraps in a narrow row, like every segmented choice (B45: High contrast ran past the card at 200 %).
         let mut track = div()
             .flex()
+            .flex_wrap()
             .p(px(2.0))
             .gap(px(2.0))
             .rounded(px(size::R_LG))
@@ -1999,6 +2022,7 @@ impl Workspace {
             let on = self.theme_choice == choice;
             track = track.child(
                 focusable(div().id(sid))
+                    .debug_selector(move || format!("segment-{sid}"))
                     .h(px(26.0))
                     .px(px(10.0))
                     .flex()
@@ -2085,6 +2109,7 @@ impl Workspace {
         if !enabled {
             return div()
                 .w(px(300.0))
+                .max_w_full()
                 .font_family(theme::MONO_FONT)
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(if saved.is_empty() {
@@ -2118,6 +2143,7 @@ impl Workspace {
         });
         div()
             .w(px(300.0))
+            .max_w_full()
             .flex()
             .flex_col()
             .gap_1()
@@ -2276,7 +2302,16 @@ impl Workspace {
             let on = i == selected;
             track = track.child(
                 focusable(div().id((group, i)))
+                    .debug_selector(move || format!("segment-{group}-{i}"))
                     .h(px(26.0))
+                    // A label longer than the row (a language name with its draft note at 200 %) is cut with an
+                    // ellipsis instead of running past the card (B45); the whole label is on hover.
+                    .max_w_full()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .tooltip(crate::files_panel::tip(label.to_string(), &[]))
                     .px(px(10.0))
                     .flex()
                     .items_center()

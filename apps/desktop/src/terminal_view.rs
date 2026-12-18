@@ -3744,14 +3744,13 @@ impl TerminalView {
         let spec = strip_spec(&self.identity, self.environment.as_deref());
         let admin = self.admin();
         // The account an ADMIN shell runs as (different from the desktop user under over-the-shoulder elevation),
-        // read from the shell's own token, never from the environment (review M2). Unread: not shown.
-        let text = match self.session.shell_account().filter(|_| admin) {
-            Some(user) => format!(
-                "{text}  ·  {}",
-                myxterm_l10n::tr!(ctx = "identity strip", "as {user}", user = user)
-            ),
-            None => text,
-        };
+        // read from the shell's own token, never from the environment (review M2). Unread: not shown. Drawn after
+        // the shell and cut after it (B45).
+        let account = self
+            .session
+            .shell_account()
+            .filter(|_| admin)
+            .map(admin_account);
         let state = if self.exited {
             Some((
                 if self.identity.is_stream() {
@@ -3796,6 +3795,7 @@ impl TerminalView {
                 local: kind == "LOCAL",
                 admin,
                 text: &text,
+                account: account.as_deref(),
                 kind: (kind != "LOCAL" && kind != "TELNET").then_some(kind),
                 telnet: kind == "TELNET",
                 legacy: legacy.as_ref().map(|l| l.0),
@@ -3821,6 +3821,9 @@ impl TerminalView {
                 ..crate::strip_fit::fit(f32::MAX, &widths)
             },
         };
+        // Who and where whole, on hover once it is cut (made only then).
+        let whole = (fit.text != crate::strip_fit::TextForm::Whole)
+            .then(|| format!("{text}{}", account.as_deref().unwrap_or_default()));
         // A serial port can only be open once: no split buttons on a serial pane.
         let can_split = !matches!(self.identity, Identity::Serial { .. });
         div()
@@ -3871,19 +3874,37 @@ impl TerminalView {
                                 .child(crate::workspace::admin_plate()),
                         )
                     })
+                    // Who and where: whole while anything else can give way; then (B45) cut with an ellipsis in
+                    // what the plates, the kind and the note's key leave, so no plate is pushed out of the pane. The
+                    // shell or host goes first, the account of an ADMIN shell after it; the whole text on hover.
                     .child(
-                        div()
-                            .debug_selector(|| "strip-text".into())
-                            .flex_none()
-                            .whitespace_nowrap()
-                            .font_family(theme::MONO_FONT)
-                            .text_color(c(if focused {
-                                color::TEXT
-                            } else {
-                                color::TEXT_TERTIARY
-                            }))
-                            .child(text),
+                        strip_text(
+                            "strip-text",
+                            text,
+                            match fit.text {
+                                crate::strip_fit::TextForm::Whole => None,
+                                _ => Some(STRIP_HOST_SHRINK),
+                            },
+                            focused,
+                        )
+                        .when_some(whole.clone(), |d, whole| {
+                            d.tooltip(crate::files_panel::tip(whole, &[]))
+                        }),
                     )
+                    .when_some(account, |d, account| {
+                        d.child(
+                            strip_text(
+                                "strip-account",
+                                account,
+                                (fit.text == crate::strip_fit::TextForm::CutAll).then_some(1.0),
+                                focused,
+                            )
+                            .ml(px(-8.0))
+                            .when_some(whole, |d, whole| {
+                                d.tooltip(crate::files_panel::tip(whole, &[]))
+                            }),
+                        )
+                    })
                     // The first part of the strip to give way (cut with an ellipsis; the whole of it on hover),
                     // long before a note's text does. The strip's gap is between parts, so the detail starts right
                     // after the text.
@@ -3914,6 +3935,8 @@ impl TerminalView {
                     .when(kind != "LOCAL" && kind != "TELNET", |d| {
                         d.child(
                             div()
+                                .debug_selector(|| "strip-kind".into())
+                                .flex_none()
                                 .text_size(px(12.0))
                                 .text_color(c(color::TEXT_TERTIARY))
                                 .child(kind),
@@ -3997,6 +4020,10 @@ impl TerminalView {
                     })
                     .child(div().flex_1())
                     .when_some(note, |d, n| {
+                        // The plates and the least of the host left the key no room (B45): who and where first.
+                        if fit.note == crate::strip_fit::NoteForm::Hidden {
+                            return d;
+                        }
                         // BUG-081/084/087: the strip's engine detail gives way first. When the note still doesn't fit
                         // on the strip's one line it wraps at word breaks onto a second line, inside the strip's own
                         // height, so the strip (and the terminal under it) never changes size; its kept end ("use
@@ -4011,6 +4038,8 @@ impl TerminalView {
                             .id("strip-note")
                             .debug_selector(|| "strip-note".into())
                             .min_w_0()
+                            // The key alone is never cut: once the host text is cut, it is what shrinks (B45).
+                            .when(fit.note == crate::strip_fit::NoteForm::Key, |d| d.flex_shrink_0())
                             .max_h(px(size::IDENTITY_STRIP))
                             .overflow_hidden()
                             .text_size(px(NOTE_TEXT))
@@ -5748,6 +5777,46 @@ const NOTE_LINE: f32 = size::IDENTITY_STRIP / NOTE_LINES as f32;
 /// How much faster than a note's text the strip's engine detail shrinks (flex-shrink weight): it is gone before the
 /// note loses a character (BUG-084).
 const STRIP_DETAIL_SHRINK: f32 = 1000.0;
+/// Once the host text is cut (B45): the shell or host shrinks well before an ADMIN shell's account (weight 1) and
+/// after the engine detail.
+const STRIP_HOST_SHRINK: f32 = 30.0;
+
+/// The host text, or the account an ADMIN shell runs as, on the identity strip: whole (`shrink` = `None`), or cut with
+/// an ellipsis, giving way in proportion to `shrink` (B45).
+fn strip_text(
+    id: &'static str,
+    text: String,
+    shrink: Option<f32>,
+    focused: bool,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .debug_selector(move || id.into())
+        .whitespace_nowrap()
+        .font_family(theme::MONO_FONT)
+        .text_color(c(if focused {
+            color::TEXT
+        } else {
+            color::TEXT_TERTIARY
+        }))
+        .map(|d| match shrink {
+            None => d.flex_none(),
+            Some(s) => {
+                let mut d = d.min_w_0().overflow_hidden().text_ellipsis();
+                d.style().flex_shrink = Some(s);
+                d
+            }
+        })
+        .child(text)
+}
+
+/// "as {user}" after an ADMIN shell's text on its strip, with the separator.
+pub(crate) fn admin_account(user: &str) -> String {
+    format!(
+        "  ·  {}",
+        myxterm_l10n::tr!(ctx = "identity strip", "as {user}", user = user)
+    )
+}
 
 /// The strip's legacy-algorithm plate and its tooltip (#346 M5.6): shown whenever the session allows legacy
 /// algorithms, or the built-in engine reports one in use. "LEGACY IN USE" when the built-in engine negotiated one,
@@ -7246,6 +7315,62 @@ mod strip_ui_tests {
                 "{button:?}"
             );
             check_strip(cx, &format!("{button:?}"), cfg!(target_os = "macos"));
+        }
+    }
+
+    /// B45 (QA, Windows 10 at 1024 × 768 and 150 % interface size): a host too long for a narrow pane is cut with an
+    /// ellipsis, last of all, and never pushes anything after it (the connection kind, the PROD note's key) out of the
+    /// strip; a host that fits is drawn whole.
+    #[gpui::test]
+    fn a_long_host_is_cut_and_nothing_after_it_leaves_the_strip(cx: &mut TestAppContext) {
+        let long = "administrator@fw-edge-01.dc2.long-site-name.example.net";
+        // 1024 px at 150 %: about 683 px of logical window (the Files dock open leaves the pane under 200 px).
+        for (width, who, cut) in [
+            (683.0, long, true),
+            (1024.0, long, true),
+            (1024.0, "ops@127.0.0.1", false),
+            (2400.0, long, false),
+        ] {
+            let (term, cx) = prod_ssh_pane(cx, who, width);
+            term.update(cx, |t, cx| {
+                t.break_note = Some(prod_paste_note(false));
+                cx.notify();
+            });
+            for _ in 0..2 {
+                cx.run_until_parked();
+                cx.simulate_mouse_move(point(px(400.0), px(301.0)), None, Modifiers::none());
+            }
+            let what = format!("{width} px, {who}");
+            let strip = cx.debug_bounds("strip-row").expect("strip");
+            let text = cx.debug_bounds("strip-text").expect("who and where");
+            let kind = cx.debug_bounds("strip-kind").expect("the connection kind");
+            assert!(inside(text, strip), "{what}: text {text:?} strip {strip:?}");
+            assert!(inside(kind, strip), "{what}: kind {kind:?} strip {strip:?}");
+            assert!(kind.left() >= text.right(), "{what}: nothing overlaps");
+            let natural = cx.update(|window, _| {
+                let run = gpui::TextRun {
+                    len: who.len(),
+                    font: gpui::font(theme::MONO_FONT),
+                    color: gpui::Hsla::default(),
+                    background_color: None,
+                    underline: None,
+                    strikethrough: None,
+                };
+                window
+                    .text_system()
+                    .shape_line(who.to_string().into(), px(size::UI_SECONDARY), &[run], None)
+                    .width
+            });
+            assert_eq!(
+                text.size.width < natural.floor(),
+                cut,
+                "{what}: drawn {:?} of {natural:?}",
+                text.size.width
+            );
+            if let Some(key) = cx.debug_bounds("strip-note-key") {
+                assert!(inside(key, strip), "{what}: key {key:?} strip {strip:?}");
+                assert!(key.left() >= kind.right(), "{what}: the key after the kind");
+            }
         }
     }
 

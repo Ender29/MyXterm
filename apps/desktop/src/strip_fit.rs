@@ -7,8 +7,8 @@
 //!
 //! **The order things give way**, narrowest last:
 //!
-//! 1. Never: the environment plate (PROD, STG, a label), LOCAL / ADMIN / TELNET / LEGACY / LAN, the connection kind
-//!    and the host text (who and where). A pane too narrow for these clips its right end, never them.
+//! 1. Never: the environment plate (PROD, STG, a label), LOCAL / ADMIN / TELNET / LEGACY / LAN and the connection
+//!    kind. A pane too narrow for even these clips its right end, never them.
 //! 2. The engine detail ("built-in SSH (verified)") shrinks with an ellipsis before anything else (BUG-081).
 //! 3. The pane buttons (split, close) go.
 //! 4. The note (PROD paste or Ctrl+C/V note) takes its short form: the reason on one line, the key on the next.
@@ -16,9 +16,14 @@
 //! 6. The LOG plate (and a failed log's buttons) goes.
 //! 7. The EXITED / DISCONNECTED plate goes.
 //! 8. The note keeps only its key ("use Ctrl+Shift+V"); the whole note stays on hover.
+//! 9. The host text (who and where) is cut with an ellipsis, so no plate after it is pushed out of the pane (B45: an
+//!    ADMIN strip at 150 % interface size). The shell or host goes before the account an ADMIN shell runs as; the
+//!    whole text is on hover.
+//! 10. The note's key goes when the plates and the least of the host text ([`MIN_HOST`]) leave it no room (a strip
+//!     with PROD, LEGACY and LAN in a 700 px pane at 200 %): who and where outranks a hint.
 //!
-//! A note's text is never cut with an ellipsis: it shows whole in one of its forms. A longer translation can push out a
-//! convenience item; it can never push out or cut the plate, the host or the note.
+//! A note's text is never cut with an ellipsis: it shows whole in one of its forms, or not at all. A longer
+//! translation can push out a convenience item; it can never push out or cut a plate.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -123,6 +128,10 @@ const BUTTON_GAP: f32 = 4.0;
 /// The split and close buttons with their gaps (three 20 px buttons).
 pub(crate) const PANE_BUTTONS: f32 = 3.0 * 20.0 + 2.0 * 2.0 + GAP;
 
+/// The least of the host text kept when it is cut (about three characters and the ellipsis): below that, the account
+/// of an ADMIN shell gives way too.
+pub(crate) const MIN_HOST: f32 = 28.0;
+
 /// A note's text size, and what wrapping at a word break can leave unused on the first of its two lines.
 pub(crate) const NOTE_TEXT: f32 = 11.0;
 pub(crate) const NOTE_WRAP_SLACK: f32 = 48.0;
@@ -191,6 +200,8 @@ pub(crate) struct Parts<'a> {
     pub admin: bool,
     /// Who and where, in the terminal font.
     pub text: &'a str,
+    /// The account an ADMIN shell runs as ("  ·  as PC\user"), drawn right after the text and cut after it.
+    pub account: Option<&'a str>,
     /// The connection kind as plain text ("SSH", "MOSH", "SERIAL").
     pub kind: Option<&'a str>,
     /// TELNET: the plate, a dot and its warning word.
@@ -217,10 +228,15 @@ pub(crate) struct NoteText<'a> {
 }
 
 /// The widths of a strip's parts. `base` is what never goes: padding, plates, host, kind, the spacer and the focus
-/// slot, with their gaps. Each optional width includes its gap.
+/// slot, with their gaps; the host text in it (`text`, the account included) is cut last. Each optional width
+/// includes its gap.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Widths {
     pub base: f32,
+    /// The host text whole, the account included (part of `base`).
+    pub text: f32,
+    /// The account of an ADMIN shell (part of `text`); 0 without one.
+    pub account: f32,
     pub state: f32,
     pub log: f32,
     pub serial: f32,
@@ -254,8 +270,11 @@ fn button(m: &mut impl Measure, label: &str) -> f32 {
 /// Measures every part of a strip.
 pub(crate) fn measure(m: &mut impl Measure, p: &Parts<'_>) -> Widths {
     // Padding, the focus slot, the spacer before the note (no width, one gap) and the host text.
-    let mut base =
-        PADDING + FOCUS_SLOT + GAP + m.width(p.text, Face::Mono, size::UI_SECONDARY) + GAP;
+    let account = p
+        .account
+        .map_or(0.0, |a| m.width(a, Face::Mono, size::UI_SECONDARY));
+    let text = m.width(p.text, Face::Mono, size::UI_SECONDARY) + account;
+    let mut base = PADDING + FOCUS_SLOT + GAP + text + GAP;
     let mut item = |w: f32| base += w + GAP;
     if let Some(env) = p.env {
         item(plate(m, env, Face::Semibold, true));
@@ -326,6 +345,8 @@ pub(crate) fn measure(m: &mut impl Measure, p: &Parts<'_>) -> Widths {
     });
     Widths {
         base,
+        text,
+        account,
         state,
         log,
         serial,
@@ -345,6 +366,19 @@ pub(crate) enum NoteForm {
     Short,
     /// The key alone.
     Key,
+    /// Not drawn: the plates and the least of the host text leave no room for the key.
+    Hidden,
+}
+
+/// How the host text is drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TextForm {
+    /// Whole, never shrunk.
+    Whole,
+    /// The shell or host cut with an ellipsis; the account (if any) whole.
+    Cut,
+    /// The account cut too (the shell or host first).
+    CutAll,
 }
 
 /// What a strip shows at a width.
@@ -356,6 +390,7 @@ pub(crate) struct Fit {
     pub log: bool,
     pub state: bool,
     pub note: NoteForm,
+    pub text: TextForm,
 }
 
 impl Fit {
@@ -366,11 +401,13 @@ impl Fit {
         log: true,
         state: true,
         note: NoteForm::Long,
+        text: TextForm::Whole,
     };
 
+    /// What the chosen parts take; a cut host text counts nothing (it takes what is left, [`Fit::text_room`]).
     fn used(&self, w: &Widths) -> f32 {
         let on = |b: bool, x: f32| if b { x } else { 0.0 };
-        w.base
+        w.base - on(self.text != TextForm::Whole, w.text)
             + on(self.buttons, PANE_BUTTONS)
             + on(self.saved, w.saved)
             + on(self.serial, w.serial)
@@ -390,7 +427,22 @@ impl Fit {
             NoteForm::Long => n.long <= room || n.long + NOTE_WRAP_SLACK <= 2.0 * room,
             NoteForm::Short => n.short.is_some_and(|s| s.max(n.key) <= room),
             NoteForm::Key => n.key <= room,
+            NoteForm::Hidden => used <= width,
         }
+    }
+
+    /// The width the host text is drawn in at `width`: whole, or what the plates, the kind and the note leave it.
+    pub(crate) fn text_room(&self, width: f32, w: &Widths) -> f32 {
+        if self.text == TextForm::Whole {
+            return w.text;
+        }
+        let note = w.note.map_or(0.0, |n| match self.note {
+            NoteForm::Long => GAP + n.long,
+            NoteForm::Short => GAP + n.short.unwrap_or(n.long).max(n.key),
+            NoteForm::Key => GAP + n.key,
+            NoteForm::Hidden => 0.0,
+        });
+        (width - self.used(w) - note).clamp(0.0, w.text)
     }
 }
 
@@ -415,18 +467,28 @@ fn steps(w: &Widths) -> impl Iterator<Item = Fit> + '_ {
     if key {
         step(&mut f, |f| f.note = NoteForm::Key);
     }
+    step(&mut f, |f| f.text = TextForm::Cut);
     out.into_iter()
 }
 
-/// What the strip shows at `width`: the first step of the order that fits, else the last (plates, host and the
-/// note's key, clipped at the right end).
+/// What the strip shows at `width`: the first step of the order that fits, else the last (the plates, the kind and
+/// the note's key whole, the host text cut with an ellipsis in what they leave; a pane narrower than the plates
+/// clips its right end).
 pub(crate) fn fit(width: f32, w: &Widths) -> Fit {
     let mut last = Fit::ALL;
     for f in steps(w) {
-        if f.fits(width, w) {
+        if f.text == TextForm::Whole && f.fits(width, w) {
             return f;
         }
         last = f;
+    }
+    // The host text is cut. The note's key goes rather than leave the host less than its least.
+    if w.note.is_some() && last.text_room(width, w) < MIN_HOST.min(w.text) {
+        last.note = NoteForm::Hidden;
+    }
+    // The account stays whole while the shell or host keeps its least beside it.
+    if w.account > 0.0 && last.text_room(width, w) < w.account + MIN_HOST {
+        last.text = TextForm::CutAll;
     }
     last
 }
@@ -466,7 +528,7 @@ pub(crate) mod tests {
     };
 
     #[test]
-    fn the_order_gives_way_from_the_buttons_to_the_note_key() {
+    fn the_order_gives_way_from_the_buttons_to_the_note_key_and_the_host() {
         let w = measure(
             &mut Fixed,
             &Parts {
@@ -483,21 +545,74 @@ pub(crate) mod tests {
                 seen.push(f);
             }
         }
-        let forms: Vec<(bool, NoteForm, bool, bool)> = seen
+        let forms: Vec<(bool, NoteForm, bool, bool, TextForm)> = seen
             .iter()
-            .map(|f| (f.buttons, f.note, f.saved, f.log))
+            .map(|f| (f.buttons, f.note, f.saved, f.log, f.text))
             .collect();
         assert_eq!(
             forms,
             [
-                (true, NoteForm::Long, true, true),
-                (false, NoteForm::Long, true, true),
-                (false, NoteForm::Short, true, true),
-                (false, NoteForm::Short, false, true),
-                (false, NoteForm::Short, false, false),
-                (false, NoteForm::Key, false, false),
+                (true, NoteForm::Long, true, true, TextForm::Whole),
+                (false, NoteForm::Long, true, true, TextForm::Whole),
+                (false, NoteForm::Short, true, true, TextForm::Whole),
+                (false, NoteForm::Short, false, true, TextForm::Whole),
+                (false, NoteForm::Short, false, false, TextForm::Whole),
+                (false, NoteForm::Key, false, false, TextForm::Whole),
+                (false, NoteForm::Key, false, false, TextForm::Cut),
+                (false, NoteForm::Hidden, false, false, TextForm::Cut),
             ]
         );
+    }
+
+    /// B45: the host text is the last to give way, cut with an ellipsis in what the plates, the kind and the note's
+    /// key leave it, so a plate after it is never pushed out; an ADMIN shell's account goes after the shell or host.
+    #[test]
+    fn the_host_text_is_cut_last_and_the_account_after_the_shell() {
+        let p = Parts {
+            local: true,
+            admin: true,
+            text: "powershell on this PC",
+            account: Some("  \u{b7}  as WIN10-1809\\Administrator"),
+            ..Parts::default()
+        };
+        let w = measure(&mut Fixed, &p);
+        assert!(w.account > 0.0 && w.text > w.account);
+        let whole = (100..2000)
+            .map(|x| x as f32)
+            .find(|x| fit(*x, &w).text == TextForm::Whole)
+            .expect("whole somewhere");
+        // Just narrower: everything else has gone already, and the text takes all that is left.
+        let f = fit(whole - 1.0, &w);
+        assert_eq!(f.text, TextForm::Cut);
+        assert!(!f.buttons);
+        let room = f.text_room(whole - 1.0, &w);
+        assert!(room < w.text && room >= w.text - 1.5, "{room}");
+        // Narrower still: the account is cut too once the shell keeps less than its least beside it.
+        let plates = w.base - w.text;
+        assert_eq!(
+            fit(plates + w.account + MIN_HOST + 1.0, &w).text,
+            TextForm::Cut
+        );
+        assert_eq!(
+            fit(plates + w.account + MIN_HOST - 1.0, &w).text,
+            TextForm::CutAll
+        );
+        // A plate after the text (LEGACY, LAN, a telnet warning) is counted in what never goes: the text makes room.
+        let legacy = measure(
+            &mut Fixed,
+            &Parts {
+                env: Some("PROD"),
+                text: "admin@fw-edge-01.dc2.example.net",
+                kind: Some("SSH"),
+                legacy: Some("LEGACY IN USE"),
+                lan: Some("LAN :8080"),
+                ..Parts::default()
+            },
+        );
+        let x = legacy.base - legacy.text + 40.0;
+        let f = fit(x, &legacy);
+        assert_eq!(f.text, TextForm::Cut);
+        assert!((f.text_room(x, &legacy) - 40.0).abs() < 0.01);
     }
 
     #[test]
@@ -545,8 +660,156 @@ pub(crate) mod tests {
         let w = measure(m, p);
         (100..4000)
             .map(|w| w as f32)
-            .find(|x| fit(*x, &w).note != NoteForm::Key)
+            .find(|x| !matches!(fit(*x, &w).note, NoteForm::Key | NoteForm::Hidden))
             .expect("fits somewhere")
+    }
+
+    /// B45 (QA, Windows 10 at 1024 × 768): the pane a 1024 px window leaves the terminal, in OS px.
+    #[cfg(target_os = "macos")]
+    const NARROW_PANE: f32 = 700.0;
+
+    /// B45: every strip kind (an ADMIN shell with its account; PROD SSH with LEGACY, LAN and the paste note; PROD
+    /// Telnet with its saved-password button; a PROD serial console with BREAK, a failed log and the Ctrl+C/V note), in
+    /// every shipped language and the pseudo-locale, in a [`NARROW_PANE`] at 100 %, 125 %, 150 % and 200 % interface
+    /// size, shaped by the platform's real text system: every plate and the kind stay whole, the host text keeps at least
+    /// [`MIN_HOST`] and the note, in the form chosen, fits beside them (its key at least, up to 125 %). An ADMIN shell's account stays whole too up to 125 % in
+    /// every language and up to 150 % in English (longer translations of "as" cut it there; it is whole on hover).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn every_plate_stays_whole_in_a_narrow_pane_at_every_interface_size() {
+        let ts: std::sync::Arc<dyn gpui::PlatformTextSystem> =
+            std::sync::Arc::new(gpui_apple::AppleTextSystem::new());
+        ts.add_fonts(crate::assets::fonts())
+            .expect("the app's fonts");
+        let mut langs: Vec<myxterm_l10n::Lang> = myxterm_l10n::Lang::SHIPPED.to_vec();
+        langs.push(myxterm_l10n::Lang::Pseudo);
+        let mut least = (f32::MAX, String::new());
+        let mut hidden = Vec::new();
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            let width = NARROW_PANE / scale;
+            let mut m = Real {
+                ts: ts.clone(),
+                ids: HashMap::new(),
+                scale,
+            };
+            for lang in &langs {
+                // As the strip of an elevated PowerShell on Windows shows it (the strip's words are drawn in the
+                // pane's language; the account is the longest a Windows 10 QA box showed).
+                let (paste, ctrl, local_text, account) = myxterm_l10n::with_lang(*lang, || {
+                    myxterm_l10n::modal(|| {
+                        (
+                            crate::terminal_view::prod_paste_note(false),
+                            crate::terminal_view::prod_ctrl_note(true),
+                            format!(
+                                "powershell on {}",
+                                myxterm_l10n::tr!(ctx = "this machine", "this PC")
+                            ),
+                            crate::terminal_view::admin_account("WIN10-1809\\Administrator"),
+                        )
+                    })
+                    .text
+                });
+                let (paste_long, ctrl_long) = (paste.display(), ctrl.display());
+                let paste_note = Some(NoteText {
+                    long: &paste_long,
+                    short: paste.short.as_deref(),
+                    key: paste.parts().1,
+                });
+                let ctrl_note = Some(NoteText {
+                    long: &ctrl_long,
+                    short: ctrl.short.as_deref(),
+                    key: ctrl.parts().1,
+                });
+                for (kind, p) in [
+                    (
+                        "admin",
+                        Parts {
+                            local: true,
+                            admin: true,
+                            text: &local_text,
+                            account: Some(&account),
+                            ..Parts::default()
+                        },
+                    ),
+                    (
+                        "ssh",
+                        Parts {
+                            env: Some("PROD"),
+                            text: "admin@fw-edge-01.dc2.example.net  \u{b7}  via bastion-01.dc2",
+                            kind: Some("SSH"),
+                            legacy: Some("LEGACY IN USE"),
+                            lan: Some("LAN :8080"),
+                            note: paste_note,
+                            ..Parts::default()
+                        },
+                    ),
+                    (
+                        "telnet",
+                        Parts {
+                            env: Some("PROD"),
+                            text: "core-sw-01.dc2.example.net:2323",
+                            telnet: true,
+                            saved: Some(("console", "Ctrl+Shift+F8")),
+                            note: paste_note,
+                            ..Parts::default()
+                        },
+                    ),
+                    (
+                        "serial",
+                        Parts {
+                            env: Some("PROD"),
+                            text: "/dev/ttyUSB0  9600 8N1",
+                            kind: Some("SERIAL"),
+                            serial: Some("Ctrl+Shift+F9"),
+                            saved: Some(("console", "Ctrl+Shift+F8")),
+                            log: Some((true, true)),
+                            state: None,
+                            note: ctrl_note,
+                            ..Parts::default()
+                        },
+                    ),
+                ] {
+                    let w = measure(&mut m, &p);
+                    let f = fit(width, &w);
+                    let room = f.text_room(width, &w);
+                    let what = format!("{lang:?} {kind} {scale}x in {width} px: {f:?}");
+                    // Every plate and the kind are whole: what never goes fits beside the least of the host, and the
+                    // note (in the form chosen) beside them, so nothing is clipped at the right end.
+                    assert!(w.base - w.text + MIN_HOST <= width, "{what}: the plates");
+                    assert!(
+                        room >= MIN_HOST.min(w.text),
+                        "{what}: the host keeps {room} px"
+                    );
+                    assert!(
+                        w.note.is_none()
+                            || matches!(f.note, NoteForm::Key | NoteForm::Hidden)
+                            || f.text == TextForm::Whole,
+                        "{what}: the host is cut only after the note is down to its key"
+                    );
+                    // Up to 125 % the note keeps at least its key on every strip (at 150 % and 200 % a strip loaded
+                    // with PROD, LEGACY and LAN can leave it no room: the host comes first).
+                    if scale <= 1.25 {
+                        assert_ne!(f.note, NoteForm::Hidden, "{what}: the note's key");
+                    }
+                    if f.note == NoteForm::Hidden {
+                        hidden.push(what.clone());
+                    }
+                    if kind == "admin"
+                        && (scale <= 1.25 || *lang == myxterm_l10n::Lang::En && scale <= 1.5)
+                    {
+                        assert_ne!(f.text, TextForm::CutAll, "{what}: the account stays whole");
+                    }
+                    if room < least.0 {
+                        least = (room, what);
+                    }
+                }
+            }
+        }
+        eprintln!("least host room: {} px for {}", least.0, least.1);
+        eprintln!(
+            "the note's key gives way in {} strips: {hidden:#?}",
+            hidden.len()
+        );
     }
 
     /// The pane width in which every language's PROD note must show whole (long, or short over its key), for each
@@ -557,8 +820,8 @@ pub(crate) mod tests {
 
     /// Review M6.4 (macOS: the platform text system there is CoreText, made here without the Mac platform, which
     /// needs the main thread; the Windows and Linux shapers are not measured by this test): every shipped language and the pseudo-locale, every strip kind that shows a PROD note (SSH,
-    /// Telnet, serial with its buttons), the paste and Ctrl+C/V notes on both platforms' keys, at 100 % and 200 %
-    /// interface size, shaped by the platform's real text system: the note fits whole in [`NOTE_PANE`]. A draft
+    /// Telnet, serial with its buttons), the paste and Ctrl+C/V notes on both platforms' keys, at 100 %, 125 %, 150 %
+    /// and 200 % interface size, shaped by the platform's real text system: the note fits whole in [`NOTE_PANE`]. A draft
     /// translation is measured too (it shows once reviewed). Below that width the note keeps its key, whole; the
     /// plate and host never give way at any width (they are not in the fit at all).
     #[cfg(target_os = "macos")]
@@ -571,7 +834,7 @@ pub(crate) mod tests {
         let mut langs: Vec<myxterm_l10n::Lang> = myxterm_l10n::Lang::SHIPPED.to_vec();
         langs.push(myxterm_l10n::Lang::Pseudo);
         let mut worst = (0.0_f32, String::new());
-        for scale in [1.0, 2.0] {
+        for scale in [1.0, 1.25, 1.5, 2.0] {
             let mut m = Real {
                 ts: ts.clone(),
                 ids: HashMap::new(),
@@ -635,10 +898,13 @@ pub(crate) mod tests {
                         let w = needs(&mut m, &p);
                         let what = format!("{lang:?} {kind} {scale}x {:?}", n.text);
                         assert!(w <= NOTE_PANE, "{what}: needs {w} px");
-                        // The key alone, at the splits' minimum pane width: never cut by the fit's own choice.
-                        assert_eq!(
-                            fit(160.0, &measure(&mut m, &p)).note,
-                            NoteForm::Key,
+                        // At the splits' minimum pane width: the key alone, or nothing once the host is down to its
+                        // least; never cut by the fit's own choice.
+                        assert!(
+                            matches!(
+                                fit(160.0, &measure(&mut m, &p)).note,
+                                NoteForm::Key | NoteForm::Hidden
+                            ),
                             "{what}"
                         );
                         if w > worst.0 {
@@ -665,8 +931,8 @@ pub(crate) mod tests {
             match f.note {
                 NoteForm::Long => assert!(n.long + NOTE_WRAP_SLACK <= 2.0 * room || n.long <= room),
                 NoteForm::Short => assert!(n.short.expect("short").max(n.key) <= room),
-                // The last step: the key alone, fitting or not.
-                NoteForm::Key => {}
+                // The last steps: the key alone, or nothing once the host is down to its least.
+                NoteForm::Key | NoteForm::Hidden => {}
             }
         }
     }

@@ -5287,3 +5287,31 @@ title = "Remote-display tile edges are whole device pixels and the picture keeps
 expected = "For fractional scales the spans of adjacent tiles meet exactly; the sum of spans equals the picture size within a device pixel."
 status = "passing"
 test = "myxterm-desktop: remote_view::tiles::the_whole_picture_keeps_its_size_within_a_device_pixel (runtime look on Windows/Linux: not verified)"
+
+[[bug]]
+id = "BUG-145"
+title = "At 125 % and 150 % interface size a settings row's help read one character a line, and a long host pushed identity-strip plates out of the pane"
+source = "QA batch B45 (Windows 10 1809, portable build, 1024 x 768)"
+report_date = "2026-12-18"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+regression = "REG-204"
+# Root cause 1: a setting row put its name and help (flex: 1, basis 0) beside a control that never shrank (flex: none,
+# its own max-content width). When the control was wider than the row less a little, the help got 0 px and wrapped
+# per character, and the control ran past the card (the Language row did so even at 100 % at 1024 px). Fix: the row
+# wraps; the text keeps at least 240 px beside the control, else the control goes under it, at most the row's width,
+# and its segments wrap (the theme picker didn't wrap at all) and cut a label longer than the row with an ellipsis.
+# Root cause 2: the identity strip never shrank the host text (flex: none), so in a narrow pane at 150 % the text and
+# what follows it (the connection kind, LEGACY, LAN, the note) were clipped at the right edge. Fix: once nothing
+# else can give way, the host text is cut with an ellipsis (the shell or host before an ADMIN shell's account, the
+# whole text on hover); the note's key goes when the plates and the least of the host leave it no room. Windows
+# rendering: not verified (checked on macOS at 125/150/200 %).
+
+[[regression]]
+id = "REG-204"
+title = "Setting rows keep their text readable and their controls inside the card; strip plates stay whole in a narrow pane at 125-200 %"
+expected = "Every setting row at 1024, 819, 683 and 512 px window: text >= 240 px (or the row), control and every segment inside the row. Every strip kind, every language, a 700 px pane at 100-200 %: plates and kind whole, host >= its least, the note in its chosen form beside them."
+status = "passing"
+test = "myxterm-desktop: workspace::ui_scale_ui_tests::every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window; strip_fit::tests::every_plate_stays_whole_in_a_narrow_pane_at_every_interface_size; strip_fit::tests::the_host_text_is_cut_last_and_the_account_after_the_shell; terminal_view::strip_ui_tests::a_long_host_is_cut_and_nothing_after_it_leaves_the_strip (Windows rendering: not verified)"

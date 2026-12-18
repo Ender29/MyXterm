@@ -77,8 +77,10 @@ Until then, docs state that safety defaults are per-user.
 **Identity strip in a narrow pane** (amendment 2026-12-17, APP-111 review M6; `apps/desktop/src/strip_fit.rs`): every width is the shaped width
 of the text shown, in every UI language. What gives way, first to last: the engine detail (ellipsis) · the pane buttons · the note's long form
 (its short form, then its key on the next line) · Send saved password and Send BREAK · LOG (and a failed log's buttons) · EXITED/DISCONNECTED ·
-the note's short form (its key alone stays). **Never** dropped or cut: the environment plate, LOCAL/ADMIN/TELNET/LEGACY/LAN, the connection kind and
-the host; the note is never cut with an ellipsis (the whole note is on hover). Plates and environment labels are English in every UI language.
+the note's short form (its key alone stays) · the host text, cut with an ellipsis (the shell or host before an ADMIN shell's account; the whole
+text on hover) · the note's key, only when the plates and the least of the host leave it no room. **Never** dropped or cut: the environment plate,
+LOCAL/ADMIN/TELNET/LEGACY/LAN and the connection kind (amendment 2026-12-18, B45: a long host at 150 % interface size pushed plates out of the pane);
+the note is never cut with an ellipsis (the whole note is on hover). Plates and environment labels are English in every UI language.
 **The administrator window** (amendment 2026-12-18, ADR-0015 amendment 2, TERM-112): an elevated local shell opened with "Open as administrator"
 runs in its own window (`myxterm-admin-shell.exe`), never in a tab. It always shows **ADMIN** and the account it runs as in the title and in
 a strip with the ADMIN plate. A dash-dot frame runs around all four edges, so it is recognisable without colour. Paste uses the strict rule

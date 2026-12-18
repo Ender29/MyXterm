@@ -1171,6 +1171,16 @@ impl Workspace {
             Ok("run-on") => ws.open_run_on(window, cx),
             // The About page (its app icon is checked in dark, light and high contrast).
             Ok("about") => ws.open_about(window, cx),
+            // Settings (B45: its rows at every interface size, with MYXTERM_UI_SCALE and MYXTERM_WINDOW);
+            // `settings:<words>` also types them into its search, to bring a row lower down into view.
+            Ok(o) if o == "settings" || o.starts_with("settings:") => {
+                ws.open_settings(window, cx);
+                if let (Some(q), Some(s)) =
+                    (o.strip_prefix("settings:"), ws.settings_search.clone())
+                {
+                    s.update(cx, |s, cx| s.set_text(q, cx));
+                }
+            }
             // The tool pages and the new-tunnel form (their text is checked in dark, light and high contrast, #219).
             Ok("tunnels") => ws.open_tunnels(window, cx),
             Ok("tunnels-form") => {
@@ -12470,6 +12480,103 @@ mod ui_scale_ui_tests {
         assert_eq!(factor.get(), 1.0, "reset");
         assert_eq!(crate::app_settings::load().0.ui_scale, 100);
         assert!(!ws.read_with(cx, |ws, _| ws.setting_changed("ui_scale")));
+    }
+
+    #[test]
+    fn every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window() {
+        in_profile("workspace::ui_scale_ui_tests::setting_rows_narrow");
+    }
+
+    /// B45 (QA, Windows 10 at 1024 x 768): at 125 % and 150 % the help of Settings > Appearance > Interface size read
+    /// one character a line and its choices were pushed out of view. In the layout windows of a 1024 x 768 screen at
+    /// 100 %, 125 %, 150 % and 200 % (and with Interface size changed, so its Reset button shows too), every setting
+    /// row keeps its name and help at least [`settings_page::SETTING_TEXT_MIN`] wide (or the row's width), its control
+    /// inside the row, and the two side by side or the control under the text, never overlapping.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window"]
+    fn setting_rows_narrow(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        ws.update(cx, |ws, cx| ws.set_ui_scale(150, cx));
+        ws.update_in(cx, |ws, window, cx| ws.open_settings(window, cx));
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.setting_changed("ui_scale")));
+        let ids: Vec<&'static str> = settings_page::SETTINGS.iter().map(|d| d.id).collect();
+        let sel = |kind: &str, id: &str| -> &'static str {
+            Box::leak(format!("setting-{kind}-{id}").into_boxed_str())
+        };
+        for (w, h) in [
+            (1024.0, 768.0),
+            (819.0, 614.0),
+            (683.0, 512.0),
+            (512.0, 384.0),
+        ] {
+            cx.simulate_resize(gpui::size(px(w), px(h)));
+            cx.run_until_parked();
+            cx.simulate_mouse_move(
+                gpui::point(px(w / 2.0), px(h / 2.0)),
+                None,
+                gpui::Modifiers::none(),
+            );
+            let mut seen = 0;
+            for id in &ids {
+                let Some(row) = cx.debug_bounds(sel("row", id)) else {
+                    continue;
+                };
+                seen += 1;
+                let text = cx.debug_bounds(sel("text", id)).expect("text");
+                let control = cx.debug_bounds(sel("control", id)).expect("control");
+                let what = format!("{w}x{h} {id}: row {row:?} text {text:?} control {control:?}");
+                // The row's content box: 16 px padding each side.
+                let inner = row.size.width - px(32.0);
+                assert!(
+                    text.size.width + px(0.5) >= inner.min(px(settings_page::SETTING_TEXT_MIN)),
+                    "{what}: the text is squeezed"
+                );
+                assert!(
+                    control.left() >= row.left() && control.right() <= row.right() + px(0.5),
+                    "{what}: the control leaves the row"
+                );
+                assert!(
+                    control.left() >= text.right() || control.top() >= text.bottom(),
+                    "{what}: overlap"
+                );
+            }
+            assert!(seen > 20, "{w}x{h}: only {seen} rows drawn");
+            // Every choice of a segmented control is inside its row (the theme's ran past the card at 200 %).
+            let card = cx.debug_bounds(sel("row", "theme")).expect("the theme row");
+            let mut segments: Vec<String> = ["system", "dark", "light", "hc"]
+                .iter()
+                .map(|t| format!("segment-set-theme-{t}"))
+                .collect();
+            for group in [
+                "set-ui-scale",
+                "set-ui-language",
+                "set-tab-width",
+                "set-plus",
+                "set-mouse-paste",
+                "set-option-meta",
+                "set-rdp-client",
+                "set-vnc-client",
+                "set-log-format",
+                "set-log-time",
+                "set-log-exists",
+                "set-log-rotate",
+            ] {
+                segments.extend((0..16).map(|i| format!("segment-{group}-{i}")));
+            }
+            let mut drawn = 0;
+            for s in segments {
+                let Some(seg) = cx.debug_bounds(Box::leak(s.clone().into_boxed_str())) else {
+                    continue;
+                };
+                drawn += 1;
+                assert!(
+                    seg.left() >= card.left() && seg.right() <= card.right() + px(0.5),
+                    "{w}x{h} {s}: {seg:?} card {card:?}"
+                );
+            }
+            assert!(drawn > 20, "{w}x{h}: {drawn} choices drawn");
+        }
     }
 
     #[test]
