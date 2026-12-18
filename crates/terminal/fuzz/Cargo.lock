@@ -225,6 +225,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "myxterm-elevation"
+version = "0.1.0"
+
+[[package]]
 name = "myxterm-pty-tap"
 version = "0.1.0"
 dependencies = [
@@ -238,6 +242,7 @@ version = "0.1.0"
 dependencies = [
  "alacritty_terminal",
  "memchr",
+ "myxterm-elevation",
  "myxterm-pty-tap",
  "rustix",
 ]
