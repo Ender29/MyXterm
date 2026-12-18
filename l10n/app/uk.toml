@@ -413,7 +413,7 @@ draft = "machine"
 
 [msg.06a91ddeb9457ffa]
 src = "{key} copies only outside PROD sessions:"
-tgt = "{key} копіює лише поза сеансами PROD:"
+tgt = "{key} копіює лише поза PROD:"
 draft = "machine"
 
 [msg.06f38015332e45a1]
@@ -9334,7 +9334,7 @@ draft = "machine"
 
 [msg.a8365d456eb4d907]
 src = "{key} pastes only outside PROD sessions:"
-tgt = "{key} вставляє лише поза сеансами PROD:"
+tgt = "{key} вставляє лише поза PROD:"
 draft = "machine"
 
 [msg.a8d3b20e80ef67d5]
@@ -14504,7 +14504,7 @@ draft = "machine"
 
 [msg.fec466b3632642b5]
 src = "Mouse paste is off in PROD sessions:"
-tgt = "Вставлення мишею вимкнено в сеансах PROD:"
+tgt = "Вставлення мишею в PROD вимкнено:"
 draft = "machine"
 
 [msg.feee394ebe21c0bd]
