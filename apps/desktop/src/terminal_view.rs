@@ -7,7 +7,8 @@ use crate::reconnect::{Ask, Link, Phase, Press, Request};
 use crate::theme::{self, c, color, lit, size};
 use crate::{
     ClearScrollback, Copy, CopyLastOutput, DismissPaneNotes, Find, FocusLinks, NextPrompt, Paste,
-    PrevPrompt, SendBreak, SendSavedPassword, StartXQuartz, ZoomIn, ZoomOut, ZoomReset,
+    PrevPrompt, SendBreak, SendSavedPassword, ShowPaneIdentity, StartXQuartz, ZoomIn, ZoomOut,
+    ZoomReset,
 };
 use find_bar::{FindBar, FindBarEvent};
 use futures::StreamExt;
@@ -2834,6 +2835,77 @@ impl TerminalView {
         self.session.set_link_hover(Some(links[*idx].key.clone()));
     }
 
+    /// "Show who and where" (palette; B45 review S1): the keyboard way to read the whole identity when
+    /// the strip cuts it (its tooltip needs a pointer). A passing confirmation, never a focus change.
+    fn show_identity(&mut self, _: &ShowPaneIdentity, _: &mut Window, cx: &mut Context<Self>) {
+        let words = myxterm_l10n::tr!(
+            ctx = "toast: the identity is the pane's plates, user, host and connection kind",
+            "This pane: {identity}",
+            identity = self.identity_words()
+        );
+        cx.emit(TerminalEvent::Log(crate::session_log::Tell::Info(words)));
+    }
+
+    /// Who and where, whole, as one line: the plates the strip leads with (environment, LOCAL, ADMIN, TELNET), user,
+    /// host (or shell, port), the jump host, the account of an ADMIN shell, and the connection kind.
+    pub(crate) fn identity_words(&self) -> String {
+        let spec = strip_spec(&self.identity, self.environment.as_deref());
+        let mut out = String::new();
+        let mut plate = |p: &str| {
+            out.push_str(p);
+            out.push_str("  ");
+        };
+        if let Some(env) = spec.env.as_deref() {
+            plate(&crate::workspace::env_label(env));
+        }
+        let (who, kind) = match &self.identity {
+            Identity::Local { shell } => {
+                plate("LOCAL"); // l10n: not-ui a plate: English in every language
+                (
+                    format!("{shell} on {}", crate::platform::local_label()),
+                    None,
+                )
+            }
+            Identity::Ssh(t) => {
+                let via = t
+                    .jump
+                    .as_ref()
+                    .map(|j| {
+                        format!(
+                            "  ·  {}",
+                            myxterm_l10n::tr!(ctx = "identity strip", "via {jump}", jump = j)
+                        )
+                    })
+                    .unwrap_or_default();
+                (format!("{}{via}", t.label()), Some("SSH"))
+            }
+            Identity::Mosh { label, .. } => (label.clone(), Some("MOSH")),
+            Identity::Serial { port, settings, .. } => {
+                (format!("{port}  {settings}"), Some("SERIAL"))
+            }
+            Identity::Telnet { host, port } => {
+                plate("TELNET"); // l10n: not-ui a plate: English in every language
+                if *port == myxterm_sessions::TELNET_PORT {
+                    (host.clone(), None)
+                } else {
+                    (format!("{host}:{port}"), None)
+                }
+            }
+        };
+        if self.admin() {
+            plate(crate::admin::TAG);
+        }
+        out.push_str(&who);
+        if let Some(account) = self.session.shell_account().filter(|_| self.admin()) {
+            out.push_str(&admin_account(account));
+        }
+        if let Some(kind) = kind {
+            out.push_str("  ·  ");
+            out.push_str(kind);
+        }
+        out
+    }
+
     /// Links on screen… (palette): keyboard focus on the first link; Tab / arrows move, Enter activates.
     fn focus_links(&mut self, _: &FocusLinks, _window: &mut Window, cx: &mut Context<Self>) {
         let links = self.session.visible_links();
@@ -3876,11 +3948,32 @@ impl TerminalView {
                     }))
                     // R3 T1: the environment leads the strip, filled (the safety surface, UI_SPEC §5). Local panes
                     // get a quiet LOCAL tint; the connection kind is plain text, not a plate.
+                    // B45 review S1: once who and where is cut, the plates that lead the strip carry the whole
+                    // of it on hover too (a wider target than the cut host); the palette's "Show who and where" is
+                    // the keyboard way.
                     .when_some(spec.env.clone(), |d, env| {
-                        d.child(crate::workspace::env_plate(&env, true))
+                        let plate = crate::workspace::env_plate(&env, true);
+                        d.child(match whole.clone() {
+                            Some(whole) => div()
+                                .id("strip-env")
+                                .flex_none()
+                                .tooltip(crate::files_panel::tip(whole, &[]))
+                                .child(plate)
+                                .into_any_element(),
+                            None => plate.into_any_element(),
+                        })
                     })
                     .when(kind == "LOCAL", |d| {
-                        d.child(crate::workspace::plate("LOCAL".into(), color::LOCAL, false))
+                        let plate = crate::workspace::plate("LOCAL".into(), color::LOCAL, false);
+                        d.child(match whole.clone() {
+                            Some(whole) => div()
+                                .id("strip-local")
+                                .flex_none()
+                                .tooltip(crate::files_panel::tip(whole, &[]))
+                                .child(plate)
+                                .into_any_element(),
+                            None => plate.into_any_element(),
+                        })
                     })
                     // Issue #360: an elevated local shell says ADMIN, and as whom it runs, always (no per-tab switch).
                     .when(admin, |d| {
@@ -4048,9 +4141,26 @@ impl TerminalView {
                     })
                     .child(div().flex_1())
                     .when_some(note, |d, n| {
-                        // A keyless note once who and where give way, a key once the host is at its floor (B45).
+                        // A keyless note once who and where give way, a key once the host is at its floor (B45):
+                        // the note's words go, but never silently (B45 review S2: a refused PROD paste said
+                        // nothing). A small mark stays in their place, the whole note on hover.
                         if fit.note == crate::strip_fit::NoteForm::Hidden {
-                            return d;
+                            return d.child(
+                                div()
+                                    .id("strip-note-mark")
+                                    .debug_selector(|| "strip-note-mark".into())
+                                    .flex_none()
+                                    .size(px(crate::strip_fit::NOTE_MARK))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .tooltip(crate::files_panel::tip(n.text.clone(), &[]))
+                                    .child(crate::assets::icon(
+                                        if n.err { "warning" } else { "info" },
+                                        crate::strip_fit::NOTE_MARK,
+                                        if n.err { color::ERROR } else { color::TEXT_SECONDARY },
+                                    )),
+                            );
                         }
                         // BUG-081/084/087: the strip's engine detail gives way first. When the note still doesn't fit
                         // on the strip's one line it wraps at word breaks onto a second line, inside the strip's own
@@ -4721,6 +4831,7 @@ impl Render for TerminalView {
                     }))
                     .on_action(cx.listener(Self::dismiss_notes))
                     .on_action(cx.listener(Self::start_xquartz))
+                    .on_action(cx.listener(Self::show_identity))
                     .on_action(cx.listener(|this, _: &ZoomIn, _, cx| this.zoom(1.0, cx)))
                     .on_action(cx.listener(|this, _: &ZoomOut, _, cx| this.zoom(-1.0, cx)))
                     .on_action(cx.listener(|this, _: &ZoomReset, _, cx| this.zoom(0.0, cx)))
@@ -4842,6 +4953,9 @@ impl Render for TerminalView {
     }
 }
 
+/// The least width the reconnect bar's reason keeps beside the state before the buttons wrap under it (BUG-147).
+const RECONNECT_DETAIL_MIN: f32 = 96.0;
+
 impl TerminalView {
     /// The reconnect bar (SSH-012): in the layout under the terminal (not an overlay), so the last output stays
     /// readable; it never takes focus. State and reason, then Reconnect · Duplicate as new tab · Close. On PROD the
@@ -4892,13 +5006,18 @@ impl TerminalView {
                       focus: &FocusHandle,
                       cx: &mut Context<Self>| {
             crate::workspace::focusable(div().id(id))
+                .debug_selector(move || id.into())
                 .track_focus(focus)
                 .role(gpui::Role::Button)
                 .aria_label(label)
                 .h(px(20.0))
                 .px_2()
                 .flex()
-                .flex_none()
+                // BUG-147: alone on its line in a pane narrower than the button, the label is cut with an ellipsis
+                // (the key letter stays); the whole label is its accessible name.
+                .min_w_0()
+                .flex_shrink_1()
+                .whitespace_nowrap()
                 .items_center()
                 .gap_1()
                 .rounded(px(size::R_SM))
@@ -4916,19 +5035,39 @@ impl TerminalView {
                     // A click in this pane puts the keyboard on this pane's terminal, like a click on the grid.
                     window.focus(&this.focus, cx);
                 }))
-                .child(label)
+                .child(
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .child(label),
+                )
                 .when(!key.is_empty(), |d| {
-                    d.child(div().text_color(c(color::TEXT_TERTIARY)).child(key))
+                    d.child(
+                        div()
+                            .flex_none()
+                            .text_color(c(color::TEXT_TERTIARY))
+                            .child(key),
+                    )
                 })
         };
+        // BUG-147: in a narrow pane (a split, or 150 % and up) the buttons wrap onto their own lines under the state
+        // and reason, each whole, instead of running past the pane's edge; the bar is 28 px tall while one line holds
+        // it all. The pane has exited, so a taller bar costs rows of output only, never a live session's size.
         div()
             .id("reconnect-bar")
-            .h(px(28.0))
+            .debug_selector(|| "reconnect-bar".into())
+            .min_h(px(28.0))
+            // 3 + 20 + 4 with the 1 px top border: one line is the bar's old 28 px.
+            .pt(px(3.0))
+            .pb(px(4.0))
             .flex_none()
             .px_3()
             .flex()
+            .flex_wrap()
             .items_center()
-            .gap_2()
+            .gap_x_2()
+            .gap_y_1()
             .bg(c(color::RAISED))
             .border_t_1()
             .border_color(c(if prod { color::PROD } else { state_col }))
@@ -4942,7 +5081,9 @@ impl TerminalView {
             )
             .child(
                 div()
-                    .min_w_0()
+                    .debug_selector(|| "reconnect-detail".into())
+                    // The reason keeps a readable width beside the state; narrower, the buttons wrap below it.
+                    .min_w(px(RECONNECT_DETAIL_MIN))
                     .flex_1()
                     .overflow_hidden()
                     .whitespace_nowrap()
@@ -7490,6 +7631,85 @@ mod strip_ui_tests {
                 );
             }
         }
+    }
+
+    /// REG-206 (BUG-147, QA at 150 % interface size): the reconnect bar under an exited pane keeps its buttons inside
+    /// the pane at every width down to the splits' minimum: they wrap onto their own lines, whole, instead of running
+    /// past the pane's edge. A wide pane keeps the bar on one 28 px line.
+    #[gpui::test]
+    fn the_reconnect_bar_keeps_its_buttons_inside_a_narrow_pane(cx: &mut TestAppContext) {
+        // 1024 px at 150 %: about 683 px of logical window; and the splits' 160 px minimum (splits.rs).
+        let split = |pane: f32| (1024.0, 1024.0 - 380.0 - pane, 380.0);
+        for (width, left, right) in [
+            (2400.0, 260.0, 380.0),
+            (683.0, 204.9, 307.35),
+            split(240.0),
+            split(crate::splits::MIN_W),
+        ] {
+            let (term, cx) =
+                prod_ssh_pane_in(cx, "ops@fw-edge-01.dc2.example.net", width, left, right);
+            term.update(cx, |t, cx| t.drop_for_test(cx));
+            for _ in 0..2 {
+                cx.run_until_parked();
+                cx.simulate_mouse_move(point(px(left + 20.0), px(301.0)), None, Modifiers::none());
+            }
+            let pane = Bounds::new(
+                point(px(left), px(0.0)),
+                size(px(width - left - right), px(720.0)),
+            );
+            let what = format!("{} px pane", width - left - right);
+            let bar = cx.debug_bounds("reconnect-bar").expect("the bar is drawn");
+            assert!(inside(bar, pane), "{what}: bar {bar:?} pane {pane:?}");
+            let mut buttons = Vec::new();
+            for id in ["rc-reconnect", "rc-duplicate", "rc-close"] {
+                let b = cx.debug_bounds(id).expect("the button is drawn");
+                assert!(inside(b, bar), "{what}: {id} {b:?} bar {bar:?}");
+                buttons.push(b);
+            }
+            for (i, a) in buttons.iter().enumerate() {
+                for b in &buttons[i + 1..] {
+                    assert!(!a.intersects(b), "{what}: buttons overlap: {a:?} {b:?}");
+                }
+            }
+            if width - left - right >= 1000.0 {
+                assert_eq!(bar.size.height, px(28.0), "{what}: one line");
+            }
+        }
+    }
+
+    /// B45 review S2 and S1: in a 200 px split a refused PROD paste has no room for even the note's key beside a long
+    /// host at its floor; a mark stays in its place inside the strip (the whole note on hover), so the refusal is
+    /// never silent. (At the splits' 160 px minimum the strip itself clips its right end, the mark with it.) The
+    /// palette's "Show who and where" says the whole identity the strip cuts.
+    #[gpui::test]
+    fn a_note_without_room_leaves_a_mark_and_the_identity_is_one_command_away(
+        cx: &mut TestAppContext,
+    ) {
+        let who = "administrator@fw-edge-01.dc2.long-site-name.example.net";
+        let (width, right) = (1024.0, 380.0);
+        let left = width - right - 200.0;
+        let (term, cx) = prod_ssh_pane_in(cx, who, width, left, right);
+        term.update(cx, |t, cx| {
+            t.break_note = Some(prod_paste_note(false));
+            cx.notify();
+        });
+        for _ in 0..2 {
+            cx.run_until_parked();
+            cx.simulate_mouse_move(point(px(left + 20.0), px(301.0)), None, Modifiers::none());
+        }
+        let strip = cx.debug_bounds("strip-row").expect("strip");
+        assert!(
+            cx.debug_bounds("strip-note").is_none(),
+            "no room for the note's words"
+        );
+        let mark = cx
+            .debug_bounds("strip-note-mark")
+            .expect("the mark is drawn");
+        assert!(inside(mark, strip), "mark {mark:?} strip {strip:?}");
+        let host = cx.debug_bounds("strip-text").expect("the host");
+        assert!(mark.left() >= host.right(), "nothing overlaps");
+        let words = term.read_with(cx, |t, _| t.identity_words());
+        assert_eq!(words, format!("PROD  {who}  ·  SSH"));
     }
 
     /// BUG-087: the PROD note takes its short form only when two lines of what the strip leaves it are too few.

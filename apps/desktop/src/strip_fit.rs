@@ -17,9 +17,12 @@
 //! 7. The EXITED / DISCONNECTED plate goes.
 //! 8. The note keeps only its key ("use Ctrl+Shift+V"); the whole note stays on hover. A note without a key ("Link
 //!    address copied", "BREAK failed: …") goes here: a passing message never costs the host anything (B45 review M3).
+//!    A note whose words have gone leaves a small mark ([`NOTE_MARK`]) with the whole note on hover, so a refused
+//!    paste is never silent (B45 review S2).
 //! 9. Who and where give way by their parts (B45 review M1): "via jump" goes, then "user@", then the host is cut from
 //!    its end with an ellipsis, never below its floor ([`Widths::floor`]: its first label, or about 12 characters,
-//!    whichever is shorter; an IP address whole up to that). The whole text is on hover.
+//!    whichever is shorter, never wider than 12 cells of the terminal font; an IPv4 address whole). The whole text is
+//!    on hover, on the leading plates too, and the palette's "Show who and where" says it from the keyboard.
 //! 10. LEGACY and LAN take their short forms ("LEGACY", "LAN") and the connection kind goes, so the host keeps its floor
 //!     (B45 review M2).
 //! 11. The note's key goes when the host would otherwise go below its floor: who and where outranks a hint.
@@ -133,10 +136,15 @@ pub(crate) const PANE_BUTTONS: f32 = 3.0 * 20.0 + 2.0 * 2.0 + GAP;
 
 /// Characters of the host kept at most by its floor (with the ellipsis), when its first label is longer.
 pub(crate) const FLOOR_CHARS: usize = 12;
+/// [`FLOOR_CHARS`] cells of the terminal font: the widest the host's floor gets (a wide character takes two).
+const FLOOR_CELLS: &str = "000000000000";
+const _: () = assert!(FLOOR_CELLS.len() == FLOOR_CHARS);
 /// LEGACY ALLOWED / LEGACY IN USE and "LAN :port" in a narrow strip (the tooltip keeps the whole).
 pub(crate) const LEGACY_SHORT: &str = "LEGACY";
 pub(crate) const LAN_SHORT: &str = "LAN";
 
+/// The mark drawn where a note's words gave way (B45 review S2), whole note on hover: never a silent refusal.
+pub(crate) const NOTE_MARK: f32 = 12.0;
 /// A note's text size, and what wrapping at a word break can leave unused on the first of its two lines.
 pub(crate) const NOTE_TEXT: f32 = 11.0;
 pub(crate) const NOTE_WRAP_SLACK: f32 = 48.0;
@@ -394,7 +402,8 @@ pub(crate) fn measure(m: &mut impl Measure, p: &Parts<'_>) -> Widths {
 }
 
 /// The host's floor (B45 review M1, S4): an IPv4 address whole (a cut one reads as another address), else its first
-/// label (a shell's or a port's first word) or [`FLOOR_CHARS`] characters, whichever is shorter; with the ellipsis.
+/// label (a shell's or a port's first word) or [`FLOOR_CHARS`] characters, whichever is shorter, and never wider
+/// than [`FLOOR_CHARS`] cells of the terminal font; with the ellipsis.
 fn host_floor(m: &mut impl Measure, host: &str) -> f32 {
     let ellipsis = m.width("\u{2026}", Face::Mono, size::UI_SECONDARY);
     let v4 = host.split(':').next().unwrap_or(host);
@@ -410,11 +419,13 @@ fn host_floor(m: &mut impl Measure, host: &str) -> f32 {
         .char_indices()
         .nth(FLOOR_CHARS)
         .map_or(host, |(i, _)| &host[..i]);
-    m.width(first, Face::Mono, size::UI_SECONDARY).min(m.width(
-        chars,
-        Face::Mono,
-        size::UI_SECONDARY,
-    )) + ellipsis
+    // Wide characters (Han, kana, Hangul) take two cells each: the floor is never wider than twelve cells of the
+    // terminal font, so a CJK host keeps about six characters, not twelve (B45 review S4).
+    let cells = m.width(FLOOR_CELLS, Face::Mono, size::UI_SECONDARY);
+    m.width(first, Face::Mono, size::UI_SECONDARY)
+        .min(m.width(chars, Face::Mono, size::UI_SECONDARY))
+        .min(cells)
+        + ellipsis
 }
 
 // ---------- The fit ----------
@@ -522,7 +533,7 @@ impl Fit {
             NoteForm::Long => n.long <= room || n.long + NOTE_WRAP_SLACK <= 2.0 * room,
             NoteForm::Short => n.short.is_some_and(|s| s.max(n.key) <= room),
             NoteForm::Key => n.key <= room,
-            NoteForm::Hidden => used <= width,
+            NoteForm::Hidden => NOTE_MARK <= room,
         }
     }
 
@@ -536,7 +547,7 @@ impl Fit {
             NoteForm::Long => GAP + n.long,
             NoteForm::Short => GAP + n.short.unwrap_or(n.long).max(n.key),
             NoteForm::Key => GAP + n.key,
-            NoteForm::Hidden => 0.0,
+            NoteForm::Hidden => GAP + NOTE_MARK,
         });
         (width - self.used(w) - note).clamp(0.0, w.text - w.via - w.user)
     }
@@ -802,6 +813,57 @@ pub(crate) mod tests {
         assert!(f.text_room(x, &legacy) >= legacy.floor);
     }
 
+    /// B45 review S4: hosts, users and accounts in Cyrillic and Han (a Russian Windows names its administrator
+    /// "Администратор"): the floor is counted in characters, never bytes, and at every width the order holds: the
+    /// host keeps its floor once cut, the account goes after it, and nothing panics on a multi-byte boundary.
+    #[test]
+    fn cyrillic_and_cjk_names_keep_the_order_and_the_floor() {
+        let mono = |t: &str| Fixed.width(t, Face::Mono, size::UI_SECONDARY);
+        let e = mono("\u{2026}");
+        for (who, first) in [
+            ("админ@сервер-бд-01.пример.рф", "сервер-бд-01"),
+            ("管理员@数据库服务器一号.例子.中国", "数据库服务器一号"),
+            ("оператор@очень-длинное-имя-узла.пример", "очень-длинно"),
+            (
+                "ops@一二三四五六七八九十一二三四五",
+                "一二三四五六七八九十一二",
+            ),
+        ] {
+            let w = measure(&mut Fixed, &prod_ssh(who, Some(NOTE)));
+            assert_eq!(w.floor - 1.0, mono(first) + e, "{who}: the floor");
+            let mut least = f32::MAX;
+            for width in (100..2000).rev() {
+                let width = width as f32;
+                let f = fit(width, &w);
+                if f.text.cut() && f.fits(width, &w) {
+                    let room = f.text_room(width, &w);
+                    assert!(room >= w.floor, "{who} at {width}: {room}");
+                    least = least.min(room);
+                }
+            }
+            assert!(least < f32::MAX, "{who}: cut somewhere");
+        }
+        // A local ADMIN shell on a Russian Windows: the account is cut only after the shell is at its floor.
+        let account = format!("  \u{b7}  as {}", "ПК-БУХГАЛТЕРИЯ\\Администратор");
+        let p = Parts {
+            local: true,
+            admin: true,
+            text: "powershell on этот компьютер",
+            account: Some(&account),
+            ..Parts::default()
+        };
+        let w = measure(&mut Fixed, &p);
+        let plates = w.base - w.text;
+        assert_eq!(
+            fit(plates + w.account + w.floor + 1.0, &w).text,
+            TextForm::Cut
+        );
+        assert_eq!(
+            fit(plates + w.account + w.floor - 1.0, &w).text,
+            TextForm::CutAll
+        );
+    }
+
     #[test]
     fn without_a_note_only_what_does_not_fit_goes() {
         let w = measure(&mut Fixed, &prod_ssh("ops@db-01", None));
@@ -884,20 +946,22 @@ pub(crate) mod tests {
             for lang in &langs {
                 // As the strip of an elevated PowerShell on Windows shows it (the strip's words are drawn in the
                 // pane's language; the account is the longest a Windows 10 QA box showed).
-                let (paste, ctrl, local_text, account) = myxterm_l10n::with_lang(*lang, || {
-                    myxterm_l10n::modal(|| {
-                        (
-                            crate::terminal_view::prod_paste_note(false),
-                            crate::terminal_view::prod_ctrl_note(true),
-                            format!(
-                                "powershell on {}",
-                                myxterm_l10n::tr!(ctx = "this machine", "this PC")
-                            ),
-                            crate::terminal_view::admin_account("WIN10-1809\\Administrator"),
-                        )
-                    })
-                    .text
-                });
+                let (paste, ctrl, local_text, account, account_ru) =
+                    myxterm_l10n::with_lang(*lang, || {
+                        myxterm_l10n::modal(|| {
+                            (
+                                crate::terminal_view::prod_paste_note(false),
+                                crate::terminal_view::prod_ctrl_note(true),
+                                format!(
+                                    "powershell on {}",
+                                    myxterm_l10n::tr!(ctx = "this machine", "this PC")
+                                ),
+                                crate::terminal_view::admin_account("WIN10-1809\\Administrator"),
+                                crate::terminal_view::admin_account("WIN10-1809\\Администратор"),
+                            )
+                        })
+                        .text
+                    });
                 let (paste_long, ctrl_long) = (paste.display(), ctrl.display());
                 let paste_note = Some(NoteText {
                     long: &paste_long,
@@ -959,6 +1023,40 @@ pub(crate) mod tests {
                             ..Parts::default()
                         },
                     ),
+                    // B45 review S4: Cyrillic and Han hosts, users and accounts, shaped with the real fallback fonts.
+                    (
+                        "ssh-cyrillic",
+                        Parts {
+                            env: Some("PROD"),
+                            user: Some("администратор@"),
+                            text: "сервер-бд-01.филиал.пример.рф",
+                            kind: Some("SSH"),
+                            legacy: Some("LEGACY IN USE"),
+                            note: paste_note,
+                            ..Parts::default()
+                        },
+                    ),
+                    (
+                        "ssh-han",
+                        Parts {
+                            env: Some("PROD"),
+                            user: Some("管理员@"),
+                            text: "数据库服务器一号.分公司.例子.中国",
+                            kind: Some("SSH"),
+                            note: paste_note,
+                            ..Parts::default()
+                        },
+                    ),
+                    (
+                        "admin-cyrillic",
+                        Parts {
+                            local: true,
+                            admin: true,
+                            text: &local_text,
+                            account: Some(&account_ru),
+                            ..Parts::default()
+                        },
+                    ),
                 ] {
                     let w = measure(&mut m, &p);
                     // The 160 px (the splits' minimum) and 200 px panes are logical px: the same at every size.
@@ -975,7 +1073,7 @@ pub(crate) mod tests {
                         // 160 px minimum (the layout holds the host at its floor; what follows it may clip).
                         // A local ADMIN shell in a 160 px split is the exception: LOCAL and ADMIN say where, and
                         // its shell name is held at its floor while the account clips at the right end.
-                        if !(kind == "admin" && width < 200.0) {
+                        if !(kind.starts_with("admin") && width < 200.0) {
                             assert!(w.lead + w.floor <= width, "{what}: the host's floor");
                         }
                         assert!(
@@ -992,7 +1090,7 @@ pub(crate) mod tests {
                             if scale <= 1.25 {
                                 assert_ne!(f.note, NoteForm::Hidden, "{what}: the note's key");
                             }
-                            if kind == "admin" && scale <= 1.25 {
+                            if kind.starts_with("admin") && scale <= 1.25 {
                                 assert_ne!(f.text, TextForm::CutAll, "{what}: the account");
                             }
                         } else if !f.fits(width, &w) {
