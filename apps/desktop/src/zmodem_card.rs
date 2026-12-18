@@ -38,12 +38,6 @@ pub(super) struct Zm {
     _wake: Task<()>,
 }
 
-fn downloads_dir() -> PathBuf {
-    crate::platform::home_dir()
-        .map(|h| h.join("Downloads")) // l10n: not-ui the folder name on disk
-        .unwrap_or_else(std::env::temp_dir)
-}
-
 pub(super) fn human(n: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
     let mut v = n as f64;
@@ -110,7 +104,7 @@ impl TerminalView {
         });
         self.zm = Some(Zm {
             pane,
-            dir: downloads_dir(),
+            dir: crate::platform::downloads_dir(),
             files: None,
             armed: None,
             offer_since: None,
@@ -213,7 +207,8 @@ impl TerminalView {
             Status::Offered {
                 offer: Offer::Download,
                 ..
-            } => z.pane.start_download(wire, z.dir.clone()),
+            } => crate::platform::ensure_dir(z.dir.clone())
+                .and_then(|dir| z.pane.start_download(wire, dir)),
             Status::Offered {
                 offer: Offer::Upload,
                 ..

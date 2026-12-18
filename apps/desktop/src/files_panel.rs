@@ -1106,9 +1106,19 @@ impl FilesPanel {
         }
     }
 
+    /// Into the user's download folder (the XDG one on Linux, issue #337), created when missing; a folder that can't
+    /// be created is named in the panel's notice and nothing starts.
     fn start_download(&mut self, remote: String, name: String, size: u64, cx: &mut Context<Self>) {
+        let dir = match crate::platform::ensure_downloads_dir() {
+            Ok(dir) => dir,
+            Err(e) => {
+                self.notice = Some(e);
+                cx.notify();
+                return;
+            }
+        };
         self.fc.update(cx, |c, cx| {
-            c.download(vec![(remote, name, size)], downloads_dir(), Mode::Copy, cx)
+            c.download(vec![(remote, name, size)], dir, Mode::Copy, cx)
         });
     }
 
@@ -1828,14 +1838,6 @@ impl FilesPanel {
         cx.stop_propagation();
         cx.notify();
     }
-}
-
-/// The user's Downloads folder (`%USERPROFILE%\Downloads` on Windows, `~/Downloads` elsewhere). Local paths are only
-/// ever built with `Path::join`, never by string concatenation; remote paths stay POSIX.
-fn downloads_dir() -> PathBuf {
-    crate::platform::home_dir()
-        .map(|h| h.join("Downloads")) // l10n: not-ui folder name on disk
-        .unwrap_or_else(std::env::temp_dir)
 }
 
 /// A path typed in the path bar: absolute, `~`-relative (the remote home) or relative to the current folder.

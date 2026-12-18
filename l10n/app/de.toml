@@ -8013,6 +8013,11 @@ src = "The copy and its folder are deleted; {path} on {host} stays as it is. Thi
 tgt = "Die Kopie und ihr Ordner werden gelöscht; {path} auf {host} bleibt unverändert. Das lässt sich nicht rückgängig machen."
 draft = "machine"
 
+[msg.92e362e1c207ff23]
+src = "Can't create the download folder {dir}: {e}"
+tgt = "Der Download-Ordner {dir} kann nicht erstellt werden: {e}"
+draft = "machine"
+
 [msg.93041bf783b171b0]
 src = "Needs a terminal tab"
 tgt = "Braucht einen Terminal-Tab"

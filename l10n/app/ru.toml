@@ -8093,6 +8093,11 @@ src = "The copy and its folder are deleted; {path} on {host} stays as it is. Thi
 tgt = "Копия и её папка удаляются; {path} на {host} остаётся как есть. Это нельзя отменить."
 draft = "machine"
 
+[msg.92e362e1c207ff23]
+src = "Can't create the download folder {dir}: {e}"
+tgt = "Не удаётся создать папку для загрузок {dir}: {e}"
+draft = "machine"
+
 [msg.93041bf783b171b0]
 src = "Needs a terminal tab"
 tgt = "Нужна вкладка с терминалом"

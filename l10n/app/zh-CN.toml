@@ -7935,6 +7935,11 @@ src = "The copy and its folder are deleted; {path} on {host} stays as it is. Thi
 tgt = "将删除副本及其文件夹；{host} 上的 {path} 保持不变。此操作无法撤销。"
 draft = "machine"
 
+[msg.92e362e1c207ff23]
+src = "Can't create the download folder {dir}: {e}"
+tgt = "无法创建下载文件夹 {dir}：{e}"
+draft = "machine"
+
 [msg.93041bf783b171b0]
 src = "Needs a terminal tab"
 tgt = "需要终端标签页"
