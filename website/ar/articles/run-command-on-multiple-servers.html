@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>تشغيل أمر على عدة خوادم دفعة واحدة بأمان | MyXterm</title>
+  <meta name="description" content="تشغيل أمر على عدة خوادم أو مبدّلات عبر SSH: pssh وAnsible وtmux وClusterSSH، وما الذي قد يسوء، وروتين يبدأ بجهاز تجريبي (canary)، وحمايات MyXterm.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/articles/run-command-on-multiple-servers">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/run-command-on-multiple-servers">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="تشغيل أمر على عدة خوادم دفعة واحدة بأمان | MyXterm">
+  <meta property="og:description" content="تشغيل أمر على عدة خوادم أو مبدّلات عبر SSH: pssh وAnsible وtmux وClusterSSH، وما الذي قد يسوء، وروتين يبدأ بجهاز تجريبي (canary)، وحمايات MyXterm.">
+  <meta property="og:url" content="https://myxterm.org/ar/articles/run-command-on-multiple-servers">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="تشغيل أمر على عدة خوادم دفعة واحدة بأمان | MyXterm">
+  <meta name="twitter:description" content="تشغيل أمر على عدة خوادم أو مبدّلات عبر SSH: pssh وAnsible وtmux وClusterSSH، وما الذي قد يسوء، وروتين يبدأ بجهاز تجريبي (canary)، وحمايات MyXterm.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="مقالات MyXterm" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://myxterm.org/ar/"}, {"@type": "ListItem", "position": 2, "name": "المقالات", "item": "https://myxterm.org/ar/articles/"}, {"@type": "ListItem", "position": 3, "name": "أمر واحد على عدة مضيفات", "item": "https://myxterm.org/ar/articles/run-command-on-multiple-servers"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "تشغيل أمر واحد على عدة خوادم أو مبدّلات دفعة واحدة بأمان", "description": "تشغيل أمر على عدة خوادم أو مبدّلات عبر SSH: pssh وAnsible وtmux وClusterSSH، وما الذي قد يسوء، وروتين يبدأ بجهاز تجريبي (canary)، وحمايات MyXterm.", "datePublished": "2026-12-04", "dateModified": "2026-12-06", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/articles/run-command-on-multiple-servers", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أشغّل أمرًا على عدة خوادم عبر SSH؟", "acceptedAnswer": {"@type": "Answer", "text": "من الصدفة، يقرأ pssh ملف مضيفات وينفّذ الأمر على كل مضيف بالتوازي، ويفعل أمر Ansible ad hoc الشيء نفسه انطلاقًا من جرد. ويعمل كلاهما على نحو أفضل مع المصادقة بالمفتاح أو بالوكيل (agent). شغّل على مضيف واحد أولًا واقرأ مخرجاته قبل أن توسّع النطاق."}}, {"@type": "Question", "name": "كيف أرسل أمرًا إلى عدة جلسات في وقت واحد؟", "acceptedAnswer": {"@type": "Answer", "text": "في tmux، فعّل synchronize-panes للنافذة فتذهب كتابتك إلى كل جزء. ويفعل ClusterSSH الشيء نفسه بنافذة لكل مضيف. أما في MyXterm فيكتب multi-input في كل أجزاء علامة التبويب ويستثني أجزاء الإنتاج إلى أن تضمّها."}}, {"@type": "Question", "name": "ما هو مضيف canary؟", "acceptedAnswer": {"@type": "Answer", "text": "مضيف واحد يتلقى الأمر قبل البقية. تقرأ نتيجته، ثم تسمح للبقية بالتنفيذ بعد ذلك فقط. وبذلك يتحول خطأ على أربعين مضيفًا إلى خطأ على مضيف واحد."}}, {"@type": "Question", "name": "هل يستطيع MyXterm تشغيل أمر على المبدّلات وأجهزة التوجيه؟", "acceptedAnswer": {"@type": "Answer", "text": "يعمل Run command on hosts عبر SSH على المحرك المدمج ويرسل الأمر دون طرفية. وهذا يناسب الخوادم. وتختلف أجهزة الشبكات في طريقة تعاملها مع ذلك، ولم نختبره على أجهزة حقيقية. وتُستثنى جلسات Telnet والجلسات التسلسلية."}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/">الوثائق</a></li>
+          <li><a href="/ar/articles/" aria-current="true">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/articles/run-command-on-multiple-servers" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/run-command-on-multiple-servers" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/run-command-on-multiple-servers" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/run-command-on-multiple-servers" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/run-command-on-multiple-servers" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/run-command-on-multiple-servers" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/run-command-on-multiple-servers" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/run-command-on-multiple-servers" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/articles/run-command-on-multiple-servers" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p class="breadcrumbs"><a href="/ar/">الرئيسية</a> / <a href="/ar/articles/">مقالات</a> / أمر واحد على عدة مضيفات</p>
+      <article class="doc guide">
+      <h1>تشغيل أمر واحد على عدة خوادم أو مبدّلات دفعة واحدة بأمان</h1>
+      <p class="guide-meta">بقلم <bdi dir="ltr">Pavel Stegnii</bdi> · نُشر في <time datetime="2026-12-04">04/12/2026</time> · <a href="/ar/articles/">كل المقالات</a></p>
+      <div class="tldr">
+        <p><strong>الجواب المختصر.</strong> لتشغيل أمر على عدة خوادم من الصدفة، يكفي <code>pssh -h hosts.txt -i 'uptime'</code> أو أمر <bdi dir="ltr">Ansible ad hoc</bdi> في سطر واحد. وللكتابة في عدة جلسات مفتوحة معًا، يوفر <bdi dir="ltr">tmux</bdi> الخيار <code>synchronize-panes</code> ويفتح <bdi dir="ltr">ClusterSSH</bdi> نافذة لكل مضيف. وأيًّا كانت الأداة، فالترتيب الآمن واحد: ثبّت قائمة المضيفات، وشغّل الأمر على مضيف واحد، واقرأ خرجه، ثم وسّع النطاق، واترك الإنتاج للأخير.</p>
+      </div>
+
+      <p>إرسال أمر واحد إلى أربعين جهازًا يتطلب الجهد نفسه الذي يتطلبه إرساله إلى جهاز واحد، وكذلك إرسال خطأ مطبعي. يتناول هذا المقال الأدوات التي تفعل ذلك، وما الذي يسوء معها، وروتينًا يُبقي الخطأ صغيرًا، وكيف يدمج <bdi dir="ltr">MyXterm</bdi> هذا الروتين في التطبيق.</p>
+
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#two">مهمتان مختلفتان</a></li><li><a href="#cli">أدوات سطر الأوامر</a></li><li><a href="#risks">ما الذي قد يسوء</a></li><li><a href="#routine">روتين آمن</a></li><li><a href="#myxterm">في <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">ما لا يفعله <bdi dir="ltr">MyXterm</bdi> بعد</a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+
+      <h2 id="two">مهمتان مختلفتان باسم واحد</h2>
+      <p>يمكن أن تعني عبارة <q>شغّله على كلها</q> أمرين، والأدوات المناسبة لكل منهما مختلفة.</p>
+      <ul>
+        <li><strong>التشغيل على قائمة.</strong> تعطي الأداة أمرًا وقائمة مضيفات. فتتصل بكل مضيف وتشغّل الأمر وتعيد نتيجة لكل مضيف. لا شيء تفاعلي.</li>
+        <li><strong>الكتابة الجماعية.</strong> تفتح جلسة إلى كل مضيف، وتكتب لوحة مفاتيح واحدة في كلها. ترى كل شاشة مباشرة، وتصل كل ضغطة مفتاح إلى كل مكان، بما في ذلك الأماكن الخاطئة.</li>
+      </ul>
+      <p>استخدم الأول لكل ما يغيّر الحالة. واحتفظ بالثاني للعمل التفاعلي على بضعة أجهزة متشابهة تستطيع مراقبتها في وقت واحد.</p>
+
+      <h2 id="cli">أدوات سطر الأوامر</h2>
+      <h3 id="pssh"><bdi dir="ltr">pssh (Parallel SSH)</bdi></h3>
+      <p>يوفر <bdi dir="ltr">pssh</bdi> نسخًا متوازية من أدوات <bdi dir="ltr">OpenSSH</bdi> <a class="src" href="#s-pssh">[1]</a>. يقرأ المضيفات من ملف ويشغّل أمرًا واحدًا على كل منها:</p>
+      <pre data-i18n="skip"><code>pssh -h hosts.txt -l admin -i 'uptime'</code></pre>
+      <p>يحدد <code>-h</code> ملف المضيفات، و<code>-l</code> المستخدم الافتراضي، ويطبع <code>-i</code> خرج كل مضيف عند اكتماله. ويضع <code>-p</code> حدًا أقصى لعدد الاتصالات المتزامنة، ويحدد <code>-t</code> مهلة، ويحفظ <code>-o</code> خرج كل مضيف في ملف داخل مجلد <a class="src" href="#s-pssh">[1]</a>. ويعمل بأفضل صورة مع المفاتيح أو الوكيل <bdi dir="ltr">(agent)</bdi>؛ ويطلب <code>-A</code> كلمة مرور واحدة ويمررها إلى كل اتصال.</p>
+      <h3 id="ansible">أوامر <bdi dir="ltr">Ansible ad hoc</bdi></h3>
+      <p>يؤتمت أمر <bdi dir="ltr">ad hoc</bdi> مهمة واحدة على مضيف واحد أو أكثر دون كتابة <bdi dir="ltr">playbook</bdi> <a class="src" href="#s-ansible">[2]</a>. وتأتي المضيفات من قائمة الجرد <bdi dir="ltr">(inventory)</bdi> لديك:</p>
+      <pre data-i18n="skip"><code>ansible web -m ansible.builtin.shell -a 'uptime' -f 10</code></pre>
+      <p>بدون <code>-m</code> يستخدم <bdi dir="ltr">Ansible</bdi> الوحدة <code>command</code>، التي لا تدعم الأنابيب <bdi dir="ltr">(pipes)</bdi> وإعادة التوجيه؛ أما الوحدة <code>shell</code> فتدعمهما. ويعمل على خمسة مضيفات في كل مرة ما لم ترفع هذا الحد بالخيار <code>-f</code>. ولا يُجري وضع الفحص (<code>-C</code>) أي تغييرات على الأنظمة البعيدة <a class="src" href="#s-ansible">[2]</a>.</p>
+      <h3 id="tmux"><bdi dir="ltr">tmux synchronize-panes</bdi></h3>
+      <p>إذا كان لديك جزء لكل مضيف في نافذة <bdi dir="ltr">tmux</bdi>، فإن خيارًا واحدًا للنافذة يكرر إدخالك في كلها <a class="src" href="#s-tmux">[3]</a>:</p>
+      <pre data-i18n="skip"><code>tmux set-option -w synchronize-panes on
+tmux set-option -w synchronize-panes off</code></pre>
+      <p>السطر الثاني لا يقل أهمية عن الأول. لا شيء في الأجزاء نفسها يدل على أن الخيار مفعّل، وكل ما تكتبه بعد ذلك يذهب إلى كل مكان.</p>
+      <h3 id="cssh"><bdi dir="ltr">ClusterSSH</bdi></h3>
+      <p>يفتح <code>cssh server1 server2 server3</code> نافذة <bdi dir="ltr">xterm</bdi> لكل مضيف إضافة إلى وحدة إدارة صغيرة. يُنسخ النص المكتوب في وحدة الإدارة إلى كل النوافذ، ويمكنك مع ذلك الكتابة في نافذة واحدة منفردة <a class="src" href="#s-cssh">[4]</a>. وهو مبني على <bdi dir="ltr">Perl/Tk</bdi> و<bdi dir="ltr">xterm</bdi>، لذا يحتاج إلى شاشة <bdi dir="ltr">X</bdi>.</p>
+
+      <h2 id="risks">ما الذي قد يسوء</h2>
+      <ul>
+        <li><strong>الخطأ المطبعي يصل إلى كل مكان.</strong> لا يوجد مضيف أول يمكن ملاحظة الخطأ عليه.</li>
+        <li><strong>لا أحد يقرأ أربعين خرجًا.</strong> جدار من النص يخفي المضيفات الثلاثة التي أجابت بشكل مختلف.</li>
+        <li><strong>القائمة أوسع مما تظن.</strong> مجموعة أو نمط ملفات يضم بهدوء مضيف إنتاج، أو مضيفًا أضافه أحدهم هذا الصباح.</li>
+        <li><strong>المحثات.</strong> أمر يطرح سؤالًا (كلمة مرور <bdi dir="ltr">sudo</bdi>، أو <q>[<bdi dir="ltr">confirm</bdi>]</q> على مبدّل) يتعلق، أو يأخذ السطر التالي من الإدخال جوابًا له.</li>
+        <li><strong>عمليات تشغيل غير مكتملة.</strong> ينقطع الاتصال في منتصفها ولا تعود تعرف أي المضيفات تلقت الأمر.</li>
+        <li><strong>رموز خروج لا تقول شيئًا.</strong> على أجهزة الشبكات قد <q>ينجح</q> الأمر ومع ذلك يطبع <code>% Invalid input</code>.</li>
+        <li><strong>الكتابة الجماعية المتروكة مفعّلة.</strong> تنتهي، وتنتقل إلى مهمة أخرى، وتواصل الكتابة في كل الأجزاء.</li>
+      </ul>
+
+      <h2 id="routine">روتين يُبقي الأخطاء صغيرة</h2>
+      <ol>
+        <li><strong>ابدأ بالقراءة فقط.</strong> شغّل نسخة <code>show</code> أو <code>status</code> من الأمر أولًا. فهي تختبر القائمة وتسجيل الدخول وصياغة الأمر بلا كلفة.</li>
+        <li><strong>ثبّت القائمة.</strong> دوّن الأهداف قبل أن تبدأ، حتى لا يغيّر تعديل في الجرد في منتصف التنفيذ المضيفات التي ستتلقى الأمر.</li>
+        <li><strong><bdi dir="ltr">Canary</bdi> واحد.</strong> نفّذ الأمر على مضيف واحد ليس من بيئة الإنتاج. اقرأ مخرجاته بنفسك، لا رمز الخروج وحده.</li>
+        <li><strong>وسّع النطاق على مراحل</strong>، وتوقف عند أول فشل بدل المتابعة رغمه.</li>
+        <li><strong>الإنتاج أخيرًا</strong>، مع <bdi dir="ltr">canary</bdi> خاص به.</li>
+        <li><strong>احتفظ بسجل</strong>: الأمر بنصه، والمضيفات، وما ردّ به كل منها.</li>
+        <li><strong>جهّز طريقة للتراجع</strong> عند التغييرات التي قد تقطع اتصالك. يعرض <a href="/ar/docs/guides/network-engineer-ssh-serial-telnet#bulk">دليل مهندسي الشبكات</a> عمليات الالتزام المؤكدة <bdi dir="ltr">(confirmed commits)</bdi> وإعادة التشغيل المجدولة.</li>
+      </ol>
+      <p>مع <bdi dir="ltr">pssh</bdi> يعني ذلك ملف مضيفات من سطر واحد أولًا ثم الملف الكامل. ومع <bdi dir="ltr">Ansible</bdi> يحصر نمط مضيفات أضيق التشغيل في مضيف واحد. أما الكتابة الجماعية <bdi dir="ltr">(broadcast typing)</bdi> فلا يوجد فيها <bdi dir="ltr">canary</bdi> إطلاقًا، ولهذا ينبغي إبعادها عن التغييرات.</p>
+
+      <h2 id="myxterm">كيف يتعامل <bdi dir="ltr">MyXterm</bdi> مع ذلك</h2>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مدير اتصالات وطرفية مجاني ومفتوح المصدر <bdi dir="ltr">(Apache-2.0)</bdi> لأنظمة <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi> و<bdi dir="ltr">Windows</bdi>. <strong>الإصدار <data class="rel" value="v0.1.3">v0.1.3</data> هو الإصدار المستقر الحالي. بنيات <bdi dir="ltr">macOS</bdi> موقّعة وموثّقة <bdi dir="ltr">(notarized)</bdi>؛ أما بنيات <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi> فغير موقّعة رقميًا حتى الآن.</strong></p>
+      <p data-i18n="fact">يوفّر الأداتين معًا، والإجراء المذكور أعلاه مدمج في الأولى <a class="src" href="#s-mx">[5]</a>.</p>
+      <h3 id="run-on-hosts"><bdi dir="ltr">Run command on hosts</bdi></h3>
+      <p data-i18n="fact">حدّد جلسات <bdi dir="ltr">SSH</bdi> المحفوظة أو مجلدًا في الشريط الجانبي واختر <bdi dir="ltr">Tools</bdi> ثم <q><bdi dir="ltr">Run command on hosts</bdi>…</q> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">AUTO-002</bdi></span>. تُفتح علامة تبويب فيها حقل أمر واحد وهذه الخطوات:</p>
+      <ul data-i18n="fact">
+        <li><strong><bdi dir="ltr">Preview</bdi>.</strong> يُعرض كل مضيف مع بيئته و<code>user@host:port</code> ومضيفاته الوسيطة وطريقة المصادقة الوحيدة التي ستُستخدم. وتُدرج المضيفات التي لا يمكنها المشاركة ضمن المستبعدة، مع سبب كل منها. وجلستان تشيران إلى المضيف نفسه تعملان مرة واحدة. ويُعرض الأمر مع إظهار الأحرف المخفية.</li>
+        <li><strong><bdi dir="ltr">Canary</bdi> أولًا.</strong> يعمل مضيف واحد قبل البقية. تقرأ نتيجته ثم تضغط <bdi dir="ltr">Continue</bdi>، وهو معطّل إذا فشل الـ <bdi dir="ltr">canary</bdi> وخلال الثانية الأولى بعد ظهور النتيجة.</li>
+        <li><strong>الإنتاج أخيرًا، ولا يحدث عن طريق الخطأ.</strong> تعمل المضيفات غير الإنتاجية قبل مضيفات الإنتاج. يحتاج كل مضيف <bdi dir="ltr">PROD</bdi>، وكل مضيف لم تُضبط له بيئة، إلى علامة تأشير خاصة به؛ وإذا زاد العدد على عشرة فعليك كتابة عددها. وللإنتاج <bdi dir="ltr">canary</bdi> خاص به.</li>
+        <li><strong>لا ضغطات عرضية.</strong> لا يبدأ <bdi dir="ltr">Enter</bdi> ولا <bdi dir="ltr">Space</bdi> أي تشغيل، والاختصار المضغوط باستمرار يتقدم خطوة واحدة فقط.</li>
+        <li><strong>بلا مطالبات.</strong> يحصل كل مضيف على اتصاله الخاص دون طرفية ودون تمرير. والمضيف الذي لم يُوثَق مفتاحه بعد يفشل بدل أن يسأل. ويتوقف التشغيل بعد أول فشل افتراضيًا، وبعد ثلاث عمليات تسجيل دخول فاشلة متتالية دائمًا.</li>
+        <li><strong>نتائج يمكن قراءتها.</strong> تُجمَّع المضيفات بحسب تطابق الحالة ورمز الخروج والمخرجات، فتبرز المضيفات الشاذة. وتبيّن النتيجة ما إذا كان الأمر لم يبدأ أصلًا، أو أُرسل بنتيجة مجهولة، أو انتهى. ويمكنك تصديرها بصيغة <bdi dir="ltr">TSV</bdi> أو <bdi dir="ltr">JSON</bdi>.</li>
+        <li><strong>سجل.</strong> قبل إرسال أي شيء، يكتب <bdi dir="ltr">MyXterm</bdi> ملف تدقيق لا يقرؤه غيرك: الأهداف والأمر، ثم لكل مضيف النتيجة والعنوان الذي اتصل به وبصمة مفتاح المضيف. وإذا تعذّرت كتابة الملف، يُمنع أي تشغيل يشمل الإنتاج.</li>
+      </ul>
+      <h3 id="multi-input">الإدخال المتعدد <bdi dir="ltr">(Multi-input)</bdi></h3>
+      <p data-i18n="fact">للعمل التفاعلي، يرسل الإدخال المتعدد (⌘⌥<bdi dir="ltr">I</bdi> على <bdi dir="ltr">macOS</bdi>، و<bdi dir="ltr">Ctrl+Shift+I</bdi> على <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi>) ما تكتبه إلى كل أجزاء علامة التبويب <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">AUTO-003</bdi></span>. يظهر حول كل جزء مشارك إطار وشارة <bdi dir="ltr">MULTI-INPUT</bdi>، فلا يكون هذا الوضع خفيًا أبدًا. وتُستثنى أجزاء <bdi dir="ltr">PROD</bdi> إلى أن تضمّها بنقرة ثانية، واللصق الذي يتضمن فاصل سطر ويُعكس إلى جزء <bdi dir="ltr">PROD</bdi> يسأل عن التأكيد داخل ذلك الجزء <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">TERM-009</bdi></span>.</p>
+
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-linux.png"><img src="/assets/remote/rdp-linux.png" width="1434" height="1039" loading="lazy" decoding="async" alt="MyXterm على سطح مكتب Linux: وضع Multi-input مفعّل، ولافتة تذكر أن الكتابة تذهب إلى 2 من 2 من الأجزاء، ولكل جزء شارة MULTI-INPUT."></a><figcaption>الإدخال المتعدد في <bdi dir="ltr">MyXterm</bdi> على <bdi dir="ltr">Linux</bdi>، ملتقطًا عبر سطح المكتب البعيد من جهاز <bdi dir="ltr">Mac</bdi>. <span class="view-hint">عرض النافذة كاملة</span></figcaption></figure>
+
+      <h2 id="limits">ما لا يفعله <bdi dir="ltr">MyXterm</bdi> بعد</h2>
+      <ul data-i18n="fact">
+        <li><strong><bdi dir="ltr">SSH</bdi> على المحرك المدمج فقط.</strong> يستبعد <bdi dir="ltr">Run command on hosts</bdi> الجلسات التي تستخدم محرك <bdi dir="ltr">OpenSSH</bdi> الخاص بالنظام، والمضيفات التي تتطلب إدخال بيانات الدخول يدويًا، وجلسات <bdi dir="ltr">Telnet</bdi> والجلسات التسلسلية. وتظهر في <bdi dir="ltr">Preview</bdi> على أنها مستبعدة.</li>
+        <li><strong>سطر واحد.</strong> الأوامر متعددة الأسطر غير مدعومة، وكذلك الموجات <bdi dir="ltr">(waves)</bdi>: يشغّل <bdi dir="ltr">canary</bdi> ثم الباقي.</li>
+        <li><strong>المبدّلات وأجهزة التوجيه.</strong> يُرسل الأمر دون طرفية، وهذا يناسب الخوادم. وتختلف أجهزة الشبكات في طريقة تعاملها مع ذلك، ولم نختبره على أجهزة حقيقية.</li>
+        <li><strong>يبقى <bdi dir="ltr">Multi-input</bdi> داخل علامة تبويب واحدة.</strong> أما اختيار الأجزاء واحدًا تلو الآخر، أو الجلسات عبر علامات التبويب، فهو أمر <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">AUTO-108</bdi></span>. وقد فُحص يدويًا بثلاثة أجزاء على جهاز افتراضي في المختبر.</li>
+        <li><strong>لم يُفحص على الشاشة</strong> في المظاهر الثلاثة، ولا يوجد حتى الآن سجل لاختبار يدوي على <bdi dir="ltr">Windows</bdi> أو <bdi dir="ltr">Linux</bdi>.</li>
+        <li><strong>لا كتابة سكربتات.</strong> إذا احتجت إلى حلقات أو شروط أو قوالب، فهذه مهمة <bdi dir="ltr">Ansible</bdi> لا الطرفية.</li>
+      </ul>
+      <p class="actions"><a class="btn btn-primary" href="/ar/download">تنزيل <bdi dir="ltr">MyXterm</bdi></a> <a class="btn" href="/ar/docs/features">الميزات والحالة</a></p>
+
+      <h2 id="faq">الأسئلة الشائعة</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-rc-1">
+        <h3 id="faq-rc-1">كيف أشغّل أمرًا على عدة خوادم عبر <bdi dir="ltr">SSH</bdi>؟</h3>
+        <p>من الصدفة، يقرأ <bdi dir="ltr">pssh</bdi> ملف مضيفات وينفّذ الأمر على كل مضيف بالتوازي، ويفعل أمر <bdi dir="ltr">Ansible ad hoc</bdi> الشيء نفسه انطلاقًا من جرد. ويعمل كلاهما على نحو أفضل مع المصادقة بالمفتاح أو بالوكيل <bdi dir="ltr">(agent)</bdi>. شغّل على مضيف واحد أولًا واقرأ مخرجاته قبل أن توسّع النطاق.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-rc-2">
+        <h3 id="faq-rc-2">كيف أرسل أمرًا إلى عدة جلسات في وقت واحد؟</h3>
+        <p>في <bdi dir="ltr">tmux</bdi>، فعّل <bdi dir="ltr">synchronize-panes</bdi> للنافذة فتذهب كتابتك إلى كل جزء. ويفعل <bdi dir="ltr">ClusterSSH</bdi> الشيء نفسه بنافذة لكل مضيف. أما في <bdi dir="ltr">MyXterm</bdi> فيكتب <bdi dir="ltr">multi-input</bdi> في كل أجزاء علامة التبويب ويستثني أجزاء الإنتاج إلى أن تضمّها.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-rc-3">
+        <h3 id="faq-rc-3">ما هو مضيف <bdi dir="ltr">canary</bdi>؟</h3>
+        <p>مضيف واحد يتلقى الأمر قبل البقية. تقرأ نتيجته، ثم تسمح للبقية بالتنفيذ بعد ذلك فقط. وبذلك يتحول خطأ على أربعين مضيفًا إلى خطأ على مضيف واحد.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-rc-4">
+        <h3 id="faq-rc-4">هل يستطيع <bdi dir="ltr">MyXterm</bdi> تشغيل أمر على المبدّلات وأجهزة التوجيه؟</h3>
+        <p>يعمل <bdi dir="ltr">Run command on hosts</bdi> عبر <bdi dir="ltr">SSH</bdi> على المحرك المدمج ويرسل الأمر دون طرفية. وهذا يناسب الخوادم. وتختلف أجهزة الشبكات في طريقة تعاملها مع ذلك، ولم نختبره على أجهزة حقيقية. وتُستثنى جلسات <bdi dir="ltr">Telnet</bdi> والجلسات التسلسلية.</p>
+      </section>
+
+      <h2 id="sources">المصادر</h2>
+      <p data-i18n="fact" class="small muted">جميعها قُرئت في 4 ديسمبر 2026. تغيّر المشاريع خياراتها؛ تحقق من المصدر قبل أن تعتمد عليه. حالات <bdi dir="ltr">MyXterm</bdi> مأخوذة من <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">features.toml</bdi></a> في اليوم نفسه؛ و<q>جزئي</q> تعني أن الميزة تعمل في التطبيق لكنها لا تستوفي بعد معايير القبول الكاملة.</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-pssh"><bdi dir="ltr">pssh (Parallel SSH Tools)</bdi>، ملف <bdi dir="ltr">README</bdi> وصفحة الدليل <code>pssh</code>: <a href="https://github.com/lilydjwg/pssh"><bdi dir="ltr">github.com/lilydjwg/pssh</bdi></a>، <a href="https://github.com/lilydjwg/pssh/blob/master/man/man1/pssh.1"><bdi dir="ltr">man/man1/pssh.1</bdi></a></li>
+        <li id="s-ansible"><bdi dir="ltr">Ansible</bdi>، <bdi dir="ltr">Introduction to ad hoc commands</bdi>: <a href="https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html"><bdi dir="ltr">docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html</bdi></a></li>
+        <li id="s-tmux">صفحة دليل <bdi dir="ltr">tmux</bdi> (<code>synchronize-panes</code>، <code>set-option</code>): <a href="https://man.openbsd.org/tmux"><bdi dir="ltr">man.openbsd.org/tmux</bdi></a></li>
+        <li id="s-cssh">مستودع <bdi dir="ltr">ClusterSSH</bdi> وملف <bdi dir="ltr">README</bdi>: <a href="https://github.com/duncs/clusterssh"><bdi dir="ltr">github.com/duncs/clusterssh</bdi></a></li>
+        <li id="s-mx"><bdi dir="ltr">MyXterm</bdi>: مدخلتا <q><bdi dir="ltr">Run command on hosts</bdi></q> و<bdi dir="ltr">multi-input</bdi> في <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md"><bdi dir="ltr">CHANGELOG.md</bdi></a>، والقواعد في <a href="https://github.com/adramelech/MyXterm/blob/main/crates/runon/src/lib.rs"><bdi dir="ltr">crates/runon/src/lib.rs</bdi></a>، و<bdi dir="ltr">AUTO-002</bdi> و<bdi dir="ltr">AUTO-003</bdi> في <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">features.toml</bdi></a></li>
+      </ol>
+      <p class="updated">آخر تحديث <time datetime="2026-12-06">06/12/2026</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/articles/">المقالات</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/articles/run-command-on-multiple-servers" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/run-command-on-multiple-servers" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/articles/run-command-on-multiple-servers" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/run-command-on-multiple-servers" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/run-command-on-multiple-servers" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/run-command-on-multiple-servers" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/run-command-on-multiple-servers" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/run-command-on-multiple-servers" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/run-command-on-multiple-servers" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/run-command-on-multiple-servers" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">Rust</bdi> و<bdi dir="ltr">Cargo</bdi> علامتان تجاريتان لمؤسسة <bdi dir="ltr">Rust Foundation. Docker</bdi> علامة تجارية لشركة <bdi dir="ltr">Docker</bdi>, <bdi dir="ltr">Inc</bdi>.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-06">06/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

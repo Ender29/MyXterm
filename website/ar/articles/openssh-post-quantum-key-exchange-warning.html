@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>تحذير SSH: not using a post-quantum key exchange | MyXterm</title>
+  <meta name="description" content="ما معنى تحذير OpenSSH “not using a post-quantum key exchange algorithm”، وكيفية الإصلاح على الخادم، وكيفية إسكاته لمضيف واحد.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/articles/openssh-post-quantum-key-exchange-warning">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/openssh-post-quantum-key-exchange-warning">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/openssh-post-quantum-key-exchange-warning">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="تحذير SSH: not using a post-quantum key exchange | MyXterm">
+  <meta property="og:description" content="ما معنى تحذير OpenSSH “not using a post-quantum key exchange algorithm”، وكيفية الإصلاح على الخادم، وكيفية إسكاته لمضيف واحد.">
+  <meta property="og:url" content="https://myxterm.org/ar/articles/openssh-post-quantum-key-exchange-warning">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="تحذير SSH: not using a post-quantum key exchange | MyXterm">
+  <meta name="twitter:description" content="ما معنى تحذير OpenSSH “not using a post-quantum key exchange algorithm”، وكيفية الإصلاح على الخادم، وكيفية إسكاته لمضيف واحد.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="مقالات MyXterm" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://myxterm.org/ar/"}, {"@type": "ListItem", "position": 2, "name": "المقالات", "item": "https://myxterm.org/ar/articles/"}, {"@type": "ListItem", "position": 3, "name": "تحذير تبادل المفاتيح المقاوم للحوسبة الكمومية", "item": "https://myxterm.org/ar/articles/openssh-post-quantum-key-exchange-warning"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "“** WARNING: connection is not using a post-quantum key exchange algorithm”: ما معناه وماذا تفعل", "description": "ما معنى تحذير OpenSSH “not using a post-quantum key exchange algorithm”، وكيفية الإصلاح على الخادم، وكيفية إسكاته لمضيف واحد.", "datePublished": "2026-12-04", "dateModified": "2026-12-04", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/articles/openssh-post-quantum-key-exchange-warning", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل اتصال SSH لديّ غير آمن عندما أرى تحذير مقاومة الحوسبة الكمومية؟", "acceptedAnswer": {"@type": "Answer", "text": "ليس أمام مهاجمي اليوم. فالجلسة مشفّرة بتبادل مفاتيح تقليدي لا تستطيع الحواسيب الحالية كسره. والتحذير يتعلق بمن يسجّل حركة المرور الآن ويفك تشفيرها لاحقًا بحاسوب كمومي، لذا فهو يهم أكثر البيانات التي يجب أن تبقى سرية سنوات طويلة."}}, {"@type": "Question", "name": "كيف أعطّل تحذير مقاومة الحوسبة الكمومية لمضيف واحد؟", "acceptedAnswer": {"@type": "Answer", "text": "في ~/.ssh/config أضِف WarnWeakCrypto no-pq-kex داخل كتلة Host أو Match host لذلك الخادم، أو مرّر -o WarnWeakCrypto=no-pq-kex في سطر الأوامر. أما ترقية الخادم إلى OpenSSH 9.0 أو أحدث فتزيل السبب بدل الرسالة."}}, {"@type": "Question", "name": "لماذا لا أرى التحذير على macOS؟", "acceptedAnswer": {"@type": "Answer", "text": "يضبط macOS القيمة KexAlgorithms في /etc/ssh/crypto.conf لتفضيل ecdh-sha2-nistp256، ولا يحذّر OpenSSH إلا إذا لم يكن KexAlgorithms مضبوطًا في الإعداد. على macOS 26.6 تفاوض ssh الأصلي على هذا الأسلوب التقليدي دون تحذير، حتى مع خادم يدعم mlkem768x25519-sha256."}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/">الوثائق</a></li>
+          <li><a href="/ar/articles/" aria-current="true">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/articles/openssh-post-quantum-key-exchange-warning" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/openssh-post-quantum-key-exchange-warning" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/openssh-post-quantum-key-exchange-warning" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/openssh-post-quantum-key-exchange-warning" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/openssh-post-quantum-key-exchange-warning" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/openssh-post-quantum-key-exchange-warning" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/openssh-post-quantum-key-exchange-warning" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/openssh-post-quantum-key-exchange-warning" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/articles/openssh-post-quantum-key-exchange-warning" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p class="breadcrumbs"><a href="/ar/">الرئيسية</a> / <a href="/ar/articles/">المقالات</a> / تحذير تبادل المفاتيح المقاوم للحوسبة الكمومية</p>
+      <article class="doc guide">
+      <h1>“** <bdi dir="ltr">WARNING: connection is not using a post-quantum key exchange algorithm</bdi>”: ما معناه وماذا تفعل</h1>
+      <p class="guide-meta">بقلم <bdi dir="ltr">Pavel Stegnii</bdi> · نُشر في <time datetime="2026-12-04">04/12/2026</time> · <a href="/ar/articles/">كل المقالات</a></p>
+      <div class="tldr">
+        <p data-i18n="fact"><strong>الجواب المختصر.</strong> يطبع <bdi dir="ltr">OpenSSH 10.1</bdi> وما بعده هذا التحذير عندما يُتفق على مفتاح الجلسة بخوارزمية تقليدية بدل خوارزمية مقاومة للحوسبة الكمومية. تسجيل الدخول يعمل ولا شيء معطّل اليوم. القلق يتعلق بالتسجيل: من يخزّن حركة المرور المشفّرة الآن قد يفك تشفيرها بعد سنوات، متى وُجد حاسوب كمومي كبير. والإصلاح الحقيقي يكون على الخادم، حيث يفعّل <bdi dir="ltr">OpenSSH 9.0</bdi> أو أحدث تبادل مفاتيح مقاومًا للحوسبة الكمومية افتراضيًا. وإذا تعذّرت ترقية الخادم، فعطّل التحذير لذلك المضيف وحده.</p>
+      </div>
+      <p>الرسالة كاملة من ثلاثة أسطر:</p>
+      <pre data-i18n="skip"><code>** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html</code></pre>
+      <p>لإسكات التحذير لخادم واحد لا يمكنك إصلاحه، أضِف في <code>~/.ssh/config</code>:</p>
+      <pre data-i18n="skip"><code>Match host old-server.example.com
+    WarnWeakCrypto no-pq-kex</code></pre>
+
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#means">معنى التحذير</a></li><li><a href="#server">الإصلاح على الخادم</a></li><li><a href="#client">إيقافه على العميل</a></li><li><a href="#mac">على <bdi dir="ltr">Mac</bdi>، غياب التحذير لا يعني أن التبادل مقاوم للحوسبة الكمومية</a></li><li><a href="#myxterm">ما يقدّمه <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+
+      <h2 id="means">معنى التحذير</h2>
+      <p>يبدأ كل اتصال <bdi dir="ltr">SSH</bdi> بتبادل مفاتيح: يتفق الطرفان على مفتاح سري للجلسة دون إرساله عبر الشبكة. الأساليب التقليدية (<code>curve25519-sha256</code> و<code>ecdh-sha2-nistp256</code> ومجموعات <code>diffie-hellman</code>) آمنة أمام حواسيب اليوم. أما حاسوب كمومي كبير بما يكفي فقد يكسرها.</p>
+      <p data-i18n="fact">لا يوجد مثل هذا الحاسوب بعد. تقدّر صفحة <bdi dir="ltr">OpenSSH</bdi> نفسها المدة بين 5 و20 عامًا، ويتوقع كثير من المراقبين منتصف ثلاثينيات هذا القرن <a class="src" href="#s-pq">[1]</a>. والتحذير يتعلق بما يحدث في الفترة الفاصلة. فالمهاجم الذي يستطيع تسجيل جلساتك المشفّرة اليوم يمكنه الاحتفاظ بها وفك تشفيرها حين تتوفر العتاد. ويسمّي <bdi dir="ltr">OpenSSH</bdi> ذلك <q><bdi dir="ltr">store now</bdi>, <bdi dir="ltr">decrypt later</bdi></q> <a class="src" href="#s-pq">[1]</a>.</p>
+      <p>فالسؤال الذي ينبغي طرحه ليس <q>هل أتعرض لهجوم</q> بل <q>هل ما أرسله في هذه الجلسة سيبقى مهمًا بعد عشر أو خمس عشرة سنة</q>. فكلمات المرور التي تكتبها، والمفاتيح الخاصة وملفات الإعداد التي تنسخها، وبيانات العملاء التي تعرضها، كلها تنتقل داخل الجلسة.</p>
+      <ul data-i18n="fact">
+        <li><strong>ما لا يتأثر:</strong> تسجيل الدخول. مفاتيح المضيف ومفاتيح المستخدم توقيعات، ولا يمكن استخدام تسجيل لتوقيع لاحقًا في الدخول. ويذكر <bdi dir="ltr">OpenSSH</bdi> أنه لا توجد مشكلة “<bdi dir="ltr">store now</bdi>, <bdi dir="ltr">decrypt later</bdi>” في التوقيعات، وأنه يخطط لخوارزميات توقيع مقاومة للحوسبة الكمومية لاحقًا <a class="src" href="#s-pq">[1]</a>.</li>
+        <li><strong>كيف يبدو الإصلاح:</strong> تبادل مفاتيح هجين. تجمع <code>mlkem768x25519-sha256</code> بين <bdi dir="ltr">ML-KEM</bdi> المقاوم للحوسبة الكمومية و<bdi dir="ltr">X25519</bdi> التقليدية، فهي بقوة الأسلوب التقليدي على الأقل حتى لو تبيّن أن الجزء الجديد معيب <a class="src" href="#s-pq">[1]</a>.</li>
+      </ul>
+
+      <h2 id="server">الإصلاح على الخادم</h2>
+      <p data-i18n="fact">تقول الرسالة ذلك بنفسها: قد يحتاج الخادم إلى ترقية. ففي <bdi dir="ltr">OpenSSH</bdi> تبادل مفاتيح مقاوم للحوسبة الكمومية منذ سنوات <a class="src" href="#s-pq">[1]</a>:</p>
+      <ul data-i18n="fact">
+        <li>جعل <strong><bdi dir="ltr">OpenSSH 9.0</bdi></strong> (أبريل 2022) الخوارزمية <code>sntrup761x25519-sha512</code> الافتراضية.</li>
+        <li>أضاف <strong><bdi dir="ltr">OpenSSH 9.9</bdi></strong> الخوارزمية <code>mlkem768x25519-sha256</code>، وجعلها <strong><bdi dir="ltr">OpenSSH 10.0</bdi></strong> (9 أبريل 2025) الافتراضية <a class="src" href="#s-100">[2]</a>.</li>
+        <li>أضاف <strong><bdi dir="ltr">OpenSSH 10.1</bdi></strong> (6 أكتوبر 2025) التحذير والخيار الذي يتحكم فيه <a class="src" href="#s-101">[3]</a>.</li>
+      </ul>
+      <p>ما يجب فعله، بهذا الترتيب:</p>
+      <ol>
+        <li>تحقق من إصدار الخادم بتنفيذ <code>ssh -V</code> عليه. إذا كان أقل من 9.0 فرقِّ <bdi dir="ltr">OpenSSH</bdi> عبر مدير الحزم في النظام أو رقِّ النظام نفسه.</li>
+        <li>إذا كان الإصدار حديثًا بما يكفي واستمر التحذير بالظهور، فهذا يعني أن أحدهم ثبّت قائمة قديمة. نفّذ <code>sudo sshd -T | grep -i kexalgorithms</code> على الخادم. إذا كانت <code>mlkem768x25519-sha256</code> و<code>sntrup761x25519-sha512</code> غير موجودتين، فابحث عن سطر <code>KexAlgorithms</code> في <code>sshd_config</code> واحذفه، أو ضع هذين الاسمين أولًا.</li>
+        <li>أعد الاتصال وتحقق مما جرى التفاوض عليه: <code>ssh -v server 2&gt;&amp;1 | grep 'kex: algorithm'</code>.</li>
+      </ol>
+      <p>إذا لم يكن الطرف الآخر <bdi dir="ltr">OpenSSH</bdi> (مبدّل، أو جهاز تخزين، أو خدمة مستضافة)، فقائمة تبادل المفاتيح فيه قرار المورّد. اطلب إصدار برنامج ثابت يتضمن <code>mlkem768x25519-sha256</code>، وإلى ذلك الحين تعامل معه على أنه مضيف لا يمكنك إصلاحه.</p>
+
+      <h2 id="client">إيقافه على العميل</h2>
+      <p data-i18n="fact">الخيار هو <code>WarnWeakCrypto</code>. القيمة <code>no-pq-kex</code> تعطّل هذا التحذير وحده؛ و<code>no</code> تعطّل كل تحذيرات التشفير الضعيف؛ والقيمة الافتراضية <code>yes</code> <a class="src" href="#s-man">[4]</a>. فضّل <code>no-pq-kex</code>: تقول ملاحظات الإصدار إن الخيار سيشمل على الأرجح تحذيرات أخرى مستقبلًا <a class="src" href="#s-101">[3]</a>، وستحتاج إلى رؤيتها.</p>
+      <p>اقتصر على المضيفات التي تحتاج إليه. تعرضه صفحة <bdi dir="ltr">OpenSSH</bdi> داخل كتلة <code>Match host</code> <a class="src" href="#s-pq">[1]</a>؛ وتعمل كتلة <code>Host</code> بالطريقة نفسها. أما تحت <code>Host *</code> فستخفي التحذير أيضًا عن خوادم كان بإمكانك إصلاحها. ولاتصال واحد:</p>
+      <pre data-i18n="skip"><code>ssh -o WarnWeakCrypto=no-pq-kex admin@old-server.example.com</code></pre>
+      <p data-i18n="fact"><strong>فخ واحد.</strong> ضبط <code>KexAlgorithms</code> بنفسك يُخفي التحذير أيضًا، دون أن يجعل الاتصال مقاومًا للحوسبة الكمومية. ففي شيفرة <bdi dir="ltr">OpenSSH 10.3</bdi> المصدرية لا يُطبع التحذير إلا إذا لم يكن <code>KexAlgorithms</code> مضبوطًا في الإعداد <a class="src" href="#s-src">[5]</a>. فإذا أضفت <code>KexAlgorithms +diffie-hellman-group14-sha1</code> من أجل مبدّل قديم، افترض <bdi dir="ltr">ssh</bdi> أنك اخترت القائمة عمدًا وبقي صامتًا.</p>
+
+      <h2 id="mac">على <bdi dir="ltr">Mac</bdi>، غياب التحذير لا يعني أن التبادل مقاوم للحوسبة الكمومية</h2>
+      <p data-i18n="fact">ينطبق هذا الفخ على كل جهاز <bdi dir="ltr">Mac</bdi> بإعداداته الأصلية. يرفق <bdi dir="ltr">macOS</bdi> إعداداته الافتراضية في <code>/etc/ssh/crypto.conf</code>، وعلى <bdi dir="ltr">macOS 26.6</bdi> يحتوي هذا الملف على <code>KexAlgorithms ^ecdh-sha2-nistp256</code>: أي أن تبادل <bdi dir="ltr">NIST P-256</bdi> التقليدي يُنقل إلى مقدمة القائمة.</p>
+      <p data-i18n="fact">تحققنا مما يفعله ذلك في 4 ديسمبر 2026، على <bdi dir="ltr">macOS 26.6</bdi> مع <code>OpenSSH_10.3p1</code>، أمام خادم <bdi dir="ltr">OpenSSH</bdi> محلي يدعم <code>mlkem768x25519-sha256</code>. تفاوض <code>ssh</code> الأصلي على <code>ecdh-sha2-nistp256</code> ولم يطبع أي تحذير. وتفاوض الأمر نفسه مع <code>-F none</code>، الذي يتجاهل ملفات الإعداد، على <code>mlkem768x25519-sha256</code>. وأمام خادم مقتصر على الأساليب التقليدية، أظهر <code>-F none</code> التحذير ولم يُظهره الإعداد الأصلي.</p>
+      <p>إذا أردت تبادل مفاتيح مقاومًا للحوسبة الكمومية من <bdi dir="ltr">Mac</bdi> أينما دعمه الخادم، فانقله إلى المقدمة بنفسك في <code>~/.ssh/config</code>:</p>
+      <pre data-i18n="skip"><code>Host *
+    KexAlgorithms ^mlkem768x25519-sha256</code></pre>
+      <p data-i18n="fact">جرّبنا هذا الإعداد كخيار في سطر الأوامر (<code>-o</code>)، وعندها استخدم الاتصال <code>mlkem768x25519-sha256</code>. يبقى التحذير غائبًا للسبب المذكور أعلاه، لذا تحقق بـ <code>ssh -v</code> بدل انتظار رسالة.</p>
+
+      <h2 id="myxterm">ما يقدّمه <bdi dir="ltr">MyXterm</bdi></h2>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> هو عميل <bdi dir="ltr">SSH</bdi> المجاني ومفتوح المصدر الذي نطوّره؛ وأحدث إصدار مستقر منه هو <data class="rel" value="v0.1.3">v0.1.3</data>. لديه محرّكا <bdi dir="ltr">SSH</bdi>، ويختلفان في هذه النقطة.</p>
+      <ul data-i18n="fact">
+        <li><strong>المحرّك المدمج</strong> (الافتراضي على <bdi dir="ltr">Windows</bdi>) يعرض <code>mlkem768x25519-sha256</code> أولًا، ثم <code>curve25519-sha256</code> ومنحنيات <bdi dir="ltr">NIST ECDH</bdi> ومجموعات <bdi dir="ltr">Diffie-Hellman</bdi> بـ <bdi dir="ltr">SHA-2</bdi>؛ ويثبّت اختبار وحدة هذا الترتيب <a class="src" href="#s-client">[6]</a>. وقد تفاوض على الخوارزمية الهجينة مع <bdi dir="ltr">github.com</bdi> و<bdi dir="ltr">gitlab.com</bdi> في اختبار التوافق الذي أجريناه في 28 نوفمبر 2026 <a class="src" href="#s-interop">[7]</a>. ولا يعرض <code>sntrup761x25519-sha512</code>. ولا يطبع تحذيرًا من عنده حين لا يجري الخادم سوى تبادل مفاتيح تقليدي، ولا يعرض التطبيق الخوارزمية المتفاوض عليها بعد؛ وعرض تشخيص الاتصال <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">SSH-002</bdi></span>.</li>
+        <li><strong><bdi dir="ltr">System OpenSSH</bdi></strong> (الافتراضي على <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi>) هو <code>ssh</code> الخاص بك في علامة تبويب. فترى التحذيرات نفسها التي ستظهر في الطرفية، وتسري أسطر <code>WarnWeakCrypto</code> لديك، وعلى <bdi dir="ltr">Mac</bdi> يسري كذلك ترتيب <bdi dir="ltr">Apple</bdi> الموصوف أعلاه. ولا يتجاوزه <bdi dir="ltr">MyXterm</bdi> <a class="src" href="#s-features">[8]</a>.</li>
+      </ul>
+      <p data-i18n="fact">إعداد ترتيب الخوارزميات لكل جلسة لم يُبنَ بعد <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SSH-106</bdi></span>.</p>
+
+      <h2 id="faq">الأسئلة الشائعة</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-pq-1">
+        <h3 id="faq-pq-1">هل اتصال <bdi dir="ltr">SSH</bdi> لديّ غير آمن عندما أرى تحذير مقاومة الحوسبة الكمومية؟</h3>
+        <p>ليس أمام مهاجمي اليوم. فالجلسة مشفّرة بتبادل مفاتيح تقليدي لا تستطيع الحواسيب الحالية كسره. والتحذير يتعلق بمن يسجّل حركة المرور الآن ويفك تشفيرها لاحقًا بحاسوب كمومي، لذا فهو يهم أكثر البيانات التي يجب أن تبقى سرية سنوات طويلة.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-pq-2">
+        <h3 id="faq-pq-2">كيف أعطّل تحذير مقاومة الحوسبة الكمومية لمضيف واحد؟</h3>
+        <p>في <bdi dir="ltr">~/.ssh/config</bdi> أضِف <bdi dir="ltr">WarnWeakCrypto no-pq-kex</bdi> داخل كتلة <bdi dir="ltr">Host</bdi> أو <bdi dir="ltr">Match host</bdi> لذلك الخادم، أو مرّر -<bdi dir="ltr">o WarnWeakCrypto</bdi>=<bdi dir="ltr">no-pq-kex</bdi> في سطر الأوامر. أما ترقية الخادم إلى <bdi dir="ltr">OpenSSH 9.0</bdi> أو أحدث فتزيل السبب بدل الرسالة.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-pq-3">
+        <h3 id="faq-pq-3">لماذا لا أرى التحذير على <bdi dir="ltr">macOS</bdi>؟</h3>
+        <p>يضبط <bdi dir="ltr">macOS</bdi> القيمة <bdi dir="ltr">KexAlgorithms</bdi> في <bdi dir="ltr">/etc/ssh/crypto.conf</bdi> لتفضيل <bdi dir="ltr">ecdh-sha2-nistp256</bdi>، ولا يحذّر <bdi dir="ltr">OpenSSH</bdi> إلا إذا لم يكن <bdi dir="ltr">KexAlgorithms</bdi> مضبوطًا في الإعداد. على <bdi dir="ltr">macOS 26.6</bdi> تفاوض <bdi dir="ltr">ssh</bdi> الأصلي على هذا الأسلوب التقليدي دون تحذير، حتى مع خادم يدعم <bdi dir="ltr">mlkem768x25519-sha256</bdi>.</p>
+      </section>
+
+      <h2 id="sources">المصادر</h2>
+      <p data-i18n="fact" class="small muted">قُرئ في 4 ديسمبر 2026. ملاحظات <bdi dir="ltr">macOS</bdi> من اختبارنا الخاص في ذلك اليوم؛ وما يخص <bdi dir="ltr">MyXterm</bdi> من المستودع في اليوم نفسه.</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-pq"><bdi dir="ltr">OpenSSH</bdi>، <bdi dir="ltr">Post-Quantum Cryptography</bdi>: <a href="https://www.openssh.org/pq.html"><bdi dir="ltr">openssh.org/pq.html</bdi></a></li>
+        <li id="s-100">ملاحظات إصدار <bdi dir="ltr">OpenSSH 10.0</bdi>، 9 أبريل 2025: <a href="https://www.openssh.org/txt/release-10.0"><bdi dir="ltr">openssh.org/txt/release-10.0</bdi></a></li>
+        <li id="s-101">ملاحظات إصدار <bdi dir="ltr">OpenSSH 10.1</bdi>، 6 أكتوبر 2025: <a href="https://www.openssh.org/txt/release-10.1"><bdi dir="ltr">openssh.org/txt/release-10.1</bdi></a></li>
+        <li id="s-man">دليل <bdi dir="ltr">OpenBSD</bdi>، <bdi dir="ltr">ssh_config</bdi>(5)، <code>WarnWeakCrypto</code> و<code>KexAlgorithms</code>: <a href="https://man.openbsd.org/ssh_config"><bdi dir="ltr">man.openbsd.org/ssh_config</bdi></a></li>
+        <li id="s-src">الشيفرة المصدرية لـ <bdi dir="ltr">OpenSSH portable 10.3p1</bdi>، الدالة <code>ssh_login()</code> في <bdi dir="ltr">sshconnect.c</bdi>: <a href="https://github.com/openssh/openssh-portable/blob/V_10_3_P1/sshconnect.c"><bdi dir="ltr">github.com/openssh/openssh-portable/blob/V_10_3_P1/sshconnect.c</bdi></a></li>
+        <li id="s-client">محرّك <bdi dir="ltr">SSH</bdi> المدمج في <bdi dir="ltr">MyXterm</bdi>، ترتيب تبادل المفاتيح والاختبار <code>post_quantum_key_exchange_is_offered_first</code>: <a href="https://github.com/adramelech/MyXterm/blob/main/crates/ssh/src/client.rs"><bdi dir="ltr">crates/ssh/src/client.rs</bdi></a></li>
+        <li id="s-interop">اختبار التوافق العام لـ <bdi dir="ltr">MyXterm</bdi>، 28 نوفمبر 2026: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/testing/PUBLIC_INTEROP_2026-11-28.md"><bdi dir="ltr">docs/testing/PUBLIC_INTEROP_2026-11-28.md</bdi></a></li>
+        <li id="s-features">قائمة ميزات <bdi dir="ltr">MyXterm</bdi>، <bdi dir="ltr">SSH-106</bdi> و<bdi dir="ltr">SSH-002</bdi>: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">docs/features.toml</bdi></a></li>
+      </ol>
+      <p class="updated">آخر تحديث <time datetime="2026-12-04">04/12/2026</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/articles/">المقالات</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/articles/openssh-post-quantum-key-exchange-warning" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/openssh-post-quantum-key-exchange-warning" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/articles/openssh-post-quantum-key-exchange-warning" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/openssh-post-quantum-key-exchange-warning" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/openssh-post-quantum-key-exchange-warning" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/openssh-post-quantum-key-exchange-warning" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/openssh-post-quantum-key-exchange-warning" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/openssh-post-quantum-key-exchange-warning" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/openssh-post-quantum-key-exchange-warning" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/openssh-post-quantum-key-exchange-warning" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">OpenSSH</bdi> مشروع تابع لمؤسسة <bdi dir="ltr">OpenBSD. GitHub</bdi> و<bdi dir="ltr">GitLab</bdi> علامتان تجاريتان لمالكيهما. وذُكرتا للدلالة على التوافق فقط.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-04">04/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

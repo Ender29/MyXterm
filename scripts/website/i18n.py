@@ -973,7 +973,10 @@ def date_local(lang, iso, long_form):
 # that its internal punctuation and the neighbouring Arabic/Hebrew punctuation stay where the reader expects them.
 # Translators cannot add tags, so the build does it. Trailing punctuation stays outside the run.
 LTR_TOKEN = r"[A-Za-z0-9][A-Za-z0-9_.+#/:@%&-]*"
-LTR_RUN = re.compile(rf"(?=[A-Za-z0-9])(?:{LTR_TOKEN})(?: {LTR_TOKEN})*")
+# A leading ".", "/" or "~/" glued to a token (".deb", "/dev/cu", "~/.ssh/config") belongs to the run, so the
+# isolate does not leave the dot of a file extension on the wrong side of the word in right-to-left text.
+LTR_ITEM = rf"(?:{LTR_TOKEN}|\([A-Za-z0-9][A-Za-z0-9 ._+#/:@%&,-]*\))"  # a token, or a Latin-only "(x64)" group
+LTR_RUN = re.compile(rf"(?:(?<![A-Za-z0-9_])[.~/]{{1,3}}(?=[A-Za-z0-9]))?(?=[A-Za-z0-9(])(?:{LTR_ITEM})(?: {LTR_ITEM})*")
 LTR_TRAIL = ".:,;/-+#@&"
 
 

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>نموذج الأمان لعميل SSH | وثائق MyXterm</title>
+  <meta data-i18n="fact" name="description" content="مبادئ الأمان في MyXterm وقواعد سلامة بيئة الإنتاج وطريقة الإبلاغ عن ثغرة.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/docs/security">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/docs/security">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/docs/security">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/docs/security">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/docs/security">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/docs/security">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/docs/security">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/docs/security">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/docs/security">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/docs/security">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/docs/security">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/docs/security">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="نموذج الأمان لعميل SSH | وثائق MyXterm">
+  <meta property="og:description" content="مبادئ الأمان في MyXterm وقواعد سلامة بيئة الإنتاج وطريقة الإبلاغ عن ثغرة.">
+  <meta property="og:url" content="https://myxterm.org/ar/docs/security">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="نموذج الأمان لعميل SSH | وثائق MyXterm">
+  <meta name="twitter:description" content="مبادئ الأمان في MyXterm وقواعد سلامة بيئة الإنتاج وطريقة الإبلاغ عن ثغرة.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الوثائق", "item": "https://myxterm.org/ar/docs/"}, {"@type": "ListItem", "position": 2, "name": "نموذج الأمان", "item": "https://myxterm.org/ar/docs/security"}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/" aria-current="true">الوثائق</a></li>
+          <li><a href="/ar/articles/">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/docs/security" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/docs/security" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/docs/security" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/docs/security" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/docs/security" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/docs/security" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/docs/security" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/docs/security" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/docs/security" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p data-i18n="fact" class="breadcrumbs"><a href="/ar/docs/">الوثائق</a> / نموذج الأمان</p>
+      <details class="docs-mobile"><summary>قائمة الوثائق</summary>      <nav class="docs-nav" aria-label="صفحات الوثائق على الجوال"><ul><li><a href="/ar/docs/">نظرة عامة</a></li><li><a href="/ar/docs/getting-started">البدء</a></li><li><a href="/ar/docs/guides/">الأدلة</a></li><li><a href="/ar/docs/features">الميزات وحالتها</a></li><li><a href="/ar/docs/roadmap">خارطة الطريق</a></li><li><a href="/ar/docs/security" aria-current="page">نموذج الأمان</a></li><li><a href="/ar/docs/contributing">المساهمة</a></li><li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li></ul></nav></details>
+      <div data-i18n="fact" class="docs-layout">
+      <nav class="docs-nav" aria-label="صفحات الوثائق"><ul><li><a href="/ar/docs/">نظرة عامة</a></li><li><a href="/ar/docs/getting-started">البدء</a></li><li><a href="/ar/docs/guides/">الأدلة</a></li><li><a href="/ar/docs/features">الميزات وحالتها</a></li><li><a href="/ar/docs/roadmap">خارطة الطريق</a></li><li><a href="/ar/docs/security" aria-current="page">نموذج الأمان</a></li><li><a href="/ar/docs/contributing">المساهمة</a></li><li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li></ul></nav>
+      <article class="doc">
+<nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#priorities">الأولويات</a></li><li><a href="#rules">قواعد الهندسة</a></li><li><a href="#production">سلامة بيئة الإنتاج (المواصفة)</a></li><li><a href="#today">في التطبيق اليوم</a></li><li><a href="#process">كيف يجري التحقق</a></li><li><a href="#report">الإبلاغ عن ثغرة</a></li></ul></nav>
+      <h1>نموذج الأمان</h1>
+      
+      <p data-i18n="fact" class="doc-meta">المصادر: دليل الهندسة للمشروع (§2 و§3 و§5)، و<a href="https://github.com/adramelech/MyXterm/blob/main/docs/design/UI_SPEC.md"><bdi dir="ltr">docs/design/UI_SPEC.md</bdi></a> §3 و§5، و<a href="https://github.com/adramelech/MyXterm/blob/main/SECURITY.md"><bdi dir="ltr">SECURITY.md</bdi></a> و<a href="/ar/docs/changelog">سجل التغييرات</a>، بحسب الإيداع <code>d3c5c87</code>.</p>
+      <p data-i18n="fact" class="lede">يخزّن <bdi dir="ltr">MyXterm</bdi> الأسرار في سلسلة مفاتيح نظام التشغيل فقط، ولا يقبل مفتاح مضيف متغيّرًا بصمت، ويربط المستمعين بـ <bdi dir="ltr">loopback</bdi> افتراضيًا، ويُعلّم مضيفات الإنتاج بالكلمات. أحدث إصدار مستقر له هو <data class="rel" value="v0.1.3">v0.1.3</data>، ولم يخضع لأي تدقيق أمني بشري أو من جهة خارجية.</p>
+      <p data-i18n="fact" class="callout" role="note">لم يخضع <bdi dir="ltr">MyXterm</bdi> لتدقيق أمني بعد (مخطط له في المرحلة <bdi dir="ltr">M13</bdi>)؛ راجع <a href="/ar/docs/changelog#v0.1.0-limitations">القيود المعروفة</a> في ملاحظات الإصدار. تفصل هذه الصفحة بين <strong>القواعد</strong> التي يجب أن تلتزم بها كل ميزة وما هو <strong>في التطبيق اليوم</strong>. سلامة بيئة الإنتاج مُحدَّدة كمجموعة اختبارات تمنع الإصدار عند فشلها؛ وهذه المجموعة مخطط لها (<span class="id"><bdi dir="ltr">SAFE-001</bdi></span>)، لذا فإن الحمايات الحالية جزئية.</p>
+
+      <h2 id="priorities">الأولويات</h2>
+      <p data-i18n="fact">عند تعارض الأهداف، <strong>يأتي الأمان وسلامة البيانات أولًا</strong>: عدم إتلاف الملفات، وعدم تسريب الأسرار، وعدم التصرف على المضيف الخطأ. ثم السرعة والصحة وتجربة المستخدم وسعة الميزات، بهذا الترتيب.</p>
+
+      <h2 id="rules">قواعد الهندسة</h2>
+      <ul data-i18n="fact">
+        <li><strong>الأسرار في سلسلة مفاتيح نظام التشغيل فقط</strong> (سلسلة مفاتيح <bdi dir="ltr">macOS</bdi>، ومدير بيانات الاعتماد في <bdi dir="ltr">Windows</bdi>، و<bdi dir="ltr">Secret Service</bdi> في <bdi dir="ltr">Linux</bdi>). ولا بديل بنص عادي أبدًا.</li>
+        <li><strong>لا يُقبل بصمت أبدًا</strong> مفتاح مضيف متغيّر أو شهادة غير صالحة.</li>
+        <li><strong>البيانات البعيدة غير موثوقة.</strong> <bdi dir="ltr">IPC</bdi> مُنمَّط ويُتحقق منه؛ والبرامج الخارجية تتلقى وسائط مهيكلة فقط، لا سلاسل تُدمج عبر الصدفة أبدًا.</li>
+        <li><strong>تربط المستمعات بـ <bdi dir="ltr">loopback</bdi> افتراضيًا.</strong></li>
+        <li><strong>مستعرض الملفات مرتبط بمضيف وهوية صريحين</strong>، ولا يُستنتجان من نص المطالبة أبدًا.</li>
+        <li><strong>وسيط مصادقة واحد لكل اتصال</strong>: تظهر المطالبات مرة واحدة داخل الجزء، ولا تسحب التركيز أبدًا.</li>
+        <li><strong>العزل:</strong> انهيار جلسة لا يؤثر في غيرها أبدًا؛ وفشل <bdi dir="ltr">SFTP</bdi> لا يعطّل طرفية <bdi dir="ltr">SSH</bdi> الخاصة به؛ ولا عمليات أو مقابس يتيمة.</li>
+        <li><strong>لا تُعاد ابتكار التشفير أبدًا.</strong></li>
+        <li><strong>لا قياس عن بُعد، ولا حسابات، ولا سحابة إلزامية.</strong> فحص التحديثات مفعّل افتراضيًا ويستخدم بيانات وصفية موقّعة ودون تتبّع؛ ويتوقف في وضع عدم الاتصال.</li>
+      </ul>
+
+      <h2 id="production">سلامة بيئة الإنتاج (المواصفة)</h2>
+      <p data-i18n="fact">من القسم 5 في <bdi dir="ltr">UI_SPEC</bdi>. تعمل دائمًا مع أجزاء <bdi dir="ltr">PROD</bdi>: وسم نصي <code>PROD</code> في الشريط وعلامة التبويب والشجرة وشريط الحالة ونتائج البحث وكل تأكيد، إضافةً إلى شريط ملوّن ثابت؛ فتتميّز البيئات دون الاعتماد على اللون. الإعدادات الافتراضية، وكلٌّ منها قابل للضبط والقفل:</p>
+      <ul data-i18n="fact">
+        <li>يُؤكَّد اللصق متعدد الأسطر دائمًا؛ واللصق بالنقر الأيمن معطّل</li>
+        <li>يُستبعد من البث ما لم يُحدَّد؛ لا إعادة اتصال تلقائية؛ ولا اتصال تلقائي عند الاستعادة</li>
+        <li>يطلب الإغلاق تأكيدًا باسم المضيف؛ ويطلب الحفظ والحذف والاستبدال و<bdi dir="ltr">chmod</bdi> تأكيدًا يذكر المضيف والمسار</li>
+        <li>تمر المقتطفات عبر معاينة؛ والمراقبة معطّلة ما لم تُفعَّل لكل مجلد</li>
+        <li>لا يوجد زر افتراضي عند أول استخدام لمفتاح مضيف</li>
+        <li>قفل إدخال / وضع مراقبة اختياري</li>
+      </ul>
+      <p data-i18n="fact">لا يوجد عمدًا اعتراض لـ <q>الأوامر الخطرة</q> يعتمد على مطابقة الأنماط افتراضيًا، لأنه يمنح ثقة زائفة. وإلى أن يتوفر ملف سياسة، تكون إعدادات الأمان الافتراضية لكل مستخدم.</p>
+
+      <h2 id="today">في التطبيق اليوم</h2>
+      <p data-i18n="fact">من سجل التغييرات؛ ومعظمها جزئي مقارنةً بمواصفته الكاملة.</p>
+      <ul data-i18n="fact">
+        <li>بطاقة مفتاح المضيف مع البصمة؛ ومفتاح المضيف المتغيّر أو الملغى أو غير المقروء يوقف الاتصال فورًا مع خيار <bdi dir="ltr">Disconnect</bdi> فقط، ولا يُرسَل شيء.</li>
+        <li>تظهر أسئلة تسجيل الدخول (كلمة المرور، وعبارة المرور، و<bdi dir="ltr">keyboard-interactive</bdi>) كبطاقات داخل الجزء؛ وتنتظر البطاقة في علامة تبويب خلفية ولا تأخذ التركيز.</li>
+        <li>تستخدم حقول الأسرار مخزنًا مؤقتًا ثابتًا يُصفَّر عند التحرير، دون نسخ ودون وصول من طريقة الإدخال؛ وتُرسَل كلمات المرور المخزنة مرة واحدة على الأكثر لكل اتصال، وإلى مطالبة المضيف الهدف نفسه فقط.</li>
+        <li>حماية اللصق: اللصق متعدد الأسطر أو الذي يحتوي أحرفًا مخفية ينتظر <bdi dir="ltr">Enter</bdi>؛ وفي <bdi dir="ltr">PROD</bdi> ينطبق ذلك على أي لصق فيه فاصل سطر، حتى لو كان أمرًا واحدًا ينتهي بفاصل (أُصلح في <bdi dir="ltr">RC2</bdi>، <a href="https://github.com/adramelech/MyXterm/pull/102">#102</a>). أما السطر الواحد دون فاصل سطر فيُلصق فورًا.</li>
+        <li>إغلاق علامات التبويب ذات الجلسات النشطة يسأل أولًا؛ وفي <bdi dir="ltr">PROD</bdi> لا يؤكّد <bdi dir="ltr">Enter</bdi> أبدًا. وتذكر تأكيدات النسخ والنقل والحذف والاستبدال و<bdi dir="ltr">chmod</bdi> البعيدة المضيف والمسار، وتتطلب ضغطة ثانية في <bdi dir="ltr">PROD</bdi>.</li>
+        <li>عند تحديد مضيف إنتاج يظهر <q><bdi dir="ltr">Connect to PROD</bdi></q> باللون الأحمر؛ والنقرة الواحدة تحدد المضيف فقط، أما الاتصال فيتطلب نقرًا مزدوجًا أو <bdi dir="ltr">Enter</bdi>.</li>
+        <li>يستبعد الإدخال المتعدد أجزاء <bdi dir="ltr">PROD</bdi> افتراضيًا.</li>
+        <li>تكتب عمليات النقل إلى ملف مؤقت خاص، ثم تتحقق، ثم تعيد التسمية؛ ولا يُستبدل ملف موجود بصمت أبدًا.</li>
+        <li>تستمع الأنفاق على <bdi dir="ltr">loopback</bdi> افتراضيًا؛ والربط بشبكة <bdi dir="ltr">LAN</bdi> يتطلب موافقة صريحة.</li>
+        <li>لا يضع تشغيل <bdi dir="ltr">RDP</bdi> و<bdi dir="ltr">VNC</bdi> كلمة مرور في سطر الأوامر أبدًا.</li>
+        <li>سجلات الجلسات خاصة (0600)، ولا تُكتب عبر رابط، ولا يُسجَّل إلا المخرجات المستلمة.</li>
+        <li>كلمة المرور التي تطلب من <bdi dir="ltr">MyXterm</bdi> تذكّرها تُخزَّن في سلسلة مفاتيح نظام التشغيل فقط بعد أن يقبلها الخادم، ولهذا المضيف تحديدًا، ولا تُرسَل أبدًا إلى مضيف وسيط؛ ولا تحصل جلسات <bdi dir="ltr">PROD</bdi> على بيانات اعتماد تسمح بأي مضيف.</li>
+        <li>تتناوب العمليات الكاتبة لملف المضيفات المعروفة على ملف قفل منفصل ولا تقفل الملف نفسه، وتتم إزالة المضيف باستبدال الملف بملف جديد في خطوة واحدة، فلا يقرأ اتصال يُفتح في اللحظة نفسها ملفًا مكتوبًا جزئيًا.</li>
+        <li>يرفض محرك <bdi dir="ltr">SSH</bdi> المدمج القنوات التي يفتحها الخادم ما لم يطلبها <bdi dir="ltr">MyXterm</bdi>. وتمرير <bdi dir="ltr">X11</bdi> غير موثوق افتراضيًا، ويتحقق المحرك المدمج من ملف تعريف ارتباط عشوائي في كل اتصال <bdi dir="ltr">X</bdi> قبل وصوله إلى خادم <bdi dir="ltr">X</bdi> لديك.</li>
+        <li>تعرض روابط الطرفية عنوانها الحقيقي قبل فتحها؛ والروابط التي يذكر نصها مضيفًا آخر، أو يخفي عنوانها مضيفه، تتطلب تأكيدًا، ولا تُفتح روابط <code>javascript:</code> و<code>data:</code> وما شابهها أبدًا.</li>
+        <li>لا تبدأ عمليات نقل <bdi dir="ltr">ZMODEM</bdi> إلا بعد قبولك لها (ضغطة ثانية في <bdi dir="ltr">PROD</bdi>)؛ والملفات المستلمة لا تستبدل ملفًا موجودًا أبدًا، ولا تحصل على بت التنفيذ، وتُوسَم بأنها منزَّلة.</li>
+        <li>يعرض نشر المفتاح العام السطر بدقة والحساب الذي يُضاف إليه، وتتطلب علامة تبويب <bdi dir="ltr">PROD</bdi> ضغطة ثانية منفصلة.</li>
+      </ul>
+
+      <h2 id="process">كيف يجري التحقق</h2>
+      <p data-i18n="fact">يجتاز كل تغيير <code>scripts/gate.sh</code>: <bdi dir="ltr">fmt</bdi>، و<bdi dir="ltr">clippy</bdi> مع اعتبار التحذيرات أخطاء، والاختبارات، و<code>cargo deny</code> (التراخيص والتنبيهات والمصادر)، و<bdi dir="ltr">gitleaks</bdi> (الأسرار). ولم يُجرَ تدقيق أمني بشري أو من جهة خارجية حتى الآن.</p>
+
+      <h2 id="report">الإبلاغ عن ثغرة</h2>
+      <ul data-i18n="fact">
+        <li><strong>المفضّل:</strong> الإبلاغ الخاص عن الثغرات في <bdi dir="ltr">GitHub</bdi> (<q><bdi dir="ltr">Report a vulnerability</bdi></q> في <a href="https://github.com/adramelech/MyXterm/security">علامة تبويب <bdi dir="ltr">Security</bdi></a> بالمستودع).</li>
+        <li><strong>البديل:</strong> أرسل بريدًا إلى <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a> بالموضوع <code>SECURITY: &lt;short summary&gt;</code>.</li>
+        <li>يُرجى عدم فتح <bdi dir="ltr">Issue</bdi> عامة لمشكلات الأمان. لا ترسل أبدًا بيانات اعتماد حقيقية أو مفاتيح خاصة أو بيانات عملاء؛ استخدم قيمًا اصطناعية.</li>
+      </ul>
+      <p data-i18n="fact">إشعار بالاستلام خلال <strong>3 أيام عمل</strong>، وتقييم أولي خلال <strong>10 أيام عمل</strong>، وإفصاح منسَّق (عادةً ≤ 90 يومًا) مع <bdi dir="ltr">GitHub Security Advisory</bdi>، واختبار انحدار دائم لكل إصلاح. الإصدارات المدعومة: يتلقى أحدث إصدار مستقر والإصدار الثانوي السابق إصلاحات الأمان. أحدث إصدار مستقر هو <data class="rel" value="v0.1.3">v0.1.3</data>.</p>
+      </article>
+      </div>
+
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/docs/security" hreflang="en" lang="en">English</a></li><li><a href="/ar/docs/security" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/docs/security" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/docs/security" hreflang="es" lang="es">Español</a></li><li><a href="/fr/docs/security" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/docs/security" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/docs/security" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/docs/security" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/docs/security" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/docs/security" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-16">16/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

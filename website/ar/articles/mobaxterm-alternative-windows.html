@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>بديل لـ MobaXterm على Windows: ما الذي يجب فحصه | MyXterm</title>
+  <meta name="description" content="تترك MobaXterm على Windows؟ ما يحتاجه البديل: علامات التبويب وSFTP وRDP والاتصال التسلسلي وX11 ونسخة محمولة واستيراد الجلسات، وأين يقف MyXterm.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/articles/mobaxterm-alternative-windows">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/mobaxterm-alternative-windows">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="بديل لـ MobaXterm على Windows: ما الذي يجب فحصه | MyXterm">
+  <meta property="og:description" content="تترك MobaXterm على Windows؟ ما يحتاجه البديل: علامات التبويب وSFTP وRDP والاتصال التسلسلي وX11 ونسخة محمولة واستيراد الجلسات، وأين يقف MyXterm.">
+  <meta property="og:url" content="https://myxterm.org/ar/articles/mobaxterm-alternative-windows">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="بديل لـ MobaXterm على Windows: ما الذي يجب فحصه | MyXterm">
+  <meta name="twitter:description" content="تترك MobaXterm على Windows؟ ما يحتاجه البديل: علامات التبويب وSFTP وRDP والاتصال التسلسلي وX11 ونسخة محمولة واستيراد الجلسات، وأين يقف MyXterm.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="مقالات MyXterm" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://myxterm.org/ar/"}, {"@type": "ListItem", "position": 2, "name": "المقالات", "item": "https://myxterm.org/ar/articles/"}, {"@type": "ListItem", "position": 3, "name": "بديل لـ MobaXterm على Windows", "item": "https://myxterm.org/ar/articles/mobaxterm-alternative-windows"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "بديل لـ MobaXterm على Windows: ما الذي يجب فحصه قبل الانتقال", "description": "تترك MobaXterm على Windows؟ ما يحتاجه البديل: علامات التبويب وSFTP وRDP والاتصال التسلسلي وX11 ونسخة محمولة واستيراد الجلسات، وأين يقف MyXterm.", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/articles/mobaxterm-alternative-windows", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/">الوثائق</a></li>
+          <li><a href="/ar/articles/" aria-current="true">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/articles/mobaxterm-alternative-windows" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/mobaxterm-alternative-windows" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/mobaxterm-alternative-windows" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/mobaxterm-alternative-windows" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/mobaxterm-alternative-windows" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/mobaxterm-alternative-windows" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/mobaxterm-alternative-windows" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/mobaxterm-alternative-windows" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/articles/mobaxterm-alternative-windows" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p class="breadcrumbs"><a href="/ar/">الرئيسية</a> / <a href="/ar/articles/">المقالات</a> / بديل لـ <bdi dir="ltr">MobaXterm</bdi> على <bdi dir="ltr">Windows</bdi></p>
+      <article class="doc guide">
+      <h1>بديل لـ <bdi dir="ltr">MobaXterm</bdi> على <bdi dir="ltr">Windows</bdi>: ما الذي يجب فحصه قبل الانتقال</h1>
+      <p class="guide-meta">بقلم <bdi dir="ltr">Pavel Stegnii</bdi> · نُشر في <time datetime="2026-12-14">14/12/2026</time> · <a href="/ar/articles/">كل المقالات</a></p>
+      <div class="tldr">
+        <p><strong>الجواب المختصر.</strong> لا توجد أداة واحدة على <bdi dir="ltr">Windows</bdi> تعوّض كل ما يجمعه <bdi dir="ltr">MobaXterm</bdi>. علامات التبويب والجلسات المحفوظة ولوحة <bdi dir="ltr">SFTP</bdi> و<bdi dir="ltr">RDP</bdi> والاتصال التسلسلي كلها متوفرة بسهولة في أدوات أخرى. الصعب هو خادم <bdi dir="ltr">X</bdi> المدمج وأوامر <bdi dir="ltr">Unix</bdi> في الطرفية المحلية: على <bdi dir="ltr">Windows</bdi> تستبدلها بخادم <bdi dir="ltr">X</bdi> مثل <bdi dir="ltr">VcXsrv</bdi>، أو بـ <bdi dir="ltr">WSL</bdi>. اكتب قائمة بما تستخدمه فعلًا، ثم افحص كل مرشّح مقابلها. تعرض هذه الصفحة تلك القائمة، وتسمّي البدائل المعتادة، وتقول بصراحة أين يقف <bdi dir="ltr">MyXterm</bdi> اليوم.</p>
+      </div>
+
+      <p>عادةً ما يبحث الناس عن بديل لـ <bdi dir="ltr">MobaXterm</bdi> على <bdi dir="ltr">Windows</bdi> لثلاثة أسباب. الإصدار المنزلي <bdi dir="ltr">(Home Edition)</bdi> المجاني محدود بـ 12 جلسة ونفقين <bdi dir="ltr">SSH</bdi> و4 ماكرو <a class="src" href="#s-moba-dl">[1]</a>. ويسمح ترخيصه لشخص واحد باستخدامه في العمل فقط إذا ثبّته بنفسه، لذا يتطلب نشره على فريق الإصدار المدفوع <bdi dir="ltr">Professional Edition</bdi> <a class="src" href="#s-moba-lic">[2]</a>. وبعض الفرق تريد أداة مفتوحة المصدر أو تعمل أيضًا على <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi>. فإن لم ينطبق عليك أي من ذلك، فقد يبقى <bdi dir="ltr">MobaXterm Home</bdi> هو الخيار الصحيح.</p>
+
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#inventory">ما الذي يفعله <bdi dir="ltr">MobaXterm</bdi> من أجلك</a></li><li><a href="#checklist">ما الذي يجب فحصه</a></li><li><a href="#others">بدائل أخرى على <bdi dir="ltr">Windows</bdi></a></li><li><a href="#myxterm"><bdi dir="ltr">MyXterm</bdi> على <bdi dir="ltr">Windows</bdi> اليوم</a></li><li><a href="#limits">ما لا يفعله <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#switch">كيف تنتقل</a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+
+      <h2 id="inventory">أولًا، اكتب ما يفعله <bdi dir="ltr">MobaXterm</bdi> من أجلك</h2>
+      <p data-i18n="fact">تسرد صفحة ميزات <bdi dir="ltr">Mobatek</bdi> الكثير في برنامج واحد <a class="src" href="#s-moba-feat">[3]</a>: طرفية بعلامات تبويب مع أوامر <bdi dir="ltr">Unix</bdi> مثل <code>grep</code> و<code>sed</code> و<code>rsync</code>؛ وخادم <bdi dir="ltr">X</bdi> مبني على <bdi dir="ltr">X.org</bdi> مع تمرير <bdi dir="ltr">X11</bdi> تلقائي؛ وجلسات <bdi dir="ltr">SSH</bdi> و<bdi dir="ltr">Telnet</bdi> و<bdi dir="ltr">Rlogin</bdi> و<bdi dir="ltr">RDP</bdi> و<bdi dir="ltr">VNC</bdi> و<bdi dir="ltr">XDMCP</bdi> و<bdi dir="ltr">FTP</bdi> و<bdi dir="ltr">SFTP</bdi> وجلسات تسلسلية؛ ومستعرض <bdi dir="ltr">SFTP</bdi> رسومي؛ وتنفيذ متعدد لأمر واحد على عدة خوادم؛ وماكرو؛ ومكوّنات إضافية؛ وخدمات شبكية. ويأتي بإصدار محمول <bdi dir="ltr">(Portable)</bdi> وإصدار بمثبّت <bdi dir="ltr">(Installer)</bdi> <a class="src" href="#s-moba-home">[4]</a>.</p>
+      <p>يستخدم معظم الناس بعضًا من هذه الميزات يوميًا ولا يلمسون الباقي أبدًا. خصّص خمس دقائق لتدوين ما تستخدمه قبل أن تقارن أي شيء. يبيّن الجدول أدناه من أين يمكن الحصول على كل جزء بعد الاستغناء عن <bdi dir="ltr">MobaXterm</bdi>.</p>
+      <div data-i18n="fact" class="table-wrap" role="region" aria-label="ميزات MobaXterm وأين تجدها على Windows" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">ما تستخدمه في <bdi dir="ltr">MobaXterm</bdi></th><th scope="col">أين تجده على <bdi dir="ltr">Windows</bdi></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">علامات تبويب <bdi dir="ltr">SSH</bdi> والجلسات المحفوظة</th><td data-label="أين تجده على Windows">أي من الأدوات أدناه؛ أو عميل <bdi dir="ltr">OpenSSH</bdi> المضمَّن في <bdi dir="ltr">Windows</bdi> مع <bdi dir="ltr">Windows Terminal</bdi> إن كنت مرتاحًا مع <code>~/.ssh/config</code></td></tr>
+          <tr><th scope="row">مستعرض <bdi dir="ltr">SFTP</bdi> بجانب الطرفية</th><td data-label="أين تجده على Windows">عميل بلوحة ملفات لكل علامة تبويب <bdi dir="ltr">SSH</bdi>، أو برنامج <bdi dir="ltr">SFTP</bdi> مستقل</td></tr>
+          <tr><th scope="row">خادم <bdi dir="ltr">X</bdi> وتمرير <bdi dir="ltr">X11</bdi></th><td data-label="أين تجده على Windows"><bdi dir="ltr">VcXsrv</bdi>، أو <bdi dir="ltr">WSLg</bdi> لبرامج <bdi dir="ltr">Linux</bdi> داخل <bdi dir="ltr">WSL</bdi>؛ ثم يمرّر عميل <bdi dir="ltr">SSH X11</bdi> إليه</td></tr>
+          <tr><th scope="row">أوامر <bdi dir="ltr">Unix</bdi> في الطرفية المحلية</th><td data-label="أين تجده على Windows"><bdi dir="ltr">WSL</bdi>، أو <bdi dir="ltr">Git Bash</bdi> لمجموعة أدوات أصغر</td></tr>
+          <tr><th scope="row"><bdi dir="ltr">RDP</bdi> و<bdi dir="ltr">VNC</bdi></th><td data-label="أين تجده على Windows">اتصال سطح المكتب البعيد (<code>mstsc.exe</code>) وعارض <bdi dir="ltr">VNC</bdi>، أو مدير يفتحهما في علامات تبويب</td></tr>
+          <tr><th scope="row"><bdi dir="ltr">Serial</bdi> و<bdi dir="ltr">Telnet</bdi></th><td data-label="أين تجده على Windows"><bdi dir="ltr">PuTTY</bdi>، أو طرفية فيها منافذ <bdi dir="ltr">COM</bdi> و<bdi dir="ltr">Telnet</bdi> مدمجة</td></tr>
+          <tr><th scope="row">التنفيذ المتعدد والماكرو</th><td data-label="أين تجده على Windows">بث الإدخال في بعض العملاء؛ وللتغييرات المتكررة، سكربت أو أداة أتمتة</td></tr>
+          <tr><th scope="row"><bdi dir="ltr">TFTP</bdi> و<bdi dir="ltr">NFS</bdi> وخدمات شبكية أخرى</th><td data-label="أين تجده على Windows">خادم صغير مخصص، يُشغَّل عند الحاجة فقط</td></tr>
+        </tbody>
+        </table>
+      </div>
+
+      <h2 id="checklist">ما الذي يجب فحصه في بديل لـ <bdi dir="ltr">MobaXterm</bdi> على <bdi dir="ltr">Windows</bdi></h2>
+      <ol>
+        <li><strong>علامات التبويب والأجزاء المقسّمة وشجرة الجلسات.</strong> جلسات محفوظة في مجلدات، ومرشّح يجد المضيف أثناء الكتابة، وعدة جلسات في نافذة واحدة.</li>
+        <li><strong><bdi dir="ltr">SFTP</bdi> بجانب الطرفية، وعلى تسجيل الدخول نفسه.</strong> يجب أن تتبع لوحة الملفات اتصال علامة تبويب <bdi dir="ltr">SSH</bdi> نفسه، لا أن تخمّن المضيف من موجّه الأوامر.</li>
+        <li><strong><bdi dir="ltr">RDP</bdi> لخوادم <bdi dir="ltr">Windows</bdi> القليلة التي ما زلت تديرها.</strong> في علامة تبويب، أو على الأقل يُطلق من قائمة الجلسات نفسها.</li>
+        <li><strong>الاتصال التسلسلي و<bdi dir="ltr">Telnet</bdi></strong> إن كنت تعتني بأجهزة الشبكات: منافذ <bdi dir="ltr">COM</bdi> وإعدادات الخط وإشارة <bdi dir="ltr">BREAK</bdi> حقيقية.</li>
+        <li><strong><bdi dir="ltr">X11</bdi></strong>، فقط إن كنت تشغّل برامج <bdi dir="ltr">Linux</bdi> الرسومية. عندها تحتاج خادم <bdi dir="ltr">X</bdi> على الحاسوب وعميلًا يمرّر إليه.</li>
+        <li><strong>التثبيت دون صلاحيات المسؤول.</strong> يشغّل كثير من مستخدمي <bdi dir="ltr">MobaXterm</bdi> الإصدار المحمول من مجلد أدوات أو من ذاكرة <bdi dir="ltr">USB</bdi>. ابحث عن نسخة محمولة، أو عن مدير حزم لكل مستخدم مثل <bdi dir="ltr">Scoop</bdi>.</li>
+        <li><strong>استيراد الجلسات.</strong> إعادة كتابة مئتي مضيف يدويًا هي ما يوقف عمليات الانتقال. ابحث عن مستورِد يقرأ ملف تصدير الجلسات في <bdi dir="ltr">MobaXterm</bdi> أو <code>MobaXterm.ini</code>.</li>
+        <li><strong>أين تذهب كلمات المرور.</strong> مدير بيانات الاعتماد في <bdi dir="ltr">Windows</bdi> أو خزنة مشفّرة بكلمة مرور رئيسية، لا ملف إعدادات.</li>
+        <li><strong>الترخيص للعمل.</strong> بعض العملاء المجانيين مجانيون للاستخدام المنزلي فقط. اقرأه قبل التثبيت على حاسوب شركة.</li>
+      </ol>
+
+      <h2 id="others">بدائل أخرى لـ <bdi dir="ltr">MobaXterm</bdi> على <bdi dir="ltr">Windows</bdi></h2>
+      <p>نحن نبني <bdi dir="ltr">MyXterm</bdi>، لذلك لسنا محايدين. هذه هي الأدوات التي يقارن بينها الناس عادةً، مع ما تقوله صفحاتها الخاصة؛ والجدول الكامل بمصادره في <a href="/ar/articles/free-ssh-client-windows">عميل <bdi dir="ltr">SSH</bdi> مجاني لـ <bdi dir="ltr">Windows</bdi> بعلامات تبويب و<bdi dir="ltr">SFTP</bdi></a>.</p>
+      <ul data-i18n="fact">
+        <li><strong><bdi dir="ltr">Windows Terminal</bdi> مع <bdi dir="ltr">OpenSSH</bdi>.</strong> يتضمن <bdi dir="ltr">Windows</bdi> عميل <bdi dir="ltr">OpenSSH</bdi>، بالأوامر <code>ssh</code> و<code>scp</code> و<code>sftp</code> و<code>ssh-agent</code>، كميزة اختيارية منذ الإصدار 1809 من <bdi dir="ltr">Windows 10</bdi> <a class="src" href="#s-openssh">[5]</a>. تُحفظ المضيفات في <code>~/.ssh/config</code>؛ ولا توجد لوحة ملفات ولا <bdi dir="ltr">RDP</bdi> ولا اتصال تسلسلي.</li>
+        <li><strong><bdi dir="ltr">PuTTY</bdi>.</strong> ترخيص <bdi dir="ltr">MIT</bdi>، و<bdi dir="ltr">SSH</bdi> و<bdi dir="ltr">Telnet</bdi> واتصال تسلسلي، ونافذة واحدة لكل جلسة، ونقل الملفات من سطر الأوامر. له <a href="/ar/putty-alternative">صفحة خاصة</a>.</li>
+        <li><strong><bdi dir="ltr">Tabby</bdi>.</strong> ترخيص <bdi dir="ltr">MIT</bdi> على <bdi dir="ltr">GitHub</bdi> <a class="src" href="#s-gh">[6]</a>، مع علامات تبويب وأجزاء مقسّمة ولوحة <bdi dir="ltr">SFTP</bdi> في علامات تبويب <bdi dir="ltr">SSH</bdi>.</li>
+        <li><strong><bdi dir="ltr">WindTerm</bdi>.</strong> مجاني للاستخدام التجاري، ومفتوح المصدر جزئيًا <a class="src" href="#s-windterm">[7]</a>؛ يدعم <bdi dir="ltr">SSH</bdi> و<bdi dir="ltr">Telnet</bdi> والاتصال التسلسلي و<bdi dir="ltr">SFTP</bdi>.</li>
+        <li><strong><bdi dir="ltr">mRemoteNG</bdi>.</strong> ترخيص <bdi dir="ltr">GPL-2.0</bdi>، ويعمل على <bdi dir="ltr">Windows</bdi> فقط <a class="src" href="#s-gh">[6]</a>؛ قوي في <bdi dir="ltr">RDP</bdi> و<bdi dir="ltr">VNC</bdi> إلى جانب <bdi dir="ltr">SSH</bdi>، ولا يدعم الاتصال التسلسلي. راجع <a href="/ar/mremoteng-alternative">مقارنة <bdi dir="ltr">mRemoteNG</bdi></a>.</li>
+        <li><strong><bdi dir="ltr">MobaXterm Home</bdi> نفسه</strong>، إن كانت 12 جلسة تكفيك وتثبّته بنفسك. وهو الوحيد هنا الذي فيه خادم <bdi dir="ltr">X</bdi> مدمج.</li>
+      </ul>
+
+      <h2 id="myxterm"><bdi dir="ltr">MyXterm</bdi> على <bdi dir="ltr">Windows</bdi> اليوم</h2>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v0.1.3">0.1.3</data> <span><strong><data class="rel" value="v0.1.3">v0.1.3</data> هو الإصدار المستقر الحالي. إصدارات <bdi dir="ltr">macOS</bdi> موقّعة وموثّقة من <bdi dir="ltr">Apple (notarized)</bdi>؛ أما إصدارات <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi> فغير موقّعة رقميًا حتى الآن.</strong></span> <span>الإصدارات حتى 0.1.0 اختُبرت يدويًا على <bdi dir="ltr">Windows 11</bdi> و<bdi dir="ltr">Windows Server 2022</bdi></span></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> عميل <bdi dir="ltr">SSH</bdi> ومدير اتصالات مجاني ومفتوح المصدر <bdi dir="ltr">(Apache-2.0)</bdi>. له إصدار واحد، بلا حد للجلسات ولا مفتاح ترخيص ولا حساب، ويجوز للشركة تثبيته لكل مهندس. على <bdi dir="ltr">Windows 10</bdi> و<bdi dir="ltr">11 (x64)</bdi> يوفّر لك:</p>
+      <ul data-i18n="fact">
+        <li><strong>علامات تبويب وأجزاء مقسّمة وشجرة جلسات</strong> بمجلدات ووسوم <bdi dir="ltr">PROD</bdi> و<bdi dir="ltr">STG</bdi> و<bdi dir="ltr">LAB</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">TERM-003</bdi></span> <span class="id"><bdi dir="ltr">TERM-004</bdi></span> <span class="id"><bdi dir="ltr">SESS-002</bdi></span>.</li>
+        <li><strong>لوحة <bdi dir="ltr">Files</bdi> على اتصال علامة تبويب <bdi dir="ltr">SSH</bdi> نفسه</strong> ومدير ملفات <bdi dir="ltr">Commander</bdi> بلوحتين <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SFTP-003</bdi></span> <span class="id"><bdi dir="ltr">SFTP-005</bdi></span>.</li>
+        <li><strong>علامات تبويب محلية</strong> مع <bdi dir="ltr">PowerShell</bdi> و<bdi dir="ltr">cmd</bdi> و<bdi dir="ltr">Git Bash</bdi> أو أي توزيعة <bdi dir="ltr">WSL</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">TERM-001</bdi></span>.</li>
+        <li><strong><bdi dir="ltr">RDP</bdi> في علامة تبويب <bdi dir="ltr">MyXterm</bdi></strong>، ما زال تجريبيًا <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">PROTO-003</bdi></span>، ومنذ الإصدار <bdi dir="ltr">0.1.3 VNC</bdi> في علامة تبويب <span class="st st-in_progress">قيد التنفيذ</span> <span class="id"><bdi dir="ltr">PROTO-004</bdi></span>.</li>
+        <li><strong>وحدات تحكم تسلسلية على منافذ <bdi dir="ltr">COM</bdi></strong> مع <bdi dir="ltr">BREAK</bdi> وإعدادات مسبقة للشركات المصنّعة، و<bdi dir="ltr">Telnet</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SER-001</bdi></span> <span class="id"><bdi dir="ltr">PROTO-001</bdi></span>.</li>
+        <li><strong>تمرير <bdi dir="ltr">X11</bdi></strong> إلى خادم <bdi dir="ltr">X</bdi> تثبّته أنت، مثل <bdi dir="ltr">VcXsrv</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SSH-018</bdi></span>.</li>
+        <li><strong>الاستيراد من <bdi dir="ltr">MobaXterm</bdi></strong>: جلسات <bdi dir="ltr">SSH</bdi> و<bdi dir="ltr">RDP</bdi> و<bdi dir="ltr">VNC</bdi> بمجلداتها، من ملف تصدير <code>.mxtsessions</code> أو <code>MobaXterm.ini</code> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SESS-005</bdi></span>.</li>
+        <li><strong>كلمات المرور في مدير بيانات الاعتماد في <bdi dir="ltr">Windows</bdi> فقط</strong> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">VAULT-001</bdi></span>.</li>
+      </ul>
+      <p data-i18n="fact">ثبّته كملف <code>.zip</code> محمول (دون صلاحيات المسؤول؛ الجلسات والإعدادات في مجلد بجانب البرنامج)، أو كملف <code>.msi</code> لكل المستخدمين، أو عبر <bdi dir="ltr">Scoop</bdi>. حزمة <bdi dir="ltr">Chocolatey</bdi> تنتظر مراجعة <bdi dir="ltr">Chocolatey</bdi>، وإدراج <bdi dir="ltr">Microsoft Store</bdi> ينتظر الاعتماد، لذا لا يمكن التثبيت بأي منهما بعد؛ وحزمة <code>winget</code> مخطط لها حين تُوقَّع الإصدارات. وبما أن ملفات <bdi dir="ltr">Windows</bdi> غير موقّعة رقميًا بعد، يعرض <bdi dir="ltr">SmartScreen</bdi> تحذيرًا قبل أول تشغيل. التفاصيل في <a href="/ar/articles/myxterm-on-windows"><bdi dir="ltr">MyXterm</bdi> على <bdi dir="ltr">Windows</bdi></a>.</p>
+
+      <h2 id="limits">ما لا يفعله <bdi dir="ltr">MyXterm</bdi></h2>
+      <p>إن كان أحد هذه الأمور جزءًا من يومك، فأبقِ <bdi dir="ltr">MobaXterm</bdi> من أجله، أو اختر أداة أخرى من القائمة أعلاه.</p>
+      <ul data-i18n="fact">
+        <li><strong>لا يوجد خادم <bdi dir="ltr">X</bdi> مدمج.</strong> يمرّر <bdi dir="ltr">MyXterm X11</bdi> إلى خادم <bdi dir="ltr">X</bdi> تثبّته بنفسك.</li>
+        <li><strong>لا ماكرو ولا سكربتات</strong> <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">AUTO-001</bdi></span>، ولا مكوّنات إضافية <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">PLUG-001</bdi></span>، ولا <bdi dir="ltr">TFTP</bdi> أو غيره من الخدمات الشبكية <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">SRV-001</bdi></span>.</li>
+        <li><strong>في <bdi dir="ltr">RDP</bdi> ثغرات.</strong> لا <bdi dir="ltr">Remote Desktop Gateway</bdi> <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">PROTO-106</bdi></span>، وشاشة واحدة فقط <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">PROTO-105</bdi></span>، ولا إعادة توجيه للأقراص أو الصوت <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">PROTO-107</bdi></span>.</li>
+        <li><strong>الاستيراد يترك بعض الأشياء.</strong> لا تُقرأ كلمات المرور المحفوظة أبدًا. تُتخطى جلسات <bdi dir="ltr">Telnet</bdi> والاتصال التسلسلي وأنواع الجلسات الأخرى وتُحصى، فتنشئها من جديد يدويًا.</li>
+        <li><strong>لم يُختبر يدويًا في كل مكان.</strong> لم يُجرَّب الاتصال التسلسلي بمهايئ حقيقي على <bdi dir="ltr">Windows</bdi>، و<bdi dir="ltr">VNC</bdi> في علامة تبويب جُرّب على <bdi dir="ltr">macOS</bdi> فقط، ولا توجد نسخة <bdi dir="ltr">ARM64</bdi> لـ <bdi dir="ltr">Windows</bdi>.</li>
+        <li><strong>مشروع شاب.</strong> خلف <bdi dir="ltr">MobaXterm</bdi> سنوات كثيرة من الإصدارات؛ أما <bdi dir="ltr">MyXterm</bdi> فأصدر أول إصدار مستقر له في ديسمبر 2026.</li>
+      </ul>
+
+      <h2 id="switch">كيف تنتقل دون أن تفقد جلساتك</h2>
+      <ol>
+        <li>في <bdi dir="ltr">MobaXterm</bdi>، انقر بزر الفأرة الأيمن على مجلد الجلسات الأعلى واختر <q><bdi dir="ltr">Export sessions from this folder</bdi></q>، أو انسخ <code>MobaXterm.ini</code> بينما <bdi dir="ltr">MobaXterm</bdi> مغلق.</li>
+        <li>نزّل ملف <code>.zip</code> المحمول من <a href="/ar/download-windows">صفحة تنزيل <bdi dir="ltr">Windows</bdi></a>، وتحقق من <bdi dir="ltr">SHA-256</bdi> الخاص به، ثم استخرجه إلى مجلد تملكه.</li>
+        <li>في <bdi dir="ltr">MyXterm</bdi>، اضغط <bdi dir="ltr">Import</bdi> في صفحة <bdi dir="ltr">Hosts</bdi> واختر <bdi dir="ltr">MobaXterm</bdi>. اقرأ الملخص: فهو يوضح ما سيُحفظ وما سيُتخطى ولماذا. لا يُحفظ شيء حتى تضغط <bdi dir="ltr">Import</bdi>.</li>
+        <li>اتصل بأحد المضيفات المستوردة وقارن بصمة مفتاح المضيف قبل أن تثق به: فهذا الحاسوب لم يره من قبل في <bdi dir="ltr">MyXterm</bdi>.</li>
+        <li>أعد إنشاء جلسات <bdi dir="ltr">Telnet</bdi> والاتصال التسلسلي التي ما زلت تحتاجها، وثبّت خادم <bdi dir="ltr">X</bdi> إن كنت تشغّل برامج رسومية.</li>
+        <li>أبقِ <bdi dir="ltr">MobaXterm</bdi> مثبّتًا أسبوعًا أو أسبوعين. أزِله حين تتوقف عن فتحه.</li>
+      </ol>
+      <p>الشرح الكامل، مع ما يقرؤه المستورِد لكل جلسة، في <a href="/ar/articles/move-mobaxterm-sessions-to-mac-linux">تصدير جلسات <bdi dir="ltr">MobaXterm</bdi></a>. والمقارنة ميزة بميزة في صفحة <a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a>.</p>
+      <p class="actions"><a class="btn btn-primary" href="/ar/download-windows">تنزيل لنظام <bdi dir="ltr">Windows</bdi></a> <a class="btn" href="/ar/docs/features">الميزات والحالة</a></p>
+
+      <h2 id="faq">الأسئلة الشائعة</h2>
+      <h3>هل يوجد بديل مفتوح المصدر لـ <bdi dir="ltr">MobaXterm</bdi> على <bdi dir="ltr">Windows</bdi>؟</h3>
+      <p>نعم. <bdi dir="ltr">PuTTY</bdi> و<bdi dir="ltr">Tabby</bdi> و<bdi dir="ltr">mRemoteNG</bdi> و<bdi dir="ltr">MyXterm</bdi> مفتوحة المصدر، و<bdi dir="ltr">WindTerm</bdi> مفتوح جزئيًا. لا أحد منها يضم خادم <bdi dir="ltr">X</bdi> مدمجًا كما يفعل <bdi dir="ltr">MobaXterm</bdi>.</p>
+      <h3>أي بديل لـ <bdi dir="ltr">MobaXterm</bdi> فيه خادم <bdi dir="ltr">X</bdi>؟</h3>
+      <p>لا أحد مما ورد أعلاه. ثبّت خادم <bdi dir="ltr">X</bdi> مثل <bdi dir="ltr">VcXsrv</bdi>، أو استخدم <bdi dir="ltr">WSLg</bdi> داخل <bdi dir="ltr">WSL</bdi>، ودع عميل <bdi dir="ltr">SSH</bdi> يمرّر <bdi dir="ltr">X11</bdi> إليه.</p>
+      <h3>هل يمكنني استخدام <bdi dir="ltr">MyXterm</bdi> على <bdi dir="ltr">Windows</bdi> دون صلاحيات مسؤول؟</h3>
+      <p>نعم، بملف <code>.zip</code> المحمول أو عبر <bdi dir="ltr">Scoop</bdi>. ملف <code>.msi</code> وحده يحتاج مسؤولًا، لأنه يُثبَّت لكل المستخدمين.</p>
+      <h3>هل يستورد <bdi dir="ltr">MyXterm</bdi> كلمات مرور <bdi dir="ltr">MobaXterm</bdi>؟</h3>
+      <p>لا. لا يقرؤها ولا يفك تشفيرها أبدًا. تكتب كل كلمة مرور مرة واحدة في <bdi dir="ltr">MyXterm</bdi>، وما تطلب تذكّره يُحفظ في مدير بيانات الاعتماد في <bdi dir="ltr">Windows</bdi>.</p>
+      <p>هل ينقصك شيء يبقيك على <bdi dir="ltr">MobaXterm</bdi>؟ أخبرنا في <a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">GitHub Discussions</bdi></a> أو <a href="https://github.com/adramelech/MyXterm/issues">افتح <bdi dir="ltr">Issue</bdi></a>.</p>
+
+      <h2 id="sources">المصادر</h2>
+      <p data-i18n="fact" class="small muted">قُرئت في 14 ديسمبر 2026. يغيّر الموردون صفحاتهم وأسعارهم وتراخيصهم؛ تحقق من المصدر قبل أن تقرر. حالات <bdi dir="ltr">MyXterm</bdi> مأخوذة من <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">features.toml</bdi></a> في اليوم نفسه؛ و<q>جزئي</q> تعني أنها تعمل في التطبيق لكنها لم تستوفِ بعد معايير القبول الكاملة.</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-moba-dl">إصدارات <bdi dir="ltr">MobaXterm</bdi> وحدودها وأسعارها: <a href="https://mobaxterm.mobatek.net/download.html"><bdi dir="ltr">mobaxterm.mobatek.net/download.html</bdi></a></li>
+        <li id="s-moba-lic">ترخيص <bdi dir="ltr">MobaXterm Home Edition</bdi>، القسم 5.1: <a href="https://mobaxterm.mobatek.net/license.html"><bdi dir="ltr">mobaxterm.mobatek.net/license.html</bdi></a></li>
+        <li id="s-moba-feat">ميزات <bdi dir="ltr">MobaXterm</bdi>: <a href="https://mobaxterm.mobatek.net/features.html"><bdi dir="ltr">mobaxterm.mobatek.net/features.html</bdi></a></li>
+        <li id="s-moba-home">تنزيل <bdi dir="ltr">MobaXterm Home Edition</bdi>، والإصداران المحمول والمثبّت: <a href="https://mobaxterm.mobatek.net/download-home-edition.html"><bdi dir="ltr">mobaxterm.mobatek.net/download-home-edition.html</bdi></a></li>
+        <li id="s-openssh"><bdi dir="ltr">Microsoft Learn</bdi>، نظرة عامة على <bdi dir="ltr">OpenSSH</bdi> لـ <bdi dir="ltr">Windows</bdi>: <a href="https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh-overview"><bdi dir="ltr">learn.microsoft.com</bdi></a></li>
+        <li id="s-gh">التراخيص كما يعرضها <bdi dir="ltr">GitHub</bdi>: <a href="https://github.com/Eugeny/tabby"><bdi dir="ltr">github.com/Eugeny/tabby</bdi></a>، <a href="https://github.com/mRemoteNG/mRemoteNG"><bdi dir="ltr">github.com/mRemoteNG/mRemoteNG</bdi></a>؛ وملف <bdi dir="ltr">README</bdi> الخاص بـ <bdi dir="ltr">mRemoteNG</bdi> للأنظمة المدعومة</li>
+        <li id="s-windterm">ملف <bdi dir="ltr">README</bdi> الخاص بـ <bdi dir="ltr">WindTerm</bdi>: <a href="https://github.com/kingToolbox/WindTerm"><bdi dir="ltr">github.com/kingToolbox/WindTerm</bdi></a></li>
+      </ol>
+      <p class="updated">آخر تحديث <time datetime="2026-12-14">14/12/2026</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/articles/">المقالات</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/articles/mobaxterm-alternative-windows" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/mobaxterm-alternative-windows" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/articles/mobaxterm-alternative-windows" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/mobaxterm-alternative-windows" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/mobaxterm-alternative-windows" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/mobaxterm-alternative-windows" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/mobaxterm-alternative-windows" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/mobaxterm-alternative-windows" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/mobaxterm-alternative-windows" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/mobaxterm-alternative-windows" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">PuTTY</bdi> و<bdi dir="ltr">KiTTY</bdi> و<bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi> و<bdi dir="ltr">Xshell</bdi> و<bdi dir="ltr">Royal TS</bdi> و<bdi dir="ltr">Royal TSX</bdi> و<bdi dir="ltr">Remote Desktop Manager</bdi> و<bdi dir="ltr">Tabby</bdi> و<bdi dir="ltr">mRemoteNG</bdi> و<bdi dir="ltr">Remmina</bdi> و<bdi dir="ltr">WindTerm</bdi> و<bdi dir="ltr">electerm</bdi> وÁ<bdi dir="ltr">sbr</bdi>ú <bdi dir="ltr">Connection Manager</bdi> و<bdi dir="ltr">1Password</bdi> و<bdi dir="ltr">Bitwarden</bdi> و<bdi dir="ltr">KeePassXC</bdi> علامات تجارية لأصحابها؛ ولا ترتبط <bdi dir="ltr">MyXterm</bdi> بأي منها، ولا تحظى بتأييدها أو رعايتها. وردت أسماؤها فقط لوصف التوافق والاختلافات.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-14">14/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

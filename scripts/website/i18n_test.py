@@ -457,20 +457,17 @@ class Direction(unittest.TestCase):
         for code in ("en", "ru", "zh-CN", "pt-BR", "de"):
             self.assertEqual(i18n.direction(code), "ltr", code)
 
-    def test_new_languages_are_registered_and_unpublished(self):
+    def test_new_languages_are_registered_and_published(self):
         got = {l.code: l for l in i18n.all_languages(i18n.CATALOGS)}
         for code, folder, name in (("zh-CN", "zh-cn", "简体中文"), ("he", "he", "עברית"), ("ar", "ar", "العربية")):
             self.assertIn(code, got)
             self.assertEqual(got[code].folder, folder)
             self.assertEqual(got[code].name, name)
-            if code == "zh-CN":  # published 2026-12-18, catalog complete
-                self.assertTrue(got[code].published)
-                continue
-            self.assertFalse(got[code].published, f"{code} must stay unpublished until its catalog is complete")
+            self.assertTrue(got[code].published, f"{code} was published 2026-12-18 with a complete catalog")
         self.assertEqual(got["he"].dir, "rtl")
         self.assertEqual(got["ar"].dir, "rtl")
         self.assertEqual(got["zh-CN"].dir, "ltr")
-        self.assertEqual({l.code for l in i18n.languages(i18n.CATALOGS)}, {"de", "es", "fr", "pt-BR", "ru", "uk", "zh-CN"})
+        self.assertEqual({l.code for l in i18n.languages(i18n.CATALOGS)}, {"ar", "de", "es", "fr", "he", "pt-BR", "ru", "uk", "zh-CN"})
 
     def test_latin_runs_are_isolated_in_rtl_text(self):
         self.assertEqual(i18n.isolate_ltr("נתחבר ל Windows 11."), 'נתחבר ל <bdi dir="ltr">Windows 11</bdi>.')
@@ -537,7 +534,7 @@ class Publishing(SiteCopy):
 
     def test_leftover_folder_of_an_unpublished_language_fails_check(self):
         self.add_language(published=False)
-        (self.site / "he").mkdir()
+        (self.site / "he").mkdir(exist_ok=True)  # the real Hebrew site may already be in the copy
         (self.site / "he" / "index.html").write_text("<html></html>", encoding="utf-8")
         problems, _ = i18n.check_problems(TODAY, self.site)
         self.assertTrue(any("he/index.html should not exist" in p for p in problems), problems)
@@ -583,7 +580,7 @@ class Publishing(SiteCopy):
     def test_shipped_scaffolds_check_clean(self):
         problems, plan = i18n.check_problems(TODAY, self.site)
         self.assertEqual(problems, [])
-        self.assertEqual({l.code for l in plan.langs}, {"de", "es", "fr", "pt-BR", "ru", "uk", "zh-CN"})
+        self.assertEqual({l.code for l in plan.langs}, {"ar", "de", "es", "fr", "he", "pt-BR", "ru", "uk", "zh-CN"})
         for code in ("zh-CN", "he", "ar"):
             self.assertTrue((self.site / "i18n" / f"{code}.toml").exists())
 
