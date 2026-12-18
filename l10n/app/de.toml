@@ -13409,7 +13409,7 @@ draft = "machine"
 [msg.ef15065e2dd591a5]
 ctx = "list name"
 src = "Font"
-tgt = "Schrift"
+tgt = "Schriftart"
 draft = "machine"
 
 [msg.ef27f8486197b513]
