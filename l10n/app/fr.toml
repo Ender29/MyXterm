@@ -2318,7 +2318,7 @@ draft = "machine"
 
 [msg.288471fd7f05f09d]
 src = "Keep both: save the new one as “{renamed}” (or the next free name)"
-tgt = "Garder les deux : enregistrer le nouveau sous « {renamed} » (ou le prochain nom libre)"
+tgt = "Conserver les deux : enregistrer le nouveau sous « {renamed} » (ou le prochain nom libre)"
 draft = "machine"
 
 [msg.289c58affcdb1fa1]
@@ -4014,7 +4014,7 @@ draft = "machine"
 
 [msg.45af17930ba492fc]
 src = "The terminal's colours, separate from the app's theme. Automatic follows the theme. Session and production markings keep their colours whatever you choose."
-tgt = "Les couleurs du terminal, distinctes du thème de l’app. Automatique suit le thème. Les marquages de session et de production gardent leurs couleurs quel que soit votre choix."
+tgt = "Les couleurs du terminal, distinctes du thème de l’app. Automatique suit le thème. Les marquages de session et de production conservent leurs couleurs quel que soit votre choix."
 draft = "machine"
 
 [msg.45b73292edfd2e5e]
@@ -4367,7 +4367,7 @@ draft = "machine"
 
 [msg.4aec380397d04faf]
 src = "↩ inserts without running · ↑↓ select · delete removes (empty filter) · esc closes · kept in memory only, cleared at quit"
-tgt = "↩ insère sans exécuter · ↑↓ sélectionner · Delete retire (filtre vide) · Esc ferme · gardé en mémoire uniquement, effacé à la fermeture"
+tgt = "↩ insère sans exécuter · ↑↓ sélectionner · Delete retire (filtre vide) · Esc ferme · conservé en mémoire uniquement, effacé à la fermeture"
 draft = "machine"
 
 [msg.4af56fb28f32ceff]
@@ -8188,7 +8188,7 @@ draft = "machine"
 
 [msg.94d41342c3b5667b]
 src = "Makes everything in the window larger: sidebar, tabs, menus, dialogs, settings and the terminal (its font size counts from here). Applies at once to every window. What the operating system draws keeps its size: the menu bar, file dialogs and the title bar. A window too small for the new size grows; how small you can make it by hand follows at the next start."
-tgt = "Agrandit tout dans la fenêtre : barre latérale, onglets, menus, boîtes de dialogue, paramètres et terminal (sa taille de police part de là). S’applique immédiatement à toutes les fenêtres. Ce que dessine le système d’exploitation garde sa taille : barre des menus, boîtes de dialogue de fichiers et barre de titre. Une fenêtre trop petite pour la nouvelle taille s’agrandit ; la taille minimale réglable à la main suit au prochain démarrage."
+tgt = "Agrandit tout dans la fenêtre : barre latérale, onglets, menus, boîtes de dialogue, paramètres et terminal (sa taille de police part de là). S’applique immédiatement à toutes les fenêtres. Ce que dessine le système d’exploitation conserve sa taille : barre des menus, boîtes de dialogue de fichiers et barre de titre. Une fenêtre trop petite pour la nouvelle taille s’agrandit ; la taille minimale réglable à la main suit au prochain démarrage."
 draft = "machine"
 
 [msg.94f72326a8ae1c7e]
@@ -11332,7 +11332,7 @@ draft = "machine"
 
 [msg.cae5aefb0c2ca713]
 src = "Keep my copy"
-tgt = "Garder ma copie"
+tgt = "Conserver ma copie"
 draft = "machine"
 
 [msg.caebe6624037b1f8]
@@ -11508,7 +11508,7 @@ draft = "machine"
 
 [msg.ce439802bd5271c8]
 src = "Forgotten: {host}:{port} through {via} will be treated as never seen (other tunnels to it keep theirs)."
-tgt = "Oublié : {host}:{port} via {via} sera traité comme jamais vu (les autres tunnels vers lui gardent le leur)."
+tgt = "Oublié : {host}:{port} via {via} sera traité comme jamais vu (les autres tunnels vers lui conservent le leur)."
 draft = "machine"
 
 [msg.ce479f5ce7609054]
@@ -12372,7 +12372,7 @@ draft = "machine"
 [msg.dcf63e20e68a00a1]
 ctx = "conflict card"
 src = "Keep both"
-tgt = "Garder les deux"
+tgt = "Conserver les deux"
 draft = "machine"
 
 [msg.dd006e13887f2a11]
@@ -13337,7 +13337,7 @@ draft = "machine"
 
 [msg.eb1034c1f6560d15]
 src = "Overwrite theirs replaces that version with yours; Keep my copy uploads nothing."
-tgt = "Écraser leur version remplace cette version par la vôtre ; Garder ma copie ne téléverse rien."
+tgt = "Écraser leur version remplace cette version par la vôtre ; Conserver ma copie ne téléverse rien."
 draft = "machine"
 
 [msg.eb2291968f574d0e]
@@ -13381,7 +13381,7 @@ draft = "machine"
 
 [msg.ebccda8fdd6c115b]
 src = "Anyone who gets a copy of the key file can use it. Prefer a passphrase, or keep the key in your agent."
-tgt = "Quiconque obtient une copie du fichier de clé peut l’utiliser. Préférez une phrase secrète, ou gardez la clé dans votre agent."
+tgt = "Quiconque obtient une copie du fichier de clé peut l’utiliser. Préférez une phrase secrète, ou conservez la clé dans votre agent."
 draft = "machine"
 
 [msg.ebdea9e745da3ae8]
