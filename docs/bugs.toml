@@ -5306,12 +5306,18 @@ regression = "REG-204"
 # Root cause 2: the identity strip never shrank the host text (flex: none), so in a narrow pane at 150 % the text and
 # what follows it (the connection kind, LEGACY, LAN, the note) were clipped at the right edge. Fix: once nothing
 # else can give way, the host text is cut with an ellipsis (the shell or host before an ADMIN shell's account, the
-# whole text on hover); the note's key goes when the plates and the least of the host leave it no room. Windows
-# rendering: not verified (checked on macOS at 125/150/200 %).
+# whole text on hover). Review (Fable, changes requested): the cut floor showed the user, not the host; the host could
+# reach 0 px behind LEGACY/LAN/kind; a keyless note cut the host; the floor was not held by the layout. Fix: who and
+# where give way by parts ("via", then "user@", then the host cut down to its floor: first label, IPv4 whole, or 12
+# characters, a real min-width); LEGACY/LAN compact and the kind goes before the host goes below it; a keyless note
+# goes first. Also: the cold PROD card's target and status stay inside the card, the status bar cuts the host with an
+# ellipsis, the dashed/dotted/ADMIN band reaches the pane's end.
+# STATUS: fixed, Windows retest pending (Dot: Windows 10 1809, 150 %, 1024 x 768, Files dock open, ADMIN and PROD SSH).
+# Checked on macOS only; not "verified".
 
 [[regression]]
 id = "REG-204"
 title = "Setting rows keep their text readable and their controls inside the card; strip plates stay whole in a narrow pane at 125-200 %"
-expected = "Every setting row at 1024, 819, 683 and 512 px window: text >= 240 px (or the row), control and every segment inside the row. Every strip kind, every language, a 700 px pane at 100-200 %: plates and kind whole, host >= its least, the note in its chosen form beside them."
-status = "passing"
-test = "myxterm-desktop: workspace::ui_scale_ui_tests::every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window; strip_fit::tests::every_plate_stays_whole_in_a_narrow_pane_at_every_interface_size; strip_fit::tests::the_host_text_is_cut_last_and_the_account_after_the_shell; terminal_view::strip_ui_tests::a_long_host_is_cut_and_nothing_after_it_leaves_the_strip (Windows rendering: not verified)"
+expected = "Every setting row at 1024, 819, 683 and 512 px window: text >= 240 px (or the row), control and every segment inside the row. Every strip kind, every language, a 700 px pane at 100-200 %, and 200 px and 160 px panes: env/LOCAL/ADMIN/TELNET whole, the host >= its floor (first label, IPv4 whole or 12 characters), via and user@ gone first, LEGACY/LAN compact and the kind gone before the floor, a keyless note gone before the host. Passing on macOS; Windows retest pending."
+status = "implemented"
+test = "myxterm-desktop: workspace::ui_scale_ui_tests::every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window; strip_fit::tests::every_plate_stays_whole_in_a_narrow_pane_at_every_interface_size; strip_fit::tests::the_host_text_is_cut_last_and_the_account_after_the_shell; strip_fit::tests::a_note_without_a_key_goes_before_the_host_gives_anything; strip_fit::tests::the_host_s_floor_is_its_first_label_or_twelve_characters; terminal_view::strip_ui_tests::a_long_host_is_cut_and_nothing_after_it_leaves_the_strip (Windows rendering: retest pending)"

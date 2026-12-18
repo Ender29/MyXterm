@@ -3659,6 +3659,8 @@ impl TerminalView {
         let lan = self.lan_mark(cx);
         // `text` (who and where) is never cut; `detail` (how: engine, confidence) gives way first when the pane is
         // narrow, so a note at the strip's end stays inside the pane (BUG-081).
+        // B45 review M1: who and where in parts, so "via jump" and "user@" give way before the host is cut.
+        let mut via_text = String::new();
         let (kind, text, detail) = match &self.identity {
             Identity::Local { shell } => (
                 "LOCAL",
@@ -3710,11 +3712,8 @@ impl TerminalView {
                         .map(|h| h.legacy.clone())
                 });
                 legacy = legacy_mark(&t.options.legacy, used.as_deref(), t.is_builtin());
-                (
-                    "SSH",
-                    format!("{}{via}", t.label()),
-                    format!("  ·  {engine}"),
-                )
+                via_text = via;
+                ("SSH", t.label(), format!("  ·  {engine}"))
             }
             Identity::Mosh { label, .. } => (
                 "MOSH",
@@ -3740,6 +3739,12 @@ impl TerminalView {
                     String::new(),
                 )
             }
+        };
+        let (user_text, text) = match (&self.identity, text.split_once('@')) {
+            (Identity::Ssh(_) | Identity::Mosh { .. }, Some((u, h))) => {
+                (format!("{u}@"), h.to_string())
+            }
+            _ => (String::new(), text),
         };
         let spec = strip_spec(&self.identity, self.environment.as_deref());
         let admin = self.admin();
@@ -3795,6 +3800,8 @@ impl TerminalView {
                 local: kind == "LOCAL",
                 admin,
                 text: &text,
+                user: Some(user_text.as_str()).filter(|u| !u.is_empty()),
+                via: Some(via_text.as_str()).filter(|v| !v.is_empty()),
                 account: account.as_deref(),
                 kind: (kind != "LOCAL" && kind != "TELNET").then_some(kind),
                 telnet: kind == "TELNET",
@@ -3822,8 +3829,26 @@ impl TerminalView {
             },
         };
         // Who and where whole, on hover once it is cut (made only then).
-        let whole = (fit.text != crate::strip_fit::TextForm::Whole)
-            .then(|| format!("{text}{}", account.as_deref().unwrap_or_default()));
+        let whole = (fit.text != crate::strip_fit::TextForm::Whole).then(|| {
+            format!(
+                "{user_text}{text}{via_text}{}",
+                account.as_deref().unwrap_or_default()
+            )
+        });
+        let cut = fit.text.cut();
+        let (legacy, lan) = if fit.compact {
+            (
+                legacy.map(|(l, tip)| (crate::strip_fit::LEGACY_SHORT, format!("{l} · {tip}"))),
+                lan.map(|(l, tip)| {
+                    (
+                        crate::strip_fit::LAN_SHORT.to_string(),
+                        format!("{l} · {tip}"),
+                    )
+                }),
+            )
+        } else {
+            (legacy, lan)
+        };
         // A serial port can only be open once: no split buttons on a serial pane.
         let can_split = !matches!(self.identity, Identity::Serial { .. });
         div()
@@ -3877,20 +3902,22 @@ impl TerminalView {
                     // Who and where: whole while anything else can give way; then (B45) cut with an ellipsis in
                     // what the plates, the kind and the note's key leave, so no plate is pushed out of the pane. The
                     // shell or host goes first, the account of an ADMIN shell after it; the whole text on hover.
+                    // B45 review M1/M4: "user@" and "via jump" are their own parts and go first; the host keeps at
+                    // least its floor (its first label or about 12 characters), a real minimum width in the layout.
+                    .when(fit.text.user() && !user_text.is_empty(), |d| {
+                        d.child(strip_text("strip-user", user_text.clone(), None, focused))
+                    })
                     .child(
-                        strip_text(
-                            "strip-text",
-                            text,
-                            match fit.text {
-                                crate::strip_fit::TextForm::Whole => None,
-                                _ => Some(STRIP_HOST_SHRINK),
-                            },
-                            focused,
-                        )
-                        .when_some(whole.clone(), |d, whole| {
-                            d.tooltip(crate::files_panel::tip(whole, &[]))
-                        }),
+                        strip_text("strip-text", text, cut.then_some(STRIP_HOST_SHRINK), focused)
+                            .when(fit.text.user() && !user_text.is_empty(), |d| d.ml(px(-8.0)))
+                            .when(cut, |d| d.min_w(px(widths.floor)))
+                            .when_some(whole.clone(), |d, whole| {
+                                d.tooltip(crate::files_panel::tip(whole, &[]))
+                            }),
                     )
+                    .when(fit.text.via() && !via_text.is_empty(), |d| {
+                        d.child(strip_text("strip-via", via_text.clone(), None, focused).ml(px(-8.0)))
+                    })
                     .when_some(account, |d, account| {
                         d.child(
                             strip_text(
@@ -3932,7 +3959,8 @@ impl TerminalView {
                                 .child(detail),
                         )
                     })
-                    .when(kind != "LOCAL" && kind != "TELNET", |d| {
+                    // B45 review M2: the kind is the first word to go when the host would go below its floor.
+                    .when(kind != "LOCAL" && kind != "TELNET" && !fit.compact, |d| {
                         d.child(
                             div()
                                 .debug_selector(|| "strip-kind".into())
@@ -4020,7 +4048,7 @@ impl TerminalView {
                     })
                     .child(div().flex_1())
                     .when_some(note, |d, n| {
-                        // The plates and the least of the host left the key no room (B45): who and where first.
+                        // A keyless note once who and where give way, a key once the host is at its floor (B45).
                         if fit.note == crate::strip_fit::NoteForm::Hidden {
                             return d;
                         }
@@ -7134,6 +7162,20 @@ mod strip_ui_tests {
         who: &str,
         width: f32,
     ) -> (Entity<TerminalView>, &'a mut VisualTestContext) {
+        // The workspace's columns at this width: sidebar 30 % up to 260 px, Files dock 45 % up to 380 px.
+        let left = (width * 0.3).clamp(200.0, 260.0);
+        let right = crate::files_auto::dock_width(width, true);
+        prod_ssh_pane_in(cx, who, width, left, right)
+    }
+
+    /// The same with the columns beside the pane given (a pane of any width, the splits' minimum included).
+    fn prod_ssh_pane_in<'a>(
+        cx: &'a mut TestAppContext,
+        who: &str,
+        width: f32,
+        left: f32,
+        right: f32,
+    ) -> (Entity<TerminalView>, &'a mut VisualTestContext) {
         let (r, w) = std::io::pipe().expect("pipe");
         let control: std::sync::Arc<dyn myxterm_terminal::StreamControl> =
             std::sync::Arc::new(Idle(std::sync::Mutex::new(Some(w))));
@@ -7149,9 +7191,6 @@ mod strip_ui_tests {
             }),
         };
         let target = crate::connect::parse(who).expect("target");
-        // The workspace's columns at this width: sidebar 30 % up to 260 px, Files dock 45 % up to 380 px.
-        let left = (width * 0.3).clamp(200.0, 260.0);
-        let right = crate::files_auto::dock_width(width, true);
         let (host, cx) = cx.add_window_view(|_, cx| {
             let term = TerminalView::open_stream(spec, Identity::Ssh(target), cx).expect("view");
             term.update(cx, |t, cx| t.rebind_safety(true, Some("PROD".into()), cx));
@@ -7324,32 +7363,10 @@ mod strip_ui_tests {
     #[gpui::test]
     fn a_long_host_is_cut_and_nothing_after_it_leaves_the_strip(cx: &mut TestAppContext) {
         let long = "administrator@fw-edge-01.dc2.long-site-name.example.net";
-        // 1024 px at 150 %: about 683 px of logical window (the Files dock open leaves the pane under 200 px).
-        for (width, who, cut) in [
-            (683.0, long, true),
-            (1024.0, long, true),
-            (1024.0, "ops@127.0.0.1", false),
-            (2400.0, long, false),
-        ] {
-            let (term, cx) = prod_ssh_pane(cx, who, width);
-            term.update(cx, |t, cx| {
-                t.break_note = Some(prod_paste_note(false));
-                cx.notify();
-            });
-            for _ in 0..2 {
-                cx.run_until_parked();
-                cx.simulate_mouse_move(point(px(400.0), px(301.0)), None, Modifiers::none());
-            }
-            let what = format!("{width} px, {who}");
-            let strip = cx.debug_bounds("strip-row").expect("strip");
-            let text = cx.debug_bounds("strip-text").expect("who and where");
-            let kind = cx.debug_bounds("strip-kind").expect("the connection kind");
-            assert!(inside(text, strip), "{what}: text {text:?} strip {strip:?}");
-            assert!(inside(kind, strip), "{what}: kind {kind:?} strip {strip:?}");
-            assert!(kind.left() >= text.right(), "{what}: nothing overlaps");
-            let natural = cx.update(|window, _| {
+        let shaped = |cx: &mut VisualTestContext, t: &str| {
+            cx.update(|window, _| {
                 let run = gpui::TextRun {
-                    len: who.len(),
+                    len: t.len(),
                     font: gpui::font(theme::MONO_FONT),
                     color: gpui::Hsla::default(),
                     background_color: None,
@@ -7358,18 +7375,66 @@ mod strip_ui_tests {
                 };
                 window
                     .text_system()
-                    .shape_line(who.to_string().into(), px(size::UI_SECONDARY), &[run], None)
+                    .shape_line(t.to_string().into(), px(size::UI_SECONDARY), &[run], None)
                     .width
+            })
+        };
+        // 1024 px at 150 %: about 683 px of logical window, which with the sidebar and the Files dock open leaves
+        // the pane 171 px; and a split down to its 160 px minimum (splits.rs) and 200 px (B45 review M5).
+        let split = |pane: f32| (1024.0, 1024.0 - 380.0 - pane, 380.0);
+        for ((width, left, right), who, cut) in [
+            ((683.0, 204.9, 307.35), long, true),
+            (split(crate::splits::MIN_W), long, true),
+            (split(200.0), long, true),
+            ((1024.0, 260.0, 380.0), long, true),
+            ((1024.0, 260.0, 380.0), "ops@127.0.0.1", false),
+            ((2400.0, 260.0, 380.0), long, false),
+        ] {
+            let (term, cx) = prod_ssh_pane_in(cx, who, width, left, right);
+            term.update(cx, |t, cx| {
+                t.break_note = Some(prod_paste_note(false));
+                cx.notify();
             });
+            for _ in 0..2 {
+                cx.run_until_parked();
+                cx.simulate_mouse_move(point(px(left + 20.0), px(301.0)), None, Modifiers::none());
+            }
+            let pane = width - left - right;
+            let what = format!("{pane} px pane, {who}");
+            let strip = cx.debug_bounds("strip-row").expect("strip");
+            // The host's own bounds (B45 review M4): "user@" and "via" are other elements.
+            let host = cx.debug_bounds("strip-text").expect("the host");
+            let (user, name) = who.split_once('@').expect("user@host");
+            assert!(inside(host, strip), "{what}: host {host:?} strip {strip:?}");
+            if let Some(kind) = cx.debug_bounds("strip-kind") {
+                assert!(inside(kind, strip), "{what}: kind {kind:?} strip {strip:?}");
+                assert!(kind.left() >= host.right(), "{what}: nothing overlaps");
+            }
+            let natural = shaped(cx, name);
             assert_eq!(
-                text.size.width < natural.floor(),
+                host.size.width < natural.floor(),
                 cut,
                 "{what}: drawn {:?} of {natural:?}",
-                text.size.width
+                host.size.width
             );
+            // The user goes before the host is cut; the host keeps at least its first label and the ellipsis.
+            assert_eq!(
+                cx.debug_bounds("strip-user").is_some(),
+                !cut,
+                "{what}: {user}@"
+            );
+            if cut {
+                let first = name.split('.').next().expect("label");
+                let floor = shaped(cx, &format!("{first}\u{2026}"));
+                assert!(
+                    host.size.width >= floor - px(1.0),
+                    "{what}: the host keeps {:?} of its floor {floor:?}",
+                    host.size.width
+                );
+            }
             if let Some(key) = cx.debug_bounds("strip-note-key") {
                 assert!(inside(key, strip), "{what}: key {key:?} strip {strip:?}");
-                assert!(key.left() >= kind.right(), "{what}: the key after the kind");
+                assert!(key.left() >= host.right(), "{what}: the key after the host");
             }
         }
     }
