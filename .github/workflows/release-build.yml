@@ -323,7 +323,9 @@ jobs:
           # clean Windows (0xC0000135, found on the lab Windows Server 2022 on 2026-11-30); the runners have the
           # redistributable, so only the import check below sees it. Control Flow Guard (/guard:cf) is checked there too.
           export RUSTFLAGS="$RUSTFLAGS -C target-feature=+crt-static -C control-flow-guard=yes"
-          cargo build --release -p myxterm-desktop -p myxterm-vnc-engine --locked
+          # The administrator shell (TERM-112, ADR-0015): Windows only, shipped in the .msi only (see the zip and .msi
+          # steps below), signed with the other programs by sign-windows.
+          cargo build --release -p myxterm-desktop -p myxterm-vnc-engine -p myxterm-admin-shell --locked
           # The RDP helper (PROTO-003, its own workspace). zip, tar.gz, deb, rpm and AppImage carry it beside the app
           # binary (checked below); the MSI does not yet, so "RDP in a tab" falls back to "engine not installed" there.
           # The VNC helper (PROTO-004) is a member of this workspace: the command above builds it with the app.
@@ -419,7 +421,7 @@ jobs:
       - name: Control Flow Guard is on (Windows)
         if: runner.os == 'Windows'
         run: |
-          python - target/release/myxterm.exe target/release/myxterm-rdp-engine.exe target/release/myxterm-vnc-engine.exe <<'PY'
+          python - target/release/myxterm.exe target/release/myxterm-rdp-engine.exe target/release/myxterm-vnc-engine.exe target/release/myxterm-admin-shell.exe <<'PY'
           import struct, sys
           for path in sys.argv[1:]:
               head = open(path, "rb").read(4096)
@@ -434,7 +436,7 @@ jobs:
       - name: Signing hook self-test (Windows, throw-away certificate, copies only)
         if: runner.os == 'Windows'
         shell: powershell
-        run: ./scripts/release/windows-sign.ps1 -SelfTest -Files target/release/myxterm.exe,target/release/myxterm-rdp-engine.exe,target/release/myxterm-vnc-engine.exe
+        run: ./scripts/release/windows-sign.ps1 -SelfTest -Files target/release/myxterm.exe,target/release/myxterm-rdp-engine.exe,target/release/myxterm-vnc-engine.exe,target/release/myxterm-admin-shell.exe
       - name: Launch smoke check and archive
         run: |
           mkdir "$PKG_DIR"
@@ -455,7 +457,7 @@ jobs:
             Windows)
               target/release/myxterm.exe --version
               # The runner has the VC++ redistributable, so the launch above can't catch a dynamic CRT; check the imports.
-              for exe in target/release/myxterm.exe target/release/myxterm-rdp-engine.exe target/release/myxterm-vnc-engine.exe; do
+              for exe in target/release/myxterm.exe target/release/myxterm-rdp-engine.exe target/release/myxterm-vnc-engine.exe target/release/myxterm-admin-shell.exe; do
                 if [ -f "$exe" ] && grep -a -i -q 'vcruntime140\.dll' "$exe"; then
                   echo "::error::$exe imports VCRUNTIME140.dll: it would not start on a clean Windows"; exit 1
                 fi
@@ -465,10 +467,14 @@ jobs:
               if [ -f target/release/myxterm-rdp-engine.exe ]; then cp target/release/myxterm-rdp-engine.exe "$PKG_DIR/"; fi
               # VNC helper (PROTO-004): built with the app, so it must exist.
               cp target/release/myxterm-vnc-engine.exe "$PKG_DIR/"
+              # The administrator shell is never in the zip (TERM-112, ADR-0015): a portable folder can be changed
+              # without administrator rights. The .msi alone carries it; the .msix, made from this zip, doesn't either.
+              if [ -e "$PKG_DIR/myxterm-admin-shell.exe" ]; then echo "::error::the zip must not carry myxterm-admin-shell.exe"; exit 1; fi
               if [[ "$note_file" == UNSIGNED.txt ]]; then note="$note SmartScreen: More info > Run anyway."; fi
               echo "$note" > "$PKG_DIR/$note_file"
               scripts/release/check-notices.sh "$PKG_DIR/THIRD_PARTY_LICENSES.md" "$NOTICES"
               7z a -tzip "$PKG_DIR.zip" "$PKG_DIR" > /dev/null
+              if 7z l "$PKG_DIR.zip" | grep -qi 'myxterm-admin-shell'; then echo "::error::the zip must not carry the administrator shell"; exit 1; fi
               echo "PKG=$PKG_DIR.zip" >> "$GITHUB_ENV" ;;
             Linux)
               target/release/myxterm --version
@@ -759,7 +765,7 @@ jobs:
           Write-Output "ProductIcon: $icon"
           if (-not $icon -or -not (Test-Path $icon)) { throw "no Installed-apps icon ($icon)" }
           Get-ChildItem $dir | Format-Table Name, Length
-          foreach ($f in @('myxterm.exe', 'LICENSE.txt', 'NOTICE.txt', 'THIRD_PARTY_LICENSES.md')) {
+          foreach ($f in @('myxterm.exe', 'myxterm-admin-shell.exe', 'LICENSE.txt', 'NOTICE.txt', 'THIRD_PARTY_LICENSES.md')) {
             if (-not (Test-Path (Join-Path $dir $f))) { throw "missing $f" }
           }
           # The installed notices are the generated file of this run, not the placeholder in the repository.
@@ -780,6 +786,11 @@ jobs:
           $vi = (Get-Item $exe).VersionInfo
           Write-Output "exe version resource: $($vi.ProductName) $($vi.ProductVersion) by $($vi.CompanyName)"
           if ($vi.ProductName -ne 'MyXterm' -or $vi.CompanyName -ne 'Pavel Stegnii') { throw 'exe version resource missing' }
+          # The administrator shell (TERM-112): beside myxterm.exe, named in the consent prompt by its version resource.
+          # Never started here (it would show a message box and wait).
+          $adm = (Get-Item (Join-Path $dir 'myxterm-admin-shell.exe')).VersionInfo
+          Write-Output "admin shell version resource: $($adm.FileDescription) $($adm.ProductVersion) by $($adm.CompanyName)"
+          if ($adm.FileDescription -ne 'MyXterm administrator shell' -or $adm.CompanyName -ne 'Pavel Stegnii') { throw 'admin shell version resource missing' }
 
           # 3. A downgrade is refused with the message, and leaves the new version installed.
           $c = Msi @('/i', "`"$old`"") 'downgrade.log'
@@ -859,6 +870,9 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then
             cp "$PKG_MSI" "unsigned-$PKG_MSI"
             echo "UNSIGNED_MSI=unsigned-$PKG_MSI" >> "$GITHUB_ENV"
+            # The administrator shell travels on its own: it is in the .msi, never in the zip.
+            cp target/release/myxterm-admin-shell.exe "unsigned-$PKG_DIR-admin-shell.exe"
+            echo "UNSIGNED_ADMIN=unsigned-$PKG_DIR-admin-shell.exe" >> "$GITHUB_ENV"
           fi
       - name: Upload unsigned archive (to sign-macos / sign-windows)
         if: runner.os != 'Linux'
@@ -873,6 +887,14 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ env.UNSIGNED_MSI }}
+          archive: false
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload unsigned administrator shell (to sign-windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ env.UNSIGNED_ADMIN }}
           archive: false
           retention-days: 1
           if-no-files-found: error
@@ -1088,7 +1110,7 @@ jobs:
       - name: Unpack the unsigned zip
         run: |
           ls -l unsigned
-          [[ $(find unsigned -maxdepth 1 -type f | wc -l) -eq 2 ]] || { echo "::error::expected the unsigned Windows zip and .msi"; exit 1; }
+          [[ $(find unsigned -maxdepth 1 -type f | wc -l) -eq 3 ]] || { echo "::error::expected the unsigned Windows zip, .msi and administrator shell"; exit 1; }
           zip=$(find unsigned -maxdepth 1 -type f -name 'unsigned-myxterm-windows-x86_64-*.zip')
           msi=$(find unsigned -maxdepth 1 -type f -name 'unsigned-myxterm-windows-x86_64-*.msi')
           test -f "$zip" && test -f "$msi"
@@ -1096,9 +1118,13 @@ jobs:
           pkg_msi=$(basename "$msi"); pkg_msi=${pkg_msi#unsigned-}
           dir=${pkg%.zip}
           [[ "$pkg_msi" == "$dir.msi" ]] || { echo "::error::$pkg and $pkg_msi do not belong together"; exit 1; }
-          rm -rf work out rehearsal && mkdir -p work out rehearsal
+          admin="unsigned/unsigned-$dir-admin-shell.exe"
+          test -f "$admin" || { echo "::error::no $admin"; exit 1; }
+          rm -rf work out rehearsal && mkdir -p work/admin out rehearsal
           7z x -y -o"$(cygpath -w "$PWD/work")" "$zip" > /dev/null
           test -f "work/$dir/myxterm.exe" && test -f "work/$dir/UNSIGNED.txt"
+          if [ -e "work/$dir/myxterm-admin-shell.exe" ]; then echo "::error::the zip must not carry the administrator shell"; exit 1; fi
+          cp "$admin" work/admin/myxterm-admin-shell.exe
           {
             echo "PKG=$pkg"
             echo "PKG_MSI=$pkg_msi"
@@ -1122,7 +1148,7 @@ jobs:
           if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "unexpected MSI ProductVersion '$ver'" }
           "MSI_VER=$ver" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           Write-Output "MSI version $ver"
-      - name: Sign myxterm.exe and the RDP and VNC helpers (Authenticode)
+      - name: Sign myxterm.exe, the RDP and VNC helpers and the administrator shell (Authenticode)
         if: env.SIGN_WINDOWS == 'true'
         shell: powershell
         env:
@@ -1133,6 +1159,7 @@ jobs:
           $files = @("work/$env:PKG_DIR/myxterm.exe")
           if (Test-Path "work/$env:PKG_DIR/myxterm-rdp-engine.exe") { $files += "work/$env:PKG_DIR/myxterm-rdp-engine.exe" }
           if (Test-Path "work/$env:PKG_DIR/myxterm-vnc-engine.exe") { $files += "work/$env:PKG_DIR/myxterm-vnc-engine.exe" }
+          $files += "work/admin/myxterm-admin-shell.exe"
           ./scripts/release/windows-sign.ps1 -Files ($files -join ',')
       - name: Windows signing skipped (no certificate secrets)
         if: env.SIGN_WINDOWS != 'true'
@@ -1152,7 +1179,10 @@ jobs:
             dest=out
           fi
           (cd work && 7z a -tzip "../$dest/$PKG" "$PKG_DIR" > /dev/null)
-          scripts/release/windows-msi.sh "$MSI_VER" "$d" . "$dest/$PKG_MSI"
+          # The .msi's programs: the zip's, plus the administrator shell (never in the zip).
+          m=work/msi-bin
+          rm -rf "$m" && cp -r "$d" "$m" && cp work/admin/myxterm-admin-shell.exe "$m/"
+          scripts/release/windows-msi.sh "$MSI_VER" "$m" . "$dest/$PKG_MSI"
           echo "REPACKED=$dest" >> "$GITHUB_ENV"
           ls -l "$dest"
       - name: Sign the .msi (Authenticode)
@@ -1183,11 +1213,12 @@ jobs:
           $tested.Keys | Sort-Object | ForEach-Object { Write-Output "in the tested .msi: $_" }
           if ($tested.Count -lt 4) { throw "only $($tested.Count) files extracted from the tested .msi" }
           if (@(Compare-Object @($tested.Keys) @($rebuilt.Keys)).Count -ne 0) { throw 'the rebuilt .msi does not carry the same files as the tested one' }
-          $programs = @('myxterm.exe', 'myxterm-rdp-engine.exe', 'myxterm-vnc-engine.exe')
+          $programs = @('myxterm.exe', 'myxterm-rdp-engine.exe', 'myxterm-vnc-engine.exe', 'myxterm-admin-shell.exe')
+          if (-not ($tested.Keys | Where-Object { (Split-Path $_ -Leaf) -eq 'myxterm-admin-shell.exe' })) { throw 'the tested .msi has no administrator shell' }
           foreach ($k in $tested.Keys) {
             $leaf = Split-Path $k -Leaf
             if ($programs -contains $leaf) {
-              $want = (Get-FileHash (Join-Path "work/$env:PKG_DIR" $leaf)).Hash
+              $want = (Get-FileHash (Join-Path 'work/msi-bin' $leaf)).Hash
               if ($rebuilt[$k] -ne $want) { throw "$k in the rebuilt .msi is not the program from the zip" }
               if ($env:SIGN_WINDOWS -ne 'true' -and $rebuilt[$k] -ne $tested[$k]) { throw "unsigned rehearsal: $k differs from the tested .msi" }
             } elseif ($rebuilt[$k] -ne $tested[$k]) {

@@ -20,6 +20,8 @@ fn main() -> std::io::Result<()> {
         title: "PREVIEW (not elevated) · ADMIN window layout · MyXterm".into(),
         strip: format!("Preview of the administrator window: {program} · not elevated"),
         ended: "The preview shell ended.".into(),
+        high_contrast: std::env::var_os("MYXTERM_PREVIEW_HC").is_some()
+            || myxterm_elevation::launch::high_contrast(),
     };
     let command = myxterm_terminal::Command {
         program: Some(program),

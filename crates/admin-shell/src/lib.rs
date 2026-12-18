@@ -5,8 +5,13 @@
 //!
 //! What it contains: a terminal view and ConPTY ([`view`]), nothing else. No saved sessions, vault, SSH, RDP, VNC,
 //! tunnels, updater, importers, plugins, file transfer or network crates (`tests/deps.rs` fails the build if the
-//! dependency graph pulls one in). It reads nothing from the user profile: no session store, settings, themes, user
-//! fonts, logs or crash reports, and it writes no file.
+//! dependency graph pulls one in). It reads nothing from the user profile: no session store, settings, themes, logs
+//! or crash reports, and it writes no file. The shell starts without profile code: PowerShell with `-NoProfile`,
+//! Command Prompt with `/D` (no AutoRun) ([`myxterm_elevation::shells::AdminShell::args`]).
+//!
+//! Known limitations in 0.1.4: the text uses the bundled font, but Windows' system font collection, used for fallback
+//! glyphs, includes fonts installed for the user only (to be replaced by a `System32\Fonts`-only collection);
+//! PowerShell can still auto-load a module from the user's module folder when a command of that name is typed.
 //!
 //! What it accepts: exactly one argument, a shell id from the fixed list (`powershell`, `cmd`, `pwsh`). It finds the
 //! shell itself in system locations, never through `PATH` or the environment ([`myxterm_elevation::shells`]).
@@ -91,11 +96,12 @@ fn windows_main() -> ExitCode {
         title: start::window_title(plan.shell, account.as_deref()),
         strip: start::strip_text(plan.shell, account.as_deref()),
         ended: start::ended_text(plan.shell),
+        high_contrast: launch::high_contrast(),
     };
-    // The working folder of every elevated console: System32.
+    // The working folder of every elevated console: System32. No profile script or AutoRun command (ADR-0015).
     let command = myxterm_terminal::Command {
         program: Some(plan.program.to_string_lossy().into_owned()),
-        args: Vec::new(),
+        args: plan.shell.args().iter().map(|a| a.to_string()).collect(),
         working_directory: shells::system_dir().ok(),
         env: Vec::new(),
     };

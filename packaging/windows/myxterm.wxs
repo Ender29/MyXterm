@@ -2,7 +2,7 @@
 <!--
   MyXterm Windows installer (WiX Toolset 3.x, preinstalled on the GitHub windows-latest runner; free, MS-RL).
   Built by .github/workflows/release-build.yml:
-    candle -arch x64 -dVersion=<MSI version> -dBinDir=<dir with myxterm.exe> -dRepoDir=<repo root> [-dRdpEngine=yes] [-dVncEngine=yes]
+    candle -arch x64 -dVersion=<MSI version> -dBinDir=<dir with myxterm.exe and myxterm-admin-shell.exe> -dRepoDir=<repo root> [-dRdpEngine=yes] [-dVncEngine=yes]
     light  -sice:ICE61 -out myxterm-windows-x86_64-<tag>.msi
   Per-machine install into "Program Files\MyXterm" (owner decision: per-machine scope) with a Start menu shortcut;
   no UI wizard, no custom actions. Identity values mirror docs/PROJECT_INFO.md.
@@ -85,6 +85,12 @@
           <File Id="VncEngineExeFile" Source="$(var.BinDir)\myxterm-vnc-engine.exe" KeyPath="yes" />
         </Component>
       <?endif ?>
+      <!-- Administrator shell (TERM-112, issue #360, ADR-0015): "Open as administrator" starts it through the consent
+           prompt. Only here, in Program Files, where non-administrators can't change it; the portable zip and the
+           Microsoft Store package never carry it (checked in release-build.yml). Always built with the app. -->
+      <Component Id="AdminShellExe" Guid="*" Win64="yes">
+        <File Id="AdminShellExeFile" Source="$(var.BinDir)\myxterm-admin-shell.exe" KeyPath="yes" />
+      </Component>
       <Component Id="License" Guid="*" Win64="yes">
         <File Id="LicenseFile" Source="$(var.RepoDir)\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
       </Component>

@@ -79,6 +79,12 @@ of the text shown, in every UI language. What gives way, first to last: the engi
 (its short form, then its key on the next line) · Send saved password and Send BREAK · LOG (and a failed log's buttons) · EXITED/DISCONNECTED ·
 the note's short form (its key alone stays). **Never** dropped or cut: the environment plate, LOCAL/ADMIN/TELNET/LEGACY/LAN, the connection kind and
 the host; the note is never cut with an ellipsis (the whole note is on hover). Plates and environment labels are English in every UI language.
+**The administrator window** (amendment 2026-12-18, ADR-0015 amendment 2, TERM-112): an elevated local shell opened with "Open as administrator"
+runs in its own window (`myxterm-admin-shell.exe`), never in a tab. It always shows **ADMIN** and the account it runs as in the title and in
+a strip with the ADMIN plate. A dash-dot frame runs around all four edges, so it is recognisable without colour. Paste uses the strict rule
+(any line break or hidden character is shown first; Enter pastes, Esc cancels). A right click copies only. Light, dark and Windows high
+contrast (read at start). English only in 0.1.4. The consent prompt appears only after one of two menu rows: a local tab's "Open as
+administrator" and "New terminal as administrator" in the New-tab menus.
 
 ## 6. Keyboard model (R1 §4, R2 §1.4)
 - Outside a terminal (RF-4): F6 / Shift+F6 cycle regions (amendment 2026-11-28, FTP_COMMANDER_R1 Q4/M8: **in a Commander file list F6 is Move**; Shift+F6 still cycles regions there, and Cmd/Ctrl+F6 cycles forward everywhere; every Commander F-key action also has a non-F chord and a function-bar button, because MacBooks need Fn for F-keys and have no Insert key), F10 opens the menu, Shift+F10 and the Menu key open the context menu, F1 opens help; access-key letters work inside an open menu; bare Alt opens nothing. Inside a terminal no function key is taken; the Menu key alone opens the pane's context menu. On Windows/Linux the menu titles (Session · Edit · View · Pane · Tools · Help, ≤ 12 rows each, no scrolling) sit in the command bar (DES-006); macOS uses the native menu bar, generated from the same command table. The app never captures Alt+letter or bare Alt while a terminal has focus; an Alt-tap setting (off by default, excluding AltGr, Alt+Tab and Alt+Shift) is an open item.

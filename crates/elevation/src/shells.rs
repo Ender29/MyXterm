@@ -49,6 +49,17 @@ impl AdminShell {
         }
     }
 
+    /// The shell's arguments in the administrator window: no code from the user profile (ADR-0015; any program of the
+    /// same user can write `$PROFILE` and the `HKCU` AutoRun value). PowerShell: `-NoProfile` skips every profile
+    /// script (`-NoLogo` as in a normal tab). Command Prompt: `/D` skips the AutoRun commands. Whoever wants their
+    /// profile runs it themselves (`. $PROFILE`).
+    pub fn args(self) -> &'static [&'static str] {
+        match self {
+            AdminShell::WindowsPowerShell | AdminShell::Pwsh => &["-NoLogo", "-NoProfile"],
+            AdminShell::Cmd => &["/D"],
+        }
+    }
+
     /// The administrator shell that matches a local tab's program (`C:\…\pwsh.exe`, `cmd`, `powershell.exe`): by
     /// file name only, so the elevated side still resolves the path itself. Any other program (Git Bash, WSL, a
     /// custom path) and the default shell give Windows PowerShell.
@@ -274,6 +285,31 @@ mod imp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ADR-0015: no profile script and no AutoRun command runs in the elevated shell. The exact argument lists.
+    #[test]
+    fn the_shells_start_without_user_profile_code() {
+        assert_eq!(
+            AdminShell::WindowsPowerShell.args(),
+            ["-NoLogo", "-NoProfile"]
+        );
+        assert_eq!(AdminShell::Pwsh.args(), ["-NoLogo", "-NoProfile"]);
+        assert_eq!(AdminShell::Cmd.args(), ["/D"]);
+        for s in AdminShell::ALL {
+            let a = s.args();
+            assert!(
+                a.contains(&"-NoProfile") || a.contains(&"/D"),
+                "{s:?} must skip profile code"
+            );
+            assert!(
+                !a.iter().any(|x| x.eq_ignore_ascii_case("-Command")
+                    || x.eq_ignore_ascii_case("-File")
+                    || x.eq_ignore_ascii_case("/C")
+                    || x.eq_ignore_ascii_case("/K")),
+                "{s:?}: an interactive shell, nothing to run"
+            );
+        }
+    }
     use std::ffi::OsString;
 
     fn os(v: &[&str]) -> Vec<OsString> {

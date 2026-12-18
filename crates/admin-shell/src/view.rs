@@ -63,6 +63,8 @@ pub struct Labels {
     pub strip: String,
     /// The strip's text once the shell ended.
     pub ended: String,
+    /// Windows high-contrast mode, read once at start: the high-contrast palette instead of light or dark.
+    pub high_contrast: bool,
 }
 
 /// Starts `command` on a new PTY, then opens the window and runs until it is closed. A shell that can't start is an
@@ -134,6 +136,17 @@ impl Chrome {
             strip_bg: lit(p.background),
             plate_text: lit(p.background),
         }
+    }
+}
+
+/// The palette: high contrast when Windows is in high-contrast mode, else the window's light or dark appearance.
+fn palette_for(high_contrast: bool, appearance: WindowAppearance) -> Palette {
+    if high_contrast {
+        return Palette::high_contrast();
+    }
+    match appearance {
+        WindowAppearance::Light | WindowAppearance::VibrantLight => Palette::light(),
+        WindowAppearance::Dark | WindowAppearance::VibrantDark => Palette::dark(),
     }
 }
 
@@ -215,8 +228,8 @@ impl AdminView {
         AdminView {
             session,
             focus: cx.focus_handle(),
+            palette: palette_for(labels.high_contrast, window.appearance()),
             labels,
-            palette: Self::palette(window),
             font: gpui::Font {
                 features: gpui::FontFeatures::disable_ligatures(),
                 ..gpui::font(FONT_FAMILY)
@@ -231,13 +244,6 @@ impl AdminView {
             scroll_acc: 0.0,
             _io: io,
             _appearance: appearance,
-        }
-    }
-
-    fn palette(window: &Window) -> Palette {
-        match window.appearance() {
-            WindowAppearance::Light | WindowAppearance::VibrantLight => Palette::light(),
-            WindowAppearance::Dark | WindowAppearance::VibrantDark => Palette::dark(),
         }
     }
 
@@ -480,7 +486,7 @@ impl AdminView {
 
 impl Render for AdminView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.palette = Self::palette(window);
+        self.palette = palette_for(self.labels.high_contrast, window.appearance());
         let palette = self.palette.clone();
         let chrome = Chrome::new(&palette);
         let font = self.font.clone();
@@ -1017,6 +1023,29 @@ impl EntityInputHandler for AdminView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Dark, light and high contrast are all covered; high contrast wins over the appearance.
+    #[test]
+    fn the_palette_follows_high_contrast_then_the_appearance() {
+        let hc = Palette::high_contrast();
+        for a in [
+            WindowAppearance::Light,
+            WindowAppearance::VibrantLight,
+            WindowAppearance::Dark,
+            WindowAppearance::VibrantDark,
+        ] {
+            assert_eq!(palette_for(true, a).background, hc.background);
+            assert_eq!(palette_for(true, a).foreground, hc.foreground);
+        }
+        assert_eq!(
+            palette_for(false, WindowAppearance::Light).background,
+            Palette::light().background
+        );
+        assert_eq!(
+            palette_for(false, WindowAppearance::Dark).background,
+            Palette::dark().background
+        );
+    }
 
     #[test]
     fn the_grid_fits_the_area_and_never_collapses() {

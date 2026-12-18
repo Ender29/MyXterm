@@ -52,6 +52,12 @@ pub fn tell(title: &str, text: &str) {
     imp::tell(title, text)
 }
 
+/// Windows: whether high-contrast mode is on (`SPI_GETHIGHCONTRAST`). The administrator window reads it once, at
+/// start. Elsewhere: `false`.
+pub fn high_contrast() -> bool {
+    imp::high_contrast()
+}
+
 /// `s` as a NUL-terminated UTF-16 string; interior NULs end it early (they can't be passed to Windows).
 #[cfg_attr(not(windows), allow(dead_code))]
 fn wide(s: &str) -> Vec<u16> {
@@ -118,6 +124,35 @@ mod imp {
     #[link(name = "user32")]
     unsafe extern "system" {
         fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, flags: u32) -> i32;
+        fn SystemParametersInfoW(
+            action: u32,
+            param: u32,
+            pv: *mut core::ffi::c_void,
+            ini: u32,
+        ) -> i32;
+    }
+
+    const SPI_GETHIGHCONTRAST: u32 = 0x0042;
+    const HCF_HIGHCONTRASTON: u32 = 0x0001;
+
+    /// HIGHCONTRASTW.
+    #[repr(C)]
+    struct HighContrast {
+        size: u32,
+        flags: u32,
+        default_scheme: *mut u16,
+    }
+
+    pub fn high_contrast() -> bool {
+        let mut hc = HighContrast {
+            size: std::mem::size_of::<HighContrast>() as u32,
+            flags: 0,
+            default_scheme: std::ptr::null_mut(),
+        };
+        // SAFETY: `hc` is a HIGHCONTRASTW with its size set, alive for the call; Windows writes into it only.
+        let ok =
+            unsafe { SystemParametersInfoW(SPI_GETHIGHCONTRAST, hc.size, (&raw mut hc).cast(), 0) };
+        ok != 0 && hc.flags & HCF_HIGHCONTRASTON != 0
     }
 
     pub fn run_as_admin(program: &Path, arg: &str, owner: isize) -> Launch {
@@ -179,6 +214,15 @@ mod imp {
     fn the_structure_has_the_size_windows_expects() {
         // sizeof(SHELLEXECUTEINFOW) on x64 and arm64.
         assert_eq!(std::mem::size_of::<ShellExecuteInfo>(), 112);
+        // sizeof(HIGHCONTRASTW) on 64-bit Windows.
+        assert_eq!(std::mem::size_of::<HighContrast>(), 16);
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn the_high_contrast_read_answers() {
+        // The runner's setting is whatever it is; the call must succeed and not crash.
+        let _ = high_contrast();
     }
 }
 
@@ -197,6 +241,10 @@ mod imp {
 
     pub fn tell(title: &str, text: &str) {
         eprintln!("{title}: {text}");
+    }
+
+    pub fn high_contrast() -> bool {
+        false
     }
 }
 

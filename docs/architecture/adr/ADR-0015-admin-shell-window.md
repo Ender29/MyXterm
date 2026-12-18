@@ -92,3 +92,34 @@ gate:
 - **Close confirmation.** For ADMIN this follows the general local-tab rule (confirm when a program other than the shell is running), not "always".
 - **MyXterm started elevated.** The app shows "Administrator:" in the window title and a mark in the status bar, plus a one-time non-modal note. The drag-and-drop message filter is never widened; the UIPI limit on dragging from Explorer is documented.
 - **Release gate.** Tests T1–T17 of the review are part of the production-safety release gate. Windows code is compiled on CI before the tag.
+
+## Amendment 2 (2026-12-18): step 3 as built (TERM-112, 0.1.4)
+
+Step 3 ships in 0.1.4. These points record how it was built and what it does not cover yet.
+
+- **Program and manifest.** `crates/admin-shell` builds `myxterm-admin-shell.exe`. GPUI embeds its own `asInvoker`
+  manifest, so the program can't require elevation in its manifest. It is started with the `runas` verb and refuses to
+  show anything unless its own token is elevated. Its first call limits library loads to `System32`
+  (`SetDefaultDllDirectories`), and it is linked with `/DEPENDENTLOADFLAG:0x800`.
+- **What it links.** `tests/deps.rs` runs `cargo tree` for every shipped target and fails on saved sessions, vault,
+  SSH, RDP, VNC, tunnels, updater, file transfer, profile paths, translations or any network crate. GPUI brings Zed's
+  `http_client`, `http` and `url`: these are interface types with no transport, and they are allowed. Linux builds
+  only a stub, so GPUI's Linux D-Bus stack is not part of it.
+- **No profile code.** PowerShell starts with `-NoLogo -NoProfile`. Command Prompt starts with `/D`. Any
+  medium-integrity process can write `$PROFILE` and the `HKCU` AutoRun value. The user can still run `. $PROFILE`.
+- **Shipping.** Only the MSI carries the program, in `Program Files\MyXterm`. The portable zip never carries it, and
+  neither does the MSIX, which is made from that zip. The release workflow checks both. The program is signed in
+  `sign-windows` together with the other programs.
+- **Offer.** The launcher offers it only when the program beside `myxterm.exe` passes the folder check.
+  - Portable, zip and Scoop installs (Scoop global installs included) show an explanation instead.
+  - The Microsoft Store package says "not yet".
+  - macOS and Linux have no menu entry.
+- **Appearance.** The window follows the light or dark appearance. Windows high-contrast mode
+  (`SPI_GETHIGHCONTRAST`) is read once at start and selects the high-contrast palette.
+- **Known limitations, accepted for 0.1.4:**
+  - The window's text is English only: the translations crate is desktop-only, and the language setting lives in the
+    user profile.
+  - Fallback glyphs come from Windows' system font collection, which includes fonts installed for the user only. The
+    fix is a collection of `System32\Fonts` only.
+  - PowerShell can still auto-load a module from the user's module folder when a command of that name is typed.
+  - The Win32 behaviours of Plan step 1 and the lab tests T14–T17 have not been run yet.
