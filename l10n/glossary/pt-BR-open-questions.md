@@ -12,7 +12,7 @@ All entries stay `draft = "machine"`. Nothing here was reviewed by a native spea
 6. **"card"** for the UI card (the draft mixed "cartão" and "card"). "cartão" suggests a payment card, so it was normalized to "card" (plural "cards"). Alternatives: "painel de aviso", "quadro".
 7. **"entrada múltipla"** (multi-input) and **"Broadcast"**. Windows Terminal says "difusão" for broadcast input. Do network engineers prefer "difusão" or "broadcast"?
 8. **"canário"** for canary (Microsoft Azure DevOps Learn page: "estratégia de implantação canário"). Is "canary" kept in English better for SRE readers? Plate text "canário PROD".
-9. **"listener"** vs "escuta" (Remmina/FileZilla say "em escuta"). Kept "listener" in two entries (d5e4d3, 1d99af); decide.
+9. **"listener"** vs "escuta" (Remmina/FileZilla say "em escuta"). Kept "listener" in one entry (d5e4d3); decide.
 10. **"workspace"**: "espaço de trabalho" (draft, VS Code partly) vs "workspace" (Windows Terminal keeps the English word).
 11. **"Entrar" vs "Fazer login"** for sign in. Buttons use "Entrar"; running text uses "fazer login"/"login". Confirm the mix.
 12. **"Tentar novamente" (Try again) vs "Repetir" (Retry).** Two buttons in the same file need different labels (checked by `xtask l10n check`); "Repetir" was chosen for Retry. Native check wanted.
