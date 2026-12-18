@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>MyXterm 0.1.2：mc 和 vim 中的鼠标，保留跳板机 · MyXterm 新闻</title>
+  <meta name="description" content="MyXterm 0.1.2 让鼠标可以在 mc、htop、vim 和 tmux 中使用，保留 ~/.ssh/config 中的跳板机，并修复了用户在 0.1.0 之后报告的问题。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 新闻" href="/zh-cn/news.xml">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="MyXterm 0.1.2：mc 和 vim 中的鼠标，保留跳板机">
+  <meta property="og:description" content="MyXterm 0.1.2 让鼠标可以在 mc、htop、vim 和 tmux 中使用，保留 ~/.ssh/config 中的跳板机，并修复了用户在 0.1.0 之后报告的问题。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm on a Mac: an SSH session split into two panes beside the Files panel (SFTP).">
+  <meta property="article:published_time" content="2026-12-12">
+  <meta property="article:author" content="https://github.com/adramelech">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MyXterm 0.1.2：mc 和 vim 中的鼠标，保留跳板机">
+  <meta name="twitter:description" content="MyXterm 0.1.2 让鼠标可以在 mc、htop、vim 和 tmux 中使用，保留 ~/.ssh/config 中的跳板机，并修复了用户在 0.1.0 之后报告的问题。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 0.1.2：mc 和 vim 中的鼠标，保留跳板机", "description": "MyXterm 0.1.2 让鼠标可以在 mc、htop、vim 和 tmux 中使用，保留 ~/.ssh/config 中的跳板机，并修复了用户在 0.1.0 之后报告的问题。", "datePublished": "2026-12-12", "dateModified": "2026-12-12", "url": "https://myxterm.org/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts", "mainEntityOfPage": "https://myxterm.org/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts", "inLanguage": "zh-CN", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "新闻", "item": "https://myxterm.org/zh-cn/news"}, {"@type": "ListItem", "position": 2, "name": "MyXterm 0.1.2：mc 和 vim 中的鼠标，保留跳板机", "item": "https://myxterm.org/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news" aria-current="page">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/news">新闻</a> / MyXterm 0.1.2：mc 和 vim 中的鼠标，保留跳板机</p>
+      <article class="doc post">
+<h1>MyXterm 0.1.2：mc 和 vim 中的鼠标，保留跳板机</h1>
+<p class="doc-meta">发布于 <time datetime="2026-12-12">2026年12月12日</time> · <a href="/zh-cn/news.xml">Atom 订阅源</a></p>
+<p><a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.2">MyXterm v0.1.2</a> 已发布在 GitHub 上。它修复了用户在 <a href="/zh-cn/news/myxterm-0-1-1-terminal-scrollbar">0.1.1</a> 之后报告的问题。感谢每一位来信的用户，也感谢那位为 <a href="https://github.com/adramelech/MyXterm/issues/196">#196</a> 提交了修复和测试的用户。</p>
+<h2 id="新增">新增</h2>
+<ul>
+<li><strong>终端程序中的鼠标。</strong> 当 Midnight Commander、htop、启用了 <code>mouse=a</code> 的 vim 和 tmux 请求使用鼠标时，它们现在可以收到点击、拖动和滚轮操作（<a href="https://github.com/adramelech/MyXterm/issues/220">#220</a>）。像以前一样，按住 <strong>Shift</strong> 可以选择文本或向回滚动。已在 Windows 11、Linux 和 macOS 上手动检查过。</li>
+<li><strong>窗口会记住大小和位置</strong>，如果上次是最大化或全屏，下次也会以同样的状态恢复（<a href="https://github.com/adramelech/MyXterm/issues/212">#212</a>）。</li>
+<li><strong>MobaXterm 导入中支持 RDP 和 VNC 会话</strong>，包括主机、端口、用户名（RDP）、文件夹和备注。位于 SSH 网关或 RD 网关之后的会话会被跳过，并说明原因。密码仍然绝不会被导入。</li>
+</ul>
+<h2 id="已修复">已修复</h2>
+<ul>
+<li>当 <code>~/.ssh/config</code> 中的主机通过 <code>ProxyCommand</code>、<code>Host *.lab</code> 这样的通配符块或 <code>Match</code> 块来设置跳板机时，MyXterm 会绕过它的跳板机（<a href="https://github.com/adramelech/MyXterm/issues/205">#205</a>）。现在每台主机都按 <code>ssh</code> 解析的方式来解析。如果 MyXterm 无法确定某台主机的路由，就不会导入它，并会用通知指出这台主机。</li>
+<li>当 shell 不通过 OSC 7 报告所在文件夹时（比如原版 bash），“文件”面板不会跟随终端所在的文件夹（<a href="https://github.com/adramelech/MyXterm/issues/207">#207</a>）。在 Linux 服务器上，现在当你按 Enter 时，它会通过自己的通道向服务器查询；不会向你的终端输入任何内容。</li>
+<li>带有已保存凭据的 MobaXterm 会话被导入时，用户名是 <code>[admin]</code>；现在是 <code>admin</code>。</li>
+<li>登录被拒绝时，现在会列出服务器提供的认证方式（<a href="https://github.com/adramelech/MyXterm/issues/208">#208</a>）；那里报告的失败问题仍在调查中。</li>
+<li>当“设置”和其他工具页面比窗口高时，现在可以滚动（<a href="https://github.com/adramelech/MyXterm/issues/175">#175</a>、<a href="https://github.com/adramelech/MyXterm/issues/203">#203</a>）。</li>
+<li>在小屏幕或缩放后的屏幕上，首个窗口的标题栏会跑到屏幕上方（<a href="https://github.com/adramelech/MyXterm/issues/221">#221</a>）。现在窗口会适应屏幕。</li>
+<li>“隧道”页面上的部分文字在“深色”和“高对比度”主题中是黑色的（<a href="https://github.com/adramelech/MyXterm/issues/219">#219</a>）。</li>
+<li>使用系统 OpenSSH 的 SSH 标签页可能会以“too long for Unix domain socket”退出（<a href="https://github.com/adramelech/MyXterm/issues/196">#196</a>）。</li>
+<li>通过 RDP 连接启用了远程桌面授权的 Windows Server 时，会失败并提示“invalid securityHeaderFlags”（<a href="https://github.com/adramelech/MyXterm/pull/199">#199</a>）。已针对这样的服务器手动检查过。</li>
+<li>Microsoft Store 软件包现在遵循 Store 的虚拟化策略（<a href="https://github.com/adramelech/MyXterm/pull/209">#209</a>），因此需要 Windows 11。在 Windows 10 上，请使用 .msi、zip 或 winget 软件包。</li>
+<li>在 Windows COM 串口上输入时，如果端口正在等待数据，输入会卡住（<a href="https://github.com/adramelech/MyXterm/issues/217">#217</a>）。</li>
+<li>用 X 按钮关闭窗口时，现在会像“退出”一样完成会话日志的写入。</li>
+</ul>
+<p><a href="/zh-cn/docs/changelog#v0.1.2">发行说明</a>中列出了每一个条目，其中包括对 P-521 签名代码的一次安全更新。</p>
+<h2 id="尚未测试">尚未测试</h2>
+<ul>
+<li>Windows 上的串口、套接字修复和小屏幕适配：仅有自动化测试。</li>
+<li>在 mc、htop、vim 和 tmux 中按住 Shift 拖动来选择：仅有自动化测试。</li>
+<li>窗口的大小和位置：已在 macOS 上手动检查，并在 Linux 上检查了最大化；Windows 上没有检查。</li>
+<li>两项导入功能：已用测试文件手动检查，没有通过真实的跳板机检查。</li>
+<li>跟随终端所在文件夹：在 Check Point 上尚未测试。</li>
+<li>“隧道”页面的颜色：在 Linux 上没有完整检查。</li>
+<li>Store 软件包：尚未从 Store 安装过。</li>
+</ul>
+<h2 id="更新">更新</h2>
+<p>请从<a href="/zh-cn/download">下载页面</a>获取 0.1.2。请对照 <code>SHA256SUMS</code> 校验每个下载文件（<a href="/zh-cn/articles/is-myxterm-safe-to-install">方法</a>）。</p>
+<p>还有问题或缺少什么功能？请在 <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> 发起讨论，或者<a href="https://github.com/adramelech/MyXterm/issues">提交 issue</a>。我们通常会在几小时内回复，最迟几天。</p>
+<nav class="post-nav" aria-label="更多新闻"><a href="/zh-cn/news/macos-what-works" rel="prev">更早： Mac 上的 MobaXterm？MyXterm 0.1.0 在 macOS 上</a> <a href="/zh-cn/news/user-requests-after-0-1-2" rel="next">更新： 0.1.2 之后用户提出的需求，以及我们做了什么</a> <a href="/zh-cn/news">全部新闻</a></nav>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="en" lang="en">English</a></li><li><a href="/de/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="es" lang="es">Español</a></li><li><a href="/fr/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/news/myxterm-0-1-2-mouse-and-jump-hosts" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-12">2026-12-12</time></p>
+    </div>
+  </footer>
+</body>
+</html>

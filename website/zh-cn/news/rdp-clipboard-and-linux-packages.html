@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>RDP 标签页中的复制粘贴，以及适配更多系统的 Linux 安装包 · MyXterm 新闻</title>
+  <meta name="description" content="文本和文件现在可以在你的电脑与 RDP 标签页之间双向传递。此外还修复了 Linux 安装包和高对比度主题的问题。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 新闻" href="/zh-cn/news.xml">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/news/rdp-clipboard-and-linux-packages">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/news/rdp-clipboard-and-linux-packages">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="RDP 标签页中的复制粘贴，以及适配更多系统的 Linux 安装包">
+  <meta property="og:description" content="文本和文件现在可以在你的电脑与 RDP 标签页之间双向传递。此外还修复了 Linux 安装包和高对比度主题的问题。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/news/rdp-clipboard-and-linux-packages">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm on a Mac: an SSH session split into two panes beside the Files panel (SFTP).">
+  <meta property="article:published_time" content="2026-11-29">
+  <meta property="article:author" content="https://github.com/adramelech">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RDP 标签页中的复制粘贴，以及适配更多系统的 Linux 安装包">
+  <meta name="twitter:description" content="文本和文件现在可以在你的电脑与 RDP 标签页之间双向传递。此外还修复了 Linux 安装包和高对比度主题的问题。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "RDP 标签页中的复制粘贴，以及适配更多系统的 Linux 安装包", "description": "文本和文件现在可以在你的电脑与 RDP 标签页之间双向传递。此外还修复了 Linux 安装包和高对比度主题的问题。", "datePublished": "2026-11-29", "dateModified": "2026-11-29", "url": "https://myxterm.org/zh-cn/news/rdp-clipboard-and-linux-packages", "mainEntityOfPage": "https://myxterm.org/zh-cn/news/rdp-clipboard-and-linux-packages", "inLanguage": "zh-CN", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "新闻", "item": "https://myxterm.org/zh-cn/news"}, {"@type": "ListItem", "position": 2, "name": "RDP 标签页中的复制粘贴，以及适配更多系统的 Linux 安装包", "item": "https://myxterm.org/zh-cn/news/rdp-clipboard-and-linux-packages"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news" aria-current="page">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/news/rdp-clipboard-and-linux-packages" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/news/rdp-clipboard-and-linux-packages" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/news/rdp-clipboard-and-linux-packages" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/news/rdp-clipboard-and-linux-packages" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/news/rdp-clipboard-and-linux-packages" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/news/rdp-clipboard-and-linux-packages" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/news/rdp-clipboard-and-linux-packages" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/news">新闻</a> / RDP 标签页中的复制粘贴，以及适配更多系统的 Linux 安装包</p>
+      <article class="doc post">
+<h1>RDP 标签页中的复制粘贴，以及适配更多系统的 Linux 安装包</h1>
+<p class="doc-meta">发布于 <time datetime="2026-11-29">2026年11月29日</time> · <a href="/zh-cn/news.xml">Atom 订阅源</a></p>
+<p>这些改动正在评审和测试中，评审通过后才会进入下一个预览版。先说新增内容，再说修复内容。</p>
+<h2 id="新增">新增</h2>
+<h3 id="在-rdp-标签页中复制和粘贴文本">在 RDP 标签页中复制和粘贴文本</h3>
+<p>文本现在可以在你的电脑与远程会话之间双向传递（<a href="https://github.com/adramelech/MyXterm/commit/501154b">501154b</a>）。</p>
+<ul>
+<li>在你的 Mac 或 PC 上复制，点击进入远程桌面后粘贴。在 macOS 上，<strong>⌘C、⌘X 和 ⌘V</strong> 在远程会话中同样可用，它们会作为 Ctrl+C/X/V 发送，与 Microsoft 自己的 Mac 客户端一致。</li>
+<li>在远程会话中复制，然后在你的电脑上粘贴。</li>
+<li>只有在该标签页拥有你的键盘、且远程端提出请求时，你的文本才会发送过去；最多 1 MB，绝不截断。</li>
+<li>自行执行复制操作的远程端无法替换你的剪贴板：文本只会在你刚使用过该标签页之后才传给它。否则，标签页的身份栏中会出现 <strong>复制远程文本</strong>。</li>
+<li>在生产（PROD）主机上，只有你执行粘贴时文本才会发送，并且粘贴多行内容需要再按一次确认。</li>
+</ul>
+<p>已在 Windows Server 2022 上手动验证。</p>
+<h3 id="在-rdp-标签页与电脑之间复制文件">在 RDP 标签页与电脑之间复制文件</h3>
+<p>文件同样可以双向传递（<a href="https://github.com/adramelech/MyXterm/commit/e3b3dd9">e3b3dd9</a>、<a href="https://github.com/adramelech/MyXterm/commit/caf639c">caf639c</a>）。</p>
+<ul>
+<li><strong>从你的电脑到远程：</strong> 在 Finder 或资源管理器中复制文件，然后在远程文件夹中按 ⌘V 或 Ctrl+V。你也可以把文件拖放到远程桌面上，或使用 <strong>发送文件…</strong>。离开该标签页时，文件会从远程剪贴板中取走。</li>
+<li><strong>从远程到你的电脑：</strong> 在远程端复制文件，较小的内容（最多 256 MB 和 200 个文件）会进入你的剪贴板，可直接在 Finder 或资源管理器中粘贴。更大的内容则要等你点击 <strong>复制到剪贴板</strong> 或 <strong>保存远程文件…</strong>。</li>
+<li>绝不会覆盖任何文件：已存在的文件会获得新名称，例如“report (1).pdf”。危险的文件名会被跳过并列出。保存下来的文件会被标记为已下载，就像浏览器那样。</li>
+<li>不适用于 PROD 主机。文件夹暂不支持复制。</li>
+</ul>
+<p>已在 Windows Server 2022 上验证：双向各传两个文件，逐字节一致。</p>
+<h3 id="通过-linux-安装包使用标签页中的-rdp">通过 Linux 安装包使用标签页中的 RDP</h3>
+<p><code>.deb</code>、<code>.rpm</code> 和 AppImage 现在包含 RDP 辅助进程，因此安装后即可使用标签页中的 RDP（<a href="https://github.com/adramelech/MyXterm/commit/65b0e65">65b0e65</a>）。在没有自带 RDP 客户端的电脑上（没有 Remmina 或 FreeRDP），RDP 会话现在会在 MyXterm 标签页中打开，而不是显示错误（<a href="https://github.com/adramelech/MyXterm/commit/1a71b27">1a71b27</a>）。</p>
+<h2 id="修复">修复</h2>
+<ul>
+<li><strong>较旧系统上的 Linux 安装包。</strong> <code>.rpm</code> 无法在 Rocky Linux 9 上安装，因为程序所需的 C 库比 RHEL 9、Debian 12 或 Ubuntu 22.04 自带的更新。现在它面向这些系统及更新的系统构建，并且构建过程会检查这一点（<a href="https://github.com/adramelech/MyXterm/commit/388e297">388e297</a>）。已在 Rocky Linux 9.9 上验证：可以安装并启动。</li>
+<li><strong>全新 Ubuntu 桌面上的 Linux 便携包。</strong> <code>.tar.gz</code> 无法启动，因为普通的 Ubuntu 安装中缺少两个小型键盘库。现在压缩包和 AppImage 都自带了它们（<a href="https://github.com/adramelech/MyXterm/commit/e2d7a8a">e2d7a8a</a>）。</li>
+<li><strong>高对比度主题中的白色文本。</strong> 纯白色的终端文本被画成了黑底黑字，导致命令和大部分输出消失。这个问题在 Linux 上发现，但影响所有系统（<a href="https://github.com/adramelech/MyXterm/commit/c1e37f6">c1e37f6</a>）。</li>
+<li><strong>测试中发现的两处剪贴板修复：</strong> 一条过时的“文件在远程剪贴板上”提示，以及“保存”会中断仍在进行的复制到剪贴板操作（<a href="https://github.com/adramelech/MyXterm/commit/0ee3695">0ee3695</a>、<a href="https://github.com/adramelech/MyXterm/commit/caf639c">caf639c</a>）。</li>
+</ul>
+<h2 id="尚未测试">尚未测试</h2>
+<p>从 Windows 会话复制文件并粘贴到 Finder、与 xrdp 和 GNOME 服务器之间的复制粘贴、保存到 FAT 或 exFAT 格式的 U 盘，以及超大内容的复制。</p>
+<p>试用过了吗？欢迎通过 <a href="https://github.com/adramelech/MyXterm/issues">Issue</a> 告诉我们哪些能用。</p>
+<nav class="post-nav" aria-label="更多新闻"><a href="/zh-cn/news/rdp-in-a-tab" rel="prev">更早： 标签页中的 RDP：首个实验性构建</a> <a href="/zh-cn/news/ssh-proxies-run-on-many-hosts-and-scp" rel="next">更新： SSH 代理、在多台主机上运行同一条命令，以及面向网络设备的 SCP</a> <a href="/zh-cn/news">全部新闻</a></nav>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/news/rdp-clipboard-and-linux-packages" hreflang="en" lang="en">English</a></li><li><a href="/de/news/rdp-clipboard-and-linux-packages" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/news/rdp-clipboard-and-linux-packages" hreflang="es" lang="es">Español</a></li><li><a href="/fr/news/rdp-clipboard-and-linux-packages" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/news/rdp-clipboard-and-linux-packages" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/news/rdp-clipboard-and-linux-packages" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/news/rdp-clipboard-and-linux-packages" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/news/rdp-clipboard-and-linux-packages" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-11-29">2026-11-29</time></p>
+    </div>
+  </footer>
+</body>
+</html>

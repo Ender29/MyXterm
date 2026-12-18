@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>生产环境安全：时刻知道自己在哪台主机上 · MyXterm 新闻</title>
+  <meta name="description" content="MyXterm 如何标记生产环境：每个窗格上的身份栏、用文字写出的 PROD、“连接到 PROD”提示，以及只按 Enter 无法通过的确认。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 新闻" href="/zh-cn/news.xml">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/news/production-safety">
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/news/production-safety">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/news/production-safety">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/news/production-safety">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/news/production-safety">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/news/production-safety">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/news/production-safety">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/news/production-safety">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/news/production-safety">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/news/production-safety">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="生产环境安全：时刻知道自己在哪台主机上">
+  <meta property="og:description" content="MyXterm 如何标记生产环境：每个窗格上的身份栏、用文字写出的 PROD、“连接到 PROD”提示，以及只按 Enter 无法通过的确认。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/news/production-safety">
+  <meta property="og:image" content="https://myxterm.org/assets/crops/hosts-detail.png">
+  <meta property="og:image:width" content="720">
+  <meta property="og:image:height" content="300">
+  <meta property="og:image:alt" content="MyXterm“主机”页面：已保存的会话以卡片显示，每张卡片都有用户、地址以及 PROD 或 STG 标签。">
+  <meta property="article:published_time" content="2026-12-07">
+  <meta property="article:author" content="https://github.com/adramelech">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="生产环境安全：时刻知道自己在哪台主机上">
+  <meta name="twitter:description" content="MyXterm 如何标记生产环境：每个窗格上的身份栏、用文字写出的 PROD、“连接到 PROD”提示，以及只按 Enter 无法通过的确认。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/crops/hosts-detail.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "生产环境安全：时刻知道自己在哪台主机上", "description": "MyXterm 如何标记生产环境：每个窗格上的身份栏、用文字写出的 PROD、“连接到 PROD”提示，以及只按 Enter 无法通过的确认。", "datePublished": "2026-12-07", "dateModified": "2026-12-07", "url": "https://myxterm.org/zh-cn/news/production-safety", "mainEntityOfPage": "https://myxterm.org/zh-cn/news/production-safety", "inLanguage": "zh-CN", "image": "https://myxterm.org/assets/crops/hosts-detail.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "新闻", "item": "https://myxterm.org/zh-cn/news"}, {"@type": "ListItem", "position": 2, "name": "生产环境安全：时刻知道自己在哪台主机上", "item": "https://myxterm.org/zh-cn/news/production-safety"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news" aria-current="page">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/news/production-safety" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/news/production-safety" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/news/production-safety" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/news/production-safety" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/news/production-safety" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/news/production-safety" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/news/production-safety" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/news">新闻</a> / 生产环境安全：时刻知道自己在哪台主机上</p>
+      <article class="doc post">
+<h1>生产环境安全：时刻知道自己在哪台主机上</h1>
+<p class="doc-meta">发布于 <time datetime="2026-12-07">2026年12月7日</time> · <a href="/zh-cn/news.xml">Atom 订阅源</a></p>
+<figure class="detail-figure post-figure"><a class="zoom detail-frame" href="/assets/shots1120/hosts-dark.png" aria-label="查看完整图片： MyXterm“主机”页面：已保存的会话以卡片显示，每张卡片都有用户、地址以及 PROD 或 STG 标签。"><img src="/assets/crops/hosts-detail.png" width="720" height="300" decoding="async" alt="MyXterm“主机”页面：已保存的会话以卡片显示，每张卡片都有用户、地址以及 PROD 或 STG 标签。"></a><figcaption>标有 PROD 和 STG 的主机卡片。虚构的演示数据。</figcaption></figure>
+<p>大多数终端事故并不离奇：有人把正确的命令敲进了错误的窗口。MyXterm 认为，“这是哪台主机，是不是生产环境？”是界面在任何地方都必须回答的问题，而且不能只靠颜色来回答。下面介绍的大部分内容在 2026 年 11 月 27 日和 28 日上线。</p>
+<h2 id="身份栏">身份栏</h2>
+<p>每个终端窗格都有一条无法隐藏的身份栏。自 11 月 28 日起，它以一块实心的环境标牌（PROD、STG、LAB 或你自己的标签）及其颜色条开头，后面是主机和各级跳板（<a href="https://github.com/adramelech/MyXterm/commit/c281596">c281596</a>）。自 12 月 3 日起，你可以定义带颜色的自定义标签，标记为类生产环境的标签会获得 PROD 的全部保护措施（<a href="https://github.com/adramelech/MyXterm/pull/105">#105</a>）。在拆分的标签页中，每个窗格都有自己的身份栏。标签页本身显示其中各窗格里最严重的环境，因此只要有一个生产窗格，整个标签页就按生产环境显示。</p>
+<p>Telnet 会话会保留一块警告标牌，说明连接未加密。</p>
+<h2 id="选中不等于连接">选中不等于连接</h2>
+<ul>
+<li>在“主机”页面上，单击只是选中卡片。双击或按 Enter 才会连接（<a href="https://github.com/adramelech/MyXterm/commit/8b14f13">8b14f13</a>）。</li>
+<li>选中生产主机时，状态栏会显示它的身份，并用红色文字写出提示 <strong>↩ 连接到 PROD</strong>（<a href="https://github.com/adramelech/MyXterm/commit/8cda239">8cda239</a>）。</li>
+<li>命令面板只有在你的筛选结果恰好剩下一台时才会预选已保存的主机，而且从不预选生产主机。当按 Enter 就会这样连接时，面板底部会写出“连接到 PROD”（<a href="https://github.com/adramelech/MyXterm/commit/326babf">326babf</a>、<a href="https://github.com/adramelech/MyXterm/commit/b5bf93a">b5bf93a</a>、<a href="https://github.com/adramelech/MyXterm/pull/106">#106</a>）。</li>
+</ul>
+<h2 id="enter-无法通过的确认">Enter 无法通过的确认</h2>
+<p>在生产环境中，确认卡片没有 Enter 默认项，所以条件反射式地按 Enter 不会有任何效果。按 Tab 可以到达每个按钮，Enter 只会按下当前有焦点的按钮（<a href="https://github.com/adramelech/MyXterm/pull/104">#104</a>）。大多数卡片还要求对危险按钮再按一次。这条规则涵盖：</p>
+<ul>
+<li>关闭带有活动会话的标签页或窗格（<a href="https://github.com/adramelech/MyXterm/commit/258fce5">258fce5</a>）；</li>
+<li>在“文件”面板中覆盖、删除和更改权限（<a href="https://github.com/adramelech/MyXterm/commit/7ffb76b">7ffb76b</a>）；</li>
+<li>在双面板 Commander 中复制、移动和删除（<a href="https://github.com/adramelech/MyXterm/commit/f6e63d2">f6e63d2</a>）；</li>
+<li>重新连接已断开的生产窗格：Enter 没有效果，R 或“重新连接”必须按两次（<a href="https://github.com/adramelech/MyXterm/commit/bcb06b5">bcb06b5</a>、<a href="https://github.com/adramelech/MyXterm/pull/104">#104</a>、<a href="https://github.com/adramelech/MyXterm/pull/124">#124</a>）；</li>
+<li>在生产会话中信任新的主机密钥（<a href="https://github.com/adramelech/MyXterm/commit/fef3cb5">fef3cb5</a>）；</li>
+<li>打开标有 PROD 的 RDP 或 VNC 会话（<a href="https://github.com/adramelech/MyXterm/commit/5c7f4b9">5c7f4b9</a>）；</li>
+<li>向生产窗格粘贴：任何带换行的粘贴都会先询问，因为换行会执行命令（<a href="https://github.com/adramelech/MyXterm/pull/102">#102</a>）。</li>
+</ul>
+<p>有些操作默认会把生产环境排除在外。同步输入（同时向一个标签页的所有窗格输入）会跳过 PROD 窗格，除非你有意再点一次把它们包含进来（<a href="https://github.com/adramelech/MyXterm/commit/cd56c0b">cd56c0b</a>）。隧道不会替你选择承载主机，也不会通过 PROD 主机自动启动（<a href="https://github.com/adramelech/MyXterm/commit/737b696">737b696</a>、<a href="https://github.com/adramelech/MyXterm/commit/387de43">387de43</a>）。当文件夹中包含生产会话时，对它执行“全部打开”会先询问（<a href="https://github.com/adramelech/MyXterm/commit/4b07f1b">4b07f1b</a>）。</p>
+<p>对生产会话的某些修改会显示确切的变更内容，并需要再按一次“保存”：更改它的连接目标（主机、用户、端口、跳板机、密钥或凭据）、开启代理转发，或者降低它的环境级别（<a href="https://github.com/adramelech/MyXterm/commit/b4ff64b">b4ff64b</a>）。</p>
+<h2 id="规则记录在哪里">规则记录在哪里</h2>
+<p>这些规则来自界面规范中的生产环境安全一节（<a href="https://github.com/adramelech/MyXterm/blob/main/docs/design/UI_SPEC.md">UI_SPEC.md</a>），每个功能都必须遵守。截至 2026 年 11 月 28 日，还没有可以做到例如“强制在生产窗格中记录日志”的策略文件。这在计划之中。</p>
+<nav class="post-nav" aria-label="更多新闻"><a href="/zh-cn/news/myxterm-0-1-1-terminal-scrollbar" rel="prev">更早： MyXterm 0.1.1：终端有了滚动条</a> <a href="/zh-cn/news/windows-what-works" rel="next">更新： 适用于 Windows 的免费 SSH 客户端：MyXterm 0.1.0</a> <a href="/zh-cn/news">全部新闻</a></nav>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/news/production-safety" hreflang="en" lang="en">English</a></li><li><a href="/de/news/production-safety" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/news/production-safety" hreflang="es" lang="es">Español</a></li><li><a href="/fr/news/production-safety" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/news/production-safety" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/news/production-safety" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/news/production-safety" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/news/production-safety" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-07">2026-12-07</time></p>
+    </div>
+  </footer>
+</body>
+</html>

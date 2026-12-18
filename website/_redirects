@@ -60,4 +60,12 @@
 /uk/release-notes /uk/docs/changelog 301
 /uk/docs/release-notes /uk/docs/changelog 301
 /uk/changelog /uk/docs/changelog 301
+/zh-cn/guides /zh-cn/docs/guides/ 301
+/zh-cn/guides/ /zh-cn/docs/guides/ 301
+/zh-cn/guides/manage-many-ssh-sessions /zh-cn/docs/guides/manage-many-ssh-sessions 301
+/zh-cn/guides/network-engineer-ssh-serial-telnet /zh-cn/docs/guides/network-engineer-ssh-serial-telnet 301
+/zh-cn/guides/what-is-a-connection-manager /zh-cn/articles/what-is-a-connection-manager 301
+/zh-cn/release-notes /zh-cn/docs/changelog 301
+/zh-cn/docs/release-notes /zh-cn/docs/changelog 301
+/zh-cn/changelog /zh-cn/docs/changelog 301
 # Translated pages that are mostly out of date go to the English page until they are updated.

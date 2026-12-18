@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>MyXterm 0.1.0-rc.4：开几十个标签页不再报“Too many open files”，“全部打开”每次只登录四台主机 · MyXterm 新闻</title>
+  <meta name="description" content="RC4 提高了打开文件数的上限，几十个标签页不会再因“Too many open files”失败，“全部打开”也真正做到每次只登录四台主机。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 新闻" href="/zh-cn/news.xml">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/news/release-candidate-4">
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/news/release-candidate-4">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/news/release-candidate-4">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/news/release-candidate-4">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/news/release-candidate-4">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/news/release-candidate-4">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/news/release-candidate-4">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/news/release-candidate-4">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/news/release-candidate-4">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/news/release-candidate-4">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="MyXterm 0.1.0-rc.4：开几十个标签页不再报“Too many open files”，“全部打开”每次只登录四台主机">
+  <meta property="og:description" content="RC4 提高了打开文件数的上限，几十个标签页不会再因“Too many open files”失败，“全部打开”也真正做到每次只登录四台主机。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/news/release-candidate-4">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm on a Mac: an SSH session split into two panes beside the Files panel (SFTP).">
+  <meta property="article:published_time" content="2026-12-04">
+  <meta property="article:author" content="https://github.com/adramelech">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MyXterm 0.1.0-rc.4：开几十个标签页不再报“Too many open files”，“全部打开”每次只登录四台主机">
+  <meta name="twitter:description" content="RC4 提高了打开文件数的上限，几十个标签页不会再因“Too many open files”失败，“全部打开”也真正做到每次只登录四台主机。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 0.1.0-rc.4：开几十个标签页不再报“Too many open files”，“全部打开”每次只登录四台主机", "description": "RC4 提高了打开文件数的上限，几十个标签页不会再因“Too many open files”失败，“全部打开”也真正做到每次只登录四台主机。", "datePublished": "2026-12-04", "dateModified": "2026-12-04", "url": "https://myxterm.org/zh-cn/news/release-candidate-4", "mainEntityOfPage": "https://myxterm.org/zh-cn/news/release-candidate-4", "inLanguage": "zh-CN", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "新闻", "item": "https://myxterm.org/zh-cn/news"}, {"@type": "ListItem", "position": 2, "name": "MyXterm 0.1.0-rc.4：开几十个标签页不再报“Too many open files”，“全部打开”每次只登录四台主机", "item": "https://myxterm.org/zh-cn/news/release-candidate-4"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news" aria-current="page">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/news/release-candidate-4" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/news/release-candidate-4" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/news/release-candidate-4" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/news/release-candidate-4" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/pt-br/news/release-candidate-4" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/news/release-candidate-4" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/news/release-candidate-4" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/news">新闻</a> / MyXterm 0.1.0-rc.4：开几十个标签页不再报“Too many open files”，“全部打开”每次只登录四台主机</p>
+      <article class="doc post">
+<h1>MyXterm 0.1.0-rc.4：开几十个标签页不再报“Too many open files”，“全部打开”每次只登录四台主机</h1>
+<p class="doc-meta">发布于 <time datetime="2026-12-04">2026年12月4日</time> · <a href="/zh-cn/news.xml">Atom 订阅源</a></p>
+<p><a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.0-rc.4">MyXterm v0.1.0-rc.4</a> 已于 2026年12月4日发布在 GitHub 上。它修复了 <a href="/zh-cn/news/release-candidate-3">RC3</a> 的两个已知问题，两者都是在 macOS 上手动测试 RC3 时发现的，其余内容没有改动。它仍是预发布版本，目前还没有稳定版。</p>
+<h2 id="下载与校验">下载与校验</h2>
+<p>在<a href="https://github.com/adramelech/MyXterm/releases/tag/v0.1.0-rc.4">发布页面</a>可以找到：适用于 Apple 芯片 Mac 的 <code>.dmg</code> 和 <code>.zip</code>，适用于 Windows x64 的 <code>.msi</code> 和便携版 <code>.zip</code>，适用于 Linux x64 的 <code>.deb</code>、<code>.rpm</code>、AppImage 和 <code>.tar.gz</code>。Mac 版应用已签名并经 Apple 公证；Windows 和 Linux 的文件暂未代码签名，所以 Windows SmartScreen 会弹出警告。请对照 <code>SHA256SUMS</code> 校验每个文件（<a href="/zh-cn/articles/is-myxterm-safe-to-install">方法</a>）。</p>
+<h2 id="已修复">已修复</h2>
+<h3 id="开几十个标签页不再出现-too-many-open-files">开几十个标签页不再出现“Too many open files”</h3>
+<p>打开 47 个标签页（通过“全部打开”建立的 30 个 SSH 会话，加上 17 个本地 Shell）后，再开一个本地 Shell 就会失败，报“Too many open files (os error 24)”，重试也一样。从 Finder 或 Dock 启动的 Mac 应用，打开文件数的软限制只有 256，而 MyXterm 从未调高它，每个终端标签页却要占用几个文件描述符。现在 MyXterm 在启动时自行调高软限制，调到硬限制，但最高不超过 10,240，适用于 macOS 和 Linux。它不会调低限制，也不会因此无法启动。Windows 没有这样的限制（<a href="https://github.com/adramelech/MyXterm/pull/129">#129</a>）。</p>
+<h3 id="全部打开-每次只登录四台主机">“全部打开”每次只登录四台主机</h3>
+<p>对一个含 12 台主机的文件夹执行“全部打开”，界面显示 4 台正在连接、8 台在等待，但服务器在任何密码输入之前就已经看到全部 12 个连接。密码一再失败时，也没有任何东西会让它停下来。每次只连四台，在真实网络中很重要：OpenSSH 对未认证连接超过 <code>MaxStartups</code> 设置后会开始拒绝，而在许多主机上尝试同一个错误密码，可能把账户锁定。现在，一个标签页会一直占着名额，直到它的登录流程结束：登录成功、失败、尝试次数用尽、断开或被关闭。仍然打开着的密码提示也会占着名额。某次登录失败会暂停其余的连接，并显示“继续”和“取消其余”，即使你之前关掉了那个提示栏也一样。PROD 会话从不进入队列（<a href="https://github.com/adramelech/MyXterm/pull/130">#130</a>）。</p>
+<h2 id="已改进">已改进</h2>
+<ul>
+<li>每个终端标签页少用一个文件描述符：在 macOS 上从 5 个降到 4 个，由测试实测得出（<a href="https://github.com/adramelech/MyXterm/pull/129">#129</a>）。</li>
+<li>如果仍然碰到上限，提示信息会点明这个上限和已打开的终端数量，并建议关闭一些标签页。</li>
+<li>暂停中的“全部打开”在没有任何进行中的连接时会停止它的定时器，因此空闲窗口不做任何工作（<a href="https://github.com/adramelech/MyXterm/pull/130">#130</a>）。</li>
+</ul>
+<h2 id="新增">新增</h2>
+<ul>
+<li><code>MYXTERM_DEBUG_FDS=1</code> 会打印调高前后的打开文件数上限，方便提交问题报告。</li>
+</ul>
+<h2 id="尚未测试">尚未测试</h2>
+<ul>
+<li>两项修复都有回归测试：一个把上限降到 256，然后打开 70 个本地终端会话；另一个在模拟实验室中统计被接受的连接数，在旧代码上结果是 12 而不是 4，测试会失败。</li>
+<li>尚未手动重复的有：从 Finder 启动已签名的应用并打开 47 个或更多真实标签页，以及用错误密码对真实 SSH 服务器执行“全部打开”。</li>
+<li>Windows 和 Linux：这些修复目前只经过 CI 验证。</li>
+</ul>
+<p>要管理大量主机？请看我们的指南：<a href="/zh-cn/docs/guides/manage-many-ssh-sessions">管理大量 SSH 会话</a>，也欢迎在 <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> 告诉我们你的发现。</p>
+<nav class="post-nav" aria-label="更多新闻"><a href="/zh-cn/news/release-candidate-3" rel="prev">更早： MyXterm 0.1.0-rc.3：更安全的 PROD 重新连接和可纯键盘操作的会话编辑器</a> <a href="/zh-cn/news/release-candidate-5" rel="next">更新： MyXterm 0.1.0-rc.5：修复 Windows 和 Linux 上的 Shift 快捷键、会话日志中的完整命令，以及能找到下一个候选版本的更新检查</a> <a href="/zh-cn/news">全部新闻</a></nav>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/news/release-candidate-4" hreflang="en" lang="en">English</a></li><li><a href="/de/news/release-candidate-4" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/news/release-candidate-4" hreflang="es" lang="es">Español</a></li><li><a href="/fr/news/release-candidate-4" hreflang="fr" lang="fr">Français</a></li><li><a href="/pt-br/news/release-candidate-4" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/news/release-candidate-4" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/news/release-candidate-4" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/news/release-candidate-4" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-04">2026-12-04</time></p>
+    </div>
+  </footer>
+</body>
+</html>
