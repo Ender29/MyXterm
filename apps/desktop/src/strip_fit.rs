@@ -297,7 +297,8 @@ pub(crate) fn measure(m: &mut impl Measure, p: &Parts<'_>) -> Widths {
         mono(p.account),
         mono(Some(p.text)),
     );
-    let floor = host_floor(m, p.text).min(host);
+    // One px of slack: the ellipsis cut drops a character when the room equals the shaped width exactly.
+    let floor = (host_floor(m, p.text) + 1.0).min(host);
     let text = user + host + via + account;
     let mut base = PADDING + FOCUS_SLOT + GAP + text + GAP;
     let mut lead = PADDING / 2.0;
@@ -727,20 +728,20 @@ pub(crate) mod tests {
     /// B45 review M1: the floor names the host: its first label, an IP address whole, or 12 characters.
     #[test]
     fn the_host_s_floor_is_its_first_label_or_twelve_characters() {
-        let floor = |h: &str| measure(&mut Fixed, &prod_ssh(h, None)).floor;
+        let floor = |h: &str| measure(&mut Fixed, &prod_ssh(h, None)).floor - 1.0;
         let mono = |t: &str| Fixed.width(t, Face::Mono, size::UI_SECONDARY);
         let e = mono("\u{2026}");
         assert_eq!(
             floor("ops@fw-edge-01.dc2.example.net"),
             mono("fw-edge-01") + e
         );
-        assert_eq!(floor("10.20.30.40"), mono("10.20.30.40"));
+        assert_eq!(floor("10.20.30.40") + 1.0, mono("10.20.30.40"));
         assert_eq!(floor("192.168.100.200:2222"), mono("192.168.100.200") + e);
         assert_eq!(
             floor("a-very-long-first-label.example"),
             mono("a-very-long-") + e
         );
-        assert_eq!(floor("db-01"), mono("db-01"));
+        assert_eq!(floor("db-01") + 1.0, mono("db-01"));
     }
 
     /// B45: the host text is the last to give way, cut with an ellipsis in what the plates, the kind and the note's
