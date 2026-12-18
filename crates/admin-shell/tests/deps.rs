@@ -112,7 +112,6 @@ fn the_administrator_program_links_nothing_it_must_not() {
         "-e",
         "normal,build",
         "--locked",
-        "--offline",
         "--prefix",
         "none",
     ]);

@@ -46,6 +46,22 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "finds per-user installed programs (Git Bash, WSL) to offer as local shells; read-only",
     ),
     (
+        "crates/elevation/src/env.rs",
+        "\"USERPROFILE\"",
+        "builds the clean environment block of the elevated administrator shell (ADR-0015): the user's own profile \
+         folders from the Windows known-folder API, for the child process; never MyXterm data",
+    ),
+    (
+        "crates/elevation/src/env.rs",
+        "\"APPDATA\"",
+        "same environment block for the elevated shell (ADR-0015); never MyXterm data",
+    ),
+    (
+        "crates/elevation/src/env.rs",
+        "\"LOCALAPPDATA\"",
+        "same environment block for the elevated shell (ADR-0015); never MyXterm data",
+    ),
+    (
         "crates/update/src/policy.rs",
         "Library/Application Support",
         "the machine-wide, root-owned update policy an administrator sets (UPD-001); read-only, and it must not \

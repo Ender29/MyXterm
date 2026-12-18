@@ -1171,6 +1171,16 @@ impl Workspace {
             Ok("run-on") => ws.open_run_on(window, cx),
             // The About page (its app icon is checked in dark, light and high contrast).
             Ok("about") => ws.open_about(window, cx),
+            // Settings (B45: its rows at every interface size, with MYXTERM_UI_SCALE and MYXTERM_WINDOW);
+            // `settings:<words>` also types them into its search, to bring a row lower down into view.
+            Ok(o) if o == "settings" || o.starts_with("settings:") => {
+                ws.open_settings(window, cx);
+                if let (Some(q), Some(s)) =
+                    (o.strip_prefix("settings:"), ws.settings_search.clone())
+                {
+                    s.update(cx, |s, cx| s.set_text(q, cx));
+                }
+            }
             // The tool pages and the new-tunnel form (their text is checked in dark, light and high contrast, #219).
             Ok("tunnels") => ws.open_tunnels(window, cx),
             Ok("tunnels-form") => {
@@ -4844,8 +4854,12 @@ impl Workspace {
     fn status_bar(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         // DES-002 §5.2: right side, leftmost of the application segments; nothing when there is no update.
         let update = self.updates_indicator(cx);
+        // B45: at 200 % interface size the host is cut with an ellipsis; the plates before it stay whole.
         let mut left = div()
+            .debug_selector(|| "status-left".into())
             .flex()
+            .min_w_0()
+            .overflow_hidden()
             .items_center()
             .gap_2()
             .when(self.demo, |d| {
@@ -4897,28 +4911,28 @@ impl Workspace {
                             left =
                                 left.child(admin_plate().debug_selector(|| "status-admin".into()));
                         }
-                        left = left.child(mono_fact(shell.clone()));
+                        left = left.child(mono_cut(shell.clone()));
                     }
                     Identity::Ssh(t) => {
                         if let Some(env) = focused_env.clone() {
                             left = left.child(env_plate(&env, true));
                         }
-                        left = left.child(mono_fact(t.label())).child("SSH"); // l10n: not-ui protocol name
+                        left = left.child(mono_cut(t.label())).child("SSH"); // l10n: not-ui protocol name
                     }
                     Identity::Serial { port, settings, .. } => {
                         if let Some(env) = focused_env.clone() {
                             left = left.child(env_plate(&env, true));
                         }
                         left = left
-                            .child(mono_fact(port.clone()))
-                            .child(mono_fact(settings.clone()))
+                            .child(mono_cut(port.clone()))
+                            .child(mono_cut(settings.clone()))
                             .child("SERIAL"); // l10n: not-ui protocol name
                     }
                     Identity::Telnet { host, port } => {
                         if let Some(env) = focused_env.clone() {
                             left = left.child(env_plate(&env, true));
                         }
-                        left = left.child(mono_fact(format!("{host}:{port}"))).child(
+                        left = left.child(mono_cut(format!("{host}:{port}"))).child(
                             div()
                                 .text_color(c(color::WARN))
                                 .child(tr!("TELNET · unencrypted")),
@@ -4928,7 +4942,7 @@ impl Workspace {
                         if let Some(env) = focused_env.clone() {
                             left = left.child(env_plate(&env, true));
                         }
-                        left = left.child(mono_fact(label.clone())).child("MOSH"); // l10n: not-ui protocol name
+                        left = left.child(mono_cut(label.clone())).child("MOSH"); // l10n: not-ui protocol name
                     }
                 }
                 left = left
@@ -4963,7 +4977,7 @@ impl Workspace {
                     Some((n, of)) => tr!("Queued: {n} of {of}", n = n, of = of),
                     None => tr!(ctx = "tab title", "Not connected").into(),
                 };
-                left = left.child(mono_fact(self.cold_hosts(t))).child(state);
+                left = left.child(mono_cut(self.cold_hosts(t))).child(state);
             }
             Some(Tab::Home) => {
                 // DES-007 R2 S1: the selected host's identity, drawn like an identity strip.
@@ -5661,36 +5675,60 @@ pub(crate) fn env_label(env: &str) -> String {
 /// The environment band: 3 px, solid / dashed / dotted. `None` when the host is unclassified.
 pub(crate) fn band(env: Option<&str>, vertical: bool) -> Option<gpui::AnyElement> {
     let (col, pattern) = env_style(env)?;
-    let base = if vertical {
+    Some(match pattern {
+        Pattern::Solid => band_box(vertical).bg(c(mark_of(col))).into_any_element(),
+        Pattern::Hatched => dashes(vertical, c(mark_of(col)), &[(6.0, 3.0)]),
+        Pattern::Dotted => dashes(vertical, c(mark_of(col)), &[(3.0, 3.0)]),
+    })
+}
+
+fn band_box(vertical: bool) -> gpui::Div {
+    if vertical {
         div().w(px(size::BAND)).h_full()
     } else {
         div().h(px(size::BAND)).w_full()
     }
     .flex_none()
-    .overflow_hidden();
-    Some(match pattern {
-        Pattern::Solid => base.bg(c(mark_of(col))).into_any_element(),
-        Pattern::Hatched | Pattern::Dotted => {
-            let (on, off) = if pattern == Pattern::Hatched {
-                (6.0, 3.0)
-            } else {
-                (3.0, 3.0)
-            };
-            let mut d = base.flex().gap(px(off));
-            if vertical {
-                d = d.flex_col();
-            }
-            for _ in 0..48 {
-                let seg = if vertical {
-                    div().w_full().h(px(on))
-                } else {
-                    div().h_full().w(px(on))
-                };
-                d = d.child(seg.flex_none().bg(c(mark_of(col))));
-            }
-            d.into_any_element()
-        }
-    })
+}
+
+/// A band of (on, off) dashes, repeated over its whole length however long the pane (B45: a fixed number of
+/// segments ended short of the right edge in a wide pane). Painted as quads: no element per dash.
+fn dashes(vertical: bool, col: gpui::Hsla, pattern: &'static [(f32, f32)]) -> gpui::AnyElement {
+    band_box(vertical)
+        .child(
+            gpui::canvas(
+                |_, _, _| (),
+                move |b: gpui::Bounds<gpui::Pixels>, _, window, _| {
+                    let end = f32::from(if vertical {
+                        b.size.height
+                    } else {
+                        b.size.width
+                    });
+                    let mut at = 0.0;
+                    for (on, off) in pattern.iter().cycle() {
+                        if at >= end {
+                            break;
+                        }
+                        let len = on.min(end - at);
+                        let r = if vertical {
+                            gpui::Bounds::new(
+                                gpui::point(b.origin.x, b.origin.y + px(at)),
+                                gpui::size(b.size.width, px(len)),
+                            )
+                        } else {
+                            gpui::Bounds::new(
+                                gpui::point(b.origin.x + px(at), b.origin.y),
+                                gpui::size(px(len), b.size.height),
+                            )
+                        };
+                        window.paint_quad(gpui::fill(r, col));
+                        at += on + off;
+                    }
+                },
+            )
+            .size_full(),
+        )
+        .into_any_element()
 }
 
 /// The ADMIN band's pattern (issue #360): dash-dot, unlike PROD (solid), STG (dashes) and LAB (dots), so the class
@@ -5700,24 +5738,7 @@ pub(crate) const ADMIN_BAND: [(f32, f32); 2] = [(9.0, 3.0), (3.0, 3.0)];
 /// The ADMIN band (issue #360): 3 px, dash-dot, in the primary text colour (the strongest neutral of every theme,
 /// no environment's hue).
 pub(crate) fn admin_band(vertical: bool) -> gpui::AnyElement {
-    let mut d = if vertical {
-        div().w(px(size::BAND)).h_full().flex_col()
-    } else {
-        div().h(px(size::BAND)).w_full()
-    }
-    .flex_none()
-    .overflow_hidden()
-    .flex();
-    for i in 0..64 {
-        let (on, off) = ADMIN_BAND[i % ADMIN_BAND.len()];
-        let seg = if vertical {
-            div().w_full().h(px(on)).mb(px(off))
-        } else {
-            div().h_full().w(px(on)).mr(px(off))
-        };
-        d = d.child(seg.flex_none().bg(c(color::TEXT)));
-    }
-    d.into_any_element()
+    dashes(vertical, c(color::TEXT), &ADMIN_BAND)
 }
 
 /// The ADMIN tag (issue #360): the word, on an inverted neutral plate (primary text colour behind the app plane's
@@ -5920,6 +5941,16 @@ fn paged_offset(offset: f32, max: f32, page: f32, down: bool) -> f32 {
 const RECENT_SHORTCUT_MIN: usize = 8;
 
 /// A fact in the status bar (address, shell, port, size): mono, secondary. Prose stays in the UI font (R2 D17).
+/// A [`mono_fact`] that is cut with an ellipsis when its row is narrow (the status bar's host, B45).
+fn mono_cut(text: impl Into<gpui::SharedString>) -> gpui::Div {
+    mono_fact(text)
+        .debug_selector(|| "status-host".into())
+        .min_w_0()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .text_ellipsis()
+}
+
 fn mono_fact(text: impl Into<gpui::SharedString>) -> gpui::Div {
     div()
         .font_family(theme::MONO_FONT)
@@ -12187,16 +12218,13 @@ mod plus_ui_tests {
         let labels: Vec<String> = ws.read_with(cx, |ws, cx| {
             ws.menu_rows(&t, cx).into_iter().map(|r| r.label).collect()
         });
-        assert_eq!(
-            labels,
-            [
-                "New local terminal",
-                "New session…",
-                "Connect…",
-                "imported-002",
-                "imported-000"
-            ]
-        );
+        // Issue #360: on Windows "New terminal as administrator" sits under "New local terminal".
+        let mut expected = vec!["New local terminal"];
+        if cfg!(windows) {
+            expected.push("New terminal as administrator");
+        }
+        expected.extend(["New session…", "Connect…", "imported-002", "imported-000"]);
+        assert_eq!(labels, expected);
         // It owns the keyboard: Esc closes it.
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
@@ -12470,6 +12498,103 @@ mod ui_scale_ui_tests {
         assert_eq!(factor.get(), 1.0, "reset");
         assert_eq!(crate::app_settings::load().0.ui_scale, 100);
         assert!(!ws.read_with(cx, |ws, _| ws.setting_changed("ui_scale")));
+    }
+
+    #[test]
+    fn every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window() {
+        in_profile("workspace::ui_scale_ui_tests::setting_rows_narrow");
+    }
+
+    /// B45 (QA, Windows 10 at 1024 x 768): at 125 % and 150 % the help of Settings > Appearance > Interface size read
+    /// one character a line and its choices were pushed out of view. In the layout windows of a 1024 x 768 screen at
+    /// 100 %, 125 %, 150 % and 200 % (and with Interface size changed, so its Reset button shows too), every setting
+    /// row keeps its name and help at least [`settings_page::SETTING_TEXT_MIN`] wide (or the row's width), its control
+    /// inside the row, and the two side by side or the control under the text, never overlapping.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by every_setting_row_keeps_its_text_and_its_control_in_a_narrow_window"]
+    fn setting_rows_narrow(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        ws.update(cx, |ws, cx| ws.set_ui_scale(150, cx));
+        ws.update_in(cx, |ws, window, cx| ws.open_settings(window, cx));
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.setting_changed("ui_scale")));
+        let ids: Vec<&'static str> = settings_page::SETTINGS.iter().map(|d| d.id).collect();
+        let sel = |kind: &str, id: &str| -> &'static str {
+            Box::leak(format!("setting-{kind}-{id}").into_boxed_str())
+        };
+        for (w, h) in [
+            (1024.0, 768.0),
+            (819.0, 614.0),
+            (683.0, 512.0),
+            (512.0, 384.0),
+        ] {
+            cx.simulate_resize(gpui::size(px(w), px(h)));
+            cx.run_until_parked();
+            cx.simulate_mouse_move(
+                gpui::point(px(w / 2.0), px(h / 2.0)),
+                None,
+                gpui::Modifiers::none(),
+            );
+            let mut seen = 0;
+            for id in &ids {
+                let Some(row) = cx.debug_bounds(sel("row", id)) else {
+                    continue;
+                };
+                seen += 1;
+                let text = cx.debug_bounds(sel("text", id)).expect("text");
+                let control = cx.debug_bounds(sel("control", id)).expect("control");
+                let what = format!("{w}x{h} {id}: row {row:?} text {text:?} control {control:?}");
+                // The row's content box: 16 px padding each side.
+                let inner = row.size.width - px(32.0);
+                assert!(
+                    text.size.width + px(0.5) >= inner.min(px(settings_page::SETTING_TEXT_MIN)),
+                    "{what}: the text is squeezed"
+                );
+                assert!(
+                    control.left() >= row.left() && control.right() <= row.right() + px(0.5),
+                    "{what}: the control leaves the row"
+                );
+                assert!(
+                    control.left() >= text.right() || control.top() >= text.bottom(),
+                    "{what}: overlap"
+                );
+            }
+            assert!(seen > 20, "{w}x{h}: only {seen} rows drawn");
+            // Every choice of a segmented control is inside its row (the theme's ran past the card at 200 %).
+            let card = cx.debug_bounds(sel("row", "theme")).expect("the theme row");
+            let mut segments: Vec<String> = ["system", "dark", "light", "hc"]
+                .iter()
+                .map(|t| format!("segment-set-theme-{t}"))
+                .collect();
+            for group in [
+                "set-ui-scale",
+                "set-ui-language",
+                "set-tab-width",
+                "set-plus",
+                "set-mouse-paste",
+                "set-option-meta",
+                "set-rdp-client",
+                "set-vnc-client",
+                "set-log-format",
+                "set-log-time",
+                "set-log-exists",
+                "set-log-rotate",
+            ] {
+                segments.extend((0..16).map(|i| format!("segment-{group}-{i}")));
+            }
+            let mut drawn = 0;
+            for s in segments {
+                let Some(seg) = cx.debug_bounds(Box::leak(s.clone().into_boxed_str())) else {
+                    continue;
+                };
+                drawn += 1;
+                assert!(
+                    seg.left() >= card.left() && seg.right() <= card.right() + px(0.5),
+                    "{w}x{h} {s}: {seg:?} card {card:?}"
+                );
+            }
+            assert!(drawn > 20, "{w}x{h}: {drawn} choices drawn");
+        }
     }
 
     #[test]

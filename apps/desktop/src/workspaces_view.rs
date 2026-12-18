@@ -2043,19 +2043,36 @@ impl Workspace {
                 } else {
                     color::BORDER
                 }))
+                // B45: at 150 % and more a long target wraps under the name and is cut with an ellipsis inside the
+                // card, never past its border.
                 .child(
                     div()
                         .flex()
+                        .flex_wrap()
                         .items_center()
-                        .gap_2()
+                        .gap_x_2()
                         .when_some(env.clone(), |d, e| d.child(env_plate(&e, true)))
                         .child(
                             div()
+                                .debug_selector(move || format!("cold-pane-name-{j}"))
+                                .max_w_full()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(c(color::TEXT))
                                 .child(what),
                         )
-                        .child(mono_fact(how)),
+                        .child(
+                            mono_fact(how)
+                                .debug_selector(move || format!("cold-pane-target-{j}"))
+                                .max_w_full()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis(),
+                        ),
                 );
             if let Some(cmd) = cmd {
                 row = row.child(
@@ -2190,6 +2207,7 @@ impl Workspace {
                     .on_action(cx.listener(move |ws, _: &FocusPrevControl, window, cx| {
                         ws.cold_card_tab(key, window, cx)
                     }))
+                    .debug_selector(|| "cold-card".into())
                     .w(px(560.0))
                     .max_w(gpui::relative(0.92))
                     .p_4()
@@ -2225,12 +2243,20 @@ impl Workspace {
                     )
                     .child(panes)
                     .child(
-                        div().flex().items_center().gap_3().child(connect).child(
-                            div()
-                                .text_size(px(size::UI_SECONDARY))
-                                .text_color(c(color::TEXT_SECONDARY))
-                                .child(status),
-                        ),
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_3()
+                            .child(connect.flex_none())
+                            .child(
+                                div()
+                                    .debug_selector(|| "cold-status".into())
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_size(px(size::UI_SECONDARY))
+                                    .text_color(c(color::TEXT_SECONDARY))
+                                    .child(status),
+                            ),
                     ),
             )
             .into_any_element()
