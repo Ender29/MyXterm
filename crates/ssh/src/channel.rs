@@ -687,11 +687,29 @@ impl ChannelReader {
 pub struct ChannelWriter {
     tx: Option<Arc<ChannelWriteHalf<Msg>>>,
     rt: Runtime,
+    /// [`ChannelWriter::close_now`] already sent the close: nothing more is sent, and `Drop` sends nothing.
+    closed: std::sync::atomic::AtomicBool,
 }
 
 impl ChannelWriter {
     fn tx(&self) -> Result<&ChannelWriteHalf<Msg>> {
+        if self.closed.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(Error::Closed);
+        }
         self.tx.as_deref().ok_or(Error::Closed)
+    }
+
+    /// Closes the channel now, from any thread and without waiting, while other holders of this writer may still
+    /// exist (a tab's stream control and its writer thread share it). Once only; later writes fail with
+    /// [`Error::Closed`]. Unlike dropping the connection, this closes only this channel: a connection shared by
+    /// other tabs (SESS-106) keeps running.
+    pub fn close_now(&self) {
+        if self.closed.swap(true, std::sync::atomic::Ordering::AcqRel) {
+            return;
+        }
+        if let Some(tx) = &self.tx {
+            spawn_close(&self.rt, tx.clone());
+        }
     }
 
     /// Sends bytes, waiting for the peer's window (backpressure).
@@ -719,7 +737,9 @@ impl ChannelWriter {
     }
 
     pub async fn close(mut self) -> Result<()> {
-        if let Some(tx) = self.tx.take() {
+        if let Some(tx) = self.tx.take()
+            && !*self.closed.get_mut()
+        {
             tx.close()
                 .await
                 .map_err(|e| Error::Channel(e.to_string()))?;
@@ -730,7 +750,9 @@ impl ChannelWriter {
 
 impl Drop for ChannelWriter {
     fn drop(&mut self) {
-        if let Some(tx) = self.tx.take() {
+        if let Some(tx) = self.tx.take()
+            && !*self.closed.get_mut()
+        {
             spawn_close(&self.rt, tx);
         }
     }
@@ -770,6 +792,7 @@ pub(crate) fn open_halves_with(
         ChannelWriter {
             tx: Some(tx),
             rt: rt.clone(),
+            closed: std::sync::atomic::AtomicBool::new(false),
         },
     )
 }

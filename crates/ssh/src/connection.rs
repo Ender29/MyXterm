@@ -152,6 +152,8 @@ impl Connection {
             .map_err(|_| Error::ChannelOpen("no answer in time".into()))?
             .map_err(|e| match e {
                 russh::Error::ChannelOpenFailure(f) => Error::ChannelOpen(format!("{f:?}")),
+                // The transport went away while the open was in flight (before `closed` was set).
+                russh::Error::Disconnect | russh::Error::SendError => Error::Closed,
                 _ if self.is_closed() => Error::Closed,
                 e => Error::Channel(e.to_string()),
             })?;

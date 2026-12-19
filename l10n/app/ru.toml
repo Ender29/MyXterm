@@ -1982,6 +1982,11 @@ tgt_few = "Удалённый компьютер скопировал {n} фай
 tgt_many = "Удалённый компьютер скопировал {n} файлов ({size}): нажмите «Копировать в буфер» или «Сохранить файлы с удалённого компьютера…»."
 draft = "machine"
 
+[msg.21f4f512521f8994]
+src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
+tgt = "Сохранённая сессия теперь указывает на другой хост, поэтому её сохранённый вход для этой вкладки не используется."
+draft = "machine"
+
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "Ключи вашего агента SSH (SSH_AUTH_SOCK; в Windows — агент OpenSSH или Pageant). Запрашиваются только по вашему нажатию: некоторые агенты показывают окно разблокировки."
@@ -4647,11 +4652,6 @@ draft = "machine"
 [msg.4df071145b72d1ad]
 src = "Not added: {e}."
 tgt = "Не добавлено: {e}."
-draft = "machine"
-
-[msg.4e17bc677462ee09]
-src = "Duplicate tab with a new sign-in"
-tgt = "Дублировать вкладку с новым входом"
 draft = "machine"
 
 [msg.4e26a735c5ea5f5e]
@@ -9526,6 +9526,11 @@ draft = "machine"
 ctx = "this machine"
 src = "this computer"
 tgt = "этот компьютер"
+draft = "machine"
+
+[msg.a916c170533cd5a7]
+src = "Duplicate, new sign-in"
+tgt = "Дублировать, новый вход"
 draft = "machine"
 
 [msg.a9201c388ff23e14]

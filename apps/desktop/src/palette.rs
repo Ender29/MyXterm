@@ -304,7 +304,7 @@ pub fn commands() -> Vec<Cmd> {
             "a-tab-dup-new",
             EDIT,
             "copy",
-            tr!("Duplicate tab with a new sign-in"),
+            tr!("Duplicate, new sign-in"),
             "",
             DuplicateTabNewSignIn
         ),

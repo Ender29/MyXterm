@@ -1960,6 +1960,11 @@ tgt_one = "Der Remotecomputer hat {n} Datei kopiert ({size}): Klicken Sie auf �
 tgt_other = "Der Remotecomputer hat {n} Dateien kopiert ({size}): Klicken Sie auf „In die Zwischenablage kopieren“ oder „Remote-Dateien speichern…“."
 draft = "machine"
 
+[msg.21f4f512521f8994]
+src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
+tgt = "Die gespeicherte Sitzung zeigt jetzt auf einen anderen Host, daher wird ihre gespeicherte Anmeldung für diesen Tab nicht verwendet."
+draft = "machine"
+
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "Schlüssel in Ihrem SSH-Agenten (SSH_AUTH_SOCK; unter Windows der OpenSSH-Agent oder Pageant). Wird nur bei Ihrem Klick abgefragt: Manche Agenten zeigen ein Entsperrfenster."
@@ -4595,11 +4600,6 @@ draft = "machine"
 [msg.4df071145b72d1ad]
 src = "Not added: {e}."
 tgt = "Nicht hinzugefügt: {e}."
-draft = "machine"
-
-[msg.4e17bc677462ee09]
-src = "Duplicate tab with a new sign-in"
-tgt = "Tab mit neuer Anmeldung duplizieren"
 draft = "machine"
 
 [msg.4e26a735c5ea5f5e]
@@ -9429,6 +9429,11 @@ draft = "machine"
 ctx = "this machine"
 src = "this computer"
 tgt = "dieser Computer"
+draft = "machine"
+
+[msg.a916c170533cd5a7]
+src = "Duplicate, new sign-in"
+tgt = "Duplizieren, neue Anmeldung"
 draft = "machine"
 
 [msg.a9201c388ff23e14]

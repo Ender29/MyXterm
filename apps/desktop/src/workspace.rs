@@ -1719,13 +1719,36 @@ impl Workspace {
             return Ok(self.wire_pane(view, session, window, cx));
         }
         let sessions = self.jump_sessions(target.jump.as_deref());
+        // A pane copied from a tab (Duplicate, split) whose saved session was edited since to point elsewhere: its
+        // stored credentials are for the new destination, so this sign-in uses none of them (as Reconnect refuses
+        // the same case). The session's PROD marking still applies.
+        let moved = entry.as_ref().is_some_and(|e| {
+            e.kind == Kind::Ssh
+                && target_of(e).is_ok_and(|now| {
+                    !crate::reconnect::same_destination(
+                        &Identity::Ssh(now),
+                        &Identity::Ssh(target.clone()),
+                    )
+                })
+        });
+        let sign_in_entry = if moved { None } else { entry.as_ref() };
         let opened = match share {
             Some(shared) => {
-                crate::ssh_tab::open_duplicate(&target, entry.as_ref(), &sessions, prod, shared, cx)
+                crate::ssh_tab::open_duplicate(&target, sign_in_entry, &sessions, prod, shared, cx)
             }
-            None => crate::ssh_tab::open(&target, entry.as_ref(), &sessions, prod, cx),
+            None => crate::ssh_tab::open(&target, sign_in_entry, &sessions, prod, cx),
         };
         let (view, link) = opened.map_err(std::io::Error::other)?;
+        if moved {
+            view.update(cx, |v, cx| {
+                v.add_note(
+                    myxterm_sshterm::NoteLevel::Info,
+                    tr!("The saved session now points to another host, so its saved sign-in isn't used for this tab.")
+                        .to_owned(),
+                    cx,
+                )
+            });
+        }
         let mut pane = self.wire_pane(view, session, window, cx);
         pane.link = Some(link.clone());
         let auto = self.session_files_auto(pane.session.as_deref());
@@ -2532,7 +2555,7 @@ impl Workspace {
         self.duplicate_tab_with(ti, true, window, cx);
     }
 
-    /// [`Workspace::duplicate_tab`]; `share: false` always signs in anew ("Duplicate tab with a new sign-in").
+    /// [`Workspace::duplicate_tab`]; `share: false` always signs in anew ("Duplicate, new sign-in").
     fn duplicate_tab_with(
         &mut self,
         ti: usize,
