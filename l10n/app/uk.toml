@@ -7005,6 +7005,12 @@ src = "Local shells can't be logged on Windows yet: their output isn't tapped."
 tgt = "Локальні оболонки в Windows поки не можна журналювати: їхній вивід не перехоплюється."
 draft = "machine"
 
+[msg.75b21593e56203b7]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
+tgt = "Автоматичне перепідключення зупинено: SSH-агент просить підтвердження, тому жодна вкладка не перепідключиться сама, доки ви не ввійдете. Натисніть R."
+draft = "machine"
+
 [msg.75b8990745797f8b]
 src = "{more} more: refine the filter"
 tgt = "Ще {more}: уточніть фільтр"

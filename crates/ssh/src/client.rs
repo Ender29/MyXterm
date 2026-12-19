@@ -1614,7 +1614,7 @@ async fn auth_agent(
             // Issue #327 (Fable code review 6): unattended, an agent that takes longer than a machine would is asking
             // someone (1Password, Secretive, `ssh-add -c`, pinentry): give up at once instead of waiting 120 s.
             limit: if cfg.unattended {
-                UNATTENDED_AGENT_SIGN
+                cfg.unattended_agent_sign_timeout
             } else {
                 cfg.agent_sign_timeout
             },
@@ -1649,7 +1649,7 @@ async fn auth_agent(
                 st.tried.push(format!(
                     "agent key {id_fp} (the agent asks for a confirmation: not used without you)"
                 ));
-                return Err(Error::Cancelled {
+                return Err(Error::AgentWaiting {
                     hop: asker.label.clone().into(),
                 });
             }

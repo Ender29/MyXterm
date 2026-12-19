@@ -7,11 +7,12 @@
 
 use super::*;
 use crate::auto_reconnect::{Auto, SessionFacts};
-use myxterm_auto_reconnect::{Due, Facts, Outcome, Scheduler, SleepWatch, Stop, awake, eligible};
-use std::time::{Instant, SystemTime};
+use myxterm_auto_reconnect::{
+    Due, Facts, Outcome, Scheduler, SleepWatch, Stop, awake, eligible, wake_window,
+};
+use std::time::{Duration, Instant, SystemTime};
 
 /// The workspace's automatic-reconnect state.
-#[derive(Default)]
 pub(crate) struct AutoState {
     pub(crate) scheduler: Scheduler,
     /// The single one-shot timer; replaced (and so cancelled) whenever the nearest deadline changes.
@@ -29,7 +30,46 @@ pub(crate) struct AutoState {
     pub(crate) facts_for_test: Option<Facts>,
 }
 
+impl Default for AutoState {
+    fn default() -> Self {
+        AutoState {
+            scheduler: Scheduler::default(),
+            timer: None,
+            armed_for: None,
+            // Fable recheck R1b: a first reading now, so the first loss after a sleep is seen as one.
+            sleep: SleepWatch::started(Instant::now(), SystemTime::now(), awake()),
+            connected_rev: Default::default(),
+            #[cfg(test)]
+            facts_for_test: None,
+        }
+    }
+}
+
 impl Workspace {
+    /// How long after a wake this pane's loss is still the sleep's (Fable recheck R1a): its own keepalive (and its
+    /// jump hosts'), three missed answers, as the built-in engine counts them.
+    fn auto_wake_window(&self, view: &Entity<TerminalView>, cx: &App) -> Duration {
+        let default = myxterm_ssh::Keepalive::default();
+        let secs = |e: &myxterm_sessions::Entry| {
+            e.ssh
+                .keepalive_secs
+                .map_or(default.interval, |s| Duration::from_secs(u64::from(s)))
+        };
+        let session = self.auto_session_of(view);
+        let entry = session.as_deref().and_then(|id| self.entry_by_id(id));
+        let jumps = match view.read(cx).identity() {
+            Identity::Ssh(t) => self.jump_sessions(t.jump.as_deref()),
+            _ => Vec::new(),
+        };
+        let longest = entry
+            .into_iter()
+            .chain(jumps.iter())
+            .map(secs)
+            .max()
+            .unwrap_or(default.interval);
+        wake_window(longest, default.max_missed as u32)
+    }
+
     /// The pane with this id, wherever it is.
     fn auto_pane(&self, id: u64) -> Option<(Entity<TerminalView>, Option<String>)> {
         self.tabs.iter().find_map(|t| match t {
@@ -114,6 +154,13 @@ impl Workspace {
         self.auto.sleep.woke_recently(now)
     }
 
+    /// Whether the computer woke within this pane's own window (Fable recheck R1a); feeds the watch first.
+    fn auto_woke_for(&mut self, view: &Entity<TerminalView>, cx: &mut Context<Self>) -> bool {
+        self.auto_observe_sleep(cx);
+        let window = self.auto_wake_window(view, cx);
+        self.auto.sleep.woke_within(Instant::now(), window)
+    }
+
     /// Every waiting pane's bar shows the scheduler's time for its next try (a probe's result moves the others).
     fn auto_refresh_waiting(&mut self, cx: &mut Context<Self>) {
         let now = Instant::now();
@@ -151,13 +198,15 @@ impl Workspace {
         self.auto
             .connected_rev
             .insert(view.entity_id().as_u64(), revision);
+        // Fable recheck R2: the user signed in themselves; the agent may be used unattended again.
+        self.auto.scheduler.agent_answered();
     }
 
     /// A pane's session ended. An automatic try that ended reports to the scheduler; otherwise a lost link of an
     /// eligible pane arms its first try, and an ineligible one says why on its bar.
     pub(super) fn auto_exited(&mut self, view: &Entity<TerminalView>, cx: &mut Context<Self>) {
         let pane = view.entity_id().as_u64();
-        let woke = self.auto_observe_sleep(cx);
+        let woke = self.auto_woke_for(view, cx);
         let (now, wall) = (Instant::now(), SystemTime::now());
         // A try stopped while it ran (a sibling's failure, a sleep): its end is not a result.
         if view.read(cx).auto_aborted() {
@@ -199,6 +248,11 @@ impl Workspace {
             },
             // Lost a moment after a wake: the old network's connection ending, not a reason to try on this one.
             Ok(()) if woke => Auto::Stopped(crate::auto_reconnect::stop_text(Stop::Slept)),
+            // Fable recheck R2: the agent asked someone since the user last signed in; a key or agent session would
+            // ask again.
+            Ok(()) if self.auto.scheduler.agent_waits() && !facts.stored_password => {
+                Auto::Stopped(crate::auto_reconnect::stop_text(Stop::AgentWaiting))
+            }
             Ok(()) => match self
                 .auto
                 .scheduler
@@ -384,7 +438,6 @@ mod tests {
     use super::super::hosts_ui_tests::{in_profile, open};
     use super::*;
     use gpui::{Modifiers, TestAppContext, VisualTestContext};
-    use std::time::Duration;
 
     /// Facts of an eligible pane (the real ones come from the saved session: auto_reconnect.rs tests).
     fn eligible_facts() -> Facts {

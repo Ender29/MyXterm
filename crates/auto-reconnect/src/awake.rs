@@ -11,6 +11,16 @@ use std::time::{Duration, Instant, SystemTime};
 /// times its count, so the loss that the wake causes is always inside).
 pub const WAKE_WINDOW: Duration = Duration::from_secs(3 * 60);
 
+/// The window after a wake for a pane whose dead link is noticed after `keepalive` × (`missed` + 1) at most (Fable
+/// recheck R1): never shorter than [`WAKE_WINDOW`], and 30 s beyond the keepalive's worst case.
+pub fn wake_window(keepalive: Duration, missed: u32) -> Duration {
+    WAKE_WINDOW.max(
+        keepalive
+            .saturating_mul(missed.saturating_add(1))
+            .saturating_add(Duration::from_secs(30)),
+    )
+}
+
 /// Drift between the wall clock and [`awake`] beyond this means a sleep (a clock step this large counts too, which
 /// only stops automatic mode: the safe side).
 const DRIFT: Duration = Duration::from_secs(30);
@@ -44,6 +54,14 @@ pub struct SleepWatch {
 }
 
 impl SleepWatch {
+    /// A watch with its first reading taken now, so the first loss after a sleep is seen as one even with nothing
+    /// observed in between (Fable recheck R1).
+    pub fn started(now: Instant, wall: SystemTime, awake: Duration) -> Self {
+        let mut s = SleepWatch::default();
+        s.observe(now, wall, awake);
+        s
+    }
+
     /// Takes a reading. True when the computer slept since the previous one (the wake is then put at `now`).
     pub fn observe(&mut self, now: Instant, wall: SystemTime, awake: Duration) -> bool {
         let slept = self.last.is_some_and(|(w0, a0)| {
@@ -59,8 +77,13 @@ impl SleepWatch {
 
     /// Whether the last wake was less than [`WAKE_WINDOW`] ago.
     pub fn woke_recently(&self, now: Instant) -> bool {
+        self.woke_within(now, WAKE_WINDOW)
+    }
+
+    /// Whether the last wake was less than `window` ago ([`wake_window`] for the pane's keepalive).
+    pub fn woke_within(&self, now: Instant, window: Duration) -> bool {
         self.woke_at
-            .is_some_and(|t| now.saturating_duration_since(t) < WAKE_WINDOW)
+            .is_some_and(|t| now.saturating_duration_since(t) < window)
     }
 }
 
@@ -86,6 +109,34 @@ mod tests {
         assert!(!s.woke_recently(t0 + WAKE_WINDOW));
         // The next reading after the wake is normal again.
         assert!(!s.observe(t0, w0 + Duration::from_secs(3670), Duration::from_secs(170)));
+    }
+
+    /// Fable recheck R1a: with a 60 s keepalive the loss comes 180 to 240 s after the wake; it is still the sleep's.
+    #[test]
+    fn a_loss_within_the_keepalive_after_a_wake_is_the_sleeps() {
+        let (t0, w0) = (Instant::now(), SystemTime::now());
+        let mut s = SleepWatch::started(t0, w0, Duration::from_secs(100));
+        assert!(s.observe(t0, w0 + Duration::from_secs(7200), Duration::from_secs(110)));
+        let w = wake_window(Duration::from_secs(60), 3);
+        assert_eq!(w, Duration::from_secs(270));
+        assert!(
+            !s.woke_recently(t0 + Duration::from_secs(200)),
+            "the fixed window is too short"
+        );
+        assert!(s.woke_within(t0 + Duration::from_secs(200), w));
+        assert!(!s.woke_within(t0 + w, w));
+        // The default keepalive (30 s × 3) is inside the fixed window.
+        assert_eq!(wake_window(Duration::from_secs(30), 3), WAKE_WINDOW);
+    }
+
+    /// Fable recheck R1b: the app started, sessions opened, lid closed: the first loss after the wake is the first
+    /// event, and it is a sleep.
+    #[test]
+    fn the_first_event_after_a_sleep_is_seen_as_one() {
+        let (t0, w0) = (Instant::now(), SystemTime::now());
+        let mut s = SleepWatch::started(t0, w0, Duration::from_secs(5));
+        assert!(s.observe(t0, w0 + Duration::from_secs(3600), Duration::from_secs(9)));
+        assert!(!SleepWatch::default().observe(t0, w0, Duration::from_secs(9)));
     }
 
     #[test]

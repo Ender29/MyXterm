@@ -6840,6 +6840,12 @@ kind = "plain"
 src = "Local shells can't be logged on Windows yet: their output isn't tapped."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.75b21593e56203b7]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.75b8990745797f8b]
 kind = "plain"
 src = "{more} more: refine the filter"

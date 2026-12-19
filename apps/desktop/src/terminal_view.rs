@@ -8651,6 +8651,7 @@ mod type_ahead_tests {
             message: "connection refused".into(),
             kind: myxterm_ssh::ErrorKind::Network,
             unreachable: true,
+            agent_waiting: false,
         }))
         .expect("queue");
         settle(cx);

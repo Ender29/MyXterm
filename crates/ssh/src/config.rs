@@ -285,6 +285,9 @@ pub struct ConnectConfig {
     /// confirm) up to `agent_sign_timeout`; neither counts against `timeout`.
     pub agent_timeout: Duration,
     pub agent_sign_timeout: Duration,
+    /// Unattended (`unattended`), a signature the agent holds longer than this means it is asking someone: the
+    /// sign-in stops as [`crate::Error::AgentWaiting`] (issue #327). Default 4 s.
+    pub unattended_agent_sign_timeout: Duration,
     /// How the first hop (the nearest jump host, or the target without jumps) is reached: a SOCKS5/HTTP proxy or a
     /// ProxyCommand child. `None` = direct TCP. Later hops always go through the previous hop.
     pub proxy: Option<Proxy>,
@@ -325,6 +328,7 @@ impl ConnectConfig {
             max_key_offers: 5,
             agent_timeout: Duration::from_secs(5),
             agent_sign_timeout: Duration::from_secs(120),
+            unattended_agent_sign_timeout: crate::client::UNATTENDED_AGENT_SIGN,
             proxy: None,
             pinned_host_keys: None,
             unattended: false,
@@ -400,6 +404,7 @@ impl ConnectConfig {
             max_key_offers: 5,
             agent_timeout: Duration::from_secs(5),
             agent_sign_timeout: Duration::from_secs(120),
+            unattended_agent_sign_timeout: crate::client::UNATTENDED_AGENT_SIGN,
             proxy,
             pinned_host_keys: Some(pinned_host_keys),
             unattended: false,

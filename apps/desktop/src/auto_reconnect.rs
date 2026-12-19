@@ -80,6 +80,10 @@ pub fn attempt_of(
         Some(Failure::Other {
             unreachable: true, ..
         }) => Attempt::Unreachable,
+        Some(Failure::Other {
+            agent_waiting: true,
+            ..
+        }) => Attempt::AgentWaiting,
         Some(Failure::Other { kind, .. }) => match kind {
             ErrorKind::Network => Attempt::ServerEnded,
             ErrorKind::Auth => Attempt::AuthFailed,
@@ -244,6 +248,7 @@ pub fn stop_text(s: Stop) -> String {
             "Automatic reconnect stopped: the try took too long. Press R."
         )
         .to_string(),
+        Stop::AgentWaiting => attempt_stop_text(Attempt::AgentWaiting),
         Stop::HourlyCap => tr!(
             ctx = "reconnect bar",
             "Automatic reconnect stopped: it came back 10 times this hour. Press R."
@@ -274,6 +279,10 @@ fn attempt_stop_text(a: Attempt) -> String {
         Attempt::NeedsUser => tr!(
             ctx = "reconnect bar",
             "Automatic reconnect stopped: sign-in needs you. Press R."
+        ),
+        Attempt::AgentWaiting => tr!(
+            ctx = "reconnect bar",
+            "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
         ),
         Attempt::AuthFailed => tr!(
             ctx = "reconnect bar",
@@ -425,16 +434,27 @@ mod tests {
             message: String::new(),
             kind,
             unreachable: false,
+            agent_waiting: false,
         };
         let unreachable = Failure::Other {
             message: String::new(),
             kind: ErrorKind::Network,
             unreachable: true,
+            agent_waiting: false,
         };
         assert_eq!(
             attempt_of(None, Some(&unreachable), None),
             Attempt::Unreachable
         );
+        // Fable recheck R2: the agent held the signature: its own result, which stops every pane.
+        let agent = Failure::Other {
+            message: String::new(),
+            kind: ErrorKind::Cancelled,
+            unreachable: false,
+            agent_waiting: true,
+        };
+        assert_eq!(attempt_of(None, Some(&agent), None), Attempt::AgentWaiting);
+        assert!(stop_text(Stop::AgentWaiting).contains("SSH agent"));
         // A sign-in timeout, a refused jump channel, a proxy error: something answered, so it stops.
         assert_eq!(
             attempt_of(None, Some(&other(ErrorKind::Network)), None),

@@ -85,6 +85,11 @@ pub enum Error {
     #[error("{hop}: cancelled")]
     Cancelled { hop: Box<HopLabel> },
 
+    /// Unattended (automatic reconnect), the SSH agent held a signature past the limit: it is asking someone for a
+    /// confirmation or a touch. The sign-in stopped there (issue #327, Fable recheck R2).
+    #[error("{hop}: the SSH agent asks for a confirmation; not used without you")]
+    AgentWaiting { hop: Box<HopLabel> },
+
     #[error("{hop}: wrong passphrase for {path}")]
     WrongPassphrase { hop: Box<HopLabel>, path: String },
 
@@ -178,7 +183,7 @@ impl Error {
             | Error::HostKeyUnsupported { .. }
             | Error::HostKeyUnverifiable { .. }
             | Error::HostKeyNotAccepted { .. } => ErrorKind::HostKey,
-            Error::Cancelled { .. } => ErrorKind::Cancelled,
+            Error::Cancelled { .. } | Error::AgentWaiting { .. } => ErrorKind::Cancelled,
             Error::WrongPassphrase { .. } | Error::AuthFailed { .. } => ErrorKind::Auth,
             Error::Protocol { .. } => ErrorKind::Protocol,
             Error::Channel(_)

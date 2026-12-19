@@ -465,6 +465,9 @@ pub enum Failure {
         /// It never reached a server ([`myxterm_ssh::Error::unreachable`]): the only failure automatic reconnect
         /// tries again (issue #327).
         unreachable: bool,
+        /// Unattended, the SSH agent held a signature: it is asking someone ([`myxterm_ssh::Error::AgentWaiting`];
+        /// issue #327, Fable recheck R2).
+        agent_waiting: bool,
     },
 }
 
@@ -522,6 +525,7 @@ impl Failure {
                 message: other.to_string(),
                 kind: other.kind(),
                 unreachable: other.unreachable(),
+                agent_waiting: matches!(other, SshError::AgentWaiting { .. }),
             },
         }
     }

@@ -12,7 +12,7 @@
 #![deny(unsafe_code)]
 
 mod awake;
-pub use awake::{SleepWatch, WAKE_WINDOW, awake};
+pub use awake::{SleepWatch, WAKE_WINDOW, awake, wake_window};
 
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant, SystemTime};
@@ -65,6 +65,9 @@ pub enum Attempt {
     Refused,
     /// Reached the server, which then ended it another way (closed by the server during sign-in).
     ServerEnded,
+    /// The SSH agent held a signature longer than a machine would: it is asking someone (a confirmation, a touch).
+    /// Every automatic reconnect stops, and stays off for agent sign-ins until the user signs in (Fable recheck R2).
+    AgentWaiting,
 }
 
 impl Attempt {
@@ -77,6 +80,7 @@ impl Attempt {
                 | Attempt::HostKey
                 | Attempt::NeedsUser
                 | Attempt::ServerEnded
+                | Attempt::AgentWaiting
         )
     }
 }
@@ -190,6 +194,8 @@ pub enum Stop {
     Not(NotAuto),
     /// A try ran longer than [`IN_FLIGHT_LIMIT`] without an end (Fable code review 7).
     TookTooLong,
+    /// Another pane's try found the SSH agent asking someone (Fable recheck R2): no pane prompts by itself.
+    AgentWaiting,
 }
 
 /// The first try, and the waits after each try that never reached the server (each "after the previous try
@@ -271,6 +277,8 @@ pub struct Scheduler {
     /// Automatic reconnects per pane that came up, in the last hour.
     ups: HashMap<PaneId, VecDeque<Instant>>,
     next_token: u64,
+    /// A try found the agent asking someone, and the user hasn't signed in since (Fable recheck R2).
+    agent_waits: bool,
 }
 
 impl Scheduler {
@@ -569,6 +577,15 @@ impl Scheduler {
                 }
                 Outcome::Again(now + wait)
             }
+            // Fable recheck R2: one agent prompt is the last. Every other pane stops too, wherever it goes: they
+            // would all ask the same agent.
+            Attempt::AgentWaiting => {
+                self.waits.remove(&pane);
+                self.agent_waits = true;
+                let mut out = vec![(pane, Stop::SignIn(Attempt::AgentWaiting))];
+                out.extend(self.stop_all(Stop::AgentWaiting));
+                Outcome::Stopped(out)
+            }
             stop => {
                 self.waits.remove(&pane);
                 let mut out = vec![(pane, Stop::SignIn(stop))];
@@ -609,6 +626,17 @@ impl Scheduler {
     /// The computer woke (Fable code review 3): every pane leaves automatic mode, running tries included.
     pub fn stop_all(&mut self, why: Stop) -> Vec<(PaneId, Stop)> {
         self.waits.drain().map(|(p, _)| (p, why)).collect()
+    }
+
+    /// A try found the SSH agent asking someone since the user last signed in: sessions that may sign in with the
+    /// agent don't reconnect by themselves (Fable recheck R2).
+    pub fn agent_waits(&self) -> bool {
+        self.agent_waits
+    }
+
+    /// The user signed in themselves: the agent may be used unattended again.
+    pub fn agent_answered(&mut self) {
+        self.agent_waits = false;
     }
 
     /// Panes waiting or trying, for the app's checks.
@@ -886,6 +914,42 @@ mod tests {
             o => panic!("{o:?}"),
         }
         assert_eq!(s.next_deadline(), None);
+    }
+
+    /// Fable recheck R2: twenty panes to twenty hosts, one agent that asks for a confirmation. The first try that
+    /// finds it waiting stops every pane, and the scheduler remembers it until the user signs in.
+    #[test]
+    fn an_agent_that_asks_someone_stops_every_pane() {
+        let (now, wall) = t0();
+        let mut s = Scheduler::new();
+        let mut tokens = HashMap::new();
+        for pane in 0..20u64 {
+            let dest = format!("u@h{pane}:22");
+            tokens.insert(
+                pane,
+                s.lost_via(pane, &dest, &dest, 1, now, wall).unwrap().0,
+            );
+        }
+        let t1 = now + Duration::from_secs(7);
+        let w1 = wall + Duration::from_secs(7);
+        let due = s.due(t1, w1);
+        let Some(Due::Try { pane: first, .. }) = due.first() else {
+            panic!("{due:?}");
+        };
+        assert!(!s.agent_waits());
+        match s.attempt_ended(*first, tokens[first], Attempt::AgentWaiting, t1, w1) {
+            Outcome::Stopped(v) => {
+                assert_eq!(v.len(), 20, "every pane, running tries included");
+                assert_eq!(v[0], (*first, Stop::SignIn(Attempt::AgentWaiting)));
+                assert!(v[1..].iter().all(|(_, why)| *why == Stop::AgentWaiting));
+            }
+            o => panic!("{o:?}"),
+        }
+        assert!(s.agent_waits());
+        assert_eq!(s.next_deadline(), None);
+        assert!(s.panes().is_empty());
+        s.agent_answered();
+        assert!(!s.agent_waits());
     }
 
     /// Fable code review 7: a try whose end never arrives (its pane went away) stops after the limit and frees the

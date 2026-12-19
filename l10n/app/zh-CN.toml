@@ -6847,6 +6847,12 @@ src = "Local shells can't be logged on Windows yet: their output isn't tapped."
 tgt = "Windows 上暂不支持记录本地 Shell 的日志：其输出尚未被截取。"
 draft = "machine"
 
+[msg.75b21593e56203b7]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
+tgt = "自动重连已停止：SSH 代理要求确认，因此在你登录之前，任何标签页都不会自行重连。按 R。"
+draft = "machine"
+
 [msg.75b8990745797f8b]
 src = "{more} more: refine the filter"
 tgt = "还有 {more} 项：请缩小筛选范围"

@@ -6926,6 +6926,12 @@ src = "Local shells can't be logged on Windows yet: their output isn't tapped."
 tgt = "Lokale Shells können unter Windows noch nicht protokolliert werden: Ihre Ausgabe wird nicht abgegriffen."
 draft = "machine"
 
+[msg.75b21593e56203b7]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
+tgt = "Automatische Wiederverbindung gestoppt: Der SSH-Agent verlangt eine Bestätigung, daher verbindet sich kein Tab von selbst neu, bis Sie sich anmelden. Drücken Sie R."
+draft = "machine"
+
 [msg.75b8990745797f8b]
 src = "{more} more: refine the filter"
 tgt = "{more} weitere: Filter verfeinern"
