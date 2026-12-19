@@ -94,6 +94,30 @@ icons!(
     // text colour, so a filled path tints like a stroked one.
     "tree-folder",
     "tree-folder-open",
+    // Session icons (issue #343): device glyphs, stroked like the kind glyphs, 16 x 16 at 1.5. Drawn for MyXterm,
+    // nothing traced from a vendor stencil set (FABLE_TINT_ICONS_2026-12-19 B-M7).
+    "dev-access-point",
+    "dev-cloud",
+    "dev-console-server",
+    "dev-container",
+    "dev-database",
+    "dev-firewall",
+    "dev-hypervisor",
+    "dev-load-balancer",
+    "dev-out-of-band",
+    "dev-power",
+    "dev-router",
+    "dev-server",
+    "dev-storage",
+    "dev-switch",
+    // Folder icons (issue #343): filled, like the tree folder (filled = folder, stroked = session). Drawn for MyXterm.
+    "fold-cloud",
+    "fold-globe",
+    "fold-home",
+    "fold-pin",
+    "fold-rack",
+    "fold-shield",
+    "fold-site",
 );
 
 /// The app icon ("Trail", APP-102) for the About page: the 256 px tile rendered by packaging/icon/build.sh, which is

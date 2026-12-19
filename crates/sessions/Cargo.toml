@@ -13,3 +13,6 @@ serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 # SecureCRT XML export (SESS-008): streaming, never expands entities, MIT. Same version GPUI already pulls in (xcb, Linux).
 quick-xml = { version = "0.41", default-features = false }
+
+[dev-dependencies]
+myxterm-alloc-count = { path = "../alloc-count" }

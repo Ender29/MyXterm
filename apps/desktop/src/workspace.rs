@@ -2146,7 +2146,11 @@ impl Workspace {
         // is not fixed here: `sync_safety` re-derives it whenever saved sessions or labels change (BUG-072).
         let prod = self.session_is_prod(session.as_deref());
         let env = self.session_env(session.as_deref());
-        view.update(cx, |v, _| v.bind_session(session.clone(), prod, env));
+        let tint_off = self.session_tint_off(session.as_deref());
+        view.update(cx, |v, cx| {
+            v.bind_session(session.clone(), prod, env);
+            v.set_tint_off(tint_off, cx);
+        });
         // Telnet / serial: "Send saved password" for a credential the user marked "may be sent unencrypted" (index
         // hint; the vault re-checks the keychain record, the host and PROD at every press). Never on PROD.
         let saved = self.saved_password_for(session.as_deref(), prod);
@@ -4138,6 +4142,13 @@ impl Workspace {
     }
 
     /// The environment of a saved session id (none for local panes and unsaved tabs).
+    /// Issue #330: the saved session's "Background tint: None" (unsaved panes have no environment to tint with).
+    fn session_tint_off(&self, session: Option<&str>) -> bool {
+        session
+            .and_then(|id| self.entry_by_id(id))
+            .is_some_and(|e| e.look.tint_off())
+    }
+
     fn session_env(&self, session: Option<&str>) -> Option<String> {
         session
             .and_then(|id| self.entry_by_id(id))
@@ -5601,6 +5612,7 @@ impl Render for Workspace {
             .children(self.tree_confirm_box(cx))
             .children(self.name_sheet_box(cx))
             .children(self.move_picker_box(cx))
+            .children(self.icon_picker_box())
             .when_some(self.palette_box(window, cx), |d, b| d.child(b))
             .when_some(self.context_menu(cx), |d, m| d.child(m))
             .children(self.toast_stack(cx))
@@ -6283,6 +6295,13 @@ impl Workspace {
         let light = theme::theme() == theme::Theme::Light;
         let entry = e.clone();
         let edge = card_edge(e.environment.as_deref());
+        let (own_icon, own_mark) = match e.look.session_icon() {
+            Some(i) => (
+                Some(crate::session_icons::session_asset(i)),
+                crate::session_icons::protocol_mark(e.kind),
+            ),
+            None => (None, None),
+        };
         focusable(div().id(("host-card", key)))
             .debug_selector(move || format!("host-card-{key}"))
             .w(px(width))
@@ -6368,6 +6387,10 @@ impl Workspace {
                             .flex()
                             .items_center()
                             .gap_2()
+                            // Issue #343 (B-S14): a session with its own icon shows it, and keeps its protocol.
+                            .when_some(own_icon, |d, glyph| {
+                                d.child(icon(glyph, 16.0, color::TEXT_TERTIARY))
+                            })
                             .child(
                                 div()
                                     .flex_1()
@@ -6379,6 +6402,9 @@ impl Workspace {
                                     .text_color(c(color::TEXT))
                                     .child(e.name.clone()),
                             )
+                            .when_some(own_mark, |d, mark| {
+                                d.child(crate::session_icons::protocol_tag(mark))
+                            })
                             .when(e.origin == myxterm_sessions::Origin::SshConfig, |d| {
                                 d.child(icon("lock", 12.0, color::TEXT_TERTIARY))
                             })
@@ -7110,6 +7136,7 @@ impl Workspace {
             .map(|(i, e)| {
                 let selected = self.selected.as_deref() == Some(e.id.as_str());
                 let open = self.is_open(&e.id);
+                let (glyph, mark) = crate::session_icons::row_glyph(&e);
                 let (e1, id2, id3) = (e.clone(), e.id.clone(), e.id.clone());
                 focusable(div().id(("home-row", i)))
                     .debug_selector(move || format!("home-row-{i}"))
@@ -7166,8 +7193,9 @@ impl Workspace {
                             .items_center()
                             .gap_2()
                             .overflow_hidden()
-                            // Every list row has its glyph (R1 §3.3: a column with holes reads as missing data).
-                            .child(icon(kind_icon(e.kind), 16.0, color::TEXT_TERTIARY))
+                            // Every list row has its glyph (R1 §3.3: a column with holes reads as missing data): the
+                            // session's own icon, with its protocol kept beside the name (issue #343, B-M1, B-S14).
+                            .child(icon(glyph, 16.0, color::TEXT_TERTIARY))
                             .child(
                                 div()
                                     .min_w_0()
@@ -7178,6 +7206,9 @@ impl Workspace {
                                     .text_color(c(color::TEXT))
                                     .child(e.name.clone()),
                             )
+                            .when_some(mark, |d, mark| {
+                                d.child(crate::session_icons::protocol_tag(mark))
+                            })
                             .when(open, |d| d.child(open_mark())),
                     )
                     .child(
@@ -7675,6 +7706,7 @@ impl Workspace {
                 .colors
                 .map(|c| c.to_words())
                 .unwrap_or_default(),
+            terminal_env_tint: self.term_look.tint,
             plus_opens: self.plus_opens,
             plus_session: self.plus_session.clone(),
             vnc_viewer: crate::remote_desktop::vnc_viewer(),
@@ -8152,7 +8184,8 @@ impl Workspace {
                     );
                 }
                 if !read_only {
-                    let (id1, id2, id3, id4, id5, id6) = (
+                    let (id1, id2, id3, id4, id5, id6, id7) = (
+                        id.clone(),
                         id.clone(),
                         id.clone(),
                         id.clone(),
@@ -8229,6 +8262,28 @@ impl Workspace {
                             )
                             .on_click(cx.listener(move |ws, _, window, cx| {
                                 ws.session_menu_key(&id4, "r", window, cx);
+                            }))
+                            .into_any_element(),
+                        })
+                        // Issue #343: the session's icon (one undo for a multi-selection).
+                        .child(match self.tree_lock_reason() {
+                            Some(why) => sidebar_tree::menu_disabled(
+                                "m-icon",
+                                "",
+                                tr!(ctx = "session tree menu", "Change icon…").into(),
+                                why,
+                            ),
+                            None => sidebar_tree::with_access_key(
+                                Self::menu_item(
+                                    "m-icon",
+                                    "",
+                                    tr!(ctx = "session tree menu", "Change icon…").into(),
+                                    false,
+                                ),
+                                "i",
+                            )
+                            .on_click(cx.listener(move |ws, _, window, cx| {
+                                ws.session_menu_key(&id7, "i", window, cx);
                             }))
                             .into_any_element(),
                         })
@@ -8979,10 +9034,15 @@ impl Workspace {
                     PaletteItem::Host(id) => match self.entry_by_id(id) {
                         Some(e) => {
                             open = self.is_open(id);
+                            // Issue #343: the session's own icon; its protocol stays in the detail (B-M1).
+                            let (glyph, mark) = crate::session_icons::row_glyph(e);
                             (
-                                kind_icon(e.kind),
+                                glyph,
                                 e.name.clone(),
-                                e.label(),
+                                match mark {
+                                    Some(m) => format!("{m}  {}", e.label()),
+                                    None => e.label(),
+                                },
                                 e.environment.clone(),
                             )
                         }
@@ -9416,6 +9476,19 @@ impl Workspace {
         }
         for (view, env) in desktops {
             view.update(cx, |v, cx| v.set_environment(env, cx));
+        }
+        // #330: each pane's "Background tint: None" follows its saved session (repaints only a change). The tint's
+        // colour follows the environment and the labels inside the pane itself.
+        let mut tints = Vec::new();
+        for tab in &self.tabs {
+            if let Tab::Terminal(t) = tab {
+                for p in &t.panes {
+                    tints.push((p.view.clone(), self.session_tint_off(p.session.as_deref())));
+                }
+            }
+        }
+        for (view, off) in tints {
+            view.update(cx, |v, cx| v.set_tint_off(off, cx));
         }
         // The whole edited session: Reconnect in an open VNC tab dials the new host, port and Require TLS.
         for (view, entry, via) in vnc_desktops {

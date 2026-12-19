@@ -3170,6 +3170,24 @@ acceptance = '''
 '''
 
 [[feature]]
+id = "SESS-123"
+name = "Session and folder icons: built-in device glyphs for sessions, place glyphs for folders, protocol kept visible"
+area = "sessions"
+tier = "P2"
+status = "implemented"
+test_status = "passing"
+source = "GitHub issue #343"
+acceptance = '''
+1. Tree menu "Change icon…" (I) on sessions or folders, and Edit session > Bookmark > Icon, open a searchable list (localised name, English name, short forms); Enter applies, Esc changes nothing, the keyboard returns to the row or button. A multi-selection changes in one undo step. [all]
+2. Sessions: 14 stroked device glyphs; folders: 7 filled place glyphs in the folder colour; the drop target and the empty state still work. [all]
+3. A non-SSH session with its own icon keeps its protocol visible in the row, tooltip, Hosts list and cards and the palette. [all]
+4. Stored as an id in [session.look] / [[folder]] look, only when set; unknown or hostile ids load, draw the default glyph and are written back unchanged; only a parsed id reaches an asset name. [all]
+5. Folder icons survive rename, move, ungroup, delete and undo, merge with another window's changes, and a file with a folder icon is a version-2 file with a folder record. [all]
+6. Glyphs hold 3:1 on every row, card and picker plane in dark, light and high contrast. [all]
+'''
+notes = "2026-12-19: implemented (review docs/reviews/ui/FABLE_TINT_ICONS_2026-12-19.md, local; B-M1..B-M8 applied, B-S9 list picker with an icon column, B-S10 bounded look table shared with TERM-128, B-S13/14 duplicate, import and Hosts/palette carry the icon; MobaXterm icon numbers not mapped, no OS logos, no tab icons). Glyphs drawn for the project; contact sheet checked at 16 and 32 px on the dark, light and HC row planes in a browser (CSS mask, same alpha-mask rendering as GPUI), not in the app. Tests: sessions icon::tests, look::tests::odd_icon_values_*, tests::session_icons_*, folder_icons_*, clearing_an_empty_folders_icon_keeps_the_folder; desktop session_icons::tests (embedded, filled/stroked, protocol mark, search words, 3:1), session_editor the_icon_is_picked_from_the_keyboard_and_saved / an_unknown_icon_is_kept_on_save, sidebar_tree icons_are_changed_from_the_tree_menu (throw-away profile). Not checked by hand: the rendered tree, picker and cards on macOS, Windows and Linux at 100 and 150 %."
+
+[[feature]]
 id = "PROTO-105"
 name = "RDP display handling: dynamic resolution on resize, DPI scaling, \"use all monitors\" / selected monitors, full-screen per monitor"
 area = "protocols"
@@ -3263,6 +3281,25 @@ acceptance = '''
 4. In a PROD pane Ctrl+C always sends ^C and Ctrl+V ^V, whatever the settings; a selection stays and a note names Ctrl+Shift+C / Ctrl+Shift+V (UI_SPEC §5). [windows, linux]
 5. Ctrl+Shift+C / Ctrl+Shift+V and Ctrl+Insert / Shift+Insert are unchanged. [windows, linux]
 '''
+
+[[feature]]
+id = "TERM-128"
+name = "Terminal background tint by environment label (Off / Production only / All), per-session None"
+area = "terminal"
+tier = "P2"
+status = "implemented"
+test_status = "passing"
+mobaxterm = "none"
+source = "GitHub issue #330"
+acceptance = '''
+1. Settings > Terminal > "Tint the background by environment": Off (default), Production only, All environments; saved as terminal_env_tint; a value this build doesn't know is dropped alone. [all]
+2. The wash colour is the plate's colour from the same classifier (env_style), for built-in words, PROD aliases, custom and production-like labels; local panes and unsaved tabs are never tinted; each split pane follows its own session. [all]
+3. Contrast: the blend steps down until every text colour that met 4.5:1 still does (3:1 for marks), others keep 90 %, the foreground keeps min(7:1, before) and 4.5:1, selection / search match / composition keep their ratio; a non-PROD wash within CIEDE2000 5.0 of the PROD wash, or under 2.0 from plain, is not applied. Snapshot of the clamped percent per scheme. [all]
+4. Never in the high-contrast theme or with a high-contrast scheme; Settings says when the scheme leaves no room. [all]
+5. Edit session > Terminal > Background tint: Follow environment / None, saved in [session.look] only when set. [all]
+6. The palette and highlight colours are rebuilt only when their key changes (theme, scheme, custom colours, scope, labels generation, the pane's inputs); Save output uses the untinted palette. [all]
+'''
+notes = "2026-12-19: implemented (review docs/reviews/ui/FABLE_TINT_ICONS_2026-12-19.md, local; A-M1..A-M9 applied: scope instead of strength, no per-session colour, one classifier, clamp extended to selection/search/composition, CIEDE2000 separation from PROD, highlight colours kept per pane). Clamped percent on MyXterm Night: PROD 10, STAGE/LAB/Blue/Violet/Green/Orange 7, Slate 6; Day 0 (no room); Sand PROD 3 only. Under a deuteranopia simulation STAGE, Green and Orange washes are within 0-2 of PROD: decoration only, the plate and band mark production. Tests: env_tint::tests::*, terminal_view::tint_tests::*, session_editor background_tint_none_is_picked_and_saved, app_settings env_tint_is_off_by_default_and_round_trips, sessions look::tests::*, look_is_written_only_when_set_and_keeps_newer_keys. Not checked by hand: the look on screen in dark/light/HC, Windows and Linux."
 
 [[feature]]
 id = "TERM-125"

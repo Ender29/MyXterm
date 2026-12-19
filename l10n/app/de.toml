@@ -289,6 +289,12 @@ src = "Uploading from this computer"
 tgt = "Upload von diesem Computer"
 draft = "machine"
 
+[msg.046a4e005a6dc5f4]
+ctx = "session icon"
+src = "Connection type (default)"
+tgt = "Verbindungstyp (Standard)"
+draft = "machine"
+
 [msg.047dba13ecdd6363]
 src = "couldn't start “{program}” ({e}); set {setting}"
 tgt = "„{program}“ konnte nicht gestartet werden ({e}); legen Sie {setting} fest"
@@ -324,6 +330,12 @@ draft = "machine"
 ctx = "palette search words"
 src = "workspace open"
 tgt = "Workspace öffnen"
+draft = "machine"
+
+[msg.051b34c2bc0749f6]
+ctx = "folder icon"
+src = "Site or building"
+tgt = "Standort oder Gebäude"
 draft = "machine"
 
 [msg.05544923695ce099]
@@ -743,6 +755,12 @@ draft = "machine"
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Sie fügen gleich in eine PROD-Sitzung ein, und der Text endet mit einem Zeilenumbruch: Er wird ausgeführt, sobald er ankommt."
+draft = "machine"
+
+[msg.0cc5819ad2527908]
+ctx = "folder icon"
+src = "Security"
+tgt = "Sicherheit"
 draft = "machine"
 
 [msg.0cd0b3ac56aebebf]
@@ -1609,6 +1627,12 @@ src = "That terminal has ended: nothing was inserted."
 tgt = "Dieses Terminal wurde beendet: Es wurde nichts eingefügt."
 draft = "machine"
 
+[msg.1c7945f11833974d]
+ctx = "setting search words"
+src = "tint, background, colour, color, environment, prod, production, staging, lab, red, wash"
+tgt = "tönung, tönen, hintergrund, farbe, umgebung, prod, produktion, staging, lab, rot, tint, background"
+draft = "machine"
+
 [msg.1c960b32c4f8ffd1]
 ctx = "known hosts row"
 src = "Remove…"
@@ -1683,6 +1707,12 @@ draft = "machine"
 [msg.1d65a3135f301993]
 src = "Quit MyXterm?"
 tgt = "MyXterm beenden?"
+draft = "machine"
+
+[msg.1d6d6ba219d88981]
+ctx = "session icon"
+src = "Storage"
+tgt = "Speicher"
 draft = "machine"
 
 [msg.1d723de2629815b1]
@@ -2888,6 +2918,12 @@ src = "“{name}” is no longer on {host}"
 tgt = "„{name}“ ist nicht mehr auf {host}"
 draft = "machine"
 
+[msg.32e59a5a5ddacff9]
+ctx = "session editor"
+src = "Icon"
+tgt = "Symbol"
+draft = "machine"
+
 [msg.32e5bced089849a9]
 src = "Added “{added}”. Pick it in a session's Environment."
 tgt = "„{added}“ hinzugefügt. Wählen Sie es in der Umgebung einer Sitzung."
@@ -3048,6 +3084,12 @@ draft = "machine"
 [msg.3582f4d0d4704892]
 src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab won't connect until the file is repaired or removed."
 tgt = "MyXterm kann seinen VNC-TLS-Eintrag oder die vertrauten Zertifikate nicht lesen, daher verbindet der Tab nicht, bis die Datei repariert oder entfernt ist."
+draft = "machine"
+
+[msg.358f21a78ac32fb0]
+ctx = "background tint"
+src = "None"
+tgt = "Keine"
 draft = "machine"
 
 [msg.364f2a22bc7363a0]
@@ -3650,6 +3692,13 @@ src = "Terminal"
 tgt = "Terminal"
 draft = "machine"
 
+[msg.3f6bddf840a4ac88]
+src_one = "Changed the icon of {n} folder"
+src_other = "Changed the icon of {n} folders"
+tgt_one = "Symbol von {n} Ordner geändert"
+tgt_other = "Symbol von {n} Ordnern geändert"
+draft = "machine"
+
 [msg.3f78d5bdf5124056]
 src = "Update checks are off in demo mode and without a home folder."
 tgt = "Update-Prüfungen sind im Demo-Modus und ohne Home-Ordner aus."
@@ -3714,6 +3763,12 @@ draft = "machine"
 [msg.40a4e090639fa1e9]
 src = "Nothing matches. Type user@host to connect."
 tgt = "Keine Treffer. Geben Sie zum Verbinden user@host ein."
+draft = "machine"
+
+[msg.40b55057e921a7ed]
+ctx = "session icon"
+src = "Database"
+tgt = "Datenbank"
 draft = "machine"
 
 [msg.40d10221b2176ee3]
@@ -3921,6 +3976,12 @@ src = "SSH keys"
 tgt = "SSH-Schlüssel"
 draft = "machine"
 
+[msg.448130abe46ebdcc]
+ctx = "session icon"
+src = "Switch"
+tgt = "Switch"
+draft = "machine"
+
 [msg.44b2146864052c7c]
 src = "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect."
 tgt = "Wiederhergestellte und gesammelt geöffnete Tabs verbinden sich selbst, vier gleichzeitig. Nie PROD, Sitzungen mit Startbefehl oder nicht gespeicherte Hosts: Diese warten auf „Verbinden“."
@@ -3951,6 +4012,12 @@ draft = "machine"
 [msg.451617aaef95ac6f]
 src = "Check now"
 tgt = "Jetzt prüfen"
+draft = "machine"
+
+[msg.451940ae424c36d0]
+ctx = "session icon"
+src = "Firewall"
+tgt = "Firewall"
 draft = "machine"
 
 [msg.45378a881bf3c37c]
@@ -4178,6 +4245,12 @@ draft = "machine"
 [msg.4821bd0bd4dc73de]
 src = "Search settings"
 tgt = "Einstellungen durchsuchen"
+draft = "machine"
+
+[msg.482736babdae1071]
+ctx = "session icon"
+src = "Cloud"
+tgt = "Cloud"
 draft = "machine"
 
 [msg.483ad28779fcccc9]
@@ -4573,6 +4646,11 @@ src = "Why"
 tgt = "Grund"
 draft = "machine"
 
+[msg.4f2dc74c15bff728]
+src = "A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production."
+tgt = "Ein schwacher Schimmer der Umgebungsfarbe hinter dem Text gespeicherter Sitzungen: PROD rot, STAGE bernsteinfarben, LAB türkis, eigene Labels in ihrer Farbe. Nur wo der Text seinen Kontrast behält; nie bei hohem Kontrast. Programme, die ihren eigenen Hintergrund zeichnen, verdecken ihn; Produktion kennzeichnen deshalb das PROD-Schild und der Streifen."
+draft = "machine"
+
 [msg.4f509fb02ea4dbb9]
 src = "That file is already open for editing: your copy was opened again"
 tgt = "Diese Datei ist bereits zum Bearbeiten geöffnet: Ihre Kopie wurde erneut geöffnet"
@@ -4586,6 +4664,13 @@ draft = "machine"
 [msg.4fd317e289c107b0]
 src = "This proxy credential no longer exists. Pick another."
 tgt = "Diese Proxy-Zugangsdaten existieren nicht mehr. Wählen Sie andere."
+draft = "machine"
+
+[msg.4fff9e7ebb8a88de]
+src_one = "Changed the icon of {n} session"
+src_other = "Changed the icon of {n} sessions"
+tgt_one = "Symbol von {n} Sitzung geändert"
+tgt_other = "Symbol von {n} Sitzungen geändert"
 draft = "machine"
 
 [msg.506ebba554dada14]
@@ -4822,6 +4907,11 @@ draft = "machine"
 ctx = "key tag"
 src = "PUBLIC ONLY"
 tgt = "NUR ÖFFENTLICH"
+draft = "machine"
+
+[msg.5486ddfc55316012]
+src = "Can't change the icon: {why}."
+tgt = "Symbol kann nicht geändert werden: {why}."
 draft = "machine"
 
 [msg.548e2a30830297b8]
@@ -5223,6 +5313,11 @@ src = "The session has already ended."
 tgt = "Die Sitzung ist bereits beendet."
 draft = "machine"
 
+[msg.5b4992ee86e4cf29]
+src = "Follow environment"
+tgt = "Wie die Umgebung"
+draft = "machine"
+
 [msg.5b55121b5206117c]
 ctx = "menu title"
 src = "Edit"
@@ -5505,6 +5600,12 @@ src = "Transfers that were running failed; nothing half-written was kept."
 tgt = "Laufende Übertragungen sind fehlgeschlagen; nichts Halbgeschriebenes wurde behalten."
 draft = "machine"
 
+[msg.60bf30674ea1ed40]
+ctx = "environment tint"
+src = "All environments"
+tgt = "Alle Umgebungen"
+draft = "machine"
+
 [msg.60c0efdcdfe39d3b]
 src = "the server proves its identity with a SHA-1 signature"
 tgt = "Der Server beweist seine Identität mit einer SHA-1-Signatur"
@@ -5564,6 +5665,12 @@ draft = "machine"
 [msg.61da823ff16ab989]
 src = "Password managers as credential sources are not available on Windows yet: MyXterm can't yet stop a CLI together with the helpers it starts there."
 tgt = "Passwortmanager als Zugangsdatenquellen sind unter Windows noch nicht verfügbar: MyXterm kann dort eine CLI noch nicht zusammen mit den von ihr gestarteten Helfern beenden."
+draft = "machine"
+
+[msg.61fc6843a3423765]
+ctx = "session icon"
+src = "Out-of-band management"
+tgt = "Out-of-Band-Verwaltung"
 draft = "machine"
 
 [msg.6201f594b0dcd93b]
@@ -5792,6 +5899,12 @@ draft = "machine"
 [msg.66050625b690ed2e]
 src = "Connect: user@host, an ssh command, or a saved name  {keys}"
 tgt = "Verbinden: user@host, ein ssh-Befehl oder ein gespeicherter Name  {keys}"
+draft = "machine"
+
+[msg.660f067a30fac1aa]
+ctx = "environment tint"
+src = "Production only"
+tgt = "Nur Produktion"
 draft = "machine"
 
 [msg.661a87a6500393cf]
@@ -6292,6 +6405,12 @@ src = "Tick each PROD host (or host without an environment) to include it; untic
 tgt = "Setzen Sie bei jedem PROD-Host (oder Host ohne Umgebung) ein Häkchen, um ihn einzubeziehen; Hosts ohne Häkchen werden nicht ausgeführt."
 draft = "machine"
 
+[msg.6edf5c5e67ae5bf9]
+ctx = "folder icon"
+src = "Home"
+tgt = "Zuhause"
+draft = "machine"
+
 [msg.6ef981274e190c19]
 src = "{n} of the tab's panes couldn't start: {why}"
 tgt = "{n} Bereiche des Tabs konnten nicht starten: {why}"
@@ -6323,6 +6442,12 @@ src = "passphrase (at least 5 characters)"
 tgt = "Passphrase (mindestens 5 Zeichen)"
 draft = "machine"
 
+[msg.7047b28545c28003]
+ctx = "folder icon"
+src = "Cloud"
+tgt = "Cloud"
+draft = "machine"
+
 [msg.707d430dbed8debb]
 ctx = "connect stage"
 src = "Connecting…"
@@ -6333,6 +6458,12 @@ draft = "machine"
 ctx = "session menu"
 src = "Move to…"
 tgt = "Verschieben nach…"
+draft = "machine"
+
+[msg.70bb93c35551c1e6]
+ctx = "session icon"
+src = "Container or cluster"
+tgt = "Container oder Cluster"
 draft = "machine"
 
 [msg.70c03e7384894b7a]
@@ -6961,6 +7092,12 @@ src = "Connect"
 tgt = "Verbinden"
 draft = "machine"
 
+[msg.7c50e72e11a0db6e]
+ctx = "folder icon"
+src = "Folder (default)"
+tgt = "Ordner (Standard)"
+draft = "machine"
+
 [msg.7c62d308aa9c1de8]
 src_one = "{n} typed character was not sent: a sign-in question came up, or the connection failed, before the shell opened."
 src_other = "{n} typed characters were not sent: a sign-in question came up, or the connection failed, before the shell opened."
@@ -7213,6 +7350,12 @@ draft = "machine"
 [msg.8053a3cb09444c59]
 src = "What is sent"
 tgt = "Was gesendet wird"
+draft = "machine"
+
+[msg.80c716860089681f]
+ctx = "session tree menu"
+src = "Change icon…"
+tgt = "Symbol ändern…"
 draft = "machine"
 
 [msg.80cc72b9000359f9]
@@ -7682,6 +7825,12 @@ draft = "machine"
 [msg.8b60a92101aab869]
 src = "Raw bytes (everything received)"
 tgt = "Rohe Bytes (alles Empfangene)"
+draft = "machine"
+
+[msg.8b7eafbf20cf258e]
+ctx = "session icon"
+src = "Load balancer"
+tgt = "Load Balancer"
 draft = "machine"
 
 [msg.8b9a84308c65d81d]
@@ -8626,6 +8775,11 @@ src = "Forwards"
 tgt = "Weiterleitungen"
 draft = "machine"
 
+[msg.9d1d10f1833b1002]
+src = "Background tint"
+tgt = "Hintergrundtönung"
+draft = "machine"
+
 [msg.9d5e2cee0b8704fe]
 ctx = "tab menu"
 src = "Close all other tabs ({count})"
@@ -9123,6 +9277,11 @@ src = "PROD {host}: files will be written on this production host."
 tgt = "PROD {host}: Dateien werden auf diesem Produktions-Host geschrieben."
 draft = "machine"
 
+[msg.a61b321d02ee39bb]
+src = "Tint the background by environment"
+tgt = "Hintergrund nach Umgebung tönen"
+draft = "machine"
+
 [msg.a62894dbb60fbd90]
 src = "the trusted certificate couldn't be removed: {e}"
 tgt = "das vertraute Zertifikat konnte nicht entfernt werden: {e}"
@@ -9205,6 +9364,12 @@ draft = "machine"
 [msg.a76dfc038c251e31]
 src = "the remote program stopped waiting; run it again"
 tgt = "das entfernte Programm wartet nicht mehr; führen Sie es erneut aus"
+draft = "machine"
+
+[msg.a788e53d18c4a7e7]
+ctx = "session icon"
+src = "Hypervisor or VM host"
+tgt = "Hypervisor oder VM-Host"
 draft = "machine"
 
 [msg.a799870da91d3f9e]
@@ -9702,6 +9867,11 @@ draft = "machine"
 [msg.b145c946f7ce59d6]
 src = "Ask again"
 tgt = "Erneut fragen"
+draft = "machine"
+
+[msg.b17d1737d1a81a0c]
+src = "When Settings → Terminal tints backgrounds by environment, this session's follows its environment's colour. None keeps it plain. The environment plate and band stay either way."
+tgt = "Wenn Einstellungen → Terminal Hintergründe nach Umgebung tönt, folgt der dieser Sitzung der Farbe ihrer Umgebung. Keine lässt ihn unverändert. Das Umgebungsschild und der Streifen bleiben in jedem Fall."
 draft = "machine"
 
 [msg.b1910e693386f018]
@@ -10256,6 +10426,12 @@ src = "It is not stored."
 tgt = "Es wird nicht gespeichert."
 draft = "machine"
 
+[msg.baeb6cf0e27984f3]
+ctx = "session icon"
+src = "Power (UPS, PDU)"
+tgt = "Strom (USV, PDU)"
+draft = "machine"
+
 [msg.bb0e399bda5e0835]
 src = "“{to}” isn't a valid name (no “/”, “.” or “..”)"
 tgt = "„{to}“ ist kein gültiger Name (kein „/“, „.“ oder „..“)"
@@ -10705,6 +10881,12 @@ src = "Copy SSH command"
 tgt = "SSH-Befehl kopieren"
 draft = "machine"
 
+[msg.c1582eb16e26f5ed]
+ctx = "session icon"
+src = "Router"
+tgt = "Router"
+draft = "machine"
+
 [msg.c17fc93679530ffc]
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
 tgt = "Mosh meldet sich mit ssh an (Schlüssel, Agent oder ein im Tab eingegebenes Passwort) und wechselt dann auf UDP 60000–61000. Der Host braucht mosh-server; Jump-Hosts werden nicht unterstützt."
@@ -10768,6 +10950,12 @@ src = "“{name}”: {colour}, not production-like."
 tgt = "„{name}“: {colour}, nicht produktionsähnlich."
 draft = "machine"
 
+[msg.c24b847e3ad7cc2b]
+ctx = "session icon"
+src = "Server"
+tgt = "Server"
+draft = "machine"
+
 [msg.c2510c70ba1e978d]
 ctx = "keyboard hint after the keys"
 src = "save"
@@ -10815,6 +11003,11 @@ draft = "machine"
 ctx = "drag chip"
 src = "{folders}, {sessions}"
 tgt = "{folders}, {sessions}"
+draft = "machine"
+
+[msg.c306c160d7fa3e5a]
+src = "This colour scheme leaves no room for a tint: the text would lose contrast. Nothing is tinted."
+tgt = "Dieses Farbschema lässt keinen Raum für eine Tönung: Der Text würde an Kontrast verlieren. Nichts wird getönt."
 draft = "machine"
 
 [msg.c324777657c04137]
@@ -11518,6 +11711,11 @@ src = "Database password"
 tgt = "Datenbankpasswort"
 draft = "machine"
 
+[msg.d01e17a5e72bb4c8]
+src = "High contrast never tints the background."
+tgt = "Bei hohem Kontrast wird der Hintergrund nie getönt."
+draft = "machine"
+
 [msg.d0212083dd0d11b4]
 src = "MyXterm's program path isn't valid text; use the built-in SSH engine for proxies"
 tgt = "Der Programmpfad von MyXterm ist kein gültiger Text; verwenden Sie für Proxys die eingebaute SSH-Engine"
@@ -11558,6 +11756,12 @@ draft = "machine"
 [msg.d0d49a770a17858a]
 src = "no home directory"
 tgt = "kein Home-Verzeichnis"
+draft = "machine"
+
+[msg.d0e4527c4d250b9d]
+ctx = "folder icon"
+src = "Location"
+tgt = "Ort"
 draft = "machine"
 
 [msg.d0e46df263fc55d3]
@@ -12488,6 +12692,12 @@ tgt_one = "Jetzt neu starten und {n} Sitzung schließen ({p} {production})"
 tgt_other = "Jetzt neu starten und {n} Sitzungen schließen ({p} {production})"
 draft = "machine"
 
+[msg.dfdff57ab21c5db8]
+ctx = "session icon"
+src = "Console server"
+tgt = "Konsolenserver"
+draft = "machine"
+
 [msg.e00cf86e8652872a]
 src_one = "Opened “{name}”: {n} tab added, not connected."
 src_other = "Opened “{name}”: {n} tabs added, not connected."
@@ -12620,6 +12830,12 @@ src = "Quit MyXterm"
 tgt = "MyXterm beenden"
 draft = "machine"
 
+[msg.e1e90ff1d7f71829]
+ctx = "list name"
+src = "Icon"
+tgt = "Symbol"
+draft = "machine"
+
 [msg.e1ec08ff3f978b55]
 src = "its tab was closed"
 tgt = "sein Tab wurde geschlossen"
@@ -12697,6 +12913,12 @@ draft = "machine"
 [msg.e33b45c2ce6842ac]
 src = "a quote in the command isn't closed"
 tgt = "ein Anführungszeichen im Befehl ist nicht geschlossen"
+draft = "machine"
+
+[msg.e3482b4daaa23210]
+ctx = "session icon"
+src = "Wireless access point"
+tgt = "WLAN-Access-Point"
 draft = "machine"
 
 [msg.e34830f483deb136]
@@ -12912,6 +13134,12 @@ draft = "machine"
 ctx = "session editor"
 src = "Off"
 tgt = "Aus"
+draft = "machine"
+
+[msg.e61bff8217397735]
+ctx = "folder icon"
+src = "Rack"
+tgt = "Rack"
 draft = "machine"
 
 [msg.e628f52aaf4e301a]
@@ -13673,6 +13901,12 @@ src = "Updates"
 tgt = "Updates"
 draft = "machine"
 
+[msg.f36dfb964ea56638]
+ctx = "folder icon"
+src = "Region or internet"
+tgt = "Region oder Internet"
+draft = "machine"
+
 [msg.f37da238a5565280]
 src = "macOS refused the clipboard update"
 tgt = "macOS hat die Aktualisierung der Zwischenablage abgelehnt"
@@ -14059,6 +14293,12 @@ draft = "machine"
 [msg.f9d6ebc17bb18313]
 src = "Multi-input needs two or more panes: split the tab first."
 tgt = "Mehrfacheingabe braucht zwei oder mehr Bereiche: Teilen Sie zuerst den Tab."
+draft = "machine"
+
+[msg.f9e9c235944feab9]
+ctx = "session icon"
+src = "From a newer MyXterm (kept)"
+tgt = "Aus einem neueren MyXterm (beibehalten)"
 draft = "machine"
 
 [msg.f9fbafc1e0966a98]
