@@ -291,6 +291,14 @@ pub fn commands() -> Vec<Cmd> {
             MoveTabRight
         ),
         c!(
+            "a-fullscreen",
+            VIEW,
+            "maximize",
+            tr!(ctx = "view menu", "Full screen"),
+            key("⌃⌘F", "F11"),
+            ToggleFullScreen
+        ),
+        c!(
             "a-sidebar",
             VIEW,
             "sidebar",
@@ -331,7 +339,8 @@ pub fn commands() -> Vec<Cmd> {
             "",
             ToggleCommandBar
         ),
-        c!(
+        // Palette only since issue #337 (View is at its 12-row cap and Full screen went in): also in Settings.
+        p!(
             "a-bar-labels",
             VIEW,
             "list",
@@ -654,7 +663,7 @@ pub fn commands() -> Vec<Cmd> {
             TOOLS,
             "columns",
             tr!("Open in Commander"),
-            "",
+            key("⌘⇧M", "Ctrl+Shift+M"),
             OpenCommander
         ),
         c!(

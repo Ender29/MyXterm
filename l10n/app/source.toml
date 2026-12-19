@@ -6264,6 +6264,12 @@ ctx = "setting search words"
 src = "clipboard, copy, paste, rdp, remote desktop"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.6f55b5e90e74c94a]
+kind = "plain"
+ctx = "view menu"
+src = "Full screen"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.6f91c2853c636d2b]
 kind = "plain"
 src = "app log folder   (or a folder inside it, e.g. DC-East/Core)"

@@ -6271,6 +6271,12 @@ src = "clipboard, copy, paste, rdp, remote desktop"
 tgt = "剪贴板, 复制, 粘贴, rdp, 远程桌面, clipboard, copy, paste, remote desktop"
 draft = "machine"
 
+[msg.6f55b5e90e74c94a]
+ctx = "view menu"
+src = "Full screen"
+tgt = "全屏"
+draft = "machine"
+
 [msg.6f91c2853c636d2b]
 src = "app log folder   (or a folder inside it, e.g. DC-East/Core)"
 tgt = "应用日志文件夹（或其中的子文件夹，如 DC-East/Core）"

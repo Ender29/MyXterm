@@ -5402,6 +5402,8 @@ impl Render for Workspace {
                 ws.activate(last, window, cx)
             }))
             .on_action(cx.listener(|_, _: &Minimize, window, _| window.minimize_window()))
+            // Issue #337: the window's own full screen (macOS: its own Space). The layout follows the new size.
+            .on_action(cx.listener(|_, _: &ToggleFullScreen, window, _| window.toggle_fullscreen()))
             .on_action(cx.listener(|ws, _: &ToggleSidebar, _, cx| {
                 ws.sidebar_open = !ws.sidebar_open;
                 // Issue #212 item 6: the next start opens the same way.

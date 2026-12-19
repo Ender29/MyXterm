@@ -5370,3 +5370,18 @@ title = "The reconnect bar keeps its buttons inside the pane down to the splits'
 expected = "Exited PROD SSH pane in a 1760, 171, 240 and 160 px pane: bar inside the pane, Reconnect / Duplicate / Close inside the bar and not overlapping; one 28 px line when wide. Passing on macOS; Windows retest pending."
 status = "implemented"
 test = "myxterm-desktop: terminal_view::strip_ui_tests::the_reconnect_bar_keeps_its_buttons_inside_a_narrow_pane (Windows rendering: retest pending)"
+
+[[bug]]
+id = "BUG-190"
+title = "Flaky unit test: edit_copy cleanup test saw a released copy folder as still in use"
+source = "Local full desktop test run (macOS, release/batch-0.1.5 + #337 branch)"
+report_date = "2026-12-19"
+affected_version = "0.1.5 development"
+verification = "unverified"
+severity = "low"
+status = "open"
+# edit_copy::tests::clean_copies_go_dirty_ones_stay_and_a_crash_keeps_the_dirty_one failed once in the full suite at
+# the classify(&swp_dir) == Dirty assertion, right after the table's items were dropped; it passed 3/3 alone and 3/3
+# more full-suite runs. Hypothesis (not proven): another test's child process briefly shares the copy's lock file
+# descriptor between fork and exec, so try_lock answers WouldBlock and classify says InUse. Next step: print the
+# classify result in the assertion and look for fork-without-exec spawns in the desktop tests.

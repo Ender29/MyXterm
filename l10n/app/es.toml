@@ -6413,6 +6413,12 @@ src = "clipboard, copy, paste, rdp, remote desktop"
 tgt = "portapapeles, copiar, pegar, rdp, escritorio remoto"
 draft = "machine"
 
+[msg.6f55b5e90e74c94a]
+ctx = "view menu"
+src = "Full screen"
+tgt = "Pantalla completa"
+draft = "machine"
+
 [msg.6f91c2853c636d2b]
 src = "app log folder   (or a folder inside it, e.g. DC-East/Core)"
 tgt = "carpeta de registros de la aplicación   (o una carpeta dentro, p. ej. DC-East/Core)"

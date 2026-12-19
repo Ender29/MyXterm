@@ -3576,3 +3576,19 @@ acceptance = '''
 2. A non-loopback bind needs allow-network on the rule and consent on this computer; the identity strip shows a LAN :port plate while it is up; PROD waits for per-run consent. [all]
 3. A failed bind is a pane note and never ends the terminal; caps 16 rules per session, 64 connections per rule. [all]
 '''
+
+[[feature]]
+id = "APP-120"
+name = "Full-screen window and a Commander shortcut"
+area = "app"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #337 (other requests)"
+notes = "2026-12-19: View > Full screen (and the palette) on the platforms' own keys: Ctrl+Cmd+F on macOS, F11 on Windows and Linux (as Windows Terminal, GNOME Terminal and MobaXterm). F11 is the only F-key an app takes off macOS; F1-F12 stay the terminal's on macOS and F1-F10, F12 elsewhere (key test). Open in Commander gets Cmd+Shift+M / Ctrl+Shift+M. View is at its 12-row cap, so \"Command bar labels\" moved to palette only (it is also in Settings). Not verified by hand yet."
+acceptance = '''
+1. F11 (Windows, Linux) and Ctrl+Cmd+F (macOS) enter and leave full screen; the terminal grid follows the new size. [all]
+2. F1-F10 and F12 still reach programs in the terminal; F11 does on macOS. [all]
+3. Cmd+Shift+M / Ctrl+Shift+M opens Commander for the current SSH tab. [all]
+'''
