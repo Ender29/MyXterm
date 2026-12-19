@@ -387,9 +387,12 @@ pub enum TerminalEvent {
     ReconnectRequested(Request),
     /// "Duplicate as new tab" on the reconnect bar.
     DuplicateRequested,
-    /// Issue #391: a right click the setting gives no paste and no program took: the workspace opens the pane's
-    /// context menu at this window position.
-    ContextMenu(gpui::Point<Pixels>),
+    /// Issue #391: the pane's context menu, at this window position: a right click the setting gives no paste and no
+    /// program took, Ctrl+right-click (Cmd on macOS) always, or the Menu key (`keyboard`: the first row is ready).
+    ContextMenu {
+        at: gpui::Point<Pixels>,
+        keyboard: bool,
+    },
     /// Something to tell the user about this pane's session log (a failure is a lasting warning, TERM-014).
     Log(crate::session_log::Tell),
     /// "Remember this password" stored a password as `credential` (in the OS store already): point saved session
@@ -1718,9 +1721,21 @@ impl TerminalView {
         &self.title
     }
 
-    /// Whether the terminal has a selection with text in it (the context menu's Copy row, issue #391).
+    /// Whether the terminal has a selection with text in it (the context menu's Copy row, issue #391). Read when
+    /// the menu opens, not per frame.
     pub(crate) fn has_selection(&self) -> bool {
-        self.session.selection_text().is_some_and(|t| !t.is_empty())
+        self.session.has_selection() && self.session.selection_text().is_some_and(|t| !t.is_empty())
+    }
+
+    /// Where the Menu key opens the pane's menu: under the text cursor's cell (window coordinates).
+    fn menu_key_point(&self) -> Option<Point<Pixels>> {
+        let b = self.bounds?;
+        let (col, row) = self.last_cursor.unwrap_or((0, 0));
+        let (cw, lh) = self.cell;
+        Some(point(
+            b.origin.x + self.pad.0 + cw * f32::from(col),
+            b.origin.y + self.pad.1 + lh * (f32::from(row) + 1.0),
+        ))
     }
 
     pub fn identity(&self) -> &Identity {
@@ -2182,6 +2197,15 @@ impl TerminalView {
         }
         if k.modifiers.platform {
             // macOS: ⌘ shortcuts are app actions (UI_SPEC §6). Windows/Linux: the Win/Super key belongs to the OS.
+            return;
+        }
+        // Issue #391, UI_SPEC §6: the Menu key alone opens the pane's menu at the text cursor (Shift+F10 stays the
+        // program's).
+        if !k.modifiers.modified() && matches!(k.key.as_str(), "menu" | "contextmenu" | "apps") {
+            if let Some(at) = self.menu_key_point() {
+                cx.emit(TerminalEvent::ContextMenu { at, keyboard: true });
+            }
+            cx.stop_propagation();
             return;
         }
         // A ZMODEM transfer owns the connection (XFER-101): Ctrl+C cancels it, other keys are not sent.
@@ -3102,6 +3126,17 @@ impl TerminalView {
     /// click on a selection copies it and clears it instead, in every pane (nothing reaches the session).
     fn mouse_paste(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let right = ev.button == MouseButton::Right;
+        // Issue #391: Ctrl+right-click (Cmd on macOS) opens the pane's menu whatever "Paste with the mouse" and the
+        // program say, so a right-click-paste user still has it.
+        if right && ev.modifiers.secondary(cx) {
+            window.focus(&self.focus, cx);
+            cx.emit(TerminalEvent::ContextMenu {
+                at: ev.position,
+                keyboard: false,
+            });
+            cx.notify();
+            return;
+        }
         let was_focused = self.mouse_focused(window, cx);
         // A program that asked for the mouse gets the button instead (mc's menus, tmux); Shift pastes as before.
         let button = if right {
@@ -3124,7 +3159,10 @@ impl TerminalView {
         match click_paste(setting, right, refused, selection.is_some()) {
             ClickPaste::Ignore if right => {
                 window.focus(&self.focus, cx);
-                cx.emit(TerminalEvent::ContextMenu(ev.position));
+                cx.emit(TerminalEvent::ContextMenu {
+                    at: ev.position,
+                    keyboard: false,
+                });
                 cx.notify();
             }
             ClickPaste::Ignore => {}
@@ -3338,6 +3376,12 @@ impl TerminalView {
             b.origin.x + self.pad.0 + self.cell.0 * (f32::from(col) + 0.5),
             b.origin.y + self.pad.1 + self.cell.1 * (f32::from(row) + 0.5),
         ))
+    }
+
+    /// Tests elsewhere (the workspace): the grid's bounds in the window, once laid out.
+    #[cfg(test)]
+    pub(crate) fn test_bounds(&self) -> Option<Bounds<Pixels>> {
+        self.bounds
     }
 
     /// Tests elsewhere (the workspace): (scrollback offset, the thumb's centre in window px, a drag is held).
@@ -9174,7 +9218,7 @@ mod mouse_report_tests {
             let sink = got.clone();
             cx.update(|_, cx| {
                 cx.subscribe(term, move |_, ev: &TerminalEvent, _| {
-                    if matches!(ev, TerminalEvent::ContextMenu(_)) {
+                    if matches!(ev, TerminalEvent::ContextMenu { .. }) {
                         sink.set(sink.get() + 1);
                     }
                 })
