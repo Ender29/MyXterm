@@ -2267,8 +2267,35 @@ mod ui_tests {
         // Review M2: a second grant for the same client and profile replaces the first.
         click(cx, "agents-add-grant".into());
         click(cx, format!("agents-draft-profile-{pid}"));
+        // Review S1: the session is edited while the sheet is open; Save refuses and shows the new pin.
+        ws.update(cx, |ws, _| {
+            let store = ws.store.as_mut().unwrap();
+            let mut e = store
+                .entries()
+                .iter()
+                .find(|e| e.id == pid)
+                .unwrap()
+                .clone();
+            e.user = Some("other".into());
+            store.update(e).unwrap();
+        });
+        click(cx, "agents-draft-save".into());
+        assert!(
+            cx.debug_bounds("agents-draft-error").is_some(),
+            "the change is said"
+        );
+        assert_eq!(
+            service(&ws, cx).grants().list()[0].id,
+            g.id,
+            "nothing was replaced"
+        );
         click(cx, "agents-draft-save".into());
         let again = service(&ws, cx).grants();
+        assert_eq!(
+            again.list()[0].profiles[0].target.user,
+            "other",
+            "the pin now shown"
+        );
         assert_eq!(again.list().len(), 1, "one grant per client and profile");
         assert_ne!(again.list()[0].id, g.id);
         assert!(!again.list()[0].show_addresses, "the new one, as shown");
