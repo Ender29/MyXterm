@@ -1165,7 +1165,7 @@ status = "in_progress"
 test_status = "unit"
 mobaxterm = "both"
 source = "GitHub issues #369, #326"
-notes = "2026-12-19: design docs/design/FILES_DRAG_OUT.md, Fable review docs/reviews/files/FABLE_FILES_DRAG_OUT_2026-12-19.md. Shared part: dock rows drag out a snapshot (folder, entries, connection binding); a release outside the window shows a notice whose Download to... downloads exactly that snapshot. Windows virtual files (PR C) moved to 0.1.6. Not yet checked by hand."
+notes = "2026-12-19: design docs/design/FILES_DRAG_OUT.md, Fable review docs/reviews/files/FABLE_FILES_DRAG_OUT_2026-12-19.md. Shared part: dock rows drag out a snapshot (folder, entries, connection binding); a release outside the window shows a notice whose Download to... downloads exactly that snapshot. macOS: file promises (crates/drag-out, NSFilePromiseProvider), written by the normal download into the drop folder. Windows virtual files (PR C) moved to 0.1.6. Not yet checked by hand."
 
 [[feature]]
 id = "XFER-001"

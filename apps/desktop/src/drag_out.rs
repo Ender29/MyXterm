@@ -176,9 +176,12 @@ pub(crate) enum Answer {
 pub(crate) type Done = Box<dyn FnOnce(Answer)>;
 
 /// What the OS tells a drag session.
-#[allow(
-    dead_code,
-    reason = "only an OS backend (none yet) and tests build these; the notice is used"
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(
+        dead_code,
+        reason = "only the macOS backend and tests build these; elsewhere the notice is used"
+    )
 )]
 pub(crate) enum OsEvent {
     /// The OS wants item `index` written into folder `dir` (a promise was dropped there).
@@ -217,8 +220,10 @@ pub(crate) trait DragOutBackend {
 }
 
 /// No OS drag (Windows and Linux in 0.1.5): a release outside the window shows the notice.
+#[cfg(not(target_os = "macos"))]
 pub(crate) struct NoOsDrag;
 
+#[cfg(not(target_os = "macos"))]
 impl DragOutBackend for NoOsDrag {
     fn hands_off(&self) -> bool {
         false
@@ -231,8 +236,64 @@ impl DragOutBackend for NoOsDrag {
     }
 }
 
+/// macOS: file promises (`myxterm-drag-out`). The event is kept by `arm` in the `on_drag` constructor and used by
+/// `begin` (review M3); the session's AppKit objects stay in [`OsDrag::keep`] until every promise is answered (M5).
+#[cfg(target_os = "macos")]
+pub(crate) struct MacOsDrag;
+
+#[cfg(target_os = "macos")]
+impl DragOutBackend for MacOsDrag {
+    fn hands_off(&self) -> bool {
+        myxterm_drag_out::supported()
+    }
+    fn arm(&self, window: &Window) -> Option<Box<dyn Any>> {
+        myxterm_drag_out::arm(window).map(|a| Box::new(a) as Box<dyn Any>)
+    }
+    fn begin(
+        &self,
+        window: &Window,
+        armed: Box<dyn Any>,
+        items: &[OsItem],
+    ) -> Result<OsDrag, String> {
+        use futures::StreamExt;
+        use myxterm_drag_out::{Message, Outcome};
+        let armed = armed
+            .downcast::<myxterm_drag_out::Armed>()
+            .map_err(|_| "not a macOS drag".to_string())?;
+        let items: Vec<myxterm_drag_out::Item> = items
+            .iter()
+            .map(|i| myxterm_drag_out::Item {
+                remote_name: i.remote_name.clone(),
+                is_dir: i.is_dir,
+            })
+            .collect();
+        let session = myxterm_drag_out::begin(window, *armed, &items, local_name)?;
+        let events = session.messages.map(|m| match m {
+            Message::Write { index, dir, reply } => OsEvent::Write {
+                index,
+                dir,
+                done: Box::new(move |a: Answer| {
+                    reply.send(match a {
+                        Answer::Done => Outcome::Done,
+                        Answer::Failed(why) => Outcome::Failed(why),
+                        Answer::Cancelled => Outcome::Cancelled,
+                    })
+                }),
+            },
+            Message::Ended { dropped } => OsEvent::Ended { dropped },
+        });
+        Ok(OsDrag {
+            events: Box::pin(events),
+            keep: Box::new(session.keep),
+        })
+    }
+}
+
 /// This platform's backend.
 pub(crate) fn platform_backend() -> Rc<dyn DragOutBackend> {
+    #[cfg(target_os = "macos")]
+    return Rc::new(MacOsDrag);
+    #[cfg(not(target_os = "macos"))]
     Rc::new(NoOsDrag)
 }
 

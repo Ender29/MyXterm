@@ -103,6 +103,11 @@ embed-resource = "3"
 myxterm-title-bar = { path = "../../crates/title-bar" }
 raw-window-handle = "0.6"
 
+# macOS: dragging remote files out of the Files dock as file promises (SFTP-108). The AppKit calls and their unsafe
+# live in myxterm-drag-out; the window's NSView comes from GPUI through raw-window-handle.
+[target.'cfg(target_os = "macos")'.dependencies]
+myxterm-drag-out = { path = "../../crates/drag-out" }
+
 # Linux needs a display backend: without these GPUI's Linux platform is headless-only (Zed itself enables both).
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

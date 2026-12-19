@@ -6988,14 +6988,13 @@ mod edit_ui_tests {
     ) {
         for refused_by_os in [false, true] {
             let o = &mut open(cx, false);
-            if refused_by_os {
-                let os = Rc::new(FakeOs {
-                    hands_off: true,
-                    refuse: true,
-                    ..FakeOs::default()
-                });
-                with_backend(o, &os);
-            }
+            // A platform without OS drags (Windows, Linux), or one whose OS refused this drag.
+            let os = Rc::new(FakeOs {
+                hands_off: refused_by_os,
+                refuse: refused_by_os,
+                ..FakeOs::default()
+            });
+            with_backend(o, &os);
             select_a_and_b(o);
             start_drag(o, 2);
             o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
