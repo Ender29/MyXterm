@@ -574,7 +574,9 @@ fn connection(
     let client = handshake(&mut link, &service, &counts);
     drop(slot);
     let Some(client) = client else {
-        // The bridge still reads a refusal written just before (review M1).
+        // The bridge still reads a refusal written just before (review M1). On Windows that holds only because this
+        // drops the last holder of the pipe handle right after: anything that tracks connections in their handshake
+        // must hold them weakly or let go first, or the refusal waits for it.
         link.ctl.close();
         return;
     };

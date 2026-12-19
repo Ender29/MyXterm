@@ -367,13 +367,14 @@ pub struct PipeSecurity {
 }
 
 impl PipeSecurity {
-    /// Owned by `user`, a DACL of exactly one entry that allows `user`, and not labelled below Medium: a pipe that only
+    /// Owned by `user`, a DACL of exactly one entry that allows `user`, and labelled Medium or above: a pipe that only
     /// `user` at Medium or above made and only `user` can open. A same-SID process in a Low sandbox fails the label.
     pub fn is_private_to(&self, user: &str) -> bool {
         let only_user = self.dacl.as_deref().is_some_and(|d| {
             d.len() == 1 && d[0].kind == ACCESS_ALLOWED_ACE_TYPE && d[0].sid == user
         });
-        self.owner == user && only_user && self.label.is_none_or(|l| l >= MEDIUM_INTEGRITY)
+        // Our pipes always carry an explicit label: a missing one fails closed.
+        self.owner == user && only_user && self.label.is_some_and(|l| l >= MEDIUM_INTEGRITY)
     }
 }
 
