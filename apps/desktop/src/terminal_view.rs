@@ -433,12 +433,20 @@ pub struct TerminalView {
     /// (OSC 52) is applied only right after (TERM-020).
     typed_at: Option<std::time::Instant>,
     palette: Palette,
-    /// The theme and the chosen scheme `palette` was built for (TERM-126): rebuilt only when either changes.
-    palette_key: (
-        crate::theme::Theme,
-        Option<myxterm_terminal::Scheme>,
-        Option<myxterm_terminal::ColorOverrides>,
-    ),
+    /// What `palette` was built from (TERM-126, #330): rebuilt only when one of these changes. `None` before the
+    /// first frame.
+    palette_key: Option<PaletteKey>,
+    /// `palette` without the environment tint (issue #330): what "Save output" writes (review A-S12).
+    palette_plain: Palette,
+    /// The highlight colour of each role for `palette`, resolved with it (review A-M9: kept with the palette, so
+    /// panes tinted differently never re-resolve per frame).
+    roles: myxterm_highlight::RoleColours,
+    /// Issue #330: the bound session's "Background tint: None".
+    tint_off: bool,
+    /// Bumped whenever an input of the tint changes (environment, identity, `tint_off`): part of the palette key.
+    tint_inputs: u32,
+    /// The wash in effect, in percent (0: none).
+    tint_pct: u32,
     identity: Identity,
     title: String,
     /// TERM-125: the line being typed, followed for the command history.
@@ -958,7 +966,15 @@ impl TerminalView {
             focus: cx.focus_handle(),
             typed_at: None,
             palette: crate::theme::terminal_palette(),
-            palette_key: (crate::theme::theme(), None, None),
+            palette_key: None,
+            palette_plain: crate::theme::terminal_palette(),
+            roles: {
+                let p = crate::theme::terminal_palette();
+                myxterm_highlight::RoleColours::resolve(&p.ansi, p.foreground, p.background)
+            },
+            tint_off: false,
+            tint_inputs: 0,
+            tint_pct: 0,
             identity,
             title,
             line_buf: Default::default(),
@@ -1100,7 +1116,24 @@ impl TerminalView {
     ) {
         self.link.bind(session, prod);
         self.environment = environment;
+        self.tint_inputs = self.tint_inputs.wrapping_add(1);
         self.relevel_command_note();
+    }
+
+    /// Issue #330: the bound session's "Background tint: None". Repaints only on a change; the palette is rebuilt
+    /// on the next frame.
+    pub fn set_tint_off(&mut self, off: bool, cx: &mut Context<Self>) {
+        if self.tint_off != off {
+            self.tint_off = off;
+            self.tint_inputs = self.tint_inputs.wrapping_add(1);
+            cx.notify();
+        }
+    }
+
+    /// The environment wash in effect, in percent (0: none).
+    #[cfg(test)]
+    pub fn tint_percent(&self) -> u32 {
+        self.tint_pct
     }
 
     /// The remote-command note follows the pane's PROD state (a warning on PROD).
@@ -1127,6 +1160,7 @@ impl TerminalView {
         }
         self.link.set_prod(prod);
         self.environment = environment;
+        self.tint_inputs = self.tint_inputs.wrapping_add(1);
         self.relevel_command_note();
         if prod {
             self.saved_password = None;
@@ -1394,6 +1428,7 @@ impl TerminalView {
         self.title = identity.default_title();
         self.notes = initial_notes(&identity);
         self.identity = identity;
+        self.tint_inputs = self.tint_inputs.wrapping_add(1);
         self.relevel_command_note();
         self.exited = false;
         self.cwd = None;
@@ -3533,7 +3568,8 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) {
         let src = self.session.capture_source();
-        let palette = self.palette.clone();
+        // Without the environment tint: a saved transcript looks the same whatever the pane showed (#330, A-S12).
+        let palette = self.palette_plain.clone();
         let captured = cx.background_spawn(async move { src.capture(scope, &palette) });
         let ext = if html { "html" } else { "txt" };
         let label = match &self.environment {
@@ -4703,12 +4739,19 @@ impl Render for TerminalView {
         // Follow the app theme and Settings → Terminal (cheap: compares two bytes and a counter; rebuilds the palette,
         // or takes the new font, only after a change).
         let look = crate::theme::terminal_look(cx);
-        let key = (crate::theme::theme(), look.scheme, look.colors);
+        let key = PaletteKey {
+            theme: crate::theme::theme(),
+            scheme: look.scheme,
+            colors: look.colors,
+            tint: look.tint,
+            labels: myxterm_sessions::env_labels::generation(),
+            tint_inputs: self.tint_inputs,
+        };
         let (look_generation, base) = (look.generation, look.size);
         let new_font = (self.look_generation != Some(look_generation)).then(|| look.font.clone());
-        if self.palette_key != key {
-            self.palette_key = key;
-            self.palette = look.palette_for(key.0);
+        if self.palette_key != Some(key) {
+            self.palette_key = Some(key);
+            self.rebuild_palette(look, key);
         }
         if let Some(font) = new_font {
             self.font = font;
@@ -4750,6 +4793,7 @@ impl Render for TerminalView {
         self.plate_bounds.set(None);
         let snapshot = self.session.snapshot(&self.palette);
         let palette = self.palette.clone();
+        let roles = self.roles;
         let focused = self.focus.is_focused(window);
         let entity = cx.entity();
         let input_entity = cx.entity();
@@ -4863,6 +4907,7 @@ impl Render for TerminalView {
                                 paint_grid(
                                     snapshot,
                                     &palette,
+                                    roles,
                                     bounds,
                                     pad,
                                     mono.clone(),
@@ -5419,6 +5464,45 @@ pub(crate) fn set_highlight_rich(on: bool) {
     HIGHLIGHT_RICH.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// What a pane's palette is built from (TERM-126, #330): all `Copy`, compared every frame without allocating.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct PaletteKey {
+    theme: crate::theme::Theme,
+    scheme: Option<myxterm_terminal::Scheme>,
+    colors: Option<myxterm_terminal::ColorOverrides>,
+    tint: crate::env_tint::TintScope,
+    /// `env_labels::generation()`: a label's colour or production-like flag changed.
+    labels: u64,
+    tint_inputs: u32,
+}
+
+impl TerminalView {
+    /// The palette for `key`: the scheme with the custom colours, then the environment wash when Settings and the
+    /// pane's session ask for it (never in high contrast), then the highlight colours for the result. Runs only
+    /// when the key changes.
+    fn rebuild_palette(&mut self, look: &crate::theme::TerminalLook, key: PaletteKey) {
+        self.palette = look.palette_for(key.theme);
+        self.palette_plain = self.palette.clone();
+        let hc_scheme = look.scheme_for(key.theme).is_high_contrast();
+        let role = crate::env_tint::allowed(key.theme, hc_scheme)
+            .then(|| {
+                crate::env_tint::pane_role(
+                    key.tint,
+                    matches!(self.identity, Identity::Local { .. }),
+                    self.environment.as_deref(),
+                    self.tint_off,
+                )
+            })
+            .flatten();
+        self.tint_pct = role.map_or(0, |r| crate::env_tint::apply(&mut self.palette, r));
+        self.roles = myxterm_highlight::RoleColours::resolve(
+            &self.palette.ansi,
+            self.palette.foreground,
+            self.palette.background,
+        );
+    }
+}
+
 /// The built-in rules (network devices, which include the generic words and addresses, plus syslog), for one
 /// profile. Each profile is compiled once.
 fn highlighter(rich: bool) -> &'static myxterm_highlight::Highlighter {
@@ -5431,29 +5515,6 @@ fn highlighter(rich: bool) -> &'static myxterm_highlight::Highlighter {
         (&STANDARD, Profile::Standard)
     };
     cell.get_or_init(|| Highlighter::with_profile([RuleSet::network(), RuleSet::syslog()], profile))
-}
-
-/// The colour of each highlight role for `palette`: its ANSI colours with the contrast guard and a derived muted
-/// colour (ENV_COLOUR_R1 §4.3-4.5). Resolved once per palette and kept, so painting a frame computes nothing.
-fn role_colours(palette: &Palette) -> myxterm_highlight::RoleColours {
-    type Key = ([u32; 16], u32, u32);
-    thread_local! {
-        static LAST: std::cell::Cell<Option<(Key, myxterm_highlight::RoleColours)>> =
-            const { std::cell::Cell::new(None) };
-    }
-    let key = (palette.ansi, palette.foreground, palette.background);
-    LAST.with(|last| match last.get() {
-        Some((k, t)) if k == key => t,
-        _ => {
-            let t = myxterm_highlight::RoleColours::resolve(
-                &palette.ansi,
-                palette.foreground,
-                palette.background,
-            );
-            last.set(Some((key, t)));
-            t
-        }
-    })
 }
 
 /// Splits text runs at highlight spans and recolours only the parts still in the default foreground: colours the
@@ -5507,6 +5568,7 @@ fn apply_highlight(
 fn paint_grid(
     snap: &Snapshot,
     palette: &Palette,
+    roles: myxterm_highlight::RoleColours,
     bounds: Bounds<Pixels>,
     pad: (Pixels, Pixels),
     mono: gpui::Font,
@@ -5522,7 +5584,6 @@ fn paint_grid(
     // Full-screen apps (vim, htop) draw their own colours: no highlighting there (TERM-015 acceptance 3).
     let highlight = HIGHLIGHT.load(std::sync::atomic::Ordering::Relaxed) && !snap.alt_screen;
     let rich = HIGHLIGHT_RICH.load(std::sync::atomic::Ordering::Relaxed);
-    let roles = role_colours(palette);
     let mut spans = Vec::new();
     let default_fg = lit(palette.foreground);
     let link_colour = lit(palette.link);
@@ -10362,5 +10423,121 @@ mod ctrl_clip_tests {
             Some(prod_paste_note(cfg!(target_os = "macos")))
         );
         assert_eq!(clipboard(cx).as_deref(), Some("echo hi"));
+    }
+}
+
+/// Issue #330: the pane's background takes its environment's wash only while Settings asks for it, follows the
+/// session's "None", the scope and label edits without a rebind, and "Save output" uses the plain palette.
+#[cfg(test)]
+mod tint_tests {
+    use super::scrollbar_tests::{pane_fed, settle};
+    use crate::env_tint::TintScope;
+    use gpui::{TestAppContext, VisualTestContext};
+    use myxterm_sessions::env_labels::{self, EnvColour, EnvLabel, EnvLabels};
+    use myxterm_terminal::Scheme;
+
+    fn set_scope(cx: &mut VisualTestContext, tint: TintScope) {
+        cx.update(|window, cx| {
+            cx.set_global(crate::theme::TerminalLook {
+                scheme: Some(Scheme::Night),
+                tint,
+                ..crate::theme::TerminalLook::default()
+            });
+            window.refresh();
+        });
+    }
+
+    #[gpui::test]
+    fn the_background_follows_scope_session_and_labels(cx: &mut TestAppContext) {
+        let _labels = crate::workspace::labels_test_lock();
+        cx.executor().allow_parking();
+        let (term, _wire, _feed, cx) = pane_fed(cx, b"");
+        // Tinting never happens in high contrast; another test may have set the theme, so expect what it allows.
+        let can = crate::env_tint::allowed(crate::theme::theme(), false);
+        let plain = Scheme::Night.palette();
+        set_scope(cx, TintScope::Off);
+        term.update(cx, |t, cx| {
+            t.bind_session(Some("s1".into()), true, Some("prod".into()));
+            cx.notify();
+        });
+        settle(cx);
+        let state = |cx: &mut VisualTestContext| {
+            term.read_with(cx, |t, _| {
+                (
+                    t.tint_percent(),
+                    t.palette.background,
+                    t.palette_plain.clone(),
+                )
+            })
+        };
+        assert_eq!(state(cx).0, 0, "off by default");
+        assert_eq!(state(cx).1, plain.background);
+        set_scope(cx, TintScope::All);
+        settle(cx);
+        let (pct, bg, kept) = state(cx);
+        if can {
+            assert_eq!(pct, 10, "the PROD wash on Night");
+            assert_ne!(bg, plain.background);
+        }
+        assert_eq!(kept, plain, "Save output keeps the untinted palette");
+        // The highlight colours were resolved for the palette in use.
+        let roles = term.read_with(cx, |t, _| t.roles);
+        assert_eq!(
+            roles,
+            myxterm_highlight::RoleColours::resolve(&plain.ansi, plain.foreground, bg)
+        );
+        term.update(cx, |t, cx| t.set_tint_off(true, cx));
+        settle(cx);
+        assert_eq!(state(cx).0, 0, "the session's None");
+        term.update(cx, |t, cx| t.set_tint_off(false, cx));
+        // Production only: a LAB pane stays plain, then takes teal under All.
+        term.update(cx, |t, cx| t.rebind_safety(false, Some("lab".into()), cx));
+        set_scope(cx, TintScope::Production);
+        settle(cx);
+        assert_eq!(state(cx).0, 0);
+        set_scope(cx, TintScope::All);
+        settle(cx);
+        assert_eq!(state(cx).0, if can { 7 } else { 0 });
+        // A label edited while the pane is open: the pane follows without a rebind (labels generation).
+        let label = |colour, production_like| {
+            EnvLabels::new(vec![EnvLabel {
+                name: "qa-tint".into(),
+                colour,
+                production_like,
+            }])
+            .expect("label")
+        };
+        env_labels::install(label(EnvColour::Blue, false));
+        term.update(cx, |t, cx| {
+            t.rebind_safety(false, Some("qa-tint".into()), cx)
+        });
+        settle(cx);
+        let blue = state(cx).1;
+        env_labels::install(label(EnvColour::Green, false));
+        term.update(cx, |_, cx| cx.notify());
+        settle(cx);
+        if can {
+            assert_ne!(state(cx).1, blue, "the new colour without a rebind");
+        }
+        env_labels::install(EnvLabels::default());
+        set_scope(cx, TintScope::Off);
+    }
+
+    /// A local shell is never tinted, whatever its environment says.
+    #[gpui::test]
+    fn a_local_pane_is_never_tinted(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (term, _wire, _feed, cx) = pane_fed(cx, b"");
+        term.update(cx, |t, _| {
+            t.identity = super::Identity::Local { shell: "sh".into() };
+        });
+        set_scope(cx, TintScope::All);
+        term.update(cx, |t, cx| {
+            t.bind_session(Some("s1".into()), true, Some("prod".into()));
+            cx.notify();
+        });
+        settle(cx);
+        assert_eq!(term.read_with(cx, |t, _| t.tint_percent()), 0);
+        set_scope(cx, TintScope::Off);
     }
 }

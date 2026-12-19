@@ -122,6 +122,8 @@ pub(super) struct TreeState {
     scroll_speed: f32,
     autoscrolling: bool,
     pub picker: Option<MovePicker>,
+    /// "Change icon…" (issue #343), while open.
+    pub icon_pick: Option<IconPick>,
     /// "Lock arrangement" (settings.toml).
     pub locked: bool,
     /// The `~/.ssh/config` group is in the tree (Settings → Hosts, issue #342).
@@ -163,6 +165,7 @@ impl TreeState {
             scroll_speed: 0.0,
             autoscrolling: false,
             picker: None,
+            icon_pick: None,
             locked: settings.lock_arrangement,
             show_ssh_config: settings.show_ssh_config,
         }
@@ -201,6 +204,9 @@ impl Workspace {
         if self.tree.index_of != Some(index_key) {
             let folders = self.store.as_ref().map(|s| s.folders()).unwrap_or_default();
             self.tree.index = Index::build(self.saved_entries(), &folders, &self.imported);
+            if let Some(store) = self.store.as_ref() {
+                self.tree.index.set_folder_icons(store.folder_looks());
+            }
             if !self.tree.collapsed_saved && self.tree.index_of.is_none() {
                 // First run: a big inventory starts with its top level collapsed (R1 §4 #1).
                 if self.tree.index.saved_count() > COLLAPSE_DEFAULT_ABOVE {
@@ -657,8 +663,8 @@ impl Workspace {
         }
     }
 
-    /// Folder menu by access key: new **S**ession here, **N**ew subfolder, **O**pen all, **R**ename, **U**ngroup,
-    /// **D**elete folder….
+    /// Folder menu by access key: new **S**ession here, **N**ew subfolder, **O**pen all, **R**ename, change **I**con…,
+    /// **U**ngroup, **D**elete folder….
     pub(super) fn folder_menu_key(
         &mut self,
         path: &[String],
@@ -712,14 +718,18 @@ impl Workspace {
                     self.request_delete(Vec::new(), vec![path.to_vec()], window, cx);
                 }
             }
-            "m" => {
+            "m" | "i" => {
                 self.menu = None;
-                let key = Key::Folder(path.to_vec());
-                if !self.tree.sel.contains(&key) {
+                let k = Key::Folder(path.to_vec());
+                if !self.tree.sel.contains(&k) {
                     self.tree.sel.clear();
-                    self.set_cursor(Some(key));
+                    self.set_cursor(Some(k));
                 }
-                self.open_move_picker(window, cx);
+                if key == "m" {
+                    self.open_move_picker(window, cx);
+                } else {
+                    self.open_icon_picker(true, window, cx);
+                }
             }
             _ => return false,
         }
@@ -727,7 +737,8 @@ impl Workspace {
         true
     }
 
-    /// Session menu by access key: **C**onnect, connect in a new **T**ab, **E**dit, **R**ename, **D**elete….
+    /// Session menu by access key: **C**onnect, connect in a new **T**ab, **E**dit, **R**ename, change **I**con…,
+    /// **D**elete….
     pub(super) fn session_menu_key(
         &mut self,
         id: &str,
@@ -755,7 +766,7 @@ impl Workspace {
             "p" if self.menu_password.as_deref() == Some(id) => {
                 self.open_password_sheet(id, window, cx);
             }
-            "r" | "d" | "m" if e.origin == myxterm_sessions::Origin::Saved => {
+            "r" | "d" | "m" | "i" if e.origin == myxterm_sessions::Origin::Saved => {
                 self.menu = None;
                 if self.store.as_ref().is_some_and(|s| s.get(id).is_none()) {
                     return true;
@@ -771,6 +782,7 @@ impl Workspace {
                 match key {
                     "r" => self.start_rename(window, cx),
                     "m" => self.open_move_picker(window, cx),
+                    "i" => self.open_icon_picker(false, window, cx),
                     _ if in_sel => {
                         let (s, f) = self.selection_payload();
                         self.request_delete(s, f, window, cx);
@@ -1069,6 +1081,8 @@ impl Workspace {
                     env: None,
                     depth: 0,
                     kind: Kind::Local,
+                    glyph: kind_icon(Kind::Local),
+                    mark: None,
                     draggable: false,
                 },
                 tree_focused,
@@ -1231,10 +1245,14 @@ impl Workspace {
             )
             .into_any_element()
         } else {
+            // Issue #343: the folder's own (filled) icon, in the folder colour, dimmed the same way when empty.
+            let glyph = node
+                .icon
+                .map_or("tree-folder", crate::session_icons::folder_asset);
             div()
                 .flex_none()
                 .when(empty, |d| d.opacity(0.5))
-                .child(icon("tree-folder", 16.0, color::FOLDER))
+                .child(icon(glyph, 16.0, color::FOLDER))
                 .into_any_element()
         };
         div()
@@ -1380,13 +1398,20 @@ pub(super) struct SessionRowData {
     pub env: Option<String>,
     pub depth: u16,
     pub kind: Kind,
+    /// The row's glyph: the session's own icon or its type's (issue #343).
+    pub glyph: &'static str,
+    /// The protocol mark kept when the session's own icon replaced its type's glyph (B-M1).
+    pub mark: Option<&'static str>,
     /// A saved session in its folder (not its Favorites copy, not `~/.ssh/config`).
     pub draggable: bool,
 }
 
 impl SessionRowData {
     fn of(e: &Entry, depth: u16, in_tree: bool) -> SessionRowData {
+        let (glyph, mark) = crate::session_icons::row_glyph(e);
         SessionRowData {
+            glyph,
+            mark,
             id: e.id.clone(),
             name: e.name.clone(),
             detail: e.label(),
@@ -1414,6 +1439,8 @@ impl Workspace {
             env,
             depth,
             kind,
+            glyph,
+            mark,
             draggable,
         } = d;
         let selected = self.row_selected(i);
@@ -1428,9 +1455,11 @@ impl Workspace {
         // ENV_COLOUR_R1 §2.7: the address is a column decided per sidebar, not per row (a per-row fit made it
         // appear on 3 of 19 rows). Below the width it is in the tooltip, on the card and in the editor.
         let show_detail = wide;
-        let tip = match kind_note(kind) {
-            Some(note) => format!("{name}  {detail}  ·  {note}"),
-            None => format!("{name}  {detail}"),
+        // The protocol stays in the tooltip too when an icon replaced the type's glyph (B-M1).
+        let tip = match (kind_note(kind), mark) {
+            (Some(note), _) => format!("{name}  {detail}  ·  {note}"),
+            (None, Some(mark)) => format!("{name}  {detail}  ·  {mark}"),
+            (None, None) => format!("{name}  {detail}"),
         };
         let selected = selected || self.row_in_selection(i);
         let cut = self.row_cut(i);
@@ -1548,7 +1577,7 @@ impl Workspace {
             }))
             .child(row_prefix(
                 None,
-                icon(kind_icon(kind), 16.0, color::TEXT_TERTIARY).into_any_element(),
+                icon(glyph, 16.0, color::TEXT_TERTIARY).into_any_element(),
             ))
             .when(renaming, |d| d.children(self.edit_field()))
             .when(!renaming, |d| {
@@ -1576,6 +1605,10 @@ impl Workspace {
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(detail),
                 )
+            })
+            // B-M1: the protocol of a session whose own icon replaced its type's glyph, before the marker column.
+            .when_some(mark.filter(|_| !renaming), |d, mark| {
+                d.child(crate::session_icons::protocol_tag(mark))
             })
             // ENV_COLOUR_R1 §2.1 / §2.2: the marker (PROD plate, quiet marker or label) at the row's right edge,
             // so marks form one column; then the open ring, whose slot is always kept so the column stays straight.
@@ -2443,6 +2476,15 @@ impl Workspace {
                 cx,
             ))
             .child(entry(
+                "f-icon",
+                "",
+                tr!(ctx = "session tree menu", "Change icon…").into(),
+                "i",
+                false,
+                true,
+                cx,
+            ))
+            .child(entry(
                 "f-ungroup",
                 "folder",
                 tr!("Ungroup").into(),
@@ -2521,7 +2563,9 @@ pub(super) fn menu_disabled(
         .text_size(px(size::UI_TEXT))
         .text_color(c(color::TEXT_TERTIARY))
         .tooltip(crate::files_panel::tip(sentence(why), &[]))
-        .child(icon(icon_name, 14.0, color::TEXT_TERTIARY))
+        .when(!icon_name.is_empty(), |d| {
+            d.child(icon(icon_name, 14.0, color::TEXT_TERTIARY))
+        })
         .child(label)
         .into_any_element()
 }
@@ -2635,6 +2679,30 @@ pub(super) enum PickItem {
     Folder(Vec<String>),
     /// No folder matches the typed path: create it there and move.
     Create(Vec<String>),
+}
+
+/// What "Change icon…" changes: saved sessions or folders, never both at once (they have different sets).
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum IconTarget {
+    Sessions(Vec<String>),
+    Folders(Vec<Vec<String>>),
+}
+
+/// "Change icon…" (issue #343, FABLE_TINT_ICONS B-S9): the searchable list picker over the icons, anchored at the row.
+/// Picking reports; the tree applies it as one undoable change, then the keyboard goes back to the tree (B-M8).
+pub(super) struct IconPick {
+    pub picker: Entity<crate::list_picker::ListPicker>,
+    pub target: IconTarget,
+    pub at: gpui::Point<gpui::Pixels>,
+    _sub: Subscription,
+}
+
+/// The icon id every one of a selection has (`""` = all default), or a value no row matches when they differ.
+fn one_icon(icons: HashSet<Option<String>>) -> String {
+    match icons.into_iter().collect::<Vec<_>>().as_slice() {
+        [one] => one.clone().unwrap_or_default(),
+        _ => "\u{0}mixed".to_string(),
+    }
 }
 
 /// How far autoscroll reaches into the list from each edge, and its top speed (R1 §2.2).
@@ -3423,6 +3491,181 @@ impl Workspace {
         }
     }
 
+    /// What "Change icon…" would change from the selection: folders when `folders`, else saved sessions
+    /// (`~/.ssh/config` rows have no saved look). Empty when nothing applies.
+    pub(super) fn icon_target(&self, folders: bool) -> IconTarget {
+        let keys = self.selected_keys();
+        if folders {
+            IconTarget::Folders(
+                keys.into_iter()
+                    .filter_map(|k| match k {
+                        Key::Folder(p) => Some(p),
+                        _ => None,
+                    })
+                    .collect(),
+            )
+        } else {
+            let mut ids: Vec<String> = Vec::new();
+            for k in keys {
+                if let Key::Session(id) | Key::Favorite(id) | Key::LocalSaved(id) = k
+                    && self
+                        .entry_by_id(&id)
+                        .is_some_and(|e| e.origin == myxterm_sessions::Origin::Saved)
+                    && !ids.contains(&id)
+                {
+                    ids.push(id);
+                }
+            }
+            IconTarget::Sessions(ids)
+        }
+    }
+
+    /// "Change icon…" on the selection (sessions, or folders when `folders`).
+    pub(super) fn open_icon_picker(
+        &mut self,
+        folders: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.menu = None;
+        if let Some(why) = self.tree_lock_reason() {
+            self.banner = Some(tr!("Can't change the icon: {why}.", why = why));
+            cx.notify();
+            return;
+        }
+        let target = self.icon_target(folders);
+        let store = self.store.as_ref();
+        let (items, current) = match &target {
+            IconTarget::Sessions(ids) => {
+                let Some(first) = ids.first().and_then(|id| self.entry_by_id(id)) else {
+                    return;
+                };
+                let icons: HashSet<Option<String>> = ids
+                    .iter()
+                    .filter_map(|id| self.entry_by_id(id))
+                    .map(|e| e.look.session_icon().map(|i| i.id().to_string()))
+                    .collect();
+                (
+                    crate::session_icons::session_items(first.kind),
+                    one_icon(icons),
+                )
+            }
+            IconTarget::Folders(paths) => {
+                if paths.is_empty() {
+                    return;
+                }
+                let icons: HashSet<Option<String>> = paths
+                    .iter()
+                    .map(|p| {
+                        store
+                            .and_then(|s| s.folder_icon(p))
+                            .map(|i| i.id().to_string())
+                    })
+                    .collect();
+                (crate::session_icons::folder_items(), one_icon(icons))
+            }
+        };
+        let at = self
+            .cursor_row()
+            .map(|i| self.row_anchor(i, window))
+            .unwrap_or_else(|| gpui::point(px(sidebar_w(window) - 40.0), px(120.0)));
+        let picker = cx.new(|cx| {
+            crate::list_picker::ListPicker::new(
+                tr!(ctx = "list name", "Icon"),
+                items,
+                current.into(),
+                true,
+                cx,
+            )
+        });
+        let sub = cx.subscribe_in(
+            &picker,
+            window,
+            |ws, _, ev: &crate::list_picker::PickerEvent, window, cx| {
+                if let crate::list_picker::PickerEvent::Picked(id) = ev
+                    && let Some(p) = ws.tree.icon_pick.as_ref()
+                {
+                    let target = p.target.clone();
+                    ws.apply_icon(target, id, cx);
+                }
+                ws.close_icon_picker(window, cx);
+            },
+        );
+        window.focus(&picker.read(cx).focus_handle(cx), cx);
+        self.tree.icon_pick = Some(IconPick {
+            picker,
+            target,
+            at,
+            _sub: sub,
+        });
+        cx.notify();
+    }
+
+    /// Applies a picked icon id (`""` = the default glyph) to `target`: one write, one undo.
+    pub(super) fn apply_icon(&mut self, target: IconTarget, id: &str, cx: &mut Context<Self>) {
+        let icon = (!id.is_empty()).then(|| id.to_string());
+        let (op, done) = match target {
+            IconTarget::Sessions(ids) => {
+                let n = ids.len();
+                (
+                    Op::SetIcon { ids, icon },
+                    trn!(
+                        n = n,
+                        one = "Changed the icon of {n} session",
+                        other = "Changed the icon of {n} sessions"
+                    ),
+                )
+            }
+            IconTarget::Folders(paths) => {
+                let n = paths.len();
+                let mut ops: Vec<Op> = paths
+                    .into_iter()
+                    .map(|path| Op::SetFolderIcon {
+                        path,
+                        icon: icon.clone(),
+                    })
+                    .collect();
+                let op = if ops.len() == 1 {
+                    ops.remove(0)
+                } else {
+                    Op::Batch(ops)
+                };
+                (
+                    op,
+                    trn!(
+                        n = n,
+                        one = "Changed the icon of {n} folder",
+                        other = "Changed the icon of {n} folders"
+                    ),
+                )
+            }
+        };
+        self.tree_apply_or_say(op, done, cx);
+        cx.notify();
+    }
+
+    /// Closes "Change icon…" and gives the keyboard back to the tree, on the row it was opened from.
+    pub(super) fn close_icon_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tree.icon_pick.take().is_some() {
+            window.focus(&self.tree.focus, cx);
+            cx.notify();
+        }
+    }
+
+    /// The "Change icon…" popover, anchored at the row it acts on.
+    pub(super) fn icon_picker_box(&self) -> Option<impl IntoElement + use<>> {
+        let p = self.tree.icon_pick.as_ref()?;
+        Some(
+            gpui::deferred(
+                gpui::anchored()
+                    .position(p.at)
+                    .snap_to_window_with_margin(px(8.0))
+                    .child(div().pt(px(4.0)).child(p.picker.clone())),
+            )
+            .with_priority(2),
+        )
+    }
+
     fn close_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.tree.picker = None;
         window.focus(&self.tree.focus, cx);
@@ -4141,5 +4384,122 @@ mod local_group_ui_tests {
             Some(st::LOCAL_DROP_HINT)
         );
         assert_eq!(folder_on_disk("wsl"), ["Shells"], "nothing moved");
+    }
+}
+
+/// Issue #343: "Change icon…" in the real sidebar, in a throw-away profile.
+#[cfg(test)]
+mod icon_ui_tests {
+    use super::super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Entity, TestAppContext, VisualTestContext};
+    use myxterm_sessions::icon::{FolderIcon, SessionIcon};
+
+    fn on_disk() -> Store {
+        let data = myxterm_sessions::data_dir().expect("data dir");
+        Store::load(data.join("sessions.toml")).expect("reload")
+    }
+
+    fn id_of(ws: &Entity<Workspace>, name: &str, cx: &mut VisualTestContext) -> String {
+        ws.read_with(cx, |ws, _| {
+            ws.saved_entries()
+                .iter()
+                .find(|e| e.name == name)
+                .expect(name)
+                .id
+                .clone()
+        })
+    }
+
+    fn tree_focused(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> bool {
+        let f = ws.read_with(cx, |ws, _| ws.tree.focus.clone());
+        cx.update(|window, _| f.is_focused(window))
+    }
+
+    #[test]
+    fn icons_are_changed_from_the_tree_menu() {
+        in_profile("workspace::sidebar_tree::icon_ui_tests::tree_icons_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by icons_are_changed_from_the_tree_menu"]
+    fn tree_icons_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 3);
+        let (a, b) = (
+            id_of(&ws, "imported-000", cx),
+            id_of(&ws, "imported-001", cx),
+        );
+
+        // Two sessions selected; the menu's I opens the list, the keyboard picks: one change, one undo.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.refresh_tree();
+            ws.set_cursor(Some(Key::Session(a.clone())));
+            ws.tree.sel = [Key::Session(a.clone()), Key::Session(b.clone())]
+                .into_iter()
+                .collect();
+            window.focus(&ws.tree.focus, cx);
+            assert!(ws.session_menu_key(&a, "i", window, cx));
+        });
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.tree.icon_pick.is_some()));
+        assert!(!tree_focused(&ws, cx), "the list has the keyboard");
+        let undo_before = ws.read_with(cx, |ws, _| ws.tree.undo.len());
+        cx.simulate_input("db");
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.tree.icon_pick.is_none()));
+        assert!(tree_focused(&ws, cx), "the keyboard is back on the tree");
+        let disk = on_disk();
+        let icon = |s: &Store, id: &str| s.get(id).and_then(|e| e.look.session_icon());
+        assert_eq!(icon(&disk, &a), Some(SessionIcon::Database));
+        assert_eq!(icon(&disk, &b), Some(SessionIcon::Database));
+        let c = id_of(&ws, "imported-002", cx);
+        assert_eq!(icon(&disk, &c), None, "only the selection");
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.tree.undo.len()),
+            undo_before + 1
+        );
+        ws.update(cx, |ws, cx| ws.tree_undo(None, cx));
+        let disk = on_disk();
+        assert_eq!(icon(&disk, &a), None);
+        assert_eq!(icon(&disk, &b), None);
+
+        // Esc closes the list without a change.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.tree.sel.clear();
+            ws.set_cursor(Some(Key::Session(a.clone())));
+            assert!(ws.session_menu_key(&a, "i", window, cx));
+        });
+        cx.run_until_parked();
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.tree.icon_pick.is_none()));
+        assert!(tree_focused(&ws, cx));
+        assert_eq!(icon(&on_disk(), &a), None);
+
+        // A folder: its own (filled) set, shown on the folder's row.
+        let f = vec!["Imported 0".to_string()];
+        ws.update_in(cx, |ws, window, cx| {
+            assert!(ws.folder_menu_key(&f, "i", window, cx));
+        });
+        cx.run_until_parked();
+        cx.simulate_input("rack");
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(on_disk().folder_icon(&f), Some(FolderIcon::Rack));
+        let shown = ws.update(cx, |ws, _| {
+            ws.refresh_tree();
+            ws.tree.index.folder(&f).and_then(|n| n.icon)
+        });
+        assert_eq!(shown, Some(FolderIcon::Rack));
+
+        // A locked tree refuses with the reason, and opens nothing.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.tree.locked = true;
+            ws.banner = None;
+            assert!(ws.session_menu_key(&a, "i", window, cx));
+            assert!(ws.tree.icon_pick.is_none());
+            assert!(ws.banner.is_some());
+        });
     }
 }

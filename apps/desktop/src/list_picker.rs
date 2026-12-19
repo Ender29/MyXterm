@@ -38,6 +38,10 @@ pub struct PickItem {
     pub swatch: Option<Swatch>,
     /// Shown in the preview line while this row is highlighted (fonts).
     pub font: Option<gpui::Font>,
+    /// A glyph before the label (session and folder icons, issue #343).
+    pub icon: Option<&'static str>,
+    /// More words the search finds this row by, never shown (English names, short forms).
+    pub words: Option<SharedString>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,15 +81,20 @@ impl Focusable for ListPicker {
     }
 }
 
-/// Indexes of the items whose label or detail holds every word of `query` (case ignored).
+/// Indexes of the items whose label, detail or search words hold every word of `query` (case ignored).
 pub fn filter(items: &[PickItem], query: &str) -> Vec<usize> {
     let q = query.trim().to_lowercase();
     items
         .iter()
         .enumerate()
         .filter(|(_, it)| {
-            let hay =
-                format!("{} {}", it.label, it.detail.as_deref().unwrap_or_default()).to_lowercase();
+            let hay = format!(
+                "{} {} {}",
+                it.label,
+                it.detail.as_deref().unwrap_or_default(),
+                it.words.as_deref().unwrap_or_default()
+            )
+            .to_lowercase();
             q.split_whitespace().all(|w| hay.contains(w))
         })
         .map(|(i, _)| i)
@@ -304,6 +313,9 @@ impl ListPicker {
                                 .when(chosen, |d| d.child(icon("check", 14.0, color::ACCENT))),
                         )
                         .children(swatch)
+                        .when_some(it.icon, |d, name| {
+                            d.child(icon(name, 16.0, color::TEXT_SECONDARY))
+                        })
                         .child(
                             div()
                                 .flex_1()
@@ -448,6 +460,8 @@ mod tests {
             detail: detail.map(|d| d.to_string().into()),
             swatch: None,
             font: None,
+            icon: None,
+            words: None,
         }
     }
 

@@ -85,6 +85,8 @@ pub struct Folder {
     pub prod: u32,
     /// Sub-folders inside, recursively.
     pub subfolders: u32,
+    /// The folder's own icon (issue #343), if it has one this build draws.
+    pub icon: Option<myxterm_sessions::icon::FolderIcon>,
 }
 
 impl Folder {
@@ -202,6 +204,16 @@ impl Index {
         ix
     }
 
+    /// Puts each folder's icon on its node (issue #343): `(path, look)` from the store. A look for a folder the index
+    /// doesn't have is ignored.
+    pub fn set_folder_icons(&mut self, looks: &[(Vec<String>, myxterm_sessions::look::Look)]) {
+        for (path, look) in looks {
+            if let Some(&i) = self.by_path.get(path) {
+                self.folders[i as usize].icon = look.folder_icon();
+            }
+        }
+    }
+
     /// The folder node for `path`, created (with its ancestors) when missing.
     fn ensure(&mut self, path: &[String]) -> u32 {
         if let Some(i) = self.by_path.get(path) {
@@ -217,6 +229,7 @@ impl Index {
             total: 0,
             prod: 0,
             subfolders: 0,
+            icon: None,
         });
         match parent {
             Some(p) => self.folders[p as usize].folders.push(i),
@@ -1012,6 +1025,8 @@ mod tests {
             total: _,
             prod: _,
             subfolders: _,
+            // The folder's own icon (issue #343), not a roll-up of what is inside.
+            icon: _,
         } = dc;
     }
 

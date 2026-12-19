@@ -279,6 +279,22 @@ pub(crate) const SETTINGS: [SettingDef; 47] = [
         }),
         needs: Needs::Now,
     },
+    // Issue #330 (review FABLE_TINT_ICONS_2026-12-19 A-M1, A-M4): a scope, one strength; decoration only.
+    SettingDef {
+        id: "terminal_env_tint",
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Tint the background by environment").into()),
+        help: Msg(|| {
+            tr!("A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "tint, background, colour, color, environment, prod, production, staging, lab, red, wash"
+            )
+        }),
+        needs: Needs::Now,
+    },
     SettingDef {
         id: "terminal_type",
         section: "Terminal", // l10n: not-ui section key; shown through section_title()
@@ -1045,6 +1061,7 @@ impl Workspace {
             "terminal_font_size" => self.term_look.size != d.terminal_font_size,
             "terminal_scheme" => self.term_look.scheme != d.terminal_scheme,
             "terminal_colors" => self.term_look.colors.is_some(),
+            "terminal_env_tint" => self.term_look.tint != d.terminal_env_tint,
             _ => false,
         }
     }
@@ -1105,6 +1122,7 @@ impl Workspace {
             "terminal_font_size" => return self.set_term_size(d.terminal_font_size, cx),
             "terminal_scheme" => return self.set_term_scheme(d.terminal_scheme, cx),
             "terminal_colors" => return self.set_term_colors(None, cx),
+            "terminal_env_tint" => return self.set_term_tint(d.terminal_env_tint, cx),
             "highlight_output" => {
                 self.highlight = d.highlight_output;
                 crate::terminal_view::set_highlight(self.highlight);
@@ -1912,6 +1930,7 @@ impl Workspace {
             "terminal_font_size" => self.term_size_control(locked.is_none(), cx),
             "terminal_scheme" => self.term_scheme_control(locked.is_none(), cx),
             "terminal_colors" => self.term_colors_control(locked.is_none(), cx),
+            "terminal_env_tint" => self.term_tint_control(locked.is_none(), cx),
             "terminal_type" => div()
                 .font_family(theme::MONO_FONT)
                 .text_color(c(color::TEXT_SECONDARY))
@@ -2440,6 +2459,7 @@ const SETTING_RESET_IDS: [&str; 47] = [
     "reset-term-size",
     "reset-term-scheme",
     "reset-term-colors",
+    "reset-term-tint",
     "reset-term-type",
     "reset-log",
     "reset-log-folder",
@@ -2660,7 +2680,7 @@ mod tests {
             .iter()
             .filter(|d| d.section == "Terminal")
             .map(|d| d.id)
-            .take(5)
+            .take(6)
             .collect();
         assert_eq!(
             rows,
@@ -2669,6 +2689,7 @@ mod tests {
                 "terminal_font_size",
                 "terminal_scheme",
                 "terminal_colors",
+                "terminal_env_tint",
                 "terminal_type"
             ]
         );
@@ -2690,6 +2711,8 @@ mod tests {
             ("color", "terminal_scheme"),
             ("palette", "terminal_scheme"),
             ("TERM", "terminal_type"),
+            ("tint", "terminal_env_tint"),
+            ("production", "terminal_env_tint"),
             ("emulation", "terminal_type"),
             ("vt100", "terminal_type"),
             ("xterm", "terminal_type"),
