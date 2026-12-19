@@ -5599,7 +5599,7 @@ report_date = "2026-12-19"
 affected_version = "0.1.5 development"
 verification = "unverified"
 severity = "low"
-status = "open"
+status = "fixed"
 # edit_copy::tests::clean_copies_go_dirty_ones_stay_and_a_crash_keeps_the_dirty_one failed once in the full suite at
 # the classify(&swp_dir) == Dirty assertion, right after the table's items were dropped; it passed 3/3 alone and 3/3
 # more full-suite runs. Hypothesis (not proven): another test's child process briefly shares the copy's lock file
