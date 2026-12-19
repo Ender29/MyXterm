@@ -472,6 +472,11 @@ tgt_few = "Не вдалося запустити сеанс: досягнуто
 tgt_many = "Не вдалося запустити сеанс: досягнуто системного ліміту відкритих файлів (відкритих терміналів: {n}). Закрийте кілька вкладок і повторіть спробу."
 draft = "machine"
 
+[msg.067cf560ace2f4f4]
+src = "SSH agent (off)"
+tgt = "SSH-агент (вимкнено)"
+draft = "machine"
+
 [msg.06a91ddeb9457ffa]
 src = "{key} copies only outside PROD sessions:"
 tgt = "{key} копіює лише поза PROD:"
@@ -760,6 +765,11 @@ src = "Apply to the other {rest} in this batch (A)"
 tgt = "Застосувати до решти ({rest}) у цьому пакеті (A)"
 draft = "machine"
 
+[msg.0b4cdfac69d454bb]
+src = "This session no longer exists."
+tgt = "Цього сеансу більше немає."
+draft = "machine"
+
 [msg.0b8c4f4c47911868]
 src = "Download to your Downloads folder again"
 tgt = "Знову завантажувати до теки «Завантаження»"
@@ -768,6 +778,11 @@ draft = "machine"
 [msg.0b934e5a8dd14f08]
 src = "Couldn't save the session: {e}"
 tgt = "Не вдалося зберегти сеанс: {e}"
+draft = "machine"
+
+[msg.0bacbed3c22ef06e]
+src = "This session's proxy settings do not resolve to one route."
+tgt = "Налаштування проксі цього сеансу не зводяться до одного маршруту."
 draft = "machine"
 
 [msg.0bd588579cfae5b2]
@@ -1203,6 +1218,11 @@ src = "Open {n}"
 tgt = "Відкрити {n}"
 draft = "machine"
 
+[msg.140691d88ad9a55a]
+src = "No saved session uses the built-in SSH engine."
+tgt = "Жоден збережений сеанс не використовує вбудований SSH."
+draft = "machine"
+
 [msg.140f7bed4888276b]
 src = "Private key"
 tgt = "Приватний ключ"
@@ -1338,6 +1358,11 @@ src = "Connect"
 tgt = "Підключитися"
 draft = "machine"
 
+[msg.15c973b0f7bb96c3]
+src = "This client has requests waiting or running. Remove it and end them?"
+tgt = "Цей клієнт має запити, що очікують або виконуються. Видалити його й завершити їх?"
+draft = "machine"
+
 [msg.15e68f9a960dd563]
 src = "Proxy"
 tgt = "Проксі"
@@ -1353,6 +1378,11 @@ draft = "machine"
 ctx = "credential form"
 src = "Type"
 tgt = "Тип"
+draft = "machine"
+
+[msg.1601f04ca9281d45]
+src = "keyboard-interactive"
+tgt = "keyboard-interactive"
 draft = "machine"
 
 [msg.160e7d7fc17492d0]
@@ -1374,9 +1404,19 @@ src = "Without NLA the password is protected only by that certificate: whoever h
 tgt = "Без NLA пароль захищений лише цим сертифікатом: будь-хто, у кого він є, отримає пароль. MyXterm запитує один раз для цього хоста й порту."
 draft = "machine"
 
+[msg.163018a5bf4567cf]
+src = "Serving: every command still needs your approval on its card."
+tgt = "Працює: кожна команда й надалі потребує вашого схвалення на картці."
+draft = "machine"
+
 [msg.163c5bcaa6797393]
 src = "Cancel (Ctrl+C)"
 tgt = "Скасувати (Ctrl+C)"
+draft = "machine"
+
+[msg.1649951db4da056b]
+src = "key files"
+tgt = "файли ключів"
 draft = "machine"
 
 [msg.16524a1b9dedbdc0]
@@ -1788,6 +1828,11 @@ src = "Remove…"
 tgt = "Вилучити…"
 draft = "machine"
 
+[msg.1ca8946e678f009d]
+src = "No grant id could be made. Try again."
+tgt = "Не вдалося створити id дозволу. Спробуйте ще раз."
+draft = "machine"
+
 [msg.1cb0c1b2a6b39d6a]
 src_one = "{n} unreadable line skipped"
 src_other = "{n} unreadable lines skipped"
@@ -1998,6 +2043,12 @@ src = "{n} min"
 tgt = "{n} хв"
 draft = "machine"
 
+[msg.1f7ca2ef2d34d668]
+ctx = "agents page"
+src = "Remove and end them"
+tgt = "Видалити й завершити"
+draft = "machine"
+
 [msg.1f8b575bcc72034d]
 src = "Recent hosts"
 tgt = "Нещодавні хости"
@@ -2195,6 +2246,11 @@ draft = "machine"
 ctx = "zmodem"
 src = "Send (confirm)"
 tgt = "Надіслати (підтвердити)"
+draft = "machine"
+
+[msg.22b383f77c563d11]
+src = "Every program has its client."
+tgt = "Кожна програма вже має клієнт."
 draft = "machine"
 
 [msg.22cbc4b8e4c3eea9]
@@ -2982,6 +3038,11 @@ src = "Logging"
 tgt = "Журналювання"
 draft = "machine"
 
+[msg.2f13677fc8b2b458]
+src = "The agents files could not be saved, so nothing was changed: {e}"
+tgt = "Не вдалося зберегти файли агентів, тому нічого не змінено: {e}"
+draft = "machine"
+
 [msg.2f159c246415d125]
 src = "invalid user name `{user}`"
 tgt = "недійсне ім’я користувача `{user}`"
@@ -3084,6 +3145,11 @@ src = "Couldn't save the template: {e}"
 tgt = "Не вдалося зберегти шаблон: {e}"
 draft = "machine"
 
+[msg.31610b4250d7db00]
+src = "No new client id could be made. Try again."
+tgt = "Не вдалося створити новий id клієнта. Спробуйте ще раз."
+draft = "machine"
+
 [msg.31665331155aa595]
 src = "Saving…"
 tgt = "Збереження…"
@@ -3125,6 +3191,11 @@ draft = "machine"
 [msg.31f547707c6d01c4]
 src = "Proxy sign-in (user and password) needs the built-in SSH engine: turn it on in Advanced SSH."
 tgt = "Вхід через проксі (користувач і пароль) потребує вбудованого рушія SSH: увімкніть його в розділі «Розширений SSH»."
+draft = "machine"
+
+[msg.320ac71e58fe327f]
+src = "jump {i} of {n}"
+tgt = "перехід {i} з {n}"
 draft = "machine"
 
 [msg.320b9242e16b13f7]
@@ -3561,6 +3632,11 @@ src = "No home directory: saved sessions are unavailable."
 tgt = "Немає домашньої папки: збережені сеанси недоступні."
 draft = "machine"
 
+[msg.3915d7b6cdf71e91]
+src = "identity files: {files}"
+tgt = "файли ключів: {files}"
+draft = "machine"
+
 [msg.39341d02834e0e3a]
 src = "changed while being opened"
 tgt = "змінився під час відкриття"
@@ -3666,6 +3742,11 @@ src = "Typing was paused for a moment when this card appeared: nothing typed was
 tgt = "Уведення було на мить призупинено, коли з’явилася ця картка: нічого з набраного не надіслано."
 draft = "machine"
 
+[msg.3aed44d829e616de]
+src = "SSH agent from the environment"
+tgt = "SSH-агент із середовища"
+draft = "machine"
+
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
 tgt = "Не відкочувати"
@@ -3716,6 +3797,11 @@ draft = "machine"
 [msg.3ba5d7839fe0e1e4]
 src = "Go to terminal folder"
 tgt = "Перейти до папки терміналу"
+draft = "machine"
+
+[msg.3ba78ec4aa7685b3]
+src = "The saved password of {hop} may be sent to port {port}"
+tgt = "Збережений пароль {hop} можна надсилати на порт {port}"
 draft = "machine"
 
 [msg.3be9315fa1d20e73]
@@ -3932,11 +4018,6 @@ src = "Client"
 tgt = "Клієнт"
 draft = "machine"
 
-[msg.3ea23603cc7a698a]
-src = "The agents files could not be saved: {e}"
-tgt = "Не вдалося зберегти файли агентів: {e}"
-draft = "machine"
-
 [msg.3eb42b808a66f1ce]
 src = "unavailable (no home folder)"
 tgt = "недоступно (немає домашньої папки)"
@@ -4067,6 +4148,11 @@ draft = "machine"
 [msg.407ab81a8d98c53c]
 src = "MyXterm has no data folder."
 tgt = "У MyXterm немає теки даних."
+draft = "machine"
+
+[msg.409000987a91e9ed]
+src = "The session changed while this was open. Check it again."
+tgt = "Сеанс змінився, поки це було відкрито. Перевірте його ще раз."
 draft = "machine"
 
 [msg.409d89d1befd77f9]
@@ -4285,6 +4371,11 @@ draft = "machine"
 [msg.43d22b983d220a19]
 src = "Font size"
 tgt = "Розмір шрифту"
+draft = "machine"
+
+[msg.44147df412f1a8f4]
+src = "saved credential {id}"
+tgt = "збережені облікові дані {id}"
 draft = "machine"
 
 [msg.4449701d4173a0cf]
@@ -4552,6 +4643,11 @@ src_other = "{n} more waiting"
 tgt_one = "ще {n} чекає"
 tgt_few = "ще {n} чекають"
 tgt_many = "ще {n} чекають"
+draft = "machine"
+
+[msg.47c41be377db7282]
+src = "No clients yet. Add one for the program your agent runs in."
+tgt = "Клієнтів ще немає. Додайте клієнт для програми, у якій працює ваш агент."
 draft = "machine"
 
 [msg.47d9fd3971948710]
@@ -4933,6 +5029,11 @@ draft = "machine"
 ctx = "field named in an error"
 src = "port"
 tgt = "порт"
+draft = "machine"
+
+[msg.4de5f098c33c6b44]
+src = "Filter sessions"
+tgt = "Фільтр сеансів"
 draft = "machine"
 
 [msg.4df071145b72d1ad]
@@ -5339,6 +5440,11 @@ draft = "machine"
 [msg.555b0b57a7fe3fd1]
 src = "Connect to {target}"
 tgt = "Підключитися до {target}"
+draft = "machine"
+
+[msg.5566278041b002bb]
+src = "Waiting for your permission for this run."
+tgt = "Очікує вашого дозволу на цей запуск."
 draft = "machine"
 
 [msg.5573f553f4d7aefe]
@@ -6178,11 +6284,6 @@ src = "Send to the proxy"
 tgt = "Надіслати проксі"
 draft = "machine"
 
-[msg.63129f4029644965]
-src = "The saved password may be sent to port {port}"
-tgt = "Збережений пароль можна надсилати на порт {port}"
-draft = "machine"
-
 [msg.6339edfc9b8a236f]
 src = "The key will be added for {a} (read from that tab's connection)."
 tgt = "Ключ буде додано для {a} (визначено за підключенням цієї вкладки)."
@@ -6206,6 +6307,11 @@ draft = "machine"
 [msg.637e0a1d4f98fbd3]
 src = "{client} closed right away (exit code {code}): {tail}"
 tgt = "{client} одразу закрився (код виходу {code}): {tail}"
+draft = "machine"
+
+[msg.638d88faf8eeff94]
+src = "paused: a saved secret appeared in a command or its output"
+tgt = "призупинено: збережений секрет з’явився в команді або її виводі"
 draft = "machine"
 
 [msg.639d023c7712a8de]
@@ -6414,12 +6520,6 @@ src = "Open an SSH tab to the host first (built-in SSH engine): the key is sent 
 tgt = "Спершу відкрийте вкладку SSH до хоста (вбудований рушій SSH): ключ надсилається через підключення цієї вкладки, без другого входу. Вкладки, що використовують системний ssh, поки не підтримуються."
 draft = "machine"
 
-[msg.66715058c5c30b74]
-ctx = "agents page"
-src = "paused"
-tgt = "призупинено"
-draft = "machine"
-
 [msg.6672775b690413b1]
 src = "It was found in the text; the program didn't mark it as a link. It opens in your browser:"
 tgt = "Це знайдено в тексті; програма не позначила його як посилання. Воно відкривається у вашому браузері: "
@@ -6433,6 +6533,12 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "Кожна ціль — PROD або без середовища: виберіть PROD canary кнопкою «Зробити PROD canary»."
+draft = "machine"
+
+[msg.66cbc812d19739d0]
+ctx = "agents grant"
+src = "password"
+tgt = "пароль"
 draft = "machine"
 
 [msg.66d0cd80e8685859]
@@ -7127,11 +7233,6 @@ src = "{address} presented a different certificate from the one you trusted. Som
 tgt = "{address} надав інший сертифікат, ніж той, якому ви довіряли. Можливо, хтось перехоплює підключення. Нічого не надіслано."
 draft = "machine"
 
-[msg.737e8658ea2f69b3]
-src = "Merge this into opencode.json (add to the existing file; do not replace it):"
-tgt = "Об’єднайте це з opencode.json (допишіть в наявний файл, не замінюйте його):"
-draft = "machine"
-
 [msg.739b3dcc4a128b41]
 src = "It will receive the master password of the database you test with."
 tgt = "Він отримає головний пароль бази даних, яку ви перевіряєте."
@@ -7538,6 +7639,11 @@ src = "Link address copied"
 tgt = "Адресу посилання скопійовано"
 draft = "machine"
 
+[msg.79ae484b3ef0c076]
+src = "Run this once in a terminal (it adds MyXterm for all your projects):"
+tgt = "Виконайте це один раз у терміналі (MyXterm буде додано для всіх ваших проєктів):"
+draft = "machine"
+
 [msg.79c9e142e9dbe0c8]
 src = "Counts as PROD"
 tgt = "Вважається PROD"
@@ -7941,6 +8047,11 @@ src = "Never"
 tgt = "Ніколи"
 draft = "machine"
 
+[msg.80f4c53888abfebf]
+src = "This is not an SSH session."
+tgt = "Це не SSH-сеанс."
+draft = "machine"
+
 [msg.811b23cc542afbab]
 src = "⌘-click to open"
 tgt = "⌘-клацання, щоб відкрити"
@@ -8322,6 +8433,11 @@ src = "More"
 tgt = "Ще"
 draft = "machine"
 
+[msg.887ee2013e428f5f]
+src = "Remove takes its grants with it; each grant needs a human connection again to be made again."
+tgt = "Видалення забирає і його дозволи; щоб створити дозвіл знову, знову потрібне підключення людини."
+draft = "machine"
+
 [msg.8892228793edb502]
 src = "Reconnect once with the larger limit"
 tgt = "Перепідключитися один раз із більшим лімітом"
@@ -8678,11 +8794,6 @@ src = "Settings…"
 tgt = "Налаштування…"
 draft = "machine"
 
-[msg.8fd4d272d900a357]
-src = "Run this once in a terminal:"
-tgt = "Виконайте це один раз у терміналі:"
-draft = "machine"
-
 [msg.8fea7183c42076e6]
 ctx = "agents review"
 src = "addresses shown"
@@ -9025,6 +9136,11 @@ src = "Press again to connect"
 tgt = "Натисніть ще раз, щоб підключитися"
 draft = "machine"
 
+[msg.954c6d069739b2f4]
+src = "suspended: a host key changed"
+tgt = "призупинено: змінився ключ хоста"
+draft = "machine"
+
 [msg.9552d8578de97640]
 src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card."
 tgt = "Сертифікат для {address} уже довірений. MyXterm не замінює його звідси: підключіться знову, а якщо сертифікат змінився, дійте за карткою про змінений сертифікат."
@@ -9053,6 +9169,11 @@ draft = "machine"
 [msg.95b5e910f9b2dbb3]
 src = "Ask me to confirm before each use (Touch ID / system prompt, coming with the sign-in broker)"
 tgt = "Запитувати підтвердження перед кожним використанням (Touch ID / системний запит, з’явиться з посередником входу)"
+draft = "machine"
+
+[msg.95c090c63212fc44]
+src = "paused: it withdrew requests you were reading"
+tgt = "призупинено: він відкликав запити, які ви читали"
 draft = "machine"
 
 [msg.95c7b7047240d247]
@@ -9378,6 +9499,11 @@ src = "Updated “{name}”."
 tgt = "Оновлено «{name}»."
 draft = "machine"
 
+[msg.9a840b825de02113]
+src = "No session matches."
+tgt = "Немає відповідних сеансів."
+draft = "machine"
+
 [msg.9a90fb0b89ece94d]
 src = "Ctrl+PgUp / Ctrl+PgDn switch tabs"
 tgt = "Ctrl+PgUp / Ctrl+PgDn перемикають вкладки"
@@ -9462,9 +9588,20 @@ src = "Settings"
 tgt = "Налаштування"
 draft = "machine"
 
+[msg.9c40975b8424a1d6]
+ctx = "agents page"
+src = "Review…"
+tgt = "Перевірити…"
+draft = "machine"
+
 [msg.9c662f2e60b1d3aa]
 src = "{shown}; and {more} more"
 tgt = "{shown}; та ще {more}"
+draft = "machine"
+
+[msg.9c811527c71d8d85]
+src = "Merge this into ~/.config/opencode/opencode.json (add to the existing file; do not replace it):"
+tgt = "Об’єднайте це з ~/.config/opencode/opencode.json (допишіть в наявний файл, не замінюйте його):"
 draft = "machine"
 
 [msg.9c9959b85defa2b2]
@@ -9645,6 +9782,12 @@ tgt_few = "{n} вкладки"
 tgt_many = "{n} вкладок"
 draft = "machine"
 
+[msg.9f4f7e38e71cd390]
+ctx = "agents grant"
+src = "target"
+tgt = "ціль"
+draft = "machine"
+
 [msg.9f51fcc496303bb3]
 src = "Apply"
 tgt = "Застосувати"
@@ -9654,6 +9797,11 @@ draft = "machine"
 ctx = "toolbar"
 src = "Hide hidden files"
 tgt = "Сховати приховані файли"
+draft = "machine"
+
+[msg.9f9fa1919f14b31b]
+src = "Only sessions on the built-in SSH engine can be used by agents."
+tgt = "Агенти можуть використовувати лише сеанси на вбудованому SSH."
 draft = "machine"
 
 [msg.9fb227429d873b8e]
@@ -9860,6 +10008,11 @@ src = "arrangement, drag, drop, freeze, folders, read only"
 tgt = "розташування, перетягування, скидання, заморозити, папки, лише читання"
 draft = "machine"
 
+[msg.a37c17a7bacb8c9f]
+src = "Stopped: agents get no answer until you allow them again."
+tgt = "Зупинено: агенти не отримують відповіді, доки ви знову їх не дозволите."
+draft = "machine"
+
 [msg.a38828ae8113b649]
 ctx = "tab menu"
 src = "Forwards ›"
@@ -9904,6 +10057,11 @@ draft = "machine"
 [msg.a4487cb96e9e9af0]
 src = "Duplicated."
 tgt = "Продубльовано."
+draft = "machine"
+
+[msg.a460062a08969b4a]
+src = "signs in with: {how}"
+tgt = "входить за допомогою: {how}"
 draft = "machine"
 
 [msg.a47f077a44b67138]
@@ -10156,6 +10314,11 @@ draft = "machine"
 [msg.a7c94b001744227b]
 src = "the proxy user name needs a password: choose a credential for the proxy, or clear the user name"
 tgt = "для імені користувача проксі потрібен пароль: виберіть облікові дані для проксі або очистьте ім’я користувача"
+draft = "machine"
+
+[msg.a818ccbf6a50a154]
+src = "No grants: agents can reach no profile."
+tgt = "Дозволів немає: агенти не можуть звернутися до жодного профілю."
 draft = "machine"
 
 [msg.a8213b124c1d7d8a]
@@ -10503,6 +10666,12 @@ src = "Refreshing…"
 tgt = "Оновлення…"
 draft = "machine"
 
+[msg.ae5d476ccd844403]
+ctx = "agents page"
+src = "Keep"
+tgt = "Залишити"
+draft = "machine"
+
 [msg.ae605ced589d5477]
 src = "The remote's clipboard changed: copy the files there again."
 tgt = "Буфер обміну віддаленого комп’ютера змінився: скопіюйте файли там ще раз."
@@ -10618,6 +10787,11 @@ draft = "machine"
 [msg.b021c577027299b5]
 src = "Can't delete: {why}."
 tgt = "Не вдається видалити: {why}."
+draft = "machine"
+
+[msg.b0446ac40649245c]
+src = "Class {class} (label {label})"
+tgt = "Клас {class} (мітка {label})"
 draft = "machine"
 
 [msg.b061c20c30615b4c]
@@ -10847,6 +11021,11 @@ draft = "machine"
 [msg.b4261ee2968f88fc]
 src = "Host keys must match the grant:"
 tgt = "Ключі хостів мають збігатися з дозволом:"
+draft = "machine"
+
+[msg.b431f234b032ee34]
+src = "and the default key files"
+tgt = "і типові файли ключів"
 draft = "machine"
 
 [msg.b4372c6da65088b6]
@@ -11125,6 +11304,11 @@ src = "This session's forwards weren't started: {e}. Fix them in Edit session > 
 tgt = "Переспрямування цього сеансу не запущено: {e}. Виправте їх у розділі «Редагування сеансу» > «Переспрямування»."
 draft = "machine"
 
+[msg.b81857491f675ee9]
+src = "paused: many rejections in a short time"
+tgt = "призупинено: багато відмов за короткий час"
+draft = "machine"
+
 [msg.b81edefd80bc3409]
 src = "Reverting restores the session store from the snapshot taken before the update: changes made since then are lost unless you export them first."
 tgt = "Відкат відновить сховище сеансів зі знімка, зробленого перед оновленням: зміни, зроблені відтоді, буде втрачено, якщо не експортувати їх заздалегідь."
@@ -11289,6 +11473,11 @@ src = "↑↓ choose · ↩ move · esc cancel"
 tgt = "↑↓ вибір · ↩ перемістити · Esc — скасувати"
 draft = "machine"
 
+[msg.bb2727a920a9df04]
+src = "Without this, agents can sign in to this host with keys only."
+tgt = "Без цього агенти можуть входити на цей хост лише за ключами."
+draft = "machine"
+
 [msg.bb67d371ff95edda]
 ctx = "agents page"
 src = "Remove"
@@ -11409,6 +11598,11 @@ draft = "machine"
 [msg.bce8c8beccf70dd7]
 src = "{label} · listening on {at}"
 tgt = "{label} · прослуховує {at}"
+draft = "machine"
+
+[msg.bd1576643a8c6f3f]
+src = "the session is gone"
+tgt = "сеансу більше немає"
 draft = "machine"
 
 [msg.bd164dea2b18f9f0]
@@ -12293,6 +12487,11 @@ src = "This {manager} program changed since you confirmed it. Run it?"
 tgt = "Ця програма {manager} змінилася відтоді, як ви її підтвердили. Запустити її?"
 draft = "machine"
 
+[msg.c9bcba22db4f209a]
+src = "the session is now {class}"
+tgt = "сеанс тепер {class}"
+draft = "machine"
+
 [msg.c9d8de74ab6f08a1]
 src = "click to control"
 tgt = "клацніть, щоб керувати"
@@ -12333,6 +12532,11 @@ draft = "machine"
 [msg.ca5e25af4e513dc1]
 src = "{path} is a file, not a folder"
 tgt = "{path} — це файл, а не папка"
+draft = "machine"
+
+[msg.ca76748defa56a63]
+src = "paused by you"
+tgt = "призупинено вами"
 draft = "machine"
 
 [msg.caa1b42608ad96f2]
@@ -12396,6 +12600,11 @@ draft = "machine"
 [msg.cbb8d55834fd1af1]
 src = "{name}: {detail}"
 tgt = "{name}: {detail}"
+draft = "machine"
+
+[msg.cbc2bb6b868c9189]
+src = "This change is in effect now but could not be saved: what was removed is still in the files and comes back at the next start. {e}"
+tgt = "Ця зміна вже діє, але її не збережено: видалене ще є у файлах і повернеться під час наступного запуску. {e}"
 draft = "machine"
 
 [msg.cbc80393cfc5aff2]
@@ -12683,6 +12892,12 @@ src = "Delete"
 tgt = "Видалити"
 draft = "machine"
 
+[msg.d11ea9d7b4da808f]
+ctx = "agents page"
+src = "Try again"
+tgt = "Повторити"
+draft = "machine"
+
 [msg.d12b58ce71229f28]
 ctx = "setting search words"
 src = "portable, usb, data folder, profile, appdata, location, config"
@@ -12708,6 +12923,11 @@ draft = "machine"
 [msg.d15611d0df04de86]
 src = "Sign in to {address}"
 tgt = "Вхід на {address}"
+draft = "machine"
+
+[msg.d156988c72e60e56]
+src = "This replaces the grant this client already has for this profile."
+tgt = "Це замінить дозвіл, який цей клієнт уже має для цього профілю."
 draft = "machine"
 
 [msg.d177dba7716159f8]
@@ -13570,6 +13790,11 @@ src = """On Windows, Files share the connection of built-in-engine tabs: tick "B
 tgt = "У Windows «Файли» використовують підключення вкладок із вбудованим рушієм: позначте «Вбудований рушій SSH» у розширених налаштуваннях SSH цього сеансу. Термінал працює як зазвичай."
 draft = "machine"
 
+[msg.deb67332a96fa100]
+src = "This grant breaks a rule and was not saved: {why}"
+tgt = "Цей дозвіл порушує правило і не збережений: {why}"
+draft = "machine"
+
 [msg.ded3501af748db4e]
 src = "Forget it everywhere? Click again"
 tgt = "Забути всюди? Клацніть ще раз"
@@ -13864,6 +14089,11 @@ draft = "machine"
 [msg.e2c52d068663e768]
 src = "option `{w}` isn't supported in quick connect (use a saved session)"
 tgt = "параметр `{w}` не підтримується в швидкому підключенні (використайте збережений сеанс)"
+draft = "machine"
+
+[msg.e309f5966a44c2da]
+src = "SSH agent at {path}"
+tgt = "SSH-агент: {path}"
 draft = "machine"
 
 [msg.e3322a8844a94ccb]
@@ -14514,6 +14744,11 @@ src = "{summary} · {parts} stay manual"
 tgt = "{summary} · лише вручну: {parts}"
 draft = "machine"
 
+[msg.eb3f07c3c865acc4]
+src = "The Flatpak build can't be started by an agent program yet: use another MyXterm package for agents."
+tgt = "Збірку Flatpak поки не можна запускати з програми агента: для агентів використовуйте інший пакет MyXterm."
+draft = "machine"
+
 [msg.eb586d3a2b381038]
 src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
@@ -14761,11 +14996,6 @@ draft = "machine"
 [msg.ef53286105f426ce]
 src = "Check for updates"
 tgt = "Перевірити оновлення"
-draft = "machine"
-
-[msg.efc953ece3d3a4f8]
-src = "may sign in with its saved password"
-tgt = "може входити зі збереженим паролем"
 draft = "machine"
 
 [msg.f00de1f1afedd498]
@@ -15192,6 +15422,11 @@ draft = "machine"
 [msg.f6df3fba21ce7537]
 src = "The labels couldn't be saved ({e}); nothing changed."
 tgt = "Не вдалося зберегти мітки ({e}); нічого не змінено."
+draft = "machine"
+
+[msg.f727c4bcf1e8704b]
+src = "Add a client first: there is no one to grant to."
+tgt = "Спершу додайте клієнт: дозволяти поки нікому."
 draft = "machine"
 
 [msg.f730b084bc3153ff]

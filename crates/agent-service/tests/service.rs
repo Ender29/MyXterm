@@ -1240,3 +1240,71 @@ async fn latency_of_approval_and_listing() {
         cpu_seconds() - c0
     );
 }
+
+/// Step-3d review M4: what the human does on the Agents page is in the audit log (design 12), and a grant made to
+/// replace another for the same client and profile leaves one grant, not two (M2).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn page_actions_are_audited_and_a_replacing_grant_leaves_one() {
+    let r = rig();
+    r.service.add_client("codex-0a1b2c3d");
+    let old = r.service.grants().list()[0].clone();
+    let mut new = old.clone();
+    new.id = "g-new".into();
+    new.client = "codex-0a1b2c3d".into();
+    r.service
+        .add_grant(new.clone(), &[])
+        .expect("a second client's grant");
+    let mut mine = old.clone();
+    mine.id = "g-mine".into();
+    r.service
+        .add_grant(mine, std::slice::from_ref(&old.id))
+        .expect("replaces the old one");
+    let ids: Vec<String> = r
+        .service
+        .grants()
+        .list()
+        .iter()
+        .map(|g| g.id.clone())
+        .collect();
+    assert_eq!(ids, ["g-new", "g-mine"], "one grant per client and profile");
+    r.service.pause_client("codex-0a1b2c3d");
+    r.service.resume_client("codex-0a1b2c3d");
+    r.service.resume_client("codex-0a1b2c3d"); // not paused: nothing to record
+    assert!(r.service.revoke_grant("g-mine"));
+    assert!(!r.service.revoke_grant("g-mine"), "gone already");
+    r.service.remove_client("codex-0a1b2c3d");
+    assert!(
+        r.service.grants().list().is_empty(),
+        "its grant went with it"
+    );
+    assert!(!r.service.is_paired("codex-0a1b2c3d"));
+    assert!(r.service.flush_audit(Duration::from_secs(5)));
+    let ev: Vec<String> = audit_events(&r)
+        .into_iter()
+        .filter(|e| e.starts_with("client_") || e.starts_with("grant_"))
+        .collect();
+    assert_eq!(
+        ev,
+        [
+            "client_paired",
+            "grant_created",
+            "grant_revoked",
+            "grant_created",
+            "client_paused",
+            "client_resumed",
+            "grant_revoked",
+            "client_removed",
+        ]
+    );
+    let text = audit_text(&r);
+    assert!(text.contains("\"grants_revoked\":[\"g-new\"]"), "{text}");
+    assert!(
+        text.contains(&old.profiles[0].target.host_key),
+        "the pinned key is recorded"
+    );
+    assert!(!text.contains("pw-lab-1"));
+    assert!(matches!(
+        verify(&r.audit_dir).unwrap().verdict,
+        Verdict::Consistent
+    ));
+}

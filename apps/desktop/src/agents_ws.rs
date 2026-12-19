@@ -90,8 +90,8 @@ pub(crate) struct AgentsUi {
     starting: bool,
     /// Open the review when the start finishes.
     start_review: bool,
-    /// Give the review sheet (or the Add grant sheet) the keyboard at its next draw (it opened on the human's action).
-    pub(super) review_focus: bool,
+    /// Give the review sheet the keyboard at its next draw (it opened on the human's action).
+    review_focus: bool,
     /// The AI agents page.
     pub(super) page: super::agents_page::PageUi,
     /// Where the toast stack was drawn in the last frame (it moves off the card, and counts as a cover if not).
@@ -333,6 +333,7 @@ impl Workspace {
             h.lock = None;
         }
         self.agents.review = None;
+        self.agents.page.draft = None;
         self.agents.not_serving = None;
         cx.notify();
     }
@@ -344,7 +345,8 @@ impl Workspace {
             h.service.stop_all();
         }
         // Step-3d review S14: the keyboard goes back where it was, not nowhere.
-        if self.agents.review.take().is_some() {
+        let draft = self.agents.page.draft.take().is_some();
+        if self.agents.review.take().is_some() || draft {
             self.refocus_active(window, cx);
         }
         cx.notify();
@@ -853,6 +855,8 @@ impl Workspace {
     // Called by the debug-build fake until step 3d attaches the service.
     #[cfg_attr(not(any(test, debug_assertions)), allow(dead_code))]
     fn agents_event(&mut self, e: &AgentEvent, cx: &mut Context<Self>) {
+        // The page reads the grants again at its next draw (suspensions, pauses).
+        self.agents.page.grants = None;
         let fx = self.agents.desk.apply(e);
         self.agents_effects(fx, cx);
         cx.notify();
@@ -1108,6 +1112,13 @@ fn agents_prepare() -> Result<Prepared, NotServing> {
         },
         events: rx,
     })
+}
+
+impl Host {
+    /// This window holds the owner lock: it alone may change the agents files.
+    pub(super) fn serving(&self) -> bool {
+        self.lock.is_some()
+    }
 }
 
 /// Serving again after the switch was off: the lock again, and the files again, since another window may have
@@ -2057,7 +2068,12 @@ mod ui_tests {
             ..myxterm_sessions::Entry::default()
         };
         e.ssh.engine = myxterm_sessions::Engine::Builtin;
-        store.add(e).unwrap();
+        store.add(e.clone()).unwrap();
+        let mut prod = e.clone();
+        prod.name = "prod-db".into();
+        prod.host = "db.prod.example".into();
+        prod.environment = Some("prod".into());
+        store.add(prod).unwrap();
         let (ws, cx) = open(cx, 0);
         cx.simulate_resize(gpui::size(px(1024.0), px(1400.0)));
         cx.update(|window, _| window.activate_window());
@@ -2082,78 +2098,164 @@ mod ui_tests {
             cx.debug_bounds("agents-page-stop").is_some(),
             "Stop all agents comes first"
         );
-        // Add a client for OpenCode.
-        let add = cx
-            .debug_bounds("agents-add-opencode")
-            .expect("add OpenCode");
-        cx.simulate_click(add.center(), Modifiers::none());
-        cx.run_until_parked();
+        let click = |cx: &mut VisualTestContext, s: String| {
+            let b = cx
+                .debug_bounds(Box::leak(s.clone().into_boxed_str()))
+                .unwrap_or_else(|| panic!("{s} is on screen"));
+            cx.simulate_click(b.center(), Modifiers::none());
+            cx.run_until_parked();
+        };
+        let service = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| ws.agents.host.as_ref().unwrap().service.clone())
+        };
+        // Review S2: a file that can't be written changes nothing, and the page says so.
+        use std::os::unix::fs::PermissionsExt;
+        let ro = |on: bool| {
+            std::fs::set_permissions(
+                &data,
+                std::fs::Permissions::from_mode(if on { 0o500 } else { 0o700 }),
+            )
+            .unwrap()
+        };
+        ro(true);
+        click(cx, "agents-add-opencode".into());
+        ro(false);
+        assert!(ws.read_with(cx, |ws, _| {
+            ws.agents.host.as_ref().unwrap().clients.is_empty()
+        }));
+        assert!(
+            cx.debug_bounds("agents-page-error").is_some(),
+            "the failure is said"
+        );
+        // Add a client for OpenCode: saved first, then paired, and one per program (review S10).
+        click(cx, "agents-add-opencode".into());
+        assert!(
+            cx.debug_bounds("agents-page-error").is_none(),
+            "a good write clears it"
+        );
         let clients = ws.read_with(cx, |ws, _| ws.agents.host.as_ref().unwrap().clients.clone());
         assert_eq!(clients.len(), 1);
         let id = clients[0].id.clone();
-        assert!(id.starts_with("opencode-"), "{id}");
-        assert!(ws.read_with(cx, |ws, _| {
-            ws.agents.host.as_ref().unwrap().service.is_paired(&id)
-        }));
+        assert!(
+            id.starts_with("opencode-") && id.len() == "opencode-".len() + 8,
+            "{id}"
+        );
+        assert!(service(&ws, cx).is_paired(&id));
         let saved =
             crate::agents_profiles::load_clients(&data.join(crate::agents_profiles::CLIENTS_FILE))
                 .unwrap();
         assert_eq!(saved, clients, "saved at once");
         assert!(
+            cx.debug_bounds("agents-add-opencode").is_none(),
+            "one client per program"
+        );
+        assert!(
             cx.debug_bounds("agents-snippet").is_some(),
             "its configuration is shown"
         );
         // Add grant…: the profile has no host key verified in this run, so nothing can be saved.
-        let open_draft = cx.debug_bounds("agents-add-grant").expect("Add grant");
-        cx.simulate_click(open_draft.center(), Modifiers::none());
-        cx.run_until_parked();
+        click(cx, "agents-add-grant".into());
         assert!(
-            ws.read_with(cx, |ws, _| ws.agents.page.draft.is_some()),
-            "Add grant opens the sheet ({open_draft:?})"
+            cx.debug_bounds("agents-draft").is_some(),
+            "Add grant opens the sheet"
         );
-        assert!(cx.debug_bounds("agents-draft").is_some());
-        let pid = ws.read_with(cx, |ws, _| {
-            ws.store.as_ref().unwrap().entries()[0].id.clone()
+        let (pid, prod_id) = ws.read_with(cx, |ws, _| {
+            let e = ws.store.as_ref().unwrap().entries();
+            let id = |n: &str| e.iter().find(|x| x.name == n).unwrap().id.clone();
+            (id("lab-web"), id("prod-db"))
         });
-        let pick = cx
-            .debug_bounds(Box::leak(
-                format!("agents-draft-profile-{pid}").into_boxed_str(),
-            ))
-            .expect("the profile is offered");
-        cx.simulate_click(pick.center(), Modifiers::none());
-        cx.run_until_parked();
+        click(cx, format!("agents-draft-profile-{prod_id}"));
+        assert!(
+            ws.read_with(cx, |ws, _| ws
+                .agents
+                .page
+                .draft
+                .as_ref()
+                .unwrap()
+                .pin_error()
+                .is_none()
+                && ws.agents.page.draft.as_ref().unwrap().profile().is_none()),
+            "a PROD row can't be picked"
+        );
+        click(cx, format!("agents-draft-profile-{pid}"));
         assert!(ws.read_with(cx, |ws, _| matches!(
             ws.agents.page.draft.as_ref().and_then(|d| d.pin_error()),
             Some(e) if e.contains("web.lab.example")
         )));
-        let save = cx.debug_bounds("agents-draft-save").expect("Save");
-        cx.simulate_click(save.center(), Modifiers::none());
-        cx.run_until_parked();
-        assert!(ws.read_with(cx, |ws, _| {
-            ws.agents
-                .host
-                .as_ref()
-                .unwrap()
-                .service
-                .grants()
-                .list()
-                .is_empty()
-        }));
+        click(cx, "agents-draft-save".into());
+        assert!(service(&ws, cx).grants().list().is_empty());
         press(cx, "escape");
         assert!(cx.debug_bounds("agents-draft").is_none());
-        // Remove the client: unpaired and gone from the file.
-        let remove = cx
-            .debug_bounds(Box::leak(format!("agents-remove-{id}").into_boxed_str()))
-            .expect("Remove");
-        cx.simulate_click(remove.center(), Modifiers::none());
-        cx.run_until_parked();
-        assert!(!ws.read_with(cx, |ws, _| {
-            ws.agents.host.as_ref().unwrap().service.is_paired(&id)
-        }));
+        // A human connection verified the key: now the grant can be made, and it pins what the sheet showed.
+        const KEY: &str =
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+        myxterm_sshterm::seen_keys::seed_for_tests(
+            "web.lab.example",
+            22,
+            myxterm_ssh::HostKey::from_openssh(KEY).unwrap(),
+        );
+        click(cx, "agents-add-grant".into());
+        click(cx, format!("agents-draft-profile-{pid}"));
+        assert!(
+            cx.debug_bounds("agents-draft-pin").is_some(),
+            "everything pinned is shown"
+        );
+        click(cx, "agents-draft-addresses".into());
+        // Review S6: a bare Enter saves nothing; Enter on Save does.
+        press(cx, "enter");
+        assert!(
+            service(&ws, cx).grants().list().is_empty(),
+            "Enter alone does not save"
+        );
+        let stops = ws.read_with(cx, |ws, _| {
+            ws.agents.page.draft.as_ref().unwrap().stop_count()
+        });
+        for _ in 0..stops - 1 {
+            press(cx, "tab");
+        }
+        press(cx, "enter");
+        let grants = service(&ws, cx).grants();
+        assert_eq!(grants.list().len(), 1, "saved");
+        let g = &grants.list()[0];
+        assert_eq!(g.client, id);
+        assert!(g.show_addresses, "as clicked");
+        assert_eq!(g.profiles[0].target.host_key, KEY);
+        assert_eq!(
+            myxterm_agent_policy::grants::Grants::load(
+                &data.join(myxterm_agent_policy::grants::FILE_NAME)
+            )
+            .unwrap(),
+            grants,
+            "the file holds what the service holds"
+        );
+        assert!(
+            cx.debug_bounds("agents-draft").is_none(),
+            "the sheet closed"
+        );
+        // Review M2: a second grant for the same client and profile replaces the first.
+        click(cx, "agents-add-grant".into());
+        click(cx, format!("agents-draft-profile-{pid}"));
+        click(cx, "agents-draft-save".into());
+        let again = service(&ws, cx).grants();
+        assert_eq!(again.list().len(), 1, "one grant per client and profile");
+        assert_ne!(again.list()[0].id, g.id);
+        assert!(!again.list()[0].show_addresses, "the new one, as shown");
+        // Remove the client: unpaired, its grant gone, both files follow.
+        click(cx, format!("agents-remove-{id}"));
+        assert!(!service(&ws, cx).is_paired(&id));
+        assert!(service(&ws, cx).grants().list().is_empty());
         assert!(
             crate::agents_profiles::load_clients(&data.join(crate::agents_profiles::CLIENTS_FILE))
                 .unwrap()
                 .is_empty()
+        );
+        assert!(
+            myxterm_agent_policy::grants::Grants::load(
+                &data.join(myxterm_agent_policy::grants::FILE_NAME)
+            )
+            .unwrap()
+            .list()
+            .is_empty()
         );
     }
 

@@ -472,6 +472,11 @@ tgt_many = "Impossible de démarrer la session : la limite système de fichiers
 tgt_other = "Impossible de démarrer la session : la limite système de fichiers ouverts a été atteinte avec {n} terminaux ouverts. Fermez quelques onglets et réessayez."
 draft = "machine"
 
+[msg.067cf560ace2f4f4]
+src = "SSH agent (off)"
+tgt = "agent SSH (désactivé)"
+draft = "machine"
+
 [msg.06a91ddeb9457ffa]
 src = "{key} copies only outside PROD sessions:"
 tgt = "{key} ne copie qu’en dehors des sessions PROD :"
@@ -760,6 +765,11 @@ src = "Apply to the other {rest} in this batch (A)"
 tgt = "Appliquer aux {rest} autres de ce lot (A)"
 draft = "machine"
 
+[msg.0b4cdfac69d454bb]
+src = "This session no longer exists."
+tgt = "Cette session n’existe plus."
+draft = "machine"
+
 [msg.0b8c4f4c47911868]
 src = "Download to your Downloads folder again"
 tgt = "Télécharger de nouveau dans votre dossier Téléchargements"
@@ -768,6 +778,11 @@ draft = "machine"
 [msg.0b934e5a8dd14f08]
 src = "Couldn't save the session: {e}"
 tgt = "Impossible d’enregistrer la session : {e}"
+draft = "machine"
+
+[msg.0bacbed3c22ef06e]
+src = "This session's proxy settings do not resolve to one route."
+tgt = "Les réglages de proxy de cette session ne mènent pas à une seule route."
 draft = "machine"
 
 [msg.0bd588579cfae5b2]
@@ -1203,6 +1218,11 @@ src = "Open {n}"
 tgt = "Ouvrir {n}"
 draft = "machine"
 
+[msg.140691d88ad9a55a]
+src = "No saved session uses the built-in SSH engine."
+tgt = "Aucune session enregistrée n’utilise le moteur SSH intégré."
+draft = "machine"
+
 [msg.140f7bed4888276b]
 src = "Private key"
 tgt = "Clé privée"
@@ -1338,6 +1358,11 @@ src = "Connect"
 tgt = "Connecter"
 draft = "machine"
 
+[msg.15c973b0f7bb96c3]
+src = "This client has requests waiting or running. Remove it and end them?"
+tgt = "Ce client a des requêtes en attente ou en cours. Le retirer et les terminer ?"
+draft = "machine"
+
 [msg.15e68f9a960dd563]
 src = "Proxy"
 tgt = "Proxy"
@@ -1353,6 +1378,11 @@ draft = "machine"
 ctx = "credential form"
 src = "Type"
 tgt = "Type"
+draft = "machine"
+
+[msg.1601f04ca9281d45]
+src = "keyboard-interactive"
+tgt = "keyboard-interactive"
 draft = "machine"
 
 [msg.160e7d7fc17492d0]
@@ -1374,9 +1404,19 @@ src = "Without NLA the password is protected only by that certificate: whoever h
 tgt = "Sans NLA, le mot de passe n’est protégé que par ce certificat : quiconque le détient reçoit le mot de passe. MyXterm ne le demande qu’une fois par hôte et port."
 draft = "machine"
 
+[msg.163018a5bf4567cf]
+src = "Serving: every command still needs your approval on its card."
+tgt = "Actif : chaque commande doit toujours être approuvée sur sa carte."
+draft = "machine"
+
 [msg.163c5bcaa6797393]
 src = "Cancel (Ctrl+C)"
 tgt = "Annuler (Ctrl+C)"
+draft = "machine"
+
+[msg.1649951db4da056b]
+src = "key files"
+tgt = "fichiers de clé"
 draft = "machine"
 
 [msg.16524a1b9dedbdc0]
@@ -1788,6 +1828,11 @@ src = "Remove…"
 tgt = "Supprimer…"
 draft = "machine"
 
+[msg.1ca8946e678f009d]
+src = "No grant id could be made. Try again."
+tgt = "Aucun identifiant d’autorisation n’a pu être créé. Réessayez."
+draft = "machine"
+
 [msg.1cb0c1b2a6b39d6a]
 src_one = "{n} unreadable line skipped"
 src_other = "{n} unreadable lines skipped"
@@ -1998,6 +2043,12 @@ src = "{n} min"
 tgt = "{n} min"
 draft = "machine"
 
+[msg.1f7ca2ef2d34d668]
+ctx = "agents page"
+src = "Remove and end them"
+tgt = "Retirer et les terminer"
+draft = "machine"
+
 [msg.1f8b575bcc72034d]
 src = "Recent hosts"
 tgt = "Hôtes récents"
@@ -2195,6 +2246,11 @@ draft = "machine"
 ctx = "zmodem"
 src = "Send (confirm)"
 tgt = "Envoyer (confirmer)"
+draft = "machine"
+
+[msg.22b383f77c563d11]
+src = "Every program has its client."
+tgt = "Chaque programme a son client."
 draft = "machine"
 
 [msg.22cbc4b8e4c3eea9]
@@ -2982,6 +3038,11 @@ src = "Logging"
 tgt = "Journalisation"
 draft = "machine"
 
+[msg.2f13677fc8b2b458]
+src = "The agents files could not be saved, so nothing was changed: {e}"
+tgt = "Les fichiers des agents n’ont pas pu être enregistrés ; rien n’a été modifié : {e}"
+draft = "machine"
+
 [msg.2f159c246415d125]
 src = "invalid user name `{user}`"
 tgt = "nom d’utilisateur non valide `{user}`"
@@ -3084,6 +3145,11 @@ src = "Couldn't save the template: {e}"
 tgt = "Impossible d’enregistrer le modèle : {e}"
 draft = "machine"
 
+[msg.31610b4250d7db00]
+src = "No new client id could be made. Try again."
+tgt = "Aucun nouvel identifiant de client n’a pu être créé. Réessayez."
+draft = "machine"
+
 [msg.31665331155aa595]
 src = "Saving…"
 tgt = "Enregistrement…"
@@ -3125,6 +3191,11 @@ draft = "machine"
 [msg.31f547707c6d01c4]
 src = "Proxy sign-in (user and password) needs the built-in SSH engine: turn it on in Advanced SSH."
 tgt = "La connexion au proxy (utilisateur et mot de passe) nécessite le moteur SSH intégré : activez-le dans SSH avancé."
+draft = "machine"
+
+[msg.320ac71e58fe327f]
+src = "jump {i} of {n}"
+tgt = "rebond {i} sur {n}"
 draft = "machine"
 
 [msg.320b9242e16b13f7]
@@ -3561,6 +3632,11 @@ src = "No home directory: saved sessions are unavailable."
 tgt = "Pas de dossier personnel : les sessions enregistrées sont indisponibles."
 draft = "machine"
 
+[msg.3915d7b6cdf71e91]
+src = "identity files: {files}"
+tgt = "fichiers d’identité : {files}"
+draft = "machine"
+
 [msg.39341d02834e0e3a]
 src = "changed while being opened"
 tgt = "modifié pendant l’ouverture"
@@ -3666,6 +3742,11 @@ src = "Typing was paused for a moment when this card appeared: nothing typed was
 tgt = "La saisie a été suspendue un instant à l’apparition de cette carte : rien de ce qui a été tapé n’a été envoyé."
 draft = "machine"
 
+[msg.3aed44d829e616de]
+src = "SSH agent from the environment"
+tgt = "agent SSH de l’environnement"
+draft = "machine"
+
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
 tgt = "Ne pas revenir en arrière"
@@ -3716,6 +3797,11 @@ draft = "machine"
 [msg.3ba5d7839fe0e1e4]
 src = "Go to terminal folder"
 tgt = "Aller au dossier du terminal"
+draft = "machine"
+
+[msg.3ba78ec4aa7685b3]
+src = "The saved password of {hop} may be sent to port {port}"
+tgt = "Le mot de passe enregistré de {hop} peut être envoyé au port {port}"
 draft = "machine"
 
 [msg.3be9315fa1d20e73]
@@ -3932,11 +4018,6 @@ src = "Client"
 tgt = "Client"
 draft = "machine"
 
-[msg.3ea23603cc7a698a]
-src = "The agents files could not be saved: {e}"
-tgt = "Les fichiers des agents n’ont pas pu être enregistrés : {e}"
-draft = "machine"
-
 [msg.3eb42b808a66f1ce]
 src = "unavailable (no home folder)"
 tgt = "indisponible (pas de dossier personnel)"
@@ -4067,6 +4148,11 @@ draft = "machine"
 [msg.407ab81a8d98c53c]
 src = "MyXterm has no data folder."
 tgt = "MyXterm n’a pas de dossier de données."
+draft = "machine"
+
+[msg.409000987a91e9ed]
+src = "The session changed while this was open. Check it again."
+tgt = "La session a changé pendant que ceci était ouvert. Vérifiez-la de nouveau."
 draft = "machine"
 
 [msg.409d89d1befd77f9]
@@ -4285,6 +4371,11 @@ draft = "machine"
 [msg.43d22b983d220a19]
 src = "Font size"
 tgt = "Taille de police"
+draft = "machine"
+
+[msg.44147df412f1a8f4]
+src = "saved credential {id}"
+tgt = "identifiant enregistré {id}"
 draft = "machine"
 
 [msg.4449701d4173a0cf]
@@ -4552,6 +4643,11 @@ src_other = "{n} more waiting"
 tgt_one = "{n} autre en attente"
 tgt_many = "{n} autres en attente"
 tgt_other = "{n} autres en attente"
+draft = "machine"
+
+[msg.47c41be377db7282]
+src = "No clients yet. Add one for the program your agent runs in."
+tgt = "Pas encore de client. Ajoutez-en un pour le programme où tourne votre agent."
 draft = "machine"
 
 [msg.47d9fd3971948710]
@@ -4933,6 +5029,11 @@ draft = "machine"
 ctx = "field named in an error"
 src = "port"
 tgt = "port"
+draft = "machine"
+
+[msg.4de5f098c33c6b44]
+src = "Filter sessions"
+tgt = "Filtrer les sessions"
 draft = "machine"
 
 [msg.4df071145b72d1ad]
@@ -5339,6 +5440,11 @@ draft = "machine"
 [msg.555b0b57a7fe3fd1]
 src = "Connect to {target}"
 tgt = "Se connecter à {target}"
+draft = "machine"
+
+[msg.5566278041b002bb]
+src = "Waiting for your permission for this run."
+tgt = "En attente de votre autorisation pour cette exécution."
 draft = "machine"
 
 [msg.5573f553f4d7aefe]
@@ -6178,11 +6284,6 @@ src = "Send to the proxy"
 tgt = "Envoyer au proxy"
 draft = "machine"
 
-[msg.63129f4029644965]
-src = "The saved password may be sent to port {port}"
-tgt = "Le mot de passe enregistré peut être envoyé au port {port}"
-draft = "machine"
-
 [msg.6339edfc9b8a236f]
 src = "The key will be added for {a} (read from that tab's connection)."
 tgt = "La clé sera ajoutée pour {a} (lu depuis la connexion de cet onglet)."
@@ -6206,6 +6307,11 @@ draft = "machine"
 [msg.637e0a1d4f98fbd3]
 src = "{client} closed right away (exit code {code}): {tail}"
 tgt = "{client} s’est fermé aussitôt (code de sortie {code}) : {tail}"
+draft = "machine"
+
+[msg.638d88faf8eeff94]
+src = "paused: a saved secret appeared in a command or its output"
+tgt = "en pause : un secret enregistré est apparu dans une commande ou sa sortie"
 draft = "machine"
 
 [msg.639d023c7712a8de]
@@ -6414,12 +6520,6 @@ src = "Open an SSH tab to the host first (built-in SSH engine): the key is sent 
 tgt = "Ouvrez d’abord un onglet SSH vers l’hôte (moteur SSH intégré) : la clé est envoyée par la connexion de cet onglet, sans seconde connexion. Les onglets qui utilisent le ssh du système ne sont pas encore pris en charge."
 draft = "machine"
 
-[msg.66715058c5c30b74]
-ctx = "agents page"
-src = "paused"
-tgt = "en pause"
-draft = "machine"
-
 [msg.6672775b690413b1]
 src = "It was found in the text; the program didn't mark it as a link. It opens in your browser:"
 tgt = "Il a été trouvé dans le texte ; le programme ne l’a pas signalé comme un lien. Il s’ouvre dans votre navigateur :"
@@ -6433,6 +6533,12 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "Chaque cible est PROD ou n’a pas d’environnement : choisissez le canari PROD avec « Définir comme canari PROD »."
+draft = "machine"
+
+[msg.66cbc812d19739d0]
+ctx = "agents grant"
+src = "password"
+tgt = "mot de passe"
 draft = "machine"
 
 [msg.66d0cd80e8685859]
@@ -7127,11 +7233,6 @@ src = "{address} presented a different certificate from the one you trusted. Som
 tgt = "{address} a présenté un certificat différent de celui que vous aviez approuvé. Quelqu’un intercepte peut-être la connexion. Rien n’a été envoyé."
 draft = "machine"
 
-[msg.737e8658ea2f69b3]
-src = "Merge this into opencode.json (add to the existing file; do not replace it):"
-tgt = "Fusionnez ceci dans opencode.json (à ajouter au fichier existant, sans le remplacer) :"
-draft = "machine"
-
 [msg.739b3dcc4a128b41]
 src = "It will receive the master password of the database you test with."
 tgt = "Il recevra le mot de passe principal de la base avec laquelle vous testez."
@@ -7538,6 +7639,11 @@ src = "Link address copied"
 tgt = "Adresse du lien copiée"
 draft = "machine"
 
+[msg.79ae484b3ef0c076]
+src = "Run this once in a terminal (it adds MyXterm for all your projects):"
+tgt = "Exécutez ceci une fois dans un terminal (cela ajoute MyXterm pour tous vos projets) :"
+draft = "machine"
+
 [msg.79c9e142e9dbe0c8]
 src = "Counts as PROD"
 tgt = "Compte comme PROD"
@@ -7941,6 +8047,11 @@ src = "Never"
 tgt = "Jamais"
 draft = "machine"
 
+[msg.80f4c53888abfebf]
+src = "This is not an SSH session."
+tgt = "Ce n’est pas une session SSH."
+draft = "machine"
+
 [msg.811b23cc542afbab]
 src = "⌘-click to open"
 tgt = "⌘-clic pour ouvrir"
@@ -8322,6 +8433,11 @@ src = "More"
 tgt = "Plus"
 draft = "machine"
 
+[msg.887ee2013e428f5f]
+src = "Remove takes its grants with it; each grant needs a human connection again to be made again."
+tgt = "Retirer supprime aussi ses autorisations ; chacune nécessite de nouveau une connexion humaine pour être recréée."
+draft = "machine"
+
 [msg.8892228793edb502]
 src = "Reconnect once with the larger limit"
 tgt = "Se reconnecter une fois avec la limite supérieure"
@@ -8678,11 +8794,6 @@ src = "Settings…"
 tgt = "Paramètres…"
 draft = "machine"
 
-[msg.8fd4d272d900a357]
-src = "Run this once in a terminal:"
-tgt = "Exécutez ceci une fois dans un terminal :"
-draft = "machine"
-
 [msg.8fea7183c42076e6]
 ctx = "agents review"
 src = "addresses shown"
@@ -9025,6 +9136,11 @@ src = "Press again to connect"
 tgt = "Appuyez à nouveau pour vous connecter"
 draft = "machine"
 
+[msg.954c6d069739b2f4]
+src = "suspended: a host key changed"
+tgt = "suspendu : une clé d’hôte a changé"
+draft = "machine"
+
 [msg.9552d8578de97640]
 src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card."
 tgt = "Un certificat est déjà approuvé pour {address}. MyXterm ne le remplace pas depuis ici : reconnectez-vous et, si le certificat a changé, suivez la carte « Certificat modifié »."
@@ -9053,6 +9169,11 @@ draft = "machine"
 [msg.95b5e910f9b2dbb3]
 src = "Ask me to confirm before each use (Touch ID / system prompt, coming with the sign-in broker)"
 tgt = "Me demander de confirmer avant chaque utilisation (Touch ID / invite système, à venir avec le courtier de connexion)"
+draft = "machine"
+
+[msg.95c090c63212fc44]
+src = "paused: it withdrew requests you were reading"
+tgt = "en pause : il a retiré des requêtes que vous lisiez"
 draft = "machine"
 
 [msg.95c7b7047240d247]
@@ -9378,6 +9499,11 @@ src = "Updated “{name}”."
 tgt = "« {name} » mis à jour."
 draft = "machine"
 
+[msg.9a840b825de02113]
+src = "No session matches."
+tgt = "Aucune session ne correspond."
+draft = "machine"
+
 [msg.9a90fb0b89ece94d]
 src = "Ctrl+PgUp / Ctrl+PgDn switch tabs"
 tgt = "Ctrl+PgUp / Ctrl+PgDn changent d’onglet"
@@ -9462,9 +9588,20 @@ src = "Settings"
 tgt = "Paramètres"
 draft = "machine"
 
+[msg.9c40975b8424a1d6]
+ctx = "agents page"
+src = "Review…"
+tgt = "Vérifier…"
+draft = "machine"
+
 [msg.9c662f2e60b1d3aa]
 src = "{shown}; and {more} more"
 tgt = "{shown} ; et {more} autres"
+draft = "machine"
+
+[msg.9c811527c71d8d85]
+src = "Merge this into ~/.config/opencode/opencode.json (add to the existing file; do not replace it):"
+tgt = "Fusionnez ceci dans ~/.config/opencode/opencode.json (à ajouter au fichier existant, sans le remplacer) :"
 draft = "machine"
 
 [msg.9c9959b85defa2b2]
@@ -9645,6 +9782,12 @@ tgt_many = "{n} onglets"
 tgt_other = "{n} onglets"
 draft = "machine"
 
+[msg.9f4f7e38e71cd390]
+ctx = "agents grant"
+src = "target"
+tgt = "cible"
+draft = "machine"
+
 [msg.9f51fcc496303bb3]
 src = "Apply"
 tgt = "Appliquer"
@@ -9654,6 +9797,11 @@ draft = "machine"
 ctx = "toolbar"
 src = "Hide hidden files"
 tgt = "Masquer les fichiers masqués"
+draft = "machine"
+
+[msg.9f9fa1919f14b31b]
+src = "Only sessions on the built-in SSH engine can be used by agents."
+tgt = "Les agents ne peuvent utiliser que les sessions du moteur SSH intégré."
 draft = "machine"
 
 [msg.9fb227429d873b8e]
@@ -9860,6 +10008,11 @@ src = "arrangement, drag, drop, freeze, folders, read only"
 tgt = "disposition, glisser, déposer, figer, dossiers, lecture seule"
 draft = "machine"
 
+[msg.a37c17a7bacb8c9f]
+src = "Stopped: agents get no answer until you allow them again."
+tgt = "Arrêté : les agents ne reçoivent aucune réponse jusqu’à ce que vous les autorisiez de nouveau."
+draft = "machine"
+
 [msg.a38828ae8113b649]
 ctx = "tab menu"
 src = "Forwards ›"
@@ -9904,6 +10057,11 @@ draft = "machine"
 [msg.a4487cb96e9e9af0]
 src = "Duplicated."
 tgt = "Dupliqué."
+draft = "machine"
+
+[msg.a460062a08969b4a]
+src = "signs in with: {how}"
+tgt = "se connecte avec : {how}"
 draft = "machine"
 
 [msg.a47f077a44b67138]
@@ -10156,6 +10314,11 @@ draft = "machine"
 [msg.a7c94b001744227b]
 src = "the proxy user name needs a password: choose a credential for the proxy, or clear the user name"
 tgt = "le nom d’utilisateur du proxy nécessite un mot de passe : choisissez un identifiant pour le proxy, ou effacez le nom d’utilisateur"
+draft = "machine"
+
+[msg.a818ccbf6a50a154]
+src = "No grants: agents can reach no profile."
+tgt = "Aucune autorisation : les agents n’atteignent aucun profil."
 draft = "machine"
 
 [msg.a8213b124c1d7d8a]
@@ -10503,6 +10666,12 @@ src = "Refreshing…"
 tgt = "Actualisation…"
 draft = "machine"
 
+[msg.ae5d476ccd844403]
+ctx = "agents page"
+src = "Keep"
+tgt = "Garder"
+draft = "machine"
+
 [msg.ae605ced589d5477]
 src = "The remote's clipboard changed: copy the files there again."
 tgt = "Le presse-papiers distant a changé : copiez à nouveau les fichiers là-bas."
@@ -10618,6 +10787,11 @@ draft = "machine"
 [msg.b021c577027299b5]
 src = "Can't delete: {why}."
 tgt = "Suppression impossible : {why}."
+draft = "machine"
+
+[msg.b0446ac40649245c]
+src = "Class {class} (label {label})"
+tgt = "Classe {class} (étiquette {label})"
 draft = "machine"
 
 [msg.b061c20c30615b4c]
@@ -10847,6 +11021,11 @@ draft = "machine"
 [msg.b4261ee2968f88fc]
 src = "Host keys must match the grant:"
 tgt = "Les clés d’hôte doivent correspondre à l’autorisation :"
+draft = "machine"
+
+[msg.b431f234b032ee34]
+src = "and the default key files"
+tgt = "et les fichiers de clé par défaut"
 draft = "machine"
 
 [msg.b4372c6da65088b6]
@@ -11125,6 +11304,11 @@ src = "This session's forwards weren't started: {e}. Fix them in Edit session > 
 tgt = "Les redirections de cette session n’ont pas été démarrées : {e}. Corrigez-les dans Modifier la session > Redirections."
 draft = "machine"
 
+[msg.b81857491f675ee9]
+src = "paused: many rejections in a short time"
+tgt = "en pause : beaucoup de refus en peu de temps"
+draft = "machine"
+
 [msg.b81edefd80bc3409]
 src = "Reverting restores the session store from the snapshot taken before the update: changes made since then are lost unless you export them first."
 tgt = "Revenir en arrière restaure le magasin de sessions depuis l’instantané pris avant la mise à jour : les modifications faites depuis sont perdues, sauf si vous les exportez d’abord."
@@ -11289,6 +11473,11 @@ src = "↑↓ choose · ↩ move · esc cancel"
 tgt = "↑↓ choisir · ↩ déplacer · Esc annuler"
 draft = "machine"
 
+[msg.bb2727a920a9df04]
+src = "Without this, agents can sign in to this host with keys only."
+tgt = "Sans cela, les agents ne peuvent se connecter à cet hôte qu’avec des clés."
+draft = "machine"
+
 [msg.bb67d371ff95edda]
 ctx = "agents page"
 src = "Remove"
@@ -11409,6 +11598,11 @@ draft = "machine"
 [msg.bce8c8beccf70dd7]
 src = "{label} · listening on {at}"
 tgt = "{label} · à l’écoute sur {at}"
+draft = "machine"
+
+[msg.bd1576643a8c6f3f]
+src = "the session is gone"
+tgt = "la session n’existe plus"
 draft = "machine"
 
 [msg.bd164dea2b18f9f0]
@@ -12293,6 +12487,11 @@ src = "This {manager} program changed since you confirmed it. Run it?"
 tgt = "Ce programme {manager} a changé depuis votre confirmation. L’exécuter ?"
 draft = "machine"
 
+[msg.c9bcba22db4f209a]
+src = "the session is now {class}"
+tgt = "la session est maintenant {class}"
+draft = "machine"
+
 [msg.c9d8de74ab6f08a1]
 src = "click to control"
 tgt = "cliquez pour contrôler"
@@ -12333,6 +12532,11 @@ draft = "machine"
 [msg.ca5e25af4e513dc1]
 src = "{path} is a file, not a folder"
 tgt = "{path} est un fichier, pas un dossier"
+draft = "machine"
+
+[msg.ca76748defa56a63]
+src = "paused by you"
+tgt = "suspendu par vous"
 draft = "machine"
 
 [msg.caa1b42608ad96f2]
@@ -12396,6 +12600,11 @@ draft = "machine"
 [msg.cbb8d55834fd1af1]
 src = "{name}: {detail}"
 tgt = "{name} : {detail}"
+draft = "machine"
+
+[msg.cbc2bb6b868c9189]
+src = "This change is in effect now but could not be saved: what was removed is still in the files and comes back at the next start. {e}"
+tgt = "Ce changement s’applique maintenant mais n’a pas pu être enregistré : ce qui a été retiré est encore dans les fichiers et reviendra au prochain démarrage. {e}"
 draft = "machine"
 
 [msg.cbc80393cfc5aff2]
@@ -12683,6 +12892,12 @@ src = "Delete"
 tgt = "Supprimer"
 draft = "machine"
 
+[msg.d11ea9d7b4da808f]
+ctx = "agents page"
+src = "Try again"
+tgt = "Réessayer"
+draft = "machine"
+
 [msg.d12b58ce71229f28]
 ctx = "setting search words"
 src = "portable, usb, data folder, profile, appdata, location, config"
@@ -12708,6 +12923,11 @@ draft = "machine"
 [msg.d15611d0df04de86]
 src = "Sign in to {address}"
 tgt = "Connexion à {address}"
+draft = "machine"
+
+[msg.d156988c72e60e56]
+src = "This replaces the grant this client already has for this profile."
+tgt = "Ceci remplace l’autorisation que ce client a déjà pour ce profil."
 draft = "machine"
 
 [msg.d177dba7716159f8]
@@ -13570,6 +13790,11 @@ src = """On Windows, Files share the connection of built-in-engine tabs: tick "B
 tgt = "Sous Windows, Fichiers partage la connexion des onglets utilisant le moteur intégré : cochez « Moteur SSH intégré » dans les paramètres SSH avancé de cette session. Le terminal fonctionne comme d’habitude."
 draft = "machine"
 
+[msg.deb67332a96fa100]
+src = "This grant breaks a rule and was not saved: {why}"
+tgt = "Cette autorisation enfreint une règle et n’a pas été enregistrée : {why}"
+draft = "machine"
+
 [msg.ded3501af748db4e]
 src = "Forget it everywhere? Click again"
 tgt = "L’oublier partout ? Cliquez de nouveau"
@@ -13864,6 +14089,11 @@ draft = "machine"
 [msg.e2c52d068663e768]
 src = "option `{w}` isn't supported in quick connect (use a saved session)"
 tgt = "l’option `{w}` n’est pas prise en charge dans la connexion rapide (utilisez une session enregistrée)"
+draft = "machine"
+
+[msg.e309f5966a44c2da]
+src = "SSH agent at {path}"
+tgt = "agent SSH à {path}"
 draft = "machine"
 
 [msg.e3322a8844a94ccb]
@@ -14514,6 +14744,11 @@ src = "{summary} · {parts} stay manual"
 tgt = "{summary} · {parts} restent manuels"
 draft = "machine"
 
+[msg.eb3f07c3c865acc4]
+src = "The Flatpak build can't be started by an agent program yet: use another MyXterm package for agents."
+tgt = "La version Flatpak ne peut pas encore être lancée par un programme d’agent : utilisez un autre paquet MyXterm pour les agents."
+draft = "machine"
+
 [msg.eb586d3a2b381038]
 src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
@@ -14761,11 +14996,6 @@ draft = "machine"
 [msg.ef53286105f426ce]
 src = "Check for updates"
 tgt = "Rechercher des mises à jour"
-draft = "machine"
-
-[msg.efc953ece3d3a4f8]
-src = "may sign in with its saved password"
-tgt = "peut se connecter avec son mot de passe enregistré"
 draft = "machine"
 
 [msg.f00de1f1afedd498]
@@ -15192,6 +15422,11 @@ draft = "machine"
 [msg.f6df3fba21ce7537]
 src = "The labels couldn't be saved ({e}); nothing changed."
 tgt = "Les étiquettes n’ont pas pu être enregistrées ({e}) ; rien n’a changé."
+draft = "machine"
+
+[msg.f727c4bcf1e8704b]
+src = "Add a client first: there is no one to grant to."
+tgt = "Ajoutez d’abord un client : il n’y a personne à qui accorder."
 draft = "machine"
 
 [msg.f730b084bc3153ff]

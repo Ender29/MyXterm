@@ -16,7 +16,9 @@ use myxterm_agent_policy::approval::{
     VelocityBrake,
 };
 use myxterm_agent_policy::audit::{AuditWriter, Decision, DecisionRecorded, RequestRecorded};
-use myxterm_agent_policy::grants::{Grants, HopPin, PinChange, PinCheck, ProfilePin, check_pin};
+use myxterm_agent_policy::grants::{
+    Grant, GrantError, Grants, HopPin, PinChange, PinCheck, ProfilePin, check_pin,
+};
 use myxterm_agent_policy::rules::{limits, rules};
 use myxterm_agent_policy::text::sanitise_line;
 use myxterm_agent_policy::tripwire::Needles;
@@ -120,6 +122,18 @@ pub enum PauseReason {
     /// The agent withdrew too many cards the human was looking at (step-3 review M3).
     Withdrawals,
     ByUser,
+}
+
+impl PauseReason {
+    /// Its name in the audit log.
+    pub fn key(&self) -> &'static str {
+        match self {
+            PauseReason::KnownSecret => "known_secret",
+            PauseReason::Rejections => "rejections",
+            PauseReason::Withdrawals => "withdrawals",
+            PauseReason::ByUser => "by_user",
+        }
+    }
 }
 
 /// Service → UI.
@@ -324,6 +338,33 @@ fn fields(pairs: &[(&str, Value)]) -> Map<String, Value> {
         .iter()
         .map(|(k, v)| ((*k).to_string(), v.clone()))
         .collect()
+}
+
+/// A `grant_created` record: what the grant pins, with no secret (credential ids, not passwords; public host keys).
+fn grant_record(g: &Grant) -> Map<String, Value> {
+    let profiles: Vec<Value> = g
+        .profiles
+        .iter()
+        .map(|p| {
+            serde_json::json!({
+                "id": p.profile_id,
+                "name": sanitise_line(&p.name, 200),
+                "class": p.class,
+                "hops": p.hops().map(hop_text).collect::<Vec<_>>(),
+                "host_keys": p.hops().map(|h| h.host_key.clone()).collect::<Vec<_>>(),
+                "password_to_port": p.hops().filter(|h| h.password_to_port).map(hop_text).collect::<Vec<_>>(),
+                "proxy": p.proxy.as_ref().map(|x| format!("{} {}:{}", x.kind, x.host, x.port)),
+                "proxy_command": p.proxy_command,
+            })
+        })
+        .collect();
+    fields(&[
+        ("grant", g.id.as_str().into()),
+        ("client", g.client.as_str().into()),
+        ("expires", g.expires.as_str().into()),
+        ("show_addresses", g.show_addresses.into()),
+        ("profiles", Value::Array(profiles)),
+    ])
 }
 
 fn hop_text(h: &HopPin) -> String {
@@ -649,6 +690,14 @@ impl Service {
         lock(&self.inner.state).clients.insert(client.to_string());
     }
 
+    /// Whether `client` has a request that has not ended: waiting for the human, or approved and running.
+    pub fn busy(&self, client: &str) -> bool {
+        lock(&self.inner.state)
+            .requests
+            .values()
+            .any(|r| r.client == client && r.phase != Phase::Done)
+    }
+
     pub fn is_paired(&self, client: &str) -> bool {
         lock(&self.inner.state).clients.contains(client)
     }
@@ -659,7 +708,75 @@ impl Service {
     }
 
     pub fn resume_client(&self, client: &str) {
-        lock(&self.inner.state).paused.remove(client);
+        if lock(&self.inner.state).paused.remove(client).is_some() {
+            self.inner
+                .record_or_stop("client_resumed", fields(&[("client", client.into())]));
+        }
+    }
+
+    /// The human added a client on the Agents page: paired and audited (design 12). Loading the clients file at
+    /// start uses [`Service::pair_client`], which records nothing.
+    pub fn add_client(&self, client: &str) {
+        self.pair_client(client);
+        self.inner
+            .record_or_stop("client_paired", fields(&[("client", client.into())]));
+    }
+
+    /// The human removed a client: [`Service::revoke_client`], audited with the grants that went with it.
+    pub fn remove_client(&self, client: &str) {
+        let grants: Vec<Value> = lock(&self.inner.state)
+            .grants
+            .list()
+            .iter()
+            .filter(|g| g.client == client)
+            .map(|g| g.id.clone().into())
+            .collect();
+        self.revoke_client(client);
+        self.inner.record_or_stop(
+            "client_removed",
+            fields(&[
+                ("client", client.into()),
+                ("grants_revoked", Value::Array(grants)),
+            ]),
+        );
+    }
+
+    /// The human created `grant` on the Agents page; `replaces` (the same client and profile) go in the same step.
+    /// Audited with everything it pins (design 12).
+    pub fn add_grant(&self, grant: Grant, replaces: &[String]) -> Result<(), GrantError> {
+        let mut all = self.grants();
+        for r in replaces {
+            all.remove(r);
+        }
+        let record = grant_record(&grant);
+        all.add(grant)?;
+        self.set_grants(all);
+        for r in replaces {
+            self.inner.record_or_stop(
+                "grant_revoked",
+                fields(&[("grant", r.as_str().into()), ("why", "replaced".into())]),
+            );
+        }
+        self.inner.record_or_stop("grant_created", record);
+        Ok(())
+    }
+
+    /// The human revoked a grant on the Agents page. False if there was no such grant.
+    pub fn revoke_grant(&self, id: &str) -> bool {
+        let mut all = self.grants();
+        let Some(g) = all.remove(id) else {
+            return false;
+        };
+        self.set_grants(all);
+        self.inner.record_or_stop(
+            "grant_revoked",
+            fields(&[
+                ("grant", id.into()),
+                ("client", g.client.into()),
+                ("why", "by_user".into()),
+            ]),
+        );
+        true
     }
 
     /// Revokes a client: its grants go, every request of it ends at once.
@@ -920,6 +1037,12 @@ impl Inner {
         for id in ids {
             self.withdraw(&id, Status::Cancelled, Some(ErrorCode::ClientPaused), false);
         }
+        // Nothing waits on this record; a failure shows at the next write, which stops the service.
+        self.audit.record(
+            "client_paused",
+            fields(&[("client", client.into()), ("reason", reason.key().into())]),
+            |_| {},
+        );
         self.emit(Event::ClientPaused {
             client: client.to_string(),
             reason,

@@ -454,6 +454,11 @@ src_other = "Couldn't start the session: the system's open-file limit was reache
 tgt_other = "无法启动会话：已有 {n} 个终端打开，达到系统打开文件数上限。请关闭一些标签页后重试。"
 draft = "machine"
 
+[msg.067cf560ace2f4f4]
+src = "SSH agent (off)"
+tgt = "SSH 代理（已关闭）"
+draft = "machine"
+
 [msg.06a91ddeb9457ffa]
 src = "{key} copies only outside PROD sessions:"
 tgt = "{key} 仅在非 PROD 会话中复制："
@@ -736,6 +741,11 @@ src = "Apply to the other {rest} in this batch (A)"
 tgt = "应用于本批次中其余 {rest} 项（A）"
 draft = "machine"
 
+[msg.0b4cdfac69d454bb]
+src = "This session no longer exists."
+tgt = "此会话已不存在。"
+draft = "machine"
+
 [msg.0b8c4f4c47911868]
 src = "Download to your Downloads folder again"
 tgt = "重新下载到您的“下载”文件夹"
@@ -744,6 +754,11 @@ draft = "machine"
 [msg.0b934e5a8dd14f08]
 src = "Couldn't save the session: {e}"
 tgt = "无法保存会话：{e}"
+draft = "machine"
+
+[msg.0bacbed3c22ef06e]
+src = "This session's proxy settings do not resolve to one route."
+tgt = "此会话的代理设置无法确定唯一路由。"
 draft = "machine"
 
 [msg.0bd588579cfae5b2]
@@ -1165,6 +1180,11 @@ src = "Open {n}"
 tgt = "打开 {n} 个"
 draft = "machine"
 
+[msg.140691d88ad9a55a]
+src = "No saved session uses the built-in SSH engine."
+tgt = "没有已保存的会话使用内置 SSH 引擎。"
+draft = "machine"
+
 [msg.140f7bed4888276b]
 src = "Private key"
 tgt = "私钥"
@@ -1298,6 +1318,11 @@ src = "Connect"
 tgt = "连接"
 draft = "machine"
 
+[msg.15c973b0f7bb96c3]
+src = "This client has requests waiting or running. Remove it and end them?"
+tgt = "此客户端有等待中或正在运行的请求。要移除它并结束这些请求吗？"
+draft = "machine"
+
 [msg.15e68f9a960dd563]
 src = "Proxy"
 tgt = "代理"
@@ -1313,6 +1338,11 @@ draft = "machine"
 ctx = "credential form"
 src = "Type"
 tgt = "类型"
+draft = "machine"
+
+[msg.1601f04ca9281d45]
+src = "keyboard-interactive"
+tgt = "keyboard-interactive"
 draft = "machine"
 
 [msg.160e7d7fc17492d0]
@@ -1332,9 +1362,19 @@ src = "Without NLA the password is protected only by that certificate: whoever h
 tgt = "没有 NLA 时，密码仅由该证书保护：持有它的人就能收到密码。MyXterm 对每个主机和端口只询问一次。"
 draft = "machine"
 
+[msg.163018a5bf4567cf]
+src = "Serving: every command still needs your approval on its card."
+tgt = "运行中：每条命令仍需你在其卡片上批准。"
+draft = "machine"
+
 [msg.163c5bcaa6797393]
 src = "Cancel (Ctrl+C)"
 tgt = "取消（Ctrl+C）"
+draft = "machine"
+
+[msg.1649951db4da056b]
+src = "key files"
+tgt = "密钥文件"
 draft = "machine"
 
 [msg.16524a1b9dedbdc0]
@@ -1742,6 +1782,11 @@ src = "Remove…"
 tgt = "移除…"
 draft = "machine"
 
+[msg.1ca8946e678f009d]
+src = "No grant id could be made. Try again."
+tgt = "无法生成授权 ID。请重试。"
+draft = "machine"
+
 [msg.1cb0c1b2a6b39d6a]
 src_one = "{n} unreadable line skipped"
 src_other = "{n} unreadable lines skipped"
@@ -1950,6 +1995,12 @@ src = "{n} min"
 tgt = "{n} 分钟前"
 draft = "machine"
 
+[msg.1f7ca2ef2d34d668]
+ctx = "agents page"
+src = "Remove and end them"
+tgt = "移除并结束"
+draft = "machine"
+
 [msg.1f8b575bcc72034d]
 src = "Recent hosts"
 tgt = "最近的主机"
@@ -2139,6 +2190,11 @@ draft = "machine"
 ctx = "zmodem"
 src = "Send (confirm)"
 tgt = "发送（确认）"
+draft = "machine"
+
+[msg.22b383f77c563d11]
+src = "Every program has its client."
+tgt = "每个程序都已有客户端。"
 draft = "machine"
 
 [msg.22cbc4b8e4c3eea9]
@@ -2898,6 +2954,11 @@ src = "Logging"
 tgt = "日志"
 draft = "machine"
 
+[msg.2f13677fc8b2b458]
+src = "The agents files could not be saved, so nothing was changed: {e}"
+tgt = "无法保存代理文件，因此未做任何更改：{e}"
+draft = "machine"
+
 [msg.2f159c246415d125]
 src = "invalid user name `{user}`"
 tgt = "用户名无效 `{user}`"
@@ -2998,6 +3059,11 @@ src = "Couldn't save the template: {e}"
 tgt = "无法保存模板：{e}"
 draft = "machine"
 
+[msg.31610b4250d7db00]
+src = "No new client id could be made. Try again."
+tgt = "无法生成新的客户端 ID。请重试。"
+draft = "machine"
+
 [msg.31665331155aa595]
 src = "Saving…"
 tgt = "正在保存…"
@@ -3039,6 +3105,11 @@ draft = "machine"
 [msg.31f547707c6d01c4]
 src = "Proxy sign-in (user and password) needs the built-in SSH engine: turn it on in Advanced SSH."
 tgt = "代理登录（用户和密码）需要内置 SSH 引擎：请在“高级 SSH”中开启。"
+draft = "machine"
+
+[msg.320ac71e58fe327f]
+src = "jump {i} of {n}"
+tgt = "跳板 {i}/{n}"
 draft = "machine"
 
 [msg.320b9242e16b13f7]
@@ -3469,6 +3540,11 @@ src = "No home directory: saved sessions are unavailable."
 tgt = "没有主目录：无法使用已保存的会话。"
 draft = "machine"
 
+[msg.3915d7b6cdf71e91]
+src = "identity files: {files}"
+tgt = "身份文件：{files}"
+draft = "machine"
+
 [msg.39341d02834e0e3a]
 src = "changed while being opened"
 tgt = "在打开期间发生了更改"
@@ -3574,6 +3650,11 @@ src = "Typing was paused for a moment when this card appeared: nothing typed was
 tgt = "此卡片出现时输入曾暂停片刻：已输入的内容均未发送。"
 draft = "machine"
 
+[msg.3aed44d829e616de]
+src = "SSH agent from the environment"
+tgt = "来自环境变量的 SSH 代理"
+draft = "machine"
+
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
 tgt = "不回退"
@@ -3620,6 +3701,11 @@ draft = "machine"
 [msg.3ba5d7839fe0e1e4]
 src = "Go to terminal folder"
 tgt = "转到终端所在文件夹"
+draft = "machine"
+
+[msg.3ba78ec4aa7685b3]
+src = "The saved password of {hop} may be sent to port {port}"
+tgt = "{hop} 的已保存密码可以发送到端口 {port}"
 draft = "machine"
 
 [msg.3be9315fa1d20e73]
@@ -3826,11 +3912,6 @@ src = "Client"
 tgt = "客户端"
 draft = "machine"
 
-[msg.3ea23603cc7a698a]
-src = "The agents files could not be saved: {e}"
-tgt = "无法保存代理文件：{e}"
-draft = "machine"
-
 [msg.3eb42b808a66f1ce]
 src = "unavailable (no home folder)"
 tgt = "不可用（没有主文件夹）"
@@ -3957,6 +4038,11 @@ draft = "machine"
 [msg.407ab81a8d98c53c]
 src = "MyXterm has no data folder."
 tgt = "MyXterm 没有数据文件夹。"
+draft = "machine"
+
+[msg.409000987a91e9ed]
+src = "The session changed while this was open. Check it again."
+tgt = "此窗口打开期间会话已更改。请重新检查。"
 draft = "machine"
 
 [msg.409d89d1befd77f9]
@@ -4171,6 +4257,11 @@ draft = "machine"
 [msg.43d22b983d220a19]
 src = "Font size"
 tgt = "字号"
+draft = "machine"
+
+[msg.44147df412f1a8f4]
+src = "saved credential {id}"
+tgt = "已保存的凭据 {id}"
 draft = "machine"
 
 [msg.4449701d4173a0cf]
@@ -4432,6 +4523,11 @@ draft = "machine"
 src_one = "{n} more waiting"
 src_other = "{n} more waiting"
 tgt_other = "还有 {n} 个在等待"
+draft = "machine"
+
+[msg.47c41be377db7282]
+src = "No clients yet. Add one for the program your agent runs in."
+tgt = "还没有客户端。请为运行代理的程序添加一个。"
 draft = "machine"
 
 [msg.47d9fd3971948710]
@@ -4811,6 +4907,11 @@ draft = "machine"
 ctx = "field named in an error"
 src = "port"
 tgt = "端口"
+draft = "machine"
+
+[msg.4de5f098c33c6b44]
+src = "Filter sessions"
+tgt = "筛选会话"
 draft = "machine"
 
 [msg.4df071145b72d1ad]
@@ -5205,6 +5306,11 @@ draft = "machine"
 [msg.555b0b57a7fe3fd1]
 src = "Connect to {target}"
 tgt = "连接到 {target}"
+draft = "machine"
+
+[msg.5566278041b002bb]
+src = "Waiting for your permission for this run."
+tgt = "正在等待你对本次运行的许可。"
 draft = "machine"
 
 [msg.5573f553f4d7aefe]
@@ -6026,11 +6132,6 @@ src = "Send to the proxy"
 tgt = "发送给代理"
 draft = "machine"
 
-[msg.63129f4029644965]
-src = "The saved password may be sent to port {port}"
-tgt = "已保存的密码可以发送到端口 {port}"
-draft = "machine"
-
 [msg.6339edfc9b8a236f]
 src = "The key will be added for {a} (read from that tab's connection)."
 tgt = "将为 {a} 添加该密钥（读取自该标签页的连接）。"
@@ -6054,6 +6155,11 @@ draft = "machine"
 [msg.637e0a1d4f98fbd3]
 src = "{client} closed right away (exit code {code}): {tail}"
 tgt = "{client} 立即关闭（退出代码 {code}）：{tail}"
+draft = "machine"
+
+[msg.638d88faf8eeff94]
+src = "paused: a saved secret appeared in a command or its output"
+tgt = "已暂停：命令或其输出中出现了已保存的机密"
 draft = "machine"
 
 [msg.639d023c7712a8de]
@@ -6256,12 +6362,6 @@ src = "Open an SSH tab to the host first (built-in SSH engine): the key is sent 
 tgt = "请先打开通往该主机的 SSH 标签页（内置 SSH 引擎）：密钥将通过该标签页的连接发送，无需再次登录。使用系统 ssh 的标签页暂不支持。"
 draft = "machine"
 
-[msg.66715058c5c30b74]
-ctx = "agents page"
-src = "paused"
-tgt = "已暂停"
-draft = "machine"
-
 [msg.6672775b690413b1]
 src = "It was found in the text; the program didn't mark it as a link. It opens in your browser:"
 tgt = "它是在文本中发现的；程序并未将其标记为链接。将在你的浏览器中打开："
@@ -6275,6 +6375,12 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "所有目标都是 PROD 或未设置环境：请用“设为 PROD 金丝雀”选出 PROD 金丝雀。"
+draft = "machine"
+
+[msg.66cbc812d19739d0]
+ctx = "agents grant"
+src = "password"
+tgt = "密码"
 draft = "machine"
 
 [msg.66d0cd80e8685859]
@@ -6953,11 +7059,6 @@ src = "{address} presented a different certificate from the one you trusted. Som
 tgt = "{address} 出示的证书与你信任的不同。可能有人正在拦截该连接。未发送任何内容。"
 draft = "machine"
 
-[msg.737e8658ea2f69b3]
-src = "Merge this into opencode.json (add to the existing file; do not replace it):"
-tgt = "将以下内容合并到 opencode.json（追加到现有文件，不要替换）："
-draft = "machine"
-
 [msg.739b3dcc4a128b41]
 src = "It will receive the master password of the database you test with."
 tgt = "它将收到你用于测试的数据库的主密码。"
@@ -7362,6 +7463,11 @@ src = "Link address copied"
 tgt = "已复制链接地址"
 draft = "machine"
 
+[msg.79ae484b3ef0c076]
+src = "Run this once in a terminal (it adds MyXterm for all your projects):"
+tgt = "在终端中运行一次（为你的所有项目添加 MyXterm）："
+draft = "machine"
+
 [msg.79c9e142e9dbe0c8]
 src = "Counts as PROD"
 tgt = "视同 PROD"
@@ -7759,6 +7865,11 @@ src = "Never"
 tgt = "从不"
 draft = "machine"
 
+[msg.80f4c53888abfebf]
+src = "This is not an SSH session."
+tgt = "这不是 SSH 会话。"
+draft = "machine"
+
 [msg.811b23cc542afbab]
 src = "⌘-click to open"
 tgt = "⌘-单击以打开"
@@ -8134,6 +8245,11 @@ src = "More"
 tgt = "更多"
 draft = "machine"
 
+[msg.887ee2013e428f5f]
+src = "Remove takes its grants with it; each grant needs a human connection again to be made again."
+tgt = "移除会同时删除其授权；每个授权需要再次由人工连接后才能重新创建。"
+draft = "machine"
+
 [msg.8892228793edb502]
 src = "Reconnect once with the larger limit"
 tgt = "以更大的上限重新连接一次"
@@ -8488,11 +8604,6 @@ src = "Settings…"
 tgt = "设置…"
 draft = "machine"
 
-[msg.8fd4d272d900a357]
-src = "Run this once in a terminal:"
-tgt = "在终端中运行一次："
-draft = "machine"
-
 [msg.8fea7183c42076e6]
 ctx = "agents review"
 src = "addresses shown"
@@ -8827,6 +8938,11 @@ src = "Press again to connect"
 tgt = "再按一次以连接"
 draft = "machine"
 
+[msg.954c6d069739b2f4]
+src = "suspended: a host key changed"
+tgt = "已暂停：主机密钥已更改"
+draft = "machine"
+
 [msg.9552d8578de97640]
 src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card."
 tgt = "已信任 {address} 的证书。MyXterm 不会从这里替换它：请再次连接，如果证书已更改，请按“证书已更改”卡片操作。"
@@ -8855,6 +8971,11 @@ draft = "machine"
 [msg.95b5e910f9b2dbb3]
 src = "Ask me to confirm before each use (Touch ID / system prompt, coming with the sign-in broker)"
 tgt = "每次使用前要求我确认（Touch ID / 系统提示，将随登录代理推出）"
+draft = "machine"
+
+[msg.95c090c63212fc44]
+src = "paused: it withdrew requests you were reading"
+tgt = "已暂停：它撤回了你正在阅读的请求"
 draft = "machine"
 
 [msg.95c7b7047240d247]
@@ -9170,6 +9291,11 @@ src = "Updated “{name}”."
 tgt = "已更新“{name}”。"
 draft = "machine"
 
+[msg.9a840b825de02113]
+src = "No session matches."
+tgt = "没有匹配的会话。"
+draft = "machine"
+
 [msg.9a90fb0b89ece94d]
 src = "Ctrl+PgUp / Ctrl+PgDn switch tabs"
 tgt = "Ctrl+PgUp / Ctrl+PgDn 切换标签页"
@@ -9252,9 +9378,20 @@ src = "Settings"
 tgt = "设置"
 draft = "machine"
 
+[msg.9c40975b8424a1d6]
+ctx = "agents page"
+src = "Review…"
+tgt = "检查…"
+draft = "machine"
+
 [msg.9c662f2e60b1d3aa]
 src = "{shown}; and {more} more"
 tgt = "{shown}；以及另外 {more} 项"
+draft = "machine"
+
+[msg.9c811527c71d8d85]
+src = "Merge this into ~/.config/opencode/opencode.json (add to the existing file; do not replace it):"
+tgt = "将以下内容合并到 ~/.config/opencode/opencode.json（追加到现有文件，不要替换）："
 draft = "machine"
 
 [msg.9c9959b85defa2b2]
@@ -9433,6 +9570,12 @@ src_other = "{n} tabs"
 tgt_other = "{n} 个标签页"
 draft = "machine"
 
+[msg.9f4f7e38e71cd390]
+ctx = "agents grant"
+src = "target"
+tgt = "目标"
+draft = "machine"
+
 [msg.9f51fcc496303bb3]
 src = "Apply"
 tgt = "应用"
@@ -9442,6 +9585,11 @@ draft = "machine"
 ctx = "toolbar"
 src = "Hide hidden files"
 tgt = "不显示隐藏文件"
+draft = "machine"
+
+[msg.9f9fa1919f14b31b]
+src = "Only sessions on the built-in SSH engine can be used by agents."
+tgt = "代理只能使用内置 SSH 引擎的会话。"
 draft = "machine"
 
 [msg.9fb227429d873b8e]
@@ -9646,6 +9794,11 @@ src = "arrangement, drag, drop, freeze, folders, read only"
 tgt = "排列, 拖动, 放置, 冻结, 文件夹, 只读, arrangement, drag, drop, freeze, folders, read only"
 draft = "machine"
 
+[msg.a37c17a7bacb8c9f]
+src = "Stopped: agents get no answer until you allow them again."
+tgt = "已停止：在你再次允许之前，代理不会得到任何响应。"
+draft = "machine"
+
 [msg.a38828ae8113b649]
 ctx = "tab menu"
 src = "Forwards ›"
@@ -9690,6 +9843,11 @@ draft = "machine"
 [msg.a4487cb96e9e9af0]
 src = "Duplicated."
 tgt = "已复制。"
+draft = "machine"
+
+[msg.a460062a08969b4a]
+src = "signs in with: {how}"
+tgt = "登录方式：{how}"
 draft = "machine"
 
 [msg.a47f077a44b67138]
@@ -9930,6 +10088,11 @@ draft = "machine"
 [msg.a7c94b001744227b]
 src = "the proxy user name needs a password: choose a credential for the proxy, or clear the user name"
 tgt = "代理的用户名需要密码：请为代理选择凭据，或清除用户名"
+draft = "machine"
+
+[msg.a818ccbf6a50a154]
+src = "No grants: agents can reach no profile."
+tgt = "没有授权：代理无法访问任何配置文件。"
 draft = "machine"
 
 [msg.a8213b124c1d7d8a]
@@ -10263,6 +10426,12 @@ src = "Refreshing…"
 tgt = "正在刷新…"
 draft = "machine"
 
+[msg.ae5d476ccd844403]
+ctx = "agents page"
+src = "Keep"
+tgt = "保留"
+draft = "machine"
+
 [msg.ae605ced589d5477]
 src = "The remote's clipboard changed: copy the files there again."
 tgt = "远程剪贴板已更改：请在远程重新复制这些文件。"
@@ -10372,6 +10541,11 @@ draft = "machine"
 [msg.b021c577027299b5]
 src = "Can't delete: {why}."
 tgt = "无法删除：{why}。"
+draft = "machine"
+
+[msg.b0446ac40649245c]
+src = "Class {class} (label {label})"
+tgt = "类别 {class}（标签 {label}）"
 draft = "machine"
 
 [msg.b061c20c30615b4c]
@@ -10599,6 +10773,11 @@ draft = "machine"
 [msg.b4261ee2968f88fc]
 src = "Host keys must match the grant:"
 tgt = "主机密钥必须与授权一致："
+draft = "machine"
+
+[msg.b431f234b032ee34]
+src = "and the default key files"
+tgt = "以及默认密钥文件"
 draft = "machine"
 
 [msg.b4372c6da65088b6]
@@ -10873,6 +11052,11 @@ src = "This session's forwards weren't started: {e}. Fix them in Edit session > 
 tgt = "此会话的转发未能启动：{e}。请在“编辑会话 > 转发”中修复。"
 draft = "machine"
 
+[msg.b81857491f675ee9]
+src = "paused: many rejections in a short time"
+tgt = "已暂停：短时间内被拒绝多次"
+draft = "machine"
+
 [msg.b81edefd80bc3409]
 src = "Reverting restores the session store from the snapshot taken before the update: changes made since then are lost unless you export them first."
 tgt = "回退会从更新前拍摄的快照恢复会话存储：此后所做的更改会丢失，除非你先导出它们。"
@@ -11035,6 +11219,11 @@ src = "↑↓ choose · ↩ move · esc cancel"
 tgt = "↑↓ 选择 · ↩ 移动 · Esc 取消"
 draft = "machine"
 
+[msg.bb2727a920a9df04]
+src = "Without this, agents can sign in to this host with keys only."
+tgt = "不勾选时，代理只能用密钥登录此主机。"
+draft = "machine"
+
 [msg.bb67d371ff95edda]
 ctx = "agents page"
 src = "Remove"
@@ -11155,6 +11344,11 @@ draft = "machine"
 [msg.bce8c8beccf70dd7]
 src = "{label} · listening on {at}"
 tgt = "{label} · 正在监听 {at}"
+draft = "machine"
+
+[msg.bd1576643a8c6f3f]
+src = "the session is gone"
+tgt = "会话已不存在"
 draft = "machine"
 
 [msg.bd164dea2b18f9f0]
@@ -12023,6 +12217,11 @@ src = "This {manager} program changed since you confirmed it. Run it?"
 tgt = "自你确认以来，此 {manager} 程序已更改。仍要运行吗？"
 draft = "machine"
 
+[msg.c9bcba22db4f209a]
+src = "the session is now {class}"
+tgt = "会话现为 {class}"
+draft = "machine"
+
 [msg.c9d8de74ab6f08a1]
 src = "click to control"
 tgt = "点击以控制"
@@ -12063,6 +12262,11 @@ draft = "machine"
 [msg.ca5e25af4e513dc1]
 src = "{path} is a file, not a folder"
 tgt = "{path} 是文件，不是文件夹"
+draft = "machine"
+
+[msg.ca76748defa56a63]
+src = "paused by you"
+tgt = "已由你暂停"
 draft = "machine"
 
 [msg.caa1b42608ad96f2]
@@ -12126,6 +12330,11 @@ draft = "machine"
 [msg.cbb8d55834fd1af1]
 src = "{name}: {detail}"
 tgt = "{name}：{detail}"
+draft = "machine"
+
+[msg.cbc2bb6b868c9189]
+src = "This change is in effect now but could not be saved: what was removed is still in the files and comes back at the next start. {e}"
+tgt = "此更改现已生效但无法保存：已移除的内容仍在文件中，下次启动时会恢复。{e}"
 draft = "machine"
 
 [msg.cbc80393cfc5aff2]
@@ -12403,6 +12612,12 @@ src = "Delete"
 tgt = "删除"
 draft = "machine"
 
+[msg.d11ea9d7b4da808f]
+ctx = "agents page"
+src = "Try again"
+tgt = "重试"
+draft = "machine"
+
 [msg.d12b58ce71229f28]
 ctx = "setting search words"
 src = "portable, usb, data folder, profile, appdata, location, config"
@@ -12428,6 +12643,11 @@ draft = "machine"
 [msg.d15611d0df04de86]
 src = "Sign in to {address}"
 tgt = "登录到 {address}"
+draft = "machine"
+
+[msg.d156988c72e60e56]
+src = "This replaces the grant this client already has for this profile."
+tgt = "这将替换此客户端对该配置文件已有的授权。"
 draft = "machine"
 
 [msg.d177dba7716159f8]
@@ -13272,6 +13492,11 @@ src = """On Windows, Files share the connection of built-in-engine tabs: tick "B
 tgt = "在 Windows 上，文件功能会共用使用内置引擎的标签页的连接：请在此会话的“高级 SSH”设置中勾选“内置 SSH 引擎”。终端照常工作。"
 draft = "machine"
 
+[msg.deb67332a96fa100]
+src = "This grant breaks a rule and was not saved: {why}"
+tgt = "此授权违反规则，未保存：{why}"
+draft = "machine"
+
 [msg.ded3501af748db4e]
 src = "Forget it everywhere? Click again"
 tgt = "要在所有位置忘记吗？再点一次"
@@ -13558,6 +13783,11 @@ draft = "machine"
 [msg.e2c52d068663e768]
 src = "option `{w}` isn't supported in quick connect (use a saved session)"
 tgt = "快速连接不支持选项 `{w}`（请使用已保存的会话）"
+draft = "machine"
+
+[msg.e309f5966a44c2da]
+src = "SSH agent at {path}"
+tgt = "位于 {path} 的 SSH 代理"
 draft = "machine"
 
 [msg.e3322a8844a94ccb]
@@ -14194,6 +14424,11 @@ src = "{summary} · {parts} stay manual"
 tgt = "{summary} · {parts}需手动连接"
 draft = "machine"
 
+[msg.eb3f07c3c865acc4]
+src = "The Flatpak build can't be started by an agent program yet: use another MyXterm package for agents."
+tgt = "Flatpak 版本暂时无法由代理程序启动：请为代理使用其他 MyXterm 安装包。"
+draft = "machine"
+
 [msg.eb586d3a2b381038]
 src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
@@ -14437,11 +14672,6 @@ draft = "machine"
 [msg.ef53286105f426ce]
 src = "Check for updates"
 tgt = "检查更新"
-draft = "machine"
-
-[msg.efc953ece3d3a4f8]
-src = "may sign in with its saved password"
-tgt = "可以使用其已保存的密码登录"
 draft = "machine"
 
 [msg.f00de1f1afedd498]
@@ -14856,6 +15086,11 @@ draft = "machine"
 [msg.f6df3fba21ce7537]
 src = "The labels couldn't be saved ({e}); nothing changed."
 tgt = "无法保存标签（{e}）；未做任何更改。"
+draft = "machine"
+
+[msg.f727c4bcf1e8704b]
+src = "Add a client first: there is no one to grant to."
+tgt = "请先添加客户端：目前没有可授权的对象。"
 draft = "machine"
 
 [msg.f730b084bc3153ff]

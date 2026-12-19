@@ -41,6 +41,9 @@ const HOME_SCROLL_END: f32 = 24.0;
 pub(crate) const TRAFFIC_LIGHTS_W: f32 = 78.0;
 
 #[cfg(feature = "agents")]
+#[path = "agents_grant.rs"]
+mod agents_grant;
+#[cfg(feature = "agents")]
 #[path = "agents_page.rs"]
 mod agents_page;
 #[cfg(feature = "agents")]
@@ -3204,6 +3207,12 @@ impl Workspace {
         // already on the new tab, so Esc no longer reached it (found in the phase A pass).
         self.palette = None;
         self.menu = None;
+        // The Add grant sheet belongs to the AI agents page: leaving the page closes it, so nothing typed can reach a
+        // tab behind its scrim (step-3d-2 review S5).
+        #[cfg(feature = "agents")]
+        if !matches!(self.tabs[i], Tab::AgentsPage) {
+            self.agents.page.draft = None;
+        }
         self.active = i;
         // A session edited to PROD since this cold tab was restored: the card starts on its body, not Connect.
         self.refresh_cold_gate(i);

@@ -51,22 +51,50 @@ pub(crate) enum NoSnippet {
     PathNotUtf8,
     /// The program's path could not be found.
     Unknown,
+    /// A Flatpak: the path inside the sandbox can't be started from the host (not built yet).
+    Flatpak,
+    /// Windows: the agents endpoint and its snippet forms come with the named-pipe step.
+    Windows,
 }
 
-/// The stable command that starts this install of MyXterm: the AppImage file for an AppImage, else the program
-/// itself, with symlinks resolved.
+/// Where this copy of MyXterm runs, as [`launcher_from`] needs it.
+#[derive(Debug, Default)]
+pub(crate) struct Here<'a> {
+    /// `$APPIMAGE` and `$APPDIR`, set by the AppImage runtime (and inherited by anything started from an AppImage).
+    pub appimage: Option<&'a Path>,
+    pub appdir: Option<&'a Path>,
+    /// The program as started (`current_exe`, symlinks kept: a stable `bin` link survives updates; review S10).
+    pub exe: Option<&'a Path>,
+    pub flatpak: bool,
+}
+
+/// The stable command that starts this install of MyXterm: the AppImage file for an AppImage, else the program as
+/// started.
 pub(crate) fn launcher() -> Result<String, NoSnippet> {
     let appimage = std::env::var_os("APPIMAGE");
-    let exe = std::env::current_exe()
-        .ok()
-        .map(|p| std::fs::canonicalize(&p).unwrap_or(p));
-    launcher_from(appimage.as_deref().map(Path::new), exe.as_deref())
+    let appdir = std::env::var_os("APPDIR");
+    let exe = std::env::current_exe().ok();
+    launcher_from(&Here {
+        appimage: appimage.as_deref().map(Path::new),
+        appdir: appdir.as_deref().map(Path::new),
+        exe: exe.as_deref(),
+        flatpak: Path::new("/.flatpak-info").exists(),
+    })
 }
 
-fn launcher_from(appimage: Option<&Path>, exe: Option<&Path>) -> Result<String, NoSnippet> {
-    let path = match appimage {
-        Some(a) if a.is_absolute() => a,
-        _ => exe.ok_or(NoSnippet::Unknown)?,
+pub(crate) fn launcher_from(h: &Here) -> Result<String, NoSnippet> {
+    if cfg!(windows) {
+        return Err(NoSnippet::Windows);
+    }
+    if h.flatpak {
+        return Err(NoSnippet::Flatpak);
+    }
+    let exe = h.exe.ok_or(NoSnippet::Unknown)?;
+    // `$APPIMAGE` names this program only when this program runs from inside `$APPDIR`: a .deb or .rpm MyXterm
+    // started from another AppImage's terminal inherits both (review M3).
+    let path = match (h.appimage, h.appdir) {
+        (Some(a), Some(d)) if a.is_absolute() && d.is_absolute() && exe.starts_with(d) => a,
+        _ => exe,
     };
     let s = path.to_str().ok_or(NoSnippet::PathNotUtf8)?;
     if cfg!(target_os = "macos") && (s.contains("/AppTranslocation/") || s.starts_with("/Volumes/"))
@@ -89,7 +117,7 @@ pub(crate) enum SnippetKind {
     PosixCommand,
     /// A fragment to add to `~/.codex/config.toml`.
     CodexToml,
-    /// A fragment to merge into `opencode.json`.
+    /// A fragment to merge into OpenCode's global `opencode.json`.
     OpenCodeJson,
 }
 
@@ -106,6 +134,9 @@ pub(crate) fn snippet(program: Program, exe: &str, client: &str) -> Snippet {
                 "claude".into(),
                 "mcp".into(),
                 "add".into(),
+                // For every project of this user, not only the folder it is run in (review S10).
+                "--scope".into(),
+                "user".into(),
                 SERVER_NAME.into(),
                 "--".into(),
             ];
@@ -269,8 +300,9 @@ mod tests {
                 .lines()
                 .map(str::to_string)
                 .collect();
-            let mut want: Vec<String> =
-                vec!["mcp".into(), "add".into(), SERVER_NAME.into(), "--".into()];
+            let mut want: Vec<String> = ["mcp", "add", "--scope", "user", SERVER_NAME, "--"]
+                .map(String::from)
+                .to_vec();
             want.extend(argv_tail(exe));
             assert_eq!(got, want, "{}", s.text);
         }
@@ -278,21 +310,59 @@ mod tests {
 
     #[test]
     fn a_moving_or_unreadable_path_gets_no_snippet() {
-        let exe = Path::new("/usr/bin/myxterm");
-        assert_eq!(launcher_from(None, Some(exe)).unwrap(), "/usr/bin/myxterm");
-        let img = Path::new("/home/u/Apps/MyXterm.AppImage");
+        let exe = |p: &'static str| Here {
+            exe: Some(Path::new(p)),
+            ..Here::default()
+        };
+        if cfg!(windows) {
+            assert_eq!(launcher_from(&exe("C:/x.exe")), Err(NoSnippet::Windows));
+            return;
+        }
         assert_eq!(
-            launcher_from(Some(img), Some(Path::new("/tmp/.mount_x/usr/bin/myxterm"))).unwrap(),
+            launcher_from(&exe("/usr/bin/myxterm")).unwrap(),
+            "/usr/bin/myxterm"
+        );
+        let img = Path::new("/home/u/Apps/MyXterm.AppImage");
+        let mounted = Path::new("/tmp/.mount_x");
+        assert_eq!(
+            launcher_from(&Here {
+                appimage: Some(img),
+                appdir: Some(mounted),
+                exe: Some(Path::new("/tmp/.mount_x/usr/bin/myxterm")),
+                flatpak: false,
+            })
+            .unwrap(),
             "/home/u/Apps/MyXterm.AppImage"
         );
-        assert_eq!(launcher_from(None, None), Err(NoSnippet::Unknown));
+        // Review M3: another AppImage's variables, inherited by an installed MyXterm, are not this program.
+        assert_eq!(
+            launcher_from(&Here {
+                appimage: Some(Path::new("/home/u/Apps/Other.AppImage")),
+                appdir: Some(Path::new("/tmp/.mount_other")),
+                exe: Some(Path::new("/usr/bin/myxterm")),
+                flatpak: false,
+            })
+            .unwrap(),
+            "/usr/bin/myxterm"
+        );
+        assert_eq!(
+            launcher_from(&Here {
+                flatpak: true,
+                ..exe("/app/bin/myxterm")
+            }),
+            Err(NoSnippet::Flatpak)
+        );
+        assert_eq!(launcher_from(&Here::default()), Err(NoSnippet::Unknown));
         if cfg!(target_os = "macos") {
             for moving in [
                 "/private/var/folders/x/AppTranslocation/1234/d/MyXterm.app/Contents/MacOS/myxterm",
                 "/Volumes/MyXterm/MyXterm.app/Contents/MacOS/myxterm",
             ] {
                 assert_eq!(
-                    launcher_from(None, Some(Path::new(moving))),
+                    launcher_from(&Here {
+                        exe: Some(Path::new(moving)),
+                        ..Here::default()
+                    }),
                     Err(NoSnippet::MoveToApplications)
                 );
             }
@@ -302,7 +372,10 @@ mod tests {
             use std::os::unix::ffi::OsStrExt;
             let bad = std::ffi::OsStr::from_bytes(b"/opt/\xff/myxterm");
             assert_eq!(
-                launcher_from(None, Some(Path::new(bad))),
+                launcher_from(&Here {
+                    exe: Some(Path::new(bad)),
+                    ..Here::default()
+                }),
                 Err(NoSnippet::PathNotUtf8)
             );
         }

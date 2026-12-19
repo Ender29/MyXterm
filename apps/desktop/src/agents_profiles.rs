@@ -16,6 +16,7 @@ use myxterm_agent_policy::grants::{
 };
 use myxterm_agent_service::connect::{SecretUse, Secrets};
 use myxterm_agent_service::{LiveProfile, Profiles};
+use myxterm_l10n::tr;
 use myxterm_sessions::{Entry, Kind, LabelState, agent_class};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -31,11 +32,11 @@ pub(crate) fn live_profile(
     default_user: Option<&str>,
 ) -> Result<LiveProfile, String> {
     if e.kind != Kind::Ssh {
-        return Err("not an SSH session".into());
+        return Err(tr!("This is not an SSH session.").into());
     }
     let ssh = crate::connect::from_entry(e)?;
     if !ssh.is_builtin() {
-        return Err("only sessions on the built-in SSH engine can be used by agents".into());
+        return Err(tr!("Only sessions on the built-in SSH engine can be used by agents.").into());
     }
     let t = ssh.builtin(default_user)?;
     let myxterm_sshterm::Target {
@@ -59,7 +60,7 @@ pub(crate) fn live_profile(
         legacy,
     } = t;
     if !proxy_agrees(resolved_proxy.as_ref(), e) {
-        return Err("the profile's proxy settings do not resolve to one route".into());
+        return Err(tr!("This session's proxy settings do not resolve to one route.").into());
     }
     let class = agent_class(e.environment.as_deref(), labels);
     let (production_like, lab_class) = match (labels, e.environment.as_deref()) {

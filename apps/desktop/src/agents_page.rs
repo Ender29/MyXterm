@@ -1,16 +1,19 @@
-//! The AI agents page (MCP-001 step 3d, design 1.4): Stop all agents first, then the requests waiting, the paired
-//! clients with their "Copy config" snippets, and the grants with **Add grant…**. The page never approves anything
-//! (design 8.2). Agent events never move a control here: the Waiting list has a fixed height and rows are not
-//! reordered (step-3 review M7).
+//! The AI agents page (MCP-001 step 3d, design 1.4): Stop all agents first, then the state of this run, the requests
+//! waiting, the paired clients with their "Copy config" snippets, and the grants with **Add grant…**. The page never
+//! approves anything (design 8.2). Agent events never move a control here: the Waiting list has a fixed height, rows
+//! are not reordered, and no control changes its meaning under the pointer (step-3 review M7).
+//!
+//! Only the window that serves the agents (it holds the owner lock) may change the files: the page shows its controls
+//! only while serving. The Add grant sheet lives in `agents_grant.rs`.
 
-use super::agents_ws::Host;
 use super::*;
 use crate::agents_config::{self as config, Program};
 use crate::agents_profiles::ClientRecord;
 use myxterm_agent_policy::EnvClass;
-use myxterm_agent_policy::grants::{Capability, Grant, ProfilePin, Scope};
-use myxterm_agent_policy::rules::rules;
-use std::time::Duration;
+use myxterm_agent_policy::grants::{Grant, Grants};
+use myxterm_agent_service::PauseReason;
+use std::collections::HashMap;
+use std::time::Instant;
 
 /// The page's own state.
 #[derive(Default)]
@@ -20,97 +23,59 @@ pub(crate) struct PageUi {
     shown_client: Option<String>,
     /// The snippet just copied (its client id), for the "Copied" mark.
     copied: Option<String>,
-    /// A line under the clients or grants after an action failed (a file could not be written).
-    error: Option<String>,
-    pub(super) draft: Option<GrantDraft>,
+    /// The last failed write, kept until a write succeeds (step-3d-2 review S2).
+    pub(super) error: Option<String>,
+    pub(super) draft: Option<super::agents_grant::GrantDraft>,
+    /// Give the Add grant sheet the keyboard at its next draw (it opened on the human's click).
+    pub(super) draft_focus: bool,
+    /// The grants and suspensions as last read from the service: read again after the page's own changes and after
+    /// any agent event (step-3d-2 review S12), never on every frame.
+    pub(super) grants: Option<GrantsView>,
+    /// When the page first saw each client paused: Resume ignores a click that comes sooner than the card's arming
+    /// delay after it (an agent can cause an automatic pause on purpose; review S3).
+    paused_seen: HashMap<String, Instant>,
+    /// Remove asked a second time, in place, for this client (it has requests waiting or running; review S4).
+    confirm_remove: Option<String>,
 }
 
-/// Add grant…: the snapshot the human saves is the one this sheet shows (step-3 review M7).
-pub(crate) struct GrantDraft {
-    client: Option<String>,
-    profile: Option<String>,
-    /// The pin as computed when the profile was picked, or why it can't be granted.
-    pin: Option<Result<(ProfilePin, EnvClass), String>>,
-    life: Option<Duration>,
-    /// The human's "this saved password may be sent to port N" tick, per hop in chain order.
-    port_ticks: Vec<bool>,
-    show_addresses: bool,
-    error: Option<String>,
-    focus: FocusHandle,
+/// The grants, for drawing.
+pub(crate) struct GrantsView {
+    pub grants: Grants,
+    /// (grant, profile, caused by a host key).
+    pub suspended: Vec<(String, String, bool)>,
 }
 
-impl GrantDraft {
-    /// Why the picked profile can't be granted, if it can't.
-    #[cfg(test)]
-    pub(crate) fn pin_error(&self) -> Option<&str> {
-        match &self.pin {
-            Some(Err(e)) => Some(e),
-            _ => None,
-        }
-    }
-}
+/// Grant profiles drawn per grant before "and N more" (the file allows 500).
+const PROFILES_SHOWN: usize = 5;
 
-/// The lifetimes offered (design 1.4), each only up to the class's maximum.
-const LIFETIMES: [Duration; 4] = [
-    Duration::from_secs(3600),
-    Duration::from_secs(8 * 3600),
-    Duration::from_secs(24 * 3600),
-    Duration::from_secs(7 * 24 * 3600),
-];
-
-fn life_label(d: Duration) -> String {
-    let h = d.as_secs() / 3600;
-    if h >= 24 {
-        trn!(n = h / 24, one = "{n} day", other = "{n} days")
-    } else {
-        trn!(n = h, one = "{n} hour", other = "{n} hours")
-    }
-}
-
-fn hex(bytes: &[u8]) -> String {
+/// An 8-hex-digit suffix: ids are not secrets, but one is never given out twice (review S9).
+pub(super) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// A new client id for `program`: the program's key and 4 random hex digits, unused so far.
-fn new_client_id(program: Program, taken: &[ClientRecord]) -> Option<String> {
+/// A new client id for `program`: its key and 8 random hex digits, used by no client and no grant.
+fn new_client_id(program: Program, taken: &[ClientRecord], grants: &Grants) -> Option<String> {
     for _ in 0..16 {
         let n = myxterm_mcp::handshake::nonce().ok()?;
-        let id = format!("{}-{}", program.key(), hex(&n[..2]));
-        if !taken.iter().any(|c| c.id == id) {
+        let id = format!("{}-{}", program.key(), hex(&n[..4]));
+        if !taken.iter().any(|c| c.id == id) && !grants.list().iter().any(|g| g.client == id) {
             return Some(id);
         }
     }
     None
 }
 
-/// The pin for a grant on `e`: the live profile with every hop's host key from this run's human connections (step-3
-/// review M4), or why there is none.
-fn draft_pin(e: &Entry) -> Result<(ProfilePin, EnvClass), String> {
-    let labels = myxterm_sessions::env_labels::installed();
-    let state =
-        myxterm_sessions::LabelState::of(&labels, myxterm_sessions::env_labels::failed_closed());
-    let user = crate::connect::local_user();
-    let live = crate::agents_profiles::live_profile(e, state, user.as_deref())?;
-    if !crate::agents_profiles::grantable(live.class) {
-        return Err(tr!(
-            "{class} profiles can't be granted to agents.",
-            class = live.class.as_str()
-        ));
-    }
-    let mut pin = live.pin;
-    for h in std::iter::once(&mut pin.target).chain(pin.jumps.iter_mut()) {
-        match myxterm_sshterm::seen_keys::get(&h.host, h.port) {
-            Some(k) => h.host_key = k.to_openssh(),
-            None => {
-                return Err(tr!(
-                    "No verified host key for {host}:{port} yet. Connect to this session once in a normal tab in this MyXterm run.",
-                    host = myxterm_agent_policy::text::sanitise_line(&h.host, 120),
-                    port = h.port
-                ));
-            }
+fn pause_text(r: &PauseReason) -> String {
+    match r {
+        PauseReason::ByUser => tr!("paused by you").to_string(),
+        PauseReason::Withdrawals => {
+            tr!("paused: it withdrew requests you were reading").to_string()
+        }
+        PauseReason::Rejections => tr!("paused: many rejections in a short time").to_string(),
+        PauseReason::KnownSecret => {
+            tr!("paused: a saved secret appeared in a command or its output").to_string()
         }
     }
-    Ok((pin, live.class))
 }
 
 impl Workspace {
@@ -125,50 +90,90 @@ impl Workspace {
         self.activate(self.tabs.len() - 1, window, cx);
     }
 
-    fn agents_data_file(&self, name: &str) -> Option<std::path::PathBuf> {
-        myxterm_sessions::data_dir().map(|d| d.join(name))
+    /// Serving from this window: it holds the owner lock, so it alone may change the agents files.
+    pub(super) fn agents_page_live(&self) -> bool {
+        self.agents.not_serving.is_none() && self.agents.host.as_ref().is_some_and(|h| h.serving())
     }
 
-    /// Saves the service's grants and clients; a write that fails is said on the page and nothing else changes.
-    fn agents_save(&mut self) {
+    /// The grants as drawn, read from the service when the cached copy was dropped.
+    pub(super) fn agents_grants_view(&mut self) -> Option<&GrantsView> {
+        if self.agents.page.grants.is_none() {
+            let h = self.agents.host.as_ref()?;
+            let r = h.service.review();
+            self.agents.page.grants = Some(GrantsView {
+                grants: r.grants,
+                suspended: r.suspended,
+            });
+        }
+        self.agents.page.grants.as_ref()
+    }
+
+    /// Writes the grants file, then the clients file: a client without its grants is the safe half-state if the
+    /// second write fails.
+    pub(super) fn agents_write(grants: &Grants, clients: &[ClientRecord]) -> Result<(), String> {
+        let data =
+            myxterm_sessions::data_dir().ok_or_else(|| tr!("MyXterm has no data folder."))?;
+        grants
+            .save(&data.join(myxterm_agent_policy::grants::FILE_NAME))
+            .and_then(|()| {
+                crate::agents_profiles::save_clients(
+                    &data.join(crate::agents_profiles::CLIENTS_FILE),
+                    clients,
+                )
+            })
+            .map_err(|e| e.to_string())
+    }
+
+    /// After a change already in effect (Remove, Revoke, Pause): the files follow, or the page says what the next
+    /// start will bring back.
+    fn agents_write_after(&mut self) {
         let Some(h) = self.agents.host.as_ref() else {
             return;
         };
-        let grants = h.service.grants();
-        let r = self
-            .agents_data_file(myxterm_agent_policy::grants::FILE_NAME)
-            .ok_or_else(|| std::io::Error::other("no data folder"))
-            .and_then(|p| grants.save(&p))
-            .and_then(|()| {
-                let p = self
-                    .agents_data_file(crate::agents_profiles::CLIENTS_FILE)
-                    .ok_or_else(|| std::io::Error::other("no data folder"))?;
-                crate::agents_profiles::save_clients(&p, &h.clients)
-            });
-        self.agents.page.error = r
+        self.agents.page.error = Self::agents_write(&h.service.grants(), &h.clients)
             .err()
-            .map(|e| tr!("The agents files could not be saved: {e}", e = e));
+            .map(|e| {
+                tr!(
+                    "This change is in effect now but could not be saved: what was removed is still in the files and comes back at the next start. {e}",
+                    e = e
+                )
+            });
     }
 
     fn agents_add_client(&mut self, program: Program, cx: &mut Context<Self>) {
         let Some(h) = self.agents.host.as_mut() else {
             return;
         };
-        if h.clients.len() >= crate::agents_profiles::MAX_CLIENTS {
+        if self.agents.not_serving.is_some() || !h.serving() {
             return;
         }
-        let Some(id) = new_client_id(program, &h.clients) else {
+        let grants = h.service.grants();
+        let Some(id) = new_client_id(program, &h.clients, &grants) else {
+            self.agents.page.error =
+                Some(tr!("No new client id could be made. Try again.").to_string());
+            cx.notify();
             return;
         };
-        h.clients.push(ClientRecord {
+        let mut clients = h.clients.clone();
+        clients.push(ClientRecord {
             id: id.clone(),
             name: program.name().into(),
             program: Some(program.key().into()),
             created: jiff::Timestamp::now().to_string(),
         });
-        h.service.pair_client(&id);
+        // Written first: a client the file does not have is never paired (review S2).
+        if let Err(e) = Self::agents_write(&grants, &clients) {
+            self.agents.page.error = Some(tr!(
+                "The agents files could not be saved, so nothing was changed: {e}",
+                e = e
+            ));
+            cx.notify();
+            return;
+        }
+        h.clients = clients;
+        h.service.add_client(&id);
+        self.agents.page.error = None;
         self.agents.page.shown_client = Some(id);
-        self.agents_save();
         cx.notify();
     }
 
@@ -177,12 +182,14 @@ impl Workspace {
             return;
         };
         // Its grants go and every request of it ends at once.
-        h.service.revoke_client(id);
+        h.service.remove_client(id);
         h.clients.retain(|c| c.id != id);
         if self.agents.page.shown_client.as_deref() == Some(id) {
             self.agents.page.shown_client = None;
         }
-        self.agents_save();
+        self.agents.page.confirm_remove = None;
+        self.agents.page.grants = None;
+        self.agents_write_after();
         self.agents_sync_profiles(cx);
         cx.notify();
     }
@@ -191,102 +198,35 @@ impl Workspace {
         let Some(h) = self.agents.host.as_ref() else {
             return;
         };
-        let mut grants = h.service.grants();
-        if grants.remove(id).is_none() {
+        if !h.service.revoke_grant(id) {
             return;
         }
-        h.service.set_grants(grants);
-        self.agents_save();
+        self.agents.page.grants = None;
+        self.agents_write_after();
         self.agents_sync_profiles(cx);
         cx.notify();
     }
 
-    fn agents_open_draft(&mut self, cx: &mut Context<Self>) {
-        let client = self
-            .agents
-            .host
-            .as_ref()
-            .and_then(|h| (h.clients.len() == 1).then(|| h.clients[0].id.clone()));
-        self.agents.page.draft = Some(GrantDraft {
-            client,
-            profile: None,
-            pin: None,
-            life: None,
-            port_ticks: Vec::new(),
-            show_addresses: false,
-            error: None,
-            focus: cx.focus_handle(),
-        });
-        self.agents.review_focus = true;
-        cx.notify();
-    }
-
-    fn agents_pick_profile(&mut self, id: String, cx: &mut Context<Self>) {
-        let pin = self.entry_by_id(&id).map(draft_pin);
-        let Some(d) = self.agents.page.draft.as_mut() else {
+    fn agents_pause(&mut self, id: &str, pause: bool, cx: &mut Context<Self>) {
+        let Some(h) = self.agents.host.as_ref() else {
             return;
         };
-        d.port_ticks = match &pin {
-            Some(Ok((p, _))) => vec![false; p.hops().count()],
-            _ => Vec::new(),
-        };
-        d.life = pin
-            .as_ref()
-            .and_then(|r| r.as_ref().ok())
-            .map(|(_, class)| rules(*class).default_lifetime);
-        d.pin = pin;
-        d.profile = Some(id);
-        d.error = None;
-        cx.notify();
-    }
-
-    /// Save on the snapshot shown.
-    fn agents_save_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (Some(h), Some(d)) = (self.agents.host.as_ref(), self.agents.page.draft.as_mut())
-        else {
-            return;
-        };
-        let (Some(client), Some(Ok((pin, _))), Some(life)) =
-            (d.client.clone(), d.pin.clone(), d.life)
-        else {
-            return;
-        };
-        let mut pin = pin;
-        for (h, tick) in std::iter::once(&mut pin.target)
-            .chain(pin.jumps.iter_mut())
-            .zip(d.port_ticks.iter())
-        {
-            h.password_to_port = *tick && h.port != 22;
+        if pause {
+            h.service.pause_client(id);
+        } else {
+            // Review S3: never lift a pause that appeared under the pointer.
+            let fresh = self
+                .agents
+                .page
+                .paused_seen
+                .get(id)
+                .is_some_and(|t| t.elapsed() < myxterm_agent_policy::rules::limits::ARMING);
+            if fresh {
+                return;
+            }
+            h.service.resume_client(id);
+            self.agents.page.paused_seen.remove(id);
         }
-        let now = jiff::Timestamp::now();
-        let Ok(n) = myxterm_mcp::handshake::nonce() else {
-            return;
-        };
-        let grant = Grant {
-            id: format!("g-{}", hex(&n[..8])),
-            client,
-            created: now.to_string(),
-            expires: (now
-                + jiff::SignedDuration::try_from(life).unwrap_or(jiff::SignedDuration::ZERO))
-            .to_string(),
-            scope: Scope::Profile,
-            capabilities: vec![Capability::Exec],
-            show_addresses: d.show_addresses,
-            max_output_bytes: None,
-            timeout_s: None,
-            profiles: vec![pin],
-        };
-        let mut grants = h.service.grants();
-        if let Err(e) = grant.validate().and_then(|()| grants.add(grant)) {
-            d.error = Some(format!("{e:?}"));
-            cx.notify();
-            return;
-        }
-        h.service.set_grants(grants);
-        self.agents.page.draft = None;
-        self.agents_save();
-        self.agents_sync_profiles(cx);
-        self.refocus_active(window, cx);
         cx.notify();
     }
 
@@ -296,20 +236,6 @@ impl Workspace {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        let small = |t: String| {
-            div()
-                .text_size(px(size::UI_SECONDARY))
-                .text_color(c(color::TEXT_SECONDARY))
-                .child(t)
-        };
-        let heading = |t: String| {
-            div()
-                .pt_2()
-                .text_size(px(15.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(c(color::TEXT))
-                .child(t)
-        };
         let mut page = div()
             .w(px(size::TOOL_PAGE))
             .max_w_full()
@@ -343,17 +269,105 @@ impl Workspace {
                         .on_click(cx.listener(|ws, _, window, cx| ws.agents_stop_all(window, cx))),
                     ),
             );
-        let Some(h) = self.agents.host.as_ref() else {
+        if !self.agents_page_live() {
             page = page.child(small(self.agents_not_serving_text().unwrap_or_else(|| {
-                tr!("AI agents are off. Turn them on in Settings › AI agents.").into()
+                tr!("AI agents are off. Turn them on in Settings › AI agents.").to_string()
             })));
             return self.agents_page_wrap(page);
-        };
+        }
+        page = page.child(self.agents_page_status(cx));
+        if let Some(e) = &self.agents.page.error {
+            page = page.child(
+                div()
+                    .debug_selector(|| "agents-page-error".into())
+                    .flex()
+                    .gap_2()
+                    .items_center()
+                    .p_2()
+                    .rounded(px(size::R_SM))
+                    .border_1()
+                    .border_color(c(color::ERROR))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_color(c(color::ERROR))
+                            .child(myxterm_agent_policy::text::sanitise_line(e, 600)),
+                    )
+                    .child(
+                        Workspace::button_kind(
+                            "agents-page-retry",
+                            "",
+                            tr!(button, ctx = "agents page", "Try again"),
+                            ButtonKind::Secondary,
+                        )
+                        .on_click(cx.listener(|ws, _, _, cx| {
+                            ws.agents_write_after();
+                            cx.notify();
+                        })),
+                    ),
+            );
+        }
         page = page.child(small(
-            tr!("Any program running as you can use any paired client. Agents together can reach everything granted below.").into(),
+            tr!("Any program running as you can use any paired client. Agents together can reach everything granted below."),
         ));
-        // Waiting: fixed height, rows appended (M7).
-        page = page.child(heading(tr!(ctx = "agents page", "Waiting").into()));
+        page = page.child(self.agents_page_waiting(cx));
+        page = page.child(self.agents_page_clients(cx));
+        page = page.child(self.agents_page_grants(cx));
+        self.agents_page_wrap(page)
+    }
+
+    /// One line on the state of this run (review S11).
+    fn agents_page_status(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let Some(h) = self.agents.host.as_ref() else {
+            return div().into_any_element();
+        };
+        let s = h.service.status();
+        let (text, review) = if s.stopped {
+            (
+                tr!(
+                    "The audit log could not be written, so the agents were stopped. Restart MyXterm to use them again."
+                ),
+                false,
+            )
+        } else if s.stopped_by_user {
+            (
+                tr!("Stopped: agents get no answer until you allow them again."),
+                true,
+            )
+        } else if !s.allowed {
+            (tr!("Waiting for your permission for this run."), true)
+        } else {
+            (
+                tr!("Serving: every command still needs your approval on its card."),
+                false,
+            )
+        };
+        div()
+            .debug_selector(|| "agents-page-status".into())
+            .flex()
+            .gap_2()
+            .items_center()
+            .child(
+                div()
+                    .text_color(c(if s.allowed { color::TEXT } else { color::WARN }))
+                    .child(text),
+            )
+            .when(review, |d| {
+                d.child(
+                    Workspace::button_kind(
+                        "agents-page-review",
+                        "",
+                        tr!(button, ctx = "agents page", "Review…"),
+                        ButtonKind::Secondary,
+                    )
+                    .on_click(cx.listener(|ws, _, _, cx| ws.agents_open_review(cx))),
+                )
+            })
+            .into_any_element()
+    }
+
+    /// Waiting: fixed height, rows appended (M7).
+    fn agents_page_waiting(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let mut waiting = div()
             .id("agents-page-waiting")
             .h(px(120.0))
@@ -406,17 +420,50 @@ impl Workspace {
                 );
         }
         if !any {
-            waiting = waiting.child(small(tr!("Nothing is waiting.").into()));
+            waiting = waiting.child(small(tr!("Nothing is waiting.")));
         }
-        page = page.child(waiting);
-        // Clients.
-        page = page.child(heading(tr!(ctx = "agents page", "Clients").into()));
-        let paused = h.service.paused_clients();
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(heading(tr!(ctx = "agents page", "Waiting")))
+            .child(waiting)
+            .into_any_element()
+    }
+
+    fn agents_page_clients(&mut self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let mut out = div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(heading(tr!(ctx = "agents page", "Clients")));
+        let Some(h) = self.agents.host.as_ref() else {
+            return out.into_any_element();
+        };
+        let paused: HashMap<String, PauseReason> = h.service.paused_clients().into_iter().collect();
+        // Review S3: when each pause was first seen, so a Resume click right after it is ignored.
+        let now = Instant::now();
+        self.agents
+            .page
+            .paused_seen
+            .retain(|c, _| paused.contains_key(c));
+        for c in paused.keys() {
+            self.agents.page.paused_seen.entry(c.clone()).or_insert(now);
+        }
+        let Some(h) = self.agents.host.as_ref() else {
+            return out.into_any_element();
+        };
+        if h.clients.is_empty() {
+            out = out.child(small(tr!(
+                "No clients yet. Add one for the program your agent runs in."
+            )));
+        }
         for client in &h.clients {
             let id = client.id.clone();
-            let is_paused = paused.iter().any(|(c, _)| *c == client.id);
+            let reason = paused.get(&client.id);
             let shown = self.agents.page.shown_client.as_deref() == Some(client.id.as_str());
-            let (id1, id2, id3) = (id.clone(), id.clone(), id.clone());
+            let confirming = self.agents.page.confirm_remove.as_deref() == Some(client.id.as_str());
+            let (id1, id2, id3, id4) = (id.clone(), id.clone(), id.clone(), id.clone());
             let mut row = div()
                 .flex()
                 .gap_2()
@@ -426,12 +473,21 @@ impl Workspace {
                     &client.name,
                     64,
                 )));
-            if is_paused {
-                row = row.child(
-                    div()
-                        .text_color(c(color::WARN))
-                        .child(tr!(ctx = "agents page", "paused")),
-                );
+            // The reason, and Resume in its own place: Pause never turns into Resume under the pointer (S3).
+            if let Some(r) = reason {
+                row = row
+                    .child(div().text_color(c(color::WARN)).child(pause_text(r)))
+                    .child(
+                        Workspace::button_kind(
+                            gpui::SharedString::from(format!("agents-resume-{id}")),
+                            "",
+                            tr!(button, ctx = "agents page", "Resume"),
+                            ButtonKind::Secondary,
+                        )
+                        .on_click(
+                            cx.listener(move |ws, _, _, cx| ws.agents_pause(&id2, false, cx)),
+                        ),
+                    );
             }
             row = row
                 .child(div().flex_1())
@@ -456,48 +512,102 @@ impl Workspace {
                     Workspace::button_kind(
                         gpui::SharedString::from(format!("agents-pause-{id}")),
                         "",
-                        if is_paused {
-                            tr!(button, ctx = "agents page", "Resume")
-                        } else {
-                            tr!(button, ctx = "agents page", "Pause")
-                        },
+                        tr!(button, ctx = "agents page", "Pause"),
                         ButtonKind::Secondary,
                     )
-                    .on_click(cx.listener(move |ws, _, _, cx| {
-                        if let Some(h) = ws.agents.host.as_ref() {
-                            if is_paused {
-                                h.service.resume_client(&id2);
-                            } else {
-                                h.service.pause_client(&id2);
-                            }
-                        }
-                        cx.notify();
-                    })),
+                    .when(reason.is_some(), |b| b.opacity(0.45).cursor_default())
+                    .when(reason.is_none(), |b| {
+                        b.on_click(cx.listener(move |ws, _, _, cx| ws.agents_pause(&id3, true, cx)))
+                    }),
                 )
+                // Danger style, apart from Pause (review S4).
+                .child(div().w(px(12.0)))
                 .child(
                     Workspace::button_kind(
                         gpui::SharedString::from(format!("agents-remove-{id}")),
                         "",
                         tr!(button, ctx = "agents page", "Remove"),
-                        ButtonKind::Secondary,
+                        ButtonKind::Danger,
                     )
                     .debug_selector({
                         let s = format!("agents-remove-{id}");
                         move || s.clone()
                     })
-                    .on_click(cx.listener(move |ws, _, _, cx| ws.agents_remove_client(&id3, cx))),
+                    .on_click(cx.listener(move |ws, _, _, cx| {
+                        if ws
+                            .agents
+                            .host
+                            .as_ref()
+                            .is_some_and(|h| h.service.busy(&id4))
+                        {
+                            ws.agents.page.confirm_remove = Some(id4.clone());
+                            cx.notify();
+                        } else {
+                            ws.agents_remove_client(&id4, cx);
+                        }
+                    })),
                 );
-            page = page.child(row);
+            out = out.child(row);
+            out = out.child(small(tr!(
+                "Remove takes its grants with it; each grant needs a human connection again to be made again."
+            )));
+            if confirming {
+                let ya = id.clone();
+                out = out.child(
+                    div()
+                        .debug_selector(|| "agents-remove-confirm".into())
+                        .flex()
+                        .gap_2()
+                        .items_center()
+                        .pl_4()
+                        .child(div().text_color(c(color::WARN)).child(tr!(
+                            "This client has requests waiting or running. Remove it and end them?"
+                        )))
+                        .child(
+                            Workspace::button_kind(
+                                "agents-remove-yes",
+                                "",
+                                tr!(button, ctx = "agents page", "Remove and end them"),
+                                ButtonKind::Danger,
+                            )
+                            .debug_selector(|| "agents-remove-yes".into())
+                            .on_click(
+                                cx.listener(move |ws, _, _, cx| ws.agents_remove_client(&ya, cx)),
+                            ),
+                        )
+                        .child(
+                            Workspace::button_kind(
+                                "agents-remove-no",
+                                "",
+                                tr!(button, ctx = "agents page", "Keep"),
+                                ButtonKind::Secondary,
+                            )
+                            .on_click(cx.listener(|ws, _, _, cx| {
+                                ws.agents.page.confirm_remove = None;
+                                cx.notify();
+                            })),
+                        ),
+                );
+            }
             if shown {
-                page = page.child(self.agents_snippet(client, cx));
+                out = out.child(self.agents_snippet(client, cx));
             }
         }
+        // One client per program (design 1.4): its snippet uses the one server name `myxterm` (review S10).
         let mut add = div()
             .flex()
             .gap_2()
             .items_center()
-            .child(small(tr!("Add a client for:").into()));
+            .child(small(tr!("Add a client for:")));
+        let full = h.clients.len() >= crate::agents_profiles::MAX_CLIENTS;
         for p in Program::ALL {
+            let has = h
+                .clients
+                .iter()
+                .any(|c| c.program.as_deref() == Some(p.key()));
+            if has || full {
+                continue;
+            }
             add = add.child(
                 Workspace::button_kind(
                     gpui::SharedString::from(format!("agents-add-{}", p.key())),
@@ -509,55 +619,56 @@ impl Workspace {
                 .on_click(cx.listener(move |ws, _, _, cx| ws.agents_add_client(p, cx))),
             );
         }
-        page = page.child(add);
-        // Grants.
-        page = page.child(heading(tr!(ctx = "agents page", "Grants").into()));
-        let now = jiff::Timestamp::now();
-        for g in h.service.grants().list() {
-            let gid = g.id.clone();
-            let mut row = div()
-                .flex()
-                .gap_2()
-                .items_center()
-                .child(div().font_family(theme::MONO_FONT).child(g.client.clone()))
-                .child(small(tr!(
-                    "until {until}",
-                    until = crate::agents_review::when(&g.expires)
-                )));
-            if g.is_expired(now) {
-                row = row.child(
-                    div()
-                        .text_color(c(color::WARN))
-                        .child(tr!(ctx = "agents review", "expired")),
-                );
-            }
-            row = row.child(div().flex_1()).child(
-                Workspace::button_kind(
-                    gpui::SharedString::from(format!("agents-revoke-{gid}")),
-                    "",
-                    tr!(button, ctx = "agents page", "Revoke"),
-                    ButtonKind::Secondary,
-                )
-                .on_click(cx.listener(move |ws, _, _, cx| ws.agents_revoke_grant(&gid, cx))),
-            );
-            page = page.child(row);
-            for p in &g.profiles {
-                page = page.child(
-                    div()
-                        .pl_4()
-                        .flex()
-                        .gap_2()
-                        .items_center()
-                        .child(plate(p.class.clone(), class_colour(p.class()), true))
-                        .child(myxterm_agent_policy::text::sanitise_line(&p.name, 80))
-                        .child(small(myxterm_agent_policy::text::sanitise_line(
-                            &format!("{}@{}:{}", p.target.user, p.target.host, p.target.port),
-                            200,
-                        ))),
-                );
-            }
+        if Program::ALL.iter().all(|p| {
+            h.clients
+                .iter()
+                .any(|c| c.program.as_deref() == Some(p.key()))
+        }) {
+            add = add.child(small(tr!("Every program has its client.")));
         }
-        page = page.child(
+        out.child(add).into_any_element()
+    }
+
+    fn agents_page_grants(&mut self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let mut out = div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(heading(tr!(ctx = "agents page", "Grants")));
+        let now = jiff::Timestamp::now();
+        let labels = myxterm_sessions::env_labels::installed();
+        let state = myxterm_sessions::LabelState::of(
+            &labels,
+            myxterm_sessions::env_labels::failed_closed(),
+        );
+        // Each profile's class now, for the marks below (a profile gone, or now PROD).
+        let classes: HashMap<String, EnvClass> = self
+            .store
+            .as_ref()
+            .map(|s| {
+                s.entries()
+                    .iter()
+                    .map(|e| {
+                        (
+                            e.id.clone(),
+                            myxterm_sessions::agent_class(e.environment.as_deref(), state),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let Some(view) = self.agents_grants_view() else {
+            return out.into_any_element();
+        };
+        let mut rows: Vec<gpui::AnyElement> = Vec::new();
+        if view.grants.list().is_empty() {
+            rows.push(small(tr!("No grants: agents can reach no profile.")).into_any_element());
+        }
+        for g in view.grants.list() {
+            rows.push(grant_row(g, view, &classes, now, cx));
+        }
+        out = out.children(rows);
+        out.child(
             div().flex().child(
                 Workspace::button_kind(
                     "agents-add-grant",
@@ -566,13 +677,10 @@ impl Workspace {
                     ButtonKind::Secondary,
                 )
                 .debug_selector(|| "agents-add-grant".into())
-                .on_click(cx.listener(|ws, _, _, cx| ws.agents_open_draft(cx))),
+                .on_click(cx.listener(|ws, _, window, cx| ws.agents_open_draft(window, cx))),
             ),
-        );
-        if let Some(e) = &self.agents.page.error {
-            page = page.child(div().text_color(c(color::ERROR)).child(e.clone()));
-        }
-        self.agents_page_wrap(page)
+        )
+        .into_any_element()
     }
 
     fn agents_page_wrap(&self, page: gpui::Div) -> gpui::AnyElement {
@@ -592,41 +700,47 @@ impl Workspace {
 
     /// The configuration for one client (design addendum 7.5).
     fn agents_snippet(&self, client: &ClientRecord, cx: &mut Context<Self>) -> gpui::AnyElement {
-        let small = |t: String| {
-            div()
-                .text_size(px(size::UI_SECONDARY))
-                .text_color(c(color::TEXT_SECONDARY))
-                .child(t)
-        };
         let Some(program) = client.program.as_deref().and_then(Program::from_key) else {
-            return small(
-                tr!("This client was added without a program: no configuration to show.").into(),
-            )
+            return small(tr!(
+                "This client was added without a program: no configuration to show."
+            ))
             .into_any_element();
         };
         let exe = match config::launcher() {
             Ok(exe) => exe,
             Err(config::NoSnippet::MoveToApplications) => {
-                return small(tr!("Move MyXterm to the Applications folder first: this copy's path changes on every start.").into())
-                    .into_any_element();
+                return small(tr!(
+                    "Move MyXterm to the Applications folder first: this copy's path changes on every start."
+                ))
+                .into_any_element();
+            }
+            Err(config::NoSnippet::Flatpak) => {
+                return small(tr!(
+                    "The Flatpak build can't be started by an agent program yet: use another MyXterm package for agents."
+                ))
+                .into_any_element();
             }
             Err(_) => {
-                return small(
-                    tr!("MyXterm's own path can't be written into a configuration.").into(),
-                )
+                return small(tr!(
+                    "MyXterm's own path can't be written into a configuration."
+                ))
                 .into_any_element();
             }
         };
         let s = config::snippet(program, &exe, &client.id);
         let place = match s.kind {
-            config::SnippetKind::PosixCommand => tr!("Run this once in a terminal:"),
+            config::SnippetKind::PosixCommand => {
+                tr!("Run this once in a terminal (it adds MyXterm for all your projects):")
+            }
             config::SnippetKind::CodexToml => {
                 tr!(
                     "Add this to ~/.codex/config.toml (add to the existing file; do not replace it):"
                 )
             }
             config::SnippetKind::OpenCodeJson => {
-                tr!("Merge this into opencode.json (add to the existing file; do not replace it):")
+                tr!(
+                    "Merge this into ~/.config/opencode/opencode.json (add to the existing file; do not replace it):"
+                )
             }
         };
         let text = s.text.clone();
@@ -637,7 +751,7 @@ impl Workspace {
             .flex()
             .flex_col()
             .gap_1()
-            .child(small(place.into()))
+            .child(small(place))
             .child(
                 div()
                     .debug_selector(|| "agents-snippet".into())
@@ -646,7 +760,8 @@ impl Workspace {
                     .bg(c(color::RAISED))
                     .font_family(theme::MONO_FONT)
                     .text_size(px(size::UI_SECONDARY))
-                    .child(s.text),
+                    // Shown with control and direction characters made visible; copied exactly (review S10).
+                    .child(myxterm_agent_policy::text::sanitise_line(&s.text, 8192)),
             )
             .child(
                 div()
@@ -678,306 +793,109 @@ impl Workspace {
             )
             .into_any_element()
     }
+}
 
-    /// The Add grant… sheet, drawn through the overlay list.
-    pub(super) fn agents_grant_box(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<gpui::AnyElement> {
-        let d = self.agents.page.draft.as_ref()?;
-        let h: &Host = self.agents.host.as_ref()?;
-        if std::mem::take(&mut self.agents.review_focus) {
-            window.focus(&d.focus, cx);
-        }
-        let small = |t: String| {
-            div()
-                .text_size(px(size::UI_SECONDARY))
-                .text_color(c(color::TEXT_SECONDARY))
-                .child(t)
-        };
-        let choice = |id: String, label: String, on: bool| {
-            div()
-                .id(gpui::SharedString::from(id.clone()))
-                .debug_selector(move || id.clone())
-                .px_2()
-                .py_1()
-                .rounded(px(size::R_SM))
-                .border_1()
-                .border_color(c(if on { color::ACCENT } else { color::BORDER }))
-                .when(on, |d| d.bg(c(color::SELECTED)))
-                .cursor_pointer()
-                .child(label)
-        };
-        let mut body = div().flex().flex_col().gap_2();
-        // Client.
-        body = body.child(small(tr!("Client").into()));
-        let mut row = div().flex().flex_wrap().gap_2();
-        for cl in &h.clients {
-            let id = cl.id.clone();
-            row = row.child(
-                choice(
-                    format!("agents-draft-client-{id}"),
-                    id.clone(),
-                    d.client.as_deref() == Some(id.as_str()),
-                )
-                .on_click(cx.listener(move |ws, _, _, cx| {
-                    if let Some(d) = ws.agents.page.draft.as_mut() {
-                        d.client = Some(id.clone());
-                    }
-                    cx.notify();
-                })),
-            );
-        }
-        body = body.child(row);
-        // Profile: built-in SSH sessions; PROD ones say why not.
-        body = body.child(small(tr!("Profile").into()));
-        let mut list = div()
-            .id("agents-draft-profiles")
-            .max_h(px(180.0))
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
-            .gap_1();
-        let labels = myxterm_sessions::env_labels::installed();
-        let state = myxterm_sessions::LabelState::of(
-            &labels,
-            myxterm_sessions::env_labels::failed_closed(),
-        );
-        let entries: Vec<(String, String, EnvClass)> = self
-            .store
-            .as_ref()
-            .map(|s| {
-                s.entries()
-                    .iter()
-                    .filter(|e| {
-                        e.kind == Kind::Ssh && e.ssh.engine == myxterm_sessions::Engine::Builtin
-                    })
-                    .map(|e| {
-                        (
-                            e.id.clone(),
-                            e.name.clone(),
-                            myxterm_sessions::agent_class(e.environment.as_deref(), state),
-                        )
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        for (id, name, class) in entries {
-            let ok = crate::agents_profiles::grantable(class);
-            let on = d.profile.as_deref() == Some(id.as_str());
-            let mut item = choice(format!("agents-draft-profile-{id}"), String::new(), on)
-                .flex()
-                .gap_2()
-                .items_center()
-                .child(plate(
-                    class.as_str().into(),
-                    class_colour(Some(class)),
-                    true,
-                ))
-                .child(myxterm_agent_policy::text::sanitise_line(&name, 80));
-            if ok {
-                item = item.on_click(
-                    cx.listener(move |ws, _, _, cx| ws.agents_pick_profile(id.clone(), cx)),
-                );
-            } else {
-                item = item
-                    .opacity(0.5)
-                    .cursor_default()
-                    .child(small(tr!("PROD profiles are never granted").into()));
-            }
-            list = list.child(item);
-        }
-        body = body.child(list);
-        let mut savable = d.client.is_some();
-        match &d.pin {
-            None => savable = false,
-            Some(Err(why)) => {
-                savable = false;
-                body = body.child(div().text_color(c(color::WARN)).child(why.clone()));
-            }
-            Some(Ok((pin, class))) => {
-                // Lifetime, up to the class maximum.
-                let max = rules(*class).max_lifetime;
-                body = body.child(small(tr!("Expires after").into()));
-                let mut lives = div().flex().gap_2();
-                for l in LIFETIMES.into_iter().filter(|l| *l <= max) {
-                    lives = lives.child(
-                        choice(
-                            format!("agents-draft-life-{}", l.as_secs()),
-                            life_label(l),
-                            d.life == Some(l),
-                        )
-                        .on_click(cx.listener(move |ws, _, _, cx| {
-                            if let Some(d) = ws.agents.page.draft.as_mut() {
-                                d.life = Some(l);
-                            }
-                            cx.notify();
-                        })),
-                    );
-                }
-                body = body.child(lives);
-                // The pin that will be stored.
-                body = body.child(small(tr!("What will be pinned").into()));
-                for (i, hop) in pin.hops().enumerate() {
-                    let fp = myxterm_ssh::HostKey::from_openssh(&hop.host_key)
-                        .map(|k| k.fingerprint())
-                        .unwrap_or_default();
-                    let mut line = div().pl_3().flex().flex_col().child(
-                        div()
-                            .font_family(theme::MONO_FONT)
-                            .text_size(px(size::UI_SECONDARY))
-                            .child(myxterm_agent_policy::text::sanitise_line(
-                                &format!("{}@{}:{}  {fp}", hop.user, hop.host, hop.port),
-                                300,
-                            )),
-                    );
-                    if hop.credential.is_some() && hop.methods.password {
-                        line = line.child(
-                            div()
-                                .text_color(c(color::WARN))
-                                .child(small(tr!("may sign in with its saved password").into())),
-                        );
-                        if hop.port != 22 {
-                            let ticked = d.port_ticks.get(i).copied().unwrap_or(false);
-                            line = line.child(
-                                choice(
-                                    format!("agents-draft-port-{i}"),
-                                    tr!(
-                                        "The saved password may be sent to port {port}",
-                                        port = hop.port
-                                    ),
-                                    ticked,
-                                )
-                                .on_click(cx.listener(
-                                    move |ws, _, _, cx| {
-                                        if let Some(t) = ws
-                                            .agents
-                                            .page
-                                            .draft
-                                            .as_mut()
-                                            .and_then(|d| d.port_ticks.get_mut(i))
-                                        {
-                                            *t = !*t;
-                                        }
-                                        cx.notify();
-                                    },
-                                )),
-                            );
-                        }
-                    }
-                    if hop.legacy != myxterm_agent_policy::grants::LegacyPin::default() {
-                        line = line.child(div().text_color(c(color::WARN)).child(small(
-                            tr!(ctx = "agents review", "legacy algorithms").into(),
-                        )));
-                    }
-                    body = body.child(line);
-                }
-                if let Some(route) = crate::agents_review::proxy_text(pin) {
-                    body = body.child(div().text_color(c(color::WARN)).child(small(format!(
-                        "{} {}",
-                        tr!(ctx = "agents review", "proxy"),
-                        myxterm_agent_policy::text::sanitise_line(&route, 200)
-                    ))));
-                }
-                body = body.child(
-                    choice(
-                        "agents-draft-addresses".into(),
-                        tr!("Show host addresses to the agent").into(),
-                        d.show_addresses,
-                    )
-                    .on_click(cx.listener(|ws, _, _, cx| {
-                        if let Some(d) = ws.agents.page.draft.as_mut() {
-                            d.show_addresses = !d.show_addresses;
-                        }
-                        cx.notify();
-                    })),
-                );
-                savable &= d.life.is_some();
-            }
-        }
-        if let Some(e) = &d.error {
-            body = body.child(
-                div()
-                    .text_color(c(color::ERROR))
-                    .child(myxterm_agent_policy::text::sanitise_line(e, 300)),
-            );
-        }
-        let save = Workspace::button_kind(
-            "agents-draft-save",
-            "check",
-            tr!(button, ctx = "agents page", "Save grant"),
-            ButtonKind::Primary,
-        )
-        .debug_selector(|| "agents-draft-save".into())
-        .when(!savable, |b| b.opacity(0.45).cursor_default())
-        .when(savable, |b| {
-            b.on_click(cx.listener(|ws, _, window, cx| ws.agents_save_draft(window, cx)))
-        });
-        let cancel = Workspace::button_kind(
-            "agents-draft-cancel",
+fn grant_row(
+    g: &Grant,
+    view: &GrantsView,
+    classes: &HashMap<String, EnvClass>,
+    now: jiff::Timestamp,
+    cx: &mut Context<Workspace>,
+) -> gpui::AnyElement {
+    let gid = g.id.clone();
+    let mut row = div()
+        .flex()
+        .gap_2()
+        .items_center()
+        .child(div().font_family(theme::MONO_FONT).child(g.client.clone()))
+        .child(small(tr!(
+            "until {until}",
+            until = crate::agents_review::when(&g.expires)
+        )));
+    if g.is_expired(now) {
+        row = row.child(warn(tr!(ctx = "agents review", "expired")));
+    }
+    if g.show_addresses {
+        row = row.child(warn(tr!(ctx = "agents review", "addresses shown")));
+    }
+    row = row.child(div().flex_1()).child(
+        Workspace::button_kind(
+            gpui::SharedString::from(format!("agents-revoke-{gid}")),
             "",
-            tr!(button, ctx = "agents page", "Cancel"),
+            tr!(button, ctx = "agents page", "Revoke"),
             ButtonKind::Secondary,
         )
-        .on_click(cx.listener(|ws, _, window, cx| {
-            ws.agents.page.draft = None;
-            ws.refocus_active(window, cx);
-            cx.notify();
-        }));
-        let focus = d.focus.clone();
-        Some(
-            div()
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(theme::scrim())
-                .occlude()
-                .child(
-                    div()
-                        .debug_selector(|| "agents-draft".into())
-                        .track_focus(&focus)
-                        .on_key_down(cx.listener(|ws, ev: &KeyDownEvent, window, cx| {
-                            if ev.keystroke.key == "escape" {
-                                ws.agents.page.draft = None;
-                                ws.refocus_active(window, cx);
-                                cx.stop_propagation();
-                                cx.notify();
-                            }
-                        }))
-                        .w(px(640.0))
-                        .max_w(gpui::relative(0.92))
-                        .max_h(gpui::relative(0.85))
-                        .flex()
-                        .flex_col()
-                        .gap_3()
-                        .p_5()
-                        .rounded(px(size::R_LG))
-                        .bg(c(color::RAISED))
-                        .border_1()
-                        .border_color(c(color::BORDER))
-                        .shadow(theme::elevation(3))
-                        .child(
-                            div()
-                                .text_size(px(16.0))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(tr!("Add a grant")),
-                        )
-                        .child(
-                            div()
-                                .id("agents-draft-body")
-                                .flex_1()
-                                .min_h_0()
-                                .overflow_y_scroll()
-                                .child(body),
-                        )
-                        .child(div().flex().gap_2().justify_end().child(cancel).child(save)),
-                )
-                .into_any_element(),
-        )
+        .on_click(cx.listener(move |ws, _, _, cx| ws.agents_revoke_grant(&gid, cx))),
+    );
+    let mut out = div().flex().flex_col().gap_1().child(row);
+    for p in g.profiles.iter().take(PROFILES_SHOWN) {
+        let mut line = div()
+            .pl_4()
+            .flex()
+            .flex_wrap()
+            .gap_2()
+            .items_center()
+            .child(plate(p.class.clone(), class_colour(p.class()), true))
+            .child(myxterm_agent_policy::text::sanitise_line(&p.name, 80))
+            .child(small(myxterm_agent_policy::text::sanitise_line(
+                &format!("{}@{}:{}", p.target.user, p.target.host, p.target.port),
+                200,
+            )));
+        match view
+            .suspended
+            .iter()
+            .find(|(gr, pr, _)| *gr == g.id && *pr == p.profile_id)
+        {
+            Some((_, _, true)) => line = line.child(warn(tr!("suspended: a host key changed"))),
+            Some(_) => line = line.child(warn(tr!(ctx = "agents review", "suspended"))),
+            None => {}
+        }
+        match classes.get(&p.profile_id) {
+            None => line = line.child(warn(tr!("the session is gone"))),
+            Some(c) if !crate::agents_profiles::grantable(*c) => {
+                line = line.child(warn(tr!("the session is now {class}", class = c.as_str())));
+            }
+            _ => {}
+        }
+        for h in p.hops().filter(|h| h.password_to_port) {
+            line = line.child(warn(tr!(
+                ctx = "agents review",
+                "password to port {port}",
+                port = h.port
+            )));
+        }
+        out = out.child(line);
     }
+    if g.profiles.len() > PROFILES_SHOWN {
+        out = out.child(div().pl_4().child(small(tr!(
+            "and {n} more",
+            n = g.profiles.len() - PROFILES_SHOWN
+        ))));
+    }
+    out.into_any_element()
+}
+
+pub(super) fn small(t: impl Into<gpui::SharedString>) -> gpui::Div {
+    div()
+        .text_size(px(size::UI_SECONDARY))
+        .text_color(c(color::TEXT_SECONDARY))
+        .child(t.into())
+}
+
+pub(super) fn warn(t: impl Into<gpui::SharedString>) -> gpui::Div {
+    div()
+        .text_size(px(size::UI_SECONDARY))
+        .text_color(c(color::WARN))
+        .child(t.into())
+}
+
+fn heading(t: impl Into<gpui::SharedString>) -> gpui::Div {
+    div()
+        .pt_2()
+        .text_size(px(15.0))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(c(color::TEXT))
+        .child(t.into())
 }
 
 /// Product names of the systems, never translated.
@@ -991,7 +909,7 @@ fn os_name() -> &'static str {
     }
 }
 
-fn class_colour(class: Option<EnvClass>) -> u32 {
+pub(super) fn class_colour(class: Option<EnvClass>) -> u32 {
     match class {
         Some(EnvClass::Lab) => color::LAB,
         Some(EnvClass::Stg) => color::STG,
