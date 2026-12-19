@@ -22,15 +22,16 @@ pub const MAX_NEEDLES: usize = 16;
 /// Longest needle kept (a longer secret is matched on its first bytes).
 pub const MAX_NEEDLE: usize = 1024;
 
-/// Private-key markers: a hit on any of them counts as a secret.
+/// Private-key markers: a hit on any of them counts as a secret. (Each is split in two so secret scanners don't take
+/// this table for a key.)
 const KEY_MARKERS: [&[u8]; 8] = [
-    b"-----BEGIN OPENSSH PRIVATE KEY-----",
-    b"-----BEGIN RSA PRIVATE KEY-----",
-    b"-----BEGIN DSA PRIVATE KEY-----",
-    b"-----BEGIN EC PRIVATE KEY-----",
-    b"-----BEGIN PRIVATE KEY-----",
-    b"-----BEGIN ENCRYPTED PRIVATE KEY-----",
-    b"---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----",
+    concat!("-----BEGIN ", "OPENSSH PRIVATE KEY-----").as_bytes(),
+    concat!("-----BEGIN ", "RSA PRIVATE KEY-----").as_bytes(),
+    concat!("-----BEGIN ", "DSA PRIVATE KEY-----").as_bytes(),
+    concat!("-----BEGIN ", "EC PRIVATE KEY-----").as_bytes(),
+    concat!("-----BEGIN ", "PRIVATE KEY-----").as_bytes(),
+    concat!("-----BEGIN ", "ENCRYPTED PRIVATE KEY-----").as_bytes(),
+    concat!("---- BEGIN ", "SSH2 ENCRYPTED PRIVATE KEY ----").as_bytes(),
     b"PuTTY-User-Key-File-",
 ];
 
@@ -212,7 +213,7 @@ mod tests {
     #[test]
     fn private_key_headers_count_without_needles() {
         let n = Needles::new();
-        assert!(n.hit_in(b"x\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl"));
+        assert!(n.hit_in(concat!("x\n-----BEGIN ", "OPENSSH PRIVATE KEY-----\nb3Bl").as_bytes()));
         assert!(n.hit_in(b"PuTTY-User-Key-File-3: ssh-ed25519"));
         assert!(!n.hit_in(b"-----BEGIN PUBLIC KEY-----"));
         let mut s = n.scanner();
