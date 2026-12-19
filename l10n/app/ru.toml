@@ -2266,6 +2266,12 @@ src = "Comment"
 tgt = "Комментарий"
 draft = "machine"
 
+[msg.22e540b21f8e2dbe]
+ctx = "agents page"
+src = "Verify chain"
+tgt = "Проверить цепочку"
+draft = "machine"
+
 [msg.23328d9ce5d5cf40]
 ctx = "port state"
 src = "filtered"
@@ -4210,6 +4216,11 @@ src = "When an update is found"
 tgt = "Когда найдено обновление"
 draft = "machine"
 
+[msg.418227583ea7edcb]
+src = "The audit log could not be read: {e}"
+tgt = "Не удалось прочитать журнал аудита: {e}"
+draft = "machine"
+
 [msg.419fc01aa3a43317]
 src = "The audit record can't be written ({e})."
 tgt = "Не удаётся сделать запись в журнале аудита ({e})."
@@ -4373,6 +4384,11 @@ draft = "machine"
 [msg.43d22b983d220a19]
 src = "Font size"
 tgt = "Размер шрифта"
+draft = "machine"
+
+[msg.43db4fc28508e77c]
+src = "No records yet."
+tgt = "Записей пока нет."
 draft = "machine"
 
 [msg.44147df412f1a8f4]
@@ -6959,6 +6975,11 @@ src = "The session editor has unsaved changes: save or close it before restartin
 tgt = "В редакторе сессий есть несохранённые изменения: сохраните или закройте его перед перезапуском."
 draft = "machine"
 
+[msg.6de05a19fee0259d]
+src = "Commands are kept in the audit log as plain text for 90 days, and commands can carry secrets."
+tgt = "Команды хранятся в журнале аудита открытым текстом 90 дней, а в командах могут быть секреты."
+draft = "machine"
+
 [msg.6e13b322a85c6774]
 src = "{v} available"
 tgt = "Доступна {v}"
@@ -7304,6 +7325,11 @@ draft = "machine"
 [msg.7450ad1ecfd6cbbf]
 src = "Always stops after 3 sign-in failures in a row, so a wrong key can't lock accounts."
 tgt = "Всегда останавливается после 3 неудачных входов подряд, чтобы неверный ключ не заблокировал учётные записи."
+draft = "machine"
+
+[msg.7472f819dc962919]
+src = "MyXterm controls what agents do through MyXterm. It cannot stop a program running as you from using your SSH keys directly."
+tgt = "MyXterm контролирует то, что агенты делают через MyXterm. Он не может помешать программе, запущенной от вашего имени, напрямую использовать ваши SSH-ключи."
 draft = "machine"
 
 [msg.747eb48ea5b99e72]
@@ -7656,6 +7682,11 @@ src = "connected to {ip} · host key {key}"
 tgt = "подключено к {ip} · ключ хоста {key}"
 draft = "machine"
 
+[msg.7a42f28aee580986]
+src = "Records were removed from the end: {reason}"
+tgt = "С конца удалены записи: {reason}"
+draft = "machine"
+
 [msg.7a79846b6f32568d]
 src = "Services"
 tgt = "Службы"
@@ -7809,6 +7840,11 @@ draft = "machine"
 [msg.7cdc6c71835bc4be]
 src = "“{name}”: {colour}, production-like (PROD guards)."
 tgt = "«{name}»: {colour}, как PROD (защита PROD)."
+draft = "machine"
+
+[msg.7cf7090dc3cdc546]
+src = "This suspension can't be confirmed. Revoke the grant and make a new one."
+tgt = "Эту приостановку нельзя подтвердить. Отзовите разрешение и создайте новое."
 draft = "machine"
 
 [msg.7cf8cfe2d09d17af]
@@ -8460,6 +8496,12 @@ draft = "machine"
 [msg.88b27668d0bc151e]
 src = "Start when MyXterm opens (never for PROD sessions)"
 tgt = "Запускать при открытии MyXterm (никогда для сессий PROD)"
+draft = "machine"
+
+[msg.88b9043190128018]
+ctx = "agents page"
+src = "Confirm new pins"
+tgt = "Подтвердить новые привязки"
 draft = "machine"
 
 [msg.88ca0ca1944ce394]
@@ -9516,6 +9558,12 @@ src = "None of the selected sessions exist any more."
 tgt = "Ни одной из выбранных сессий больше нет."
 draft = "machine"
 
+[msg.9aa816ed999a3c2b]
+ctx = "agents page"
+src = "Audit log"
+tgt = "Журнал аудита"
+draft = "machine"
+
 [msg.9ab1c95b0fe1c2d7]
 src = "{label}: {size} · {when}"
 tgt = "{label}: {size} · {when}"
@@ -10349,6 +10397,11 @@ tgt_few = "Содержит {n} символа вне ASCII"
 tgt_many = "Содержит {n} символов вне ASCII"
 draft = "machine"
 
+[msg.a875355fd1b89c39]
+src = "The session changed since it was granted."
+tgt = "Сессия изменилась после выдачи разрешения."
+draft = "machine"
+
 [msg.a8d3b20e80ef67d5]
 ctx = "this machine"
 src = "this computer"
@@ -10433,6 +10486,12 @@ draft = "machine"
 ctx = "program card"
 src = "Was"
 tgt = "Была"
+draft = "machine"
+
+[msg.aac488fa3244e063]
+ctx = "agents page"
+src = "Suspended"
+tgt = "Приостановлено"
 draft = "machine"
 
 [msg.aad0bf309a597065]
@@ -10604,6 +10663,12 @@ draft = "machine"
 [msg.ad9cd411c1ad100e]
 src = "Session name"
 tgt = "Имя сессии"
+draft = "machine"
+
+[msg.ada171302a10da33]
+ctx = "agents page"
+src = "Show recent events"
+tgt = "Показать последние события"
 draft = "machine"
 
 [msg.adafee3f3f8fd0d5]
@@ -12336,6 +12401,11 @@ src = "mosh isn't installed. Install it with Homebrew (brew install mosh) or Mac
 tgt = "mosh не установлен. Установите его через Homebrew (brew install mosh) или MacPorts (sudo port install mosh)."
 draft = "machine"
 
+[msg.c7592e79ac5a622c]
+src = "The chain is consistent: {records} records in {files} files."
+tgt = "Цепочка согласована: записей — {records}, файлов — {files}."
+draft = "machine"
+
 [msg.c7634f2690ab1bc5]
 ctx = "setting search words"
 src = "log, template, file name, pattern, naming"
@@ -12676,6 +12746,11 @@ draft = "machine"
 [msg.ccb239611e510504]
 src = "MyXterm's program path isn't absolute; use the built-in SSH engine for proxies"
 tgt = "Путь к программе MyXterm не абсолютный; для прокси используйте встроенный движок SSH"
+draft = "machine"
+
+[msg.ccd6e021a2814741]
+src = "The host key of {host}:{port} is not the one pinned. Revoke this grant and make a new one."
+tgt = "Ключ хоста {host}:{port} не совпадает с закреплённым. Отзовите это разрешение и создайте новое."
 draft = "machine"
 
 [msg.ccdb38f821732e65]
@@ -13114,6 +13189,11 @@ src = "and type user@host"
 tgt = "и введите user@host"
 draft = "machine"
 
+[msg.d427cb0b9b953367]
+src = "A different host key was presented. Revoke this grant, connect in a normal tab to check the new key, and grant again."
+tgt = "Хост предъявил другой ключ. Отзовите это разрешение, подключитесь в обычной вкладке, чтобы проверить новый ключ, и выдайте разрешение заново."
+draft = "machine"
+
 [msg.d42fe158f4f0b619]
 src = "shown while typing (server's choice)"
 tgt = "отображается при вводе (выбор сервера)"
@@ -13371,6 +13451,11 @@ draft = "machine"
 [msg.d7c18c189d2856b6]
 src = "Downloading {done} of {total}"
 tgt = "Скачивание {done} из {total}"
+draft = "machine"
+
+[msg.d7c49e92006abd5e]
+src = "The chain is broken in {file} at line {line}: {reason}"
+tgt = "Цепочка нарушена в {file}, строка {line}: {reason}"
 draft = "machine"
 
 [msg.d7cbdca63a829a0b]

@@ -857,6 +857,15 @@ impl Workspace {
     fn agents_event(&mut self, e: &AgentEvent, cx: &mut Context<Self>) {
         // The page reads the grants again at its next draw (suspensions, pauses).
         self.agents.page.grants = None;
+        if let AgentEvent::GrantSuspended {
+            grant,
+            profile_id,
+            changes,
+            ..
+        } = e
+        {
+            self.agents.page.note_suspension(grant, profile_id, changes);
+        }
         let fx = self.agents.desk.apply(e);
         self.agents_effects(fx, cx);
         cx.notify();
@@ -2316,6 +2325,23 @@ mod ui_tests {
             .list()
             .is_empty()
         );
+        // Step 3e: the audit section reads the latest records and verifies the chain only when asked.
+        assert!(service(&ws, cx).flush_audit(std::time::Duration::from_secs(5)));
+        assert!(
+            cx.debug_bounds("agents-audit-list").is_none(),
+            "nothing read before asked"
+        );
+        click(cx, "agents-audit-recent".into());
+        assert!(cx.debug_bounds("agents-audit-list").is_some());
+        let recent = ws.read_with(cx, |ws, _| ws.agents.page.audit_state().1.cloned().unwrap());
+        assert!(
+            recent.iter().any(|l| l.contains("\"client_removed\"")),
+            "{recent:?}"
+        );
+        click(cx, "agents-audit-verify".into());
+        cx.run_until_parked();
+        let verdict = ws.read_with(cx, |ws, _| ws.agents.page.audit_state().0.cloned());
+        assert!(matches!(verdict, Some((_, true))), "{verdict:?}");
     }
 
     #[test]

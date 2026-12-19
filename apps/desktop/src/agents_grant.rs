@@ -178,7 +178,7 @@ pub(crate) fn apply_port_ticks(pin: &mut ProfilePin, ticks: &[bool]) {
 
 /// The pin for a grant on `e`: the live profile with every hop's host key from this run's human connections (step-3
 /// review M4), or why there is none.
-fn draft_pin(e: &Entry) -> Result<(ProfilePin, EnvClass), String> {
+pub(super) fn draft_pin(e: &Entry) -> Result<(ProfilePin, EnvClass), String> {
     let labels = myxterm_sessions::env_labels::installed();
     let state =
         myxterm_sessions::LabelState::of(&labels, myxterm_sessions::env_labels::failed_closed());

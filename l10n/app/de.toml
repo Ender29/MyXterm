@@ -2236,6 +2236,12 @@ src = "Comment"
 tgt = "Kommentar"
 draft = "machine"
 
+[msg.22e540b21f8e2dbe]
+ctx = "agents page"
+src = "Verify chain"
+tgt = "Kette prüfen"
+draft = "machine"
+
 [msg.23328d9ce5d5cf40]
 ctx = "port state"
 src = "filtered"
@@ -4153,6 +4159,11 @@ src = "When an update is found"
 tgt = "Wenn ein Update gefunden wird"
 draft = "machine"
 
+[msg.418227583ea7edcb]
+src = "The audit log could not be read: {e}"
+tgt = "Das Prüfprotokoll konnte nicht gelesen werden: {e}"
+draft = "machine"
+
 [msg.419fc01aa3a43317]
 src = "The audit record can't be written ({e})."
 tgt = "Der Audit-Eintrag kann nicht geschrieben werden ({e})."
@@ -4314,6 +4325,11 @@ draft = "machine"
 [msg.43d22b983d220a19]
 src = "Font size"
 tgt = "Schriftgröße"
+draft = "machine"
+
+[msg.43db4fc28508e77c]
+src = "No records yet."
+tgt = "Noch keine Einträge."
 draft = "machine"
 
 [msg.44147df412f1a8f4]
@@ -6872,6 +6888,11 @@ src = "The session editor has unsaved changes: save or close it before restartin
 tgt = "Der Sitzungseditor hat ungespeicherte Änderungen: Speichern oder schließen Sie ihn vor dem Neustart."
 draft = "machine"
 
+[msg.6de05a19fee0259d]
+src = "Commands are kept in the audit log as plain text for 90 days, and commands can carry secrets."
+tgt = "Befehle bleiben 90 Tage als Klartext im Prüfprotokoll, und Befehle können Geheimnisse enthalten."
+draft = "machine"
+
 [msg.6e13b322a85c6774]
 src = "{v} available"
 tgt = "{v} verfügbar"
@@ -7214,6 +7235,11 @@ draft = "machine"
 [msg.7450ad1ecfd6cbbf]
 src = "Always stops after 3 sign-in failures in a row, so a wrong key can't lock accounts."
 tgt = "Stoppt immer nach 3 Anmeldefehlern in Folge, damit ein falscher Schlüssel keine Konten sperren kann."
+draft = "machine"
+
+[msg.7472f819dc962919]
+src = "MyXterm controls what agents do through MyXterm. It cannot stop a program running as you from using your SSH keys directly."
+tgt = "MyXterm kontrolliert, was Agenten über MyXterm tun. Ein Programm, das unter Ihrem Benutzer läuft, kann es nicht daran hindern, Ihre SSH-Schlüssel direkt zu verwenden."
 draft = "machine"
 
 [msg.747eb48ea5b99e72]
@@ -7566,6 +7592,11 @@ src = "connected to {ip} · host key {key}"
 tgt = "verbunden mit {ip} · Hostschlüssel {key}"
 draft = "machine"
 
+[msg.7a42f28aee580986]
+src = "Records were removed from the end: {reason}"
+tgt = "Am Ende wurden Einträge entfernt: {reason}"
+draft = "machine"
+
 [msg.7a79846b6f32568d]
 src = "Services"
 tgt = "Dienste"
@@ -7718,6 +7749,11 @@ draft = "machine"
 [msg.7cdc6c71835bc4be]
 src = "“{name}”: {colour}, production-like (PROD guards)."
 tgt = "„{name}“: {colour}, produktionsähnlich (PROD-Schutz)."
+draft = "machine"
+
+[msg.7cf7090dc3cdc546]
+src = "This suspension can't be confirmed. Revoke the grant and make a new one."
+tgt = "Diese Sperre kann nicht bestätigt werden. Widerrufen Sie die Freigabe und erstellen Sie eine neue."
 draft = "machine"
 
 [msg.7cf8cfe2d09d17af]
@@ -8364,6 +8400,12 @@ draft = "machine"
 [msg.88b27668d0bc151e]
 src = "Start when MyXterm opens (never for PROD sessions)"
 tgt = "Beim Öffnen von MyXterm starten (nie für PROD-Sitzungen)"
+draft = "machine"
+
+[msg.88b9043190128018]
+ctx = "agents page"
+src = "Confirm new pins"
+tgt = "Neue Pins bestätigen"
 draft = "machine"
 
 [msg.88ca0ca1944ce394]
@@ -9410,6 +9452,12 @@ src = "None of the selected sessions exist any more."
 tgt = "Keine der ausgewählten Sitzungen existiert mehr."
 draft = "machine"
 
+[msg.9aa816ed999a3c2b]
+ctx = "agents page"
+src = "Audit log"
+tgt = "Prüfprotokoll"
+draft = "machine"
+
 [msg.9ab1c95b0fe1c2d7]
 src = "{label}: {size} · {when}"
 tgt = "{label}: {size} · {when}"
@@ -10232,6 +10280,11 @@ tgt_one = "Enthält {n} Zeichen außerhalb von ASCII"
 tgt_other = "Enthält {n} Zeichen außerhalb von ASCII"
 draft = "machine"
 
+[msg.a875355fd1b89c39]
+src = "The session changed since it was granted."
+tgt = "Die Sitzung hat sich seit der Freigabe geändert."
+draft = "machine"
+
 [msg.a8d3b20e80ef67d5]
 ctx = "this machine"
 src = "this computer"
@@ -10315,6 +10368,12 @@ draft = "machine"
 ctx = "program card"
 src = "Was"
 tgt = "Vorher"
+draft = "machine"
+
+[msg.aac488fa3244e063]
+ctx = "agents page"
+src = "Suspended"
+tgt = "Gesperrt"
 draft = "machine"
 
 [msg.aad0bf309a597065]
@@ -10483,6 +10542,12 @@ draft = "machine"
 [msg.ad9cd411c1ad100e]
 src = "Session name"
 tgt = "Sitzungsname"
+draft = "machine"
+
+[msg.ada171302a10da33]
+ctx = "agents page"
+src = "Show recent events"
+tgt = "Letzte Ereignisse anzeigen"
 draft = "machine"
 
 [msg.adafee3f3f8fd0d5]
@@ -12201,6 +12266,11 @@ src = "mosh isn't installed. Install it with Homebrew (brew install mosh) or Mac
 tgt = "mosh ist nicht installiert. Installieren Sie es mit Homebrew (brew install mosh) oder MacPorts (sudo port install mosh)."
 draft = "machine"
 
+[msg.c7592e79ac5a622c]
+src = "The chain is consistent: {records} records in {files} files."
+tgt = "Die Kette ist konsistent: {records} Einträge in {files} Dateien."
+draft = "machine"
+
 [msg.c7634f2690ab1bc5]
 ctx = "setting search words"
 src = "log, template, file name, pattern, naming"
@@ -12538,6 +12608,11 @@ draft = "machine"
 [msg.ccb239611e510504]
 src = "MyXterm's program path isn't absolute; use the built-in SSH engine for proxies"
 tgt = "Der Programmpfad von MyXterm ist nicht absolut; verwenden Sie für Proxys die eingebaute SSH-Engine"
+draft = "machine"
+
+[msg.ccd6e021a2814741]
+src = "The host key of {host}:{port} is not the one pinned. Revoke this grant and make a new one."
+tgt = "Der Hostschlüssel von {host}:{port} ist nicht der festgelegte. Widerrufen Sie diese Freigabe und erstellen Sie eine neue."
 draft = "machine"
 
 [msg.ccdb38f821732e65]
@@ -12970,6 +13045,11 @@ src = "and type user@host"
 tgt = " und user@host eingeben"
 draft = "machine"
 
+[msg.d427cb0b9b953367]
+src = "A different host key was presented. Revoke this grant, connect in a normal tab to check the new key, and grant again."
+tgt = "Ein anderer Hostschlüssel wurde vorgelegt. Widerrufen Sie diese Freigabe, verbinden Sie sich in einem normalen Tab, um den neuen Schlüssel zu prüfen, und geben Sie erneut frei."
+draft = "machine"
+
 [msg.d42fe158f4f0b619]
 src = "shown while typing (server's choice)"
 tgt = "wird beim Tippen angezeigt (Wahl des Servers)"
@@ -13224,6 +13304,11 @@ draft = "machine"
 [msg.d7c18c189d2856b6]
 src = "Downloading {done} of {total}"
 tgt = "Download {done} von {total}"
+draft = "machine"
+
+[msg.d7c49e92006abd5e]
+src = "The chain is broken in {file} at line {line}: {reason}"
+tgt = "Die Kette ist in {file} in Zeile {line} unterbrochen: {reason}"
 draft = "machine"
 
 [msg.d7cbdca63a829a0b]

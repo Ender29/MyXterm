@@ -735,7 +735,7 @@ files = ["apps/desktop/src/commander.rs"]
 [msg.0b4cdfac69d454bb]
 kind = "plain"
 src = "This session no longer exists."
-files = ["apps/desktop/src/agents_grant.rs"]
+files = ["apps/desktop/src/agents_grant.rs", "apps/desktop/src/agents_page.rs"]
 
 [msg.0b8c4f4c47911868]
 kind = "plain"
@@ -2199,6 +2199,12 @@ kind = "plain"
 ctx = "key form"
 src = "Comment"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.22e540b21f8e2dbe]
+kind = "button"
+ctx = "agents page"
+src = "Verify chain"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.23328d9ce5d5cf40]
 kind = "plain"
@@ -4090,6 +4096,11 @@ kind = "plain"
 src = "When an update is found"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.418227583ea7edcb]
+kind = "plain"
+src = "The audit log could not be read: {e}"
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.419fc01aa3a43317]
 kind = "plain"
 src = "The audit record can't be written ({e})."
@@ -4250,6 +4261,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Font size"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.43db4fc28508e77c]
+kind = "plain"
+src = "No records yet."
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.44147df412f1a8f4]
 kind = "plain"
@@ -6786,6 +6802,11 @@ kind = "safety"
 src = "The session editor has unsaved changes: save or close it before restarting."
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.6de05a19fee0259d]
+kind = "plain"
+src = "Commands are kept in the audit log as plain text for 90 days, and commands can carry secrets."
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.6e13b322a85c6774]
 kind = "plain"
 src = "{v} available"
@@ -7126,6 +7147,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "Always stops after 3 sign-in failures in a row, so a wrong key can't lock accounts."
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.7472f819dc962919]
+kind = "plain"
+src = "MyXterm controls what agents do through MyXterm. It cannot stop a program running as you from using your SSH keys directly."
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.747eb48ea5b99e72]
 kind = "safety"
@@ -7478,6 +7504,11 @@ kind = "plain"
 src = "connected to {ip} · host key {key}"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.7a42f28aee580986]
+kind = "plain"
+src = "Records were removed from the end: {reason}"
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.7a79846b6f32568d]
 kind = "plain"
 src = "Services"
@@ -7630,6 +7661,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "“{name}”: {colour}, production-like (PROD guards)."
 files = ["apps/desktop/src/env_labels_page.rs"]
+
+[msg.7cf7090dc3cdc546]
+kind = "plain"
+src = "This suspension can't be confirmed. Revoke the grant and make a new one."
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.7cf8cfe2d09d17af]
 kind = "button"
@@ -8271,6 +8307,12 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "safety"
 src = "Start when MyXterm opens (never for PROD sessions)"
 files = ["apps/desktop/src/tunnels_view.rs"]
+
+[msg.88b9043190128018]
+kind = "button"
+ctx = "agents page"
+src = "Confirm new pins"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.88ca0ca1944ce394]
 kind = "safety"
@@ -9306,6 +9348,12 @@ kind = "plain"
 src = "None of the selected sessions exist any more."
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.9aa816ed999a3c2b]
+kind = "plain"
+ctx = "agents page"
+src = "Audit log"
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.9ab1c95b0fe1c2d7]
 kind = "plain"
 src = "{label}: {size} · {when}"
@@ -10117,6 +10165,11 @@ src_one = "Contains {n} character outside ASCII"
 src_other = "Contains {n} characters outside ASCII"
 files = ["apps/desktop/src/agent_tab_view.rs"]
 
+[msg.a875355fd1b89c39]
+kind = "plain"
+src = "The session changed since it was granted."
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.a8d3b20e80ef67d5]
 kind = "plain"
 ctx = "this machine"
@@ -10200,6 +10253,12 @@ kind = "plain"
 ctx = "program card"
 src = "Was"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.aac488fa3244e063]
+kind = "plain"
+ctx = "agents page"
+src = "Suspended"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.aad0bf309a597065]
 kind = "plain"
@@ -10365,6 +10424,12 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "Session name"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.ada171302a10da33]
+kind = "button"
+ctx = "agents page"
+src = "Show recent events"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.adafee3f3f8fd0d5]
 kind = "plain"
@@ -12069,6 +12134,11 @@ kind = "plain"
 src = "mosh isn't installed. Install it with Homebrew (brew install mosh) or MacPorts (sudo port install mosh)."
 files = ["apps/desktop/src/connect.rs"]
 
+[msg.c7592e79ac5a622c]
+kind = "plain"
+src = "The chain is consistent: {records} records in {files} files."
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.c7634f2690ab1bc5]
 kind = "plain"
 ctx = "setting search words"
@@ -12404,6 +12474,11 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = "MyXterm's program path isn't absolute; use the built-in SSH engine for proxies"
 files = ["apps/desktop/src/connect.rs"]
+
+[msg.ccd6e021a2814741]
+kind = "plain"
+src = "The host key of {host}:{port} is not the one pinned. Revoke this grant and make a new one."
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.ccdb38f821732e65]
 kind = "safety"
@@ -12829,6 +12904,11 @@ ctx = "text after the keys of the box shortcut"
 src = "and type user@host"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.d427cb0b9b953367]
+kind = "plain"
+src = "A different host key was presented. Revoke this grant, connect in a normal tab to check the new key, and grant again."
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.d42fe158f4f0b619]
 kind = "plain"
 src = "shown while typing (server's choice)"
@@ -13081,6 +13161,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Downloading {done} of {total}"
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.d7c49e92006abd5e]
+kind = "plain"
+src = "The chain is broken in {file} at line {line}: {reason}"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.d7cbdca63a829a0b]
 kind = "plain"

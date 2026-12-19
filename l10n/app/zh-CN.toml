@@ -2208,6 +2208,12 @@ src = "Comment"
 tgt = "注释"
 draft = "machine"
 
+[msg.22e540b21f8e2dbe]
+ctx = "agents page"
+src = "Verify chain"
+tgt = "校验链"
+draft = "machine"
+
 [msg.23328d9ce5d5cf40]
 ctx = "port state"
 src = "filtered"
@@ -4098,6 +4104,11 @@ src = "When an update is found"
 tgt = "发现更新时"
 draft = "machine"
 
+[msg.418227583ea7edcb]
+src = "The audit log could not be read: {e}"
+tgt = "无法读取审计日志：{e}"
+draft = "machine"
+
 [msg.419fc01aa3a43317]
 src = "The audit record can't be written ({e})."
 tgt = "无法写入审计记录（{e}）。"
@@ -4257,6 +4268,11 @@ draft = "machine"
 [msg.43d22b983d220a19]
 src = "Font size"
 tgt = "字号"
+draft = "machine"
+
+[msg.43db4fc28508e77c]
+src = "No records yet."
+tgt = "暂无记录。"
 draft = "machine"
 
 [msg.44147df412f1a8f4]
@@ -6787,6 +6803,11 @@ src = "The session editor has unsaved changes: save or close it before restartin
 tgt = "会话编辑器中有未保存的更改：重启前请先保存或关闭它。"
 draft = "machine"
 
+[msg.6de05a19fee0259d]
+src = "Commands are kept in the audit log as plain text for 90 days, and commands can carry secrets."
+tgt = "命令以明文形式在审计日志中保存 90 天，而命令可能包含机密。"
+draft = "machine"
+
 [msg.6e13b322a85c6774]
 src = "{v} available"
 tgt = "{v} 可用"
@@ -7126,6 +7147,11 @@ draft = "machine"
 [msg.7450ad1ecfd6cbbf]
 src = "Always stops after 3 sign-in failures in a row, so a wrong key can't lock accounts."
 tgt = "连续 3 次登录失败后总会停止，因此错误的密钥不会导致账户被锁定。"
+draft = "machine"
+
+[msg.7472f819dc962919]
+src = "MyXterm controls what agents do through MyXterm. It cannot stop a program running as you from using your SSH keys directly."
+tgt = "MyXterm 控制代理通过 MyXterm 所做的事情。它无法阻止以您身份运行的程序直接使用您的 SSH 密钥。"
 draft = "machine"
 
 [msg.747eb48ea5b99e72]
@@ -7478,6 +7504,11 @@ src = "connected to {ip} · host key {key}"
 tgt = "已连接到 {ip} · 主机密钥 {key}"
 draft = "machine"
 
+[msg.7a42f28aee580986]
+src = "Records were removed from the end: {reason}"
+tgt = "末尾的记录已被删除：{reason}"
+draft = "machine"
+
 [msg.7a79846b6f32568d]
 src = "Services"
 tgt = "服务"
@@ -7629,6 +7660,11 @@ draft = "machine"
 [msg.7cdc6c71835bc4be]
 src = "“{name}”: {colour}, production-like (PROD guards)."
 tgt = "“{name}”：{colour}，类生产环境（PROD 防护）。"
+draft = "machine"
+
+[msg.7cf7090dc3cdc546]
+src = "This suspension can't be confirmed. Revoke the grant and make a new one."
+tgt = "无法确认此暂停。请撤销该授权并新建一个。"
 draft = "machine"
 
 [msg.7cf8cfe2d09d17af]
@@ -8270,6 +8306,12 @@ draft = "machine"
 [msg.88b27668d0bc151e]
 src = "Start when MyXterm opens (never for PROD sessions)"
 tgt = "在 MyXterm 打开时启动（PROD 会话永不启动）"
+draft = "machine"
+
+[msg.88b9043190128018]
+ctx = "agents page"
+src = "Confirm new pins"
+tgt = "确认新的固定值"
 draft = "machine"
 
 [msg.88ca0ca1944ce394]
@@ -9306,6 +9348,12 @@ src = "None of the selected sessions exist any more."
 tgt = "所选会话均已不存在。"
 draft = "machine"
 
+[msg.9aa816ed999a3c2b]
+ctx = "agents page"
+src = "Audit log"
+tgt = "审计日志"
+draft = "machine"
+
 [msg.9ab1c95b0fe1c2d7]
 src = "{label}: {size} · {when}"
 tgt = "{label}：{size} · {when}"
@@ -10117,6 +10165,11 @@ src_other = "Contains {n} characters outside ASCII"
 tgt_other = "包含 {n} 个 ASCII 以外的字符"
 draft = "machine"
 
+[msg.a875355fd1b89c39]
+src = "The session changed since it was granted."
+tgt = "自授权以来，该会话已更改。"
+draft = "machine"
+
 [msg.a8d3b20e80ef67d5]
 ctx = "this machine"
 src = "this computer"
@@ -10199,6 +10252,12 @@ draft = "machine"
 ctx = "program card"
 src = "Was"
 tgt = "原为"
+draft = "machine"
+
+[msg.aac488fa3244e063]
+ctx = "agents page"
+src = "Suspended"
+tgt = "已暂停"
 draft = "machine"
 
 [msg.aad0bf309a597065]
@@ -10364,6 +10423,12 @@ draft = "machine"
 [msg.ad9cd411c1ad100e]
 src = "Session name"
 tgt = "会话名称"
+draft = "machine"
+
+[msg.ada171302a10da33]
+ctx = "agents page"
+src = "Show recent events"
+tgt = "显示最近的事件"
 draft = "machine"
 
 [msg.adafee3f3f8fd0d5]
@@ -12068,6 +12133,11 @@ src = "mosh isn't installed. Install it with Homebrew (brew install mosh) or Mac
 tgt = "mosh 未安装。请用 Homebrew（brew install mosh）或 MacPorts（sudo port install mosh）安装。"
 draft = "machine"
 
+[msg.c7592e79ac5a622c]
+src = "The chain is consistent: {records} records in {files} files."
+tgt = "链一致：{files} 个文件中共 {records} 条记录。"
+draft = "machine"
+
 [msg.c7634f2690ab1bc5]
 ctx = "setting search words"
 src = "log, template, file name, pattern, naming"
@@ -12402,6 +12472,11 @@ draft = "machine"
 [msg.ccb239611e510504]
 src = "MyXterm's program path isn't absolute; use the built-in SSH engine for proxies"
 tgt = "MyXterm 的程序路径不是绝对路径；使用代理时请改用内置 SSH 引擎"
+draft = "machine"
+
+[msg.ccd6e021a2814741]
+src = "The host key of {host}:{port} is not the one pinned. Revoke this grant and make a new one."
+tgt = "{host}:{port} 的主机密钥不是已固定的那个。请撤销此授权并新建一个。"
 draft = "machine"
 
 [msg.ccdb38f821732e65]
@@ -12828,6 +12903,11 @@ src = "and type user@host"
 tgt = "并输入 user@host"
 draft = "machine"
 
+[msg.d427cb0b9b953367]
+src = "A different host key was presented. Revoke this grant, connect in a normal tab to check the new key, and grant again."
+tgt = "主机提供了不同的密钥。请撤销此授权，在普通标签页中连接以检查新密钥，然后重新授权。"
+draft = "machine"
+
 [msg.d42fe158f4f0b619]
 src = "shown while typing (server's choice)"
 tgt = "输入时显示（由服务器决定）"
@@ -13079,6 +13159,11 @@ draft = "machine"
 [msg.d7c18c189d2856b6]
 src = "Downloading {done} of {total}"
 tgt = "正在下载 {done}/{total}"
+draft = "machine"
+
+[msg.d7c49e92006abd5e]
+src = "The chain is broken in {file} at line {line}: {reason}"
+tgt = "链在 {file} 第 {line} 行断开：{reason}"
 draft = "machine"
 
 [msg.d7cbdca63a829a0b]
