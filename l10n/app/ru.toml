@@ -202,6 +202,11 @@ tgt_few = "Откатить сейчас и закрыть {n} сессии"
 tgt_many = "Откатить сейчас и закрыть {n} сессий"
 draft = "machine"
 
+[msg.031cee392ec39ff8]
+src = "not a valid address ({why})"
+tgt = "недопустимый адрес ({why})"
+draft = "machine"
+
 [msg.0325c13d5b1282c9]
 src_one = "{n} match"
 src_other = "{n} matches"
@@ -736,6 +741,11 @@ src = "Couldn't save the session: {e}"
 tgt = "Не удалось сохранить сессию: {e}"
 draft = "machine"
 
+[msg.0bb9b7aa54b3a603]
+src = '"{name}" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to launch the browser.'
+tgt = "«{name}» — PROD и использует HTTP: логин уйдёт на {host} без шифрования. Откройте её ещё раз, чтобы запустить браузер."
+draft = "machine"
+
 [msg.0bd588579cfae5b2]
 ctx = "label list"
 src = "Add"
@@ -796,6 +806,11 @@ draft = "machine"
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Вы собираетесь вставить текст в сессию PROD, и он заканчивается переводом строки: он выполнится сразу, как только дойдёт."
+draft = "machine"
+
+[msg.0cb1251a839ea8de]
+src = "A web session opens in a browser, never in a tab: open it from the tree"
+tgt = "Веб-сессия открывается в браузере, а не во вкладке: откройте её из дерева"
 draft = "machine"
 
 [msg.0cc5819ad2527908]
@@ -914,6 +929,12 @@ src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “
 tgt = "Открывается в TigerVNC, RealVNC, TightVNC или UltraVNC, если установлены, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают вкладку MyXterm. Клиент запросит пароль."
 draft = "machine"
 
+[msg.0f58d384b1e816a3]
+ctx = "toast action"
+src = "Open in the system browser"
+tgt = "Открыть в системном браузере"
+draft = "machine"
+
 [msg.0f6196d0fc8387cc]
 src = "Couldn't undo: {e}"
 tgt = "Не удалось отменить: {e}"
@@ -927,6 +948,11 @@ draft = "machine"
 [msg.0f90da7c080fed6c]
 src = "Send files…"
 tgt = "Отправить файлы…"
+draft = "machine"
+
+[msg.0fb0430501548ed5]
+src = "Not opened: {names} (PROD over HTTP; open each one by itself, twice)."
+tgt = "Не открыты: {names} (PROD по HTTP; откройте каждую отдельно, дважды)."
 draft = "machine"
 
 [msg.0fb84602df76a021]
@@ -3071,6 +3097,11 @@ src = "In a week"
 tgt = "Через неделю"
 draft = "machine"
 
+[msg.332e2e88370694db]
+src = "{scheme} {host} · {class}"
+tgt = "{scheme} {host} · {class}"
+draft = "machine"
+
 [msg.332ec3262aa3f0a0]
 src = "size verified (checked by name)"
 tgt = "размер проверен (проверка по имени)"
@@ -3201,10 +3232,20 @@ src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab
 tgt = "MyXterm не может прочитать запись TLS для VNC или доверенные сертификаты, поэтому вкладка не подключится, пока файл не исправят или не удалят."
 draft = "machine"
 
+[msg.35865579f96b5f43]
+src = "no environment"
+tgt = "без окружения"
+draft = "machine"
+
 [msg.358f21a78ac32fb0]
 ctx = "background tint"
 src = "None"
 tgt = "Нет"
+draft = "machine"
+
+[msg.3616ea831f68d027]
+src = "Copy user"
+tgt = "Копировать пользователя"
 draft = "machine"
 
 [msg.364f2a22bc7363a0]
@@ -3913,6 +3954,11 @@ src = "vnc, viewer, tigervnc, path, program, exe, screen sharing, external"
 tgt = "vnc, просмотрщик, tigervnc, путь, программа, exe, общий экран, внешний"
 draft = "machine"
 
+[msg.40eec8c6efe1077c]
+src = "the address is longer than {max} characters"
+tgt = "адрес длиннее {max} символов"
+draft = "machine"
+
 [msg.40f6ed3cf95e52a0]
 src = "this target's ssh options can't be shared with MyXterm's sign-in helper"
 tgt = "параметры ssh этой цели нельзя передать помощнику входа MyXterm"
@@ -3921,6 +3967,11 @@ draft = "machine"
 [msg.411956ba5b53d4b6]
 src = "Network tools"
 tgt = "Сетевые инструменты"
+draft = "machine"
+
+[msg.4142e451c2d16e24]
+src = """Couldn't open "{name}": {browser} wasn't found on this computer."""
+tgt = "Не удалось открыть «{name}»: {browser} не найден на этом компьютере."
 draft = "machine"
 
 [msg.41717d4b84c84797]
@@ -4091,6 +4142,11 @@ draft = "machine"
 [msg.43d22b983d220a19]
 src = "Font size"
 tgt = "Размер шрифта"
+draft = "machine"
+
+[msg.4400cb505f3e3e60]
+src = "the address can't contain control characters"
+tgt = "адрес не может содержать управляющие символы"
 draft = "machine"
 
 [msg.4449701d4173a0cf]
@@ -4383,6 +4439,11 @@ src = "Cloud"
 tgt = "Облако"
 draft = "machine"
 
+[msg.48289bbd4e957e61]
+src = "HTTP · not encrypted"
+tgt = "HTTP · без шифрования"
+draft = "machine"
+
 [msg.483ad28779fcccc9]
 ctx = "identity strip"
 src = "via {jump}"
@@ -4477,6 +4538,14 @@ src = "MyXterm's own program file changed or is no longer where it started (an u
 tgt = "Файл программы MyXterm изменился или больше не находится там, откуда запущен (обновление или размонтированный AppImage); перезапустите MyXterm"
 draft = "machine"
 
+[msg.4978451032f4c16a]
+src_one = """{n} web session wasn't opened: "Open folders and selections without connecting" is on."""
+src_other = """{n} web sessions weren't opened: "Open folders and selections without connecting" is on."""
+tgt_one = "{n} веб-сессия не открыта: включено «Открывать папки и выборку без подключения»."
+tgt_few = "{n} веб-сессии не открыты: включено «Открывать папки и выборку без подключения»."
+tgt_many = "{n} веб-сессий не открыто: включено «Открывать папки и выборку без подключения»."
+draft = "machine"
+
 [msg.4994e6e70e379f27]
 src = "Couldn't delete: {e}"
 tgt = "Не удалось удалить: {e}"
@@ -4485,6 +4554,11 @@ draft = "machine"
 [msg.49973ff90b3fafde]
 src = "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable."
 tgt = "Сохранённые пароли остаются на этом компьютере: они хранятся в системном хранилище ключей, а не в портативной папке. Зашифрованный файл хранилища (в разработке) сделает их переносимыми."
+draft = "machine"
+
+[msg.49d4231c3f5b8b0e]
+src = "IPv6 addresses with a zone (%) aren't supported"
+tgt = "Адреса IPv6 с зоной (%) не поддерживаются"
 draft = "machine"
 
 [msg.49dbd0e05b593e2d]
@@ -4777,6 +4851,11 @@ src = "Why"
 tgt = "Причина"
 draft = "machine"
 
+[msg.4f03fe044d25afd7]
+src = "user: at most 256 characters, no control or invisible characters"
+tgt = "пользователь: не более 256 символов, без управляющих и невидимых символов"
+draft = "machine"
+
 [msg.4f2dc74c15bff728]
 src = "A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production."
 tgt = "Лёгкий оттенок цвета окружения за текстом сохранённых сессий: PROD красный, STAGE янтарный, LAB бирюзовый, ваши метки — своим цветом. Только там, где текст сохраняет контраст; никогда в режиме высокой контрастности. Программы, рисующие свой фон, скрывают его, поэтому продакшн обозначают плашка PROD и полоса."
@@ -4803,6 +4882,11 @@ src_other = "Changed the icon of {n} sessions"
 tgt_one = "Значок изменён у {n} сеанса"
 tgt_few = "Значок изменён у {n} сеансов"
 tgt_many = "Значок изменён у {n} сеансов"
+draft = "machine"
+
+[msg.50119d67f9438be4]
+src = '"{name}" has no user name to copy. Edit the session to add one.'
+tgt = "У «{name}» нет имени пользователя для копирования. Измените сессию, чтобы добавить его."
 draft = "machine"
 
 [msg.506ebba554dada14]
@@ -5017,6 +5101,11 @@ src = "no key file"
 tgt = "нет файла ключа"
 draft = "machine"
 
+[msg.540ac3e79baaa953]
+src = "the address can't contain spaces, tabs or line breaks (write a space as %20)"
+tgt = "адрес не может содержать пробелы, табуляции или переводы строк (пробел пишется как %20)"
+draft = "machine"
+
 [msg.5425b470d3e974ab]
 ctx = "edit with setting"
 src = "{setting}: {why}"
@@ -5215,6 +5304,11 @@ draft = "machine"
 ctx = "card button"
 src = "Connect"
 tgt = "Подключиться"
+draft = "machine"
+
+[msg.571d8ca92962f739]
+src = """Couldn't open "{name}" in {browser}: {why}"""
+tgt = "Не удалось открыть «{name}» в {browser}: {why}"
 draft = "machine"
 
 [msg.57209b74d1f50b00]
@@ -5730,6 +5824,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Применить к остальным ({rest}) в этом пакете ({key}; для нового пакета спросит снова)"
 draft = "machine"
 
+[msg.601376608c3e5645]
+src = "{host} uses HTTP: the login travels unencrypted."
+tgt = "{host} использует HTTP: логин передаётся без шифрования."
+draft = "machine"
+
 [msg.602730a00fbbe836]
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
 tgt = "Агенты остановлены: ничего не подтверждается и не выполняется. Откройте страницу «Агенты», чтобы узнать причину."
@@ -5865,6 +5964,14 @@ draft = "machine"
 [msg.624551fc2d98c158]
 src = "login name (optional)"
 tgt = "имя для входа (необязательно)"
+draft = "machine"
+
+[msg.624c8bcd5833f457]
+src_one = "{n} is a web session: it opens in its browser (a PROD one over HTTP is skipped)."
+src_other = "{n} are web sessions: each opens in its browser (PROD ones over HTTP are skipped)."
+tgt_one = "{n} — веб-сессия: она откроется в своём браузере (PROD по HTTP пропускается)."
+tgt_few = "{n} — веб-сессии: каждая откроется в своём браузере (PROD по HTTP пропускаются)."
+tgt_many = "{n} — веб-сессий: каждая откроется в своём браузере (PROD по HTTP пропускаются)."
 draft = "machine"
 
 [msg.625990bd9fe99a49]
@@ -7132,6 +7239,11 @@ src = "{source} import: nothing new to save ({dup} already saved, {skipped} skip
 tgt = "Импорт {source}: нечего сохранять ({dup} уже сохранено, {skipped} пропущено)."
 draft = "machine"
 
+[msg.789c8b95f28c21fe]
+src = 'Opened "{name}" in {browser}: {what}.'
+tgt = "«{name}» открыта в {browser}: {what}."
+draft = "machine"
+
 [msg.78a0e84e3c58bf59]
 src = "Waiting for the terminal to sign in"
 tgt = "Ожидание входа в терминале"
@@ -7205,6 +7317,11 @@ src = "Counts as PROD"
 tgt = "Считается PROD"
 draft = "machine"
 
+[msg.79d4b6a16789fb9d]
+src = '''the address can't contain a backslash (\)'''
+tgt = 'адрес не может содержать обратную косую черту (\)'
+draft = "machine"
+
 [msg.79ec7b506d5e571b]
 src = "connected to {ip} · host key {key}"
 tgt = "подключено к {ip} · ключ хоста {key}"
@@ -7218,6 +7335,11 @@ draft = "machine"
 [msg.7aa16176a274a61a]
 src = "Needs a split terminal tab (two panes or more)"
 tgt = "Нужна вкладка с разделённым терминалом (две панели или больше)"
+draft = "machine"
+
+[msg.7ac1e56b1881ccf0]
+src = "the address contains an invisible or text-direction character"
+tgt = "адрес содержит невидимый символ или символ направления текста"
 draft = "machine"
 
 [msg.7ac8059d4133d53c]
@@ -7737,6 +7859,11 @@ draft = "machine"
 [msg.84645125cc73ea6c]
 src = "only the first certificate is trusted"
 tgt = "доверяется только первый сертификат"
+draft = "machine"
+
+[msg.84763c38bcf2661f]
+src = "address: {why}"
+tgt = "адрес: {why}"
 draft = "machine"
 
 [msg.84864959259c40a5]
@@ -8263,10 +8390,20 @@ src = "Weekly"
 tgt = "Раз в неделю"
 draft = "machine"
 
+[msg.8f90dcb94be99017]
+src = "the address must start with http:// or https://"
+tgt = "адрес должен начинаться с http:// или https://"
+draft = "machine"
+
 [msg.8faaa43aa1da1c4e]
 ctx = "app menu"
 src = "Settings…"
 tgt = "Настройки…"
+draft = "machine"
+
+[msg.8fd5f988e52c2fda]
+src = """Asked the system to open "{name}" in the default browser: {what}. MyXterm can't confirm that it opened."""
+tgt = "Системе передан запрос открыть «{name}» в браузере по умолчанию: {what}. MyXterm не может подтвердить, что она открылась."
 draft = "machine"
 
 [msg.901e4227407f76ad]
@@ -8831,6 +8968,11 @@ src = "always on for PROD unless the host is 127.0.0.1, ::1 or localhost on the 
 tgt = "всегда включено для PROD, если только хост не 127.0.0.1, ::1 или localhost на SSH-сервере"
 draft = "machine"
 
+[msg.99348ecd50c9562d]
+src = "this session type has no terminal to log"
+tgt = "у этого типа сессии нет терминала для журнала"
+draft = "machine"
+
 [msg.9940f013bd18ea68]
 src = "Locked by {origin}: {why}"
 tgt = "Заблокировано: {origin}: {why}"
@@ -8985,6 +9127,11 @@ draft = "machine"
 [msg.9be670ff54acd5a0]
 src = "Couldn't forget “{label}”: {e}"
 tgt = "Не удалось забыть «{label}»: {e}"
+draft = "machine"
+
+[msg.9bf9c4ebb02e76bb]
+src = "the address has no host"
+tgt = "в адресе нет хоста"
 draft = "machine"
 
 [msg.9c07bbc21e860496]
@@ -9561,6 +9708,11 @@ src = "Tint the background by environment"
 tgt = "Окрашивать фон по окружению"
 draft = "machine"
 
+[msg.a627d3560fd94d5c]
+src = "The address has a query string: it is stored in plain text in sessions.toml, so keep tokens and passwords out of it."
+tgt = "В адресе есть строка запроса: она хранится открытым текстом в sessions.toml, поэтому не помещайте туда токены и пароли."
+draft = "machine"
+
 [msg.a62894dbb60fbd90]
 src = "the trusted certificate couldn't be removed: {e}"
 tgt = "не удалось удалить доверенный сертификат: {e}"
@@ -9592,6 +9744,12 @@ src_other = "{n} files on your clipboard: paste them in a folder ({keys}). {skip
 tgt_one = "{n} файл в буфере обмена: вставьте его в папку ({keys}). {skipped}"
 tgt_few = "{n} файла в буфере обмена: вставьте их в папку ({keys}). {skipped}"
 tgt_many = "{n} файлов в буфере обмена: вставьте их в папку ({keys}). {skipped}"
+draft = "machine"
+
+[msg.a68dadbe2a581511]
+ctx = "session type"
+src = "Web"
+tgt = "Веб"
 draft = "machine"
 
 [msg.a68e5834c3d4bf83]
@@ -9752,6 +9910,11 @@ draft = "machine"
 ctx = "settings section"
 src = "Security"
 tgt = "Безопасность"
+draft = "machine"
+
+[msg.aa5318a15e6511f7]
+src = "Browser"
+tgt = "Браузер"
 draft = "machine"
 
 [msg.aa641e4fa69cbf4c]
@@ -10090,6 +10253,11 @@ src = "Through SSH"
 tgt = "Через SSH"
 draft = "machine"
 
+[msg.b001496d4fd5ec39]
+src = "the default browser"
+tgt = "браузер по умолчанию"
+draft = "machine"
+
 [msg.b0040fb4c8228e32]
 src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says the system app: vncviewer (TigerVNC) or Remmina if installed, which asks for the password itself."
 tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают системное приложение: vncviewer (TigerVNC) или Remmina, если установлены, которое само спрашивает пароль."
@@ -10166,6 +10334,12 @@ draft = "machine"
 [msg.b145c946f7ce59d6]
 src = "Ask again"
 tgt = "Спросить снова"
+draft = "machine"
+
+[msg.b15fdd196607a091]
+ctx = "session menu"
+src = "Open in browser"
+tgt = "Открыть в браузере"
 draft = "machine"
 
 [msg.b17d1737d1a81a0c]
@@ -10454,6 +10628,11 @@ src = "Ports"
 tgt = "Порты"
 draft = "machine"
 
+[msg.b528d63559ade76c]
+src = "http:// or https:// only. The host shown in the tree is the one the browser gets."
+tgt = "Только http:// или https://. Хост, показанный в дереве, — тот, что получит браузер."
+draft = "machine"
+
 [msg.b532b6b480a8fd6a]
 src = "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead ({list} unreadable there): check Settings, including session logging."
 tgt = "Настройки были повреждены ({why}) и сохранены как {kept}. Вместо них загружена предыдущая версия ({backup}) ({list} там нечитаемы): проверьте настройки, включая запись журнала сессий."
@@ -10472,6 +10651,11 @@ draft = "machine"
 [msg.b56727ccfc281146]
 src = "Installed a font just now? Restart MyXterm to see it."
 tgt = "Только что установили шрифт? Перезапустите MyXterm, чтобы увидеть его."
+draft = "machine"
+
+[msg.b5687cf7853f9853]
+src = "the address can't contain a user name or password (user@): put the login in the Username field"
+tgt = "адрес не может содержать имя пользователя или пароль (user@): укажите логин в поле «Имя пользователя»"
 draft = "machine"
 
 [msg.b56b2e55cd5a3682]
@@ -10621,6 +10805,11 @@ draft = "machine"
 [msg.b86be2e70d84eda8]
 src = "{full} holds more than {max} items; delete it from the terminal instead."
 tgt = "В {full} больше {max} элементов; удалите её из терминала."
+draft = "machine"
+
+[msg.b89d8e193a413f10]
+src = "Not opened: {names} (the address isn't valid; edit the session)."
+tgt = "Не открыты: {names} (адрес недопустим; измените сессию)."
 draft = "machine"
 
 [msg.b8b0e8e70bcd2a73]
@@ -11685,6 +11874,11 @@ draft = "machine"
 [msg.c912a61b62eceb1c]
 src = "Edit path"
 tgt = "Править путь"
+draft = "machine"
+
+[msg.c91d02047bf854a6]
+src = "type the address, starting with http:// or https://"
+tgt = "введите адрес, начиная с http:// или https://"
 draft = "machine"
 
 [msg.c92ec96e9e96c61f]
@@ -12769,6 +12963,11 @@ src = "Use the server's sign-in screen"
 tgt = "Использовать собственный экран входа сервера"
 draft = "machine"
 
+[msg.dbab0a566b79f298]
+src = "the system browser is opened by the app itself"
+tgt = "системный браузер открывает само приложение"
+draft = "machine"
+
 [msg.dbaf29df061d317a]
 src = "The copy to the remote stopped at {done} of {total}: the remote stopped asking for data. Paste again on the remote to retry."
 tgt = "Копирование на удалённый компьютер остановилось на {done} из {total}: удалённый компьютер перестал запрашивать данные. Вставьте ещё раз на удалённом компьютере, чтобы повторить."
@@ -12851,6 +13050,11 @@ src = "Keep both"
 tgt = "Оставить оба"
 draft = "machine"
 
+[msg.dcf7c59df41aa11a]
+src = 'Copied the user name of "{name}".'
+tgt = "Имя пользователя «{name}» скопировано."
+draft = "machine"
+
 [msg.dd006e13887f2a11]
 src = "The saved password is too long to send. Nothing was sent."
 tgt = "Сохранённый пароль слишком длинный для отправки. Ничего не отправлено."
@@ -12904,6 +13108,11 @@ src = "unencrypted"
 tgt = "без шифрования"
 draft = "machine"
 
+[msg.ddd21aabdf51bb6e]
+src = "That web session no longer exists in your saved sessions."
+tgt = "Этой веб-сессии больше нет среди сохранённых сессий."
+draft = "machine"
+
 [msg.ddd94af1758b93b7]
 ctx = "setting search words"
 src = "log, header, footer, banner, start, end"
@@ -12945,6 +13154,11 @@ draft = "machine"
 [msg.de7e0dec2a5f86a4]
 src = "Agreeing on security…"
 tgt = "Согласование безопасности…"
+draft = "machine"
+
+[msg.de7ed76a0d508b8c]
+src = """"{name}" isn't a web session."""
+tgt = "«{name}» — не веб-сессия."
 draft = "machine"
 
 [msg.de8532a65ca256d7]
@@ -13637,6 +13851,11 @@ src = "SSH that survives roaming and sleep (needs mosh on both ends)."
 tgt = "SSH, переживающий роуминг и спящий режим (mosh нужен на обоих концах)."
 draft = "machine"
 
+[msg.e80a7b8a00e58864]
+src = "A device's web page, opened in the browser chosen below. MyXterm keeps the address and the login name, never a password."
+tgt = "Веб-страница устройства, открываемая в браузере, выбранном ниже. MyXterm хранит адрес и имя для входа, но никогда — пароль."
+draft = "machine"
+
 [msg.e81fca515523b6ad]
 ctx = "updates page"
 src = "Checks"
@@ -13852,6 +14071,11 @@ src = "Read with the 1Password CLI (op) when a session connects. Turn on Setting
 tgt = "Чтение через CLI 1Password (op) при подключении сессии. Включите «Настройки > Разработчик > Интеграция с CLI 1Password»; приложение 1Password запросит Touch ID / Windows Hello. MyXterm никогда не видит ваш пароль 1Password."
 draft = "machine"
 
+[msg.eb0b99867a9115df]
+src = "Opens {url} · {scheme} {host}"
+tgt = "Открывает {url} · {scheme} {host}"
+draft = "machine"
+
 [msg.eb1034c1f6560d15]
 src = "Overwrite theirs replaces that version with yours; Keep my copy uploads nothing."
 tgt = "«Перезаписать чужую» заменяет ту версию вашей; «Оставить мою копию» ничего не отправляет."
@@ -13879,6 +14103,12 @@ src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
 tgt_one = "{n} завершившаяся PROD-вкладка не переподключена: нажмите «Переподключиться» в ней"
 tgt_few = "{n} завершившиеся PROD-вкладки не переподключены: нажмите «Переподключиться» в каждой"
 tgt_many = "{n} завершившихся PROD-вкладок не переподключены: нажмите «Переподключиться» в каждой"
+draft = "machine"
+
+[msg.eb65e600014c81ad]
+ctx = "web browser"
+src = "System default"
+tgt = "Системный по умолчанию"
 draft = "machine"
 
 [msg.eba7de8534121fd8]
@@ -14601,6 +14831,11 @@ draft = "machine"
 [msg.f84db318fcf639c3]
 src = "SHA-1 is broken for signatures; use only for equipment that offers nothing newer"
 tgt = "SHA-1 ненадёжен для подписей; используйте только для оборудования, которое не предлагает ничего новее"
+draft = "machine"
+
+[msg.f8785b89acd49721]
+src = "Address *"
+tgt = "Адрес *"
 draft = "machine"
 
 [msg.f8866f90c39c3c52]

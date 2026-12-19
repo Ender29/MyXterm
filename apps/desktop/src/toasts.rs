@@ -47,6 +47,8 @@ pub(crate) enum ToastAction {
     UpdatesOff,
     /// The disclosure's "OK": it doesn't come back.
     UpdatesOk,
+    /// A web session's named browser failed: open it in the system browser instead (token of the failed launch).
+    WebSystemBrowser(u64),
 }
 
 impl ToastAction {
@@ -56,6 +58,9 @@ impl ToastAction {
             ToastAction::UpdateDetails => tr!(button, ctx = "toast action", "Details"),
             ToastAction::UpdatesOff => tr!(button, ctx = "toast action", "Turn off"),
             ToastAction::UpdatesOk => tr!(button, ctx = "toast action", "OK"),
+            ToastAction::WebSystemBrowser(_) => {
+                tr!(button, ctx = "toast action", "Open in the system browser")
+            }
         }
     }
 
@@ -66,6 +71,7 @@ impl ToastAction {
             ToastAction::UpdateDetails => 1,
             ToastAction::UpdatesOff => 2,
             ToastAction::UpdatesOk => 3,
+            ToastAction::WebSystemBrowser(_) => 4,
         }
     }
 }
@@ -320,6 +326,7 @@ impl Workspace {
             ToastAction::UpdateDetails => self.open_updates(window, cx),
             ToastAction::UpdatesOff => self.updates_turn_off(cx),
             ToastAction::UpdatesOk => {}
+            ToastAction::WebSystemBrowser(token) => self.web_system_browser(token, cx),
         }
         cx.notify();
     }

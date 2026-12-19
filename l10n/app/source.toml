@@ -183,6 +183,11 @@ src_one = "Revert now and close {n} session"
 src_other = "Revert now and close {n} sessions"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.031cee392ec39ff8]
+kind = "plain"
+src = "not a valid address ({why})"
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.0325c13d5b1282c9]
 kind = "plain"
 src_one = "{n} match"
@@ -705,6 +710,11 @@ kind = "plain"
 src = "Couldn't save the session: {e}"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.0bb9b7aa54b3a603]
+kind = "safety"
+src = '"{name}" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to launch the browser.'
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.0bd588579cfae5b2]
 kind = "button"
 ctx = "label list"
@@ -762,6 +772,11 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "safety"
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 files = ["apps/desktop/src/admin.rs"]
+
+[msg.0cb1251a839ea8de]
+kind = "plain"
+src = "A web session opens in a browser, never in a tab: open it from the tree"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.0cc5819ad2527908]
 kind = "plain"
@@ -877,6 +892,12 @@ kind = "plain"
 src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.0f58d384b1e816a3]
+kind = "button"
+ctx = "toast action"
+src = "Open in the system browser"
+files = ["apps/desktop/src/toasts.rs"]
+
 [msg.0f6196d0fc8387cc]
 kind = "plain"
 src = "Couldn't undo: {e}"
@@ -891,6 +912,11 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "Send files…"
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.0fb0430501548ed5]
+kind = "safety"
+src = "Not opened: {names} (PROD over HTTP; open each one by itself, twice)."
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.0fb84602df76a021]
 kind = "plain"
@@ -2989,6 +3015,11 @@ kind = "button"
 src = "In a week"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.332e2e88370694db]
+kind = "plain"
+src = "{scheme} {host} · {class}"
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.332ec3262aa3f0a0]
 kind = "plain"
 src = "size verified (checked by name)"
@@ -3117,11 +3148,21 @@ kind = "plain"
 src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab won't connect until the file is repaired or removed."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.35865579f96b5f43]
+kind = "plain"
+src = "no environment"
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.358f21a78ac32fb0]
 kind = "plain"
 ctx = "background tint"
 src = "None"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.3616ea831f68d027]
+kind = "plain"
+src = "Copy user"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.364f2a22bc7363a0]
 kind = "plain"
@@ -3807,6 +3848,11 @@ ctx = "setting search words"
 src = "vnc, viewer, tigervnc, path, program, exe, screen sharing, external"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.40eec8c6efe1077c]
+kind = "plain"
+src = "the address is longer than {max} characters"
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.40f6ed3cf95e52a0]
 kind = "plain"
 src = "this target's ssh options can't be shared with MyXterm's sign-in helper"
@@ -3816,6 +3862,11 @@ files = ["apps/desktop/src/ssh_tab.rs"]
 kind = "plain"
 src = "Network tools"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.4142e451c2d16e24]
+kind = "plain"
+src = """Couldn't open "{name}": {browser} wasn't found on this computer."""
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.41717d4b84c84797]
 kind = "plain"
@@ -3982,6 +4033,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Font size"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.4400cb505f3e3e60]
+kind = "plain"
+src = "the address can't contain control characters"
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.4449701d4173a0cf]
 kind = "plain"
@@ -4269,6 +4325,11 @@ ctx = "session icon"
 src = "Cloud"
 files = ["apps/desktop/src/session_icons.rs"]
 
+[msg.48289bbd4e957e61]
+kind = "plain"
+src = "HTTP · not encrypted"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.483ad28779fcccc9]
 kind = "plain"
 ctx = "identity strip"
@@ -4363,6 +4424,12 @@ kind = "plain"
 src = "MyXterm's own program file changed or is no longer where it started (an update or an unmounted AppImage); restart MyXterm"
 files = ["apps/desktop/src/ssh_tab.rs"]
 
+[msg.4978451032f4c16a]
+kind = "plain"
+src_one = """{n} web session wasn't opened: "Open folders and selections without connecting" is on."""
+src_other = """{n} web sessions weren't opened: "Open folders and selections without connecting" is on."""
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.4994e6e70e379f27]
 kind = "plain"
 src = "Couldn't delete: {e}"
@@ -4372,6 +4439,11 @@ files = ["apps/desktop/src/tunnels_view.rs", "apps/desktop/src/workspaces_view.r
 kind = "plain"
 src = "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable."
 files = ["apps/desktop/src/about.rs"]
+
+[msg.49d4231c3f5b8b0e]
+kind = "plain"
+src = "IPv6 addresses with a zone (%) aren't supported"
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.49dbd0e05b593e2d]
 kind = "plain"
@@ -4661,6 +4733,11 @@ ctx = "certificate"
 src = "Why"
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.4f03fe044d25afd7]
+kind = "plain"
+src = "user: at most 256 characters, no control or invisible characters"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.4f2dc74c15bff728]
 kind = "plain"
 src = "A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production."
@@ -4686,6 +4763,11 @@ kind = "plain"
 src_one = "Changed the icon of {n} session"
 src_other = "Changed the icon of {n} sessions"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.50119d67f9438be4]
+kind = "plain"
+src = '"{name}" has no user name to copy. Edit the session to add one.'
+files = ["apps/desktop/src/web_open.rs"]
 
 [msg.506ebba554dada14]
 kind = "safety"
@@ -4893,6 +4975,11 @@ kind = "plain"
 src = "no key file"
 files = ["apps/desktop/src/run_on.rs"]
 
+[msg.540ac3e79baaa953]
+kind = "plain"
+src = "the address can't contain spaces, tabs or line breaks (write a space as %20)"
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.5425b470d3e974ab]
 kind = "plain"
 ctx = "edit with setting"
@@ -5086,6 +5173,11 @@ kind = "button"
 ctx = "card button"
 src = "Connect"
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.571d8ca92962f739]
+kind = "plain"
+src = """Couldn't open "{name}" in {browser}: {why}"""
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.57209b74d1f50b00]
 kind = "plain"
@@ -5589,6 +5681,11 @@ kind = "plain"
 src = "Apply to the other {rest} in this batch ({key}; asks again for a new batch)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.601376608c3e5645]
+kind = "plain"
+src = "{host} uses HTTP: the login travels unencrypted."
+files = ["apps/desktop/src/session_editor.rs", "apps/desktop/src/web_session.rs"]
+
 [msg.602730a00fbbe836]
 kind = "plain"
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
@@ -5721,6 +5818,12 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "plain"
 src = "login name (optional)"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.624c8bcd5833f457]
+kind = "plain"
+src_one = "{n} is a web session: it opens in its browser (a PROD one over HTTP is skipped)."
+src_other = "{n} are web sessions: each opens in its browser (PROD ones over HTTP are skipped)."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.625990bd9fe99a49]
 kind = "plain"
@@ -6966,6 +7069,11 @@ kind = "plain"
 src = "{source} import: nothing new to save ({dup} already saved, {skipped} skipped)."
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.789c8b95f28c21fe]
+kind = "plain"
+src = 'Opened "{name}" in {browser}: {what}.'
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.78a0e84e3c58bf59]
 kind = "plain"
 src = "Waiting for the terminal to sign in"
@@ -7039,6 +7147,11 @@ kind = "plain"
 src = "Counts as PROD"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.79d4b6a16789fb9d]
+kind = "plain"
+src = '''the address can't contain a backslash (\)'''
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.79ec7b506d5e571b]
 kind = "plain"
 src = "connected to {ip} · host key {key}"
@@ -7053,6 +7166,11 @@ files = ["apps/desktop/src/main.rs"]
 kind = "plain"
 src = "Needs a split terminal tab (two panes or more)"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.7ac1e56b1881ccf0]
+kind = "plain"
+src = "the address contains an invisible or text-direction character"
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.7ac8059d4133d53c]
 kind = "plain"
@@ -7563,6 +7681,11 @@ files = ["apps/desktop/src/close_sheet.rs"]
 [msg.84645125cc73ea6c]
 kind = "plain"
 src = "only the first certificate is trusted"
+files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.84763c38bcf2661f]
+kind = "plain"
+src = "address: {why}"
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.84864959259c40a5]
@@ -8087,11 +8210,21 @@ ctx = "update frequency"
 src = "Weekly"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.8f90dcb94be99017]
+kind = "plain"
+src = "the address must start with http:// or https://"
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.8faaa43aa1da1c4e]
 kind = "plain"
 ctx = "app menu"
 src = "Settings…"
 files = ["apps/desktop/src/main.rs"]
+
+[msg.8fd5f988e52c2fda]
+kind = "plain"
+src = """Asked the system to open "{name}" in the default browser: {what}. MyXterm can't confirm that it opened."""
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.901e4227407f76ad]
 kind = "plain"
@@ -8641,6 +8774,11 @@ kind = "safety"
 src = "always on for PROD unless the host is 127.0.0.1, ::1 or localhost on the SSH server"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.99348ecd50c9562d]
+kind = "plain"
+src = "this session type has no terminal to log"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.9940f013bd18ea68]
 kind = "plain"
 src = "Locked by {origin}: {why}"
@@ -8796,6 +8934,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Couldn't forget “{label}”: {e}"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.9bf9c4ebb02e76bb]
+kind = "plain"
+src = "the address has no host"
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.9c07bbc21e860496]
 kind = "safety"
@@ -9357,6 +9500,11 @@ kind = "plain"
 src = "Tint the background by environment"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.a627d3560fd94d5c]
+kind = "plain"
+src = "The address has a query string: it is stored in plain text in sessions.toml, so keep tokens and passwords out of it."
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.a62894dbb60fbd90]
 kind = "plain"
 src = "the trusted certificate couldn't be removed: {e}"
@@ -9387,6 +9535,12 @@ kind = "plain"
 src_one = "{n} file on your clipboard: paste it in a folder ({keys}). {skipped}"
 src_other = "{n} files on your clipboard: paste them in a folder ({keys}). {skipped}"
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.a68dadbe2a581511]
+kind = "plain"
+ctx = "session type"
+src = "Web"
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.a68e5834c3d4bf83]
 kind = "plain"
@@ -9545,6 +9699,11 @@ kind = "plain"
 ctx = "settings section"
 src = "Security"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.aa5318a15e6511f7]
+kind = "plain"
+src = "Browser"
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.aa641e4fa69cbf4c]
 kind = "plain"
@@ -9866,6 +10025,11 @@ kind = "plain"
 src = "Through SSH"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
+[msg.b001496d4fd5ec39]
+kind = "plain"
+src = "the default browser"
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.b0040fb4c8228e32]
 kind = "plain"
 src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says the system app: vncviewer (TigerVNC) or Remmina if installed, which asks for the password itself."
@@ -9944,6 +10108,12 @@ kind = "button"
 src = "Ask again"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.b15fdd196607a091]
+kind = "plain"
+ctx = "session menu"
+src = "Open in browser"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.b17d1737d1a81a0c]
 kind = "plain"
 src = "When Settings → Terminal tints backgrounds by environment, this session's follows its environment's colour. None keeps it plain. The environment plate and band stay either way."
@@ -9982,7 +10152,7 @@ files = ["apps/desktop/src/pane_split.rs"]
 [msg.b1e2739fee8ee37e]
 kind = "plain"
 src = "port must be 1–65535"
-files = ["apps/desktop/src/connect.rs", "apps/desktop/src/remote_desktop.rs", "apps/desktop/src/session_editor.rs"]
+files = ["apps/desktop/src/connect.rs", "apps/desktop/src/remote_desktop.rs", "apps/desktop/src/session_editor.rs", "apps/desktop/src/web_session.rs"]
 
 [msg.b23c83abb9a299ec]
 kind = "plain"
@@ -10208,7 +10378,7 @@ files = ["apps/desktop/src/update_view.rs"]
 [msg.b501a6de2ed21202]
 kind = "plain"
 src = """Can't open "{name}": {why}. Edit the session."""
-files = ["apps/desktop/src/workspace.rs"]
+files = ["apps/desktop/src/web_session.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.b516193b123e95d3]
 kind = "button"
@@ -10227,6 +10397,11 @@ kind = "plain"
 ctx = "network tools form"
 src = "Ports"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.b528d63559ade76c]
+kind = "plain"
+src = "http:// or https:// only. The host shown in the tree is the one the browser gets."
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.b532b6b480a8fd6a]
 kind = "plain"
@@ -10247,6 +10422,11 @@ files = ["apps/desktop/src/connect.rs"]
 kind = "plain"
 src = "Installed a font just now? Restart MyXterm to see it."
 files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.b5687cf7853f9853]
+kind = "plain"
+src = "the address can't contain a user name or password (user@): put the login in the Username field"
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.b56b2e55cd5a3682]
 kind = "plain"
@@ -10392,6 +10572,11 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "safety"
 src = "{full} holds more than {max} items; delete it from the terminal instead."
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.b89d8e193a413f10]
+kind = "plain"
+src = "Not opened: {names} (the address isn't valid; edit the session)."
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.b8b0e8e70bcd2a73]
 kind = "plain"
@@ -11441,6 +11626,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Edit path"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.c91d02047bf854a6]
+kind = "plain"
+src = "type the address, starting with http:// or https://"
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.c92ec96e9e96c61f]
 kind = "safety"
@@ -12498,6 +12688,11 @@ kind = "safety"
 src = "Use the server's sign-in screen"
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.dbab0a566b79f298]
+kind = "plain"
+src = "the system browser is opened by the app itself"
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.dbaf29df061d317a]
 kind = "plain"
 src = "The copy to the remote stopped at {done} of {total}: the remote stopped asking for data. Paste again on the remote to retry."
@@ -12580,6 +12775,11 @@ ctx = "conflict card"
 src = "Keep both"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.dcf7c59df41aa11a]
+kind = "plain"
+src = 'Copied the user name of "{name}".'
+files = ["apps/desktop/src/web_open.rs"]
+
 [msg.dd006e13887f2a11]
 kind = "plain"
 src = "The saved password is too long to send. Nothing was sent."
@@ -12633,6 +12833,11 @@ ctx = "identity strip: a saved password sent over telnet or serial"
 src = "unencrypted"
 files = ["apps/desktop/src/strip_fit.rs"]
 
+[msg.ddd21aabdf51bb6e]
+kind = "plain"
+src = "That web session no longer exists in your saved sessions."
+files = ["apps/desktop/src/web_open.rs"]
+
 [msg.ddd94af1758b93b7]
 kind = "plain"
 ctx = "setting search words"
@@ -12675,6 +12880,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "Agreeing on security…"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.de7ed76a0d508b8c]
+kind = "plain"
+src = """"{name}" isn't a web session."""
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.de8532a65ca256d7]
 kind = "plain"
@@ -13352,6 +13562,11 @@ kind = "plain"
 src = "SSH that survives roaming and sleep (needs mosh on both ends)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e80a7b8a00e58864]
+kind = "plain"
+src = "A device's web page, opened in the browser chosen below. MyXterm keeps the address and the login name, never a password."
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.e81fca515523b6ad]
 kind = "plain"
 ctx = "updates page"
@@ -13561,6 +13776,11 @@ kind = "plain"
 src = "Read with the 1Password CLI (op) when a session connects. Turn on Settings > Developer > Integrate with 1Password CLI; the 1Password app asks for Touch ID / Windows Hello. MyXterm never sees your 1Password password."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.eb0b99867a9115df]
+kind = "plain"
+src = "Opens {url} · {scheme} {host}"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.eb1034c1f6560d15]
 kind = "safety"
 src = "Overwrite theirs replaces that version with yours; Keep my copy uploads nothing."
@@ -13587,6 +13807,12 @@ kind = "plain"
 src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
 files = ["apps/desktop/src/cold.rs"]
+
+[msg.eb65e600014c81ad]
+kind = "plain"
+ctx = "web browser"
+src = "System default"
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.eba7de8534121fd8]
 kind = "plain"
@@ -14290,6 +14516,11 @@ files = ["apps/desktop/src/terminal_view.rs"]
 [msg.f84db318fcf639c3]
 kind = "plain"
 src = "SHA-1 is broken for signatures; use only for equipment that offers nothing newer"
+files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.f8785b89acd49721]
+kind = "plain"
+src = "Address *"
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.f8866f90c39c3c52]

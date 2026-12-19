@@ -73,6 +73,7 @@ mod tunnels_view;
 mod updates;
 mod vault_io;
 mod vnc_view;
+mod web_session;
 mod window_geometry;
 mod workspace;
 

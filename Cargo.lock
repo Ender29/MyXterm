@@ -4281,11 +4281,13 @@ dependencies = [
 name = "myxterm-sessions"
 version = "0.1.0"
 dependencies = [
+ "idna",
  "myxterm-alloc-count",
  "myxterm-paths",
  "quick-xml",
  "serde",
  "toml 0.9.12+spec-1.1.0",
+ "url",
 ]
 
 [[package]]

@@ -197,6 +197,11 @@ pub(super) fn adhoc_target(address: &str) -> Result<SshTarget, String> {
     Ok(t)
 }
 
+/// Why a web session has no place in a tab, a restored workspace or a preset (PROTO-008, review M9).
+fn web_no_tab() -> &'static str {
+    tr!("A web session opens in a browser, never in a tab: open it from the tree")
+}
+
 impl Workspace {
     // ---------------------------------------------------------------- files
 
@@ -770,7 +775,9 @@ impl Workspace {
                     Kind::Serial if e.serial.port.trim().is_empty() => {
                         return Err(tr!("No serial port: edit the session and pick one").to_owned());
                     }
-                    _ => {}
+                    // Review M9: a web session is never opened by restore, a preset or the queue.
+                    Kind::Web => return Err(web_no_tab().to_owned()),
+                    Kind::Serial | Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc => {}
                 }
                 Ok(Plan::Entry(Box::new(e)))
             }
@@ -837,6 +844,8 @@ impl Workspace {
                     .map_err(|err| err.to_string())
             }
             Kind::Rdp | Kind::Vnc => Err(tr!("A remote desktop can't share a tab").to_owned()),
+            // Review M9: never opened by restore, presets or a queue; it has no tab.
+            Kind::Web => Err(web_no_tab().to_owned()),
         }
     }
 
@@ -1160,6 +1169,10 @@ impl Workspace {
                     .is_some_and(|e| matches!(e.kind, Kind::Rdp | Kind::Vnc))
             })
             .count();
+        let webs = ids
+            .iter()
+            .filter(|id| self.entry_by_id(id).is_some_and(|e| e.kind == Kind::Web))
+            .count();
         // Built inside the sheet's closure: the PROD line is safety text (a draft shows with its original).
         let cold_mode = self.open_many_cold;
         let lines = || {
@@ -1169,6 +1182,13 @@ impl Workspace {
                     n = desktops,
                     one = "{n} is a remote desktop (a helper or the system client each).",
                     other = "{n} are a remote desktop (a helper or the system client each)."
+                ));
+            }
+            if webs > 0 {
+                lines.push(trn!(
+                    n = webs,
+                    one = "{n} is a web session: it opens in its browser (a PROD one over HTTP is skipped).",
+                    other = "{n} are web sessions: each opens in its browser (PROD ones over HTTP are skipped)."
                 ));
             }
             lines.push(from.clone());
@@ -1202,6 +1222,39 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Web sessions open in a browser, never as tabs (PROTO-008, review S3): they leave the tab path here.
+        let (web, rest): (Vec<String>, Vec<String>) = ids
+            .iter()
+            .cloned()
+            .partition(|id| self.entry_by_id(id).is_some_and(|e| e.kind == Kind::Web));
+        if !web.is_empty() {
+            if self.open_many_cold {
+                self.push_toast(
+                    trn!(
+                        n = web.len(),
+                        one = "{n} web session wasn't opened: \"Open folders and selections without connecting\" is on.",
+                        other =
+                            "{n} web sessions weren't opened: \"Open folders and selections without connecting\" is on."
+                    ),
+                    cx,
+                );
+            } else {
+                let entries: Vec<Entry> = web
+                    .iter()
+                    .filter_map(|id| self.entry_by_id(id).cloned())
+                    .collect();
+                for e in &entries {
+                    crate::app_settings::push_recent(&mut self.recent, &e.id);
+                }
+                self.save_settings();
+                self.open_web_many(&entries, cx);
+            }
+            if rest.is_empty() {
+                cx.notify();
+                return;
+            }
+        }
+        let ids = &rest[..];
         // A tab of one of these sessions that is there but not connected is not "already open": it connects with the
         // others (BUG-079).
         let split = cold::open_many_split(ids.iter().map(String::as_str), |id| {

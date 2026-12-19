@@ -1717,13 +1717,24 @@ source = "M10 T10.4"
 
 [[feature]]
 id = "PROTO-008"
-name = "Browser sessions (only if the ADR approves the security boundary)"
+name = "Web sessions, first step: saved device web pages opened in a chosen browser (bookmark + Copy user)"
 area = "protocols"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "both"
-source = "M10 T10.5"
+source = "M10 T10.5; GitHub issue #301; docs/design/WEB_SESSIONS.md + Fable review FABLE_WEB_SESSIONS_301_2026-12-19 (owner took the fallback scope)"
+acceptance = '''
+1. Kind::Web with [session.web] url + browser (System default, Firefox, Chrome, Edge; unknown -> System), written only when set; host derived from the parsed URL (one source, M7); login name in Entry.user. [all]
+2. URL rules (M7): http/https only, a host, no userinfo, port 1-65535, at most 2048 characters; input the parser would repair (backslash, tab/CR/LF, edge spaces, control, bidi, invisible) and IPv6 zone ids refused; IDN shown punycode first; the launch argument is the parser's serialization and starts with http:// or https://. [all]
+3. Editor: Web type tile; Address (inline check under the field), Browser, Username, name/folder/environment/notes; plain-text warning when the address has a query; a PROD address change is confirmed. [all]
+4. Open (double-click, Enter, menu, palette): fixed browser identities (M8): macOS /usr/bin/open -b <bundle id>, Windows known install folders (absolute .exe only, never PATH or cmd), Linux fixed program names; argv is exactly the URL, stdio null, not waited on; System uses the platform open. Every outcome is a toast (no focus, no resize); a missing browser offers "Open in the system browser". [macOS by unit tests; Windows/Linux not verified]
+5. Never opened by restore, startup, presets or reconnect; PROD over HTTP takes two presses; non-PROD HTTP gets an HTTP mark in the tree and one line in the note (M9). Bulk open: up to 10 silently, above one confirm with the count; PROD over HTTP skipped and named (S3). [all]
+6. Copy user in the tree menu: the attached credential's user name, else the session's (S4). [all]
+7. Every match on Kind in apps/desktop decides Web explicitly (source test refuses `_ =>`); Web is never a jump/tunnel carrier and has no Files, broadcast, Run on N, session log, split or duplicate; Kind::agent_profile() excludes it (M10). [all]
+8. sessions.toml version 3 only when a Web session exists, else 1/2 as before; v0.1.3 and older refuse such a file as damaged and never write it (M11). [all]
+'''
+notes = "2026-12-19 (feature/web-sessions-301): first step per the owner's choice of Fable's fallback scope. Pure plan/press/bulk logic in apps/desktop/src/web_session.rs (injected probes, tested per OS), workspace glue in web_open.rs, URL rules in crates/sessions/src/web.rs (url + idna crates, already in the graph through GPUI). GPUI test: Enter opens via the platform URL opener and never copies; PROD+HTTP needs two presses. OUT: Copy password (needs its own concealed clipboard writer, review M1-M6), opening through an SSH tunnel (M12), embedded browser tab, auto-fill, MobaXterm import, custom browser paths. Not checked by hand on any OS; Windows and Linux launching not verified. MCP: the app does not build agent profiles from sessions yet; Kind::agent_profile() is the predicate to use when it does."
 
 [[feature]]
 id = "SRV-001"

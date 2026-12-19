@@ -15,6 +15,7 @@ pub mod mobaxterm;
 pub mod putty;
 pub mod securecrt;
 pub mod ssh_config;
+pub mod web;
 pub mod workspaces;
 
 pub use agent_class::{EnvClass, LabelState, agent_class};
@@ -50,6 +51,10 @@ pub enum Kind {
     Vnc,
     /// Mosh through the external `mosh` client (PROTO-002): `host`, `user`, `port` (the SSH port, default 22).
     Mosh,
+    /// A web page opened in an external browser (PROTO-008, issue #301): `web` holds the address and the browser;
+    /// `host` is the address's host as the parser gives it ([`web::parse_url`]); `user` is the login name to copy.
+    /// A file with one is file version 3 ([`FILE_VERSION`]).
+    Web,
 }
 
 impl Kind {
@@ -67,12 +72,34 @@ impl Kind {
             Kind::Rdp => "RDP",
             Kind::Vnc => "VNC",
             Kind::Mosh => "Mosh",
+            Kind::Web => "Web",
         }
     }
 
     /// RDP or VNC: opened in an external client, never in a terminal tab.
     pub fn is_remote_desktop(self) -> bool {
         matches!(self, Kind::Rdp | Kind::Vnc)
+    }
+
+    /// A web session: opened in an external browser, never a terminal, never a jump, tunnel or proxy carrier, never
+    /// in broadcast, Run on N, logging, split or duplicate, never offered to AI agents (review M10).
+    pub fn is_web(self) -> bool {
+        self == Kind::Web
+    }
+
+    /// Whether an AI agent may ever be shown this kind of session as a profile (MCP `list_profiles`): SSH only, the
+    /// one kind the agent service can run commands on. Web sessions never (review M10).
+    pub fn agent_profile(self) -> bool {
+        match self {
+            Kind::Ssh => true,
+            Kind::Local
+            | Kind::Serial
+            | Kind::Telnet
+            | Kind::Rdp
+            | Kind::Vnc
+            | Kind::Mosh
+            | Kind::Web => false,
+        }
     }
 }
 
@@ -1010,6 +1037,9 @@ pub struct Entry {
     /// RDP / VNC sessions.
     #[serde(default, skip_serializing_if = "DesktopOptions::is_default")]
     pub desktop: DesktopOptions,
+    /// Web sessions (PROTO-008): `[session.web]`, written only when set.
+    #[serde(default, skip_serializing_if = "web::WebOptions::is_default")]
+    pub web: web::WebOptions,
     #[serde(default, skip_serializing_if = "is_false")]
     pub favorite: bool,
     /// Terminal sessions: this session's logging (TERM-014). Default = follow Settings → Logging.
@@ -1205,6 +1235,13 @@ impl Entry {
             Kind::Telnet => {
                 return format!("telnet {}:{}", self.host, self.port.unwrap_or(TELNET_PORT));
             }
+            // The parsed address without its query (review M7: the parser's host; a query may hold a token).
+            Kind::Web => {
+                return match web::parse_url(&self.web.url) {
+                    Ok(u) => u.shown,
+                    Err(_) => format!("web {} (invalid address)", self.host),
+                };
+            }
             Kind::Ssh | Kind::Mosh => {}
         }
         let mut s = String::new();
@@ -1302,7 +1339,23 @@ fn merge_looks(base: &Looks, ours: &Looks, theirs: &Looks, folders: &[Vec<String
 }
 
 /// The newest file format this build writes. A file with a higher version opens read-only.
-pub const FILE_VERSION: u32 = 2;
+///
+/// 1: sessions only. 2: explicit folders. 3: a web session (`kind = "web"`, PROTO-008). Each is written only when the
+/// file needs it, so a file without folders or web sessions stays readable by older builds. Builds up to 0.1.3 can't
+/// parse a `kind = "web"` entry at all: they say the saved sessions couldn't be read and leave the file untouched
+/// (`Store::load` fails, the app keeps no store and never writes; checked at tag v0.1.3).
+pub const FILE_VERSION: u32 = 3;
+
+/// The version a file with these sessions and explicit folders is written as (see [`FILE_VERSION`]).
+fn version_for(entries: &[Entry], folders: &[Vec<String>]) -> u32 {
+    if entries.iter().any(|e| e.kind == Kind::Web) {
+        3
+    } else if folders.is_empty() {
+        1
+    } else {
+        2
+    }
+}
 
 /// What [`Store::import_counting`] did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -2282,9 +2335,9 @@ fn file_state(file: File) -> Tree {
 
 /// The file text for `entries`, `folders` and the folders' `looks`.
 fn file_text(entries: &[Entry], folders: &[Vec<String>], looks: &Looks) -> Result<String, String> {
-    // Version 1 unless explicit folders exist, so files without them stay readable by older builds.
+    // Version 1 unless explicit folders or web sessions exist, so files without them stay readable by older builds.
     let file = File {
-        version: if folders.is_empty() { 1 } else { FILE_VERSION },
+        version: version_for(entries, folders),
         folders: folders
             .iter()
             .map(|p| FolderRecord {
@@ -2353,6 +2406,110 @@ mod tests {
             text.contains("version = 2") && text.contains("[[folder]]"),
             "{text}"
         );
+    }
+
+    /// A file holding a web session as written by this build (PROTO-008, review M11): read, round-tripped byte for
+    /// byte, and written as version 3; removing the last web session goes back to version 1.
+    const WEB_FIXTURE: &str = r#"# MyXterm saved sessions. No passwords or keys are stored here.
+
+version = 3
+
+[[session]]
+id = "s-web-1"
+name = "Switch admin"
+folder = []
+host = "192.0.2.20"
+user = "admin"
+environment = "lab"
+kind = "web"
+
+[session.web]
+url = "http://192.0.2.20:8080/admin?tab=ports"
+browser = "firefox"
+
+[[session]]
+id = "s-ssh-1"
+name = "jump"
+folder = []
+host = "192.0.2.1"
+"#;
+
+    #[test]
+    fn web_sessions_round_trip_as_version_3() {
+        let p = tmp("web-v3");
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&p, WEB_FIXTURE).expect("write");
+        let mut s = Store::load(&p).expect("a version-3 file loads");
+        assert!(!s.read_only());
+        let w = &s.entries()[0];
+        assert_eq!(w.kind, Kind::Web);
+        assert_eq!(w.web.browser, web::WebBrowser::Firefox);
+        assert_eq!(w.user.as_deref(), Some("admin"));
+        assert_eq!(
+            w.label(),
+            "http://192.0.2.20:8080/admin",
+            "no query in labels"
+        );
+        let (entries, folders, looks) = (s.entries().to_vec(), Vec::new(), Vec::new());
+        assert_eq!(
+            file_text(&entries, &folders, &looks).expect("text"),
+            WEB_FIXTURE,
+            "round trip"
+        );
+        // An unknown browser (a newer build's) reads as the system browser and never fails the file.
+        let odd = WEB_FIXTURE.replace("\"firefox\"", "\"opera\"");
+        let t = file_state(parse_file(&p, odd.as_bytes()).expect("unknown browser kept loading"));
+        assert_eq!(t.0[0].web.browser, web::WebBrowser::System);
+        // Without a web session the file is version 1 again (readable by older builds).
+        s.remove("s-web-1").expect("remove");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 1") && !text.contains("web"),
+            "{text}"
+        );
+        // Adding one writes version 3.
+        let mut e = entry("panel", "h.example", None, None);
+        e.kind = Kind::Web;
+        e.web.url = "https://h.example/".into();
+        s.add(e).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 3") && text.contains("[session.web]"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("browser"),
+            "the default browser isn't written: {text}"
+        );
+        // Review M10: never offered to AI agents as a profile.
+        assert!(!Kind::Web.agent_profile() && Kind::Ssh.agent_profile());
+        assert!(Kind::Web.is_web() && !Kind::Web.is_remote_desktop());
+    }
+
+    /// M11: builds up to 0.1.3 have a closed `Kind` without `web` (this is that enum, copied from tag v0.1.3). serde
+    /// refuses the whole file, so `Store::load` fails and the 0.1.3 app shows "Saved sessions couldn't be read …;
+    /// the file was left untouched" with no store to write: the file is refused, never overwritten.
+    #[test]
+    fn a_0_1_3_kind_refuses_a_web_session() {
+        #[derive(Deserialize, Debug)]
+        #[serde(rename_all = "snake_case")]
+        #[allow(dead_code)]
+        enum Kind013 {
+            Ssh,
+            Local,
+            Serial,
+            Telnet,
+            Rdp,
+            Vnc,
+            Mosh,
+        }
+        #[derive(Deserialize, Debug)]
+        #[allow(dead_code)]
+        struct E {
+            kind: Kind013,
+        }
+        assert!(toml::from_str::<E>("kind = \"web\"").is_err());
+        assert!(toml::from_str::<E>("kind = \"rdp\"").is_ok());
     }
 
     #[test]

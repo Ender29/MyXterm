@@ -89,6 +89,7 @@ icons!(
     "kind-ssh",
     "kind-telnet",
     "kind-vnc",
+    "kind-web",
     // Tree folders (ENV_COLOUR_R1 §7.2): 16 × 16, filled (kind glyphs are stroked: filled vs stroked is the
     // separation). The open variant is only the drop target. GPUI draws an SVG as an alpha mask tinted by the
     // text colour, so a filled path tints like a stroked one.

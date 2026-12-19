@@ -62,6 +62,8 @@ mod term_settings;
 pub(crate) mod toasts;
 #[path = "update_view.rs"]
 mod update_view;
+#[path = "web_open.rs"]
+mod web_open;
 #[path = "workspaces_view.rs"]
 mod workspaces_view;
 
@@ -421,6 +423,11 @@ pub struct Workspace {
     tunnels: Option<Entity<TunnelsView>>,
     /// RDP/VNC launcher (SESS-111), created on first use; owns the tunnels it starts.
     desktops: Option<Entity<crate::remote_desktop::Launcher>>,
+    /// Web sessions (PROTO-008): the PROD-over-HTTP arming, and the sessions whose failed launch offers "Open in the
+    /// system browser" (by toast token).
+    web: crate::web_session::Opener,
+    web_fallbacks: Vec<(u64, String)>,
+    web_seq: u64,
     /// "RDP client" in Settings (PROTO-003): the built-in tab (default) or the system app; a session can override it.
     rdp_client: crate::app_settings::RdpClient,
     /// "VNC client" in Settings (PROTO-004): the system app (default) or the built-in tab; a session can override it.
@@ -693,6 +700,7 @@ pub(crate) fn kind_icon(k: Kind) -> &'static str {
         Kind::Serial => "kind-serial",
         Kind::Rdp => "kind-rdp",
         Kind::Vnc => "kind-vnc",
+        Kind::Web => "kind-web",
     }
 }
 
@@ -719,7 +727,10 @@ pub(crate) fn credential_usage_of<'a>(
 pub(crate) fn kind_note(k: Kind) -> Option<&'static str> {
     match k {
         Kind::Telnet => Some(tr!("Telnet · not encrypted")),
-        Kind::Ssh | Kind::Mosh | Kind::Local | Kind::Serial | Kind::Rdp | Kind::Vnc => None,
+        // Per session, not per kind: an `http://` web session's row says so ([`web_cleartext_note`]).
+        Kind::Ssh | Kind::Mosh | Kind::Local | Kind::Serial | Kind::Rdp | Kind::Vnc | Kind::Web => {
+            None
+        }
     }
 }
 
@@ -874,6 +885,9 @@ impl Workspace {
             close_refocus: false,
             tunnels: None,
             desktops: None,
+            web: Default::default(),
+            web_fallbacks: Vec::new(),
+            web_seq: 0,
             rdp_client: settings.rdp_client,
             vnc_client: settings.vnc_client,
             rdp_clipboard: {
@@ -1235,6 +1249,11 @@ impl Workspace {
             crate::app_settings::push_recent(&mut self.recent, &entry.id);
             self.save_settings();
         }
+        // A web session opens in a browser (PROTO-008): no tab, no pane, no credential read, nothing copied.
+        if entry.kind == Kind::Web {
+            self.open_web(entry, cx);
+            return;
+        }
         if !force_new && let Some((i, pi)) = self.open_pane_of(&entry.id, cx) {
             // An open session is focused, never duplicated (UI_SPEC §3); Shift+double-click opens another. A dropped
             // one is also reconnected in place (issue #327): opening it is asking for it, as the Reconnect bar does,
@@ -1449,6 +1468,11 @@ impl Workspace {
                     port,
                 };
                 self.open_stream(spec, identity, Some(entry.id.clone()), window, cx);
+                return;
+            }
+            // Opened in a browser, never a tab (normally handled in `open_entry` before any credential read).
+            Kind::Web => {
+                self.open_web(entry, cx);
                 return;
             }
             Kind::Ssh | Kind::Local => {}
@@ -8204,13 +8228,18 @@ impl Workspace {
                         )
                         .child(sep());
                 }
+                let web = e.kind == Kind::Web;
                 items = items
                     .child(
                         sidebar_tree::with_access_key(
                             Self::menu_item(
                                 "m-connect",
                                 "",
-                                tr!(ctx = "session menu", "Connect").into(),
+                                if web {
+                                    tr!(ctx = "session menu", "Open in browser").into()
+                                } else {
+                                    tr!(ctx = "session menu", "Connect").into()
+                                },
                                 false,
                             ),
                             "c",
@@ -8220,21 +8249,26 @@ impl Workspace {
                             ws.open_entry(&e1, false, window, cx);
                         })),
                     )
-                    .child(
-                        sidebar_tree::with_access_key(
-                            Self::menu_item(
-                                "m-new-tab",
-                                "",
-                                tr!("Connect in a new tab").into(),
-                                false,
-                            ),
-                            "t",
+                    // A web session has no tab: "Connect in a new tab" isn't offered (review M10).
+                    .when(!web, |d| {
+                        d.child(
+                            sidebar_tree::with_access_key(
+                                Self::menu_item(
+                                    "m-new-tab",
+                                    "",
+                                    tr!("Connect in a new tab").into(),
+                                    false,
+                                ),
+                                "t",
+                            )
+                            .on_click(cx.listener(
+                                move |ws, _, window, cx| {
+                                    ws.menu = None;
+                                    ws.open_entry(&e2, true, window, cx);
+                                },
+                            )),
                         )
-                        .on_click(cx.listener(move |ws, _, window, cx| {
-                            ws.menu = None;
-                            ws.open_entry(&e2, true, window, cx);
-                        })),
-                    )
+                    })
                     .child(sep())
                     .child(
                         sidebar_tree::with_access_key(
@@ -8275,6 +8309,18 @@ impl Workspace {
                                 ws.open_password_sheet(&id, window, cx)
                             })
                         }),
+                    );
+                }
+                // Review S4: an ordinary copy of the login name (the credential's when one is attached).
+                if web {
+                    let e4 = e.clone();
+                    items = items.child(
+                        Self::menu_item("m-copy-user", "", tr!("Copy user").into(), false)
+                            .on_click(cx.listener(move |ws, _, window, cx| {
+                                ws.menu = None;
+                                ws.copy_web_user(e4.clone(), window, cx);
+                                cx.notify();
+                            })),
                     );
                 }
                 if e.kind == Kind::Ssh {
@@ -10375,10 +10421,10 @@ mod tests {
         use gpui::AssetSource;
         use myxterm_sessions::Kind::*;
         // Listing every variant through a match keeps this test exhaustive when a kind is added.
-        let all = [Ssh, Local, Serial, Telnet, Rdp, Vnc, Mosh];
+        let all = [Ssh, Local, Serial, Telnet, Rdp, Vnc, Mosh, Web];
         for k in all {
             match k {
-                Ssh | Local | Serial | Telnet | Rdp | Vnc | Mosh => {}
+                Ssh | Local | Serial | Telnet | Rdp | Vnc | Mosh | Web => {}
             }
         }
         let names: Vec<&str> = all.iter().map(|k| kind_icon(*k)).collect();
