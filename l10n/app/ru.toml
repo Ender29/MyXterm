@@ -830,6 +830,11 @@ src = "Pin the command bar"
 tgt = "Закрепить панель команд"
 draft = "machine"
 
+[msg.0cd9d31a257c3694]
+src = "The audit log could not be opened: {e}"
+tgt = "Не удалось открыть журнал аудита: {e}"
+draft = "machine"
+
 [msg.0cf7ccffdf8255c5]
 src = "Revert when I quit"
 tgt = "Откатить при выходе"
@@ -3965,6 +3970,11 @@ src = "RFB 3.{minor} · {choice} · nothing was sent yet."
 tgt = "RFB 3.{minor} · {choice} · пока ничего не отправлено."
 draft = "machine"
 
+[msg.407ab81a8d98c53c]
+src = "MyXterm has no data folder."
+tgt = "У MyXterm нет папки данных."
+draft = "machine"
+
 [msg.409d89d1befd77f9]
 ctx = "key tag"
 src = "NO PASSPHRASE"
@@ -4453,6 +4463,11 @@ draft = "machine"
 [msg.47d9fd3971948710]
 src = "Portable mode: settings, sessions, logs and known hosts are kept in {location}. Nothing is written to this computer's profile. {passwords}"
 tgt = "Портативный режим: настройки, сессии, журналы и известные хосты хранятся в {location}. В профиль этого компьютера ничего не записывается. {passwords}"
+draft = "machine"
+
+[msg.47fa3d6c84aa4f79]
+src = "MyXterm has no log folder for the audit log."
+tgt = "У MyXterm нет папки журналов для журнала аудита."
 draft = "machine"
 
 [msg.48120db0f5d6358c]
@@ -14002,6 +14017,11 @@ src = "May"
 tgt = "мая"
 draft = "machine"
 
+[msg.e8c7f0e1c9c15ee0]
+src = "The grants file {file} could not be read; it was left as it is: {e}"
+tgt = "Не удалось прочитать файл разрешений {file}; он оставлен как есть: {e}"
+draft = "machine"
+
 [msg.e8d6097977355bb6]
 src = "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
 tgt = "Каждый исходный файл удаляется только после проверки его копии на месте; всё, что не удалось, остаётся на прежнем месте."
@@ -14287,6 +14307,11 @@ draft = "machine"
 ctx = "keyboard hint after the keys"
 src = "connect"
 tgt = "подключиться"
+draft = "machine"
+
+[msg.ecb244d6110db9e9]
+src = "The clients file {file} could not be read; it was left as it is: {e}"
+tgt = "Не удалось прочитать файл клиентов {file}; он оставлен как есть: {e}"
 draft = "machine"
 
 [msg.eccefc783c1c15bc]

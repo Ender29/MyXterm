@@ -828,6 +828,11 @@ src = "Pin the command bar"
 tgt = "Épingler la barre de commandes"
 draft = "machine"
 
+[msg.0cd9d31a257c3694]
+src = "The audit log could not be opened: {e}"
+tgt = "Le journal d’audit n’a pas pu être ouvert : {e}"
+draft = "machine"
+
 [msg.0cf7ccffdf8255c5]
 src = "Revert when I quit"
 tgt = "Revenir à la fermeture"
@@ -3963,6 +3968,11 @@ src = "RFB 3.{minor} · {choice} · nothing was sent yet."
 tgt = "RFB 3.{minor} · {choice} · rien n’a encore été envoyé."
 draft = "machine"
 
+[msg.407ab81a8d98c53c]
+src = "MyXterm has no data folder."
+tgt = "MyXterm n’a pas de dossier de données."
+draft = "machine"
+
 [msg.409d89d1befd77f9]
 ctx = "key tag"
 src = "NO PASSPHRASE"
@@ -4451,6 +4461,11 @@ draft = "machine"
 [msg.47d9fd3971948710]
 src = "Portable mode: settings, sessions, logs and known hosts are kept in {location}. Nothing is written to this computer's profile. {passwords}"
 tgt = "Mode portable : les paramètres, sessions, journaux et hôtes connus sont conservés dans {location}. Rien n’est écrit dans le profil de cet ordinateur. {passwords}"
+draft = "machine"
+
+[msg.47fa3d6c84aa4f79]
+src = "MyXterm has no log folder for the audit log."
+tgt = "MyXterm n’a pas de dossier de journaux pour le journal d’audit."
 draft = "machine"
 
 [msg.48120db0f5d6358c]
@@ -14000,6 +14015,11 @@ src = "May"
 tgt = "mai"
 draft = "machine"
 
+[msg.e8c7f0e1c9c15ee0]
+src = "The grants file {file} could not be read; it was left as it is: {e}"
+tgt = "Le fichier d’autorisations {file} n’a pas pu être lu ; il a été laissé tel quel : {e}"
+draft = "machine"
+
 [msg.e8d6097977355bb6]
 src = "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
 tgt = "Chaque fichier source n’est supprimé qu’après vérification de sa copie à destination ; tout ce qui échoue reste où il est."
@@ -14285,6 +14305,11 @@ draft = "machine"
 ctx = "keyboard hint after the keys"
 src = "connect"
 tgt = "connecter"
+draft = "machine"
+
+[msg.ecb244d6110db9e9]
+src = "The clients file {file} could not be read; it was left as it is: {e}"
+tgt = "Le fichier des clients {file} n’a pas pu être lu ; il a été laissé tel quel : {e}"
 draft = "machine"
 
 [msg.eccefc783c1c15bc]

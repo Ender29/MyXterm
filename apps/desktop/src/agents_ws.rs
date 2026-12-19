@@ -721,26 +721,40 @@ fn agents_host_new(
 ) -> Result<(Host, futures::channel::mpsc::UnboundedReceiver<AgentEvent>), NotServing> {
     let _ = cx;
     let fail = |e: String| NotServing::Failed(e);
-    let data = myxterm_sessions::data_dir().ok_or_else(|| fail("no data folder".into()))?;
+    let data = myxterm_sessions::data_dir()
+        .ok_or_else(|| fail(tr!("MyXterm has no data folder.").into()))?;
     let lock = myxterm_agent_service::lock::OwnerLock::try_acquire(&data)
         .map_err(|e| fail(e.to_string()))?
         .ok_or(NotServing::Elsewhere)?;
     let grants = myxterm_agent_policy::grants::Grants::load(
         &data.join(myxterm_agent_policy::grants::FILE_NAME),
     )
-    .map_err(|e| fail(format!("{}: {e}", myxterm_agent_policy::grants::FILE_NAME)))?;
+    .map_err(|e| {
+        fail(tr!(
+            "The grants file {file} could not be read; it was left as it is: {e}",
+            file = myxterm_agent_policy::grants::FILE_NAME,
+            e = e
+        ))
+    })?;
     let clients =
         crate::agents_profiles::load_clients(&data.join(crate::agents_profiles::CLIENTS_FILE))
-            .map_err(|e| fail(format!("{}: {e}", crate::agents_profiles::CLIENTS_FILE)))?;
-    let logs = myxterm_paths::logs_dir().ok_or_else(|| fail("no log folder".into()))?;
+            .map_err(|e| {
+                fail(tr!(
+                    "The clients file {file} could not be read; it was left as it is: {e}",
+                    file = crate::agents_profiles::CLIENTS_FILE,
+                    e = e
+                ))
+            })?;
+    let logs = myxterm_paths::logs_dir()
+        .ok_or_else(|| fail(tr!("MyXterm has no log folder for the audit log.").into()))?;
     let audit = myxterm_agent_policy::audit::AuditWriter::spawn(
         myxterm_agent_policy::audit::AuditLog::open(
             &logs.join("agents"),
             myxterm_agent_policy::audit::Retention::default(),
         )
-        .map_err(|e| fail(format!("audit log: {e}")))?,
+        .map_err(|e| fail(tr!("The audit log could not be opened: {e}", e = e)))?,
     )
-    .map_err(|e| fail(format!("audit log: {e}")))?;
+    .map_err(|e| fail(tr!("The audit log could not be opened: {e}", e = e)))?;
     let known_hosts = match myxterm_paths::known_hosts_override() {
         Some(own) => vec![own],
         None => myxterm_ssh::default_known_hosts().into_iter().collect(),

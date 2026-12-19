@@ -828,6 +828,11 @@ src = "Pin the command bar"
 tgt = "Закріпити панель команд"
 draft = "machine"
 
+[msg.0cd9d31a257c3694]
+src = "The audit log could not be opened: {e}"
+tgt = "Не вдалося відкрити журнал аудиту: {e}"
+draft = "machine"
+
 [msg.0cf7ccffdf8255c5]
 src = "Revert when I quit"
 tgt = "Відкотити під час виходу"
@@ -3963,6 +3968,11 @@ src = "RFB 3.{minor} · {choice} · nothing was sent yet."
 tgt = "RFB 3.{minor} · {choice} · поки нічого не надіслано."
 draft = "machine"
 
+[msg.407ab81a8d98c53c]
+src = "MyXterm has no data folder."
+tgt = "У MyXterm немає теки даних."
+draft = "machine"
+
 [msg.409d89d1befd77f9]
 ctx = "key tag"
 src = "NO PASSPHRASE"
@@ -4451,6 +4461,11 @@ draft = "machine"
 [msg.47d9fd3971948710]
 src = "Portable mode: settings, sessions, logs and known hosts are kept in {location}. Nothing is written to this computer's profile. {passwords}"
 tgt = "Портативний режим: налаштування, сеанси, журнали й відомі хости зберігаються в {location}. До профілю цього комп’ютера нічого не записується. {passwords}"
+draft = "machine"
+
+[msg.47fa3d6c84aa4f79]
+src = "MyXterm has no log folder for the audit log."
+tgt = "У MyXterm немає теки журналів для журналу аудиту."
 draft = "machine"
 
 [msg.48120db0f5d6358c]
@@ -14000,6 +14015,11 @@ src = "May"
 tgt = "трав."
 draft = "machine"
 
+[msg.e8c7f0e1c9c15ee0]
+src = "The grants file {file} could not be read; it was left as it is: {e}"
+tgt = "Не вдалося прочитати файл дозволів {file}; його залишено як є: {e}"
+draft = "machine"
+
 [msg.e8d6097977355bb6]
 src = "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
 tgt = "Кожен вихідний файл видаляється лише після перевірки його копії на місці призначення; усе, що не вдалося, залишається на місці."
@@ -14285,6 +14305,11 @@ draft = "machine"
 ctx = "keyboard hint after the keys"
 src = "connect"
 tgt = "підключитися"
+draft = "machine"
+
+[msg.ecb244d6110db9e9]
+src = "The clients file {file} could not be read; it was left as it is: {e}"
+tgt = "Не вдалося прочитати файл клієнтів {file}; його залишено як є: {e}"
 draft = "machine"
 
 [msg.eccefc783c1c15bc]
