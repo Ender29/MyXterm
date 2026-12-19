@@ -30,6 +30,8 @@ const LIFETIMES: [Duration; 4] = [
 pub(crate) struct Candidate {
     id: String,
     name: String,
+    /// The folder path, `a / b`: two sessions of one name are told apart (step-3d-2 recheck R-S4).
+    folder: String,
     class: EnvClass,
 }
 
@@ -105,7 +107,11 @@ impl GrantDraft {
             .candidates
             .iter()
             .enumerate()
-            .filter(|(_, c)| q.is_empty() || c.name.to_lowercase().contains(&q))
+            .filter(|(_, c)| {
+                q.is_empty()
+                    || c.name.to_lowercase().contains(&q)
+                    || c.folder.to_lowercase().contains(&q)
+            })
             .map(|(i, _)| i)
             .collect();
         self.row = 0;
@@ -369,6 +375,7 @@ impl Workspace {
                     .map(|e| Candidate {
                         id: e.id.clone(),
                         name: sanitise_line(&e.name, 120),
+                        folder: sanitise_line(&e.folder.join(" / "), 200),
                         class: myxterm_sessions::agent_class(e.environment.as_deref(), state),
                     })
                     .collect()
@@ -659,7 +666,10 @@ impl Workspace {
                         class_colour(Some(cand.class)),
                         true,
                     ))
-                    .child(cand.name.clone());
+                    .child(cand.name.clone())
+                    .when(!cand.folder.is_empty(), |e| {
+                        e.child(small(cand.folder.clone()))
+                    });
                 if ok {
                     item = item
                         .cursor_pointer()
