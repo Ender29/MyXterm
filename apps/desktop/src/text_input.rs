@@ -123,6 +123,9 @@ pub struct TextInput {
     /// keyboard focus; a click or an automatic focus shows the 1 px accent border only, R3 C5).
     ring: bool,
     was_focused: bool,
+    /// Accessible name and description, for a field whose meaning isn't in a visible label next to it (a
+    /// keyboard-interactive answer, BUG-180): (name, description).
+    a11y: Option<(SharedString, SharedString)>,
 }
 
 /// Gap between the caret and the placeholder's first glyph (R3 P9: the caret must not sit on the "T" of "Type").
@@ -768,7 +771,18 @@ impl TextInput {
             text_px: size::UI_TEXT,
             ring: false,
             was_focused: false,
+            a11y: None,
         }
+    }
+
+    /// The name a screen reader says for this field, and a description it reads after it.
+    pub fn accessible(
+        mut self,
+        name: impl Into<SharedString>,
+        description: impl Into<SharedString>,
+    ) -> Self {
+        self.a11y = Some((name.into(), description.into()));
+        self
     }
 
     /// Text, caret and selection only; the parent draws the box and its focus state.
@@ -846,7 +860,7 @@ impl Render for TextInput {
         }
         self.was_focused = focused;
         let ring = focused && self.ring;
-        div()
+        let root = div()
             .flex()
             .items_center()
             .key_context(CONTEXT)
@@ -883,7 +897,16 @@ impl Render for TextInput {
                 d.font_family(theme::MONO_FONT)
             })
             .overflow_hidden()
-            .child(TextElement { input: cx.entity() })
+            .child(TextElement { input: cx.entity() });
+        match self.a11y.clone() {
+            Some((name, description)) => root
+                .id("text-input")
+                .role(gpui::Role::TextInput)
+                .aria_label(name)
+                .aria_description(description)
+                .into_any_element(),
+            None => root.into_any_element(),
+        }
     }
 }
 

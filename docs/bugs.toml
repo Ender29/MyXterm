@@ -5388,6 +5388,33 @@ regression = "REG-221"
 # in the space between the list chrome and the footer, and the list area clips, so nothing in it reaches the footer.
 # STATUS: fixed, Windows retest pending (Dot: Windows 10, 200 %, split PROD tab, Files on an empty folder). macOS only.
 
+[[bug]]
+id = "BUG-180"
+title = "Keyboard-interactive card: server text could imitate MyXterm's own lines, scroll the identity and buttons away, and crash the app"
+source = "Fable review of PR #377 (docs/reviews/ssh/FABLE_KBDINT_MULTILINE_2026-12-19.md, M1-M6), issue #359"
+report_date = "2026-12-19"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+regression = "REG-240"
+# Root cause 1: after BUG-160 kept the server's line breaks, a prompt's block had only a 2 px left rule and no background,
+# its "SERVER:" label on a separate row, and MyXterm's "truncated" line was drawn inside it, so a second prompt line such
+# as "MyXterm: saved password used" read as the app's. Root cause 2: the whole card scrolled, so a long round (about 217
+# lines) let the server scroll the header (hop plate, PROD plate) and the real buttons out of view. Root cause 3: the
+# sanitiser passed U+2028/U+2029 (line breaks past the 24-line cap), blank-looking spaces and fillers, several invisible
+# format and tag characters and unbounded combining marks. Root cause 4: skip_escape recursed once per consecutive ESC; a
+# debug build overflowed the stack at 20,000-30,000 ESCs (an abort: every tab dies). Root cause 5: the card had no
+# keyboard scrolling and Tab could focus a field out of view; kbd-interactive fields had no accessible name.
+# Fix: every block of server text sits in one closed frame (full border, heavier left edge, its own background,
+# attached label, clipped); MyXterm's notes are on the label row outside it. Header pinned at the top, remember row,
+# buttons, hint and "typing paused" pinned at the bottom; only the body scrolls (the banner joins the body while a card is
+# up). Sanitiser: U+2028/2029 are counted line breaks, NBSP/U+2000-200A/U+3000/Hangul fillers/U+2800 fold to a space,
+# U+034F/U+206A-206F/U+FFFC/U+1D173-1D17A/tags dropped, at most 4 combining marks per base, leading blank lines dropped
+# and runs collapsed, an unterminated sequence that hid text sets truncated; one round has a 48-line / 4096-byte budget.
+# skip_escape is a loop. PageUp/PageDown (and Up/Down outside a field) scroll the body; Tab and a new card scroll the
+# focused field into view. Fields have accessible names (server text as description), frames are named groups.
+# STATUS: fixed, automated tests on macOS. Not verified: VoiceOver/NVDA/Orca; Windows and Linux rendering (Dot retest).
 [[regression]]
 id = "REG-204"
 title = "Setting rows keep their text readable and their controls inside the card; strip plates stay whole in a narrow pane at 125-200 %"
@@ -5422,6 +5449,13 @@ title = "The Files dock's empty-folder message never overlaps its footer"
 expected = "Files panel on an empty folder at 420x700, 300x320, 240x230 and 200x190 px: the message's area ends at or above the footer's top, the footer inside the dock. Passing on macOS; Windows retest pending."
 status = "implemented"
 test = "myxterm-desktop: files_panel::tests::the_empty_folder_message_never_overlaps_the_footer (Windows rendering: retest pending)"
+
+[[regression]]
+id = "REG-240"
+title = "Server text on a keyboard-interactive card stays in its labelled frame; header, PROD plate and buttons never scroll away"
+expected = "A prompt whose second line is 'MyXterm: saved password used' (with NBSP and U+2028 padding) draws it inside the prompt's frame, the frame's label attached to its top edge, the field and MyXterm's truncated note outside the frame. With the maximum round (2000-byte name, 40-line instructions, eight 40-line prompts, 30-line banner) at 560x800, 420x300 and 900x240: header, PROD plate (PROD) and buttons inside the pane, unmoved after PageDown to the end; PageUp returns to the top; Tab scrolls each field into the visible body; a new card's first field is scrolled into view. Sanitiser: U+2028/2029 counted line breaks, blank lookalikes folded, invisible/tag characters dropped, at most 4 combining marks per base, 1,000,000 ESCs on a 64 KiB stack in a debug build, the 48-line / 4096-byte round budget. Passing on macOS; Windows/Linux and screen readers not verified."
+status = "implemented"
+test = "myxterm-ssh: broker::tests::unicode_line_separators_are_counted_line_breaks; blank_lookalikes_fold_to_spaces; invisible_format_and_tag_characters_are_dropped; combining_marks_are_capped_per_base_character; a_million_escapes_do_not_overflow_the_stack; an_unterminated_sequence_that_hid_text_is_reported; a_keyboard_interactive_round_has_one_budget. myxterm-desktop: auth_card::ui_tests::a_myxterm_line_from_the_server_stays_inside_the_labelled_server_frame; header_and_buttons_stay_in_the_pane_at_maximum_server_text; prod_plate_stays_in_the_pane_at_maximum_server_text; a_new_cards_focused_field_is_scrolled_into_view"
 
 [[bug]]
 id = "BUG-148"

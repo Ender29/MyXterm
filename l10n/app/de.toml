@@ -2120,6 +2120,11 @@ src = "Can't undo that any more: a later change came after it."
 tgt = "Das lässt sich nicht mehr rückgängig machen: Danach kam eine weitere Änderung."
 draft = "machine"
 
+[msg.247c0cd74954a8aa]
+src = "Answer to server question {n} of {total}"
+tgt = "Antwort auf Serverfrage {n} von {total}"
+draft = "machine"
+
 [msg.247f57d6dff6a226]
 src = "Proxy user"
 tgt = "Proxy-Benutzer"
@@ -2650,6 +2655,11 @@ draft = "machine"
 ctx = "setting search words"
 src = "history, recent, last used"
 tgt = "Verlauf, zuletzt, zuletzt verwendet"
+draft = "machine"
+
+[msg.2d9feed65668a3ff]
+src = "Question from the server, not verified: {text}"
+tgt = "Frage vom Server, nicht geprüft: {text}"
 draft = "machine"
 
 [msg.2dc7b7ea944bd1bc]
@@ -9743,12 +9753,6 @@ draft = "machine"
 ctx = "sign-in card"
 src = "Cancel"
 tgt = "Abbrechen"
-draft = "machine"
-
-[msg.b0acb544917cb48b]
-ctx = "server question label"
-src = "SERVER:"
-tgt = "SERVER:"
 draft = "machine"
 
 [msg.b0bd9011b8c22314]

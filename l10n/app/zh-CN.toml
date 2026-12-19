@@ -2096,6 +2096,11 @@ src = "Can't undo that any more: a later change came after it."
 tgt = "无法再撤销：之后又有新的更改。"
 draft = "machine"
 
+[msg.247c0cd74954a8aa]
+src = "Answer to server question {n} of {total}"
+tgt = "对服务器问题 {n}/{total} 的回答"
+draft = "machine"
+
 [msg.247f57d6dff6a226]
 src = "Proxy user"
 tgt = "代理用户"
@@ -2617,6 +2622,11 @@ draft = "machine"
 ctx = "setting search words"
 src = "history, recent, last used"
 tgt = "历史, 最近, 最近使用, history, recent, last used"
+draft = "machine"
+
+[msg.2d9feed65668a3ff]
+src = "Question from the server, not verified: {text}"
+tgt = "来自服务器的问题，未经验证：{text}"
 draft = "machine"
 
 [msg.2dc7b7ea944bd1bc]
@@ -9638,12 +9648,6 @@ draft = "machine"
 ctx = "sign-in card"
 src = "Cancel"
 tgt = "取消"
-draft = "machine"
-
-[msg.b0acb544917cb48b]
-ctx = "server question label"
-src = "SERVER:"
-tgt = "服务器："
 draft = "machine"
 
 [msg.b0bd9011b8c22314]

@@ -2144,6 +2144,11 @@ src = "Can't undo that any more: a later change came after it."
 tgt = "Não é mais possível desfazer: houve uma alteração posterior."
 draft = "machine"
 
+[msg.247c0cd74954a8aa]
+src = "Answer to server question {n} of {total}"
+tgt = "Resposta à pergunta do servidor {n} de {total}"
+draft = "machine"
+
 [msg.247f57d6dff6a226]
 src = "Proxy user"
 tgt = "Usuário do proxy"
@@ -2683,6 +2688,11 @@ draft = "machine"
 ctx = "setting search words"
 src = "history, recent, last used"
 tgt = "histórico, recentes, último usado, history, recent, last used"
+draft = "machine"
+
+[msg.2d9feed65668a3ff]
+src = "Question from the server, not verified: {text}"
+tgt = "Pergunta do servidor, não verificada: {text}"
 draft = "machine"
 
 [msg.2dc7b7ea944bd1bc]
@@ -9848,12 +9858,6 @@ draft = "machine"
 ctx = "sign-in card"
 src = "Cancel"
 tgt = "Cancelar"
-draft = "machine"
-
-[msg.b0acb544917cb48b]
-ctx = "server question label"
-src = "SERVER:"
-tgt = "SERVIDOR:"
 draft = "machine"
 
 [msg.b0bd9011b8c22314]

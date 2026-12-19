@@ -2088,6 +2088,11 @@ kind = "plain"
 src = "Can't undo that any more: a later change came after it."
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.247c0cd74954a8aa]
+kind = "plain"
+src = "Answer to server question {n} of {total}"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.247f57d6dff6a226]
 kind = "plain"
 src = "Proxy user"
@@ -2610,6 +2615,11 @@ kind = "plain"
 ctx = "setting search words"
 src = "history, recent, last used"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.2d9feed65668a3ff]
+kind = "safety"
+src = "Question from the server, not verified: {text}"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.2dc7b7ea944bd1bc]
 kind = "plain"
@@ -9632,12 +9642,6 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "button"
 ctx = "sign-in card"
 src = "Cancel"
-files = ["apps/desktop/src/auth_card.rs"]
-
-[msg.b0acb544917cb48b]
-kind = "plain"
-ctx = "server question label"
-src = "SERVER:"
 files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.b0bd9011b8c22314]
