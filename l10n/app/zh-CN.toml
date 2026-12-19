@@ -954,6 +954,12 @@ src = "Secret reference"
 tgt = "机密引用"
 draft = "machine"
 
+[msg.107279d1916f5622]
+ctx = "text field menu"
+src = "Select all"
+tgt = "全选"
+draft = "machine"
+
 [msg.10cce85cd2f2b07b]
 ctx = "field named in an error"
 src = "connect timeout"
@@ -1447,6 +1453,11 @@ src_other = "{n} Files panels"
 tgt_other = "{n} 个文件面板"
 draft = "machine"
 
+[msg.19815c74efee8406]
+src = "Move pane to new tab"
+tgt = "将窗格移到新标签页"
+draft = "machine"
+
 [msg.1990f38fadb551b8]
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
 tgt = "内置 SSH 引擎：用户名为空时使用凭据的登录名，并在此主机自己的密码提示处为你发送一次密码（跳板机使用其自己已保存会话的凭据，绝不使用此凭据）。没有凭据时，登录卡片会提供“记住此密码”。"
@@ -1780,6 +1791,12 @@ src = "{key} copy off in PROD:"
 tgt = "PROD 中 {key} 复制已关闭："
 draft = "machine"
 
+[msg.1e0299c72268e390]
+ctx = "tab menu"
+src = "Move pane to new tab"
+tgt = "将窗格移到新标签页"
+draft = "machine"
+
 [msg.1e20aa18025bd8e3]
 src = "Change saved password"
 tgt = "更改已保存的密码"
@@ -1841,6 +1858,12 @@ draft = "machine"
 [msg.1f03301a89287701]
 src = "Built-in: not included in this build"
 tgt = "内置：此版本未包含"
+draft = "machine"
+
+[msg.1f1a31798ecdbeb0]
+ctx = "text field menu name"
+src = "Edit"
+tgt = "编辑"
 draft = "machine"
 
 [msg.1f366434d4af1552]
@@ -2736,6 +2759,12 @@ src = "{agent} answered."
 tgt = "{agent} 已应答。"
 draft = "machine"
 
+[msg.2e3f46f5576c943d]
+ctx = "tab menu"
+src = "Join into “{tab}”"
+tgt = "合并到“{tab}”"
+draft = "machine"
+
 [msg.2e7aab96ba010c3e]
 src_one = "Saved {n} row from {label} to {place}."
 src_other = "Saved {n} rows from {label} to {place}."
@@ -2883,6 +2912,12 @@ draft = "machine"
 [msg.30c8403af63c0c67]
 src = "Multi-input sent it from another pane."
 tgt = "同步输入从另一个窗格发送了它。"
+draft = "machine"
+
+[msg.30ccc345a3fadb79]
+ctx = "text field menu"
+src = "Unavailable"
+tgt = "不可用"
 draft = "machine"
 
 [msg.313f27c3cb3e0994]
@@ -6547,6 +6582,11 @@ src = "Continue without NLA"
 tgt = "不使用 NLA 继续"
 draft = "machine"
 
+[msg.701e7819b754eb4e]
+src = "The joined panes don't receive multi-input until you include them."
+tgt = "加入的窗格在您将其纳入之前不会接收多路输入。"
+draft = "machine"
+
 [msg.70351daa571e9b9d]
 src = "passphrase (at least 5 characters)"
 tgt = "密码短语（至少 5 个字符）"
@@ -7589,6 +7629,12 @@ draft = "machine"
 [msg.831682cf6fd4fd77]
 src = "Demo mode: workspaces aren't saved"
 tgt = "演示模式：不保存工作区"
+draft = "machine"
+
+[msg.83567960c50a5a53]
+ctx = "text field menu"
+src = "Cut"
+tgt = "剪切"
 draft = "machine"
 
 [msg.835dcfa781ca1ec5]
@@ -12585,6 +12631,11 @@ src = "Turn off"
 tgt = "关闭"
 draft = "machine"
 
+[msg.da9b46ce2713ac07]
+src = "Not enough room: a tab holds at most 9 panes"
+tgt = "空间不足：一个标签页最多容纳 9 个窗格"
+draft = "machine"
+
 [msg.daac89fce7411c9c]
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
 src_other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
@@ -12651,6 +12702,12 @@ draft = "machine"
 [msg.dbb17c814706ab96]
 src = "Open a terminal tab first, then save its output."
 tgt = "请先打开一个终端标签页，再保存其输出。"
+draft = "machine"
+
+[msg.dbc1c0bf1718bbb8]
+ctx = "text field menu"
+src = "Paste"
+tgt = "粘贴"
 draft = "machine"
 
 [msg.dbc2f84b87b00d57]
@@ -12911,6 +12968,12 @@ draft = "machine"
 src_one = "Restart now and close {n} session ({p} {production})"
 src_other = "Restart now and close {n} sessions ({p} {production})"
 tgt_other = "立即重启并关闭 {n} 个会话（{p} {production}）"
+draft = "machine"
+
+[msg.dfb9d36e9f93df34]
+ctx = "text field menu"
+src = "Copy"
+tgt = "复制"
 draft = "machine"
 
 [msg.dfdff57ab21c5db8]
@@ -13956,6 +14019,11 @@ draft = "machine"
 [msg.ef378474d57c8349]
 src = "-p needs a port"
 tgt = "-p 需要一个端口"
+draft = "machine"
+
+[msg.ef3961a736ad2043]
+src = "Finish the open close dialog or tab rename first"
+tgt = "请先完成已打开的关闭对话框或标签页重命名"
 draft = "machine"
 
 [msg.ef425a612a29ad02]

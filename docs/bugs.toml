@@ -5656,3 +5656,14 @@ status = "fixed"
 # more full-suite runs. Hypothesis (not proven): another test's child process briefly shares the copy's lock file
 # descriptor between fork and exec, so try_lock answers WouldBlock and classify says InUse. Next step: print the
 # classify result in the assertion and look for fork-without-exec spawns in the desktop tests.
+
+[[bug]]
+id = "BUG-198"
+title = "Session log writer allocated per batch on Windows (path check after every batch)"
+source = "GitHub issue #340 (all-threads allocation counter, #338)"
+report_date = "2026-12-14"
+affected_version = "0.1.4-dev"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+notes = "2026-12-19: on Windows a log is now created, as well as appended, shared for reading only (no FILE_SHARE_DELETE). While it is open the system refuses to delete or rename it, and to remove or rename a folder it is in. On a local disk (NTFS, ReFS, FAT or exFAT with a drive-letter path, classified once at open by the new myxterm-local-volume crate), check() no longer looks the path up after every batch, which also cost a UTF-16 copy of the path each time. On a network share, a mapped drive, WSL, a VM shared folder or a user-mode file system the path check stays (Fable M1). Behaviour change on Windows: deleting a log that is being written says the file is in use, as for any open file. Elsewhere unchanged: a removed folder is a loud failure. Test: sessionlog tests::windows_refuses_to_remove_an_open_log_or_its_folder (Windows CI only); tap_alloc observing_allocates_nothing_in_steady_state now asserts 0 writer-thread allocations on every OS. Verified only by the Windows clippy cross-check locally; the Windows test runs in CI."

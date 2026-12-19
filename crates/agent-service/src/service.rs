@@ -229,6 +229,8 @@ struct Request {
     progress: Option<Progress>,
     /// The UI reports the card presented now.
     seen: bool,
+    /// When an unanswered card expires (set when the card is shown; addendum 7.1, S1).
+    expires_at: Option<Instant>,
 }
 
 type Progress = Arc<dyn Fn(Status) + Send + Sync>;
@@ -744,6 +746,34 @@ impl Service {
         progress: impl Fn(Status) + Send + Sync + 'static,
         on_request: impl FnOnce(&str) + Send + 'static,
     ) -> ToolResult {
+        let kind = match &call {
+            ToolCall::ListProfiles { .. } => 0,
+            ToolCall::RunCommand { .. } => 1,
+            ToolCall::CommandStatus { .. } | ToolCall::CancelCommand { .. } => 2,
+        };
+        let mut r = self
+            .call_inner(conn, client, call, progress, on_request)
+            .await;
+        // Review 3b-3 M1: `ran` is set here, where the kind of call is known, never derived for a result that is not
+        // a command's state. A run_command answer is a request's state or a refusal before anything was sent; a
+        // follow-up's call-level refusal (agents off, review needed, bad arguments) says nothing about the command.
+        r.ran = match kind {
+            0 => None,
+            1 => Some(r.ran.unwrap_or_else(|| r.status.ran(r.error))),
+            _ if r.status == Status::Error && r.error != Some(ErrorCode::UnknownRequest) => None,
+            _ => Some(r.ran.unwrap_or_else(|| r.status.ran(r.error))),
+        };
+        r
+    }
+
+    async fn call_inner(
+        &self,
+        conn: ConnectionId,
+        client: &str,
+        call: ToolCall,
+        progress: impl Fn(Status) + Send + Sync + 'static,
+        on_request: impl FnOnce(&str) + Send + 'static,
+    ) -> ToolResult {
         if call.validate().is_err() {
             return err(ErrorCode::InvalidArguments);
         }
@@ -969,6 +999,15 @@ impl Inner {
                 let Some(live) = self.profiles.live(&p.profile_id) else {
                     continue;
                 };
+                // Addendum 7.1 (review M8): only profiles an agent could use now; the tool promises LAB or STG.
+                let class = match check_pin(p, &live.pin, live.class) {
+                    PinCheck::Unchanged => live.class,
+                    PinCheck::Stricter(c) => c,
+                    PinCheck::NotGrantable | PinCheck::Suspend(_) => continue,
+                };
+                if !rules(class).grantable {
+                    continue;
+                }
                 let folder = live.folder.join("/");
                 if let Some(f) = &filter
                     && !p.name.to_lowercase().contains(f.as_str())
@@ -981,7 +1020,7 @@ impl Inner {
                     profile_id: p.profile_id.clone(),
                     name: sanitise_line(&p.name, 120),
                     folder: sanitise_line(&folder, 200),
-                    environment: live.class.as_str().to_string(),
+                    environment: class.as_str().to_string(),
                     address: g.show_addresses.then_some(dest),
                     via: if g.show_addresses { via } else { Vec::new() },
                     capabilities: vec!["exec".into()],
@@ -996,6 +1035,14 @@ impl Inner {
         let mut r = ToolResult::status(Status::Ok);
         let end = start + page.len();
         r.next_cursor = (end < total).then(|| end.to_string());
+        // Review S11: an empty first page says why, so an agent can tell the user what to do.
+        if start == 0 && page.is_empty() {
+            r.hint = Some(if filter.is_some() {
+                "No granted profile matches this filter.".into()
+            } else {
+                "Paired, but no profiles are granted to this client yet; the user grants them on the Agents page in MyXterm.".into()
+            });
+        }
         r.profiles = Some(page);
         r
     }
@@ -1120,8 +1167,10 @@ impl Inner {
                 g.max_output_bytes,
             )
         };
+        // From here on the client holds a grant naming this profile: a profile that can't be used any more says so
+        // (addendum 7.1). An ungranted id never got this far, so nothing here is an oracle for it.
         let Some(live) = this.profiles.live(profile_id) else {
-            return Err(Box::new(err(ErrorCode::NotGranted)));
+            return Err(Box::new(err(ErrorCode::NotGrantable)));
         };
         let class = match check_pin(&pinned, &live.pin, live.class) {
             PinCheck::Unchanged => live.class,
@@ -1129,7 +1178,7 @@ impl Inner {
                 lock(&this.state).windows.end_profile(profile_id);
                 c
             }
-            PinCheck::NotGrantable => return Err(Box::new(err(ErrorCode::NotGranted))),
+            PinCheck::NotGrantable => return Err(Box::new(err(ErrorCode::NotGrantable))),
             PinCheck::Suspend(changes) => {
                 this.suspend(&grant, profile_id, changes, false);
                 return Err(Box::new(err(ErrorCode::GrantSuspended)));
@@ -1137,7 +1186,7 @@ impl Inner {
         };
         let class_rules = rules(class);
         if !class_rules.grantable {
-            return Err(Box::new(err(ErrorCode::NotGranted)));
+            return Err(Box::new(err(ErrorCode::NotGrantable)));
         }
         // A pin that can't make a connection gets no card (a proxy that needs a password, a damaged key).
         if let Err(e) = connect::preflight(&pinned) {
@@ -1161,7 +1210,11 @@ impl Inner {
                 return Err(Box::new(err(ErrorCode::AuditUnavailable)));
             }
             this.pause(client, PauseReason::KnownSecret);
-            return Err(Box::new(ToolResult::status(Status::Withheld)));
+            // Review 3b-3 M1: nothing ran and no output existed, so not `withheld` (which reads as "ran"): the
+            // request ended before anything was sent, and the client is paused now.
+            let mut r = ToolResult::status(Status::Withdrawn);
+            r.error = Some(ErrorCode::ClientPaused);
+            return Err(Box::new(r));
         }
         let timeout = Duration::from_secs(u64::from(
             grant_timeout.map_or(timeout_s, |g| timeout_s.min(g)),
@@ -1217,6 +1270,7 @@ impl Inner {
                     changed: watch::channel(0u64).0,
                     progress: None,
                     seen: false,
+                    expires_at: None,
                 },
             );
             (id, n)
@@ -1247,7 +1301,7 @@ impl Inner {
                 &mut lock(&this.state),
                 &id,
                 &[Phase::Recording],
-                status_result(Status::Cancelled, Some(ErrorCode::AuditUnavailable)),
+                status_result(Status::Withdrawn, Some(ErrorCode::AuditUnavailable)),
             );
             this.stop();
             return Err(Box::new(err(ErrorCode::AuditUnavailable)));
@@ -1311,6 +1365,7 @@ impl Inner {
                 }
                 None => {
                     r.phase = Phase::Pending;
+                    r.expires_at = Some(Instant::now() + limits::APPROVAL_WAIT);
                     r.arming = Arming::new(delay);
                     r.progress = Some(progress.clone());
                     Next::Card(Box::new(Inner::card(
@@ -1452,7 +1507,7 @@ impl Inner {
                             &mut lock(&this2.state),
                             &rid,
                             &[Phase::Deciding],
-                            status_result(Status::Cancelled, Some(ErrorCode::AuditUnavailable)),
+                            status_result(Status::Withdrawn, Some(ErrorCode::AuditUnavailable)),
                         );
                         this2.stop();
                         return;
@@ -1718,6 +1773,12 @@ impl Inner {
             let Some(r) = st.requests.get(request_id) else {
                 return;
             };
+            // Addendum 7.1: nothing was sent yet, so "cancelled" (may have run) would be wrong; expiry keeps its name.
+            let status = if status == Status::Cancelled {
+                Status::Withdrawn
+            } else {
+                status
+            };
             match r.phase {
                 Phase::Recording | Phase::Pending => finish_locked(
                     &mut st,
@@ -1813,9 +1874,25 @@ impl Inner {
             return err(ErrorCode::UnknownRequest);
         }
         self.withdraw_by_agent(request_id);
-        let mut r = ToolResult::status(Status::Ok);
-        r.request_id = Some(request_id.to_string());
-        r
+        // Review 3b-3 M1: the answer is the request's state after the cancel (as command_status with wait_s 0), so
+        // a command that was already running reads as "may have run", never as a bare "done".
+        let st = lock(&self.state);
+        match st.requests.get(request_id) {
+            Some(r) if r.phase == Phase::Done => {
+                r.result.clone().unwrap_or_else(|| err(ErrorCode::Internal))
+            }
+            Some(r) => {
+                let mut t = ToolResult::status(match r.phase {
+                    Phase::Recording | Phase::Pending | Phase::Deciding => Status::PendingApproval,
+                    Phase::Connecting => Status::Connecting,
+                    _ => Status::Running,
+                });
+                t.request_id = Some(r.id.clone());
+                t
+            }
+            // Gone already: it may have been a finished command that was pruned (review 3b-3 recheck R3).
+            None => err(ErrorCode::UnknownRequest),
+        }
     }
 
     /// Waits up to `wait_s` for the request to end, then answers with its state.
@@ -1847,6 +1924,11 @@ impl Inner {
                         _ => Status::Running,
                     });
                     t.request_id = Some(r.id.clone());
+                    if t.status == Status::PendingApproval {
+                        t.approval_expires_in_s = r
+                            .expires_at
+                            .map(|e| e.saturating_duration_since(Instant::now()).as_secs());
+                    }
                     return t;
                 }
             }
