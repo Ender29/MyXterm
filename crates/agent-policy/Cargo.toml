@@ -1,0 +1,23 @@
+[package]
+name = "myxterm-agent-policy"
+version = "0.1.0"
+publish = false
+description = "MyXterm AI agents (MCP-001): environment-class rules, grants and pins, in-memory approval state, output sanitising and capture, the known-secret tripwire, and the hash-chained audit log. Synchronous, no UI, no network"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+myxterm-sessions = { path = "../sessions" }
+myxterm-paths = { path = "../paths" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+# The audit chain (SHA-256 of each record). Already in the graph (crates/ssh, through hmac 0.13).
+sha2 = "0.11"
+hex = "0.4"
+jiff = { version = "1", default-features = false, features = ["std"] }
+zeroize = "1.7"
+
+[dev-dependencies]
+tempfile = "3"

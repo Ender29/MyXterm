@@ -4,3 +4,8 @@
 be945e58aa18eeef9c319c96de4ec2a3f0a7bac5:crates/ssh/src/keys.rs:private-key:190
 be945e58aa18eeef9c319c96de4ec2a3f0a7bac5:crates/ssh/src/keys.rs:private-key:421
 be945e58aa18eeef9c319c96de4ec2a3f0a7bac5:crates/ssh/src/keys.rs:private-key:1009
+# crates/agent-policy/src/tripwire.rs at ae596ab2: the private-key header markers the known-secret tripwire matches on,
+# and a fake header in a test (no key material). The next commit splits these strings.
+ae596ab2a71a5720505f3a37d83bd71dce1b2478:crates/agent-policy/src/tripwire.rs:private-key:27
+ae596ab2a71a5720505f3a37d83bd71dce1b2478:crates/agent-policy/src/tripwire.rs:private-key:30
+ae596ab2a71a5720505f3a37d83bd71dce1b2478:crates/agent-policy/src/tripwire.rs:private-key:215
