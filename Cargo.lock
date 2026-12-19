@@ -4003,6 +4003,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "myxterm-agent-policy"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "jiff",
+ "myxterm-paths",
+ "myxterm-sessions",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+ "zeroize",
+]
+
+[[package]]
 name = "myxterm-alloc-cap"
 version = "0.1.0"
 
