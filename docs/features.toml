@@ -3170,6 +3170,24 @@ acceptance = '''
 '''
 
 [[feature]]
+id = "SESS-123"
+name = "Session and folder icons: built-in device glyphs for sessions, place glyphs for folders, protocol kept visible"
+area = "sessions"
+tier = "P2"
+status = "implemented"
+test_status = "passing"
+source = "GitHub issue #343"
+acceptance = '''
+1. Tree menu "Change icon…" (I) on sessions or folders, and Edit session > Bookmark > Icon, open a searchable list (localised name, English name, short forms); Enter applies, Esc changes nothing, the keyboard returns to the row or button. A multi-selection changes in one undo step. [all]
+2. Sessions: 14 stroked device glyphs; folders: 7 filled place glyphs in the folder colour; the drop target and the empty state still work. [all]
+3. A non-SSH session with its own icon keeps its protocol visible in the row, tooltip, Hosts list and cards and the palette. [all]
+4. Stored as an id in [session.look] / [[folder]] look, only when set; unknown or hostile ids load, draw the default glyph and are written back unchanged; only a parsed id reaches an asset name. [all]
+5. Folder icons survive rename, move, ungroup, delete and undo, merge with another window's changes, and a file with a folder icon is a version-2 file with a folder record. [all]
+6. Glyphs hold 3:1 on every row, card and picker plane in dark, light and high contrast. [all]
+'''
+notes = "2026-12-19: implemented (review docs/reviews/ui/FABLE_TINT_ICONS_2026-12-19.md, local; B-M1..B-M8 applied, B-S9 list picker with an icon column, B-S10 bounded look table shared with TERM-128, B-S13/14 duplicate, import and Hosts/palette carry the icon; MobaXterm icon numbers not mapped, no OS logos, no tab icons). Glyphs drawn for the project; contact sheet checked at 16 and 32 px on the dark, light and HC row planes in a browser (CSS mask, same alpha-mask rendering as GPUI), not in the app. Tests: sessions icon::tests, look::tests::odd_icon_values_*, tests::session_icons_*, folder_icons_*, clearing_an_empty_folders_icon_keeps_the_folder; desktop session_icons::tests (embedded, filled/stroked, protocol mark, search words, 3:1), session_editor the_icon_is_picked_from_the_keyboard_and_saved / an_unknown_icon_is_kept_on_save, sidebar_tree icons_are_changed_from_the_tree_menu (throw-away profile). Not checked by hand: the rendered tree, picker and cards on macOS, Windows and Linux at 100 and 150 %."
+
+[[feature]]
 id = "PROTO-105"
 name = "RDP display handling: dynamic resolution on resize, DPI scaling, \"use all monitors\" / selected monitors, full-screen per monitor"
 area = "protocols"

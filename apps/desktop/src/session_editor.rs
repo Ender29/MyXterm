@@ -292,6 +292,8 @@ enum Button {
     TlsForget,
     EngineHint,
     PickKey,
+    /// Bookmark page: the session's icon (issue #343).
+    Icon,
     PickLogFolder,
     LogPutty,
     CopyCmd,
@@ -531,7 +533,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             if s.folders {
                 o.push(G::Folders.into());
             }
-            o.extend([Stop::from(F::Notes), C::Favorite.into()]);
+            o.extend([Stop::from(B::Icon), F::Notes.into(), C::Favorite.into()]);
         }
     }
     if s.copy_cmd {
@@ -778,6 +780,10 @@ pub struct SessionEditor {
     term_text: Entity<TextInput>,
     /// Terminal page (issue #330): "Background tint: None".
     tint_off: bool,
+    /// Bookmark page (issue #343): the icon id as stored (one this build doesn't draw is kept as it is).
+    icon: Option<String>,
+    /// The icon picker, while open.
+    icon_picker: Option<(Entity<crate::list_picker::ListPicker>, Subscription)>,
     telnet_port: Entity<TextInput>,
     rdp_port: Entity<TextInput>,
     vnc_port: Entity<TextInput>,
@@ -1361,6 +1367,7 @@ impl SessionEditor {
         let break_ms = field("250", &num(e.serial.break_ms), true, 4, cx);
         let (term_pick, typed_term) = term_pick_of(e.term.as_deref());
         let tint_off = e.look.tint_off();
+        let icon_id = e.look.icon.clone();
         let term_text = field(myxterm_sessions::DEFAULT_TERM, &typed_term, true, 64, cx);
         let telnet_port = field(
             "23",
@@ -1419,6 +1426,8 @@ impl SessionEditor {
             term_pick,
             term_text,
             tint_off,
+            icon: icon_id,
+            icon_picker: None,
             telnet_port,
             rdp_port,
             vnc_port,
@@ -1717,6 +1726,7 @@ impl SessionEditor {
         if has_terminal_page(self.kind) {
             e.look.set_tint_off(self.tint_off);
         }
+        e.look.set_icon(self.icon.as_deref());
         e.notes = none_if_empty(self.text(&self.notes, cx));
         e.folder = self
             .text(&self.folder, cx)
@@ -3164,6 +3174,7 @@ impl SessionEditor {
                 });
                 body.child(Self::row(tr!(ctx = "session editor", "Folder"), self.input(Field::Folder), None))
                     .children(chips.map(|g| div().pl(px(162.0)).pt_1().child(g)))
+                    .child(Self::row(tr!(ctx = "session editor", "Icon"), self.icon_button(cx), None))
                     .child(Self::row(tr!("Notes"), self.input(Field::Notes), None))
                     .child(div().pl(px(162.0)).child(self.checkbox(
                         Check::Favorite,
@@ -3175,6 +3186,124 @@ impl SessionEditor {
                     )))
                     .into_any_element()
             }
+        }
+    }
+
+    /// The Bookmark page's icon button (issue #343): the glyph and name in use; Enter, Space, a click or Down opens
+    /// the picker under it. Picking only changes the form; Save writes it.
+    fn icon_button(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        use myxterm_sessions::icon::SessionIcon;
+        let known = self.icon.as_deref().and_then(SessionIcon::parse);
+        let (glyph, label) = match (known, self.icon.as_deref()) {
+            (Some(i), _) => (
+                crate::session_icons::session_asset(i),
+                crate::session_icons::session_name(i),
+            ),
+            (None, Some(_)) => (
+                crate::workspace::kind_icon(self.kind),
+                tr!(ctx = "session icon", "From a newer MyXterm (kept)"),
+            ),
+            (None, None) => (
+                crate::workspace::kind_icon(self.kind),
+                tr!(ctx = "session icon", "Connection type (default)"),
+            ),
+        };
+        let open = self.icon_picker.as_ref().map(|(p, _)| p.clone());
+        let button = self
+            .stop(
+                Button::Icon.into(),
+                div()
+                    .id("se-icon")
+                    .h(px(28.0))
+                    .w(px(crate::list_picker::WIDTH - 40.0))
+                    .max_w_full()
+                    .px(px(10.0))
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .rounded(px(size::R_MD))
+                    .bg(c(color::RAISED))
+                    .border_1()
+                    .border_color(c(color::CONTROL_BORDER))
+                    .text_color(c(color::TEXT))
+                    .cursor_pointer(),
+                cx,
+            )
+            .on_click(cx.listener(|this, _, window, cx| this.toggle_icon_picker(window, cx)))
+            .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
+                if ev.keystroke.key == "down" && this.icon_picker.is_none() {
+                    this.toggle_icon_picker(window, cx);
+                    cx.stop_propagation();
+                }
+            }))
+            .child(icon(glyph, 16.0, color::TEXT_SECONDARY))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .whitespace_nowrap()
+                    .child(label),
+            )
+            .child(icon("chevron-down", 14.0, color::TEXT_SECONDARY));
+        div()
+            .relative()
+            .child(button)
+            .when_some(open, |d, picker| {
+                d.child(
+                    div().absolute().top_full().left_0().child(
+                        gpui::deferred(
+                            gpui::anchored()
+                                .snap_to_window_with_margin(px(8.0))
+                                .child(div().pt(px(4.0)).child(picker)),
+                        )
+                        .with_priority(2),
+                    ),
+                )
+            })
+            .into_any_element()
+    }
+
+    /// Opens the icon picker under its button, or closes it.
+    fn toggle_icon_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.icon_picker.is_some() {
+            self.close_icon_picker(window, cx);
+            return;
+        }
+        let items = crate::session_icons::session_items(self.kind);
+        let current = self.icon.clone().unwrap_or_default();
+        let picker = cx.new(|cx| {
+            crate::list_picker::ListPicker::new(
+                tr!(ctx = "list name", "Icon"),
+                items,
+                current.into(),
+                true,
+                cx,
+            )
+        });
+        let sub = cx.subscribe_in(
+            &picker,
+            window,
+            |this, _, ev: &crate::list_picker::PickerEvent, window, cx| {
+                if let crate::list_picker::PickerEvent::Picked(id) = ev {
+                    this.icon = (!id.is_empty()).then(|| id.to_string());
+                }
+                this.close_icon_picker(window, cx);
+            },
+        );
+        window.focus(&picker.read(cx).focus_handle(cx), cx);
+        self.icon_picker = Some((picker, sub));
+        cx.notify();
+    }
+
+    /// Closes the icon picker; the keyboard goes back to its button.
+    fn close_icon_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.icon_picker.take().is_some() {
+            if let Some(h) = self.stop_handle(Button::Icon.into(), cx) {
+                window.focus(&h, cx);
+            }
+            cx.notify();
         }
     }
 
@@ -5762,6 +5891,7 @@ mod tests {
                     g(G::Env),
                     g(G::Pages),
                     f(F::Folder),
+                    b(B::Icon),
                     f(F::Notes),
                     c(C::Favorite),
                 ]),
@@ -5804,6 +5934,7 @@ mod tests {
                     g(G::Env),
                     g(G::Pages),
                     f(F::Folder),
+                    b(B::Icon),
                     f(F::Notes),
                     c(C::Favorite),
                 ]),
@@ -5821,6 +5952,7 @@ mod tests {
                     g(G::Env),
                     g(G::Pages),
                     f(F::Folder),
+                    b(B::Icon),
                     f(F::Notes),
                     c(C::Favorite),
                 ]),
@@ -5834,6 +5966,7 @@ mod tests {
                     g(G::Env),
                     g(G::Pages),
                     f(F::Folder),
+                    b(B::Icon),
                     f(F::Notes),
                     c(C::Favorite),
                 ]),
@@ -6187,6 +6320,7 @@ mod tests {
                 B::TlsForget,
                 B::EngineHint,
                 B::PickKey,
+                B::Icon,
                 B::PickLogFolder,
                 B::LogPutty,
                 B::CopyCmd,
@@ -6683,6 +6817,73 @@ mod env_custom_ui_tests {
         assert!(saved(&ed, cx).tint_off());
         cx.simulate_keystrokes("left");
         assert!(saved(&ed, cx).is_empty());
+    }
+
+    /// Issue #343: Edit session > Bookmark > Icon opens a searchable list from the keyboard; the pick is saved in the
+    /// session's look, the keyboard goes back to the button, and "Connection type (default)" clears it again.
+    #[gpui::test]
+    fn the_icon_is_picked_from_the_keyboard_and_saved(cx: &mut TestAppContext) {
+        let (ed, cx) = open(cx, None);
+        ed.update(cx, |e, cx| {
+            e.page = Page::Bookmark;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let saved = |ed: &Entity<SessionEditor>, cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("the form is valid")
+                .look
+        };
+        assert!(saved(&ed, cx).is_empty(), "nothing written by default");
+        focus(&ed, Stop::Button(Button::Icon), cx);
+        cx.simulate_keystrokes("down");
+        cx.run_until_parked();
+        assert!(
+            ed.read_with(cx, |e, _| e.icon_picker.is_some()),
+            "Down opens the list"
+        );
+        cx.simulate_input("fw");
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert!(ed.read_with(cx, |e, _| e.icon_picker.is_none()));
+        assert_eq!(
+            saved(&ed, cx).session_icon(),
+            Some(myxterm_sessions::icon::SessionIcon::Firewall)
+        );
+        let button = ed.read_with(cx, |e, cx| e.stop_handle(Stop::Button(Button::Icon), cx));
+        assert!(
+            cx.update(|window, _| button.expect("handle").is_focused(window)),
+            "the keyboard is back on the button"
+        );
+        // Esc closes the list without a change and without closing the editor.
+        cx.simulate_keystrokes("down");
+        cx.run_until_parked();
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(ed.read_with(cx, |e, _| e.icon_picker.is_none()));
+        assert_eq!(
+            saved(&ed, cx).session_icon(),
+            Some(myxterm_sessions::icon::SessionIcon::Firewall)
+        );
+        // Back to the default: the look is empty again.
+        cx.simulate_keystrokes("down");
+        cx.run_until_parked();
+        cx.simulate_keystrokes("home enter");
+        cx.run_until_parked();
+        assert!(saved(&ed, cx).is_empty());
+    }
+
+    /// An icon id this build doesn't draw (a newer MyXterm's) is kept when the session is saved unchanged.
+    #[gpui::test]
+    fn an_unknown_icon_is_kept_on_save(cx: &mut TestAppContext) {
+        let (ed, cx) = open(cx, None);
+        ed.update(cx, |e, _| e.icon = Some("satellite".into()));
+        let look = cx
+            .update(|_, cx| ed.read(cx).build(cx))
+            .expect("the form is valid")
+            .look;
+        assert_eq!(look.icon.as_deref(), Some("satellite"));
+        assert_eq!(look.session_icon(), None);
     }
 
     /// Issue #292: Become root sets the remote command to `su -` or `sudo -i`; "No" clears only what it set.

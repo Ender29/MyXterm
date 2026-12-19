@@ -112,6 +112,18 @@ workspaces, tunnels, known-host links). Writes preserve comments, key order and 
 shown as "local override", never written to the shared file. OS file events, no polling; network shares show "changes detected on refresh only".
 Read-only linked `~/.ssh/config`. v1.0 ships "Export all sessions to a TOML tree" and "Convert folder to linked folder".
 
+**Session and folder icons** (amendment 2026-12-19, issue #343, FABLE_TINT_ICONS_2026-12-19 B-M1..B-M8; `apps/desktop/src/session_icons.rs`,
+`crates/sessions/src/icon.rs`): built-in glyphs only, drawn for MyXterm (no file, URL or vendor stencil; no colour; no inheritance; not on tabs).
+Sessions: 14 stroked device glyphs (16 x 16, 1.5, `TEXT_TERTIARY`); folders: 7 filled place glyphs in `FOLDER` (filled = folder, stroked =
+session; the drop target still shows the open folder; empty folders 50 %). Stored as an id in `[session.look]` / `[[folder]] look`, written
+only when set; an id this build doesn't know is kept and draws the default glyph, and only a parsed id reaches an asset name. A folder icon
+lives on the folder's record (an implied folder gets one; clearing the icon of a folder that has sessions removes it again), and rename,
+move, ungroup, delete and undo carry it. **The protocol stays visible**: a non-SSH session whose icon replaces its type's glyph keeps a
+mono protocol word (`TELNET`, `SERIAL`, `RDP`, `VNC`, `MOSH`, `LOCAL`) before the environment column, in the tooltip, on Hosts cards/list
+and in the palette. "Change icon…" (tree menu, access key I; Edit session > Bookmark > Icon) opens the searchable list picker (localised
+name, English name, short forms such as fw, lb, ap, l3); picking applies on Enter, one undo for a multi-selection, and the keyboard returns
+to where the picker was opened.
+
 ## 8. Element inventory and tiers
 | Tier | Elements (R1 §2.x / R2 §2x) |
 |---|---|
