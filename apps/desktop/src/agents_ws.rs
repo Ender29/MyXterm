@@ -1549,6 +1549,12 @@ mod ui_tests {
             "this is = not [ a grants file",
             "never overwritten"
         );
+        // Settings › AI agents says why, naming the file.
+        let why = ws.read_with(cx, |ws, _| ws.agents.not_serving.clone());
+        assert!(
+            matches!(&why, Some(NotServing::Failed(e)) if e.contains(myxterm_agent_policy::grants::FILE_NAME)),
+            "{why:?}"
+        );
     }
 
     #[test]
