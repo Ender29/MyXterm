@@ -239,6 +239,8 @@ enum Tab {
     Rdp(Entity<crate::rdp_view::RdpView>),
     /// VNC in a tab (PROTO-004): one helper process per tab, like RDP.
     Vnc(Entity<crate::vnc_view::VncView>),
+    /// A web session's page (PROTO-008): the system engine beneath GPUI; cold until its own press (W13).
+    Web(Entity<crate::web_tab::WebTab>),
     /// The Updates page (UPD-001/002), rendered by the workspace (it owns the updater).
     Updates,
     /// A saved tab that has not connected yet (WS-001 cold tabs): identity and layout only, no process, no socket.
@@ -278,6 +280,7 @@ impl Tab {
             Tab::Commander(v) => v.entity_id().as_u64(),
             Tab::Rdp(v) => v.entity_id().as_u64(),
             Tab::Vnc(v) => v.entity_id().as_u64(),
+            Tab::Web(v) => v.entity_id().as_u64(),
         }
     }
 
@@ -298,6 +301,7 @@ impl Tab {
             Tab::Commander(v) => v.read(cx).title(),
             Tab::Rdp(v) => v.read(cx).title(),
             Tab::Vnc(v) => v.read(cx).title(),
+            Tab::Web(v) => v.read(cx).title(),
             Tab::Home => tr!(ctx = "tab title", "Hosts").into(),
         }
     }
@@ -314,6 +318,7 @@ impl Tab {
             Tab::Commander(v) => Some(v.clone().into()),
             Tab::Rdp(v) => Some(v.clone().into()),
             Tab::Vnc(v) => Some(v.clone().into()),
+            Tab::Web(v) => Some(v.clone().into()),
             Tab::Terminal(_) | Tab::Home => None,
         }
     }
@@ -334,6 +339,7 @@ impl Tab {
             Tab::Commander(_) => "columns",
             Tab::Rdp(_) => kind_icon(Kind::Rdp),
             Tab::Vnc(_) => kind_icon(Kind::Vnc),
+            Tab::Web(_) => kind_icon(Kind::Web),
             Tab::Terminal(t) if t.panes.len() > 1 => "grid",
             // The focused pane's kind, in the same glyph family as the sidebar (SESSION_TREE_R1 §3.3).
             Tab::Terminal(t) => match t.pane().view.read(cx).identity() {
@@ -426,8 +432,10 @@ pub struct Workspace {
     /// Web sessions (PROTO-008): the PROD-over-HTTP arming, and the sessions whose failed launch offers "Open in the
     /// system browser" (by toast token).
     web: crate::web_session::Opener,
-    web_fallbacks: Vec<(u64, crate::web_session::Ready)>,
-    web_seq: u64,
+    /// Live web pages, most recently shown first (tab review W14: at most `myxterm_webview::MAX_LIVE`).
+    web_live: myxterm_webview::LiveSet,
+    /// Whether this build shows web pages in tabs (macOS; tests set it either way). Elsewhere a web tab says so (W12).
+    pub(crate) web_supported: bool,
     /// "RDP client" in Settings (PROTO-003): the built-in tab (default) or the system app; a session can override it.
     rdp_client: crate::app_settings::RdpClient,
     /// "VNC client" in Settings (PROTO-004): the system app (default) or the built-in tab; a session can override it.
@@ -439,6 +447,8 @@ pub struct Workspace {
     rdp_ids: std::collections::HashMap<gpui::EntityId, String>,
     /// The saved session each VNC tab shows.
     vnc_ids: std::collections::HashMap<gpui::EntityId, String>,
+    /// Which saved session each web tab shows.
+    web_ids: std::collections::HashMap<gpui::EntityId, String>,
     /// The pending close is a quit (⌘Q / Ctrl+Shift+Q with live sessions).
     pending_quit: bool,
     /// The close sheet went away by itself (every tab it was about closed): the next frame gives the keyboard back
@@ -886,8 +896,8 @@ impl Workspace {
             tunnels: None,
             desktops: None,
             web: Default::default(),
-            web_fallbacks: Vec::new(),
-            web_seq: 0,
+            web_live: Default::default(),
+            web_supported: myxterm_webview::SUPPORTED || cfg!(test),
             rdp_client: settings.rdp_client,
             vnc_client: settings.vnc_client,
             rdp_clipboard: {
@@ -900,6 +910,7 @@ impl Workspace {
             },
             rdp_ids: std::collections::HashMap::new(),
             vnc_ids: std::collections::HashMap::new(),
+            web_ids: std::collections::HashMap::new(),
             palette: None,
             // Saved since issue #212 item 4.
             home_list: settings.home_list,
@@ -1249,9 +1260,9 @@ impl Workspace {
             crate::app_settings::push_recent(&mut self.recent, &entry.id);
             self.save_settings();
         }
-        // A web session opens in a browser (PROTO-008): no tab, no pane, no credential read, nothing copied.
+        // A web session opens in its web tab (PROTO-008): no terminal pane, no credential read, nothing copied.
         if entry.kind == Kind::Web {
-            self.open_web(entry, cx);
+            self.open_web(entry, window, cx);
             return;
         }
         // Opening anything else ends a pending PROD web arming (code review S3).
@@ -1472,9 +1483,9 @@ impl Workspace {
                 self.open_stream(spec, identity, Some(entry.id.clone()), window, cx);
                 return;
             }
-            // Opened in a browser, never a tab (normally handled in `open_entry` before any credential read).
+            // Its own web tab (normally handled in `open_entry` before any credential read).
             Kind::Web => {
-                self.open_web(entry, cx);
+                self.open_web(entry, window, cx);
                 return;
             }
             Kind::Ssh | Kind::Local => {}
@@ -2757,6 +2768,19 @@ impl Workspace {
                                 admin: false,
                             })
                         }
+                        // A loaded PROD web page confirms with its host (tab review W13); others close at once.
+                        Some(Tab::Web(v)) if v.read(cx).is_live() && v.read(cx).is_prod() => {
+                            let r = v.read(cx);
+                            Some(crate::close_sheet::LivePane {
+                                remote: Some(crate::close_sheet::Remote {
+                                    name: r.title(),
+                                    address: r.host_label(),
+                                    jump: None,
+                                }),
+                                env: r.environment(),
+                                admin: false,
+                            })
+                        }
                         _ => None,
                     }))
                     .collect(),
@@ -3171,6 +3195,7 @@ impl Workspace {
             Some(Tab::Commander(v)) => window.focus(&v.focus_handle(cx), cx),
             Some(Tab::Rdp(v)) => window.focus(&v.focus_handle(cx), cx),
             Some(Tab::Vnc(v)) => window.focus(&v.focus_handle(cx), cx),
+            Some(Tab::Web(v)) => window.focus(&v.focus_handle(cx), cx),
             Some(Tab::Cold(t)) => window.focus(&t.default_focus(), cx),
             Some(Tab::Workspaces) => window.focus(&self.wsp.page_focus, cx),
             _ => window.focus(&self.focus, cx),
@@ -3214,6 +3239,11 @@ impl Workspace {
             Tab::Commander(v) => window.focus(&v.focus_handle(cx), cx),
             Tab::Rdp(v) => window.focus(&v.focus_handle(cx), cx),
             Tab::Vnc(v) => window.focus(&v.focus_handle(cx), cx),
+            Tab::Web(v) => {
+                // The page shown is the most recent (W14).
+                self.web_live.touch(v.entity_id().as_u64());
+                window.focus(&v.focus_handle(cx), cx)
+            }
             Tab::Updates => window.focus(&self.focus, cx),
             Tab::Workspaces => window.focus(&self.wsp.page_focus, cx),
             Tab::Cold(t) => window.focus(&t.default_focus(), cx),
@@ -3556,6 +3586,12 @@ impl Workspace {
             Some(Tab::Vnc(v)) => {
                 let v = v.read(cx);
                 (usize::from(v.is_live()), v.is_live() && v.is_prod())
+            }
+            // Only a loaded PROD page asks (W13).
+            Some(Tab::Web(v)) => {
+                let v = v.read(cx);
+                let ask = v.is_live() && v.is_prod();
+                (usize::from(ask), ask)
             }
             // A run in progress asks once before closing; closing then behaves as Cancel (AUTO-002 B8).
             Some(Tab::RunOn(v)) => (usize::from(v.read(cx).is_running()), false),
@@ -4067,6 +4103,7 @@ impl Workspace {
             Tab::Terminal(tt) => tt.panes.iter().any(|p| p.session.as_deref() == Some(id)),
             Tab::Rdp(v) => self.rdp_session_is(v, id),
             Tab::Vnc(v) => self.vnc_ids.get(&v.entity_id()).is_some_and(|s| s == id),
+            Tab::Web(v) => self.web_ids.get(&v.entity_id()).is_some_and(|s| s == id),
             Tab::Cold(t) => t.has_session(id),
             _ => false,
         })
@@ -4097,6 +4134,9 @@ impl Workspace {
                 }
                 Tab::Rdp(v) if self.rdp_session_is(v, id) => return AlreadyOpen::Live,
                 Tab::Vnc(v) if self.vnc_ids.get(&v.entity_id()).is_some_and(|s| s == id) => {
+                    return AlreadyOpen::Live;
+                }
+                Tab::Web(v) if self.web_ids.get(&v.entity_id()).is_some_and(|s| s == id) => {
                     return AlreadyOpen::Live;
                 }
                 Tab::Cold(c) if cold.is_none() && c.has_session(id) => cold = Some(c.uid),
@@ -4269,6 +4309,7 @@ impl Workspace {
             Tab::Commander(v) => v.read(cx).environment(),
             Tab::Rdp(v) => v.read(cx).environment(),
             Tab::Vnc(v) => v.read(cx).environment(),
+            Tab::Web(v) => v.read(cx).environment(),
             Tab::Cold(t) => self.cold_env(t),
             _ => None,
         }
@@ -5214,7 +5255,8 @@ impl Workspace {
                 | Tab::Workspaces
                 | Tab::Commander(_)
                 | Tab::Rdp(_)
-                | Tab::Vnc(_),
+                | Tab::Vnc(_)
+                | Tab::Web(_),
             ) => {}
             Some(Tab::Cold(t)) => {
                 if let Some(env) = self.cold_env(t) {
@@ -8238,7 +8280,7 @@ impl Workspace {
                                 "m-connect",
                                 "",
                                 if web {
-                                    tr!(ctx = "session menu", "Open in browser").into()
+                                    tr!(ctx = "session menu", "Open in a tab").into()
                                 } else {
                                     tr!(ctx = "session menu", "Connect").into()
                                 },
@@ -9570,6 +9612,7 @@ impl Workspace {
         let mut panes = Vec::new();
         let mut desktops = Vec::new();
         let mut vnc_desktops = Vec::new();
+        let mut webs: Vec<(Entity<crate::web_tab::WebTab>, Entry)> = Vec::new();
         for tab in &self.tabs {
             match tab {
                 Tab::Terminal(t) => {
@@ -9614,6 +9657,15 @@ impl Workspace {
                         vnc_desktops.push((v.clone(), e.clone(), self.vnc_via(e).cloned()));
                     }
                 }
+                Tab::Web(v) => {
+                    if let Some(e) = self
+                        .web_ids
+                        .get(&v.entity_id())
+                        .and_then(|id| self.entry_by_id(id))
+                    {
+                        webs.push((v.clone(), e.clone()));
+                    }
+                }
                 _ => {}
             }
         }
@@ -9655,6 +9707,10 @@ impl Workspace {
         // The whole edited session: Reconnect in an open VNC tab dials the new host, port and Require TLS.
         for (view, entry, via) in vnc_desktops {
             view.update(cx, |v, cx| v.set_entry(&entry, via.as_ref(), cx));
+        }
+        // A web tab's name, class and user follow the session; its address only while no page is loaded.
+        for (view, entry) in webs {
+            view.update(cx, |v, cx| v.rebind(&entry, cx));
         }
     }
 

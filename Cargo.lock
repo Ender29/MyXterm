@@ -4095,6 +4095,7 @@ dependencies = [
  "myxterm-update",
  "myxterm-vault",
  "myxterm-vnc",
+ "myxterm-webview",
  "myxterm-zmodem",
  "proptest",
  "raw-window-handle",
@@ -4480,6 +4481,20 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "zeroize",
+]
+
+[[package]]
+name = "myxterm-webview"
+version = "0.1.0"
+dependencies = [
+ "block2 0.6.2",
+ "futures-channel",
+ "gpui",
+ "myxterm-sessions",
+ "objc2 0.6.5",
+ "rcgen",
+ "rustls",
+ "sha2 0.10.9",
 ]
 
 [[package]]

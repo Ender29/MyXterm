@@ -51,7 +51,7 @@ pub enum Kind {
     Vnc,
     /// Mosh through the external `mosh` client (PROTO-002): `host`, `user`, `port` (the SSH port, default 22).
     Mosh,
-    /// A web page opened in an external browser (PROTO-008, issue #301): `web` holds the address and the browser;
+    /// A device web page, opened in a MyXterm tab (PROTO-008, issue #301): `web` holds the address;
     /// `host` is the address's host as the parser gives it ([`web::parse_url`]); `user` is the login name to copy.
     /// A file with one is file version 3 ([`FILE_VERSION`]).
     Web,
@@ -81,7 +81,7 @@ impl Kind {
         matches!(self, Kind::Rdp | Kind::Vnc)
     }
 
-    /// A web session: opened in an external browser, never a terminal, never a jump, tunnel or proxy carrier, never
+    /// A web session: opened in a web tab, never a terminal, never a jump, tunnel or proxy carrier, never
     /// in broadcast, Run on N, logging, split or duplicate (review M10). The app builds no
     /// MCP profiles from saved sessions yet; when it does, it must take SSH sessions only.
     pub fn is_web(self) -> bool {
@@ -2426,7 +2426,6 @@ kind = "web"
 
 [session.web]
 url = "http://192.0.2.20:8080/admin?tab=ports"
-browser = "firefox"
 
 [[session]]
 id = "s-ssh-1"
@@ -2487,7 +2486,6 @@ host = "192.0.2.1"
         assert!(!s.read_only());
         let w = &s.entries()[0];
         assert_eq!(w.kind, Kind::Web);
-        assert_eq!(w.web.browser, web::WebBrowser::Firefox);
         assert_eq!(w.user.as_deref(), Some("admin"));
         assert_eq!(
             w.label(),
@@ -2500,10 +2498,20 @@ host = "192.0.2.1"
             WEB_FIXTURE,
             "round trip"
         );
-        // An unknown browser (a newer build's) reads as the system browser and never fails the file.
-        let odd = WEB_FIXTURE.replace("\"firefox\"", "\"opera\"");
-        let t = file_state(parse_file(&p, odd.as_bytes()).expect("unknown browser kept loading"));
-        assert_eq!(t.0[0].web.browser, web::WebBrowser::System);
+        // Tab review S6: a pre-release file with `browser = …` loads, and the key isn't written back.
+        let old = WEB_FIXTURE.replace(
+            "admin?tab=ports\"\n",
+            "admin?tab=ports\"\nbrowser = \"firefox\"\n",
+        );
+        assert!(old.contains("browser"));
+        let t =
+            file_state(parse_file(&p, old.as_bytes()).expect("an old browser key kept loading"));
+        assert_eq!(t.0[0].web.url, "http://192.0.2.20:8080/admin?tab=ports");
+        assert_eq!(
+            file_text(&t.0, &t.1, &t.2).expect("text"),
+            WEB_FIXTURE,
+            "written without it"
+        );
         // Without a web session the file is version 1 again (readable by older builds).
         s.remove("s-web-1").expect("remove");
         let text = std::fs::read_to_string(&p).expect("read");
@@ -2521,10 +2529,7 @@ host = "192.0.2.1"
             text.contains("version = 3") && text.contains("[session.web]"),
             "{text}"
         );
-        assert!(
-            !text.contains("browser"),
-            "the default browser isn't written: {text}"
-        );
+        assert!(!text.contains("browser"), "{text}");
         assert!(Kind::Web.is_web() && !Kind::Web.is_remote_desktop());
     }
 

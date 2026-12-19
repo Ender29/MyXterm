@@ -333,7 +333,7 @@ pub(crate) fn prod_confirmed(armed: Option<std::time::Instant>, now: std::time::
 }
 
 /// Where RDP certificate pins live: next to the sessions file. Not secrets.
-fn pins_path() -> Option<std::path::PathBuf> {
+pub(crate) fn pins_path() -> Option<std::path::PathBuf> {
     if std::env::var_os("MYXTERM_DEMO").is_some() {
         return None;
     }

@@ -187,8 +187,6 @@ enum Group {
     Flow,
     Via,
     OpenIn,
-    /// Web sessions: which browser opens it.
-    Browser,
     Become,
     KeepAlive,
     SignIn,
@@ -220,7 +218,6 @@ impl Group {
             Group::Flow => "g-flow",
             Group::Via => "g-via",
             Group::OpenIn => "g-open-in",
-            Group::Browser => "g-browser",
             Group::Become => "g-become",
             Group::FilesAuto => "g-files-auto",
             Group::KeepAlive => "g-keep-alive",
@@ -422,7 +419,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             }
         }
         Kind::Local => o.extend([Stop::from(F::Workdir), G::Shell.into()]),
-        Kind::Web => o.extend([Stop::from(F::Url), G::Browser.into(), F::User.into()]),
+        Kind::Web => o.extend([Stop::from(F::Url), F::User.into()]),
         Kind::Serial => {
             o.extend([Stop::from(F::SerialPort), B::PortsRefresh.into()]);
             if s.ports_listed {
@@ -676,7 +673,7 @@ fn kind_blurb(k: Kind) -> &'static str {
         Kind::Vnc => tr!("Remote screen, opened in the system VNC viewer."),
         Kind::Local => tr!("A shell on this computer."),
         Kind::Web => tr!(
-            "A device's web page, opened in the browser chosen below. MyXterm keeps the address and the login name, never a password."
+            "A device's web page, opened in a MyXterm tab. MyXterm keeps the address and the login name, never a password."
         ),
     }
 }
@@ -761,9 +758,8 @@ pub struct SessionEditor {
     host: Entity<TextInput>,
     user: Entity<TextInput>,
     port: Entity<TextInput>,
-    /// Web sessions (PROTO-008): the address as typed, and the browser.
+    /// Web sessions (PROTO-008): the address as typed.
     url: Entity<TextInput>,
-    browser: myxterm_sessions::web::WebBrowser,
     key: Entity<TextInput>,
     remote_cmd: Entity<TextInput>,
     keepalive: Entity<TextInput>,
@@ -1466,7 +1462,6 @@ impl SessionEditor {
             telnet_port,
             rdp_port,
             vnc_port,
-            browser: base.web.browser,
             fullscreen: base.desktop.fullscreen,
             cert_tofu: base.desktop.cert_tofu,
             embed: base.desktop.embed,
@@ -1862,10 +1857,7 @@ impl SessionEditor {
                 // Review M7: the host is the parser's, the one shown and launched; the port lives in the address.
                 e.host = u.host.clone();
                 e.port = None;
-                e.web = myxterm_sessions::web::WebOptions {
-                    url: typed,
-                    browser: self.browser,
-                };
+                e.web = myxterm_sessions::web::WebOptions { url: typed };
                 e.user = none_if_empty(self.text(&self.user, cx));
                 if let Some(user) = &e.user
                     && !crate::web_session::valid_web_user(user)
@@ -2767,7 +2759,7 @@ impl SessionEditor {
             Kind::Web => (
                 "kind-web",
                 tr!(ctx = "session type", "Web"),
-                "browser", // l10n: not-ui unused
+                "in a tab", // l10n: not-ui unused
             ),
         };
         let icon_name = crate::workspace::kind_icon(kind);
@@ -4866,15 +4858,16 @@ impl SessionEditor {
 
     /// Whether this VNC session, as edited, opens in the MyXterm tab (Settings and the engine allow it, and Open in
     /// doesn't say the system app; tunnelled sessions open in the tab too).
-    /// Web sessions (PROTO-008): the address, its check shown under it as it is typed, the browser and the login
-    /// name. The error is inline (review M7: refused, never repaired); a query string gets the plain-text note.
+    /// Web sessions (PROTO-008): the address, its check shown under it as it is typed, and the login name. The error is inline (review M7: refused, never repaired); a query string gets the plain-text note.
     fn web_basic(&self, cx: &mut Context<Self>) -> gpui::Div {
-        use myxterm_sessions::web::{WebBrowser, parse_url};
+        use myxterm_sessions::web::parse_url;
         let typed = self.text(&self.url, cx);
         let (line, tone) = if typed.is_empty() {
             (
-                tr!("http:// or https:// only. The host shown in the tree is the one the browser gets.")
-                    .to_string(),
+                tr!(
+                    "http:// or https:// only. The host shown in the tree is the one the tab opens."
+                )
+                .to_string(),
                 color::TEXT_TERTIARY,
             )
         } else {
@@ -4909,18 +4902,6 @@ impl SessionEditor {
                 Err(why) => (crate::web_session::url_error_text(&why), color::ERROR),
             }
         };
-        let browsers: Vec<(WebBrowser, &'static str)> = WebBrowser::ALL
-            .iter()
-            .map(|b| {
-                (
-                    *b,
-                    match b {
-                        WebBrowser::System => tr!(ctx = "web browser", "System default"),
-                        other => crate::web_session::browser_name(*other),
-                    },
-                )
-            })
-            .collect();
         div()
             .flex()
             .flex_col()
@@ -4939,14 +4920,6 @@ impl SessionEditor {
                             .child(line),
                     ),
             )
-            .child(self.chip_group(
-                Group::Browser,
-                tr!("Browser"),
-                &browsers,
-                self.browser,
-                |this, b| this.browser = b,
-                cx,
-            ))
             .child(
                 div()
                     .w(px(260.0))
@@ -6438,7 +6411,6 @@ mod tests {
                 G::Flow,
                 G::Via,
                 G::OpenIn,
-                G::Browser,
                 G::Become,
                 G::KeepAlive,
                 G::SignIn,
@@ -6508,7 +6480,7 @@ mod tests {
         assert_eq!(seen.len(), all.len());
     }
 
-    /// PROTO-008: a web session's form is the address, the browser, the user, then name and environment; no
+    /// PROTO-008: a web session's form is the address, the user, then name and environment; no
     /// sign-in group (no password in this step) and only the Bookmark page.
     #[test]
     fn a_web_session_form_in_visual_order() {
@@ -6517,10 +6489,9 @@ mod tests {
         assert_eq!(pages_for(Kind::Web)[0].0, Page::Bookmark);
         let o = tab_order(&s);
         assert_eq!(
-            o[2..7],
+            o[2..6],
             [
                 Stop::Field(Field::Url),
-                Stop::Group(Group::Browser),
                 Stop::Field(Field::User),
                 Stop::Field(Field::Name),
                 Stop::Group(Group::Env),
@@ -6548,12 +6519,8 @@ mod tests {
                 .any(|c| c == "address: https://a.example/ → https://b.example/"),
             "{r:?}"
         );
-        new.web.browser = myxterm_sessions::web::WebBrowser::Edge;
         new.web.url = old.web.url.clone();
-        assert!(
-            risky_changes(&old, &new, false).is_empty(),
-            "the browser isn't risky"
-        );
+        assert!(risky_changes(&old, &new, false).is_empty(), "unchanged");
     }
 
     /// VNC-UI-R4 B2/M2: Require TLS only where the tab can open the session; Forget right after it when shown.

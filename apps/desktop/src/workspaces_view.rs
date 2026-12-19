@@ -199,7 +199,7 @@ pub(super) fn adhoc_target(address: &str) -> Result<SshTarget, String> {
 
 /// Why a web session has no place in a tab, a restored workspace or a preset (PROTO-008, review M9).
 fn web_no_tab() -> &'static str {
-    tr!("A web session opens in a browser, never in a tab: open it from the tree")
+    tr!("A web session opens in its own web tab, never in a terminal pane: open it from the tree")
 }
 
 impl Workspace {
@@ -291,7 +291,7 @@ impl Workspace {
 
     /// One tab as a workspace saves it, or `None` (a tool tab, or nothing in it can be saved). `transient`: as in
     /// [`Self::snapshot`].
-    fn saved_tab_of(&self, tab: &Tab, transient: bool, cx: &App) -> Option<SavedTab> {
+    pub(super) fn saved_tab_of(&self, tab: &Tab, transient: bool, cx: &App) -> Option<SavedTab> {
         let title = self.tab_names.get(&tab.key()).cloned();
         let saved = match tab {
             Tab::Terminal(t) => {
@@ -319,6 +319,19 @@ impl Workspace {
                     s.focused = 0;
                 }
                 s
+            }
+            Tab::Web(v) => {
+                let id = self.web_ids.get(&v.entity_id())?;
+                let e = self.entry_by_id(id);
+                SavedTab {
+                    title,
+                    panes: vec![SavedPane::session(
+                        id,
+                        e.map_or("", |e| e.name.as_str()),
+                        e.and_then(|e| e.environment.as_deref()),
+                    )],
+                    ..SavedTab::default()
+                }
             }
             Tab::Rdp(v) => {
                 let id = self.rdp_ids.get(&v.entity_id())?;
@@ -587,6 +600,22 @@ impl Workspace {
         let counts: Vec<usize> = w.tabs.iter().map(|t| t.panes.len()).collect();
         let (order, shown) = cold::restore_order(&counts, w.active);
         for t in order.iter().map(|&i| &w.tabs[i]) {
+            // A saved web session comes back as its own web tab, cold: it loads only on its Load page (W13).
+            if let [p] = t.panes.as_slice()
+                && p.kind == PaneKind::Session
+                && let Some(e) = p
+                    .session
+                    .as_deref()
+                    .and_then(|id| self.saved_entry(id))
+                    .filter(|e| e.kind == Kind::Web)
+                    .cloned()
+            {
+                let v = self.web_tab_at_end(&e, window, cx);
+                if let Some(title) = &t.title {
+                    self.tab_names.insert(v.entity_id().as_u64(), title.clone());
+                }
+                continue;
+            }
             let cold = self.new_cold(t.clone(), cx);
             if let Some(title) = &t.title {
                 self.tab_names.insert(cold.uid, title.clone());
@@ -594,10 +623,12 @@ impl Workspace {
             keys.push(cold.uid);
             self.tabs.push(Tab::Cold(cold));
         }
-        if keys.is_empty() {
+        if self.tabs.len() == first {
             return keys;
         }
-        self.wsp.bar = true;
+        if !keys.is_empty() {
+            self.wsp.bar = true;
+        }
         if activate {
             self.activate(first + shown, window, cx);
         }
@@ -1187,9 +1218,9 @@ impl Workspace {
             if webs > 0 {
                 lines.push(trn!(
                     n = webs,
-                    one = "{n} is a web session: it opens in its browser (a PROD one is skipped).",
+                    one = "{n} is a web session: it gets a tab that waits for Load page (a PROD one is skipped).",
                     other =
-                        "{n} are web sessions: each opens in its browser (PROD ones are skipped)."
+                        "{n} are web sessions: each gets a tab that waits for Load page (PROD ones are skipped)."
                 ));
             }
             lines.push(from.clone());
@@ -1224,33 +1255,22 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         self.web.disarm();
-        // Web sessions open in a browser, never as tabs (PROTO-008, review S3): they leave the tab path here.
+        // Web sessions get web tabs that wait for their own Load page (PROTO-008, tab review W13): they leave the
+        // terminal path here.
         let (web, rest): (Vec<String>, Vec<String>) = ids
             .iter()
             .cloned()
             .partition(|id| self.entry_by_id(id).is_some_and(|e| e.kind == Kind::Web));
         if !web.is_empty() {
-            if self.open_many_cold {
-                self.push_toast(
-                    trn!(
-                        n = web.len(),
-                        one = "{n} web session wasn't opened: \"Open folders and selections without connecting\" is on.",
-                        other =
-                            "{n} web sessions weren't opened: \"Open folders and selections without connecting\" is on."
-                    ),
-                    cx,
-                );
-            } else {
-                let entries: Vec<Entry> = web
-                    .iter()
-                    .filter_map(|id| self.entry_by_id(id).cloned())
-                    .collect();
-                for e in &entries {
-                    crate::app_settings::push_recent(&mut self.recent, &e.id);
-                }
-                self.save_settings();
-                self.open_web_many(&entries, cx);
+            let entries: Vec<Entry> = web
+                .iter()
+                .filter_map(|id| self.entry_by_id(id).cloned())
+                .collect();
+            for e in &entries {
+                crate::app_settings::push_recent(&mut self.recent, &e.id);
             }
+            self.save_settings();
+            self.open_web_many(&entries, window, cx);
             if rest.is_empty() {
                 cx.notify();
                 return;

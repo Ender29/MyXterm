@@ -1,4 +1,4 @@
-//! Web sessions (issue #301, PROTO-008 first step): a saved address opened in an external browser.
+//! Web sessions (issue #301, PROTO-008): a saved device web page, opened in a MyXterm tab.
 //!
 //! The address is checked by a real WHATWG parser (the `url` crate) under the rules of review FABLE_WEB_SESSIONS_301
 //! M7, at every use: in the editor, at load (the tree) and at every open. What is launched is the parser's
@@ -7,80 +7,21 @@
 //! bidi character, a missing `//`, an empty `@`) is refused instead of being fixed and saved.
 //!
 //! There is no password here: a web session's login is the session's `user` (or its credential's user name), copied
-//! by hand. Copying a password is a later step (review M1–M6).
+//! by hand. Copying a password is a later step (review M1–M6). The page opens in a MyXterm tab (`myxterm-webview`).
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 
 /// The longest address accepted, as typed and as serialised.
 pub const MAX_URL_LEN: usize = 2048;
 
-/// Which browser opens the session. Fixed identities only (review M8): no user-typed program path in this step.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
-pub enum WebBrowser {
-    /// The system's default browser.
-    #[default]
-    System,
-    Firefox,
-    Chrome,
-    Edge,
-}
-
-impl WebBrowser {
-    /// Every choice, in the editor's order.
-    pub const ALL: [WebBrowser; 4] = [
-        WebBrowser::System,
-        WebBrowser::Firefox,
-        WebBrowser::Chrome,
-        WebBrowser::Edge,
-    ];
-
-    /// The value in `sessions.toml`.
-    pub fn key(self) -> &'static str {
-        match self {
-            WebBrowser::System => "system",
-            WebBrowser::Firefox => "firefox",
-            WebBrowser::Chrome => "chrome",
-            WebBrowser::Edge => "edge",
-        }
-    }
-
-    /// A file value; anything unknown (a newer build's browser, a hand edit) is the system browser, never an error.
-    pub fn from_key(s: &str) -> WebBrowser {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "firefox" => WebBrowser::Firefox,
-            "chrome" => WebBrowser::Chrome,
-            "edge" => WebBrowser::Edge,
-            _ => WebBrowser::System,
-        }
-    }
-
-    pub fn is_default(&self) -> bool {
-        *self == WebBrowser::System
-    }
-}
-
-impl Serialize for WebBrowser {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.key())
-    }
-}
-
-impl<'de> Deserialize<'de> for WebBrowser {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<WebBrowser, D::Error> {
-        let s = String::deserialize(d)?;
-        Ok(WebBrowser::from_key(&s))
-    }
-}
-
-/// A web session's own settings, the `[session.web]` table, written only when set. Unknown keys (a newer build's)
-/// are ignored on read: a file with them is a newer file version anyway and opens read-only.
+/// A web session's own settings, the `[session.web]` table, written only when set. Unknown keys are ignored on read:
+/// `browser = "…"` of a 0.1.5 pre-release (the external-browser step, PR #404) loads and is not written back (a web
+/// session opens in a MyXterm tab, never another program: owner, 2026-12-19; tab review S6).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct WebOptions {
     /// The address as typed (checked by [`parse_url`] at every use).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub url: String,
-    #[serde(default, skip_serializing_if = "WebBrowser::is_default")]
-    pub browser: WebBrowser,
 }
 
 impl WebOptions {
@@ -495,19 +436,17 @@ mod tests {
         }
     }
 
+    /// Tab review S6: a `browser` key from the external-browser pre-release is read and ignored, never an error.
     #[test]
-    fn unknown_browser_reads_as_system() {
+    fn an_old_browser_key_is_ignored() {
         #[derive(Deserialize)]
         struct T {
             web: WebOptions,
         }
-        let t: T =
-            toml::from_str("[web]\nurl = \"https://h/\"\nbrowser = \"opera\"\n").expect("parse");
-        assert_eq!(t.web.browser, WebBrowser::System);
-        let t: T = toml::from_str("[web]\nbrowser = \"Firefox\"\n").expect("parse");
-        assert_eq!(t.web.browser, WebBrowser::Firefox);
-        for b in WebBrowser::ALL {
-            assert_eq!(WebBrowser::from_key(b.key()), b);
+        for v in ["\"firefox\"", "\"opera\"", "5", "true"] {
+            let t: T = toml::from_str(&format!("[web]\nurl = \"https://h/\"\nbrowser = {v}\n"))
+                .expect("parse");
+            assert_eq!(t.web.url, "https://h/");
         }
     }
 }

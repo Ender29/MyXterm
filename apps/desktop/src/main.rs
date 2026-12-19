@@ -74,6 +74,7 @@ mod updates;
 mod vault_io;
 mod vnc_view;
 mod web_session;
+mod web_tab;
 mod window_geometry;
 mod workspace;
 

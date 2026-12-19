@@ -147,6 +147,11 @@ kind = "button"
 src = "Generate"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.029bd3ade55b9b6e]
+kind = "plain"
+src = "Its web process ended. MyXterm doesn't reload it by itself."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.02a03226343b5d84]
 kind = "plain"
 src = "the archive has no MyXterm.app"
@@ -470,6 +475,11 @@ kind = "plain"
 src = "Un-skip"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.078dcc19c72c57a2]
+kind = "plain"
+src = "Pop-up blocked: {host}"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.079a16ae51d9ed73]
 kind = "safety"
 src = "The folders hold more than {max} items; delete them from the terminal instead."
@@ -710,11 +720,6 @@ kind = "plain"
 src = "Couldn't save the session: {e}"
 files = ["apps/desktop/src/workspace.rs"]
 
-[msg.0bb9b7aa54b3a603]
-kind = "safety"
-src = '"{name}" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to launch the browser.'
-files = ["apps/desktop/src/web_session.rs"]
-
 [msg.0bd588579cfae5b2]
 kind = "button"
 ctx = "label list"
@@ -768,15 +773,16 @@ src_one = "Hosts ({n} selected)"
 src_other = "Hosts ({n} selected)"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.0ca6b08ee0dd8001]
+kind = "plain"
+src_one = "{n} is a web session: it gets a tab that waits for Load page (a PROD one is skipped)."
+src_other = "{n} are web sessions: each gets a tab that waits for Load page (PROD ones are skipped)."
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.0cac3fb82934004d]
 kind = "safety"
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 files = ["apps/desktop/src/admin.rs"]
-
-[msg.0cb1251a839ea8de]
-kind = "plain"
-src = "A web session opens in a browser, never in a tab: open it from the tree"
-files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.0cc5819ad2527908]
 kind = "plain"
@@ -840,6 +846,11 @@ kind = "plain"
 src = "A remote desktop can't share a tab"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.0e5d9798e3150525]
+kind = "plain"
+src = "The page couldn't load"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.0e87da092098f60c]
 kind = "button"
 ctx = "conflict card"
@@ -892,12 +903,6 @@ kind = "plain"
 src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
 files = ["apps/desktop/src/session_editor.rs"]
 
-[msg.0f58d384b1e816a3]
-kind = "button"
-ctx = "toast action"
-src = "Open in the system browser"
-files = ["apps/desktop/src/toasts.rs"]
-
 [msg.0f6196d0fc8387cc]
 kind = "plain"
 src = "Couldn't undo: {e}"
@@ -917,6 +922,11 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "plain"
 src = "Alt as Meta"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.0fb9b824adac455b]
+kind = "plain"
+src = "Sign in"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.0fbdd8f420b11ac6]
 kind = "plain"
@@ -1056,10 +1066,21 @@ kind = "plain"
 src = "Clipboard in RDP tabs"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.12d7653a8c38e610]
+kind = "plain"
+src = "Password"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.12efe91df8e49328]
 kind = "plain"
 src = "Timestamps"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.1323fff674d65316]
+kind = "plain"
+ctx = "web"
+src = "Back"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.132e23b545821180]
 kind = "safety"
@@ -1364,6 +1385,12 @@ ctx = "palette hint"
 src = "Close"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.184d2dd474aee849]
+kind = "plain"
+ctx = "session menu"
+src = "Open in a tab"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.18617c298f30bd52]
 kind = "plain"
 ctx = "setting search words"
@@ -1421,6 +1448,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "answered in {time}"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.19336610e8c6d20e]
+kind = "plain"
+src = "The page stopped"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.196b469ddd0f5560]
 kind = "safety"
@@ -1919,6 +1951,12 @@ kind = "plain"
 src = "Testing… {manager} may ask you to confirm."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.2091db6c1ad93000]
+kind = "plain"
+ctx = "web"
+src = "Reload"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.20a9a7050cb41bc8]
 kind = "safety"
 src = "It will be able to read your 1Password vaults through the 1Password app's authorization."
@@ -2149,6 +2187,11 @@ kind = "plain"
 src = "the VNC viewer from Settings ({path})"
 files = ["apps/desktop/src/remote_desktop.rs"]
 
+[msg.242eb796857c6f03]
+kind = "plain"
+src = "Send the form again?"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.24445fad231a99a4]
 kind = "plain"
 src = "Can't start logging: the file name template is invalid ({e})."
@@ -2232,6 +2275,12 @@ ctx = "update source"
 src = "Source"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.2501b11548704a85]
+kind = "button"
+ctx = "web"
+src = "Retry"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.253c1b26f23088bd]
 kind = "plain"
 ctx = "setting search words"
@@ -2242,6 +2291,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Named logins shared by many sessions. Secrets are kept only in the {store} or in your password manager (1Password, Bitwarden, KeePassXC); MyXterm never shows them."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.25ac5b131fbe6fef]
+kind = "plain"
+ctx = "web"
+src = "Dismiss"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.25f89d6e69749cc2]
 kind = "safety"
@@ -2531,6 +2586,11 @@ kind = "plain"
 src = "target port: `{s}` is not a port number"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
+[msg.2b70c396b8458caf]
+kind = "safety"
+src = "The page wants to leave HTTPS"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.2b7c737c0baee92f]
 kind = "plain"
 ctx = "count of sessions"
@@ -2563,12 +2623,6 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords."
 files = ["apps/desktop/src/settings_page.rs"]
-
-[msg.2bf76cbc9c7aca7b]
-kind = "plain"
-src_one = "{n} is a web session: it opens in its browser (a PROD one is skipped)."
-src_other = "{n} are web sessions: each opens in its browser (PROD ones are skipped)."
-files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.2bfd62a7940af8a6]
 kind = "plain"
@@ -2633,6 +2687,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Couldn't save the choice for this host: {e}"
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.2cf2b1d44cbcf166]
+kind = "plain"
+ctx = "web"
+src = "Forward"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.2cf85204eaa95db4]
 kind = "button"
@@ -2750,6 +2810,11 @@ kind = "safety"
 ctx = "card title"
 src = "Untrusted certificate"
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.2eccfeaa0dbb5e47]
+kind = "plain"
+src = "not loaded"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.2ecec610c30f9e0b]
 kind = "plain"
@@ -3020,11 +3085,6 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "button"
 src = "In a week"
 files = ["apps/desktop/src/update_view.rs"]
-
-[msg.332e2e88370694db]
-kind = "plain"
-src = "{scheme} {host} · {class}"
-files = ["apps/desktop/src/web_session.rs"]
 
 [msg.332ec3262aa3f0a0]
 kind = "plain"
@@ -3402,6 +3462,11 @@ kind = "plain"
 src = "name is too long"
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.39f28d3fb2628089]
+kind = "safety"
+src = "The certificate of {host}:{port} changed"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.3a1ed5d3caad0a1e]
 kind = "safety"
 src = "A certificate is already trusted for {address}. MyXterm doesn't replace it from here."
@@ -3699,6 +3764,11 @@ src_one = "Restart now and close {n} session"
 src_other = "Restart now and close {n} sessions"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.3e8ba750b39f0c44]
+kind = "plain"
+src = "A device's web page, opened in a MyXterm tab. MyXterm keeps the address and the login name, never a password."
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.3eb42b808a66f1ce]
 kind = "plain"
 src = "unavailable (no home folder)"
@@ -3869,11 +3939,6 @@ kind = "plain"
 src = "Network tools"
 files = ["apps/desktop/src/palette.rs"]
 
-[msg.4142e451c2d16e24]
-kind = "plain"
-src = """Couldn't open "{name}": {browser} wasn't found on this computer."""
-files = ["apps/desktop/src/web_session.rs"]
-
 [msg.41717d4b84c84797]
 kind = "plain"
 src = "When an update is found"
@@ -4034,6 +4099,11 @@ kind = "plain"
 ctx = "credential form"
 src = "New credential"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.43ba63d5de183522]
+kind = "plain"
+src = "{host} isn't this session's host. If you open it here, the strip shows that you left {home}."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.43d22b983d220a19]
 kind = "plain"
@@ -4334,7 +4404,7 @@ files = ["apps/desktop/src/session_icons.rs"]
 [msg.48289bbd4e957e61]
 kind = "plain"
 src = "HTTP · not encrypted"
-files = ["apps/desktop/src/sidebar_tree.rs"]
+files = ["apps/desktop/src/sidebar_tree.rs", "apps/desktop/src/web_tab.rs"]
 
 [msg.483ad28779fcccc9]
 kind = "plain"
@@ -4430,12 +4500,6 @@ kind = "plain"
 src = "MyXterm's own program file changed or is no longer where it started (an update or an unmounted AppImage); restart MyXterm"
 files = ["apps/desktop/src/ssh_tab.rs"]
 
-[msg.4978451032f4c16a]
-kind = "plain"
-src_one = """{n} web session wasn't opened: "Open folders and selections without connecting" is on."""
-src_other = """{n} web sessions weren't opened: "Open folders and selections without connecting" is on."""
-files = ["apps/desktop/src/workspaces_view.rs"]
-
 [msg.4994e6e70e379f27]
 kind = "plain"
 src = "Couldn't delete: {e}"
@@ -4498,6 +4562,12 @@ kind = "button"
 src = "Download and install when I quit"
 files = ["apps/desktop/src/updates.rs"]
 
+[msg.4ad7a9320b416430]
+kind = "plain"
+ctx = "web"
+src = "Copy link"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.4ae66f83fc63cd2b]
 kind = "plain"
 src = "Sorted {place} by name."
@@ -4539,6 +4609,11 @@ files = ["apps/desktop/src/updates.rs"]
 kind = "plain"
 src = "Couldn't start the VNC engine: {e}"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.4b7982cdbdf94d58]
+kind = "plain"
+src = "Load page"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.4b7de4b82efa3288]
 kind = "safety"
@@ -4646,6 +4721,11 @@ files = ["apps/desktop/src/term_fonts.rs"]
 kind = "plain"
 src = "Imported from {path}: {added} added, {replaced} updated."
 files = ["apps/desktop/src/env_labels_page.rs"]
+
+[msg.4d42302e30738383]
+kind = "plain"
+src = "MyXterm doesn't save this password."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.4d635c70bdc085d9]
 kind = "plain"
@@ -4828,6 +4908,11 @@ kind = "safety"
 src_one = "{n} running tunnel (connections through it drop)"
 src_other = "{n} running tunnels (connections through them drop)"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.52095f0eef153671]
+kind = "plain"
+src = "This page can't be shown here: the web engine didn't start ({why})."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.5220e860bc6af068]
 kind = "plain"
@@ -5040,6 +5125,11 @@ src_one = "{n} item is too many to download at once next to the {busy} transfers
 src_other = "{n} items are too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started. Select their folder instead: a folder is one transfer."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.55239885a409d509]
+kind = "plain"
+src = "The page says"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.5533b97dff295b55]
 kind = "plain"
 src = "Opens in Screen Sharing unless “Open in” or Settings > VNC client says the MyXterm tab. Screen Sharing asks for the password; MyXterm never stores or passes one."
@@ -5179,11 +5269,6 @@ kind = "button"
 ctx = "card button"
 src = "Connect"
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
-
-[msg.571d8ca92962f739]
-kind = "plain"
-src = """Couldn't open "{name}" in {browser}: {why}"""
-files = ["apps/desktop/src/web_session.rs"]
 
 [msg.57209b74d1f50b00]
 kind = "plain"
@@ -5485,6 +5570,11 @@ kind = "plain"
 src = "{name} is a file. F5 copies it to {host}."
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.5bf3cd60fba6970b]
+kind = "plain"
+src = "Open in this tab"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.5c2377d02b57322d]
 kind = "button"
 src = "Report an issue"
@@ -5661,6 +5751,11 @@ kind = "plain"
 src = "Split right: open a terminal first"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.5fa3bc5925f0432b]
+kind = "plain"
+src = """Download refused: "{name}". Web tabs can't save files yet."""
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.5fa8ad48db6aabe1]
 kind = "plain"
 src_one = "{n} of {total} marked · {size}"
@@ -5690,7 +5785,7 @@ files = ["apps/desktop/src/files_panel.rs"]
 [msg.601376608c3e5645]
 kind = "plain"
 src = "{host} uses HTTP: the login travels unencrypted."
-files = ["apps/desktop/src/session_editor.rs", "apps/desktop/src/web_session.rs"]
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.602730a00fbbe836]
 kind = "plain"
@@ -5739,6 +5834,11 @@ files = ["apps/desktop/src/term_settings.rs"]
 kind = "plain"
 src = "the server proves its identity with a SHA-1 signature"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.60c25a364350cee0]
+kind = "plain"
+src = 'Copied the address of "{name}".'
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.60ce23e9d74e90be]
 kind = "safety"
@@ -5794,6 +5894,11 @@ kind = "plain"
 src = "Password managers as credential sources are not available on Windows yet: MyXterm can't yet stop a CLI together with the helpers it starts there."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.61ee5e5e0e2220b9]
+kind = "safety"
+src = "You trusted another certificate for this host and port. The page wasn't loaded: someone may be intercepting the connection. If the device really got a new certificate, remove its old entry from cert_pins.txt in MyXterm's data folder, then load the page again."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.61fac6fbfe722a73]
 kind = "plain"
 src = "Several items are selected: select just one file to edit"
@@ -5836,6 +5941,11 @@ kind = "safety"
 ctx = "identity strip, after LOG FAILED"
 src = "input locked"
 files = ["apps/desktop/src/strip_fit.rs"]
+
+[msg.62b64ba77ae0377d]
+kind = "plain"
+src = "Open here"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.62e37c81d7f2c3f2]
 kind = "plain"
@@ -5898,6 +6008,12 @@ files = ["apps/desktop/src/shells.rs"]
 kind = "plain"
 src = "Search tabs, hosts or commands"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.63adbc7f9c287e23]
+kind = "plain"
+ctx = "web"
+src = "Copy user"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.63d7816b2935012f]
 kind = "plain"
@@ -6027,6 +6143,11 @@ files = ["apps/desktop/src/import_view.rs"]
 kind = "plain"
 src = "e.g. 22,80,443,3389,8000-8010"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.65c79b9c6636c9f1]
+kind = "plain"
+src = "The user name or password was refused."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.65d26e235a6221e4]
 kind = "safety"
@@ -6426,6 +6547,11 @@ kind = "plain"
 src = "Enter: sign in · Esc: cancel this connection"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.6c9ff9956a382a35]
+kind = "plain"
+src = "Edit session"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.6cc8b306a18b4408]
 kind = "plain"
 src = "Local → remote"
@@ -6485,6 +6611,11 @@ files = ["apps/desktop/src/nettools_view.rs"]
 kind = "safety"
 src = "The session editor has unsaved changes: save or close it before restarting."
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.6de3d61aac3e8c97]
+kind = "safety"
+src = "{host}:{port} has a certificate this computer doesn't trust"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.6e13b322a85c6774]
 kind = "plain"
@@ -6658,6 +6789,11 @@ kind = "plain"
 ctx = "status bar hint"
 src = "Edit"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.71a7c4b7af3ba7ef]
+kind = "plain"
+src = "Send again"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.71ae343188427065]
 kind = "plain"
@@ -6874,6 +7010,11 @@ kind = "plain"
 src = "Local shells can't be logged on Windows yet: their output isn't tapped."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.75a640848416df4f]
+kind = "plain"
+src = "A part of this page from {host} was blocked: its certificate isn't trusted."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.75b8990745797f8b]
 kind = "plain"
 src = "{more} more: refine the filter"
@@ -6938,6 +7079,11 @@ kind = "plain"
 ctx = "session editor"
 src = "Username"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.765cfe0435d32d21]
+kind = "safety"
+src = "This sign-in travels unencrypted (HTTP)."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.767c35fb129fbaca]
 kind = "plain"
@@ -7073,11 +7219,6 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "{source} import: nothing new to save ({dup} already saved, {skipped} skipped)."
 files = ["apps/desktop/src/import_view.rs"]
-
-[msg.789c8b95f28c21fe]
-kind = "plain"
-src = 'Opened "{name}" in {browser}: {what}.'
-files = ["apps/desktop/src/web_session.rs"]
 
 [msg.78a0e84e3c58bf59]
 kind = "plain"
@@ -7546,6 +7687,11 @@ kind = "plain"
 src = "SecureCRT (XML or folder)…"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.816966f58c4154ea]
+kind = "plain"
+src = "This page is the result of a form. Reloading sends the form to {host} again."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.81c5b26a977e6081]
 kind = "plain"
 src = "Opens in a MyXterm tab unless “Open in” or Settings > RDP client says the system app: Remote Desktop Connection (mstsc), which asks for the password itself."
@@ -7601,6 +7747,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "“{name}” didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again."
 files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.82c334109a08ce63]
+kind = "plain"
+src = 'Blocked a link to "{scheme}:": it would open another program. Web tabs open http and https only.'
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.82caa7baa2738170]
 kind = "plain"
@@ -7774,6 +7925,11 @@ files = ["apps/desktop/src/terminal_view.rs"]
 kind = "safety"
 src = "PROD {host}: files will leave this production host."
 files = ["apps/desktop/src/zmodem_card.rs"]
+
+[msg.8612356af813cdbb]
+kind = "safety"
+src = "A certificate is already trusted for {host}:{port}. MyXterm doesn't replace it from here."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.8625e375e9251d43]
 kind = "safety"
@@ -8090,6 +8246,11 @@ kind = "plain"
 src = "Command"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.8d38a896a246dd82]
+kind = "plain"
+src = "The page asked for a client certificate; web tabs don't send one."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.8d39cf408fa7826d]
 kind = "plain"
 src = "-l needs a user"
@@ -8226,11 +8387,6 @@ ctx = "app menu"
 src = "Settings…"
 files = ["apps/desktop/src/main.rs"]
 
-[msg.8fd5f988e52c2fda]
-kind = "plain"
-src = """Asked the system to open "{name}" in the default browser: {what}. MyXterm can't confirm that it opened."""
-files = ["apps/desktop/src/web_session.rs"]
-
 [msg.901e4227407f76ad]
 kind = "plain"
 src = "Run command on hosts…"
@@ -8289,6 +8445,12 @@ ctx = "security plate"
 src = "SSH tunnel"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.9128d6223fd46577]
+kind = "plain"
+ctx = "web"
+src = "Cancel"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.912ba2a8a7814bd8]
 kind = "plain"
 src = """The user name of "{name}" wasn't copied: it contains a line break or a hidden character, or is longer than 256 characters. Edit the session or its credential."""
@@ -8308,6 +8470,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "VNC client"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.91494232bfd9e012]
+kind = "plain"
+src = "PROD · Choose files for {host}"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.915c12f7e5da2371]
 kind = "safety"
@@ -8444,6 +8611,11 @@ kind = "plain"
 src = "SCP mode: no browsing"
 files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
+[msg.941e2b1a8776d7ef]
+kind = "plain"
+src = "HTTPS · certificate checked"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.942179362bfd8090]
 kind = "plain"
 ctx = "setting search words"
@@ -8456,6 +8628,11 @@ ctx = "restore bar"
 src_one = "{n} missing a session"
 src_other = "{n} missing a session"
 files = ["apps/desktop/src/cold.rs"]
+
+[msg.942972334036a25d]
+kind = "plain"
+src = "Blocked an address that isn't valid (a user name in it, or a hidden character)."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.942f2072e7329a1b]
 kind = "plain"
@@ -8572,6 +8749,11 @@ files = ["apps/desktop/src/command_bar.rs"]
 kind = "plain"
 src = "Reconnect this tab"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.95966bdc7ae5782d]
+kind = "plain"
+src = "User name"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.95b5e910f9b2dbb3]
 kind = "plain"
@@ -9246,6 +9428,11 @@ kind = "plain"
 src = "can't find MyXterm's own program for the proxy helper: {e}"
 files = ["apps/desktop/src/connect.rs"]
 
+[msg.a189c0dcfc357513]
+kind = "plain"
+src = "http:// or https:// only. The host shown in the tree is the one the tab opens."
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.a1aa563588b27aac]
 kind = "plain"
 src = "Edit in local editor"
@@ -9471,6 +9658,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Check the link address shown, then click again"
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.a584fff7ee348981]
+kind = "plain"
+src = "left {home} → {now}"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.a58ec88ba4a46461]
 kind = "plain"
@@ -9709,11 +9901,6 @@ kind = "plain"
 ctx = "settings section"
 src = "Security"
 files = ["apps/desktop/src/settings_page.rs"]
-
-[msg.aa5318a15e6511f7]
-kind = "plain"
-src = "Browser"
-files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.aa641e4fa69cbf4c]
 kind = "plain"
@@ -9965,6 +10152,12 @@ kind = "plain"
 src = "New output since you last looked at this tab"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.ae84df1335f21beb]
+kind = "plain"
+ctx = "web"
+src = "OK"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.aea559ff11a904dc]
 kind = "plain"
 src = "proxy command: type the program and its arguments"
@@ -10035,11 +10228,6 @@ kind = "plain"
 src = "Through SSH"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
-[msg.b001496d4fd5ec39]
-kind = "plain"
-src = "the default browser"
-files = ["apps/desktop/src/web_session.rs"]
-
 [msg.b0040fb4c8228e32]
 kind = "plain"
 src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says the system app: vncviewer (TigerVNC) or Remmina if installed, which asks for the password itself."
@@ -10098,6 +10286,11 @@ ctx = "identity strip"
 src = "as {user}"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.b0e95058c37adb18]
+kind = "safety"
+src = "The certificate of {host}:{port} can't be checked"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.b116b0a2790b2833]
 kind = "plain"
 src = "the VNC viewer program in Settings can't be used: {why}. Change it in Settings › Remote desktop."
@@ -10117,12 +10310,6 @@ files = ["apps/desktop/src/agents_ui.rs"]
 kind = "button"
 src = "Ask again"
 files = ["apps/desktop/src/keys_view.rs"]
-
-[msg.b15fdd196607a091]
-kind = "plain"
-ctx = "session menu"
-src = "Open in browser"
-files = ["apps/desktop/src/workspace.rs"]
 
 [msg.b17d1737d1a81a0c]
 kind = "plain"
@@ -10256,6 +10443,11 @@ kind = "plain"
 src_one = "{n} of {total} selected"
 src_other = "{n} of {total} selected"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.b3d2bca9ac405df2]
+kind = "plain"
+src = "The server says: {realm}"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.b3e627e704be2cb3]
 kind = "plain"
@@ -10407,11 +10599,6 @@ kind = "plain"
 ctx = "network tools form"
 src = "Ports"
 files = ["apps/desktop/src/nettools_view.rs"]
-
-[msg.b528d63559ade76c]
-kind = "plain"
-src = "http:// or https:// only. The host shown in the tree is the one the browser gets."
-files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.b532b6b480a8fd6a]
 kind = "plain"
@@ -10938,6 +11125,11 @@ kind = "plain"
 src = "Off: your system ssh (reads ~/.ssh/config, asks for passwords in the terminal)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.be6bda174c957b02]
+kind = "safety"
+src = "Trust this certificate for {host}:{port}"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.be83addb67aeb4d4]
 kind = "safety"
 src = "If the server's certificate was really replaced: Edit session > Forget TLS record…"
@@ -10947,6 +11139,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Setting up the desktop…"
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.be8f836a0f52e026]
+kind = "plain"
+src = "Unloaded to save memory: at most {n} web pages stay loaded. Press Load page to load it again."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.be9206293e2c2274]
 kind = "plain"
@@ -11393,6 +11590,11 @@ kind = "plain"
 src = "Couldn't save preferences: {e}"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.c4cbdf75c1bef220]
+kind = "plain"
+src = "Web pages in a tab aren't available on this system yet. Copy the address to open it elsewhere; MyXterm doesn't start a browser."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.c4ccd7b20fe6ebc0]
 kind = "safety"
 src = "Not encrypted. Only a weak (DES) proof of the password is sent; the session after it is readable on the network."
@@ -11545,6 +11747,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Terminal and files over SSH."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.c7f275a430f2c612]
+kind = "plain"
+src = "Choose files for {host}"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.c7f811b0d58dc6db]
 kind = "plain"
@@ -11736,6 +11943,11 @@ kind = "button"
 ctx = "credential form"
 src = "Saving…"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.cadc23481dff6815]
+kind = "plain"
+src = "The page wants to go to another host"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.cae5aefb0c2ca713]
 kind = "button"
@@ -11969,6 +12181,12 @@ ctx = "updates page"
 src = "Signing keys"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.cf8e29685e987f09]
+kind = "plain"
+ctx = "web"
+src = "Stop"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.cfa9e8f91fda9cf7]
 kind = "plain"
 src = "click or press Enter to control"
@@ -11979,6 +12197,12 @@ kind = "plain"
 ctx = "sign-in card title"
 src = "Password"
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.cfbd34685ec0027c]
+kind = "plain"
+ctx = "web"
+src = "Stay"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.cfef51bbf938766c]
 kind = "plain"
@@ -12106,6 +12330,16 @@ kind = "plain"
 src = "Cancel transfer"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.d1a892de0a13f4c8]
+kind = "safety"
+src = "PROD over HTTP: the login would travel unencrypted. Press Load page again to load it."
+files = ["apps/desktop/src/web_tab.rs"]
+
+[msg.d1b13e394025ddc7]
+kind = "safety"
+src = '"{name}" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to load the page.'
+files = ["apps/desktop/src/web_session.rs"]
+
 [msg.d1e671aa8f63b6d7]
 kind = "plain"
 src = "▾ What the CLI printed (untrusted text, not from MyXterm)"
@@ -12173,6 +12407,12 @@ kind = "plain"
 src = "Filter: host, host:port or fingerprint (hashed entries match the exact host)"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.d2a1a9ed44ddc240]
+kind = "plain"
+ctx = "web"
+src = "Copy address"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.d2a1f56fdc98dada]
 kind = "plain"
 src = "Signing in to {who}…"
@@ -12219,7 +12459,7 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 ctx = "data folder"
 src = "no data folder"
-files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs", "apps/desktop/src/web_tab.rs"]
 
 [msg.d3c2677296598103]
 kind = "safety"
@@ -12443,6 +12683,11 @@ kind = "button"
 ctx = "password sheet"
 src = "Cancel"
 files = ["apps/desktop/src/password_change.rs"]
+
+[msg.d75380a5b99eca1d]
+kind = "plain"
+src = "Sign-in cancelled. Reload to sign in again."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.d753db268d2e7bfc]
 kind = "safety"
@@ -12698,11 +12943,6 @@ kind = "safety"
 src = "Use the server's sign-in screen"
 files = ["apps/desktop/src/rdp_view.rs"]
 
-[msg.dbab0a566b79f298]
-kind = "plain"
-src = "the system browser is opened by the app itself"
-files = ["apps/desktop/src/web_session.rs"]
-
 [msg.dbaf29df061d317a]
 kind = "plain"
 src = "The copy to the remote stopped at {done} of {total}: the remote stopped asking for data. Paste again on the remote to retry."
@@ -12717,6 +12957,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "remote command is too long (max {max} characters)"
 files = ["apps/desktop/src/connect.rs"]
+
+[msg.dc09adf126c57493]
+kind = "plain"
+src = "The page asks"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.dc136e453dda295a]
 kind = "plain"
@@ -12748,6 +12993,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Saved “{label}”. The secret stays in {manager} and is fetched only when a session connects."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.dc83a0320474dc93]
+kind = "plain"
+src = "The page asked for the camera: denied."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.dc9661b302c857ae]
 kind = "plain"
@@ -12842,11 +13092,6 @@ kind = "safety"
 ctx = "identity strip: a saved password sent over telnet or serial"
 src = "unencrypted"
 files = ["apps/desktop/src/strip_fit.rs"]
-
-[msg.ddd21aabdf51bb6e]
-kind = "plain"
-src = "That web session no longer exists in your saved sessions."
-files = ["apps/desktop/src/web_session.rs"]
 
 [msg.ddd94af1758b93b7]
 kind = "plain"
@@ -13498,6 +13743,11 @@ kind = "plain"
 src = "{i}. {what}: {names}"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.e7497ae1ad02c24a]
+kind = "safety"
+src = "{host} asks to continue over plain HTTP: what you type there would travel unencrypted."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.e74f0ac64c38bc7d]
 kind = "plain"
 src = "Empty: Notepad"
@@ -13572,11 +13822,6 @@ kind = "plain"
 src = "SSH that survives roaming and sleep (needs mosh on both ends)."
 files = ["apps/desktop/src/session_editor.rs"]
 
-[msg.e80a7b8a00e58864]
-kind = "plain"
-src = "A device's web page, opened in the browser chosen below. MyXterm keeps the address and the login name, never a password."
-files = ["apps/desktop/src/session_editor.rs"]
-
 [msg.e81fca515523b6ad]
 kind = "plain"
 ctx = "updates page"
@@ -13593,11 +13838,6 @@ kind = "plain"
 src = "{size} is too much for the clipboard: use “Save remote files…”."
 files = ["apps/desktop/src/rdp_view.rs"]
 
-[msg.e86a9a1b529286ef]
-kind = "plain"
-src = '"{name}" changed since that note (its address or environment): open it again.'
-files = ["apps/desktop/src/web_session.rs"]
-
 [msg.e8746039139f2ece]
 kind = "plain"
 ctx = "workspaces page title"
@@ -13608,6 +13848,12 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "An unencrypted copy of “{name}” stays on this computer until you stop tracking it."
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.e87b85493af1c80c]
+kind = "plain"
+src_one = "{n} pop-up blocked"
+src_other = "{n} pop-ups blocked"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.e87d5f8cdaa4df7b]
 kind = "safety"
@@ -13739,6 +13985,11 @@ ctx = "colour scheme"
 src = "Automatic"
 files = ["apps/desktop/src/term_settings.rs"]
 
+[msg.ea76d5422fc2a7ea]
+kind = "safety"
+src = "Continue over HTTP"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.ea8ad23b43c133b3]
 kind = "button"
 src = "Generating…"
@@ -13822,12 +14073,6 @@ kind = "plain"
 src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
 files = ["apps/desktop/src/cold.rs"]
-
-[msg.eb65e600014c81ad]
-kind = "plain"
-ctx = "web browser"
-src = "System default"
-files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.eba7de8534121fd8]
 kind = "plain"
@@ -14164,6 +14409,11 @@ kind = "safety"
 src = "Your changes are only in the copy on this computer:"
 files = ["apps/desktop/src/edit_guard.rs"]
 
+[msg.f2c10916dd6a527c]
+kind = "plain"
+src = "The page asked for a Kerberos sign-in; web tabs don't send one."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.f2d071d6ac8f202c]
 kind = "plain"
 src = "Connect… (no saved session chosen, or it no longer exists)"
@@ -14303,6 +14553,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "Replace only if the new file is newer; otherwise skip"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.f4ce3fa4af719302]
+kind = "plain"
+src = "The page asked for the microphone: denied."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.f4f921a9eed844e1]
 kind = "plain"
@@ -14491,6 +14746,11 @@ files = ["apps/desktop/src/cold.rs"]
 kind = "plain"
 src = "Close"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.f78ab73097a877c5]
+kind = "plain"
+src = "A web session opens in its own web tab, never in a terminal pane: open it from the tree"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.f78c714c1e6ed553]
 kind = "plain"
@@ -14854,6 +15114,11 @@ ctx = "command bar button"
 src = "Local"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.fcdc2af8719061e7]
+kind = "plain"
+src = "The page loads only when you press Load page."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.fce009cd3ebb40a1]
 kind = "plain"
 src = "your key signs with SHA-1 for servers that accept nothing else"
@@ -14930,11 +15195,21 @@ kind = "plain"
 src = "a server rejected it: not sent again until you change it"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.fe08300d81e9f655]
+kind = "plain"
+src = "Sign in to {host}:{port}"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.fe249a59ba4ecdbc]
 kind = "plain"
 ctx = "updates page"
 src = "Check now"
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.fe3ef5247d8b3a28]
+kind = "plain"
+src = "no valid address"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.fe448d9053474d98]
 kind = "plain"
@@ -14988,6 +15263,11 @@ files = ["apps/desktop/src/tab_menu.rs"]
 kind = "plain"
 src = "couldn't create a temporary file"
 files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.ff203aaae415a12b]
+kind = "safety"
+src = "Check the SHA-256 fingerprint against the device (its console or label) before you trust it. MyXterm then trusts this certificate for {host}:{port} only, and refuses any other one there."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.ff231a11208eddb5]
 kind = "plain"

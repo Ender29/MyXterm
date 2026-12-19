@@ -1,119 +1,111 @@
-//! Opening web sessions from the workspace (PROTO-008, issue #301): one press, bulk open, the "Open in the system
-//! browser" fallback and Copy user. The rules live in [`crate::web_session`]; this is the wiring. Every note is a
-//! toast: it takes no focus and resizes nothing (review M9).
+//! Opening web sessions from the workspace (PROTO-008, issue #301): one press opens the session's web tab (a PROD
+//! session over HTTP takes two), bulk open makes tabs that wait for their own press, Copy user, and the cap on live
+//! pages. The rules live in [`crate::web_session`] and [`crate::web_tab`]; this is the wiring. Every note is a
+//! toast: it takes no focus and resizes nothing (review M9). No other program is ever started (tab review S7).
 
 use super::*;
-use crate::web_session::{self, Launch, PlanError, Press, Ready};
-
-/// How many "Open in the system browser" offers are kept (one per toast that can still show it).
-const FALLBACKS_MAX: usize = 8;
+use crate::web_session::{self, Press};
+use crate::web_tab::{WebTab, WebTabEvent};
 
 impl Workspace {
-    /// Opens a web session after one press of Open (double-click, Enter, the menu, the palette). A PROD session over
-    /// HTTP arms on the first press.
-    pub(crate) fn open_web(&mut self, entry: &Entry, cx: &mut Context<Self>) {
+    /// Opens a web session after one press of Open (double-click, Enter, the menu, the palette): its tab, loaded. A
+    /// PROD session over HTTP arms on the first press.
+    pub(crate) fn open_web(&mut self, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) {
         match self.web.press(entry) {
             Press::Armed(text) | Press::Refused(text) => self.push_toast(text, cx),
-            Press::Open(r) => self.launch_web(r, cx),
+            Press::Open(_) => {
+                let tab = self.web_tab_for(entry, window, cx);
+                tab.update(cx, |t, cx| t.start(window, cx));
+            }
         }
     }
 
-    /// Bulk open's web sessions (review S3): each launches except PROD over HTTP, which is named in one note.
-    pub(super) fn open_web_many(&mut self, entries: &[Entry], cx: &mut Context<Self>) {
+    /// Bulk open's web sessions (review S3): each gets a tab that waits for its own Load page (W13), except PROD,
+    /// which is named in one note, and invalid addresses.
+    pub(super) fn open_web_many(
+        &mut self,
+        entries: &[Entry],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let (go, prod, bad) = web_session::bulk(entries);
+        let first = self.tabs.len();
         for r in go {
-            self.launch_web(r, cx);
+            if !self.is_open(&r.id)
+                && let Some(e) = self.entry_by_id(&r.id).cloned()
+            {
+                self.web_tab_at_end(&e, window, cx);
+            }
+        }
+        if self.tabs.len() > first {
+            self.activate(first, window, cx);
         }
         if let Some(note) = web_session::bulk_note(&prod, &bad) {
             self.push_toast(note, cx);
         }
     }
 
-    /// Launches a checked web session in its browser and says what happened. Finding the browser (file checks) and
-    /// starting it happen off the UI thread; the system browser is asked from the UI thread, as the platform wants.
-    fn launch_web(&mut self, r: Ready, cx: &mut Context<Self>) {
-        use crate::remote_desktop::Os;
-        enum Outcome {
-            System(String),
-            Opened,
-            Failed(String),
-            Missing(String),
+    /// The session's open web tab, shown; or a new cold one at the end of the tab bar, shown.
+    fn web_tab_for(
+        &mut self,
+        entry: &Entry,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<WebTab> {
+        if let Some((i, t)) = self.tabs.iter().enumerate().find_map(|(i, t)| match t {
+            Tab::Web(v) if v.read(cx).entry_id == entry.id => Some((i, v.clone())),
+            _ => None,
+        }) {
+            self.activate(i, window, cx);
+            return t;
         }
-        cx.spawn(async move |this, cx| {
-            let ready = r.clone();
-            let outcome = cx
-                .background_spawn(async move {
-                    let r = ready;
-                    let probe = web_session::Probe::system();
-                    match web_session::plan(Os::current(), r.browser, &r.url, &probe) {
-                        Ok(Launch::System { url }) => Outcome::System(url),
-                        Ok(l @ Launch::Program { .. }) => match web_session::run(&l, r.browser) {
-                            Ok(()) => Outcome::Opened,
-                            Err(e) => Outcome::Missing(web_session::failed_note(&r, &e)),
-                        },
-                        Err(e @ PlanError::Missing(_)) => {
-                            Outcome::Missing(web_session::plan_error_note(&r, &e))
-                        }
-                        Err(e @ PlanError::Invalid(_)) => {
-                            Outcome::Failed(web_session::plan_error_note(&r, &e))
-                        }
+        let t = self.web_tab_at_end(entry, window, cx);
+        self.activate(self.tabs.len() - 1, window, cx);
+        t
+    }
+
+    /// A new cold web tab of `entry` at the end of the tab bar, not shown (restore and bulk open use it too).
+    pub(super) fn web_tab_at_end(
+        &mut self,
+        entry: &Entry,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<WebTab> {
+        let supported = self.web_supported;
+        let view = cx.new(|cx| WebTab::new(entry, supported, cx));
+        let sub = cx.subscribe_in(
+            &view,
+            window,
+            |ws, v, ev: &WebTabEvent, window, cx| match ev {
+                WebTabEvent::Live => ws.web_went_live(v.entity_id().as_u64(), window, cx),
+                WebTabEvent::CopyUser(id) => {
+                    if let Some(e) = ws.entry_by_id(id).cloned() {
+                        ws.copy_web_user(e, window, cx);
                     }
-                })
-                .await;
-            let _ = this.update(cx, |ws, cx| match outcome {
-                Outcome::System(url) => {
-                    cx.open_url(&url);
-                    ws.push_toast(web_session::system_note(&r), cx);
                 }
-                Outcome::Opened => ws.push_toast(web_session::opened_note(&r), cx),
-                Outcome::Missing(text) => ws.offer_system_browser(text, &r, cx),
-                Outcome::Failed(text) => ws.push_toast(text, cx),
-            });
-        })
-        .detach();
+                WebTabEvent::Toast(text) => ws.push_toast(text.clone(), cx),
+                WebTabEvent::EditSession(id) => {
+                    ws.open_editor(Some(id.clone()), Vec::new(), window, cx)
+                }
+            },
+        );
+        self._subs.push(sub);
+        self.web_ids.insert(view.entity_id(), entry.id.clone());
+        self.tabs.push(Tab::Web(view.clone()));
+        view
     }
 
-    /// A failure note with "Open in the system browser" (review M8: a missing browser is never a silent no-op). The
-    /// offer keeps the exact launch that failed (code review S3).
-    fn offer_system_browser(&mut self, text: String, r: &Ready, cx: &mut Context<Self>) {
-        self.web_seq += 1;
-        let token = self.web_seq;
-        self.web_fallbacks.push((token, r.clone()));
-        if self.web_fallbacks.len() > FALLBACKS_MAX {
-            self.web_fallbacks.remove(0);
-        }
-        self.push_toast_with(text, Some(toasts::ToastAction::WebSystemBrowser(token)), cx);
-    }
-
-    /// The toast's "Open in the system browser": exactly the address the note named, while the session still has
-    /// that address and class ([`web_session::fallback`]); through [`web_session::plan`], the one launch path.
-    pub(super) fn web_system_browser(&mut self, token: u64, cx: &mut Context<Self>) {
-        let Some(named) = self
-            .web_fallbacks
-            .iter()
-            .find(|(t, _)| *t == token)
-            .map(|(_, r)| r.clone())
-        else {
-            return;
-        };
-        let now = self.entry_by_id(&named.id).cloned();
-        let r = match web_session::fallback(&named, now.as_ref()) {
-            Ok(r) => r,
-            Err(text) => return self.push_toast(text, cx),
-        };
-        let probe = web_session::Probe::system();
-        match web_session::plan(
-            crate::remote_desktop::Os::current(),
-            r.browser,
-            &r.url,
-            &probe,
-        ) {
-            Ok(Launch::System { url }) => {
-                cx.open_url(&url);
-                self.push_toast(web_session::system_note(&r), cx);
+    /// A page went live: it counts against the cap; the oldest live page not on screen is unloaded (W14).
+    fn web_went_live(&mut self, id: u64, _window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.tabs.get(self.active).map(|t| t.key());
+        let keep: Vec<u64> = [Some(id), shown].into_iter().flatten().collect();
+        for gone in self.web_live.admit(id, &keep) {
+            if let Some(v) = self.tabs.iter().find_map(|t| match t {
+                Tab::Web(v) if v.entity_id().as_u64() == gone => Some(v.clone()),
+                _ => None,
+            }) {
+                v.update(cx, |t, cx| t.unload(cx));
             }
-            Ok(Launch::Program { .. }) => {}
-            Err(e) => self.push_toast(web_session::plan_error_note(&r, &e), cx),
         }
     }
 
@@ -237,13 +229,33 @@ mod web_ui_tests {
         term
     }
 
+    fn web_tabs(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Vec<Entity<WebTab>> {
+        ws.read_with(cx, |ws, _| {
+            ws.tabs
+                .iter()
+                .filter_map(|t| match t {
+                    Tab::Web(v) => Some(v.clone()),
+                    _ => None,
+                })
+                .collect()
+        })
+    }
+
+    fn loads(t: &Entity<WebTab>, cx: &mut VisualTestContext) -> Vec<String> {
+        t.read_with(cx, |t, _| {
+            t.log
+                .as_ref()
+                .map_or(Vec::new(), |l| l.borrow().loads.clone())
+        })
+    }
+
     #[test]
-    fn enter_opens_a_web_session_in_the_browser_and_prod_http_takes_two_presses() {
+    fn enter_opens_a_web_session_in_its_tab_and_prod_http_takes_two_presses() {
         in_profile("workspace::web_open::web_ui_tests::web_child");
     }
 
     #[gpui::test]
-    #[ignore = "runs in a throw-away profile, started by enter_opens_a_web_session_in_the_browser_and_prod_http_takes_two_presses"]
+    #[ignore = "runs in a throw-away profile, started by enter_opens_a_web_session_in_its_tab_and_prod_http_takes_two_presses"]
     fn web_child(cx: &mut TestAppContext) {
         profile(0);
         let lab = add_web(
@@ -252,15 +264,10 @@ mod web_ui_tests {
             Some("lab"),
         );
         let prod = add_web("core-web", "http://192.0.2.31/", Some("prod"));
-        // For bulk open (code review C2).
         let bulk_lab = add_web("bulk-lab", "https://192.0.2.40/", Some("lab"));
         let bulk_prod_http = add_web("bulk-prod-http", "http://192.0.2.41/", Some("prod"));
         let bulk_prod_https = add_web("bulk-prod-https", "https://192.0.2.42/", Some("prod"));
         let bulk_bad = add_web("bulk-bad", "javascript:alert(1)", None);
-        let cold_one = add_web("cold-one", "https://192.0.2.43/", None);
-        let eleven_urls: Vec<String> = (0..11)
-            .map(|i| format!("https://192.0.2.{}/", 100 + i))
-            .collect();
         let eleven: Vec<String> = (0..11)
             .map(|i| {
                 add_web(
@@ -272,8 +279,8 @@ mod web_ui_tests {
             .collect();
         let (ws, cx) = open(cx);
 
-        // Restore and presets never launch a web session (review M9, code review C2): the pane plan refuses it, the
-        // pane builder refuses it, and a restored tab asked to connect shows the reason on its card.
+        // Restore never loads a page (W13): the terminal pane plan refuses a web session, and a saved web tab comes
+        // back as a cold web tab that loads nothing until its own Load page.
         let saved = myxterm_sessions::workspaces::SavedWorkspace {
             tabs: vec![myxterm_sessions::workspaces::SavedTab {
                 panes: vec![myxterm_sessions::workspaces::SavedPane {
@@ -289,63 +296,55 @@ mod web_ui_tests {
         ws.update_in(cx, |ws, window, cx| {
             let pane = &saved.tabs[0].panes[0];
             assert!(
-                matches!(ws.plan_pane(pane), Err(t) if t.contains("browser")),
-                "plan_pane refuses a web session"
+                matches!(ws.plan_pane(pane), Err(t) if t.contains("web tab")),
+                "plan_pane refuses a web session as a terminal pane"
             );
             let e = ws.entry_by_id(&lab).cloned().expect("lab");
             assert!(
                 ws.entry_pane(&e, window, cx).is_err(),
                 "entry_pane refuses it"
             );
-            let keys = ws.add_cold_tabs(&saved, true, true, window, cx);
-            assert_eq!(keys.len(), 1);
-            let i = ws.tabs.len() - 1;
-            assert!(!ws.connect_cold(i, workspaces_view::Why::Asked, window, cx));
-            let Some(Tab::Cold(t)) = ws.tabs.get(i) else {
-                panic!("still a restored tab")
-            };
-            assert!(
-                t.errors.iter().flatten().any(|e| e.contains("browser")),
-                "{:?}",
-                t.errors
-            );
+            ws.add_cold_tabs(&saved, true, true, window, cx);
         });
         cx.run_until_parked();
-        assert_eq!(
-            cx.opened_url(),
-            None,
-            "restore and the queue opened nothing"
-        );
+        let restored = web_tabs(&ws, cx);
+        assert_eq!(restored.len(), 1, "one web tab");
+        restored[0].read_with(cx, |t, _| {
+            assert!(!t.is_live(), "cold");
+            assert!(matches!(t.page, crate::web_tab::Page::Cold));
+            assert!(t.log.is_none(), "no engine made");
+        });
+        // A saved workspace keeps it as the session's tab.
+        ws.read_with(cx, |ws, cx| {
+            let tab = ws.tabs.last().expect("tab");
+            let st = ws.saved_tab_of(tab, false, cx).expect("saved");
+            assert_eq!(st.panes[0].session.as_deref(), Some(lab.as_str()));
+        });
+        assert_eq!(cx.opened_url(), None, "no other program");
         ws.update_in(cx, |ws, window, cx| {
             let i = ws.tabs.len() - 1;
             ws.close_now(vec![i], window, cx);
         });
         cx.run_until_parked();
-        let tabs = ws.read_with(cx, |ws, _| ws.tabs.len());
 
-        // Enter opens: the parsed URL goes to the browser; nothing is copied; no tab; the note names the class.
+        // Enter opens the session's tab and loads the saved address in it; nothing is copied, nothing else starts.
         enter_on(&ws, &lab, cx);
-        assert_eq!(
-            cx.opened_url().as_deref(),
-            Some("https://192.0.2.30:8443/ui?tab=1")
-        );
+        let w = web_tabs(&ws, cx);
+        assert_eq!(w.len(), 1);
+        assert_eq!(loads(&w[0], cx), ["https://192.0.2.30:8443/ui?tab=1"]);
         assert!(cx.read_from_clipboard().is_none(), "Enter never copies");
-        assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs, "no tab");
-        let t = toasts(&ws, cx);
-        assert!(
-            t.iter().any(|t| t.contains("HTTPS 192.0.2.30")
-                && t.contains("LAB")
-                && !t.contains("tab=1")),
-            "{t:?}"
-        );
+        assert_eq!(cx.opened_url(), None, "no browser");
+        ws.read_with(cx, |ws, _| {
+            assert!(matches!(ws.tabs.get(ws.active), Some(Tab::Web(_))), "shown");
+        });
+        // Again: the same tab is shown, nothing is loaded twice.
+        enter_on(&ws, &lab, cx);
+        assert_eq!(web_tabs(&ws, cx).len(), 1);
+        assert_eq!(loads(&w[0], cx).len(), 1);
 
-        // PROD over HTTP: the first press only arms and says so; the second opens.
+        // PROD over HTTP: the first press only arms and says so; the second opens and loads.
         enter_on(&ws, &prod, cx);
-        assert_eq!(
-            cx.opened_url().as_deref(),
-            Some("https://192.0.2.30:8443/ui?tab=1"),
-            "not opened on the first press"
-        );
+        assert_eq!(web_tabs(&ws, cx).len(), 1, "not opened on the first press");
         assert!(
             toasts(&ws, cx)
                 .iter()
@@ -354,13 +353,10 @@ mod web_ui_tests {
             toasts(&ws, cx)
         );
         enter_on(&ws, &prod, cx);
-        assert_eq!(cx.opened_url().as_deref(), Some("http://192.0.2.31/"));
+        let w = web_tabs(&ws, cx);
+        assert_eq!(w.len(), 2);
+        assert_eq!(loads(&w[1], cx), ["http://192.0.2.31/"]);
         assert!(cx.read_from_clipboard().is_none(), "still nothing copied");
-        assert!(
-            toasts(&ws, cx).iter().any(|t| t.contains("unencrypted")),
-            "{:?}",
-            toasts(&ws, cx)
-        );
 
         // Copy user is a separate, deliberate act: the session's user name.
         let e = ws.read_with(cx, |ws, _| ws.entry_by_id(&lab).cloned().expect("lab"));
@@ -369,10 +365,8 @@ mod web_ui_tests {
             cx.read_from_clipboard().and_then(|c| c.text()).as_deref(),
             Some("admin")
         );
-        assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs);
 
-        // Bulk open (code review C2, S1): the lab session opens; every PROD one (HTTP and HTTPS) and the invalid one
-        // are skipped and named.
+        // Bulk open: the lab session gets a cold tab; every PROD one and the invalid one are skipped and named.
         let clear = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
             ws.update(cx, |ws, _| ws.toasts.clear());
         };
@@ -391,7 +385,12 @@ mod web_ui_tests {
             )
         });
         cx.run_until_parked();
-        assert_eq!(cx.opened_url().as_deref(), Some("https://192.0.2.40/"));
+        let w = web_tabs(&ws, cx);
+        assert_eq!(w.len(), 3, "one more tab");
+        w[2].read_with(cx, |t, _| {
+            assert_eq!(t.entry_id, bulk_lab);
+            assert!(!t.is_live(), "bulk open never loads (W13)");
+        });
         let t = toasts(&ws, cx);
         assert!(
             t.iter().any(|t| t.contains("bulk-prod-http")
@@ -400,30 +399,8 @@ mod web_ui_tests {
                 && t.contains("bulk-bad")),
             "{t:?}"
         );
-        assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs, "no tab");
 
-        // "Open folders and selections without connecting" on: nothing is launched, a toast says why.
-        clear(&ws, cx);
-        ws.update_in(cx, |ws, window, cx| {
-            ws.open_many_cold = true;
-            ws.request_open_many(vec![cold_one.clone()], String::new(), window, cx);
-        });
-        cx.run_until_parked();
-        assert_eq!(
-            cx.opened_url().as_deref(),
-            Some("https://192.0.2.40/"),
-            "nothing new opened"
-        );
-        assert!(
-            toasts(&ws, cx)
-                .iter()
-                .any(|t| t.contains("without connecting")),
-            "{:?}",
-            toasts(&ws, cx)
-        );
-        ws.update(cx, |ws, _| ws.open_many_cold = false);
-
-        // Eleven: one confirm with the count (asked above ten), nothing launched before it; confirming launches.
+        // Eleven: one confirm with the count, no tab before it; confirming makes eleven cold tabs.
         ws.update_in(cx, |ws, window, cx| {
             ws.request_open_many(eleven.clone(), String::new(), window, cx)
         });
@@ -432,31 +409,45 @@ mod web_ui_tests {
             let c = ws.tree.confirm.as_ref().expect("one confirm");
             assert!(c.title.contains("11"), "{}", c.title);
             assert!(
-                c.lines.iter().any(|l| l.contains("web sessions")),
-                "{:?}",
-                c.lines
-            );
-            assert!(
                 matches!(&c.action, sidebar_tree::ConfirmAction::OpenAll(ids) if ids.len() == 11)
             );
         });
-        assert_eq!(
-            cx.opened_url().as_deref(),
-            Some("https://192.0.2.40/"),
-            "no URL before the confirm"
-        );
+        assert_eq!(web_tabs(&ws, cx).len(), 3, "no tab before the confirm");
         ws.update_in(cx, |ws, window, cx| ws.close_confirm(true, window, cx));
         cx.run_until_parked();
-        let last = cx.opened_url().expect("opened");
-        assert!(eleven_urls.contains(&last), "one of the eleven: {last}");
-        assert_eq!(
-            ws.read_with(cx, |ws, _| ws.tabs.len()),
-            tabs,
-            "still no tab"
+        let w = web_tabs(&ws, cx);
+        assert_eq!(w.len(), 14);
+        assert!(
+            w.iter()
+                .skip(3)
+                .all(|t| t.read_with(cx, |t, _| !t.is_live()))
         );
 
-        // The note takes no focus (review M9, code review C2): a terminal pane keeps the keyboard when a web session
-        // is opened from the palette and its toast appears.
+        // The cap (W14): loading more than MAX_LIVE pages unloads the oldest hidden one.
+        let n = myxterm_webview::MAX_LIVE;
+        for t in w.iter().skip(3).take(n) {
+            let t = t.clone();
+            cx.update(|window, cx| t.update(cx, |t, cx| t.press_load(window, cx)));
+            cx.run_until_parked();
+        }
+        let live = w
+            .iter()
+            .filter(|t| t.read_with(cx, |t, _| t.is_live()))
+            .count();
+        assert_eq!(live, n, "at most {n} live");
+        assert!(
+            !w[0].read_with(cx, |t, _| t.is_live()),
+            "the oldest was unloaded"
+        );
+        assert!(
+            w[0].read_with(cx, |t, _| t.notes().iter().any(
+                |n| matches!(n, crate::web_tab::Note::Text(s) if s.contains("Unloaded"))
+            )),
+            "and says why"
+        );
+
+        // The note takes no focus (review M9): a terminal pane keeps the keyboard when a PROD web session is pressed
+        // from the palette and its arming toast appears.
         let term = terminal_tab(&ws, cx);
         let focused = |cx: &mut VisualTestContext| {
             cx.update(|window, cx| term.focus_handle(cx).is_focused(window))
@@ -465,7 +456,7 @@ mod web_ui_tests {
         clear(&ws, cx);
         ws.update_in(cx, |ws, window, cx| {
             ws.run_palette_item(
-                PaletteItem::Host(bulk_lab.clone()),
+                PaletteItem::Host(bulk_prod_http.clone()),
                 false,
                 false,
                 window,
@@ -475,6 +466,36 @@ mod web_ui_tests {
         cx.run_until_parked();
         assert!(!toasts(&ws, cx).is_empty(), "the note is shown");
         assert!(focused(cx), "the note never moves keyboard focus");
-        assert_eq!(cx.opened_url().as_deref(), Some("https://192.0.2.40/"));
+        assert_eq!(cx.opened_url(), None, "no other program, ever");
+    }
+
+    /// W12: where there is no engine the tab says so, offers Copy address, and starts nothing.
+    #[test]
+    fn without_an_engine_a_web_tab_says_so() {
+        in_profile("workspace::web_open::web_ui_tests::unsupported_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by without_an_engine_a_web_tab_says_so"]
+    fn unsupported_child(cx: &mut TestAppContext) {
+        profile(0);
+        let lab = add_web("switch-web", "https://192.0.2.30/", Some("lab"));
+        let (ws, cx) = open(cx);
+        ws.update(cx, |ws, _| ws.web_supported = false);
+        enter_on(&ws, &lab, cx);
+        let w = web_tabs(&ws, cx);
+        assert_eq!(w.len(), 1);
+        w[0].read_with(cx, |t, _| {
+            assert!(
+                matches!(&t.page, crate::web_tab::Page::Unsupported(s) if s.contains("aren't available on this system")),
+            );
+            assert!(t.log.is_none(), "no engine");
+        });
+        assert_eq!(cx.opened_url(), None, "no browser started");
+        cx.update(|_, cx| w[0].update(cx, |t, cx| t.copy_address(cx)));
+        assert_eq!(
+            cx.read_from_clipboard().and_then(|c| c.text()).as_deref(),
+            Some("https://192.0.2.30/")
+        );
     }
 }

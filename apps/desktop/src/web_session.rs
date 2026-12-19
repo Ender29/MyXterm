@@ -1,31 +1,15 @@
-//! Web sessions opened in an external browser (PROTO-008 first step, issue #301; review FABLE_WEB_SESSIONS_301).
+//! Web sessions (PROTO-008, issue #301): the rules a press of Open follows before a page loads in its tab
+//! (`crate::web_tab`). The page itself never leaves MyXterm: no other program is started, no browser is looked for
+//! (owner decision 2026-12-19; tab review S7: the external-browser launcher of the first step is gone).
 //!
-//! What runs, per OS and browser (picked by [`plan`], a pure function, so every OS's argv is tested everywhere):
-//! - **System** · the system's default browser through GPUI's `open_url`. It reports nothing back, so the note says
-//!   MyXterm can't confirm that it opened (review M8: never a silent no-op).
-//! - **Firefox, Chrome, Edge** · fixed identities only (M8):
-//!   - macOS: `/usr/bin/open -b <bundle id> <url>`; `open` returns at once and says when no app has that id.
-//!   - Windows: the browser's `.exe` in its known install folders (Program Files, the per-user `%LOCALAPPDATA%`
-//!     install), absolute and a regular `.exe` file. Never `PATH`, the current folder, `cmd` or a `.bat`/`.cmd`.
-//!     There is no registry reader in MyXterm, so the `App Paths` key isn't read.
-//!   - Linux: [`crate::platform::find_program`] over a fixed list of program names, absolute and a regular file.
-//!
-//!   The browser's own arguments are exactly `[url]`; stdin, stdout and stderr are null; the browser is never waited
-//!   on (a background thread only reaps it, so it leaves no zombie).
-//!
-//! The URL given to any of them is the parser's serialisation ([`myxterm_sessions::web::parse_url`]), checked again
-//! at every open, and asserted to start with `http://` or `https://`. Nothing here holds a password.
-//!
-//! Production safety (M9): a web session is never opened by restore, startup, workspace presets or reconnect (it has
-//! no tab). A PROD session over plain HTTP takes two presses ([`Opener`]), like a PROD RDP/VNC launch; in bulk it is
-//! skipped and named. Every note names host, scheme and class in text, and is a toast: it takes no focus and resizes
-//! nothing.
+//! Production safety (review M9, tab review W13): a web page never loads by restore, startup, presets, bulk open or
+//! reconnect without a press of its own. A PROD session over plain HTTP takes two presses ([`Opener`]), like a PROD
+//! RDP/VNC launch; in bulk it is skipped and named. Every note names host, scheme and class in text, and is a toast:
+//! it takes no focus and resizes nothing.
 
-use crate::remote_desktop::Os;
 use myxterm_l10n::tr;
-use myxterm_sessions::web::{UrlError, WebBrowser, WebUrl, parse_url};
+use myxterm_sessions::web::{UrlError, WebUrl, parse_url};
 use myxterm_sessions::{Entry, Kind};
-use std::path::{Path, PathBuf};
 
 /// The address error in words, for the editor (under the URL field) and the open notes.
 pub(crate) fn url_error_text(e: &UrlError) -> String {
@@ -59,16 +43,6 @@ pub(crate) fn url_error_text(e: &UrlError) -> String {
     }
 }
 
-/// A browser's name as shown. The three named ones are product names, kept as they are.
-pub(crate) fn browser_name(b: WebBrowser) -> &'static str {
-    match b {
-        WebBrowser::System => tr!("the default browser"),
-        WebBrowser::Firefox => "Firefox", // l10n: not-ui product name
-        WebBrowser::Chrome => "Chrome",   // l10n: not-ui product name
-        WebBrowser::Edge => "Edge",       // l10n: not-ui product name
-    }
-}
-
 /// A web session's login name, user-typed: at most 256 characters, no control or invisible characters. Anything else
 /// (an e-mail address, `DOMAIN\user`, spaces) is the site's business.
 pub(crate) fn valid_web_user(u: &str) -> bool {
@@ -80,230 +54,20 @@ pub(crate) fn valid_web_user(u: &str) -> bool {
             .any(|c| c.is_control() || myxterm_sessions::web::invisible(c))
 }
 
-/// What [`plan`] may look at: lookups are injected so the plan is pure and testable for every OS.
-pub(crate) struct Probe<'a> {
-    /// Windows `%ProgramFiles%`, `%ProgramW6432%`, `%ProgramFiles(x86)%`.
-    pub program_files: Vec<PathBuf>,
-    /// Windows `%LOCALAPPDATA%` (per-user browser installs).
-    pub local_app_data: Option<PathBuf>,
-    /// Linux: a program by name, on `PATH` or in the usual install folders.
-    pub find_program: &'a dyn Fn(&str) -> Option<PathBuf>,
-    /// Whether a path is an existing regular file.
-    pub regular_file: &'a dyn Fn(&Path) -> bool,
-}
-
-impl Probe<'static> {
-    /// The real machine.
-    pub(crate) fn system() -> Probe<'static> {
-        Probe {
-            program_files: crate::platform::program_files(),
-            local_app_data: std::env::var_os("LOCALAPPDATA").map(PathBuf::from),
-            find_program: &crate::platform::find_program,
-            regular_file: &crate::remote_desktop::is_regular_file,
-        }
-    }
-}
-
-/// One browser launch.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Launch {
-    /// The system's default browser (GPUI `open_url`): `url` only.
-    System { url: String },
-    /// A named browser started directly.
-    Program {
-        program: PathBuf,
-        args: Vec<String>,
-        /// `open` on macOS: wait for it (it returns at once) and read its status. A browser itself is never waited on.
-        hands_off: bool,
-    },
-}
-
-/// Why no launch was planned.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PlanError {
-    /// The named browser isn't installed where MyXterm looks for it.
-    Missing(WebBrowser),
-    /// The address failed the last check.
-    Invalid(String),
-}
-
-/// macOS bundle ids (review M8: an id is matched exactly, a name loosely).
-fn bundle_id(b: WebBrowser) -> Option<&'static str> {
-    match b {
-        WebBrowser::System => None,
-        WebBrowser::Firefox => Some("org.mozilla.firefox"),
-        WebBrowser::Chrome => Some("com.google.Chrome"),
-        WebBrowser::Edge => Some("com.microsoft.edgemac"),
-    }
-}
-
-/// Windows: install folders under Program Files (first) and `%LOCALAPPDATA%` (per-user installs).
-fn windows_paths(b: WebBrowser) -> (&'static [&'static str], &'static [&'static str]) {
-    match b {
-        WebBrowser::System => (&[], &[]),
-        WebBrowser::Firefox => (
-            &["Mozilla Firefox\\firefox.exe"],
-            &["Mozilla Firefox\\firefox.exe"],
-        ),
-        WebBrowser::Chrome => (
-            &["Google\\Chrome\\Application\\chrome.exe"],
-            &["Google\\Chrome\\Application\\chrome.exe"],
-        ),
-        WebBrowser::Edge => (&["Microsoft\\Edge\\Application\\msedge.exe"], &[]),
-    }
-}
-
-/// Linux program names, in the order they are looked for.
-fn linux_names(b: WebBrowser) -> &'static [&'static str] {
-    match b {
-        WebBrowser::System => &[],
-        WebBrowser::Firefox => &["firefox", "firefox-esr"],
-        WebBrowser::Chrome => &["google-chrome-stable", "google-chrome"],
-        WebBrowser::Edge => &["microsoft-edge-stable", "microsoft-edge"],
-    }
-}
-
-/// A candidate program, accepted only as `check_viewer` accepts a viewer: absolute, a regular file, `.exe` on
-/// Windows (never `.bat`, `.cmd`, `.lnk`).
-fn checked(os: Os, p: &Path, probe: &Probe) -> Option<PathBuf> {
-    crate::remote_desktop::check_viewer(&p.to_string_lossy(), os, probe.regular_file)
-        .ok()
-        .flatten()
-}
-
-/// Picks how `url` opens in `browser` on `os`.
-pub(crate) fn plan(
-    os: Os,
-    browser: WebBrowser,
-    url: &WebUrl,
-    probe: &Probe,
-) -> Result<Launch, PlanError> {
-    // The parser's output, checked again here: the browser never gets anything but an http(s) URL, never an option.
-    if !(url.url.starts_with("http://") || url.url.starts_with("https://")) {
-        return Err(PlanError::Invalid(url_error_text(&UrlError::Scheme)));
-    }
-    let url = url.url.clone();
-    if browser == WebBrowser::System {
-        return Ok(Launch::System { url });
-    }
-    match os {
-        Os::Mac => Ok(Launch::Program {
-            program: PathBuf::from("/usr/bin/open"),
-            args: vec![
-                "-b".into(),
-                bundle_id(browser).unwrap_or_default().into(),
-                url,
-            ],
-            hands_off: true,
-        }),
-        Os::Windows => {
-            let (pf, local) = windows_paths(browser);
-            let in_pf = pf.iter().flat_map(|rel| {
-                probe
-                    .program_files
-                    .iter()
-                    .map(move |d| d.join(rel.replace('\\', "/")))
-            });
-            let in_local = local.iter().filter_map(|rel| {
-                probe
-                    .local_app_data
-                    .as_ref()
-                    .map(|d| d.join(rel.replace('\\', "/")))
-            });
-            let program = in_pf
-                .chain(in_local)
-                .map(|p| PathBuf::from(p.to_string_lossy().replace('/', "\\")))
-                .find_map(|p| checked(os, &p, probe))
-                .ok_or(PlanError::Missing(browser))?;
-            Ok(Launch::Program {
-                program,
-                args: vec![url],
-                hands_off: false,
-            })
-        }
-        Os::Linux => {
-            let program = linux_names(browser)
-                .iter()
-                .filter_map(|n| (probe.find_program)(n))
-                .find_map(|p| checked(os, &p, probe))
-                .ok_or(PlanError::Missing(browser))?;
-            Ok(Launch::Program {
-                program,
-                args: vec![url],
-                hands_off: false,
-            })
-        }
-    }
-}
-
-/// Why a started launch failed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum RunError {
-    Missing(WebBrowser),
-    Failed(String),
-}
-
-/// Starts a planned [`Launch::Program`] (blocking for `open` only; runs on a background thread).
-pub(crate) fn run(launch: &Launch, browser: WebBrowser) -> Result<(), RunError> {
-    let Launch::Program {
-        program,
-        args,
-        hands_off,
-    } = launch
-    else {
-        return Err(RunError::Failed(
-            tr!("the system browser is opened by the app itself").into(),
-        ));
-    };
-    let mut cmd = std::process::Command::new(program);
-    cmd.args(args)
-        // Never inherit a Bitwarden session key from MyXterm's launch environment (VAULT-102 F10).
-        .env_remove("BW_SESSION")
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null());
-    if *hands_off {
-        let out = cmd
-            .stderr(std::process::Stdio::piped())
-            .output()
-            .map_err(|e| RunError::Failed(e.to_string()))?;
-        // `open -b` fails when no app has the id: the browser isn't installed.
-        return if out.status.success() {
-            Ok(())
-        } else {
-            Err(RunError::Missing(browser))
-        };
-    }
-    let mut child = cmd
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| match e.kind() {
-            std::io::ErrorKind::NotFound => RunError::Missing(browser),
-            _ => RunError::Failed(e.to_string()),
-        })?;
-    // Not waited on: a thread only reaps it when it ends (a browser handing the URL to a running one exits at once).
-    let _ = std::thread::Builder::new()
-        .name("browser reaper".into()) // l10n: not-ui thread name
-        .spawn(move || {
-            let _ = child.wait();
-        });
-    Ok(())
-}
-
-/// A web session ready to launch.
+/// A web session ready to load in its tab.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Ready {
     pub id: String,
     pub name: String,
     pub url: WebUrl,
-    pub browser: WebBrowser,
     /// The class as text: `PROD`, `STG`, a custom label, or "no environment".
     pub class: String,
 }
 
-/// What one press of Open does.
+/// What one press of Open (or a tab's Load page) does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Press {
-    /// PROD over HTTP, first press: nothing launched; the note says to press again.
+    /// PROD over HTTP, first press: nothing loaded; the note says to press again.
     Armed(String),
     Open(Ready),
     /// Not a web session, or its address fails the check: the note says why.
@@ -332,7 +96,7 @@ fn class_of(e: &Entry) -> String {
     }
 }
 
-/// A web session's checked launch, or why it can't be opened.
+/// A web session's checked address, or why it can't be opened.
 pub(crate) fn ready(e: &Entry) -> Result<Ready, String> {
     let name = clean_name(&e.name);
     if e.kind != Kind::Web {
@@ -349,7 +113,6 @@ pub(crate) fn ready(e: &Entry) -> Result<Ready, String> {
         id: e.id.clone(),
         name,
         url,
-        browser: e.web.browser,
         class: class_of(e),
     })
 }
@@ -406,7 +169,7 @@ impl Opener {
         });
         Press::Armed(tr!(
             safety,
-            "\"{name}\" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to launch the browser.",
+            "\"{name}\" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to load the page.",
             name = r.name,
             host = r.url.host_label()
         ))
@@ -418,27 +181,7 @@ impl Opener {
     }
 }
 
-/// "Open in the system browser" after a named browser failed (code review S3): opens exactly the address the failure
-/// note named, and only while the session still has that address and class; otherwise the note says to open it
-/// again, which goes through the PROD gate anew.
-pub(crate) fn fallback(named: &Ready, now: Option<&Entry>) -> Result<Ready, String> {
-    let Some(e) = now else {
-        return Err(tr!("That web session no longer exists in your saved sessions.").into());
-    };
-    let r = ready(e)?;
-    if r.url.url != named.url.url || r.class != named.class {
-        return Err(tr!(
-            "\"{name}\" changed since that note (its address or environment): open it again.",
-            name = r.name
-        ));
-    }
-    Ok(Ready {
-        browser: WebBrowser::System,
-        ..r
-    })
-}
-
-/// Bulk open (review S3, code review S1): the sessions that launch, the names of PROD sessions that are skipped
+/// Bulk open (review S3, code review S1): the sessions that get a tab (it waits for a press: W13), the names of PROD sessions that are skipped
 /// (every PROD session, HTTPS too: bulk open never connects a PROD session of any kind) and of sessions whose
 /// address fails the check.
 pub(crate) fn bulk<'a>(
@@ -477,87 +220,6 @@ pub(crate) fn bulk_note(prod: &[String], bad: &[String]) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join(" "))
 }
 
-/// The scheme, host and class line every note carries (review M9).
-fn what(r: &Ready) -> String {
-    tr!(
-        "{scheme} {host} · {class}",
-        scheme = r.url.scheme_label(),
-        host = r.url.host_label(),
-        class = r.class
-    )
-}
-
-/// The cleartext line of an HTTP note (review S1: one line, no card).
-fn cleartext(r: &Ready) -> Option<String> {
-    (!r.url.https).then(|| {
-        tr!(
-            "{host} uses HTTP: the login travels unencrypted.",
-            host = r.url.host_label()
-        )
-    })
-}
-
-fn with_cleartext(text: String, r: &Ready) -> String {
-    match cleartext(r) {
-        Some(c) => format!("{text} {c}"),
-        None => text,
-    }
-}
-
-/// After a named browser started.
-pub(crate) fn opened_note(r: &Ready) -> String {
-    with_cleartext(
-        tr!(
-            "Opened \"{name}\" in {browser}: {what}.",
-            name = r.name,
-            browser = browser_name(r.browser),
-            what = what(r)
-        ),
-        r,
-    )
-}
-
-/// After the system was asked to open the default browser (it reports nothing back).
-pub(crate) fn system_note(r: &Ready) -> String {
-    with_cleartext(
-        tr!(
-            "Asked the system to open \"{name}\" in the default browser: {what}. MyXterm can't confirm that it opened.",
-            name = r.name,
-            what = what(r)
-        ),
-        r,
-    )
-}
-
-/// A named browser couldn't open the session; the toast offers the system browser.
-pub(crate) fn failed_note(r: &Ready, e: &RunError) -> String {
-    match e {
-        RunError::Missing(b) => tr!(
-            "Couldn't open \"{name}\": {browser} wasn't found on this computer.",
-            name = r.name,
-            browser = browser_name(*b)
-        ),
-        RunError::Failed(why) => tr!(
-            "Couldn't open \"{name}\" in {browser}: {why}",
-            name = r.name,
-            browser = browser_name(r.browser),
-            why = why
-        ),
-    }
-}
-
-/// The plan's refusal in words.
-pub(crate) fn plan_error_note(r: &Ready, e: &PlanError) -> String {
-    match e {
-        PlanError::Missing(b) => failed_note(r, &RunError::Missing(*b)),
-        PlanError::Invalid(why) => tr!(
-            "Can't open \"{name}\": {why}. Edit the session.",
-            name = r.name,
-            why = why
-        ),
-    }
-}
-
 /// "Copy user" in the tree's menu (review S4): the credential's user name when one is attached and readable, else
 /// the session's own user. An ordinary copy: no timer, no marks. Checked at copy time (code review C1): a name from a
 /// hand-edited file or an outside credential with a line break, a control, bidi or invisible character, or over 256
@@ -589,8 +251,9 @@ pub(crate) fn user_to_copy(e: &Entry, credential_user: Option<&str>) -> Result<S
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::{Path, PathBuf};
 
-    fn web(url: &str, browser: WebBrowser, env: Option<&str>) -> Entry {
+    fn web(url: &str, env: Option<&str>) -> Entry {
         let mut e = Entry {
             id: "w1".into(),
             name: "Switch admin".into(),
@@ -599,223 +262,13 @@ mod tests {
             ..Entry::default()
         };
         e.web.url = url.into();
-        e.web.browser = browser;
         e
-    }
-
-    fn url(s: &str) -> WebUrl {
-        parse_url(s).expect("valid")
-    }
-
-    struct Machine {
-        files: Vec<PathBuf>,
-        on_path: Vec<(&'static str, PathBuf)>,
-    }
-
-    /// `let $p = probe!(machine);` — a [`Probe`] over the machine's files and `PATH` (closures live in the caller).
-    macro_rules! probe {
-        ($m:expr, $p:ident) => {
-            let m = &$m;
-            let find = |n: &str| {
-                m.on_path
-                    .iter()
-                    .find(|(name, _)| *name == n)
-                    .map(|(_, p)| p.clone())
-            };
-            let regular = |p: &Path| m.files.iter().any(|f| f == p);
-            let $p = Probe {
-                program_files: vec![
-                    PathBuf::from("C:\\Program Files"),
-                    PathBuf::from("C:\\Program Files (x86)"),
-                ],
-                local_app_data: Some(PathBuf::from("C:\\Users\\u\\AppData\\Local")),
-                find_program: &find,
-                regular_file: &regular,
-            };
-        };
-    }
-
-    fn program(l: &Launch) -> (String, Vec<String>) {
-        match l {
-            Launch::Program { program, args, .. } => {
-                (program.to_string_lossy().into_owned(), args.clone())
-            }
-            Launch::System { url } => ("system".into(), vec![url.clone()]),
-        }
-    }
-
-    #[test]
-    fn the_system_browser_gets_the_parsed_url_on_every_os() {
-        let m = Machine {
-            files: vec![],
-            on_path: vec![],
-        };
-        probe!(m, probe);
-        for os in [Os::Mac, Os::Windows, Os::Linux] {
-            let l = plan(
-                os,
-                WebBrowser::System,
-                &url("HTTP://Router.LAN:8080/a?b=1"),
-                &probe,
-            )
-            .expect("plan");
-            assert_eq!(
-                l,
-                Launch::System {
-                    url: "http://router.lan:8080/a?b=1".into()
-                }
-            );
-        }
-    }
-
-    #[test]
-    fn macos_opens_by_bundle_id() {
-        let m = Machine {
-            files: vec![],
-            on_path: vec![],
-        };
-        probe!(m, probe);
-        let u = url("https://h.example/x?y=1&z=%20#f");
-        for (b, id) in [
-            (WebBrowser::Firefox, "org.mozilla.firefox"),
-            (WebBrowser::Chrome, "com.google.Chrome"),
-            (WebBrowser::Edge, "com.microsoft.edgemac"),
-        ] {
-            let l = plan(Os::Mac, b, &u, &probe).expect("plan");
-            assert_eq!(
-                l,
-                Launch::Program {
-                    program: PathBuf::from("/usr/bin/open"),
-                    args: vec![
-                        "-b".into(),
-                        id.into(),
-                        "https://h.example/x?y=1&z=%20#f".into()
-                    ],
-                    hands_off: true,
-                }
-            );
-        }
-    }
-
-    #[test]
-    fn windows_uses_known_install_folders_and_exe_files_only() {
-        let u = url("https://h.example/");
-        let ff = PathBuf::from("C:\\Program Files (x86)\\Mozilla Firefox\\firefox.exe");
-        let chrome_user =
-            PathBuf::from("C:\\Users\\u\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe");
-        let edge =
-            PathBuf::from("C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe");
-        let m = Machine {
-            files: vec![ff.clone(), chrome_user.clone(), edge.clone()],
-            // A PATH hit is never used on Windows.
-            on_path: vec![("firefox", PathBuf::from("C:\\tools\\firefox.exe"))],
-        };
-        probe!(m, probe);
-        for (b, want) in [
-            (WebBrowser::Firefox, &ff),
-            (WebBrowser::Chrome, &chrome_user),
-            (WebBrowser::Edge, &edge),
-        ] {
-            let (p, args) = program(&plan(Os::Windows, b, &u, &probe).expect("plan"));
-            assert_eq!(p, want.to_string_lossy());
-            assert_eq!(
-                args,
-                vec!["https://h.example/".to_string()],
-                "argv is [url]"
-            );
-        }
-        // Nothing installed: Missing, never a PATH lookup.
-        let none = Machine {
-            files: vec![],
-            on_path: vec![("firefox", PathBuf::from("C:\\tools\\firefox.exe"))],
-        };
-        probe!(none, none_probe);
-        assert_eq!(
-            plan(Os::Windows, WebBrowser::Firefox, &u, &none_probe),
-            Err(PlanError::Missing(WebBrowser::Firefox))
-        );
-    }
-
-    #[test]
-    fn a_batch_file_or_relative_path_is_never_a_browser() {
-        let u = url("https://h.example/");
-        // `check_viewer` refuses these whatever the probe says.
-        let p = Probe {
-            program_files: vec![PathBuf::from("Program Files")],
-            local_app_data: None,
-            find_program: &|_| None,
-            regular_file: &|_| true,
-        };
-        assert_eq!(
-            plan(Os::Windows, WebBrowser::Edge, &u, &p),
-            Err(PlanError::Missing(WebBrowser::Edge)),
-            "a relative install folder is refused"
-        );
-        assert!(checked(Os::Windows, Path::new("C:\\b\\firefox.bat"), &p).is_none());
-        assert!(checked(Os::Windows, Path::new("C:\\b\\firefox.cmd"), &p).is_none());
-        assert!(checked(Os::Windows, Path::new("firefox.exe"), &p).is_none());
-        assert!(checked(Os::Linux, Path::new("firefox"), &p).is_none());
-    }
-
-    #[test]
-    fn linux_finds_fixed_program_names() {
-        let u = url("http://[::1]:8080/");
-        let m = Machine {
-            files: vec![
-                PathBuf::from("/usr/bin/firefox-esr"),
-                PathBuf::from("/opt/google/chrome/google-chrome"),
-            ],
-            on_path: vec![
-                ("firefox-esr", PathBuf::from("/usr/bin/firefox-esr")),
-                (
-                    "google-chrome",
-                    PathBuf::from("/opt/google/chrome/google-chrome"),
-                ),
-                // Found but relative: refused.
-                ("microsoft-edge", PathBuf::from("bin/microsoft-edge")),
-            ],
-        };
-        probe!(m, probe);
-        let (p, args) = program(&plan(Os::Linux, WebBrowser::Firefox, &u, &probe).expect("ff"));
-        assert_eq!(
-            (p.as_str(), args),
-            (
-                "/usr/bin/firefox-esr",
-                vec!["http://[::1]:8080/".to_string()]
-            )
-        );
-        let (p, _) = program(&plan(Os::Linux, WebBrowser::Chrome, &u, &probe).expect("chrome"));
-        assert_eq!(p, "/opt/google/chrome/google-chrome");
-        assert_eq!(
-            plan(Os::Linux, WebBrowser::Edge, &u, &probe),
-            Err(PlanError::Missing(WebBrowser::Edge))
-        );
-    }
-
-    #[test]
-    fn the_launched_url_must_be_http_or_https() {
-        let m = Machine {
-            files: vec![],
-            on_path: vec![],
-        };
-        probe!(m, probe);
-        let mut u = url("https://h.example/");
-        u.url = "-a Calculator".into();
-        assert!(matches!(
-            plan(Os::Mac, WebBrowser::Firefox, &u, &probe),
-            Err(PlanError::Invalid(_))
-        ));
-        u.url = "javascript:alert(1)".into();
-        assert!(matches!(
-            plan(Os::Linux, WebBrowser::System, &u, &probe),
-            Err(PlanError::Invalid(_))
-        ));
     }
 
     #[test]
     fn prod_over_http_takes_two_presses_and_other_presses_disarm() {
         let mut o = Opener::default();
-        let prod_http = web("http://192.0.2.20/", WebBrowser::System, Some("prod"));
+        let prod_http = web("http://192.0.2.20/", Some("prod"));
         let Press::Armed(note) = o.press(&prod_http) else {
             panic!("first press arms")
         };
@@ -832,7 +285,7 @@ mod tests {
             "and arms again after"
         );
         // Another session in between disarms.
-        let lab = web("http://192.0.2.21/", WebBrowser::System, Some("lab"));
+        let lab = web("http://192.0.2.21/", Some("lab"));
         assert!(
             matches!(o.press(&lab), Press::Open(_)),
             "non-PROD HTTP opens at once"
@@ -842,12 +295,12 @@ mod tests {
         o.disarm();
         assert!(matches!(o.press(&prod_http), Press::Armed(_)));
         // So does a refused press.
-        let bad = web("javascript:alert(1)", WebBrowser::System, None);
+        let bad = web("javascript:alert(1)", None);
         assert!(matches!(o.press(&bad), Press::Refused(t) if t.contains("http://")));
         assert!(matches!(o.press(&prod_http), Press::Armed(_)));
         // PROD over HTTPS opens at once.
         o.disarm();
-        let prod_https = web("https://192.0.2.20/", WebBrowser::System, Some("prod"));
+        let prod_https = web("https://192.0.2.20/", Some("prod"));
         assert!(matches!(o.press(&prod_https), Press::Open(_)));
         // Not a web session.
         let ssh = Entry::default();
@@ -859,7 +312,7 @@ mod tests {
     fn arming_is_bound_to_the_named_address_and_expires() {
         let t0 = std::time::Instant::now();
         let mut o = Opener::default();
-        let mut e = web("http://192.0.2.20/", WebBrowser::System, Some("prod"));
+        let mut e = web("http://192.0.2.20/", Some("prod"));
         assert!(matches!(o.press_at(&e, t0), Press::Armed(_)));
         // The file changed between the presses: the new address is named and armed first.
         e.web.url = "http://192.0.2.99/".into();
@@ -883,71 +336,18 @@ mod tests {
         assert!(matches!(o.press_at(&e, t0), Press::Armed(_)));
     }
 
-    /// Code review S3: "Open in the system browser" opens exactly the named address, only while it and the class
-    /// are unchanged.
-    #[test]
-    fn the_system_browser_fallback_opens_only_what_was_named() {
-        let e = web("https://192.0.2.20/x?y=1", WebBrowser::Firefox, Some("lab"));
-        let named = ready(&e).expect("ready");
-        let r = fallback(&named, Some(&e)).expect("unchanged");
-        assert_eq!(r.url.url, "https://192.0.2.20/x?y=1");
-        assert_eq!(r.browser, WebBrowser::System);
-        let mut moved = e.clone();
-        moved.web.url = "https://192.0.2.66/".into();
-        assert!(fallback(&named, Some(&moved)).is_err_and(|t| t.contains("open it again")));
-        let mut now_prod = e.clone();
-        now_prod.environment = Some("prod".into());
-        assert!(fallback(&named, Some(&now_prod)).is_err());
-        assert!(fallback(&named, None).is_err_and(|t| t.contains("no longer exists")));
-        let mut broken = e.clone();
-        broken.web.url = "javascript:x".into();
-        assert!(fallback(&named, Some(&broken)).is_err());
-    }
-
-    #[test]
-    fn notes_name_host_scheme_and_class_and_never_the_query() {
-        let mut o = Opener::default();
-        let e = web(
-            "http://192.0.2.20:8080/a?token=s3cret",
-            WebBrowser::Firefox,
-            Some("lab"),
-        );
-        let Press::Open(r) = o.press(&e) else {
-            panic!("opens")
-        };
-        let n = opened_note(&r);
-        assert!(n.contains("HTTP 192.0.2.20") && n.contains("LAB"), "{n}");
-        assert!(n.contains("unencrypted"), "the HTTP line: {n}");
-        assert!(!n.contains("s3cret"), "{n}");
-        let s = system_note(&r);
-        assert!(s.contains("can't confirm"), "{s}");
-        let https = web("https://bücher.example/", WebBrowser::System, None);
-        let Press::Open(r) = o.press(&https) else {
-            panic!("opens")
-        };
-        let n = system_note(&r);
-        assert!(
-            n.contains("HTTPS xn--bcher-kva.example (bücher.example)")
-                && n.contains("no environment"),
-            "{n}"
-        );
-        assert!(!n.contains("unencrypted"), "{n}");
-        let f = failed_note(&r, &RunError::Missing(WebBrowser::Edge));
-        assert!(f.contains("Edge"), "{f}");
-    }
-
     #[test]
     fn bulk_skips_every_prod_session_and_names_it() {
-        let a = web("http://192.0.2.1/", WebBrowser::System, Some("prod"));
-        let mut b = web("https://192.0.2.2/", WebBrowser::System, Some("prod"));
+        let a = web("http://192.0.2.1/", Some("prod"));
+        let mut b = web("https://192.0.2.2/", Some("prod"));
         b.name = "b".into();
-        let mut c = web("http://192.0.2.3/", WebBrowser::System, None);
+        let mut c = web("http://192.0.2.3/", None);
         c.name = "c".into();
-        let mut d = web("file:///etc/passwd", WebBrowser::System, None);
+        let mut d = web("file:///etc/passwd", None);
         d.name = "d".into();
-        let mut e = web("https://192.0.2.5/", WebBrowser::System, Some("Produktion"));
+        let mut e = web("https://192.0.2.5/", Some("Produktion"));
         e.name = "e".into();
-        let mut f = web("https://192.0.2.6/", WebBrowser::System, Some("stage"));
+        let mut f = web("https://192.0.2.6/", Some("stage"));
         f.name = "f".into();
         let (go, prod, bad) = bulk([&a, &b, &c, &d, &e, &f]);
         assert_eq!(
@@ -972,7 +372,7 @@ mod tests {
 
     #[test]
     fn copy_user_prefers_the_credential() {
-        let mut e = web("https://h/", WebBrowser::System, None);
+        let mut e = web("https://h/", None);
         assert!(user_to_copy(&e, None).is_err_and(|t| t.contains("no user name")));
         e.user = Some(" admin ".into());
         assert_eq!(user_to_copy(&e, None).as_deref(), Ok("admin"));
@@ -994,7 +394,7 @@ mod tests {
             long.as_str(),
         ];
         for b in bad {
-            let mut e = web("https://h/", WebBrowser::System, None);
+            let mut e = web("https://h/", None);
             e.user = Some(b.into());
             assert!(
                 user_to_copy(&e, None).is_err_and(|t| t.contains("wasn't copied")),
@@ -1006,7 +406,7 @@ mod tests {
                 "from the credential {b:?}: never falls back to another name"
             );
         }
-        let mut e = web("https://h/", WebBrowser::System, None);
+        let mut e = web("https://h/", None);
         e.user = Some("a".repeat(256));
         assert!(user_to_copy(&e, None).is_ok());
     }
