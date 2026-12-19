@@ -614,3 +614,35 @@ async fn latency_through_the_bridge() {
     .await
     .unwrap();
 }
+
+/// Turning agents off returns at once even when the socket file was deleted under the server, and closes the bridge
+/// connections it had accepted (step-3d review M1, S2).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stopping_the_server_never_hangs_and_closes_its_bridges() {
+    let dir = tempfile::tempdir().unwrap();
+    let service = service(dir.path(), Arc::default());
+    let socket = dir.path().join("run").join("a.sock");
+    let server = serve(service, socket.clone(), tokio::runtime::Handle::current()).unwrap();
+    tokio::task::spawn_blocking(move || {
+        let mut bridge = connect(&socket);
+        std::fs::remove_file(&socket).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            drop(server);
+            let _ = tx.send(());
+        });
+        rx.recv_timeout(std::time::Duration::from_secs(2))
+            .expect("dropping the server returned");
+        bridge
+            .set_read_timeout(Some(std::time::Duration::from_secs(2)))
+            .unwrap();
+        assert!(
+            matches!(wire::read_frame(&mut bridge, 1024), Ok(None) | Err(_)),
+            "the bridge connection was closed"
+        );
+        // Nothing listens any more.
+        assert!(std::os::unix::net::UnixStream::connect(&socket).is_err());
+    })
+    .await
+    .unwrap();
+}

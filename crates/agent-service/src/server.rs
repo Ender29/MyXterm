@@ -60,22 +60,68 @@ struct Counts {
     per_client: HashMap<String, usize>,
 }
 
-/// The listener; stops (and removes the socket) when dropped.
+/// Bridge connections past their handshake, so stopping can close them (step-3d review S2).
+type Live = Arc<Mutex<HashMap<ConnectionId, Arc<UnixStream>>>>;
+
+/// The listener; stops, closes every bridge connection and removes the socket when dropped. Dropping never waits on
+/// anything but the accept thread, which it wakes through its own socket pair: not through the socket path, which
+/// may be gone (step-3d review M1).
 pub struct Server {
     path: PathBuf,
     stop: Arc<AtomicBool>,
+    /// Closed to wake the accept thread.
+    wake: Option<UnixStream>,
+    live: Live,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Drop for Server {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);
-        // Wake the accept loop.
-        let _ = UnixStream::connect(&self.path);
+        drop(self.wake.take());
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
+        for (_, s) in self.live.lock().unwrap_or_else(|p| p.into_inner()).drain() {
+            let _ = s.shutdown(std::net::Shutdown::Both);
+        }
         let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+/// Waits until the listener has a connection (true) or the server stops (false). Blocks without a timeout: no
+/// polling while idle.
+fn wait_for_connection(listener: &UnixListener, wake: &UnixStream, stop: &AtomicBool) -> bool {
+    use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
+    use std::os::fd::AsFd;
+    loop {
+        if stop.load(Ordering::SeqCst) {
+            return false;
+        }
+        let mut fds = [
+            PollFd::new(listener.as_fd(), PollFlags::POLLIN),
+            PollFd::new(wake.as_fd(), PollFlags::POLLIN),
+        ];
+        match poll(&mut fds, PollTimeout::NONE) {
+            Ok(_) => {}
+            Err(nix::errno::Errno::EINTR) => continue,
+            Err(_) => return false,
+        }
+        if stop.load(Ordering::SeqCst) || fds[1].revents().is_some_and(|r| !r.is_empty()) {
+            return false;
+        }
+        if fds[0]
+            .revents()
+            .is_some_and(|r| r.contains(PollFlags::POLLIN))
+        {
+            return true;
+        }
+        if fds[0]
+            .revents()
+            .is_some_and(|r| r.intersects(PollFlags::POLLERR | PollFlags::POLLNVAL))
+        {
+            return false;
+        }
     }
 }
 
@@ -103,6 +149,11 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
     clear_stale(&socket, uid)?;
     let listener = UnixListener::bind(&socket)?;
     std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600))?;
+    // Non-blocking, so a connection that went away between the wake-up and accept never blocks the thread.
+    listener.set_nonblocking(true)?;
+    let (wake, woken) = UnixStream::pair()?;
+    let live: Live = Arc::default();
+    let live2 = live.clone();
     let stop = Arc::new(AtomicBool::new(false));
     let counts = Arc::new(Mutex::new(Counts::default()));
     let handshaking = Arc::new(AtomicUsize::new(0));
@@ -111,11 +162,15 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
     let thread = std::thread::Builder::new()
         .name("agents-accept".into())
         .spawn(move || {
-            for s in listener.incoming() {
-                if stop2.load(Ordering::SeqCst) {
-                    break;
+            while wait_for_connection(&listener, &woken, &stop2) {
+                let s = match listener.accept() {
+                    Ok((s, _)) => s,
+                    Err(_) => continue,
+                };
+                // Accepted sockets inherit non-blocking mode on macOS and the BSDs.
+                if s.set_nonblocking(false).is_err() {
+                    continue;
                 }
-                let Ok(s) = s else { continue };
                 // Same user only, whatever the folder's mode.
                 if peer_uid(&s).ok() != Some(uid) {
                     continue;
@@ -124,16 +179,17 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
                     handshaking.fetch_sub(1, Ordering::SeqCst);
                     continue;
                 }
-                let (service, counts, rt, hs) = (
+                let (service, counts, rt, hs, live) = (
                     service.clone(),
                     counts.clone(),
                     rt.clone(),
                     handshaking.clone(),
+                    live2.clone(),
                 );
                 let conn = next.fetch_add(1, Ordering::SeqCst);
                 let spawned = std::thread::Builder::new()
                     .name("agents-conn".into())
-                    .spawn(move || connection(s, conn, service, counts, hs, rt));
+                    .spawn(move || connection(s, conn, service, counts, hs, live, rt));
                 if spawned.is_err() {
                     handshaking.fetch_sub(1, Ordering::SeqCst);
                 }
@@ -142,6 +198,8 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
     Ok(Server {
         path: socket,
         stop,
+        wake: Some(wake),
+        live,
         thread: Some(thread),
     })
 }
@@ -272,6 +330,7 @@ fn connection(
     service: Arc<Service>,
     counts: Arc<Mutex<Counts>>,
     handshaking: Arc<AtomicUsize>,
+    live: Live,
     rt: Handle,
 ) {
     let client = handshake(&mut s, &service, &counts);
@@ -279,10 +338,13 @@ fn connection(
     let Some(client) = client else {
         return;
     };
-    let (Ok(w), Ok(sock)) = (s.try_clone(), s.try_clone()) else {
+    let (Ok(w), Ok(sock), Ok(watch)) = (s.try_clone(), s.try_clone(), s.try_clone()) else {
         release(&counts, &client);
         return;
     };
+    live.lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .insert(conn, Arc::new(watch));
     let (tx, rx) = sync_channel::<ToBridge>(SEND_QUEUE);
     let writer_thread = std::thread::Builder::new()
         .name("agents-write".into())
@@ -402,6 +464,7 @@ fn connection(
         }
     }
     let _ = s.shutdown(std::net::Shutdown::Both);
+    live.lock().unwrap_or_else(|p| p.into_inner()).remove(&conn);
     // Withdraws every request of this connection (running ones cancelled); the run_command tasks then end.
     service.end_connection(conn);
     release(&counts, &client);

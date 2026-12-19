@@ -392,6 +392,32 @@ async fn permission_pairing_and_pause_come_first() {
         Some(ErrorCode::ReviewNeeded),
         "per-run permission first"
     );
+    // Before Allow a malformed call gets the same answer as any other (step-3d review).
+    let bad = svc.call(2, CLIENT, run("", 0), |_| {}, |_| {}).await;
+    assert_eq!(bad.error, Some(ErrorCode::ReviewNeeded));
+    assert!(!svc.status().allowed);
+    // After Allow it is refused for what it is.
+    svc.allow_this_run(&svc.review().digest).unwrap();
+    let bad = svc.call(3, CLIENT, run("", 0), |_| {}, |_| {}).await;
+    assert_eq!(bad.error, Some(ErrorCode::InvalidArguments));
+    assert!(svc.status().allowed);
+    svc.stop_all();
+    let st = svc.status();
+    assert!(!st.allowed && st.stopped_by_user && !st.stopped);
+}
+
+/// The start-up review lists suspensions before anything is allowed (step-3d review S10).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pin_recheck_suspends_before_any_call() {
+    let r = rig();
+    assert_eq!(r.service.status().suspended, 0);
+    r.live.0.lock().unwrap().pin.target.port += 1;
+    r.service.recheck_pins();
+    assert_eq!(r.service.status().suspended, 1);
+    assert_eq!(r.service.review().suspended.len(), 1);
+    // Rechecking again changes nothing.
+    r.service.recheck_pins();
+    assert_eq!(r.service.status().suspended, 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

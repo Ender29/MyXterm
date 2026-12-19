@@ -172,6 +172,20 @@ pub enum DecideError {
     NoLongerAllowed(ErrorCode),
 }
 
+/// The service's state for the app's plate, read on every frame.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ServiceStatus {
+    /// Allowed this run, not stopped.
+    pub allowed: bool,
+    /// The audit log failed: restart the app.
+    pub stopped: bool,
+    /// Stop all agents: a new review serves again.
+    pub stopped_by_user: bool,
+    pub suspended: usize,
+    pub paused: usize,
+    pub known_secret_pause: bool,
+}
+
 /// What the start-up review shows (step-3 review M6): the human allows exactly this, named by its digest.
 #[derive(Debug, Clone)]
 pub struct Review {
@@ -562,6 +576,45 @@ impl Service {
     }
 
     /// Stopped by the human ([`Service::stop_all`]).
+    /// What the app's plate shows, under one lock and without allocating: it is read on every frame (step-3d review
+    /// M4).
+    pub fn status(&self) -> ServiceStatus {
+        let st = lock(&self.inner.state);
+        ServiceStatus {
+            allowed: st.allowed_this_run && !st.stopped_by_user && !st.stopped,
+            stopped: st.stopped,
+            stopped_by_user: st.stopped_by_user,
+            suspended: st.suspended.len(),
+            paused: st.paused.len(),
+            known_secret_pause: st.paused.values().any(|r| *r == PauseReason::KnownSecret),
+        }
+    }
+
+    /// Compares every granted profile with its live profile now and suspends what changed, so the start-up review
+    /// lists suspensions before anything is allowed (step-3d review S10). Same rule as at run time.
+    pub fn recheck_pins(&self) {
+        let pins: Vec<(String, ProfilePin)> = {
+            let st = lock(&self.inner.state);
+            st.grants
+                .list()
+                .iter()
+                .flat_map(|g| g.profiles.iter().map(|p| (g.id.clone(), p.clone())))
+                .filter(|(g, p)| {
+                    !st.suspended
+                        .contains_key(&(g.clone(), p.profile_id.clone()))
+                })
+                .collect()
+        };
+        for (grant, pin) in pins {
+            let Some(live) = self.inner.profiles.live(&pin.profile_id) else {
+                continue;
+            };
+            if let PinCheck::Suspend(changes) = check_pin(&pin, &live.pin, live.class) {
+                self.inner.suspend(&grant, &pin.profile_id, changes, false);
+            }
+        }
+    }
+
     pub fn is_stopped_by_user(&self) -> bool {
         lock(&self.inner.state).stopped_by_user
     }
@@ -746,9 +799,6 @@ impl Service {
         progress: impl Fn(Status) + Send + Sync + 'static,
         on_request: impl FnOnce(&str) + Send + 'static,
     ) -> ToolResult {
-        if call.validate().is_err() {
-            return err(ErrorCode::InvalidArguments);
-        }
         // Status and cancel always work for a permitted, paired client: a pause or a used-up budget must not keep it
         // from stopping its own command or reading a result (review S4).
         let follow_up = matches!(
@@ -782,6 +832,10 @@ impl Service {
                     return err(ErrorCode::Limit);
                 }
             }
+        }
+        // After the gates (step-3d review): before Allow every call, well-formed or not, gets the same answer.
+        if call.validate().is_err() {
+            return err(ErrorCode::InvalidArguments);
         }
         match call {
             ToolCall::ListProfiles {
