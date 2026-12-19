@@ -38,6 +38,13 @@ actions!(
 
 const CONTEXT: &str = "TextInput";
 
+/// Only the focused field shows its selection (issue #351): a field the focus left keeps its selection for when it
+/// comes back, but doesn't draw it, so several fields never look selected at once while Copy takes only the focused
+/// one's. An unfocused field draws no caret either.
+fn shows_selection(focused: bool, selected: &Range<usize>) -> bool {
+    focused && !selected.is_empty()
+}
+
 /// Key bindings scoped to focused text fields (they win over the app-wide ones while a field has focus).
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys(key_bindings());
@@ -45,7 +52,7 @@ pub fn bind_keys(cx: &mut App) {
 
 pub fn key_bindings() -> Vec<KeyBinding> {
     let k = Some(CONTEXT);
-    vec![
+    let mut b = vec![
         KeyBinding::new("backspace", Backspace, k),
         KeyBinding::new("delete", Delete, k),
         KeyBinding::new("left", Left, k),
@@ -75,7 +82,18 @@ pub fn key_bindings() -> Vec<KeyBinding> {
             k,
         ),
         KeyBinding::new("ctrl-cmd-space", ShowCharacterPalette, k),
-    ]
+    ];
+    if !crate::platform::IS_MAC {
+        // Issue #332: the Windows and Linux clipboard keys (CUA) in every field, as in the terminal and the Files
+        // panel's fields. Without these only the app-wide Shift+Insert / Ctrl+Insert matched, the terminal's Paste
+        // and Copy, which a field doesn't handle. Not on macOS, which has no Insert key convention.
+        b.extend([
+            KeyBinding::new("shift-insert", Paste, k),
+            KeyBinding::new("ctrl-insert", Copy, k),
+            KeyBinding::new("shift-delete", Cut, k),
+        ]);
+    }
+    b
 }
 
 pub enum InputEvent {
@@ -105,6 +123,9 @@ pub struct TextInput {
     /// keyboard focus; a click or an automatic focus shows the 1 px accent border only, R3 C5).
     ring: bool,
     was_focused: bool,
+    /// Accessible name and description, for a field whose meaning isn't in a visible label next to it (a
+    /// keyboard-interactive answer, BUG-180): (name, description).
+    a11y: Option<(SharedString, SharedString)>,
 }
 
 /// Gap between the caret and the placeholder's first glyph (R3 P9: the caret must not sit on the "T" of "Type").
@@ -641,7 +662,8 @@ impl Element for TextElement {
             .shape_line(display_text, font_size, &runs, None);
 
         let cursor_pos = line.x_for_index(cursor);
-        let (selection, cursor) = if selected_range.is_empty() {
+        let focused = input.focus_handle.is_focused(window);
+        let (selection, cursor) = if !shows_selection(focused, &selected_range) {
             (
                 None,
                 Some(fill(
@@ -749,7 +771,18 @@ impl TextInput {
             text_px: size::UI_TEXT,
             ring: false,
             was_focused: false,
+            a11y: None,
         }
+    }
+
+    /// The name a screen reader says for this field, and a description it reads after it.
+    pub fn accessible(
+        mut self,
+        name: impl Into<SharedString>,
+        description: impl Into<SharedString>,
+    ) -> Self {
+        self.a11y = Some((name.into(), description.into()));
+        self
     }
 
     /// Text, caret and selection only; the parent draws the box and its focus state.
@@ -827,7 +860,7 @@ impl Render for TextInput {
         }
         self.was_focused = focused;
         let ring = focused && self.ring;
-        div()
+        let root = div()
             .flex()
             .items_center()
             .key_context(CONTEXT)
@@ -864,7 +897,16 @@ impl Render for TextInput {
                 d.font_family(theme::MONO_FONT)
             })
             .overflow_hidden()
-            .child(TextElement { input: cx.entity() })
+            .child(TextElement { input: cx.entity() });
+        match self.a11y.clone() {
+            Some((name, description)) => root
+                .id("text-input")
+                .role(gpui::Role::TextInput)
+                .aria_label(name)
+                .aria_description(description)
+                .into_any_element(),
+            None => root.into_any_element(),
+        }
     }
 }
 
@@ -924,6 +966,21 @@ impl Focusable for TextInput {
 
 #[cfg(test)]
 mod tests {
+    use super::shows_selection;
+
+    /// Issue #351: selecting text in one field and then in another left both highlighted, while Copy took only the
+    /// focused one. A field shows its selection only while it has the focus.
+    #[test]
+    fn only_the_focused_field_shows_its_selection() {
+        assert!(shows_selection(true, &(2..5)));
+        assert!(!shows_selection(false, &(2..5)), "unfocused: not drawn");
+        assert!(!shows_selection(true, &(3..3)), "empty: a caret instead");
+        let src = include_str!("text_input.rs");
+        let prepaint = &src[src.find("fn prepaint(").unwrap()..src.find("fn paint(").unwrap()];
+        assert!(prepaint.contains("let focused = input.focus_handle.is_focused(window);"));
+        assert!(prepaint.contains("if !shows_selection(focused, &selected_range)"));
+    }
+
     /// Owner review 2026-11-30: the whole field is the click target. A press focuses the field itself and stops
     /// there, so a clickable container (an RDP pane, a card, a list row) can't take the focus back in the same click.
     #[test]

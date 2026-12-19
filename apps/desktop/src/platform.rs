@@ -253,6 +253,45 @@ pub fn home_dir() -> Option<std::path::PathBuf> {
     myxterm_paths::home_dir()
 }
 
+/// Where a download goes when the user picked no folder (issue #337): Windows' Downloads known folder (also when it
+/// was moved), the XDG download folder on Linux (`~/Загрузки` on a Russian desktop), `~/Downloads` on macOS; the
+/// temporary folder without a home folder. It may not exist yet: [`ensure_downloads_dir`] before writing.
+pub fn downloads_dir() -> std::path::PathBuf {
+    #[cfg(windows)]
+    if let Ok(dir) = myxterm_elevation::shells::downloads_dir() {
+        return dir;
+    }
+    myxterm_paths::downloads_dir().unwrap_or_else(std::env::temp_dir)
+}
+
+/// [`downloads_dir`], created when missing (private to the user on Unix, as a new home subfolder would be by the
+/// desktop). The error names the folder.
+pub fn ensure_downloads_dir() -> Result<std::path::PathBuf, String> {
+    ensure_dir(downloads_dir())
+}
+
+/// `dir`, created when missing (0700 on Unix); the error names the folder.
+pub fn ensure_dir(dir: std::path::PathBuf) -> Result<std::path::PathBuf, String> {
+    if dir.is_dir() {
+        return Ok(dir);
+    }
+    let mut b = std::fs::DirBuilder::new();
+    b.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        b.mode(0o700);
+    }
+    match b.create(&dir) {
+        Ok(()) => Ok(dir),
+        Err(e) => Err(myxterm_l10n::tr!(
+            "Can't create the download folder {dir}: {e}",
+            dir = dir.display(),
+            e = e
+        )),
+    }
+}
+
 /// macOS: starts XQuartz in the background (`/usr/bin/open -g …`, a fixed argv; the app by its install path when it is
 /// there, else by name). Right after XQuartz is installed it starts on
 /// first use only after the next login; started by hand it serves `/tmp/.X11-unix/X0` at once (SSH-018). Blocks for
@@ -680,6 +719,35 @@ pub fn open_in_editor(setting: &str, file: &std::path::Path) -> Result<(), Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #337: a download folder that doesn't exist (`~/Downloads` on a localised Linux desktop before the fix,
+    /// or a moved one) is created before the first download writes into it, instead of failing with "No such file
+    /// or directory"; a folder that can't be created is named in the error.
+    #[test]
+    fn a_missing_download_folder_is_created_and_a_failure_names_it() {
+        let root = std::env::temp_dir().join(format!("myxterm-dl-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("Загрузки").join("deeper");
+        assert_eq!(ensure_dir(dir.clone()), Ok(dir.clone()));
+        assert!(dir.is_dir());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&dir).expect("meta").permissions().mode();
+            assert_eq!(mode & 0o077, 0, "private: {mode:o}");
+        }
+        assert_eq!(
+            ensure_dir(dir.clone()),
+            Ok(dir),
+            "an existing folder is kept"
+        );
+        let file = root.join("a-file");
+        std::fs::write(&file, b"x").expect("write");
+        let blocked = file.join("Downloads");
+        let e = ensure_dir(blocked.clone()).expect_err("a file is in the way");
+        assert!(e.contains(&blocked.display().to_string()), "{e}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn a_remote_file_always_opens_in_an_editor_never_by_its_type() {

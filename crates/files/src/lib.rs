@@ -280,9 +280,45 @@ pub enum Op {
     Rename { from: String, to: String },
     /// Files and symlinks are removed (a link, never its target). Folders only with `recursive`, which removes
     /// at most [`MAX_DELETE_ENTRIES`] entries and refuses (deleting nothing more) beyond that.
-    Delete { names: Vec<String>, recursive: bool },
+    ///
+    /// Each item carries the kind the user saw when confirming. Before anything is removed, every item is checked
+    /// again: one that is gone, or is now a folder where a file was shown (or the other way round), stops the whole
+    /// delete with nothing removed. Only items shown as folders are ever descended into.
+    Delete {
+        items: Vec<DeleteItem>,
+        recursive: bool,
+    },
     /// Permission bits (`mode & 0o7777`).
     Chmod { name: String, mode: u32 },
+}
+
+/// One entry of an [`Op::Delete`], as the confirmation showed it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeleteItem {
+    pub name: String,
+    /// Shown as a folder (a real folder, not a link to one).
+    pub is_dir: bool,
+}
+
+impl DeleteItem {
+    pub fn new(name: impl Into<String>, is_dir: bool) -> DeleteItem {
+        DeleteItem {
+            name: name.into(),
+            is_dir,
+        }
+    }
+}
+
+/// What a downloaded folder does when `local_dir` already holds a folder of its name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ExistingFolder {
+    /// Copy into it: files that exist there are conflicts (asked per the policy), new files are added.
+    #[default]
+    Merge,
+    /// Never write into it: the folder is copied beside it as `name (1)`, `name (2)` … (created atomically, so a
+    /// folder that appears meanwhile is never merged into either). The Files dock uses this, because its target is
+    /// any folder the user chose (a server-chosen tree must not add files to `.ssh` or a repository unasked).
+    KeepBoth,
 }
 
 /// Most entries one recursive delete removes; bigger trees are refused with a message.
@@ -611,6 +647,8 @@ enum TransferRequest {
         mode: Mode,
         /// The folder transfer this file belongs to (its files never follow links, see [`tree`]).
         folder: Option<u64>,
+        /// A top-level folder whose local target already exists: merged into, or copied beside it.
+        existing: ExistingFolder,
     },
     Upload {
         id: u64,
@@ -1132,6 +1170,18 @@ impl Files {
         local_dir: PathBuf,
         mode: Mode,
     ) -> Vec<u64> {
+        self.download_batch_with(remotes, local_dir, mode, ExistingFolder::Merge)
+    }
+
+    /// [`Files::download_batch_as`], choosing what a folder does when a folder of its name is already in
+    /// `local_dir` ([`ExistingFolder`]).
+    pub fn download_batch_with(
+        &self,
+        remotes: Vec<String>,
+        local_dir: PathBuf,
+        mode: Mode,
+        existing: ExistingFolder,
+    ) -> Vec<u64> {
         let batch = self.next_batch();
         remotes
             .into_iter()
@@ -1144,6 +1194,7 @@ impl Files {
                     answer: None,
                     mode,
                     folder: None,
+                    existing,
                 }));
                 id
             })
@@ -1459,8 +1510,8 @@ impl tokio::io::AsyncWrite for Lent {
     }
 }
 
-/// Reports end of stream (or a read error) on the SFTP byte stream once, so a channel that closes by itself is noticed
-/// even while no request is running.
+/// Reports end of stream, a read or write error, or the stream being dropped (the SFTP client stopped) once, so a
+/// channel that closes by itself is noticed even while no request is running.
 struct Watched {
     inner: Box<dyn SftpIo>,
     eof: Option<tokio::sync::oneshot::Sender<()>>,
@@ -1480,10 +1531,19 @@ impl tokio::io::AsyncRead for Watched {
             std::task::Poll::Ready(Err(_)) => true,
             std::task::Poll::Pending => false,
         };
-        if ended && let Some(tx) = self.eof.take() {
-            let _ = tx.send(());
+        if ended {
+            self.ended();
         }
         r
+    }
+}
+
+impl Watched {
+    /// The stream is over: tell the link (once).
+    fn ended(&mut self) {
+        if let Some(tx) = self.eof.take() {
+            let _ = tx.send(());
+        }
     }
 }
 
@@ -1493,13 +1553,21 @@ impl tokio::io::AsyncWrite for Watched {
         cx: &mut std::task::Context<'_>,
         buf: &[u8],
     ) -> std::task::Poll<std::io::Result<usize>> {
-        std::pin::Pin::new(&mut self.inner).poll_write(cx, buf)
+        let r = std::pin::Pin::new(&mut self.inner).poll_write(cx, buf);
+        if matches!(r, std::task::Poll::Ready(Err(_))) {
+            self.ended();
+        }
+        r
     }
     fn poll_flush(
         mut self: std::pin::Pin<&mut Self>,
         cx: &mut std::task::Context<'_>,
     ) -> std::task::Poll<std::io::Result<()>> {
-        std::pin::Pin::new(&mut self.inner).poll_flush(cx)
+        let r = std::pin::Pin::new(&mut self.inner).poll_flush(cx);
+        if matches!(r, std::task::Poll::Ready(Err(_))) {
+            self.ended();
+        }
+        r
     }
     fn poll_shutdown(
         mut self: std::pin::Pin<&mut Self>,
@@ -1782,7 +1850,13 @@ async fn worker(
         ),
     };
     let sftp = match failed {
-        Ok(s) => s,
+        Ok(s) => {
+            // BUG-170: from here on only the SFTP client holds the stream. It stops both halves when either one
+            // fails, and a write that fails first ends the read half before it sees an end of stream; dropping the
+            // last holder is then what tells `link.ended()` (an extra holder here kept the channel "alive" forever).
+            drop(slot);
+            s
+        }
         Err(reason) => {
             // Issue #348: a switch or router that accepted the `sftp` request but answers with its CLI (or
             // nothing) may end the whole SSH connection, the terminal's included, when that channel is closed. So the
@@ -2434,11 +2508,38 @@ async fn run_op<F: RemoteFs>(fs: &F, dir: &str, op: &Op, options: Options) -> Re
                 .await
                 .map_err(|e| format!("couldn't change permissions of {p}: {e}"))
         }
-        Op::Delete { names, recursive } => {
-            let targets: Vec<String> = names.iter().map(|n| path(n)).collect::<Result<_, _>>()?;
-            if *recursive {
-                let (count, truncated) = count_tree(fs, dir, names).await;
-                if truncated {
+        Op::Delete { items, recursive } => {
+            let targets: Vec<(String, &DeleteItem)> = items
+                .iter()
+                .map(|i| path(&i.name).map(|p| (p, i)))
+                .collect::<Result<_, _>>()?;
+            // Bound to what the confirmation showed: every item still exists and is still the kind it was shown as,
+            // or nothing is deleted (a file replaced by a same-named folder is never deleted with its contents).
+            for (p, item) in &targets {
+                let m = fs
+                    .lstat(p)
+                    .await
+                    .map_err(|e| format!("{p}: {e}; nothing was deleted"))?;
+                if m.is_dir() != item.is_dir {
+                    let now = if m.is_dir() {
+                        "a folder"
+                    } else {
+                        "not a folder"
+                    };
+                    return Err(format!(
+                        "{p} changed since it was selected (it is now {now}); nothing was deleted"
+                    ));
+                }
+            }
+            let folders: Vec<String> = items
+                .iter()
+                .filter(|i| i.is_dir)
+                .map(|i| i.name.clone())
+                .collect();
+            if *recursive && !folders.is_empty() {
+                let (count, truncated) = count_tree(fs, dir, &folders).await;
+                let count = count + (items.len() - folders.len()) as u64;
+                if truncated || count > MAX_DELETE_ENTRIES {
                     return Err(format!(
                         "more than {MAX_DELETE_ENTRIES} items ({count}+); nothing was deleted. Delete it from the terminal instead."
                     ));
@@ -2446,8 +2547,17 @@ async fn run_op<F: RemoteFs>(fs: &F, dir: &str, op: &Op, options: Options) -> Re
             }
             // M4: the cap is enforced while deleting too (a tree that grew after the count stops, and says so).
             let mut budget = MAX_DELETE_ENTRIES;
-            for t in targets {
-                remove_tree(fs, &t, *recursive, 0, &mut budget).await?;
+            let total = targets.len();
+            for (done, (p, item)) in targets.iter().enumerate() {
+                // Only an item shown as a folder is ever descended into.
+                let deep = *recursive && item.is_dir;
+                if let Err(e) = remove_tree(fs, p, deep, 0, &mut budget).await {
+                    return Err(if total > 1 {
+                        format!("deleted {done} of {total}; stopped at {p}: {e}")
+                    } else {
+                        e
+                    });
+                }
             }
             Ok(())
         }
@@ -4831,7 +4941,7 @@ mod tests {
         }
 
         let delete = |recursive| Op::Delete {
-            names: vec!["tree".into()],
+            items: vec![DeleteItem::new("tree", true)],
             recursive,
         };
         h.files.operate(h.remote(), delete(false), 6);
@@ -4865,7 +4975,7 @@ mod tests {
         h.files.operate(
             format!("{}/linkdir", h.remote()),
             Op::Delete {
-                names: vec!["sub".into()],
+                items: vec![DeleteItem::new("sub", true)],
                 recursive: true,
             },
             1,
@@ -5532,6 +5642,152 @@ mod tests {
         assert_eq!(std::fs::read(r.join("one.txt")).expect("read"), b"1!");
     }
 
+    /// Files dock (FABLE_FILES_MULTI M3): a downloaded folder never merges into a local folder of its name; it is
+    /// copied beside it, and a file or a link in the way is never written through either.
+    #[cfg(unix)]
+    #[test]
+    fn keep_both_never_merges_a_downloaded_folder_into_an_existing_one() {
+        let Some(h) = Harness::start("tree-keep-both") else {
+            return;
+        };
+        let r = h.dir.join("remote/logs");
+        std::fs::create_dir_all(r.join("inner")).expect("mkdir");
+        std::fs::write(r.join("new.txt"), b"server").expect("write");
+        std::fs::write(r.join("inner/x"), b"x").expect("write");
+        // What the user already has locally: a folder of that name with a file the server's tree doesn't have.
+        let mine = h.local().join("logs");
+        std::fs::create_dir_all(&mine).expect("mkdir");
+        std::fs::write(mine.join("mine.txt"), b"mine").expect("write");
+        // A link named like the next free name must not be written through.
+        let outside = h.dir.join("outside");
+        std::fs::create_dir_all(&outside).expect("mkdir");
+        std::os::unix::fs::symlink(&outside, h.local().join("logs (1)")).expect("symlink");
+
+        let remote = format!("{}/logs", h.remote());
+        h.files.download_batch_with(
+            vec![remote.clone()],
+            h.local(),
+            Mode::Copy,
+            ExistingFolder::KeepBoth,
+        );
+        let (_, at, s) = h.folder_done();
+        assert_eq!(PathBuf::from(&at), h.local().join("logs (2)"), "{s:?}");
+        assert_eq!((s.files, s.failed), (2, 0), "{s:?}");
+        let copy = h.local().join("logs (2)");
+        assert_eq!(
+            std::fs::read(copy.join("new.txt")).expect("read"),
+            b"server"
+        );
+        assert_eq!(std::fs::read(copy.join("inner/x")).expect("read"), b"x");
+        // The existing folder is exactly as it was; nothing went through the link.
+        let names: Vec<String> = std::fs::read_dir(&mine)
+            .expect("read_dir")
+            .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, vec!["mine.txt".to_string()]);
+        assert_eq!(std::fs::read_dir(&outside).expect("read_dir").count(), 0);
+
+        // The default (the Commander) still merges, asking only about files that exist.
+        h.files.download_batch(vec![remote], h.local());
+        let (_, at, s) = h.folder_done();
+        assert_eq!(PathBuf::from(&at), mine);
+        assert_eq!(s.failed, 0, "{s:?}");
+        assert!(mine.join("new.txt").is_file() && mine.join("mine.txt").is_file());
+    }
+
+    /// FABLE_FILES_MULTI M1: a delete is bound to the kinds the confirmation showed. A name shown as a file that is a
+    /// folder by now (or the other way round) stops the whole delete before anything is removed.
+    #[test]
+    fn delete_refuses_items_whose_kind_changed_and_reports_partial_progress() {
+        let Some(h) = Harness::start("op-kinds") else {
+            return;
+        };
+        let r = h.dir.join("remote");
+        std::fs::write(r.join("a.txt"), b"a").expect("write");
+        std::fs::create_dir_all(r.join("was-a-file/deep")).expect("mkdir");
+        std::fs::write(r.join("was-a-file/deep/keep"), b"keep").expect("write");
+        std::fs::write(r.join("b.txt"), b"b").expect("write");
+        h.files.operate(
+            h.remote(),
+            Op::Delete {
+                items: vec![
+                    DeleteItem::new("a.txt", false),
+                    // The user saw a file here; it is a folder now.
+                    DeleteItem::new("was-a-file", false),
+                    DeleteItem::new("b.txt", false),
+                ],
+                recursive: true,
+            },
+            1,
+        );
+        match h.next() {
+            Event::OperationFailed { message } => {
+                assert!(message.contains("changed since"), "{message}");
+                assert!(message.contains("nothing was deleted"), "{message}");
+            }
+            e => panic!("expected a refusal, got {e:?}"),
+        }
+        h.next();
+        assert!(r.join("a.txt").is_file(), "nothing was deleted");
+        assert!(r.join("b.txt").is_file());
+        assert!(r.join("was-a-file/deep/keep").is_file());
+
+        // A name that is gone stops it too.
+        h.files.operate(
+            h.remote(),
+            Op::Delete {
+                items: vec![
+                    DeleteItem::new("a.txt", false),
+                    DeleteItem::new("gone.txt", false),
+                ],
+                recursive: false,
+            },
+            2,
+        );
+        assert!(matches!(h.next(), Event::OperationFailed { .. }));
+        h.next();
+        assert!(r.join("a.txt").is_file());
+
+        // Several items as shown: all go; the folder only because it was shown as one.
+        h.files.operate(
+            h.remote(),
+            Op::Delete {
+                items: vec![
+                    DeleteItem::new("a.txt", false),
+                    DeleteItem::new("was-a-file", true),
+                    DeleteItem::new("b.txt", false),
+                ],
+                recursive: true,
+            },
+            3,
+        );
+        assert!(matches!(h.next(), Event::Listing { generation: 3, .. }));
+        assert!(!r.join("a.txt").exists() && !r.join("b.txt").exists());
+        assert!(!r.join("was-a-file").exists());
+
+        // A failure half-way says how far it got.
+        std::fs::write(r.join("c.txt"), b"c").expect("write");
+        std::fs::create_dir_all(r.join("full/x")).expect("mkdir");
+        h.files.operate(
+            h.remote(),
+            Op::Delete {
+                items: vec![
+                    DeleteItem::new("c.txt", false),
+                    // Shown as a folder, but deleted without `recursive`: refused because it isn't empty.
+                    DeleteItem::new("full", true),
+                ],
+                recursive: false,
+            },
+            4,
+        );
+        match h.next() {
+            Event::OperationFailed { message } => {
+                assert!(message.starts_with("deleted 1 of 2"), "{message}");
+            }
+            e => panic!("expected a partial failure, got {e:?}"),
+        }
+    }
+
     #[test]
     fn cancelling_a_folder_stops_it_and_leaves_no_temp_files() {
         let Some(h) = Harness::start("tree-cancel") else {
@@ -5708,6 +5964,53 @@ mod tests {
         /// Issue #348: the "server" accepts the subsystem but answers with its CLI; the test holds the device's end.
         cli: Mutex<Option<tokio::io::DuplexStream>>,
         cli_mode: AtomicBool,
+        /// From now on the SFTP channel's writes fail and its reads never complete (a channel whose write half breaks
+        /// before any end of stream is read).
+        writes_die: Arc<AtomicBool>,
+    }
+
+    /// The SFTP stream of [`FakeChannels`], whose writes can be made to fail while reads hang (no end of stream).
+    struct WritesDie {
+        inner: ChildIo,
+        dead: Arc<AtomicBool>,
+    }
+
+    impl tokio::io::AsyncRead for WritesDie {
+        fn poll_read(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+            buf: &mut tokio::io::ReadBuf<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            if self.dead.load(Ordering::Relaxed) {
+                return std::task::Poll::Pending;
+            }
+            std::pin::Pin::new(&mut self.inner).poll_read(cx, buf)
+        }
+    }
+
+    impl tokio::io::AsyncWrite for WritesDie {
+        fn poll_write(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+            buf: &[u8],
+        ) -> std::task::Poll<std::io::Result<usize>> {
+            if self.dead.load(Ordering::Relaxed) {
+                return std::task::Poll::Ready(Err(std::io::ErrorKind::BrokenPipe.into()));
+            }
+            std::pin::Pin::new(&mut self.inner).poll_write(cx, buf)
+        }
+        fn poll_flush(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            std::pin::Pin::new(&mut self.inner).poll_flush(cx)
+        }
+        fn poll_shutdown(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            std::pin::Pin::new(&mut self.inner).poll_shutdown(cx)
+        }
     }
 
     impl FakeChannels {
@@ -5724,6 +6027,7 @@ mod tests {
                 no_exec: AtomicBool::new(false),
                 cli: Mutex::new(None),
                 cli_mode: AtomicBool::new(false),
+                writes_die: Arc::default(),
             })
         }
     }
@@ -5761,8 +6065,10 @@ mod tests {
                 if let Some(pid) = child.id() {
                     self.pids.lock().unwrap().push(pid);
                 }
-                let io: Box<dyn SftpIo> =
-                    Box::new(ChildIo::from_child(child).map_err(OpenError::Failed)?);
+                let io: Box<dyn SftpIo> = Box::new(WritesDie {
+                    inner: ChildIo::from_child(child).map_err(OpenError::Failed)?,
+                    dead: self.writes_die.clone(),
+                });
                 Ok(io)
             })
         }
@@ -6077,6 +6383,32 @@ mod tests {
         let again = channels_harness("ch-close2", ch.clone());
         assert!(matches!(again.next(), Event::Ready { .. }));
         assert_eq!(ch.pids.lock().unwrap().len(), 2);
+    }
+
+    /// BUG-170: the SFTP client stops both halves of the stream when a write fails, so the read half may never see the
+    /// end of the stream. The engine still has to report the channel as gone (it reported nothing and the Files view
+    /// stayed "connected" with every request failing; the transfer scale test waited for that report forever).
+    #[test]
+    fn an_sftp_channel_whose_write_half_breaks_first_is_reported() {
+        let Some(server) = sftp_server() else {
+            return;
+        };
+        let ch = FakeChannels::new(server, true, true);
+        let h = channels_harness("ch-wdie", ch.clone());
+        assert!(matches!(h.next(), Event::Ready { .. }));
+        ch.writes_die.store(true, Ordering::Relaxed);
+        h.files.list(h.remote(), 1);
+        loop {
+            match h.next() {
+                Event::Unavailable { reason } => {
+                    assert!(reason.contains("SFTP channel closed"), "{reason}");
+                    break;
+                }
+                // The listing itself fails ("sender dropped"): the request found the session stopped.
+                Event::Error { .. } | Event::Listing { .. } | Event::OperationFailed { .. } => {}
+                other => panic!("expected Unavailable, got {other:?}"),
+            }
+        }
     }
 
     // ---- SCP mode (SFTP-002): a server without SFTP, the machine's own `scp` behind a real `/bin/sh` ----

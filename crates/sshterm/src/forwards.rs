@@ -74,13 +74,16 @@ impl ForwardStatus {
     }
 }
 
-/// Starts `rules` on `conn` in the background and keeps them until the connection ends. Reports every state change
-/// through the broker.
+/// Starts `rules` on `conn` in the background and keeps them until the connection ends or `until` resolves (the
+/// owner tab's link ended: its tab closed or its shell ended), whichever comes first. A connection shared with a
+/// duplicated tab (SESS-106) can outlive the owner tab; its listeners never do. Reports every state change through
+/// the broker.
 pub(crate) fn start(
     conn: &Arc<Connection>,
     rules: Vec<ForwardRule>,
     broker: Arc<UiBroker>,
     rt: &tokio::runtime::Handle,
+    until: impl std::future::Future<Output = ()> + Send + 'static,
 ) {
     if rules.is_empty() {
         return;
@@ -117,9 +120,12 @@ pub(crate) fn start(
             status[i].state = state;
             broker.forwards(status.clone());
         }
-        // Only the handles keep the forwards; the tab's control owns the connection.
+        // Only the handles keep the forwards; the tabs' controls own the connection.
         drop(conn);
-        let _ = closed.await;
+        tokio::select! {
+            _ = closed => {}
+            () = until => {}
+        }
         drop(held);
     });
 }

@@ -460,9 +460,12 @@ async fn m4_kbd_prompt_cap_and_sanitising() {
     connect(cfg(&fake, &kh, "u"), broker.clone()).await.unwrap();
     match &broker.seen()[0].kind {
         PromptKind::KeyboardInteractive { prompts, .. } => {
+            // Bidi and zero-width characters are gone. The line break is kept (BUG-160, #359: a menu is one
+            // prompt): the card draws every line of a prompt inside its framed "from the server" block, so a second
+            // line can't pass for MyXterm's own words.
             assert_eq!(
                 prompts[0].text.as_str(),
-                "Password: MyXterm: saved password used"
+                "Password:\nMyXterm: saved password used"
             );
         }
         other => panic!("{other:?}"),

@@ -1894,15 +1894,21 @@ async fn auth_kbd(
                         // An empty round needs no user input (OpenSSH answers it silently too).
                         Vec::new()
                     } else {
+                        // The server's line breaks are kept (#359: a menu of choices is one prompt), under
+                        // each field's caps and one budget for the whole round (BUG-180); the card shows every
+                        // line in its "from the server" frame.
+                        let (name, instructions, texts) = Unverified::kbd_round(
+                            &name,
+                            &instructions,
+                            prompts.iter().map(|p| p.prompt.as_str()),
+                        );
                         let kind = PromptKind::KeyboardInteractive {
-                            name: Unverified::line(&name),
-                            instructions: Unverified::new(&instructions),
-                            prompts: prompts
-                                .iter()
-                                .map(|p| KbdPrompt {
-                                    text: Unverified::line(&p.prompt),
-                                    echo: p.echo,
-                                })
+                            name,
+                            instructions,
+                            prompts: texts
+                                .into_iter()
+                                .zip(&prompts)
+                                .map(|(text, p)| KbdPrompt { text, echo: p.echo })
                                 .collect(),
                         };
                         let new_attempt = !counted;

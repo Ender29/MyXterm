@@ -144,10 +144,19 @@ impl Connection {
 
     /// A confirmed session channel, closed again if the caller drops it before handing it to a pump.
     async fn session_channel(&self) -> Result<channel::Opening> {
+        if self.is_closed() {
+            return Err(Error::Closed);
+        }
         let ch = tokio::time::timeout(self.request_timeout, self.target().channel_open_session())
             .await
-            .map_err(|_| Error::Channel("session channel open timed out".into()))?
-            .map_err(|e| Error::Channel(e.to_string()))?;
+            .map_err(|_| Error::ChannelOpen("no answer in time".into()))?
+            .map_err(|e| match e {
+                russh::Error::ChannelOpenFailure(f) => Error::ChannelOpen(format!("{f:?}")),
+                // The transport went away while the open was in flight (before `closed` was set).
+                russh::Error::Disconnect | russh::Error::SendError => Error::Closed,
+                _ if self.is_closed() => Error::Closed,
+                e => Error::Channel(e.to_string()),
+            })?;
         Ok(channel::Opening::new(ch, &self.rt))
     }
 

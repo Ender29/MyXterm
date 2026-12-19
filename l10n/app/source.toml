@@ -83,6 +83,12 @@ ctx = "keyboard hint after the keys"
 src = "next"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.01b5d26724256b4e]
+kind = "plain"
+src_one = "Delete {n} item"
+src_other = "Delete {n} items"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.01b7e909d60a6e95]
 kind = "plain"
 src = """The SSH tunnel through "{via}" failed: {reason}. "{name}" wasn't opened (tunnels sign in with keys or the SSH agent only)."""
@@ -464,6 +470,11 @@ kind = "plain"
 src = "Un-skip"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.079a16ae51d9ed73]
+kind = "safety"
+src = "The folders hold more than {max} items; delete them from the terminal instead."
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.079b0c820b44617f]
 kind = "plain"
 ctx = "session tree"
@@ -688,6 +699,11 @@ files = ["apps/desktop/src/lang.rs"]
 kind = "plain"
 src = "Apply to the other {rest} in this batch (A)"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.0b8c4f4c47911868]
+kind = "plain"
+src = "Download to your Downloads folder again"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.0b934e5a8dd14f08]
 kind = "plain"
@@ -1065,6 +1081,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Open an SSH session to browse its files."
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.13cae4e86d5a661c]
+kind = "safety"
+src = "The selection changed on the server, so nothing was deleted. Check the list and select again."
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.13ec90f183df27e3]
 kind = "safety"
@@ -1905,6 +1926,11 @@ kind = "safety"
 src = "It will be able to read your 1Password vaults through the 1Password app's authorization."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.20b5d21fba553bb2]
+kind = "plain"
+src = "The read-only ~/.ssh/config group in the Sessions sidebar. Off: only your saved sessions are listed there; the command box and the palette still find those hosts."
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.20c8c0c224a8cad8]
 kind = "plain"
 src = "couldn't start the download"
@@ -1973,6 +1999,11 @@ kind = "plain"
 src_one = "The remote copied {n} file ({size}): click “Copy to clipboard” or “Save remote files…”."
 src_other = "The remote copied {n} files ({size}): click “Copy to clipboard” or “Save remote files…”."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.21f4f512521f8994]
+kind = "plain"
+src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.22124b3ca61f4d51]
 kind = "plain"
@@ -2114,6 +2145,12 @@ ctx = "card title"
 src = "Certificate changed"
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 
+[msg.2426981ee0068d04]
+kind = "plain"
+src_one = "Delete {n} item in all"
+src_other = "Delete {n} items in all"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.242b90aad9442b84]
 kind = "plain"
 src = "the VNC viewer from Settings ({path})"
@@ -2133,6 +2170,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "Can't undo that any more: a later change came after it."
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.247c0cd74954a8aa]
+kind = "plain"
+src = "Answer to server question {n} of {total}"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.247f57d6dff6a226]
 kind = "plain"
@@ -2608,6 +2650,11 @@ kind = "safety"
 src = "Anything still running there stops."
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.2d0bed14168a3879]
+kind = "plain"
+src = "Download the selection (folders with everything in them) to {dest}"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.2d1b82bcf0484df8]
 kind = "plain"
 ctx = "session menu"
@@ -2657,6 +2704,11 @@ kind = "plain"
 ctx = "setting search words"
 src = "history, recent, last used"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.2d9feed65668a3ff]
+kind = "safety"
+src = "Question from the server, not verified: {text}"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.2dc7b7ea944bd1bc]
 kind = "plain"
@@ -2930,6 +2982,11 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "New command on this host"
 files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.32da312360af8d4d]
+kind = "plain"
+src = "your Downloads folder"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.32e20e0fac359b2e]
 kind = "safety"
@@ -4381,6 +4438,11 @@ ctx = "tab title"
 src = "Tunnels"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.4a27c3db1afb23c4]
+kind = "plain"
+src = "This system has no folder picker; downloads keep going to the folder shown below."
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.4a3b5ba6b1c8298e]
 kind = "plain"
 src = "the saved password isn't valid text"
@@ -4593,11 +4655,6 @@ kind = "plain"
 ctx = "field named in an error"
 src = "port"
 files = ["apps/desktop/src/session_editor.rs"]
-
-[msg.4ddedf099d28b7bc]
-kind = "plain"
-src = "Download to your Downloads folder"
-files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.4df071145b72d1ad]
 kind = "plain"
@@ -4944,6 +5001,12 @@ src_one = "Show all notes ({n} line)"
 src_other = "Show all notes ({n} lines)"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.54faf1de60326be6]
+kind = "plain"
+src_one = "{n} item is too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started."
+src_other = "{n} items are too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started. Select their folder instead: a folder is one transfer."
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.5533b97dff295b55]
 kind = "plain"
 src = "Opens in Screen Sharing unless “Open in” or Settings > VNC client says the MyXterm tab. Screen Sharing asks for the password; MyXterm never stores or passes one."
@@ -5262,6 +5325,11 @@ kind = "plain"
 ctx = "setting search words"
 src = "tab, width, narrow, wide, compact, long names, dot, label, environment"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.59f2d9942ca8f579]
+kind = "plain"
+src = "Permissions work on one item: select just that one."
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.5a24b2c260964787]
 kind = "plain"
@@ -5703,6 +5771,11 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "plain"
 src = "Password managers as credential sources are not available on Windows yet: MyXterm can't yet stop a CLI together with the helpers it starts there."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.61fac6fbfe722a73]
+kind = "plain"
+src = "Several items are selected: select just one file to edit"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.61fc6843a3423765]
 kind = "plain"
@@ -6471,6 +6544,12 @@ ctx = "setting search words"
 src = "clipboard, copy, paste, rdp, remote desktop"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.6f55b5e90e74c94a]
+kind = "plain"
+ctx = "view menu"
+src = "Full screen"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.6f91c2853c636d2b]
 kind = "plain"
 src = "app log folder   (or a folder inside it, e.g. DC-East/Core)"
@@ -6757,6 +6836,11 @@ files = ["apps/desktop/src/password_change.rs"]
 kind = "plain"
 src = "Scroll to the end of the command to approve it"
 files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.750d946a55aaaa4e]
+kind = "safety"
+src = "PROD: every item listed above is deleted on {host}."
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.752e8c2ac61b7973]
 kind = "plain"
@@ -7484,6 +7568,11 @@ kind = "plain"
 src = "Sent the saved password of “{label}”"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.821d0d40468ce132]
+kind = "plain"
+src = "{dir} isn't a folder here; nothing was downloaded"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.826c95394411eb85]
 kind = "plain"
 src = "empty = 3128"
@@ -7510,6 +7599,12 @@ kind = "plain"
 src = "“{name}” didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again."
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.82caa7baa2738170]
+kind = "plain"
+ctx = "download folder"
+src = "Downloads"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.82de40910e69d1bb]
 kind = "plain"
 ctx = "keyboard hint"
@@ -7526,6 +7621,11 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "Demo mode: workspaces aren't saved"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.835dcfa781ca1ec5]
+kind = "plain"
+src = "… truncated: the server sent more text than is shown"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.8378cd9e9eb97350]
 kind = "plain"
@@ -7992,6 +8092,11 @@ kind = "plain"
 src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.8d52744092d79839]
+kind = "plain"
+src = "Duplicate tab"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.8d747fc9721fc7fb]
 kind = "plain"
 src = "{path} was changed by another program and can't be read ({e}); it was left as it is"
@@ -8259,6 +8364,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "Every agent client is paused."
 files = ["apps/desktop/src/agents_ui.rs"]
+
+[msg.92e362e1c207ff23]
+kind = "plain"
+src = "Can't create the download folder {dir}: {e}"
+files = ["apps/desktop/src/platform.rs"]
 
 [msg.93041bf783b171b0]
 kind = "plain"
@@ -8548,6 +8658,12 @@ files = ["apps/desktop/src/import_view.rs"]
 kind = "plain"
 src = "Reading key files…"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.97b941b908de0e40]
+kind = "safety"
+src_one = "The folders and everything in them go too: {n} more item inside them."
+src_other = "The folders and everything in them go too: {n} more items inside them."
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.97bfcf836b9e8bba]
 kind = "plain"
@@ -8890,6 +9006,11 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "plain"
 src = "hashed entry (name not stored)"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.9d748500537fca5b]
+kind = "plain"
+src = "Show hosts from ~/.ssh/config"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.9d80f1958823fb1d]
 kind = "plain"
@@ -9450,6 +9571,12 @@ kind = "plain"
 src = "Queued: {n} of {of}"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.a73f0d1aa33b16f2]
+kind = "plain"
+ctx = "setting search words"
+src = "ssh config, openssh, imported hosts, hide group, sidebar"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.a74dba490568be63]
 kind = "plain"
 src = "Move divider down"
@@ -9519,6 +9646,11 @@ kind = "plain"
 ctx = "this machine"
 src = "this computer"
 files = ["apps/desktop/src/platform.rs"]
+
+[msg.a916c170533cd5a7]
+kind = "plain"
+src = "Duplicate, new sign-in"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.a9201c388ff23e14]
 kind = "plain"
@@ -9812,6 +9944,11 @@ kind = "plain"
 src = "The remote's clipboard changed: copy the files there again."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.ae630fc0db01ea85]
+kind = "plain"
+src = "New output since you last looked at this tab"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.aea559ff11a904dc]
 kind = "plain"
 src = "proxy command: type the program and its arguments"
@@ -9921,12 +10058,6 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "button"
 ctx = "sign-in card"
 src = "Cancel"
-files = ["apps/desktop/src/auth_card.rs"]
-
-[msg.b0acb544917cb48b]
-kind = "plain"
-ctx = "server question label"
-src = "SERVER:"
 files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.b0bd9011b8c22314]
@@ -10097,6 +10228,12 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "The open tabs couldn't be remembered: {e}"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.b3c581199473b999]
+kind = "plain"
+src_one = "{n} of {total} selected"
+src_other = "{n} of {total} selected"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.b3e627e704be2cb3]
 kind = "plain"
@@ -11080,6 +11217,11 @@ kind = "plain"
 src = "{done} / {seen}+ files"
 files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
 
+[msg.c273d1b17bc5a8ee]
+kind = "plain"
+src = "Rename works on one item: select just that one."
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.c294d4749a67d179]
 kind = "plain"
 src = "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there."
@@ -11735,6 +11877,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Choose a .mxtsessions or MobaXterm.ini file…"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.cdc2aa02a3a6df49]
+kind = "safety"
+src_one = "Delete {n} selected item from {dir} on {host}? This can't be undone."
+src_other = "Delete these {n} selected items from {dir} on {host}? This can't be undone."
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.cdcc2d2402e1b84a]
 kind = "safety"
@@ -13126,6 +13274,11 @@ kind = "plain"
 src = "environment: letters, digits, spaces, - _ and . only"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e4687924d665541f]
+kind = "plain"
+src = "Counting what the folders hold…"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.e4915a904c1bc39d]
 kind = "plain"
 src = "Looking for serial ports…"
@@ -13283,6 +13436,12 @@ kind = "button"
 ctx = "workspace row"
 src = "Delete…"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.e6e32b43eed631cf]
+kind = "plain"
+ctx = "files toolbar"
+src = "Delete the selection…"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.e6fa6ad31026f5cb]
 kind = "plain"
@@ -13703,6 +13862,12 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "button"
 ctx = "leftover copies"
 src = "Discard"
+files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.ec3260efc5ad4155]
+kind = "plain"
+ctx = "file dialog"
+src = "Download here"
 files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.ec46bb6d416a6b43]
@@ -14501,6 +14666,11 @@ kind = "plain"
 src = "key file can't contain control characters"
 files = ["apps/desktop/src/connect.rs"]
 
+[msg.fad1dfe69c8a676a]
+kind = "plain"
+src = "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.fae6e906ba7253c7]
 kind = "plain"
 src = "Open a terminal here (new pane on this host, in the selected or current folder)"
@@ -14676,6 +14846,11 @@ ctx = "tab title"
 src = "Credentials"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.fd1f273ad25fe016]
+kind = "plain"
+src = "The download folder {dir} is gone; nothing was downloaded. Downloads go to your Downloads folder again."
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.fd1f3eac6a23389b]
 kind = "plain"
 src = 'Opened "{name}" in {client}.'
@@ -14703,6 +14878,11 @@ files = ["apps/desktop/src/tab_menu.rs"]
 kind = "plain"
 src = "Password remembered as “{label}” in the {store}."
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.fd82db73b0f259e5]
+kind = "plain"
+src = "Downloads from this tab go to {dir}. Click to choose another folder (Shift+Enter: choose, then download the selection)"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.fda97c5fa80712df]
 kind = "plain"

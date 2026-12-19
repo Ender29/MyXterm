@@ -110,6 +110,7 @@ actions!(
         ZoomOut,
         ZoomReset,
         Minimize,
+        ToggleFullScreen,
         ToggleSidebar,
         ToggleFiles,
         ToggleFilesAuto,
@@ -150,6 +151,8 @@ actions!(
         OpenSshKeys,
         RunOnHosts,
         OpenCommander,
+        DuplicateTab,
+        DuplicateTabNewSignIn,
         FocusNextControl,
         FocusPrevControl,
         ThemeSystem,
@@ -230,6 +233,11 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(k("cmd--", "ctrl--"), ZoomOut, None),
         KeyBinding::new(k("cmd-0", "ctrl-0"), ZoomReset, None),
         KeyBinding::new(k("cmd-b", "ctrl-shift-b"), ToggleSidebar, None),
+        // Issue #337: the platforms' own full-screen keys. F11 is the one F-key an app takes off macOS (Windows
+        // Terminal, GNOME Terminal, MobaXterm, browsers): full-screen programs in a terminal don't use it.
+        KeyBinding::new(k("ctrl-cmd-f", "f11"), ToggleFullScreen, None),
+        // Issue #337: Commander for the current SSH tab ("M" as in Midnight Commander; free on both platforms).
+        KeyBinding::new(k("cmd-shift-m", "ctrl-shift-m"), OpenCommander, None),
         KeyBinding::new(k("cmd-shift-l", "ctrl-shift-l"), ToggleFiles, None),
         KeyBinding::new(k("cmd-shift-h", "ctrl-shift-h"), ShowHosts, None),
         KeyBinding::new(k("cmd-n", "ctrl-shift-n"), NewSession, None),
@@ -745,10 +753,29 @@ mod tests {
         }
         assert!(!taken("shift-f10", &in_terminal));
         assert!(taken("shift-f10", &on_tab));
-        for f in [
-            "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
-        ] {
-            assert!(!taken(f, &in_terminal), "{f}");
+        // F1–F12 belong to the terminal on both platforms, except F11 off macOS: the platform's full-screen key there
+        // (issue #337), as in Windows Terminal, GNOME Terminal and MobaXterm.
+        for mac in [true, false] {
+            let b = super::key_bindings_for(mac);
+            let taken_by = |typed: &'static str| {
+                let ks = Keystroke::parse(typed).unwrap();
+                b.iter()
+                    .find(|kb| {
+                        kb.match_keystrokes(std::slice::from_ref(&ks)) == Some(false)
+                            && kb.predicate().is_none_or(|p| p.eval(&in_terminal))
+                    })
+                    .map(|kb| kb.action().name().rsplit("::").next().unwrap_or_default())
+            };
+            for f in [
+                "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
+            ] {
+                match (mac, f) {
+                    (false, "f11") => {
+                        assert_eq!(taken_by(f), Some("ToggleFullScreen"), "f11 off macOS")
+                    }
+                    _ => assert_eq!(taken_by(f), None, "{f} (mac: {mac})"),
+                }
+            }
         }
     }
 
@@ -846,6 +873,60 @@ mod tests {
             let on_tab = stack(&["Workspace"]);
             assert!(winner(left, &on_tab).is_some_and(|n| n.ends_with("MoveTabLeft")));
             assert!(winner(right, &on_tab).is_some_and(|n| n.ends_with("MoveTabRight")));
+        }
+    }
+
+    /// Issue #332: off macOS, Shift+Insert / Ctrl+Insert / Shift+Delete paste, copy and cut in a text field (left-handed
+    /// users and CUA habits); before, only the terminal's Paste and Copy matched them, which a field doesn't handle.
+    /// In a terminal they stay the terminal's. On macOS fields keep ⌘V / ⌘C / ⌘X only.
+    #[test]
+    fn insert_and_delete_clipboard_keys_work_in_text_fields_off_mac() {
+        use gpui::{KeyContext, Keymap, Keystroke};
+        let mut keymap = Keymap::new(super::key_bindings());
+        keymap.add_bindings(super::text_input::key_bindings());
+        let stack = |names: &[&str]| -> Vec<KeyContext> {
+            names
+                .iter()
+                .map(|n| KeyContext::parse(n).unwrap())
+                .collect()
+        };
+        let winner = |typed: &'static str, at: &[KeyContext]| -> Option<String> {
+            let ks = Keystroke::parse(typed).unwrap();
+            keymap
+                .bindings_for_input(&[ks], at)
+                .0
+                .first()
+                .map(|b| b.action().name().to_string())
+        };
+        let field = stack(&["Workspace", "TextInput"]);
+        let terminal = stack(&["Workspace", "Terminal"]);
+        for (typed, want) in [
+            ("shift-insert", "Paste"),
+            ("ctrl-insert", "Copy"),
+            ("shift-delete", "Cut"),
+        ] {
+            let got = winner(typed, &field);
+            if super::platform::IS_MAC {
+                assert!(
+                    !got.as_deref()
+                        .is_some_and(|n| n.starts_with("text_input::")),
+                    "{typed} in a field on macOS: {got:?}"
+                );
+            } else {
+                assert_eq!(
+                    got.as_deref(),
+                    Some(format!("text_input::{want}").as_str()),
+                    "{typed} in a field"
+                );
+                if want != "Cut" {
+                    let t = winner(typed, &terminal);
+                    assert!(
+                        t.as_deref()
+                            .is_some_and(|n| !n.starts_with("text_input::") && n.ends_with(want)),
+                        "{typed} in the terminal: {t:?}"
+                    );
+                }
+            }
         }
     }
 
