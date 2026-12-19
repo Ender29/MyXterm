@@ -7992,7 +7992,7 @@ impl Workspace {
     ) {
         // Issue #342 (Fable M-1): only the main window shows the editor, so it is made and given the keyboard there,
         // with the main window's `Window` (the main window comes forward, `raise_main_for_sheet`).
-        if window.window_handle() != self.main {
+        if self.asked_elsewhere(window) {
             self.in_main(cx, move |ws, window, cx| {
                 ws.open_editor(id, folder, window, cx)
             });
@@ -8587,7 +8587,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         // Issue #342 (Fable M-1): a main-window sheet, made and focused with the main window's `Window`.
-        if window.window_handle() != self.main {
+        if self.asked_elsewhere(window) {
             let id = id.to_owned();
             self.in_main(cx, move |ws, window, cx| {
                 ws.open_password_sheet(&id, window, cx)

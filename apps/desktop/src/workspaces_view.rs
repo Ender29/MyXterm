@@ -99,7 +99,7 @@ pub(super) struct WsState {
     pub(super) queue_task: Option<gpui::Task<()>>,
     /// The restore bar is up (after a restore or a bulk open); dismissed by the user or when nothing is cold.
     bar: bool,
-    sheet: Option<NameSheet>,
+    pub(super) sheet: Option<NameSheet>,
     pub page_focus: FocusHandle,
     /// The keyboard row of the Workspaces page (workspaces, then templates).
     page_cursor: usize,
@@ -1482,6 +1482,13 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Issue #342 (Fable R-1): only the main window draws this sheet.
+        if self.asked_elsewhere(window) {
+            self.in_main(cx, move |ws, window, cx| {
+                ws.open_name_sheet(mode, window, cx)
+            });
+            return;
+        }
         self.menu = None;
         self.palette = None;
         let current = self.wsp.current.clone();

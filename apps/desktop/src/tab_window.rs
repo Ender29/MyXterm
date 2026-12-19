@@ -549,12 +549,20 @@ impl Workspace {
         }
     }
 
-    /// A dialog only the main window shows (session editor, saved password; made there, with the keyboard there,
-    /// Fable M-1) opened by a command given in a detached window: the main window comes forward to show it. A dialog
+    /// A dialog only the main window shows (session editor, saved password, the workspace name sheet, the update
+    /// sheet, the session tree's dialogs; made there, with the keyboard there, Fable M-1 / R-1, R-4) opened by a
+    /// command given in a detached window: the main window comes forward to show it. A dialog
     /// only ever opens on a command, so no background event raises a window this way. Command history and the
     /// open-edits guard are drawn in the window they were asked in.
     pub(super) fn raise_main_for_sheet(&mut self, cx: &mut Context<Self>) {
-        let open = self.editor.is_some() || self.pw_sheet.is_some();
+        let open = self.editor.is_some()
+            || self.pw_sheet.is_some()
+            || self.wsp.sheet.is_some()
+            || self.upd_sheet.is_some()
+            || self.tree.confirm.is_some()
+            || self.tree.picker.is_some()
+            || self.tree.icon_pick.is_some()
+            || self.tree.edit.is_some();
         if open && !self.main_sheet_open && self.strips.len() > 1 {
             let main = self.main;
             if cx.active_window().is_some_and(|w| w != main) {
@@ -776,6 +784,15 @@ impl Workspace {
         cx.notify();
     }
 
+    /// Fable R-1: whether a dialog only the main window draws (session editor, saved password, workspace name
+    /// sheet, the session tree's inline name field, confirmation, move and icon pickers) was asked for in a detached
+    /// window. Such a dialog is then made in the main window instead (`in_main`, with that window's `Window`, so its
+    /// keyboard is there; the main window comes forward, `raise_main_for_sheet`): never a field drawn in one window
+    /// with the keyboard in another, where the typing would reach that window's session.
+    pub(super) fn asked_elsewhere(&self, window: &Window) -> bool {
+        window.window_handle() != self.main
+    }
+
     /// The palette and the tab menu are one slot each. Opened in window `here` while another window shows one,
     /// that one closes and its window's keyboard goes back to its active tab (Fable M-2: it never stays on a
     /// palette input or menu that window no longer draws).
@@ -809,7 +826,9 @@ impl Workspace {
         }
         let now = window.focused(cx);
         let seen = self.strips[s].seen_focus.as_ref().and_then(|w| w.upgrade());
-        if now == seen {
+        // Fable R-2: no focus at all (the focused dialog went away, from another window) is looked at every time:
+        // the window's actions and keys would reach nothing.
+        if now == seen && now.is_some() {
             return;
         }
         self.strips[s].seen_focus = now.as_ref().map(FocusHandle::downgrade);
@@ -2157,5 +2176,87 @@ mod ui_tests {
             "output in the detached window draws no frame of the main window"
         );
         assert!(b1 > b0, "the detached window drew it");
+    }
+
+    #[test]
+    fn main_window_dialogs_asked_in_a_detached_window_type_in_the_main_window() {
+        in_profile("workspace::tab_window::ui_tests::main_dialogs_child");
+    }
+
+    /// Fable R-1: Save workspace and New folder, asked in a detached window, are drawn only by the main window. They
+    /// are made there, the main window comes forward, and its keyboard is in the name field: the name typed (into
+    /// the window in front, as the system sends it) and Enter reach the field, never a session, and what is created
+    /// has that name (no default "New folder" committed by a lost focus).
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by main_window_dialogs_asked_in_a_detached_window_type_in_the_main_window"]
+    fn main_dialogs_child(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (ws, cx) = open(cx, 0);
+        let m = scripted_tab(&ws, cx);
+        let d = scripted_tab(&ws, cx);
+        let main = ws.read_with(cx, |ws, _| ws.main);
+        let (b, _) = detach(&ws, d.ti, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        let front = |cx: &mut VisualTestContext| cx.cx.update(|app| app.active_window());
+        let nothing_typed = |cx: &mut VisualTestContext| {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            cx.run_until_parked();
+            assert!(
+                m.written.lock().expect("m").is_empty(),
+                "the main window's session got nothing"
+            );
+            assert!(
+                d.written.lock().expect("d").is_empty(),
+                "the detached window's session got nothing"
+            );
+        };
+
+        bcx.dispatch_action(SaveWorkspace);
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.wsp.sheet.is_some()));
+        assert_eq!(front(cx), Some(main), "the main window came forward");
+        assert_focus_in_place(&ws, cx);
+        // The default name is selected: typing replaces it.
+        cx.simulate_input("lab-a");
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        nothing_typed(cx);
+        let names: Vec<String> = ws.update(cx, |ws, _| {
+            ws.saved_workspaces()
+                .map(|w| w.workspaces().iter().map(|w| w.name.clone()).collect())
+                .unwrap_or_default()
+        });
+        assert_eq!(
+            names,
+            vec!["lab-a".to_string()],
+            "saved under the typed name"
+        );
+        assert!(
+            focused_in(&d.view, b, cx),
+            "the detached window's keyboard never moved"
+        );
+
+        // New folder from the detached window: the field is the main window's sidebar.
+        in_win(&ws, b, cx, |_, window, _| window.activate_window());
+        cx.run_until_parked();
+        bcx.dispatch_action(NewFolder);
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.tree.edit.is_some()));
+        assert_eq!(front(cx), Some(main), "the main window came forward");
+        assert_focus_in_place(&ws, cx);
+        cx.simulate_input("core");
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        nothing_typed(cx);
+        let folders = ws.read_with(cx, |ws, _| {
+            ws.store.as_ref().map(|s| s.folders()).unwrap_or_default()
+        });
+        assert_eq!(
+            folders,
+            vec![vec!["core".to_string()]],
+            "only the typed folder, no default one"
+        );
+        assert!(focused_in(&d.view, b, cx));
+        assert!(focused_in(&m.view, main, cx) || ws.read_with(cx, |ws, _| ws.tree.edit.is_none()));
     }
 }
