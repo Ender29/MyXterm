@@ -56,6 +56,16 @@ pub trait Connector: Send + Sync + 'static {
     fn open(&self) -> Result<Conn, ErrorCode>;
 }
 
+/// No endpoint on this platform yet (Windows until its pipe lands): `initialize`, `ping` and `tools/list` still work;
+/// calls answer `app_not_running`.
+pub struct Unavailable;
+
+impl Connector for Unavailable {
+    fn open(&self) -> Result<Conn, ErrorCode> {
+        Err(ErrorCode::AppNotRunning)
+    }
+}
+
 /// Runs the handshake on a fresh connection (design 5.3). With a token (Windows) the app must prove it holds it before
 /// anything else is sent; without one (macOS, Linux) the 0700 control directory is the check.
 pub fn handshake(
