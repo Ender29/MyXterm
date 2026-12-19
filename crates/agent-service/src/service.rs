@@ -229,6 +229,8 @@ struct Request {
     progress: Option<Progress>,
     /// The UI reports the card presented now.
     seen: bool,
+    /// When an unanswered card expires (set when the card is shown; addendum 7.1, S1).
+    expires_at: Option<Instant>,
 }
 
 type Progress = Arc<dyn Fn(Status) + Send + Sync>;
@@ -969,6 +971,15 @@ impl Inner {
                 let Some(live) = self.profiles.live(&p.profile_id) else {
                     continue;
                 };
+                // Addendum 7.1 (review M8): only profiles an agent could use now; the tool promises LAB or STG.
+                let class = match check_pin(p, &live.pin, live.class) {
+                    PinCheck::Unchanged => live.class,
+                    PinCheck::Stricter(c) => c,
+                    PinCheck::NotGrantable | PinCheck::Suspend(_) => continue,
+                };
+                if !rules(class).grantable {
+                    continue;
+                }
                 let folder = live.folder.join("/");
                 if let Some(f) = &filter
                     && !p.name.to_lowercase().contains(f.as_str())
@@ -981,7 +992,7 @@ impl Inner {
                     profile_id: p.profile_id.clone(),
                     name: sanitise_line(&p.name, 120),
                     folder: sanitise_line(&folder, 200),
-                    environment: live.class.as_str().to_string(),
+                    environment: class.as_str().to_string(),
                     address: g.show_addresses.then_some(dest),
                     via: if g.show_addresses { via } else { Vec::new() },
                     capabilities: vec!["exec".into()],
@@ -996,6 +1007,14 @@ impl Inner {
         let mut r = ToolResult::status(Status::Ok);
         let end = start + page.len();
         r.next_cursor = (end < total).then(|| end.to_string());
+        // Review S11: an empty first page says why, so an agent can tell the user what to do.
+        if start == 0 && page.is_empty() {
+            r.hint = Some(if filter.is_some() {
+                "No granted profile matches this filter.".into()
+            } else {
+                "Paired, but no profiles are granted to this client yet; the user grants them on the Agents page in MyXterm.".into()
+            });
+        }
         r.profiles = Some(page);
         r
     }
@@ -1120,8 +1139,10 @@ impl Inner {
                 g.max_output_bytes,
             )
         };
+        // From here on the client holds a grant naming this profile: a profile that can't be used any more says so
+        // (addendum 7.1). An ungranted id never got this far, so nothing here is an oracle for it.
         let Some(live) = this.profiles.live(profile_id) else {
-            return Err(Box::new(err(ErrorCode::NotGranted)));
+            return Err(Box::new(err(ErrorCode::NotGrantable)));
         };
         let class = match check_pin(&pinned, &live.pin, live.class) {
             PinCheck::Unchanged => live.class,
@@ -1129,7 +1150,7 @@ impl Inner {
                 lock(&this.state).windows.end_profile(profile_id);
                 c
             }
-            PinCheck::NotGrantable => return Err(Box::new(err(ErrorCode::NotGranted))),
+            PinCheck::NotGrantable => return Err(Box::new(err(ErrorCode::NotGrantable))),
             PinCheck::Suspend(changes) => {
                 this.suspend(&grant, profile_id, changes, false);
                 return Err(Box::new(err(ErrorCode::GrantSuspended)));
@@ -1137,7 +1158,7 @@ impl Inner {
         };
         let class_rules = rules(class);
         if !class_rules.grantable {
-            return Err(Box::new(err(ErrorCode::NotGranted)));
+            return Err(Box::new(err(ErrorCode::NotGrantable)));
         }
         // A pin that can't make a connection gets no card (a proxy that needs a password, a damaged key).
         if let Err(e) = connect::preflight(&pinned) {
@@ -1217,6 +1238,7 @@ impl Inner {
                     changed: watch::channel(0u64).0,
                     progress: None,
                     seen: false,
+                    expires_at: None,
                 },
             );
             (id, n)
@@ -1247,7 +1269,7 @@ impl Inner {
                 &mut lock(&this.state),
                 &id,
                 &[Phase::Recording],
-                status_result(Status::Cancelled, Some(ErrorCode::AuditUnavailable)),
+                status_result(Status::Withdrawn, Some(ErrorCode::AuditUnavailable)),
             );
             this.stop();
             return Err(Box::new(err(ErrorCode::AuditUnavailable)));
@@ -1311,6 +1333,7 @@ impl Inner {
                 }
                 None => {
                     r.phase = Phase::Pending;
+                    r.expires_at = Some(Instant::now() + limits::APPROVAL_WAIT);
                     r.arming = Arming::new(delay);
                     r.progress = Some(progress.clone());
                     Next::Card(Box::new(Inner::card(
@@ -1452,7 +1475,7 @@ impl Inner {
                             &mut lock(&this2.state),
                             &rid,
                             &[Phase::Deciding],
-                            status_result(Status::Cancelled, Some(ErrorCode::AuditUnavailable)),
+                            status_result(Status::Withdrawn, Some(ErrorCode::AuditUnavailable)),
                         );
                         this2.stop();
                         return;
@@ -1718,6 +1741,12 @@ impl Inner {
             let Some(r) = st.requests.get(request_id) else {
                 return;
             };
+            // Addendum 7.1: nothing was sent yet, so "cancelled" (may have run) would be wrong; expiry keeps its name.
+            let status = if status == Status::Cancelled {
+                Status::Withdrawn
+            } else {
+                status
+            };
             match r.phase {
                 Phase::Recording | Phase::Pending => finish_locked(
                     &mut st,
@@ -1847,6 +1876,11 @@ impl Inner {
                         _ => Status::Running,
                     });
                     t.request_id = Some(r.id.clone());
+                    if t.status == Status::PendingApproval {
+                        t.approval_expires_in_s = r
+                            .expires_at
+                            .map(|e| e.saturating_duration_since(Instant::now()).as_secs());
+                    }
                     return t;
                 }
             }
