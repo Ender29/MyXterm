@@ -518,6 +518,8 @@ pub struct Workspace {
     /// Custom tab titles (Rename tab…), for the tab's life only. The pill shows it; everything that identifies a host
     /// (PROD plate, band, tooltip, close sheet, identity strip) keeps the real names (TAB_MENU_R1 M7).
     tab_names: std::collections::HashMap<u64, String>,
+    /// Background tabs with output since they were last shown (issue #322): their pill says so until shown.
+    new_output: std::collections::HashSet<u64>,
     /// The tab being renamed inline in its pill.
     renaming: Option<TabRename>,
     /// Workspaces, cold tabs and bulk connect (WS-001, SESS-102): workspaces_view.rs.
@@ -922,6 +924,7 @@ impl Workspace {
             pending_disconnect: false,
             tab_bounds: Default::default(),
             tab_names: std::collections::HashMap::new(),
+            new_output: Default::default(),
             renaming: None,
             wsp: workspaces_view::WsState::new(cx),
             restore_last: settings.restore_last_session,
@@ -2111,6 +2114,7 @@ impl Workspace {
             window,
             |ws, view, ev: &TerminalEvent, window, cx| match ev {
                 TerminalEvent::TitleChanged => cx.notify(),
+                TerminalEvent::Output => ws.mark_output(view, cx),
                 // A sign-in card shown or answered, signed in, failed, ended: what the bulk-connect queue waits
                 // for. These events drive it; it keeps no timer of its own for them (BUG-076).
                 TerminalEvent::Exited | TerminalEvent::Attention => {
@@ -2947,6 +2951,46 @@ impl Workspace {
     }
 
     /// Closes the pane holding `view` (the tab when it is the last pane).
+    /// Output in a background tab's pane (issue #322): the tab's pill shows it until the tab is shown.
+    fn mark_output(&mut self, view: &Entity<TerminalView>, cx: &mut Context<Self>) {
+        let Some(ti) = self.tabs.iter().position(
+            |t| matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == view)),
+        ) else {
+            return;
+        };
+        if ti != self.active && self.new_output.insert(self.tabs[ti].key()) {
+            cx.notify();
+        }
+    }
+
+    /// Keeps the "new output" watch in step with which tab is shown (issue #322), whatever changed it (a click, a
+    /// close, a new tab, a drag): the shown tab's panes don't watch and its mark goes; every other terminal tab's panes
+    /// watch. Writes only what changed, so a frame with nothing new costs a read per pane.
+    fn sync_output_watch(&mut self, cx: &mut Context<Self>) {
+        let shown = self.tabs.get(self.active).map(Tab::key);
+        if let Some(k) = shown {
+            self.new_output.remove(&k);
+        }
+        if !self.new_output.is_empty() {
+            // Closed tabs lose their mark (no allocation: a few marks, each checked against the open tabs).
+            let tabs = &self.tabs;
+            self.new_output
+                .retain(|k| tabs.iter().any(|t| t.key() == *k));
+        }
+        for (i, tab) in self.tabs.iter().enumerate() {
+            let Tab::Terminal(t) = tab else {
+                continue;
+            };
+            let watch = i != self.active;
+            for p in &t.panes {
+                // Arming only from Off: a fired pane stays fired until shown (one event per background stay).
+                if p.view.read(cx).output_watch_off() == watch {
+                    p.view.update(cx, |v, _| v.set_output_watch(watch));
+                }
+            }
+        }
+    }
+
     fn close_pane_of(
         &mut self,
         view: &Entity<TerminalView>,
@@ -4521,6 +4565,9 @@ impl Workspace {
             let admin = part.is_some_and(|p| p.admin);
             let min_w = mins.get(i).copied().unwrap_or(size.min);
             let key = tab.key();
+            // Output since this background tab was last shown (issue #322): a brighter title in medium weight and an
+            // accent dot on its icon; neither changes the pill's width, so no tab moves when output arrives.
+            let fresh = !active && self.new_output.contains(&key);
             let custom = self.tab_names.get(&key).cloned();
             let cold = matches!(tab, Tab::Cold(_));
             let (panes, tooltip) = match tab {
@@ -4538,6 +4585,14 @@ impl Workspace {
             let tooltip = tooltip.map(|t| {
                 if size.dot && prod {
                     format!("{t}\n{}", env_label(env.as_deref().unwrap_or_default()))
+                } else {
+                    t
+                }
+            });
+            // The mark in words too, not only in colour (issue #322).
+            let tooltip = tooltip.map(|t| {
+                if fresh {
+                    format!("{t}\n{}", new_output_label())
                 } else {
                     t
                 }
@@ -4564,7 +4619,7 @@ impl Workspace {
                 .overflow_hidden()
                 .cursor_pointer()
                 .text_size(px(size::UI_TEXT))
-                .text_color(c(if active {
+                .text_color(c(if active || fresh {
                     color::TEXT
                 } else {
                     color::TEXT_SECONDARY
@@ -4718,15 +4773,21 @@ impl Workspace {
                                     .child(b)
                             }),
                     )
-                    .child(icon(
-                        tab.icon(cx),
-                        16.0,
-                        if active {
-                            color::TEXT_SECONDARY
-                        } else {
-                            color::TEXT_TERTIARY
-                        },
-                    ))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_none()
+                            .child(icon(
+                                tab.icon(cx),
+                                16.0,
+                                if active || fresh {
+                                    color::TEXT_SECONDARY
+                                } else {
+                                    color::TEXT_TERTIARY
+                                },
+                            ))
+                            .when(fresh, |d| d.child(new_output_dot(i))),
+                    )
                     .child(match renaming {
                         // Inline rename: the field fills the title's place; Enter commits, Esc cancels.
                         Some(input) => div()
@@ -4754,7 +4815,7 @@ impl Workspace {
                             .overflow_hidden()
                             .whitespace_nowrap()
                             .text_ellipsis()
-                            .when(active, |d| d.font_weight(FontWeight::MEDIUM))
+                            .when(active || fresh, |d| d.font_weight(FontWeight::MEDIUM))
                             .when(exited, |d| d.text_color(c(color::TEXT_TERTIARY)))
                             .child(custom.unwrap_or_else(|| self.tab_title(tab, cx)))
                             .into_any_element(),
@@ -5149,6 +5210,7 @@ impl Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_output_watch(cx);
         static TRACED: std::sync::Once = std::sync::Once::new();
         TRACED.call_once(|| {
             if std::env::var_os("MYXTERM_TRACE_STARTUP").is_some()
@@ -6020,6 +6082,26 @@ pub(crate) fn keycap(k: &'static str) -> gpui::Div {
         .font_weight(FontWeight::MEDIUM)
         .text_color(c(color::TEXT_SECONDARY))
         .child(k)
+}
+
+/// The tooltip line of a background tab with new output (issue #322).
+fn new_output_label() -> String {
+    tr!("New output since you last looked at this tab").to_string()
+}
+
+/// The "new output" dot on a background tab's icon (issue #322): 6 px accent, on the icon's top-right corner, ringed
+/// in the bar's colour so it stays a dot over any icon.
+fn new_output_dot(i: usize) -> impl IntoElement {
+    div()
+        .debug_selector(move || format!("tab-new-output-{i}"))
+        .absolute()
+        .top(px(-2.0))
+        .right(px(-3.0))
+        .size(px(8.0))
+        .rounded_full()
+        .border_1()
+        .border_color(c(color::APP))
+        .bg(c(color::ACCENT))
 }
 
 /// A split tab's pane count (design review R3 T6): keycap-shaped, tertiary, so it never reads as an unread badge.
@@ -12487,6 +12569,119 @@ mod admin_ui_tests {
                 }
             }
         }
+    }
+
+    /// Issue #322: output in a background tab marks its pill (dot on the icon, a line in the tooltip) until the tab is
+    /// shown; the shown tab is never marked; a split marks once for all its panes; a flood is one event; a closed
+    /// tab's mark goes with it; the pill keeps its width.
+    #[test]
+    fn background_output_marks_the_tab_until_shown() {
+        in_profile("workspace::admin_ui_tests::background_output_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by background_output_marks_the_tab_until_shown"]
+    fn background_output_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, b, b2, c_view) = ws.update_in(cx, |ws, window, cx| {
+            let pa = local_pane(ws, false, window, cx);
+            let a = pa.view.clone();
+            ws.tabs.push(Tab::Terminal(TermTab::single(pa, cx)));
+            let pb = local_pane(ws, false, window, cx);
+            let b = pb.view.clone();
+            ws.tabs.push(Tab::Terminal(TermTab::single(pb, cx)));
+            let tb = ws.tabs.len() - 1;
+            let pb2 = local_pane(ws, false, window, cx);
+            let b2 = pb2.view.clone();
+            ws.insert_pane(tb, 1, pb2, Some(Layout::Columns), cx);
+            let pc = local_pane(ws, false, window, cx);
+            let c_view = pc.view.clone();
+            ws.tabs.push(Tab::Terminal(TermTab::single(pc, cx)));
+            ws.activate(ws.tabs.len() - 3, window, cx); // tab A shown
+            (a, b, b2, c_view)
+        });
+        cx.run_until_parked();
+        let idx = |ws: &Entity<Workspace>, v: &Entity<TerminalView>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| {
+                ws.tabs
+                    .iter()
+                    .position(
+                        |t| matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == v)),
+                    )
+                    .expect("tab")
+            })
+        };
+        let (ta, tb, tc) = (idx(&ws, &a, cx), idx(&ws, &b, cx), idx(&ws, &c_view, cx));
+        let marked =
+            |cx: &mut VisualTestContext, i: usize| shown(cx, format!("tab-new-output-{i}"));
+        let width = |cx: &mut VisualTestContext, i: usize| {
+            let s: &'static str = Box::leak(format!("tab-pill-{i}").into_boxed_str());
+            cx.debug_bounds(s).expect("pill").size.width
+        };
+        assert!(
+            !marked(cx, ta) && !marked(cx, tb) && !marked(cx, tc),
+            "nothing yet"
+        );
+        let before = width(cx, tb);
+
+        // Output in the shown tab: no mark.
+        a.update(cx, |v, cx| v.output_for_test(cx));
+        cx.run_until_parked();
+        assert!(!marked(cx, ta), "the shown tab is never marked");
+
+        // Output in either pane of the background split, many times: one mark, one event.
+        let events = std::rc::Rc::new(std::cell::Cell::new(0));
+        let counted = events.clone();
+        let _sub = cx.update(|_, cx| {
+            cx.subscribe(&b, move |_, ev: &TerminalEvent, _| {
+                if matches!(ev, TerminalEvent::Output) {
+                    counted.set(counted.get() + 1);
+                }
+            })
+        });
+        for _ in 0..50 {
+            b.update(cx, |v, cx| v.output_for_test(cx));
+            b2.update(cx, |v, cx| v.output_for_test(cx));
+            cx.run_until_parked();
+        }
+        assert_eq!(events.get(), 1, "a flood is one event per background stay");
+        assert!(marked(cx, tb), "background split marked");
+        assert!(!marked(cx, tc), "a quiet tab is not");
+        assert_eq!(
+            width(cx, tb),
+            before,
+            "the mark never changes the pill's width"
+        );
+        assert!(
+            ws.read_with(cx, |ws, _| ws.new_output.contains(&ws.tabs[tb].key())),
+            "the mark is kept (the tooltip says it in words)"
+        );
+
+        // Showing the tab clears it; leaving again and new output marks again.
+        ws.update_in(cx, |ws, window, cx| ws.activate(tb, window, cx));
+        cx.run_until_parked();
+        assert!(!marked(cx, tb), "shown: cleared");
+        b.update(cx, |v, cx| v.output_for_test(cx));
+        cx.run_until_parked();
+        assert!(!marked(cx, tb), "output while shown: still clear");
+        ws.update_in(cx, |ws, window, cx| ws.activate(ta, window, cx));
+        cx.run_until_parked();
+        b.update(cx, |v, cx| v.output_for_test(cx));
+        cx.run_until_parked();
+        assert!(marked(cx, tb), "back in the background: marked again");
+        assert_eq!(events.get(), 2);
+
+        // Closing the marked tab drops its mark.
+        let key_b = ws.read_with(cx, |ws, _| ws.tabs[tb].key());
+        ws.update_in(cx, |ws, window, cx| {
+            ws.tabs.remove(tb);
+            ws.activate(0, window, cx);
+        });
+        cx.run_until_parked();
+        assert!(
+            !ws.read_with(cx, |ws, _| ws.new_output.contains(&key_b)),
+            "closed: forgotten"
+        );
     }
 
     #[test]

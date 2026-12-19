@@ -3557,3 +3557,19 @@ acceptance = '''
 2. A non-loopback bind needs allow-network on the rule and consent on this computer; the identity strip shows a LAN :port plate while it is up; PROD waits for per-run consent. [all]
 3. A failed bind is a pane note and never ends the terminal; caps 16 rules per session, 64 connections per rule. [all]
 '''
+
+[[feature]]
+id = "TERM-140"
+name = "New-output mark on background tabs"
+area = "terminal"
+tier = "P1"
+status = "done"
+test_status = "partial"
+mobaxterm = "full"
+source = "GitHub issue #322"
+notes = "2026-12-19: a terminal tab in the background that gets output shows it until you open the tab: an accent dot on the tab's icon, a brighter title in medium weight, and a tooltip line in words. The pill's width never changes, so no tab moves or goes to the overflow list when output arrives. A pane sends one event per stay in the background (armed when its tab is hidden, fired once, reset when shown), so a flooding background tab costs nothing more; the workspace re-checks which tab is shown on each of its own frames, so every way of switching (click, keyboard, close, drag) clears the mark. Automated UI test; not verified by hand on any platform yet."
+acceptance = '''
+1. Output in a background tab marks it; the shown tab is never marked; opening the tab clears the mark. [all]
+2. A split tab is marked once for output in any of its panes; a flood of output is one event. [all]
+3. The mark never changes the tab's width; it is also said in words in the tooltip. [all]
+'''

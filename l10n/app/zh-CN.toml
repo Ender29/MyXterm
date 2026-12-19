@@ -9449,6 +9449,11 @@ src = "The remote's clipboard changed: copy the files there again."
 tgt = "远程剪贴板已更改：请在远程重新复制这些文件。"
 draft = "machine"
 
+[msg.ae630fc0db01ea85]
+src = "New output since you last looked at this tab"
+tgt = "自您上次查看此标签页以来有新的输出"
+draft = "machine"
+
 [msg.aea559ff11a904dc]
 src = "proxy command: type the program and its arguments"
 tgt = "代理命令：请输入程序及其参数"

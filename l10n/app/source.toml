@@ -9443,6 +9443,11 @@ kind = "plain"
 src = "The remote's clipboard changed: copy the files there again."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.ae630fc0db01ea85]
+kind = "plain"
+src = "New output since you last looked at this tab"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.aea559ff11a904dc]
 kind = "plain"
 src = "proxy command: type the program and its arguments"
