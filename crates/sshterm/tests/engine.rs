@@ -1506,12 +1506,13 @@ fn a_mistyped_one_time_code_never_blames_the_stored_password() {
         !notes.iter().any(|n| n.contains("Credentials")),
         "never sends the user to update a right password: {notes:?}"
     );
-    assert!(
-        notes
+    // Sent when the second attempt's last answer is accepted, so the pane thread may log it just after `connect`
+    // returns: wait for it, as for the update note above (it failed about 1 run in 10 on CI and locally).
+    wait_for("the decline-lifted note", || {
+        log.notes()
             .iter()
-            .any(|n| n.contains("You signed in with the same password")),
-        "{notes:?}"
-    );
+            .any(|n| n.contains("You signed in with the same password"))
+    });
     assert!(!store.lock().unwrap().is_rejected(&id));
 
     // The decline was lifted: the next connection answers the password question by itself again.
