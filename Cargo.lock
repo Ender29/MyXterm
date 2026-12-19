@@ -4073,6 +4073,7 @@ dependencies = [
  "jiff",
  "myxterm-agent-policy",
  "myxterm-alloc-count",
+ "myxterm-auto-reconnect",
  "myxterm-elevation",
  "myxterm-files",
  "myxterm-highlight",

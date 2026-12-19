@@ -315,6 +315,11 @@ impl Scheduler {
             .map(|w| w.due)
     }
 
+    /// The token of this pane's current wait, if it is in automatic mode.
+    pub fn token_of(&self, pane: PaneId) -> Option<u64> {
+        self.waits.get(&pane).map(|w| w.token)
+    }
+
     fn in_flight(&self) -> usize {
         self.waits.values().filter(|w| w.in_flight).count()
     }

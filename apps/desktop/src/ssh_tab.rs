@@ -400,7 +400,8 @@ pub fn open(
     cx: &mut App,
 ) -> Result<(Entity<TerminalView>, EngineLink), String> {
     let link = EngineLink::default();
-    let (target, spec, requests) = prepare(target, entry, sessions, (100, 30), link.clone())?;
+    let (target, spec, requests) =
+        prepare(target, entry, sessions, (100, 30), link.clone(), false)?;
     let view = TerminalView::open_engine(spec, Identity::Ssh(target), requests, prod, cx)
         .map_err(|e| e.to_string())?;
     Ok((view, link))
@@ -417,6 +418,7 @@ pub fn prepare(
     sessions: &[Entry],
     size: (u16, u16),
     link: EngineLink,
+    unattended: bool,
 ) -> Result<
     (
         SshTarget,
@@ -425,7 +427,7 @@ pub fn prepare(
     ),
     String,
 > {
-    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions)?;
+    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions, unattended)?;
     let spec = myxterm_sshterm::stream_spec_linked(&t, broker, size, link);
     Ok((target, spec, requests))
 }
@@ -443,7 +445,7 @@ pub fn open_duplicate(
 ) -> Result<(Entity<TerminalView>, EngineLink), String> {
     let link = EngineLink::default();
     let size = (100, 30);
-    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions)?;
+    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions, false)?;
     let fallback = myxterm_sshterm::stream_spec_linked(&t, broker.clone(), size, link.clone());
     let spec =
         myxterm_sshterm::stream_spec_shared(shared, &t, broker, size, link.clone(), fallback);
@@ -458,6 +460,7 @@ fn sign_in_parts(
     target: &SshTarget,
     entry: Option<&Entry>,
     sessions: &[Entry],
+    unattended: bool,
 ) -> Result<
     (
         SshTarget,
@@ -474,6 +477,18 @@ fn sign_in_parts(
         target.user = plan.as_ref().and_then(|p| p.username.clone());
     }
     let mut t = target.builtin(connect::local_user().as_deref())?;
+    // Issue #327 (Fable M4, M5): an automatic reconnect signs in with keys and the agent only, asks nothing and
+    // releases no stored secret; the broker reads this from the target.
+    t.unattended = unattended;
+    if unattended
+        && target
+            .options
+            .proxy
+            .as_ref()
+            .is_some_and(|p| p.credential.is_some())
+    {
+        return Err(tr!("the proxy signs in with a stored password").into());
+    }
     let vault: Arc<dyn Vault> = Arc::new(AppVault);
     let plan = sign_in(&t, entry, plan, sessions, is_prod(entry));
     let (broker, requests) = UiBroker::with_sign_in(&t, plan, Some(vault));

@@ -64,6 +64,8 @@ mod term_settings;
 pub(crate) mod toasts;
 #[path = "update_view.rs"]
 mod update_view;
+#[path = "workspace_auto.rs"]
+mod workspace_auto;
 #[path = "workspaces_view.rs"]
 mod workspaces_view;
 
@@ -568,6 +570,10 @@ pub struct Workspace {
     restore_last: bool,
     connect_restored: bool,
     open_many_cold: bool,
+    /// Settings → Connections → "Reconnect lost sessions automatically" (issue #327). Off by default.
+    auto_reconnect: bool,
+    /// The automatic reconnect's scheduler and its one timer (workspace_auto.rs).
+    auto: workspace_auto::AutoState,
     /// Settings → Terminal (TERM-126): the stored font, size and scheme, and the page's controls.
     term_look: term_settings::TermLook,
     term_ui: term_settings::TermUi,
@@ -974,6 +980,8 @@ impl Workspace {
             restore_last: settings.restore_last_session,
             connect_restored: settings.connect_restored,
             open_many_cold: settings.open_many_cold,
+            auto_reconnect: settings.auto_reconnect,
+            auto: Default::default(),
             term_look: term_settings::TermLook::from_settings(&settings),
             term_ui: term_settings::TermUi::new(cx),
             active: 0,
@@ -2231,6 +2239,9 @@ impl Workspace {
                 // for. These events drive it; it keeps no timer of its own for them (BUG-076).
                 // Either can also mean the pane can't take input now: it leaves multi-input (never joins by it).
                 TerminalEvent::Exited | TerminalEvent::Attention => {
+                    if matches!(ev, TerminalEvent::Exited) {
+                        ws.auto_exited(view, cx);
+                    }
                     ws.refresh_members_of(view, cx);
                     ws.queue_event(window, cx);
                     cx.notify()
@@ -2241,6 +2252,8 @@ impl Workspace {
                 TerminalEvent::Input(bytes) => ws.mirror(view, cx, |v, cx| v.send_input(bytes, cx)),
                 TerminalEvent::Pasted(text) => ws.mirror(view, cx, |v, cx| v.send_paste(text, cx)),
                 TerminalEvent::ReconnectRequested(req) => ws.reconnect_pane(view, req, cx),
+                TerminalEvent::AutoUp(token) => ws.auto_up(view, *token, cx),
+                TerminalEvent::AutoChanged => ws.auto_changed(view, cx),
                 TerminalEvent::DuplicateRequested => ws.duplicate_pane(view, window, cx),
                 // A failed log may have locked the pane's input: it leaves multi-input.
                 TerminalEvent::Log(t) => {
@@ -8196,6 +8209,7 @@ impl Workspace {
             option_as_meta: self.option_as_meta,
             connect_restored: self.connect_restored,
             open_many_cold: self.open_many_cold,
+            auto_reconnect: self.auto_reconnect,
             terminal_font: self.term_look.font.clone(),
             terminal_font_size: self.term_look.size,
             terminal_scheme: self.term_look.scheme,
@@ -10112,6 +10126,17 @@ impl Workspace {
         req: &crate::reconnect::Request,
         cx: &mut Context<Self>,
     ) {
+        self.reconnect_pane_with(view, req, false, cx);
+    }
+
+    /// [`Self::reconnect_pane`]; `unattended`: an automatic reconnect's try (issue #327), keys and the agent only.
+    fn reconnect_pane_with(
+        &mut self,
+        view: &Entity<TerminalView>,
+        req: &crate::reconnect::Request,
+        unattended: bool,
+        cx: &mut Context<Self>,
+    ) {
         let entry = req
             .session
             .as_deref()
@@ -10157,7 +10182,9 @@ impl Workspace {
             },
             || local_command(None),
         )
-        .and_then(|r| crate::reconnect::launch(r, entry.as_ref(), &sessions, bound_prod, size));
+        .and_then(|r| {
+            crate::reconnect::launch(r, entry.as_ref(), &sessions, bound_prod, size, unattended)
+        });
         let new_link = view.update(cx, |v, cx| {
             let started = planned.and_then(|(launch, identity, link)| {
                 v.restart(launch, identity, cx)

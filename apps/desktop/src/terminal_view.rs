@@ -385,6 +385,10 @@ pub enum TerminalEvent {
     /// Reconnect pressed on the reconnect bar (SSH-012): re-open the bound session into this pane, then call
     /// [`TerminalView::restart`] or [`TerminalView::reconnect_failed`].
     ReconnectRequested(Request),
+    /// Automatic reconnect (issue #327): the try with this token came up (signed in, shell open). Input is held.
+    AutoUp(u64),
+    /// The user stopped automatic reconnect in this pane (Stop, Esc), or acknowledged a pane that came back.
+    AutoChanged,
     /// "Duplicate as new tab" on the reconnect bar.
     DuplicateRequested,
     /// Something to tell the user about this pane's session log (a failure is a lasting warning, TERM-014).
@@ -569,6 +573,17 @@ pub struct TerminalView {
     notes: Vec<Note>,
     /// Built-in-engine SSH: keys typed while the connection is being made, sent once the shell is open (BUG-083).
     type_ahead: TypeAhead,
+    /// Automatic reconnect (issue #327): where this pane is in it.
+    auto: crate::auto_reconnect::Auto,
+    /// The automatic reconnect's Stop button: the bar's first Tab stop while a try waits (Fable M13).
+    stop_focus: FocusHandle,
+    /// The engine said "signed in, shell open" at least once in this pane (Fable M7, Q5).
+    was_up: bool,
+    /// How the automatic try that just ended went, for the workspace's scheduler.
+    auto_result: Option<(u64, myxterm_auto_reconnect::Attempt)>,
+    /// Tests: how the session "ended", without a real engine.
+    #[cfg(test)]
+    end_for_test: Option<myxterm_terminal::end::EndKind>,
 }
 
 /// Keys typed into a built-in-engine SSH pane before its shell is open (BUG-083). A real terminal keeps type-ahead:
@@ -1062,6 +1077,12 @@ impl TerminalView {
             zm: None,
             notes,
             type_ahead: TypeAhead::default(),
+            auto: crate::auto_reconnect::Auto::Off,
+            stop_focus: cx.focus_handle(),
+            was_up: false,
+            auto_result: None,
+            #[cfg(test)]
+            end_for_test: None,
         };
         view.attach_zmodem(cx);
         view
@@ -1112,6 +1133,7 @@ impl TerminalView {
         self.drop_type_ahead(cx);
         self._auth_events = Some(cx.subscribe(&auth, |this, _, ev: &AuthEvent, cx| match ev {
             AuthEvent::Changed => {
+                this.auto_sign_in_changed(cx);
                 this.settle_type_ahead(cx);
                 cx.emit(TerminalEvent::Attention);
                 cx.notify();
@@ -1337,6 +1359,127 @@ impl TerminalView {
         &self.link
     }
 
+    /// Where this pane is in automatic reconnect (issue #327).
+    pub fn auto(&self) -> &crate::auto_reconnect::Auto {
+        &self.auto
+    }
+
+    /// The workspace's scheduler moved this pane (waiting, a try starting, stopped, not automatic).
+    pub fn set_auto(&mut self, auto: crate::auto_reconnect::Auto, cx: &mut Context<Self>) {
+        if self.auto != auto {
+            self.auto = auto;
+            cx.notify();
+        }
+    }
+
+    /// The engine said "signed in, shell open" at least once in this pane (Fable M7).
+    pub fn was_up(&self) -> bool {
+        self.was_up
+    }
+
+    /// How the pane's session ended (Fable M8), once it has.
+    pub fn end_kind(&self) -> Option<myxterm_terminal::end::EndKind> {
+        #[cfg(test)]
+        if self.end_for_test.is_some() {
+            return self.end_for_test;
+        }
+        self.session.end_kind()
+    }
+
+    /// Tests: the link is lost (keepalive timeout) after the pane had signed in, without a real engine.
+    #[cfg(test)]
+    pub(crate) fn lose_for_test(&mut self, cx: &mut Context<Self>) {
+        self.was_up = true;
+        self.end_for_test = Some(myxterm_terminal::end::EndKind::Lost);
+        self.drop_for_test(cx);
+    }
+
+    /// Tests: an automatic try in this pane came up (the engine's "signed in, shell open").
+    #[cfg(test)]
+    pub(crate) fn auto_up_for_test(&mut self, cx: &mut Context<Self>) {
+        if let crate::auto_reconnect::Auto::Trying { token } = self.auto {
+            self.exited = false;
+            self.auto = crate::auto_reconnect::Auto::Held {
+                at: crate::reconnect::clock_hhmm(),
+            };
+            cx.emit(TerminalEvent::AutoUp(token));
+            cx.notify();
+        }
+    }
+
+    /// The result of the automatic try that just ended, once.
+    pub fn take_auto_result(&mut self) -> Option<(u64, myxterm_auto_reconnect::Attempt)> {
+        self.auto_result.take()
+    }
+
+    /// The sign-in pane changed: the engine's "signed in, shell open" is what "up" means (Fable M7). An automatic
+    /// try that got there holds input until the user acknowledges (M1).
+    fn auto_sign_in_changed(&mut self, cx: &mut Context<Self>) {
+        let up = self
+            .auth
+            .as_ref()
+            .is_some_and(|a| a.read(cx).connected().is_some());
+        if !up {
+            return;
+        }
+        self.was_up = true;
+        if let crate::auto_reconnect::Auto::Trying { token } = self.auto {
+            self.auto = crate::auto_reconnect::Auto::Held {
+                at: crate::reconnect::clock_hhmm(),
+            };
+            cx.emit(TerminalEvent::AutoUp(token));
+            cx.notify();
+        }
+    }
+
+    /// The session ended: an automatic try that never came up records how it went (Fable M8), and a pane that came
+    /// back by itself is no longer waiting to be acknowledged.
+    fn auto_session_ended(&mut self, cx: &App) {
+        use crate::auto_reconnect::{Auto, attempt_of};
+        match self.auto {
+            Auto::Trying { token } => {
+                let auth = self.auth.as_ref().map(|a| a.read(cx));
+                let attempt = attempt_of(
+                    auth.and_then(|a| a.needs_user()),
+                    auth.and_then(|a| a.failure()),
+                    self.session.end_kind(),
+                );
+                self.auto_result = Some((token, attempt));
+                self.auto = Auto::Off;
+            }
+            Auto::Held { .. } => self.auto = Auto::Off,
+            _ => {}
+        }
+    }
+
+    /// The user acknowledged a pane that came back by itself: input reaches the new shell again (Fable M1).
+    fn acknowledge_auto(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.auto, crate::auto_reconnect::Auto::Held { .. }) {
+            self.auto = crate::auto_reconnect::Auto::Off;
+            cx.emit(TerminalEvent::AutoChanged);
+            cx.notify();
+        }
+    }
+
+    /// Stop or Esc while the next automatic try waits: the pane leaves automatic mode; R works as always.
+    fn stop_auto(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.auto, crate::auto_reconnect::Auto::Waiting { .. }) {
+            self.auto = crate::auto_reconnect::Auto::Off;
+            cx.emit(TerminalEvent::AutoChanged);
+            cx.notify();
+        }
+    }
+
+    /// The reconnect bar's Tab stops in order: Stop while an automatic try waits, then Reconnect, Duplicate, Close.
+    fn bar_handles(&self) -> Vec<FocusHandle> {
+        let mut v = Vec::with_capacity(self.bar_focus.len() + 1);
+        if matches!(self.auto, crate::auto_reconnect::Auto::Waiting { .. }) {
+            v.push(self.stop_focus.clone());
+        }
+        v.extend(self.bar_focus.iter().cloned());
+        v
+    }
+
     /// A reconnect-bar action: the bar's buttons, or "Reconnect this tab" from the tab menu. PROD arms first.
     pub fn press(&mut self, ask: Ask, cx: &mut Context<Self>) -> Press {
         let p = self.link.press(ask);
@@ -1348,7 +1491,8 @@ impl TerminalView {
     /// the terminal, Esc returns to the terminal, R and N work as in the terminal. Enter and Space press the focused
     /// button (its own click), never anything else.
     fn bar_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(i) = self.bar_focus.iter().position(|h| h.is_focused(window)) else {
+        let handles = self.bar_handles();
+        let Some(i) = handles.iter().position(|h| h.is_focused(window)) else {
             return;
         };
         let k = &ev.keystroke;
@@ -1357,14 +1501,17 @@ impl TerminalView {
         }
         match k.key.as_str() {
             "tab" => {
-                let next =
-                    crate::reconnect::bar_tab(Some(i), k.modifiers.shift, self.bar_focus.len());
+                let next = crate::reconnect::bar_tab(Some(i), k.modifiers.shift, handles.len());
                 match next {
-                    Some(j) => window.focus(&self.bar_focus[j], cx),
+                    Some(j) => window.focus(&handles[j], cx),
                     None => window.focus(&self.focus, cx),
                 }
             }
-            "escape" => window.focus(&self.focus, cx),
+            "escape" => {
+                // Esc from a focused bar button stops a waiting automatic reconnect too (Fable M13).
+                self.stop_auto(cx);
+                window.focus(&self.focus, cx);
+            }
             "r" | "n" => {
                 let p = self.link.key_with(&k.key, k.modifiers.shift);
                 self.apply_press(p, cx);
@@ -1385,6 +1532,11 @@ impl TerminalView {
     }
 
     fn apply_press(&mut self, p: Press, cx: &mut Context<Self>) {
+        // Any bar action ends automatic mode for this pane (issue #327): the user is here now.
+        if matches!(p, Press::Run(_)) && self.auto != crate::auto_reconnect::Auto::Off {
+            self.auto = crate::auto_reconnect::Auto::Off;
+            cx.emit(TerminalEvent::AutoChanged);
+        }
         match p {
             Press::Run(Ask::Reconnect) => {
                 if let Some(req) = self.link.begin() {
@@ -1408,7 +1560,8 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) -> std::io::Result<()> {
         let hhmm = crate::reconnect::clock_hhmm();
-        let marker = crate::reconnect::marker(&identity, &hhmm);
+        let automatic = matches!(self.auto, crate::auto_reconnect::Auto::Trying { .. });
+        let marker = crate::reconnect::marker(&identity, &hhmm, automatic);
         let prelude = myxterm_terminal::reconnect_prelude(&self.session.transcript(), &marker);
         let size = self.session.size();
         let (inbox, notify) = notice_inbox();
@@ -1644,9 +1797,13 @@ impl TerminalView {
     /// Until a built-in-engine shell is open, typed input is dropped, never queued for the remote shell (a password
     /// typed into the terminal instead of the card must not reach the shell later).
     fn input_blocked(&self, cx: &App) -> bool {
-        self.auth
-            .as_ref()
-            .is_some_and(|a| a.read(cx).blocks_input())
+        // Issue #327 (Fable M1, M2): also while an automatic reconnect runs or waits to be acknowledged, so the pane
+        // is out of multi-input then too.
+        self.auto.holds_input()
+            || self
+                .auth
+                .as_ref()
+                .is_some_and(|a| a.read(cx).blocks_input())
     }
 
     /// Keys typed while [`Self::input_blocked`]: kept for the shell while the engine connects without a card
@@ -1741,6 +1898,7 @@ impl TerminalView {
     #[cfg(test)]
     pub(crate) fn drop_for_test(&mut self, cx: &mut Context<Self>) {
         self.exited = true;
+        self.auto_session_ended(cx);
         self.link.dropped(Some("connection lost".into()));
         cx.emit(TerminalEvent::Exited);
         cx.notify();
@@ -1894,6 +2052,14 @@ impl TerminalView {
 
     /// Writes user input to this pane's PTY and, while it is a multi-input member, reports it for the other members.
     fn typed(&mut self, bytes: Vec<u8>, cx: &mut Context<Self>) {
+        if self.auto.holds_input() {
+            // Issue #327 (Fable M1): around an automatic reconnect keys are dropped, never kept for the new shell.
+            // Enter acknowledges a pane that came back by itself.
+            if matches!(self.auto, crate::auto_reconnect::Auto::Held { .. }) && bytes == b"\r" {
+                self.acknowledge_auto(cx);
+            }
+            return;
+        }
         if self.input_blocked(cx) {
             if !self.hold_type_ahead(&bytes, cx) {
                 self.input_held_back(cx);
@@ -1995,6 +2161,7 @@ impl TerminalView {
         }
         if got.contains(Notice::Exited) {
             self.exited = true;
+            self.auto_session_ended(cx);
             // The connection ended before its shell opened: what was typed meanwhile is never sent (BUG-083).
             self.drop_type_ahead(cx);
             self.zmodem_session_ended();
@@ -2322,13 +2489,19 @@ impl TerminalView {
             // Reconnect bar keys (SSH-012). Nothing runs in the pane, so no key is taken from a shell. Tab and
             // Shift+Tab reach the bar's buttons (RC1 S7.04).
             if k.key == "tab" && !k.modifiers.control && !k.modifiers.alt {
-                if let Some(j) =
-                    crate::reconnect::bar_tab(None, k.modifiers.shift, self.bar_focus.len())
-                {
-                    window.focus(&self.bar_focus[j], cx);
+                let handles = self.bar_handles();
+                if let Some(j) = crate::reconnect::bar_tab(None, k.modifiers.shift, handles.len()) {
+                    window.focus(&handles[j], cx);
                 }
                 cx.stop_propagation();
                 cx.notify();
+                return;
+            }
+            // Esc stops a waiting automatic reconnect (issue #327), before the bar's own Esc (disarm).
+            if k.key == "escape" && matches!(self.auto, crate::auto_reconnect::Auto::Waiting { .. })
+            {
+                self.stop_auto(cx);
+                cx.stop_propagation();
                 return;
             }
             if !k.modifiers.control && !k.modifiers.alt && !k.modifiers.function {
@@ -5116,6 +5289,10 @@ impl Render for TerminalView {
                     }),
             )
             .when(self.exited, |d| d.child(self.reconnect_bar(cx)))
+            .when(
+                matches!(self.auto, crate::auto_reconnect::Auto::Held { .. }),
+                |d| d.child(self.auto_held_bar(cx)),
+            )
     }
 }
 
@@ -5126,12 +5303,88 @@ impl TerminalView {
     /// The reconnect bar (SSH-012): in the layout under the terminal (not an overlay), so the last output stays
     /// readable; it never takes focus. State and reason, then Reconnect · Duplicate as new tab · Close. On PROD the
     /// first Reconnect / Duplicate arms and the bar says what the second press will do.
+    /// After an automatic reconnect (issue #327, Fable M1, S5): a sticky notice under the terminal, with no timer.
+    /// Input is dropped until Enter in this pane or a click on Continue; then it reaches the new shell.
+    fn auto_held_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let at = match &self.auto {
+            crate::auto_reconnect::Auto::Held { at } => at.clone(),
+            _ => String::new(),
+        };
+        let label = myxterm_l10n::tr!(button, ctx = "reconnect bar", "Continue");
+        div()
+            .id("auto-held-bar")
+            .debug_selector(|| "auto-held-bar".into())
+            .min_h(px(28.0))
+            .pt(px(3.0))
+            .pb(px(4.0))
+            .flex_none()
+            .px_3()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_x_2()
+            .gap_y_1()
+            .bg(c(color::RAISED))
+            .border_t_1()
+            .border_color(c(color::ACCENT))
+            .text_size(px(size::UI_SECONDARY))
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(c(color::ACCENT))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child("RECONNECTED"), // l10n: not-ui state plate
+            )
+            .child(
+                div()
+                    .id("auto-held-detail")
+                    .debug_selector(|| "auto-held-detail".into())
+                    .role(gpui::Role::Status)
+                    .min_w(px(RECONNECT_DETAIL_MIN))
+                    .flex_1()
+                    .text_color(c(color::TEXT))
+                    .child(crate::auto_reconnect::held_text(&at)),
+            )
+            .child(
+                crate::workspace::focusable(div().id("auto-held-continue"))
+                    .debug_selector(|| "auto-held-continue".into())
+                    .role(gpui::Role::Button)
+                    .aria_label(label)
+                    .min_h(px(24.0))
+                    .px_2()
+                    .flex()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .items_center()
+                    .gap_1()
+                    .rounded(px(size::R_SM))
+                    .cursor_pointer()
+                    .border_1()
+                    .border_color(c(color::SEPARATOR_STRONG))
+                    .hover(|s| s.bg(c(color::HOVER)))
+                    .text_color(c(color::TEXT))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.acknowledge_auto(cx);
+                        window.focus(&this.focus, cx);
+                    }))
+                    .child(label)
+                    .child(
+                        div()
+                            .text_color(c(color::TEXT_TERTIARY))
+                            .child(crate::platform::key("↩", "Enter")), // l10n: not-ui key name
+                    ),
+            )
+    }
+
     fn reconnect_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let link = &self.link;
-        let (state, state_col) = match link.phase() {
+        use crate::auto_reconnect::Auto;
+        let (state, state_col) = match (&self.auto, link.phase()) {
             // l10n: not-ui state plates stay English in every language
-            Phase::Failed => ("RECONNECT FAILED", color::ERROR),
-            Phase::Reconnecting => ("RECONNECTING", color::ACCENT), // l10n: not-ui state plate
+            (Auto::Waiting { .. }, _) => ("AUTO RECONNECT", color::ACCENT), // l10n: not-ui state plate
+            (Auto::Stopped(_), _) => ("AUTO STOPPED", color::WARN), // l10n: not-ui state plate
+            (_, Phase::Failed) => ("RECONNECT FAILED", color::ERROR),
+            (_, Phase::Reconnecting) => ("RECONNECTING", color::ACCENT), // l10n: not-ui state plate
             _ if link.is_by_user() => ("DISCONNECTED", color::TEXT_SECONDARY), // l10n: not-ui state plate
             _ if self.identity.is_stream() => ("DISCONNECTED", color::WARN), // l10n: not-ui state plate
             _ => ("EXITED", color::WARN), // l10n: not-ui state plate
@@ -5140,9 +5393,13 @@ impl TerminalView {
         let armed = link
             .armed()
             .and_then(|a| crate::reconnect::armed_text(a, &dest));
-        let (detail, detail_col) = match armed {
-            Some(text) => (text, color::PROD_TEXT),
-            None => match (link.error(), link.reason()) {
+        let (detail, detail_col) = match (armed, &self.auto) {
+            (Some(text), _) => (text, color::PROD_TEXT),
+            (None, Auto::Waiting { at, .. }) => {
+                (crate::auto_reconnect::waiting_text(at), color::TEXT)
+            }
+            (None, Auto::Stopped(why)) => (why.clone(), color::TEXT_SECONDARY),
+            (None, _) => match (link.error(), link.reason()) {
                 (Some(e), _) => (
                     myxterm_l10n::tr!("Couldn't reconnect: {e}", e = e),
                     color::ERROR,
@@ -5162,6 +5419,12 @@ impl TerminalView {
                 ),
             },
         };
+        // Not reconnected automatically although the setting is on: the bar says why in a few words (Fable M10).
+        let detail = match &self.auto {
+            Auto::Ineligible(why) if self.link.armed().is_none() => format!("{detail} {why}"),
+            _ => detail,
+        };
+        let waiting = matches!(self.auto, Auto::Waiting { .. });
         let attempts = link.attempts();
         let prod = link.prod();
         let armed = link.armed();
@@ -5247,7 +5510,12 @@ impl TerminalView {
             )
             .child(
                 div()
+                    .id("reconnect-detail")
                     .debug_selector(|| "reconnect-detail".into())
+                    // One polite announcement per automatic state change; the text never ticks (Fable M13).
+                    .when(waiting || matches!(self.auto, Auto::Stopped(_)), |d| {
+                        d.role(gpui::Role::Status)
+                    })
                     // The reason keeps a readable width beside the state; narrower, the buttons wrap below it.
                     .min_w(px(RECONNECT_DETAIL_MIN))
                     .flex_1()
@@ -5268,6 +5536,36 @@ impl TerminalView {
             })
             .when(prod, |d| d.child(crate::workspace::env_plate("prod", true)))
             .on_key_down(cx.listener(Self::bar_key))
+            // Stop is its own button in the tab order while a try waits (Fable M13: Esc alone is not enough).
+            .when(waiting, |d| {
+                let label = myxterm_l10n::tr!(button, ctx = "reconnect bar", "Stop");
+                d.child(
+                    crate::workspace::focusable(div().id("rc-auto-stop"))
+                        .debug_selector(|| "rc-auto-stop".into())
+                        .track_focus(&self.stop_focus)
+                        .role(gpui::Role::Button)
+                        .aria_label(label)
+                        .min_h(px(24.0))
+                        .px_2()
+                        .flex()
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .items_center()
+                        .gap_1()
+                        .rounded(px(size::R_SM))
+                        .cursor_pointer()
+                        .border_1()
+                        .border_color(c(color::ACCENT))
+                        .hover(|s| s.bg(c(color::HOVER)))
+                        .text_color(c(color::TEXT))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.stop_auto(cx);
+                            window.focus(&this.focus, cx);
+                        }))
+                        .child(label)
+                        .child(div().text_color(c(color::TEXT_TERTIARY)).child("Esc")), // l10n: not-ui key name
+                )
+            })
             .child(button(
                 "rc-reconnect",
                 myxterm_l10n::tr!(button, ctx = "reconnect bar", "Reconnect"),

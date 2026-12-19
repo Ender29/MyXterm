@@ -305,6 +305,8 @@ pub struct AuthPane {
     /// The connection's port forwards and their states (issue #335).
     forwards: Vec<myxterm_sshterm::ForwardStatus>,
     failure: Option<Failure>,
+    /// An automatic reconnect's attempt reached something that needs a person (issue #327): nothing was shown.
+    needs_user: Option<myxterm_ssh::PromptKindTag>,
     /// System OpenSSH: OpenSSH confirmed the sign-in ([`Request::SignedIn`]).
     signed_in: bool,
     /// A card was shown in this connection attempt (BUG-083: keys typed before the shell opened are then never sent).
@@ -371,6 +373,7 @@ impl AuthPane {
             connected: None,
             forwards: Vec::new(),
             failure: None,
+            needs_user: None,
             signed_in: false,
             card_seen: false,
             last_activity: std::time::Instant::now(),
@@ -419,8 +422,7 @@ impl AuthPane {
                 self.step = None;
             }
             Request::SignedIn => self.signed_in = true,
-            // Only an automatic reconnect's attempt sends this (issue #327); none is started yet.
-            Request::NeedsUser(_) => {}
+            Request::NeedsUser(tag) => self.needs_user = Some(tag),
             Request::Forwards(f) => self.forwards = f,
             Request::Remembered {
                 session,
@@ -627,6 +629,16 @@ impl AuthPane {
 
     pub fn connected(&self) -> Option<&Connected> {
         self.connected.as_ref()
+    }
+
+    /// An unattended attempt stopped at something that needs a person (issue #327): what it was.
+    pub fn needs_user(&self) -> Option<myxterm_ssh::PromptKindTag> {
+        self.needs_user
+    }
+
+    /// How the attempt ended, once it has failed (issue #327, Fable M8): for the automatic-reconnect schedule.
+    pub fn failure(&self) -> Option<&Failure> {
+        self.failure.as_ref()
     }
 
     /// The connection's port forwards and their states (issue #335); empty when it runs none.

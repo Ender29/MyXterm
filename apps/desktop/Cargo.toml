@@ -25,6 +25,7 @@ agents = ["dep:myxterm-mcp", "dep:myxterm-agent-policy"]
 
 [dependencies]
 myxterm-terminal = { path = "../../crates/terminal" }
+myxterm-auto-reconnect = { path = "../../crates/auto-reconnect" }
 # Issue #360: whether MyXterm itself runs elevated ("Administrator:" in the title); the token read is that crate's only unsafe.
 myxterm-elevation = { path = "../../crates/elevation" }
 myxterm-zmodem = { path = "../../crates/zmodem" }

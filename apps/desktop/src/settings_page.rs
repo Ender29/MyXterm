@@ -136,7 +136,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 49] = [
+pub(crate) const SETTINGS: [SettingDef; 50] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -809,6 +809,21 @@ pub(crate) const SETTINGS: [SettingDef; 49] = [
         needs: Needs::Now,
     },
     SettingDef {
+        id: "auto_reconnect",
+        section: "Workspaces", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Reconnect lost sessions automatically").into()),
+        help: Msg(|| {
+            tr!("When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. Never PROD, sessions with a startup command or older algorithms, or sign-ins that need you. Keys you type are not sent until you press Enter in the pane.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "auto reconnect, reconnect, dropped, connection lost, network, retry"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
         id: "open_many_cold",
         section: "Workspaces", // l10n: not-ui section key; shown through section_title()
         label: Msg(|| tr!("Open folders and selections without connecting").into()),
@@ -1076,6 +1091,7 @@ impl Workspace {
             "option_as_meta" => self.option_as_meta != d.option_as_meta,
             "connect_restored" => self.connect_restored != d.connect_restored,
             "open_many_cold" => self.open_many_cold != d.open_many_cold,
+            "auto_reconnect" => self.auto_reconnect != d.auto_reconnect,
             "terminal_font" => self.term_look.font != d.terminal_font,
             "terminal_font_size" => self.term_look.size != d.terminal_font_size,
             "terminal_scheme" => self.term_look.scheme != d.terminal_scheme,
@@ -1137,6 +1153,7 @@ impl Workspace {
             }
             "connect_restored" => self.connect_restored = d.connect_restored,
             "open_many_cold" => self.open_many_cold = d.open_many_cold,
+            "auto_reconnect" => self.auto_reconnect = d.auto_reconnect,
             // These save and apply themselves.
             "terminal_font" => return self.set_term_font(d.terminal_font, cx),
             "terminal_font_size" => return self.set_term_size(d.terminal_font_size, cx),
@@ -1650,6 +1667,19 @@ impl Workspace {
                     cx,
                     |ws, _, cx| {
                         ws.connect_restored = !ws.connect_restored;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "auto_reconnect" => self
+                .switch(
+                    "set-auto-reconnect",
+                    self.auto_reconnect,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.auto_reconnect = !ws.auto_reconnect;
                         ws.save_settings();
                         cx.notify();
                     },
@@ -2498,7 +2528,7 @@ fn agents_switch_works(demo: bool) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 49] = [
+const SETTING_RESET_IDS: [&str; 50] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -2543,6 +2573,7 @@ const SETTING_RESET_IDS: [&str; 49] = [
     "reset-tab-width",
     "reset-restore-last",
     "reset-connect-restored",
+    "reset-auto-reconnect",
     "reset-open-cold",
     "reset-data-location",
     "reset-saved-passwords",

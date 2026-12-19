@@ -298,6 +298,12 @@ kind = "plain"
 src = "couldn't start “{program}” ({e}); set {setting}"
 files = ["apps/desktop/src/platform.rs"]
 
+[msg.04d1bc8ce9d986a8]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it was turned off. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.04d9f8fee5a51e64]
 kind = "safety"
 src = "Logging can't be stopped: a policy requires it for production sessions."
@@ -1406,6 +1412,12 @@ kind = "safety"
 src = "Trust for this host and port"
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.196d89fe2af9bf7e]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it came back 10 times this hour. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.197329c846a14214]
 kind = "plain"
 src = "command, e.g. uptime"
@@ -1829,6 +1841,12 @@ ctx = "tab menu"
 src = "Close other tabs ›"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.1f389ff2be49db6c]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: only the built-in SSH engine reconnects by itself."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.1f4dc4f9ad938542]
 kind = "plain"
 ctx = "network tools page"
@@ -1944,6 +1962,11 @@ files = ["apps/desktop/src/connect.rs", "apps/desktop/src/remote_desktop.rs"]
 kind = "plain"
 src = "the saved session no longer exists; open the host again from Hosts or the sidebar"
 files = ["apps/desktop/src/reconnect.rs"]
+
+[msg.217cb00e66ac7192]
+kind = "plain"
+src = "waits for R even when Settings reconnects lost sessions"
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.2183fe44831e3194]
 kind = "plain"
@@ -2088,6 +2111,12 @@ files = ["apps/desktop/src/sidebar_tree.rs"]
 kind = "plain"
 src = "Saved template “{name}”."
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.23c9f795003bd02a]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: PROD."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.23cb8a17ae681076]
 kind = "plain"
@@ -2269,6 +2298,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "“{label}” is sent only over encrypted connections again."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.2705fd7712b01064]
+kind = "plain"
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. Never PROD, sessions with a startup command or older algorithms, or sign-ins that need you. Keys you type are not sent until you press Enter in the pane."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.271aa08db3ccf7d8]
 kind = "plain"
@@ -2739,6 +2773,12 @@ kind = "plain"
 ctx = "network tools hint"
 src = "stop"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.2effebc8d6d9278c]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: not reachable for 10 minutes. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.2f02244c46ec6786]
 kind = "plain"
@@ -4757,6 +4797,12 @@ src_one = "You're about to paste {n} line."
 src_other = "You're about to paste {n} lines."
 files = ["apps/desktop/src/admin.rs"]
 
+[msg.527c6b1ee2eb7d68]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: not a saved session."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.528bbe4a15605e1b]
 kind = "plain"
 src_one = "{n} open tabs, {hidden} not shown here: list and filter them"
@@ -6323,6 +6369,12 @@ kind = "plain"
 src = "Enter: sign in · Esc: cancel this connection"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.6c9ac7fc628db75d]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: it never signed in here."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.6cc8b306a18b4408]
 kind = "plain"
 src = "Local → remote"
@@ -6712,6 +6764,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "Always stops after 3 sign-in failures in a row, so a wrong key can't lock accounts."
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.7478ac6ed689c008]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: this session runs a command on connect."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.747eb48ea5b99e72]
 kind = "safety"
@@ -7260,6 +7318,12 @@ files = ["apps/desktop/src/nettools_view.rs"]
 kind = "button"
 src = "Save & connect"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.7dcfb43fefcc55b2]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: older algorithms are on."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.7dd444ff073198c8]
 kind = "plain"
@@ -7941,6 +8005,12 @@ kind = "button"
 ctx = "network tools"
 src = "Copied"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.8c929023895974ae]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in needs you. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.8cb79f17d8ebefd6]
 kind = "plain"
@@ -8692,6 +8762,11 @@ kind = "plain"
 src = "App setting"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.99bd4afd37c1eaa9]
+kind = "plain"
+src = "Never reconnect automatically"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.99d4b9b999e50ba4]
 kind = "plain"
 src = "New password saved for “{label}” in the {store}. Every session that uses it sends the new one from now on."
@@ -9056,6 +9131,12 @@ kind = "button"
 src = "Export JSON…"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.a08877242ee14f67]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it can't sign in by itself. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.a0b18e3bbbe66dcf]
 kind = "plain"
 ctx = "tab title"
@@ -9091,6 +9172,12 @@ files = ["apps/desktop/src/credentials_view.rs"]
 [msg.a1397e87de76bffd]
 kind = "plain"
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
+files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.a174ce728d62f792]
+kind = "button"
+ctx = "reconnect bar"
+src = "Continue"
 files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.a17fbabe9df3e19e]
@@ -9160,6 +9247,12 @@ kind = "plain"
 ctx = "card title"
 src = "Disconnected"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.a27a8a30c576111e]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Reconnecting automatically at {at}. Esc or Stop cancels."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.a28420c4cdfe1dfe]
 kind = "plain"
@@ -9566,6 +9659,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "Filter SSH sessions to add"
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.aa75cc3aa6f70820]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the session was edited. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.aa8b67cf7097d363]
 kind = "plain"
@@ -10054,6 +10153,12 @@ kind = "plain"
 ctx = "network tool"
 src = "Traceroute"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.b39a1603db9415cd]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in was refused. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.b39a63113e870181]
 kind = "plain"
@@ -11146,6 +11251,12 @@ ctx = "window control"
 src = "Minimize"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.c3880afcb7f48cab]
+kind = "plain"
+ctx = "setting search words"
+src = "auto reconnect, reconnect, dropped, connection lost, network, retry"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.c3a6c9f41b6070b4]
 kind = "plain"
 ctx = "modified column"
@@ -11737,6 +11848,12 @@ src_one = "Close with {n} edited file not uploaded?"
 src_other = "Close with {n} edited files not uploaded?"
 files = ["apps/desktop/src/edit_guard.rs"]
 
+[msg.ce800a1de59e84a1]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the computer slept. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.ceed8731521157ab]
 kind = "plain"
 ctx = "setting search words"
@@ -11847,6 +11964,12 @@ files = ["apps/desktop/src/about.rs"]
 kind = "plain"
 src = "no home directory"
 files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/tunnels_view.rs"]
+
+[msg.d0df1210aa712e6a]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: it signs in with a stored password."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.d0e4527c4d250b9d]
 kind = "plain"
@@ -12286,6 +12409,18 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "safety"
 src = "Close “{name}” ({env})?"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.d781ebc4ccac1531]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the host key needs you. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
+[msg.d79a2a95b4507aec]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the server was reached 3 times and refused. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.d7a9f962e58a1e20]
 kind = "safety"
@@ -12898,6 +13033,11 @@ src_one = "{n} session labelled {what} would lose the PROD guards. Press again w
 src_other = "{n} sessions labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
 files = ["apps/desktop/src/env_labels_page.rs"]
 
+[msg.e1b63dc3b34bdc98]
+kind = "plain"
+src = "Reconnected automatically at {at}. New shell: the directory, sudo and nested ssh are gone. Press Enter to type here."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.e1c0790456cf4c00]
 kind = "plain"
 ctx = "log if exists"
@@ -13122,6 +13262,12 @@ kind = "plain"
 ctx = "placeholder"
 src = "off"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.e4e7f4dd93397514]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the server ended the connection. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.e4f2045f0ada99b9]
 kind = "plain"
@@ -13719,6 +13865,16 @@ kind = "plain"
 src = "Saving “{label}”…"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.ed3cb8b3aa9cbd46]
+kind = "plain"
+src = "only the built-in SSH engine reconnects by itself"
+files = ["apps/desktop/src/reconnect.rs"]
+
+[msg.ed722721e901acc8]
+kind = "plain"
+src = "Reconnect lost sessions automatically"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.ed78d12900ebd1b6]
 kind = "plain"
 src = "Theme: follow system"
@@ -13827,6 +13983,12 @@ files = ["apps/desktop/src/rdp_files.rs"]
 kind = "plain"
 src = "Check for updates"
 files = ["apps/desktop/src/palette.rs", "apps/desktop/src/settings_page.rs", "apps/desktop/src/update_view.rs"]
+
+[msg.efaced0d17de4afb]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: turned off by policy."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.f00de1f1afedd498]
 kind = "plain"
@@ -14186,6 +14348,11 @@ ctx = "hosts list column"
 src = "Environment"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.f641eeb0182e26d8]
+kind = "plain"
+src = "the proxy signs in with a stored password"
+files = ["apps/desktop/src/ssh_tab.rs"]
+
 [msg.f66b56e5d407a0be]
 kind = "safety"
 src_one = "Close “{name}” and {n} other host ({env})?"
@@ -14351,6 +14518,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.f90b3599b2138b2c]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: this session is set to never."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.f931563be8ed0a82]
 kind = "plain"
@@ -14775,6 +14948,12 @@ files = ["apps/desktop/src/rdp_files.rs"]
 kind = "plain"
 src = "saved sessions are unavailable"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.ff4185a67045a2d3]
+kind = "button"
+ctx = "reconnect bar"
+src = "Stop"
+files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.ff557a01ced7866f]
 kind = "plain"
