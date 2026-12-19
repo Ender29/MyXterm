@@ -997,7 +997,8 @@ mod tests {
 
     /// The Windows pipe writer's rule (crates/agent-pipe `contract`): a write the OS fails after counting every byte is
     /// reported written and the connection is ended. The app did get the call, so the answer must be `ran: unknown`,
-    /// never `ran: no`.
+    /// never `ran: no`. That OS failure can't be provoked on a real pipe, so the writer here is a double that applies
+    /// the same `judge` verdict; the pipe writer's own branch is covered by reading only.
     #[test]
     fn a_write_failed_after_every_byte_went_in_is_ran_unknown() {
         use myxterm_agent_pipe::contract::{WriteVerdict, judge};

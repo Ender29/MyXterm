@@ -30,8 +30,8 @@ use windows_sys::Win32::Security::Authorization::{
 use windows_sys::Win32::Security::{
     ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, ACL_SIZE_INFORMATION, AclSizeInformation,
     DACL_SECURITY_INFORMATION, GetAce, GetAclInformation, GetTokenInformation,
-    OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, RevertToSelf, SECURITY_ATTRIBUTES,
-    TOKEN_QUERY, TOKEN_USER, TokenUser,
+    LABEL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, RevertToSelf,
+    SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER, TokenUser,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, OPEN_EXISTING,
@@ -60,6 +60,12 @@ const BUFFER: u32 = 64 * 1024;
 const WAIT_SECOND: u32 = WAIT_OBJECT_0 + 1;
 /// `ACE_HEADER::AceType` of an access-allowed entry (winnt.h).
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
+/// `ACE_HEADER::AceType` of a mandatory integrity label (winnt.h).
+const SYSTEM_MANDATORY_LABEL_ACE_TYPE: u8 = 0x11;
+/// `SECURITY_MANDATORY_MEDIUM_RID`: a pipe labelled below this was made by a sandboxed process.
+pub const MEDIUM_INTEGRITY: u32 = 0x2000;
+/// Every pipe name starts with this: a local pipe, never `\\host\pipe\…` (which would authenticate to that host).
+const LOCAL_PIPE_PREFIX: &str = r"\\.\pipe\";
 /// How long a bridge waits, in all, for a free instance when every instance is busy.
 const BUSY_WAIT: Duration = Duration::from_secs(2);
 
@@ -339,56 +345,50 @@ pub fn current_session_id() -> io::Result<u32> {
     Ok(id)
 }
 
-/// One entry of a DACL.
+/// One entry of an ACL.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ace {
-    /// `ACE_HEADER::AceType` (0 = allow, 1 = deny).
+    /// `ACE_HEADER::AceType` (0 = allow, 1 = deny, 0x11 = integrity label).
     pub kind: u8,
     pub mask: u32,
     /// Empty for entry types without a plain SID.
     pub sid: String,
 }
 
-/// The owner SID and the DACL (`None`: no DACL, which would grant everyone) of a kernel object.
+/// A pipe's security as Windows reports it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PipeSecurity {
+    pub owner: String,
+    /// `None`: no DACL, which would grant everyone.
+    pub dacl: Option<Vec<Ace>>,
+    /// The mandatory integrity level (its RID: 0x1000 Low, 0x2000 Medium, 0x3000 High), when the pipe is labelled.
+    /// An unlabelled object counts as Medium; a sandboxed (Low) process's objects are labelled Low.
+    pub label: Option<u32>,
+}
+
+impl PipeSecurity {
+    /// Owned by `user`, a DACL of exactly one entry that allows `user`, and not labelled below Medium: a pipe that only
+    /// `user` at Medium or above made and only `user` can open. A same-SID process in a Low sandbox fails the label.
+    pub fn is_private_to(&self, user: &str) -> bool {
+        let only_user = self.dacl.as_deref().is_some_and(|d| {
+            d.len() == 1 && d[0].kind == ACCESS_ALLOWED_ACE_TYPE && d[0].sid == user
+        });
+        self.owner == user && only_user && self.label.is_none_or(|l| l >= MEDIUM_INTEGRITY)
+    }
+}
+
+/// Reads the entries of `acl`.
 #[allow(unsafe_code)]
-fn security(h: HANDLE) -> io::Result<(String, Option<Vec<Ace>>)> {
-    let mut owner: PSID = std::ptr::null_mut();
-    let mut dacl: *mut ACL = std::ptr::null_mut();
-    let mut sd: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
-    // SAFETY: valid handle (needs READ_CONTROL: the pipe ends here are opened with GENERIC_READ, which includes it);
-    // every out-pointer is a live local. `owner` and `dacl` point into `sd`, freed by `_sd` after their last use.
-    let r = unsafe {
-        GetSecurityInfo(
-            h,
-            SE_KERNEL_OBJECT,
-            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
-            &mut owner,
-            std::ptr::null_mut(),
-            &mut dacl,
-            std::ptr::null_mut(),
-            &mut sd,
-        )
-    };
-    if r != 0 {
-        return Err(io::Error::from_raw_os_error(r as i32));
-    }
-    let _sd = Local(sd);
-    if owner.is_null() {
-        return Err(io::Error::other("the pipe has no owner"));
-    }
-    let owner = sid_string(owner)?;
-    if dacl.is_null() {
-        return Ok((owner, None));
-    }
+fn aces(acl: *mut ACL) -> io::Result<Vec<Ace>> {
     let mut info = ACL_SIZE_INFORMATION {
         AceCount: 0,
         AclBytesInUse: 0,
         AclBytesFree: 0,
     };
-    // SAFETY: `dacl` is a valid ACL inside `sd`; `info` is a live, correctly sized out-buffer.
+    // SAFETY: `acl` is a valid ACL inside a live descriptor; `info` is a live, correctly sized out-buffer.
     if unsafe {
         GetAclInformation(
-            dacl,
+            acl,
             (&mut info as *mut ACL_SIZE_INFORMATION).cast(),
             std::mem::size_of::<ACL_SIZE_INFORMATION>() as u32,
             AclSizeInformation,
@@ -397,17 +397,17 @@ fn security(h: HANDLE) -> io::Result<(String, Option<Vec<Ace>>)> {
     {
         return Err(io::Error::last_os_error());
     }
-    let mut aces = Vec::with_capacity(info.AceCount as usize);
+    let mut out = Vec::with_capacity(info.AceCount as usize);
     for i in 0..info.AceCount {
         let mut p: *mut core::ffi::c_void = std::ptr::null_mut();
         // SAFETY: index below AceCount of a valid ACL; `p` receives a pointer into the ACL.
-        if unsafe { GetAce(dacl, i, &mut p) } == 0 {
+        if unsafe { GetAce(acl, i, &mut p) } == 0 {
             return Err(io::Error::last_os_error());
         }
         // SAFETY: every ACE starts with an ACE_HEADER.
         let header = unsafe { *(p as *const ACE_HEADER) };
-        // Allow (0) and deny (1) entries share ACCESS_ALLOWED_ACE's layout: header, mask, SID.
-        let ace = if header.AceType <= 1 {
+        // Allow (0), deny (1) and mandatory label (0x11) entries share ACCESS_ALLOWED_ACE's layout: header, mask, SID.
+        let ace = if header.AceType <= 1 || header.AceType == SYSTEM_MANDATORY_LABEL_ACE_TYPE {
             let a = p as *const ACCESS_ALLOWED_ACE;
             // SAFETY: the layout above; the SID starts at `SidStart` and lies inside the ACE.
             let (mask, sid) = unsafe { ((*a).Mask, std::ptr::addr_of!((*a).SidStart) as PSID) };
@@ -423,9 +423,60 @@ fn security(h: HANDLE) -> io::Result<(String, Option<Vec<Ace>>)> {
                 sid: String::new(),
             }
         };
-        aces.push(ace);
+        out.push(ace);
     }
-    Ok((owner, Some(aces)))
+    Ok(out)
+}
+
+/// The owner, DACL and integrity label of a kernel object.
+#[allow(unsafe_code)]
+fn security(h: HANDLE) -> io::Result<PipeSecurity> {
+    let mut owner: PSID = std::ptr::null_mut();
+    let mut dacl: *mut ACL = std::ptr::null_mut();
+    let mut sacl: *mut ACL = std::ptr::null_mut();
+    let mut sd: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
+    // SAFETY: valid handle (needs READ_CONTROL, also enough for the label: both pipe ends here have it); every
+    // out-pointer is a live local. `owner`, `dacl` and `sacl` point into `sd`, freed by `_sd` after their last use.
+    let r = unsafe {
+        GetSecurityInfo(
+            h,
+            SE_KERNEL_OBJECT,
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION | LABEL_SECURITY_INFORMATION,
+            &mut owner,
+            std::ptr::null_mut(),
+            &mut dacl,
+            &mut sacl,
+            &mut sd,
+        )
+    };
+    if r != 0 {
+        return Err(io::Error::from_raw_os_error(r as i32));
+    }
+    let _sd = Local(sd);
+    if owner.is_null() {
+        return Err(io::Error::other("the pipe has no owner"));
+    }
+    let owner = sid_string(owner)?;
+    let dacl = if dacl.is_null() {
+        None
+    } else {
+        Some(aces(dacl)?)
+    };
+    // The label is the integrity SID's last sub-authority: S-1-16-<level>.
+    let label = if sacl.is_null() {
+        None
+    } else {
+        aces(sacl)?
+            .iter()
+            .find(|a| a.kind == SYSTEM_MANDATORY_LABEL_ACE_TYPE)
+            .map(|a| {
+                a.sid
+                    .strip_prefix("S-1-16-")
+                    .and_then(|l| l.parse::<u32>().ok())
+                    .unwrap_or(0)
+            })
+    };
+    Ok(PipeSecurity { owner, dacl, label })
 }
 
 /// The user of the process serving the pipe at the other end, when this process may read it. A hint only: the id
@@ -491,6 +542,7 @@ struct Shared {
     closed: AtomicBool,
     /// Read deadline in milliseconds; `INFINITE` for none.
     read_timeout_ms: AtomicU32,
+    disconnected: AtomicBool,
     /// The app's end (a pipe instance), not the bridge's.
     server: bool,
 }
@@ -504,15 +556,15 @@ impl Shared {
         self.closed.load(Ordering::Acquire)
     }
 
+    /// Ends this end: every pending and later read and write ends. With `disconnect` on the app's end, the client is
+    /// cut off at once and what it has not read yet is discarded; without it the client still reads what is in the
+    /// pipe, then the end (once the last holder of the handle lets go).
     #[allow(unsafe_code)]
-    fn shutdown(&self) {
-        if self.closed.swap(true, Ordering::AcqRel) {
-            return;
+    fn stop(&self, disconnect: bool) {
+        if !self.closed.swap(true, Ordering::AcqRel) {
+            set_event(&self.close);
         }
-        set_event(&self.close);
-        if self.server {
-            // The client sees the end at once, as with a socket shutdown, although this end's handle stays open until
-            // its reader and writer are gone. Unread data in the pipe is discarded: the connection is over.
+        if disconnect && self.server && !self.disconnected.swap(true, Ordering::AcqRel) {
             // SAFETY: valid server pipe handle; requests pending on it from other threads fail and are drained by
             // their own guards.
             unsafe { DisconnectNamedPipe(self.file()) };
@@ -526,6 +578,7 @@ fn split(file: OwnedHandle, server: bool, write_timeout: Duration) -> io::Result
         close: event()?,
         closed: AtomicBool::new(false),
         read_timeout_ms: AtomicU32::new(INFINITE),
+        disconnected: AtomicBool::new(false),
         server,
     });
     Ok(Stream {
@@ -644,7 +697,7 @@ impl Write for Writer {
             WriteVerdict::DeliveredThenFailed => {
                 // Every byte went in although the request failed: report it written (the caller must not say "not
                 // sent") and end the connection, so the caller's call ends as outcome unknown.
-                self.shared.shutdown();
+                self.shared.stop(true);
                 Ok(len as usize)
             }
             WriteVerdict::NotDelivered => Err(match (d.ended, d.err) {
@@ -672,10 +725,17 @@ pub struct Control {
 }
 
 impl Control {
-    /// Ends the connection: a pending read returns `Ok(0)`, a pending write fails, every later read returns `Ok(0)`
-    /// and every write fails. On the app's end the client is disconnected at once. Never blocks.
+    /// Aborts the connection: a pending read returns `Ok(0)`, a pending write fails, every later read returns
+    /// `Ok(0)` and every write fails. On the app's end the client is disconnected at once, and what it has not read yet
+    /// is discarded. Never blocks.
     pub fn shutdown(&self) {
-        self.shared.shutdown();
+        self.shared.stop(true);
+    }
+
+    /// Ends this end like [`Control::shutdown`], but on the app's end the client still reads what was written before
+    /// (a final refusal), then the end once this end's handle is closed. Never blocks.
+    pub fn close(&self) {
+        self.shared.stop(false);
     }
 
     /// The deadline of each later read; `None` for none.
@@ -694,14 +754,16 @@ impl Control {
         // A thread of its own: if ending the impersonation ever failed, the impersonated thread ends with this check
         // and nothing else runs as the client.
         std::thread::scope(|s| {
-            s.spawn(move || impersonated_user(pipe))
+            std::thread::Builder::new()
+                .name("agents-pipe-peer".into())
+                .spawn_scoped(s, move || impersonated_user(pipe))?
                 .join()
                 .unwrap_or_else(|_| Err(io::Error::other("the client check panicked")))
         })
     }
 
-    /// The pipe's owner and DACL as Windows reports them.
-    pub fn security(&self) -> io::Result<(String, Option<Vec<Ace>>)> {
+    /// The pipe's security as Windows reports it.
+    pub fn security(&self) -> io::Result<PipeSecurity> {
         security(self.shared.file())
     }
 }
@@ -713,6 +775,7 @@ impl Control {
 /// another user. Writes time out after `write_timeout`.
 #[allow(unsafe_code)]
 pub fn connect(name: &str, user: &str, write_timeout: Duration) -> io::Result<Stream> {
+    local_name(name)?;
     let w = wide(name);
     let deadline = Instant::now() + BUSY_WAIT;
     let file = loop {
@@ -741,11 +804,10 @@ pub fn connect(name: &str, user: &str, write_timeout: Duration) -> io::Result<St
         // SAFETY: `w` is NUL-terminated and outlives the call.
         unsafe { WaitNamedPipeW(w.as_ptr(), millis(left).max(1)) };
     };
-    let (owner, _) = security(raw(&file))?;
-    if owner != user {
+    if !security(raw(&file))?.is_private_to(user) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "the agents endpoint was not created by this user",
+            "the agents endpoint was not created by this user, or not for this user alone",
         ));
     }
     if server_process_user(raw(&file)).is_some_and(|u| u != user) {
@@ -759,12 +821,39 @@ pub fn connect(name: &str, user: &str, write_timeout: Duration) -> io::Result<St
 
 // ---- app side ------------------------------------------------------------------------------------------------------
 
+/// The read-back refusal: the name belongs to a pipe whose security is not this user's alone.
+const NOT_OURS: &str = "the agents endpoint name belongs to a pipe that is not this user's alone";
+
+/// Owner `user`, a protected DACL allowing `user` only, labelled Medium with no read or write up (so a sandboxed
+/// process of the same user can neither open it nor pass for it). An elevated app may label below its own level.
+fn sddl_for(user: &str) -> String {
+    format!("O:{user}D:P(A;;GA;;;{user})S:(ML;;NWNR;;;ME)")
+}
+
+fn local_name(name: &str) -> io::Result<()> {
+    if name.starts_with(LOCAL_PIPE_PREFIX) {
+        Ok(())
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a local pipe name",
+        ))
+    }
+}
+
+/// Whether an accept failed only because the client came and went.
+pub fn client_went_away(e: &io::Error) -> bool {
+    [ERROR_BROKEN_PIPE, ERROR_NO_DATA, ERROR_PIPE_NOT_CONNECTED]
+        .iter()
+        .any(|c| is_os_error(e, *c))
+}
+
 /// Creates one instance of the pipe `name` for `user`: owner `user`, a protected DACL that allows `user` only, no
 /// remote clients; the first one with `FILE_FLAG_FIRST_PIPE_INSTANCE`. Then reads the security back and refuses an
 /// instance of a pipe that is not this user's (a later instance joins the existing pipe and gets its security).
 #[allow(unsafe_code)]
 fn create_instance(name: &[u16], user: &str, first: bool, max: u32) -> io::Result<OwnedHandle> {
-    let sddl = wide(&format!("O:{user}D:P(A;;GA;;;{user})"));
+    let sddl = wide(&sddl_for(user));
     let mut sd: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
     // SAFETY: `sddl` is NUL-terminated and outlives the call; `sd` receives a LocalAlloc'd descriptor, freed by `_sd`
     // after CreateNamedPipeW.
@@ -817,15 +906,8 @@ fn create_instance(name: &[u16], user: &str, first: bool, max: u32) -> io::Resul
     }
     // SAFETY: a valid handle that nothing else owns.
     let h = unsafe { OwnedHandle::from_raw_handle(h as RawHandle) };
-    let (owner, dacl) = security(raw(&h))?;
-    let only_user = dacl
-        .as_deref()
-        .is_some_and(|d| d.len() == 1 && d[0].kind == ACCESS_ALLOWED_ACE_TYPE && d[0].sid == user);
-    if owner != user || !only_user {
-        return Err(io::Error::new(
-            io::ErrorKind::AddrInUse,
-            "the agents endpoint name belongs to a pipe that is not this user's",
-        ));
+    if !security(raw(&h))?.is_private_to(user) {
+        return Err(io::Error::new(io::ErrorKind::AddrInUse, NOT_OURS));
     }
     Ok(h)
 }
@@ -855,6 +937,7 @@ impl Listener {
     /// Creates the pipe `name` for the current user. Fails with `AddrInUse` when another process holds the name.
     /// `max` instances at most (1 to 255); writes time out after `write_timeout`.
     pub fn bind(name: &str, max: u32, write_timeout: Duration) -> io::Result<Listener> {
+        local_name(name)?;
         let user = current_user_sid()?;
         let name = wide(name);
         let max = max.clamp(1, 255);
@@ -880,7 +963,7 @@ impl Listener {
     }
 
     /// The security of the waiting instance (the pipe's), as Windows reports it.
-    pub fn security(&self) -> io::Result<(String, Option<Vec<Ace>>)> {
+    pub fn security(&self) -> io::Result<PipeSecurity> {
         match &self.waiting {
             Some(h) => security(raw(h)),
             None => Err(io::Error::other("no instance is waiting")),
@@ -939,9 +1022,10 @@ mod tests {
 
     const T: Duration = Duration::from_secs(5);
 
-    /// A pipe instance created the plain way, with the given SDDL or the default security (`None`).
+    /// A pipe instance created the plain way (the same pipe mode as ours), with the given SDDL or the default
+    /// security (`None`), allowing `max` instances.
     #[allow(unsafe_code)]
-    fn raw_pipe(name: &str, sddl: Option<&str>) -> io::Result<OwnedHandle> {
+    fn raw_pipe(name: &str, sddl: Option<&str>, max: u32) -> io::Result<OwnedHandle> {
         let w = wide(name);
         let mut sd: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
         if let Some(sddl) = sddl {
@@ -970,8 +1054,8 @@ mod tests {
             CreateNamedPipeW(
                 w.as_ptr(),
                 PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED,
-                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT,
-                4,
+                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+                max,
                 BUFFER,
                 BUFFER,
                 0,
@@ -1012,42 +1096,71 @@ mod tests {
         server.writer.write_all(b"world").unwrap();
         client.reader.read_exact(&mut b).unwrap();
         assert_eq!(&b, b"world");
-        // Owner: this user. DACL: exactly one entry, allowing this user.
-        for (owner, dacl) in [
+        // Owner: this user. DACL: exactly one entry, allowing this user. Label: Medium.
+        for sec in [
             server.control.security().unwrap(),
             client.control.security().unwrap(),
             l.security().unwrap(),
         ] {
-            assert_eq!(owner, me);
-            let dacl = dacl.expect("a DACL, never none");
+            assert_eq!(sec.owner, me);
+            let dacl = sec.dacl.as_deref().expect("a DACL, never none");
             assert_eq!(dacl.len(), 1, "{dacl:?}");
             assert_eq!(dacl[0].kind, ACCESS_ALLOWED_ACE_TYPE);
             assert_eq!(dacl[0].sid, me);
+            eprintln!("pipe DACL entry mask: {:#x}", dacl[0].mask);
+            assert_eq!(sec.label, Some(MEDIUM_INTEGRITY), "{sec:?}");
+            assert!(sec.is_private_to(&me));
         }
         assert!(current_session_id().is_ok());
     }
 
     #[test]
     fn a_held_name_is_refused_never_joined() {
+        let me = current_user_sid().unwrap();
         // FILE_FLAG_FIRST_PIPE_INSTANCE: our own listener holds the name.
         let n = name();
         let _l = Listener::bind(&n, 8, T).unwrap();
         let e = Listener::bind(&n, 8, T).err().unwrap();
         assert_eq!(e.kind(), io::ErrorKind::AddrInUse, "{e}");
-        // A pipe created first by another process with the default security (a squatter of this user here; another
-        // account behaves the same or is refused outright by the squatter's DACL).
+        // A pipe created first with the default security.
         let n = name();
-        let _squat = raw_pipe(&n, None).unwrap();
+        let _squat = raw_pipe(&n, None, 8).unwrap();
         let e = Listener::bind(&n, 8, T).err().unwrap();
         assert_eq!(e.kind(), io::ErrorKind::AddrInUse, "{e}");
-        // A later instance joins whatever pipe holds the name; it is refused unless the pipe is this user's alone.
-        let me = current_user_sid().unwrap();
-        let e = create_instance(&wide(&n), &me, false, 8).err().unwrap();
-        assert_eq!(e.kind(), io::ErrorKind::AddrInUse, "{e}");
+
+        // Decision 3: a later instance (no FIRST flag) joins whatever pipe holds the name and reports that pipe's
+        // security, set by its first instance; the read-back refuses it unless it is this user's alone. The squatters
+        // here allow this user in and use our pipe mode and instance count, so Windows lets the join happen and only
+        // the read-back can refuse it.
+        let read_back_refuses = |sddl: String| {
+            let n = name();
+            let _squat = raw_pipe(&n, Some(&sddl), 8).unwrap();
+            let e = create_instance(&wide(&n), &me, false, 8).err().unwrap();
+            assert_eq!(e.kind(), io::ErrorKind::AddrInUse, "{sddl}: {e}");
+            assert_eq!(e.to_string(), NOT_OURS, "{sddl}: refused by the read-back");
+        };
+        // One more DACL entry (Everyone).
+        read_back_refuses(format!(
+            "O:{me}D:P(A;;GA;;;{me})(A;;GA;;;WD)S:(ML;;NWNR;;;ME)"
+        ));
+        // Labelled Low: a sandboxed process of this user.
+        read_back_refuses(format!("O:{me}D:P(A;;GA;;;{me})S:(ML;;NW;;;LW)"));
+        // Owned by the Administrators group, which only an elevated process can set (the CI runner is elevated).
+        let admins = format!("O:BAD:P(A;;GA;;;{me})");
+        if raw_pipe(&name(), Some(&admins), 8).is_ok() {
+            read_back_refuses(admins);
+        } else {
+            eprintln!("not elevated: the administrators-owned squatter is skipped");
+        }
+        // Control: a pipe with exactly our security is joined.
+        let n = name();
+        let _ours = raw_pipe(&n, Some(&sddl_for(&me)), 8).unwrap();
+        create_instance(&wide(&n), &me, false, 8).unwrap();
     }
 
     #[test]
-    fn the_bridge_refuses_a_pipe_owned_by_anyone_else() {
+    fn the_bridge_refuses_a_pipe_that_is_not_this_users_alone() {
+        let me = current_user_sid().unwrap();
         let n = name();
         let mut l = Listener::bind(&n, 8, T).unwrap();
         let stop = l.stopper();
@@ -1057,16 +1170,40 @@ mod tests {
         assert_eq!(e.kind(), io::ErrorKind::PermissionDenied, "{e}");
         stop.stop();
         t.join().unwrap();
-        // A pipe owned by the Administrators group, which only an elevated process can create (the CI runner is).
-        let n = name();
-        match raw_pipe(&n, Some("O:BAD:(A;;GA;;;WD)")) {
-            Ok(_squat) => {
-                let me = current_user_sid().unwrap();
-                let e = connect(&n, &me, T).err().unwrap();
-                assert_eq!(e.kind(), io::ErrorKind::PermissionDenied, "{e}");
-            }
-            Err(e) => eprintln!("not elevated, administrators-owned squatter skipped: {e}"),
+        let refused = |sddl: &str| {
+            let n = name();
+            let _squat = raw_pipe(&n, Some(sddl), 8).unwrap();
+            let e = connect(&n, &me, T).err().unwrap();
+            assert_eq!(e.kind(), io::ErrorKind::PermissionDenied, "{sddl}: {e}");
+        };
+        // A sandboxed (Low) process of this user, and a pipe that lets everyone in.
+        refused(&format!("O:{me}D:P(A;;GA;;;{me})S:(ML;;NW;;;LW)"));
+        refused(&format!("O:{me}D:P(A;;GA;;;{me})(A;;GA;;;WD)"));
+        // Owned by the Administrators group (elevated runner only).
+        let admins = "O:BAD:(A;;GA;;;WD)";
+        if raw_pipe(&name(), Some(admins), 8).is_ok() {
+            refused(admins);
+        } else {
+            eprintln!("not elevated: the administrators-owned squatter is skipped");
         }
+        // Design decision 1 rests on this: a process can't make another principal the owner (here LocalSystem)
+        // without the restore privilege enabled, which an elevated process has but does not enable.
+        match raw_pipe(&name(), Some("O:SYD:(A;;GA;;;WD)"), 8) {
+            Err(e) => assert!(
+                is_os_error(&e, windows_sys::Win32::Foundation::ERROR_INVALID_OWNER),
+                "{e}"
+            ),
+            Ok(_) => {
+                eprintln!("owner LocalSystem was accepted: the restore privilege is enabled here")
+            }
+        }
+        // Only local pipe names.
+        let e = connect(r"\\server\pipe\myxterm-agents-x", &me, T)
+            .err()
+            .unwrap();
+        assert_eq!(e.kind(), io::ErrorKind::InvalidInput, "{e}");
+        let e = Listener::bind(r"C:\x", 8, T).err().unwrap();
+        assert_eq!(e.kind(), io::ErrorKind::InvalidInput, "{e}");
     }
 
     /// A client end opened the plain way with `flags` (impersonation flags), after writing one byte.

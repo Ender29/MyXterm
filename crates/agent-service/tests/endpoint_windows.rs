@@ -1,17 +1,16 @@
 //! The stdio bridge of crates/mcp against the real endpoint and service on Windows (design 5.2, threat T2): a tool
-//! call end to end over the named pipe, pairing, the name held by someone else, a bridge of another user, and stop.
+//! call end to end over the named pipe, pairing, refusals that must arrive, the name held by someone else, and stop.
 //!
-//! Another account cannot be created on the CI runner for a test, so "another user" is simulated: the server is told
-//! to accept only LocalSystem's SID, and this user's bridge must then get nothing at all.
+//! A bridge of another user is in the server's own unit tests (it needs a test-only way to name the accepted user).
 #![cfg(windows)]
 
 mod common;
 
 use common::*;
-use myxterm_agent_service::server::{serve, serve_for_user};
+use myxterm_agent_service::server::serve;
 use myxterm_mcp::bridge::Bridge;
 use myxterm_mcp::windows::PipeConnector;
-use myxterm_mcp::wire::{self, IPC_VERSION, ToApp, ToBridge};
+use myxterm_mcp::wire::{self, ErrorCode, IPC_VERSION, ToApp, ToBridge};
 use serde_json::Value;
 use std::io::Read;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -161,33 +160,41 @@ async fn a_name_held_by_another_process_is_refused() {
     assert_eq!(e.kind(), std::io::ErrorKind::AddrInUse, "{e}");
 }
 
+/// Review M1: a refusal is the last thing the app writes before it lets the connection go; the bridge must still read
+/// it (a disconnect would discard it and the bridge would say "MyXterm is not running"). Repeated, since losing it
+/// is a race.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_bridge_of_another_user_gets_nothing() {
+async fn refusals_always_reach_the_bridge() {
     let dir = tempfile::tempdir().unwrap();
     let service = service(dir.path(), Arc::default());
     let name = pipe();
-    // The server accepts LocalSystem only; this user's bridge plays "another user".
-    let _server = serve_for_user(
-        service,
-        name.clone(),
-        tokio::runtime::Handle::current(),
-        "S-1-5-18".into(),
-    )
-    .unwrap();
-    let n = name.clone();
+    let _server = serve(service, name.clone(), tokio::runtime::Handle::current()).unwrap();
     tokio::task::spawn_blocking(move || {
-        // Not even a refusal: the connection ends after the hello.
-        let mut s = hello(&n);
-        assert!(
-            matches!(
-                wire::read_frame(&mut s.reader, wire::PRE_AUTH_MAX),
-                Ok(None)
-            ),
-            "no answer to another user"
-        );
-        // Through the bridge: "MyXterm is not running".
-        let lines = list_profiles(&n, "opencode-7f3a");
-        assert_eq!(meta(&lines[1])["error"], "app_not_running");
+        let user = myxterm_agent_pipe::current_user_sid().unwrap();
+        for i in 0..100 {
+            let mut s = myxterm_agent_pipe::connect(&name, &user, Duration::from_secs(5)).unwrap();
+            s.control.set_read_timeout(Some(Duration::from_secs(5)));
+            let (hello, want) = if i % 2 == 0 {
+                (
+                    serde_json::json!({"type": "hello", "ipc_version": IPC_VERSION, "client_id": "claude-code-91c0", "nonce_b": "ab".repeat(32)}),
+                    ErrorCode::UnknownClient,
+                )
+            } else {
+                (
+                    serde_json::json!({"type": "hello", "ipc_version": 99, "client_id": "opencode-7f3a", "nonce_b": "ab".repeat(32)}),
+                    ErrorCode::AppRestartNeeded,
+                )
+            };
+            wire::write_frame(&mut s.writer, &hello).unwrap();
+            let body = wire::read_frame(&mut s.reader, wire::PRE_AUTH_MAX)
+                .unwrap()
+                .unwrap_or_else(|| panic!("round {i}: the refusal was lost"));
+            assert_eq!(
+                wire::parse::<ToBridge>(&body).unwrap(),
+                ToBridge::Refused { code: want },
+                "round {i}"
+            );
+        }
     })
     .await
     .unwrap();

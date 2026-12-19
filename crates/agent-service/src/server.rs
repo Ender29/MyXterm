@@ -71,8 +71,10 @@ struct Counts {
 
 /// Shutdown and deadlines of one bridge connection, whatever carries it.
 trait Ctl: Send + Sync {
-    /// Ends the connection in both directions at once; never blocks.
+    /// Aborts the connection in both directions at once; never blocks.
     fn shutdown(&self);
+    /// Ends the connection after a final answer (a refusal): the bridge still reads what was written. Never blocks.
+    fn close(&self);
     fn set_read_timeout(&self, t: Option<Duration>) -> io::Result<()>;
 }
 
@@ -147,6 +149,10 @@ struct UnixCtl(UnixStream);
 impl Ctl for UnixCtl {
     fn shutdown(&self) {
         let _ = self.0.shutdown(std::net::Shutdown::Both);
+    }
+    // A socket shutdown never takes back bytes already sent.
+    fn close(&self) {
+        self.shutdown();
     }
     // The timeout is a property of the socket, shared by every handle to it.
     fn set_read_timeout(&self, t: Option<Duration>) -> io::Result<()> {
@@ -308,6 +314,10 @@ impl Ctl for PipeCtl {
     fn shutdown(&self) {
         self.0.shutdown();
     }
+    // Not a disconnect, which would discard the refusal the bridge has not read yet (review M1).
+    fn close(&self) {
+        self.0.close();
+    }
     fn set_read_timeout(&self, t: Option<Duration>) -> io::Result<()> {
         self.0.set_read_timeout(t);
         Ok(())
@@ -367,8 +377,7 @@ pub fn serve(service: Arc<Service>, name: String, rt: Handle) -> io::Result<Serv
 
 /// [`serve`], accepting clients of `user` only. Tests pass another user's SID to see this user's bridge refused.
 #[cfg(windows)]
-#[doc(hidden)]
-pub fn serve_for_user(
+fn serve_for_user(
     service: Arc<Service>,
     name: String,
     rt: Handle,
@@ -398,7 +407,7 @@ pub fn serve_for_user(
                         break;
                     }
                     // A client that came and went.
-                    Err(e) if [109, 232].contains(&e.raw_os_error().unwrap_or(0)) => {}
+                    Err(e) if myxterm_agent_pipe::client_went_away(&e) => {}
                     // Out of resources or similar: don't spin on it.
                     Err(_) => std::thread::sleep(Duration::from_millis(100)),
                 }
@@ -541,6 +550,15 @@ fn writer(
     }
 }
 
+/// One of the [`IN_HANDSHAKE`] handshake slots, given back on drop.
+struct Slot(Arc<AtomicUsize>);
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
 fn connection(
     mut link: Link,
     conn: ConnectionId,
@@ -551,10 +569,13 @@ fn connection(
     (live, stopped): (Live, Arc<AtomicBool>),
     rt: Handle,
 ) {
+    // The slot is given back however the handshake ends, a panic included (review S1).
+    let slot = Slot(handshaking);
     let client = handshake(&mut link, &service, &counts);
-    handshaking.fetch_sub(1, Ordering::SeqCst);
+    drop(slot);
     let Some(client) = client else {
-        link.ctl.shutdown();
+        // The bridge still reads a refusal written just before (review M1).
+        link.ctl.close();
         return;
     };
     let Link {
@@ -700,4 +721,53 @@ fn connection(
     // Withdraws every request of this connection (running ones cancelled); the run_command tasks then end.
     service.end_connection(conn);
     release(&counts, &client);
+}
+
+#[cfg(all(test, windows))]
+#[path = "../tests/common/mod.rs"]
+mod test_common;
+
+/// The Windows server with a bridge of "another user": another account can't be made on the CI runner, so the server is
+/// told to accept LocalSystem only and this user's bridge plays the other user (design 5.2, threat T2).
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_bridge_of_another_user_gets_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let service = super::test_common::service(dir.path(), Arc::default());
+        let name = format!(r"\\.\pipe\myxterm-agents-unit-{}", std::process::id());
+        let _server = serve_for_user(
+            service,
+            name.clone(),
+            tokio::runtime::Handle::current(),
+            "S-1-5-18".into(),
+        )
+        .unwrap();
+        tokio::task::spawn_blocking(move || {
+            let user = myxterm_agent_pipe::current_user_sid().unwrap();
+            let mut s = myxterm_agent_pipe::connect(&name, &user, Duration::from_secs(5)).unwrap();
+            s.control.set_read_timeout(Some(Duration::from_secs(3)));
+            wire::write_frame(
+                &mut s.writer,
+                &ToApp::Hello {
+                    ipc_version: IPC_VERSION,
+                    client_id: "opencode-7f3a".into(),
+                    nonce_b: "ab".repeat(32),
+                },
+            )
+            .unwrap();
+            // Not even a refusal: the connection ends after the hello.
+            assert!(
+                matches!(
+                    wire::read_frame(&mut s.reader, wire::PRE_AUTH_MAX),
+                    Ok(None)
+                ),
+                "no answer to another user"
+            );
+        })
+        .await
+        .unwrap();
+    }
 }

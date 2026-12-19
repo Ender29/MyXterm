@@ -146,7 +146,8 @@ mod tests {
             None,
         );
         assert!(r.is_err());
-        assert!(started.elapsed() < HANDSHAKE_DEADLINE + Duration::from_millis(900));
+        // The property is "does not hang"; a loaded runner may stall well past the deadline itself.
+        assert!(started.elapsed() < HANDSHAKE_DEADLINE * 2);
         hold.join().unwrap();
     }
 
@@ -254,26 +255,33 @@ mod tests {
         drop(line_tx);
         t.join().unwrap().unwrap();
         let seen = app.join().unwrap();
-        let mut ran_no = Vec::new();
+        assert_eq!(answered(), CALLS, "{:?}", out.lines());
+        let mut ran = std::collections::HashMap::new();
         for l in out.lines() {
-            let (Some(m), Some(id)) = (meta(&l), l["id"].as_u64()) else {
-                continue;
-            };
-            let i = format!("{:03}", id - 100);
-            let reached = seen
-                .iter()
-                .any(|c| c.strip_suffix(&"x".repeat(PAD)) == Some(&i));
-            match m["ran"].as_str() {
-                Some("no") => {
-                    assert!(!reached, "call {i} answered ran: no but the app read it");
-                    ran_no.push(i);
-                }
-                Some("unknown") => {}
-                other => panic!("call {i}: unexpected answer {other:?}: {m}"),
+            if let (Some(m), Some(id)) = (meta(&l), l["id"].as_u64()) {
+                ran.insert(
+                    (id - 100) as usize,
+                    m["ran"].as_str().unwrap_or("").to_string(),
+                );
             }
         }
-        assert_eq!(answered(), CALLS, "{:?}", out.lines());
-        assert!(!ran_no.is_empty(), "no write was cut");
+        // The app read a run of whole frames from the start, in order...
+        for (k, c) in seen.iter().enumerate() {
+            assert_eq!(
+                c.strip_suffix(&"x".repeat(PAD)),
+                Some(format!("{k:03}").as_str())
+            );
+        }
         assert!(!seen.is_empty(), "no call went in whole");
+        assert!(seen.len() < CALLS, "no write was cut");
+        // ...each answered `ran: unknown` (sent, never answered)...
+        for k in 0..seen.len() {
+            assert_eq!(ran[&k], "unknown", "call {k} went in whole");
+        }
+        // ...and the very next call is the one whose write was cut: `ran: no`, never read. Later calls never got a
+        // working connection and are `ran: no` too.
+        for k in seen.len()..CALLS {
+            assert_eq!(ran[&k], "no", "call {k} never reached the app");
+        }
     }
 }
