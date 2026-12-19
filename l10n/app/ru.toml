@@ -1638,6 +1638,12 @@ src = "That terminal has ended: nothing was inserted."
 tgt = "Этот терминал завершён: ничего не вставлено."
 draft = "machine"
 
+[msg.1c7945f11833974d]
+ctx = "setting search words"
+src = "tint, background, colour, color, environment, prod, production, staging, lab, red, wash"
+tgt = "оттенок, тонировка, фон, цвет, окружение, prod, прод, продакшн, staging, lab, красный, tint, background"
+draft = "machine"
+
 [msg.1c960b32c4f8ffd1]
 ctx = "known hosts row"
 src = "Remove…"
@@ -3102,6 +3108,12 @@ draft = "machine"
 [msg.3582f4d0d4704892]
 src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab won't connect until the file is repaired or removed."
 tgt = "MyXterm не может прочитать запись TLS для VNC или доверенные сертификаты, поэтому вкладка не подключится, пока файл не исправят или не удалят."
+draft = "machine"
+
+[msg.358f21a78ac32fb0]
+ctx = "background tint"
+src = "None"
+tgt = "Нет"
 draft = "machine"
 
 [msg.364f2a22bc7363a0]
@@ -4642,6 +4654,11 @@ src = "Why"
 tgt = "Причина"
 draft = "machine"
 
+[msg.4f2dc74c15bff728]
+src = "A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production."
+tgt = "Лёгкий оттенок цвета окружения за текстом сохранённых сессий: PROD красный, STAGE янтарный, LAB бирюзовый, ваши метки — своим цветом. Только там, где текст сохраняет контраст; никогда в режиме высокой контрастности. Программы, рисующие свой фон, скрывают его, поэтому продакшн обозначают плашка PROD и полоса."
+draft = "machine"
+
 [msg.4f509fb02ea4dbb9]
 src = "That file is already open for editing: your copy was opened again"
 tgt = "Этот файл уже открыт для правки: ваша копия открыта ещё раз"
@@ -5307,6 +5324,11 @@ src = "The session has already ended."
 tgt = "Сессия уже завершена."
 draft = "machine"
 
+[msg.5b4992ee86e4cf29]
+src = "Follow environment"
+tgt = "Как у окружения"
+draft = "machine"
+
 [msg.5b55121b5206117c]
 ctx = "menu title"
 src = "Edit"
@@ -5594,6 +5616,12 @@ draft = "machine"
 [msg.60b0eacf3ec9965b]
 src = "Transfers that were running failed; nothing half-written was kept."
 tgt = "Выполнявшиеся передачи завершились ошибкой; недописанные файлы не сохранены."
+draft = "machine"
+
+[msg.60bf30674ea1ed40]
+ctx = "environment tint"
+src = "All environments"
+tgt = "Все окружения"
 draft = "machine"
 
 [msg.60c0efdcdfe39d3b]
@@ -5897,6 +5925,12 @@ draft = "machine"
 [msg.66050625b690ed2e]
 src = "Connect: user@host, an ssh command, or a saved name  {keys}"
 tgt = "Подключиться: user@host, команда ssh или имя сохранённой сессии  {keys}"
+draft = "machine"
+
+[msg.660f067a30fac1aa]
+ctx = "environment tint"
+src = "Production only"
+tgt = "Только продакшн"
 draft = "machine"
 
 [msg.661a87a6500393cf]
@@ -8763,6 +8797,11 @@ src = "Forwards"
 tgt = "Перенаправления"
 draft = "machine"
 
+[msg.9d1d10f1833b1002]
+src = "Background tint"
+tgt = "Оттенок фона"
+draft = "machine"
+
 [msg.9d5e2cee0b8704fe]
 ctx = "tab menu"
 src = "Close all other tabs ({count})"
@@ -9269,6 +9308,11 @@ draft = "machine"
 [msg.a60f6385fbae9de9]
 src = "PROD {host}: files will be written on this production host."
 tgt = "PROD {host}: файлы будут записаны на этот боевой хост."
+draft = "machine"
+
+[msg.a61b321d02ee39bb]
+src = "Tint the background by environment"
+tgt = "Окрашивать фон по окружению"
 draft = "machine"
 
 [msg.a62894dbb60fbd90]
@@ -9860,6 +9904,11 @@ draft = "machine"
 [msg.b145c946f7ce59d6]
 src = "Ask again"
 tgt = "Спросить снова"
+draft = "machine"
+
+[msg.b17d1737d1a81a0c]
+src = "When Settings → Terminal tints backgrounds by environment, this session's follows its environment's colour. None keeps it plain. The environment plate and band stay either way."
+tgt = "Когда «Настройки» → «Терминал» окрашивают фон по окружению, фон этой сессии следует цвету её окружения. «Нет» оставляет его обычным. Плашка окружения и полоса остаются в любом случае."
 draft = "machine"
 
 [msg.b1910e693386f018]
@@ -10981,6 +11030,11 @@ src = "{folders}, {sessions}"
 tgt = "{folders}, {sessions}"
 draft = "machine"
 
+[msg.c306c160d7fa3e5a]
+src = "This colour scheme leaves no room for a tint: the text would lose contrast. Nothing is tinted."
+tgt = "Эта цветовая схема не оставляет места для оттенка: текст потерял бы контраст. Ничего не окрашивается."
+draft = "machine"
+
 [msg.c324777657c04137]
 ctx = "pane"
 src = "Split down"
@@ -11687,6 +11741,11 @@ draft = "machine"
 [msg.d0052a76f9aed309]
 src = "Database password"
 tgt = "Пароль базы данных"
+draft = "machine"
+
+[msg.d01e17a5e72bb4c8]
+src = "High contrast never tints the background."
+tgt = "В режиме высокой контрастности фон никогда не окрашивается."
 draft = "machine"
 
 [msg.d0212083dd0d11b4]

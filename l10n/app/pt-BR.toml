@@ -1636,6 +1636,12 @@ src = "That terminal has ended: nothing was inserted."
 tgt = "Esse terminal foi encerrado: nada foi inserido."
 draft = "machine"
 
+[msg.1c7945f11833974d]
+ctx = "setting search words"
+src = "tint, background, colour, color, environment, prod, production, staging, lab, red, wash"
+tgt = "tonalidade, tingir, fundo, cor, ambiente, prod, produção, staging, lab, vermelho, tint, background"
+draft = "machine"
+
 [msg.1c960b32c4f8ffd1]
 ctx = "known hosts row"
 src = "Remove…"
@@ -3100,6 +3106,12 @@ draft = "machine"
 [msg.3582f4d0d4704892]
 src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab won't connect until the file is repaired or removed."
 tgt = "O MyXterm não consegue ler o registro TLS do VNC nem os certificados confiáveis, então a aba não conecta até que o arquivo seja reparado ou removido."
+draft = "machine"
+
+[msg.358f21a78ac32fb0]
+ctx = "background tint"
+src = "None"
+tgt = "Nenhuma"
 draft = "machine"
 
 [msg.364f2a22bc7363a0]
@@ -4640,6 +4652,11 @@ src = "Why"
 tgt = "Motivo"
 draft = "machine"
 
+[msg.4f2dc74c15bff728]
+src = "A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production."
+tgt = "Um leve tom da cor do ambiente atrás do texto das sessões salvas: PROD vermelho, STAGE âmbar, LAB turquesa, seus próprios rótulos na cor deles. Só onde o texto mantém o contraste; nunca em alto contraste. Programas que pintam o próprio fundo o escondem, então quem marca produção são a placa PROD e a faixa."
+draft = "machine"
+
 [msg.4f509fb02ea4dbb9]
 src = "That file is already open for editing: your copy was opened again"
 tgt = "Esse arquivo já está aberto para edição: sua cópia foi aberta novamente"
@@ -5305,6 +5322,11 @@ src = "The session has already ended."
 tgt = "A sessão já terminou."
 draft = "machine"
 
+[msg.5b4992ee86e4cf29]
+src = "Follow environment"
+tgt = "Conforme o ambiente"
+draft = "machine"
+
 [msg.5b55121b5206117c]
 ctx = "menu title"
 src = "Edit"
@@ -5592,6 +5614,12 @@ draft = "machine"
 [msg.60b0eacf3ec9965b]
 src = "Transfers that were running failed; nothing half-written was kept."
 tgt = "As transferências em andamento falharam; nada escrito pela metade foi mantido."
+draft = "machine"
+
+[msg.60bf30674ea1ed40]
+ctx = "environment tint"
+src = "All environments"
+tgt = "Todos os ambientes"
 draft = "machine"
 
 [msg.60c0efdcdfe39d3b]
@@ -5895,6 +5923,12 @@ draft = "machine"
 [msg.66050625b690ed2e]
 src = "Connect: user@host, an ssh command, or a saved name  {keys}"
 tgt = "Conectar: user@host, um comando ssh ou um nome salvo  {keys}"
+draft = "machine"
+
+[msg.660f067a30fac1aa]
+ctx = "environment tint"
+src = "Production only"
+tgt = "Só produção"
 draft = "machine"
 
 [msg.661a87a6500393cf]
@@ -8761,6 +8795,11 @@ src = "Forwards"
 tgt = "Encaminhamentos"
 draft = "machine"
 
+[msg.9d1d10f1833b1002]
+src = "Background tint"
+tgt = "Tonalidade do fundo"
+draft = "machine"
+
 [msg.9d5e2cee0b8704fe]
 ctx = "tab menu"
 src = "Close all other tabs ({count})"
@@ -9267,6 +9306,11 @@ draft = "machine"
 [msg.a60f6385fbae9de9]
 src = "PROD {host}: files will be written on this production host."
 tgt = "PROD {host}: os arquivos serão gravados neste host de produção."
+draft = "machine"
+
+[msg.a61b321d02ee39bb]
+src = "Tint the background by environment"
+tgt = "Tingir o fundo conforme o ambiente"
 draft = "machine"
 
 [msg.a62894dbb60fbd90]
@@ -9858,6 +9902,11 @@ draft = "machine"
 [msg.b145c946f7ce59d6]
 src = "Ask again"
 tgt = "Perguntar novamente"
+draft = "machine"
+
+[msg.b17d1737d1a81a0c]
+src = "When Settings → Terminal tints backgrounds by environment, this session's follows its environment's colour. None keeps it plain. The environment plate and band stay either way."
+tgt = "Quando Configurações → Terminal tinge os fundos conforme o ambiente, o desta sessão segue a cor do seu ambiente. Nenhuma o mantém sem cor. A placa do ambiente e a faixa continuam em qualquer caso."
 draft = "machine"
 
 [msg.b1910e693386f018]
@@ -10979,6 +11028,11 @@ src = "{folders}, {sessions}"
 tgt = "{folders}, {sessions}"
 draft = "machine"
 
+[msg.c306c160d7fa3e5a]
+src = "This colour scheme leaves no room for a tint: the text would lose contrast. Nothing is tinted."
+tgt = "Este esquema de cores não deixa espaço para uma tonalidade: o texto perderia contraste. Nada é tingido."
+draft = "machine"
+
 [msg.c324777657c04137]
 ctx = "pane"
 src = "Split down"
@@ -11685,6 +11739,11 @@ draft = "machine"
 [msg.d0052a76f9aed309]
 src = "Database password"
 tgt = "Senha do banco de dados"
+draft = "machine"
+
+[msg.d01e17a5e72bb4c8]
+src = "High contrast never tints the background."
+tgt = "No alto contraste o fundo nunca é tingido."
 draft = "machine"
 
 [msg.d0212083dd0d11b4]
