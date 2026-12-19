@@ -97,6 +97,56 @@ impl HostKey {
     }
 }
 
+/// A pinned host key (AI-agent grants, review R2-M4): the public key itself, compared on key data; the fingerprint is
+/// only for display.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct HostKeyPin(HostKey);
+
+impl HostKeyPin {
+    pub fn new(key: HostKey) -> HostKeyPin {
+        HostKeyPin(key)
+    }
+
+    /// Parses `"<algorithm> <base64>"`.
+    pub fn from_openssh(text: &str) -> Result<HostKeyPin, String> {
+        HostKey::from_openssh(text).map(HostKeyPin)
+    }
+
+    pub fn key(&self) -> &HostKey {
+        &self.0
+    }
+
+    pub fn fingerprint(&self) -> String {
+        self.0.fingerprint()
+    }
+
+    pub(crate) fn matches(&self, presented: &HostKey) -> bool {
+        self.0 == *presented
+    }
+
+    /// The host-key algorithms to offer for this pin, and nothing else: a server with several keys then presents the
+    /// pinned one whatever known_hosts says. RSA: SHA-2 signatures, plus `ssh-rsa` only with the hop's legacy switch.
+    pub(crate) fn algorithms(&self, ssh_rsa: bool) -> Vec<Algorithm> {
+        match self.0.public().algorithm() {
+            Algorithm::Rsa { .. } => {
+                let mut v = vec![
+                    Algorithm::Rsa {
+                        hash: Some(HashAlg::Sha512),
+                    },
+                    Algorithm::Rsa {
+                        hash: Some(HashAlg::Sha256),
+                    },
+                ];
+                if ssh_rsa {
+                    v.push(Algorithm::Rsa { hash: None });
+                }
+                v
+            }
+            other => vec![other],
+        }
+    }
+}
+
 impl fmt::Debug for HostKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "HostKey({} {})", self.algorithm(), self.fingerprint())
@@ -1125,6 +1175,37 @@ fn read_text(file: &mut std::fs::File) -> io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pin_offers_only_its_own_algorithms() {
+        let ed = HostKeyPin::from_openssh(
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl",
+        )
+        .unwrap();
+        assert_eq!(ed.algorithms(true), vec![Algorithm::Ed25519]);
+        // A throwaway 1024-bit public key (only its algorithm matters here).
+        let rsa = HostKeyPin::from_openssh(
+            "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQC1WjGghEwUwaQc1Q7tOJARmnS6QJpJsAjKfJnhTdqhVrvfg9NvKqwpp073TwTSrA5QOPIVNv+uap6xDfz8Ss+pMY46xOO3YgaHFSsmMvX2ldxn9Py1jHYafINSCwK5isc1S7YjnziousnCh7WDrNvdguSUyLv5nNI4kegRX/gUkQ==",
+        )
+        .unwrap();
+        let modern = rsa.algorithms(false);
+        assert_eq!(
+            modern,
+            vec![
+                Algorithm::Rsa {
+                    hash: Some(HashAlg::Sha512)
+                },
+                Algorithm::Rsa {
+                    hash: Some(HashAlg::Sha256)
+                }
+            ]
+        );
+        assert_eq!(
+            rsa.algorithms(true).last(),
+            Some(&Algorithm::Rsa { hash: None })
+        );
+        assert!(rsa.matches(rsa.key()) && !rsa.matches(ed.key()));
+    }
 
     // Throwaway public keys generated for these tests only.
     const ED_A: &str =

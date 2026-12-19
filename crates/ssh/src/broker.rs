@@ -62,6 +62,19 @@ pub enum HostKeyStatus {
     Known,
     /// Not in known_hosts; the broker accepted it for this connection. Not persisted: call [`crate::KnownHosts::add`].
     AcceptedFirstUse,
+    /// Pinned mode ([`crate::ConnectConfig::pinned_host_keys`]): the key equals the pin, which a human confirmed when
+    /// granting. known_hosts was consulted only to refuse. Never reported for a key that was not pinned.
+    Pinned,
+}
+
+impl HostKeyStatus {
+    /// Verified before this connection: found in known_hosts, or equal to a pin. The stored-secret rules require it.
+    pub fn verified_before(self) -> bool {
+        match self {
+            HostKeyStatus::Known | HostKeyStatus::Pinned => true,
+            HostKeyStatus::AcceptedFirstUse => false,
+        }
+    }
 }
 
 /// Bidi controls, zero-width characters and other invisible format characters a server could use to fake layout.
@@ -226,7 +239,9 @@ impl Prompt {
             && self.hop.is_target()
             && self.attempt == 1
             && !self.host_key_first_use
-            && self.host_key_status == Some(HostKeyStatus::Known)
+            && self
+                .host_key_status
+                .is_some_and(HostKeyStatus::verified_before)
     }
 
     /// The rule for a hop's **own** stored secret (a jump host's credential from that jump host's own saved session,
@@ -236,7 +251,9 @@ impl Prompt {
         self.kind == PromptKind::Password
             && self.attempt == 1
             && !self.host_key_first_use
-            && self.host_key_status == Some(HostKeyStatus::Known)
+            && self
+                .host_key_status
+                .is_some_and(HostKeyStatus::verified_before)
     }
 
     /// A keyboard-interactive round that asks exactly one question with echo off (a password prompt as servers
@@ -255,7 +272,9 @@ impl Prompt {
             && !self.after_partial_success
             && self.attempt == 1
             && !self.host_key_first_use
-            && self.host_key_status == Some(HostKeyStatus::Known)
+            && self
+                .host_key_status
+                .is_some_and(HostKeyStatus::verified_before)
     }
 }
 

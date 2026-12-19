@@ -1,6 +1,7 @@
 //! Connection configuration. Everything is explicit: no `~/.ssh/config` is read here (the system-ssh path keeps that,
 //! ADR-0004), and the known_hosts files to consult are passed in by the caller.
 
+use crate::known_hosts::HostKeyPin;
 use crate::proxy::Proxy;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -242,6 +243,20 @@ impl Default for Keepalive {
     }
 }
 
+/// What an agent connection is built from: the resolved, pinned parts of a grant (see [`ConnectConfig::for_agent`]).
+/// Everything else (timeouts, buffers) takes the engine's defaults.
+#[derive(Debug, Clone)]
+pub struct AgentConnectSpec {
+    pub target: HopConfig,
+    pub jumps: Vec<HopConfig>,
+    /// Consulted only to refuse (revoked or changed entries).
+    pub known_hosts: Vec<PathBuf>,
+    pub agent: AgentSource,
+    pub proxy: Option<Proxy>,
+    /// One per hop, jumps first.
+    pub pinned_host_keys: Vec<HostKeyPin>,
+}
+
 /// Everything [`crate::connect`] needs.
 #[derive(Debug, Clone)]
 pub struct ConnectConfig {
@@ -273,6 +288,11 @@ pub struct ConnectConfig {
     /// How the first hop (the nearest jump host, or the target without jumps) is reached: a SOCKS5/HTTP proxy or a
     /// ProxyCommand child. `None` = direct TCP. Later hops always go through the previous hop.
     pub proxy: Option<Proxy>,
+    /// Pinned mode (agent connections, ADR-0016 and review R2-M4): one host key per hop, in connection order (jumps,
+    /// then the target). Each hop must present exactly its pinned key; the host-key algorithm offer comes from the pin
+    /// alone; known_hosts can only refuse (revoked, changed), never accept or prompt; nothing is written anywhere. `None`
+    /// = the normal known_hosts and broker flow.
+    pub pinned_host_keys: Option<Vec<HostKeyPin>>,
     /// Test only: the window the engine's violation check assumes the peer was given, smaller than the one russh really
     /// grants, so an honest test server trips the check (FLOW_CONTROL_R1 Q6.10). Also lifts the two-window minimum of
     /// `channel_byte_cap`.
@@ -301,6 +321,7 @@ impl ConnectConfig {
             agent_timeout: Duration::from_secs(5),
             agent_sign_timeout: Duration::from_secs(120),
             proxy: None,
+            pinned_host_keys: None,
             #[cfg(feature = "test-fixture")]
             test_assumed_window: None,
             #[cfg(feature = "test-fixture")]
@@ -326,6 +347,15 @@ impl ConnectConfig {
         if let Some(p) = &self.proxy {
             p.validate()?;
         }
+        if let Some(pins) = &self.pinned_host_keys
+            && pins.len() != self.hops().count()
+        {
+            return Err(format!(
+                "{} pinned host keys for {} hops",
+                pins.len(),
+                self.hops().count()
+            ));
+        }
         #[cfg(feature = "test-fixture")]
         let fixture = self.test_assumed_window.is_some() || self.test_receipt_window;
         #[cfg(not(feature = "test-fixture"))]
@@ -339,6 +369,38 @@ impl ConnectConfig {
             ));
         }
         Ok(())
+    }
+
+    /// The connection of an AI-agent request (MCP-001, review R2-M3): built from a grant's pins only. Every field is
+    /// named here (no `..`), so a field added to `ConnectConfig` does not reach agent connections without a decision.
+    pub fn for_agent(spec: AgentConnectSpec) -> ConnectConfig {
+        let AgentConnectSpec {
+            target,
+            jumps,
+            known_hosts,
+            agent,
+            proxy,
+            pinned_host_keys,
+        } = spec;
+        ConnectConfig {
+            target,
+            jumps,
+            known_hosts,
+            agent,
+            timeout: Duration::from_secs(15),
+            keepalive: Some(Keepalive::default()),
+            channel_buffer: 64,
+            channel_byte_cap: 16 * 1024 * 1024,
+            max_key_offers: 5,
+            agent_timeout: Duration::from_secs(5),
+            agent_sign_timeout: Duration::from_secs(120),
+            proxy,
+            pinned_host_keys: Some(pinned_host_keys),
+            #[cfg(feature = "test-fixture")]
+            test_assumed_window: None,
+            #[cfg(feature = "test-fixture")]
+            test_receipt_window: false,
+        }
     }
 
     /// Hops in connection order: jumps first, target last.
