@@ -5350,6 +5350,71 @@ regression = "REG-206"
 # exited, so a taller bar costs rows of old output only.
 # STATUS: fixed, Windows retest pending. macOS only.
 
+[[bug]]
+id = "BUG-160"
+title = "A keyboard-interactive menu from the server showed on one line, clipped at the card's right edge"
+source = "QA batch B45 (Windows 11 100 % Files closed; macOS Files open; build 3bd3040), issue #359"
+report_date = "2026-12-19"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-220"
+# Root cause 1: a keyboard-interactive prompt went through the single-line sanitiser (newlines became spaces), so a
+# menu sent as one prompt ("1) Password 2) Push 3) SMS ... Enter a number:") became one long line. Root cause 2: the
+# card drew the prompt in a flex row beside its "SERVER:" label with no min-width, so the text never wrapped and ran
+# past the card's right edge. Root cause 3: the card overlay had no height limit, so a tall card was cut at the pane's
+# bottom. Also: only ESC itself was dropped from server text, so "[1m" and the like showed; a cut was silent.
+# Fix: prompts keep the server's line breaks (CRLF and lone CR as one, at most 24 lines / 1024 bytes); every block of
+# server text wraps at the card's width; the question sits under its label in its own framed block; the card is never
+# taller than the pane and scrolls with a visible bar; escape sequences (CSI, OSC, DCS/SOS/PM/APC, 7- and 8-bit) are
+# removed whole; a cut adds MyXterm's own "... truncated" line. The framed block keeps a second prompt line from
+# passing for MyXterm's words (review_r1 m4 test updated accordingly).
+# STATUS: fixed, Windows and macOS retest pending (Dot: the same menu server, Windows 11 100 %, macOS with Files open).
+
+[[bug]]
+id = "BUG-161"
+title = "Files dock on an empty folder: the empty-folder message overlapped the item-count footer at 200 %"
+source = "QA batch B45 (Windows 10, 200 %, maximized, sidebar, split PROD tab with two SSH panes; build 3bd3040)"
+report_date = "2026-12-19"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-221"
+# Root cause: the empty-folder message (icon, title, hint, "Show hidden files") sat in the list area's remaining
+# space without a scroll container, and the list area did not clip; in a short dock (200 % halves the logical window)
+# the message was taller than that space and painted over the footer below. Fix: the message gets its own scroll area
+# in the space between the list chrome and the footer, and the list area clips, so nothing in it reaches the footer.
+# STATUS: fixed, Windows retest pending (Dot: Windows 10, 200 %, split PROD tab, Files on an empty folder). macOS only.
+
+[[bug]]
+id = "BUG-180"
+title = "Keyboard-interactive card: server text could imitate MyXterm's own lines, scroll the identity and buttons away, and crash the app"
+source = "Fable review of PR #377 (docs/reviews/ssh/FABLE_KBDINT_MULTILINE_2026-12-19.md, M1-M6), issue #359"
+report_date = "2026-12-19"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+regression = "REG-240"
+# Root cause 1: after BUG-160 kept the server's line breaks, a prompt's block had only a 2 px left rule and no background,
+# its "SERVER:" label on a separate row, and MyXterm's "truncated" line was drawn inside it, so a second prompt line such
+# as "MyXterm: saved password used" read as the app's. Root cause 2: the whole card scrolled, so a long round (about 217
+# lines) let the server scroll the header (hop plate, PROD plate) and the real buttons out of view. Root cause 3: the
+# sanitiser passed U+2028/U+2029 (line breaks past the 24-line cap), blank-looking spaces and fillers, several invisible
+# format and tag characters and unbounded combining marks. Root cause 4: skip_escape recursed once per consecutive ESC; a
+# debug build overflowed the stack at 20,000-30,000 ESCs (an abort: every tab dies). Root cause 5: the card had no
+# keyboard scrolling and Tab could focus a field out of view; kbd-interactive fields had no accessible name.
+# Fix: every block of server text sits in one closed frame (full border, heavier left edge, its own background,
+# attached label, clipped); MyXterm's notes are on the label row outside it. Header pinned at the top, remember row,
+# buttons, hint and "typing paused" pinned at the bottom; only the body scrolls (the banner joins the body while a card is
+# up). Sanitiser: U+2028/2029 are counted line breaks, NBSP/U+2000-200A/U+3000/Hangul fillers/U+2800 fold to a space,
+# U+034F/U+206A-206F/U+FFFC/U+1D173-1D17A/tags dropped, at most 4 combining marks per base, leading blank lines dropped
+# and runs collapsed, an unterminated sequence that hid text sets truncated; one round has a 48-line / 4096-byte budget.
+# skip_escape is a loop. PageUp/PageDown (and Up/Down outside a field) scroll the body; Tab and a new card scroll the
+# focused field into view. Fields have accessible names (server text as description), frames are named groups.
+# STATUS: fixed, automated tests on macOS. Not verified: VoiceOver/NVDA/Orca; Windows and Linux rendering (Dot retest).
 [[regression]]
 id = "REG-204"
 title = "Setting rows keep their text readable and their controls inside the card; strip plates stay whole in a narrow pane at 125-200 %"
@@ -5370,3 +5435,128 @@ title = "The reconnect bar keeps its buttons inside the pane down to the splits'
 expected = "Exited PROD SSH pane in a 1760, 171, 240 and 160 px pane: bar inside the pane, Reconnect / Duplicate / Close inside the bar and not overlapping; one 28 px line when wide. Passing on macOS; Windows retest pending."
 status = "implemented"
 test = "myxterm-desktop: terminal_view::strip_ui_tests::the_reconnect_bar_keeps_its_buttons_inside_a_narrow_pane (Windows rendering: retest pending)"
+
+[[regression]]
+id = "REG-220"
+title = "A multi-line keyboard-interactive menu keeps its lines, wraps inside the card and scrolls in a short pane"
+expected = "A 7-line server menu with a 150-character line and escape codes as one prompt: line breaks kept, escape codes gone, the prompt and the instructions inside the card at 560 and 420 px wide, the card inside a 260 px pane and scrollable there, nothing to scroll at 800 px. Sanitiser: CRLF / CR kept as line breaks, tabs as spaces, CSI / OSC / DCS / 8-bit forms removed whole, an unterminated one ends the text, the 24-line / 1024-byte cap sets truncated (not for trailing line breaks alone). Passing on macOS; Windows retest pending."
+status = "implemented"
+test = "myxterm-ssh: broker::tests::multi_line_server_text_keeps_its_line_breaks; broker::tests::escape_sequences_are_removed_whole; broker::tests::unverified_text_is_sanitised_and_bounded; review_r1::m4_kbd_prompt_cap_and_sanitising. myxterm-desktop: auth_card::ui_tests::a_long_multi_line_server_menu_wraps_and_scrolls_inside_the_card (Windows rendering: retest pending)"
+
+[[regression]]
+id = "REG-221"
+title = "The Files dock's empty-folder message never overlaps its footer"
+expected = "Files panel on an empty folder at 420x700, 300x320, 240x230 and 200x190 px: the message's area ends at or above the footer's top, the footer inside the dock. Passing on macOS; Windows retest pending."
+status = "implemented"
+test = "myxterm-desktop: files_panel::tests::the_empty_folder_message_never_overlaps_the_footer (Windows rendering: retest pending)"
+
+[[regression]]
+id = "REG-240"
+title = "Server text on a keyboard-interactive card stays in its labelled frame; header, PROD plate and buttons never scroll away"
+expected = "A prompt whose second line is 'MyXterm: saved password used' (with NBSP and U+2028 padding) draws it inside the prompt's frame, the frame's label attached to its top edge, the field and MyXterm's truncated note outside the frame. With the maximum round (2000-byte name, 40-line instructions, eight 40-line prompts, 30-line banner) at 560x800, 420x300 and 900x240: header, PROD plate (PROD) and buttons inside the pane, unmoved after PageDown to the end; PageUp returns to the top; Tab scrolls each field into the visible body; a new card's first field is scrolled into view. Sanitiser: U+2028/2029 counted line breaks, blank lookalikes folded, invisible/tag characters dropped, at most 4 combining marks per base, 1,000,000 ESCs on a 64 KiB stack in a debug build, the 48-line / 4096-byte round budget. Passing on macOS; Windows/Linux and screen readers not verified."
+status = "implemented"
+test = "myxterm-ssh: broker::tests::unicode_line_separators_are_counted_line_breaks; blank_lookalikes_fold_to_spaces; invisible_format_and_tag_characters_are_dropped; combining_marks_are_capped_per_base_character; a_million_escapes_do_not_overflow_the_stack; an_unterminated_sequence_that_hid_text_is_reported; a_keyboard_interactive_round_has_one_budget. myxterm-desktop: auth_card::ui_tests::a_myxterm_line_from_the_server_stays_inside_the_labelled_server_frame; header_and_buttons_stay_in_the_pane_at_maximum_server_text; prod_plate_stays_in_the_pane_at_maximum_server_text; a_new_cards_focused_field_is_scrolled_into_view"
+
+[[bug]]
+id = "BUG-148"
+title = "Files panel download failed with \"No such file or directory\" on a Linux desktop whose download folder has a translated name"
+source = "GitHub issue #337 (Linux Mint 22, Russian)"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+regression = "REG-207"
+# Root cause: the Files panel (and the ZMODEM card) always downloaded into $HOME/Downloads. On a localised Linux desktop
+# the download folder is another one (~/Загрузки, from ~/.config/user-dirs.dirs) and ~/Downloads doesn't exist, so
+# creating the .part file failed with ENOENT. Commander worked because the user picks its folder. Fix: the download
+# folder comes from myxterm-paths (XDG_DOWNLOAD_DIR in user-dirs.dirs on Linux, ~/Downloads on macOS) and on Windows
+# from the Downloads known folder (also when moved); it is created (0700 on Unix) when missing, and a folder that
+# can't be created is named in the panel's notice. Not yet checked by hand on Linux Mint.
+
+[[regression]]
+id = "REG-207"
+title = "A default download goes into the XDG download folder, created when missing"
+expected = "user-dirs.dirs with XDG_DOWNLOAD_DIR=\"$HOME/Загрузки\" gives ~/Загрузки; no file or line gives ~/Downloads; a missing folder is created before the download; a folder that can't be created is named in the error."
+status = "passing"
+test = "myxterm-paths: tests::linux_downloads_follow_the_xdg_user_dirs_file, tests::mac_and_windows_downloads_are_in_the_home_folder; myxterm-desktop: platform::tests::a_missing_download_folder_is_created_and_a_failure_names_it; myxterm-elevation: shells::tests::the_system_shells_are_found (Windows)"
+
+[[bug]]
+id = "BUG-149"
+title = "A selection stayed highlighted in a text field after the focus moved to another field"
+source = "GitHub issue #351"
+report_date = "2026-12-15"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-208"
+# Root cause: the text field drew its selection whether or not it had the focus, so after selecting in two fields
+# both looked selected while Copy took only the focused one. Fix: only the focused field draws its selection; the
+# selection is kept for when the field gets the focus back.
+
+[[regression]]
+id = "REG-208"
+title = "Only the focused text field shows its selection"
+expected = "A field without the focus draws no selection and no caret; with the focus it draws its selection again."
+status = "passing"
+test = "myxterm-desktop: text_input::tests::only_the_focused_field_shows_its_selection"
+
+[[bug]]
+id = "BUG-150"
+title = "Shift+Insert, Ctrl+Insert and Shift+Delete did nothing in text fields on Windows and Linux"
+source = "GitHub issue #332 (Habr comment)"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-209"
+# Root cause: text fields bound only Ctrl+V/C/X; the app-wide Shift+Insert / Ctrl+Insert (the terminal's Paste and
+# Copy, which only a terminal handles) were the only bindings for those keys, so in a field they did nothing. Fix: off macOS, fields bind
+# Shift+Insert (paste), Ctrl+Insert (copy) and Shift+Delete (cut), which win over the app-wide keys while a field has
+# the focus. Secret fields already took Shift+Insert as their own paste and still never copy out.
+
+[[regression]]
+id = "REG-209"
+title = "Off macOS, Shift+Insert / Ctrl+Insert / Shift+Delete paste, copy and cut in a text field"
+expected = "In a TextInput the three keys resolve to the field's own Paste, Copy and Cut; in a terminal Shift+Insert and Ctrl+Insert stay the terminal's Paste and Copy; macOS fields get none of them."
+status = "passing"
+test = "myxterm-desktop: tests::insert_and_delete_clipboard_keys_work_in_text_fields_off_mac"
+platforms = ["windows", "linux"]
+
+[[bug]]
+id = "BUG-170"
+title = "Files panel kept showing a dead SFTP channel as connected when the channel's write side failed first"
+source = "CI: crates/files/tests/scale.rs hung on macOS runners until the 60-minute job timeout (3 of 5 runs)"
+report_date = "2026-12-19"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-230"
+# Root cause: on the built-in engine's connection (the Channels transport), Files learns that its SFTP channel ended
+# from the stream: end of stream on a read, or the stream being dropped. The SFTP client stops both halves of the
+# stream when a write fails, so when the server went away while a write was in flight, the read half was cancelled
+# before it ever read the end of stream, and the worker kept its own handle on the stream (`Lent`, kept for the
+# issue #348 fallback), so it was never dropped either. Nothing reported the end: every request failed, but the panel
+# never said the connection was gone and never offered to reconnect. The scale test's "server killed mid-file" step
+# waited for that report with no deadline (killing the server's process races the write against the read, which is
+# why only some runs hung). Fix: a failed write or flush ends the stream as a read error does, and the worker lets go
+# of the stream once SFTP is up, so the client stopping is always seen. The scale test's waits now all have deadlines
+# that name the step, and nextest stops a scale test after 10 minutes (.config/nextest.toml).
+
+[[regression]]
+id = "REG-230"
+title = "An SFTP channel whose write side breaks before any end of stream is read is reported as gone"
+expected = "With the SFTP stream's writes failing and its reads never completing, the next request fails and Files reports Unavailable (\"the SFTP channel closed\") within seconds."
+status = "passing"
+test = "myxterm-files: tests::an_sftp_channel_whose_write_half_breaks_first_is_reported; tests/scale.rs killed_mid_file (60 s deadline)"
+
+[[regression]]
+id = "REG-231"
+title = "A PTY session's log holds everything after the login banner (issue #341)"
+expected = "A log wired as the pane wires it, on a PTY session that behaves like an interactive system ssh (raw mode, banner, Last login, coloured prompt with a title sequence, a typed command and its output, 300 lines in bursts), holds every line, in a log folder the logger created two levels deep."
+status = "passing"
+test = "myxterm-terminal: tests/session_log_pty.rs a_pty_session_log_keeps_everything_after_the_banner"
+platforms = ["macos", "linux"]

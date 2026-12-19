@@ -22,11 +22,11 @@ use crate::workspace::{keycap, plate};
 use gpui::{
     AnyView, App, ClipboardItem, Context, Entity, ExternalPaths, FocusHandle, FontWeight,
     KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, PathPromptOptions, SharedString,
-    Subscription, Task, Window, canvas, div, prelude::*, px, relative,
+    Subscription, Task, Window, canvas, div, prelude::*, px, relative, uniform_list,
 };
 use myxterm_files::{
-    ConflictChoice, EditAnswer, EditQuestionKind, MAX_EDIT_BYTES, Mode, Op, join_remote,
-    parent_remote,
+    ConflictChoice, DeleteItem, EditAnswer, EditQuestionKind, ExistingFolder, FileEntry,
+    MAX_EDIT_BYTES, MAX_QUEUED_TRANSFERS, Mode, Op, join_remote, parent_remote,
 };
 use myxterm_l10n::{tr, trn};
 use myxterm_terminal::{WorkingDir, same_host};
@@ -83,6 +83,7 @@ pub(crate) mod keys {
     } else {
         &["Ctrl", "Shift", "N"] // l10n: not-ui key caps
     };
+    pub const DELETE_CAPS: &[&str] = if MAC { &["⌘", "⌫"] } else { &["Delete"] }; // l10n: not-ui key caps
     pub const TOGGLE_HIDDEN_CAPS: &[&str] = if MAC {
         &["⇧", "⌘", "."]
     } else {
@@ -449,8 +450,10 @@ pub struct FilesPanel {
     probe_task: Option<Task<()>>,
     /// Inline rename (F2): the entry being renamed and the field.
     rename: Option<(String, Field)>,
-    /// Delete confirmation for the selected entry.
+    /// Delete confirmation for the selected entries.
     confirm_delete: Option<DeleteConfirm>,
+    /// A row took the last mouse press (a press on empty list space clears the selection).
+    row_hit: bool,
     /// Permissions dialog for the selected entry.
     chmod: Option<Chmod>,
     /// chmod waiting for confirmation (old → new mode).
@@ -467,14 +470,34 @@ pub struct FilesPanel {
     _subs: Vec<Subscription>,
 }
 
-/// "Delete … ?" for one entry. Folders are deleted only after the count is known and the button names it.
+/// "Delete … ?" for the selection as it was when the card opened (FABLE_FILES_MULTI M1, M2, M6): the folder, and
+/// every entry with its kind. Confirming deletes exactly these, in that folder, and the engine refuses a name whose
+/// kind changed since. Folders are deleted only after the count is known and the button names it.
 #[derive(Debug, Clone, PartialEq)]
 struct DeleteConfirm {
-    name: String,
-    is_dir: bool,
+    /// The folder the card was opened in (the delete runs there, whatever the list shows by then).
+    dir: String,
+    /// What the card lists, in view order (never empty).
+    items: Vec<FileEntry>,
     generation: u64,
-    /// `None` while counting; `(items, truncated)` once known.
+    /// `None` while counting; `(items in all, truncated)` once known (files count one each, folders everything in
+    /// them and themselves).
     count: Option<(u64, bool)>,
+}
+
+impl DeleteConfirm {
+    fn folders(&self) -> usize {
+        self.items.iter().filter(|e| e.is_dir).count()
+    }
+
+    /// The listing of the card's folder still has every entry with the kind the card shows.
+    fn still_matches(&self, entries: &[FileEntry]) -> bool {
+        self.items.iter().all(|i| {
+            entries
+                .iter()
+                .any(|e| e.name == i.name && e.is_dir == i.is_dir && e.is_symlink == i.is_symlink)
+        })
+    }
 }
 
 /// "Change permissions of … from 644 to 755?" (design review R1 B3: chmod is confirmed like delete).
@@ -788,19 +811,31 @@ impl ListHost for FilesPanel {
         &mut self.list
     }
 
+    /// Explorer/Finder clicks: a plain click selects the row alone, Cmd (macOS) / Ctrl (Windows, Linux) adds or
+    /// removes it, Shift selects the range from the last clicked row (with Cmd/Ctrl: adds the range). A
+    /// double-click opens the clicked row only.
     fn row_pressed(
         &mut self,
         _: Side,
         vi: usize,
         click_count: usize,
-        _: Modifiers,
+        m: Modifiers,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.list_focus, cx);
         self.path_field = None;
-        self.list.selected = Some(vi);
-        if click_count >= 2 {
+        self.row_hit = true;
+        let toggle = toggle_modifier(&m);
+        if m.shift {
+            self.list.select_range(vi, toggle);
+        } else if toggle {
+            self.list.toggle_row(vi);
+        } else if click_count < 2 || self.list.selected != Some(vi) {
+            self.list.click_row(vi);
+        }
+        self.selection_changed();
+        if click_count >= 2 && !m.shift && !toggle {
             self.open(vi, cx);
         }
         cx.notify();
@@ -845,7 +880,10 @@ impl FilesPanel {
             home: String::new(),
             label,
             environment: None,
-            list: FileList::new(),
+            list: FileList {
+                explorer: true,
+                ..FileList::new()
+            },
             generation: 0,
             loading: false,
             pending: Pending::Browse,
@@ -867,6 +905,7 @@ impl FilesPanel {
             probe_task: None,
             rename: None,
             confirm_delete: None,
+            row_hit: false,
             chmod: None,
             confirm_chmod: None,
             count_gen: 0,
@@ -974,7 +1013,9 @@ impl FilesPanel {
                 if let Some(c) = self.confirm_delete.as_mut()
                     && c.generation == generation
                 {
-                    c.count = Some((items, truncated));
+                    // The engine counted the folders; each selected file is one more.
+                    let files = (c.items.len() - c.folders()) as u64;
+                    c.count = Some((items + files, truncated));
                 }
             }
             ConnEvent::Listing {
@@ -987,6 +1028,21 @@ impl FilesPanel {
                     self.rename = None;
                     self.confirm_delete = None;
                     self.chmod = None;
+                }
+                // M2: a fresh listing of the folder an open delete card is about must still show every entry it
+                // lists, with the same kind; otherwise the card goes (disarmed) and says why. Nothing is deleted.
+                if let Some(d) = &self.confirm_delete
+                    && d.dir == path
+                    && !d.still_matches(&entries)
+                {
+                    self.confirm_delete = None;
+                    self.notice = Some(
+                        tr!(
+                            safety,
+                            "The selection changed on the server, so nothing was deleted. Check the list and select again."
+                        )
+                        .into(),
+                    );
                 }
                 self.loading = false;
                 self.error = None;
@@ -1090,25 +1146,171 @@ impl FilesPanel {
         }
     }
 
+    /// Download (toolbar, Enter on a selection): every selected file and folder, as one batch, into this tab's
+    /// download folder. A single selected link keeps the Open behaviour (a link to a folder is entered, one to a
+    /// file is downloaded).
     fn download_selected(&mut self, cx: &mut Context<Self>) {
-        let Some(e) = self.list.selected_entry().cloned() else {
-            return;
-        };
-        if e.is_dir {
+        let targets = self.list.targets();
+        if let [e] = targets.as_slice()
+            && e.is_symlink
+        {
+            if let Some(full) = join_remote(&self.list.path, &e.name) {
+                self.navigate(full, Pending::OpenLink, cx);
+            }
             return;
         }
-        if let Some(full) = join_remote(&self.list.path, &e.name) {
-            if e.is_symlink {
-                self.navigate(full, Pending::OpenLink, cx);
-            } else {
-                self.start_download(full, e.name, e.size, cx);
+        let Some(dest) = self.download_dest(cx) else {
+            return;
+        };
+        self.download_items(&self.list.path.clone(), &targets, dest, cx);
+    }
+
+    /// "Download to…" (Shift+Enter): asks for a folder with the system's folder picker, remembers it for this tab,
+    /// then downloads what was selected when it was asked (FABLE Q2). The selection is taken now; if the connection
+    /// is no longer ready when the picker returns, nothing is downloaded. (The footer's folder button only chooses
+    /// the folder.)
+    fn download_to(&mut self, cx: &mut Context<Self>) {
+        if self.conn != Conn::Ready {
+            return;
+        }
+        let dir = self.list.path.clone();
+        let targets = self.list.targets();
+        self.pick_download_dir(Some((dir, targets)), cx);
+    }
+
+    /// The system folder picker; the chosen folder becomes this tab's download folder. With `then`, those entries of
+    /// that folder are downloaded into it.
+    fn pick_download_dir(
+        &mut self,
+        then: Option<(String, Vec<FileEntry>)>,
+        cx: &mut Context<Self>,
+    ) {
+        let rx = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(tr!(ctx = "file dialog", "Download here").into()),
+        });
+        let fc = self.fc.clone();
+        cx.spawn(async move |this, cx| {
+            let picked = rx.await;
+            let _ = this.update(cx, |p, cx| {
+                let dir = match picked {
+                    Ok(Ok(Some(mut paths))) if !paths.is_empty() => paths.swap_remove(0),
+                    Ok(Ok(_)) => return, // cancelled
+                    _ => {
+                        p.notice = Some(
+                            tr!("This system has no folder picker; downloads keep going to the folder shown below.")
+                                .into(),
+                        );
+                        cx.notify();
+                        return;
+                    }
+                };
+                if !dir.is_dir() {
+                    p.notice = Some(tr!(
+                        "{dir} isn't a folder here; nothing was downloaded",
+                        dir = dir.display()
+                    ));
+                    cx.notify();
+                    return;
+                }
+                fc.update(cx, |c, cx| {
+                    c.download_dir = Some(dir.clone());
+                    cx.notify();
+                });
+                if let Some((from, items)) = then {
+                    // The same connection, still ready (the panel is bound to it for its whole life).
+                    if p.conn == Conn::Ready && !items.is_empty() {
+                        p.download_items(&from, &items, dir, cx);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Where this tab's downloads go now: the folder chosen with "Download to…", else Downloads. A chosen folder
+    /// that is gone (deleted, an unmounted volume) is forgotten and nothing is downloaded (FABLE S5).
+    fn download_dest(&mut self, cx: &mut Context<Self>) -> Option<PathBuf> {
+        let chosen = self.fc.read(cx).download_dir.clone();
+        match chosen {
+            // The user's download folder (the XDG one on Linux, issue #337), created when missing; a folder that
+            // can't be created is named in the panel's notice and nothing starts.
+            None => match crate::platform::ensure_downloads_dir() {
+                Ok(dir) => Some(dir),
+                Err(e) => {
+                    self.notice = Some(e);
+                    cx.notify();
+                    None
+                }
+            },
+            Some(d) if d.is_dir() => Some(d),
+            Some(d) => {
+                self.fc.update(cx, |c, cx| {
+                    c.download_dir = None;
+                    cx.notify();
+                });
+                self.notice = Some(tr!(
+                    "The download folder {dir} is gone; nothing was downloaded. Downloads go to your Downloads folder again.",
+                    dir = d.display()
+                ));
+                None
             }
         }
     }
 
-    fn start_download(&mut self, remote: String, name: String, size: u64, cx: &mut Context<Self>) {
+    /// Back to the Downloads folder (the × on the footer's folder button).
+    fn reset_download_dir(&mut self, cx: &mut Context<Self>) {
         self.fc.update(cx, |c, cx| {
-            c.download(vec![(remote, name, size)], downloads_dir(), Mode::Copy, cx)
+            c.download_dir = None;
+            cx.notify();
+        });
+    }
+
+    /// Downloads `items` of remote folder `dir` into `dest` as one batch (one "apply to all" scope). Folders are
+    /// copied with everything in them, beside any local folder of their name, never into it (M3). Refused as a whole
+    /// when it would overflow the transfer queue (M5).
+    fn download_items(
+        &mut self,
+        dir: &str,
+        items: &[FileEntry],
+        dest: PathBuf,
+        cx: &mut Context<Self>,
+    ) {
+        if items.is_empty() || self.conn != Conn::Ready {
+            return;
+        }
+        let busy = self.fc.read(cx).transfers.active.len();
+        if let Err(why) = batch_fits(items.len(), busy) {
+            self.notice = Some(why);
+            return;
+        }
+        let batch: Vec<(String, String, u64)> = items
+            .iter()
+            .filter_map(|e| {
+                join_remote(dir, &e.name)
+                    .map(|r| (r, e.name.clone(), if e.is_dir { 0 } else { e.size }))
+            })
+            .collect();
+        self.fc.update(cx, |c, cx| {
+            c.download(batch, dest, Mode::Copy, ExistingFolder::KeepBoth, cx)
+        });
+    }
+
+    fn start_download(&mut self, remote: String, name: String, size: u64, cx: &mut Context<Self>) {
+        let Some(dest) = self.download_dest(cx) else {
+            return;
+        };
+        self.fc.update(cx, |c, cx| {
+            c.download(
+                vec![(remote, name, size)],
+                dest,
+                Mode::Copy,
+                ExistingFolder::KeepBoth,
+                cx,
+            )
         });
     }
 
@@ -1409,10 +1611,17 @@ impl FilesPanel {
     // ---- File operations (SFTP-004) ----
 
     fn operate(&mut self, op: Op, cx: &mut Context<Self>) {
+        let path = self.list.path.clone();
+        self.operate_in(path, op, cx);
+    }
+
+    /// Runs `op` in folder `dir` (named by the card that asked, not read from the list again); the fresh listing of
+    /// that folder follows.
+    fn operate_in(&mut self, dir: String, op: Op, cx: &mut Context<Self>) {
         if self.conn != Conn::Ready {
             return;
         }
-        let path = self.list.path.clone();
+        let path = dir.clone();
         let generation = self.fc.update(cx, |c, _| {
             let g = c.generation();
             c.operate(path, op, g);
@@ -1422,14 +1631,23 @@ impl FilesPanel {
         self.loading = true;
         self.notice = None;
         self.pending = Pending::Refresh;
-        self.requested = self.list.path.clone();
+        self.requested = dir;
+    }
+
+    /// The selection changed (a click, a key): a delete card about the old selection goes, unconfirmed (M2).
+    fn selection_changed(&mut self) {
+        self.confirm_delete = None;
     }
 
     fn begin_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.conn != Conn::Ready || self.loading {
             return;
         }
-        let Some(name) = self.list.selected_entry().map(|e| e.name.clone()) else {
+        if self.several_selected(tr!("Rename works on one item: select just that one.")) {
+            cx.notify();
+            return;
+        }
+        let Some(name) = self.list.single_target().map(|e| e.name.clone()) else {
             return;
         };
         let mut field = Field::new(name.clone(), cx.focus_handle());
@@ -1478,30 +1696,41 @@ impl FilesPanel {
         cx.notify();
     }
 
+    /// Several entries are selected: a single-entry action says `why` instead of guessing which one (M4).
+    fn several_selected(&mut self, why: &str) -> bool {
+        let several = self.list.marked.len() > 1;
+        if several {
+            self.notice = Some(why.to_string());
+        }
+        several
+    }
+
+    /// Delete (key, toolbar): one card for the whole selection, listing every entry (M6).
     fn begin_delete(&mut self, cx: &mut Context<Self>) {
-        let Some(e) = self.list.selected_entry().cloned() else {
-            return;
-        };
-        if self.conn != Conn::Ready {
+        let items = self.list.targets();
+        if items.is_empty() || self.conn != Conn::Ready {
             return;
         }
         let path = self.list.path.clone();
-        let name = e.name.clone();
-        let is_dir = e.is_dir;
+        let folders: Vec<String> = items
+            .iter()
+            .filter(|e| e.is_dir)
+            .map(|e| e.name.clone())
+            .collect();
         let generation = self.fc.update(cx, |c, _| {
             let g = c.generation();
-            // Folders: count first, so the button can say exactly what goes.
-            if is_dir {
-                c.count(path, vec![name], g);
+            // Folders: count first, so the button can say exactly what goes (files count one each: S2).
+            if !folders.is_empty() {
+                c.count(path.clone(), folders.clone(), g);
             }
             g
         });
         self.count_gen = generation;
         self.confirm_delete = Some(DeleteConfirm {
-            name: e.name,
-            is_dir: e.is_dir,
+            dir: path,
             generation,
-            count: (!e.is_dir).then_some((1, false)),
+            count: folders.is_empty().then_some((items.len() as u64, false)),
+            items,
         });
     }
 
@@ -1510,19 +1739,26 @@ impl FilesPanel {
             return;
         };
         match c.count {
-            Some((_, false)) => self.operate(
-                Op::Delete {
-                    names: vec![c.name],
-                    recursive: c.is_dir,
-                },
-                cx,
-            ),
+            Some((_, false)) => {
+                let recursive = c.folders() > 0;
+                let items = c
+                    .items
+                    .iter()
+                    .map(|e| DeleteItem::new(e.name.clone(), e.is_dir))
+                    .collect();
+                self.list.marked.clear();
+                self.operate_in(c.dir, Op::Delete { items, recursive }, cx);
+            }
             _ => self.confirm_delete = Some(c), // still counting, or too big: nothing happens
         }
     }
 
     fn begin_chmod(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(e) = self.list.selected_entry().cloned() else {
+        if self.several_selected(tr!("Permissions work on one item: select just that one.")) {
+            cx.notify();
+            return;
+        }
+        let Some(e) = self.list.single_target().cloned() else {
             return;
         };
         if self.conn != Conn::Ready {
@@ -1592,7 +1828,7 @@ impl FilesPanel {
 
     /// The folder to open a terminal in: the selected folder, else the current one.
     fn terminal_target(&self) -> Option<String> {
-        match self.list.selected_entry() {
+        match self.list.single_target() {
             Some(e) if e.is_dir => join_remote(&self.list.path, &e.name),
             _ => (!self.list.path.is_empty()).then(|| self.list.path.clone()),
         }
@@ -1607,13 +1843,20 @@ impl FilesPanel {
         }
     }
 
+    /// Copy: the full paths of the selection, one per line; with nothing selected, the folder's path.
     fn copy_path(&self, cx: &mut Context<Self>) {
-        let path = match self.list.selected_entry() {
-            Some(e) => join_remote(&self.list.path, &e.name),
-            None => (!self.list.path.is_empty()).then(|| self.list.path.clone()),
+        let targets = self.list.targets();
+        let text = if targets.is_empty() {
+            (!self.list.path.is_empty()).then(|| self.list.path.clone())
+        } else {
+            let paths: Vec<String> = targets
+                .iter()
+                .filter_map(|e| join_remote(&self.list.path, &e.name))
+                .collect();
+            (!paths.is_empty()).then(|| paths.join("\n"))
         };
-        if let Some(path) = path {
-            cx.write_to_clipboard(ClipboardItem::new_string(path));
+        if let Some(text) = text {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
         }
     }
 
@@ -1742,7 +1985,10 @@ impl FilesPanel {
         if let Some(why) = crate::file_conn::edit_blocked(&self.conn) {
             return Some(why);
         }
-        let Some(e) = self.list.selected_entry() else {
+        if self.list.marked.len() > 1 {
+            return Some(tr!("Several items are selected: select just one file to edit").into());
+        }
+        let Some(e) = self.list.single_target() else {
             return Some(tr!("Select a file to edit").into());
         };
         if e.is_dir {
@@ -1768,7 +2014,7 @@ impl FilesPanel {
             cx.notify();
             return;
         }
-        let Some(e) = self.list.selected_entry().cloned() else {
+        let Some(e) = self.list.single_target().cloned() else {
             return;
         };
         let Some(full) = join_remote(&self.list.path, &e.name) else {
@@ -1793,13 +2039,35 @@ impl FilesPanel {
     fn list_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let page = 10;
         let cur = self.list.selected;
+        // Only while a delete card is open (then the selection it was opened for must not change under it, M2).
+        let before = self
+            .confirm_delete
+            .is_some()
+            .then(|| (self.list.selected, self.list.marked.clone()));
         match combo(&ev.keystroke).as_str() {
             k if k == keys::PARENT => self.go_up(cx),
+            // Enter on a selection of several downloads them, but only while the cursor is on one of them; otherwise
+            // it opens the cursor's row as always (M4).
+            k if (k == keys::OPEN || k == "enter")
+                && self.list.marked.len() > 1
+                && self.list.cursor_marked() =>
+            {
+                self.download_selected(cx)
+            }
             k if k == keys::OPEN || k == "enter" => {
                 if let Some(i) = cur {
                     self.open(i, cx);
                 }
             }
+            "shift-enter" => self.download_to(cx),
+            k if k == keys::SELECT_ALL => self.list.select_all_entries(),
+            // Space (and Ctrl+Space, as in Explorer) adds the cursor's entry to the selection or takes it out.
+            "space" | "ctrl-space" => match cur {
+                Some(i) => self.list.toggle_row(i),
+                None => self.list.select(0),
+            },
+            "shift-down" => self.list.extend_range(1),
+            "shift-up" => self.list.extend_range(-1),
             k if k == keys::REFRESH || k == "f5" => self.refresh(cx),
             k if k == keys::EDIT_PATH => self.begin_path_edit(window, cx),
             k if k == keys::NEW_FOLDER => self.begin_new_folder(window, cx),
@@ -1821,21 +2089,68 @@ impl FilesPanel {
             "escape" => match list_escape(self.nav.id) {
                 Some(safe) => self.press(safe, window, cx),
                 None if self.confirm_delete.is_some() => self.confirm_delete = None,
-                None => self.list.selected = None,
+                None => self.list.clear_selection(),
             },
             _ => return,
+        }
+        // A key that moved the cursor or changed the selection drops a delete card about the old one (M2).
+        if let Some(before) = before
+            && (self.list.selected, &self.list.marked) != (before.0, &before.1)
+        {
+            self.selection_changed();
         }
         cx.stop_propagation();
         cx.notify();
     }
 }
 
-/// The user's Downloads folder (`%USERPROFILE%\Downloads` on Windows, `~/Downloads` elsewhere). Local paths are only
-/// ever built with `Path::join`, never by string concatenation; remote paths stay POSIX.
-fn downloads_dir() -> PathBuf {
-    crate::platform::home_dir()
-        .map(|h| h.join("Downloads")) // l10n: not-ui folder name on disk
-        .unwrap_or_else(std::env::temp_dir)
+/// The delete button while a folder holds more than the delete cap (one call site: one meaning).
+fn too_many_button() -> String {
+    tr!(button, "Too many").into()
+}
+
+/// Rows the delete card shows before its list scrolls, and their height.
+const DELETE_LIST_ROWS: usize = 6;
+const DELETE_ROW_H: f32 = 18.0;
+
+/// "3 of 120 selected · 12 MB" (the size of the selected files; folders aren't counted until downloaded).
+fn selection_status(picked: usize, total: usize, size: u64) -> String {
+    let s = trn!(
+        n = picked,
+        one = "{n} of {total} selected",
+        other = "{n} of {total} selected",
+        total = total
+    );
+    if size > 0 {
+        format!("{s} · {}", human_size(size))
+    } else {
+        s
+    }
+}
+
+/// The modifier that adds a row to the selection or takes it out: ⌘ on macOS (Ctrl+click is a right click there),
+/// Ctrl on Windows and Linux.
+fn toggle_modifier(m: &Modifiers) -> bool {
+    if cfg!(target_os = "macos") {
+        m.platform
+    } else {
+        m.control
+    }
+}
+
+/// Whether `n` more top-level transfers fit the engine's queue beside the `busy` ones (M5): a batch is started whole
+/// or not at all, never half-queued with the rest failing.
+fn batch_fits(n: usize, busy: usize) -> Result<(), String> {
+    if n.saturating_add(busy) <= MAX_QUEUED_TRANSFERS {
+        return Ok(());
+    }
+    Err(trn!(
+        n = n,
+        one = "{n} item is too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started.",
+        other = "{n} items are too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started. Select their folder instead: a folder is one transfer.",
+        busy = busy,
+        max = MAX_QUEUED_TRANSFERS
+    ))
 }
 
 /// A path typed in the path bar: absolute, `~`-relative (the remote home) or relative to the current folder.
@@ -2112,11 +2427,22 @@ impl FilesPanel {
             )
     }
 
+    /// Where a download goes now, for tooltips: the chosen folder's full path, or "your Downloads folder".
+    fn dest_label(&self, cx: &App) -> String {
+        match &self.fc.read(cx).download_dir {
+            Some(d) => d.display().to_string(),
+            None => tr!("your Downloads folder").into(),
+        }
+    }
+
     fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let ready = self.conn == Conn::Ready;
         let checksum = self.fc.read(cx).checksum;
         let can_up = ready && !self.list.path.is_empty() && self.list.path != "/";
-        let can_download = ready && self.list.selected_entry().is_some_and(|e| !e.is_dir);
+        let selected = self.list.targets().len();
+        let can_download = ready && selected > 0;
+        let can_delete = ready && selected > 0 && !self.loading;
+        let dest = self.dest_label(cx);
         let edit_ok = self.edit_blocked(cx).is_none();
         div()
             .h(px(BAR_H))
@@ -2125,6 +2451,7 @@ impl FilesPanel {
             .flex()
             .items_center()
             .gap(px(2.0))
+            .overflow_hidden()
             .border_b_1()
             .border_color(c(color::SEPARATOR))
             .child(
@@ -2175,11 +2502,31 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-download", "download", can_download, false)
-                    .tooltip(tip(tr!("Download to your Downloads folder"), &["↵"]))
+                    .tooltip(tip(
+                        tr!(
+                            "Download the selection (folders with everything in them) to {dest}",
+                            dest = dest
+                        ),
+                        &["↵"],
+                    ))
                     .when(can_download, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| {
                             window.focus(&p.list_focus, cx);
                             p.download_selected(cx);
+                            cx.notify();
+                        }))
+                    }),
+            )
+            .child(
+                tool_button("files-delete", "trash", can_delete, false)
+                    .tooltip(tip(
+                        tr!(ctx = "files toolbar", "Delete the selection…"),
+                        keys::DELETE_CAPS,
+                    ))
+                    .when(can_delete, |d| {
+                        d.on_click(cx.listener(|p, _, window, cx| {
+                            window.focus(&p.list_focus, cx);
+                            p.begin_delete(cx);
                             cx.notify();
                         }))
                     }),
@@ -2690,10 +3037,14 @@ impl FilesPanel {
             .child(card_hint_text(self.is_prod(), self.nav.keys_here))
     }
 
-    fn delete_row(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+    fn delete_row(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         let d = self.confirm_delete.as_ref()?;
-        let full = join_remote(&self.list.path, &d.name).unwrap_or_else(|| d.name.clone());
-        let (question, button, ready): (String, String, bool) = match (d.is_dir, d.count) {
+        if d.items.len() > 1 {
+            return Some(self.delete_many_row(d, cx).into_any_element());
+        }
+        let only = d.items.first()?;
+        let full = join_remote(&d.dir, &only.name).unwrap_or_else(|| only.name.clone());
+        let (question, button, ready): (String, String, bool) = match (only.is_dir, d.count) {
             (false, _) => (
                 tr!(
                     safety,
@@ -2716,7 +3067,7 @@ impl FilesPanel {
                     full = full,
                     max = myxterm_files::MAX_DELETE_ENTRIES
                 ),
-                tr!(button, "Too many").into(),
+                too_many_button(),
                 false,
             ),
             (true, Some((n, false))) => (
@@ -2758,8 +3109,161 @@ impl FilesPanel {
                     ))
                     .child(self.card_button(1, CardAction::Delete, button, ready, cx)),
             )
-            .child(self.card_hint()),
+            .child(self.card_hint())
+            .into_any_element(),
         )
+    }
+
+    /// The card for several entries (M6): host and folder, every entry in a scrolling list of fixed height (the
+    /// entries a user forgot about are exactly the ones that would be off screen in a summary), what the folders
+    /// hold once counted, and on PROD one more line naming the host.
+    fn delete_many_row(
+        &self,
+        d: &DeleteConfirm,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let n = d.items.len();
+        let folders = d.folders();
+        let question = trn!(
+            safety,
+            n = n,
+            one = "Delete {n} selected item from {dir} on {host}? This can't be undone.",
+            other = "Delete these {n} selected items from {dir} on {host}? This can't be undone.",
+            dir = d.dir,
+            host = self.label
+        );
+        let (status, button, ready): (Option<String>, String, bool) = match (folders, d.count) {
+            (0, _) => (
+                None,
+                trn!(n = n, one = "Delete {n} item", other = "Delete {n} items"),
+                true,
+            ),
+            (_, None) => (
+                Some(tr!("Counting what the folders hold…").into()),
+                tr!(button, ctx = "files card", "Delete").into(),
+                false,
+            ),
+            (_, Some((_, true))) => (
+                Some(tr!(
+                    safety,
+                    "The folders hold more than {max} items; delete them from the terminal instead.",
+                    max = myxterm_files::MAX_DELETE_ENTRIES
+                )),
+                too_many_button(),
+                false,
+            ),
+            (_, Some((total, false))) => {
+                let inside = total.saturating_sub(n as u64);
+                (
+                    Some(trn!(
+                        safety,
+                        n = inside,
+                        one =
+                            "The folders and everything in them go too: {n} more item inside them.",
+                        other = "The folders and everything in them go too: {n} more items inside them."
+                    )),
+                    trn!(
+                        n = total,
+                        one = "Delete {n} item in all",
+                        other = "Delete {n} items in all"
+                    ),
+                    true,
+                )
+            }
+        };
+        let rows = n.min(DELETE_LIST_ROWS);
+        let names: Vec<(String, bool, bool)> = d
+            .items
+            .iter()
+            .map(|e| (display_name(&e.name).into_owned(), e.is_dir, e.is_symlink))
+            .collect();
+        let list = uniform_list(
+            "files-delete-names",
+            names.len(),
+            move |range: std::ops::Range<usize>, _, _| {
+                range
+                    .map(|i| {
+                        let (name, dir, link) = &names[i];
+                        div()
+                            .h(px(DELETE_ROW_H))
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(icon(
+                                if *dir {
+                                    "folder"
+                                } else if *link {
+                                    "link"
+                                } else {
+                                    "file"
+                                },
+                                12.0,
+                                color::TEXT_SECONDARY,
+                            ))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .whitespace_nowrap()
+                                    .text_ellipsis()
+                                    .font_family(theme::MONO_FONT)
+                                    .text_size(px(11.0))
+                                    .child(name.clone()),
+                            )
+                            .into_any_element()
+                    })
+                    .collect()
+            },
+        )
+        .h(px(rows as f32 * DELETE_ROW_H))
+        .w_full();
+        self.card_frame(
+            "files-delete-card",
+            color::ERROR,
+            matches!(self.nav.id, Some(CardId::Delete(_))),
+            cx,
+        )
+        .child(self.card_header("status-error", color::ERROR, question))
+        .child(
+            div()
+                .px(px(6.0))
+                .py(px(2.0))
+                .rounded(px(size::R_SM))
+                .bg(c(color::SURFACE))
+                .border_1()
+                .border_color(c(color::SEPARATOR))
+                .child(list),
+        )
+        .when_some(status, |d, s| {
+            d.child(div().text_color(c(color::TEXT_SECONDARY)).child(s))
+        })
+        .when(self.is_prod(), |d| {
+            d.child(
+                div()
+                    .text_color(c(color::ERROR))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(tr!(
+                        safety,
+                        "PROD: every item listed above is deleted on {host}.",
+                        host = self.label
+                    )),
+            )
+        })
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(6.0))
+                .child(self.card_button(
+                    0,
+                    CardAction::Cancel,
+                    tr!(button, ctx = "files card", "Cancel").into(),
+                    true,
+                    cx,
+                ))
+                .child(self.card_button(1, CardAction::Delete, button, ready, cx)),
+        )
+        .child(self.card_hint())
     }
 
     fn chmod_confirm_row(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
@@ -3447,6 +3951,16 @@ impl FilesPanel {
                         ))
                     })
                     .into_any_element();
+                    // Its own scroll area in the space between the list chrome and the footer: at a large interface
+                    // size in a short dock it scrolls instead of running under the item count (BUG-161).
+                    let message = div()
+                        .id("files-empty")
+                        .debug_selector(|| "files-empty".into())
+                        .size_full()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .child(message)
+                        .into_any_element();
                     self.list.empty_with_parent_row(
                         "files-list",
                         Side::Remote,
@@ -3468,11 +3982,25 @@ impl FilesPanel {
         }
     }
 
-    fn footer(&self) -> impl IntoElement {
+    /// The status line: how many items (and how many are selected, with their size), and where downloads go (the
+    /// folder button: always visible, so a download never lands somewhere chosen an hour ago unseen; FABLE Q2).
+    fn footer(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let ready = self.conn == Conn::Ready && !self.list.path.is_empty();
         let n = self.list.view.len();
+        let picked = self.list.marked.len();
         let left = if !ready {
             String::new()
+        } else if self.loading {
+            tr!("Loading…").to_string()
+        } else if picked > 0 {
+            let size: u64 = self
+                .list
+                .targets()
+                .iter()
+                .filter(|e| !e.is_dir)
+                .map(|e| e.size)
+                .sum();
+            selection_status(picked, n, size)
         } else if self.list.hidden_count > 0 && !self.list.show_hidden {
             tr!(
                 "{items} · {hidden} hidden",
@@ -3480,30 +4008,111 @@ impl FilesPanel {
                 hidden = self.list.hidden_count
             )
         } else {
-            trn!(n = n, one = "{n} item", other = "{n} items")
-        };
-        let right = if self.loading {
-            tr!("Loading…").to_string()
-        } else {
-            self.list
+            let size = self
+                .list
                 .selected_entry()
                 .filter(|e| !e.is_dir)
-                .map(|e| human_size(e.size))
-                .unwrap_or_default()
+                .map(|e| format!(" · {}", human_size(e.size)))
+                .unwrap_or_default();
+            format!(
+                "{}{size}",
+                trn!(n = n, one = "{n} item", other = "{n} items")
+            )
+        };
+        let chosen = self.fc.read(cx).download_dir.clone();
+        let folder = match &chosen {
+            Some(d) => d
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| d.display().to_string()),
+            None => tr!(ctx = "download folder", "Downloads").into(),
+        };
+        let dest_tip = match &chosen {
+            Some(d) => tr!(
+                "Downloads from this tab go to {dir}. Click to choose another folder (Shift+Enter: choose, then download the selection)",
+                dir = d.display()
+            ),
+            None => tr!(
+                "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
+            )
+            .into(),
         };
         div()
+            .debug_selector(|| "files-footer".into())
             .h(px(FOOTER_H))
             .flex_none()
             .px(px(10.0))
             .flex()
             .items_center()
-            .justify_between()
+            .gap(px(6.0))
             .border_t_1()
             .border_color(c(color::SEPARATOR))
             .text_size(px(11.0))
             .text_color(c(color::TEXT_TERTIARY))
-            .child(left)
-            .child(div().font_family(theme::MONO_FONT).child(right))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(left),
+            )
+            .when(ready, |d| {
+                d.child(
+                    div()
+                        .id("files-dest")
+                        .flex_none()
+                        .max_w(px(160.0))
+                        .h(px(18.0))
+                        .px(px(4.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(4.0))
+                        .rounded(px(size::R_SM))
+                        .cursor_pointer()
+                        .hover(|s| s.bg(c(color::HOVER)))
+                        .when(chosen.is_some(), |d| {
+                            d.border_1().border_color(c(color::ACCENT).opacity(0.6))
+                        })
+                        .tooltip(tip(dest_tip, &[]))
+                        .on_click(cx.listener(|p, _, window, cx| {
+                            window.focus(&p.list_focus, cx);
+                            p.pick_download_dir(None, cx);
+                        }))
+                        .child(icon("download", 12.0, color::TEXT_SECONDARY))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis()
+                                .text_color(c(if chosen.is_some() {
+                                    color::TEXT
+                                } else {
+                                    color::TEXT_SECONDARY
+                                }))
+                                .child(folder),
+                        ),
+                )
+                .when(chosen.is_some(), |d| {
+                    d.child(
+                        div()
+                            .id("files-dest-reset")
+                            .flex_none()
+                            .size(px(18.0))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(size::R_SM))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(c(color::HOVER)))
+                            .tooltip(tip(tr!("Download to your Downloads folder again"), &[]))
+                            .on_click(cx.listener(|p, _, _, cx| p.reset_download_dir(cx)))
+                            .child(icon("close", 10.0, color::TEXT_SECONDARY)),
+                    )
+                })
+            })
     }
 
     /// The inline question for the oldest conflict: what exists where (size and date on both sides), the four answers
@@ -4426,6 +5035,8 @@ impl Render for FilesPanel {
                     .id("files-list-area")
                     .flex_1()
                     .min_h_0()
+                    // Nothing in the list area ever paints over the footer below it (BUG-161).
+                    .overflow_hidden()
                     .flex()
                     .flex_col()
                     .pt(px(2.0))
@@ -4437,6 +5048,16 @@ impl Render for FilesPanel {
                         MouseButton::Left,
                         cx.listener(|p, _: &MouseDownEvent, window, cx| {
                             window.focus(&p.list_focus, cx);
+                            // After the press has reached the rows: one that no row took was on empty space, and
+                            // clears the selection (Explorer, M4).
+                            cx.defer_in(window, |p, _, cx| {
+                                if !std::mem::take(&mut p.row_hit) && p.conn == Conn::Ready {
+                                    p.list.marked.clear();
+                                    p.list.selected = None;
+                                    p.selection_changed();
+                                    cx.notify();
+                                }
+                            });
                             cx.notify();
                         }),
                     )
@@ -4463,7 +5084,7 @@ impl Render for FilesPanel {
                     .when(self.loading, |d| d.opacity(0.6))
                     .child(self.body(list_focused, scp_focused, cx)),
             )
-            .child(self.footer())
+            .child(self.footer(cx))
             .children(self.transfers(cx))
             .children(self.leftovers_row(cx))
             .children(self.edits_strip(cx))
@@ -5208,6 +5829,208 @@ mod edit_ui_tests {
         assert_eq!(
             card_actions(CardId::EditAsk(1, AskKind::Retargeted)),
             &[CardAction::KeepMine]
+        );
+    }
+
+    /// BUG-161 (QA B45: Windows 10 at 200 %, a split PROD tab, the dock on an empty folder): the empty-folder message
+    /// never runs under the item-count footer, from a roomy dock down to one barely taller than its chrome. It keeps
+    /// to the space above the footer and scrolls there.
+    #[gpui::test]
+    fn the_empty_folder_message_never_overlaps_the_footer(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let panel = o.panel.clone();
+        o.cx.update(|_, cx| {
+            panel.update(cx, |p, _| {
+                p.list.set_listing("/srv/empty".into(), Vec::new(), None);
+            })
+        });
+        for (w, h) in [
+            (420.0, 700.0),
+            (300.0, 320.0),
+            (240.0, 230.0),
+            (200.0, 190.0),
+        ] {
+            o.cx.simulate_resize(gpui::size(px(w), px(h)));
+            o.cx.run_until_parked();
+            o.cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, gpui::Modifiers::none());
+            let footer = o.cx.debug_bounds("files-footer").expect("footer drawn");
+            let empty =
+                o.cx.debug_bounds("files-empty")
+                    .expect("empty-folder message drawn");
+            assert!(
+                empty.bottom() <= footer.top() + px(0.5),
+                "{w}x{h}: message {empty:?} runs under the footer {footer:?}"
+            );
+            assert!(
+                footer.bottom() <= px(h) + px(0.5),
+                "{w}x{h}: footer {footer:?} off the dock"
+            );
+        }
+    }
+
+    // ---- Several entries (issues #369, #326; FABLE_FILES_MULTI) ----
+
+    #[test]
+    fn a_batch_is_started_whole_or_not_at_all() {
+        assert!(batch_fits(MAX_QUEUED_TRANSFERS, 0).is_ok());
+        assert!(batch_fits(10, MAX_QUEUED_TRANSFERS - 10).is_ok());
+        let why = batch_fits(1500, 0).expect_err("over the queue cap");
+        assert!(
+            why.contains("1500") && why.contains("nothing was started"),
+            "{why}"
+        );
+        assert!(batch_fits(1, MAX_QUEUED_TRANSFERS).is_err());
+        assert_eq!(selection_status(3, 120, 0), "3 of 120 selected");
+        assert_eq!(selection_status(1, 2, 2048), "1 of 2 selected · 2.0 KB");
+    }
+
+    #[test]
+    fn the_toggle_modifier_is_cmd_on_macos_and_ctrl_elsewhere() {
+        let cmd = Modifiers {
+            platform: true,
+            ..Default::default()
+        };
+        let ctrl = Modifiers {
+            control: true,
+            ..Default::default()
+        };
+        assert_eq!(toggle_modifier(&cmd), cfg!(target_os = "macos"));
+        assert_eq!(toggle_modifier(&ctrl), !cfg!(target_os = "macos"));
+        assert!(!toggle_modifier(&Modifiers::default()));
+    }
+
+    /// A delete card holds what it showed; a listing where any of it is gone or changed kind no longer matches.
+    #[test]
+    fn a_delete_card_matches_only_the_listing_it_showed() {
+        let d = DeleteConfirm {
+            dir: "/srv".into(),
+            items: vec![entry("a.log", false, 1), entry("old", true, 0)],
+            generation: 1,
+            count: None,
+        };
+        assert_eq!(d.folders(), 1);
+        let same = vec![
+            entry("a.log", false, 9),
+            entry("old", true, 0),
+            entry("new", false, 1),
+        ];
+        assert!(d.still_matches(&same), "other entries and sizes may change");
+        assert!(!d.still_matches(&[entry("old", true, 0)]), "a.log is gone");
+        assert!(
+            !d.still_matches(&[entry("a.log", true, 0), entry("old", true, 0)]),
+            "a.log is a folder now"
+        );
+    }
+
+    fn listed(o: &mut Open, names: &[(&str, bool)]) {
+        let panel = o.panel.clone();
+        let entries: Vec<FileEntry> = names.iter().map(|(n, d)| entry(n, *d, 10)).collect();
+        o.cx.update(|window, cx| {
+            panel.update(cx, |p, cx| {
+                p.list.set_listing("/srv".into(), entries, None);
+                window.focus(&p.list_focus, cx);
+            })
+        });
+        o.cx.run_until_parked();
+    }
+
+    fn marked(o: &mut Open) -> Vec<String> {
+        o.panel.read_with(o.cx, |p, _| {
+            p.list.targets().into_iter().map(|e| e.name).collect()
+        })
+    }
+
+    /// Keyboard selection in the dock: Select all, Shift+arrows, Space, Esc.
+    #[gpui::test]
+    fn the_dock_selects_several_from_the_keyboard(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        listed(o, &[("a", false), ("b", false), ("c", false), ("d", true)]);
+        // Rows: 0 `..`, 1 d, 2 a, 3 b, 4 c.
+        o.cx.simulate_keystrokes("down down down");
+        o.cx.simulate_keystrokes("shift-down shift-down");
+        assert_eq!(marked(o), ["a", "b", "c"]);
+        o.cx.simulate_keystrokes("space");
+        assert_eq!(marked(o), ["a", "b"], "Space takes the cursor's entry out");
+        o.cx.simulate_keystrokes("up up up space");
+        assert_eq!(marked(o), ["d", "a", "b"], "and puts another in");
+        o.cx.simulate_keystrokes("escape");
+        assert_eq!(marked(o), ["d"], "Esc clears the marks; the cursor stays");
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        assert_eq!(marked(o), ["d", "a", "b", "c"], "`..` is never selected");
+        // Rename and permissions want one item.
+        o.cx.simulate_keystrokes("f2");
+        let (renaming, notice) = o
+            .panel
+            .read_with(o.cx, |p, _| (p.rename.is_some(), p.notice.clone()));
+        assert!(!renaming);
+        assert!(notice.is_some_and(|n| n.contains("one item")));
+    }
+
+    /// One card for the whole selection; on PROD the button needs a second press; moving the selection while the card
+    /// is open drops it, and so does a listing in which a selected entry changed kind (M2).
+    #[gpui::test]
+    fn deleting_several_is_one_card_bound_to_what_it_showed(cx: &mut TestAppContext) {
+        let o = &mut open(cx, true);
+        listed(o, &[("a", false), ("b", false), ("c", false)]);
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        o.cx.simulate_keystrokes(keys::DELETE);
+        let card = o.panel.read_with(o.cx, |p, _| p.confirm_delete.clone());
+        let card = card.expect("a delete card");
+        assert_eq!(card.dir, "/srv");
+        assert_eq!(card.items.len(), 3);
+        assert_eq!(card.count, Some((3, false)), "files only: no count needed");
+        assert!(matches!(top(o), Some(CardId::Delete(_))));
+        // PROD: the first press only arms.
+        press(o, CardAction::Delete);
+        assert!(o.panel.read_with(o.cx, |p, _| p.confirm_delete.is_some()));
+        press(o, CardAction::Delete);
+        let (gone, marks) = o.panel.read_with(o.cx, |p, _| {
+            (p.confirm_delete.is_none(), p.list.marked.len())
+        });
+        assert!(gone && marks == 0);
+
+        // The card has the keyboard (arrows move between its buttons); a click that changes the selection drops it.
+        listed(o, &[("a", false), ("b", false), ("c", false)]);
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        o.cx.simulate_keystrokes(keys::DELETE);
+        o.cx.simulate_keystrokes("shift-up");
+        assert!(o.panel.read_with(o.cx, |p, _| p.confirm_delete.is_some()));
+        let panel = o.panel.clone();
+        o.cx.update(|window, cx| {
+            panel.update(cx, |p, cx| {
+                p.row_pressed(Side::Remote, 2, 1, Modifiers::default(), window, cx)
+            })
+        });
+        o.cx.run_until_parked();
+        assert!(o.panel.read_with(o.cx, |p, _| p.confirm_delete.is_none()));
+        assert_eq!(marked(o), ["b"], "a plain click selects one");
+
+        // A refresh in which `b` became a folder drops the card and says nothing was deleted.
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        o.cx.simulate_keystrokes(keys::DELETE);
+        let g = o.panel.read_with(o.cx, |p, _| p.generation);
+        let changed = vec![
+            entry("a", false, 1),
+            entry("b", true, 0),
+            entry("c", false, 1),
+        ];
+        o.panel.update(o.cx, |p, cx| {
+            p.on_conn(
+                &ConnEvent::Listing {
+                    generation: g,
+                    path: "/srv".into(),
+                    entries: changed,
+                },
+                cx,
+            )
+        });
+        let (card, notice) = o
+            .panel
+            .read_with(o.cx, |p, _| (p.confirm_delete.is_some(), p.notice.clone()));
+        assert!(!card);
+        assert!(
+            notice.is_some_and(|n| n.contains("nothing was deleted")),
+            "the card says why it went"
         );
     }
 

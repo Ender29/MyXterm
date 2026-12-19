@@ -26,6 +26,8 @@ md5 = "0.8"
 # X11 forwarding: Xauthority host matching; a private temp folder for `xauth generate`. Both already in the tree.
 gethostname = "1.1"
 tempfile = "3"
+# Combining-mark test for the server-text sanitiser (BUG-180); same version vault-format uses.
+unicode-normalization = "0.1.25"
 
 [target.'cfg(unix)'.dependencies]
 # O_NONBLOCK when reading key files, so a FIFO planted in ~/.ssh can't hang a read (already in the graph).

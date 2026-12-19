@@ -1,0 +1,8 @@
+# cargo-nextest configuration (CI runs `cargo nextest run --workspace`, default profile).
+
+# The transfer scale tests (crates/files/tests/scale.rs) take about 22 s, the slow-link one about 90 s. A hang there
+# once held a macOS job until its 60-minute timeout (BUG-170): nextest now calls them slow after 60 s and stops them
+# after 10 minutes, so the run fails with the test's name instead. Their waits have their own, shorter deadlines too.
+[[profile.default.overrides]]
+filter = 'package(myxterm-files) & binary(scale)'
+slow-timeout = { period = "60s", terminate-after = 10 }

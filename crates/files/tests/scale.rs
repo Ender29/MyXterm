@@ -450,6 +450,79 @@ impl Channels for LocalSftp {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// External commands, each with a deadline (killed and reported when it passes)
+
+/// Runs `cmd` with stdin closed and its output captured; kills it after `secs`.
+fn output_within(cmd: &mut Command, secs: u64, what: &str) -> Result<std::process::Output, String> {
+    use std::io::Read;
+    let mut child = cmd
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("{what}: {e}"))?;
+    let drain = |pipe: Option<Box<dyn Read + Send>>| {
+        std::thread::spawn(move || {
+            let mut v = Vec::new();
+            if let Some(mut p) = pipe {
+                let _ = p.read_to_end(&mut v);
+            }
+            v
+        })
+    };
+    let out = drain(
+        child
+            .stdout
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    );
+    let err = drain(
+        child
+            .stderr
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    );
+    let status = wait_within(&mut child, secs, what)?;
+    Ok(std::process::Output {
+        status,
+        stdout: out.join().unwrap_or_default(),
+        stderr: err.join().unwrap_or_default(),
+    })
+}
+
+/// Runs `cmd` with the test's own stdout/stderr (for `ssh -f`, whose background master keeps any pipe open).
+fn status_within(
+    cmd: &mut Command,
+    secs: u64,
+    what: &str,
+) -> Result<std::process::ExitStatus, String> {
+    let mut child = cmd
+        .stdin(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| format!("{what}: {e}"))?;
+    wait_within(&mut child, secs, what)
+}
+
+fn wait_within(
+    child: &mut std::process::Child,
+    secs: u64,
+    what: &str,
+) -> Result<std::process::ExitStatus, String> {
+    let deadline = Instant::now() + Duration::from_secs(secs);
+    loop {
+        if let Some(status) = child.try_wait().map_err(|e| format!("{what}: {e}"))? {
+            return Ok(status);
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!("{what}: still running after {secs} s (killed)"));
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // SSH targets: a private ControlMaster, like tests/lab.rs
 
 struct Master {
@@ -471,9 +544,8 @@ impl Master {
             "StrictHostKeyChecking=accept-new".into(),
         ];
         options.extend(extra.iter().cloned());
-        let ok = Command::new("ssh")
-            .args(&options)
-            .args([
+        let ok = status_within(
+            Command::new("ssh").args(&options).args([
                 "-o",
                 "ControlMaster=yes",
                 "-o",
@@ -486,22 +558,28 @@ impl Master {
                 "-f",
                 "--",
                 &dest,
-            ])
-            .status()
-            .expect("ssh")
-            .success();
+            ]),
+            60,
+            "starting the ssh master",
+        )
+        .unwrap_or_else(|e| panic!("{e}"))
+        .success();
         assert!(ok, "master connection for {tag} (key auth) failed");
         Master { options, dest, dir }
     }
 
     /// Runs a fixed command on the server through the master (structured args; only our own generated paths).
     fn run(&self, args: &[&str]) -> String {
-        let out = Command::new("ssh")
-            .args(&self.options)
-            .args(["-o", "BatchMode=yes", "--", &self.dest])
-            .args(args)
-            .output()
-            .expect("ssh");
+        let what = format!("remote command {:?}", args[0]);
+        let out = output_within(
+            Command::new("ssh")
+                .args(&self.options)
+                .args(["-o", "BatchMode=yes", "--", &self.dest])
+                .args(args),
+            120,
+            &what,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
         assert!(out.status.success(), "remote command {:?} failed", args[0]);
         String::from_utf8_lossy(&out.stdout).trim().to_string()
     }
@@ -509,10 +587,13 @@ impl Master {
 
 impl Drop for Master {
     fn drop(&mut self) {
-        let _ = Command::new("ssh")
-            .args(&self.options)
-            .args(["-O", "exit", "--", &self.dest])
-            .output();
+        let _ = output_within(
+            Command::new("ssh")
+                .args(&self.options)
+                .args(["-O", "exit", "--", &self.dest]),
+            30,
+            "stopping the ssh master",
+        );
         let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
@@ -661,7 +742,8 @@ impl Target {
                 notify,
             ),
         };
-        match next(&rx, 30) {
+        let what = format!("Ready from the {} target (30 s)", self.name);
+        match next_until(&rx, Instant::now() + Duration::from_secs(30), &what) {
             Event::Ready { .. } => {}
             e => panic!("{}: expected Ready, got {e:?}", self.name),
         }
@@ -708,7 +790,8 @@ impl Target {
             }
         }
         let t = Instant::now();
-        let out = cmd.output().expect("sftp");
+        let out =
+            output_within(&mut cmd, 900, "the sftp baseline").unwrap_or_else(|e| panic!("{e}"));
         let took = t.elapsed();
         assert!(
             out.status.success(),
@@ -731,7 +814,8 @@ impl Target {
         let side = |p: &str| p.replace("REMOTE:", &format!("{}:", m.dest));
         cmd.arg("--").arg(side(from)).arg(side(to));
         let t = Instant::now();
-        let out = cmd.output().expect("scp");
+        let out =
+            output_within(&mut cmd, 900, "the scp baseline").unwrap_or_else(|e| panic!("{e}"));
         let took = t.elapsed();
         assert!(
             out.status.success(),
@@ -780,11 +864,14 @@ impl Target {
 impl Drop for Target {
     fn drop(&mut self) {
         if let Kind::Ssh(m) = &self.kind {
-            let _ = Command::new("ssh")
-                .args(&m.options)
-                .args(["-o", "BatchMode=yes", "--", &m.dest, "rm", "-rf", "--"])
-                .arg(&self.remote)
-                .output();
+            let _ = output_within(
+                Command::new("ssh")
+                    .args(&m.options)
+                    .args(["-o", "BatchMode=yes", "--", &m.dest, "rm", "-rf", "--"])
+                    .arg(&self.remote),
+                120,
+                "removing the remote scratch folder",
+            );
         }
         let _ = std::fs::remove_dir_all(&self.local);
     }
@@ -793,11 +880,31 @@ impl Drop for Target {
 // ---------------------------------------------------------------------------------------------------------------
 // Event helpers
 
+// Every wait in this file has a deadline and names what it waited for: a hang fails in seconds or minutes with the
+// step in the message, never at the CI job's timeout (three macOS runs once sat there for 60 min, BUG-170).
+
+/// The next event that isn't progress, within `secs`.
 fn next(rx: &mpsc::Receiver<Event>, secs: u64) -> Event {
+    next_until(
+        rx,
+        Instant::now() + Duration::from_secs(secs),
+        "the next event",
+    )
+}
+
+/// The next event that isn't progress, before `deadline` (progress events don't extend it).
+fn next_until(rx: &mpsc::Receiver<Event>, deadline: Instant, what: &str) -> Event {
     loop {
-        let e = rx
-            .recv_timeout(Duration::from_secs(secs))
-            .expect("event in time");
+        let left = deadline.saturating_duration_since(Instant::now());
+        let e = match rx.recv_timeout(left) {
+            Ok(e) => e,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                panic!("timed out waiting for {what} (progress events, if any, don't count)")
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                panic!("the engine stopped while waiting for {what}")
+            }
+        };
         if !matches!(
             e,
             Event::TransferProgress { .. }
@@ -812,8 +919,10 @@ fn next(rx: &mpsc::Receiver<Event>, secs: u64) -> Event {
 
 /// Waits for transfer `id` to finish; panics on anything but a verified success.
 fn done(rx: &mpsc::Receiver<Event>, id: u64, secs: u64) -> (String, Verified) {
+    let deadline = Instant::now() + Duration::from_secs(secs);
+    let what = format!("the result of transfer {id} ({secs} s)");
     loop {
-        match next(rx, secs) {
+        match next_until(rx, deadline, &what) {
             Event::TransferDone {
                 id: got,
                 local_or_remote,
@@ -827,8 +936,10 @@ fn done(rx: &mpsc::Receiver<Event>, id: u64, secs: u64) -> (String, Verified) {
 }
 
 fn folder_done(rx: &mpsc::Receiver<Event>, id: u64, secs: u64) -> myxterm_files::FolderSummary {
+    let deadline = Instant::now() + Duration::from_secs(secs);
+    let what = format!("the result of folder transfer {id} ({secs} s)");
     loop {
-        match next(rx, secs) {
+        match next_until(rx, deadline, &what) {
             Event::FolderDone {
                 id: got, summary, ..
             } if got == id => return summary,
@@ -842,7 +953,15 @@ fn folder_done(rx: &mpsc::Receiver<Event>, id: u64, secs: u64) -> myxterm_files:
 fn progress_past(rx: &mpsc::Receiver<Event>, id: u64, at: u64) {
     let deadline = Instant::now() + Duration::from_secs(120);
     while Instant::now() < deadline {
-        match rx.recv_timeout(Duration::from_secs(60)).expect("event") {
+        let left = deadline.saturating_duration_since(Instant::now());
+        let e = match rx.recv_timeout(left) {
+            Ok(e) => e,
+            Err(mpsc::RecvTimeoutError::Timeout) => break,
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                panic!("transfer {id}: the engine stopped before {at} bytes")
+            }
+        };
+        match e {
             Event::TransferProgress { id: got, done, .. } if got == id && done >= at => return,
             Event::TransferProgress { .. }
             | Event::RemoteHost { .. }
@@ -851,12 +970,13 @@ fn progress_past(rx: &mpsc::Receiver<Event>, id: u64, at: u64) {
             e => panic!("transfer {id}: ended before {at} bytes: {e:?}"),
         }
     }
-    panic!("transfer {id}: no progress past {at} bytes");
+    panic!("transfer {id}: no progress past {at} bytes within 120 s");
 }
 
 /// The next event must be transfer `id`'s cancel.
 fn expect_cancelled(rx: &mpsc::Receiver<Event>, id: u64, secs: u64) {
-    match next(rx, secs) {
+    let what = format!("the cancel of transfer {id} ({secs} s)");
+    match next_until(rx, Instant::now() + Duration::from_secs(secs), &what) {
         Event::TransferCancelled { id: got, .. } if got == id => {}
         e => panic!("expected the cancel of {id}, got {e:?}"),
     }
@@ -864,7 +984,8 @@ fn expect_cancelled(rx: &mpsc::Receiver<Event>, id: u64, secs: u64) {
 
 /// The next event must be transfer `id`'s failure; returns its message.
 fn expect_failed(rx: &mpsc::Receiver<Event>, id: u64, secs: u64) -> String {
-    match next(rx, secs) {
+    let what = format!("the failure of transfer {id} ({secs} s)");
+    match next_until(rx, Instant::now() + Duration::from_secs(secs), &what) {
         Event::TransferFailed {
             id: got, message, ..
         } if got == id => message,
@@ -1189,22 +1310,31 @@ fn killed_mid_file(t: &Target, s: &Sizes) -> usize {
     let kill = || {
         let pid = ch.pid.lock().unwrap().expect("server running");
         assert!(
-            Command::new("kill")
-                .args(["-9", &pid.to_string()])
-                .status()
-                .expect("kill")
-                .success()
+            status_within(
+                Command::new("kill").args(["-9", &pid.to_string()]),
+                30,
+                "kill -9 of the sftp-server",
+            )
+            .unwrap_or_else(|e| panic!("{e}"))
+            .success()
         );
     };
     // The engine must say the connection is gone and never report the transfer as done.
-    let ended = |rx: &mpsc::Receiver<Event>, id: u64| {
+    // At most a minute (the engine's own request timeout is 30 s); then the step is named, never a hang.
+    let ended = |rx: &mpsc::Receiver<Event>, id: u64, step: &str| {
         let mut unavailable = false;
         let mut failed = false;
         let mut quiet_until = None;
+        let deadline = Instant::now() + Duration::from_secs(60);
         loop {
             if quiet_until.is_some_and(|q| Instant::now() > q) {
                 break;
             }
+            assert!(
+                Instant::now() < deadline,
+                "{step}: the engine never reported the lost connection within 60 s of the kill \
+                 (transfer {id} failed = {failed})"
+            );
             match rx.recv_timeout(Duration::from_millis(500)) {
                 Ok(Event::TransferDone { .. }) => panic!("a killed transfer reported success"),
                 Ok(Event::TransferFailed { id: got, .. }) if got == id => failed = true,
@@ -1229,7 +1359,7 @@ fn killed_mid_file(t: &Target, s: &Sizes) -> usize {
     let id = files.upload(src.clone(), &dir);
     progress_past(&rx, id, size / 4);
     kill();
-    ended(&rx, id);
+    ended(&rx, id, "upload, server killed mid-file");
     assert_eq!(
         sha256_file(Path::new(&target)),
         old_hash,
@@ -1248,7 +1378,7 @@ fn killed_mid_file(t: &Target, s: &Sizes) -> usize {
     let id = files.download(format!("{dir}/big.bin"), local_dir.clone());
     progress_past(&rx, id, size / 4);
     kill();
-    ended(&rx, id);
+    ended(&rx, id, "download, server killed mid-file");
     assert_eq!(
         sha256_file(&existing),
         existing_hash,
@@ -1281,8 +1411,10 @@ fn queue_cap(t: &Target) {
     let mut ok = 0usize;
     let mut refused = 0usize;
     let mut seen = std::collections::HashSet::new();
+    let deadline = Instant::now() + Duration::from_secs(600);
     while seen.len() < n {
-        match next(&rx, 120) {
+        let what = format!("queue-cap results ({} of {n} so far, 600 s)", seen.len());
+        match next_until(&rx, deadline, &what) {
             Event::TransferDone { id, .. } => {
                 assert!(seen.insert(id));
                 ok += 1;

@@ -344,6 +344,9 @@ pub struct SecureInput {
     composing: bool,
     /// Committed text came for a replacement range other than the end and was dropped (never guessed at).
     dropped: bool,
+    /// Accessible name and description, for a field whose meaning isn't in its placeholder (a keyboard-interactive
+    /// answer, BUG-180): (name, description).
+    a11y: Option<(gpui::SharedString, gpui::SharedString)>,
 }
 
 impl Focusable for SecureInput {
@@ -366,7 +369,18 @@ impl SecureInput {
             bounds: Rc::new(Cell::new(None)),
             composing: false,
             dropped: false,
+            a11y: None,
         }
+    }
+
+    /// The name a screen reader says for this field, and a description it reads after it. The value is never exposed.
+    pub fn accessible(
+        mut self,
+        name: impl Into<gpui::SharedString>,
+        description: impl Into<gpui::SharedString>,
+    ) -> Self {
+        self.a11y = Some((name.into(), description.into()));
+        self
     }
 
     /// Follows the field's focus and its window's activation for Secure Keyboard Entry. The frame alone is not
@@ -548,6 +562,11 @@ impl Render for SecureInput {
         };
         let field = div()
             .id("secure-input")
+            .when_some(self.a11y.clone(), |d, (name, description)| {
+                d.role(gpui::Role::PasswordInput)
+                    .aria_label(name)
+                    .aria_description(description)
+            })
             .key_context("SecureInput")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key_down))

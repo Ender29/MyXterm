@@ -1123,6 +1123,51 @@ Regression requirements: REG-010, REG-024, REG-044
 wave = 2
 
 [[feature]]
+id = "SFTP-106"
+name = "Files dock: several entries at once (Explorer-style multi-selection; download, delete and copy path on the selection)"
+area = "files"
+tier = "P0"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issues #369, #326; docs/reviews/files/FABLE_FILES_MULTI_2026-12-19.md (not in git)"
+notes = "2026-12-19 (feature/files-multi-folder): click selects one, Cmd (macOS) / Ctrl (Windows, Linux) + click adds or removes, Shift + click selects a range from the last clicked entry (anchor kept by name, so it survives re-sorting and refreshes), Cmd/Ctrl+A selects every visible entry, Space toggles the cursor's entry, Shift+Up/Down extend the range, Esc clears; a press on empty list space clears the selection; `..` is never selected. While several are selected the marks are drawn as the selection (fill + check glyph) and an unmarked cursor is only a ring. Download, Delete and Copy (paths, one per line) act on the selection; Rename, Permissions and Edit need exactly one and say so. Delete: one card for the whole selection listing every entry (scrolling list), the folder and the host; folders are counted first; on PROD a PROD line, no Enter default and a second press. The card is bound to what it showed: the folder it was opened in and each entry's kind; the engine refuses the whole delete if any entry is gone or changed kind (Op::Delete items with kinds, also used by the Commander), and a refresh that no longer matches or any selection change drops the card. A batch over the transfer-queue cap (1,000) is refused whole. Automated tests (engine + dock UI tests); not visually verified, not checked by hand on any OS."
+acceptance = '''
+1. Click, Cmd/Ctrl+click, Shift+click, Cmd/Ctrl+A, Space and Shift+arrows select as in Explorer/Finder; `..` is never selected; Esc and a click on empty space clear. [all]
+2. Delete on N entries shows one card with the host, the folder and every entry; folders are counted first; on PROD it needs a second press. An entry that changed kind or vanished before confirming deletes nothing. [all]
+3. Download and Copy path act on the whole selection; single-entry actions refuse a multi-selection with a reason. [all]
+'''
+wave = 2
+
+[[feature]]
+id = "SFTP-107"
+name = "Files dock: download folders recursively and \"Download to…\" any folder (remembered per tab)"
+area = "files"
+tier = "P0"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issues #369, #326; docs/reviews/files/FABLE_FILES_MULTI_2026-12-19.md (not in git)"
+notes = "2026-12-19 (feature/files-multi-folder): the dock's Download works on folders and on multi-selections as one batch (one apply-to-all scope) using the engine's existing lazy folder walk (links never followed, local names checked per component, temp + verify + rename per file, MAX_FOLDER_ENTRIES/DEPTH, cancellable from the transfer row). New ExistingFolder::KeepBoth (dock only): a downloaded folder never merges into a local folder of its name; it is created beside it as `name (1)` with an atomic create_dir (never through a link). The footer shows where downloads go (Downloads, or the chosen folder with an × to go back); clicking it opens the system folder picker; Shift+Enter picks a folder and downloads the selection. The chosen folder is remembered in memory for the tab's connection only and checked at every use (gone = forgotten, nothing downloaded). Known gaps: no Cancel all for a batch, case-folding name collisions on macOS/Windows not detected (FABLE S4), execute bits kept as on the server, SCP-only devices still download one typed file. Automated tests; not checked by hand."
+acceptance = '''
+1. Download on a folder copies the whole tree with progress and cancel, links not followed, no partial files; an existing local folder of the same name is never written into. [all]
+2. Download to… picks any local folder with the system picker, downloads there, and later downloads from that tab go there until reset; the destination is always visible. [all]
+3. A selection over the queue cap is refused whole with a message. [all]
+'''
+wave = 2
+
+[[feature]]
+id = "SFTP-108"
+name = "Files dock: drag files and folders out to Finder / Explorer / the desktop to download them"
+area = "files"
+tier = "P1"
+status = "blocked"
+test_status = "none"
+mobaxterm = "both"
+source = "GitHub issues #369, #326"
+notes = "2026-12-19: blocked on GPUI. The pinned GPUI revision can only drag files that already exist on disk (external_drag_payload, macOS and Wayland only); it has no file promises (NSFilePromiseProvider), no delayed rendering (IDataObject on Windows) and no XDS on X11. Downloading to a temporary folder when the drag starts was rejected (FABLE_FILES_MULTI Q5: it blocks on the network or hands over incomplete, unverified copies of server data). Use Download to… meanwhile."
+
+[[feature]]
 id = "XFER-001"
 name = "Transfer queue: concurrency, priority, pause/resume, retry, bandwidth limit, history"
 area = "files"
