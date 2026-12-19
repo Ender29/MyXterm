@@ -2201,18 +2201,50 @@ mod ui_tests {
             "everything pinned is shown"
         );
         click(cx, "agents-draft-addresses".into());
-        // Review S6: a bare Enter saves nothing; Enter on Save does.
+        // Review S6 and recheck R1: with the ring on Save, a click into the filter takes the keyboard there; Space
+        // and Enter typed in it go into the field and never save.
+        let to_save = |cx: &mut VisualTestContext| {
+            for _ in 0..32 {
+                if ws.read_with(cx, |ws, _| {
+                    ws.agents.page.draft.as_ref().unwrap().ring_on_save()
+                }) {
+                    return;
+                }
+                press(cx, "tab");
+            }
+            panic!("Tab never reached Save");
+        };
+        to_save(cx);
+        click(cx, "agents-draft-filter".into());
+        press(cx, "space");
         press(cx, "enter");
+        cx.simulate_input("x");
         assert!(
             service(&ws, cx).grants().list().is_empty(),
-            "Enter alone does not save"
+            "nothing saved from the filter"
         );
-        let stops = ws.read_with(cx, |ws, _| {
-            ws.agents.page.draft.as_ref().unwrap().stop_count()
-        });
-        for _ in 0..stops - 1 {
-            press(cx, "tab");
-        }
+        assert_eq!(
+            ws.read_with(cx, |ws, cx| ws
+                .agents
+                .page
+                .draft
+                .as_ref()
+                .unwrap()
+                .filter_text(cx)),
+            "x",
+            "the filter has the keyboard"
+        );
+        assert!(
+            ws.read_with(cx, |ws, _| ws
+                .agents
+                .page
+                .draft
+                .as_ref()
+                .unwrap()
+                .addresses()),
+            "no other stop was touched"
+        );
+        to_save(cx);
         press(cx, "enter");
         let grants = service(&ws, cx).grants();
         assert_eq!(grants.list().len(), 1, "saved");

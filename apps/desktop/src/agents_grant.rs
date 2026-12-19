@@ -84,10 +84,19 @@ impl GrantDraft {
         self.profile.as_deref()
     }
 
-    /// How many Tab stops the sheet has now (Save is the last).
     #[cfg(test)]
-    pub(crate) fn stop_count(&self) -> usize {
-        self.stops().len()
+    pub(crate) fn ring_on_save(&self) -> bool {
+        self.at == Stop::Save
+    }
+
+    #[cfg(test)]
+    pub(crate) fn filter_text(&self, cx: &App) -> String {
+        self.filter.read(cx).text()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn addresses(&self) -> bool {
+        self.show_addresses
     }
 
     fn refilter(&mut self, cx: &App) {
@@ -559,10 +568,24 @@ impl Workspace {
         cx.notify();
     }
 
+    /// A click in the sheet moves the keyboard there too: the ring and the key handling never stay on a stop the
+    /// human left with the mouse (step-3d-2 recheck R1).
+    fn agents_draft_clicked(&mut self, at: Stop, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(d) = self.agents.page.draft.as_mut() {
+            d.at = at;
+            window.focus(&d.focus, cx);
+        }
+    }
+
     fn agents_draft_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let Some(d) = self.agents.page.draft.as_mut() else {
             return;
         };
+        // The filter has the keyboard whenever it has focus, however it got it (a click): Space and Enter typed
+        // there never act on another stop (recheck R1).
+        if d.filter.focus_handle(cx).is_focused(window) {
+            d.at = Stop::Filter;
+        }
         let k = &ev.keystroke;
         match k.key.as_str() {
             "escape" => {
@@ -638,9 +661,15 @@ impl Workspace {
                     ))
                     .child(cand.name.clone());
                 if ok {
-                    item = item.cursor_pointer().on_click(
-                        cx.listener(move |ws, _, _, cx| ws.agents_pick_profile(id.clone(), cx)),
-                    );
+                    item = item
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |ws, _, window, cx| {
+                            ws.agents_draft_clicked(Stop::Profiles, window, cx);
+                            if let Some(d) = ws.agents.page.draft.as_mut() {
+                                d.row = r;
+                            }
+                            ws.agents_pick_profile(id.clone(), cx)
+                        }));
                 } else {
                     item = item
                         .opacity(0.5)
@@ -706,7 +735,8 @@ impl Workspace {
                     d.client.as_deref() == Some(id.as_str()),
                     d.at == Stop::Client(i),
                 )
-                .on_click(cx.listener(move |ws, _, _, cx| {
+                .on_click(cx.listener(move |ws, _, window, cx| {
+                    ws.agents_draft_clicked(Stop::Client(i), window, cx);
                     if let Some(d) = ws.agents.page.draft.as_mut() {
                         d.client = Some(pick.clone());
                     }
@@ -719,6 +749,7 @@ impl Workspace {
         body = body.child(small(tr!("Profile")));
         body = body.child(
             div()
+                .debug_selector(|| "agents-draft-filter".into())
                 .when(d.at == Stop::Filter, |e| e.shadow(theme::focus_ring()))
                 .rounded(px(size::R_SM))
                 .child(d.filter.clone()),
@@ -758,7 +789,8 @@ impl Workspace {
                             d.life == Some(l),
                             d.at == Stop::Life(i),
                         )
-                        .on_click(cx.listener(move |ws, _, _, cx| {
+                        .on_click(cx.listener(move |ws, _, window, cx| {
+                            ws.agents_draft_clicked(Stop::Life(i), window, cx);
                             if let Some(d) = ws.agents.page.draft.as_mut() {
                                 d.life = Some(l);
                             }
@@ -802,7 +834,8 @@ impl Workspace {
                             ticked,
                             d.at == Stop::Tick(i),
                         )
-                        .on_click(cx.listener(move |ws, _, _, cx| {
+                        .on_click(cx.listener(move |ws, _, window, cx| {
+                            ws.agents_draft_clicked(Stop::Tick(i), window, cx);
                             if let Some(t) = ws
                                 .agents
                                 .page
@@ -829,7 +862,8 @@ impl Workspace {
                         d.show_addresses,
                         d.at == Stop::Addresses,
                     )
-                    .on_click(cx.listener(|ws, _, _, cx| {
+                    .on_click(cx.listener(|ws, _, window, cx| {
+                        ws.agents_draft_clicked(Stop::Addresses, window, cx);
                         if let Some(d) = ws.agents.page.draft.as_mut() {
                             d.show_addresses = !d.show_addresses;
                         }
@@ -864,7 +898,10 @@ impl Workspace {
         )
         .when(!savable, |b| b.opacity(0.45).cursor_default())
         .when(savable, |b| {
-            b.on_click(cx.listener(|ws, _, window, cx| ws.agents_save_draft(window, cx)))
+            b.on_click(cx.listener(|ws, _, window, cx| {
+                ws.agents_draft_clicked(Stop::Save, window, cx);
+                ws.agents_save_draft(window, cx)
+            }))
         });
         let cancel = ring(
             Workspace::button_kind(

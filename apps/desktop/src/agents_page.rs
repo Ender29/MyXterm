@@ -641,23 +641,27 @@ impl Workspace {
             &labels,
             myxterm_sessions::env_labels::failed_closed(),
         );
-        // Each profile's class now, for the marks below (a profile gone, or now PROD).
-        let classes: HashMap<String, EnvClass> = self
-            .store
-            .as_ref()
-            .map(|s| {
-                s.entries()
-                    .iter()
-                    .map(|e| {
-                        (
-                            e.id.clone(),
-                            myxterm_sessions::agent_class(e.environment.as_deref(), state),
-                        )
-                    })
-                    .collect()
+        // The class now of each profile drawn below (gone, or now PROD): only those, never every saved session per
+        // frame (step-3d-2 recheck R-S3).
+        let ids: Vec<String> = match self.agents_grants_view() {
+            Some(v) => v
+                .grants
+                .list()
+                .iter()
+                .flat_map(|g| g.profiles.iter().take(PROFILES_SHOWN))
+                .map(|p| p.profile_id.clone())
+                .collect(),
+            None => return out.into_any_element(),
+        };
+        let classes: HashMap<String, EnvClass> = ids
+            .into_iter()
+            .filter_map(|id| {
+                let e = self.entry_by_id(&id)?;
+                let c = myxterm_sessions::agent_class(e.environment.as_deref(), state);
+                Some((id, c))
             })
-            .unwrap_or_default();
-        let Some(view) = self.agents_grants_view() else {
+            .collect();
+        let Some(view) = self.agents.page.grants.as_ref() else {
             return out.into_any_element();
         };
         let mut rows: Vec<gpui::AnyElement> = Vec::new();
@@ -760,8 +764,16 @@ impl Workspace {
                     .bg(c(color::RAISED))
                     .font_family(theme::MONO_FONT)
                     .text_size(px(size::UI_SECONDARY))
-                    // Shown with control and direction characters made visible; copied exactly (review S10).
-                    .child(myxterm_agent_policy::text::sanitise_line(&s.text, 8192)),
+                    // Line by line, each with control and direction characters made visible; copied exactly (review
+                    // S10, recheck R-S2).
+                    .children(
+                        s.text
+                            .lines()
+                            .map(|l| {
+                                div().child(myxterm_agent_policy::text::sanitise_line(l, 8192))
+                            })
+                            .collect::<Vec<_>>(),
+                    ),
             )
             .child(
                 div()
