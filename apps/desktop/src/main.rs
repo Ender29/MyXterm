@@ -187,7 +187,9 @@ actions!(
         SaveWorkspace,
         SaveTemplate,
         OpenWorkspaces,
-        ConnectColdTabs
+        ConnectColdTabs,
+        // MCP-001: withdraws every card and cancels every agent command (builds with the `agents` feature).
+        StopAllAgents
     ]
 );
 

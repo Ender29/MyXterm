@@ -10,6 +10,7 @@ use futures::StreamExt;
 use myxterm_agent_service::Event as AgentEvent;
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// Where the toast stack is drawn (see [`Workspace::agent_toast_place`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -22,10 +23,51 @@ pub(crate) enum ToastPlace {
     Held,
 }
 
+/// The agent service running in this app (step 3d): one per run; turning the switch off stops serving but keeps it,
+/// so paused clients, counters and repeat state survive (step-3 review M10).
+pub(crate) struct Host {
+    pub(crate) service: Arc<myxterm_agent_service::Service>,
+    profiles: Arc<crate::agents_profiles::ProfilesAdapter>,
+    pub(crate) clients: Vec<crate::agents_profiles::ClientRecord>,
+    #[cfg(unix)]
+    server: Option<myxterm_agent_service::server::Server>,
+    socket: Option<std::path::PathBuf>,
+    _lock: myxterm_agent_service::lock::OwnerLock,
+}
+
+/// Why the service is not running although the switch is on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum NotServing {
+    /// Another MyXterm window of this user holds the owner lock.
+    Elsewhere,
+    /// A file could not be read, the audit log could not be opened, or the endpoint could not be created. Shown in
+    /// Settings › AI agents; nothing was overwritten.
+    Failed(String),
+}
+
+/// The start-up review on screen (step-3 review M6).
+pub(crate) struct ReviewSheet {
+    pub(crate) review: myxterm_agent_service::Review,
+    /// When it was shown: Allow works only after the arming delay (the card's rule).
+    pub(crate) shown_at: std::time::Instant,
+    /// The list changed under the human's eyes: say so above the list.
+    pub(crate) changed: bool,
+    focus: FocusHandle,
+    /// The one redraw when Allow arms.
+    _arm: Option<gpui::Task<()>>,
+}
+
 #[derive(Default)]
 pub(crate) struct AgentsUi {
     pub(crate) desk: Desk,
     backend: Option<Rc<dyn Backend>>,
+    pub(crate) host: Option<Host>,
+    pub(crate) not_serving: Option<NotServing>,
+    pub(crate) review: Option<ReviewSheet>,
+    /// The first-frame start ran (with the switch on at launch).
+    started: bool,
+    /// Give the review sheet the keyboard at its next draw (it opened on the human's action).
+    review_focus: bool,
     /// Where the toast stack was drawn in the last frame (it moves off the card, and counts as a cover if not).
     pub(crate) toast_bounds: Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
     /// The toast stack is held back (not drawn) because it would lie on the selected agent card (code review M7).
@@ -95,6 +137,412 @@ impl Workspace {
     /// Requests waiting for the human across agent tabs: the plate's count.
     pub(crate) fn agents_waiting(&self) -> usize {
         self.agents.desk.waiting()
+    }
+
+    /// What the plate shows now (step 3d).
+    pub(crate) fn agents_facts(&self) -> crate::agents_ui::Facts {
+        let host = self.agents.host.as_ref();
+        crate::agents_ui::Facts {
+            unavailable: crate::agents_ui::Unavailable::here(self.demo),
+            elsewhere: self.agents.not_serving == Some(NotServing::Elsewhere),
+            failed: matches!(self.agents.not_serving, Some(NotServing::Failed(_))),
+            stopped: host.is_some_and(|h| h.service.is_stopped() || h.service.is_stopped_by_user()),
+            waiting: self.agents_waiting(),
+            // A fake event source (debug builds) counts as allowed: nothing real is reachable through it.
+            allowed_this_run: host
+                .map_or(self.agents.backend.is_some(), |h| h.service.is_allowed()),
+            needs_attention: host.is_some_and(|h| {
+                !h.service.review().suspended.is_empty()
+                    || h.service
+                        .paused_clients()
+                        .iter()
+                        .any(|(_, r)| *r == myxterm_agent_service::PauseReason::KnownSecret)
+            }),
+            all_paused: host.is_some_and(|h| {
+                !h.clients.is_empty() && h.service.paused_clients().len() >= h.clients.len()
+            }),
+        }
+    }
+
+    /// Starts serving agents: at launch after the first frame with the switch on, or when the human turns it on
+    /// (`by_switch`: the review sheet then opens by itself, review M6). A second call while serving does nothing; after
+    /// a stop it serves again behind a new review.
+    pub(crate) fn agents_start(&mut self, by_switch: bool, cx: &mut Context<Self>) {
+        if !self.agents_enabled || crate::agents_ui::Unavailable::here(self.demo).is_some() {
+            return;
+        }
+        // The debug-build fake is attached instead of a service: never both.
+        if self.agents.backend.is_some() && self.agents.host.is_none() {
+            return;
+        }
+        if self.agents.host.is_none() {
+            match agents_host_new(cx) {
+                Ok((host, events)) => {
+                    let backend: Rc<dyn Backend> =
+                        Rc::new(crate::agents_backend::ServiceBackend(host.service.clone()));
+                    self.agents.host = Some(host);
+                    self.agents.not_serving = None;
+                    self.agents_attach(backend, events, cx);
+                    self.agents_sync_profiles(cx);
+                }
+                Err(why) => {
+                    self.agents.not_serving = Some(why);
+                    cx.notify();
+                    return;
+                }
+            }
+        }
+        #[cfg(unix)]
+        if let Some(h) = self.agents.host.as_mut()
+            && h.server.is_none()
+            && let Some(socket) = h.socket.clone()
+        {
+            match myxterm_sshterm::runtime()
+                .map_err(|e| e.to_string())
+                .and_then(|rt| {
+                    myxterm_agent_service::server::serve(
+                        h.service.clone(),
+                        socket,
+                        rt.handle().clone(),
+                    )
+                    .map_err(|e| e.to_string())
+                }) {
+                Ok(server) => h.server = Some(server),
+                Err(e) => {
+                    self.agents.not_serving = Some(NotServing::Failed(e));
+                    cx.notify();
+                    return;
+                }
+            }
+        }
+        if by_switch {
+            self.agents_open_review(cx);
+        }
+        cx.notify();
+    }
+
+    /// The switch went off, or the human chose Stop all agents: every card is withdrawn, every running command
+    /// cancelled, and the endpoint closed (the socket is removed). The service object stays for this run (M10).
+    pub(crate) fn agents_stop(&mut self, cx: &mut Context<Self>) {
+        if let Some(h) = self.agents.host.as_mut() {
+            h.service.stop_all();
+            #[cfg(unix)]
+            {
+                h.server = None;
+            }
+        }
+        self.agents.review = None;
+        cx.notify();
+    }
+
+    /// Stop all agents (palette, plate, Agents page): stops serving now; the switch stays on and the plate says
+    /// STOPPED until the human allows a new review.
+    pub(crate) fn agents_stop_all(&mut self, cx: &mut Context<Self>) {
+        if let Some(h) = self.agents.host.as_ref() {
+            h.service.stop_all();
+        }
+        self.agents.review = None;
+        cx.notify();
+    }
+
+    /// The switch changed (Settings, or a reset).
+    pub(crate) fn agents_switch_changed(&mut self, cx: &mut Context<Self>) {
+        if self.agents_enabled {
+            self.agents_start(true, cx);
+        } else {
+            self.agents_stop(cx);
+        }
+    }
+
+    /// At launch, after the first frame (never before the window is up).
+    pub(crate) fn agents_first_frame(&mut self, cx: &mut Context<Self>) {
+        if std::mem::replace(&mut self.agents.started, true) {
+            return;
+        }
+        self.agents_start(false, cx);
+    }
+
+    /// Rebuilds the live profiles the service may ask about: only granted ones (review S8), from the one resolver.
+    /// Called when the sessions, the labels or the grants change; never per frame.
+    pub(crate) fn agents_sync_profiles(&mut self, _cx: &mut Context<Self>) {
+        let Some(h) = self.agents.host.as_ref() else {
+            return;
+        };
+        let granted: std::collections::HashSet<String> = h
+            .service
+            .grants()
+            .list()
+            .iter()
+            .flat_map(|g| g.profiles.iter().map(|p| p.profile_id.clone()))
+            .collect();
+        let labels = myxterm_sessions::env_labels::installed();
+        let state = myxterm_sessions::LabelState::of(
+            &labels,
+            myxterm_sessions::env_labels::failed_closed(),
+        );
+        let user = crate::connect::local_user();
+        let mut map = std::collections::HashMap::new();
+        for id in granted {
+            if let Some(e) = self.entry_by_id(&id)
+                && let Ok(live) = crate::agents_profiles::live_profile(e, state, user.as_deref())
+            {
+                map.insert(id, live);
+            }
+        }
+        h.profiles.set(map);
+    }
+
+    /// Opens the start-up review (from the plate, or right after the switch was turned on).
+    pub(crate) fn agents_open_review(&mut self, cx: &mut Context<Self>) {
+        let Some(h) = self.agents.host.as_ref() else {
+            return;
+        };
+        if h.service.is_allowed() {
+            return;
+        }
+        let focus = cx.focus_handle();
+        let arm = cx.spawn(async move |ws, cx| {
+            cx.background_executor()
+                .timer(
+                    myxterm_agent_policy::rules::limits::ARMING
+                        + std::time::Duration::from_millis(20),
+                )
+                .await;
+            let _ = ws.update(cx, |_, cx| cx.notify());
+        });
+        self.agents.review = Some(ReviewSheet {
+            review: h.service.review(),
+            shown_at: std::time::Instant::now(),
+            changed: false,
+            focus,
+            _arm: Some(arm),
+        });
+        self.agents.review_focus = true;
+        cx.notify();
+    }
+
+    /// "Not now" or Escape on the review sheet.
+    pub(crate) fn agents_review_close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.agents.review = None;
+        self.refocus_active(window, cx);
+        cx.notify();
+    }
+
+    /// The start-up review sheet (step-3 review M6): what agents could reach in this run, named by its digest.
+    pub(super) fn agents_review_box(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui::AnyElement> {
+        let sheet = self.agents.review.as_ref()?;
+        if std::mem::take(&mut self.agents.review_focus) {
+            window.focus(&sheet.focus, cx);
+        }
+        let armed = sheet.shown_at.elapsed() >= myxterm_agent_policy::rules::limits::ARMING;
+        let r = &sheet.review;
+        let names: std::collections::HashMap<&str, &str> = self
+            .agents
+            .host
+            .as_ref()
+            .map(|h| {
+                h.clients
+                    .iter()
+                    .map(|c| (c.id.as_str(), c.name.as_str()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let small = |t: String| {
+            div()
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(t)
+        };
+        let mut body = div().flex().flex_col().gap_2();
+        if sheet.changed {
+            body = body.child(
+                div()
+                    .debug_selector(|| "agents-review-changed".into())
+                    .text_color(c(color::WARN))
+                    .child(tr!("The list changed while it was shown: review it again.")),
+            );
+        }
+        body = body.child(div().font_weight(FontWeight::SEMIBOLD).child(trn!(
+            n = r.clients.len(),
+            one = "{n} paired client",
+            other = "{n} paired clients"
+        )));
+        for id in &r.clients {
+            let name = names.get(id.as_str()).copied().unwrap_or_default();
+            body = body.child(small(format!(
+                "{}  ({id})",
+                myxterm_agent_policy::text::sanitise_line(name, 64)
+            )));
+        }
+        let (mut lab, mut stg) = (0usize, 0usize);
+        let mut seen = std::collections::HashSet::new();
+        body = body.child(div().pt_2().font_weight(FontWeight::SEMIBOLD).child(trn!(
+            n = r.grants.list().len(),
+            one = "{n} grant",
+            other = "{n} grants"
+        )));
+        for g in r.grants.list() {
+            body = body.child(small(tr!(
+                "{client}, until {until}",
+                client = g.client,
+                until = g.expires
+            )));
+            for p in &g.profiles {
+                if seen.insert(p.profile_id.clone()) {
+                    match p.class() {
+                        Some(myxterm_agent_policy::EnvClass::Lab) => lab += 1,
+                        Some(myxterm_agent_policy::EnvClass::Stg) => stg += 1,
+                        _ => {}
+                    }
+                }
+                let mut line = format!("{}@{}:{}", p.target.user, p.target.host, p.target.port);
+                if !p.jumps.is_empty() {
+                    let via: Vec<String> = p
+                        .jumps
+                        .iter()
+                        .map(|j| format!("{}@{}:{}", j.user, j.host, j.port))
+                        .collect();
+                    line = format!(
+                        "{line}  ·  {}",
+                        tr!(ctx = "identity strip", "via {jump}", jump = via.join(", "))
+                    );
+                }
+                body = body.child(
+                    div()
+                        .pl_3()
+                        .flex()
+                        .gap_2()
+                        .items_center()
+                        .child(plate(p.class.clone(), class_colour(p.class()), true))
+                        .child(
+                            div()
+                                .font_family(theme::MONO_FONT)
+                                .text_size(px(size::UI_SECONDARY))
+                                .child(myxterm_agent_policy::text::sanitise_line(&line, 300)),
+                        ),
+                );
+            }
+        }
+        if !r.suspended.is_empty() {
+            body = body.child(div().pt_2().text_color(c(color::WARN)).child(trn!(
+                n = r.suspended.len(),
+                one = "{n} grant is suspended: its profile changed since it was granted.",
+                other = "{n} grants are suspended: their profiles changed since they were granted."
+            )));
+        }
+        body = body.child(div().pt_2().font_weight(FontWeight::SEMIBOLD).child(tr!(
+            "Agents together can reach: {lab} LAB and {stg} STG profiles.",
+            lab = lab,
+            stg = stg
+        )));
+        let allow = Workspace::button_kind(
+            "agents-review-allow",
+            "check",
+            tr!(button, ctx = "agents review", "Allow for this run"),
+            ButtonKind::Primary,
+        )
+        .debug_selector(|| "agents-review-allow".into())
+        .when(!armed, |b| b.opacity(0.45).cursor_default())
+        .when(armed, |b| {
+            b.on_click(cx.listener(|ws, ev: &gpui::ClickEvent, _, cx| {
+                // The card's rule: one aimed mouse click, never a keyboard click or a double click.
+                if matches!(ev, gpui::ClickEvent::Mouse(m) if m.up.click_count == 1 && !m.down.first_mouse) {
+                    ws.agents_allow(cx);
+                }
+            }))
+        });
+        let not_now = Workspace::button_kind(
+            "agents-review-not-now",
+            "",
+            tr!(button, ctx = "agents review", "Not now"),
+            ButtonKind::Secondary,
+        )
+        .debug_selector(|| "agents-review-not-now".into())
+        .on_click(cx.listener(|ws, _, window, cx| ws.agents_review_close(window, cx)));
+        let focus = sheet.focus.clone();
+        Some(
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(theme::scrim())
+                .occlude()
+                .child(
+                    div()
+                        .debug_selector(|| "agents-review".into())
+                        .track_focus(&focus)
+                        .on_key_down(cx.listener(|ws, ev: &KeyDownEvent, window, cx| {
+                            // Escape is Not now; Enter and Space never allow (no default button).
+                            if ev.keystroke.key == "escape" {
+                                ws.agents_review_close(window, cx);
+                                cx.stop_propagation();
+                            }
+                        }))
+                        .w(px(640.0))
+                        .max_w(gpui::relative(0.92))
+                        .max_h(gpui::relative(0.85))
+                        .flex()
+                        .flex_col()
+                        .gap_3()
+                        .p_5()
+                        .rounded(px(size::R_LG))
+                        .bg(c(color::RAISED))
+                        .border_1()
+                        .border_color(c(color::BORDER))
+                        .shadow(theme::elevation(3))
+                        .child(
+                            div()
+                                .text_size(px(16.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(tr!("Allow AI agents for this run of MyXterm?")),
+                        )
+                        .child(small(tr!("Until you allow it, agents get no answer but \"review needed\". Every command still needs your approval on its card.").into()))
+                        .child(
+                            div()
+                                .id("agents-review-list")
+                                .flex_1()
+                                .min_h_0()
+                                .overflow_y_scroll()
+                                .child(body),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .gap_2()
+                                .justify_end()
+                                .child(not_now)
+                                .child(allow),
+                        ),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// Allow for this run, on the review the human saw. Refused when the list changed meanwhile: the sheet then shows
+    /// the new list and says so (step-3 review M6, N5).
+    pub(crate) fn agents_allow(&mut self, cx: &mut Context<Self>) {
+        let (Some(h), Some(sheet)) = (self.agents.host.as_ref(), self.agents.review.as_mut())
+        else {
+            return;
+        };
+        if sheet.shown_at.elapsed() < myxterm_agent_policy::rules::limits::ARMING {
+            return;
+        }
+        match h.service.allow_this_run(&sheet.review.digest) {
+            Ok(()) => self.agents.review = None,
+            Err(myxterm_agent_service::ReviewChanged) => {
+                sheet.review = h.service.review();
+                sheet.shown_at = std::time::Instant::now();
+                sheet.changed = true;
+            }
+        }
+        cx.notify();
     }
 
     // Called by the debug-build fake until step 3d attaches the service.
@@ -256,6 +704,76 @@ impl Workspace {
             ToastPlace::Held
         }
     }
+}
+
+fn class_colour(class: Option<myxterm_agent_policy::EnvClass>) -> u32 {
+    match class {
+        Some(myxterm_agent_policy::EnvClass::Lab) => color::LAB,
+        Some(myxterm_agent_policy::EnvClass::Stg) => color::STG,
+        _ => color::PROD,
+    }
+}
+
+/// Creates the service for this run: owner lock, grants and clients read once (a file that fails to load blocks the
+/// start and is never overwritten), the audit log in the session-log folder, the endpoint path.
+fn agents_host_new(
+    cx: &mut Context<Workspace>,
+) -> Result<(Host, futures::channel::mpsc::UnboundedReceiver<AgentEvent>), NotServing> {
+    let _ = cx;
+    let fail = |e: String| NotServing::Failed(e);
+    let data = myxterm_sessions::data_dir().ok_or_else(|| fail("no data folder".into()))?;
+    let lock = myxterm_agent_service::lock::OwnerLock::try_acquire(&data)
+        .map_err(|e| fail(e.to_string()))?
+        .ok_or(NotServing::Elsewhere)?;
+    let grants = myxterm_agent_policy::grants::Grants::load(
+        &data.join(myxterm_agent_policy::grants::FILE_NAME),
+    )
+    .map_err(|e| fail(format!("{}: {e}", myxterm_agent_policy::grants::FILE_NAME)))?;
+    let clients =
+        crate::agents_profiles::load_clients(&data.join(crate::agents_profiles::CLIENTS_FILE))
+            .map_err(|e| fail(format!("{}: {e}", crate::agents_profiles::CLIENTS_FILE)))?;
+    let logs = myxterm_paths::logs_dir().ok_or_else(|| fail("no log folder".into()))?;
+    let audit = myxterm_agent_policy::audit::AuditWriter::spawn(
+        myxterm_agent_policy::audit::AuditLog::open(
+            &logs.join("agents"),
+            myxterm_agent_policy::audit::Retention::default(),
+        )
+        .map_err(|e| fail(format!("audit log: {e}")))?,
+    )
+    .map_err(|e| fail(format!("audit log: {e}")))?;
+    let known_hosts = match myxterm_paths::known_hosts_override() {
+        Some(own) => vec![own],
+        None => myxterm_ssh::default_known_hosts().into_iter().collect(),
+    };
+    let rt = myxterm_sshterm::runtime().map_err(|e| fail(e.to_string()))?;
+    let profiles = Arc::new(crate::agents_profiles::ProfilesAdapter::default());
+    let (tx, rx) = futures::channel::mpsc::unbounded();
+    let service = Arc::new(myxterm_agent_service::Service::new(
+        myxterm_agent_service::Config { known_hosts },
+        grants,
+        profiles.clone(),
+        Arc::new(crate::agents_profiles::VaultSecrets),
+        audit,
+        move |e| {
+            let _ = tx.unbounded_send(e);
+        },
+        rt.handle().clone(),
+    ));
+    for c in &clients {
+        service.pair_client(&c.id);
+    }
+    Ok((
+        Host {
+            service,
+            profiles,
+            clients,
+            #[cfg(unix)]
+            server: None,
+            socket: myxterm_mcp::endpoint::default_socket_path(&data),
+            _lock: lock,
+        },
+        rx,
+    ))
 }
 
 /// The real workspace in GPUI's test window, in a throw-away profile, driven by the fake event source (step 3c).
@@ -902,6 +1420,120 @@ mod ui_tests {
                 1,
                 UserDecision::Reject { note: None }
             )]
+        );
+    }
+
+    #[test]
+    fn the_service_starts_behind_a_review() {
+        in_profile("workspace::agents_ws::ui_tests::lifecycle_child");
+    }
+
+    /// Step 3d (review M6, M10): turning the switch on starts the service and opens the review; nothing is allowed
+    /// before the human clicks Allow after the arming delay; Stop all agents stops it again.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_service_starts_behind_a_review"]
+    fn lifecycle_child(cx: &mut TestAppContext) {
+        use crate::agents_ui::PlateState;
+        let (ws, cx) = open(cx, 2);
+        cx.update(|window, _| window.activate_window());
+        if crate::agents_ui::Unavailable::here(false).is_some() {
+            return; // Windows (no endpoint yet), or an elevated test run
+        }
+        ws.update(cx, |ws, cx| {
+            ws.agents_enabled = true;
+            ws.agents_switch_changed(cx);
+        });
+        cx.run_until_parked();
+        assert!(
+            ws.read_with(cx, |ws, _| ws.agents.host.is_some()),
+            "{:?}",
+            ws.read_with(cx, |ws, _| ws.agents.not_serving.clone())
+        );
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.agents_plate_state()),
+            PlateState::ReviewNeeded
+        );
+        assert!(
+            cx.debug_bounds("agents-review").is_some(),
+            "the review opens by itself"
+        );
+        let allow = cx.debug_bounds("agents-review-allow").expect("Allow");
+        cx.simulate_click(allow.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(
+            !ws.read_with(cx, |ws, _| ws
+                .agents
+                .host
+                .as_ref()
+                .unwrap()
+                .service
+                .is_allowed()),
+            "not before the arming delay"
+        );
+        arm(cx);
+        let allow = cx.debug_bounds("agents-review-allow").expect("Allow");
+        cx.simulate_click(allow.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| {
+            ws.agents.host.as_ref().unwrap().service.is_allowed()
+        }));
+        assert!(cx.debug_bounds("agents-review").is_none());
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.agents_plate_state()),
+            PlateState::On
+        );
+        // The palette command, from wherever the keyboard is.
+        ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
+        cx.run_until_parked();
+        cx.dispatch_action(StopAllAgents);
+        cx.run_until_parked();
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.agents_plate_state()),
+            PlateState::Stopped
+        );
+        // Off and on again: serving again needs a new review.
+        ws.update(cx, |ws, cx| {
+            ws.agents_enabled = false;
+            ws.agents_switch_changed(cx);
+            ws.agents_enabled = true;
+            ws.agents_switch_changed(cx);
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("agents-review").is_some());
+    }
+
+    #[test]
+    fn a_damaged_grants_file_blocks_the_start_and_is_kept() {
+        in_profile("workspace::agents_ws::ui_tests::damaged_child");
+    }
+
+    /// Step 3d (review M6): a grants file that fails to load blocks the start and is never overwritten.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_damaged_grants_file_blocks_the_start_and_is_kept"]
+    fn damaged_child(cx: &mut TestAppContext) {
+        use crate::agents_ui::PlateState;
+        let (ws, cx) = open(cx, 2);
+        if crate::agents_ui::Unavailable::here(false).is_some() {
+            return;
+        }
+        let path = myxterm_sessions::data_dir()
+            .unwrap()
+            .join(myxterm_agent_policy::grants::FILE_NAME);
+        std::fs::write(&path, "this is = not [ a grants file").unwrap();
+        ws.update(cx, |ws, cx| {
+            ws.agents_enabled = true;
+            ws.agents_switch_changed(cx);
+        });
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.agents.host.is_none()));
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.agents_plate_state()),
+            PlateState::Failed
+        );
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "this is = not [ a grants file",
+            "never overwritten"
         );
     }
 

@@ -1117,6 +1117,14 @@ impl Workspace {
         ws._subs.push(quit);
         #[cfg(all(feature = "agents", debug_assertions))]
         ws.agents_fake_from_env(cx);
+        // MCP-001 step 3d: the agent service starts after the first frame, never before the window is up.
+        #[cfg(feature = "agents")]
+        {
+            let this = cx.entity().downgrade();
+            window.on_next_frame(move |_, cx| {
+                let _ = this.update(cx, |ws, cx| ws.agents_first_frame(cx));
+            });
+        }
         apply_theme(ws.theme_choice, window);
         // "Follow system": re-apply when the OS switches between light and dark.
         let appearance = window.observe_window_appearance(|window, _cx| {
@@ -5097,11 +5105,7 @@ impl Workspace {
     /// What the agents plate says now. Until the agent service runs in the app, nothing is allowed for this run.
     #[cfg(feature = "agents")]
     pub(crate) fn agents_plate_state(&self) -> crate::agents_ui::PlateState {
-        crate::agents_ui::PlateState::of(&crate::agents_ui::Facts {
-            unavailable: crate::agents_ui::Unavailable::here(self.demo),
-            waiting: self.agents_waiting(),
-            ..Default::default()
-        })
+        crate::agents_ui::PlateState::of(&self.agents_facts())
     }
 
     #[cfg(feature = "agents")]
@@ -5113,7 +5117,16 @@ impl Workspace {
             .debug_selector(|| "agents-plate".into())
             .cursor_pointer()
             .tooltip(crate::files_panel::tip(state.tooltip(), &[]))
-            .on_click(cx.listener(|ws, _, window, cx| ws.open_settings(window, cx)))
+            .on_click(cx.listener(|ws, _, window, cx| {
+                // While the run needs the human's review, the plate opens it (step-3 review M6).
+                if ws.agents_plate_state() == crate::agents_ui::PlateState::ReviewNeeded
+                    && ws.agents.host.is_some()
+                {
+                    ws.agents_open_review(cx);
+                } else {
+                    ws.open_settings(window, cx);
+                }
+            }))
             .child(plate(state.text(), col, filled))
     }
 
@@ -5463,6 +5476,8 @@ impl Render for Workspace {
         );
         overlays.extend(self.context_menu(cx).map(IntoElement::into_any_element));
         #[cfg(feature = "agents")]
+        overlays.extend(self.agents_review_box(window, cx));
+        #[cfg(feature = "agents")]
         self.agents_observe(peek.is_some() || !overlays.is_empty(), window, cx);
         div()
             .size_full()
@@ -5537,6 +5552,10 @@ impl Render for Workspace {
                 cx.listener(|ws, _: &OpenCredentials, window, cx| ws.open_credentials(window, cx)),
             )
             .on_action(cx.listener(|ws, _: &OpenPalette, window, cx| ws.open_palette(window, cx)))
+            .on_action(cx.listener(|_ws, _: &StopAllAgents, _, _cx| {
+                #[cfg(feature = "agents")]
+                _ws.agents_stop_all(_cx);
+            }))
             .on_action(cx.listener(|ws, _: &ShowOpenTabs, window, cx| ws.open_tab_list(window, cx)))
             .on_action(
                 cx.listener(|ws, _: &MoveTabLeft, _, cx| ws.move_tab_step(ws.active, true, cx)),
@@ -9580,6 +9599,9 @@ impl Workspace {
             labels,
         });
         self.rebind_open(cx);
+        // MCP-001: the profiles the agent service may ask about follow the same changes.
+        #[cfg(feature = "agents")]
+        self.agents_sync_profiles(cx);
     }
 
     /// Re-derives the PROD state and environment of every open terminal pane (with its Files dock and Commander)

@@ -62,41 +62,39 @@ pub(crate) fn live_profile(
         (LabelState::Loaded(l), Some(tag)) => (l.is_production_like(tag), l.is_lab_class(tag)),
         _ => (false, false),
     };
-    let hop_pin = |h: myxterm_sshterm::Hop,
-                   credential: Option<String>,
-                   legacy: LegacyPin|
-     -> HopPin {
-        let myxterm_sshterm::Hop {
-            host,
-            port,
-            user,
-            identity_files,
-            default_identity_files,
-        } = h;
-        HopPin {
-            host,
-            port,
-            user,
-            methods: MethodsPin {
-                agent: !matches!(agent, myxterm_ssh::AgentSource::Disabled),
-                key_files: true,
-                // A password prompt can only be answered from the store (nobody types for an agent).
-                password: credential.is_some(),
-                // Never answered from the store (exec.rs): asking would only fail.
-                keyboard_interactive: false,
-            },
-            credential,
-            identity_files: identity_files
-                .iter()
-                .map(|p| p.to_string_lossy().into_owned())
-                .collect(),
-            default_identities: !default_identity_files.is_empty(),
-            identity_fingerprints: Vec::new(),
-            legacy,
-            host_key: String::new(),
-            password_to_port: false,
-        }
-    };
+    let hop_pin =
+        |h: myxterm_sshterm::Hop, credential: Option<String>, legacy: LegacyPin| -> HopPin {
+            let myxterm_sshterm::Hop {
+                host,
+                port,
+                user,
+                identity_files,
+                default_identity_files,
+            } = h;
+            HopPin {
+                host,
+                port,
+                user,
+                methods: MethodsPin {
+                    agent: !matches!(agent, myxterm_ssh::AgentSource::Disabled),
+                    key_files: true,
+                    // A password prompt can only be answered from the store (nobody types for an agent).
+                    password: credential.is_some(),
+                    // Never answered from the store (exec.rs): asking would only fail.
+                    keyboard_interactive: false,
+                },
+                credential,
+                identity_files: identity_files
+                    .iter()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .collect(),
+                default_identities: !default_identity_files.is_empty(),
+                identity_fingerprints: Vec::new(),
+                legacy,
+                host_key: String::new(),
+                password_to_port: false,
+            }
+        };
     let myxterm_ssh::LegacyAlgorithms {
         rsa_sha1_user_sig,
         sha1_kex,
@@ -191,9 +189,7 @@ impl Secrets for VaultSecrets {
             SecretUse::Proxy => return None,
         };
         let store = crate::credentials_view::open_store().ok()?;
-        let release = store
-            .release_for_agent(credential, host, user, use_)
-            .ok()?;
+        let release = store.release_for_agent(credential, host, user, use_).ok()?;
         let text = std::str::from_utf8(release.secret.expose()).ok()?;
         Some(myxterm_ssh::Secret::new(text))
     }
@@ -256,6 +252,7 @@ pub(crate) fn load_clients(path: &Path) -> Result<Vec<ClientRecord>, String> {
 }
 
 /// Writes the clients file atomically.
+#[allow(dead_code)] // used by the Agents page (step 3d-2)
 pub(crate) fn save_clients(path: &Path, clients: &[ClientRecord]) -> std::io::Result<()> {
     let f = ClientsFile {
         version: 1,
@@ -266,6 +263,7 @@ pub(crate) fn save_clients(path: &Path, clients: &[ClientRecord]) -> std::io::Re
 }
 
 /// Whether a profile of this class may be offered in a grant at all.
+#[allow(dead_code)] // used by the Agents page (step 3d-2)
 pub(crate) fn grantable(class: EnvClass) -> bool {
     myxterm_agent_policy::rules::rules(class).grantable
 }
@@ -304,9 +302,15 @@ mod tests {
         assert_eq!(p.pin.target.port, 2222);
         assert_eq!(p.pin.target.user, "tester");
         assert_eq!(p.pin.target.credential.as_deref(), Some("cred-1"));
-        assert!(p.pin.target.methods.password, "a saved password can sign in");
+        assert!(
+            p.pin.target.methods.password,
+            "a saved password can sign in"
+        );
         assert!(!p.pin.target.methods.keyboard_interactive);
-        assert!(p.pin.target.host_key.is_empty(), "a live pin never carries a key");
+        assert!(
+            p.pin.target.host_key.is_empty(),
+            "a live pin never carries a key"
+        );
         assert_eq!(p.pin.jumps.len(), 1);
         assert_eq!(p.pin.jumps[0].user, "ops");
         assert!(p.pin.jumps[0].credential.is_none());
@@ -320,8 +324,8 @@ mod tests {
         let unset = live_profile(&ssh_entry(None), LabelState::Loaded(&labels), None).unwrap();
         assert_eq!(unset.class, EnvClass::Prod);
         assert!(!grantable(unset.class));
-        let unreadable = live_profile(&ssh_entry(Some("whatever")), LabelState::Unreadable, None)
-            .unwrap();
+        let unreadable =
+            live_profile(&ssh_entry(Some("whatever")), LabelState::Unreadable, None).unwrap();
         assert_eq!(unreadable.class, EnvClass::Prod);
         let mut telnet = ssh_entry(Some("lab"));
         telnet.kind = Kind::Telnet;
@@ -345,11 +349,16 @@ mod tests {
 
     #[test]
     fn the_clients_file_round_trips_and_a_bad_one_is_refused_whole() {
-        let dir = std::env::temp_dir().join(format!("myxterm-agent-clients-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("myxterm-agent-clients-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(CLIENTS_FILE);
-        assert_eq!(load_clients(&path).unwrap(), Vec::new(), "missing: no clients");
+        assert_eq!(
+            load_clients(&path).unwrap(),
+            Vec::new(),
+            "missing: no clients"
+        );
         let c = ClientRecord {
             id: "opencode-7f3a".into(),
             name: "OpenCode on the laptop".into(),

@@ -1103,7 +1103,11 @@ impl Workspace {
                     i.update(cx, |i, cx| i.set_text(&d.vnc_viewer, cx));
                 }
             }
-            "agents_enabled" => self.agents_enabled = d.agents_enabled,
+            "agents_enabled" => {
+                self.agents_enabled = d.agents_enabled;
+                #[cfg(feature = "agents")]
+                self.agents_switch_changed(cx);
+            }
             "copy_on_select" => {
                 self.copy_on_select = d.copy_on_select;
                 crate::terminal_view::set_copy_on_select(self.copy_on_select);
@@ -1425,6 +1429,8 @@ impl Workspace {
                     |ws, _, cx| {
                         ws.agents_enabled = !ws.agents_enabled;
                         ws.save_settings();
+                        #[cfg(feature = "agents")]
+                        ws.agents_switch_changed(cx);
                         cx.notify();
                     },
                 )
