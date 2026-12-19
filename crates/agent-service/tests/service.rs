@@ -473,6 +473,65 @@ async fn list_profiles_lists_only_profiles_an_agent_could_use_now() {
     );
 }
 
+/// Addendum 7.1 (review S3): every way a waiting request can end reaches a waiting `command_status` at once, not at
+/// the end of its wait_s, and says nothing ran.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_end_reaches_the_waiting_call_at_once() {
+    for case in [
+        "reject",
+        "pause",
+        "revoke",
+        "stop",
+        "grants",
+        "connection",
+        "cancel",
+    ] {
+        let r = rig();
+        let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+        let waiting = call(&r, status(&id, 25));
+        let trigger = async {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            match case {
+                "reject" => {
+                    let render = present(&r, &id);
+                    r.service
+                        .decide(&id, render, UserDecision::Reject { note: None })
+                        .unwrap();
+                }
+                "pause" => r.service.pause_client(CLIENT),
+                "revoke" => r.service.revoke_client(CLIENT),
+                "stop" => r.service.stop_all(),
+                "grants" => r.service.set_grants(Grants::default()),
+                "connection" => r.service.end_connection(1),
+                _ => {
+                    let c = ToolCall::CancelCommand {
+                        request_id: id.clone(),
+                    };
+                    r.service.call(2, CLIENT, c, |_| {}, |_| {}).await;
+                }
+            }
+        };
+        let started = std::time::Instant::now();
+        let (res, ()) = tokio::time::timeout(Duration::from_secs(2), async {
+            tokio::join!(waiting, trigger)
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{case}: still waiting after 2 s"));
+        assert!(started.elapsed() < Duration::from_secs(2), "{case}");
+        let expected = if case == "reject" {
+            Status::Rejected
+        } else {
+            Status::Withdrawn
+        };
+        assert_eq!(res.status, expected, "{case}: {res:?}");
+        assert_eq!(
+            res.status.ran(res.error),
+            myxterm_mcp::wire::Ran::No,
+            "{case}"
+        );
+    }
+}
+
 /// Addendum 7.1 (review S1): a pending result says when the card expires.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_pending_result_says_when_the_card_expires() {

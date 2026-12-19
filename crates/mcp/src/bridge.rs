@@ -22,6 +22,7 @@ use std::collections::HashMap;
 use std::io::{self, BufRead, Read, Write};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use zeroize::Zeroizing;
 
 /// Longest stdin line.
@@ -135,6 +136,16 @@ pub fn handshake(
         _ => Err(ErrorCode::AppNotRunning),
     }
 }
+
+/// How long a write to the app may block (addendum 7.1, review S2).
+pub const IPC_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long past a call's own `wait_s` the bridge waits for the app before answering for it (addendum 7.1, S2): the
+/// app's answer normally comes within `wait_s`; this covers a slow audit sync, never a lost call.
+const WATCHDOG_GRACE: Duration = if cfg!(test) {
+    Duration::from_millis(300)
+} else {
+    Duration::from_secs(15)
+};
 
 struct Pending {
     rpc_id: Value,
@@ -367,6 +378,12 @@ impl<C: Connector> Bridge<C> {
         if let Err(code) = self.ensure_ipc(shared) {
             return shared.respond(id, ToolResult::error(code).to_mcp());
         }
+        let wait = match &call {
+            ToolCall::RunCommand { wait_s, .. } | ToolCall::CommandStatus { wait_s, .. } => {
+                u64::from(*wait_s)
+            }
+            ToolCall::ListProfiles { .. } | ToolCall::CancelCommand { .. } => 0,
+        };
         let n = shared.next_call.fetch_add(1, Ordering::SeqCst);
         lock(&shared.pending).insert(
             n,
@@ -395,7 +412,24 @@ impl<C: Connector> Bridge<C> {
                 &p.rpc_id,
                 ToolResult::error(ErrorCode::AppNotRunning).to_mcp(),
             );
+            return;
         }
+        // Addendum 7.1 (review S2): the agent never waits past wait_s plus a grace for an app that does not answer.
+        // A late answer from the app finds no pending call and is dropped.
+        let s = shared.clone();
+        let _ = std::thread::Builder::new()
+            .name("mcp-bridge-watchdog".into())
+            .spawn(move || {
+                std::thread::sleep(Duration::from_secs(wait) + WATCHDOG_GRACE);
+                if let Some(p) = lock(&s.pending).remove(&n) {
+                    let r = if p.may_run {
+                        ToolResult::status(Status::OutcomeUnknown)
+                    } else {
+                        ToolResult::error(ErrorCode::AppNotRunning)
+                    };
+                    s.respond(&p.rpc_id, r.to_mcp());
+                }
+            });
     }
 
     fn ensure_ipc(&self, shared: &Arc<Shared>) -> Result<(), ErrorCode> {
@@ -1127,6 +1161,48 @@ mod strict_input_tests {
             let line = RUN.replace(args, bad);
             assert_ne!(line, RUN);
             assert!(calls_for(&format!("{line}\n")).0.is_empty(), "{bad}");
+        }
+    }
+
+    /// Review S2: an app that takes a call and never answers still gives the agent a typed answer, after wait_s and
+    /// the grace; for run_command it says the outcome is unknown (never a made-up pending state).
+    #[test]
+    fn a_silent_app_never_leaves_the_agent_waiting() {
+        let rec = Recorder {
+            answer: false,
+            ..Recorder::default()
+        };
+        let out = Out::default();
+        let input = format!("{INIT}\n{RUN}\n");
+        let bridge = Bridge::new("opencode-7f3a".into(), rec.clone(), None);
+        let o = out.clone();
+        let t = std::thread::spawn(move || {
+            // Keep stdin open past the grace, as a real client does.
+            let r = std::io::Read::chain(
+                Cursor::new(input.into_bytes()),
+                Slow(Duration::from_millis(900)),
+            );
+            bridge.run(std::io::BufReader::new(r), Box::new(o)).unwrap();
+        });
+        t.join().unwrap();
+        let lines = out.lines();
+        let answer = lines
+            .iter()
+            .find(|m| m["id"] == 7)
+            .expect("an answer for the call");
+        let meta: Value =
+            serde_json::from_str(answer["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(meta["status"], "outcome_unknown", "{meta}");
+        assert_eq!(meta["ran"], "unknown");
+        assert!(meta.get("request_id").is_none());
+    }
+
+    /// A reader that blocks for a while and then ends.
+    struct Slow(Duration);
+    impl Read for Slow {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            std::thread::sleep(self.0);
+            Ok(0)
         }
     }
 
