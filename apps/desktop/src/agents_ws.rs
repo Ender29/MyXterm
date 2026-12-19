@@ -30,6 +30,11 @@ pub(crate) struct AgentsUi {
     pub(crate) toast_bounds: Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
     /// The toast stack is held back (not drawn) because it would lie on the selected agent card (code review M7).
     pub(crate) toasts_held: bool,
+    /// Where the toast stack goes this frame: decided once, in [`Workspace::agents_observe`] (recheck R2).
+    pub(crate) toast_place: Option<ToastPlace>,
+    /// The toast stack's height as last drawn; kept while it is held back, so the fit check never falls back to a
+    /// guess for a stack it has measured (recheck R2).
+    pub(crate) toast_height: Rc<Cell<Option<gpui::Pixels>>>,
     /// Debug builds, `MYXTERM_AGENTS_FAKE=show` (or `show-long`, `show-stg`): select the first (or the last) agent
     /// tab once, for screenshots of the card.
     #[cfg(debug_assertions)]
@@ -169,11 +174,17 @@ impl Workspace {
         if overlay || cx.has_active_drag() {
             covers.push(viewport);
         }
-        // M7: toasts that would lie on the card are held back; the update toast's clock waits meanwhile.
-        let held = !self.toasts.is_empty() && self.agent_toast_place(cx) == ToastPlace::Held;
+        // M7: toasts that would lie on the card are held back; the update toast's clock waits meanwhile. The place is
+        // decided here once per frame; the stack drawn later in this frame uses it (recheck R2).
+        let place = self.agent_toast_place(cx);
+        self.agents.toast_place = Some(place);
+        let held = !self.toasts.is_empty() && place == ToastPlace::Held;
         if held != self.agents.toasts_held {
             self.agents.toasts_held = held;
             self.update_toast_clock(cx);
+        }
+        if self.toasts.is_empty() {
+            self.agents.toast_height.set(None);
         }
         if self.toasts.is_empty() || held {
             self.agents.toast_bounds.set(None);
@@ -232,9 +243,8 @@ impl Workspace {
         // The stack's height as last drawn, or a generous guess per toast before it has been.
         let height = self
             .agents
-            .toast_bounds
+            .toast_height
             .get()
-            .map(|b| b.size.height)
             .unwrap_or(px(90.0 * self.toasts.len() as f32));
         if below_strip + height + px(12.0) <= card_top {
             ToastPlace::Top(below_strip)
@@ -467,9 +477,17 @@ mod ui_tests {
             matches!(&decisions(&fake)[1], Call::Decide(id, 1, UserDecision::Approve { repeat: None }) if id == "r2")
         );
         // M1 (code review): focus is on the Approve button now; Enter and Space on it never approve the next card.
-        cx.simulate_keystrokes("enter");
-        cx.simulate_keystrokes("space");
-        cx.run_until_parked();
+        // GPUI's keyboard click fires on key-up, so each key goes down and up (recheck R3).
+        for key in ["enter", "space"] {
+            let keystroke = gpui::Keystroke::parse(key).expect("key");
+            cx.simulate_event(gpui::KeyDownEvent {
+                keystroke: keystroke.clone(),
+                is_held: false,
+                prefer_character_input: false,
+            });
+            cx.simulate_event(gpui::KeyUpEvent { keystroke });
+            cx.run_until_parked();
+        }
         assert_eq!(decisions(&fake).len(), 2, "not through the focused button");
         // M2: a held chord (key repeat) never approves.
         cx.simulate_event(gpui::KeyDownEvent {
@@ -479,6 +497,35 @@ mod ui_tests {
         });
         cx.run_until_parked();
         assert_eq!(decisions(&fake).len(), 2, "not by key repeat");
+        // R1 (recheck): X11 reports repeats with `is_held: false`; a second key-down with no release between is a
+        // repeat all the same. First a real press and release of the chord approves r3 ...
+        let chord = gpui::Keystroke::parse(CHORD).expect("chord");
+        let down = |cx: &mut VisualTestContext| {
+            cx.simulate_event(gpui::KeyDownEvent {
+                keystroke: chord.clone(),
+                is_held: false,
+                prefer_character_input: false,
+            });
+            cx.run_until_parked();
+        };
+        // The chord's earlier repeat left it down: release it first.
+        cx.simulate_event(gpui::KeyUpEvent {
+            keystroke: chord.clone(),
+        });
+        send(&fake, "r4", "p1", cx);
+        down(cx);
+        assert_eq!(decisions(&fake).len(), 3, "a fresh press approves r3");
+        // ... and the same chord, still down, repeating without `is_held`, does not approve r4 once it arms.
+        down(cx);
+        assert_eq!(
+            decisions(&fake).len(),
+            3,
+            "a repeat without is_held does not approve r4"
+        );
+        cx.simulate_event(gpui::KeyUpEvent {
+            keystroke: chord.clone(),
+        });
+        cx.run_until_parked();
         // A refused decision leaves one line on the card and the card stays.
         *fake.refuse.borrow_mut() = Some(myxterm_agent_service::DecideError::Busy);
         let approve = cx.debug_bounds("agent-approve").expect("Approve");
@@ -707,8 +754,9 @@ mod ui_tests {
         in_profile("workspace::agents_ws::ui_tests::inactive_child");
     }
 
-    /// M6 (code review): the human reads the card beside the agent's own window (MyXterm inactive); the agent withdraws
-    /// it: the notice, not the next card. The inactive window hides the card from the service meanwhile.
+    /// M6 (code review): the human reads the card beside the agent's own window (MyXterm inactive the whole time,
+    /// so the card is never presented); the agent withdraws it: the notice, not the next card (recheck R3: the card is
+    /// drawn only while the window is inactive).
     #[gpui::test]
     #[ignore = "runs in a throw-away profile, started by a_card_read_in_an_inactive_window_is_not_swapped_silently"]
     fn inactive_child(cx: &mut TestAppContext) {
@@ -716,30 +764,24 @@ mod ui_tests {
         let fake = attach(&ws, cx);
         send(&fake, "r1", "p1", cx);
         send(&fake, "r2", "p1", cx);
-        send(&fake, "r3", "p1", cx);
-        let i = agent_tab(&ws, cx);
-        show(&ws, i, cx);
-        let approve = cx.debug_bounds("agent-approve").expect("Approve");
-        cx.simulate_click(approve.center(), Modifiers::none());
-        cx.run_until_parked();
-        // r2 is shown; the window goes to the background before it is presented.
         cx.deactivate_window();
         cx.run_until_parked();
-        assert!(
-            matches!(
-                fake.calls.borrow().last(),
-                Some(Call::Hidden(_)) | Some(Call::Decide(..))
-            ),
-            "{:?}",
-            fake.calls.borrow()
+        let i = agent_tab(&ws, cx);
+        ws.update_in(cx, |ws, window, cx| ws.activate(i, window, cx));
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("agent-approve").is_some(), "r1 is drawn");
+        assert_eq!(
+            count(&fake, |c| matches!(c, Call::Presented(..))),
+            0,
+            "never presented in an inactive window"
         );
         fake.send(AgentEvent::RequestEnded {
-            request_id: "r2".into(),
+            request_id: "r1".into(),
         });
         cx.run_until_parked();
         assert!(
             cx.debug_bounds("agent-withdrawn").is_some(),
-            "the notice, not r3"
+            "the notice, not r2"
         );
     }
 
@@ -764,7 +806,16 @@ mod ui_tests {
         let i = agent_tab(&ws, cx);
         show(&ws, i, cx);
         let hidden_before = count(&fake, |c| matches!(c, Call::Hidden(_)));
-        ws.update(cx, |ws, cx| ws.push_toast("Saved".into(), cx));
+        // A tall stack (recheck R2): three toasts, taller than the per-toast guess.
+        ws.update(cx, |ws, cx| {
+            for t in [
+                "Saved",
+                "Moved to Lab",
+                "Copied 3 files to the clipboard and kept the originals",
+            ] {
+                ws.push_toast(t.into(), cx);
+            }
+        });
         cx.run_until_parked();
         let card_b = cx.debug_bounds("agent-card").expect("card");
         match ws.read_with(cx, |ws, _| ws.agents.toast_bounds.get()) {

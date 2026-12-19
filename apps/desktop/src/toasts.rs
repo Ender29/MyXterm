@@ -335,7 +335,11 @@ impl Workspace {
         // MCP-001 review M2: a toast is never drawn over an agent's approval card. With one on screen the stack sits
         // at the top right, over the tab's log, and its bounds count as a cover if it still reaches the card.
         #[cfg(feature = "agents")]
-        let top = match self.agent_toast_place(cx) {
+        let top = match self
+            .agents
+            .toast_place
+            .unwrap_or_else(|| self.agent_toast_place(cx))
+        {
             agents_ws::ToastPlace::Normal => None,
             agents_ws::ToastPlace::Top(t) => Some(t),
             agents_ws::ToastPlace::Held => return None,
@@ -459,9 +463,11 @@ impl Workspace {
         #[cfg(feature = "agents")]
         let stack = {
             let cell = self.agents.toast_bounds.clone();
+            let height = self.agents.toast_height.clone();
             stack.child(
                 gpui::canvas(
                     move |b, window, cx| {
+                        height.set(Some(b.size.height));
                         // A new place asks for one more frame, so the agent card is judged against it (review M7).
                         if cell.replace(Some(b)) != Some(b) {
                             let handle = window.window_handle();

@@ -118,6 +118,9 @@ pub struct AgentTabView {
     focus: FocusHandle,
     /// The one one-shot timer that redraws when the card arms (M8: no countdown).
     arm_timer: Option<gpui::Task<()>>,
+    /// The approve chord went down and has not been released since (recheck R1): a second key-down without a release
+    /// in between is a repeat, whatever the platform reports (X11 never marks repeats as held).
+    chord_down: bool,
 }
 
 impl EventEmitter<AgentTabEvent> for AgentTabView {}
@@ -142,6 +145,7 @@ impl AgentTabView {
             note,
             focus: cx.focus_handle(),
             arm_timer: None,
+            chord_down: false,
         };
         v.sync_front(cx);
         // Code review M8: a view that goes away (its tab closed) while its card is presented tells the service.
@@ -359,9 +363,9 @@ impl AgentTabView {
         }
         // Handled here whatever happens next: the chord never reaches anything else from inside an agent tab.
         cx.stop_propagation();
-        // M2 (code review): a key held down repeats; only a fresh press approves, never the repeat that arrives after
-        // the next card arms.
-        if ev.is_held {
+        // M2 (code review), R1 (recheck): a key held down repeats; only a fresh press approves, never the repeat that
+        // arrives after the next card arms. Fresh means: the chord was released since the last one.
+        if ev.is_held || std::mem::replace(&mut self.chord_down, true) {
             return;
         }
         let focus = self.focus_now(window, cx);
@@ -1168,6 +1172,22 @@ impl Render for AgentTabView {
             .track_focus(&self.focus)
             .key_context("AgentTab")
             .on_key_down(cx.listener(Self::on_key))
+            // The chord counts as released when Enter or the chord's modifier goes up.
+            .on_key_up(cx.listener(|v, ev: &gpui::KeyUpEvent, _, _| {
+                if ev.keystroke.key == "enter" {
+                    v.chord_down = false;
+                }
+            }))
+            .on_modifiers_changed(cx.listener(|v, ev: &gpui::ModifiersChangedEvent, _, _| {
+                let m = &ev.modifiers;
+                if !(if cfg!(target_os = "macos") {
+                    m.platform
+                } else {
+                    m.control
+                }) {
+                    v.chord_down = false;
+                }
+            }))
             .on_scroll(cx.listener(|_, _, _, cx| {
                 // A human scroll: the command's end counts as read once its last line was in view. The new position
                 // is drawn in the next frame, where `observe` checks it; this frame only asks for that frame.
