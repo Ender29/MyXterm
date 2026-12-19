@@ -5118,9 +5118,19 @@ impl Workspace {
             .cursor_pointer()
             .tooltip(crate::files_panel::tip(state.tooltip(), &[]))
             .on_click(cx.listener(|ws, _, window, cx| {
-                // While the run needs the human's review, the plate opens it (step-3 review M6).
-                if ws.agents_plate_state() == crate::agents_ui::PlateState::ReviewNeeded
-                    && ws.agents.host.is_some()
+                // While the run needs the human's review (at launch, or after Stop all agents), the plate opens it
+                // (step-3 review M6). A service stopped by an audit failure needs a restart: Settings says so.
+                let reviewable = ws
+                    .agents
+                    .host
+                    .as_ref()
+                    .is_some_and(|h| !h.service.is_allowed() && !h.service.is_stopped());
+                if reviewable
+                    && matches!(
+                        ws.agents_plate_state(),
+                        crate::agents_ui::PlateState::ReviewNeeded
+                            | crate::agents_ui::PlateState::Stopped
+                    )
                 {
                     ws.agents_open_review(cx);
                 } else {

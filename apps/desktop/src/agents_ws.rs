@@ -1505,6 +1505,16 @@ mod ui_tests {
             ws.read_with(cx, |ws, _| ws.agents_plate_state()),
             PlateState::Stopped
         );
+        // The STOPPED plate leads back to the review: allowing it serves again.
+        let plate = cx.debug_bounds("agents-plate").expect("plate");
+        cx.simulate_click(plate.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(
+            cx.debug_bounds("agents-review").is_some(),
+            "the plate reopens the review"
+        );
+        ws.update_in(cx, |ws, window, cx| ws.agents_review_close(window, cx));
+        cx.run_until_parked();
         // Off and on again: serving again needs a new review.
         ws.update(cx, |ws, cx| {
             ws.agents_enabled = false;
