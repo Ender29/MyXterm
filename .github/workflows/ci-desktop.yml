@@ -98,6 +98,14 @@ jobs:
         # app's tests), where one test-only method cannot be forwarded and the lint is relaxed; this run checks the
         # crate as the app is built.
         run: cargo clippy -p myxterm-ui-scale --all-targets --locked -- -D warnings
+      - name: A host name for the web engine's App Transport Security check (macOS)
+        # crates/webview's engine test loads this name over plain HTTP (PROTO-008 M8). Without a name it would ask a
+        # third party's DNS (nip.io) or skip; here the check must run.
+        if: runner.os == 'macOS'
+        run: |
+          echo "127.0.0.1 ats-check.myxterm.test" | sudo tee -a /etc/hosts
+          echo "MYXTERM_WEB_ATS_NAME=ats-check.myxterm.test" >> "$GITHUB_ENV"
+          echo "MYXTERM_WEB_REQUIRE_ATS=1" >> "$GITHUB_ENV"
       - name: Tests
         run: cargo nextest run --workspace --locked --no-fail-fast
       - name: Credential Manager round trip (Windows)

@@ -66,15 +66,38 @@ pub struct NavState {
     pub current: Option<Origin>,
     /// The exact address the user asked for (the saved address, Retry, "Open here"): allowed once.
     pub once: Option<String>,
+    /// Hosts this tab has seen over HTTPS: the home when saved as https, every committed https page, every https
+    /// address the user accepted. Plain HTTP to any of them is a downgrade, whatever page asks (recheck R1: else
+    /// https://fw → http://sso (allowed) → http://fw walks around the same-host check).
+    pub secure: Vec<String>,
 }
 
 impl NavState {
     pub fn new(home: Origin) -> NavState {
         NavState {
             allowed: vec![home.host.clone()],
+            secure: if home.https {
+                vec![home.host.clone()]
+            } else {
+                Vec::new()
+            },
             home,
             current: None,
             once: None,
+        }
+    }
+
+    /// The engine committed a top-level page: it becomes the reference, and an https one marks its host secure.
+    pub fn commit(&mut self, origin: Option<Origin>) {
+        if let Some(o) = origin.as_ref().filter(|o| o.https) {
+            self.mark_secure(&o.host);
+        }
+        self.current = origin;
+    }
+
+    fn mark_secure(&mut self, host: &str) {
+        if !self.secure.iter().any(|h| h == host) {
+            self.secure.push(host.to_string());
         }
     }
 
@@ -129,8 +152,8 @@ fn scheme_of(url: &str) -> String {
 /// - only `http` and `https` navigate the page; frames may also load `about:`, `data:` and `blob:` (a page's own
 ///   content), and nothing else (a custom scheme must never reach the OS handler);
 /// - the exact address the user asked for goes once;
-/// - the page may move to any port of an allowed host and from `http` to `https`; `https` → `http` on the same host
-///   and any other host are stopped and asked about; frames on other hosts are not policed (the docs say so);
+/// - the page may move to any port of an allowed host and from `http` to `https`; `http` to any host this tab has
+///   seen over `https` and any other host are stopped and asked about; frames on other hosts are not policed (the docs say so);
 /// - a new window is never opened.
 pub fn decide(s: &mut NavState, url: &str, target: Target) -> Nav {
     let scheme = scheme_of(url);
@@ -163,6 +186,9 @@ pub fn decide(s: &mut NavState, url: &str, target: Target) -> Nav {
     };
     if s.once.as_deref() == Some(url) {
         s.once = None;
+        if o.https {
+            s.mark_secure(&o.host);
+        }
         if !s.allowed.contains(&o.host) {
             s.allowed.push(o.host);
         }
@@ -175,7 +201,8 @@ pub fn decide(s: &mut NavState, url: &str, target: Target) -> Nav {
         });
     }
     let reference = s.current.as_ref().unwrap_or(&s.home);
-    if reference.host == o.host && reference.https && !o.https {
+    let was_secure = s.secure.contains(&o.host) || (reference.host == o.host && reference.https);
+    if was_secure && !o.https {
         return Nav::Cancel(Stop::Downgrade {
             url: url.to_string(),
             host: o.host,
@@ -514,6 +541,73 @@ mod tests {
         assert!(s.off_host());
         s.current = Origin::of("https://fw.example:8443/");
         assert!(!s.off_host());
+    }
+
+    #[test]
+    fn plain_http_to_any_host_seen_over_https_is_a_downgrade_whatever_page_asks() {
+        let down = |s: &mut NavState, url: &str| {
+            matches!(
+                decide(s, url, Target::Main),
+                Nav::Cancel(Stop::Downgrade { .. })
+            )
+        };
+        // https://fw, then the user accepts https://sso: neither may be reached over http afterwards.
+        let mut s = home("https://fw.example/");
+        s.commit(Origin::of("https://fw.example/"));
+        s.once = Some("https://sso.example/login".into());
+        assert_eq!(
+            decide(&mut s, "https://sso.example/login", Target::Main),
+            Nav::Allow
+        );
+        s.commit(Origin::of("https://sso.example/login"));
+        assert!(
+            down(&mut s, "http://sso.example/x"),
+            "sso was seen over https"
+        );
+        assert!(
+            down(&mut s, "http://fw.example/"),
+            "from sso back to fw over http"
+        );
+        // The two-hop walk: sso accepted (any scheme) while on fw, a page on http://sso, then http://fw.
+        let mut t = home("https://fw.example/");
+        t.commit(Origin::of("https://fw.example/"));
+        t.allowed.push("sso.example".into());
+        t.once = Some("http://sso.example/".into());
+        assert_eq!(
+            decide(&mut t, "http://sso.example/", Target::Main),
+            Nav::Allow,
+            "the user accepted that exact http address"
+        );
+        t.commit(Origin::of("http://sso.example/"));
+        assert!(
+            down(&mut t, "http://fw.example/"),
+            "the reference is sso now, fw is still secure"
+        );
+        assert!(
+            down(&mut t, "http://fw.example:8080/"),
+            "any port of the host"
+        );
+        // A host committed over https on another port counts for the host.
+        let mut u = home("http://lab.example/");
+        u.commit(Origin::of("https://lab.example:8443/"));
+        assert!(down(&mut u, "http://lab.example/"));
+        // An http-only session is unaffected: its host was never seen over https.
+        let mut h = home("http://switch.example/");
+        h.commit(Origin::of("http://switch.example/"));
+        assert_eq!(
+            decide(&mut h, "http://switch.example/next", Target::Main),
+            Nav::Allow
+        );
+        assert_eq!(
+            decide(&mut h, "https://switch.example/", Target::Main),
+            Nav::Allow,
+            "upgrades are fine"
+        );
+        h.commit(Origin::of("https://switch.example/"));
+        assert!(
+            down(&mut h, "http://switch.example/"),
+            "but once seen over https, it is secure"
+        );
     }
 
     #[test]

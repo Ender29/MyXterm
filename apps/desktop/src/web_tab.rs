@@ -286,6 +286,9 @@ pub(crate) struct WebTab {
     prompt: gpui::Entity<TextInput>,
     /// The page's background as last set (the theme's surface; S13).
     background: Option<gpui::Hsla>,
+    /// Counts pages made live: an answer that comes back after its page was unloaded (a file picker still open)
+    /// reaches nothing (S2).
+    generation: u64,
     #[cfg(test)]
     pub(crate) log: Option<std::rc::Rc<std::cell::RefCell<myxterm_webview::FakeLog>>>,
 }
@@ -362,6 +365,7 @@ impl WebTab {
             auth_pass: cx.new(|cx| SecureInput::new(tr!("Password"), cx)),
             prompt: cx.new(|cx| TextInput::new("", "", cx).first_line_paste()),
             background: None,
+            generation: 0,
             #[cfg(test)]
             log: None,
         }
@@ -539,6 +543,7 @@ impl WebTab {
             })
         });
         web.load(&url.url);
+        self.generation += 1;
         self.page = Page::Live(Box::new(LiveSlot(Live {
             web,
             view,
@@ -742,6 +747,7 @@ impl WebTab {
         } else {
             tr!("Choose files for {host}", host = host)
         };
+        let generation = self.generation;
         let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
             files: true,
             directories: false,
@@ -754,7 +760,9 @@ impl WebTab {
                 _ => Vec::new(),
             };
             let _ = this.update(cx, |t, _| {
-                if let Some(w) = t.web() {
+                if t.generation == generation
+                    && let Some(w) = t.web()
+                {
                     w.answer_files(id, files);
                 }
             });
@@ -2357,6 +2365,65 @@ mod tests {
     }
 
     /// W3 (UI_SPEC §6): no page event moves the keyboard: loads, a redirect, a pop-up, a dialog, a download, a crash.
+    #[gpui::test]
+    fn a_file_input_gets_our_picker_and_its_answer_reaches_only_its_page(cx: &mut TestAppContext) {
+        let (t, cx) = tab(cx, entry("https://fw.example/", Some("PROD")));
+        load(&t, cx);
+        commit(&t, "https://fw.example/", "fw", cx);
+        // Picked files go back to the same id.
+        ev(
+            &t,
+            Event::Files {
+                id: 7,
+                multiple: true,
+            },
+            cx,
+        );
+        assert!(cx.did_prompt_for_paths(), "our picker, not the engine's");
+        cx.simulate_path_prompt_response(|o| {
+            assert!(o.files && !o.directories && o.multiple);
+            assert!(
+                o.prompt
+                    .as_ref()
+                    .is_some_and(|p| p.contains("PROD") && p.contains("fw.example")),
+                "titled with the class and host: {:?}",
+                o.prompt
+            );
+            Some(vec!["/tmp/a.cfg".into(), "/tmp/b.cfg".into()])
+        });
+        cx.run_until_parked();
+        assert_eq!(
+            log(&t, cx).files,
+            vec![(7, vec!["/tmp/a.cfg".into(), "/tmp/b.cfg".into()])]
+        );
+        // Cancelled: an empty answer, still to that id.
+        ev(
+            &t,
+            Event::Files {
+                id: 8,
+                multiple: false,
+            },
+            cx,
+        );
+        cx.simulate_path_prompt_response(|_| None);
+        cx.run_until_parked();
+        assert_eq!(log(&t, cx).files.last(), Some(&(8, Vec::new())));
+        // The page is unloaded while the picker is open, then loaded again: the late answer reaches nothing.
+        ev(
+            &t,
+            Event::Files {
+                id: 9,
+                multiple: false,
+            },
+            cx,
+        );
+        t.update(cx, |t, cx| t.unload(cx));
+        load(&t, cx);
+        cx.simulate_path_prompt_response(|_| Some(vec!["/tmp/late.cfg".into()]));
+        cx.run_until_parked();
+        assert!(log(&t, cx).files.is_empty(), "the new page got nothing");
+    }
+
     #[gpui::test]
     fn no_page_event_moves_the_keyboard(cx: &mut TestAppContext) {
         let (t, cx) = tab(cx, entry("https://192.0.2.30/", None));

@@ -299,17 +299,77 @@ fn guard(this: *mut AnyObject, body: impl FnOnce(), on_panic: impl FnOnce()) {
     }
 }
 
-/// A completion handler held for the length of one callback, answered at most once.
-struct Once<F: ?Sized>(RefCell<Option<RcBlock<F>>>);
+/// A WebKit completion handler we own (recheck R2). It is answered exactly once: [`Answer::send`] hands out the block
+/// to be called at once; dropped unanswered (an early return, a panic unwinding past it, a page going away) it
+/// answers "cancel". So no path destroys an unanswered handler, which WebKit treats as a fatal error.
+struct Answer<F: ?Sized> {
+    block: Option<RcBlock<F>>,
+    cancel: fn(&RcBlock<F>),
+}
+
+impl<F: ?Sized> Answer<F> {
+    fn new(block: RcBlock<F>, cancel: fn(&RcBlock<F>)) -> Self {
+        Answer {
+            block: Some(block),
+            cancel,
+        }
+    }
+
+    /// The block, now counted as answered: call it at once, with its arguments made before this.
+    fn send(mut self) -> RcBlock<F> {
+        match self.block.take() {
+            Some(b) => b,
+            // `send` consumes the owner and nothing else takes the block out.
+            None => unreachable!("a handler is sent once"),
+        }
+    }
+}
+
+impl<F: ?Sized> Drop for Answer<F> {
+    fn drop(&mut self) {
+        if let Some(b) = self.block.take() {
+            let cancel = self.cancel;
+            let _ = catch_unwind(AssertUnwindSafe(|| cancel(&b)));
+        }
+    }
+}
+
+/// The handler of one callback, held for its length: taken at most once; whatever is left at the end (or after a
+/// panic) answers "cancel" through [`Answer`]'s drop.
+struct Once<F: ?Sized>(RefCell<Option<Answer<F>>>);
 
 impl<F: ?Sized> Once<F> {
-    fn new(b: RcBlock<F>) -> Self {
-        Once(RefCell::new(Some(b)))
+    fn new(b: RcBlock<F>, cancel: fn(&RcBlock<F>)) -> Self {
+        Once(RefCell::new(Some(Answer::new(b, cancel))))
     }
 
-    fn take(&self) -> Option<RcBlock<F>> {
+    fn take(&self) -> Option<Answer<F>> {
         self.0.borrow_mut().take()
     }
+}
+
+fn cancel_policy(b: &RcBlock<dyn Fn(isize)>) {
+    b.call((POLICY_CANCEL,));
+}
+
+fn deny_permission(b: &RcBlock<dyn Fn(isize)>) {
+    b.call((PERMISSION_DENY,));
+}
+
+fn cancel_challenge(b: &RcBlock<dyn Fn(isize, *mut AnyObject)>) {
+    b.call((CHALLENGE_CANCEL, ptr::null_mut()));
+}
+
+fn close_alert(b: &RcBlock<dyn Fn()>) {
+    b.call(());
+}
+
+fn cancel_confirm(b: &RcBlock<dyn Fn(Bool)>) {
+    b.call((Bool::NO,));
+}
+
+fn cancel_object(b: &RcBlock<dyn Fn(*mut AnyObject)>) {
+    b.call((ptr::null_mut(),));
 }
 
 // ------------------------------------------------------------------------------------------------- shared state
@@ -332,23 +392,26 @@ struct HeldTrust(*mut SecTrust);
 
 impl Drop for HeldTrust {
     fn drop(&mut self) {
-        // SAFETY: retained once in `server_trust`, released once here.
-        unsafe { CFRelease(self.0 as *const c_void) }
+        // Null only in this file's unit tests, which never evaluate.
+        if !self.0.is_null() {
+            // SAFETY: retained once in `server_trust`, released once here.
+            unsafe { CFRelease(self.0 as *const c_void) }
+        }
     }
 }
 
 /// A completion handler WebKit is waiting on.
 enum Pending {
-    Alert(RcBlock<dyn Fn()>),
-    Confirm(RcBlock<dyn Fn(Bool)>),
-    Prompt(RcBlock<dyn Fn(*mut AnyObject)>),
-    Auth(RcBlock<dyn Fn(isize, *mut AnyObject)>),
-    Files(RcBlock<dyn Fn(*mut AnyObject)>),
+    Alert(Answer<dyn Fn()>),
+    Confirm(Answer<dyn Fn(Bool)>),
+    Prompt(Answer<dyn Fn(*mut AnyObject)>),
+    Auth(Answer<dyn Fn(isize, *mut AnyObject)>),
+    Files(Answer<dyn Fn(*mut AnyObject)>),
     Trust(Box<TrustWait>),
 }
 
 struct TrustWait {
-    handler: RcBlock<dyn Fn(isize, *mut AnyObject)>,
+    handler: Answer<dyn Fn(isize, *mut AnyObject)>,
     trust: HeldTrust,
     host: String,
     port: u16,
@@ -357,15 +420,9 @@ struct TrustWait {
 }
 
 impl Pending {
-    /// Answers "cancel".
+    /// Answers "cancel" (each [`Answer`] does so when dropped unanswered).
     fn cancel(self) {
-        match self {
-            Pending::Alert(h) => h.call(()),
-            Pending::Confirm(h) => h.call((Bool::NO,)),
-            Pending::Prompt(h) | Pending::Files(h) => h.call((ptr::null_mut(),)),
-            Pending::Auth(h) => h.call((CHALLENGE_CANCEL, ptr::null_mut())),
-            Pending::Trust(t) => t.handler.call((CHALLENGE_CANCEL, ptr::null_mut())),
-        }
+        drop(self);
     }
 }
 
@@ -399,6 +456,9 @@ struct Shared {
     notes_left: Cell<u32>,
     /// "Stop dialogs from this page": JavaScript dialogs are answered "cancel" until the next commit (review S8).
     mute_dialogs: Cell<bool>,
+    /// A provisional top-level navigation is running (started, not yet committed or failed): only then is `loading`
+    /// the page's place for a sign-in (recheck RS1; a same-document navigation or a 204 leaves `loading` behind).
+    provisional: Cell<bool>,
 }
 
 impl Shared {
@@ -451,7 +511,9 @@ impl Shared {
     /// The top-level origin this page is loading or showing: what a challenge must match to get a card (M5).
     fn top_origin(&self) -> Option<(String, u16)> {
         let from = |u: &str| Origin::of(u).map(|o| (o.host, o.port));
-        if let Some((u, _)) = self.loading.borrow().as_ref() {
+        if self.provisional.get()
+            && let Some((u, _)) = self.loading.borrow().as_ref()
+        {
             return from(u);
         }
         self.core.borrow().committed.as_deref().and_then(from)
@@ -514,10 +576,10 @@ extern "C" fn decide_action(
     handler: *mut Block<dyn Fn(isize)>,
 ) {
     // SAFETY: WebKit passes a live decision handler of this type.
-    let h = Once::new(unsafe { (*handler).copy() });
+    let h = Once::new(unsafe { (*handler).copy() }, cancel_policy);
     let answer = |v: isize| {
         if let Some(b) = h.take() {
-            b.call((v,));
+            b.send().call((v,));
         }
     };
     guard(
@@ -560,14 +622,11 @@ extern "C" fn decide_action(
                     }
                     Nav::Cancel(stop) => {
                         answer(POLICY_CANCEL);
-                        // A frame's refused scheme is dropped quietly; the top level and pop-ups are reported.
-                        match (&stop, target) {
-                            (_, Target::Frame) => {}
-                            (Stop::OtherHost { .. } | Stop::Downgrade { .. }, _)
-                            | (Stop::NewWindow { .. }, _) => {
-                                sh.emit(Event::Stopped(stop));
-                            }
-                            _ => sh.note(Event::Stopped(stop)),
+                        // A frame's refused scheme is dropped quietly; the top level and pop-ups are reported, all
+                        // within the page's note budget: a page looping `location = other-host` can't fill the queue
+                        // and crowd out a certificate card or a load error (recheck RS3).
+                        if target != Target::Frame {
+                            sh.note(Event::Stopped(stop));
                         }
                     }
                 }
@@ -585,10 +644,10 @@ extern "C" fn decide_response(
     handler: *mut Block<dyn Fn(isize)>,
 ) {
     // SAFETY: WebKit passes a live decision handler of this type.
-    let h = Once::new(unsafe { (*handler).copy() });
+    let h = Once::new(unsafe { (*handler).copy() }, cancel_policy);
     let answer = |v: isize| {
         if let Some(b) = h.take() {
-            b.call((v,));
+            b.send().call((v,));
         }
     };
     guard(
@@ -639,6 +698,7 @@ extern "C" fn did_start(this: *mut AnyObject, _: Sel, _wv: *mut AnyObject, _nav:
                     c.loading = true;
                     c.crashed = false;
                 }
+                sh.provisional.set(true);
                 sh.wake();
             }
         },
@@ -653,10 +713,11 @@ extern "C" fn did_commit(this: *mut AnyObject, _: Sel, wv: *mut AnyObject, _nav:
             // SAFETY: `this` is our delegate and `wv` the live web view it serves.
             unsafe {
                 let Some(sh) = shared(this) else { return };
+                sh.provisional.set(false);
                 let url = url_text(msg_send![wv, URL]);
                 let title = string(msg_send![wv, title]);
                 let origin = Origin::of(&url);
-                sh.nav.borrow_mut().current = origin.clone();
+                sh.nav.borrow_mut().commit(origin.clone());
                 let posted = sh
                     .loading
                     .borrow()
@@ -698,6 +759,7 @@ extern "C" fn did_finish(this: *mut AnyObject, _: Sel, wv: *mut AnyObject, _nav:
                     c.title = title;
                 }
                 *sh.loading.borrow_mut() = None;
+                sh.provisional.set(false);
                 sh.wake();
             }
         },
@@ -748,6 +810,7 @@ extern "C" fn did_fail(
                 let Some(sh) = shared(this) else { return };
                 sh.core.borrow_mut().loading = false;
                 *sh.loading.borrow_mut() = None;
+                sh.provisional.set(false);
                 sh.emit(Event::Failed(load_error(err)));
                 sh.wake();
             }
@@ -777,10 +840,10 @@ extern "C" fn challenge(
     handler: *mut Block<dyn Fn(isize, *mut AnyObject)>,
 ) {
     // SAFETY: WebKit passes a completion handler of this type.
-    let h = Once::new(unsafe { (*handler).copy() });
+    let h = Once::new(unsafe { (*handler).copy() }, cancel_challenge);
     let cancel = || {
         if let Some(b) = h.take() {
-            b.call((CHALLENGE_CANCEL, ptr::null_mut()));
+            b.send().call((CHALLENGE_CANCEL, ptr::null_mut()));
         }
     };
     guard(
@@ -803,7 +866,7 @@ unsafe fn challenge_body(
 ) {
     let answer = |v: isize| {
         if let Some(b) = h.take() {
-            b.call((v, ptr::null_mut()));
+            b.send().call((v, ptr::null_mut()));
         }
     };
     // SAFETY: as documented; every selector is public Foundation API on the challenge's protection space.
@@ -830,10 +893,11 @@ unsafe fn challenge_body(
         match method.as_str() {
             "NSURLAuthenticationMethodServerTrust" => {
                 let trust: *mut SecTrust = msg_send![space, serverTrust];
-                match (trust.is_null(), h.take()) {
-                    (false, Some(handler)) => server_trust(&sh, trust, host, port, top, handler),
-                    (_, Some(handler)) => handler.call((CHALLENGE_CANCEL, ptr::null_mut())),
-                    _ => {}
+                // No trust object: the handler left in `h` answers "cancel" when the callback ends.
+                if !trust.is_null()
+                    && let Some(handler) = h.take()
+                {
+                    server_trust(&sh, trust, host, port, top, handler);
                 }
             }
             "NSURLAuthenticationMethodHTTPBasic"
@@ -889,7 +953,7 @@ fn server_trust(
     host: String,
     port: u16,
     top: bool,
-    handler: RcBlock<dyn Fn(isize, *mut AnyObject)>,
+    handler: Answer<dyn Fn(isize, *mut AnyObject)>,
 ) {
     let url = sh
         .loading
@@ -919,7 +983,7 @@ fn server_trust(
     // one. The block captures two integers: wherever the system drops its copy, nothing else is freed there; the
     // handler, the certificate and the host are found again by id.
     let done = RcBlock::new(move |trust: *mut SecTrust, ok: u8, err: *mut c_void| {
-        let _ = catch_unwind(AssertUnwindSafe(|| {
+        let answered = catch_unwind(AssertUnwindSafe(|| {
             // SAFETY: the system passes the trust it evaluated (alive for this call) and a CFError (an NSError) or
             // null.
             let (der, reason) = unsafe {
@@ -936,6 +1000,13 @@ fn server_trust(
                 reason,
             });
         }));
+        if answered.is_err() {
+            // The handler was already answered "cancel" by its owner's drop; the page says it broke (as `guard`).
+            let page = PAGES.with(|p| p.borrow().get(&page).and_then(Weak::upgrade));
+            if let Some(sh) = page {
+                let _ = catch_unwind(AssertUnwindSafe(|| sh.crashed()));
+            }
+        }
     });
     // SAFETY: on the main thread (pages exist only there), with the main queue as the callback queue; the trust is
     // retained (above); the block is copied by the call.
@@ -967,50 +1038,59 @@ fn trust_answer(r: TrustResult) {
     let Some(Pending::Trust(t)) = sh.take(r.id) else {
         return;
     };
-    let accept = |how: Accepted| {
+    // From here on `handler` answers "cancel" if anything below returns or panics before it is sent (R2).
+    let TrustWait {
+        handler,
+        trust,
+        host,
+        port,
+        url,
+        top,
+    } = *t;
+    let (how, refused) = match (r.ok, r.der) {
+        (true, _) => (Some(Accepted::System), None),
+        // No certificate to show: refused, and said plainly (never a "changed" card with nothing in it: M2).
+        (false, None) => (None, None),
+        (false, Some(der)) => {
+            let verdict = policy::trust((sh.pins)(&host, port), &policy::sha256(&der));
+            if verdict == Trust::Accept {
+                (Some(Accepted::Pinned), None)
+            } else {
+                (None, Some((der, verdict)))
+            }
+        }
+    };
+    if let Some(how) = how {
         // SAFETY: the held trust is live; NSURLCredential copies what it needs.
         unsafe {
             let cred: *mut AnyObject =
-                msg_send![class!(NSURLCredential), credentialForTrust: t.trust.0];
-            t.handler.call((CHALLENGE_USE, cred));
+                msg_send![class!(NSURLCredential), credentialForTrust: trust.0];
+            handler.send().call((CHALLENGE_USE, cred));
         }
-        sh.accepted
-            .borrow_mut()
-            .insert((t.host.clone(), t.port), how);
-    };
-    if r.ok {
-        return accept(Accepted::System);
+        sh.accepted.borrow_mut().insert((host, port), how);
+        return;
     }
-    let Some(der) = r.der else {
-        // No certificate to show: refused, and said plainly (never a "changed" card with nothing in it: M2).
-        t.handler.call((CHALLENGE_CANCEL, ptr::null_mut()));
-        if t.top {
+    drop(handler);
+    match refused {
+        None if top => {
             sh.emit(Event::Failed(LoadError {
                 domain: "MyXterm".into(),
                 code: 0,
                 text: r.reason,
             }));
         }
-        return;
-    };
-    let verdict = policy::trust((sh.pins)(&t.host, t.port), &policy::sha256(&der));
-    if verdict == Trust::Accept {
-        return accept(Accepted::Pinned);
-    }
-    t.handler.call((CHALLENGE_CANCEL, ptr::null_mut()));
-    if t.top {
-        sh.emit(Event::Certificate {
-            host: t.host.clone(),
-            port: t.port,
-            url: t.url.clone(),
-            der,
-            trust: verdict,
-            reason: r.reason,
-        });
-    } else {
-        sh.note(Event::SubresourceCertificate {
-            host: t.host.clone(),
-        });
+        None => {}
+        Some((der, verdict)) if top => {
+            sh.emit(Event::Certificate {
+                host,
+                port,
+                url,
+                der,
+                trust: verdict,
+                reason: r.reason,
+            });
+        }
+        Some(_) => sh.note(Event::SubresourceCertificate { host }),
     }
 }
 
@@ -1069,7 +1149,7 @@ extern "C" fn create_window(
                     Target::NewWindow { user: true },
                 );
                 if let Nav::Cancel(stop @ Stop::NewWindow { .. }) = decision {
-                    sh.emit(Event::Stopped(stop));
+                    sh.note(Event::Stopped(stop));
                 }
             }
         },
@@ -1082,22 +1162,20 @@ extern "C" fn create_window(
 fn dialog<F: ?Sized>(
     this: *mut AnyObject,
     h: &Once<F>,
-    make: impl FnOnce(RcBlock<F>) -> Pending,
+    make: impl FnOnce(Answer<F>) -> Pending,
     kind: DialogKind,
     text: String,
     origin: String,
 ) {
     // SAFETY: `this` is our delegate.
     let Some(sh) = (unsafe { shared(this) }) else {
-        if let Some(b) = h.take() {
-            make(b).cancel();
-        }
+        // The handler left in `h` answers "cancel" when the callback ends.
         return;
     };
-    let Some(b) = h.take() else { return };
     if sh.mute_dialogs.get() {
-        return make(b).cancel();
+        return;
     }
+    let Some(b) = h.take() else { return };
     sh.ask(make(b), |id| Event::Dialog {
         id,
         kind,
@@ -1115,7 +1193,7 @@ extern "C" fn js_alert(
     handler: *mut Block<dyn Fn()>,
 ) {
     // SAFETY: WebKit passes a handler of this type.
-    let h = Once::new(unsafe { (*handler).copy() });
+    let h = Once::new(unsafe { (*handler).copy() }, close_alert);
     guard(
         this,
         || {
@@ -1125,7 +1203,7 @@ extern "C" fn js_alert(
         },
         || {
             if let Some(b) = h.take() {
-                b.call(());
+                b.send().call(());
             }
         },
     );
@@ -1140,7 +1218,7 @@ extern "C" fn js_confirm(
     handler: *mut Block<dyn Fn(Bool)>,
 ) {
     // SAFETY: as above.
-    let h = Once::new(unsafe { (*handler).copy() });
+    let h = Once::new(unsafe { (*handler).copy() }, cancel_confirm);
     guard(
         this,
         || {
@@ -1157,7 +1235,7 @@ extern "C" fn js_confirm(
         },
         || {
             if let Some(b) = h.take() {
-                b.call((Bool::NO,));
+                b.send().call((Bool::NO,));
             }
         },
     );
@@ -1173,7 +1251,7 @@ extern "C" fn js_prompt(
     handler: *mut Block<dyn Fn(*mut AnyObject)>,
 ) {
     // SAFETY: as above.
-    let h = Once::new(unsafe { (*handler).copy() });
+    let h = Once::new(unsafe { (*handler).copy() }, cancel_object);
     guard(
         this,
         || {
@@ -1191,7 +1269,7 @@ extern "C" fn js_prompt(
         },
         || {
             if let Some(b) = h.take() {
-                b.call((ptr::null_mut(),));
+                b.send().call((ptr::null_mut(),));
             }
         },
     );
@@ -1206,10 +1284,10 @@ extern "C" fn open_panel(
     handler: *mut Block<dyn Fn(*mut AnyObject)>,
 ) {
     // SAFETY: WebKit passes a handler of this type.
-    let h = Once::new(unsafe { (*handler).copy() });
+    let h = Once::new(unsafe { (*handler).copy() }, cancel_object);
     let cancel = || {
         if let Some(b) = h.take() {
-            b.call((ptr::null_mut(),));
+            b.send().call((ptr::null_mut(),));
         }
     };
     guard(
@@ -1240,10 +1318,10 @@ extern "C" fn media_permission(
     handler: *mut Block<dyn Fn(isize)>,
 ) {
     // SAFETY: WebKit passes a decision handler of this type.
-    let h = Once::new(unsafe { (*handler).copy() });
+    let h = Once::new(unsafe { (*handler).copy() }, deny_permission);
     let deny = || {
         if let Some(b) = h.take() {
-            b.call((PERMISSION_DENY,));
+            b.send().call((PERMISSION_DENY,));
         }
     };
     guard(
@@ -1586,6 +1664,7 @@ impl Page {
             woken: Cell::new(false),
             notes_left: Cell::new(NOTES_PER_PAGE),
             mute_dialogs: Cell::new(false),
+            provisional: Cell::new(false),
         });
         let cfg_class = wk(c"WKWebViewConfiguration")?;
         let store_class = wk(c"WKWebsiteDataStore")?;
@@ -1760,12 +1839,18 @@ impl Page {
             return;
         };
         match (p, answer) {
-            (Pending::Alert(h), _) => h.call(()),
-            (Pending::Confirm(h), a) => h.call((Bool::new(matches!(a, DialogAnswer::Ok(_))),)),
-            (Pending::Prompt(h), DialogAnswer::Ok(text)) => match ns_string(&text) {
-                Some(s) => h.call((Retained::as_ptr(&s).cast_mut(),)),
-                None => h.call((ptr::null_mut(),)),
-            },
+            (Pending::Alert(h), _) => h.send().call(()),
+            (Pending::Confirm(h), a) => {
+                let ok = Bool::new(matches!(a, DialogAnswer::Ok(_)));
+                h.send().call((ok,))
+            }
+            (Pending::Prompt(h), DialogAnswer::Ok(text)) => {
+                // Text that can't be made a string: `h` is dropped, which answers "cancel".
+                if let Some(s) = ns_string(&text) {
+                    let text = Retained::as_ptr(&s).cast_mut();
+                    h.send().call((text,));
+                }
+            }
             (other, _) => other.cancel(),
         }
     }
@@ -1777,11 +1862,12 @@ impl Page {
         let Pending::Auth(h) = p else {
             return p.cancel();
         };
+        // Every early return drops `h`, which answers "cancel".
         let Some((user, password)) = answer else {
-            return h.call((CHALLENGE_CANCEL, ptr::null_mut()));
+            return;
         };
         let (Some(u), Some(pw)) = (ns_string(user), ns_string(password)) else {
-            return h.call((CHALLENGE_CANCEL, ptr::null_mut()));
+            return;
         };
         // SAFETY: public Foundation API. "For session": kept in this page's own in-memory store and gone with it (W7,
         // W8: the data store is non-persistent); MyXterm itself keeps nothing.
@@ -1792,7 +1878,7 @@ impl Page {
                 password: &*pw,
                 persistence: CREDENTIAL_FOR_SESSION
             ];
-            h.call((CHALLENGE_USE, cred));
+            h.send().call((CHALLENGE_USE, cred));
         }
     }
 
@@ -1804,7 +1890,7 @@ impl Page {
             return p.cancel();
         };
         if files.is_empty() {
-            return h.call((ptr::null_mut(),));
+            return h.send().call((ptr::null_mut(),));
         }
         // SAFETY: public Foundation API; the URLs live in the array, which lives until the handler returns.
         unsafe {
@@ -1827,7 +1913,7 @@ impl Page {
                 arrayWithObjects: ptrs.as_ptr(),
                 count: ptrs.len()
             ];
-            h.call((array,));
+            h.send().call((array,));
         }
     }
 
@@ -1938,4 +2024,134 @@ unsafe extern "C" {
         value: *mut AnyObject,
         policy: usize,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{EVENT_QUEUE, PinLookup};
+
+    /// The page, the waiting id, its events, and the answers its handler got.
+    type Waiting = (
+        Rc<Shared>,
+        u64,
+        mpsc::Receiver<Event>,
+        Rc<RefCell<Vec<isize>>>,
+    );
+
+    /// A page's shared state with no web view, registered like a real page; and the answers its handler got.
+    fn waiting(top: bool, pins: crate::PinFn) -> Waiting {
+        let (tx, rx) = mpsc::channel(EVENT_QUEUE);
+        let sh = Rc::new(Shared {
+            id: next_id(),
+            nav: RefCell::new(NavState::new(Origin::of("https://fw.example/").expect("o"))),
+            pins,
+            tx: RefCell::new(tx),
+            pending: RefCell::new(HashMap::new()),
+            loading: RefCell::new(None),
+            view: Cell::new(ptr::null_mut()),
+            core: RefCell::new(Core::default()),
+            accepted: RefCell::new(HashMap::new()),
+            woken: Cell::new(false),
+            notes_left: Cell::new(NOTES_PER_PAGE),
+            mute_dialogs: Cell::new(false),
+            provisional: Cell::new(false),
+        });
+        PAGES.with(|p| p.borrow_mut().insert(sh.id, Rc::downgrade(&sh)));
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let seen = calls.clone();
+        let block: RcBlock<dyn Fn(isize, *mut AnyObject)> =
+            RcBlock::new(move |v: isize, _: *mut AnyObject| seen.borrow_mut().push(v));
+        let id = next_id();
+        sh.pending.borrow_mut().insert(
+            id,
+            Pending::Trust(Box::new(TrustWait {
+                handler: Answer::new(block, cancel_challenge),
+                trust: HeldTrust(ptr::null_mut()),
+                host: "fw.example".into(),
+                port: 443,
+                url: "https://fw.example/".into(),
+                top,
+            })),
+        );
+        (sh, id, rx, calls)
+    }
+
+    fn events(rx: &mut mpsc::Receiver<Event>) -> Vec<Event> {
+        std::iter::from_fn(|| rx.try_recv().ok()).collect()
+    }
+
+    #[test]
+    fn a_trust_result_without_a_certificate_is_refused_plainly_and_answered_once() {
+        let (sh, id, mut rx, calls) = waiting(true, Box::new(|_, _| PinLookup::None));
+        let r = || TrustResult {
+            page: sh.id,
+            id,
+            ok: false,
+            der: None,
+            reason: "no certificate".into(),
+        };
+        trust_answer(r());
+        trust_answer(r());
+        assert_eq!(*calls.borrow(), vec![CHALLENGE_CANCEL], "cancelled, once");
+        let ev = events(&mut rx);
+        assert!(
+            matches!(ev.as_slice(), [Event::Failed(f)] if f.text == "no certificate"),
+            "said plainly, never a certificate card: {ev:?}"
+        );
+        assert!(sh.pending.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_panicking_pin_lookup_still_answers_cancel() {
+        let (sh, id, mut rx, calls) = waiting(true, Box::new(|_, _| panic!("test: pins")));
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            trust_answer(TrustResult {
+                page: sh.id,
+                id,
+                ok: false,
+                der: Some(vec![1, 2, 3]),
+                reason: String::new(),
+            })
+        }));
+        assert!(r.is_err(), "the lookup panicked");
+        assert_eq!(
+            *calls.borrow(),
+            vec![CHALLENGE_CANCEL],
+            "the owner's drop answered"
+        );
+        assert!(events(&mut rx).is_empty());
+    }
+
+    #[test]
+    fn a_result_for_a_gone_page_or_id_reaches_nothing() {
+        let (sh, id, _rx, calls) = waiting(false, Box::new(|_, _| PinLookup::None));
+        trust_answer(TrustResult {
+            page: sh.id,
+            id: id + 1_000_000,
+            ok: true,
+            der: None,
+            reason: String::new(),
+        });
+        assert!(calls.borrow().is_empty(), "another id: nothing");
+        let page = sh.id;
+        PAGES.with(|p| p.borrow_mut().remove(&page));
+        trust_answer(TrustResult {
+            page,
+            id,
+            ok: true,
+            der: None,
+            reason: String::new(),
+        });
+        assert!(calls.borrow().is_empty(), "a gone page: nothing");
+        // The page's own end answers what waited.
+        let p = sh
+            .pending
+            .borrow_mut()
+            .drain()
+            .map(|(_, p)| p)
+            .collect::<Vec<_>>();
+        drop(p);
+        assert_eq!(*calls.borrow(), vec![CHALLENGE_CANCEL]);
+    }
 }

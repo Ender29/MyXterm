@@ -56,6 +56,9 @@ is loaded on the first Load page, never at start). Hand numbers, 2026-12-19, M1 
 of a core, 63 MiB; 8 pages: engine 0.03 %, 268 MiB (33 MiB per page); the pages' timers didn't run at all (0 of 30 /
 240 polls). **Not measured**: a page GPUI hides inside a shown window (WebKit may treat it differently from a page in
 no window), idle wakeups, the app's own idle with web tabs, and terminal frame time beside a live page under a flood.
+These are a **gate for the 0.1.5 release candidate** (release build): app idle CPU and wakeups with 1 and 8 hidden pages
+in a shown window, whether a polling page's timer runs in a hidden tab, and terminal frame time with a flood beside a
+live page. If a hidden page keeps running, the tab detaches it from the window or sets the engine's inactive policy.
 
 ## The rules that get us there (summary; details PERF-001 §4)
 1. **Event-driven, vsync-paced frames** — first damage after quiet draws immediately; ≤ 1 frame/refresh; background tabs parse but never shape/render; occluded windows present nothing.

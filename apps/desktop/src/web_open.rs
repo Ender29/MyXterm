@@ -218,6 +218,8 @@ mod web_ui_tests {
                 link: None,
                 dock: Some(false),
                 auto_dock: false,
+                member: Member::IDLE,
+                guard: Guard::None,
             };
             ws.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
             let i = ws.tabs.len() - 1;
@@ -349,7 +351,7 @@ mod web_ui_tests {
             assert!(
                 ws.tabs
                     .iter()
-                    .all(|t| !matches!(t, Tab::Terminal(t) if t.broadcast))
+                    .all(|t| !matches!(t, Tab::Terminal(t) if t.broadcast == Broadcast::On))
             );
         });
         // Again: the same tab is shown, nothing is loaded twice.

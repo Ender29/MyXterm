@@ -1,18 +1,36 @@
 //! A real `WKWebView` (macOS) on the main thread against loopback HTTP and HTTPS servers: what the tab review's
 //! platform list and the code review's M11 ask for that runs without a window. Each step turns the main run loop
-//! until the engine's state or events show the result; nothing leaves the machine (one optional step resolves a
-//! `nip.io` name to 127.0.0.1 to check App Transport Security; it says so when DNS isn't there). Elsewhere this does
-//! nothing.
+//! until the engine's state or events show the result; nothing leaves the machine except one DNS question: the App
+//! Transport Security step loads a public name for 127.0.0.1 (`MYXTERM_WEB_ATS_NAME`, by default `nip.io`'s; CI uses
+//! an /etc/hosts line and `MYXTERM_WEB_REQUIRE_ATS`, so there no name is a failure). Elsewhere this does nothing.
 //!
 //! This binary carries the app bundle's App Transport Security keys (build.rs embeds `ats.plist`), as the shipped app
 //! does: what loads here loads there.
 
+/// The part of libtest's command line that cargo-nextest speaks: `--list` names the one test, a run with a filter
+/// that doesn't match it does nothing. (A `harness = false` binary that ran on `--list` would break nextest's listing.)
+fn wanted() -> bool {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--list") {
+        if cfg!(target_os = "macos") && !args.iter().any(|a| a == "--ignored") {
+            println!("engine: test");
+        }
+        return false;
+    }
+    let filters: Vec<&String> = args.iter().filter(|a| !a.starts_with('-')).collect();
+    filters.is_empty() || filters.iter().any(|f| "engine".contains(f.as_str()))
+}
+
 #[cfg(not(target_os = "macos"))]
-fn main() {}
+fn main() {
+    let _ = wanted();
+}
 
 #[cfg(target_os = "macos")]
 fn main() {
-    mac::run();
+    if wanted() {
+        mac::run();
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -41,6 +59,8 @@ mod mac {
     }
 
     static TLS_PORT: AtomicU16 = AtomicU16::new(0);
+    /// A second loopback HTTP server: the same host as the page on another port (RS2).
+    static SIDE_PORT: AtomicU16 = AtomicU16::new(0);
     static AUTH_ASKS: AtomicUsize = AtomicUsize::new(0);
     static PINGS: AtomicUsize = AtomicUsize::new(0);
     static CANARY: OnceLock<String> = OnceLock::new();
@@ -170,6 +190,17 @@ mod mac {
                     "F",
                     &format!(
                         "<iframe src=\"http://localhost:{port}/auth\"></iframe><img src=\"http://localhost:{port}/auth\"><script>onload = () => document.title = 'framed'</script>"
+                    ),
+                ),
+            ),
+            "/portauth" => (
+                "200 OK",
+                String::new(),
+                page(
+                    "PA",
+                    &format!(
+                        "<iframe src=\"http://127.0.0.1:{}/auth\"></iframe><script>onload = () => document.title = 'ported'</script>",
+                        SIDE_PORT.load(Ordering::Relaxed)
                     ),
                 ),
             ),
@@ -409,6 +440,52 @@ mod mac {
         out
     }
 
+    /// M8: a device by name over plain HTTP loads under App Transport Security.
+    fn ats(port: u16) {
+        step("App Transport Security: a device by name over plain HTTP loads (M8)");
+        // A public name for 127.0.0.1 (IP literals, localhost and .local are exempt from ATS, so they prove nothing).
+        // Without NSAllowsArbitraryLoadsInWebContent in the binary's Info.plist this load fails with -1022 (checked
+        // by hand on macOS 26 with a probe binary whose plist lacks the key).
+        // CI names its own (an /etc/hosts line) so no third party's DNS is asked (recheck RS4).
+        let name =
+            std::env::var("MYXTERM_WEB_ATS_NAME").unwrap_or_else(|_| "127-0-0-1.nip.io".into());
+        let name = name.as_str();
+        let resolves = std::net::ToSocketAddrs::to_socket_addrs(&(name, port))
+            .is_ok_and(|mut a| a.any(|a| a.ip().is_loopback()));
+        if !resolves {
+            // RS4: where the check must run (CI sets this), no DNS is a failure, not a skip.
+            assert!(
+                std::env::var("MYXTERM_WEB_REQUIRE_ATS").map_or(true, |v| v.is_empty()),
+                "{name} doesn't resolve to loopback here: the ATS check can't run"
+            );
+            println!("engine:   NOT CHECKED: {name} doesn't resolve here (no DNS)");
+            return;
+        }
+        let fqdn = format!("http://{name}:{port}/");
+        let mut n = Page::new(&fqdn, Box::new(|_, _| PinLookup::None));
+        n.view.load(&fqdn);
+        let end = Instant::now() + Duration::from_secs(15);
+        let failed = loop {
+            spin(0.05);
+            n.drain();
+            let f = n.log.iter().find_map(|e| match e {
+                Event::Failed(f) => Some(f.clone()),
+                _ => None,
+            });
+            if f.is_some() || n.view.state().title == "Home" || Instant::now() > end {
+                break f;
+            }
+        };
+        let s = n.view.state();
+        assert_eq!(
+            (s.title.as_str(), failed),
+            ("Home", None),
+            "plain HTTP by name must load (-1022 is App Transport Security refusing it)"
+        );
+        assert_eq!(s.committed.as_deref(), Some(fqdn.as_str()));
+        println!("engine:   loaded");
+    }
+
     pub fn run() {
         // SAFETY: AppKit's shared application, made on the main thread before any view.
         unsafe {
@@ -432,6 +509,14 @@ mod mac {
         std::thread::spawn(move || {
             for s in listener.incoming().flatten() {
                 std::thread::spawn(move || respond(s, port));
+            }
+        });
+        let side = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+        let side_port = side.local_addr().expect("addr").port();
+        SIDE_PORT.store(side_port, Ordering::Relaxed);
+        std::thread::spawn(move || {
+            for s in side.incoming().flatten() {
+                std::thread::spawn(move || respond(s, side_port));
             }
         });
         let (tport, leaf) = tls_server(port);
@@ -619,6 +704,29 @@ mod mac {
             p.log
         );
 
+        step(
+            "a sign-in kept \"for session\" stays in its page: another page and a new one ask again (R3, W8)",
+        );
+        let asks = |q: &mut Page, what: &str| {
+            q.view.load(&format!("{base}/auth"));
+            let Event::Auth { id, retry, .. } = q.wait(what, |e| matches!(e, Event::Auth { .. }))
+            else {
+                unreachable!()
+            };
+            assert!(!retry, "{what}: a first ask, not a retry");
+            id
+        };
+        let mut b = Page::new(&format!("{base}/"), Box::new(|_, _| PinLookup::None));
+        let id = asks(&mut b, "a second page asks while the first is signed in");
+        b.view.answer_auth(id, None);
+        drop(b);
+        drop(p);
+        spin(0.5);
+        p = Page::new(&format!("{base}/"), Box::new(|_, _| PinLookup::None));
+        let id = asks(&mut p, "a new page after the signed-in one closed asks");
+        p.view.answer_auth(id, None);
+        p.title("a cancelled sign-in shows the server's own page", "no");
+
         step("a sign-in another host asks for is refused, never a card (M5)");
         p.log.clear();
         let asked = AUTH_ASKS.load(Ordering::Relaxed);
@@ -633,6 +741,16 @@ mod mac {
             "engine:   the server asked {} time(s); WebKit passed it to us: {refused}",
             AUTH_ASKS.load(Ordering::Relaxed) - asked
         );
+        // RS2: a case that must reach us. The page's own host on another port asks from a frame: not the page's
+        // place (host and port), so refused with a note, never a card.
+        p.log.clear();
+        p.view.load(&format!("{base}/portauth"));
+        p.title("ported", "ported");
+        p.wait(
+            "refused on another port",
+            |e| matches!(e, Event::SignInRefused { host, proxy: false } if host == "127.0.0.1"),
+        );
+        assert!(!p.log.iter().any(|e| matches!(e, Event::Auth { .. })));
 
         step("camera: not granted");
         p.view.load(&format!("{base}/camera"));
@@ -672,9 +790,11 @@ mod mac {
             }),
         );
         t.view.load(&turl);
+        // `cport`, not `port`: shadowing the HTTP server's port here once sent the name-based step (M8) to the TLS
+        // server, whose answer to plain HTTP is "cannot parse response" (-1017).
         let Event::Certificate {
             host,
-            port,
+            port: cport,
             url,
             der,
             trust,
@@ -684,7 +804,7 @@ mod mac {
             unreachable!()
         };
         assert_eq!(
-            (host.as_str(), port, url.as_str()),
+            (host.as_str(), cport, url.as_str()),
             ("127.0.0.1", tport, turl.as_str())
         );
         assert_eq!(der, leaf, "the leaf the server sent");
@@ -733,6 +853,25 @@ mod mac {
         });
         drop(c);
         drop(t);
+
+        step(
+            "a pin lookup that panics: the load is cancelled, the page says it broke, the process lives (R2)",
+        );
+        let mut bad = Page::new(&turl, Box::new(|_, _| panic!("test: the pin store broke")));
+        bad.view.load(&turl);
+        bad.until("crashed", |s| s.crashed);
+        assert!(
+            !bad.log
+                .iter()
+                .any(|e| matches!(e, Event::Certificate { .. })),
+            "no card from a broken lookup"
+        );
+        assert_eq!(bad.view.committed_url(), None, "nothing loaded");
+        drop(bad);
+        let mut after = Page::new(&format!("{base}/"), Box::new(|_, _| PinLookup::None));
+        after.view.load(&format!("{base}/"));
+        after.title("the next page loads", "Home");
+        drop(after);
 
         step("two pages don't share cookies (W8)");
         let mut a = Page::new(&format!("{base}/"), Box::new(|_, _| PinLookup::None));
@@ -783,40 +922,7 @@ mod mac {
         assert!(found.is_empty(), "the canary is on disk: {found:?}");
         println!("engine:   searched {places:?}");
 
-        step("App Transport Security: a device by name over plain HTTP loads (M8)");
-        let fqdn = format!("http://127-0-0-1.nip.io:{port}/");
-        if std::net::ToSocketAddrs::to_socket_addrs(&("127-0-0-1.nip.io", port))
-            .is_ok_and(|mut a| a.any(|a| a.ip().is_loopback()))
-        {
-            let mut n = Page::new(&fqdn, Box::new(|_, _| PinLookup::None));
-            n.view.load(&fqdn);
-            let end = Instant::now() + Duration::from_secs(15);
-            let failed = loop {
-                spin(0.05);
-                n.drain();
-                let f = n.log.iter().find_map(|e| match e {
-                    Event::Failed(f) => Some(f.clone()),
-                    _ => None,
-                });
-                if f.is_some() || n.view.state().title == "Home" || Instant::now() > end {
-                    break f;
-                }
-            };
-            match (n.view.state().title.as_str(), failed) {
-                ("Home", _) => println!("engine:   loaded"),
-                // NSURLErrorAppTransportSecurityRequiresSecureConnection: the exception isn't in effect.
-                (_, Some(f)) if f.code == -1022 => {
-                    panic!("App Transport Security refused it: {f:?}")
-                }
-                // Seen on a machine whose DNS and HTTP go through a VPN: the engine's network process never reached
-                // the loopback server. That says nothing about ATS either way.
-                (_, f) => println!(
-                    "engine:   NOT CHECKED: the load failed before reaching the server: {f:?}"
-                ),
-            }
-        } else {
-            println!("engine:   NOT CHECKED: 127-0-0-1.nip.io doesn't resolve here (no DNS)");
-        }
+        ats(port);
 
         step("no window and no child process of ours (W7, W1)");
         // TUINSWindow is the system's text-input indicator (TextInputUI), made once a text field had focus; not ours.
