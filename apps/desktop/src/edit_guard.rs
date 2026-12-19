@@ -338,6 +338,158 @@ impl Workspace {
         }
     }
 
+    // ---- Settings › Files › Download folder (issue #337; the row lives in settings_page.rs) ----
+
+    /// The folder field. Only text that passes [`crate::downloads::check_folder`] (or empty) is used and saved; while
+    /// the text doesn't, the last good folder stays and the row says why.
+    pub(super) fn ensure_download_folder_input(&mut self, cx: &mut Context<Self>) {
+        if self.download_folder_input.is_some() {
+            return;
+        }
+        let input = cx.new(|cx| {
+            TextInput::new(
+                tr!("Empty: your Downloads folder"),
+                &crate::downloads::folder(),
+                cx,
+            )
+            .mono()
+            .first_line_paste()
+            .max_len(1024)
+        });
+        self._subs.push(cx.subscribe(
+            &input,
+            |ws, input, _: &crate::text_input::InputEvent, cx| {
+                let text = input.read(cx).text();
+                if crate::downloads::check_folder(&text, &|p| p.is_dir()).is_ok() {
+                    crate::downloads::set_folder(&text);
+                    ws.save_settings();
+                }
+                cx.notify();
+            },
+        ));
+        self.download_folder_input = Some(input);
+    }
+
+    pub(super) fn reset_download_folder(&mut self, value: &str, cx: &mut Context<Self>) {
+        crate::downloads::set_folder(value);
+        if let Some(i) = self.download_folder_input.clone() {
+            i.update(cx, |i, cx| i.set_text(value, cx));
+        }
+    }
+
+    /// "Choose…": the system folder picker fills the field (and so the setting).
+    fn choose_download_folder(&mut self, cx: &mut Context<Self>) {
+        let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(tr!(ctx = "file dialog", "Use this folder").into()),
+        });
+        cx.spawn(async move |this, cx| {
+            if let Ok(Ok(Some(mut paths))) = rx.await
+                && !paths.is_empty()
+            {
+                let dir = paths.swap_remove(0).display().to_string();
+                let _ = this.update(cx, |ws, cx| {
+                    if let Some(i) = ws.download_folder_input.clone() {
+                        // The field's change event checks and saves it, as typing does.
+                        i.update(cx, |i, cx| i.set_text(&dir, cx));
+                    }
+                    if crate::downloads::check_folder(&dir, &|p| p.is_dir()).is_ok() {
+                        crate::downloads::set_folder(&dir);
+                        ws.save_settings();
+                    }
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// The field with "Choose…", and below it why the typed folder isn't used. Locked by policy: the folder as text.
+    pub(super) fn download_folder_control(
+        &self,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let saved = crate::downloads::folder();
+        if !enabled {
+            return div()
+                .w(px(300.0))
+                .max_w_full()
+                .font_family(theme::MONO_FONT)
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(if saved.is_empty() {
+                    tr!("Your Downloads folder").to_string()
+                } else {
+                    saved
+                })
+                .into_any_element();
+        }
+        let typed = self
+            .download_folder_input
+            .as_ref()
+            .map(|i| i.read(cx).text())
+            .unwrap_or_default();
+        let error = crate::downloads::check_folder(&typed, &|p| p.is_dir())
+            .err()
+            .map(|why| {
+                if saved.is_empty() {
+                    tr!(
+                        "Not used: {why}. Downloads go to your Downloads folder.",
+                        why = why
+                    )
+                } else {
+                    tr!(
+                        "Not used: {why}. Still using {saved}.",
+                        why = why,
+                        saved = saved
+                    )
+                }
+            });
+        div()
+            .w(px(300.0))
+            .max_w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .children(self.download_folder_input.clone()),
+                    )
+                    .child(
+                        crate::workspace::focusable(div().id("choose-download-folder"))
+                            .role(gpui::Role::Button)
+                            .flex_none()
+                            .px_2()
+                            .py_1()
+                            .rounded(px(size::R_SM))
+                            .border_1()
+                            .border_color(c(color::BORDER))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(c(color::HOVER)))
+                            .child(tr!(ctx = "folder picker button", "Choose\u{2026}"))
+                            .on_click(cx.listener(|ws, _, _, cx| ws.choose_download_folder(cx))),
+                    ),
+            )
+            .when_some(error, |d, e| {
+                d.child(
+                    div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::ERROR))
+                        .child(e),
+                )
+            })
+            .into_any_element()
+    }
+
     /// The field, and below it why the command can't be used (checked as it would run; nothing is started).
     pub(super) fn edit_with_control(&self) -> gpui::AnyElement {
         let error = crate::platform::editor_argv(

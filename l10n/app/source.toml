@@ -439,6 +439,11 @@ kind = "plain"
 src = "Off: checks run only when you press Check now."
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.07348e81761db212]
+kind = "plain"
+src = "Empty: your Downloads folder"
+files = ["apps/desktop/src/edit_guard.rs"]
+
 [msg.0734c32d1c47b6fe]
 kind = "safety"
 src = "PROD: {address} is a production host."
@@ -1070,6 +1075,11 @@ kind = "safety"
 src = "The selection changed on the server, so nothing was deleted. Check the list and select again."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.13e620384a5960f4]
+kind = "plain"
+src = "Each download from this tab asks where to save it (Settings › Files). Click to choose one folder for this tab instead"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.13ec90f183df27e3]
 kind = "safety"
 src = "{account} is PROD. Press “Add key to PROD” once more to add the key there."
@@ -1291,10 +1301,20 @@ kind = "plain"
 src = "On Windows, stored passwords need the built-in SSH engine: turn it on in Advanced SSH."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.1749417502ff30e5]
+kind = "plain"
+src = "not a full path"
+files = ["apps/desktop/src/downloads.rs"]
+
 [msg.1753db08dafafdf1]
 kind = "plain"
 src = "Find in scrollback"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.179f6b41b91d3b43]
+kind = "plain"
+src = "no such folder"
+files = ["apps/desktop/src/downloads.rs"]
 
 [msg.17b4e7c9851b731b]
 kind = "safety"
@@ -3494,6 +3514,11 @@ kind = "safety"
 src = "Only a weak (DES) proof of the password is sent through the SSH tunnel to “{via}”, then unencrypted to {address}; the session after it is readable on that network."
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.3c76ec088bfc8737]
+kind = "plain"
+src = "Download folder"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.3c998448219cc4ae]
 kind = "safety"
 src_one = "Open {n} session?"
@@ -4378,6 +4403,12 @@ kind = "plain"
 src = "The session was changed"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.49e3081690ca5770]
+kind = "plain"
+ctx = "setting search words"
+src = "download, folder, directory, save, path, sftp, files, location"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.49e929bf4b68e941]
 kind = "plain"
 src = "new password or passphrase"
@@ -4595,6 +4626,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Not imported from {path}: {e}."
 files = ["apps/desktop/src/env_labels_page.rs"]
+
+[msg.4da475cd33b4636d]
+kind = "plain"
+src = "Your Downloads folder"
+files = ["apps/desktop/src/edit_guard.rs"]
 
 [msg.4dcd2a4fd90c9760]
 kind = "plain"
@@ -5776,6 +5812,12 @@ kind = "plain"
 src = "is inside a folder"
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.63789f38d2188b78]
+kind = "plain"
+ctx = "download folder"
+src = "Ask"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.637e0a1d4f98fbd3]
 kind = "plain"
 src = "{client} closed right away (exit code {code}): {tail}"
@@ -5991,6 +6033,11 @@ ctx = "run on"
 src = "Preview"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.66f2c30cc750f4fb]
+kind = "plain"
+src = "Not used: {why}. Downloads go to your Downloads folder."
+files = ["apps/desktop/src/edit_guard.rs"]
+
 [msg.66fb3949c82427d5]
 kind = "plain"
 ctx = "palette row: the host is already open"
@@ -6091,6 +6138,12 @@ files = ["apps/desktop/src/edit_guard.rs"]
 kind = "plain"
 src = "The password goes only to this computer after its certificate is verified, inside Network Level Authentication when the server offers it; a server without NLA gets it only after you agree for this host. Leave it empty to sign in on the server's own screen (servers without NLA)."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.682a350bb9e9ae64]
+kind = "plain"
+ctx = "setting search words"
+src = "download, ask, folder, save as, picker, prompt, every time"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.682fc4a150771b81]
 kind = "plain"
@@ -7682,7 +7735,7 @@ files = ["apps/desktop/src/commander.rs"]
 [msg.872366c98dfdcbf8]
 kind = "plain"
 src = "Not used: {why}. Still using {saved}."
-files = ["apps/desktop/src/settings_page.rs"]
+files = ["apps/desktop/src/edit_guard.rs", "apps/desktop/src/settings_page.rs"]
 
 [msg.8727051e5e0bc334]
 kind = "button"
@@ -7813,6 +7866,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "safety"
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 files = ["apps/desktop/src/reconnect.rs"]
+
+[msg.89b92cb21882643a]
+kind = "plain"
+ctx = "folder picker button"
+src = "Choose…"
+files = ["apps/desktop/src/edit_guard.rs"]
 
 [msg.89f34d9816e43e93]
 kind = "button"
@@ -8787,6 +8846,11 @@ kind = "plain"
 src = "unexpected text after `]`"
 files = ["apps/desktop/src/connect.rs"]
 
+[msg.9bc4440199e933be]
+kind = "plain"
+src = "the folder you choose each time"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.9be48b7016d4eac9]
 kind = "plain"
 src = "serial port: pick a port or type its path"
@@ -9082,6 +9146,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Saved “{label}” in the {store}."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.a12c89d7e98e1b67]
+kind = "plain"
+src = "The download folder from Settings, {dir}, isn't there; nothing was downloaded. Choose another one in Settings › Files, or use Download to…"
+files = ["apps/desktop/src/downloads.rs"]
 
 [msg.a1397e87de76bffd]
 kind = "plain"
@@ -9477,6 +9546,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "the proxy user name needs a password: choose a credential for the proxy, or clear the user name"
 files = ["apps/desktop/src/connect.rs"]
+
+[msg.a820c8759ea0e4ba]
+kind = "plain"
+src = "Every download from the Files panel first opens the folder picker. A tab that chose its own folder with Download to… uses it without asking."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.a8213b124c1d7d8a]
 kind = "plain"
@@ -11806,6 +11880,11 @@ kind = "plain"
 src = "Sent when the server asks for the terminal type. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.d0794b5552432256]
+kind = "plain"
+src = "Download to the folder from Settings again"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.d08078c87100204d]
 kind = "button"
 src = "Press again: delete them"
@@ -12243,6 +12322,11 @@ kind = "button"
 ctx = "password sheet"
 src = "Cancel"
 files = ["apps/desktop/src/password_change.rs"]
+
+[msg.d751f64491054c8c]
+kind = "plain"
+src = "Ask where to save each download"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.d753db268d2e7bfc]
 kind = "safety"
@@ -12761,6 +12845,11 @@ kind = "safety"
 src_one = "Restart now and close {n} session ({p} {production})"
 src_other = "Restart now and close {n} sessions ({p} {production})"
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.dfdbac7a1eaa7af2]
+kind = "plain"
+src = "Where downloads from the Files panel go: the full path of a folder. Empty: your Downloads folder (on Linux the one your desktop names, such as ~/Загрузки). A tab can still choose its own folder with Download to… in the panel. If the folder is missing when a download starts (an unplugged drive), nothing is downloaded and the panel says so."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.dfdff57ab21c5db8]
 kind = "plain"
@@ -14202,6 +14291,12 @@ kind = "plain"
 src = "The labels couldn't be saved ({e}); nothing changed."
 files = ["apps/desktop/src/env_labels_page.rs"]
 
+[msg.f7251cc3624b4cfc]
+kind = "plain"
+ctx = "file dialog"
+src = "Use this folder"
+files = ["apps/desktop/src/edit_guard.rs"]
+
 [msg.f730b084bc3153ff]
 kind = "button"
 ctx = "card button"
@@ -14443,11 +14538,6 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "plain"
 src = "key file can't contain control characters"
 files = ["apps/desktop/src/connect.rs"]
-
-[msg.fad1dfe69c8a676a]
-kind = "plain"
-src = "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
-files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.fae6e906ba7253c7]
 kind = "plain"
@@ -14720,6 +14810,11 @@ kind = "plain"
 ctx = "settings section"
 src = "Workspaces"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.feeea495217d2bb8]
+kind = "plain"
+src = "Ask where to save each download again"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.ff0107a804094f92]
 kind = "plain"

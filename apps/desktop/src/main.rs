@@ -22,6 +22,7 @@ mod cold;
 mod commander;
 mod connect;
 mod credentials_view;
+mod downloads;
 mod edit_copy;
 mod env_tint;
 mod file_conn;

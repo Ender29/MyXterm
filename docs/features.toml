@@ -1156,6 +1156,23 @@ acceptance = '''
 '''
 wave = 2
 
+
+[[feature]]
+id = "SFTP-108"
+name = "Settings: Download folder and Ask where to save each download"
+area = "sftp"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "better"
+source = "GitHub issue #337 (Pikabu Linux Mint user)"
+notes = "2026-12-19: Settings > Files > Download folder (a full path, empty = the system Downloads folder, the XDG one on Linux) with Choose..., and Ask where to save each download (off by default; every download opens the folder picker unless the tab chose its own folder with Download to...). Order: the tab's own folder, then Settings, then Downloads. A Settings folder missing when a download starts (an unplugged drive) stops it with a message naming it; it never falls back silently. ZMODEM receive uses the same folder. App-wide only: never from a session file or an import. Tests: downloads::tests::{the_download_folder_must_be_a_full_path_to_a_folder, a_missing_settings_folder_stops_the_download, only_settings_set_the_download_folder}. Not verified by hand; the folder picker can't run in unit tests."
+acceptance = '''
+1. A folder set in Settings > Files > Download folder receives Files downloads; the footer shows its name. [all]
+2. With Ask on, every download opens the folder picker first; a tab with its own folder doesn't ask. [all]
+3. A Settings folder that is missing stops the download with a message naming it. [all]
+4. Empty: downloads go to the system Downloads folder (~/Загрузки on Russian Linux). [linux]
+'''
 [[feature]]
 id = "SFTP-108"
 name = "Files dock: drag files and folders out to Finder / Explorer / the desktop to download them"
