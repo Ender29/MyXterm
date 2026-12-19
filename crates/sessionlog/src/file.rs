@@ -340,6 +340,9 @@ struct RealFile {
     path: PathBuf,
     #[cfg(unix)]
     id: (u64, u64),
+    /// Windows: on a local disk whose share modes hold (issue #340), so [`LogFile::check`] needn't look the path up.
+    #[cfg(windows)]
+    local: bool,
     needs_newline: bool,
     note: Option<String>,
     _held: Option<Held>,
@@ -367,11 +370,15 @@ impl RealFile {
             let m = file.metadata()?;
             (m.dev(), m.ino())
         };
+        #[cfg(windows)]
+        let local = myxterm_local_volume::share_modes_hold(&file);
         Ok(RealFile {
             file,
             path,
             #[cfg(unix)]
             id,
+            #[cfg(windows)]
+            local,
             needs_newline: false,
             note: None,
             _held: held,
@@ -394,14 +401,14 @@ impl LogFile for RealFile {
     }
 
     fn check(&self) -> io::Result<()> {
-        // Windows: the log is open without FILE_SHARE_DELETE (created or appended), so the system refuses to delete
-        // or rename it or a folder above it while it is open: there is nothing to look up. Looking the path up after
-        // every batch also cost a UTF-16 copy of the path each time (issue #340).
+        // Windows, on a local disk: the log is open without FILE_SHARE_DELETE (created or appended), so the system
+        // refuses to delete or rename it or a folder above it while it is open: there is nothing to look up (and
+        // looking the path up after every batch cost a UTF-16 copy of it each time, issue #340). On a network share
+        // or a user-mode file system the other side may not honour share modes: the path is still checked there.
         #[cfg(windows)]
-        {
-            Ok(())
+        if self.local {
+            return Ok(());
         }
-        #[cfg(not(windows))]
         self.check_path()
     }
 
@@ -420,7 +427,6 @@ impl LogFile for RealFile {
 
 impl RealFile {
     /// The log's path still names this file: not removed (with its folder) and, on Unix, not replaced.
-    #[cfg(not(windows))]
     fn check_path(&self) -> io::Result<()> {
         let m = match std::fs::symlink_metadata(&self.path) {
             Ok(m) => m,

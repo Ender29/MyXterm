@@ -444,9 +444,11 @@ fn windows_refuses_to_remove_an_open_log_or_its_folder() {
         std::fs::rename(&folder, dir.path().join("Lab-moved")).is_err(),
         "its folder can't be renamed"
     );
+    assert!(folder.is_dir() && path.is_file(), "nothing was removed");
     tap.observe(b"after\r\n");
     drop(tap);
-    drop(logger);
+    // Joins the writer, so everything is in the file before it is read (Fable M2).
+    assert!(logger.close(WAIT), "the writer finished in time");
     let text = std::fs::read_to_string(&path).expect("still there");
     assert!(text.contains("before") && text.contains("after"), "{text}");
 }

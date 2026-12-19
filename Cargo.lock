@@ -4170,6 +4170,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "myxterm-local-volume"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+]
+
+[[package]]
 name = "myxterm-mcp"
 version = "0.1.0"
 dependencies = [
@@ -4272,6 +4279,7 @@ dependencies = [
  "jiff",
  "memchr",
  "myxterm-alloc-count",
+ "myxterm-local-volume",
  "rustix",
  "tempfile",
  "unicode-width",
