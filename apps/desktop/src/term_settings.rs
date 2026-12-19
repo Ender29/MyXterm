@@ -158,6 +158,8 @@ pub(crate) fn scheme_items(t: theme::Theme) -> Vec<PickItem> {
         ),
         swatch: Some(swatch(auto)),
         font: None,
+        icon: None,
+        words: None,
     }];
     for s in Scheme::ALL {
         v.push(PickItem {
@@ -175,6 +177,8 @@ pub(crate) fn scheme_items(t: theme::Theme) -> Vec<PickItem> {
             ),
             swatch: Some(swatch(s)),
             font: None,
+            icon: None,
+            words: None,
         });
     }
     v
@@ -198,6 +202,8 @@ pub(crate) fn font_items(found: &[String]) -> Vec<PickItem> {
             detail: r.detail.map(Into::into),
             swatch: None,
             font: Some(theme::terminal_font(r.family.as_deref())),
+            icon: None,
+            words: None,
         })
         .collect()
 }
