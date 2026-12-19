@@ -1028,6 +1028,12 @@ src = "Secret reference"
 tgt = "Посилання на секрет"
 draft = "machine"
 
+[msg.107279d1916f5622]
+ctx = "text field menu"
+src = "Select all"
+tgt = "Виділити все"
+draft = "machine"
+
 [msg.10cce85cd2f2b07b]
 ctx = "field named in an error"
 src = "connect timeout"
@@ -1596,6 +1602,11 @@ tgt_few = "{n} панелі «Файли»"
 tgt_many = "{n} панелей «Файли»"
 draft = "machine"
 
+[msg.19815c74efee8406]
+src = "Move pane to new tab"
+tgt = "Винести панель у нову вкладку"
+draft = "machine"
+
 [msg.1990f38fadb551b8]
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
 tgt = "Вбудований рушій SSH: якщо «Ім’я користувача» порожнє, використовується ім’я для входу з облікових даних, а їхній пароль надсилається за вас один раз у відповідь на запит пароля цього хоста (jump-хост використовує облікові дані власного збереженого сеансу, ніколи не ці). Без облікових даних картка входу пропонує «Запам’ятати цей пароль»."
@@ -1952,6 +1963,12 @@ src = "{key} copy off in PROD:"
 tgt = "{key} копіювання вимкнено в PROD:"
 draft = "machine"
 
+[msg.1e0299c72268e390]
+ctx = "tab menu"
+src = "Move pane to new tab"
+tgt = "Винести панель у нову вкладку"
+draft = "machine"
+
 [msg.1e20aa18025bd8e3]
 src = "Change saved password"
 tgt = "Змінити збережений пароль"
@@ -2023,6 +2040,12 @@ draft = "machine"
 [msg.1f03301a89287701]
 src = "Built-in: not included in this build"
 tgt = "Вбудовано: не входить до цієї збірки"
+draft = "machine"
+
+[msg.1f1a31798ecdbeb0]
+ctx = "text field menu name"
+src = "Edit"
+tgt = "Редагування"
 draft = "machine"
 
 [msg.1f366434d4af1552]
@@ -2997,6 +3020,12 @@ src = "{agent} answered."
 tgt = "{agent} відповів."
 draft = "machine"
 
+[msg.2e3f46f5576c943d]
+ctx = "tab menu"
+src = "Join into “{tab}”"
+tgt = "Приєднати до «{tab}»"
+draft = "machine"
+
 [msg.2e6da5ba9c8149ec]
 src = "Click into MyXterm to decide"
 tgt = "Клацніть у вікні MyXterm, щоб ухвалити рішення"
@@ -3159,6 +3188,12 @@ draft = "machine"
 [msg.30c8403af63c0c67]
 src = "Multi-input sent it from another pane."
 tgt = "Це надіслано груповим введенням з іншої панелі."
+draft = "machine"
+
+[msg.30ccc345a3fadb79]
+ctx = "text field menu"
+src = "Unavailable"
+tgt = "Недоступно"
 draft = "machine"
 
 [msg.313f27c3cb3e0994]
@@ -7118,6 +7153,11 @@ src = "Continue without NLA"
 tgt = "Продовжити без NLA"
 draft = "machine"
 
+[msg.701e7819b754eb4e]
+src = "The joined panes don't receive multi-input until you include them."
+tgt = "Приєднані панелі не отримують спільне введення, доки ви їх не ввімкнете."
+draft = "machine"
+
 [msg.70351daa571e9b9d]
 src = "passphrase (at least 5 characters)"
 tgt = "парольна фраза (щонайменше 5 символів)"
@@ -8250,6 +8290,12 @@ draft = "machine"
 ctx = "tab title"
 src = "AI agents"
 tgt = "ШІ-агенти"
+draft = "machine"
+
+[msg.83567960c50a5a53]
+ctx = "text field menu"
+src = "Cut"
+tgt = "Вирізати"
 draft = "machine"
 
 [msg.835dcfa781ca1ec5]
@@ -13690,6 +13736,11 @@ src = "Turn off"
 tgt = "Вимкнути"
 draft = "machine"
 
+[msg.da9b46ce2713ac07]
+src = "Not enough room: a tab holds at most 9 panes"
+tgt = "Немає місця: у вкладці щонайбільше 9 панелей"
+draft = "machine"
+
 [msg.daac89fce7411c9c]
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
 src_other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
@@ -13760,6 +13811,12 @@ draft = "machine"
 [msg.dbb17c814706ab96]
 src = "Open a terminal tab first, then save its output."
 tgt = "Спершу відкрийте вкладку терміналу, потім збережіть її вивід."
+draft = "machine"
+
+[msg.dbc1c0bf1718bbb8]
+ctx = "text field menu"
+src = "Paste"
+tgt = "Вставити"
 draft = "machine"
 
 [msg.dbc2f84b87b00d57]
@@ -14034,6 +14091,12 @@ src_other = "Restart now and close {n} sessions ({p} {production})"
 tgt_one = "Перезапустити зараз і закрити {n} сеанс ({p} {production})"
 tgt_few = "Перезапустити зараз і закрити {n} сеанси ({p} {production})"
 tgt_many = "Перезапустити зараз і закрити {n} сеансів ({p} {production})"
+draft = "machine"
+
+[msg.dfb9d36e9f93df34]
+ctx = "text field menu"
+src = "Copy"
+tgt = "Копіювати"
 draft = "machine"
 
 [msg.dfbb3119700c92cc]
@@ -15159,6 +15222,11 @@ draft = "machine"
 [msg.ef378474d57c8349]
 src = "-p needs a port"
 tgt = "-p потребує порту"
+draft = "machine"
+
+[msg.ef3961a736ad2043]
+src = "Finish the open close dialog or tab rename first"
+tgt = "Спочатку завершіть відкритий діалог закриття або перейменування вкладки"
 draft = "machine"
 
 [msg.ef425a612a29ad02]
