@@ -5550,6 +5550,7 @@ impl Render for Workspace {
             .children(self.tree_confirm_box(cx))
             .children(self.name_sheet_box(cx))
             .children(self.move_picker_box(cx))
+            .children(self.icon_picker_box())
             .when_some(self.palette_box(window, cx), |d, b| d.child(b))
             .when_some(self.context_menu(cx), |d, m| d.child(m))
             .children(self.toast_stack(cx))
@@ -6212,6 +6213,13 @@ impl Workspace {
         let light = theme::theme() == theme::Theme::Light;
         let entry = e.clone();
         let edge = card_edge(e.environment.as_deref());
+        let (own_icon, own_mark) = match e.look.session_icon() {
+            Some(i) => (
+                Some(crate::session_icons::session_asset(i)),
+                crate::session_icons::protocol_mark(e.kind),
+            ),
+            None => (None, None),
+        };
         focusable(div().id(("host-card", key)))
             .debug_selector(move || format!("host-card-{key}"))
             .w(px(width))
@@ -6297,6 +6305,10 @@ impl Workspace {
                             .flex()
                             .items_center()
                             .gap_2()
+                            // Issue #343 (B-S14): a session with its own icon shows it, and keeps its protocol.
+                            .when_some(own_icon, |d, glyph| {
+                                d.child(icon(glyph, 16.0, color::TEXT_TERTIARY))
+                            })
                             .child(
                                 div()
                                     .flex_1()
@@ -6308,6 +6320,9 @@ impl Workspace {
                                     .text_color(c(color::TEXT))
                                     .child(e.name.clone()),
                             )
+                            .when_some(own_mark, |d, mark| {
+                                d.child(crate::session_icons::protocol_tag(mark))
+                            })
                             .when(e.origin == myxterm_sessions::Origin::SshConfig, |d| {
                                 d.child(icon("lock", 12.0, color::TEXT_TERTIARY))
                             })
@@ -7039,6 +7054,7 @@ impl Workspace {
             .map(|(i, e)| {
                 let selected = self.selected.as_deref() == Some(e.id.as_str());
                 let open = self.is_open(&e.id);
+                let (glyph, mark) = crate::session_icons::row_glyph(&e);
                 let (e1, id2, id3) = (e.clone(), e.id.clone(), e.id.clone());
                 focusable(div().id(("home-row", i)))
                     .debug_selector(move || format!("home-row-{i}"))
@@ -7095,8 +7111,9 @@ impl Workspace {
                             .items_center()
                             .gap_2()
                             .overflow_hidden()
-                            // Every list row has its glyph (R1 §3.3: a column with holes reads as missing data).
-                            .child(icon(kind_icon(e.kind), 16.0, color::TEXT_TERTIARY))
+                            // Every list row has its glyph (R1 §3.3: a column with holes reads as missing data): the
+                            // session's own icon, with its protocol kept beside the name (issue #343, B-M1, B-S14).
+                            .child(icon(glyph, 16.0, color::TEXT_TERTIARY))
                             .child(
                                 div()
                                     .min_w_0()
@@ -7107,6 +7124,9 @@ impl Workspace {
                                     .text_color(c(color::TEXT))
                                     .child(e.name.clone()),
                             )
+                            .when_some(mark, |d, mark| {
+                                d.child(crate::session_icons::protocol_tag(mark))
+                            })
                             .when(open, |d| d.child(open_mark())),
                     )
                     .child(
@@ -8082,7 +8102,8 @@ impl Workspace {
                     );
                 }
                 if !read_only {
-                    let (id1, id2, id3, id4, id5, id6) = (
+                    let (id1, id2, id3, id4, id5, id6, id7) = (
+                        id.clone(),
                         id.clone(),
                         id.clone(),
                         id.clone(),
@@ -8159,6 +8180,28 @@ impl Workspace {
                             )
                             .on_click(cx.listener(move |ws, _, window, cx| {
                                 ws.session_menu_key(&id4, "r", window, cx);
+                            }))
+                            .into_any_element(),
+                        })
+                        // Issue #343: the session's icon (one undo for a multi-selection).
+                        .child(match self.tree_lock_reason() {
+                            Some(why) => sidebar_tree::menu_disabled(
+                                "m-icon",
+                                "",
+                                tr!(ctx = "session tree menu", "Change icon…").into(),
+                                why,
+                            ),
+                            None => sidebar_tree::with_access_key(
+                                Self::menu_item(
+                                    "m-icon",
+                                    "",
+                                    tr!(ctx = "session tree menu", "Change icon…").into(),
+                                    false,
+                                ),
+                                "i",
+                            )
+                            .on_click(cx.listener(move |ws, _, window, cx| {
+                                ws.session_menu_key(&id7, "i", window, cx);
                             }))
                             .into_any_element(),
                         })
@@ -8909,10 +8952,15 @@ impl Workspace {
                     PaletteItem::Host(id) => match self.entry_by_id(id) {
                         Some(e) => {
                             open = self.is_open(id);
+                            // Issue #343: the session's own icon; its protocol stays in the detail (B-M1).
+                            let (glyph, mark) = crate::session_icons::row_glyph(e);
                             (
-                                kind_icon(e.kind),
+                                glyph,
                                 e.name.clone(),
-                                e.label(),
+                                match mark {
+                                    Some(m) => format!("{m}  {}", e.label()),
+                                    None => e.label(),
+                                },
                                 e.environment.clone(),
                             )
                         }
