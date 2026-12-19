@@ -50,6 +50,8 @@ mod edit_guard;
 mod env_labels_page;
 #[path = "import_view.rs"]
 mod import_view;
+#[path = "pane_move.rs"]
+mod pane_move;
 #[path = "pane_split.rs"]
 mod pane_split;
 #[path = "settings_page.rs"]
@@ -3781,25 +3783,13 @@ impl Workspace {
         ) else {
             return;
         };
-        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti)
+        if let Some(Tab::Terminal(t)) = self.tabs.get(ti)
             && t.panes.len() > 1
         {
             if let Some(pi) = t.panes.iter().position(|p| &p.view == view) {
-                t.fit_splits();
-                t.panes.remove(pi);
-                let (cols, n) = (t.cols(), t.panes.len());
-                // Its space goes to its neighbour (side by side or stacked); a grid reflows to equal shares.
-                t.splits.remove(pi, cols, n);
-                t.focused = t.focused.min(t.panes.len() - 1);
-                t.broadcast = multi_input::after_leave(n, t.broadcast);
-                if t.broadcast == Broadcast::Off {
-                    for p in &mut t.panes {
-                        p.member = Member::IDLE;
-                    }
-                }
+                // Dropping the pane ends its session (issue #342: a move takes the same path and keeps it).
+                drop(self.remove_pane(ti, pi, cx));
             }
-            // One pane left: multi-input ended, and the staying pane is no longer a member.
-            self.sync_member_flags(ti, cx);
             if ti == self.active {
                 self.activate(ti, window, cx);
             }
@@ -6188,6 +6178,10 @@ impl Render for Workspace {
             .on_action(
                 cx.listener(|ws, _: &SplitDown, window, cx| ws.split(Layout::Rows, window, cx)),
             )
+            // Issue #342: the active tab's focused pane out into a tab of its own (also in the tab menu).
+            .on_action(cx.listener(|ws, _: &MovePaneToTab, window, cx| {
+                ws.pane_to_new_tab(ws.active, window, cx)
+            }))
             .on_action(cx.listener(|ws, _: &NextPane, window, cx| ws.focus_pane(1, window, cx)))
             .on_action(cx.listener(|ws, _: &PrevPane, window, cx| ws.focus_pane(-1, window, cx)))
             .on_action(cx.listener(|ws, _: &CycleLayout, _, cx| ws.cycle_layout(cx)))
@@ -14876,6 +14870,109 @@ mod multi_input_ui_tests {
         assert!(
             t.ends_with(&format!("incl. PROD/{}: db1, db2", crate::admin::TAG)),
             "{t}"
+        );
+    }
+
+    #[test]
+    fn panes_move_between_tabs_without_reconnecting() {
+        in_profile("workspace::multi_input_ui_tests::pane_move_child");
+    }
+
+    /// Issue #342 step 1 (Fable M3): "Move pane to new tab" and "Join into" move the same terminal view (nothing
+    /// reconnects), a moved-out pane receives nothing, a joined pane arrives out of the target's multi-input, a join
+    /// that doesn't fit moves nothing, and an open close sheet blocks every move.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by panes_move_between_tabs_without_reconnecting"]
+    fn pane_move_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, v) = tab(&ws, &[false, false, false], cx);
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        assert_eq!(receiving(&ws, a, cx), [true; 3]);
+
+        // Pane 2 of 3 out into its own tab, right after the source, active and focused.
+        ws.update_in(cx, |ws, window, cx| {
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(a) {
+                t.focused = 1;
+            }
+            ws.pane_to_new_tab(a, window, cx);
+        });
+        cx.run_until_parked();
+        let out = ws.read_with(cx, |ws, _| match ws.tabs.get(a + 1) {
+            Some(Tab::Terminal(t)) => t.panes.iter().map(|p| p.view.clone()).collect::<Vec<_>>(),
+            _ => panic!("a new terminal tab after the source"),
+        });
+        assert_eq!(out, [v[1].clone()], "the same view: nothing reconnected");
+        assert_eq!(ws.read_with(cx, |ws, _| ws.active), a + 1);
+        let focused = ws.update_in(cx, |_, window, cx| v[1].focus_handle(cx).is_focused(window));
+        assert!(focused, "the moved pane has the keyboard");
+        assert_eq!(
+            receiving(&ws, a, cx),
+            [true, true],
+            "the source keeps its multi-input"
+        );
+        assert_eq!(members(&ws, a + 1, cx), [Member::IDLE]);
+        typed(&v[0], b"a", cx);
+        assert_eq!(got(&v[2], cx), b"a");
+        assert!(got(&v[1], cx).is_empty(), "a moved-out pane gets nothing");
+        typed(&v[1], b"z", cx);
+        assert_eq!(got(&v[0], cx), b"", "and sends to nobody");
+
+        // Join it back: it arrives out of the target's multi-input, with the reason, and a toast says so.
+        let (src, dst) = ws.read_with(cx, |ws, _| (ws.tabs[a + 1].key(), ws.tabs[a].key()));
+        let n = ws.read_with(cx, |ws, _| ws.tabs.len());
+        ws.update_in(cx, |ws, window, cx| ws.join_tab_into(src, dst, window, cx));
+        cx.run_until_parked();
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.tabs.len()),
+            n - 1,
+            "the source tab is gone"
+        );
+        let joined = ws.read_with(cx, |ws, _| match ws.tabs.get(a) {
+            Some(Tab::Terminal(t)) => t.panes.iter().map(|p| p.view.clone()).collect::<Vec<_>>(),
+            _ => panic!("terminal tab"),
+        });
+        assert_eq!(joined, [v[0].clone(), v[2].clone(), v[1].clone()]);
+        assert_eq!(members(&ws, a, cx)[2], Member::out(Why::Joined));
+        assert_eq!(receiving(&ws, a, cx), [true, true, false]);
+        let toast = ws.read_with(cx, |ws, _| {
+            ws.info
+                .clone()
+                .or_else(|| ws.toasts.last().map(|t| t.text.clone()))
+        });
+        assert_eq!(
+            toast.as_deref(),
+            Some(pane_move::joined_out()),
+            "the toast names the reason"
+        );
+        typed(&v[0], b"b", cx);
+        assert!(
+            got(&v[1], cx).is_empty(),
+            "a joined pane gets nothing until included"
+        );
+        assert_eq!(got(&v[2], cx), b"ab");
+
+        // A join that would pass nine panes moves nothing.
+        let (b, _) = tab(&ws, &[false; 7], cx);
+        let (src, dst) = ws.read_with(cx, |ws, _| (ws.tabs[a].key(), ws.tabs[b].key()));
+        ws.update_in(cx, |ws, window, cx| ws.join_tab_into(src, dst, window, cx));
+        cx.run_until_parked();
+        assert_eq!(members(&ws, a, cx).len(), 3, "never a partial join");
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.banner.clone()),
+            Some(pane_move::too_many_panes().to_owned())
+        );
+
+        // An open close sheet blocks the moves (it names tabs and panes).
+        ws.update(cx, |ws, _| {
+            ws.banner = None;
+            ws.pending_close = Some(vec![src]);
+        });
+        ws.update_in(cx, |ws, window, cx| ws.pane_to_new_tab(a, window, cx));
+        cx.run_until_parked();
+        assert_eq!(members(&ws, a, cx).len(), 3, "nothing moved");
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.banner.clone()),
+            Some(pane_move::busy_reason().to_owned())
         );
     }
 }

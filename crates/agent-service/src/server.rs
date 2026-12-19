@@ -153,7 +153,9 @@ fn refuse(s: &mut UnixStream, code: ErrorCode) {
 fn handshake(s: &mut UnixStream, service: &Service, counts: &Mutex<Counts>) -> Option<String> {
     s.set_read_timeout(Some(HANDSHAKE_DEADLINE)).ok()?;
     let body = wire::read_frame(s, wire::PRE_AUTH_MAX).ok()??;
-    if wire::hello_version(&body).is_some_and(|v| v > IPC_VERSION) {
+    // Review 3b-3 M2: either direction gets a typed answer. An older bridge (the agent program kept its MCP server
+    // process across an app update) would otherwise see the socket close and read "MyXterm is not running".
+    if wire::hello_version(&body).is_some_and(|v| v != IPC_VERSION) {
         refuse(s, ErrorCode::AppRestartNeeded);
         return None;
     }

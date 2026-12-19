@@ -974,6 +974,12 @@ src = "Secret reference"
 tgt = "Geheimnis-Referenz"
 draft = "machine"
 
+[msg.107279d1916f5622]
+ctx = "text field menu"
+src = "Select all"
+tgt = "Alles auswählen"
+draft = "machine"
+
 [msg.10cce85cd2f2b07b]
 ctx = "field named in an error"
 src = "connect timeout"
@@ -1484,6 +1490,11 @@ tgt_one = "{n} Dateibereich"
 tgt_other = "{n} Dateibereiche"
 draft = "machine"
 
+[msg.19815c74efee8406]
+src = "Move pane to new tab"
+tgt = "Bereich in neuen Tab verschieben"
+draft = "machine"
+
 [msg.1990f38fadb551b8]
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
 tgt = "Eingebaute SSH-Engine: Der Login-Name der Zugangsdaten wird verwendet, wenn Benutzername leer ist, und das Passwort wird einmal automatisch an der eigenen Passwortabfrage dieses Hosts gesendet (ein Jump-Host verwendet die Zugangsdaten seiner eigenen gespeicherten Sitzung, nie diese). Ohne Zugangsdaten bietet die Anmeldekarte „Passwort merken“ an."
@@ -1818,6 +1829,12 @@ src = "{key} copy off in PROD:"
 tgt = "Kopieren mit {key} ist in PROD aus:"
 draft = "machine"
 
+[msg.1e0299c72268e390]
+ctx = "tab menu"
+src = "Move pane to new tab"
+tgt = "Bereich in neuen Tab verschieben"
+draft = "machine"
+
 [msg.1e20aa18025bd8e3]
 src = "Change saved password"
 tgt = "Gespeichertes Passwort ändern"
@@ -1879,6 +1896,12 @@ draft = "machine"
 [msg.1f03301a89287701]
 src = "Built-in: not included in this build"
 tgt = "Eingebaut: nicht in diesem Build enthalten"
+draft = "machine"
+
+[msg.1f1a31798ecdbeb0]
+ctx = "text field menu name"
+src = "Edit"
+tgt = "Bearbeiten"
 draft = "machine"
 
 [msg.1f366434d4af1552]
@@ -2794,6 +2817,12 @@ src = "{agent} answered."
 tgt = "{agent} hat geantwortet."
 draft = "machine"
 
+[msg.2e3f46f5576c943d]
+ctx = "tab menu"
+src = "Join into “{tab}”"
+tgt = "Mit „{tab}“ zusammenführen"
+draft = "machine"
+
 [msg.2e7aab96ba010c3e]
 src_one = "Saved {n} row from {label} to {place}."
 src_other = "Saved {n} rows from {label} to {place}."
@@ -2943,6 +2972,12 @@ draft = "machine"
 [msg.30c8403af63c0c67]
 src = "Multi-input sent it from another pane."
 tgt = "Die Mehrfacheingabe hat es aus einem anderen Bereich gesendet."
+draft = "machine"
+
+[msg.30ccc345a3fadb79]
+ctx = "text field menu"
+src = "Unavailable"
+tgt = "Nicht verfügbar"
 draft = "machine"
 
 [msg.313f27c3cb3e0994]
@@ -6692,6 +6727,11 @@ src = "Continue without NLA"
 tgt = "Ohne NLA fortfahren"
 draft = "machine"
 
+[msg.701e7819b754eb4e]
+src = "The joined panes don't receive multi-input until you include them."
+tgt = "Die hinzugefügten Bereiche erhalten keine Mehrfacheingabe, bis Sie sie einbeziehen."
+draft = "machine"
+
 [msg.70351daa571e9b9d]
 src = "passphrase (at least 5 characters)"
 tgt = "Passphrase (mindestens 5 Zeichen)"
@@ -7758,6 +7798,11 @@ src_one = "{n} of {total} signed in"
 src_other = "{n} of {total} signed in"
 tgt_one = "{n} von {total} angemeldet"
 tgt_other = "{n} von {total} angemeldet"
+
+[msg.83567960c50a5a53]
+ctx = "text field menu"
+src = "Cut"
+tgt = "Ausschneiden"
 draft = "machine"
 
 [msg.835dcfa781ca1ec5]
@@ -12852,6 +12897,11 @@ src = "Turn off"
 tgt = "Ausschalten"
 draft = "machine"
 
+[msg.da9b46ce2713ac07]
+src = "Not enough room: a tab holds at most 9 panes"
+tgt = "Kein Platz: Ein Tab fasst höchstens 9 Bereiche"
+draft = "machine"
+
 [msg.daac89fce7411c9c]
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
 src_other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
@@ -12920,6 +12970,12 @@ draft = "machine"
 [msg.dbb17c814706ab96]
 src = "Open a terminal tab first, then save its output."
 tgt = "Öffnen Sie zuerst einen Terminal-Tab, dann speichern Sie seine Ausgabe."
+draft = "machine"
+
+[msg.dbc1c0bf1718bbb8]
+ctx = "text field menu"
+src = "Paste"
+tgt = "Einfügen"
 draft = "machine"
 
 [msg.dbc2f84b87b00d57]
@@ -13181,6 +13237,12 @@ src_one = "Restart now and close {n} session ({p} {production})"
 src_other = "Restart now and close {n} sessions ({p} {production})"
 tgt_one = "Jetzt neu starten und {n} Sitzung schließen ({p} {production})"
 tgt_other = "Jetzt neu starten und {n} Sitzungen schließen ({p} {production})"
+draft = "machine"
+
+[msg.dfb9d36e9f93df34]
+ctx = "text field menu"
+src = "Copy"
+tgt = "Kopieren"
 draft = "machine"
 
 [msg.dfdff57ab21c5db8]
@@ -14243,6 +14305,11 @@ draft = "machine"
 [msg.ef378474d57c8349]
 src = "-p needs a port"
 tgt = "-p erfordert einen Port"
+draft = "machine"
+
+[msg.ef3961a736ad2043]
+src = "Finish the open close dialog or tab rename first"
+tgt = "Schließen Sie zuerst den offenen Schließen-Dialog oder die Tab-Umbenennung ab"
 draft = "machine"
 
 [msg.ef425a612a29ad02]
