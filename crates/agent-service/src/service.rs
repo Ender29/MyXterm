@@ -470,18 +470,26 @@ impl Inner {
         cursor: Option<&str>,
     ) -> ToolResult {
         let now = jiff::Timestamp::now();
-        let st = lock(&self.state);
+        // Copy out and release the lock before asking the app's resolver.
+        let (grants, suspended) = {
+            let st = lock(&self.state);
+            let grants: Vec<_> = st
+                .grants
+                .list()
+                .iter()
+                .filter(|g| g.client == client && !g.is_expired(now))
+                .cloned()
+                .collect();
+            (grants, st.suspended.clone())
+        };
         let filter = filter.map(str::to_lowercase);
         let mut out = Vec::new();
         let mut seen = HashSet::new();
-        for g in st
-            .grants
-            .list()
-            .iter()
-            .filter(|g| g.client == client && !g.is_expired(now))
-        {
+        for g in &grants {
             for p in &g.profiles {
-                if !seen.insert(p.profile_id.clone()) {
+                if suspended.contains_key(&(g.id.clone(), p.profile_id.clone()))
+                    || !seen.insert(p.profile_id.clone())
+                {
                     continue;
                 }
                 let Some(live) = self.profiles.live(&p.profile_id) else {
