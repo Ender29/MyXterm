@@ -11,6 +11,10 @@
 
 use crate::assets::icon;
 use crate::connect::SshTarget;
+use crate::drag_out::{
+    Answer, Binding, DragOutBackend, DragOutChip, DragOutSession, DraggedRemote, Gesture,
+    MAX_SESSIONS, OsDrag, OsEvent, OsItem, Snapshot,
+};
 use crate::edit_copy::{EditState, TrackedView};
 use crate::file_conn::{ConflictCard, Conn, ConnEvent, FileConn, Outcome, TransferModel};
 use crate::file_list::{
@@ -20,9 +24,10 @@ use crate::file_list::{
 use crate::theme::{self, c, color, size};
 use crate::workspace::{keycap, plate};
 use gpui::{
-    AnyView, App, ClipboardItem, Context, Entity, ExternalPaths, FocusHandle, FontWeight,
-    KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, PathPromptOptions, SharedString,
-    Subscription, Task, Window, canvas, div, prelude::*, px, relative, uniform_list,
+    AnyView, App, ClipboardItem, Context, DragMoveEvent, Entity, ExternalPaths, FocusHandle,
+    FontWeight, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
+    PathPromptOptions, SharedString, Subscription, Task, Window, canvas, div, prelude::*, px,
+    relative, uniform_list,
 };
 use myxterm_files::{
     ConflictChoice, DeleteItem, EditAnswer, EditQuestionKind, ExistingFolder, FileEntry,
@@ -467,8 +472,32 @@ pub struct FilesPanel {
     /// "Discard" on the notice about edited copies left from last time was pressed once.
     leftovers_armed: bool,
     width: Rc<Cell<f32>>,
+    /// Dragging entries out of the window (SFTP-108): the platform side, the current gesture (from its start until
+    /// the next one), the notice after a release outside, and the OS drags still answering the OS.
+    drag_backend: Rc<dyn DragOutBackend>,
+    drag: Option<Gesture>,
+    drag_notice: Option<DragNotice>,
+    drag_sessions: Vec<DragOutSession>,
+    next_drag_session: u64,
+    /// A plain press on a row of a several-entry selection selects that row at once (as before); if the press turns
+    /// into a drag out, the drag carries the selection from before the press and the marks come back (Finder,
+    /// Explorer). The pressed name and that selection, in list order.
+    press_selection: Option<(String, Vec<String>)>,
+    /// Renders so far (tests: nothing redraws per synthetic move during an OS drag, M4).
+    #[cfg(test)]
+    renders: u64,
     _subs: Vec<Subscription>,
 }
+
+/// The notice after a drag was released outside the window and nothing was saved (M1): why, and the drag-start
+/// snapshot that its "Download to…" downloads (`None` when the drag was refused).
+struct DragNotice {
+    text: String,
+    snapshot: Option<Snapshot>,
+}
+
+/// After a drop, how long the OS has to ask for the dropped items before the drag session lets go of its objects.
+const DRAG_GRACE: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// "Delete … ?" for the selection as it was when the card opened (FABLE_FILES_MULTI M1, M2, M6): the folder, and
 /// every entry with its kind. Confirming deletes exactly these, in that folder, and the engine refuses a name whose
@@ -826,12 +855,23 @@ impl ListHost for FilesPanel {
         window.focus(&self.list_focus, cx);
         self.path_field = None;
         self.row_hit = true;
+        // A new press: any earlier drag gesture is over (an OS drag keeps the mouse-up to itself).
+        self.drag = None;
+        self.press_selection = None;
         let toggle = toggle_modifier(&m);
         if m.shift {
             self.list.select_range(vi, toggle);
         } else if toggle {
             self.list.toggle_row(vi);
         } else if click_count < 2 || self.list.selected != Some(vi) {
+            let pressed = self.list.entry_at(vi).map(|e| e.name.clone());
+            if click_count < 2
+                && self.list.marked.len() > 1
+                && let Some(name) = pressed.filter(|n| self.list.marked.contains(n))
+            {
+                let before = self.list.targets().into_iter().map(|e| e.name).collect();
+                self.press_selection = Some((name, before));
+            }
             self.list.click_row(vi);
         }
         self.selection_changed();
@@ -857,6 +897,19 @@ impl ListHost for FilesPanel {
     fn accepts_external(&self, _: Side) -> bool {
         self.conn == Conn::Ready
     }
+
+    fn drags_out(&self, _: Side) -> bool {
+        self.conn == Conn::Ready
+    }
+
+    fn drag_out_started(
+        &mut self,
+        drag: &DraggedRemote,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> DragOutChip {
+        self.start_drag_out(drag, window, cx)
+    }
 }
 
 impl FilesPanel {
@@ -868,6 +921,22 @@ impl FilesPanel {
                 p.on_conn(ev, cx)
             }),
             cx.observe(&fc, |_, _, cx| cx.notify()),
+            // Closing the dock stops what its OS drags still download (the OS was answered "cancelled", so nothing
+            // may land there afterwards); the connection may live on in a Commander.
+            cx.on_release(|p: &mut FilesPanel, cx| {
+                let ids: Vec<u64> = p
+                    .drag_sessions
+                    .iter()
+                    .flat_map(|s| s.waiting_ids())
+                    .collect();
+                if !ids.is_empty() {
+                    p.fc.update(cx, |c, _| {
+                        for id in ids {
+                            c.cancel(id);
+                        }
+                    });
+                }
+            }),
         ];
         let (label, remote_host) = {
             let f = fc.read(cx);
@@ -920,6 +989,14 @@ impl FilesPanel {
             had_list_focus: false,
             leftovers_armed: false,
             width: Rc::new(Cell::new(DEFAULT_W)),
+            drag_backend: crate::drag_out::platform_backend(),
+            drag: None,
+            drag_notice: None,
+            drag_sessions: Vec::new(),
+            next_drag_session: 0,
+            press_selection: None,
+            #[cfg(test)]
+            renders: 0,
             _subs: subs,
         };
         if let Some(name) = remote_host {
@@ -996,7 +1073,10 @@ impl FilesPanel {
 
     fn on_conn(&mut self, e: &ConnEvent, cx: &mut Context<Self>) {
         match e.clone() {
-            ConnEvent::State => self.sync_state(cx),
+            ConnEvent::State => {
+                self.sync_state(cx);
+                self.drag_sessions_check_binding(cx);
+            }
             ConnEvent::RemoteHost(name) => {
                 self.bound_hosts = bound_after_hostname(&self.target_host, name);
                 // A report that didn't match the session's host name may match the server's own name.
@@ -1081,6 +1161,19 @@ impl FilesPanel {
             | ConnEvent::NotADirectory { .. }
             | ConnEvent::OperationFailed { .. } => {}
             ConnEvent::TransferEnded(ended) => {
+                let answer = match (&ended.error, ended.cancelled) {
+                    (_, true) => Answer::Cancelled,
+                    (Some(why), false) => Answer::Failed(why.clone()),
+                    (None, false) => Answer::Done,
+                };
+                if let Some(s) = self
+                    .drag_sessions
+                    .iter_mut()
+                    .find(|s| s.waits_for(ended.id))
+                {
+                    s.transfer_ended(ended.id, answer);
+                    self.reap_drag_sessions();
+                }
                 let refresh =
                     ended.upload && ended.ok && ended.last_into_dir && ended.dir == self.list.path;
                 if refresh && self.conn == Conn::Ready && !self.loading {
@@ -1175,14 +1268,14 @@ impl FilesPanel {
         }
         let dir = self.list.path.clone();
         let targets = self.list.targets();
-        self.pick_download_dir(Some((dir, targets)), cx);
+        self.pick_download_dir(Some((dir, targets, None)), cx);
     }
 
     /// The system folder picker; the chosen folder becomes this tab's download folder. With `then`, those entries of
     /// that folder are downloaded into it.
     fn pick_download_dir(
         &mut self,
-        then: Option<(String, Vec<FileEntry>)>,
+        then: Option<(String, Vec<FileEntry>, Option<Binding>)>,
         cx: &mut Context<Self>,
     ) {
         let rx = cx.prompt_for_paths(PathPromptOptions {
@@ -1219,10 +1312,15 @@ impl FilesPanel {
                     c.download_dir = Some(dir.clone());
                     cx.notify();
                 });
-                if let Some((from, items)) = then {
-                    // The same connection, still ready (the panel is bound to it for its whole life).
-                    if p.conn == Conn::Ready && !items.is_empty() {
-                        p.download_items(&from, &items, dir, cx);
+                if let Some((from, items, binding)) = then {
+                    // The same connection, still ready (the panel is bound to it for its whole life); a drag's
+                    // snapshot also needs the same engine as when the drag started (SFTP-108 §4.1).
+                    match binding.map(|b| b.check(cx)) {
+                        Some(Err(why)) => p.notice = Some(why),
+                        _ if p.conn == Conn::Ready && !items.is_empty() => {
+                            p.download_items(&from, &items, dir, cx);
+                        }
+                        _ => {}
                     }
                 }
                 cx.notify();
@@ -1312,6 +1410,282 @@ impl FilesPanel {
                 cx,
             )
         });
+    }
+
+    // ---- Drag out of the window (SFTP-108, docs/design/FILES_DRAG_OUT.md) ----
+
+    /// A row drag started: takes the snapshot (folder, planned entries, connection) everything later acts on, arms
+    /// the OS backend while the starting mouse event is being dispatched (M3), and returns the chip.
+    fn start_drag_out(
+        &mut self,
+        drag: &DraggedRemote,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> DragOutChip {
+        let mut names = drag.names.clone();
+        if let Some((pressed, before)) = self.press_selection.take()
+            && drag.dir == self.list.path
+            && names == [pressed]
+        {
+            // The press selected one row of a selection; the drag takes the selection, which shows again.
+            self.list.marked = before.iter().cloned().collect();
+            self.selection_changed();
+            cx.notify();
+            names = before;
+        }
+        let entries = if drag.dir == self.list.path {
+            crate::drag_out::entries_named(&self.list.entries, &names)
+        } else {
+            Vec::new()
+        };
+        let plan = crate::drag_out::plan(entries);
+        let binding = Binding::new(&self.fc, cx);
+        let busy = self.fc.read(cx).transfers.active.len();
+        let refused = match &binding {
+            None => Some(
+                tr!(
+                    ctx = "drag out",
+                    "Files isn't connected; nothing can be saved."
+                )
+                .into(),
+            ),
+            Some(_) if plan.items.is_empty() => Some(if plan.rejected.is_empty() {
+                tr!(ctx = "drag out", "Nothing here can be saved.").into()
+            } else {
+                crate::drag_out::rejected_text(plan.rejected.len())
+            }),
+            Some(_) => batch_fits(plan.items.len(), busy).err(),
+        };
+        let prod = self.is_prod();
+        let near_edge = Rc::new(Cell::new(false));
+        let label = crate::drag_out::chip_label(&plan.items, &self.label);
+        let snapshot = binding
+            .filter(|_| refused.is_none())
+            .map(|binding| Snapshot {
+                binding,
+                dir: drag.dir.clone(),
+                items: plan.items,
+                rejected: plan.rejected.len(),
+            });
+        let armed = if snapshot.is_some()
+            && self.drag_backend.hands_off()
+            && self.drag_sessions.len() < MAX_SESSIONS
+        {
+            self.drag_backend.arm(window)
+        } else {
+            None
+        };
+        self.drag = Some(Gesture {
+            snapshot,
+            refused: refused.clone(),
+            armed,
+            tried_os: false,
+            handed_off: false,
+            os_failed: false,
+            near_edge: near_edge.clone(),
+        });
+        DragOutChip::new(label, prod, near_edge).with_refusal(refused)
+    }
+
+    /// The pointer moved during a drag out. The first time it is outside the window, the gesture goes to the OS
+    /// (once per gesture, M4): the in-app drag stops only when the OS took it; otherwise it keeps going and a release
+    /// outside shows the notice.
+    fn drag_moved(
+        &mut self,
+        pos: gpui::Point<gpui::Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(g) = self.drag.as_mut() else {
+            return;
+        };
+        if g.handed_off {
+            return;
+        }
+        let vp = window.viewport_size();
+        let edge = crate::drag_out::near_edge(pos, vp);
+        if g.near_edge.get() != edge {
+            g.near_edge.set(edge);
+            window.refresh();
+        }
+        if g.tried_os || !crate::drag_out::outside(pos, vp) {
+            return;
+        }
+        g.tried_os = true;
+        let Some(snapshot) = g.snapshot.clone() else {
+            return;
+        };
+        if !self.drag_backend.hands_off() {
+            return;
+        }
+        let Some(armed) = g.armed.take() else {
+            g.os_failed = true;
+            return;
+        };
+        let items: Vec<OsItem> = snapshot
+            .items
+            .iter()
+            .map(|e| OsItem {
+                remote_name: e.name.clone(),
+                is_dir: e.is_dir,
+            })
+            .collect();
+        match self.drag_backend.begin(window, armed, &items) {
+            Ok(os) => {
+                g.handed_off = true;
+                cx.stop_active_drag(window);
+                self.start_drag_session(snapshot, os, cx);
+            }
+            Err(_) => g.os_failed = true,
+        }
+    }
+
+    /// A mouse button went up. Ends the gesture; a drag out released outside the window and not taken by the OS
+    /// shows the notice (it never takes the keyboard).
+    fn drag_released(&mut self, e: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if e.button != MouseButton::Left {
+            return;
+        }
+        self.press_selection = None;
+        let Some(g) = self.drag.take() else {
+            return;
+        };
+        if g.handed_off
+            || !cx.has_active_drag()
+            || !crate::drag_out::outside(e.position, window.viewport_size())
+        {
+            return;
+        }
+        let text = match (&g.snapshot, g.refused) {
+            (_, Some(why)) => why,
+            (Some(s), None) => {
+                let mut t = crate::drag_out::fallback_text(g.os_failed);
+                if s.rejected > 0 {
+                    t.push(' ');
+                    t.push_str(&crate::drag_out::rejected_text(s.rejected));
+                }
+                t
+            }
+            (None, None) => return,
+        };
+        self.drag_notice = Some(DragNotice {
+            text,
+            snapshot: g.snapshot,
+        });
+        cx.notify();
+    }
+
+    /// The notice's "Download to…": the folder picker, then exactly the drag-start snapshot, if its connection is
+    /// still the one the drag started on (M1).
+    fn drag_notice_download(&mut self, cx: &mut Context<Self>) {
+        let Some(snapshot) = self.drag_notice.take().and_then(|n| n.snapshot) else {
+            return;
+        };
+        if let Err(why) = snapshot.binding.check(cx) {
+            self.notice = Some(why);
+            cx.notify();
+            return;
+        }
+        self.pick_download_dir(
+            Some((snapshot.dir, snapshot.items, Some(snapshot.binding))),
+            cx,
+        );
+        cx.notify();
+    }
+
+    /// The OS took a drag: a session answers its write requests from now on.
+    fn start_drag_session(&mut self, snapshot: Snapshot, os: OsDrag, cx: &mut Context<Self>) {
+        self.next_drag_session += 1;
+        let id = self.next_drag_session;
+        let OsDrag { mut events, keep } = os;
+        self.drag_sessions
+            .push(DragOutSession::new(id, snapshot, keep));
+        // Ends when the OS objects (which hold the senders) are gone, or with the panel.
+        cx.spawn(async move |this, cx| {
+            use futures::StreamExt;
+            while let Some(e) = events.next().await {
+                if this.update(cx, |p, cx| p.on_os_event(id, e, cx)).is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// The OS asked for an item, or its drag ended. A request for a session that is gone is answered "cancelled"
+    /// (dropping its callback does that).
+    fn on_os_event(&mut self, id: u64, e: OsEvent, cx: &mut Context<Self>) {
+        let Some(s) = self.drag_sessions.iter_mut().find(|s| s.id == id) else {
+            return;
+        };
+        match e {
+            OsEvent::Write { index, dir, done } => {
+                // The binding is checked for every write: a reconnect since the drag started writes nothing.
+                let ready = s.snapshot.binding.check(cx).and_then(|fc| {
+                    let batch = match s.batch {
+                        Some(b) => Some(b),
+                        None => fc.update(cx, |c, _| c.begin_batch()),
+                    }
+                    .ok_or_else(|| crate::drag_out::changed_text(&s.snapshot.binding.label))?;
+                    s.batch = Some(batch);
+                    Ok((fc, batch))
+                });
+                s.write(index, &dir, done, |item, remote, dir| {
+                    let (fc, batch) = ready?;
+                    let size = if item.is_dir { 0 } else { item.size };
+                    fc.update(cx, |c, cx| {
+                        c.download_in(
+                            batch,
+                            remote.to_string(),
+                            item.name.clone(),
+                            size,
+                            dir.to_path_buf(),
+                            cx,
+                        )
+                    })
+                    .ok_or_else(|| {
+                        tr!(
+                            ctx = "drag out",
+                            "Files isn't connected; nothing can be saved."
+                        )
+                        .into()
+                    })
+                });
+            }
+            OsEvent::Ended { dropped } => {
+                s.os_ended(dropped);
+                if dropped && !s.finished() {
+                    cx.spawn(async move |this, cx| {
+                        cx.background_executor().timer(DRAG_GRACE).await;
+                        let _ = this.update(cx, |p, _| {
+                            if let Some(s) = p.drag_sessions.iter_mut().find(|s| s.id == id) {
+                                s.grace_over();
+                            }
+                            p.reap_drag_sessions();
+                        });
+                    })
+                    .detach();
+                }
+            }
+        }
+        self.reap_drag_sessions();
+        cx.notify();
+    }
+
+    /// A session whose connection is no longer the one its drag started on fails what it waits for.
+    fn drag_sessions_check_binding(&mut self, cx: &mut Context<Self>) {
+        for s in &mut self.drag_sessions {
+            if s.waiting() > 0 && s.snapshot.binding.check(cx).is_err() {
+                let why = crate::drag_out::lost_text(&s.snapshot.binding.label);
+                s.fail_all(&why);
+            }
+        }
+        self.reap_drag_sessions();
+    }
+
+    /// Lets go of sessions that have nothing left to answer (their OS objects go with them).
+    fn reap_drag_sessions(&mut self) {
+        self.drag_sessions.retain(|s| !s.finished());
     }
 
     fn upload_paths(&mut self, paths: Vec<PathBuf>, remote_dir: String, cx: &mut Context<Self>) {
@@ -2823,6 +3197,58 @@ impl FilesPanel {
                         .hover(|s| s.bg(c(color::HOVER)))
                         .on_click(cx.listener(|p, _, _, cx| {
                             p.notice = None;
+                            cx.notify();
+                        }))
+                        .child(icon("close", 12.0, color::TEXT_TERTIARY)),
+                ),
+        )
+    }
+
+    /// After a drag was released outside the window and nothing was saved: why, and "Download to…" for exactly the
+    /// dragged entries (M1). Dismissable; never takes the keyboard.
+    fn drag_notice_row(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let n = self.drag_notice.as_ref()?;
+        Some(
+            div()
+                .id("files-drag-notice")
+                .debug_selector(|| "files-drag-notice".into())
+                .flex_none()
+                .px(px(8.0))
+                .py(px(5.0))
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .bg(c(color::RAISED))
+                .border_b_1()
+                .border_color(c(color::SEPARATOR))
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(icon("download", 14.0, color::TEXT_SECONDARY))
+                .child(div().flex_1().min_w_0().child(n.text.clone()))
+                .when(n.snapshot.is_some(), |d| {
+                    d.child(
+                        text_button(
+                            "files-drag-download",
+                            tr!(button, ctx = "drag out notice", "Download to…"),
+                            true,
+                        )
+                        .debug_selector(|| "files-drag-download".into())
+                        .on_click(cx.listener(|p, _, _, cx| p.drag_notice_download(cx))),
+                    )
+                })
+                .child(
+                    div()
+                        .id("drag-notice-close")
+                        .size(px(20.0))
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(size::R_SM))
+                        .cursor_pointer()
+                        .hover(|s| s.bg(c(color::HOVER)))
+                        .on_click(cx.listener(|p, _, _, cx| {
+                            p.drag_notice = None;
                             cx.notify();
                         }))
                         .child(icon("close", 12.0, color::TEXT_TERTIARY)),
@@ -4989,12 +5415,24 @@ impl Render for FilesPanel {
             .is_some_and(|f| f.focus.is_focused(window));
         let current = self.list.path.clone();
         let show_list_chrome = ready && self.error.is_none();
+        #[cfg(test)]
+        {
+            self.renders += 1;
+        }
         div()
             .size_full()
             .relative()
             .flex()
             .flex_col()
             .bg(c(color::SURFACE))
+            // Drag out (SFTP-108): every move of a dock drag, inside or outside the window, and every release.
+            .on_drag_move(
+                cx.listener(|p, e: &DragMoveEvent<DraggedRemote>, window, cx| {
+                    p.drag_moved(e.event.position, window, cx)
+                }),
+            )
+            .capture_any_mouse_up(cx.listener(Self::drag_released))
+            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::drag_released))
             .font_family(theme::UI_FONT)
             .text_size(px(size::UI_TEXT))
             // Measures the dock once per layout change (no per-frame work when the width is stable).
@@ -5017,6 +5455,7 @@ impl Render for FilesPanel {
             .child(self.toolbar(cx))
             .child(self.path_row(window, cx))
             .children(self.notice_row(cx))
+            .children(self.drag_notice_row(cx))
             .children(self.new_folder_row(window, cx))
             .children(self.rename_row(window, cx))
             .children(self.delete_row(cx))
@@ -6172,5 +6611,596 @@ mod edit_ui_tests {
         assert!(!q);
         assert_eq!(std::fs::read(&file).expect("copy kept"), b"mine\n");
         assert_eq!(uploads(o, key), 0);
+    }
+
+    // ---- Drag out of the window (SFTP-108; FABLE_FILES_DRAG_OUT tests for PR A and the dock side of PR B) ----
+
+    use crate::drag_out::{DragOutBackend, OsDrag, OsEvent, OsItem};
+    use crate::file_conn::Ended;
+    use futures::channel::mpsc::UnboundedSender;
+    use gpui::{Pixels, Point, point};
+    use std::any::Any;
+    use std::cell::RefCell;
+
+    /// A stand-in for the OS: records arms and hand-offs, and lets the test send the OS's requests.
+    #[derive(Default)]
+    struct FakeOs {
+        hands_off: bool,
+        /// `begin` fails (the OS refused the drag).
+        refuse: bool,
+        armed: Cell<u32>,
+        begun: RefCell<Vec<Vec<OsItem>>>,
+        tx: RefCell<Option<UnboundedSender<OsEvent>>>,
+        /// OS objects of a drag still alive (a session keeps them until every request was answered, M5).
+        alive: Rc<Cell<i32>>,
+    }
+
+    struct FakeOsObjects(Rc<Cell<i32>>);
+    impl Drop for FakeOsObjects {
+        fn drop(&mut self) {
+            self.0.set(self.0.get() - 1);
+        }
+    }
+
+    impl DragOutBackend for FakeOs {
+        fn hands_off(&self) -> bool {
+            self.hands_off
+        }
+        fn arm(&self, _: &Window) -> Option<Box<dyn Any>> {
+            self.armed.set(self.armed.get() + 1);
+            Some(Box::new(()))
+        }
+        fn begin(&self, _: &Window, _: Box<dyn Any>, items: &[OsItem]) -> Result<OsDrag, String> {
+            self.begun.borrow_mut().push(items.to_vec());
+            if self.refuse {
+                return Err("refused".into());
+            }
+            let (tx, rx) = futures::channel::mpsc::unbounded();
+            *self.tx.borrow_mut() = Some(tx);
+            self.alive.set(self.alive.get() + 1);
+            Ok(OsDrag {
+                events: Box::pin(rx),
+                keep: Box::new(FakeOsObjects(self.alive.clone())),
+            })
+        }
+    }
+
+    fn with_backend(o: &mut Open, os: &Rc<FakeOs>) {
+        let backend: Rc<dyn DragOutBackend> = os.clone();
+        o.panel.update(o.cx, |p, _| p.drag_backend = backend);
+    }
+
+    fn row(o: &mut Open, vi: usize) -> Point<Pixels> {
+        o.cx.update(|window, _| window.refresh());
+        o.cx.run_until_parked();
+        o.cx.debug_bounds(Box::leak(format!("file-row-{vi}").into_boxed_str()))
+            .unwrap_or_else(|| panic!("row {vi} drawn"))
+            .center()
+    }
+
+    /// Presses on row `vi` and moves far enough for GPUI to start the drag.
+    fn start_drag(o: &mut Open, vi: usize) -> Point<Pixels> {
+        let at = row(o, vi);
+        o.cx.simulate_mouse_move(at, None, Modifiers::none());
+        o.cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+        let moved = point(at.x + px(12.0), at.y + px(3.0));
+        o.cx.simulate_mouse_move(moved, MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        moved
+    }
+
+    fn outside() -> Point<Pixels> {
+        point(px(-30.0), px(120.0))
+    }
+
+    fn drag_active(o: &mut Open) -> bool {
+        o.cx.update(|_, cx| cx.has_active_drag())
+    }
+
+    fn notice(o: &mut Open) -> Option<(String, bool)> {
+        o.panel.read_with(o.cx, |p, _| {
+            p.drag_notice
+                .as_ref()
+                .map(|n| (n.text.clone(), n.snapshot.is_some()))
+        })
+    }
+
+    fn select_a_and_b(o: &mut Open) {
+        listed(o, &[("a", false), ("b", false), ("c", false), ("d", true)]);
+        // Rows: 0 `..`, 1 d, 2 a, 3 b, 4 c.
+        o.cx.simulate_keystrokes("down down down shift-down");
+        assert_eq!(marked(o), ["a", "b"]);
+    }
+
+    fn downloads(o: &mut Open) -> Vec<crate::file_conn::TestDownload> {
+        o.fc.read_with(o.cx, |c, _| c.test_downloads.clone())
+    }
+
+    /// Dock rows drag out only while SFTP is ready; a drag of a selected row carries the selection.
+    #[gpui::test]
+    fn dock_rows_drag_out_only_when_ready(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        assert!(o.panel.read_with(o.cx, |p, _| p.drags_out(Side::Remote)));
+        o.panel.update(o.cx, |p, _| p.conn = Conn::Starting);
+        assert!(!o.panel.read_with(o.cx, |p, _| p.drags_out(Side::Remote)));
+        o.panel.update(o.cx, |p, _| p.conn = Conn::Ready);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        assert!(drag_active(o));
+        let items = o.panel.read_with(o.cx, |p, _| {
+            p.drag.as_ref().and_then(|g| g.snapshot.as_ref()).map(|s| {
+                (
+                    s.dir.clone(),
+                    s.items.iter().map(|e| e.name.clone()).collect::<Vec<_>>(),
+                )
+            })
+        });
+        assert_eq!(
+            items,
+            Some(("/srv".to_string(), vec!["a".to_string(), "b".to_string()]))
+        );
+    }
+
+    /// macOS path (fake OS): the gesture goes to the OS once, when the pointer first leaves the window, with the
+    /// planned items; GPUI's in-app drag is stopped. The 16 ms synthetic moves GPUI keeps replaying during the OS
+    /// drag trigger nothing and redraw nothing; afterwards the first click and the next drag work (M3, M4).
+    #[gpui::test]
+    fn leaving_the_window_hands_the_drag_to_the_os_once(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        select_a_and_b(o);
+        let inside = start_drag(o, 2);
+        assert_eq!(
+            os.armed.get(),
+            1,
+            "armed while the starting event is dispatched"
+        );
+        assert!(os.begun.borrow().is_empty());
+        o.cx.simulate_mouse_move(
+            point(inside.x, inside.y + px(20.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        assert!(
+            os.begun.borrow().is_empty(),
+            "nothing before the pointer leaves"
+        );
+        for _ in 0..5 {
+            o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        }
+        o.cx.run_until_parked();
+        assert_eq!(
+            *os.begun.borrow(),
+            [vec![
+                OsItem {
+                    remote_name: "a".into(),
+                    is_dir: false
+                },
+                OsItem {
+                    remote_name: "b".into(),
+                    is_dir: false
+                },
+            ]]
+        );
+        assert!(!drag_active(o), "the in-app drag was stopped");
+        // GPUI's synthetic replays: a stale move outside with the button held, every 16 ms.
+        let renders = o.panel.read_with(o.cx, |p, _| p.renders);
+        for _ in 0..20 {
+            o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+            o.cx.run_until_parked();
+        }
+        assert_eq!(os.begun.borrow().len(), 1, "no second hand-off");
+        assert_eq!(
+            o.panel.read_with(o.cx, |p, _| p.renders),
+            renders,
+            "no redraw per tick"
+        );
+        assert_eq!(marked(o), ["a", "b"], "the selection is untouched");
+        assert!(notice(o).is_none());
+        // After the drop (AppKit keeps the mouse-up): the first click selects, the next drag starts a new gesture.
+        let c_row = row(o, 4);
+        o.cx.simulate_click(c_row, Modifiers::none());
+        assert_eq!(marked(o), ["c"]);
+        start_drag(o, 4);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert_eq!(os.begun.borrow().len(), 2);
+        assert_eq!(os.begun.borrow()[1][0].remote_name, "c");
+    }
+
+    /// The OS's requests become dock downloads into the dropped-on folder, all in one batch; each is answered once
+    /// when its transfer ends, or as lost when the connection changes; the session keeps the OS objects until every
+    /// request was answered (M5).
+    #[gpui::test]
+    fn os_requests_download_into_the_drop_folder_and_are_answered_once(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 1);
+        let answers: Rc<RefCell<Vec<(usize, Answer)>>> = Rc::default();
+        let send = |o: &mut Open, e: OsEvent| {
+            os.tx
+                .borrow()
+                .as_ref()
+                .expect("drag")
+                .unbounded_send(e)
+                .expect("send");
+            o.cx.run_until_parked();
+        };
+        let done = |i: usize| -> crate::drag_out::Done {
+            let answers = answers.clone();
+            Box::new(move |r| answers.borrow_mut().push((i, r)))
+        };
+        let dest = o.dir.clone();
+        // The drag ends (dropped) before any promise is written: the OS objects stay.
+        send(o, OsEvent::Ended { dropped: true });
+        assert_eq!(os.alive.get(), 1);
+        send(
+            o,
+            OsEvent::Write {
+                index: 0,
+                dir: dest.clone(),
+                done: done(0),
+            },
+        );
+        send(
+            o,
+            OsEvent::Write {
+                index: 1,
+                dir: dest.clone(),
+                done: done(1),
+            },
+        );
+        let got = downloads(o);
+        assert_eq!(
+            got,
+            [
+                (
+                    vec![("/srv/a".to_string(), "a".to_string(), 10)],
+                    dest.clone()
+                ),
+                (
+                    vec![("/srv/b".to_string(), "b".to_string(), 10)],
+                    dest.clone()
+                ),
+            ]
+        );
+        let batches: Vec<u64> = o.fc.read_with(o.cx, |c, _| {
+            c.transfers.active.iter().map(|t| t.batch).collect()
+        });
+        assert_eq!(batches.len(), 2);
+        assert_eq!(
+            batches[0], batches[1],
+            "one drop, one batch (one apply-to-all scope)"
+        );
+        assert!(
+            answers.borrow().is_empty(),
+            "nothing answered before the transfers end"
+        );
+        // Item a arrives.
+        let fc = o.fc.clone();
+        o.cx.update(|_, cx| {
+            fc.update(cx, |_, cx| {
+                cx.emit(ConnEvent::TransferEnded(Ended {
+                    id: 10_001,
+                    upload: false,
+                    dir: dest.display().to_string(),
+                    last_into_dir: false,
+                    ok: true,
+                    error: None,
+                    cancelled: false,
+                }))
+            })
+        });
+        o.cx.run_until_parked();
+        assert_eq!(*answers.borrow(), [(0, Answer::Done)]);
+        assert_eq!(os.alive.get(), 1, "b still waits: the OS objects stay");
+        // The engine is replaced (reconnect) while b runs: b fails as lost, exactly once.
+        o.fc.update(o.cx, |c, cx| {
+            c.bump_epoch_for_test();
+            cx.emit(ConnEvent::State);
+        });
+        o.cx.run_until_parked();
+        {
+            let a = answers.borrow();
+            assert_eq!(a.len(), 2, "{a:?}");
+            assert!(
+                matches!(&a[1], (1, Answer::Failed(m)) if m.contains("ops@files.example")),
+                "{a:?}"
+            );
+        }
+        // A late end of b answers nothing more; the session is gone and its OS objects with it.
+        o.cx.update(|_, cx| {
+            fc.update(cx, |_, cx| {
+                cx.emit(ConnEvent::TransferEnded(Ended {
+                    id: 10_002,
+                    upload: false,
+                    dir: String::new(),
+                    last_into_dir: true,
+                    ok: false,
+                    error: Some("late".into()),
+                    cancelled: false,
+                }))
+            })
+        });
+        o.cx.run_until_parked();
+        assert_eq!(answers.borrow().len(), 2);
+        assert_eq!(os.alive.get(), 0);
+        assert!(o.panel.read_with(o.cx, |p, _| p.drag_sessions.is_empty()));
+    }
+
+    /// A write after a reconnect is refused with the binding text and starts nothing (design §4.1).
+    #[gpui::test]
+    fn a_write_after_a_reconnect_is_refused(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        o.fc.update(o.cx, |c, cx| {
+            c.bump_epoch_for_test();
+            cx.emit(ConnEvent::State);
+        });
+        o.cx.run_until_parked();
+        let answer: Rc<RefCell<Option<Answer>>> = Rc::default();
+        let a = answer.clone();
+        os.tx
+            .borrow()
+            .as_ref()
+            .expect("drag")
+            .unbounded_send(OsEvent::Write {
+                index: 0,
+                dir: o.dir.clone(),
+                done: Box::new(move |r| *a.borrow_mut() = Some(r)),
+            })
+            .expect("send");
+        o.cx.run_until_parked();
+        assert!(
+            matches!(&*answer.borrow(), Some(Answer::Failed(m)) if m.contains("changed after the drag started")),
+            "{:?}",
+            answer.borrow()
+        );
+        assert!(downloads(o).is_empty());
+    }
+
+    /// Windows and Linux (and a macOS drag the OS refused): a release outside the window shows the notice, without
+    /// taking the keyboard; its "Download to…" downloads the drag-start snapshot even after the folder and the
+    /// selection changed (M1).
+    #[gpui::test]
+    fn a_release_outside_offers_download_to_for_exactly_the_dragged_entries(
+        cx: &mut TestAppContext,
+    ) {
+        for refused_by_os in [false, true] {
+            let o = &mut open(cx, false);
+            if refused_by_os {
+                let os = Rc::new(FakeOs {
+                    hands_off: true,
+                    refuse: true,
+                    ..FakeOs::default()
+                });
+                with_backend(o, &os);
+            }
+            select_a_and_b(o);
+            start_drag(o, 2);
+            o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+            assert!(drag_active(o), "no OS drag: the in-app drag goes on");
+            let focused = o.cx.update(|window, cx| window.focused(cx));
+            o.cx.simulate_mouse_up(outside(), MouseButton::Left, Modifiers::none());
+            o.cx.run_until_parked();
+            let (text, has_button) = notice(o).expect("notice after a release outside");
+            assert!(has_button);
+            assert_eq!(text, crate::drag_out::fallback_text(refused_by_os));
+            if !refused_by_os {
+                let os_name = if cfg!(target_os = "macos") {
+                    "macOS"
+                } else if cfg!(windows) {
+                    "Windows"
+                } else {
+                    "Linux"
+                };
+                assert!(text.contains(os_name), "{text}");
+            }
+            assert_eq!(
+                o.cx.update(|window, cx| window.focused(cx)),
+                focused,
+                "no focus change"
+            );
+            // The user moves on before pressing the button.
+            let panel = o.panel.clone();
+            o.cx.update(|_, cx| {
+                panel.update(cx, |p, cx| {
+                    p.list
+                        .set_listing("/elsewhere".into(), vec![entry("x", false, 1)], None);
+                    p.list.click_row(0);
+                    cx.notify();
+                })
+            });
+            o.cx.run_until_parked();
+            let button =
+                o.cx.debug_bounds("files-drag-download")
+                    .expect("Download to… drawn")
+                    .center();
+            o.cx.simulate_click(button, Modifiers::none());
+            o.cx.run_until_parked();
+            let dest = o.dir.clone();
+            o.cx.simulate_path_prompt_response(|_| Some(vec![dest.clone()]));
+            o.cx.run_until_parked();
+            assert_eq!(
+                downloads(o),
+                [(
+                    vec![
+                        ("/srv/a".to_string(), "a".to_string(), 10),
+                        ("/srv/b".to_string(), "b".to_string(), 10)
+                    ],
+                    dest
+                )]
+            );
+            assert!(notice(o).is_none(), "the notice went with its button");
+        }
+    }
+
+    /// The notice's button after a reconnect: the connection is no longer the one the drag started on, nothing is
+    /// downloaded, and the dock says why.
+    #[gpui::test]
+    fn the_notice_refuses_after_a_reconnect(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.simulate_mouse_up(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert!(notice(o).is_some());
+        o.fc.update(o.cx, |c, cx| {
+            c.bump_epoch_for_test();
+            cx.emit(ConnEvent::State);
+        });
+        o.cx.run_until_parked();
+        let button =
+            o.cx.debug_bounds("files-drag-download")
+                .expect("Download to… drawn")
+                .center();
+        o.cx.simulate_click(button, Modifiers::none());
+        o.cx.run_until_parked();
+        assert!(!o.cx.did_prompt_for_paths());
+        assert!(downloads(o).is_empty());
+        let why = o
+            .panel
+            .read_with(o.cx, |p, _| p.notice.clone())
+            .unwrap_or_default();
+        assert!(why.contains("changed after the drag started"), "{why}");
+    }
+
+    /// Over the transfer queue's cap the drag is refused at its start: no OS drag, and a release outside says why
+    /// with no button.
+    #[gpui::test]
+    fn a_drag_over_the_queue_cap_is_refused_at_its_start(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        o.fc.update(o.cx, |c, _| {
+            c.transfers.started(
+                (0..MAX_QUEUED_TRANSFERS as u64 - 1)
+                    .map(|i| (i, format!("f{i}"), 1))
+                    .collect(),
+                false,
+                Mode::Copy,
+                "/tmp".into(),
+            )
+        });
+        select_a_and_b(o);
+        start_drag(o, 2);
+        assert_eq!(os.armed.get(), 0);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        assert!(os.begun.borrow().is_empty());
+        o.cx.simulate_mouse_up(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        let (text, has_button) = notice(o).expect("notice");
+        assert!(!has_button);
+        assert!(text.contains("nothing was started"), "{text}");
+    }
+
+    /// Nothing in the app accepts a dragged remote entry: released on a folder row or the list of the dock it lands
+    /// nowhere (no upload, no download, no notice). No other view registers a drop for it (source check).
+    #[gpui::test]
+    fn nothing_in_the_app_accepts_a_dragged_remote_entry(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        let folder = row(o, 1);
+        o.cx.simulate_mouse_move(folder, MouseButton::Left, Modifiers::none());
+        o.cx.simulate_mouse_up(folder, MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert!(!drag_active(o));
+        assert!(downloads(o).is_empty());
+        assert!(o.fc.read_with(o.cx, |c, _| c.transfers.active.is_empty()));
+        assert!(notice(o).is_none());
+        // Every in-app drop target names its payload type; none may take DraggedRemote.
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let ty = concat!("Dragged", "Remote");
+        for f in std::fs::read_dir(&src).expect("src") {
+            let path = f.expect("entry").path();
+            if path.extension().is_some_and(|x| x == "rs") {
+                let text = std::fs::read_to_string(&path).expect("read");
+                for (n, line) in text.lines().enumerate() {
+                    let t = line.trim_start();
+                    if t.starts_with("//") || t.starts_with("assert") || t.contains("let t = line")
+                    {
+                        continue;
+                    }
+                    assert!(
+                        !(t.contains(ty) && (t.contains("on_drop") || t.contains("drag_over"))),
+                        "{}:{}: an in-app drop target for DraggedRemote",
+                        path.display(),
+                        n + 1
+                    );
+                }
+            }
+        }
+    }
+
+    /// Explorer/Finder: a plain click on a row of a several-entry selection selects that row; a drag from it carries
+    /// the whole selection, which shows again.
+    #[gpui::test]
+    fn a_drag_from_a_selected_row_carries_the_selection(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        select_a_and_b(o);
+        let b = row(o, 3);
+        o.cx.simulate_mouse_move(b, None, Modifiers::none());
+        o.cx.simulate_mouse_down(b, MouseButton::Left, Modifiers::none());
+        o.cx.simulate_mouse_up(b, MouseButton::Left, Modifiers::none());
+        assert_eq!(marked(o), ["b"], "a click selects one");
+        // A drag from a selected row carries the whole selection.
+        o.cx.simulate_keystrokes("shift-up");
+        assert_eq!(marked(o), ["a", "b"]);
+        start_drag(o, 3);
+        let names = o.panel.read_with(o.cx, |p, _| {
+            p.drag
+                .as_ref()
+                .and_then(|g| g.snapshot.as_ref())
+                .map(|s| s.items.len())
+        });
+        assert_eq!(names, Some(2));
+        o.cx.simulate_mouse_up(b, MouseButton::Left, Modifiers::none());
+        assert_eq!(marked(o), ["a", "b"], "a drag is not a click");
+    }
+
+    /// The drag-out texts exist in all seven UI languages.
+    #[test]
+    fn drag_out_texts_are_translated() {
+        let texts = [
+            "Dragging files out of MyXterm isn't supported on macOS yet.",
+            "Dragging files out of MyXterm isn't supported on Windows yet.",
+            "Dragging files out of MyXterm isn't supported on Linux yet.",
+            "This drag couldn't be handed to the system, so nothing was saved.",
+            "The connection to {host} changed after the drag started; nothing was saved. Drag again.",
+        ];
+        for lang in ["de", "es", "fr", "pt-BR", "ru", "uk", "zh-CN"] {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../l10n/app")
+                .join(format!("{lang}.toml"));
+            let table = std::fs::read_to_string(&path).expect("translation table");
+            for t in texts {
+                assert!(table.contains(t), "{lang}: {t}");
+            }
+        }
     }
 }
