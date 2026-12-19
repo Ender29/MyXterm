@@ -83,6 +83,11 @@ src = "no cache folder"
 tgt = "нет папки кэша"
 draft = "machine"
 
+[msg.018b7b17ada9a8a3]
+src = "AI agents are not available on Windows yet."
+tgt = "ИИ-агенты пока недоступны в Windows."
+draft = "machine"
+
 [msg.019c46532a8251c1]
 ctx = "keyboard hint after the keys"
 src = "next"
@@ -596,6 +601,11 @@ draft = "machine"
 [msg.09987eddce26c8af]
 src = "Pane: {title}"
 tgt = "Панель: {title}"
+draft = "machine"
+
+[msg.09a9952182ac60f4]
+src = "Allow AI agents to use MyXterm"
+tgt = "Разрешить ИИ-агентам использовать MyXterm"
 draft = "machine"
 
 [msg.09cb00a7597da214]
@@ -2591,6 +2601,14 @@ draft = "machine"
 [msg.2c8777c761cf98c8]
 src = "no reply — {reason}"
 tgt = "нет ответа — {reason}"
+draft = "machine"
+
+[msg.2c8e6e4bc6e7f3ac]
+src_one = "{n} agent request is waiting for your approval."
+src_other = "{n} agent requests are waiting for your approval."
+tgt_one = "{n} запрос агента ждёт вашего подтверждения."
+tgt_few = "{n} запроса агентов ждут вашего подтверждения."
+tgt_many = "{n} запросов агентов ждут вашего подтверждения."
 draft = "machine"
 
 [msg.2c95004665eeb973]
@@ -5215,6 +5233,12 @@ src = " from {manager}"
 tgt = " из {manager}"
 draft = "machine"
 
+[msg.584fc683eb980112]
+ctx = "setting search words"
+src = "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+tgt = "ИИ, агент, агенты, MCP, Claude, OpenCode, LLM, ассистент, автоматизация"
+draft = "machine"
+
 [msg.585925dbc59b9ad2]
 src = "Shells from /etc/shells and PATH; they start as login shells."
 tgt = "Оболочки из /etc/shells и PATH; они запускаются как оболочки входа."
@@ -5637,6 +5661,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Применить к остальным ({rest}) в этом пакете ({key}; для нового пакета спросит снова)"
 draft = "machine"
 
+[msg.602730a00fbbe836]
+src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
+tgt = "Агенты остановлены: ничего не подтверждается и не выполняется. Откройте страницу «Агенты», чтобы узнать причину."
+draft = "machine"
+
 [msg.60336087a99f885b]
 ctx = "about row"
 src = "Website"
@@ -5762,6 +5791,12 @@ draft = "machine"
 [msg.624551fc2d98c158]
 src = "login name (optional)"
 tgt = "имя для входа (необязательно)"
+draft = "machine"
+
+[msg.625990bd9fe99a49]
+ctx = "settings section"
+src = "AI agents"
+tgt = "ИИ-агенты"
 draft = "machine"
 
 [msg.628deaadb43720be]
@@ -5925,6 +5960,11 @@ draft = "machine"
 [msg.64fa6938325a4925]
 src = "Updated the secret of “{label}”."
 tgt = "Секрет «{label}» обновлён."
+draft = "machine"
+
+[msg.64fb6e129e843005]
+src = "Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm."
+tgt = "Агенты вроде Claude Code или OpenCode могут выполнять команды в сеансах LAB и STG, к которым вы дали доступ. Каждой команде нужно ваше подтверждение на её карточке, и ничего не выполняется, пока вы не проверите, к чему агенты получат доступ. Выкл.: ни один агент не может обратиться к MyXterm."
 draft = "machine"
 
 [msg.6513b6788dea52d0]
@@ -7821,6 +7861,11 @@ src = "The connection isn't ready."
 tgt = "Подключение не готово."
 draft = "machine"
 
+[msg.891da7e47cff795d]
+src = "AI agents are on, but nothing runs until you review what they can reach and allow it for this run."
+tgt = "ИИ-агенты включены, но ничего не выполняется, пока вы не проверите, к чему у них доступ, и не разрешите это на текущий запуск."
+draft = "machine"
+
 [msg.897fcc83af3287b0]
 src_one = "Ungrouped {name}: {n} session moved to {place}."
 src_other = "Ungrouped {name}: {n} sessions moved to {place}."
@@ -8258,6 +8303,11 @@ draft = "machine"
 [msg.92afa163e7101a82]
 src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
 tgt = "Копия и её папка удаляются; {path} на {host} остаётся как есть. Это нельзя отменить."
+draft = "machine"
+
+[msg.92d58121c4c3a634]
+src = "Every agent client is paused."
+tgt = "Все клиенты агентов приостановлены."
 draft = "machine"
 
 [msg.93041bf783b171b0]
@@ -9261,6 +9311,11 @@ src = "also selected as {names}"
 tgt = "также выбрано как {names}"
 draft = "machine"
 
+[msg.a43618e3d1ed306d]
+src = "AI agents are not available while MyXterm runs as administrator."
+tgt = "ИИ-агенты недоступны, пока MyXterm запущен от имени администратора."
+draft = "machine"
+
 [msg.a43ea9a00360d96f]
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
 tgt = "Встроенный (по умолчанию): сессии VNC открываются во вкладке MyXterm, с полосой идентификации и входом прямо во вкладке; другое приложение не нужно. У вкладки пока нет буфера обмена и передачи файлов. Системное приложение: они открываются в приложении VNC этого компьютера («Общий экран», TigerVNC, Remmina). Если движок VNC MyXterm не установлен, открывается системное приложение. Собственный выбор «Открыть в» у сессии приоритетнее. Через туннель SSH вкладка запускает клиент OpenSSH этого компьютера с вашими ключами SSH или агентом (запроса пароля нет); сессию SSH туннеля нужно хотя бы раз открыть, чтобы ключ её хоста был сохранён."
@@ -9977,6 +10032,11 @@ draft = "machine"
 [msg.b118521415ac2895]
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 tgt = "Вход во вкладке, сохранённые пароли и «Файлы» через то же соединение. ~/.ssh/config не читается; перенаправления агента пока нет."
+draft = "machine"
+
+[msg.b12bf5f80a99c23b]
+src = "AI agents need a writable data folder for their audit log; this portable folder is read-only."
+tgt = "ИИ-агентам нужна папка данных с правом записи для журнала аудита; эта переносная папка доступна только для чтения."
 draft = "machine"
 
 [msg.b145c946f7ce59d6]
@@ -13665,6 +13725,11 @@ tgt_few = "{n} завершившиеся PROD-вкладки не перепо�
 tgt_many = "{n} завершившихся PROD-вкладок не переподключены: нажмите «Переподключиться» в каждой"
 draft = "machine"
 
+[msg.eba7de8534121fd8]
+src = "AI agents are on. Every command needs your approval on its card."
+tgt = "ИИ-агенты включены. Каждой команде нужно ваше подтверждение на её карточке."
+draft = "machine"
+
 [msg.eba9680a2821085a]
 src = "Disconnected by you. Press R or click Reconnect to connect again."
 tgt = "Отключено вами. Нажмите R или «Переподключиться», чтобы подключиться снова."
@@ -14220,6 +14285,11 @@ src = "invalid port `{v}`"
 tgt = "недопустимый порт `{v}`"
 draft = "machine"
 
+[msg.f618e8e94d831b35]
+src = "A grant is suspended or a client is paused; open the Agents page."
+tgt = "Доступ приостановлен или клиент на паузе; откройте страницу «Агенты»."
+draft = "machine"
+
 [msg.f6401b696aef6c38]
 ctx = "tunnels"
 src = "Edit"
@@ -14440,6 +14510,11 @@ draft = "machine"
 [msg.f9ae87c52350a12e]
 src = "Connected, but MyXterm couldn't note that {address} uses TLS: {e}"
 tgt = "Подключено, но MyXterm не смог записать, что {address} использует TLS: {e}"
+draft = "machine"
+
+[msg.f9ca5d620f07840e]
+src = "AI agents are not available in demo mode."
+tgt = "ИИ-агенты недоступны в демо-режиме."
 draft = "machine"
 
 [msg.f9d595185cee631d]

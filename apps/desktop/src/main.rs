@@ -10,6 +10,8 @@ mod admin;
 mod admin_launch;
 #[cfg(feature = "agents")]
 mod agents_bridge;
+#[cfg(feature = "agents")]
+mod agents_ui;
 mod app_settings;
 mod assets;
 mod auth_card;

@@ -81,6 +81,11 @@ src = "no cache folder"
 tgt = "没有缓存文件夹"
 draft = "machine"
 
+[msg.018b7b17ada9a8a3]
+src = "AI agents are not available on Windows yet."
+tgt = "AI 代理暂不支持 Windows。"
+draft = "machine"
+
 [msg.019c46532a8251c1]
 ctx = "keyboard hint after the keys"
 src = "next"
@@ -580,6 +585,11 @@ draft = "machine"
 [msg.09987eddce26c8af]
 src = "Pane: {title}"
 tgt = "窗格：{title}"
+draft = "machine"
+
+[msg.09a9952182ac60f4]
+src = "Allow AI agents to use MyXterm"
+tgt = "允许 AI 代理使用 MyXterm"
 draft = "machine"
 
 [msg.09cb00a7597da214]
@@ -2529,6 +2539,12 @@ draft = "machine"
 [msg.2c8777c761cf98c8]
 src = "no reply — {reason}"
 tgt = "无应答 — {reason}"
+draft = "machine"
+
+[msg.2c8e6e4bc6e7f3ac]
+src_one = "{n} agent request is waiting for your approval."
+src_other = "{n} agent requests are waiting for your approval."
+tgt_other = "有 {n} 个代理请求等待你批准。"
 draft = "machine"
 
 [msg.2c95004665eeb973]
@@ -5099,6 +5115,12 @@ src = " from {manager}"
 tgt = " 来自 {manager}"
 draft = "machine"
 
+[msg.584fc683eb980112]
+ctx = "setting search words"
+src = "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+tgt = "人工智能, AI, 代理, 智能体, MCP, Claude, OpenCode, 大模型, 助手, 自动化"
+draft = "machine"
+
 [msg.585925dbc59b9ad2]
 src = "Shells from /etc/shells and PATH; they start as login shells."
 tgt = "来自 /etc/shells 和 PATH 的 Shell；以登录 Shell 方式启动。"
@@ -5511,6 +5533,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "应用于本批次中其余 {rest} 项（{key}；新一批会再次询问）"
 draft = "machine"
 
+[msg.602730a00fbbe836]
+src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
+tgt = "代理已停止：不会批准或运行任何内容。打开“代理”页面查看原因。"
+draft = "machine"
+
 [msg.60336087a99f885b]
 ctx = "about row"
 src = "Website"
@@ -5632,6 +5659,12 @@ draft = "machine"
 [msg.624551fc2d98c158]
 src = "login name (optional)"
 tgt = "登录名（可选）"
+draft = "machine"
+
+[msg.625990bd9fe99a49]
+ctx = "settings section"
+src = "AI agents"
+tgt = "AI 代理"
 draft = "machine"
 
 [msg.628deaadb43720be]
@@ -5793,6 +5826,11 @@ draft = "machine"
 [msg.64fa6938325a4925]
 src = "Updated the secret of “{label}”."
 tgt = "已更新“{label}”的机密。"
+draft = "machine"
+
+[msg.64fb6e129e843005]
+src = "Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm."
+tgt = "Claude Code、OpenCode 等代理可以在你授权的 LAB 和 STG 会话上运行命令。每条命令都需要你在其卡片上批准；在你检查代理能访问的内容之前，什么都不会运行。关闭：任何代理都无法访问 MyXterm。"
 draft = "machine"
 
 [msg.6513b6788dea52d0]
@@ -7661,6 +7699,11 @@ src = "The connection isn't ready."
 tgt = "连接尚未就绪。"
 draft = "machine"
 
+[msg.891da7e47cff795d]
+src = "AI agents are on, but nothing runs until you review what they can reach and allow it for this run."
+tgt = "AI 代理已开启，但在你检查它们能访问的内容并允许本次运行之前，什么都不会运行。"
+draft = "machine"
+
 [msg.897fcc83af3287b0]
 src_one = "Ungrouped {name}: {n} session moved to {place}."
 src_other = "Ungrouped {name}: {n} sessions moved to {place}."
@@ -8096,6 +8139,11 @@ draft = "machine"
 [msg.92afa163e7101a82]
 src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
 tgt = "将删除副本及其文件夹；{host} 上的 {path} 保持不变。此操作无法撤销。"
+draft = "machine"
+
+[msg.92d58121c4c3a634]
+src = "Every agent client is paused."
+tgt = "所有代理客户端均已暂停。"
 draft = "machine"
 
 [msg.93041bf783b171b0]
@@ -9081,6 +9129,11 @@ src = "also selected as {names}"
 tgt = "同时被选为 {names}"
 draft = "machine"
 
+[msg.a43618e3d1ed306d]
+src = "AI agents are not available while MyXterm runs as administrator."
+tgt = "MyXterm 以管理员身份运行时无法使用 AI 代理。"
+draft = "machine"
+
 [msg.a43ea9a00360d96f]
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
 tgt = "内置（默认）：VNC 会话在 MyXterm 标签页中打开，带身份栏和窗格内登录；无需其他应用。标签页暂不支持剪贴板和文件传输。系统应用：在此计算机的 VNC 应用（屏幕共享、TigerVNC、Remmina）中打开。未安装 MyXterm 的 VNC 引擎时，将打开系统应用。会话自己的“打开方式”优先。经 SSH 隧道时，标签页会使用此计算机的 OpenSSH 客户端和你的 SSH 密钥或 SSH 代理（不提示输入密码）；隧道的 SSH 会话必须已打开过一次，以便保存其主机密钥。"
@@ -9769,6 +9822,11 @@ draft = "machine"
 [msg.b118521415ac2895]
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 tgt = "在标签页中登录、使用已保存的密码，并在同一连接上使用文件。不读取 ~/.ssh/config；暂不支持 SSH 代理转发。"
+draft = "machine"
+
+[msg.b12bf5f80a99c23b]
+src = "AI agents need a writable data folder for their audit log; this portable folder is read-only."
+tgt = "AI 代理需要可写的数据文件夹来保存审计日志；此便携文件夹为只读。"
 draft = "machine"
 
 [msg.b145c946f7ce59d6]
@@ -13391,6 +13449,11 @@ src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
 tgt_other = "{n} 个已结束的 PROD 标签页未重新连接：请在各标签页中点击“重新连接”"
 draft = "machine"
 
+[msg.eba7de8534121fd8]
+src = "AI agents are on. Every command needs your approval on its card."
+tgt = "AI 代理已开启。每条命令都需要你在其卡片上批准。"
+draft = "machine"
+
 [msg.eba9680a2821085a]
 src = "Disconnected by you. Press R or click Reconnect to connect again."
 tgt = "已由你断开连接。按 R 或点击“重新连接”可再次连接。"
@@ -13938,6 +14001,11 @@ src = "invalid port `{v}`"
 tgt = "端口 `{v}` 无效"
 draft = "machine"
 
+[msg.f618e8e94d831b35]
+src = "A grant is suspended or a client is paused; open the Agents page."
+tgt = "有授权被暂停或客户端已暂停；请打开“代理”页面。"
+draft = "machine"
+
 [msg.f6401b696aef6c38]
 ctx = "tunnels"
 src = "Edit"
@@ -14146,6 +14214,11 @@ draft = "machine"
 [msg.f9ae87c52350a12e]
 src = "Connected, but MyXterm couldn't note that {address} uses TLS: {e}"
 tgt = "已连接，但 MyXterm 无法记录 {address} 使用 TLS：{e}"
+draft = "machine"
+
+[msg.f9ca5d620f07840e]
+src = "AI agents are not available in demo mode."
+tgt = "演示模式下无法使用 AI 代理。"
 draft = "machine"
 
 [msg.f9d595185cee631d]

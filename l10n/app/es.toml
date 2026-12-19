@@ -81,6 +81,11 @@ src = "no cache folder"
 tgt = "no hay carpeta de caché"
 draft = "machine"
 
+[msg.018b7b17ada9a8a3]
+src = "AI agents are not available on Windows yet."
+tgt = "Los agentes de IA aún no están disponibles en Windows."
+draft = "machine"
+
 [msg.019c46532a8251c1]
 ctx = "keyboard hint after the keys"
 src = "next"
@@ -594,6 +599,11 @@ draft = "machine"
 [msg.09987eddce26c8af]
 src = "Pane: {title}"
 tgt = "Panel: {title}"
+draft = "machine"
+
+[msg.09a9952182ac60f4]
+src = "Allow AI agents to use MyXterm"
+tgt = "Permitir que agentes de IA usen MyXterm"
 draft = "machine"
 
 [msg.09cb00a7597da214]
@@ -2589,6 +2599,14 @@ draft = "machine"
 [msg.2c8777c761cf98c8]
 src = "no reply — {reason}"
 tgt = "sin respuesta — {reason}"
+draft = "machine"
+
+[msg.2c8e6e4bc6e7f3ac]
+src_one = "{n} agent request is waiting for your approval."
+src_other = "{n} agent requests are waiting for your approval."
+tgt_one = "{n} solicitud de agente espera su aprobación."
+tgt_many = "{n} solicitudes de agentes esperan su aprobación."
+tgt_other = "{n} solicitudes de agentes esperan su aprobación."
 draft = "machine"
 
 [msg.2c95004665eeb973]
@@ -5213,6 +5231,12 @@ src = " from {manager}"
 tgt = " desde {manager}"
 draft = "machine"
 
+[msg.584fc683eb980112]
+ctx = "setting search words"
+src = "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+tgt = "IA, agente, agentes, MCP, Claude, OpenCode, LLM, asistente, automatización"
+draft = "machine"
+
 [msg.585925dbc59b9ad2]
 src = "Shells from /etc/shells and PATH; they start as login shells."
 tgt = "Shells de /etc/shells y PATH; se inician como shells de inicio de sesión."
@@ -5635,6 +5659,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Aplicar a los otros {rest} de este lote ({key}; vuelve a preguntar en un lote nuevo)"
 draft = "machine"
 
+[msg.602730a00fbbe836]
+src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
+tgt = "Los agentes están detenidos: no se aprueba ni se ejecuta nada. Abra la página Agentes para ver el motivo."
+draft = "machine"
+
 [msg.60336087a99f885b]
 ctx = "about row"
 src = "Website"
@@ -5760,6 +5789,12 @@ draft = "machine"
 [msg.624551fc2d98c158]
 src = "login name (optional)"
 tgt = "nombre de inicio de sesión (opcional)"
+draft = "machine"
+
+[msg.625990bd9fe99a49]
+ctx = "settings section"
+src = "AI agents"
+tgt = "Agentes de IA"
 draft = "machine"
 
 [msg.628deaadb43720be]
@@ -5923,6 +5958,11 @@ draft = "machine"
 [msg.64fa6938325a4925]
 src = "Updated the secret of “{label}”."
 tgt = "Se actualizó el secreto de «{label}»."
+draft = "machine"
+
+[msg.64fb6e129e843005]
+src = "Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm."
+tgt = "Agentes como Claude Code u OpenCode pueden ejecutar comandos en las sesiones LAB y STG que usted conceda. Cada comando necesita su aprobación en su tarjeta, y nada se ejecuta hasta que revise lo que los agentes pueden alcanzar. Desactivado: ningún agente puede acceder a MyXterm."
 draft = "machine"
 
 [msg.6513b6788dea52d0]
@@ -7819,6 +7859,11 @@ src = "The connection isn't ready."
 tgt = "La conexión no está lista."
 draft = "machine"
 
+[msg.891da7e47cff795d]
+src = "AI agents are on, but nothing runs until you review what they can reach and allow it for this run."
+tgt = "Los agentes de IA están activados, pero nada se ejecuta hasta que revise lo que pueden alcanzar y lo permita para esta ejecución."
+draft = "machine"
+
 [msg.897fcc83af3287b0]
 src_one = "Ungrouped {name}: {n} session moved to {place}."
 src_other = "Ungrouped {name}: {n} sessions moved to {place}."
@@ -8256,6 +8301,11 @@ draft = "machine"
 [msg.92afa163e7101a82]
 src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
 tgt = "La copia y su carpeta se eliminan; {path} en {host} permanece como está. Esto no se puede deshacer."
+draft = "machine"
+
+[msg.92d58121c4c3a634]
+src = "Every agent client is paused."
+tgt = "Todos los clientes de agentes están en pausa."
 draft = "machine"
 
 [msg.93041bf783b171b0]
@@ -9259,6 +9309,11 @@ src = "also selected as {names}"
 tgt = "también seleccionado como {names}"
 draft = "machine"
 
+[msg.a43618e3d1ed306d]
+src = "AI agents are not available while MyXterm runs as administrator."
+tgt = "Los agentes de IA no están disponibles mientras MyXterm se ejecuta como administrador."
+draft = "machine"
+
 [msg.a43ea9a00360d96f]
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
 tgt = "Integrado (predeterminado): las sesiones VNC se abren en una pestaña de MyXterm, con la franja de identidad y el inicio de sesión en el panel; no se necesita ninguna otra aplicación. La pestaña todavía no tiene portapapeles ni transferencia de archivos. Aplicación del sistema: se abren en la aplicación VNC de este equipo (Compartir pantalla, TigerVNC, Remmina). Donde el motor VNC de MyXterm no está instalado, se abre la aplicación del sistema. La opción «Abrir en» de cada sesión prevalece. A través de un túnel SSH, la pestaña ejecuta el cliente OpenSSH de este equipo con sus claves SSH o el agente (sin solicitud de contraseña); la sesión SSH del túnel debe haberse abierto una vez para que su clave de host quede guardada."
@@ -9975,6 +10030,11 @@ draft = "machine"
 [msg.b118521415ac2895]
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 tgt = "Inicio de sesión en la pestaña, contraseñas almacenadas y Archivos sobre la misma conexión. No lee ~/.ssh/config; todavía sin reenvío del agente."
+draft = "machine"
+
+[msg.b12bf5f80a99c23b]
+src = "AI agents need a writable data folder for their audit log; this portable folder is read-only."
+tgt = "Los agentes de IA necesitan una carpeta de datos con escritura para su registro de auditoría; esta carpeta portátil es de solo lectura."
 draft = "machine"
 
 [msg.b145c946f7ce59d6]
@@ -13663,6 +13723,11 @@ tgt_many = "{n} pestañas PROD finalizadas no se reconectaron: pulse Reconectar 
 tgt_other = "{n} pestañas PROD finalizadas no se reconectaron: pulse Reconectar en cada una"
 draft = "machine"
 
+[msg.eba7de8534121fd8]
+src = "AI agents are on. Every command needs your approval on its card."
+tgt = "Los agentes de IA están activados. Cada comando necesita su aprobación en su tarjeta."
+draft = "machine"
+
 [msg.eba9680a2821085a]
 src = "Disconnected by you. Press R or click Reconnect to connect again."
 tgt = "Desconectado por usted. Pulse R o haga clic en Reconectar para conectar de nuevo."
@@ -14218,6 +14283,11 @@ src = "invalid port `{v}`"
 tgt = "puerto no válido `{v}`"
 draft = "machine"
 
+[msg.f618e8e94d831b35]
+src = "A grant is suspended or a client is paused; open the Agents page."
+tgt = "Una concesión está suspendida o un cliente está en pausa; abra la página Agentes."
+draft = "machine"
+
 [msg.f6401b696aef6c38]
 ctx = "tunnels"
 src = "Edit"
@@ -14438,6 +14508,11 @@ draft = "machine"
 [msg.f9ae87c52350a12e]
 src = "Connected, but MyXterm couldn't note that {address} uses TLS: {e}"
 tgt = "Conectado, pero MyXterm no pudo anotar que {address} usa TLS: {e}"
+draft = "machine"
+
+[msg.f9ca5d620f07840e]
+src = "AI agents are not available in demo mode."
+tgt = "Los agentes de IA no están disponibles en el modo de demostración."
 draft = "machine"
 
 [msg.f9d595185cee631d]
