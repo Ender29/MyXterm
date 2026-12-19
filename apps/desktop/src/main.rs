@@ -241,7 +241,8 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(k("cmd-alt-i", "ctrl-shift-i"), ToggleMultiInput, None),
         // Not in a terminal: there Shift+F10 is the program's key (ESC [21;2~, S14.02); the tab's menu stays on the tab
         // itself, the tree and "Tab actions…" in the palette.
-        KeyBinding::new("shift-f10", SessionActions, Some("!Terminal")),
+        // Not in a text field: there Shift+F10 is the field's own menu (issue #332).
+        KeyBinding::new("shift-f10", SessionActions, Some("!Terminal && !TextInput")),
         // Rename the active tab from anywhere (owner test 2026-12-01: F2 is brightness on a Mac keyboard and belongs to
         // the remote program inside a terminal). Shift-qualified, so a terminal never loses a chord (UI_SPEC §6).
         KeyBinding::new(k("cmd-shift-r", "ctrl-shift-f2"), RenameTab, None),

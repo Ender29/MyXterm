@@ -2858,6 +2858,12 @@ kind = "safety"
 src = "Multi-input sent it from another pane."
 files = ["apps/desktop/src/admin.rs"]
 
+[msg.30ccc345a3fadb79]
+kind = "plain"
+ctx = "text field menu"
+src = "Unavailable"
+files = ["apps/desktop/src/text_input.rs"]
+
 [msg.313f27c3cb3e0994]
 kind = "plain"
 src = "Couldn't save the template: {e}"

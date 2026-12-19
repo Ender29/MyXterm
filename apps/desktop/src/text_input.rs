@@ -44,8 +44,11 @@ actions!(
 );
 
 const CONTEXT: &str = "TextInput";
-/// The field's right-click menu while it is open (issue #332): its keys win over the field's and the dialog's.
+/// The field's right-click menu while it is open (issue #332). The keyboard stays in the field (its owners watch its
+/// focus: a rename commits on blur, Fable M1); while the menu is open the field's context also names the menu, and
+/// the menu's bindings, registered after the field's, win over them.
 const MENU_CONTEXT: &str = "TextInputMenu";
+const CONTEXT_WITH_MENU: &str = "TextInput TextInputMenu";
 
 /// A row of a text field's right-click menu (issue #332).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,10 +144,10 @@ pub fn key_bindings() -> Vec<KeyBinding> {
             KeyBinding::new("shift-insert", Paste, k),
             KeyBinding::new("ctrl-insert", Copy, k),
             KeyBinding::new("shift-delete", Cut, k),
-            // Issue #332: the Windows and Linux key for a context menu, in a field.
-            KeyBinding::new("shift-f10", OpenMenu, k),
         ]);
     }
+    // Issue #332: Shift+F10 opens a field's menu (the Menu key too: a key listener, its name differs by OS).
+    b.push(KeyBinding::new("shift-f10", OpenMenu, k));
     let m = Some(MENU_CONTEXT);
     b.extend([
         KeyBinding::new("up", MenuUp, m),
@@ -154,6 +157,7 @@ pub fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("enter", MenuConfirm, m),
         KeyBinding::new("space", MenuConfirm, m),
         KeyBinding::new("escape", MenuDismiss, m),
+        KeyBinding::new("shift-f10", MenuDismiss, m),
     ]);
     // While the menu is open the field's editing keys do nothing (as in a native menu): without these the field's
     // own bindings, one context up, would delete or move the caret under the open menu.
@@ -205,9 +209,8 @@ pub struct TextInput {
     /// Accessible name and description, for a field whose meaning isn't in a visible label next to it (a
     /// keyboard-interactive answer, BUG-180): (name, description).
     a11y: Option<(SharedString, SharedString)>,
-    /// Issue #332: the open right-click menu's window position, its keyboard focus and its highlighted row.
+    /// Issue #332: the open right-click menu's window position and its highlighted row.
     menu: Option<Point<Pixels>>,
-    menu_focus: FocusHandle,
     menu_cursor: usize,
 }
 
@@ -248,6 +251,8 @@ impl TextInput {
     }
 
     fn select_all(&mut self, _: &SelectAll, window: &mut Window, cx: &mut Context<Self>) {
+        // Its shortcut under an open menu runs it and closes the menu, as a native one does.
+        self.menu = None;
         self.move_to(0, window, cx);
         self.select_to(self.content.len(), window, cx)
     }
@@ -330,6 +335,8 @@ impl TextInput {
     }
 
     fn paste(&mut self, _: &Paste, window: &mut Window, cx: &mut Context<Self>) {
+        // Its shortcut under an open menu runs it and closes the menu, as a native one does.
+        self.menu = None;
         if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
             let text = if self.first_line_paste {
                 // A paste can never smuggle a second line (UI_SPEC §15 paste-to-connect).
@@ -342,6 +349,8 @@ impl TextInput {
     }
 
     fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
+        // Its shortcut under an open menu runs it and closes the menu, as a native one does.
+        self.menu = None;
         if !self.selected_range.is_empty() {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
@@ -349,6 +358,8 @@ impl TextInput {
         }
     }
     fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
+        // Its shortcut under an open menu runs it and closes the menu, as a native one does.
+        self.menu = None;
         if !self.selected_range.is_empty() {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
@@ -400,7 +411,8 @@ impl TextInput {
             MenuRow::Copy
         };
         self.menu_cursor = MENU_ROWS.iter().position(|r| *r == want).unwrap_or(0);
-        window.focus(&self.menu_focus, cx);
+        // The keyboard stays in the field (no blur for its owner); the field's key context names the menu now.
+        window.focus(&self.focus_handle, cx);
         cx.notify();
     }
 
@@ -451,17 +463,12 @@ impl TextInput {
         let enabled = self.menu_enabled();
         let mut rows = div()
             .id("text-input-menu")
-            .key_context(MENU_CONTEXT)
-            .track_focus(&self.menu_focus)
             .role(gpui::Role::Menu)
+            // A menu in the UI font, also under a monospace field.
+            .font_family(theme::UI_FONT)
             .aria_label(tr!(ctx = "text field menu name", "Edit"))
-            .on_action(cx.listener(Self::menu_up))
-            .on_action(cx.listener(Self::menu_down))
-            .on_action(cx.listener(Self::menu_confirm))
-            .on_action(cx.listener(Self::menu_dismiss))
-            .on_action(cx.listener(|_, _: &MenuNoop, _, _| {}))
             .on_mouse_down_out(cx.listener(|input, _, _, cx| {
-                // The click's own target takes the focus; the field doesn't grab it back.
+                // The field still has the keyboard; the click's own target takes it if it is focusable.
                 input.menu = None;
                 cx.notify();
             }))
@@ -507,6 +514,10 @@ impl TextInput {
                     .aria_label(label)
                     .aria_keyshortcuts(keys)
                     .aria_selected(current)
+                    .when(current, |d| d.aria_active_descendant())
+                    .when(!on, |d| {
+                        d.aria_description(tr!(ctx = "text field menu", "Unavailable"))
+                    })
                     .h(px(28.0))
                     .px_2()
                     .flex()
@@ -707,6 +718,8 @@ impl EntityInputHandler for TextInput {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Typing under an open menu closes it (Fable S on #332); the text goes into the field.
+        self.menu = None;
         let range = range_utf16
             .as_ref()
             .map(|range_utf16| self.range_from_utf16(range_utf16))
@@ -926,7 +939,7 @@ impl Element for TextElement {
             .shape_line(display_text, font_size, &runs, None);
 
         let cursor_pos = line.x_for_index(cursor);
-        let focused = input.focus_handle.is_focused(window) || input.menu.is_some();
+        let focused = input.focus_handle.is_focused(window);
         let (selection, cursor) = if !shows_selection(focused, &selected_range) {
             (
                 None,
@@ -1037,7 +1050,6 @@ impl TextInput {
             was_focused: false,
             a11y: None,
             menu: None,
-            menu_focus: cx.focus_handle(),
             menu_cursor: 0,
         }
     }
@@ -1121,12 +1133,11 @@ impl TextInput {
 
 impl Render for TextInput {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // A menu that lost its focus to something else (a click elsewhere, a dialog closing) is gone.
-        if self.menu.is_some() && !self.menu_focus.is_focused(window) {
+        // A field that lost the keyboard (a click elsewhere, a dialog closing) has no menu.
+        if self.menu.is_some() && !self.focus_handle.is_focused(window) {
             self.menu = None;
         }
-        // While its menu is open the field still looks focused and keeps showing its selection.
-        let focused = self.focus_handle.is_focused(window) || self.menu.is_some();
+        let focused = self.focus_handle.is_focused(window);
         if focused && !self.was_focused {
             self.ring = window.last_input_was_keyboard();
         }
@@ -1135,7 +1146,11 @@ impl Render for TextInput {
         let root = div()
             .flex()
             .items_center()
-            .key_context(CONTEXT)
+            .key_context(if self.menu.is_some() {
+                CONTEXT_WITH_MENU
+            } else {
+                CONTEXT
+            })
             .track_focus(&self.focus_handle(cx))
             .cursor(CursorStyle::IBeam)
             .on_action(cx.listener(Self::backspace))
@@ -1154,6 +1169,24 @@ impl Render for TextInput {
             .on_action(cx.listener(Self::cut))
             .on_action(cx.listener(Self::copy))
             .on_action(cx.listener(Self::open_menu))
+            .on_action(cx.listener(Self::menu_up))
+            .on_action(cx.listener(Self::menu_down))
+            .on_action(cx.listener(Self::menu_confirm))
+            .on_action(cx.listener(Self::menu_dismiss))
+            .on_action(cx.listener(|_, _: &MenuNoop, _, _| {}))
+            // The Menu key (UI_SPEC §6): its name differs by OS and it has no binding, so a listener.
+            .on_key_down(cx.listener(|input, ev: &gpui::KeyDownEvent, window, cx| {
+                let k = &ev.keystroke;
+                if !k.modifiers.modified()
+                    && matches!(k.key.as_str(), "menu" | "contextmenu" | "apps")
+                {
+                    match input.menu {
+                        Some(_) => input.close_menu(window, cx),
+                        None => input.open_menu(&OpenMenu, window, cx),
+                    }
+                    cx.stop_propagation();
+                }
+            }))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
             .on_mouse_down(MouseButton::Right, cx.listener(Self::on_right_mouse_down))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
@@ -1252,9 +1285,7 @@ mod tests {
         assert!(!shows_selection(true, &(3..3)), "empty: a caret instead");
         let src = include_str!("text_input.rs");
         let prepaint = &src[src.find("fn prepaint(").unwrap()..src.find("fn paint(").unwrap()];
-        assert!(prepaint.contains(
-            "let focused = input.focus_handle.is_focused(window) || input.menu.is_some();"
-        ));
+        assert!(prepaint.contains("let focused = input.focus_handle.is_focused(window);"));
         assert!(prepaint.contains("if !shows_selection(focused, &selected_range)"));
     }
 
@@ -1294,7 +1325,11 @@ mod menu_ui_tests {
         cx: &'a mut TestAppContext,
         text: &str,
     ) -> (Entity<TextInput>, &'a mut VisualTestContext) {
-        cx.update(|cx| cx.bind_keys(key_bindings()));
+        // The app's bindings first, the fields' after them, as in the app.
+        cx.update(|cx| {
+            cx.bind_keys(crate::key_bindings_for(crate::platform::IS_MAC));
+            cx.bind_keys(key_bindings());
+        });
         let text = text.to_string();
         let (host, cx) = cx.add_window_view(move |window, cx| {
             let input = cx.new(|cx| TextInput::new("", &text, cx));
@@ -1386,6 +1421,49 @@ mod menu_ui_tests {
         cx.simulate_keystrokes("enter");
         cx.run_until_parked();
         input.read_with(cx, |i, _| assert_eq!(i.content.as_ref(), "a b"));
+    }
+
+    /// Fable M1/M3 on #332: opening the menu never takes the keyboard from the field (a rename field commits on
+    /// blur), and Shift+F10 opens and closes the field's menu, never the app's session menu.
+    #[gpui::test]
+    fn the_menu_keeps_the_field_focused_and_shift_f10_is_the_fields(cx: &mut TestAppContext) {
+        let (input, cx) = field(cx, "rename me");
+        let blurs = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = blurs.clone();
+        cx.update(|window, cx| {
+            let handle = input.read(cx).focus_handle.clone();
+            input.update(cx, |_, cx| {
+                cx.on_blur(&handle, window, move |_, _, _| seen.set(seen.get() + 1))
+                    .detach()
+            });
+        });
+        right_click(&input, cx);
+        input.read_with(cx, |i, _| assert!(i.menu.is_some()));
+        cx.update(|w, cx| assert!(input.read(cx).focus_handle.is_focused(w)));
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert_eq!(
+            blurs.get(),
+            0,
+            "no blur: an owner that commits on blur sees nothing"
+        );
+        cx.simulate_keystrokes("shift-f10");
+        cx.run_until_parked();
+        input.read_with(cx, |i, _| {
+            assert!(i.menu.is_some(), "Shift+F10 opens the field's menu")
+        });
+        cx.simulate_keystrokes("shift-f10");
+        cx.run_until_parked();
+        input.read_with(cx, |i, _| assert!(i.menu.is_none(), "and closes it"));
+        // Typing under the open menu closes it and types.
+        cx.simulate_keystrokes("shift-f10");
+        cx.simulate_input("!");
+        cx.run_until_parked();
+        input.read_with(cx, |i, _| {
+            assert!(i.menu.is_none());
+            assert!(i.content.ends_with('!'), "{}", i.content);
+        });
+        assert_eq!(blurs.get(), 0);
     }
 
     #[test]

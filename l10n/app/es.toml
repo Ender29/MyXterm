@@ -2938,6 +2938,12 @@ src = "Multi-input sent it from another pane."
 tgt = "La entrada múltiple lo envió desde otro panel."
 draft = "machine"
 
+[msg.30ccc345a3fadb79]
+ctx = "text field menu"
+src = "Unavailable"
+tgt = "No disponible"
+draft = "machine"
+
 [msg.313f27c3cb3e0994]
 src = "Couldn't save the template: {e}"
 tgt = "No se pudo guardar la plantilla: {e}"
