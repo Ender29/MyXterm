@@ -5117,26 +5117,7 @@ impl Workspace {
             .debug_selector(|| "agents-plate".into())
             .cursor_pointer()
             .tooltip(crate::files_panel::tip(state.tooltip(), &[]))
-            .on_click(cx.listener(|ws, _, window, cx| {
-                // While the run needs the human's review (at launch, or after Stop all agents), the plate opens it
-                // (step-3 review M6). A service stopped by an audit failure needs a restart: Settings says so.
-                let reviewable = ws
-                    .agents
-                    .host
-                    .as_ref()
-                    .is_some_and(|h| !h.service.is_allowed() && !h.service.is_stopped());
-                if reviewable
-                    && matches!(
-                        ws.agents_plate_state(),
-                        crate::agents_ui::PlateState::ReviewNeeded
-                            | crate::agents_ui::PlateState::Stopped
-                    )
-                {
-                    ws.agents_open_review(cx);
-                } else {
-                    ws.open_settings(window, cx);
-                }
-            }))
+            .on_click(cx.listener(|ws, _, window, cx| ws.agents_plate_clicked(window, cx)))
             .child(plate(state.text(), col, filled))
     }
 
@@ -5562,9 +5543,9 @@ impl Render for Workspace {
                 cx.listener(|ws, _: &OpenCredentials, window, cx| ws.open_credentials(window, cx)),
             )
             .on_action(cx.listener(|ws, _: &OpenPalette, window, cx| ws.open_palette(window, cx)))
-            .on_action(cx.listener(|_ws, _: &StopAllAgents, _, _cx| {
+            .on_action(cx.listener(|_ws, _: &StopAllAgents, _window, _cx| {
                 #[cfg(feature = "agents")]
-                _ws.agents_stop_all(_cx);
+                _ws.agents_stop_all(_window, _cx);
             }))
             .on_action(cx.listener(|ws, _: &ShowOpenTabs, window, cx| ws.open_tab_list(window, cx)))
             .on_action(
@@ -7730,6 +7711,10 @@ impl Workspace {
         // and it reads both.
         self.write_last_session_now(cx);
         self.geometry.flush();
+        // MCP-001 (step-3d review S9): agent work is cancelled and recorded, the endpoint closes. Before the update
+        // step, which may replace the executable.
+        #[cfg(feature = "agents")]
+        self.agents_quit();
         // A staged update installs now (Unix: renames; Windows: the helper after exit).
         self.upd.apply_at_quit();
         // Remote files staged for the clipboard don't outlive the app (RDP_LAND_R1 C-1).

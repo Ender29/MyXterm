@@ -333,6 +333,12 @@ src = "Add its tabs, not connected"
 tgt = "添加其标签页，但不连接"
 draft = "machine"
 
+[msg.04e8a0cef2a43d23]
+src_one = "{n} profile allows legacy algorithms."
+src_other = "{n} profiles allow legacy algorithms."
+tgt_other = "{n} 个配置文件允许旧版算法。"
+draft = "machine"
+
 [msg.04f4c5f1ad202221]
 src = "the Files panel"
 tgt = "文件面板"
@@ -1004,6 +1010,12 @@ src = "Sign-in question"
 tgt = "登录提问"
 draft = "machine"
 
+[msg.1152083bf99529c0]
+ctx = "agents review"
+src = "legacy algorithms"
+tgt = "旧版算法"
+draft = "machine"
+
 [msg.11b36698a4223bc0]
 src = "Password for {user}@{host} (system OpenSSH asks for it)."
 tgt = "{user}@{host} 的密码（由系统 OpenSSH 询问）。"
@@ -1222,6 +1234,12 @@ src = "System app"
 tgt = "系统应用"
 draft = "machine"
 
+[msg.1540c04e188608ce]
+ctx = "agents review"
+src = "expired"
+tgt = "已过期"
+draft = "machine"
+
 [msg.15418ef04d3bf687]
 src = "Enter: disconnect and close this tab"
 tgt = "Enter：断开连接并关闭此标签页"
@@ -1251,6 +1269,12 @@ draft = "machine"
 ctx = "setting search words"
 src = "color, colour, dark, light, mode, appearance, high contrast, night"
 tgt = "颜色, 深色, 浅色, 模式, 外观, 高对比度, 夜间, color, dark, light, mode, appearance, high contrast, night"
+draft = "machine"
+
+[msg.1593dcf41b6bb667]
+src_one = "{n} profile connects through a proxy or a proxy command."
+src_other = "{n} profiles connect through a proxy or a proxy command."
+tgt_other = "{n} 个配置文件通过代理服务器或代理命令连接。"
 draft = "machine"
 
 [msg.15a9850c280acda5]
@@ -1541,6 +1565,11 @@ draft = "machine"
 ctx = "update severity"
 src = "low"
 tgt = "低"
+draft = "machine"
+
+[msg.1ae2b079fe500b84]
+src = "This system gives MyXterm no folder for the agents endpoint."
+tgt = "此系统没有为 MyXterm 提供代理端点所需的文件夹。"
 draft = "machine"
 
 [msg.1af05985aed8e54c]
@@ -2371,6 +2400,12 @@ draft = "machine"
 [msg.27c2435ed1663199]
 src = "High contrast"
 tgt = "高对比度"
+draft = "machine"
+
+[msg.27d5dc52435c03e7]
+ctx = "agents review"
+src = "proxy"
+tgt = "代理服务器"
 draft = "machine"
 
 [msg.27e1a3f1007e7e16]
@@ -3829,6 +3864,12 @@ draft = "machine"
 ctx = "details toggle"
 src = "Hide details"
 tgt = "隐藏详细信息"
+draft = "machine"
+
+[msg.3fcc6473c4603c7d]
+ctx = "agents review"
+src = "password to port {port}"
+tgt = "密码发往端口 {port}"
 draft = "machine"
 
 [msg.3fdf1c97c968a216]
@@ -5943,6 +5984,11 @@ src = "Search tabs, hosts or commands"
 tgt = "搜索标签页、主机或命令"
 draft = "machine"
 
+[msg.63c0b33cb82a1492]
+src = "Allow for this run"
+tgt = "本次运行允许"
+draft = "machine"
+
 [msg.63d7816b2935012f]
 src = "Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart"
 tgt = "绑定到此标签页的 SSH 连接。仅跟随明确指向此主机的文件夹报告；无法区分同名的嵌套主机"
@@ -7664,6 +7710,12 @@ src = "“{name}” didn't reach the remote: it was no longer on the remote clip
 tgt = "“{name}”未到达远程：远程请求它时，它已不在远程剪贴板中。请重新复制。"
 draft = "machine"
 
+[msg.82b2f237a83b1f38]
+src_one = "{n} profile may send its saved password to a port other than 22."
+src_other = "{n} profiles may send their saved password to a port other than 22."
+tgt_other = "{n} 个配置文件可能把已保存的密码发送到 22 以外的端口。"
+draft = "machine"
+
 [msg.82caa7baa2738170]
 ctx = "download folder"
 src = "Downloads"
@@ -7763,6 +7815,12 @@ draft = "machine"
 [msg.84a801274837392b]
 src = "No hosts match “{f}”."
 tgt = "没有与“{f}”匹配的主机。"
+draft = "machine"
+
+[msg.84bc0dcb1d436d25]
+src_one = "{n} grant shows host addresses to agents."
+src_other = "{n} grants show host addresses to agents."
+tgt_other = "{n} 个授权向代理显示主机地址。"
 draft = "machine"
 
 [msg.85181d2ef08c9e41]
@@ -8276,6 +8334,12 @@ draft = "machine"
 ctx = "app menu"
 src = "Settings…"
 tgt = "设置…"
+draft = "machine"
+
+[msg.8fea7183c42076e6]
+ctx = "agents review"
+src = "addresses shown"
+tgt = "显示地址"
 draft = "machine"
 
 [msg.901e4227407f76ad]
@@ -8893,6 +8957,12 @@ src = "App setting"
 tgt = "应用设置"
 draft = "machine"
 
+[msg.99c1800d366582ce]
+src_one = "{n} profile may sign in with a saved password."
+src_other = "{n} profiles may sign in with a saved password."
+tgt_other = "{n} 个配置文件可以使用已保存的密码登录。"
+draft = "machine"
+
 [msg.99d4b9b999e50ba4]
 src = "New password saved for “{label}” in the {store}. Every session that uses it sends the new one from now on."
 tgt = "已将“{label}”的新密码保存到 {store}。所有使用它的会话此后都会发送新密码。"
@@ -9034,6 +9104,11 @@ draft = "machine"
 ctx = "run plate"
 src = "canary"
 tgt = "金丝雀"
+draft = "machine"
+
+[msg.9cb6a8e7cb08b617]
+src = "The audit log could not be written, so the agents were stopped. Restart MyXterm to use them again."
+tgt = "无法写入审计日志，因此已停止代理。请重启 MyXterm 以再次使用。"
 draft = "machine"
 
 [msg.9cbc1ea51b4a4361]
@@ -10916,6 +10991,12 @@ draft = "machine"
 ctx = "text before the keys of the box shortcut"
 src = "or press"
 tgt = "或按"
+draft = "machine"
+
+[msg.bd2d6290322cc546]
+ctx = "agents review"
+src = "suspended"
+tgt = "已暂停"
 draft = "machine"
 
 [msg.bd4393c07897f8cc]
@@ -13221,6 +13302,12 @@ src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says
 tgt = "在 MyXterm 标签页中打开，除非“打开方式”或“设置 > VNC 客户端”指定为系统应用：“屏幕共享”，由其自行询问密码。"
 draft = "machine"
 
+[msg.e27175cdd74fc14a]
+src_one = "{n} grant has expired and reaches nothing."
+src_other = "{n} grants have expired and reach nothing."
+tgt_other = "{n} 个授权已过期，无法访问任何内容。"
+draft = "machine"
+
 [msg.e27b156342d35d62]
 ctx = "setting search words"
 src = "update, upgrade, new version, release, preview, beta, auto update"
@@ -14176,6 +14263,17 @@ draft = "machine"
 [msg.f0f7f09798f338c0]
 src = "{n} prod"
 tgt = "{n} 个 PROD"
+draft = "machine"
+
+[msg.f0fae238808d094a]
+src = "The agents endpoint could not be opened: {e}"
+tgt = "无法打开代理端点：{e}"
+draft = "machine"
+
+[msg.f109338cfee0a649]
+ctx = "agents review"
+src = "saved password"
+tgt = "已保存的密码"
 draft = "machine"
 
 [msg.f12ac9b2c27ff7a7]

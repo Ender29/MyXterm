@@ -345,6 +345,14 @@ src = "Add its tabs, not connected"
 tgt = "Agregar sus pestañas, sin conectar"
 draft = "machine"
 
+[msg.04e8a0cef2a43d23]
+src_one = "{n} profile allows legacy algorithms."
+src_other = "{n} profiles allow legacy algorithms."
+tgt_one = "{n} perfil permite algoritmos heredados."
+tgt_many = "{n} perfiles permiten algoritmos heredados."
+tgt_other = "{n} perfiles permiten algoritmos heredados."
+draft = "machine"
+
 [msg.04f4c5f1ad202221]
 src = "the Files panel"
 tgt = "el panel Archivos"
@@ -1038,6 +1046,12 @@ src = "Sign-in question"
 tgt = "Pregunta de inicio de sesión"
 draft = "machine"
 
+[msg.1152083bf99529c0]
+ctx = "agents review"
+src = "legacy algorithms"
+tgt = "algoritmos heredados"
+draft = "machine"
+
 [msg.11b36698a4223bc0]
 src = "Password for {user}@{host} (system OpenSSH asks for it)."
 tgt = "Contraseña de {user}@{host} (la solicita el OpenSSH del sistema)."
@@ -1258,6 +1272,12 @@ src = "System app"
 tgt = "Aplicación del sistema"
 draft = "machine"
 
+[msg.1540c04e188608ce]
+ctx = "agents review"
+src = "expired"
+tgt = "caducado"
+draft = "machine"
+
 [msg.15418ef04d3bf687]
 src = "Enter: disconnect and close this tab"
 tgt = "Enter: desconectar y cerrar esta pestaña"
@@ -1287,6 +1307,14 @@ draft = "machine"
 ctx = "setting search words"
 src = "color, colour, dark, light, mode, appearance, high contrast, night"
 tgt = "color, colores, oscuro, claro, modo, apariencia, contraste alto, alto contraste, noche"
+draft = "machine"
+
+[msg.1593dcf41b6bb667]
+src_one = "{n} profile connects through a proxy or a proxy command."
+src_other = "{n} profiles connect through a proxy or a proxy command."
+tgt_one = "{n} perfil se conecta a través de un proxy o un comando proxy."
+tgt_many = "{n} perfiles se conectan a través de un proxy o un comando proxy."
+tgt_other = "{n} perfiles se conectan a través de un proxy o un comando proxy."
 draft = "machine"
 
 [msg.15a9850c280acda5]
@@ -1583,6 +1611,11 @@ draft = "machine"
 ctx = "update severity"
 src = "low"
 tgt = "baja"
+draft = "machine"
+
+[msg.1ae2b079fe500b84]
+src = "This system gives MyXterm no folder for the agents endpoint."
+tgt = "Este sistema no ofrece a MyXterm ninguna carpeta para el punto de conexión de los agentes."
 draft = "machine"
 
 [msg.1af05985aed8e54c]
@@ -2433,6 +2466,12 @@ draft = "machine"
 [msg.27c2435ed1663199]
 src = "High contrast"
 tgt = "Contraste alto"
+draft = "machine"
+
+[msg.27d5dc52435c03e7]
+ctx = "agents review"
+src = "proxy"
+tgt = "proxy"
 draft = "machine"
 
 [msg.27e1a3f1007e7e16]
@@ -3931,6 +3970,12 @@ draft = "machine"
 ctx = "details toggle"
 src = "Hide details"
 tgt = "Ocultar detalles"
+draft = "machine"
+
+[msg.3fcc6473c4603c7d]
+ctx = "agents review"
+src = "password to port {port}"
+tgt = "contraseña al puerto {port}"
 draft = "machine"
 
 [msg.3fdf1c97c968a216]
@@ -6089,6 +6134,11 @@ src = "Search tabs, hosts or commands"
 tgt = "Buscar pestañas, hosts o comandos"
 draft = "machine"
 
+[msg.63c0b33cb82a1492]
+src = "Allow for this run"
+tgt = "Permitir en esta ejecución"
+draft = "machine"
+
 [msg.63d7816b2935012f]
 src = "Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart"
 tgt = "Vinculada a la conexión SSH de esta pestaña. Solo sigue los informes de carpeta que nombran exactamente este host; un host anidado con el mismo nombre no se puede distinguir"
@@ -7840,6 +7890,14 @@ src = "“{name}” didn't reach the remote: it was no longer on the remote clip
 tgt = "«{name}» no llegó al equipo remoto: ya no estaba en el portapapeles remoto cuando el equipo remoto lo pidió. Cópielo de nuevo."
 draft = "machine"
 
+[msg.82b2f237a83b1f38]
+src_one = "{n} profile may send its saved password to a port other than 22."
+src_other = "{n} profiles may send their saved password to a port other than 22."
+tgt_one = "{n} perfil puede enviar su contraseña guardada a un puerto distinto del 22."
+tgt_many = "{n} perfiles pueden enviar su contraseña guardada a un puerto distinto del 22."
+tgt_other = "{n} perfiles pueden enviar su contraseña guardada a un puerto distinto del 22."
+draft = "machine"
+
 [msg.82caa7baa2738170]
 ctx = "download folder"
 src = "Downloads"
@@ -7941,6 +7999,14 @@ draft = "machine"
 [msg.84a801274837392b]
 src = "No hosts match “{f}”."
 tgt = "Ningún host coincide con «{f}»."
+draft = "machine"
+
+[msg.84bc0dcb1d436d25]
+src_one = "{n} grant shows host addresses to agents."
+src_other = "{n} grants show host addresses to agents."
+tgt_one = "{n} permiso muestra direcciones de host a los agentes."
+tgt_many = "{n} permisos muestran direcciones de host a los agentes."
+tgt_other = "{n} permisos muestran direcciones de host a los agentes."
 draft = "machine"
 
 [msg.85181d2ef08c9e41]
@@ -8456,6 +8522,12 @@ draft = "machine"
 ctx = "app menu"
 src = "Settings…"
 tgt = "Configuración…"
+draft = "machine"
+
+[msg.8fea7183c42076e6]
+ctx = "agents review"
+src = "addresses shown"
+tgt = "direcciones visibles"
 draft = "machine"
 
 [msg.901e4227407f76ad]
@@ -9089,6 +9161,14 @@ src = "App setting"
 tgt = "Ajuste de la aplicación"
 draft = "machine"
 
+[msg.99c1800d366582ce]
+src_one = "{n} profile may sign in with a saved password."
+src_other = "{n} profiles may sign in with a saved password."
+tgt_one = "{n} perfil puede iniciar sesión con una contraseña guardada."
+tgt_many = "{n} perfiles pueden iniciar sesión con una contraseña guardada."
+tgt_other = "{n} perfiles pueden iniciar sesión con una contraseña guardada."
+draft = "machine"
+
 [msg.99d4b9b999e50ba4]
 src = "New password saved for “{label}” in the {store}. Every session that uses it sends the new one from now on."
 tgt = "Se guardó la contraseña nueva de «{label}» en {store}. Todas las sesiones que la usan enviarán la nueva a partir de ahora."
@@ -9232,6 +9312,11 @@ draft = "machine"
 ctx = "run plate"
 src = "canary"
 tgt = "canary"
+draft = "machine"
+
+[msg.9cb6a8e7cb08b617]
+src = "The audit log could not be written, so the agents were stopped. Restart MyXterm to use them again."
+tgt = "No se pudo escribir el registro de auditoría, así que los agentes se detuvieron. Reinicia MyXterm para volver a usarlos."
 draft = "machine"
 
 [msg.9cbc1ea51b4a4361]
@@ -11158,6 +11243,12 @@ draft = "machine"
 ctx = "text before the keys of the box shortcut"
 src = "or press"
 tgt = "o pulse"
+draft = "machine"
+
+[msg.bd2d6290322cc546]
+ctx = "agents review"
+src = "suspended"
+tgt = "suspendido"
 draft = "machine"
 
 [msg.bd4393c07897f8cc]
@@ -13509,6 +13600,14 @@ src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says
 tgt = "Se abre en una pestaña de MyXterm, salvo que «Abrir en» o Configuración > Cliente VNC indique la aplicación del sistema: Compartir pantalla, que pide la contraseña por sí misma."
 draft = "machine"
 
+[msg.e27175cdd74fc14a]
+src_one = "{n} grant has expired and reaches nothing."
+src_other = "{n} grants have expired and reach nothing."
+tgt_one = "{n} permiso ha caducado y no alcanza nada."
+tgt_many = "{n} permisos han caducado y no alcanzan nada."
+tgt_other = "{n} permisos han caducado y no alcanzan nada."
+draft = "machine"
+
 [msg.e27b156342d35d62]
 ctx = "setting search words"
 src = "update, upgrade, new version, release, preview, beta, auto update"
@@ -14482,6 +14581,17 @@ draft = "machine"
 [msg.f0f7f09798f338c0]
 src = "{n} prod"
 tgt = "{n} prod"
+draft = "machine"
+
+[msg.f0fae238808d094a]
+src = "The agents endpoint could not be opened: {e}"
+tgt = "No se pudo abrir el punto de conexión de los agentes: {e}"
+draft = "machine"
+
+[msg.f109338cfee0a649]
+ctx = "agents review"
+src = "saved password"
+tgt = "contraseña guardada"
 draft = "machine"
 
 [msg.f12ac9b2c27ff7a7]

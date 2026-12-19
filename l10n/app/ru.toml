@@ -347,6 +347,14 @@ src = "Add its tabs, not connected"
 tgt = "Добавить вкладки без подключения"
 draft = "machine"
 
+[msg.04e8a0cef2a43d23]
+src_one = "{n} profile allows legacy algorithms."
+src_other = "{n} profiles allow legacy algorithms."
+tgt_one = "{n} профиль разрешает устаревшие алгоритмы."
+tgt_few = "{n} профиля разрешают устаревшие алгоритмы."
+tgt_many = "{n} профилей разрешают устаревшие алгоритмы."
+draft = "machine"
+
 [msg.04f4c5f1ad202221]
 src = "the Files panel"
 tgt = "панель «Файлы»"
@@ -1040,6 +1048,12 @@ src = "Sign-in question"
 tgt = "Вопрос при входе"
 draft = "machine"
 
+[msg.1152083bf99529c0]
+ctx = "agents review"
+src = "legacy algorithms"
+tgt = "устаревшие алгоритмы"
+draft = "machine"
+
 [msg.11b36698a4223bc0]
 src = "Password for {user}@{host} (system OpenSSH asks for it)."
 tgt = "Пароль для {user}@{host} (его запрашивает системный OpenSSH)."
@@ -1260,6 +1274,12 @@ src = "System app"
 tgt = "Системное приложение"
 draft = "machine"
 
+[msg.1540c04e188608ce]
+ctx = "agents review"
+src = "expired"
+tgt = "истекло"
+draft = "machine"
+
 [msg.15418ef04d3bf687]
 src = "Enter: disconnect and close this tab"
 tgt = "Enter: отключиться и закрыть эту вкладку"
@@ -1289,6 +1309,14 @@ draft = "machine"
 ctx = "setting search words"
 src = "color, colour, dark, light, mode, appearance, high contrast, night"
 tgt = "цвет, цвета, тёмная, светлая, режим, оформление, высокая контрастность, ночь"
+draft = "machine"
+
+[msg.1593dcf41b6bb667]
+src_one = "{n} profile connects through a proxy or a proxy command."
+src_other = "{n} profiles connect through a proxy or a proxy command."
+tgt_one = "{n} профиль подключается через прокси или команду прокси."
+tgt_few = "{n} профиля подключаются через прокси или команду прокси."
+tgt_many = "{n} профилей подключаются через прокси или команду прокси."
 draft = "machine"
 
 [msg.15a9850c280acda5]
@@ -1585,6 +1613,11 @@ draft = "machine"
 ctx = "update severity"
 src = "low"
 tgt = "низкая"
+draft = "machine"
+
+[msg.1ae2b079fe500b84]
+src = "This system gives MyXterm no folder for the agents endpoint."
+tgt = "Система не предоставляет MyXterm папку для точки подключения агентов."
 draft = "machine"
 
 [msg.1af05985aed8e54c]
@@ -2435,6 +2468,12 @@ draft = "machine"
 [msg.27c2435ed1663199]
 src = "High contrast"
 tgt = "Высокая контрастность"
+draft = "machine"
+
+[msg.27d5dc52435c03e7]
+ctx = "agents review"
+src = "proxy"
+tgt = "прокси"
 draft = "machine"
 
 [msg.27e1a3f1007e7e16]
@@ -3933,6 +3972,12 @@ draft = "machine"
 ctx = "details toggle"
 src = "Hide details"
 tgt = "Скрыть подробности"
+draft = "machine"
+
+[msg.3fcc6473c4603c7d]
+ctx = "agents review"
+src = "password to port {port}"
+tgt = "пароль на порт {port}"
 draft = "machine"
 
 [msg.3fdf1c97c968a216]
@@ -6091,6 +6136,11 @@ src = "Search tabs, hosts or commands"
 tgt = "Поиск вкладок, хостов и команд"
 draft = "machine"
 
+[msg.63c0b33cb82a1492]
+src = "Allow for this run"
+tgt = "Разрешить в этом запуске"
+draft = "machine"
+
 [msg.63d7816b2935012f]
 src = "Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart"
 tgt = "Привязано к SSH-соединению этой вкладки. Следует только за сообщениями о папке, в которых точно указан этот хост; вложенный хост с таким же именем отличить нельзя"
@@ -7842,6 +7892,14 @@ src = "“{name}” didn't reach the remote: it was no longer on the remote clip
 tgt = "«{name}» не дошёл до удалённого компьютера: его уже не было в буфере обмена удалённого компьютера, когда тот его запросил. Скопируйте его снова."
 draft = "machine"
 
+[msg.82b2f237a83b1f38]
+src_one = "{n} profile may send its saved password to a port other than 22."
+src_other = "{n} profiles may send their saved password to a port other than 22."
+tgt_one = "{n} профиль может отправить сохранённый пароль на порт, отличный от 22."
+tgt_few = "{n} профиля могут отправить сохранённый пароль на порт, отличный от 22."
+tgt_many = "{n} профилей могут отправить сохранённый пароль на порт, отличный от 22."
+draft = "machine"
+
 [msg.82caa7baa2738170]
 ctx = "download folder"
 src = "Downloads"
@@ -7943,6 +8001,14 @@ draft = "machine"
 [msg.84a801274837392b]
 src = "No hosts match “{f}”."
 tgt = "Нет хостов, подходящих под «{f}»."
+draft = "machine"
+
+[msg.84bc0dcb1d436d25]
+src_one = "{n} grant shows host addresses to agents."
+src_other = "{n} grants show host addresses to agents."
+tgt_one = "{n} разрешение показывает агентам адреса хостов."
+tgt_few = "{n} разрешения показывают агентам адреса хостов."
+tgt_many = "{n} разрешений показывают агентам адреса хостов."
 draft = "machine"
 
 [msg.85181d2ef08c9e41]
@@ -8458,6 +8524,12 @@ draft = "machine"
 ctx = "app menu"
 src = "Settings…"
 tgt = "Настройки…"
+draft = "machine"
+
+[msg.8fea7183c42076e6]
+ctx = "agents review"
+src = "addresses shown"
+tgt = "адреса видны"
 draft = "machine"
 
 [msg.901e4227407f76ad]
@@ -9091,6 +9163,14 @@ src = "App setting"
 tgt = "Из настроек приложения"
 draft = "machine"
 
+[msg.99c1800d366582ce]
+src_one = "{n} profile may sign in with a saved password."
+src_other = "{n} profiles may sign in with a saved password."
+tgt_one = "{n} профиль может входить с сохранённым паролем."
+tgt_few = "{n} профиля могут входить с сохранённым паролем."
+tgt_many = "{n} профилей могут входить с сохранённым паролем."
+draft = "machine"
+
 [msg.99d4b9b999e50ba4]
 src = "New password saved for “{label}” in the {store}. Every session that uses it sends the new one from now on."
 tgt = "Новый пароль для «{label}» сохранён в {store}. Все сессии, которые его используют, с этого момента отправляют новый."
@@ -9234,6 +9314,11 @@ draft = "machine"
 ctx = "run plate"
 src = "canary"
 tgt = "канарейка"
+draft = "machine"
+
+[msg.9cb6a8e7cb08b617]
+src = "The audit log could not be written, so the agents were stopped. Restart MyXterm to use them again."
+tgt = "Не удалось записать журнал аудита, поэтому агенты остановлены. Перезапустите MyXterm, чтобы снова ими пользоваться."
 draft = "machine"
 
 [msg.9cbc1ea51b4a4361]
@@ -11160,6 +11245,12 @@ draft = "machine"
 ctx = "text before the keys of the box shortcut"
 src = "or press"
 tgt = "или нажмите"
+draft = "machine"
+
+[msg.bd2d6290322cc546]
+ctx = "agents review"
+src = "suspended"
+tgt = "приостановлено"
 draft = "machine"
 
 [msg.bd4393c07897f8cc]
@@ -13511,6 +13602,14 @@ src = "Opens in a MyXterm tab unless “Open in” or Settings > VNC client says
 tgt = "Открывается во вкладке MyXterm, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают системное приложение: «Общий экран», который сам спрашивает пароль."
 draft = "machine"
 
+[msg.e27175cdd74fc14a]
+src_one = "{n} grant has expired and reaches nothing."
+src_other = "{n} grants have expired and reach nothing."
+tgt_one = "{n} разрешение истекло и ничего не открывает."
+tgt_few = "{n} разрешения истекли и ничего не открывают."
+tgt_many = "{n} разрешений истекли и ничего не открывают."
+draft = "machine"
+
 [msg.e27b156342d35d62]
 ctx = "setting search words"
 src = "update, upgrade, new version, release, preview, beta, auto update"
@@ -14484,6 +14583,17 @@ draft = "machine"
 [msg.f0f7f09798f338c0]
 src = "{n} prod"
 tgt = "{n} prod"
+draft = "machine"
+
+[msg.f0fae238808d094a]
+src = "The agents endpoint could not be opened: {e}"
+tgt = "Не удалось открыть точку подключения агентов: {e}"
+draft = "machine"
+
+[msg.f109338cfee0a649]
+ctx = "agents review"
+src = "saved password"
+tgt = "сохранённый пароль"
 draft = "machine"
 
 [msg.f12ac9b2c27ff7a7]

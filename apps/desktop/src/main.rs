@@ -23,6 +23,8 @@ mod agents_desk;
 #[cfg(feature = "agents")]
 mod agents_profiles;
 #[cfg(feature = "agents")]
+mod agents_review;
+#[cfg(feature = "agents")]
 mod agents_ui;
 mod app_settings;
 mod assets;

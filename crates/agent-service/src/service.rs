@@ -615,6 +615,15 @@ impl Service {
         }
     }
 
+    /// At quit: waits, at most `limit`, until every audit record submitted so far is on disk. False if it was not.
+    pub fn flush_audit(&self, limit: std::time::Duration) -> bool {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.inner.audit.flush_head(move |r| {
+            let _ = tx.send(r.is_ok());
+        });
+        rx.recv_timeout(limit).unwrap_or(false)
+    }
+
     pub fn is_stopped_by_user(&self) -> bool {
         lock(&self.inner.state).stopped_by_user
     }

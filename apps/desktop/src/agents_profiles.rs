@@ -53,10 +53,14 @@ pub(crate) fn live_profile(
         x11: _,
         // Forwards belong to the human's tab that owns them, never to an agent connection.
         forwards: _,
-        // Read from the session below: the resolved proxy drops the user name and credential on purpose.
-        proxy: _,
+        // Read from the session below (the resolved proxy drops the user name and credential on purpose), after a
+        // check that both say the same (step-3d review S11).
+        proxy: resolved_proxy,
         legacy,
     } = t;
+    if !proxy_agrees(resolved_proxy.as_ref(), e) {
+        return Err("the profile's proxy settings do not resolve to one route".into());
+    }
     let class = agent_class(e.environment.as_deref(), labels);
     let (production_like, lab_class) = match (labels, e.environment.as_deref()) {
         (LabelState::Loaded(l), Some(tag)) => (l.is_production_like(tag), l.is_lab_class(tag)),
@@ -221,6 +225,31 @@ struct ClientsFile {
     clients: Vec<ClientRecord>,
 }
 
+/// Whether the resolver's proxy and the session's proxy fields name the same route: the pin is built from the
+/// session's fields, the connection from the pin, so a difference would pin something other than what the human's tab
+/// uses. Fails closed.
+fn proxy_agrees(resolved: Option<&myxterm_ssh::Proxy>, e: &Entry) -> bool {
+    match (resolved, &e.ssh.proxy, e.ssh.proxy_command.is_empty()) {
+        (None, None, true) => true,
+        (Some(myxterm_ssh::Proxy::Server(r)), Some(p), true) => {
+            r.host == p.host
+                && r.port == p.port
+                && matches!(
+                    (&r.kind, &p.kind),
+                    (
+                        myxterm_ssh::ProxyKind::Socks5,
+                        myxterm_sessions::ProxyKind::Socks5
+                    ) | (
+                        myxterm_ssh::ProxyKind::Http,
+                        myxterm_sessions::ProxyKind::Http
+                    )
+                )
+        }
+        (Some(myxterm_ssh::Proxy::Command(c)), None, false) => *c == e.ssh.proxy_command,
+        _ => false,
+    }
+}
+
 /// Reads the clients file: missing is no clients; anything invalid refuses the file whole (it is never overwritten
 /// then, and the service does not start: step-3 review M6).
 pub(crate) fn load_clients(path: &Path) -> Result<Vec<ClientRecord>, String> {
@@ -316,6 +345,33 @@ mod tests {
         assert!(p.pin.jumps[0].credential.is_none());
         assert!(!p.pin.jumps[0].methods.password);
         assert_eq!(p.pin.engine, "builtin");
+    }
+
+    /// Step-3d review S11: the pin's proxy is the one the resolver uses, or there is no pin.
+    #[test]
+    fn the_pinned_proxy_is_the_resolved_one() {
+        let labels = EnvLabels::new(Vec::new()).unwrap();
+        let mut socks = ssh_entry(Some("lab"));
+        socks.ssh.proxy = Some(myxterm_sessions::Proxy {
+            kind: myxterm_sessions::ProxyKind::Socks5,
+            host: "proxy.lab.example".into(),
+            port: 1080,
+            username: None,
+            credential: None,
+        });
+        let p = live_profile(&socks, LabelState::Loaded(&labels), None).unwrap();
+        let proxy = p.pin.proxy.expect("a pinned proxy");
+        assert_eq!((proxy.kind.as_str(), proxy.port), ("socks5", 1080));
+        let mut command = ssh_entry(Some("lab"));
+        command.ssh.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];
+        let p = live_profile(&command, LabelState::Loaded(&labels), None).unwrap();
+        assert_eq!(p.pin.proxy_command, vec!["nc", "%h", "%p"]);
+        // Both at once resolve to one of them only: no pin.
+        let mut both = socks.clone();
+        both.ssh.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];
+        assert!(live_profile(&both, LabelState::Loaded(&labels), None).is_err());
+        assert!(!proxy_agrees(None, &socks));
+        assert!(proxy_agrees(None, &ssh_entry(None)));
     }
 
     #[test]

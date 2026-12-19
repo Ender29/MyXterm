@@ -1436,15 +1436,9 @@ impl Workspace {
                         },
                     )
                     .into_any_element();
-                // Why the switch is on but nothing is served (the ERROR / OTHER WINDOW plates point here).
+                // Why the switch is on but nothing is served (the ERROR / OTHER WINDOW / STOPPED plates point here).
                 #[cfg(feature = "agents")]
-                let why: Option<String> = match &self.agents.not_serving {
-                    Some(agents_ws::NotServing::Failed(e)) => Some(e.clone()),
-                    Some(agents_ws::NotServing::Elsewhere) => {
-                        Some(crate::agents_ui::PlateState::Elsewhere.tooltip())
-                    }
-                    None => None,
-                };
+                let why: Option<String> = self.agents_not_serving_text();
                 #[cfg(not(feature = "agents"))]
                 let why: Option<String> = None;
                 div()

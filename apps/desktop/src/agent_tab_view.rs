@@ -363,6 +363,12 @@ impl AgentTabView {
         if act == KeyAct::Nothing {
             return;
         }
+        let focus = self.focus_now(window, cx);
+        // ⌘/Ctrl+Backspace in the note field is the field's own delete-to-start (step-3d review N3): not a Reject, and
+        // not swallowed.
+        if act == KeyAct::Reject && focus != Focus::Card {
+            return;
+        }
         // Handled here whatever happens next: the chord never reaches anything else from inside an agent tab.
         cx.stop_propagation();
         // M2 (code review), R1 (recheck): a key held down repeats; only a fresh press approves, never the repeat that
@@ -370,7 +376,6 @@ impl AgentTabView {
         if ev.is_held || std::mem::replace(&mut self.chord_down, true) {
             return;
         }
-        let focus = self.focus_now(window, cx);
         if act == KeyAct::Reject {
             // The keyboard path to Reject (3c recheck): from the card only, never from the note field (the note is
             // sent with a click on Reject), and only while the card is on screen.
