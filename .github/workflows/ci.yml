@@ -67,6 +67,8 @@ jobs:
         run: cargo clippy -p myxterm-ui-scale --all-targets --locked -- -D warnings
       - name: Interface size decorator matches how GPUI calls the window (issue #347)
         run: scripts/vendor/gpui_ui_scale.sh check
+      - name: App with the AI-agents feature (MCP-001; off in release builds until its UI and prototypes land)
+        run: cargo clippy -p myxterm-desktop --features agents --locked -- -D warnings
       - name: Tests
         run: cargo nextest run --workspace --locked --no-fail-fast
       - name: SSH flow-control release gate at full volume (F-COR-1, 128 MiB, 5 s pause)

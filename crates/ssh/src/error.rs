@@ -39,6 +39,16 @@ pub enum Error {
         line: usize,
     },
 
+    /// Pinned mode: the server presented a key other than the pinned one. Not connecting; nothing was sent.
+    #[error(
+        "{hop}: the host key does not match the pinned key (pinned {expected}, server presented {got}). Not connecting."
+    )]
+    HostKeyPinMismatch {
+        hop: Box<HopLabel>,
+        expected: String,
+        got: String,
+    },
+
     #[error("{hop}: host key {fingerprint} is marked @revoked. Not connecting.")]
     HostKeyRevoked {
         hop: Box<HopLabel>,
@@ -158,6 +168,7 @@ impl Error {
             | Error::JumpRefused { .. }
             | Error::Proxy { .. } => ErrorKind::Network,
             Error::HostKeyChanged { .. }
+            | Error::HostKeyPinMismatch { .. }
             | Error::HostKeyRevoked { .. }
             | Error::HostKeyUnsupported { .. }
             | Error::HostKeyUnverifiable { .. }

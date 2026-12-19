@@ -42,8 +42,8 @@ pub enum NeedleRefused {
     TooMany,
 }
 
-/// The needles of one agent connection.
-#[derive(Default)]
+/// Known secrets: those MyXterm released (or the human typed) during this run of the app.
+#[derive(Default, Clone)]
 pub struct Needles {
     list: Vec<Zeroizing<Vec<u8>>>,
 }
@@ -77,6 +77,13 @@ impl Needles {
 
     pub fn len(&self) -> usize {
         self.list.len()
+    }
+
+    /// Adds every needle of `other` (bounded like [`Needles::add`]).
+    pub fn merge(&mut self, other: &Needles) {
+        for n in &other.list {
+            let _ = self.add(n);
+        }
     }
 
     pub fn is_empty(&self) -> bool {
