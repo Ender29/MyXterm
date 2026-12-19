@@ -46,6 +46,8 @@ pub(crate) struct AgentsUi {
 
 impl Workspace {
     /// Connects the agent tabs to a backend and its event stream: the service (step 3d) or the fake event source.
+    // Called by the debug-build fake until step 3d attaches the service.
+    #[cfg_attr(not(any(test, debug_assertions)), allow(dead_code))]
     pub(crate) fn agents_attach(
         &mut self,
         backend: Rc<dyn Backend>,
@@ -95,6 +97,8 @@ impl Workspace {
         self.agents.desk.waiting()
     }
 
+    // Called by the debug-build fake until step 3d attaches the service.
+    #[cfg_attr(not(any(test, debug_assertions)), allow(dead_code))]
     fn agents_event(&mut self, e: &AgentEvent, cx: &mut Context<Self>) {
         let fx = self.agents.desk.apply(e);
         self.agents_effects(fx, cx);

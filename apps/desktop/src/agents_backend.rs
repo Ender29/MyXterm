@@ -2,9 +2,11 @@
 //! that drives the tabs and cards before the service starts in the app (tests, and `MYXTERM_AGENTS_FAKE=1` in debug
 //! builds for checking the real rendered app).
 
-use myxterm_agent_service::{DecideError, Event, Service, UserDecision};
+#[cfg(any(test, debug_assertions))]
+use myxterm_agent_service::Event;
+use myxterm_agent_service::{DecideError, Service, UserDecision};
+#[cfg(any(test, debug_assertions))]
 use std::cell::RefCell;
-use std::time::Duration;
 
 /// The service calls an agent tab makes. The service checks everything again; the UI never relies on itself alone.
 pub(crate) trait Backend {
@@ -39,7 +41,8 @@ impl Backend for Service {
     }
 }
 
-/// One call the fake saw, in order.
+/// One call the fake saw, in order. The fake exists in debug and test builds only.
+#[cfg(any(test, debug_assertions))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Call {
     Presented(String, u64),
@@ -50,12 +53,14 @@ pub(crate) enum Call {
 
 /// The fake event source: records every call, accepts every decision the UI sends unless told to refuse, and
 /// answers an accepted decision with the request's end, as the service does.
+#[cfg(any(test, debug_assertions))]
 pub(crate) struct Fake {
     pub calls: RefCell<Vec<Call>>,
     pub refuse: RefCell<Option<DecideError>>,
     events: futures::channel::mpsc::UnboundedSender<Event>,
 }
 
+#[cfg(any(test, debug_assertions))]
 impl Fake {
     pub(crate) fn new(events: futures::channel::mpsc::UnboundedSender<Event>) -> Self {
         Self {
@@ -71,6 +76,7 @@ impl Fake {
     }
 }
 
+#[cfg(any(test, debug_assertions))]
 impl Backend for Fake {
     fn card_presented(&self, request_id: &str, render: u64) {
         self.calls
@@ -109,6 +115,7 @@ impl Backend for Fake {
 pub(crate) fn demo_events() -> Vec<Event> {
     use myxterm_agent_policy::EnvClass;
     use myxterm_agent_service::{ApprovalCard, CardKey, CardRelease, connect::SecretUse};
+    use std::time::Duration;
     let base = ApprovalCard {
         request_id: "demo-1".into(),
         render: 1,

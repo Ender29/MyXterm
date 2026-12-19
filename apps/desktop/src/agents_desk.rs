@@ -10,6 +10,10 @@
 //! - A card's content never changes while it is shown; a newer request queues behind it.
 //! - New tabs are opened in the background: the desk never selects a tab or moves focus (review M9, UI_SPEC §2).
 
+// Until step 3d starts the agent service in the app, only the debug-build fake feeds the desk: release builds with the
+// feature compile it unused.
+#![cfg_attr(not(any(test, debug_assertions)), allow(dead_code))]
+
 use myxterm_agent_service::{ApprovalCard, Event};
 use std::collections::VecDeque;
 
