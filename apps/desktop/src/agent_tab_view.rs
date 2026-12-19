@@ -222,7 +222,8 @@ impl AgentTabView {
             request_id: c.request_id.clone(),
             render: c.render,
             text: Rc::new(card_text::layout(&c.command)),
-            state: CardState::new(c.armed_after),
+            // 3c recheck (S2): never sooner than the policy's own arming delay, whatever the service sent.
+            state: CardState::new(c.armed_after.max(limits::ARMING)),
             reason_open: false,
             repeat_opened: None,
             seen: false,
@@ -358,7 +359,8 @@ impl AgentTabView {
 
     fn on_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let m = &ev.keystroke.modifiers;
-        if key_act(&ev.keystroke.key, m.platform, m.control, m.shift, m.alt) != KeyAct::Approve {
+        let act = key_act(&ev.keystroke.key, m.platform, m.control, m.shift, m.alt);
+        if act == KeyAct::Nothing {
             return;
         }
         // Handled here whatever happens next: the chord never reaches anything else from inside an agent tab.
@@ -369,6 +371,14 @@ impl AgentTabView {
             return;
         }
         let focus = self.focus_now(window, cx);
+        if act == KeyAct::Reject {
+            // The keyboard path to Reject (3c recheck): from the card only, never from the note field (the note is
+            // sent with a click on Reject), and only while the card is on screen.
+            if focus == Focus::Card && self.hidden.is_none() {
+                self.decide(UserDecision::Reject { note: None }, false, cx);
+            }
+            return;
+        }
         let ok = self
             .shown
             .as_ref()
@@ -1174,7 +1184,7 @@ impl Render for AgentTabView {
             .on_key_down(cx.listener(Self::on_key))
             // The chord counts as released when Enter or the chord's modifier goes up.
             .on_key_up(cx.listener(|v, ev: &gpui::KeyUpEvent, _, _| {
-                if ev.keystroke.key == "enter" {
+                if matches!(ev.keystroke.key.as_str(), "enter" | "backspace") {
                     v.chord_down = false;
                 }
             }))

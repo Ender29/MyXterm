@@ -5435,35 +5435,35 @@ impl Render for Workspace {
         let peek = (!self.bar_pinned && self.bar_peek)
             .then(|| self.command_bar(true, window, cx).into_any_element());
         let edges = self.csd_resize_edges(window);
-        // The overlays drawn above the tab content this frame (built first, so agent cards know what covers them).
-        let close_box = self.close_box(cx).map(IntoElement::into_any_element);
-        let edits_guard_box = self.edits_guard_box(cx).map(IntoElement::into_any_element);
-        let updates_sheet = self.updates_sheet(cx).map(IntoElement::into_any_element);
-        let tree_confirm_box = self.tree_confirm_box(cx).map(IntoElement::into_any_element);
-        let name_sheet_box = self.name_sheet_box(cx).map(IntoElement::into_any_element);
-        let move_picker_box = self.move_picker_box(cx).map(IntoElement::into_any_element);
-        let icon_picker_box = self.icon_picker_box().map(IntoElement::into_any_element);
-        let palette_box = self
-            .palette_box(window, cx)
-            .map(IntoElement::into_any_element);
-        let context_menu = self.context_menu(cx).map(IntoElement::into_any_element);
+        // Every overlay drawn above the tab content this frame, in drawing order: one list is both what is drawn and
+        // what an agent card counts as covering it (MCP-001 3c recheck, review S3), so a new sheet can't be drawn
+        // without being counted. The peeking command bar is an overlay too.
+        let mut overlays: Vec<gpui::AnyElement> = Vec::new();
+        overlays.extend(self.editor.clone().map(IntoElement::into_any_element));
+        overlays.extend(
+            self.pw_sheet
+                .as_ref()
+                .map(|s| s.0.clone().into_any_element()),
+        );
+        overlays.extend(
+            self.history_sheet
+                .as_ref()
+                .map(|s| s.0.clone().into_any_element()),
+        );
+        overlays.extend(self.close_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.edits_guard_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.updates_sheet(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.tree_confirm_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.name_sheet_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.move_picker_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.icon_picker_box().map(IntoElement::into_any_element));
+        overlays.extend(
+            self.palette_box(window, cx)
+                .map(IntoElement::into_any_element),
+        );
+        overlays.extend(self.context_menu(cx).map(IntoElement::into_any_element));
         #[cfg(feature = "agents")]
-        {
-            let overlay = peek.is_some()
-                || self.editor.is_some()
-                || self.pw_sheet.is_some()
-                || self.history_sheet.is_some()
-                || close_box.is_some()
-                || edits_guard_box.is_some()
-                || updates_sheet.is_some()
-                || tree_confirm_box.is_some()
-                || name_sheet_box.is_some()
-                || move_picker_box.is_some()
-                || icon_picker_box.is_some()
-                || palette_box.is_some()
-                || context_menu.is_some();
-            self.agents_observe(overlay, window, cx);
-        }
+        self.agents_observe(peek.is_some() || !overlays.is_empty(), window, cx);
         div()
             .size_full()
             .relative()
@@ -5792,22 +5792,7 @@ impl Render for Workspace {
             )
             .children(peek)
             .children(edges)
-            .when_some(self.editor.clone(), |d, e| d.child(e))
-            .when_some(self.pw_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
-                d.child(s)
-            })
-            .when_some(self.history_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
-                d.child(s)
-            })
-            .when_some(close_box, |d, b| d.child(b))
-            .children(edits_guard_box)
-            .children(updates_sheet)
-            .children(tree_confirm_box)
-            .children(name_sheet_box)
-            .children(move_picker_box)
-            .children(icon_picker_box)
-            .when_some(palette_box, |d, b| d.child(b))
-            .when_some(context_menu, |d, m| d.child(m))
+            .children(overlays)
             .children(self.toast_stack(cx))
     }
 }

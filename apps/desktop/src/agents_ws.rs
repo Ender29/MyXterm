@@ -304,6 +304,28 @@ mod ui_tests {
         ws.update_in(cx, |ws, window, cx| ws.activate(i, window, cx));
         cx.update(|window, _| window.activate_window());
         cx.run_until_parked();
+        arm(cx);
+    }
+
+    /// One full press of `keys`: down and up (the approve and reject chords count again only after a release).
+    fn press(cx: &mut VisualTestContext, keys: &'static str) {
+        let keystroke = gpui::Keystroke::parse(keys).unwrap_or_else(|_| panic!("bad keys"));
+        cx.simulate_event(gpui::KeyDownEvent {
+            keystroke: keystroke.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        cx.simulate_event(gpui::KeyUpEvent { keystroke });
+        cx.run_until_parked();
+    }
+
+    /// Waits out the arming delay of the card shown now (never under the policy's floor): real time for the card's
+    /// own clock, the test clock for its one redraw timer.
+    fn arm(cx: &mut VisualTestContext) {
+        let wait = myxterm_agent_policy::rules::limits::ARMING + Duration::from_millis(60);
+        std::thread::sleep(wait);
+        cx.executor().advance_clock(wait);
+        cx.run_until_parked();
     }
 
     fn count(fake: &Fake, f: impl Fn(&Call) -> bool) -> usize {
@@ -473,6 +495,7 @@ mod ui_tests {
         cx.run_until_parked();
         assert_eq!(decisions(&fake).len(), 1, "not from the note");
         // A click on Approve.
+        arm(cx);
         let approve = cx.debug_bounds("agent-approve").expect("Approve");
         cx.simulate_click(approve.center(), Modifiers::none());
         cx.run_until_parked();
@@ -517,9 +540,11 @@ mod ui_tests {
             keystroke: chord.clone(),
         });
         send(&fake, "r4", "p1", cx);
+        arm(cx);
         down(cx);
         assert_eq!(decisions(&fake).len(), 3, "a fresh press approves r3");
         // ... and the same chord, still down, repeating without `is_held`, does not approve r4 once it arms.
+        arm(cx);
         down(cx);
         assert_eq!(
             decisions(&fake).len(),
@@ -532,6 +557,7 @@ mod ui_tests {
         cx.run_until_parked();
         // A refused decision leaves one line on the card and the card stays.
         *fake.refuse.borrow_mut() = Some(myxterm_agent_service::DecideError::Busy);
+        arm(cx);
         let approve = cx.debug_bounds("agent-approve").expect("Approve");
         cx.simulate_click(approve.center(), Modifiers::none());
         cx.run_until_parked();
@@ -705,6 +731,7 @@ mod ui_tests {
             "too soon after the choices appeared"
         );
         std::thread::sleep(crate::agent_tab_view::MIN_SETTLE + Duration::from_millis(50));
+        arm(cx);
         let hour = cx
             .debug_bounds("agent-repeat-2")
             .expect("the 60 min choice");
@@ -837,6 +864,45 @@ mod ui_tests {
         ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
         cx.run_until_parked();
         assert!(!ws.read_with(cx, |ws, _| ws.agents.toasts_held));
+    }
+
+    #[test]
+    fn the_keyboard_can_reject() {
+        in_profile("workspace::agents_ws::ui_tests::reject_child");
+    }
+
+    /// 3c recheck: a keyboard path to Reject, ⌘/Ctrl+Backspace from the card; from the note field it does nothing.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_keyboard_can_reject"]
+    fn reject_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 2);
+        let fake = attach(&ws, cx);
+        send(&fake, "r1", "p1", cx);
+        send(&fake, "r2", "p1", cx);
+        let i = agent_tab(&ws, cx);
+        show(&ws, i, cx);
+        let reject = if cfg!(target_os = "macos") {
+            "cmd-backspace"
+        } else {
+            "ctrl-backspace"
+        };
+        let note = cx.debug_bounds("agent-note").expect("note field");
+        cx.simulate_click(note.center(), Modifiers::none());
+        cx.run_until_parked();
+        press(cx, reject);
+        assert!(decisions(&fake).is_empty(), "not from the note");
+        // Back to the card (selecting its tab again gives the card the keyboard), then the chord.
+        ws.update_in(cx, |ws, window, cx| ws.activate(i, window, cx));
+        cx.run_until_parked();
+        press(cx, reject);
+        assert_eq!(
+            decisions(&fake),
+            vec![Call::Decide(
+                "r1".into(),
+                1,
+                UserDecision::Reject { note: None }
+            )]
+        );
     }
 
     #[test]
