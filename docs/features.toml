@@ -3660,12 +3660,6 @@ acceptance = '''
 id = "APP-120"
 name = "Full-screen window and a Commander shortcut"
 area = "app"
-'''
-
-[[feature]]
-id = "TERM-140"
-name = "New-output mark on background tabs"
-area = "terminal"
 tier = "P1"
 status = "implemented"
 test_status = "partial"
@@ -3679,6 +3673,13 @@ acceptance = '''
 '''
 
 [[feature]]
+id = "TERM-140"
+name = "New-output mark on background tabs"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
 source = "GitHub issue #322"
 notes = "2026-12-19: a terminal tab in the background that gets output shows it until you open the tab: an accent dot on the tab's icon, a brighter title in medium weight, and a tooltip line in words. The pill's width never changes, so no tab moves or goes to the overflow list when output arrives. A pane sends one event per stay in the background (armed when its tab is hidden, fired once, reset when shown), so a flooding background tab costs nothing more; the workspace re-checks which tab is shown on each of its own frames, so every way of switching (click, keyboard, close, drag) clears the mark. Automated UI test; not verified by hand on any platform yet."
 acceptance = '''

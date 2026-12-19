@@ -136,7 +136,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 48] = [
+pub(crate) const SETTINGS: [SettingDef; 49] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -2498,7 +2498,7 @@ fn agents_switch_works(demo: bool) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 48] = [
+const SETTING_RESET_IDS: [&str; 49] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
