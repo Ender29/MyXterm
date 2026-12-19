@@ -2308,6 +2308,39 @@ mod ui_tests {
         assert_eq!(again.list().len(), 1, "one grant per client and profile");
         assert_ne!(again.list()[0].id, g.id);
         assert!(!again.list()[0].show_addresses, "the new one, as shown");
+        // Step 3e (design 7.3): the session changes under a grant; the page lists the suspension with what changed,
+        // and Confirm new pins takes the live pins (same host key), in the file and in the service.
+        ws.update_in(cx, |ws, _, cx| {
+            let store = ws.store.as_mut().unwrap();
+            let mut e = store
+                .entries()
+                .iter()
+                .find(|e| e.id == pid)
+                .unwrap()
+                .clone();
+            e.user = Some("third".into());
+            store.update(e).unwrap();
+            ws.agents_sync_profiles(cx);
+        });
+        service(&ws, cx).recheck_pins();
+        cx.run_until_parked();
+        let gid = again.list()[0].id.clone();
+        assert!(cx.debug_bounds("agents-page-suspended").is_some(), "listed");
+        click(cx, format!("agents-confirm-{gid}-{pid}"));
+        assert!(
+            cx.debug_bounds("agents-page-suspended").is_none(),
+            "cleared"
+        );
+        let confirmed = service(&ws, cx).grants();
+        assert_eq!(confirmed.list()[0].profiles[0].target.user, "third");
+        assert_eq!(
+            myxterm_agent_policy::grants::Grants::load(
+                &data.join(myxterm_agent_policy::grants::FILE_NAME)
+            )
+            .unwrap(),
+            confirmed,
+            "the file holds the confirmed pins"
+        );
         // Remove the client: unpaired, its grant gone, both files follow.
         click(cx, format!("agents-remove-{id}"));
         assert!(!service(&ws, cx).is_paired(&id));
