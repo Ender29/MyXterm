@@ -1302,6 +1302,10 @@ async fn page_actions_are_audited_and_a_replacing_grant_leaves_one() {
         text.contains(&old.profiles[0].target.host_key),
         "the pinned key is recorded"
     );
+    assert!(
+        text.contains("\"grant_sha256\":\""),
+        "the whole grant is bound by a hash"
+    );
     assert!(!text.contains("pw-lab-1"));
     assert!(matches!(
         verify(&r.audit_dir).unwrap().verdict,

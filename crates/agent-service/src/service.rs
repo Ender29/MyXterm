@@ -358,8 +358,12 @@ fn grant_record(g: &Grant) -> Map<String, Value> {
             })
         })
         .collect();
+    // The whole grant, every pin field included (credential ids, identity files, agent source, methods, legacy
+    // switches), bound by one hash of its serialised form (step-3d-2 recheck R-S1).
+    let whole = serde_json::to_string(g).unwrap_or_default();
     fields(&[
         ("grant", g.id.as_str().into()),
+        ("grant_sha256", sha256_hex(&whole).into()),
         ("client", g.client.as_str().into()),
         ("expires", g.expires.as_str().into()),
         ("show_addresses", g.show_addresses.into()),
