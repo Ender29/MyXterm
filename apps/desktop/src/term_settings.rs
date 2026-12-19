@@ -17,6 +17,8 @@ pub(crate) struct TermLook {
     /// Custom colours over the scheme (issue #238); `None`: the scheme's own. A stored list that doesn't read as
     /// 16 to 19 colours counts as none (the row shows the stored text so it can be fixed).
     pub colors: Option<myxterm_terminal::ColorOverrides>,
+    /// "Tint the background by environment" (issue #330).
+    pub tint: crate::env_tint::TintScope,
 }
 
 impl TermLook {
@@ -28,6 +30,7 @@ impl TermLook {
             colors: myxterm_terminal::ColorOverrides::parse(&s.terminal_colors.join(" "))
                 .ok()
                 .flatten(),
+            tint: s.terminal_env_tint,
         }
     }
 
@@ -221,6 +224,7 @@ impl Workspace {
             size: self.term_look.size_px(),
             scheme: self.term_look.scheme.fixed(),
             colors: self.term_look.colors,
+            tint: self.term_look.tint,
         });
         cx.refresh_windows();
     }
@@ -282,6 +286,24 @@ impl Workspace {
         }
         self.term_look.size = size;
         self.apply_terminal_look(cx);
+        self.save_settings();
+        cx.notify();
+    }
+
+    /// "Tint the background by environment" (issue #330): every pane rebuilds its palette on its next frame.
+    pub(super) fn set_term_tint(
+        &mut self,
+        tint: crate::env_tint::TintScope,
+        cx: &mut Context<Self>,
+    ) {
+        if self.term_look.tint == tint {
+            return;
+        }
+        self.term_look.tint = tint;
+        let mut look = theme::terminal_look(cx).clone();
+        look.tint = tint;
+        cx.set_global(look);
+        cx.refresh_windows();
         self.save_settings();
         cx.notify();
     }
@@ -739,6 +761,60 @@ impl Workspace {
 }
 
 impl Workspace {
+    /// Settings → Terminal → "Tint the background by environment" (issue #330): Off / Production only / All
+    /// environments, and a line when nothing will show (high contrast, or a scheme with no contrast to spare; review
+    /// A-M5: a silent no-op would teach "no red = not PROD").
+    pub(super) fn term_tint_control(
+        &self,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        use crate::env_tint::TintScope;
+        let at = TintScope::ALL
+            .iter()
+            .position(|s| *s == self.term_look.tint)
+            .unwrap_or(0);
+        let t = theme::theme();
+        let look = theme::terminal_look(cx);
+        let note = if self.term_look.tint == TintScope::Off {
+            None
+        } else if !crate::env_tint::allowed(t, look.scheme_for(t).is_high_contrast()) {
+            Some(tr!("High contrast never tints the background."))
+        } else if !crate::env_tint::has_room(&look.palette_for(t)) {
+            Some(tr!(
+                "This colour scheme leaves no room for a tint: the text would lose contrast. Nothing is tinted."
+            ))
+        } else {
+            None
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(self.segments_live(
+                "set-term-tint",
+                &[
+                    tr!(ctx = "setting value", "Off"),
+                    tr!(ctx = "environment tint", "Production only"),
+                    tr!(ctx = "environment tint", "All environments"),
+                ],
+                at,
+                enabled,
+                cx,
+                |ws, i, _, cx| ws.set_term_tint(TintScope::ALL[i.min(2)], cx),
+            ))
+            .when_some(note, |d, n| {
+                d.child(
+                    div()
+                        .max_w(px(crate::list_picker::WIDTH))
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(n),
+                )
+            })
+            .into_any_element()
+    }
+
     /// Settings → Terminal → Custom colours (issue #238): the field (paste a list of colours or a palette script),
     /// the 16 colours in use as swatches, and a Classic VGA button.
     pub(super) fn term_colors_control(

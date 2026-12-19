@@ -317,6 +317,10 @@ pub struct Settings {
     /// scheme's own colours.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub terminal_colors: Vec<String>,
+    /// Settings → Terminal → "Tint the background by environment" (issue #330): off, production only, or every
+    /// classified environment. Off by default; never in high contrast.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub terminal_env_tint: crate::env_tint::TintScope,
     /// "VNC viewer program" (issue #362): the full path of the VNC viewer the system client uses; empty: look for one.
     /// Only here, never in a session file or an import (Fable M10).
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -582,6 +586,7 @@ impl Default for Settings {
             terminal_scheme: TerminalScheme::Auto,
             files_edit_with: String::new(),
             terminal_colors: Vec::new(),
+            terminal_env_tint: crate::env_tint::TintScope::Off,
             plus_opens: PlusOpens::Local,
             plus_session: None,
             vnc_viewer: String::new(),
@@ -988,6 +993,32 @@ mod tests {
         let back = toml::to_string(&s).expect("ser");
         assert!(back.contains("rdp_client = \"system\""), "{back}");
         assert!(!back.contains("rdp_in_tab"));
+    }
+
+    /// Issue #330: the environment tint is off and absent until set, round-trips, and a word this build doesn't know
+    /// is dropped alone (the rest of the file still reads).
+    #[test]
+    fn env_tint_is_off_by_default_and_round_trips() {
+        use crate::env_tint::TintScope;
+        assert_eq!(Settings::default().terminal_env_tint, TintScope::Off);
+        let text = toml::to_string(&Settings::default()).expect("ser");
+        assert!(!text.contains("terminal_env_tint"), "{text}");
+        for scope in [TintScope::Production, TintScope::All] {
+            let s = Settings {
+                terminal_env_tint: scope,
+                ..Settings::default()
+            };
+            let text = toml::to_string(&s).expect("ser");
+            let back: Settings = toml::from_str(&text).expect("de");
+            assert_eq!(back.terminal_env_tint, scope);
+        }
+        let (read, bad) = lenient(
+            &toml::from_str("terminal_env_tint = \"rainbow\"\nterminal_font_size = 14")
+                .expect("toml"),
+        );
+        assert_eq!(read.terminal_env_tint, TintScope::Off);
+        assert_eq!(read.terminal_font_size, 14);
+        assert_eq!(bad, ["terminal_env_tint"]);
     }
 
     /// Issue #238: custom colours are absent until set, and round-trip as `#RRGGBB` words.
