@@ -3876,6 +3876,11 @@ kind = "plain"
 src = "Import from SecureCRT…"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.4022557e03bcb3b6]
+kind = "plain"
+src = "HTTPS · trusted by this computer"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.40237fbcddc1110b]
 kind = "plain"
 src = "{path} isn't an executable any more"
@@ -4099,11 +4104,6 @@ kind = "plain"
 ctx = "credential form"
 src = "New credential"
 files = ["apps/desktop/src/credentials_view.rs"]
-
-[msg.43ba63d5de183522]
-kind = "plain"
-src = "{host} isn't this session's host. If you open it here, the strip shows that you left {home}."
-files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.43d22b983d220a19]
 kind = "plain"
@@ -6531,6 +6531,11 @@ kind = "button"
 src = "End run here"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.6c5b740c6e102708]
+kind = "plain"
+src = "A proxy asked for a sign-in: refused. Web tabs don't sign in to proxies."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.6c6bc8ba0430cd07]
 kind = "plain"
 src = "No RDP client found. Install Remmina or FreeRDP (e.g. sudo apt install remmina)."
@@ -7053,6 +7058,11 @@ ctx = "session tree search word"
 src = "local terminal"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.7617837b23f6ccb9]
+kind = "plain"
+src = "from {origin}"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.7617bb369d60272b]
 kind = "plain"
 src = "It replaces the saved password only if the sign-in succeeds (with NLA), never in the sessions file."
@@ -7239,6 +7249,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "a proxy command with the system OpenSSH engine isn't supported on Windows yet: use the built-in engine"
 files = ["apps/desktop/src/connect.rs"]
+
+[msg.78fe66abbeede046]
+kind = "plain"
+src = "{host} offered no TLS version or cipher this system's web engine accepts (old firmware often offers only TLS 1.0 or 1.1). MyXterm can't lower the engine's minimum: update the device's TLS settings, or use its SSH or serial console."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.79000d06ffb62778]
 kind = "plain"
@@ -8261,6 +8276,11 @@ kind = "plain"
 src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.8d3f9d32a0ed597b]
+kind = "plain"
+src = "Blocked a link to a file on this computer (file:). Web tabs open http and https only."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.8d52744092d79839]
 kind = "plain"
 src = "Duplicate tab"
@@ -8610,11 +8630,6 @@ files = ["apps/desktop/src/tab_menu_view.rs"]
 kind = "plain"
 src = "SCP mode: no browsing"
 files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
-
-[msg.941e2b1a8776d7ef]
-kind = "plain"
-src = "HTTPS · certificate checked"
-files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.942179362bfd8090]
 kind = "plain"
@@ -9097,6 +9112,11 @@ kind = "plain"
 src = "List view"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.9b1d3a79a4149cb7]
+kind = "plain"
+src = "Stop dialogs from this page"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.9b2da5d4529f8837]
 kind = "plain"
 src = "Unticked: the typed password is used for this sign-in only; the saved one stays as it is."
@@ -9422,6 +9442,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.a179c3f104b6605a]
+kind = "plain"
+src = "{host} isn't this session's host. Open here lets this tab go to {host} for as long as it is open; the strip shows that you left {home}."
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.a17fbabe9df3e19e]
 kind = "plain"
@@ -10786,6 +10811,11 @@ ctx = "commander"
 src = "Permission denied"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.b8ba6ad2e4bfc38c]
+kind = "plain"
+src = "{host} asked for a sign-in from inside this page: refused. Only the page's own host can ask."
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.b8c14a1ff5d84a94]
 kind = "plain"
 src = "Can't rename: {why}."
@@ -10796,6 +10826,11 @@ kind = "plain"
 ctx = "workspace name field"
 src = "Name"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.b8e88455088d5616]
+kind = "plain"
+src = "page title: {title}"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.b8f73e3d70cff0c9]
 kind = "plain"
@@ -10838,6 +10873,11 @@ kind = "plain"
 src_one = "{n} typed character was not sent: more was typed while connecting than is kept."
 src_other = "{n} typed characters were not sent: more was typed while connecting than is kept."
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.ba31405f6e17c181]
+kind = "plain"
+src = "HTTPS · the certificate you trusted"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.ba3b3562eac8f97d]
 kind = "plain"
@@ -11660,6 +11700,11 @@ kind = "button"
 ctx = "toast action"
 src = "Details"
 files = ["apps/desktop/src/toasts.rs"]
+
+[msg.c5a905cb77305760]
+kind = "plain"
+src = "{keys}: between the page and this card · Esc: cancel"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.c5f166ed3cdd1786]
 kind = "button"
@@ -13849,12 +13894,6 @@ kind = "plain"
 src = "An unencrypted copy of “{name}” stays on this computer until you stop tracking it."
 files = ["apps/desktop/src/files_panel.rs"]
 
-[msg.e87b85493af1c80c]
-kind = "plain"
-src_one = "{n} pop-up blocked"
-src_other = "{n} pop-ups blocked"
-files = ["apps/desktop/src/web_tab.rs"]
-
 [msg.e87d5f8cdaa4df7b]
 kind = "safety"
 src = "“{name}” on {host} is not the file you opened any more"
@@ -14346,6 +14385,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "{n} prod"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.f10a36a61744c048]
+kind = "plain"
+src = 'Blocked a "{scheme}:" address as a page of its own. Web tabs open http and https only.'
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.f12ac9b2c27ff7a7]
 kind = "safety"

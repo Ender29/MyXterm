@@ -33,7 +33,9 @@ pub use policy::{LiveSet, MAX_LIVE, NavState, Origin, PinLookup, Stop, Trust};
 pub const SUPPORTED: bool = cfg!(target_os = "macos");
 
 /// How many page events wait for the tab at most. An event that needs an answer and finds the queue full is
-/// answered "cancel" at once; the others are dropped (CLAUDE.md §4: bounded everything).
+/// answered "cancel" at once; the others are dropped (CLAUDE.md §4: bounded everything). What the strip shows is
+/// never an event: it is [`PageState`], held by the engine and read by the tab on every [`Event::Changed`] (review
+/// M4), so a dropped event can't leave the strip on a page the engine has left.
 pub const EVENT_QUEUE: usize = 64;
 
 /// Why a page can't be shown here (tab review W12).
@@ -77,29 +79,51 @@ impl LoadError {
     }
 }
 
+/// How the committed page's certificate was accepted (review S9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Accepted {
+    /// The system trusts it.
+    System,
+    /// The system doesn't; it matches the pin of this host:port.
+    Pinned,
+}
+
+/// What the engine says the page is now (W6). The tab reads it on every [`Event::Changed`] and before any act that
+/// depends on it (Copy user, Reload, Retry, the sign-in card's prefill).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PageState {
+    /// The engine's committed top-level address (never a requested or provisional one).
+    pub committed: Option<String>,
+    /// The committed page came from a form submission (a reload would send it again).
+    pub posted: bool,
+    pub loading: bool,
+    /// The page's content process ended, or a callback failed. Nothing reloads by itself (W13).
+    pub crashed: bool,
+    /// The page's own `<title>` (remote text).
+    pub title: String,
+    pub can_go_back: bool,
+    pub can_go_forward: bool,
+    /// For an `https` page: how its certificate was accepted, when known.
+    pub trust: Option<Accepted>,
+    /// Top-level commits so far: a new page (a reload included) has a new number.
+    pub commits: u64,
+}
+
+/// What a test learns about the real view's defences (context menu, link previews).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Probe {
+    /// The identifiers of the menu items the context menu kept.
+    pub menu_kept: Vec<String>,
+    pub link_preview: bool,
+    pub force_click_recognizers: usize,
+}
+
 /// Something the tab must show or answer. Text fields are remote and untrusted unless said otherwise.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
-    /// A top-level load started.
-    Started,
-    /// The engine committed a top-level page: `url` is the engine's committed address (W6), `posted` whether it
-    /// came from a form submission (a reload would send it again).
-    Committed {
-        url: String,
-        posted: bool,
-    },
-    /// The top-level page finished loading; `title` is the page's own `<title>` as known then (it may come later:
-    /// [`Event::Title`]).
-    Finished {
-        title: String,
-    },
-    /// The page's `<title>` changed.
-    Title {
-        title: String,
-    },
+    /// The page's state changed: read [`WebView::state`]. At most one waits at a time.
+    Changed,
     Failed(LoadError),
-    /// The page's content process ended. Nothing reloads by itself (W13).
-    Crashed,
     /// A navigation the policy stopped.
     Stopped(Stop),
     /// A certificate the system doesn't trust, for the top-level host: the first-use card or the refusal. The
@@ -118,14 +142,16 @@ pub enum Event {
     SubresourceCertificate {
         host: String,
     },
-    /// A JavaScript alert, confirm or prompt; the page waits for [`WebView::answer_dialog`].
+    /// A JavaScript alert, confirm or prompt; the page waits for [`WebView::answer_dialog`]. `origin`: the frame that
+    /// asked, `scheme://host[:port]` (review S7).
     Dialog {
         id: u64,
         kind: DialogKind,
         text: String,
+        origin: String,
     },
-    /// HTTP authentication (Basic, Digest, NTLM); the page waits for [`WebView::answer_auth`]. `retry`: the last
-    /// answer was refused.
+    /// HTTP authentication (Basic, Digest, NTLM) for the top-level page's own host and port; the page waits for
+    /// [`WebView::answer_auth`]. `retry`: the last answer was refused.
     Auth {
         id: u64,
         host: String,
@@ -133,6 +159,11 @@ pub enum Event {
         realm: String,
         https: bool,
         retry: bool,
+    },
+    /// A sign-in another host (a frame, an image) or a proxy asked for: cancelled, never a card (review M5).
+    SignInRefused {
+        host: String,
+        proxy: bool,
     },
     /// A file input asked for files; the page waits for [`WebView::answer_files`].
     Files {
@@ -194,6 +225,9 @@ pub struct FakeLog {
     pub auths: Vec<(u64, Option<(String, bool)>)>,
     pub files: Vec<(u64, Vec<std::path::PathBuf>)>,
     pub allowed: Vec<String>,
+    pub muted: bool,
+    /// What [`WebView::state`] answers (a test sets it, then sends [`Event::Changed`]).
+    pub state: PageState,
 }
 
 impl WebView {
@@ -313,37 +347,47 @@ impl WebView {
         }
     }
 
-    pub fn can_go_back(&self) -> bool {
+    /// What the engine says the page is now (W6). Reading it lets the next change wake the tab again.
+    pub fn state(&self) -> PageState {
         match &self.inner {
             #[cfg(target_os = "macos")]
-            Inner::Mac(p) => p.can_go_back(),
+            Inner::Mac(p) => p.state(),
             #[cfg(feature = "test-support")]
-            Inner::Fake(l) => l.borrow().loads.len() > 1,
+            Inner::Fake(l) => l.borrow().state.clone(),
             #[allow(unreachable_patterns)]
-            _ => false,
-        }
-    }
-
-    pub fn can_go_forward(&self) -> bool {
-        match &self.inner {
-            #[cfg(target_os = "macos")]
-            Inner::Mac(p) => p.can_go_forward(),
-            #[cfg(feature = "test-support")]
-            Inner::Fake(l) => l.borrow().back > l.borrow().forward,
-            #[allow(unreachable_patterns)]
-            _ => false,
+            _ => PageState::default(),
         }
     }
 
     /// The engine's committed top-level address, if any (W6: never the requested one).
     pub fn committed_url(&self) -> Option<String> {
+        self.state().committed
+    }
+
+    /// "Stop dialogs from this page": JavaScript dialogs are answered "cancel" until the next page (review S8).
+    pub fn mute_dialogs(&self) {
         match &self.inner {
             #[cfg(target_os = "macos")]
-            Inner::Mac(p) => p.committed_url(),
+            Inner::Mac(p) => p.mute_dialogs(),
             #[cfg(feature = "test-support")]
-            Inner::Fake(l) => l.borrow().loads.last().cloned(),
+            Inner::Fake(l) => l.borrow_mut().muted = true,
             #[allow(unreachable_patterns)]
-            _ => None,
+            _ => {}
+        }
+    }
+
+    /// For tests of the real view: the context menu's trimming of items with these identifiers, and whether link
+    /// previews are off. `None` without the real engine.
+    #[doc(hidden)]
+    pub fn probe(&self, menu_ids: &[&str]) -> Option<Probe> {
+        match &self.inner {
+            #[cfg(target_os = "macos")]
+            Inner::Mac(p) => Some(p.probe(menu_ids)),
+            #[allow(unreachable_patterns)]
+            _ => {
+                let _ = menu_ids;
+                None
+            }
         }
     }
 

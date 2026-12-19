@@ -1,17 +1,24 @@
-//! A web session in a MyXterm tab (PROTO-008, issue #301; binding review FABLE_WEB_TAB_301, W1–W16).
+//! A web session in a MyXterm tab (PROTO-008, issue #301; binding review FABLE_WEB_TAB_301, W1–W16; code review
+//! FABLE_WEB_TAB_CODE_404, M1–M11).
 //!
-//! The tab is GPUI: the identity strip (the engine's committed origin, the class plate, the HTTP mark, back/forward/
-//! reload, Copy address, Copy user), notes, and every card the page can cause (another host, leaving HTTPS, a
-//! JavaScript dialog, HTTP sign-in, the certificate card, a load error). The page itself is the system engine
-//! (`myxterm_webview`), shown through `gpui::NativeView` beneath GPUI, so cards and toasts draw over it.
+//! The tab is GPUI: the identity strip (the engine's committed origin, the class plate, the HTTP mark, how the
+//! certificate was accepted, back/forward/reload, Copy address, Copy user), notes, and every card the page can cause
+//! (another host, leaving HTTPS, a JavaScript dialog, HTTP sign-in, the certificate card, a load error). The page
+//! itself is the system engine (`myxterm_webview`), shown through `gpui::NativeView` beneath GPUI, so cards and
+//! toasts draw over it; the card's scrim takes the mouse, so a click beside a card never reaches the page.
 //!
 //! - A tab starts **cold** ("Load page"); restore, startup, presets and bulk open never load it (W13). A PROD session
 //!   over HTTP takes two presses of Load page, as it takes two presses of Open.
-//! - Nothing here moves the keyboard: no page event, card or note focuses anything (W3).
+//! - What the strip shows comes from the engine's [`PageState`], read on every wake-up (M4): never from an event that
+//!   could be dropped.
+//! - Nothing here moves the keyboard on a page event: no load, card or note focuses anything (W3). F6 (or ⌘L / Ctrl+L)
+//!   moves from the page to the front card, or to the strip, and back (M6); Tab cycles inside the card or the strip,
+//!   Esc is Cancel / Stay, Enter acts only on the focused button.
 //! - Where there is no engine (Windows and Linux in this step) the tab says so, with Copy address, and starts no
 //!   program (W12).
 //! - At most `myxterm_webview::MAX_LIVE` pages are loaded; the workspace unloads the oldest hidden one (W14).
 
+use crate::remote_view::capture::plain_tab;
 use crate::remote_view::chrome::{self, strip_button};
 use crate::secure_input::SecureInput;
 use crate::text_input::TextInput;
@@ -19,16 +26,17 @@ use crate::theme::{self, c, color, size};
 use crate::workspace::{ButtonKind, Workspace};
 use futures::StreamExt as _;
 use gpui::{
-    App, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, FontWeight, NativeView,
-    Render, Task, Window, div, prelude::*, px,
+    App, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, FontWeight, KeyDownEvent,
+    NativeView, Render, Task, Window, div, prelude::*, px,
 };
-use myxterm_l10n::{tr, trn};
+use myxterm_l10n::tr;
 use myxterm_sessions::Entry;
 use myxterm_sessions::web::{WebUrl, parse_url};
 use myxterm_tlstrust::{CertInfo, CertPin};
 use myxterm_webview::policy::clean_text;
 use myxterm_webview::{
-    Denied, DialogAnswer, DialogKind, Event, Origin, PinLookup, Stop, Trust, WebView,
+    Accepted, Denied, DialogAnswer, DialogKind, Event, LoadError, Origin, PageState, PinLookup,
+    Stop, Trust, WebView,
 };
 use std::collections::VecDeque;
 use std::time::Instant;
@@ -40,9 +48,12 @@ pub(crate) const PIN_SCOPE: &str = "web";
 const MAX_CARDS: usize = 8;
 /// Notes kept under the strip.
 const MAX_NOTES: usize = 4;
+/// The identity's longest form in the strip, in characters; a longer host keeps its end (the registrable part).
+const IDENTITY_CHARS: usize = 64;
 
-/// The app chords that reach MyXterm before the page sees them (W2): the command palette, new and close tab, and
-/// moving between tabs (the open-tabs list has no chord; it is in the palette). Nothing else: every other key, Esc included, is the page's.
+/// The app chords that reach MyXterm before the page sees them (W2): the command palette, new and close tab, moving
+/// between tabs, and the way from the page to the tab's own controls (M6). Nothing else: every other key, Esc
+/// included, is the page's.
 macro_rules! reserved {
     ($($a:ident),* $(,)?) => {
         #[cfg_attr(not(test), allow(dead_code))]
@@ -67,6 +78,7 @@ reserved!(
     SelectTab7,
     SelectTab8,
     SelectTab9,
+    FocusWebControls,
 );
 
 /// What the tab tells the workspace.
@@ -95,6 +107,8 @@ pub(crate) enum Card {
         id: u64,
         kind: DialogKind,
         text: String,
+        /// The frame that asked (S7).
+        origin: String,
     },
     Auth {
         id: u64,
@@ -129,6 +143,73 @@ pub(crate) enum Note {
     Text(String),
 }
 
+/// A place the keyboard can be on a card, in Tab order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CardStop {
+    Prompt,
+    User,
+    Password,
+    Cancel,
+    Extra,
+    Mute,
+    Ok,
+}
+
+/// The card's stops in Tab order. The first-use certificate card starts on Cancel (see [`Card::entry_stop`]).
+fn card_stops(card: &Card, mute: bool) -> Vec<CardStop> {
+    use CardStop::*;
+    match card {
+        Card::OtherHost { .. } => vec![Cancel, Extra, Ok],
+        Card::Downgrade { .. } | Card::Error { .. } | Card::Crashed | Card::Repost => {
+            vec![Cancel, Ok]
+        }
+        Card::Dialog { kind, .. } => {
+            let mut v = Vec::new();
+            if matches!(kind, DialogKind::Prompt { .. }) {
+                v.push(Prompt);
+            }
+            if !matches!(kind, DialogKind::Alert) {
+                v.push(Cancel);
+            }
+            if mute {
+                v.push(Mute);
+            }
+            v.push(Ok);
+            v
+        }
+        Card::Auth { .. } => vec![User, Password, Cancel, Ok],
+        Card::Certificate { trust, .. } => {
+            if *trust == Trust::FirstUse {
+                vec![Cancel, Ok]
+            } else {
+                vec![Cancel]
+            }
+        }
+    }
+}
+
+impl Card {
+    /// Where the keyboard lands when it comes to this card: a safe place (Cancel on a certificate card, no default).
+    fn entry_stop(&self, mute: bool) -> CardStop {
+        match self {
+            Card::Certificate { .. } => CardStop::Cancel,
+            _ => card_stops(self, mute)[0],
+        }
+    }
+}
+
+/// A place the keyboard can be on the strip or the notes, in Tab order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StripStop {
+    Back,
+    Forward,
+    Reload,
+    CopyAddress,
+    CopyUser,
+    /// A note's button: (note, 0 = Open in this tab, 1 = Copy link, 2 = Dismiss).
+    Note(usize, usize),
+}
+
 struct Live {
     web: WebView,
     view: NativeView,
@@ -146,6 +227,38 @@ pub(crate) enum Page {
 /// Boxed so a cold tab stays small.
 pub(crate) struct LiveSlot(Live);
 
+/// The focus handles of the tab's own controls (M6).
+struct Handles {
+    cancel: FocusHandle,
+    extra: FocusHandle,
+    mute: FocusHandle,
+    ok: FocusHandle,
+    back: FocusHandle,
+    forward: FocusHandle,
+    reload: FocusHandle,
+    copy_address: FocusHandle,
+    copy_user: FocusHandle,
+    notes: Vec<[FocusHandle; 3]>,
+}
+
+impl Handles {
+    fn new(cx: &mut App) -> Handles {
+        let h = || cx.focus_handle().tab_stop(true);
+        Handles {
+            cancel: h(),
+            extra: h(),
+            mute: h(),
+            ok: h(),
+            back: h(),
+            forward: h(),
+            reload: h(),
+            copy_address: h(),
+            copy_user: h(),
+            notes: (0..MAX_NOTES).map(|_| [h(), h(), h()]).collect(),
+        }
+    }
+}
+
 pub(crate) struct WebTab {
     pub(crate) entry_id: String,
     name: String,
@@ -154,20 +267,25 @@ pub(crate) struct WebTab {
     url: Result<WebUrl, String>,
     pub(crate) page: Page,
     focus: FocusHandle,
+    handles: Handles,
     cards: VecDeque<Card>,
     notes: Vec<Note>,
-    committed: Option<Origin>,
+    /// What the engine last said the page is (M4).
+    state: PageState,
+    /// The page's title as shown (cleaned).
     title: String,
-    loading: bool,
-    posted: bool,
-    /// Pop-ups a script opened: dropped and counted (W7).
-    dropped_popups: usize,
+    /// JavaScript dialogs since the page was committed: from the second on, a card offers "Stop dialogs" (S8).
+    dialogs_seen: u32,
+    /// The keyboard came to the tab's controls from the page (F6): it goes back there when the last card closes.
+    from_page: bool,
     armed: Option<Instant>,
     supported: bool,
     user: Option<String>,
     auth_user: gpui::Entity<TextInput>,
     auth_pass: gpui::Entity<SecureInput>,
     prompt: gpui::Entity<TextInput>,
+    /// The page's background as last set (the theme's surface; S13).
+    background: Option<gpui::Hsla>,
     #[cfg(test)]
     pub(crate) log: Option<std::rc::Rc<std::cell::RefCell<myxterm_webview::FakeLog>>>,
 }
@@ -192,6 +310,25 @@ fn env_of(e: &Entry) -> Option<String> {
         .map(str::to_string)
 }
 
+/// `label` in at most `max` characters: a longer one keeps its end, where a host's registrable part is (S12).
+pub(crate) fn fit_identity(label: &str, max: usize) -> String {
+    let n = label.chars().count();
+    if n <= max {
+        return label.to_string();
+    }
+    let tail: String = label.chars().skip(n - (max - 1)).collect();
+    format!("…{tail}")
+}
+
+/// The chords that move between the page and the tab's controls, as the cards name them.
+fn controls_keys() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "F6 / ⌘L"
+    } else {
+        "F6 / Ctrl+L"
+    }
+}
+
 impl WebTab {
     /// A cold tab of `e` (nothing loads; W13). `supported`: whether this build has an engine.
     pub(crate) fn new(e: &Entry, supported: bool, cx: &mut Context<Self>) -> WebTab {
@@ -208,13 +345,13 @@ impl WebTab {
                 Page::Unsupported(unsupported_text())
             },
             focus: cx.focus_handle(),
+            handles: Handles::new(cx),
             cards: VecDeque::new(),
             notes: Vec::new(),
-            committed: None,
+            state: PageState::default(),
             title: String::new(),
-            loading: false,
-            posted: false,
-            dropped_popups: 0,
+            dialogs_seen: 0,
+            from_page: false,
             armed: None,
             supported,
             user: e
@@ -224,6 +361,7 @@ impl WebTab {
             auth_user: cx.new(|cx| TextInput::new(tr!("User name"), "", cx).first_line_paste()),
             auth_pass: cx.new(|cx| SecureInput::new(tr!("Password"), cx)),
             prompt: cx.new(|cx| TextInput::new("", "", cx).first_line_paste()),
+            background: None,
             #[cfg(test)]
             log: None,
         }
@@ -274,9 +412,14 @@ impl WebTab {
         &self.notes
     }
 
+    /// The engine's committed origin.
+    fn committed(&self) -> Option<Origin> {
+        self.state.committed.as_deref().and_then(Origin::of)
+    }
+
     /// The host as a close confirmation names it.
     pub(crate) fn host_label(&self) -> String {
-        match (&self.committed, &self.url) {
+        match (self.committed(), &self.url) {
             (Some(o), _) => o.label(),
             (None, Ok(u)) => Origin::of(&u.url).map(|o| o.label()).unwrap_or_default(),
             (None, Err(_)) => String::new(),
@@ -284,7 +427,7 @@ impl WebTab {
     }
 
     fn https(&self) -> bool {
-        match (&self.committed, &self.url) {
+        match (self.committed(), &self.url) {
             (Some(o), _) => o.https,
             (None, Ok(u)) => u.https,
             (None, Err(_)) => false,
@@ -300,7 +443,7 @@ impl WebTab {
     }
 
     fn off_host(&self) -> bool {
-        match (&self.committed, self.home()) {
+        match (self.committed(), self.home()) {
             (Some(c), Some(h)) => c.host != h.host,
             _ => false,
         }
@@ -382,7 +525,7 @@ impl WebTab {
             }
         };
         reserve(&view);
-        view.set_background(gpui::Hsla::from(gpui::rgb(color::SURFACE)), cx);
+        self.background = None;
         let events = rx.map(|mut rx| {
             cx.spawn_in(window, async move |this, cx| {
                 while let Some(ev) = rx.next().await {
@@ -401,7 +544,11 @@ impl WebTab {
             view,
             _events: events,
         })));
-        self.loading = true;
+        self.state = PageState {
+            loading: true,
+            ..PageState::default()
+        };
+        self.title.clear();
         self.cards.clear();
         cx.emit(WebTabEvent::Live);
         cx.notify();
@@ -415,8 +562,8 @@ impl WebTab {
         }
         self.page = Page::Cold;
         self.cards.clear();
-        self.committed = None;
-        self.loading = false;
+        self.state = PageState::default();
+        self.title.clear();
         self.note(Note::Text(tr!(
             "Unloaded to save memory: at most {n} web pages stay loaded. Press Load page to load it again.",
             n = myxterm_webview::MAX_LIVE
@@ -464,48 +611,42 @@ impl WebTab {
 
     // ---------------------------------------------------------------------------------------------- events
 
+    /// Reads the engine's state (M4): a new page clears load errors and the dialog count; a crash is a card.
+    fn read_state(&mut self) {
+        let Some(new) = self.web().map(WebView::state) else {
+            return;
+        };
+        if new.commits != self.state.commits {
+            self.cards
+                .retain(|c| !matches!(c, Card::Error { .. } | Card::Crashed));
+            self.dialogs_seen = 0;
+        }
+        if new.crashed
+            && !self.state.crashed
+            && !self.cards.iter().any(|c| matches!(c, Card::Crashed))
+        {
+            self.push_card(Card::Crashed);
+        }
+        self.title = clean_text(&new.title, 80);
+        self.state = new;
+    }
+
     /// One page event. Nothing here moves the keyboard (W3).
     pub(crate) fn on_event(&mut self, ev: Event, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
         match ev {
-            Event::Started => self.loading = true,
-            Event::Committed { url, posted } => {
-                self.committed = Origin::of(&url);
-                self.posted = posted;
-                self.title.clear();
-                self.cards
-                    .retain(|c| !matches!(c, Card::Error { .. } | Card::Crashed));
-            }
-            Event::Finished { title } => {
-                if !title.is_empty() {
-                    self.title = clean_text(&title, 80);
-                }
-                self.loading = false;
-            }
-            Event::Title { title } => {
-                if !title.is_empty() {
-                    self.title = clean_text(&title, 80);
-                }
-            }
+            Event::Changed => self.read_state(),
             Event::Failed(e) => {
-                self.loading = false;
+                self.read_state();
                 let cert = self.cards.iter().any(|c| matches!(c, Card::Certificate { .. }));
                 if !e.cancelled() && !cert {
                     self.cards.retain(|c| !matches!(c, Card::Error { .. }));
-                    self.push_card(Card::Error {
-                        text: clean_text(&e.text, 300),
-                    });
+                    let text = load_error_text(&e, &self.host_label());
+                    self.push_card(Card::Error { text });
                 }
             }
-            Event::Crashed => {
-                self.loading = false;
-                self.push_card(Card::Crashed);
-            }
             Event::Stopped(stop) => match stop {
-                Stop::Scheme(s) => self.note(Note::Text(tr!(
-                    "Blocked a link to \"{scheme}:\": it would open another program. Web tabs open http and https only.",
-                    scheme = clean_text(&s, 24)
-                ))),
+                Stop::Scheme(s) => self.note(Note::Text(scheme_note(&s))),
                 Stop::Invalid => self.note(Note::Text(
                     tr!("Blocked an address that isn't valid (a user name in it, or a hidden character).").into(),
                 )),
@@ -517,8 +658,8 @@ impl WebTab {
                     self.cards.retain(|c| !matches!(c, Card::Downgrade { .. }));
                     self.push_card(Card::Downgrade { url, host });
                 }
-                Stop::NewWindow { url, user: true } => self.note(Note::Popup { url }),
-                Stop::NewWindow { user: false, .. } => self.dropped_popups += 1,
+                // Only a user's click reaches us (script pop-ups are dropped by the engine): each is offered.
+                Stop::NewWindow { url, .. } => self.note(Note::Popup { url }),
             },
             Event::Certificate { host, port, url, der, trust, reason } => {
                 let damaged = (trust == Trust::Damaged).then(|| {
@@ -537,15 +678,26 @@ impl WebTab {
                 "A part of this page from {host} was blocked: its certificate isn't trusted.",
                 host = clean_text(&host, 80)
             ))),
-            Event::Dialog { id, kind, text } => {
+            Event::Dialog { id, kind, text, origin } => {
+                self.dialogs_seen = self.dialogs_seen.saturating_add(1);
                 if let DialogKind::Prompt { default } = &kind {
                     let d = clean_text(default, 200);
                     self.prompt.update(cx, |p, cx| p.set_text(&d, cx));
                 }
-                self.push_card(Card::Dialog { id, kind, text: clean_text(&text, 500) });
+                self.push_card(Card::Dialog {
+                    id,
+                    kind,
+                    text: clean_text(&text, 500),
+                    origin: clean_text(&origin, 120),
+                });
             }
             Event::Auth { id, host, port, realm, https, retry } => {
-                if let Some(u) = self.user.clone()
+                // M5: the session's user name is offered only to the session's own host and port.
+                let own = self
+                    .home()
+                    .is_some_and(|h| h.host.eq_ignore_ascii_case(&host) && h.port == port);
+                if own
+                    && let Some(u) = self.user.clone()
                     && self.auth_user.read(cx).text().is_empty()
                 {
                     self.auth_user.update(cx, |i, cx| i.set_text(&u, cx));
@@ -559,6 +711,14 @@ impl WebTab {
                     retry,
                 });
             }
+            Event::SignInRefused { host, proxy } => self.note(Note::Text(if proxy {
+                tr!("A proxy asked for a sign-in: refused. Web tabs don't sign in to proxies.").into()
+            } else {
+                tr!(
+                    "{host} asked for a sign-in from inside this page: refused. Only the page's own host can ask.",
+                    host = clean_text(&host, 80)
+                )
+            })),
             Event::Files { id, multiple } => self.pick_files(id, multiple, cx),
             Event::Download { name } => self.note(Note::Text(tr!(
                 "Download refused: \"{name}\". Web tabs can't save files yet.",
@@ -608,7 +768,7 @@ impl WebTab {
         cx.write_to_clipboard(ClipboardItem::new_string(text));
     }
 
-    /// Copy address: the committed address when a page is shown, else the saved one (W12: an ordinary copy).
+    /// Copy address: the engine's committed address when a page is shown, else the saved one (W12: an ordinary copy).
     pub(crate) fn copy_address(&mut self, cx: &mut Context<Self>) {
         let url = self
             .web()
@@ -624,6 +784,7 @@ impl WebTab {
     }
 
     fn copy_user(&mut self, cx: &mut Context<Self>) {
+        self.read_state();
         if self.off_host() {
             return;
         }
@@ -631,7 +792,8 @@ impl WebTab {
     }
 
     fn reload(&mut self, cx: &mut Context<Self>) {
-        if self.posted {
+        self.read_state();
+        if self.state.posted {
             if !self.cards.iter().any(|c| matches!(c, Card::Repost)) {
                 self.push_card(Card::Repost);
             }
@@ -645,6 +807,7 @@ impl WebTab {
 
     /// The front card's answer. `ok`: its main button; `false`: Cancel / Stay / Close.
     pub(crate) fn answer(&mut self, ok: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let on_card = self.card_has_focus(window, cx);
         let Some(card) = self.cards.pop_front() else {
             return;
         };
@@ -670,6 +833,8 @@ impl WebTab {
             Card::Auth { id, .. } => {
                 let user = self.auth_user.read(cx).text();
                 let pass = self.auth_pass.update(cx, |p, cx| p.take_zeroizing(cx));
+                // M5: nothing typed for one sign-in waits in the field for the next one.
+                self.auth_user.update(cx, |i, cx| i.set_text("", cx));
                 if let Some(w) = self.web() {
                     if ok && !user.trim().is_empty() {
                         w.answer_auth(id, Some((user.trim(), pass.as_str())));
@@ -712,7 +877,56 @@ impl WebTab {
                 }
             }
         }
+        self.after_card(on_card, window, cx);
         cx.notify();
+    }
+
+    /// "Stop dialogs from this page" (S8): this dialog and any other waiting are answered "cancel", and the engine
+    /// answers the page's next ones the same way until another page is shown.
+    fn mute_dialogs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let on_card = self.card_has_focus(window, cx);
+        if let Some(w) = self.web() {
+            w.mute_dialogs();
+        }
+        let ids: Vec<u64> = self
+            .cards
+            .iter()
+            .filter_map(|c| match c {
+                Card::Dialog { id, .. } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        self.cards.retain(|c| !matches!(c, Card::Dialog { .. }));
+        if let Some(w) = self.web() {
+            for id in ids {
+                w.answer_dialog(id, DialogAnswer::Cancel);
+            }
+        }
+        self.prompt.update(cx, |p, cx| p.set_text("", cx));
+        self.after_card(on_card, window, cx);
+        cx.notify();
+    }
+
+    /// After a card was answered with the keyboard on it: the next card's safe stop, or (the last card gone) the page
+    /// if the keyboard came from there, else the tab.
+    fn after_card(&mut self, on_card: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !on_card {
+            return;
+        }
+        let mute = self.dialogs_seen >= 2;
+        if let Some(next) = self.cards.front() {
+            let h = self.card_handle(next.entry_stop(mute), cx);
+            window.focus(&h, cx);
+            return;
+        }
+        match &self.page {
+            Page::Live(l) if self.from_page => {
+                let h = l.0.view.focus_handle(cx);
+                window.focus(&h, cx);
+                self.from_page = false;
+            }
+            _ => window.focus(&self.focus, cx),
+        }
     }
 
     /// Retry after an error or a crash: the committed address if there is one, else the saved one; never by itself.
@@ -744,11 +958,175 @@ impl WebTab {
         self.notes
             .retain(|n| !matches!(n, Note::Popup { url: u } if u == url));
     }
+
+    // ---------------------------------------------------------------------------------------------- keyboard (M6)
+
+    fn card_handle(&self, stop: CardStop, cx: &App) -> FocusHandle {
+        match stop {
+            CardStop::Prompt => self.prompt.read(cx).focus_handle(cx),
+            CardStop::User => self.auth_user.read(cx).focus_handle(cx),
+            CardStop::Password => self.auth_pass.read(cx).focus_handle(cx),
+            CardStop::Cancel => self.handles.cancel.clone(),
+            CardStop::Extra => self.handles.extra.clone(),
+            CardStop::Mute => self.handles.mute.clone(),
+            CardStop::Ok => self.handles.ok.clone(),
+        }
+    }
+
+    fn strip_handle(&self, stop: StripStop) -> FocusHandle {
+        match stop {
+            StripStop::Back => self.handles.back.clone(),
+            StripStop::Forward => self.handles.forward.clone(),
+            StripStop::Reload => self.handles.reload.clone(),
+            StripStop::CopyAddress => self.handles.copy_address.clone(),
+            StripStop::CopyUser => self.handles.copy_user.clone(),
+            StripStop::Note(i, b) => self.handles.notes[i.min(MAX_NOTES - 1)][b.min(2)].clone(),
+        }
+    }
+
+    fn front_card_stops(&self) -> Vec<CardStop> {
+        self.cards
+            .front()
+            .map(|c| card_stops(c, self.dialogs_seen >= 2))
+            .unwrap_or_default()
+    }
+
+    fn strip_stops(&self) -> Vec<StripStop> {
+        let mut v = Vec::new();
+        if self.is_live() {
+            v.extend([StripStop::Back, StripStop::Forward, StripStop::Reload]);
+        }
+        v.extend([StripStop::CopyAddress, StripStop::CopyUser]);
+        for (i, n) in self.notes.iter().enumerate() {
+            if matches!(n, Note::Popup { .. }) {
+                v.extend([StripStop::Note(i, 0), StripStop::Note(i, 1)]);
+            }
+            v.push(StripStop::Note(i, 2));
+        }
+        v
+    }
+
+    fn focused_card_stop(&self, window: &Window, cx: &App) -> Option<CardStop> {
+        self.front_card_stops()
+            .into_iter()
+            .find(|s| self.card_handle(*s, cx).contains_focused(window, cx))
+    }
+
+    fn focused_strip_stop(&self, window: &Window) -> Option<StripStop> {
+        self.strip_stops()
+            .into_iter()
+            .find(|s| self.strip_handle(*s).is_focused(window))
+    }
+
+    fn card_has_focus(&self, window: &Window, cx: &App) -> bool {
+        self.focused_card_stop(window, cx).is_some()
+    }
+
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn page_has_focus(&self, window: &Window, cx: &App) -> bool {
+        match &self.page {
+            Page::Live(l) => l.0.view.focus_handle(cx).is_focused(window),
+            _ => false,
+        }
+    }
+
+    /// F6 / ⌘L (M6): from the page (or anywhere in the tab) to the front card's safe stop, or to the strip when there
+    /// is no card; from the card or the strip back to the page.
+    pub(crate) fn focus_controls(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let in_controls =
+            self.card_has_focus(window, cx) || self.focused_strip_stop(window).is_some();
+        if in_controls {
+            if let Page::Live(l) = &self.page {
+                let h = l.0.view.focus_handle(cx);
+                window.focus(&h, cx);
+            }
+            self.from_page = false;
+        } else {
+            self.from_page = self.page_has_focus(window, cx);
+            let mute = self.dialogs_seen >= 2;
+            let h = match self.cards.front() {
+                Some(card) => self.card_handle(card.entry_stop(mute), cx),
+                None => self.strip_handle(self.strip_stops()[0]),
+            };
+            window.focus(&h, cx);
+        }
+        cx.notify();
+    }
+
+    /// Tab / Shift+Tab inside the card or the strip: the next or previous stop there, wrapping. Elsewhere it goes on
+    /// to the workspace.
+    fn tab_action(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(at) = self.focused_card_stop(window, cx) {
+            let stops = self.front_card_stops();
+            let i = stops.iter().position(|s| *s == at);
+            if let Some(j) = crate::session_editor::step(stops.len(), i, !back) {
+                let h = self.card_handle(stops[j], cx);
+                window.focus(&h, cx);
+            }
+        } else if let Some(at) = self.focused_strip_stop(window) {
+            let stops = self.strip_stops();
+            let i = stops.iter().position(|s| *s == at);
+            if let Some(j) = crate::session_editor::step(stops.len(), i, !back) {
+                let h = self.strip_handle(stops[j]);
+                window.focus(&h, cx);
+            }
+        } else {
+            cx.propagate();
+        }
+    }
+
+    /// Keys seen before the focused control: Tab on a card (its text fields included) or the strip stays there; Esc
+    /// anywhere on a card is Cancel / Stay. Keys in the page never come here first (the page has them).
+    fn key_capture(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let k = &ev.keystroke;
+        let on_card = self.card_has_focus(window, cx);
+        let on_strip = !on_card && self.focused_strip_stop(window).is_some();
+        if (on_card || on_strip) && k.key == "tab" && plain_tab(&k.modifiers) {
+            self.tab_action(k.modifiers.shift, window, cx);
+            cx.stop_propagation();
+        } else if on_card && k.key == "escape" && !k.modifiers.modified() {
+            self.answer(false, window, cx);
+            cx.stop_propagation();
+        }
+    }
 }
 
 /// W12's words on a system without the engine.
 fn unsupported_text() -> String {
     tr!("Web pages in a tab aren't available on this system yet. Copy the address to open it elsewhere; MyXterm doesn't start a browser.").into()
+}
+
+/// A refused link's note (S16): what the address is, in words.
+fn scheme_note(scheme: &str) -> String {
+    match scheme {
+        "file" => tr!(
+            "Blocked a link to a file on this computer (file:). Web tabs open http and https only."
+        )
+        .into(),
+        "data" | "blob" | "javascript" | "about" => tr!(
+            "Blocked a \"{scheme}:\" address as a page of its own. Web tabs open http and https only.",
+            scheme = scheme
+        ),
+        _ => tr!(
+            "Blocked a link to \"{scheme}:\": it would open another program. Web tabs open http and https only.",
+            scheme = clean_text(scheme, 24)
+        ),
+    }
+}
+
+/// A load error in words. A TLS handshake the engine refuses gets its own text (W12, M8): it is the old firmware's
+/// usual failure, and the system's sentence doesn't say what to do.
+fn load_error_text(e: &LoadError, host: &str) -> String {
+    // NSURLErrorSecureConnectionFailed, and the TLS protocol errors of the Security framework (errSSL*).
+    let old_tls = (e.domain == "NSURLErrorDomain" && e.code == -1200)
+        || (e.domain == "NSOSStatusErrorDomain" && (-9860..=-9800).contains(&e.code));
+    if old_tls {
+        return tr!(
+            "{host} offered no TLS version or cipher this system's web engine accepts (old firmware often offers only TLS 1.0 or 1.1). MyXterm can't lower the engine's minimum: update the device's TLS settings, or use its SSH or serial console.",
+            host = host
+        );
+    }
+    clean_text(&e.text, 300)
 }
 
 /// The pin of host:port in the web scope.
@@ -785,21 +1163,46 @@ fn trust_first_use(host: &str, port: u16, sha256: [u8; 32]) -> Result<(), String
 // --------------------------------------------------------------------------------------------------- render
 
 impl WebTab {
+    /// A strip button that the keyboard can reach (M6).
+    fn strip_btn(
+        &self,
+        id: &'static str,
+        label: impl Into<gpui::SharedString>,
+        stop: StripStop,
+    ) -> gpui::Stateful<gpui::Div> {
+        crate::workspace::focusable(strip_button(id, label))
+            .debug_selector(move || id.to_string())
+            .track_focus(&self.strip_handle(stop))
+    }
+
     fn strip(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let live = self.is_live();
         let https = self.https();
-        let identity = match (&self.committed, self.home()) {
+        let committed = self.committed();
+        let identity = match (&committed, self.home()) {
             (Some(c), Some(h)) if c.host != h.host => {
-                tr!("left {home} → {now}", home = h.host, now = c.label())
+                tr!(
+                    "left {home} → {now}",
+                    home = fit_identity(&h.host, IDENTITY_CHARS / 2),
+                    now = fit_identity(&c.label(), IDENTITY_CHARS / 2)
+                )
             }
-            (Some(c), _) => c.label(),
-            (None, Some(h)) => h.label(),
+            (Some(c), _) => fit_identity(&c.label(), IDENTITY_CHARS),
+            (None, Some(h)) => fit_identity(&h.label(), IDENTITY_CHARS),
             (None, None) => tr!("no valid address").into(),
         };
-        let (back, fwd) = self
-            .web()
-            .map_or((false, false), |w| (w.can_go_back(), w.can_go_forward()));
+        let (back, fwd) = (self.state.can_go_back, self.state.can_go_forward);
         let off = self.off_host();
+        let certificate = match (https && live && committed.is_some(), self.state.trust) {
+            (false, _) => None,
+            (true, Some(Accepted::System)) => {
+                Some(tr!("HTTPS · trusted by this computer").to_string())
+            }
+            (true, Some(Accepted::Pinned)) => {
+                Some(tr!("HTTPS · the certificate you trusted").to_string())
+            }
+            (true, None) => Some("HTTPS".to_string()),
+        };
         div()
             .id("web-strip")
             .h(px(size::IDENTITY_STRIP))
@@ -808,6 +1211,7 @@ impl WebTab {
             .flex_none()
             .items_center()
             .gap_2()
+            .overflow_hidden()
             .bg(c(color::APP))
             .border_b_1()
             .border_color(c(if self.prod {
@@ -818,54 +1222,64 @@ impl WebTab {
             .text_size(px(size::UI_SECONDARY))
             .text_color(c(color::TEXT_SECONDARY))
             .when_some(self.env.clone(), |d, env| {
-                d.child(crate::workspace::env_plate(&env, true))
+                d.child(
+                    div()
+                        .flex_none()
+                        .child(crate::workspace::env_plate(&env, true)),
+                )
             })
             .child(
                 div()
                     .id("web-origin")
+                    .flex_shrink(1.0)
+                    .min_w(px(80.0))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
                     .font_family(theme::MONO_FONT)
                     .text_color(c(if off { color::WARN } else { color::TEXT }))
                     .child(identity),
             )
             .when(!https, |d| {
-                d.child(crate::workspace::plate(
+                d.child(div().flex_none().child(crate::workspace::plate(
                     tr!("HTTP · not encrypted").into(),
                     if self.prod { color::PROD } else { color::WARN },
                     self.prod,
-                ))
+                )))
             })
-            .when(https && live && self.committed.is_some(), |d| {
+            .when_some(certificate, |d, t| {
                 d.child(
                     div()
+                        .flex_none()
+                        .whitespace_nowrap()
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child(tr!("HTTPS · certificate checked")),
+                        .child(t),
                 )
             })
             .when(!live, |d| {
                 d.child(
                     div()
+                        .flex_none()
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(tr!("not loaded")),
                 )
             })
-            .when(self.dropped_popups > 0, |d| {
-                d.child(div().text_color(c(color::TEXT_TERTIARY)).child(trn!(
-                    n = self.dropped_popups,
-                    one = "{n} pop-up blocked",
-                    other = "{n} pop-ups blocked"
-                )))
-            })
+            // The page's own title, labelled as the page's (S12): it is remote text, never the identity.
             .child(
                 div()
+                    .id("web-page-title")
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
+                    .whitespace_nowrap()
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(self.title.clone()),
+                    .when(!self.title.is_empty(), |d| {
+                        d.child(tr!("page title: {title}", title = self.title.clone()))
+                    }),
             )
             .when(live, |d| {
                 d.child(
-                    strip_button("web-back", tr!(ctx = "web", "Back"))
+                    self.strip_btn("web-back", tr!(ctx = "web", "Back"), StripStop::Back)
+                        .flex_none()
                         .when(!back, |b| b.opacity(0.4))
                         .on_click(cx.listener(|t, _, _, _| {
                             if let Some(w) = t.web() {
@@ -874,37 +1288,52 @@ impl WebTab {
                         })),
                 )
                 .child(
-                    strip_button("web-forward", tr!(ctx = "web", "Forward"))
-                        .when(!fwd, |b| b.opacity(0.4))
-                        .on_click(cx.listener(|t, _, _, _| {
-                            if let Some(w) = t.web() {
-                                w.forward();
-                            }
-                        })),
+                    self.strip_btn(
+                        "web-forward",
+                        tr!(ctx = "web", "Forward"),
+                        StripStop::Forward,
+                    )
+                    .flex_none()
+                    .when(!fwd, |b| b.opacity(0.4))
+                    .on_click(cx.listener(|t, _, _, _| {
+                        if let Some(w) = t.web() {
+                            w.forward();
+                        }
+                    })),
                 )
-                .child(if self.loading {
-                    strip_button("web-stop", tr!(ctx = "web", "Stop")).on_click(cx.listener(
-                        |t, _, _, cx| {
+                .child(if self.state.loading {
+                    self.strip_btn("web-stop", tr!(ctx = "web", "Stop"), StripStop::Reload)
+                        .flex_none()
+                        .on_click(cx.listener(|t, _, _, cx| {
                             if let Some(w) = t.web() {
                                 w.stop();
                             }
-                            t.loading = false;
                             cx.notify();
-                        },
-                    ))
+                        }))
                 } else {
-                    strip_button("web-reload", tr!(ctx = "web", "Reload"))
+                    self.strip_btn("web-reload", tr!(ctx = "web", "Reload"), StripStop::Reload)
+                        .flex_none()
                         .on_click(cx.listener(|t, _, _, cx| t.reload(cx)))
                 })
             })
             .child(
-                strip_button("web-copy-address", tr!(ctx = "web", "Copy address"))
-                    .on_click(cx.listener(|t, _, _, cx| t.copy_address(cx))),
+                self.strip_btn(
+                    "web-copy-address",
+                    tr!(ctx = "web", "Copy address"),
+                    StripStop::CopyAddress,
+                )
+                .flex_none()
+                .on_click(cx.listener(|t, _, _, cx| t.copy_address(cx))),
             )
             .child(
-                strip_button("web-copy-user", tr!(ctx = "web", "Copy user"))
-                    .when(off, |b| b.opacity(0.4))
-                    .on_click(cx.listener(|t, _, _, cx| t.copy_user(cx))),
+                self.strip_btn(
+                    "web-copy-user",
+                    tr!(ctx = "web", "Copy user"),
+                    StripStop::CopyUser,
+                )
+                .flex_none()
+                .when(off, |b| b.opacity(0.4))
+                .on_click(cx.listener(|t, _, _, cx| t.copy_user(cx))),
             )
             .into_any_element()
     }
@@ -938,29 +1367,41 @@ impl WebTab {
                                 .child(tr!("Pop-up blocked: {host}", host = shown)),
                         )
                         .child(
-                            strip_button("web-popup-open", tr!("Open in this tab")).on_click(
-                                cx.listener(move |t, _, _, cx| {
+                            self.strip_btn(
+                                "web-popup-open",
+                                tr!("Open in this tab"),
+                                StripStop::Note(i, 0),
+                            )
+                            .on_click(cx.listener(
+                                move |t, _, _, cx| {
                                     t.open_popup(&u1);
                                     cx.notify();
-                                }),
-                            ),
+                                },
+                            )),
                         )
                         .child(
-                            strip_button("web-popup-copy", tr!(ctx = "web", "Copy link"))
-                                .on_click(cx.listener(move |t, _, _, cx| t.copy(u2.clone(), cx))),
+                            self.strip_btn(
+                                "web-popup-copy",
+                                tr!(ctx = "web", "Copy link"),
+                                StripStop::Note(i, 1),
+                            )
+                            .on_click(cx.listener(move |t, _, _, cx| t.copy(u2.clone(), cx))),
                         )
                     }
                     Note::Text(t) => row.child(div().flex_1().min_w_0().child(t.clone())),
                 };
                 row.child(
-                    strip_button("web-note-dismiss", tr!(ctx = "web", "Dismiss")).on_click(
-                        cx.listener(move |t, _, _, cx| {
-                            if i < t.notes.len() {
-                                t.notes.remove(i);
-                            }
-                            cx.notify();
-                        }),
-                    ),
+                    self.strip_btn(
+                        "web-note-dismiss",
+                        tr!(ctx = "web", "Dismiss"),
+                        StripStop::Note(i, 2),
+                    )
+                    .on_click(cx.listener(move |t, _, _, cx| {
+                        if i < t.notes.len() {
+                            t.notes.remove(i);
+                        }
+                        cx.notify();
+                    })),
                 )
                 .into_any_element()
             })
@@ -968,48 +1409,67 @@ impl WebTab {
     }
 
     fn card_view(&self, card: &Card, cx: &mut Context<Self>) -> gpui::Div {
+        let h = |stop: CardStop| self.card_handle(stop, cx);
         let btn = |id: &'static str,
                    label: String,
                    kind: ButtonKind,
                    ok: bool,
+                   focus: FocusHandle,
                    cx: &mut Context<Self>| {
             Workspace::button_kind(id, "", label, kind)
+                .debug_selector(move || id.to_string())
+                .track_focus(&focus)
                 .on_click(cx.listener(move |t, _, window, cx| t.answer(ok, window, cx)))
         };
-        let row = || div().flex().gap_2().justify_end();
+        let (f_cancel, f_extra, f_mute, f_ok) = (
+            h(CardStop::Cancel),
+            h(CardStop::Extra),
+            h(CardStop::Mute),
+            h(CardStop::Ok),
+        );
+        let row = || div().flex().flex_wrap().gap_2().justify_end();
         let text = |t: String| div().text_color(c(color::TEXT_SECONDARY)).child(t);
+        // How the keyboard gets here from the page (M6); a card never takes it by itself (W3).
+        let keys = chrome::note(
+            tr!(
+                "{keys}: between the page and this card · Esc: cancel",
+                keys = controls_keys()
+            ),
+            color::TEXT_TERTIARY,
+        );
+        let frame =
+            |title: String, body: gpui::Div| chrome::card_frame(self.prod, title, body.child(keys));
         match card {
             Card::OtherHost { url, host } => {
                 let u = url.clone();
-                chrome::card_frame(
-                    self.prod,
+                frame(
                     tr!("The page wants to go to another host").into(),
                     div()
                         .flex()
                         .flex_col()
                         .gap_3()
                         .child(text(tr!(
-                            "{host} isn't this session's host. If you open it here, the strip shows that you left {home}.",
+                            "{host} isn't this session's host. Open here lets this tab go to {host} for as long as it is open; the strip shows that you left {home}.",
                             host = host,
                             home = self.home().map(|h| h.host).unwrap_or_default()
                         )))
                         .child(div().font_family(theme::MONO_FONT).child(clean_text(url, 200)))
                         .child(
                             row()
-                                .child(btn("web-card-stay", tr!(ctx = "web", "Stay").into(), ButtonKind::Secondary, false, cx))
+                                .child(btn("web-card-stay", tr!(ctx = "web", "Stay").into(), ButtonKind::Secondary, false, f_cancel, cx))
                                 .child(
                                     Workspace::button_kind("web-card-copy", "", tr!(ctx = "web", "Copy link"), ButtonKind::Secondary)
+                                        .track_focus(&f_extra)
                                         .on_click(cx.listener(move |t, _, window, cx| {
                                             t.copy(u.clone(), cx);
                                             t.answer(false, window, cx);
                                         })),
                                 )
-                                .child(btn("web-card-open", tr!("Open here").into(), ButtonKind::Secondary, true, cx)),
+                                .child(btn("web-card-open", tr!("Open here").into(), ButtonKind::Secondary, true, f_ok, cx)),
                         ),
                 )
             }
-            Card::Downgrade { host, .. } => chrome::card_frame(
-                self.prod,
+            Card::Downgrade { host, .. } => frame(
                 tr!(safety, "The page wants to leave HTTPS").into(),
                 div()
                     .flex()
@@ -1022,35 +1482,50 @@ impl WebTab {
                     )))
                     .child(
                         row()
-                            .child(btn("web-card-stay", tr!(ctx = "web", "Stay").into(), ButtonKind::Secondary, false, cx))
-                            .child(btn("web-card-open", tr!(safety, "Continue over HTTP").into(), ButtonKind::Secondary, true, cx)),
+                            .child(btn("web-card-stay", tr!(ctx = "web", "Stay").into(), ButtonKind::Secondary, false, f_cancel, cx))
+                            .child(btn("web-card-open", tr!(safety, "Continue over HTTP").into(), ButtonKind::Secondary, true, f_ok, cx)),
                     ),
             ),
-            Card::Dialog { kind, text: msg, .. } => {
+            Card::Dialog { kind, text: msg, origin, .. } => {
                 let title = match kind {
                     DialogKind::Alert => tr!("The page says"),
                     DialogKind::Confirm | DialogKind::Prompt { .. } => tr!("The page asks"),
                 };
-                chrome::card_frame(
-                    self.prod,
+                let mute = self.dialogs_seen >= 2;
+                frame(
                     title.into(),
                     div()
                         .flex()
                         .flex_col()
                         .gap_3()
+                        .when(!origin.is_empty(), |d| {
+                            d.child(
+                                div()
+                                    .font_family(theme::MONO_FONT)
+                                    .text_color(c(color::TEXT_SECONDARY))
+                                    .child(tr!("from {origin}", origin = origin.clone())),
+                            )
+                        })
                         .child(div().child(msg.clone()))
                         .when(matches!(kind, DialogKind::Prompt { .. }), |d| d.child(self.prompt.clone()))
                         .child(
                             row()
                                 .when(!matches!(kind, DialogKind::Alert), |r| {
-                                    r.child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, cx))
+                                    r.child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, f_cancel.clone(), cx))
                                 })
-                                .child(btn("web-card-ok", tr!(ctx = "web", "OK").into(), ButtonKind::Secondary, true, cx)),
+                                .when(mute, |r| {
+                                    r.child(
+                                        Workspace::button_kind("web-card-mute", "", tr!("Stop dialogs from this page"), ButtonKind::Secondary)
+                                            .debug_selector(|| "web-card-mute".into())
+                                            .track_focus(&f_mute)
+                                            .on_click(cx.listener(|t, _, window, cx| t.mute_dialogs(window, cx))),
+                                    )
+                                })
+                                .child(btn("web-card-ok", tr!(ctx = "web", "OK").into(), ButtonKind::Secondary, true, f_ok, cx)),
                         ),
                 )
             }
-            Card::Auth { host, port, realm, https, retry, .. } => chrome::card_frame(
-                self.prod,
+            Card::Auth { host, port, realm, https, retry, .. } => frame(
                 tr!("Sign in to {host}:{port}", host = host, port = port),
                 div()
                     .flex()
@@ -1073,8 +1548,8 @@ impl WebTab {
                     .child(chrome::note(tr!("MyXterm doesn't save this password."), color::TEXT_TERTIARY))
                     .child(
                         row()
-                            .child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, cx))
-                            .child(btn("web-card-ok", tr!("Sign in").into(), ButtonKind::Secondary, true, cx)),
+                            .child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, f_cancel, cx))
+                            .child(btn("web-card-ok", tr!("Sign in").into(), ButtonKind::Secondary, true, f_ok, cx)),
                     ),
             ),
             Card::Certificate { host, port, info, trust, damaged, .. } => {
@@ -1104,8 +1579,8 @@ impl WebTab {
                         false,
                     ),
                 };
-                chrome::card_frame(
-                    true,
+                // M7: the PROD plate only for a PROD session, as on every other card.
+                frame(
                     title,
                     div()
                         .flex()
@@ -1114,23 +1589,24 @@ impl WebTab {
                         .child(text(body))
                         .child(crate::rdp_view::RdpView::cert_lines(info))
                         .child(
-                            // No default button on first use (UI_SPEC §5): Enter does nothing here.
+                            // No default button (UI_SPEC §5): the keyboard comes to Cancel, Enter acts only on the
+                            // focused button.
                             row()
-                                .child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, cx))
+                                .child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, f_cancel, cx))
                                 .when(accept, |r| {
                                     r.child(btn(
                                         "web-card-trust",
                                         tr!(safety, "Trust this certificate for {host}:{port}", host = host, port = port),
                                         ButtonKind::Secondary,
                                         true,
+                                        f_ok,
                                         cx,
                                     ))
                                 }),
                         ),
                 )
             }
-            Card::Error { text: t } => chrome::card_frame(
-                self.prod,
+            Card::Error { text: t } => frame(
                 tr!("The page couldn't load").into(),
                 div()
                     .flex()
@@ -1139,12 +1615,11 @@ impl WebTab {
                     .child(text(t.clone()))
                     .child(
                         row()
-                            .child(btn("web-card-cancel", tr!(ctx = "web", "Dismiss").into(), ButtonKind::Secondary, false, cx))
-                            .child(btn("web-card-retry", tr!(button, ctx = "web", "Retry").into(), ButtonKind::Secondary, true, cx)),
+                            .child(btn("web-card-cancel", tr!(ctx = "web", "Dismiss").into(), ButtonKind::Secondary, false, f_cancel, cx))
+                            .child(btn("web-card-retry", tr!(button, ctx = "web", "Retry").into(), ButtonKind::Secondary, true, f_ok, cx)),
                     ),
             ),
-            Card::Crashed => chrome::card_frame(
-                self.prod,
+            Card::Crashed => frame(
                 tr!("The page stopped").into(),
                 div()
                     .flex()
@@ -1153,12 +1628,11 @@ impl WebTab {
                     .child(text(tr!("Its web process ended. MyXterm doesn't reload it by itself.").into()))
                     .child(
                         row()
-                            .child(btn("web-card-cancel", tr!(ctx = "web", "Dismiss").into(), ButtonKind::Secondary, false, cx))
-                            .child(btn("web-card-retry", tr!(button, ctx = "web", "Retry").into(), ButtonKind::Secondary, true, cx)),
+                            .child(btn("web-card-cancel", tr!(ctx = "web", "Dismiss").into(), ButtonKind::Secondary, false, f_cancel, cx))
+                            .child(btn("web-card-retry", tr!(button, ctx = "web", "Retry").into(), ButtonKind::Secondary, true, f_ok, cx)),
                     ),
             ),
-            Card::Repost => chrome::card_frame(
-                self.prod,
+            Card::Repost => frame(
                 tr!("Send the form again?").into(),
                 div()
                     .flex()
@@ -1170,8 +1644,8 @@ impl WebTab {
                     )))
                     .child(
                         row()
-                            .child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, cx))
-                            .child(btn("web-card-ok", tr!("Send again").into(), ButtonKind::Secondary, true, cx)),
+                            .child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, f_cancel, cx))
+                            .child(btn("web-card-ok", tr!("Send again").into(), ButtonKind::Secondary, true, f_ok, cx)),
                     ),
             ),
         }
@@ -1186,11 +1660,11 @@ impl WebTab {
         let armed = self
             .armed
             .is_some_and(|t| t.elapsed() <= crate::web_session::ARM_FOR);
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .child(div().font_family(theme::MONO_FONT).child(address));
+        let mut body = div().flex().flex_col().gap_3().child(
+            div()
+                .font_family(theme::MONO_FONT)
+                .child(fit_identity(&address, IDENTITY_CHARS)),
+        );
         match &self.page {
             Page::Unsupported(why) => {
                 body = body
@@ -1251,6 +1725,14 @@ impl WebTab {
 
 impl Render for WebTab {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // S13: the page's background is the theme's surface, followed when the theme changes.
+        if let Page::Live(l) = &self.page {
+            let bg = c(color::SURFACE);
+            if self.background != Some(bg) {
+                l.0.view.set_background(bg, cx);
+                self.background = Some(bg);
+            }
+        }
         let strip = self.strip(cx);
         let notes = self.notes_rows(cx);
         let card = self.cards.front().cloned().map(|k| self.card_view(&k, cx));
@@ -1262,12 +1744,15 @@ impl Render for WebTab {
                 .when_some(card, |d, card| {
                     d.child(
                         div()
+                            .id("web-scrim")
                             .absolute()
                             .inset_0()
                             .flex()
                             .items_center()
                             .justify_center()
-                            .bg(gpui::Hsla::from(gpui::rgb(color::APP)).opacity(0.85))
+                            // M6: the scrim takes the mouse; a click beside the card never reaches the page.
+                            .occlude()
+                            .bg(c(color::APP).opacity(0.85))
                             .child(card),
                     )
                 })
@@ -1284,6 +1769,16 @@ impl Render for WebTab {
             .id("web-tab")
             .key_context("WebTab")
             .track_focus(&self.focus)
+            .capture_key_down(cx.listener(Self::key_capture))
+            .on_action(cx.listener(|t, _: &crate::FocusWebControls, window, cx| {
+                t.focus_controls(window, cx)
+            }))
+            .on_action(cx.listener(|t, _: &crate::FocusNextControl, window, cx| {
+                t.tab_action(false, window, cx)
+            }))
+            .on_action(cx.listener(|t, _: &crate::FocusPrevControl, window, cx| {
+                t.tab_action(true, window, cx)
+            }))
             .size_full()
             .flex()
             .flex_col()
@@ -1320,6 +1815,7 @@ mod tests {
                 "SelectTab7",
                 "SelectTab8",
                 "SelectTab9",
+                "FocusWebControls",
             ]
         );
         for mac in [true, false] {
@@ -1334,8 +1830,80 @@ mod tests {
         }
     }
 
-    use gpui::{Entity, TestAppContext, VisualTestContext};
-    use myxterm_webview::LoadError;
+    /// S12: a long identity keeps its end (the registrable part) and fits.
+    #[test]
+    fn a_long_identity_keeps_its_end() {
+        assert_eq!(fit_identity("https://fw.example", 64), "https://fw.example");
+        let long = format!("https://{}.corp.example", "a".repeat(240));
+        let fit = fit_identity(&long, 64);
+        assert_eq!(fit.chars().count(), 64);
+        assert!(
+            fit.starts_with('…') && fit.ends_with(".corp.example"),
+            "{fit}"
+        );
+    }
+
+    /// S16, W12: refused addresses and TLS failures in words of their own.
+    #[test]
+    fn refused_schemes_and_old_tls_say_what_they_are() {
+        assert!(scheme_note("file").contains("file on this computer"));
+        assert!(scheme_note("javascript").contains("as a page of its own"));
+        assert!(scheme_note("ssh").contains("another program"));
+        let tls = LoadError {
+            domain: "NSURLErrorDomain".into(),
+            code: -1200,
+            text: "An SSL error has occurred".into(),
+        };
+        assert!(load_error_text(&tls, "https://fw").contains("TLS 1.0 or 1.1"));
+        let refused = LoadError {
+            domain: "NSURLErrorDomain".into(),
+            code: -1004,
+            text: "Could not connect to the server.".into(),
+        };
+        assert_eq!(
+            load_error_text(&refused, "x"),
+            "Could not connect to the server."
+        );
+    }
+
+    /// M6: the card's Tab order, and where the keyboard lands (Cancel on a certificate card: no default).
+    #[test]
+    fn card_stops_and_entry() {
+        use CardStop::*;
+        let cert = |trust| Card::Certificate {
+            host: "h".into(),
+            port: 443,
+            url: "https://h/".into(),
+            info: Box::new(myxterm_tlstrust::describe(&[], String::new())),
+            trust,
+            damaged: None,
+        };
+        assert_eq!(card_stops(&cert(Trust::FirstUse), false), [Cancel, Ok]);
+        assert_eq!(cert(Trust::FirstUse).entry_stop(false), Cancel);
+        assert_eq!(
+            card_stops(&cert(Trust::Changed), false),
+            [Cancel],
+            "no accept path"
+        );
+        let prompt = Card::Dialog {
+            id: 1,
+            kind: DialogKind::Prompt {
+                default: String::new(),
+            },
+            text: String::new(),
+            origin: String::new(),
+        };
+        assert_eq!(card_stops(&prompt, true), [Prompt, Cancel, Mute, Ok]);
+        let alert = Card::Dialog {
+            id: 1,
+            kind: DialogKind::Alert,
+            text: String::new(),
+            origin: String::new(),
+        };
+        assert_eq!(card_stops(&alert, false), [Ok]);
+    }
+
+    use gpui::{Entity, KeyUpEvent, Keystroke, TestAppContext, VisualTestContext};
 
     fn entry(url: &str, env: Option<&str>) -> Entry {
         let mut e = Entry {
@@ -1351,6 +1919,10 @@ mod tests {
     }
 
     fn tab(cx: &mut TestAppContext, e: Entry) -> (Entity<WebTab>, &mut VisualTestContext) {
+        cx.update(|cx| {
+            cx.bind_keys(crate::key_bindings_for(cfg!(target_os = "macos")));
+            crate::text_input::bind_keys(cx);
+        });
         let (t, cx) = cx.add_window_view(|_, cx| WebTab::new(&e, true, cx));
         cx.simulate_resize(gpui::size(px(900.0), px(600.0)));
         cx.run_until_parked();
@@ -1360,6 +1932,24 @@ mod tests {
     fn ev(t: &Entity<WebTab>, e: Event, cx: &mut VisualTestContext) {
         cx.update(|window, cx| t.update(cx, |t, cx| t.on_event(e, window, cx)));
         cx.run_until_parked();
+    }
+
+    /// The engine's state becomes `f(state)`, then one wake-up.
+    fn engine(t: &Entity<WebTab>, cx: &mut VisualTestContext, f: impl FnOnce(&mut PageState)) {
+        t.read_with(cx, |t, _| {
+            f(&mut t.log.as_ref().expect("live").borrow_mut().state)
+        });
+        ev(t, Event::Changed, cx);
+    }
+
+    /// A page committed at `url` with `title`.
+    fn commit(t: &Entity<WebTab>, url: &str, title: &str, cx: &mut VisualTestContext) {
+        engine(t, cx, |s| {
+            s.committed = Some(url.into());
+            s.title = title.into();
+            s.loading = false;
+            s.commits += 1;
+        });
     }
 
     fn answer(t: &Entity<WebTab>, ok: bool, cx: &mut VisualTestContext) {
@@ -1376,6 +1966,54 @@ mod tests {
         cx.run_until_parked();
     }
 
+    fn focus_page(t: &Entity<WebTab>, cx: &mut VisualTestContext) {
+        cx.update(|window, cx| {
+            let h = match &t.read(cx).page {
+                Page::Live(l) => l.0.view.focus_handle(cx),
+                _ => panic!("live"),
+            };
+            window.focus(&h, cx);
+        });
+        cx.run_until_parked();
+    }
+
+    fn page_focused(t: &Entity<WebTab>, cx: &mut VisualTestContext) -> bool {
+        cx.update(|window, cx| t.read(cx).page_has_focus(window, cx))
+    }
+
+    fn card_stop(t: &Entity<WebTab>, cx: &mut VisualTestContext) -> Option<CardStop> {
+        cx.update(|window, cx| t.read(cx).focused_card_stop(window, cx))
+    }
+
+    fn strip_stop(t: &Entity<WebTab>, cx: &mut VisualTestContext) -> Option<StripStop> {
+        cx.update(|window, cx| t.read(cx).focused_strip_stop(window))
+    }
+
+    /// Enter or Space pressed and released (GPUI clicks a focused button on key up).
+    fn press(cx: &mut VisualTestContext, key: &'static str) {
+        cx.simulate_keystrokes(key);
+        cx.simulate_event(KeyUpEvent {
+            keystroke: Keystroke::parse(key).expect("key"),
+        });
+        cx.run_until_parked();
+    }
+
+    fn cert(trust: Trust) -> Event {
+        Event::Certificate {
+            host: "192.0.2.30".into(),
+            port: 443,
+            url: "https://192.0.2.30/".into(),
+            der: vec![1, 2, 3],
+            trust,
+            reason: "not trusted".into(),
+        }
+    }
+
+    fn drawn(cx: &mut VisualTestContext, id: &'static str) -> Option<gpui::Bounds<gpui::Pixels>> {
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, gpui::Modifiers::none());
+        cx.debug_bounds(id)
+    }
+
     /// W13: a tab starts cold; Load page loads the saved address once; the page is attached beneath GPUI.
     #[gpui::test]
     fn a_tab_is_cold_until_load_page(cx: &mut TestAppContext) {
@@ -1389,19 +2027,10 @@ mod tests {
         assert!(t.read_with(cx, |t, _| t.is_live()));
         assert_eq!(log(&t, cx).loads, ["https://192.0.2.30:8443/ui"]);
         // W6: the strip follows the engine's committed origin, never the page's title.
-        ev(
+        commit(
             &t,
-            Event::Committed {
-                url: "https://192.0.2.30:8443/login".into(),
-                posted: false,
-            },
-            cx,
-        );
-        ev(
-            &t,
-            Event::Finished {
-                title: "Totally 192.0.2.99\u{202E}".into(),
-            },
+            "https://192.0.2.30:8443/login",
+            "Totally 192.0.2.99\u{202E}",
             cx,
         );
         t.read_with(cx, |t, _| {
@@ -1411,8 +2040,67 @@ mod tests {
                 !t.title.contains('\u{202E}'),
                 "invisible characters are dropped"
             );
-            assert!(!t.loading);
+            assert!(!t.state.loading);
         });
+    }
+
+    /// M4: what the strip shows is the engine's state when the tab looks, however many changes came before and
+    /// whatever events were lost; Copy user and Reload read it again first.
+    #[gpui::test]
+    fn the_strip_shows_the_engines_state_not_old_events(cx: &mut TestAppContext) {
+        let (t, cx) = tab(cx, entry("https://192.0.2.30/", Some("lab")));
+        load(&t, cx);
+        commit(&t, "https://192.0.2.30/form", "a", cx);
+        // The engine moved on twice (another host, then a form post) with one wake-up only.
+        t.read_with(cx, |t, _| {
+            let mut l = t.log.as_ref().expect("live").borrow_mut();
+            l.state.committed = Some("https://sso.example/login".into());
+            l.state.commits += 1;
+            l.state.committed = Some("https://192.0.2.30/saved".into());
+            l.state.posted = true;
+            l.state.commits += 1;
+        });
+        ev(&t, Event::Changed, cx);
+        t.read_with(cx, |t, _| {
+            assert_eq!(t.host_label(), "https://192.0.2.30");
+            assert!(!t.off_host());
+            assert!(t.state.posted);
+        });
+        // Reload on a posted page asks first.
+        t.update_in(cx, |t, _, cx| t.reload(cx));
+        assert!(matches!(
+            t.read_with(cx, |t, _| t.cards().front().cloned()),
+            Some(Card::Repost)
+        ));
+        answer(&t, false, cx);
+        // Copy user reads the engine at the moment of the press: the page is on another host now, without an event.
+        t.read_with(cx, |t, _| {
+            t.log.as_ref().expect("live").borrow_mut().state.committed =
+                Some("https://sso.example/".into());
+        });
+        let emitted = std::rc::Rc::new(std::cell::Cell::new(false));
+        let seen = emitted.clone();
+        let _sub = cx.update(|_, cx| {
+            cx.subscribe(&t, move |_, e: &WebTabEvent, _| {
+                if matches!(e, WebTabEvent::CopyUser(_)) {
+                    seen.set(true);
+                }
+            })
+        });
+        t.update_in(cx, |t, _, cx| t.copy_user(cx));
+        cx.run_until_parked();
+        assert!(!emitted.get(), "no user name for another host");
+        // A crash read from the state is a card; a new page clears it.
+        engine(&t, cx, |s| s.crashed = true);
+        assert!(matches!(
+            t.read_with(cx, |t, _| t.cards().front().cloned()),
+            Some(Card::Crashed)
+        ));
+        engine(&t, cx, |s| {
+            s.crashed = false;
+            s.commits += 1;
+        });
+        assert!(t.read_with(cx, |t, _| t.cards().is_empty()));
     }
 
     /// W13: a PROD session over HTTP takes two presses of Load page.
@@ -1429,33 +2117,25 @@ mod tests {
     }
 
     /// W5 and W7: another host is a card (Stay, Copy link, Open here); a JavaScript dialog and an HTTP sign-in are
-    /// cards answered by us; a user's pop-up is a note, a script's is counted; a cancelled load is no error.
+    /// cards answered by us; a pop-up is a note; a cancelled load is no error.
     #[gpui::test]
     fn page_events_become_cards_and_notes(cx: &mut TestAppContext) {
         let (t, cx) = tab(cx, entry("https://192.0.2.30/", Some("lab")));
         load(&t, cx);
-        ev(
-            &t,
+        let other = || {
             Event::Stopped(Stop::OtherHost {
                 url: "https://sso.example/x".into(),
                 host: "sso.example".into(),
-            }),
-            cx,
-        );
+            })
+        };
+        ev(&t, other(), cx);
         assert!(matches!(
             t.read_with(cx, |t, _| t.cards().front().cloned()),
             Some(Card::OtherHost { .. })
         ));
         answer(&t, false, cx);
         assert!(log(&t, cx).allowed.is_empty(), "Stay allows nothing");
-        ev(
-            &t,
-            Event::Stopped(Stop::OtherHost {
-                url: "https://sso.example/x".into(),
-                host: "sso.example".into(),
-            }),
-            cx,
-        );
+        ev(&t, other(), cx);
         answer(&t, true, cx);
         let l = log(&t, cx);
         assert_eq!(l.allowed, ["sso.example"]);
@@ -1470,34 +2150,12 @@ mod tests {
                 id: 7,
                 kind: DialogKind::Confirm,
                 text: "Reboot?".into(),
+                origin: "https://192.0.2.30".into(),
             },
             cx,
         );
         answer(&t, false, cx);
         assert_eq!(log(&t, cx).dialogs, [(7, DialogAnswer::Cancel)]);
-
-        ev(
-            &t,
-            Event::Auth {
-                id: 9,
-                host: "192.0.2.30".into(),
-                port: 443,
-                realm: "switch".into(),
-                https: true,
-                retry: false,
-            },
-            cx,
-        );
-        t.read_with(cx, |t, cx| {
-            assert_eq!(
-                t.auth_user.read(cx).text(),
-                "admin",
-                "the session's user is offered"
-            )
-        });
-        answer(&t, true, cx);
-        assert_eq!(log(&t, cx).auths.len(), 1);
-        assert_eq!(log(&t, cx).auths[0].0, 9);
 
         ev(
             &t,
@@ -1507,17 +2165,8 @@ mod tests {
             }),
             cx,
         );
-        ev(
-            &t,
-            Event::Stopped(Stop::NewWindow {
-                url: "https://ads.example/".into(),
-                user: false,
-            }),
-            cx,
-        );
         t.read_with(cx, |t, _| {
             assert!(t.notes().iter().any(|n| matches!(n, Note::Popup { .. })));
-            assert_eq!(t.dropped_popups, 1);
         });
         ev(
             &t,
@@ -1566,24 +2215,58 @@ mod tests {
         }));
     }
 
+    /// M5: the session's user name is offered only to the session's own host and port, and nothing typed for one
+    /// sign-in is left in the field for the next.
+    #[gpui::test]
+    fn sign_in_offers_the_user_only_to_the_sessions_host(cx: &mut TestAppContext) {
+        let (t, cx) = tab(cx, entry("https://192.0.2.30/", Some("lab")));
+        load(&t, cx);
+        let auth = |id, host: &str, port| Event::Auth {
+            id,
+            host: host.into(),
+            port,
+            realm: "switch".into(),
+            https: true,
+            retry: false,
+        };
+        ev(&t, auth(9, "192.0.2.30", 443), cx);
+        t.read_with(cx, |t, cx| assert_eq!(t.auth_user.read(cx).text(), "admin"));
+        answer(&t, true, cx);
+        assert_eq!(log(&t, cx).auths.len(), 1);
+        assert_eq!(log(&t, cx).auths[0].0, 9);
+        t.read_with(cx, |t, cx| {
+            assert_eq!(t.auth_user.read(cx).text(), "", "cleared")
+        });
+        // Same host, another port: no user offered.
+        ev(&t, auth(10, "192.0.2.30", 8443), cx);
+        t.read_with(cx, |t, cx| assert_eq!(t.auth_user.read(cx).text(), ""));
+        answer(&t, false, cx);
+        // A refused sign-in from another host is a note, never a card.
+        ev(
+            &t,
+            Event::SignInRefused {
+                host: "sso.example".into(),
+                proxy: false,
+            },
+            cx,
+        );
+        t.read_with(cx, |t, _| {
+            assert!(t.cards().is_empty());
+            assert!(
+                t.notes()
+                    .iter()
+                    .any(|n| matches!(n, Note::Text(s) if s.contains("sso.example")))
+            );
+        });
+    }
+
     /// W4: a changed certificate has no way to accept it here; a first-use card offers Trust (never by default).
     #[gpui::test]
     fn a_changed_certificate_is_refused(cx: &mut TestAppContext) {
         let (t, cx) = tab(cx, entry("https://192.0.2.30/", Some("lab")));
         load(&t, cx);
         let loads = log(&t, cx).loads.len();
-        ev(
-            &t,
-            Event::Certificate {
-                host: "192.0.2.30".into(),
-                port: 443,
-                url: "https://192.0.2.30/".into(),
-                der: vec![1, 2, 3],
-                trust: Trust::Changed,
-                reason: "not trusted".into(),
-            },
-            cx,
-        );
+        ev(&t, cert(Trust::Changed), cx);
         assert!(matches!(
             t.read_with(cx, |t, _| t.cards().front().cloned()),
             Some(Card::Certificate {
@@ -1610,7 +2293,20 @@ mod tests {
         );
     }
 
-    /// Bounded: at most MAX_CARDS wait; more dialogs are answered "cancel" at once, never left hanging.
+    /// M7: the PROD plate on a card only for a PROD session, the certificate card included.
+    #[gpui::test]
+    fn only_a_prod_sessions_cards_carry_the_prod_plate(cx: &mut TestAppContext) {
+        for (env, prod) in [(Some("lab"), false), (Some("prod"), true)] {
+            let (t, cx) = tab(cx, entry("https://192.0.2.30/", env));
+            load(&t, cx);
+            ev(&t, cert(Trust::FirstUse), cx);
+            assert!(drawn(cx, "web-card-cancel").is_some(), "the card is drawn");
+            assert_eq!(drawn(cx, "card-prod-plate").is_some(), prod, "env {env:?}");
+        }
+    }
+
+    /// Bounded: at most MAX_CARDS wait; more dialogs are answered "cancel" at once, never left hanging. From the
+    /// second dialog, "Stop dialogs from this page" answers them all and mutes the page (S8).
     #[gpui::test]
     fn extra_dialogs_are_cancelled_at_once(cx: &mut TestAppContext) {
         let (t, cx) = tab(cx, entry("https://192.0.2.30/", None));
@@ -1622,6 +2318,7 @@ mod tests {
                     id,
                     kind: DialogKind::Alert,
                     text: "x".into(),
+                    origin: String::new(),
                 },
                 cx,
             );
@@ -1634,8 +2331,222 @@ mod tests {
                 .iter()
                 .all(|(_, a)| *a == DialogAnswer::Cancel)
         );
-        // Unloading (the cap) clears them; the engine's drop answers the rest.
+        assert!(
+            drawn(cx, "web-card-mute").is_some(),
+            "offered from the second dialog"
+        );
+        cx.update(|window, cx| t.update(cx, |t, cx| t.mute_dialogs(window, cx)));
+        cx.run_until_parked();
+        let l = log(&t, cx);
+        assert!(l.muted);
+        assert_eq!(l.dialogs.len(), MAX_CARDS + 3, "every one answered");
+        assert!(t.read_with(cx, |t, _| t.cards().is_empty()));
+        // Unloading (the cap) clears the rest; the engine's drop answers them.
+        ev(
+            &t,
+            Event::Dialog {
+                id: 99,
+                kind: DialogKind::Alert,
+                text: "x".into(),
+                origin: String::new(),
+            },
+            cx,
+        );
         t.update(cx, |t, cx| t.unload(cx));
         t.read_with(cx, |t, _| assert!(!t.is_live() && t.cards().is_empty()));
+    }
+
+    /// W3 (UI_SPEC §6): no page event moves the keyboard: loads, a redirect, a pop-up, a dialog, a download, a crash.
+    #[gpui::test]
+    fn no_page_event_moves_the_keyboard(cx: &mut TestAppContext) {
+        let (t, cx) = tab(cx, entry("https://192.0.2.30/", None));
+        load(&t, cx);
+        focus_page(&t, cx);
+        assert!(page_focused(&t, cx));
+        commit(&t, "https://192.0.2.30/a", "a", cx);
+        ev(
+            &t,
+            Event::Stopped(Stop::OtherHost {
+                url: "https://sso.example/".into(),
+                host: "sso.example".into(),
+            }),
+            cx,
+        );
+        ev(
+            &t,
+            Event::Stopped(Stop::NewWindow {
+                url: "https://192.0.2.30/help".into(),
+                user: true,
+            }),
+            cx,
+        );
+        ev(
+            &t,
+            Event::Dialog {
+                id: 1,
+                kind: DialogKind::Prompt {
+                    default: "x".into(),
+                },
+                text: "name?".into(),
+                origin: String::new(),
+            },
+            cx,
+        );
+        ev(
+            &t,
+            Event::Download {
+                name: "a.cfg".into(),
+            },
+            cx,
+        );
+        ev(&t, cert(Trust::FirstUse), cx);
+        engine(&t, cx, |s| s.crashed = true);
+        assert!(page_focused(&t, cx), "the keyboard stayed in the page");
+        assert_eq!(card_stop(&t, cx), None);
+    }
+
+    /// M6: F6 from the page (the native view has the keyboard) reaches the front card, on Cancel for a certificate;
+    /// Tab cycles inside the card; Enter acts only on the focused button; a held Enter can't accept the certificate;
+    /// Esc is Cancel; after the last card the keyboard is back in the page.
+    #[gpui::test]
+    fn the_keyboard_reaches_cards_and_goes_back_to_the_page(cx: &mut TestAppContext) {
+        let (t, cx) = tab(cx, entry("https://192.0.2.30/", None));
+        load(&t, cx);
+        ev(&t, cert(Trust::FirstUse), cx);
+        ev(
+            &t,
+            Event::Stopped(Stop::OtherHost {
+                url: "https://sso.example/x".into(),
+                host: "sso.example".into(),
+            }),
+            cx,
+        );
+        focus_page(&t, cx);
+        // A key released in the card that was pressed in the page clicks nothing (GPUI's keyboard click needs the
+        // press and the release on the same focused control).
+        cx.simulate_keystrokes("f6");
+        cx.run_until_parked();
+        assert_eq!(
+            card_stop(&t, cx),
+            Some(CardStop::Cancel),
+            "certificate: Cancel first"
+        );
+        cx.simulate_keystrokes("tab");
+        assert_eq!(card_stop(&t, cx), Some(CardStop::Ok));
+        cx.simulate_event(KeyUpEvent {
+            keystroke: Keystroke::parse("enter").expect("key"),
+        });
+        cx.run_until_parked();
+        assert_eq!(
+            t.read_with(cx, |t, _| t.cards().len()),
+            2,
+            "a lone release accepts nothing"
+        );
+        cx.simulate_keystrokes("tab");
+        assert_eq!(
+            card_stop(&t, cx),
+            Some(CardStop::Cancel),
+            "wraps inside the card"
+        );
+        press(cx, "enter");
+        assert_eq!(
+            t.read_with(cx, |t, _| t.cards().len()),
+            1,
+            "Enter on Cancel cancels"
+        );
+        assert!(
+            log(&t, cx).loads.len() == 1,
+            "nothing trusted, nothing loaded"
+        );
+        assert_eq!(
+            card_stop(&t, cx),
+            Some(CardStop::Cancel),
+            "the next card's Stay"
+        );
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(t.read_with(cx, |t, _| t.cards().is_empty()), "Esc is Stay");
+        assert!(log(&t, cx).allowed.is_empty());
+        assert!(page_focused(&t, cx), "back in the page");
+    }
+
+    /// M6: with no card, F6 reaches the strip; Tab walks it; F6 again is the page.
+    #[gpui::test]
+    fn the_keyboard_reaches_the_strip_and_back(cx: &mut TestAppContext) {
+        let (t, cx) = tab(cx, entry("https://192.0.2.30/", None));
+        load(&t, cx);
+        focus_page(&t, cx);
+        cx.simulate_keystrokes("f6");
+        cx.run_until_parked();
+        assert_eq!(strip_stop(&t, cx), Some(StripStop::Back));
+        cx.simulate_keystrokes("tab tab tab");
+        assert_eq!(strip_stop(&t, cx), Some(StripStop::CopyAddress));
+        press(cx, "enter");
+        assert_eq!(
+            cx.read_from_clipboard().and_then(|c| c.text()).as_deref(),
+            Some("https://192.0.2.30/"),
+            "Enter on the focused button"
+        );
+        let chord = if cfg!(target_os = "macos") {
+            "cmd-l"
+        } else {
+            "ctrl-l"
+        };
+        cx.simulate_keystrokes(chord);
+        cx.run_until_parked();
+        assert!(page_focused(&t, cx), "{chord} goes back to the page");
+    }
+
+    /// M11: every card draws in dark, light and high contrast; a 250-character host keeps the strip's buttons in the
+    /// window.
+    #[gpui::test]
+    fn cards_draw_in_every_theme_and_a_long_host_fits(cx: &mut TestAppContext) {
+        let host = format!("{}.corp.example", "a".repeat(240));
+        let (t, cx) = tab(cx, entry(&format!("https://{host}/"), Some("prod")));
+        load(&t, cx);
+        commit(&t, &format!("https://{host}/"), &"T".repeat(300), cx);
+        let b = drawn(cx, "web-copy-user").expect("Copy user drawn");
+        assert!(b.right() <= px(900.0), "inside the window: {b:?}");
+        let events = [
+            cert(Trust::FirstUse),
+            cert(Trust::Changed),
+            Event::Stopped(Stop::Downgrade {
+                url: "http://x/".into(),
+                host: host.clone(),
+            }),
+            Event::Auth {
+                id: 1,
+                host: host.clone(),
+                port: 443,
+                realm: "r".repeat(200),
+                https: false,
+                retry: true,
+            },
+            Event::Dialog {
+                id: 2,
+                kind: DialogKind::Prompt {
+                    default: String::new(),
+                },
+                text: "q".repeat(500),
+                origin: format!("https://{host}"),
+            },
+        ];
+        for theme in [
+            theme::Theme::Dark,
+            theme::Theme::Light,
+            theme::Theme::HighContrast,
+        ] {
+            theme::set_theme(theme);
+            for e in events.clone() {
+                ev(&t, e, cx);
+                let card = drawn(cx, "web-card-cancel").or_else(|| drawn(cx, "web-card-stay"));
+                assert!(
+                    card.is_some_and(|b| b.right() <= px(900.0)),
+                    "{theme:?}: {card:?}"
+                );
+                answer(&t, false, cx);
+            }
+        }
+        theme::set_theme(theme::Theme::Dark);
     }
 }

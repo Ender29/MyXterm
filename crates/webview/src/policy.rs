@@ -308,8 +308,32 @@ pub fn clean_text(s: &str, max: usize) -> String {
     out.trim_end().to_string()
 }
 
+/// Whether a challenge for `host:port` is for the top-level page's own place (`top`: its host and port, from the
+/// address being loaded or the committed one). A sign-in card, a certificate card and the session's user name are
+/// only ever offered there (review M5, S5).
+pub fn same_place(top: Option<&(String, u16)>, host: &str, port: u16) -> bool {
+    top.is_some_and(|(h, p)| h.eq_ignore_ascii_case(host) && *p == port)
+}
+
+/// Whether an HTTP sign-in gets a card: only the top-level page's own host and port, and never a proxy (a proxy's
+/// sign-in is refused with its own note: MyXterm doesn't sign in to proxies for a page).
+pub fn sign_in_card(same_place: bool, proxy: bool) -> bool {
+    same_place && !proxy
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sign_in_cards_only_for_the_pages_own_host_and_port_and_never_a_proxy() {
+        let top = ("192.0.2.30".to_string(), 8443);
+        assert!(same_place(Some(&top), "192.0.2.30", 8443));
+        assert!(!same_place(Some(&top), "192.0.2.30", 443), "another port");
+        assert!(!same_place(Some(&top), "192.0.2.31", 8443), "another host");
+        assert!(!same_place(None, "192.0.2.30", 8443), "nothing loading");
+        assert!(sign_in_card(true, false));
+        assert!(!sign_in_card(true, true), "a proxy");
+        assert!(!sign_in_card(false, false), "a frame or image elsewhere");
+    }
     use super::*;
 
     fn home(url: &str) -> NavState {

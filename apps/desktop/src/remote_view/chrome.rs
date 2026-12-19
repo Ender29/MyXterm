@@ -26,7 +26,11 @@ pub fn card_frame(prod: bool, title: String, body: gpui::Div) -> gpui::Div {
                 .items_center()
                 .gap_2()
                 .when(prod, |d| {
-                    d.child(crate::workspace::plate("PROD".into(), color::PROD, true))
+                    d.child(
+                        div()
+                            .debug_selector(|| "card-prod-plate".into())
+                            .child(crate::workspace::plate("PROD".into(), color::PROD, true)),
+                    )
                 })
                 .child(
                     div()

@@ -48,6 +48,15 @@ Source: design review PERF-001 (§3 has full methodology per row)
 NOGPU: starts on all 3 OSes · typing frames ≤ 16 ms p99 (fail > 33 ms) · idle ≤ 0.2 %.
 Secondary rows (new tab ≤ 30 ms, SSH connect overhead ≤ 30 ms CPU, resize with 100k scrollback ≤ 16 ms, RDP 1080p ≥ 30 fps ≤ 25 % core): see PERF-001 §3.3.
 
+**Web tabs (PROTO-008), proposed, not gated.** Hidden web pages add ≤ 0.1 % core to idle and make no periodic frame of
+ours; ≤ 80 MB RSS of engine processes per live page; at most 8 live pages (the cap is code). Cold start unchanged (WebKit
+is loaded on the first Load page, never at start). Hand numbers, 2026-12-19, M1 Pro, debug build, method
+`MYXTERM_WEB_MEASURE=1` on `crates/webview/tests/engine.rs` (pages polling a loopback server every second, in no window,
+30 s after 10 s to settle, `ps` CPU time and RSS of the WebKit processes started for the test): 1 page: engine 0.00 %
+of a core, 63 MiB; 8 pages: engine 0.03 %, 268 MiB (33 MiB per page); the pages' timers didn't run at all (0 of 30 /
+240 polls). **Not measured**: a page GPUI hides inside a shown window (WebKit may treat it differently from a page in
+no window), idle wakeups, the app's own idle with web tabs, and terminal frame time beside a live page under a flood.
+
 ## The rules that get us there (summary; details PERF-001 §4)
 1. **Event-driven, vsync-paced frames** — first damage after quiet draws immediately; ≤ 1 frame/refresh; background tabs parse but never shape/render; occluded windows present nothing.
 2. **Per-row damage + cached shaped rows**; ASCII bypasses the shaper; procedural box-drawing; glyph atlas prewarmed for ASCII.

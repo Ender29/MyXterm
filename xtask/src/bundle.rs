@@ -169,6 +169,13 @@ fn workspace_version(root: &Path) -> Result<String, String> {
         .ok_or_else(|| "no version in apps/desktop/Cargo.toml".into())
 }
 
+/// App Transport Security for web tabs (PROTO-008, review M8): without it macOS refuses plain HTTP to a device by name
+/// and certificates our own pin check accepts, in web content only. The exception is for web content alone
+/// (`NSAllowsArbitraryLoadsInWebContent`); every other connection the app makes is Rust code that ATS never covered.
+/// What a web tab may load stays decided by its own policy (one host, HTTPS pins, downgrade stop). Shared with the
+/// web engine's test, which embeds the same keys.
+const ATS: &str = include_str!("../../crates/webview/ats-keys.plist.part");
+
 fn info_plist(version: &str, commit: &str) -> String {
     // CFBundleShortVersionString is "major.minor.patch" only; the full version (pre-release, build) goes in CFBundleVersion.
     let short = version.split(['-', '+']).next().unwrap_or(version);
@@ -197,7 +204,7 @@ fn info_plist(version: &str, commit: &str) -> String {
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>A program you started in a MyXterm tab wants to control another app.</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Pavel Stegnii and MyXterm contributors. Apache-2.0. Free and open source forever.</string>
-</dict>
+{ATS}</dict>
 </plist>
 "#
     )
@@ -213,6 +220,48 @@ mod tests {
         assert!(plist.contains("<key>CFBundleIconFile</key><string>AppIcon</string>"));
         assert!(plist.contains("<key>CFBundleIconName</key><string>AppIcon</string>"));
         assert!(plist.contains("<key>CFBundleShortVersionString</key><string>1.2.3</string>"));
+    }
+
+    #[test]
+    fn web_content_alone_is_exempt_from_app_transport_security() {
+        let plist = info_plist("1.2.3", "abc1234");
+        let ats = plist
+            .split("<key>NSAppTransportSecurity</key>")
+            .nth(1)
+            .and_then(|r| r.split("</dict>").next())
+            .expect("an NSAppTransportSecurity dict");
+        assert!(ats.contains("<key>NSAllowsArbitraryLoadsInWebContent</key><true/>"));
+        assert!(
+            !ats.contains("<key>NSAllowsArbitraryLoads</key>"),
+            "never for the whole app"
+        );
+        assert_eq!(ats.matches("<key>").count(), 1, "nothing else: {ats}");
+        // On a Mac, the system's own parser must read it and see the key in place.
+        if cfg!(target_os = "macos") {
+            let dir = std::env::temp_dir().join(format!("myxterm-ats-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).expect("temp dir");
+            let file = dir.join("Info.plist");
+            std::fs::write(&file, &plist).expect("write plist");
+            let out = std::process::Command::new("/usr/bin/plutil")
+                .args([
+                    "-extract",
+                    "NSAppTransportSecurity.NSAllowsArbitraryLoadsInWebContent",
+                    "raw",
+                ])
+                .arg(&file)
+                .output()
+                .expect("plutil");
+            let _ = std::fs::remove_dir_all(&dir);
+            assert_eq!(
+                String::from_utf8_lossy(&out.stdout).trim(),
+                "true",
+                "{out:?}"
+            );
+        }
+        assert!(
+            plist.contains("</dict>\n</dict>\n</plist>"),
+            "inside the top-level dict"
+        );
     }
 
     #[test]

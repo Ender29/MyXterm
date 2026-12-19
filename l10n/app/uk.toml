@@ -3982,6 +3982,11 @@ src = "Import from SecureCRT…"
 tgt = "Імпортувати із SecureCRT…"
 draft = "machine"
 
+[msg.4022557e03bcb3b6]
+src = "HTTPS · trusted by this computer"
+tgt = "HTTPS · довірений цим комп'ютером"
+draft = "machine"
+
 [msg.40237fbcddc1110b]
 src = "{path} isn't an executable any more"
 tgt = "{path} більше не є виконуваним файлом"
@@ -4208,11 +4213,6 @@ draft = "machine"
 ctx = "credential form"
 src = "New credential"
 tgt = "Нові облікові дані"
-draft = "machine"
-
-[msg.43ba63d5de183522]
-src = "{host} isn't this session's host. If you open it here, the strip shows that you left {home}."
-tgt = "{host} — не хост цієї сесії. Якщо відкрити його тут, смуга покаже, що ви залишили {home}."
 draft = "machine"
 
 [msg.43d22b983d220a19]
@@ -6688,6 +6688,11 @@ src = "End run here"
 tgt = "Завершити запуск тут"
 draft = "machine"
 
+[msg.6c5b740c6e102708]
+src = "A proxy asked for a sign-in: refused. Web tabs don't sign in to proxies."
+tgt = "Проксі запросив вхід: відмовлено. Веб-вкладки не входять у проксі."
+draft = "machine"
+
 [msg.6c6bc8ba0430cd07]
 src = "No RDP client found. Install Remmina or FreeRDP (e.g. sudo apt install remmina)."
 tgt = "Клієнт RDP не знайдено. Установіть Remmina або FreeRDP (наприклад, sudo apt install remmina)."
@@ -7220,6 +7225,11 @@ src = "local terminal"
 tgt = "локальний термінал"
 draft = "machine"
 
+[msg.7617837b23f6ccb9]
+src = "from {origin}"
+tgt = "від {origin}"
+draft = "machine"
+
 [msg.7617bb369d60272b]
 src = "It replaces the saved password only if the sign-in succeeds (with NLA), never in the sessions file."
 tgt = "Він замінює збережений пароль, лише якщо вхід успішний (з NLA), і ніколи — у файлі сеансів."
@@ -7404,6 +7414,11 @@ draft = "machine"
 [msg.78e0fcd16c8e8f9a]
 src = "a proxy command with the system OpenSSH engine isn't supported on Windows yet: use the built-in engine"
 tgt = "команда проксі із системним рушієм OpenSSH у Windows поки не підтримується: використовуйте вбудований рушій"
+draft = "machine"
+
+[msg.78fe66abbeede046]
+src = "{host} offered no TLS version or cipher this system's web engine accepts (old firmware often offers only TLS 1.0 or 1.1). MyXterm can't lower the engine's minimum: update the device's TLS settings, or use its SSH or serial console."
+tgt = "{host} не запропонував жодної версії TLS чи шифру, які приймає веб-рушій цієї системи (старі прошивки часто пропонують лише TLS 1.0 або 1.1). MyXterm не може знизити мінімум рушія: змініть налаштування TLS пристрою або скористайтеся його SSH- чи послідовною консоллю."
 draft = "machine"
 
 [msg.79000d06ffb62778]
@@ -8437,6 +8452,11 @@ src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks on
 tgt = "сервери без NLA (наприклад, xrdp) відхиляються; вимкнено: MyXterm запитує один раз для кожного хоста перед TLS без NLA"
 draft = "machine"
 
+[msg.8d3f9d32a0ed597b]
+src = "Blocked a link to a file on this computer (file:). Web tabs open http and https only."
+tgt = "Заблоковано посилання на файл цього комп'ютера (file:). Веб-вкладки відкривають лише http і https."
+draft = "machine"
+
 [msg.8d52744092d79839]
 src = "Duplicate tab"
 tgt = "Дублювати вкладку"
@@ -8785,11 +8805,6 @@ draft = "machine"
 [msg.941d6081d6398bbe]
 src = "SCP mode: no browsing"
 tgt = "Режим SCP: без перегляду"
-draft = "machine"
-
-[msg.941e2b1a8776d7ef]
-src = "HTTPS · certificate checked"
-tgt = "HTTPS · сертифікат перевірено"
 draft = "machine"
 
 [msg.942179362bfd8090]
@@ -9287,6 +9302,11 @@ src = "List view"
 tgt = "Список"
 draft = "machine"
 
+[msg.9b1d3a79a4149cb7]
+src = "Stop dialogs from this page"
+tgt = "Зупинити діалоги цієї сторінки"
+draft = "machine"
+
 [msg.9b2da5d4529f8837]
 src = "Unticked: the typed password is used for this sign-in only; the saved one stays as it is."
 tgt = "Без позначки: введений пароль використовується лише для цього входу; збережений залишається без змін."
@@ -9617,6 +9637,11 @@ draft = "machine"
 [msg.a1397e87de76bffd]
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
 tgt = "Клавіші, набрані під час підключення, не надіслано: цей сеанс виконує свою віддалену команду замість оболонки входу, і спершу вона може запитати пароль."
+draft = "machine"
+
+[msg.a179c3f104b6605a]
+src = "{host} isn't this session's host. Open here lets this tab go to {host} for as long as it is open; the strip shows that you left {home}."
+tgt = "{host} — не хост цієї сесії. «Відкрити тут» дозволяє цій вкладці переходити на {host}, доки вона відкрита; смуга показує, що ви пішли з {home}."
 draft = "machine"
 
 [msg.a17fbabe9df3e19e]
@@ -11016,6 +11041,11 @@ src = "Permission denied"
 tgt = "Доступ заборонено"
 draft = "machine"
 
+[msg.b8ba6ad2e4bfc38c]
+src = "{host} asked for a sign-in from inside this page: refused. Only the page's own host can ask."
+tgt = "{host} запросив вхід зсередини цієї сторінки: відмовлено. Запитувати може лише власний хост сторінки."
+draft = "machine"
+
 [msg.b8c14a1ff5d84a94]
 src = "Can't rename: {why}."
 tgt = "Не вдається перейменувати: {why}."
@@ -11025,6 +11055,11 @@ draft = "machine"
 ctx = "workspace name field"
 src = "Name"
 tgt = "Назва"
+draft = "machine"
+
+[msg.b8e88455088d5616]
+src = "page title: {title}"
+tgt = "заголовок сторінки: {title}"
 draft = "machine"
 
 [msg.b8f73e3d70cff0c9]
@@ -11069,6 +11104,11 @@ src_other = "{n} typed characters were not sent: more was typed while connecting
 tgt_one = "{n} набраний символ не надіслано: під час підключення набрано більше, ніж зберігається."
 tgt_few = "{n} набрані символи не надіслано: під час підключення набрано більше, ніж зберігається."
 tgt_many = "{n} набраних символів не надіслано: під час підключення набрано більше, ніж зберігається."
+draft = "machine"
+
+[msg.ba31405f6e17c181]
+src = "HTTPS · the certificate you trusted"
+tgt = "HTTPS · сертифікат, якому ви довірилися"
 draft = "machine"
 
 [msg.ba3b3562eac8f97d]
@@ -11900,6 +11940,11 @@ draft = "machine"
 ctx = "toast action"
 src = "Details"
 tgt = "Подробиці"
+draft = "machine"
+
+[msg.c5a905cb77305760]
+src = "{keys}: between the page and this card · Esc: cancel"
+tgt = "{keys}: між сторінкою та цією карткою · Esc: скасувати"
 draft = "machine"
 
 [msg.c5f166ed3cdd1786]
@@ -14134,14 +14179,6 @@ src = "An unencrypted copy of “{name}” stays on this computer until you stop
 tgt = "Незашифрована копія «{name}» залишається на цьому комп’ютері, доки ви не припините її відстежувати."
 draft = "machine"
 
-[msg.e87b85493af1c80c]
-src_one = "{n} pop-up blocked"
-src_other = "{n} pop-ups blocked"
-tgt_one = "{n} спливне вікно заблоковано"
-tgt_few = "{n} спливні вікна заблоковано"
-tgt_many = "{n} спливних вікон заблоковано"
-draft = "machine"
-
 [msg.e87d5f8cdaa4df7b]
 src = "“{name}” on {host} is not the file you opened any more"
 tgt = "«{name}» на {host} більше не той файл, який ви відкрили"
@@ -14642,6 +14679,11 @@ draft = "machine"
 [msg.f0f7f09798f338c0]
 src = "{n} prod"
 tgt = "{n} prod"
+draft = "machine"
+
+[msg.f10a36a61744c048]
+src = 'Blocked a "{scheme}:" address as a page of its own. Web tabs open http and https only.'
+tgt = "Заблоковано адресу «{scheme}:» як окрему сторінку. Веб-вкладки відкривають лише http і https."
 draft = "machine"
 
 [msg.f12ac9b2c27ff7a7]

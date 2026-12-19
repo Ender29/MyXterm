@@ -300,6 +300,11 @@ mod tests {
         let mut e = entry("a");
         e.kind = Kind::Serial;
         assert!(matches!(run(&e, &agent(), None), Err(Exclusion::NotSsh(_))));
+        // A web session never runs commands (PROTO-008 review M11): Run on N skips it.
+        let mut e = entry("a");
+        e.kind = Kind::Web;
+        e.web.url = "https://192.0.2.30/".into();
+        assert!(matches!(run(&e, &agent(), None), Err(Exclusion::NotSsh(_))));
         let mut e = entry("a");
         e.ssh.agent_forwarding = true;
         assert!(

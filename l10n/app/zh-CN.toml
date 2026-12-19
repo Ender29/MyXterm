@@ -3884,6 +3884,11 @@ src = "Import from SecureCRT…"
 tgt = "从 SecureCRT 导入…"
 draft = "machine"
 
+[msg.4022557e03bcb3b6]
+src = "HTTPS · trusted by this computer"
+tgt = "HTTPS · 此计算机信任"
+draft = "machine"
+
 [msg.40237fbcddc1110b]
 src = "{path} isn't an executable any more"
 tgt = "{path} 已不再是可执行文件"
@@ -4106,11 +4111,6 @@ draft = "machine"
 ctx = "credential form"
 src = "New credential"
 tgt = "新建凭据"
-draft = "machine"
-
-[msg.43ba63d5de183522]
-src = "{host} isn't this session's host. If you open it here, the strip shows that you left {home}."
-tgt = "{host} 不是此会话的主机。如果在此打开，标识条会显示你已离开 {home}。"
 draft = "machine"
 
 [msg.43d22b983d220a19]
@@ -6538,6 +6538,11 @@ src = "End run here"
 tgt = "在此结束运行"
 draft = "machine"
 
+[msg.6c5b740c6e102708]
+src = "A proxy asked for a sign-in: refused. Web tabs don't sign in to proxies."
+tgt = "代理请求登录：已拒绝。网页标签页不登录代理。"
+draft = "machine"
+
 [msg.6c6bc8ba0430cd07]
 src = "No RDP client found. Install Remmina or FreeRDP (e.g. sudo apt install remmina)."
 tgt = "未找到 RDP 客户端。请安装 Remmina 或 FreeRDP（例如 sudo apt install remmina）。"
@@ -7060,6 +7065,11 @@ src = "local terminal"
 tgt = "本地终端"
 draft = "machine"
 
+[msg.7617837b23f6ccb9]
+src = "from {origin}"
+tgt = "来自 {origin}"
+draft = "machine"
+
 [msg.7617bb369d60272b]
 src = "It replaces the saved password only if the sign-in succeeds (with NLA), never in the sessions file."
 tgt = "仅当登录成功（使用 NLA）时才会替换已保存的密码，绝不会写入会话文件。"
@@ -7244,6 +7254,11 @@ draft = "machine"
 [msg.78e0fcd16c8e8f9a]
 src = "a proxy command with the system OpenSSH engine isn't supported on Windows yet: use the built-in engine"
 tgt = "Windows 上暂不支持在系统 OpenSSH 引擎中使用代理命令：请改用内置引擎"
+draft = "machine"
+
+[msg.78fe66abbeede046]
+src = "{host} offered no TLS version or cipher this system's web engine accepts (old firmware often offers only TLS 1.0 or 1.1). MyXterm can't lower the engine's minimum: update the device's TLS settings, or use its SSH or serial console."
+tgt = "{host} 没有提供此系统网页引擎接受的 TLS 版本或加密套件（旧固件通常只提供 TLS 1.0 或 1.1）。MyXterm 无法降低引擎的最低要求：请更新设备的 TLS 设置，或使用它的 SSH 或串口控制台。"
 draft = "machine"
 
 [msg.79000d06ffb62778]
@@ -8267,6 +8282,11 @@ src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks on
 tgt = "不使用 NLA 的服务器（例如 xrdp）会被拒绝；关闭时，MyXterm 会在使用不带 NLA 的 TLS 前对每台主机询问一次"
 draft = "machine"
 
+[msg.8d3f9d32a0ed597b]
+src = "Blocked a link to a file on this computer (file:). Web tabs open http and https only."
+tgt = "已阻止指向此计算机上文件的链接（file:）。网页标签页只打开 http 和 https。"
+draft = "machine"
+
 [msg.8d52744092d79839]
 src = "Duplicate tab"
 tgt = "复制标签页"
@@ -8615,11 +8635,6 @@ draft = "machine"
 [msg.941d6081d6398bbe]
 src = "SCP mode: no browsing"
 tgt = "SCP 模式：无法浏览"
-draft = "machine"
-
-[msg.941e2b1a8776d7ef]
-src = "HTTPS · certificate checked"
-tgt = "HTTPS · 证书已验证"
 draft = "machine"
 
 [msg.942179362bfd8090]
@@ -9103,6 +9118,11 @@ src = "List view"
 tgt = "列表视图"
 draft = "machine"
 
+[msg.9b1d3a79a4149cb7]
+src = "Stop dialogs from this page"
+tgt = "停止此页面的对话框"
+draft = "machine"
+
 [msg.9b2da5d4529f8837]
 src = "Unticked: the typed password is used for this sign-in only; the saved one stays as it is."
 tgt = "未勾选：输入的密码仅用于此次登录；已保存的密码保持不变。"
@@ -9427,6 +9447,11 @@ draft = "machine"
 [msg.a1397e87de76bffd]
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
 tgt = "连接期间键入的按键未发送：此会话运行的是远程命令，而不是登录 Shell，并且它可能先要求输入密码。"
+draft = "machine"
+
+[msg.a179c3f104b6605a]
+src = "{host} isn't this session's host. Open here lets this tab go to {host} for as long as it is open; the strip shows that you left {home}."
+tgt = "{host} 不是此会话的主机。“在此打开”允许此标签页在打开期间前往 {host}；标识条会显示你已离开 {home}。"
 draft = "machine"
 
 [msg.a17fbabe9df3e19e]
@@ -10792,6 +10817,11 @@ src = "Permission denied"
 tgt = "权限被拒绝"
 draft = "machine"
 
+[msg.b8ba6ad2e4bfc38c]
+src = "{host} asked for a sign-in from inside this page: refused. Only the page's own host can ask."
+tgt = "{host} 从此页面内部请求登录：已拒绝。只有页面自己的主机可以请求。"
+draft = "machine"
+
 [msg.b8c14a1ff5d84a94]
 src = "Can't rename: {why}."
 tgt = "无法重命名：{why}。"
@@ -10801,6 +10831,11 @@ draft = "machine"
 ctx = "workspace name field"
 src = "Name"
 tgt = "名称"
+draft = "machine"
+
+[msg.b8e88455088d5616]
+src = "page title: {title}"
+tgt = "页面标题：{title}"
 draft = "machine"
 
 [msg.b8f73e3d70cff0c9]
@@ -10843,6 +10878,11 @@ draft = "machine"
 src_one = "{n} typed character was not sent: more was typed while connecting than is kept."
 src_other = "{n} typed characters were not sent: more was typed while connecting than is kept."
 tgt_other = "有 {n} 个键入的字符未发送：连接期间键入的内容超过了可保留的数量。"
+draft = "machine"
+
+[msg.ba31405f6e17c181]
+src = "HTTPS · the certificate you trusted"
+tgt = "HTTPS · 你信任的证书"
 draft = "machine"
 
 [msg.ba3b3562eac8f97d]
@@ -11664,6 +11704,11 @@ draft = "machine"
 ctx = "toast action"
 src = "Details"
 tgt = "详细信息"
+draft = "machine"
+
+[msg.c5a905cb77305760]
+src = "{keys}: between the page and this card · Esc: cancel"
+tgt = "{keys}：在页面与此卡片之间切换 · Esc：取消"
 draft = "machine"
 
 [msg.c5f166ed3cdd1786]
@@ -13854,12 +13899,6 @@ src = "An unencrypted copy of “{name}” stays on this computer until you stop
 tgt = "“{name}”的未加密副本会保留在此计算机上，直到你停止跟踪它。"
 draft = "machine"
 
-[msg.e87b85493af1c80c]
-src_one = "{n} pop-up blocked"
-src_other = "{n} pop-ups blocked"
-tgt_other = "已阻止 {n} 个弹出窗口"
-draft = "machine"
-
 [msg.e87d5f8cdaa4df7b]
 src = "“{name}” on {host} is not the file you opened any more"
 tgt = "{host} 上的“{name}”已不是你打开的那个文件"
@@ -14350,6 +14389,11 @@ draft = "machine"
 [msg.f0f7f09798f338c0]
 src = "{n} prod"
 tgt = "{n} 个 PROD"
+draft = "machine"
+
+[msg.f10a36a61744c048]
+src = 'Blocked a "{scheme}:" address as a page of its own. Web tabs open http and https only.'
+tgt = "已阻止将“{scheme}:”地址作为独立页面打开。网页标签页只打开 http 和 https。"
 draft = "machine"
 
 [msg.f12ac9b2c27ff7a7]

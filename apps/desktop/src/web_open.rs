@@ -141,8 +141,8 @@ impl Workspace {
     }
 }
 
-/// PROTO-008 in the real workspace, in a throw-away profile (the system browser of the test platform records the
-/// URL it was asked to open; nothing is launched).
+/// PROTO-008 in the real workspace, in a throw-away profile. The test platform records any URL the app asks the
+/// system to open: every step checks that nothing was.
 #[cfg(test)]
 mod web_ui_tests {
     use super::super::hosts_ui_tests::{in_profile, profile};
@@ -336,6 +336,21 @@ mod web_ui_tests {
         assert_eq!(cx.opened_url(), None, "no browser");
         ws.read_with(cx, |ws, _| {
             assert!(matches!(ws.tabs.get(ws.active), Some(Tab::Web(_))), "shown");
+        });
+        // Multi-input mirrors terminal panes only: with the web tab in front it turns nothing on (review M11; MCP
+        // and Run on N work from SSH sessions, never from tabs, and run_on's own test excludes web sessions).
+        ws.update_in(cx, |ws, window, cx| {
+            window.dispatch_action(Box::new(crate::ToggleMultiInput), cx);
+            let _ = ws;
+        });
+        cx.run_until_parked();
+        ws.read_with(cx, |ws, _| {
+            assert!(matches!(ws.tabs.get(ws.active), Some(Tab::Web(_))));
+            assert!(
+                ws.tabs
+                    .iter()
+                    .all(|t| !matches!(t, Tab::Terminal(t) if t.broadcast))
+            );
         });
         // Again: the same tab is shown, nothing is loaded twice.
         enter_on(&ws, &lab, cx);

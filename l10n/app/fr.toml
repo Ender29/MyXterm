@@ -3982,6 +3982,11 @@ src = "Import from SecureCRT…"
 tgt = "Importer depuis SecureCRT…"
 draft = "machine"
 
+[msg.4022557e03bcb3b6]
+src = "HTTPS · trusted by this computer"
+tgt = "HTTPS · approuvé par cet ordinateur"
+draft = "machine"
+
 [msg.40237fbcddc1110b]
 src = "{path} isn't an executable any more"
 tgt = "{path} n’est plus un exécutable"
@@ -4208,11 +4213,6 @@ draft = "machine"
 ctx = "credential form"
 src = "New credential"
 tgt = "Nouvel identifiant"
-draft = "machine"
-
-[msg.43ba63d5de183522]
-src = "{host} isn't this session's host. If you open it here, the strip shows that you left {home}."
-tgt = "{host} n'est pas l'hôte de cette session. Si vous l'ouvrez ici, la bande indique que vous avez quitté {home}."
 draft = "machine"
 
 [msg.43d22b983d220a19]
@@ -6688,6 +6688,11 @@ src = "End run here"
 tgt = "Terminer l’exécution ici"
 draft = "machine"
 
+[msg.6c5b740c6e102708]
+src = "A proxy asked for a sign-in: refused. Web tabs don't sign in to proxies."
+tgt = "Un proxy a demandé une connexion : refusée. Les onglets web ne se connectent pas aux proxys."
+draft = "machine"
+
 [msg.6c6bc8ba0430cd07]
 src = "No RDP client found. Install Remmina or FreeRDP (e.g. sudo apt install remmina)."
 tgt = "Aucun client RDP trouvé. Installez Remmina ou FreeRDP (p. ex. sudo apt install remmina)."
@@ -7220,6 +7225,11 @@ src = "local terminal"
 tgt = "terminal local"
 draft = "machine"
 
+[msg.7617837b23f6ccb9]
+src = "from {origin}"
+tgt = "de {origin}"
+draft = "machine"
+
 [msg.7617bb369d60272b]
 src = "It replaces the saved password only if the sign-in succeeds (with NLA), never in the sessions file."
 tgt = "Il ne remplace le mot de passe enregistré que si la connexion réussit (avec NLA), jamais dans le fichier des sessions."
@@ -7404,6 +7414,11 @@ draft = "machine"
 [msg.78e0fcd16c8e8f9a]
 src = "a proxy command with the system OpenSSH engine isn't supported on Windows yet: use the built-in engine"
 tgt = "une commande proxy avec le moteur OpenSSH du système n’est pas encore prise en charge sous Windows : utilisez le moteur intégré"
+draft = "machine"
+
+[msg.78fe66abbeede046]
+src = "{host} offered no TLS version or cipher this system's web engine accepts (old firmware often offers only TLS 1.0 or 1.1). MyXterm can't lower the engine's minimum: update the device's TLS settings, or use its SSH or serial console."
+tgt = "{host} n'a proposé aucune version de TLS ni aucun chiffrement que le moteur web de ce système accepte (un ancien firmware ne propose souvent que TLS 1.0 ou 1.1). MyXterm ne peut pas abaisser le minimum du moteur : mettez à jour les réglages TLS de l'équipement ou utilisez sa console SSH ou série."
 draft = "machine"
 
 [msg.79000d06ffb62778]
@@ -8437,6 +8452,11 @@ src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks on
 tgt = "les serveurs sans NLA (xrdp, par exemple) sont refusés ; désactivé, MyXterm demande une fois par hôte avant d’accepter TLS sans NLA"
 draft = "machine"
 
+[msg.8d3f9d32a0ed597b]
+src = "Blocked a link to a file on this computer (file:). Web tabs open http and https only."
+tgt = "Lien vers un fichier de cet ordinateur (file:) bloqué. Les onglets web n'ouvrent que http et https."
+draft = "machine"
+
 [msg.8d52744092d79839]
 src = "Duplicate tab"
 tgt = "Dupliquer l’onglet"
@@ -8785,11 +8805,6 @@ draft = "machine"
 [msg.941d6081d6398bbe]
 src = "SCP mode: no browsing"
 tgt = "Mode SCP : pas de navigation"
-draft = "machine"
-
-[msg.941e2b1a8776d7ef]
-src = "HTTPS · certificate checked"
-tgt = "HTTPS · certificat vérifié"
 draft = "machine"
 
 [msg.942179362bfd8090]
@@ -9287,6 +9302,11 @@ src = "List view"
 tgt = "Vue en liste"
 draft = "machine"
 
+[msg.9b1d3a79a4149cb7]
+src = "Stop dialogs from this page"
+tgt = "Arrêter les dialogues de cette page"
+draft = "machine"
+
 [msg.9b2da5d4529f8837]
 src = "Unticked: the typed password is used for this sign-in only; the saved one stays as it is."
 tgt = "Décoché : le mot de passe saisi n’est utilisé que pour cette connexion ; celui enregistré reste inchangé."
@@ -9617,6 +9637,11 @@ draft = "machine"
 [msg.a1397e87de76bffd]
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
 tgt = "Les touches saisies pendant la connexion n’ont pas été envoyées : cette session exécute sa commande distante au lieu du shell de connexion, et elle peut d’abord demander un mot de passe."
+draft = "machine"
+
+[msg.a179c3f104b6605a]
+src = "{host} isn't this session's host. Open here lets this tab go to {host} for as long as it is open; the strip shows that you left {home}."
+tgt = "{host} n'est pas l'hôte de cette session. Ouvrir ici permet à cet onglet d'aller sur {host} tant qu'il est ouvert ; la bande indique que vous avez quitté {home}."
 draft = "machine"
 
 [msg.a17fbabe9df3e19e]
@@ -11016,6 +11041,11 @@ src = "Permission denied"
 tgt = "Permission refusée"
 draft = "machine"
 
+[msg.b8ba6ad2e4bfc38c]
+src = "{host} asked for a sign-in from inside this page: refused. Only the page's own host can ask."
+tgt = "{host} a demandé une connexion depuis cette page : refusée. Seul l'hôte de la page peut la demander."
+draft = "machine"
+
 [msg.b8c14a1ff5d84a94]
 src = "Can't rename: {why}."
 tgt = "Impossible de renommer : {why}."
@@ -11025,6 +11055,11 @@ draft = "machine"
 ctx = "workspace name field"
 src = "Name"
 tgt = "Nom"
+draft = "machine"
+
+[msg.b8e88455088d5616]
+src = "page title: {title}"
+tgt = "titre de la page : {title}"
 draft = "machine"
 
 [msg.b8f73e3d70cff0c9]
@@ -11069,6 +11104,11 @@ src_other = "{n} typed characters were not sent: more was typed while connecting
 tgt_one = "{n} caractère saisi n’a pas été envoyé : plus de caractères ont été saisis pendant la connexion que la mémoire n’en conserve."
 tgt_many = "{n} caractères saisis n’ont pas été envoyés : plus de caractères ont été saisis pendant la connexion que la mémoire n’en conserve."
 tgt_other = "{n} caractères saisis n’ont pas été envoyés : plus de caractères ont été saisis pendant la connexion que la mémoire n’en conserve."
+draft = "machine"
+
+[msg.ba31405f6e17c181]
+src = "HTTPS · the certificate you trusted"
+tgt = "HTTPS · le certificat que vous avez approuvé"
 draft = "machine"
 
 [msg.ba3b3562eac8f97d]
@@ -11900,6 +11940,11 @@ draft = "machine"
 ctx = "toast action"
 src = "Details"
 tgt = "Détails"
+draft = "machine"
+
+[msg.c5a905cb77305760]
+src = "{keys}: between the page and this card · Esc: cancel"
+tgt = "{keys} : entre la page et cette carte · Échap : annuler"
 draft = "machine"
 
 [msg.c5f166ed3cdd1786]
@@ -14134,14 +14179,6 @@ src = "An unencrypted copy of “{name}” stays on this computer until you stop
 tgt = "Une copie non chiffrée de « {name} » reste sur cet ordinateur jusqu’à ce que vous arrêtiez le suivi."
 draft = "machine"
 
-[msg.e87b85493af1c80c]
-src_one = "{n} pop-up blocked"
-src_other = "{n} pop-ups blocked"
-tgt_one = "{n} fenêtre surgissante bloquée"
-tgt_many = "{n} fenêtres surgissantes bloquées"
-tgt_other = "{n} fenêtres surgissantes bloquées"
-draft = "machine"
-
 [msg.e87d5f8cdaa4df7b]
 src = "“{name}” on {host} is not the file you opened any more"
 tgt = "« {name} » sur {host} n’est plus le fichier que vous avez ouvert"
@@ -14642,6 +14679,11 @@ draft = "machine"
 [msg.f0f7f09798f338c0]
 src = "{n} prod"
 tgt = "{n} prod"
+draft = "machine"
+
+[msg.f10a36a61744c048]
+src = 'Blocked a "{scheme}:" address as a page of its own. Web tabs open http and https only.'
+tgt = "Adresse « {scheme}: » bloquée comme page à part entière. Les onglets web n'ouvrent que http et https."
 draft = "machine"
 
 [msg.f12ac9b2c27ff7a7]

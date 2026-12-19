@@ -429,8 +429,7 @@ pub struct Workspace {
     tunnels: Option<Entity<TunnelsView>>,
     /// RDP/VNC launcher (SESS-111), created on first use; owns the tunnels it starts.
     desktops: Option<Entity<crate::remote_desktop::Launcher>>,
-    /// Web sessions (PROTO-008): the PROD-over-HTTP arming, and the sessions whose failed launch offers "Open in the
-    /// system browser" (by toast token).
+    /// Web sessions (PROTO-008): the PROD-over-HTTP arming of Open. Web pages open only in MyXterm's own tabs.
     web: crate::web_session::Opener,
     /// Live web pages, most recently shown first (tab review W14: at most `myxterm_webview::MAX_LIVE`).
     web_live: myxterm_webview::LiveSet,
@@ -3757,6 +3756,9 @@ impl Workspace {
             }
         }
         self.wsp.queue.remove(key);
+        // A web tab's key is its view's entity id: it no longer counts against the live-page cap (review S3).
+        self.web_live.remove(key);
+        self.web_ids.retain(|id, _| id.as_u64() != key);
         self.tab_names.remove(&key);
         self.tab_bounds.borrow_mut().remove(&key);
         if self.renaming.as_ref().is_some_and(|r| r.key == key) {
