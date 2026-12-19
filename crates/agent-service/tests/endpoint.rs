@@ -198,22 +198,26 @@ async fn a_bridge_reaches_the_service_over_the_socket() {
     let lines = run_bridge("claude-code-91c0").await.unwrap();
     assert_eq!(meta(&lines[1])["error"], "unknown_client");
 
-    // A newer bridge gets a typed refusal before anything else.
-    let mut s = std::os::unix::net::UnixStream::connect(&socket).unwrap();
-    wire::write_frame(
-        &mut s,
-        &serde_json::json!({"type": "hello", "ipc_version": 99, "client_id": "opencode-7f3a", "nonce_b": "00"}),
-    )
-    .unwrap();
-    let body = wire::read_frame(&mut s, wire::PRE_AUTH_MAX)
-        .unwrap()
+    // A bridge of another version, newer or older (review 3b-3 M2: the agent program kept its old MCP server across
+    // an update), gets a typed refusal before anything else, with a well-formed nonce so only the version differs.
+    for version in [99, IPC_VERSION - 1] {
+        let mut s = std::os::unix::net::UnixStream::connect(&socket).unwrap();
+        wire::write_frame(
+            &mut s,
+            &serde_json::json!({"type": "hello", "ipc_version": version, "client_id": "opencode-7f3a", "nonce_b": "00".repeat(32)}),
+        )
         .unwrap();
-    assert_eq!(
-        wire::parse::<ToBridge>(&body).unwrap(),
-        ToBridge::Refused {
-            code: ErrorCode::AppRestartNeeded
-        }
-    );
+        let body = wire::read_frame(&mut s, wire::PRE_AUTH_MAX)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            wire::parse::<ToBridge>(&body).unwrap(),
+            ToBridge::Refused {
+                code: ErrorCode::AppRestartNeeded
+            },
+            "version {version}"
+        );
+    }
 }
 
 fn read(s: &mut std::os::unix::net::UnixStream) -> ToBridge {

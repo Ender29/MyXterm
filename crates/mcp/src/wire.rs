@@ -3,8 +3,8 @@
 //!
 //! Frame: `u32` little-endian length, then that many bytes of JSON. At most [`FRAME_MAX`] bytes; before the handshake
 //! completes at most [`PRE_AUTH_MAX`]. An oversized or malformed frame closes the connection. The hello frame's
-//! `ipc_version` is read before strict parsing ([`hello_version`]), so a newer bridge meeting an older app gets a typed
-//! `app_restart_needed` instead of an unreadable error.
+//! `ipc_version` is read before strict parsing ([`hello_version`]), so a bridge of any other version (newer or older)
+//! gets a typed `app_restart_needed` instead of an unreadable error or a closed socket.
 
 use crate::tools::ToolCall;
 use serde::{Deserialize, Serialize};
@@ -289,7 +289,9 @@ impl ErrorCode {
             ErrorCode::AppNotRunning => {
                 "MyXterm is not running, or AI agents are turned off in it."
             }
-            ErrorCode::AppRestartNeeded => "MyXterm was updated; the user must restart MyXterm.",
+            ErrorCode::AppRestartNeeded => {
+                "MyXterm and this MCP server are from different versions: the user must restart MyXterm, then restart the MCP server in the agent program."
+            }
             ErrorCode::ReviewNeeded => {
                 "The user must allow agents for this run of MyXterm first (Agents page)."
             }
@@ -403,10 +405,33 @@ impl Status {
                 Ran::Unknown
             }
             Status::Completed | Status::Withheld => Ran::Yes,
+            // Review 3b-3 M1: every code named, so a new one needs a decision here.
             Status::Error => match error {
-                // An internal error may happen after the command was sent.
-                Some(ErrorCode::Internal) => Ran::Unknown,
-                _ => Ran::No,
+                // An internal error may happen after the command was sent; an unknown request may have run and been
+                // pruned.
+                Some(ErrorCode::Internal | ErrorCode::UnknownRequest) => Ran::Unknown,
+                Some(
+                    ErrorCode::NotGranted
+                    | ErrorCode::GrantExpired
+                    | ErrorCode::GrantSuspended
+                    | ErrorCode::Revoked
+                    | ErrorCode::ClientPaused
+                    | ErrorCode::Busy
+                    | ErrorCode::Limit
+                    | ErrorCode::AuditUnavailable
+                    | ErrorCode::AppNotRunning
+                    | ErrorCode::AppRestartNeeded
+                    | ErrorCode::ReviewNeeded
+                    | ErrorCode::AgentsOff
+                    | ErrorCode::UnknownClient
+                    | ErrorCode::SignInNeeded
+                    | ErrorCode::SignInFailed
+                    | ErrorCode::HostKeyMismatch
+                    | ErrorCode::Unreachable
+                    | ErrorCode::InvalidArguments
+                    | ErrorCode::NotGrantable,
+                )
+                | None => Ran::No,
             },
         }
     }
@@ -519,6 +544,10 @@ pub struct ToolResult {
     /// A sentence for the agent where neither the status nor the error says enough (an empty first page).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
+    /// Whether the command reached the host, set by whoever knows the phase (the service, or the bridge for a lost
+    /// app); absent for a list or a follow-up's call-level refusal (review 3b-3 M1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ran: Option<Ran>,
 }
 
 impl ToolResult {
@@ -542,6 +571,7 @@ impl ToolResult {
             agent_notes: std::collections::BTreeMap::new(),
             notes_omitted: false,
             hint: None,
+            ran: None,
         }
     }
 
@@ -561,11 +591,15 @@ impl ToolResult {
             m.remove("stdout");
             m.remove("stderr");
             m.remove("agent_notes");
-            // Addendum 7.1: what happened and what to do, in fields the agent can branch on.
-            m.insert(
-                "ran".into(),
-                serde_json::to_value(self.status.ran(self.error)).unwrap_or(Value::Null),
-            );
+            // Addendum 7.1: what happened and what to do, in fields the agent can branch on. `ran` only where the
+            // service (or the bridge) set it: never for a list or a follow-up's call-level refusal (review 3b-3 M1).
+            m.remove("ran");
+            if let Some(ran) = self.ran {
+                m.insert(
+                    "ran".into(),
+                    serde_json::to_value(ran).unwrap_or(Value::Null),
+                );
+            }
             m.insert(
                 "next".into(),
                 serde_json::to_value(self.status.next(self.error)).unwrap_or(Value::Null),
@@ -772,7 +806,12 @@ mod tests {
     #[test]
     fn every_final_status_says_what_happened_and_what_to_do() {
         for s in ALL_STATUSES {
-            let r = ToolResult::status(s);
+            let mut r = ToolResult::status(s);
+            // Review 3b-3 M1: `ran` is emitted only where the service or bridge set it.
+            let bare: Value =
+                serde_json::from_str(r.to_mcp()["content"][0]["text"].as_str().unwrap()).unwrap();
+            assert!(bare.get("ran").is_none(), "{s:?}: never derived");
+            r.ran = Some(s.ran(None));
             let v = r.to_mcp();
             let meta: Value =
                 serde_json::from_str(v["content"][0]["text"].as_str().unwrap()).unwrap();
@@ -792,6 +831,11 @@ mod tests {
         assert_eq!(Status::Completed.ran(None), Ran::Yes);
         assert_eq!(Status::Error.ran(Some(ErrorCode::NotGranted)), Ran::No);
         assert_eq!(
+            Status::Error.ran(Some(ErrorCode::UnknownRequest)),
+            Ran::Unknown,
+            "a pruned result may have run"
+        );
+        assert_eq!(
             Status::Error.next(Some(ErrorCode::InvalidArguments)),
             Next::FixCall
         );
@@ -801,7 +845,9 @@ mod tests {
         );
         assert_eq!(Status::Withdrawn.next(None), Next::Done);
         // Errors keep their own sentence.
-        let v = ToolResult::error(ErrorCode::NotGrantable).to_mcp();
+        let mut r = ToolResult::error(ErrorCode::NotGrantable);
+        r.ran = Some(Ran::No);
+        let v = r.to_mcp();
         let meta: Value = serde_json::from_str(v["content"][0]["text"].as_str().unwrap()).unwrap();
         assert_eq!(meta["message"], ErrorCode::NotGrantable.sentence());
         assert_eq!(meta["ran"], "no");

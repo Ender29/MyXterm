@@ -31,8 +31,9 @@ jobs:
   linux:
     name: ubuntu-24.04
     runs-on: ubuntu-24.04
-    # A cold rust-cache run takes about 45 min before the X11 step; 60 leaves room without hiding a hang.
-    timeout-minutes: 60
+    # A cold rust-cache run takes about 45 min before the X11 step, and the strace, X11 and packaging steps come after
+    # it: 60 cancelled whole runs (2026-12-19). 90 still stops a hang; a cancelled job saves no cache, so it only costs.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: GPUI Linux system dependencies

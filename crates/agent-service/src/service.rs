@@ -995,6 +995,34 @@ impl Service {
         progress: impl Fn(Status) + Send + Sync + 'static,
         on_request: impl FnOnce(&str) + Send + 'static,
     ) -> ToolResult {
+        let kind = match &call {
+            ToolCall::ListProfiles { .. } => 0,
+            ToolCall::RunCommand { .. } => 1,
+            ToolCall::CommandStatus { .. } | ToolCall::CancelCommand { .. } => 2,
+        };
+        let mut r = self
+            .call_inner(conn, client, call, progress, on_request)
+            .await;
+        // Review 3b-3 M1: `ran` is set here, where the kind of call is known, never derived for a result that is not
+        // a command's state. A run_command answer is a request's state or a refusal before anything was sent; a
+        // follow-up's call-level refusal (agents off, review needed, bad arguments) says nothing about the command.
+        r.ran = match kind {
+            0 => None,
+            1 => Some(r.ran.unwrap_or_else(|| r.status.ran(r.error))),
+            _ if r.status == Status::Error && r.error != Some(ErrorCode::UnknownRequest) => None,
+            _ => Some(r.ran.unwrap_or_else(|| r.status.ran(r.error))),
+        };
+        r
+    }
+
+    async fn call_inner(
+        &self,
+        conn: ConnectionId,
+        client: &str,
+        call: ToolCall,
+        progress: impl Fn(Status) + Send + Sync + 'static,
+        on_request: impl FnOnce(&str) + Send + 'static,
+    ) -> ToolResult {
         // Status and cancel always work for a permitted, paired client: a pause or a used-up budget must not keep it
         // from stopping its own command or reading a result (review S4).
         let follow_up = matches!(
@@ -1499,7 +1527,11 @@ impl Inner {
                 return Err(Box::new(err(ErrorCode::AuditUnavailable)));
             }
             this.pause(client, PauseReason::KnownSecret);
-            return Err(Box::new(ToolResult::status(Status::Withheld)));
+            // Review 3b-3 M1: nothing ran and no output existed, so not `withheld` (which reads as "ran"): the
+            // request ended before anything was sent, and the client is paused now.
+            let mut r = ToolResult::status(Status::Withdrawn);
+            r.error = Some(ErrorCode::ClientPaused);
+            return Err(Box::new(r));
         }
         let timeout = Duration::from_secs(u64::from(
             grant_timeout.map_or(timeout_s, |g| timeout_s.min(g)),
@@ -2169,9 +2201,25 @@ impl Inner {
             return err(ErrorCode::UnknownRequest);
         }
         self.withdraw_by_agent(request_id);
-        let mut r = ToolResult::status(Status::Ok);
-        r.request_id = Some(request_id.to_string());
-        r
+        // Review 3b-3 M1: the answer is the request's state after the cancel (as command_status with wait_s 0), so
+        // a command that was already running reads as "may have run", never as a bare "done".
+        let st = lock(&self.state);
+        match st.requests.get(request_id) {
+            Some(r) if r.phase == Phase::Done => {
+                r.result.clone().unwrap_or_else(|| err(ErrorCode::Internal))
+            }
+            Some(r) => {
+                let mut t = ToolResult::status(match r.phase {
+                    Phase::Recording | Phase::Pending | Phase::Deciding => Status::PendingApproval,
+                    Phase::Connecting => Status::Connecting,
+                    _ => Status::Running,
+                });
+                t.request_id = Some(r.id.clone());
+                t
+            }
+            // Gone already: it may have been a finished command that was pruned (review 3b-3 recheck R3).
+            None => err(ErrorCode::UnknownRequest),
+        }
     }
 
     /// Waits up to `wait_s` for the request to end, then answers with its state.
