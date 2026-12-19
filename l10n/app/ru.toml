@@ -914,6 +914,11 @@ src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “
 tgt = "Открывается в TigerVNC, RealVNC, TightVNC или UltraVNC, если установлены, пока «Открыть в» или «Настройки» > «Клиент VNC» не указывают вкладку MyXterm. Клиент запросит пароль."
 draft = "machine"
 
+[msg.0f352c33250c3caa]
+src = "Paste line {n}"
+tgt = "Строка вставки {n}"
+draft = "machine"
+
 [msg.0f6196d0fc8387cc]
 src = "Couldn't undo: {e}"
 tgt = "Не удалось отменить: {e}"

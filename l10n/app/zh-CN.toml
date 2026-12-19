@@ -886,6 +886,11 @@ src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “
 tgt = "若已安装，将在 TigerVNC、RealVNC、TightVNC 或 UltraVNC 中打开，除非在“打开方式”或“设置 > VNC 客户端”中指定为 MyXterm 标签页。查看器会询问密码。"
 draft = "machine"
 
+[msg.0f352c33250c3caa]
+src = "Paste line {n}"
+tgt = "粘贴第 {n} 行"
+draft = "machine"
+
 [msg.0f6196d0fc8387cc]
 src = "Couldn't undo: {e}"
 tgt = "无法撤销：{e}"

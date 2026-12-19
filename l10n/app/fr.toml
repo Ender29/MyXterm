@@ -912,6 +912,11 @@ src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “
 tgt = "S’ouvre dans TigerVNC, RealVNC, TightVNC ou UltraVNC s’il est installé, sauf si « Ouvrir dans » ou Paramètres > Client VNC indique l’onglet MyXterm. Le visualiseur demande le mot de passe."
 draft = "machine"
 
+[msg.0f352c33250c3caa]
+src = "Paste line {n}"
+tgt = "Ligne {n} du collage"
+draft = "machine"
+
 [msg.0f6196d0fc8387cc]
 src = "Couldn't undo: {e}"
 tgt = "Impossible d’annuler : {e}"

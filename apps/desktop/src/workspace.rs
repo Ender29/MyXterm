@@ -12924,7 +12924,9 @@ mod admin_ui_tests {
         assert_eq!(receives(&ws, ti, cx), (false, true), "armed only");
         ws.update(cx, |ws, cx| ws.toggle_broadcast_prod(cx));
         assert_eq!(receives(&ws, ti, cx), (true, true), "included");
-        // A paste mirrored to the included ADMIN pane asks there.
+        // A paste mirrored to the included ADMIN pane asks there (once its first card is answered: a waiting card is
+        // never replaced, issue #302 M4).
+        admin.update(cx, |v, _| v.cancel_paste_for_test());
         plain.update(cx, |v, cx| v.paste_for_test("whoami\n", cx));
         cx.run_until_parked();
         assert_eq!(

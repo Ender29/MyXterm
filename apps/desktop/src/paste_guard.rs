@@ -488,8 +488,8 @@ mod tests {
         let code = src.split("#[cfg(test)]\nmod tests").next().unwrap_or(src);
         assert_eq!(
             code.matches("paste_guard::check(").count(),
-            2,
-            "paste + send_paste"
+            3,
+            "paste + send_paste + the edited lines re-checked (issue #302 M2)"
         );
         assert_eq!(
             code.matches("session.paste(").count(),
@@ -507,7 +507,8 @@ mod tests {
             .nth(1)
             .expect("fn commit_paste_edit");
         let commit = commit.split("\n    fn ").next().unwrap_or(commit);
-        assert!(commit.contains("let Some(p) = self.pending_paste.take() else"));
+        assert!(commit.contains("let Some(mut p) = self.pending_paste.take() else"));
+        assert!(commit.contains("crate::paste_guard::editable_lines(&text).is_none()"));
         // The PROD flag comes from the pane's own session binding (in `paste_text`, which the Paste action and the
         // mouse paste both call).
         assert!(code.contains("fn paste(&mut self"));

@@ -877,6 +877,11 @@ kind = "plain"
 src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.0f352c33250c3caa]
+kind = "plain"
+src = "Paste line {n}"
+files = ["apps/desktop/src/terminal_view.rs"]
+
 [msg.0f6196d0fc8387cc]
 kind = "plain"
 src = "Couldn't undo: {e}"

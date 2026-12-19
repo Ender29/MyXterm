@@ -872,6 +872,8 @@ struct PendingPaste {
 struct PasteEdit {
     rows: Vec<Entity<crate::text_input::TextInput>>,
     trailing: bool,
+    /// The list scrolls to the line that takes the keyboard (issue #302 M3).
+    scroll: gpui::ScrollHandle,
 }
 
 impl PasteEdit {
@@ -1786,6 +1788,12 @@ impl TerminalView {
         self.paste_text(Some(text.to_string()), cx);
     }
 
+    /// Tests: Esc on the paste card (nothing sent).
+    #[cfg(test)]
+    pub(crate) fn cancel_paste_for_test(&mut self) {
+        self.pending_paste = None;
+    }
+
     /// Tests: the paste waiting on the card: (text, PROD, ADMIN).
     #[cfg(test)]
     pub(crate) fn pending_paste_for_test(&self) -> Option<(String, bool, bool)> {
@@ -1821,7 +1829,8 @@ impl TerminalView {
     /// asks again for anything its own guard would ask for (BUG-021, issue #360): a plain source never asks for one
     /// line ending in Enter.
     pub fn send_paste(&mut self, text: &str, cx: &mut Context<Self>) {
-        if self.exited || self.input_blocked(cx) {
+        // A paste waiting on this pane's card (issue #302 M4) isn't overtaken by a mirrored one.
+        if self.exited || self.input_blocked(cx) || self.pending_paste.is_some() {
             return;
         }
         let prod = self.link.prod();
@@ -2232,19 +2241,40 @@ impl TerminalView {
             return;
         }
         if let Some(p) = &self.pending_paste {
-            let can_edit = p.edit.is_none() && p.editable.is_some() && !k.modifiers.modified();
+            // Issue #302 M1: while the lines are edited the terminal itself sends nothing (a click on the grid or a
+            // pane switch can put the keyboard here): only the commit chord pastes, Esc goes back to the card, any
+            // other key returns the keyboard to the lines.
+            if let Some(edit) = &p.edit {
+                if !self.focus.is_focused(window) {
+                    // A key in one of the lines (bubbling up from the card): the line and the card handle it.
+                    return;
+                }
+                match k.key.as_str() {
+                    "enter" if k.modifiers.secondary(cx) && !ev.is_held => {
+                        self.commit_paste_edit(window, cx)
+                    }
+                    "escape" => {
+                        if let Some(p) = self.pending_paste.as_mut() {
+                            p.edit = None;
+                        }
+                    }
+                    _ => {
+                        if let Some(first) = edit.rows.first() {
+                            window.focus(&first.focus_handle(cx), cx);
+                        }
+                    }
+                }
+                cx.stop_propagation();
+                cx.notify();
+                return;
+            }
+            // A held E (repeats) doesn't open the editor and type into line 1.
+            let can_edit = p.editable.is_some() && !k.modifiers.modified() && !ev.is_held;
             match k.key.as_str() {
                 "enter" => {
-                    // What the card shows: the edited lines once E was pressed (issue #302).
-                    let text = match &p.edit {
-                        Some(e) => e.text(cx),
-                        None => p.text.clone(),
-                    };
-                    let mirrored = p.mirrored;
+                    let (text, mirrored) = (p.text.clone(), p.mirrored);
                     self.pending_paste = None;
-                    if text.is_empty() {
-                        // Every line was removed: nothing to send.
-                    } else if mirrored {
+                    if mirrored {
                         // Already sent to the other panes by the one it came from: this pane only.
                         if !self.exited && !self.input_blocked(cx) {
                             self.session.scroll_to_bottom();
@@ -3634,7 +3664,11 @@ impl TerminalView {
             window.focus(&first.focus_handle(cx), cx);
         }
         if let Some(p) = self.pending_paste.as_mut() {
-            p.edit = Some(PasteEdit { rows, trailing });
+            p.edit = Some(PasteEdit {
+                rows,
+                trailing,
+                scroll: gpui::ScrollHandle::new(),
+            });
         }
         cx.notify();
     }
@@ -3651,22 +3685,23 @@ impl TerminalView {
             .iter()
             .position(|r| r.focus_handle(cx).is_focused(window));
         let plain = !k.modifiers.modified();
-        let go = |to: Option<usize>| {
-            to.and_then(|i| edit.rows.get(i))
-                .map(|r| r.focus_handle(cx))
-        };
+        let scroll = edit.scroll.clone();
+        let go =
+            |to: Option<usize>| to.and_then(|i| edit.rows.get(i).map(|r| (i, r.focus_handle(cx))));
         match k.key.as_str() {
-            "enter" if k.modifiers.secondary(cx) => {
+            "enter" if k.modifiers.secondary(cx) && !ev.is_held => {
                 self.commit_paste_edit(window, cx);
             }
             "enter" | "down" if plain => {
-                if let Some(h) = go(row.map(|r| r + 1)) {
+                if let Some((i, h)) = go(row.map(|r| r + 1)) {
                     window.focus(&h, cx);
+                    scroll.scroll_to_item(i);
                 }
             }
             "up" if plain => {
-                if let Some(h) = go(row.and_then(|r| r.checked_sub(1))) {
+                if let Some((i, h)) = go(row.and_then(|r| r.checked_sub(1))) {
                     window.focus(&h, cx);
+                    scroll.scroll_to_item(i);
                 }
             }
             "escape" => {
@@ -3682,8 +3717,11 @@ impl TerminalView {
     }
 
     /// Pastes the edited lines as the card shows them, through the same path as Enter on the card.
+    /// The edited text is checked again as a paste (issue #302 M2): a field keeps out control characters but not
+    /// every hidden one (zero-width, bidi, line separators pasted into a line). Anything the card would have marked
+    /// goes back to the card, marked, and waits for Enter there; nothing is sent.
     fn commit_paste_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(p) = self.pending_paste.take() else {
+        let Some(mut p) = self.pending_paste.take() else {
             return;
         };
         let text = match &p.edit {
@@ -3691,6 +3729,16 @@ impl TerminalView {
             None => p.text.clone(),
         };
         window.focus(&self.focus, cx);
+        if !text.is_empty() && crate::paste_guard::editable_lines(&text).is_none() {
+            p.check = crate::paste_guard::check(&text);
+            p.preview = crate::paste_guard::preview(&text);
+            p.editable = None;
+            p.edit = None;
+            p.text = text;
+            self.pending_paste = Some(p);
+            cx.notify();
+            return;
+        }
         if !text.is_empty() {
             self.pasted(&text, cx);
         }
@@ -3719,6 +3767,7 @@ impl TerminalView {
             .debug_selector(|| "paste-edit".into())
             .max_h(px(260.0))
             .overflow_y_scroll()
+            .track_scroll(&edit.scroll)
             .flex()
             .flex_col()
             .gap_1()
@@ -3740,7 +3789,15 @@ impl TerminalView {
                             .text_color(c(color::TEXT_TERTIARY))
                             .child(n.to_string()),
                     )
-                    .child(div().flex_1().min_w_0().child(row.clone()))
+                    .child(
+                        div()
+                            .id(("paste-line", i))
+                            .flex_1()
+                            .min_w_0()
+                            .role(gpui::Role::Group)
+                            .aria_label(myxterm_l10n::tr!("Paste line {n}", n = n))
+                            .child(row.clone()),
+                    )
                     .child(
                         crate::workspace::focusable(div().id(("paste-row-remove", i)))
                             .role(gpui::Role::Button)
@@ -3783,8 +3840,14 @@ impl TerminalView {
         let Some(text) = text else {
             return;
         };
-        // Nothing reaches the shell while a link card or the link list has the keyboard (R2 S3).
-        if self.exited || text.is_empty() || self.link_card.is_some() || self.link_focus.is_some() {
+        // Nothing reaches the shell while a link card or the link list has the keyboard (R2 S3), and a paste
+        // waiting on its card is never replaced or overtaken by another (issue #302 M4).
+        if self.exited
+            || text.is_empty()
+            || self.link_card.is_some()
+            || self.link_focus.is_some()
+            || self.pending_paste.is_some()
+        {
             return;
         }
         // Paste guard (TERM-009 / SAFE-101, UI_SPEC §5): never send multi-line or hidden-character pastes without a
@@ -10583,6 +10646,47 @@ mod ctrl_clip_tests {
                 "the keyboard is back on the terminal"
             )
         });
+
+        // M1: the keyboard on the terminal itself while editing: Enter sends nothing and goes back to the lines.
+        term.update(cx, |t, cx| t.paste_text(Some("ls\npwd".into()), cx));
+        settle(cx);
+        cx.simulate_keystrokes("e");
+        settle(cx);
+        cx.update(|w, cx| {
+            let h = term.read(cx).focus.clone();
+            w.focus(&h, cx)
+        });
+        cx.simulate_keystrokes("enter");
+        settle(cx);
+        assert_eq!(
+            take(&wire),
+            "",
+            "Enter on the grid while editing sends nothing"
+        );
+        let first = term.read_with(cx, |t, _| {
+            t.pending_paste
+                .as_ref()
+                .and_then(|p| p.edit.as_ref())
+                .map(|e| e.rows[0].clone())
+                .expect("still editing")
+        });
+        cx.update(|w, cx| assert!(first.focus_handle(cx).is_focused(w), "back on line 1"));
+        // M4: another paste while the card is open is refused, not sent and not replacing the card.
+        term.update(cx, |t, cx| t.paste_text(Some("whoami".into()), cx));
+        settle(cx);
+        assert_eq!(take(&wire), "", "no paste past the open card");
+        // M2: a hidden character typed or pasted into a line goes back to the marked card; nothing is sent.
+        first.update(cx, |r, cx| r.set_text("ls\u{200B}", cx));
+        cx.simulate_keystrokes(submit);
+        settle(cx);
+        assert_eq!(take(&wire), "", "re-checked: not sent");
+        assert!(term.read_with(cx, |t, _| {
+            t.pending_paste
+                .as_ref()
+                .is_some_and(|p| p.edit.is_none() && p.check.hidden == 1)
+        }));
+        cx.simulate_keystrokes("escape");
+        settle(cx);
 
         // Esc in the fields: back to the card, edits dropped; Enter then pastes the original.
         term.update(cx, |t, cx| t.paste_text(Some("a1\nb2".into()), cx));

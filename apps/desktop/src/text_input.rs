@@ -91,6 +91,9 @@ pub fn key_bindings() -> Vec<KeyBinding> {
             KeyBinding::new("shift-insert", Paste, k),
             KeyBinding::new("ctrl-insert", Copy, k),
             KeyBinding::new("shift-delete", Cut, k),
+            // The terminal's paste chord pastes into a field too, instead of reaching the terminal behind it
+            // (issue #302 M4: a field on the paste card).
+            KeyBinding::new("ctrl-shift-v", Paste, k),
         ]);
     }
     b
@@ -111,6 +114,8 @@ pub struct TextInput {
     marked_range: Option<Range<usize>>,
     last_layout: Option<ShapedLine>,
     last_bounds: Option<Bounds<Pixels>>,
+    /// How far the text is scrolled left so the caret stays in view (a value longer than the field; issue #302 M3).
+    scroll_x: Pixels,
     is_selecting: bool,
     mono: bool,
     max_len: usize,
@@ -304,7 +309,7 @@ impl TextInput {
         if position.y > bounds.bottom() {
             return self.content.len();
         }
-        line.closest_index_for_x(position.x - bounds.left())
+        line.closest_index_for_x(position.x - bounds.left() + self.scroll_x)
     }
 
     fn select_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
@@ -525,11 +530,11 @@ impl EntityInputHandler for TextInput {
         let range = range.start..range.end;
         Some(Bounds::from_corners(
             point(
-                bounds.left() + last_layout.x_for_index(range.start),
+                bounds.left() + last_layout.x_for_index(range.start) - self.scroll_x,
                 bounds.top(),
             ),
             point(
-                bounds.left() + last_layout.x_for_index(range.end),
+                bounds.left() + last_layout.x_for_index(range.end) - self.scroll_x,
                 bounds.bottom(),
             ),
         ))
@@ -559,7 +564,7 @@ impl EntityInputHandler for TextInput {
         if last_layout.text != self.content {
             return None;
         }
-        let utf8_index = last_layout.closest_index_for_x(line_point.x);
+        let utf8_index = last_layout.closest_index_for_x(line_point.x + self.scroll_x);
         Some(self.offset_to_utf16(utf8_index))
     }
 }
@@ -568,8 +573,24 @@ struct TextElement {
     input: Entity<TextInput>,
 }
 
+/// The scroll that keeps the caret at `caret` (from the text's start) inside a field `width` wide, moving as little as
+/// possible from `scroll`; never past the text's end, never negative.
+fn follow_caret(scroll: Pixels, caret: Pixels, text_width: Pixels, width: Pixels) -> Pixels {
+    let room = (width - px(2.)).max(px(0.));
+    let mut s = scroll;
+    if caret - s > room {
+        s = caret - room;
+    }
+    if caret < s {
+        s = caret;
+    }
+    let max = (text_width - room).max(px(0.));
+    s.max(px(0.)).min(max.max(caret - room))
+}
+
 struct PrepaintState {
     line: Option<ShapedLine>,
+    scroll_x: Pixels,
     cursor: Option<PaintQuad>,
     selection: Option<PaintQuad>,
 }
@@ -662,13 +683,21 @@ impl Element for TextElement {
             .shape_line(display_text, font_size, &runs, None);
 
         let cursor_pos = line.x_for_index(cursor);
+        // A value wider than the field scrolls so the caret stays in view (issue #302 M3); the placeholder never
+        // scrolls.
+        let scroll = if input.content.is_empty() {
+            px(0.)
+        } else {
+            follow_caret(input.scroll_x, cursor_pos, line.width, bounds.size.width)
+        };
+        let left = bounds.left() - scroll;
         let focused = input.focus_handle.is_focused(window);
         let (selection, cursor) = if !shows_selection(focused, &selected_range) {
             (
                 None,
                 Some(fill(
                     Bounds::new(
-                        point(bounds.left() + cursor_pos, bounds.top()),
+                        point(left + cursor_pos, bounds.top()),
                         gsize(px(2.), bounds.bottom() - bounds.top()),
                     ),
                     c(color::ACCENT),
@@ -678,14 +707,8 @@ impl Element for TextElement {
             (
                 Some(fill(
                     Bounds::from_corners(
-                        point(
-                            bounds.left() + line.x_for_index(selected_range.start),
-                            bounds.top(),
-                        ),
-                        point(
-                            bounds.left() + line.x_for_index(selected_range.end),
-                            bounds.bottom(),
-                        ),
+                        point(left + line.x_for_index(selected_range.start), bounds.top()),
+                        point(left + line.x_for_index(selected_range.end), bounds.bottom()),
                     ),
                     c(color::SELECTED),
                 )),
@@ -694,6 +717,7 @@ impl Element for TextElement {
         };
         PrepaintState {
             line: Some(line),
+            scroll_x: scroll,
             cursor,
             selection,
         }
@@ -716,36 +740,47 @@ impl Element for TextElement {
             ElementInputHandler::new(bounds, self.input.clone()),
             cx,
         );
-        if let Some(selection) = prepaint.selection.take() {
-            window.paint_quad(selection)
-        }
         let Some(line) = prepaint.line.take() else {
             return;
         };
-        // The placeholder starts a few px right of the caret so the caret never covers its first glyph (R3 P9).
-        let origin = if self.input.read(cx).content.is_empty() {
-            point(bounds.origin.x + px(PLACEHOLDER_INSET), bounds.origin.y)
-        } else {
-            bounds.origin
+        let scroll = prepaint.scroll_x;
+        // Scrolled text is clipped to the field (the caret's 2 px included).
+        let mask = gpui::ContentMask {
+            bounds: Bounds::from_corners(
+                bounds.origin,
+                point(bounds.right() + px(2.), bounds.bottom()),
+            ),
         };
-        let _ = line.paint(
-            origin,
-            window.line_height(),
-            gpui::TextAlign::Left,
-            None,
-            window,
-            cx,
-        );
+        window.with_content_mask(Some(mask), |window| {
+            if let Some(selection) = prepaint.selection.take() {
+                window.paint_quad(selection)
+            }
+            // The placeholder starts a few px right of the caret so the caret never covers its first glyph (R3 P9).
+            let origin = if self.input.read(cx).content.is_empty() {
+                point(bounds.origin.x + px(PLACEHOLDER_INSET), bounds.origin.y)
+            } else {
+                point(bounds.origin.x - scroll, bounds.origin.y)
+            };
+            let _ = line.paint(
+                origin,
+                window.line_height(),
+                gpui::TextAlign::Left,
+                None,
+                window,
+                cx,
+            );
 
-        if focus_handle.is_focused(window)
-            && let Some(cursor) = prepaint.cursor.take()
-        {
-            window.paint_quad(cursor);
-        }
+            if focus_handle.is_focused(window)
+                && let Some(cursor) = prepaint.cursor.take()
+            {
+                window.paint_quad(cursor);
+            }
+        });
 
         self.input.update(cx, |input, _cx| {
             input.last_layout = Some(line);
             input.last_bounds = Some(bounds);
+            input.scroll_x = scroll;
         });
     }
 }
@@ -763,6 +798,7 @@ impl TextInput {
             marked_range: None,
             last_layout: None,
             last_bounds: None,
+            scroll_x: px(0.),
             is_selecting: false,
             mono: false,
             max_len: 1024,
@@ -967,6 +1003,35 @@ impl Focusable for TextInput {
 #[cfg(test)]
 mod tests {
     use super::shows_selection;
+    use super::{follow_caret, px};
+
+    /// Issue #302 M3: a value wider than the field scrolls just enough to keep the caret in view, never past the end
+    /// and never before the start.
+    #[test]
+    fn the_caret_stays_in_view() {
+        let w = px(100.);
+        assert_eq!(follow_caret(px(0.), px(50.), px(80.), w), px(0.), "fits");
+        assert_eq!(
+            follow_caret(px(0.), px(300.), px(300.), w),
+            px(202.),
+            "caret at the end"
+        );
+        assert_eq!(
+            follow_caret(px(202.), px(250.), px(300.), w),
+            px(202.),
+            "inside: no move"
+        );
+        assert_eq!(
+            follow_caret(px(202.), px(10.), px(300.), w),
+            px(10.),
+            "back to the left"
+        );
+        assert_eq!(
+            follow_caret(px(500.), px(20.), px(60.), w),
+            px(0.),
+            "text got shorter"
+        );
+    }
 
     /// Issue #351: selecting text in one field and then in another left both highlighted, while Copy took only the
     /// focused one. A field shows its selection only while it has the focus.
