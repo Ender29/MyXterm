@@ -5,9 +5,51 @@
   <id>tag:myxterm.org,2026:news-ar</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/ar/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news"/>
-  <updated>2026-12-14T00:00:00Z</updated>
+  <updated>2026-12-19T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>لا إصدار 0.1.4 منفصلًا: كل شيء يصل معًا في 0.1.5</title>
+    <id>tag:myxterm.org,2026-12-19:ar/news/no-0-1-4-everything-in-0-1-5</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news/no-0-1-4-everything-in-0-1-5"/>
+    <published>2026-12-19T00:00:00Z</published>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>نتخطى الإصدار 0.1.4. إصلاحاته والميزات الجديدة تصل معًا في 0.1.5 في نهاية ديسمبر، بعد اختبار يدوي كامل واحد على Windows وmacOS وLinux.</summary>
+    <content type="html">&lt;p&gt;قلنا إن 0.1.4 سيصدر في حدود 23 ديسمبر. لن يصدر وحده. كل ما خُطط له في 0.1.4 وكل ما بُني بالفعل لـ 0.1.5 يصدر معًا باسم &lt;strong&gt;0.1.5&lt;/strong&gt;. تخطينا 0.1.4 لأن الفرصة سنحت لنجعل 0.1.5 إصدارًا ممتازًا من البداية: اختبار يدوي كامل واحد على Windows وmacOS وLinux بدلًا من اثنين، وتحديث واحد لك بدلًا من اثنين.&lt;/p&gt;
+&lt;p&gt;لذلك يتغير الموعد. الإصدار 0.1.5 مخطط له في &lt;strong&gt;نهاية ديسمبر 2026&lt;/strong&gt;، وسنعلن اليوم المحدد هنا في الأخبار. حتى 19 ديسمبر، لم يُطرح شيء مما يلي بعد (&lt;a href=&quot;https://myxterm.org/ar/roadmap#next-0-1-5&quot;&gt;خارطة الطريق&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;ما-أ-ضيف&quot;&gt;ما أُضيف&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;الواجهة بـ 7 لغات&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/305&quot;&gt;#305&lt;/a&gt;): Русский وDeutsch وEspañol وFrançais وPortuguês (Brasil) وУкраїнська و简体中文، من Settings &amp;gt; Language. تبقى الواجهة بالإنجليزية حتى تختار لغة.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;حجم الواجهة&lt;/strong&gt; من 100 إلى 200 %، مستقلًا عن تحجيم الشاشة في النظام (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/347&quot;&gt;#347&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;تسجيل الدخول بعامل ثانٍ&lt;/strong&gt;: محرك SSH المدمج يجرّب keyboard-interactive قبل كلمة المرور، ويعرض قائمة خيارات الخادم كاملة (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/359&quot;&gt;#359&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;تمرير المنافذ لكل جلسة&lt;/strong&gt;: ⁦-L⁩ و⁦-R⁩ و⁦-D⁩ عبر اتصال علامة التبويب نفسها؛ والاستماع على الشبكة يحتاج إلى موافقتك (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/335&quot;&gt;#335&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;المحوّلات والموجّهات القديمة&lt;/strong&gt;: خوارزميات قديمة مثل تبادل المفاتيح بـ SHA-1، لكل جلسة على حدة ومع علامة واضحة (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/346&quot;&gt;#346&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Windows: صدفة بصلاحيات المسؤول&lt;/strong&gt; في نافذة مستقلة موسومة، وعلامة ADMIN على الصدفات المحلية ذات الصلاحيات المرتفعة (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/360&quot;&gt;#360&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;أيقونات للجلسات والمجلدات&lt;/strong&gt;: موجّه، محوّل، جدار حماية، خزانة، موقع وغيرها (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/343&quot;&gt;#343&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;تلوين الخلفية حسب البيئة&lt;/strong&gt;: لمسة خفيفة من لون البيئة خلف النص، معطّلة افتراضيًا (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/330&quot;&gt;#330&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;سجل الأوامر&lt;/strong&gt; مع مرشِّح (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;لوحة Files&lt;/strong&gt;: تحديد عدة عناصر، وتنزيل المجلدات، واختيار مكان التنزيلات (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/369&quot;&gt;#369&lt;/a&gt;، &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/326&quot;&gt;#326&lt;/a&gt;)، وتحرير ملف بعيد في محررك الخاص.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;طلبات أصغر&lt;/strong&gt;: النقر الأيمن ينسخ أو يلصق (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/344&quot;&gt;#344&lt;/a&gt;)، وعرض علامات التبويب (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/358&quot;&gt;#358&lt;/a&gt;)، وقائمة على زر &quot;+&quot; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/356&quot;&gt;#356&lt;/a&gt;)، وFiles يُفتح تلقائيًا لكل جلسة (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/348&quot;&gt;#348&lt;/a&gt;)، والصدفات المحلية المحفوظة تحت Local (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/361&quot;&gt;#361&lt;/a&gt;)، وعارض VNC من اختيارك (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/362&quot;&gt;#362&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;مكتوب وقيد المراجعة من أجل 0.1.5: &lt;strong&gt;ملء الشاشة&lt;/strong&gt; بالمفتاح F11 (وCtrl+Cmd+F على macOS) (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/337&quot;&gt;#337&lt;/a&gt;)، و&lt;strong&gt;علامة على علامات التبويب في الخلفية&lt;/strong&gt; التي تطبع مخرجات جديدة (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/322&quot;&gt;#322&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;ما-أ-صلح&quot;&gt;ما أُصلح&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Windows: لا نافذة طرفية إضافية مع علامات تبويب RDP وVNC، ومؤشر RDP يتبع المؤشر البعيد (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/324&quot;&gt;#324&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;إعادة فتح جلسة انقطعت تعيد توصيلها (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/327&quot;&gt;#327&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;سحب التحديد إلى الأعلى يحتفظ بالحرف الأول (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/365&quot;&gt;#365&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Linux: التنزيلات تعمل حين يكون لمجلد التنزيلات اسم مترجم (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/337&quot;&gt;#337&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;المحوّل الذي يرفض SFTP لم يعد يفقد طرفيته (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/348&quot;&gt;#348&lt;/a&gt;)، وصورة RDP وVNC بلا فواصل عند التحجيم الكسري (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;حقول النص: Shift+Insert وCtrl+Insert وShift+Delete على Windows وLinux (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/332&quot;&gt;#332&lt;/a&gt;)؛ والحقل الذي عليه التركيز وحده يعرض تحديده (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/351&quot;&gt;#351&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;غير-قابل-للاستخدام-بعد&quot;&gt;غير قابل للاستخدام بعد&lt;/h2&gt;
+&lt;p&gt;الأساس الذي يتيح لوكيل برمجة محلي تشغيل الأوامر عبر MCP، بموافقتك على كل اتصال وكل أمر (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/357&quot;&gt;#357&lt;/a&gt;)، مكتوب ومُختبَر، لكنه ليس في نسخ الإصدار، لذلك لا يقدّمه 0.1.5.&lt;/p&gt;
+&lt;h2 id=&quot;لم-ي-ختبر-بعد&quot;&gt;لم يُختبر بعد&lt;/h2&gt;
+&lt;p&gt;معظم ما سبق له اختبارات آلية فقط حتى الآن. الاختبار اليدوي يأتي قبل الإصدار، وستذكر ملاحظات الإصدار ما شمله.&lt;/p&gt;
+&lt;h2 id=&quot;ساعدنا-في-الترجمات&quot;&gt;ساعدنا في الترجمات&lt;/h2&gt;
+&lt;p&gt;ترجمات الواجهة مسودات آلية لم يراجعها أي متحدث أصلي بعد. إن كانت إحدى هذه اللغات لغتك الأم، فأخبرنا بما يبدو خاطئًا: تعليق، أو لقطة شاشة، أو طلب سحب (pull request) إلى &lt;code&gt;l10n/app/&amp;lt;lang&amp;gt;.toml&lt;/code&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/tree/b27d2778dcf2bd8e92ba6dccf0060e62270ab561/l10n/app&quot;&gt;الفهارس&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;أخبرنا&quot;&gt;أخبرنا&lt;/h2&gt;
+&lt;p&gt;MyXterm مجاني إلى الأبد، بلا إصدارات مدفوعة. هل هناك خطأ أو نقص؟ ابدأ نقاشًا في &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; أو &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;افتح Issue&lt;/a&gt;. تصل الإصلاحات عادةً خلال ساعات إلى أيام.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>ثلاثة أدلة جديدة: MobaXterm على Windows ومفاتيح MobaXterm وتراخيص SecureCRT</title>
     <id>tag:myxterm.org,2026-12-14:ar/news/windows-mobaxterm-securecrt-guides</id>

@@ -77,7 +77,7 @@
       <p data-i18n="fact" class="lede">MyXterm&nbsp;— безкоштовний SSH-клієнт і менеджер підключень з відкритим кодом для macOS, Linux і Windows. <data class="rel" value="v0.1.3">v0.1.3</data>, останній стабільний реліз, уже вийшов; його <a href="/uk/docs/changelog#v0.1.0-limitations">відомі обмеження</a> перелічено в примітках до релізу. Ця сторінка розповідає, що працює в поточних збірках, що зараз на рев’ю, про що просили перші користувачі і що буде далі. Дати в плані приблизні й можуть зсуватися, а всі функції безкоштовні.</p>
       <p data-i18n="fact">Стан на <time datetime="2026-12-07">07.12.2026</time>. Статус біля кожного пункту взято зі <a href="/uk/docs/features">списку функцій</a>; <q>частково</q> означає: працює, але ще не все, що описано в специфікації.</p>
 
-      <nav class="faq-index" aria-label="На цій сторінці"><h2>На цій сторінці</h2><ul><li><a href="#today">Що працює сьогодні</a></li><li><a href="#done-0-1-3">Виконано (у 0.1.3)</a></li><li><a href="#done-0-1-2">Виконано (у 0.1.2)</a></li><li><a href="#done-0-1-1">Виконано (у 0.1.1)</a></li><li><a href="#done">Виконано (у 0.1.0)</a></li><li><a href="#review">Зараз на рев’ю</a></li><li><a href="#feedback">За відгуками користувачів</a></li><li><a href="#rc">Знайдено під час тестування реліз-кандидата</a></li><li><a href="#when">Що далі й коли</a></li><li><a href="#next">Далі</a></li><li><a href="#later">Пізніше (без дат)</a></li><li><a href="#wont">Чого ми робити не будемо</a></li></ul></nav>
+      <nav class="faq-index" aria-label="На цій сторінці"><h2>На цій сторінці</h2><ul><li><a href="#today">Що працює сьогодні</a></li><li><a href="#next-0-1-5">Буде в 0.1.5</a></li><li><a href="#done-0-1-3">Виконано (у 0.1.3)</a></li><li><a href="#done-0-1-2">Виконано (у 0.1.2)</a></li><li><a href="#done-0-1-1">Виконано (у 0.1.1)</a></li><li><a href="#done">Виконано (у 0.1.0)</a></li><li><a href="#review">Зараз на рев’ю</a></li><li><a href="#feedback">За відгуками користувачів</a></li><li><a href="#rc">Знайдено під час тестування реліз-кандидата</a></li><li><a href="#when">Що далі й коли</a></li><li><a href="#next">Далі</a></li><li><a href="#later">Пізніше (без дат)</a></li><li><a href="#wont">Чого ми робити не будемо</a></li></ul></nav>
 
       <section data-i18n="fact" aria-labelledby="today">
         <div class="section-head">
@@ -170,6 +170,20 @@
         <p><a href="/uk/docs/features">Повний стан: функція за функцією</a></p>
       </section>
 
+      <section data-i18n="fact" aria-labelledby="next-0-1-5">
+        <h2 id="next-0-1-5">Буде в 0.1.5 (разом із 0.1.4)</h2>
+        <p>Окремої 0.1.4 не буде: усе, що для неї планували, виходить разом із роботою над 0.1.5 як 0.1.5, після однієї повної ручної перевірки на Windows, macOS і Linux замість двох. 0.1.5 заплановано на кінець грудня 2026 року, точний день буде оголошено в <a href="/uk/news/no-0-1-4-everything-in-0-1-5">новинах</a>. Станом на 19 грудня 2026 року нічого з цього не випущено, і більшість покрито лише автоматичними тестами.</p>
+        <ul>
+          <li><strong>Інтерфейс:</strong> російська, німецька, іспанська, французька, бразильська португальська, українська та спрощена китайська, як машинні чернетки, які носії мови можуть допомогти виправити (<a href="https://github.com/adramelech/MyXterm/issues/305">#305</a>); розмір інтерфейсу від 100 до 200 % (<a href="https://github.com/adramelech/MyXterm/issues/347">#347</a>); ширина вкладок (<a href="https://github.com/adramelech/MyXterm/issues/358">#358</a>) і меню на кнопці «+» (<a href="https://github.com/adramelech/MyXterm/issues/356">#356</a>)</li>
+          <li><strong>SSH:</strong> keyboard-interactive раніше за пароль, для двофакторного входу (<a href="https://github.com/adramelech/MyXterm/issues/359">#359</a>); переадресація портів для кожної сесії (<a href="https://github.com/adramelech/MyXterm/issues/335">#335</a>); застарілі алгоритми для окремої сесії, для старих комутаторів і маршрутизаторів (<a href="https://github.com/adramelech/MyXterm/issues/346">#346</a>); автоматичне відкриття Files для окремої сесії (<a href="https://github.com/adramelech/MyXterm/issues/348">#348</a>)</li>
+          <li><strong>Windows:</strong> оболонка від імені адміністратора в окремому позначеному вікні та позначка ADMIN на локальних оболонках із підвищеними правами (<a href="https://github.com/adramelech/MyXterm/issues/360">#360</a>); жодного зайвого вікна консолі біля вкладок RDP і VNC (<a href="https://github.com/adramelech/MyXterm/issues/324">#324</a>)</li>
+          <li><strong>Сесії:</strong> значки для сесій і тек (<a href="https://github.com/adramelech/MyXterm/issues/343">#343</a>); відтінок тла за середовищем, типово вимкнено (<a href="https://github.com/adramelech/MyXterm/issues/330">#330</a>); збережені локальні оболонки в групі Local (<a href="https://github.com/adramelech/MyXterm/issues/361">#361</a>); повторне відкриття сесії, що обірвалася, перепідключає її (<a href="https://github.com/adramelech/MyXterm/issues/327">#327</a>)</li>
+          <li><strong>Термінал і файли:</strong> історія команд (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>); правий клік копіює або вставляє (<a href="https://github.com/adramelech/MyXterm/issues/344">#344</a>); кілька елементів одразу й цілі теки в панелі Files (<a href="https://github.com/adramelech/MyXterm/issues/369">#369</a>, <a href="https://github.com/adramelech/MyXterm/issues/326">#326</a>); редагування віддаленого файлу у вашому власному редакторі</li>
+          <li><strong>На перевірці для 0.1.5:</strong> повноекранний режим (<a href="https://github.com/adramelech/MyXterm/issues/337">#337</a>) і позначка на фонових вкладках із новим виводом (<a href="https://github.com/adramelech/MyXterm/issues/322">#322</a>)</li>
+          <li><strong>Поки що недоступно:</strong> основа, щоб локальний агент для програмування виконував команди через MCP (<a href="https://github.com/adramelech/MyXterm/issues/357">#357</a>), до випускних збірок не входить</li>
+        </ul>
+      </section>
+
       <section data-i18n="fact" aria-labelledby="done-0-1-3">
         <h2 id="done-0-1-3">Виконано (у 0.1.3)</h2>
         <p>Що користувачі просили після 0.1.2, опубліковано 14&nbsp;грудня 2026&nbsp;р. (<a href="/uk/docs/changelog#v0.1.3">примітки до релізу</a>). Здебільшого це поки покрито лише автоматичними тестами; в примітках до релізу сказано, що перевірено вручну.</p>
@@ -256,13 +270,13 @@
         </ul>
         <p>Інтеграцію з Git (<a href="https://github.com/adramelech/MyXterm/discussions/66">#66</a>) заплановано разом із системою плагінів. А поки що Git працює в будь-якій вкладці термінала.</p>
         <h3 id="feedback-0-1">Після 0.1.0</h3>
-        <p>Що користувачі просили в GitHub Issues і в коментарях до публікацій про запуск; стан на 14 грудня 2026 року.</p>
+        <p>Що користувачі просили в GitHub Issues і в коментарях до публікацій про запуск; стан на 19 грудня 2026 року.</p>
         <ul>
           <li>Смуга прокручування в терміналі та прокручування історії через Shift+PgUp / Shift+PgDn (<a href="https://github.com/adramelech/MyXterm/issues/175">#175</a>): виправлено в 0.1.1</li>
           <li>Налаштування та інші службові сторінки прокручуються, якщо не вміщаються у вікно (<a href="https://github.com/adramelech/MyXterm/issues/203">#203</a>): виправлено в 0.1.2</li>
           <li>RDP до серверів з ліцензуванням віддалених робочих столів, сесії RDP і VNC під час імпорту з MobaXterm: виправлено в 0.1.2</li>
           <li>Перепризначення гарячих клавіш у налаштуваннях; Ctrl+PgUp / Ctrl+PgDn доходять до програм на кшталт vim, а не перемикають вкладки (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): Ctrl+PgUp / Ctrl+PgDn виправлено в 0.1.3; перепризначення гарячих клавіш заплановано</li>
-          <li>Панель історії команд із фільтром: подвійне клацання вставляє команду (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): заплановано</li>
+          <li>Панель історії команд із фільтром: подвійне клацання вставляє команду (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): зроблено для 0.1.5, ще не випущено</li>
           <li>Спільна тека або файл із сесіями, звідки вся команда бере підключення: заплановано</li>
           <li>XMODEM і YMODEM для консольних портів обладнання, на додачу до вже наявного ZMODEM: заплановано</li>
           <li>Сніпети та макроси: заплановано</li>
@@ -302,6 +316,7 @@
               <tr><th scope="row">7&nbsp;грудня 2026&nbsp;р. (виконано)</th><td>0.1.1: смуга прокручування та Shift+PgUp / Shift+PgDn для гортання буфера прокручування терміналу, без порожньої історії в новій вкладці Windows і повзунок, що йде за утримуваним перетягуванням (<a href="/uk/news/myxterm-0-1-1-terminal-scrollbar">новина</a>, <a href="/uk/docs/changelog#v0.1.1">примітки до релізу</a>)</td></tr>
               <tr><th scope="row">12&nbsp;грудня 2026&nbsp;р. (виконано)</th><td>0.1.2: миша в mc, htop, vim і tmux, jump-хости з <code>~/.ssh/config</code>, Follow terminal folder без OSC 7, імпорт сесій RDP і VNC із MobaXterm, розмір і місце вікна та RDP до серверів з ліцензуванням віддалених робочих столів (<a href="/uk/docs/changelog#v0.1.2">примітки до релізу</a>)</td></tr>
               <tr><th scope="row">14 грудня 2026 року (виконано)</th><td>0.1.3: вікно у Windows 10 1809, запам’ятовані вигляд Hosts, панель Files і бічна панель, вибір шрифту й власні кольори термінала, Ctrl+C / Ctrl+V за бажанням, закриття без запитання, попередній перегляд вставлення, ручний порядок сесій, Become root after sign-in, Keep alive для RDP і VNC у вкладці MyXterm (<a href="/uk/docs/changelog#v0.1.3">примітки до релізу</a>)</td></tr>
+              <tr><th scope="row">Кінець грудня 2026</th><td>0.1.5, до якої входить і все, що планували для 0.1.4 (окремої 0.1.4 не буде): інтерфейс сімома мовами, розмір інтерфейсу, двофакторний вхід, переадресація портів і застарілі алгоритми для окремої сесії, оболонка адміністратора у Windows, значки сесій і відтінок тла за середовищем; точний день буде оголошено в <a href="/uk/news/no-0-1-4-everything-in-0-1-5">новинах</a></td></tr>
               <tr><th scope="row">Грудень 2026</th><td>Сторінка в Microsoft Store: 0.1.0-rc.5 подано 4&nbsp;грудня, він чекає на сертифікацію (перевірка в Microsoft зазвичай триває від одного до трьох робочих днів); у Store MyXterm поки немає (<a href="/uk/news/store-submission-and-windows-11">новина</a>)</td></tr>
               <tr><th scope="row">Грудень 2026</th><td>Перевірка підписаних сповіщень про оновлення в самому застосунку: у кожен реліз-кандидат вбудовано ключі для підписування оновлень (<a href="https://github.com/adramelech/MyXterm/pull/94">#94</a>), тож він зможе дізнатися про новіший</td></tr>
               <tr><th scope="row">Грудень 2026 (виконано)</th><td>Окремий пакет для Mac з Intel (x86_64), доданий до релізу v0.1.0; поки його лише запускали в CI, вручну не пробували</td></tr>
@@ -437,7 +452,7 @@
       <p>© 2026 Pavel Stegnii та учасники проєкту MyXterm · Ліцензія <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> · Розробник: Pavel Stegnii, <a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
       <p data-i18n="fact">MyXterm&nbsp;— незалежний проєкт, не пов’язаний із Mobatek чи MobaXterm. MobaXterm&nbsp;— торговельна марка Mobatek. Цей сайт використовує Google Analytics, який встановлює файли cookie, щоб рахувати відвідування (<a href="/uk/privacy#analytics">конфіденційність і відмова</a>); сторінки завантаження й релізів також запитують список релізів у публічного API GitHub.</p>
       <p>Apple і macOS&nbsp;— торговельні марки Apple Inc. Windows&nbsp;— торговельна марка Microsoft Corporation. Linux&nbsp;— зареєстрована торговельна марка Лінуса Торвальдса. Іконки Apple і Linux узято з <a href="https://simpleicons.org/">Simple Icons</a> (CC0); іконка Windows&nbsp;— звичайне вікно, намальоване для цього сайту.</p>
-      <p class="updated footer-updated" data-content="88add02d81fe">Оновлено <time datetime="2026-12-16">16.12.2026</time></p>
+      <p class="updated footer-updated" data-content="f18cc9ddf938">Оновлено <time datetime="2026-12-19">19.12.2026</time></p>
     </div>
   </footer>
 </body>

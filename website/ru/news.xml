@@ -5,9 +5,51 @@
   <id>tag:myxterm.org,2026:news-ru</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/ru/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news"/>
-  <updated>2026-12-14T00:00:00Z</updated>
+  <updated>2026-12-19T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Без отдельной 0.1.4: всё выходит вместе в 0.1.5</title>
+    <id>tag:myxterm.org,2026-12-19:ru/news/no-0-1-4-everything-in-0-1-5</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news/no-0-1-4-everything-in-0-1-5"/>
+    <published>2026-12-19T00:00:00Z</published>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>Мы пропускаем 0.1.4. Её исправления и новые возможности выйдут вместе в 0.1.5 в конце декабря, после одной полной ручной проверки на Windows, macOS и Linux.</summary>
+    <content type="html">&lt;p&gt;Мы обещали 0.1.4 примерно к 23 декабря. Отдельно она не выйдет. Всё, что планировалось для 0.1.4, и всё, что уже сделано для 0.1.5, выходит вместе как &lt;strong&gt;0.1.5&lt;/strong&gt;. Мы пропустили 0.1.4, потому что появилась возможность сразу сделать 0.1.5 по-настоящему хорошей: одна полная ручная проверка на Windows, macOS и Linux вместо двух и одно обновление для вас.&lt;/p&gt;
+&lt;p&gt;Поэтому дата сдвигается. 0.1.5 запланирована на &lt;strong&gt;конец декабря 2026 года&lt;/strong&gt;, точный день мы объявим здесь, в новостях. На 19 декабря ничего из этого ещё не выпущено (&lt;a href=&quot;https://myxterm.org/ru/roadmap#next-0-1-5&quot;&gt;дорожная карта&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;добавлено&quot;&gt;Добавлено&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Интерфейс на 7 языках&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/305&quot;&gt;#305&lt;/a&gt;): Русский, Deutsch, Español, Français, Português (Brasil), Українська и 简体中文, в Settings &amp;gt; Language. Пока вы не выберете язык, интерфейс остаётся английским.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Размер интерфейса&lt;/strong&gt; от 100 до 200 %, независимо от масштаба экрана в системе (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/347&quot;&gt;#347&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Двухфакторный вход&lt;/strong&gt;: встроенный SSH-движок пробует keyboard-interactive раньше пароля и показывает меню сервера целиком (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/359&quot;&gt;#359&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Проброс портов для каждой сессии&lt;/strong&gt;: -L, -R и -D через собственное соединение вкладки; чтобы слушать порт в сети, нужно ваше согласие (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/335&quot;&gt;#335&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Старые коммутаторы и маршрутизаторы&lt;/strong&gt;: устаревшие алгоритмы вроде обмена ключами на SHA-1, для отдельной сессии и с явной пометкой (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/346&quot;&gt;#346&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Windows: оболочка от имени администратора&lt;/strong&gt; в отдельном помеченном окне и пометка ADMIN у локальных оболочек с повышенными правами (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/360&quot;&gt;#360&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Значки для сессий и папок&lt;/strong&gt;: маршрутизатор, коммутатор, межсетевой экран, стойка, площадка и другие (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/343&quot;&gt;#343&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Оттенок фона по окружению&lt;/strong&gt;: лёгкий оттенок цвета окружения за текстом, по умолчанию выключен (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/330&quot;&gt;#330&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;История команд&lt;/strong&gt; с фильтром (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Панель Files&lt;/strong&gt;: выбор нескольких элементов, загрузка папок, выбор, куда сохранять загрузки (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/369&quot;&gt;#369&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/326&quot;&gt;#326&lt;/a&gt;), и правка удалённого файла в вашем собственном редакторе.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Пожелания поменьше&lt;/strong&gt;: правый щелчок копирует или вставляет (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/344&quot;&gt;#344&lt;/a&gt;), ширина вкладок (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/358&quot;&gt;#358&lt;/a&gt;), меню на кнопке «+» (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/356&quot;&gt;#356&lt;/a&gt;), автоматическое открытие Files для отдельной сессии (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/348&quot;&gt;#348&lt;/a&gt;), сохранённые локальные оболочки в группе Local (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/361&quot;&gt;#361&lt;/a&gt;) и свой VNC-клиент (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/362&quot;&gt;#362&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Уже написано и сейчас на проверке для 0.1.5: &lt;strong&gt;полноэкранный режим&lt;/strong&gt; по F11 (Ctrl+Cmd+F в macOS) (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/337&quot;&gt;#337&lt;/a&gt;) и &lt;strong&gt;отметка на фоновых вкладках&lt;/strong&gt;, в которых появился новый вывод (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/322&quot;&gt;#322&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;исправлено&quot;&gt;Исправлено&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Windows: у вкладок RDP и VNC больше нет лишнего окна консоли, а курсор в RDP следует за удалённым указателем (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/324&quot;&gt;#324&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Повторное открытие оборвавшейся сессии переподключает её (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/327&quot;&gt;#327&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Если тянуть выделение вверх, первый символ больше не теряется (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/365&quot;&gt;#365&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Linux: загрузки работают, когда у папки «Загрузки» локализованное имя (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/337&quot;&gt;#337&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Коммутатор, который отказывает в SFTP, больше не лишается терминала (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/348&quot;&gt;#348&lt;/a&gt;), а в картинке RDP и VNC нет швов при дробном масштабе (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Текстовые поля: Shift+Insert, Ctrl+Insert и Shift+Delete в Windows и Linux (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/332&quot;&gt;#332&lt;/a&gt;); выделение видно только в поле с фокусом (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/351&quot;&gt;#351&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;пока-не-работает&quot;&gt;Пока не работает&lt;/h2&gt;
+&lt;p&gt;Основа, чтобы локальный агент для программирования мог выполнять команды через MCP с вашим одобрением каждого подключения и каждой команды (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/357&quot;&gt;#357&lt;/a&gt;), написана и протестирована, но в выпускные сборки не входит, поэтому в 0.1.5 её нет.&lt;/p&gt;
+&lt;h2 id=&quot;что-ещё-не-проверено&quot;&gt;Что ещё не проверено&lt;/h2&gt;
+&lt;p&gt;Большая часть покрыта только автоматическими тестами. Ручная проверка пройдёт до выпуска; в примечаниях к выпуску будет сказано, что она охватила.&lt;/p&gt;
+&lt;h2 id=&quot;помогите-с-переводом&quot;&gt;Помогите с переводом&lt;/h2&gt;
+&lt;p&gt;Переводы интерфейса сделаны автоматически: это черновики, и носители языка их ещё не проверяли. Если русский для вас родной, расскажите, что звучит неправильно: комментарием, скриншотом или pull request в &lt;code&gt;l10n/app/&amp;lt;lang&amp;gt;.toml&lt;/code&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/tree/b27d2778dcf2bd8e92ba6dccf0060e62270ab561/l10n/app&quot;&gt;каталоги&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;напишите-нам&quot;&gt;Напишите нам&lt;/h2&gt;
+&lt;p&gt;MyXterm бесплатен навсегда, без платных редакций. Что-то не так или чего-то не хватает? Начните обсуждение в &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; или &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;создайте задачу (issue)&lt;/a&gt;. Исправления обычно появляются за несколько часов или дней.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Три новые статьи: MobaXterm в Windows, ключи MobaXterm и лицензии SecureCRT</title>
     <id>tag:myxterm.org,2026-12-14:ru/news/windows-mobaxterm-securecrt-guides</id>

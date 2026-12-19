@@ -5,9 +5,51 @@
   <id>tag:myxterm.org,2026:news-fr</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/fr/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/fr/news"/>
-  <updated>2026-12-14T00:00:00Z</updated>
+  <updated>2026-12-19T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Pas de 0.1.4 à part : tout arrive ensemble dans la 0.1.5</title>
+    <id>tag:myxterm.org,2026-12-19:fr/news/no-0-1-4-everything-in-0-1-5</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/fr/news/no-0-1-4-everything-in-0-1-5"/>
+    <published>2026-12-19T00:00:00Z</published>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>Nous sautons la 0.1.4. Ses correctifs et les nouveautés sortent ensemble dans la 0.1.5 fin décembre, après un test manuel complet sur Windows, macOS et Linux.</summary>
+    <content type="html">&lt;p&gt;Nous avions annoncé la 0.1.4 vers le 23 décembre. Elle ne sortira pas seule. Ce qui était prévu pour la 0.1.4 et ce qui est déjà prêt pour la 0.1.5 sort ensemble en &lt;strong&gt;0.1.5&lt;/strong&gt;. Nous sautons la 0.1.4 parce que nous pouvions rendre la 0.1.5 vraiment bonne tout de suite : un test manuel complet sur Windows, macOS et Linux au lieu de deux, et une seule mise à jour pour vous.&lt;/p&gt;
+&lt;p&gt;La date bouge donc. La 0.1.5 est prévue pour &lt;strong&gt;fin décembre 2026&lt;/strong&gt; ; nous annoncerons le jour exact ici, dans les actualités. Au 19 décembre, rien de cela n&#x27;est publié (&lt;a href=&quot;https://myxterm.org/fr/roadmap#next-0-1-5&quot;&gt;feuille de route&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;nouveautés&quot;&gt;Nouveautés&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;L&#x27;interface en 7 langues&lt;/strong&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/305&quot;&gt;#305&lt;/a&gt;) : Русский, Deutsch, Español, Français, Português (Brasil), Українська et 简体中文, dans Settings &amp;gt; Language. Elle reste en anglais tant que vous ne choisissez pas.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Taille de l&#x27;interface&lt;/strong&gt; de 100 à 200 %, indépendante de l&#x27;échelle d&#x27;affichage du système (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/347&quot;&gt;#347&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Connexion à deux facteurs&lt;/strong&gt; : le moteur SSH intégré tente keyboard-interactive avant le mot de passe et affiche le menu du serveur en entier (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/359&quot;&gt;#359&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Redirections de ports par session&lt;/strong&gt; : -L, -R et -D sur la connexion propre de l&#x27;onglet ; écouter sur le réseau demande votre accord (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/335&quot;&gt;#335&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Vieux switchs et routeurs&lt;/strong&gt; : algorithmes anciens comme l&#x27;échange de clés SHA-1, par session et bien signalés (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/346&quot;&gt;#346&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Windows : un shell en administrateur&lt;/strong&gt; dans sa propre fenêtre marquée, et une marque ADMIN sur les shells locaux élevés (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/360&quot;&gt;#360&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Icônes pour les sessions et les dossiers&lt;/strong&gt; : routeur, switch, pare-feu, baie, site et plus (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/343&quot;&gt;#343&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Teinte de fond selon l&#x27;environnement&lt;/strong&gt; : un léger voile de la couleur de l&#x27;environnement derrière le texte, désactivé par défaut (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/330&quot;&gt;#330&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Historique des commandes&lt;/strong&gt; avec filtre (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Panneau Files&lt;/strong&gt; : sélection multiple, téléchargement de dossiers, choix de la destination (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/369&quot;&gt;#369&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/326&quot;&gt;#326&lt;/a&gt;), et édition d&#x27;un fichier distant dans votre éditeur.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Petites demandes&lt;/strong&gt; : le clic droit copie ou colle (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/344&quot;&gt;#344&lt;/a&gt;), largeur des onglets (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/358&quot;&gt;#358&lt;/a&gt;), un menu sur le bouton « + » (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/356&quot;&gt;#356&lt;/a&gt;), Files qui s&#x27;ouvre tout seul par session (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/348&quot;&gt;#348&lt;/a&gt;), shells locaux enregistrés sous Local (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/361&quot;&gt;#361&lt;/a&gt;) et votre visionneuse VNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/362&quot;&gt;#362&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Écrit et en relecture pour la 0.1.5 : &lt;strong&gt;plein écran&lt;/strong&gt; avec F11 (Ctrl+Cmd+F sur macOS) (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/337&quot;&gt;#337&lt;/a&gt;) et &lt;strong&gt;une marque sur les onglets en arrière-plan&lt;/strong&gt; qui affichent du nouveau (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/322&quot;&gt;#322&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;corrigé&quot;&gt;Corrigé&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Windows : plus de fenêtre de console en trop avec les onglets RDP et VNC, et le curseur RDP suit le pointeur distant (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/324&quot;&gt;#324&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Rouvrir une session coupée la reconnecte (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/327&quot;&gt;#327&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Tirer une sélection vers le haut garde le premier caractère (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/365&quot;&gt;#365&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Linux : les téléchargements marchent quand le dossier Téléchargements a un nom traduit (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/337&quot;&gt;#337&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Un switch qui refuse SFTP ne perd plus son terminal (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/348&quot;&gt;#348&lt;/a&gt;), et les images RDP et VNC n&#x27;ont plus de coutures aux échelles fractionnaires (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Champs de texte : Shift+Insert, Ctrl+Insert et Shift+Delete sous Windows et Linux (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/332&quot;&gt;#332&lt;/a&gt;) ; seul le champ actif montre sa sélection (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/351&quot;&gt;#351&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;pas-encore-utilisable&quot;&gt;Pas encore utilisable&lt;/h2&gt;
+&lt;p&gt;La base permettant à un agent de code local d&#x27;exécuter des commandes via MCP, avec votre accord pour chaque connexion et chaque commande (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/357&quot;&gt;#357&lt;/a&gt;), est écrite et testée, mais absente des builds de version : la 0.1.5 ne la propose pas.&lt;/p&gt;
+&lt;h2 id=&quot;pas-encore-testé&quot;&gt;Pas encore testé&lt;/h2&gt;
+&lt;p&gt;L&#x27;essentiel n&#x27;a que des tests automatisés. Le test manuel a lieu avant la sortie ; les notes de version diront ce qu&#x27;il a couvert.&lt;/p&gt;
+&lt;h2 id=&quot;aidez-nous-pour-les-traductions&quot;&gt;Aidez-nous pour les traductions&lt;/h2&gt;
+&lt;p&gt;Les traductions de l&#x27;interface sont des brouillons automatiques qu&#x27;aucun locuteur natif n&#x27;a encore vérifiés. Si le français est votre langue maternelle, dites-nous ce qui sonne faux : un commentaire, une capture d&#x27;écran ou une pull request sur &lt;code&gt;l10n/app/&amp;lt;lang&amp;gt;.toml&lt;/code&gt; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/tree/b27d2778dcf2bd8e92ba6dccf0060e62270ab561/l10n/app&quot;&gt;les catalogues&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;écrivez-nous&quot;&gt;Écrivez-nous&lt;/h2&gt;
+&lt;p&gt;MyXterm est gratuit pour toujours, sans édition payante. Un problème ou un manque ? Lancez une discussion dans &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; ou &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;ouvrez une issue&lt;/a&gt;. Les correctifs arrivent en général en quelques heures ou jours.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Trois nouveaux guides : MobaXterm sous Windows, clés MobaXterm et licences SecureCRT</title>
     <id>tag:myxterm.org,2026-12-14:fr/news/windows-mobaxterm-securecrt-guides</id>

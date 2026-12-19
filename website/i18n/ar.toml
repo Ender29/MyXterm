@@ -4832,6 +4832,11 @@ fact = true
 src = '''<a href="#today">What works today</a>'''
 tgt = '''<a href="#today">ما يعمل اليوم</a>'''
 
+[segments.130fc4ace926]
+pages = ["roadmap"]
+src = '''<a href="#next-0-1-5">Coming in 0.1.5</a>'''
+tgt = '''<a href="#next-0-1-5">قادم في 0.1.5</a>'''
+
 [segments.acc0d1d80bf4]
 pages = ["roadmap"]
 src = '''<a href="#done-0-1-3">Done (in 0.1.3)</a>'''
@@ -5229,6 +5234,60 @@ fact = true
 src = '''<a href="/docs/features">Full feature status, feature by feature</a>'''
 tgt = '''<a href="/docs/features">حالة الميزات كاملةً، ميزةً بميزة</a>'''
 
+[segments.cc957bc743e5]
+pages = ["roadmap"]
+fact = true
+src = "Coming in 0.1.5 (0.1.4 folded in)"
+tgt = "قادم في 0.1.5 (ومعه 0.1.4)"
+
+[segments.2feb02aea6a3]
+pages = ["roadmap"]
+fact = true
+src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
+tgt = '''لن يصدر 0.1.4 منفصلًا: كل ما خُطط له يصدر مع العمل على 0.1.5 باسم 0.1.5، بعد اختبار يدوي كامل واحد على Windows وmacOS وLinux بدلًا من اثنين. الإصدار 0.1.5 مخطط له في نهاية ديسمبر 2026، وسيُعلن اليوم المحدد في <a href="/news/no-0-1-4-everything-in-0-1-5">الأخبار</a>. حتى 19 ديسمبر 2026 لم يُطرح شيء من ذلك، ومعظمه له اختبارات آلية فقط حتى الآن.'''
+
+[segments.d3d842ae5a29]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Interface:</strong> Russian, German, Spanish, French, Brazilian Portuguese, Ukrainian and Simplified Chinese, as machine-translated drafts that native speakers can help correct (<a href="https://github.com/adramelech/MyXterm/issues/305">#305</a>); interface size from 100 to 200 % (<a href="https://github.com/adramelech/MyXterm/issues/347">#347</a>); tab width (<a href="https://github.com/adramelech/MyXterm/issues/358">#358</a>) and a menu on the "+" button (<a href="https://github.com/adramelech/MyXterm/issues/356">#356</a>)'''
+tgt = '''<strong>الواجهة:</strong> الروسية والألمانية والإسبانية والفرنسية والبرتغالية البرازيلية والأوكرانية والصينية المبسطة، كمسودات آلية يمكن للمتحدثين الأصليين المساعدة في تصحيحها (<a href="https://github.com/adramelech/MyXterm/issues/305">#305</a>)؛ حجم الواجهة من 100 إلى 200 % (<a href="https://github.com/adramelech/MyXterm/issues/347">#347</a>)؛ عرض علامات التبويب (<a href="https://github.com/adramelech/MyXterm/issues/358">#358</a>) وقائمة على زر "+" (<a href="https://github.com/adramelech/MyXterm/issues/356">#356</a>)'''
+
+[segments.cfd35adaff99]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>SSH:</strong> keyboard-interactive before the password, for two-factor sign-in (<a href="https://github.com/adramelech/MyXterm/issues/359">#359</a>); port forwards per session (<a href="https://github.com/adramelech/MyXterm/issues/335">#335</a>); legacy algorithms per session for old switches and routers (<a href="https://github.com/adramelech/MyXterm/issues/346">#346</a>); Files that opens by itself per session (<a href="https://github.com/adramelech/MyXterm/issues/348">#348</a>)'''
+tgt = '''<strong>SSH:</strong> keyboard-interactive قبل كلمة المرور، لتسجيل الدخول بعامل ثانٍ (<a href="https://github.com/adramelech/MyXterm/issues/359">#359</a>)؛ تمرير المنافذ لكل جلسة (<a href="https://github.com/adramelech/MyXterm/issues/335">#335</a>)؛ خوارزميات قديمة لكل جلسة للمحوّلات والموجّهات القديمة (<a href="https://github.com/adramelech/MyXterm/issues/346">#346</a>)؛ Files يُفتح تلقائيًا لكل جلسة (<a href="https://github.com/adramelech/MyXterm/issues/348">#348</a>)'''
+
+[segments.33338c926dae]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Windows:</strong> a shell as administrator in its own marked window, and an ADMIN mark on elevated local shells (<a href="https://github.com/adramelech/MyXterm/issues/360">#360</a>); no extra console window with RDP and VNC tabs (<a href="https://github.com/adramelech/MyXterm/issues/324">#324</a>)'''
+tgt = '''<strong>Windows:</strong> صدفة بصلاحيات المسؤول في نافذة مستقلة موسومة، وعلامة ADMIN على الصدفات المحلية ذات الصلاحيات المرتفعة (<a href="https://github.com/adramelech/MyXterm/issues/360">#360</a>)؛ لا نافذة طرفية إضافية مع علامات تبويب RDP وVNC (<a href="https://github.com/adramelech/MyXterm/issues/324">#324</a>)'''
+
+[segments.1ff3345581f3]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Sessions:</strong> icons for sessions and folders (<a href="https://github.com/adramelech/MyXterm/issues/343">#343</a>); a background tint by environment, off by default (<a href="https://github.com/adramelech/MyXterm/issues/330">#330</a>); saved local shells under Local (<a href="https://github.com/adramelech/MyXterm/issues/361">#361</a>); opening a dropped session again reconnects it (<a href="https://github.com/adramelech/MyXterm/issues/327">#327</a>)'''
+tgt = '''<strong>الجلسات:</strong> أيقونات للجلسات والمجلدات (<a href="https://github.com/adramelech/MyXterm/issues/343">#343</a>)؛ تلوين الخلفية حسب البيئة، معطّل افتراضيًا (<a href="https://github.com/adramelech/MyXterm/issues/330">#330</a>)؛ الصدفات المحلية المحفوظة تحت Local (<a href="https://github.com/adramelech/MyXterm/issues/361">#361</a>)؛ إعادة فتح جلسة انقطعت تعيد توصيلها (<a href="https://github.com/adramelech/MyXterm/issues/327">#327</a>)'''
+
+[segments.a79ca36605e0]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Terminal and files:</strong> command history (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>); right click copies or pastes (<a href="https://github.com/adramelech/MyXterm/issues/344">#344</a>); several entries at once and whole folders in the Files panel (<a href="https://github.com/adramelech/MyXterm/issues/369">#369</a>, <a href="https://github.com/adramelech/MyXterm/issues/326">#326</a>); editing a remote file in your own editor'''
+tgt = '''<strong>الطرفية والملفات:</strong> سجل الأوامر (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>)؛ النقر الأيمن ينسخ أو يلصق (<a href="https://github.com/adramelech/MyXterm/issues/344">#344</a>)؛ عدة عناصر دفعة واحدة ومجلدات كاملة في لوحة Files (<a href="https://github.com/adramelech/MyXterm/issues/369">#369</a>، <a href="https://github.com/adramelech/MyXterm/issues/326">#326</a>)؛ تحرير ملف بعيد في محررك الخاص'''
+
+[segments.e347c46b82f5]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>In review for 0.1.5:</strong> full screen (<a href="https://github.com/adramelech/MyXterm/issues/337">#337</a>) and a mark on background tabs with new output (<a href="https://github.com/adramelech/MyXterm/issues/322">#322</a>)'''
+tgt = '''<strong>قيد المراجعة من أجل 0.1.5:</strong> ملء الشاشة (<a href="https://github.com/adramelech/MyXterm/issues/337">#337</a>) وعلامة على علامات التبويب في الخلفية ذات المخرجات الجديدة (<a href="https://github.com/adramelech/MyXterm/issues/322">#322</a>)'''
+
+[segments.3320dff8aa77]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Not usable yet:</strong> the groundwork for letting a local coding agent run commands over MCP (<a href="https://github.com/adramelech/MyXterm/issues/357">#357</a>) is not in release builds'''
+tgt = '''<strong>غير قابل للاستخدام بعد:</strong> الأساس الذي يتيح لوكيل برمجة محلي تشغيل الأوامر عبر MCP (<a href="https://github.com/adramelech/MyXterm/issues/357">#357</a>) ليس في نسخ الإصدار'''
+
 [segments.7403cb4934a4]
 pages = ["roadmap"]
 fact = true
@@ -5577,11 +5636,11 @@ fact = true
 src = "After 0.1.0"
 tgt = "بعد 0.1.0"
 
-[segments.fd37b31b9111]
+[segments.e471f3927a79]
 pages = ["roadmap"]
 fact = true
-src = "What users asked for in GitHub issues and in comments on the launch posts, with its state on 14 December 2026."
-tgt = "ما طلبه المستخدمون في GitHub Issues وفي التعليقات على منشورات الإطلاق، مع حالته في 14 ديسمبر 2026."
+src = "What users asked for in GitHub issues and in comments on the launch posts, with its state on 19 December 2026."
+tgt = "ما طلبه المستخدمون في GitHub Issues وفي التعليقات على منشورات الإطلاق، مع حالته في 19 ديسمبر 2026."
 
 [segments.0bce59b244dd]
 pages = ["roadmap"]
@@ -5607,11 +5666,11 @@ fact = true
 src = '''Rebind keyboard shortcuts in Settings, and let Ctrl+PgUp / Ctrl+PgDn reach programs such as vim instead of switching tabs (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): Ctrl+PgUp / Ctrl+PgDn fixed in 0.1.3; rebinding shortcuts planned'''
 tgt = '''إعادة ربط اختصارات لوحة المفاتيح في Settings، والسماح لـ Ctrl+PgUp / Ctrl+PgDn بالوصول إلى برامج مثل vim بدلًا من تبديل علامات التبويب (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): تم إصلاح Ctrl+PgUp / Ctrl+PgDn في 0.1.3؛ وإعادة ربط الاختصارات مخطط لها'''
 
-[segments.05b9a1b474f4]
+[segments.599396eed2a4]
 pages = ["roadmap"]
 fact = true
-src = '''A command history panel with a filter, where a double-click pastes a command (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): planned'''
-tgt = '''لوحة سجل الأوامر مع عامل تصفية، يلصق فيها النقر المزدوج أمرًا (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): مخطط'''
+src = '''A command history panel with a filter, where a double-click pastes a command (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): built for 0.1.5, not released yet'''
+tgt = '''لوحة سجل الأوامر مع عامل تصفية، يلصق فيها النقر المزدوج أمرًا (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): أُنجزت لـ 0.1.5، ولم تُطرح بعد'''
 
 [segments.12255783c505]
 pages = ["roadmap"]
@@ -5804,6 +5863,18 @@ pages = ["roadmap"]
 fact = true
 src = '''0.1.3: the Windows 10 1809 window, a remembered Hosts view, Files panel and sidebar, a font picker and your own terminal colours, opt-in Ctrl+C / Ctrl+V, closing without the question, paste preview, manual session order, become root after sign-in, RDP keep-alive, and VNC in a MyXterm tab (<a href="/docs/changelog#v0.1.3">release notes</a>)'''
 tgt = '''0.1.3: نافذة Windows 10 1809، وتذكّر عرض Hosts ولوحة Files والشريط الجانبي، ومنتقي الخطوط وألوان طرفية خاصة بك، وCtrl+C / Ctrl+V الاختياري، والإغلاق دون سؤال، ومعاينة اللصق، وترتيب الجلسات يدويًا، والتحول إلى root بعد تسجيل الدخول، وRDP keep-alive، وVNC في علامة تبويب MyXterm (<a href="/docs/changelog#v0.1.3">ملاحظات الإصدار</a>)'''
+
+[segments.d4fab9b1c23d]
+pages = ["roadmap"]
+fact = true
+src = "End of December 2026"
+tgt = "نهاية ديسمبر 2026"
+
+[segments.de64bac781a5]
+pages = ["roadmap"]
+fact = true
+src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>'''
+tgt = '''0.1.5، الذي يحمل أيضًا كل ما خُطط له في 0.1.4 (لن يصدر 0.1.4 منفصلًا): الواجهة بسبع لغات، وحجم الواجهة، وتسجيل الدخول بعامل ثانٍ، وتمرير المنافذ والخوارزميات القديمة لكل جلسة، وصدفة المسؤول على Windows، وأيقونات الجلسات، وتلوين الخلفية حسب البيئة؛ وسيُعلن اليوم المحدد في <a href="/news/no-0-1-4-everything-in-0-1-5">الأخبار</a>'''
 
 [segments.7c05274264fb]
 pages = ["roadmap"]
