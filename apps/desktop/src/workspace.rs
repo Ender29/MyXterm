@@ -14704,6 +14704,10 @@ mod multi_input_ui_tests {
         });
         cx.run_until_parked();
         assert!(!armed(&ws, cx), "a right press clears the arm");
+        assert!(
+            !cx.update(|window, cx| v[2].read(cx).multi_input_control_focused(window)),
+            "no mouse press gives the control the keyboard"
+        );
         cx.simulate_event(gpui::MouseUpEvent {
             button: MouseButton::Right,
             position: at,
@@ -14814,6 +14818,21 @@ mod multi_input_ui_tests {
         cx.update(|window, cx| window.dispatch_action(Box::new(MultiInputExcludePane), cx));
         cx.run_until_parked();
         assert_eq!(members(&ws, ti, cx)[2], Member::out(Why::You));
+
+        // The keyboard on the control (palette), then a mouse click on it: the click counts and the keyboard stays,
+        // so the label doesn't change under the pointer between press and release (CI Linux failure).
+        ws.update_in(cx, |ws, window, cx| ws.palette_include_pane(window, cx));
+        cx.run_until_parked();
+        assert!(cx.update(|window, cx| v[2].read(cx).multi_input_control_focused(window)));
+        click_control(&v[2], cx);
+        assert!(
+            armed(&ws, cx),
+            "a click on a control that has the keyboard arms"
+        );
+        assert!(cx.update(|window, cx| v[2].read(cx).multi_input_control_focused(window)));
+        ws.update(cx, |ws, cx| ws.disarm(cx));
+        cx.update(|window, cx| window.focus(&v[2].read(cx).focus_handle(cx), cx));
+        cx.run_until_parked();
 
         // A background tab's pill speaks of the group, not of typing.
         let background = pill(&ws, false, cx).expect("on");
