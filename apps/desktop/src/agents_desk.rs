@@ -171,7 +171,6 @@ pub(crate) struct Desk {
 }
 
 impl Desk {
-    #[cfg(test)]
     pub(crate) fn tabs(&self) -> &[AgentTab] {
         &self.tabs
     }
@@ -199,9 +198,10 @@ impl Desk {
         match event {
             Event::Approval(card) => self.arrive(card),
             Event::RequestEnded { request_id } => self.ended(request_id),
-            Event::ClientPaused { .. } | Event::GrantSuspended { .. } | Event::AuditFailed => {
-                Vec::new()
-            }
+            Event::ClientPaused { .. }
+            | Event::GrantSuspended { .. }
+            | Event::AuditFailed
+            | Event::NotesWithheld { .. } => Vec::new(),
         }
     }
 

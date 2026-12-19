@@ -78,7 +78,8 @@ pub fn commands() -> Vec<Cmd> {
             }
         };
     }
-    vec![
+    #[cfg_attr(not(feature = "agents"), allow(unused_mut))]
+    let mut v = vec![
         c!(
             "a-new",
             SESSION,
@@ -745,7 +746,38 @@ pub fn commands() -> Vec<Cmd> {
             CheckForUpdates
         ),
         c!("a-about", HELP, "info", tr!("About MyXterm"), "", OpenAbout),
-    ]
+    ];
+    // MCP-001 design 7.8 / step-3 review M10: in the palette, whatever is on screen.
+    #[cfg(feature = "agents")]
+    v.insert(
+        // Kept with the other Tools commands: each menu is one contiguous run (DES-006).
+        v.iter()
+            .rposition(|c| c.section == TOOLS)
+            .map_or(v.len(), |i| i + 1),
+        p!(
+            "a-agents-stop",
+            TOOLS,
+            "close",
+            tr!(ctx = "palette command", "Stop all agents"),
+            "",
+            StopAllAgents
+        ),
+    );
+    #[cfg(feature = "agents")]
+    v.insert(
+        v.iter()
+            .rposition(|c| c.section == TOOLS)
+            .map_or(v.len(), |i| i + 1),
+        p!(
+            "a-agents-page",
+            TOOLS,
+            "server",
+            tr!(ctx = "palette command", "AI agents"),
+            "",
+            OpenAgentsPage
+        ),
+    );
+    v
 }
 
 /// Fuzzy score of `query` against `text` (higher is better), or `None` when some query word does not match.

@@ -51,6 +51,7 @@ fn pin() -> ProfilePin {
         proxy: None,
         proxy_command: vec![],
         agent: AgentPin::Disabled,
+        notes: String::new(),
     }
 }
 
@@ -614,6 +615,81 @@ async fn latency_through_the_bridge() {
         }
         report("stdin line -> card event (bridge, socket, audit sync)", to_card);
         report("reject -> agent's answer line", reject_to_answer);
+    })
+    .await
+    .unwrap();
+}
+
+/// Turning agents off returns at once even when the socket file was deleted under the server, and closes the bridge
+/// connections it had accepted (step-3d review M1, S2).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stopping_the_server_never_hangs_and_closes_its_bridges() {
+    let dir = tempfile::tempdir().unwrap();
+    let service = service(dir.path(), Arc::default());
+    let socket = dir.path().join("run").join("a.sock");
+    let server = serve(service, socket.clone(), tokio::runtime::Handle::current()).unwrap();
+    tokio::task::spawn_blocking(move || {
+        let mut bridge = connect(&socket);
+        std::fs::remove_file(&socket).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            drop(server);
+            let _ = tx.send(());
+        });
+        rx.recv_timeout(std::time::Duration::from_secs(2))
+            .expect("dropping the server returned");
+        bridge
+            .set_read_timeout(Some(std::time::Duration::from_secs(2)))
+            .unwrap();
+        assert!(closed(&mut bridge), "the bridge connection was closed");
+        // Nothing listens any more.
+        assert!(std::os::unix::net::UnixStream::connect(&socket).is_err());
+    })
+    .await
+    .unwrap();
+}
+
+/// The connection ended: end of stream or a reset, never a read timeout on a connection that stayed open.
+fn closed(s: &mut std::os::unix::net::UnixStream) -> bool {
+    loop {
+        match wire::read_frame(s, 1 << 20) {
+            Ok(Some(_)) => continue,
+            Ok(None) => return true,
+            Err(e) => {
+                return !matches!(
+                    e.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                );
+            }
+        }
+    }
+}
+
+/// A bridge still in its handshake when the server stops is closed once the handshake ends (step-3d recheck R2).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bridge_mid_handshake_at_stop_is_closed_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let service = service(dir.path(), Arc::default());
+    let socket = dir.path().join("run").join("a.sock");
+    let server = serve(service, socket.clone(), tokio::runtime::Handle::current()).unwrap();
+    tokio::task::spawn_blocking(move || {
+        let mut s = std::os::unix::net::UnixStream::connect(&socket).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(3)))
+            .unwrap();
+        // Accepted and in its handshake (waiting for the hello) when the server stops.
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        drop(server);
+        let _ = wire::write_frame(
+            &mut s,
+            &ToApp::Hello {
+                ipc_version: IPC_VERSION,
+                client_id: "opencode-7f3a".into(),
+                nonce_b: "ab".repeat(32),
+            },
+        );
+        let _ = wire::read_frame(&mut s, 1 << 20);
+        let _ = wire::write_frame(&mut s, &ToApp::Proof { proof: None });
+        assert!(closed(&mut s), "closed after its handshake");
     })
     .await
     .unwrap();
