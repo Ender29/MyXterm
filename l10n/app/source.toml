@@ -21,6 +21,12 @@ kind = "safety"
 src = "TLS · no NLA"
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.00c416469430187a]
+kind = "plain"
+src_one = "{n} grant"
+src_other = "{n} grants"
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.00cea2b9edaf3ff6]
 kind = "plain"
 src = "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: cancel this connection"
@@ -805,6 +811,11 @@ kind = "safety"
 src = "This connection is not encrypted"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.0dd7ca14eeb988fa]
+kind = "plain"
+src = "{client}, until {until}"
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.0ddd0196d470acda]
 kind = "plain"
 src_one = "Sent {n} magic packet for {mac} to {to}. The computer should wake within a few seconds if Wake-on-LAN is enabled on it."
@@ -1041,6 +1052,12 @@ files = ["apps/desktop/src/agent_tab_view.rs"]
 kind = "plain"
 src = "{client} closed right away (exit code {code})"
 files = ["apps/desktop/src/remote_desktop.rs"]
+
+[msg.12b210b04a116372]
+kind = "button"
+ctx = "agents review"
+src = "Not now"
+files = ["apps/desktop/src/agents_ws.rs"]
 
 [msg.12b74e6247a58f3b]
 kind = "plain"
@@ -1947,6 +1964,12 @@ kind = "plain"
 src = "Secret comes from"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.20ecf6e8a5e6db22]
+kind = "plain"
+src_one = "{n} paired client"
+src_other = "{n} paired clients"
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.20f8bb936360ffa4]
 kind = "plain"
 ctx = "import summary"
@@ -2533,6 +2556,11 @@ ctx = "colour scheme kind"
 src = "High contrast"
 files = ["apps/desktop/src/term_settings.rs"]
 
+[msg.2b5c2644e549f293]
+kind = "plain"
+src = "Agents together can reach: {lab} LAB and {stg} STG profiles."
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.2b5d90b6e1c01752]
 kind = "plain"
 src = "target port: `{s}` is not a port number"
@@ -2772,6 +2800,12 @@ kind = "plain"
 ctx = "network tools hint"
 src = "stop"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.2edbbbbcc292668c]
+kind = "plain"
+ctx = "palette command"
+src = "Stop all agents"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.2f02244c46ec6786]
 kind = "plain"
@@ -3636,6 +3670,11 @@ kind = "plain"
 src = "Saved sessions are unavailable right now."
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.3dcccf587d4a222c]
+kind = "plain"
+src = "Allow AI agents for this run of MyXterm?"
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.3dcfa5364d814f40]
 kind = "plain"
 src = "an unnamed host"
@@ -4322,7 +4361,7 @@ files = ["apps/desktop/src/session_icons.rs"]
 kind = "plain"
 ctx = "identity strip"
 src = "via {jump}"
-files = ["apps/desktop/src/agent_tab_view.rs", "apps/desktop/src/terminal_view.rs"]
+files = ["apps/desktop/src/agent_tab_view.rs", "apps/desktop/src/agents_ws.rs", "apps/desktop/src/terminal_view.rs"]
 
 [msg.485b5ae1aef71e34]
 kind = "plain"
@@ -4752,6 +4791,11 @@ kind = "plain"
 ctx = "permissions"
 src = "Others"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.50dc6279a7e8d81e]
+kind = "plain"
+src = "AI agents could not start: Settings › AI agents says why. Nothing was changed."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.50e002ba3e1f8e08]
 kind = "button"
@@ -8259,6 +8303,12 @@ kind = "plain"
 src = "Dismiss"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.90fe168604a38dc8]
+kind = "plain"
+src_one = "{n} grant is suspended: its profile changed since it was granted."
+src_other = "{n} grants are suspended: their profiles changed since they were granted."
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.9103faecf4345554]
 kind = "plain"
 ctx = "palette hint"
@@ -8965,6 +9015,11 @@ ctx = "run plate"
 src = "canary"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.9cbc1ea51b4a4361]
+kind = "plain"
+src = "The list changed while it was shown: review it again."
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.9cfef189aaeb4f8b]
 kind = "plain"
 ctx = "edit state"
@@ -9410,6 +9465,11 @@ ctx = "run stage"
 src = "the rest of PROD"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.a4dc9c6431a2b0d7]
+kind = "plain"
+src = 'Until you allow it, agents get no answer but "review needed". Every command still needs your approval on its card.'
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.a4dd47164e5f119e]
 kind = "plain"
 src_one = "Approved {n} time in this grant since MyXterm started"
@@ -9751,6 +9811,11 @@ ctx = "short month"
 src = "Dec"
 files = ["apps/desktop/src/file_list.rs"]
 
+[msg.ab3c7eeea5071462]
+kind = "plain"
+src = "Another MyXterm window serves the AI agents; turn them off there to serve them from this window."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.ab6af5fe5ab3e3c5]
 kind = "plain"
 src = "New session"
@@ -10023,6 +10088,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Through SSH"
 files = ["apps/desktop/src/tunnels_view.rs"]
+
+[msg.afde82ea5e187c4e]
+kind = "button"
+ctx = "agents review"
+src = "Allow for this run"
+files = ["apps/desktop/src/agents_ws.rs"]
 
 [msg.b0040fb4c8228e32]
 kind = "plain"

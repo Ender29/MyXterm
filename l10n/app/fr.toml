@@ -30,6 +30,14 @@ src = "TLS · no NLA"
 tgt = "TLS · sans NLA"
 draft = "machine"
 
+[msg.00c416469430187a]
+src_one = "{n} grant"
+src_other = "{n} grants"
+tgt_one = "{n} autorisation"
+tgt_many = "{n} autorisations"
+tgt_other = "{n} autorisations"
+draft = "machine"
+
 [msg.00cea2b9edaf3ff6]
 src = "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: cancel this connection"
 tgt = "Enter : se connecter · Tab : la case, Espace la coche · Esc : annuler cette connexion"
@@ -840,6 +848,11 @@ src = "This connection is not encrypted"
 tgt = "Cette connexion n’est pas chiffrée"
 draft = "machine"
 
+[msg.0dd7ca14eeb988fa]
+src = "{client}, until {until}"
+tgt = "{client}, jusqu’à {until}"
+draft = "machine"
+
 [msg.0ddd0196d470acda]
 src_one = "Sent {n} magic packet for {mac} to {to}. The computer should wake within a few seconds if Wake-on-LAN is enabled on it."
 src_other = "Sent {n} magic packets for {mac} to {to}. The computer should wake within a few seconds if Wake-on-LAN is enabled on it."
@@ -1083,6 +1096,12 @@ draft = "machine"
 [msg.129f3a97d2f51e57]
 src = "{client} closed right away (exit code {code})"
 tgt = "{client} s’est fermé aussitôt (code de sortie {code})"
+draft = "machine"
+
+[msg.12b210b04a116372]
+ctx = "agents review"
+src = "Not now"
+tgt = "Pas maintenant"
 draft = "machine"
 
 [msg.12b74e6247a58f3b]
@@ -2000,6 +2019,14 @@ src = "Secret comes from"
 tgt = "Le secret vient de"
 draft = "machine"
 
+[msg.20ecf6e8a5e6db22]
+src_one = "{n} paired client"
+src_other = "{n} paired clients"
+tgt_one = "{n} client associé"
+tgt_many = "{n} clients associés"
+tgt_other = "{n} clients associés"
+draft = "machine"
+
 [msg.20f8bb936360ffa4]
 ctx = "import summary"
 src = "{sessions} {place}"
@@ -2607,6 +2634,11 @@ src = "High contrast"
 tgt = "Contraste élevé"
 draft = "machine"
 
+[msg.2b5c2644e549f293]
+src = "Agents together can reach: {lab} LAB and {stg} STG profiles."
+tgt = "Ensemble, les agents peuvent atteindre : {lab} profils LAB et {stg} STG."
+draft = "machine"
+
 [msg.2b5d90b6e1c01752]
 src = "target port: `{s}` is not a port number"
 tgt = "port cible : `{s}` n’est pas un numéro de port"
@@ -2853,6 +2885,12 @@ draft = "machine"
 ctx = "network tools hint"
 src = "stop"
 tgt = "arrêter"
+draft = "machine"
+
+[msg.2edbbbbcc292668c]
+ctx = "palette command"
+src = "Stop all agents"
+tgt = "Arrêter tous les agents"
 draft = "machine"
 
 [msg.2f02244c46ec6786]
@@ -3732,6 +3770,11 @@ draft = "machine"
 [msg.3dbf13b26d7f5967]
 src = "Saved sessions are unavailable right now."
 tgt = "Les sessions enregistrées sont indisponibles pour le moment."
+draft = "machine"
+
+[msg.3dcccf587d4a222c]
+src = "Allow AI agents for this run of MyXterm?"
+tgt = "Autoriser les agents IA pour cette exécution de MyXterm ?"
 draft = "machine"
 
 [msg.3dcfa5364d814f40]
@@ -4873,6 +4916,11 @@ draft = "machine"
 ctx = "permissions"
 src = "Others"
 tgt = "Autres"
+draft = "machine"
+
+[msg.50dc6279a7e8d81e]
+src = "AI agents could not start: Settings › AI agents says why. Nothing was changed."
+tgt = "Les agents IA n’ont pas pu démarrer : Réglages › Agents IA indique pourquoi. Rien n’a été modifié."
 draft = "machine"
 
 [msg.50e002ba3e1f8e08]
@@ -8441,6 +8489,14 @@ src = "Dismiss"
 tgt = "Masquer"
 draft = "machine"
 
+[msg.90fe168604a38dc8]
+src_one = "{n} grant is suspended: its profile changed since it was granted."
+src_other = "{n} grants are suspended: their profiles changed since they were granted."
+tgt_one = "{n} autorisation est suspendue : son profil a changé depuis qu’elle a été accordée."
+tgt_many = "{n} autorisations sont suspendues : leurs profils ont changé depuis qu’elles ont été accordées."
+tgt_other = "{n} autorisations sont suspendues : leurs profils ont changé depuis qu’elles ont été accordées."
+draft = "machine"
+
 [msg.9103faecf4345554]
 ctx = "palette hint"
 src = "Choose"
@@ -9163,6 +9219,11 @@ src = "canary"
 tgt = "canari"
 draft = "machine"
 
+[msg.9cbc1ea51b4a4361]
+src = "The list changed while it was shown: review it again."
+tgt = "La liste a changé pendant son affichage : vérifiez-la de nouveau."
+draft = "machine"
+
 [msg.9cfef189aaeb4f8b]
 ctx = "edit state"
 src = "changed, not uploaded"
@@ -9612,6 +9673,11 @@ src = "the rest of PROD"
 tgt = "le reste de PROD"
 draft = "machine"
 
+[msg.a4dc9c6431a2b0d7]
+src = 'Until you allow it, agents get no answer but "review needed". Every command still needs your approval on its card.'
+tgt = "Tant que vous ne l’autorisez pas, les agents ne reçoivent que « vérification nécessaire ». Chaque commande doit toujours être approuvée sur sa carte."
+draft = "machine"
+
 [msg.a4dd47164e5f119e]
 src_one = "Approved {n} time in this grant since MyXterm started"
 src_other = "Approved {n} times in this grant since MyXterm started"
@@ -9971,6 +10037,11 @@ src = "Dec"
 tgt = "déc."
 draft = "machine"
 
+[msg.ab3c7eeea5071462]
+src = "Another MyXterm window serves the AI agents; turn them off there to serve them from this window."
+tgt = "Une autre fenêtre MyXterm sert les agents IA ; désactivez-les là-bas pour les servir depuis cette fenêtre."
+draft = "machine"
+
 [msg.ab6af5fe5ab3e3c5]
 src = "New session"
 tgt = "Nouvelle session"
@@ -10256,6 +10327,12 @@ draft = "machine"
 [msg.afbee233a7286874]
 src = "Through SSH"
 tgt = "Via SSH"
+draft = "machine"
+
+[msg.afde82ea5e187c4e]
+ctx = "agents review"
+src = "Allow for this run"
+tgt = "Autoriser pour cette exécution"
 draft = "machine"
 
 [msg.b0040fb4c8228e32]

@@ -30,6 +30,12 @@ src = "TLS · no NLA"
 tgt = "TLS · 无 NLA"
 draft = "machine"
 
+[msg.00c416469430187a]
+src_one = "{n} grant"
+src_other = "{n} grants"
+tgt_other = "{n} 个授权"
+draft = "machine"
+
 [msg.00cea2b9edaf3ff6]
 src = "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: cancel this connection"
 tgt = "Enter：登录 · Tab：切换到复选框，Space 勾选 · Esc：取消此次连接"
@@ -814,6 +820,11 @@ src = "This connection is not encrypted"
 tgt = "此连接未加密"
 draft = "machine"
 
+[msg.0dd7ca14eeb988fa]
+src = "{client}, until {until}"
+tgt = "{client}，截至 {until}"
+draft = "machine"
+
 [msg.0ddd0196d470acda]
 src_one = "Sent {n} magic packet for {mac} to {to}. The computer should wake within a few seconds if Wake-on-LAN is enabled on it."
 src_other = "Sent {n} magic packets for {mac} to {to}. The computer should wake within a few seconds if Wake-on-LAN is enabled on it."
@@ -1049,6 +1060,12 @@ draft = "machine"
 [msg.129f3a97d2f51e57]
 src = "{client} closed right away (exit code {code})"
 tgt = "{client} 立即关闭（退出代码 {code}）"
+draft = "machine"
+
+[msg.12b210b04a116372]
+ctx = "agents review"
+src = "Not now"
+tgt = "暂不"
 draft = "machine"
 
 [msg.12b74e6247a58f3b]
@@ -1956,6 +1973,12 @@ src = "Secret comes from"
 tgt = "机密来源"
 draft = "machine"
 
+[msg.20ecf6e8a5e6db22]
+src_one = "{n} paired client"
+src_other = "{n} paired clients"
+tgt_other = "{n} 个已配对客户端"
+draft = "machine"
+
 [msg.20f8bb936360ffa4]
 ctx = "import summary"
 src = "{sessions} {place}"
@@ -2541,6 +2564,11 @@ src = "High contrast"
 tgt = "高对比度"
 draft = "machine"
 
+[msg.2b5c2644e549f293]
+src = "Agents together can reach: {lab} LAB and {stg} STG profiles."
+tgt = "所有代理合计可访问：{lab} 个 LAB 和 {stg} 个 STG 配置文件。"
+draft = "machine"
+
 [msg.2b5d90b6e1c01752]
 src = "target port: `{s}` is not a port number"
 tgt = "目标端口：`{s}` 不是有效的端口号"
@@ -2779,6 +2807,12 @@ draft = "machine"
 ctx = "network tools hint"
 src = "stop"
 tgt = "停止"
+draft = "machine"
+
+[msg.2edbbbbcc292668c]
+ctx = "palette command"
+src = "Stop all agents"
+tgt = "停止所有代理"
 draft = "machine"
 
 [msg.2f02244c46ec6786]
@@ -3642,6 +3676,11 @@ draft = "machine"
 [msg.3dbf13b26d7f5967]
 src = "Saved sessions are unavailable right now."
 tgt = "目前无法使用已保存的会话。"
+draft = "machine"
+
+[msg.3dcccf587d4a222c]
+src = "Allow AI agents for this run of MyXterm?"
+tgt = "要在本次运行的 MyXterm 中允许 AI 代理吗？"
 draft = "machine"
 
 [msg.3dcfa5364d814f40]
@@ -4759,6 +4798,11 @@ draft = "machine"
 ctx = "permissions"
 src = "Others"
 tgt = "其他"
+draft = "machine"
+
+[msg.50dc6279a7e8d81e]
+src = "AI agents could not start: Settings › AI agents says why. Nothing was changed."
+tgt = "AI 代理无法启动：原因见“设置 › AI 代理”。未做任何更改。"
 draft = "machine"
 
 [msg.50e002ba3e1f8e08]
@@ -8265,6 +8309,12 @@ src = "Dismiss"
 tgt = "关闭"
 draft = "machine"
 
+[msg.90fe168604a38dc8]
+src_one = "{n} grant is suspended: its profile changed since it was granted."
+src_other = "{n} grants are suspended: their profiles changed since they were granted."
+tgt_other = "{n} 个授权已暂停：其配置文件在授予后发生了变化。"
+draft = "machine"
+
 [msg.9103faecf4345554]
 ctx = "palette hint"
 src = "Choose"
@@ -8971,6 +9021,11 @@ src = "canary"
 tgt = "金丝雀"
 draft = "machine"
 
+[msg.9cbc1ea51b4a4361]
+src = "The list changed while it was shown: review it again."
+tgt = "列表在显示期间发生了变化：请重新检查。"
+draft = "machine"
+
 [msg.9cfef189aaeb4f8b]
 ctx = "edit state"
 src = "changed, not uploaded"
@@ -9416,6 +9471,11 @@ src = "the rest of PROD"
 tgt = "PROD 的其余部分"
 draft = "machine"
 
+[msg.a4dc9c6431a2b0d7]
+src = 'Until you allow it, agents get no answer but "review needed". Every command still needs your approval on its card.'
+tgt = "在你允许之前，代理只会收到“需要审核”。每条命令仍需你在其卡片上批准。"
+draft = "machine"
+
 [msg.a4dd47164e5f119e]
 src_one = "Approved {n} time in this grant since MyXterm started"
 src_other = "Approved {n} times in this grant since MyXterm started"
@@ -9757,6 +9817,11 @@ src = "Dec"
 tgt = "12月"
 draft = "machine"
 
+[msg.ab3c7eeea5071462]
+src = "Another MyXterm window serves the AI agents; turn them off there to serve them from this window."
+tgt = "另一个 MyXterm 窗口正在为 AI 代理提供服务；在那里关闭后才能由此窗口提供服务。"
+draft = "machine"
+
 [msg.ab6af5fe5ab3e3c5]
 src = "New session"
 tgt = "新建会话"
@@ -10028,6 +10093,12 @@ draft = "machine"
 [msg.afbee233a7286874]
 src = "Through SSH"
 tgt = "通过 SSH"
+draft = "machine"
+
+[msg.afde82ea5e187c4e]
+ctx = "agents review"
+src = "Allow for this run"
+tgt = "本次运行允许"
 draft = "machine"
 
 [msg.b0040fb4c8228e32]
