@@ -48,8 +48,10 @@ pub const fn rules(class: EnvClass) -> ClassRules {
 pub mod limits {
     use std::time::Duration;
 
-    /// Command text, bytes.
-    pub const COMMAND_MAX: usize = 16 * 1024;
+    /// Command text, bytes, and lines: a longer command is refused before a card is shown, so the card can always show
+    /// every character of it (step-3 review M1).
+    pub const COMMAND_MAX: usize = 4 * 1024;
+    pub const COMMAND_LINES_MAX: usize = 100;
     pub const TIMEOUT_DEFAULT_S: u32 = 120;
     pub const TIMEOUT_MAX_S: u32 = 600;
     pub const OUTPUT_DEFAULT: usize = 32 * 1024;
@@ -73,6 +75,11 @@ pub mod limits {
     /// Finished results kept for `command_status`, per client, and how long after the first fetch.
     pub const RESULTS_KEPT: usize = 8;
     pub const RESULT_KEEP_AFTER_FETCH: Duration = Duration::from_secs(5 * 60);
+
+    /// A client whose agent withdraws more than this many cards the human was looking at within
+    /// [`WITHDRAWAL_WINDOW`] is paused (step-3 review M3).
+    pub const WITHDRAWALS_SEEN_MAX: usize = 3;
+    pub const WITHDRAWAL_WINDOW: Duration = Duration::from_secs(10 * 60);
 
     /// How long an approval card waits before the request expires.
     pub const APPROVAL_WAIT: Duration = Duration::from_secs(10 * 60);

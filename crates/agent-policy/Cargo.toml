@@ -19,5 +19,10 @@ hex = "0.4"
 jiff = { version = "1", default-features = false, features = ["std"] }
 zeroize = "1.7"
 
+[features]
+# Tests of other crates only (crates/agent-service dev-dependencies): hold the audit writer, or make every record fail,
+# to force interleavings deterministically. Never enabled in the app.
+test-hooks = []
+
 [dev-dependencies]
 tempfile = "3"

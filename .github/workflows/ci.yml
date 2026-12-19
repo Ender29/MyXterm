@@ -175,6 +175,12 @@ jobs:
           if cargo tree -p myxterm-desktop -e features --locked | grep -c insecure-test-hooks > /dev/null; then
             echo "myxterm-desktop pulls in myxterm-vault-format/insecure-test-hooks"; exit 1
           fi
+          # MCP-001: the audit writer's test controls (hold, fail) never reach the app, with or without the agents feature.
+          for f in "" "--features agents"; do
+            if cargo tree -p myxterm-desktop $f -e features --locked | grep -q 'myxterm-agent-policy feature "test-hooks"'; then
+              echo "myxterm-desktop $f pulls in myxterm-agent-policy/test-hooks"; exit 1
+            fi
+          done
       - name: Helper-only crates stay out of the app
         # The engines' lifetime code, memory ceiling and the RFB parser are linked only by the helper processes
         # (ADR-0014 points 2 and 15): the app never parses VNC server bytes. Every target, so a cfg-gated
