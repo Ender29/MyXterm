@@ -4647,6 +4647,11 @@ src = "Not added: {e}."
 tgt = "Non ajouté : {e}."
 draft = "machine"
 
+[msg.4e17bc677462ee09]
+src = "Duplicate tab with a new sign-in"
+tgt = "Dupliquer l’onglet avec une nouvelle connexion"
+draft = "machine"
+
 [msg.4e26a735c5ea5f5e]
 ctx = "permissions"
 src = "Owner"
@@ -7993,6 +7998,11 @@ draft = "machine"
 [msg.8d3efe45d7419893]
 src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
 tgt = "les serveurs sans NLA (xrdp, par exemple) sont refusés ; désactivé, MyXterm demande une fois par hôte avant d’accepter TLS sans NLA"
+draft = "machine"
+
+[msg.8d52744092d79839]
+src = "Duplicate tab"
+tgt = "Dupliquer l’onglet"
 draft = "machine"
 
 [msg.8d747fc9721fc7fb]

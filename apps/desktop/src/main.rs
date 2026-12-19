@@ -138,6 +138,8 @@ actions!(
         OpenSshKeys,
         RunOnHosts,
         OpenCommander,
+        DuplicateTab,
+        DuplicateTabNewSignIn,
         FocusNextControl,
         FocusPrevControl,
         ThemeSystem,

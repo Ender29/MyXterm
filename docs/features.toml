@@ -2269,8 +2269,8 @@ id = "SESS-106"
 name = "Duplicate tab (reusing the authenticated transport where allowed) and clone a saved session"
 area = "sessions"
 tier = "P0"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "both"
 source = "https://mobaxterm.mobatek.net/documentation.html#5_3"
 acceptance = '''
@@ -2280,7 +2280,7 @@ acceptance = '''
 Regression requirements: REG-008
 '''
 wave = 2
-notes = "MobaXterm Ctrl+Shift+U duplicate tab (docs §5.3); startup macro kept on duplicate (26.6)."
+notes = "MobaXterm Ctrl+Shift+U duplicate tab (docs §5.3); startup macro kept on duplicate (26.6). 2026-12-19: Duplicate tab and split of a built-in SSH pane open a new shell on its live connection (no new sign-in, same hops only, max 4 shells, fallback to a normal sign-in on a refused channel); palette \"Duplicate tab with a new sign-in\". Fable review docs/reviews/ssh/FABLE_DUPLICATE_SAME_CONNECTION_2026-12-19.md. Tests: crates/sshterm/tests/engine.rs (duplicate, refused channel, other hosts, owner forwards)."
 
 [[feature]]
 id = "SESS-107"

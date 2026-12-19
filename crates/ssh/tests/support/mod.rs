@@ -76,6 +76,8 @@ pub struct ServerOpts {
     pub rekey_bytes: Option<usize>,
     /// Honour `tcpip-forward` (remote forwards, issue #335) on 127.0.0.1; off = refuse like `AllowTcpForwarding no`.
     pub remote_forward: bool,
+    /// Refuse session channels beyond this many open at once on one connection (sshd `MaxSessions`, SESS-106).
+    pub max_sessions: Option<usize>,
 }
 
 /// Byte `i` of the `pattern` stream: varied enough that a lost, repeated or reordered chunk shows.
@@ -383,6 +385,17 @@ impl server::Handler for Handler {
         reply: server::ChannelOpenHandle,
         _session: &mut Session,
     ) -> Result<(), Self::Error> {
+        if self
+            .opts
+            .max_sessions
+            .is_some_and(|max| self.sessions.len() >= max)
+        {
+            self.log("channel:session:refused");
+            reply
+                .reject(russh::ChannelOpenFailure::AdministrativelyProhibited)
+                .await;
+            return Ok(());
+        }
         self.log("channel:session");
         self.handles.lock().unwrap().push(_session.handle());
         self.sessions.insert(channel.id());

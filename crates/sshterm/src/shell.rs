@@ -1,11 +1,12 @@
 //! An engine `Shell` as a terminal [`Stream`]: the tab's `Session::spawn_stream` runs [`stream_spec`]'s `connect` on
 //! its reader thread, which drives the connect on the shared runtime, then reads with `block_on`. The session's writer
 //! thread writes and resizes the same way. `close` (tab closed, from the UI thread) never blocks: it raises a flag
-//! that wakes a pending read and drops the connection, whose `Drop` disconnects every hop on the runtime.
+//! that wakes a pending read and drops this tab's reference to the connection; when it was the last one (no tab
+//! duplicated on it, SESS-106), the connection's `Drop` disconnects every hop on the runtime.
 
 use crate::Target;
 use crate::broker::{NoteAction, NoteLevel, Step, UiBroker};
-use crate::files::EngineLink;
+use crate::files::{EngineLink, SharedConnection};
 use bytes::Bytes;
 use myxterm_ssh::{
     ChannelCloseReason, ChannelEvent, ChannelReader, ChannelWriter, Connection, HopLabel, Pty,
@@ -13,6 +14,7 @@ use myxterm_ssh::{
 };
 use myxterm_terminal::{Size, Stream, StreamControl, StreamSpec};
 use std::io::{self, ErrorKind, Read, Write};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::runtime::Handle;
@@ -86,39 +88,201 @@ pub fn stream_spec_linked(
             let conn = Arc::new(conn);
             broker.connected(&conn);
             // Issue #335: in the background, after the shell; never delays or ends the terminal.
-            crate::forwards::start(&conn, forwards, broker.clone(), rt.handle());
+            crate::forwards::start(&conn, forwards, broker.clone(), rt.handle(), link.ended());
             let banner = connected_line(&conn);
-            let (reader, writer) = shell.split();
-            let writer = Arc::new(writer);
-            let (close_tx, close_rx) = watch::channel(false);
-            let ctl = Arc::new(Ctl {
-                rt: rt.handle().clone(),
-                writer: writer.clone(),
-                conn: Mutex::new(Some(conn.clone())),
-                close: close_tx,
-                read_timeout: Mutex::new(None),
-                link: link.clone(),
-            });
-            link.set_up(&conn, rt.handle().clone());
-            drop(conn); // the control holds the only strong reference
+            let stream = into_stream(
+                rt.handle(),
+                conn,
+                shell,
+                &link,
+                Arc::default(),
+                runs_command,
+                banner,
+            );
             guard.disarm();
-            Ok(Stream {
-                reader: Box::new(ShellRead {
-                    rx: reader,
-                    rt: rt.handle().clone(),
-                    ctl: ctl.clone(),
-                    close: close_rx,
-                    cur: Bytes::new(),
-                    exit: None,
-                    command: runs_command,
-                }),
-                writer: Box::new(ShellWrite {
-                    tx: writer,
-                    rt: rt.handle().clone(),
-                }),
-                control: ctl,
-                banner: Some(banner),
-            })
+            Ok(stream)
+        }),
+    }
+}
+
+/// The open shell as the tab's stream: its control holds this tab's reference to `conn` and counts the shell in
+/// `shells`; `link` goes up on `conn`.
+fn into_stream(
+    rt: &Handle,
+    conn: Arc<Connection>,
+    shell: myxterm_ssh::Shell,
+    link: &EngineLink,
+    shells: Arc<AtomicUsize>,
+    command: bool,
+    banner: String,
+) -> Stream {
+    let (reader, writer) = shell.split();
+    let writer = Arc::new(writer);
+    let (close_tx, close_rx) = watch::channel(false);
+    let ctl = Arc::new(Ctl::new(
+        rt.clone(),
+        writer.clone(),
+        conn.clone(),
+        close_tx,
+        link.clone(),
+        shells.clone(),
+    ));
+    link.set_up_counted(&conn, rt.clone(), shells);
+    drop(conn); // the control holds this tab's strong reference
+    Stream {
+        reader: Box::new(ShellRead {
+            rx: reader,
+            rt: rt.clone(),
+            ctl: ctl.clone(),
+            close: close_rx,
+            cur: Bytes::new(),
+            exit: None,
+            command,
+        }),
+        writer: Box::new(ShellWrite {
+            tx: writer,
+            rt: rt.clone(),
+        }),
+        control: ctl,
+        banner: Some(banner),
+    }
+}
+
+/// Most shells one connection carries through duplicated tabs (SESS-106). OpenSSH's `MaxSessions` defaults to 10, and
+/// every tab also uses channels for its Files panel (SFTP, helper commands); beyond this a duplicate signs in anew.
+pub const MAX_SHARED_SHELLS: usize = 4;
+
+/// Whether `conn` is the connection `target` describes: the same hops (host, port, login name), jump hosts first. A
+/// duplicate shares a connection only then (never "the same host" by name alone: SESS-106 wrong-host guard).
+fn same_hops(conn: &Connection, target: &Target) -> bool {
+    let want = target.jumps.iter().chain(std::iter::once(&target.hop));
+    let have = conn.hops();
+    have.len() == target.jumps.len() + 1
+        && have.iter().zip(want).all(|(h, w)| {
+            h.label.host.eq_ignore_ascii_case(&w.host)
+                && h.label.port == w.port
+                && h.label.user == w.user
+        })
+}
+
+/// A duplicated tab (SESS-106): a new shell channel on `shared`, the connection of the tab it duplicates, with no new
+/// sign-in. Only for an explicit Duplicate (or split) of a tab whose link is up; never for opening, restoring,
+/// reopening or reconnecting a session.
+///
+/// `fallback` is the normal new connection to `target`, with its own broker and sign-in. It runs instead when the
+/// connection isn't `target`'s, already carries [`MAX_SHARED_SHELLS`], refuses another channel or has ended, and the
+/// pane says why. The shared reference is dropped before it runs, so a fallback sign-in never keeps the other tab's
+/// transport alive. A refused remote command or PTY fails as on a first open (another sign-in would fail the same
+/// way), and closing the tab while the channel opens cancels without a fallback.
+///
+/// The duplicate runs no port forwards (they belong to the session's owner tab) and no X11 forwarding (one grant per
+/// connection): the pane says to use a new connection for X11.
+pub fn stream_spec_shared(
+    shared: SharedConnection,
+    target: &Target,
+    broker: Arc<UiBroker>,
+    initial: (u16, u16),
+    link: EngineLink,
+    fallback: StreamSpec,
+) -> StreamSpec {
+    let label = target.label();
+    let term = target.term.clone();
+    let x11 = target.x11.is_some();
+    let command = target.command.clone();
+    let runs_command = command.is_some();
+    let same = same_hops(&shared.conn, target);
+    let hop_count = target.jumps.len() + 1;
+    let target_label = HopLabel {
+        index: hop_count - 1,
+        count: hop_count,
+        host: target.hop.host.clone(),
+        port: target.hop.port,
+        user: target.hop.user.clone(),
+    };
+    let fallback = fallback.connect;
+    StreamSpec {
+        connecting: Some(format!(
+            "Opening a new shell on the existing connection to {label}…"
+        )),
+        connect: Box::new(move || {
+            let skip = if !same {
+                Some(
+                    "The tab's connection doesn't match this session's hosts; connecting again."
+                        .to_string(),
+                )
+            } else if shared.shells() >= MAX_SHARED_SHELLS {
+                Some(format!(
+                    "{MAX_SHARED_SHELLS} tabs already share this connection; connecting again."
+                ))
+            } else {
+                None
+            };
+            if let Some(why) = skip {
+                drop(shared);
+                broker.note(NoteLevel::Info, why);
+                return fallback();
+            }
+            let SharedConnection { conn, rt, shells } = shared;
+            if x11 {
+                broker.note(
+                    NoteLevel::Warn,
+                    "X11 forwarding isn't set up in a tab that shares its connection; use Duplicate tab (new \
+                    connection) for X11.",
+                );
+            }
+            let b = broker.clone();
+            let c = conn.clone();
+            let opened = rt.block_on(async move {
+                b.progress(target_label, Step::OpeningShell);
+                let pty = Pty::new(term, u32::from(initial.0), u32::from(initial.1));
+                tokio::select! {
+                    r = open_shell(&c, pty, None, command.as_deref(), &b) => Some(r),
+                    () = b.pane_closed() => None,
+                }
+            });
+            let shell = match opened {
+                None => {
+                    link.end("the tab was closed");
+                    return Err(io::Error::new(
+                        ErrorKind::Interrupted,
+                        "cancelled: the tab was closed",
+                    ));
+                }
+                Some(Ok(s)) => s,
+                Some(Err(
+                    e @ (myxterm_ssh::Error::ChannelOpen(_) | myxterm_ssh::Error::Closed),
+                )) => {
+                    drop(conn);
+                    let why = match e {
+                        myxterm_ssh::Error::Closed => {
+                            "The other tab's connection had ended; connecting again.".to_string()
+                        }
+                        e => format!("{e}; connecting again with a new sign-in."),
+                    };
+                    broker.note(NoteLevel::Warn, why);
+                    return fallback();
+                }
+                Some(Err(e)) => {
+                    drop(conn);
+                    broker.failed(&e);
+                    link.end("the shell couldn't be opened");
+                    return Err(io::Error::other(open_failed(runs_command, &e)));
+                }
+            };
+            broker.connected(&conn);
+            let banner = format!(
+                "{} New shell on the existing connection: no new sign-in.",
+                connected_line(&conn)
+            );
+            Ok(into_stream(
+                &rt,
+                conn,
+                shell,
+                &link,
+                shells,
+                runs_command,
+                banner,
+            ))
         }),
     }
 }
@@ -247,11 +411,36 @@ fn connected_line(conn: &Connection) -> String {
 struct Ctl {
     rt: Handle,
     writer: Arc<ChannelWriter>,
-    /// The only strong reference: the Files panel's link holds a `Weak`, so closing the tab closes everything.
+    /// This tab's strong reference (the Files panel's link holds a `Weak`). Closing the tab drops it; the transport
+    /// ends when no other tab duplicated on it (SESS-106) holds one.
     conn: Mutex<Option<Arc<Connection>>>,
     close: watch::Sender<bool>,
     read_timeout: Mutex<Option<Duration>>,
     link: EngineLink,
+    /// Shells on this connection, across its tabs: one counted here from creation to drop.
+    shells: Arc<AtomicUsize>,
+}
+
+impl Ctl {
+    fn new(
+        rt: Handle,
+        writer: Arc<ChannelWriter>,
+        conn: Arc<Connection>,
+        close: watch::Sender<bool>,
+        link: EngineLink,
+        shells: Arc<AtomicUsize>,
+    ) -> Ctl {
+        shells.fetch_add(1, Ordering::AcqRel);
+        Ctl {
+            rt,
+            writer,
+            conn: Mutex::new(Some(conn)),
+            close,
+            read_timeout: Mutex::new(None),
+            link,
+            shells,
+        }
+    }
 }
 
 /// Ends the link if connecting never completes.
@@ -274,6 +463,7 @@ impl Drop for EndOnDrop {
 impl Drop for Ctl {
     fn drop(&mut self) {
         self.link.end("the terminal session ended");
+        self.shells.fetch_sub(1, Ordering::AcqRel);
     }
 }
 
@@ -308,7 +498,8 @@ impl StreamControl for Ctl {
     }
 
     fn close(&self) {
-        // Never blocks: wake the reader, then drop the connection (its Drop disconnects on the runtime).
+        // Never blocks: wake the reader, then drop this tab's reference (the last one's Drop disconnects on the
+        // runtime).
         self.close.send_replace(true);
         self.link.end("the terminal session ended");
         let conn = self.conn.lock().unwrap_or_else(|p| p.into_inner()).take();

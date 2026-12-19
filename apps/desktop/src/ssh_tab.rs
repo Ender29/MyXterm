@@ -425,6 +425,48 @@ pub fn prepare(
     ),
     String,
 > {
+    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions)?;
+    let spec = myxterm_sshterm::stream_spec_linked(&t, broker, size, link);
+    Ok((target, spec, requests))
+}
+
+/// A tab duplicated on `shared`, the live connection of the tab it copies (SESS-106): a new shell with no new
+/// sign-in, falling back to the same new connection [`open`] makes when the connection can't carry it (see
+/// [`myxterm_sshterm::stream_spec_shared`]). Only for an explicit Duplicate or split.
+pub fn open_duplicate(
+    target: &SshTarget,
+    entry: Option<&Entry>,
+    sessions: &[Entry],
+    prod: bool,
+    shared: myxterm_sshterm::SharedConnection,
+    cx: &mut App,
+) -> Result<(Entity<TerminalView>, EngineLink), String> {
+    let link = EngineLink::default();
+    let size = (100, 30);
+    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions)?;
+    let fallback = myxterm_sshterm::stream_spec_linked(&t, broker.clone(), size, link.clone());
+    let spec =
+        myxterm_sshterm::stream_spec_shared(shared, &t, broker, size, link.clone(), fallback);
+    let view = TerminalView::open_engine(spec, Identity::Ssh(target), requests, prod, cx)
+        .map_err(|e| e.to_string())?;
+    Ok((view, link))
+}
+
+/// The engine target, broker and sign-in request queue for a new connection to `target` (see [`prepare`]).
+#[allow(clippy::type_complexity)]
+fn sign_in_parts(
+    target: &SshTarget,
+    entry: Option<&Entry>,
+    sessions: &[Entry],
+) -> Result<
+    (
+        SshTarget,
+        myxterm_sshterm::Target,
+        Arc<UiBroker>,
+        tokio::sync::mpsc::Receiver<myxterm_sshterm::Request>,
+    ),
+    String,
+> {
     let plan = entry.and_then(plan_for);
     let mut target = target.clone();
     if target.user.is_none() {
@@ -451,8 +493,7 @@ pub fn prepare(
             tr!("Compression is set for this session; the built-in SSH engine doesn't use it."),
         );
     }
-    let spec = myxterm_sshterm::stream_spec_linked(&t, broker, size, link);
-    Ok((target, spec, requests))
+    Ok((target, t, broker, requests))
 }
 
 #[cfg(test)]

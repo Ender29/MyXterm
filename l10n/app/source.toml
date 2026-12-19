@@ -4539,6 +4539,11 @@ kind = "plain"
 src = "Not added: {e}."
 files = ["apps/desktop/src/env_labels_page.rs"]
 
+[msg.4e17bc677462ee09]
+kind = "plain"
+src = "Duplicate tab with a new sign-in"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.4e26a735c5ea5f5e]
 kind = "plain"
 ctx = "permissions"
@@ -7828,6 +7833,11 @@ files = ["apps/desktop/src/connect.rs"]
 kind = "plain"
 src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.8d52744092d79839]
+kind = "plain"
+src = "Duplicate tab"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.8d747fc9721fc7fb]
 kind = "plain"
