@@ -8009,6 +8009,11 @@ kind = "safety"
 src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.92e362e1c207ff23]
+kind = "plain"
+src = "Can't create the download folder {dir}: {e}"
+files = ["apps/desktop/src/platform.rs"]
+
 [msg.93041bf783b171b0]
 kind = "plain"
 src = "Needs a terminal tab"

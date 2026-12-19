@@ -572,6 +572,92 @@ pub fn ensure_writable() -> Result<(), String> {
     layout().ensure_writable()
 }
 
+/// The user's download folder (issue #337), where a download goes when the user picked no folder. Not MyXterm data:
+/// portable mode doesn't move it. Linux: `XDG_DOWNLOAD_DIR` from `user-dirs.dirs` (`~/Загрузки` on a Russian desktop);
+/// `~/Downloads` when that file or line is missing, on macOS, and on Windows (where the app asks the Downloads known
+/// folder first). The folder may not exist: callers create it before writing into it. `None`: no home folder.
+pub fn downloads_dir() -> Option<PathBuf> {
+    let var = |k: &str| std::env::var_os(k);
+    downloads_dir_for(Os::current(), &var, &|p| std::fs::read_to_string(p).ok())
+}
+
+/// [`downloads_dir`] for `os`, with the environment `var` and a reader of `user-dirs.dirs` (tests).
+pub fn downloads_dir_for(
+    os: Os,
+    var: &dyn Fn(&str) -> Option<OsString>,
+    read: &dyn Fn(&Path) -> Option<String>,
+) -> Option<PathBuf> {
+    let var = |k: &str| var(k).filter(|v| !v.is_empty());
+    let home = match os {
+        Os::Windows => var("USERPROFILE").or_else(|| var("HOME")),
+        Os::Mac | Os::Linux => var("HOME"),
+    }
+    .map(PathBuf::from)?;
+    if os == Os::Linux {
+        let config = var("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| home.join(".config"));
+        if let Some(dir) = read(&config.join("user-dirs.dirs"))
+            .as_deref()
+            .and_then(|text| xdg_user_dir(text, "XDG_DOWNLOAD_DIR", &home))
+        {
+            return Some(dir);
+        }
+    }
+    Some(home.join("Downloads"))
+}
+
+/// One folder of a `user-dirs.dirs` file (xdg-user-dirs): `NAME="$HOME/sub"` or `NAME="/abs"`, `#` comments, a
+/// backslash escapes the next character. `"$HOME"` or `"$HOME/"` alone is the home folder (the user turned that folder
+/// off; GLib answers the same). Any other value (relative, another variable) is ignored, as GLib does. The last
+/// line for `name` wins.
+fn xdg_user_dir(text: &str, name: &str, home: &Path) -> Option<PathBuf> {
+    let mut found = None;
+    for line in text.lines() {
+        let line = line.trim_start();
+        let Some(rest) = line.strip_prefix(name) else {
+            continue;
+        };
+        let Some(rest) = rest.trim_start().strip_prefix('=') else {
+            continue;
+        };
+        let Some(rest) = rest.trim_start().strip_prefix('"') else {
+            continue;
+        };
+        let mut value = String::new();
+        let mut chars = rest.chars();
+        let mut closed = false;
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => value.extend(chars.next()),
+                '"' => {
+                    closed = true;
+                    break;
+                }
+                c => value.push(c),
+            }
+        }
+        if !closed {
+            continue;
+        }
+        let path = if let Some(sub) = value.strip_prefix("$HOME") {
+            match sub.strip_prefix('/') {
+                Some(sub) if sub.trim_matches('/').is_empty() => home.to_path_buf(),
+                Some(sub) => home.join(sub.trim_end_matches('/')),
+                None if sub.is_empty() => home.to_path_buf(),
+                None => continue, // `$HOMEX`: another variable
+            }
+        } else if value.starts_with('/') {
+            PathBuf::from(value)
+        } else {
+            continue;
+        };
+        found = Some(path);
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1258,5 +1344,109 @@ mod tests {
     fn unknown_executable_is_installed() {
         let l = resolve(Os::current(), None, &env(&[("HOME", "/h")]));
         assert_eq!(l.mode(), &Mode::Installed);
+    }
+
+    fn downloads(os: Os, vars: &[(&str, &str)], dirs: Option<&str>) -> Option<PathBuf> {
+        let vars = env(vars);
+        let seen = std::cell::RefCell::new(Vec::new());
+        let got = downloads_dir_for(os, &|k| vars.get(k).cloned(), &|p| {
+            seen.borrow_mut().push(p.to_path_buf());
+            dirs.map(str::to_owned)
+        });
+        if os == Os::Linux && got.is_some() {
+            let want = vars
+                .get("XDG_CONFIG_HOME")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .unwrap_or_else(|| PathBuf::from(vars.get("HOME").unwrap()).join(".config"))
+                .join("user-dirs.dirs");
+            assert_eq!(seen.borrow().as_slice(), [want], "reads user-dirs.dirs");
+        } else {
+            assert!(seen.borrow().is_empty(), "{os:?} reads no user-dirs.dirs");
+        }
+        got
+    }
+
+    /// Issue #337: on a Russian Linux Mint the download folder is `~/Загрузки` and `~/Downloads` doesn't exist; a
+    /// download into `~/Downloads` failed with "No such file or directory". The XDG download folder is used.
+    #[test]
+    fn linux_downloads_follow_the_xdg_user_dirs_file() {
+        let ru = "# This file is written by xdg-user-dirs-update\n\
+                  XDG_DESKTOP_DIR=\"$HOME/Рабочий стол\"\n\
+                  XDG_DOWNLOAD_DIR=\"$HOME/Загрузки\"\n";
+        assert_eq!(
+            downloads(Os::Linux, &[("HOME", "/home/u")], Some(ru)),
+            Some(PathBuf::from("/home/u/Загрузки"))
+        );
+        // XDG_CONFIG_HOME moves the file; a relative value is ignored (XDG spec).
+        assert_eq!(
+            downloads(
+                Os::Linux,
+                &[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "/cfg")],
+                Some("XDG_DOWNLOAD_DIR=\"/data/dl\"\n")
+            ),
+            Some(PathBuf::from("/data/dl"))
+        );
+        assert_eq!(
+            downloads(
+                Os::Linux,
+                &[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "rel")],
+                Some("XDG_DOWNLOAD_DIR=\"$HOME/dl\"")
+            ),
+            Some(PathBuf::from("/home/u/dl"))
+        );
+        // No file, no line, or a value GLib ignores: ~/Downloads.
+        for dirs in [
+            None,
+            Some("XDG_MUSIC_DIR=\"$HOME/Music\"\n"),
+            Some("XDG_DOWNLOAD_DIR=\"dl\"\n"),
+            Some("XDG_DOWNLOAD_DIR=\"$HOMEDIR/dl\"\n"),
+            Some("XDG_DOWNLOAD_DIR=\"$HOME/unterminated\n"),
+            Some("# XDG_DOWNLOAD_DIR=\"$HOME/commented\"\n"),
+            Some("XDG_DOWNLOAD_DIR_OLD=\"$HOME/other\"\n"),
+        ] {
+            assert_eq!(
+                downloads(Os::Linux, &[("HOME", "/home/u")], dirs),
+                Some(PathBuf::from("/home/u/Downloads")),
+                "{dirs:?}"
+            );
+        }
+        // "$HOME" or "$HOME/" alone: the folder was turned off, so home (GLib); escapes; the last line wins.
+        for (line, want) in [
+            ("XDG_DOWNLOAD_DIR=\"$HOME\"", "/home/u"),
+            ("XDG_DOWNLOAD_DIR=\"$HOME/\"", "/home/u"),
+            (
+                "XDG_DOWNLOAD_DIR=\"$HOME/my \\\"dl\\\"\"",
+                "/home/u/my \"dl\"",
+            ),
+            (
+                "XDG_DOWNLOAD_DIR=\"$HOME/a\"\nXDG_DOWNLOAD_DIR=\"$HOME/b/\"",
+                "/home/u/b",
+            ),
+            ("  XDG_DOWNLOAD_DIR = \"$HOME/sp\"", "/home/u/sp"),
+        ] {
+            assert_eq!(
+                downloads(Os::Linux, &[("HOME", "/home/u")], Some(line)),
+                Some(PathBuf::from(want)),
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
+    fn mac_and_windows_downloads_are_in_the_home_folder() {
+        assert_eq!(
+            downloads(Os::Mac, &[("HOME", "/Users/u")], None),
+            Some(PathBuf::from("/Users/u/Downloads"))
+        );
+        assert_eq!(
+            downloads(
+                Os::Windows,
+                &[("USERPROFILE", r"C:\Users\u"), ("HOME", "/ignored")],
+                None
+            ),
+            Some(PathBuf::from(r"C:\Users\u").join("Downloads"))
+        );
+        assert_eq!(downloads(Os::Linux, &[], None), None, "no home folder");
     }
 }

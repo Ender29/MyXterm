@@ -5422,3 +5422,71 @@ title = "The Files dock's empty-folder message never overlaps its footer"
 expected = "Files panel on an empty folder at 420x700, 300x320, 240x230 and 200x190 px: the message's area ends at or above the footer's top, the footer inside the dock. Passing on macOS; Windows retest pending."
 status = "implemented"
 test = "myxterm-desktop: files_panel::tests::the_empty_folder_message_never_overlaps_the_footer (Windows rendering: retest pending)"
+
+[[bug]]
+id = "BUG-148"
+title = "Files panel download failed with \"No such file or directory\" on a Linux desktop whose download folder has a translated name"
+source = "GitHub issue #337 (Linux Mint 22, Russian)"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+regression = "REG-207"
+# Root cause: the Files panel (and the ZMODEM card) always downloaded into $HOME/Downloads. On a localised Linux desktop
+# the download folder is another one (~/Загрузки, from ~/.config/user-dirs.dirs) and ~/Downloads doesn't exist, so
+# creating the .part file failed with ENOENT. Commander worked because the user picks its folder. Fix: the download
+# folder comes from myxterm-paths (XDG_DOWNLOAD_DIR in user-dirs.dirs on Linux, ~/Downloads on macOS) and on Windows
+# from the Downloads known folder (also when moved); it is created (0700 on Unix) when missing, and a folder that
+# can't be created is named in the panel's notice. Not yet checked by hand on Linux Mint.
+
+[[regression]]
+id = "REG-207"
+title = "A default download goes into the XDG download folder, created when missing"
+expected = "user-dirs.dirs with XDG_DOWNLOAD_DIR=\"$HOME/Загрузки\" gives ~/Загрузки; no file or line gives ~/Downloads; a missing folder is created before the download; a folder that can't be created is named in the error."
+status = "passing"
+test = "myxterm-paths: tests::linux_downloads_follow_the_xdg_user_dirs_file, tests::mac_and_windows_downloads_are_in_the_home_folder; myxterm-desktop: platform::tests::a_missing_download_folder_is_created_and_a_failure_names_it; myxterm-elevation: shells::tests::the_system_shells_are_found (Windows)"
+
+[[bug]]
+id = "BUG-149"
+title = "A selection stayed highlighted in a text field after the focus moved to another field"
+source = "GitHub issue #351"
+report_date = "2026-12-15"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-208"
+# Root cause: the text field drew its selection whether or not it had the focus, so after selecting in two fields
+# both looked selected while Copy took only the focused one. Fix: only the focused field draws its selection; the
+# selection is kept for when the field gets the focus back.
+
+[[regression]]
+id = "REG-208"
+title = "Only the focused text field shows its selection"
+expected = "A field without the focus draws no selection and no caret; with the focus it draws its selection again."
+status = "passing"
+test = "myxterm-desktop: text_input::tests::only_the_focused_field_shows_its_selection"
+
+[[bug]]
+id = "BUG-150"
+title = "Shift+Insert, Ctrl+Insert and Shift+Delete did nothing in text fields on Windows and Linux"
+source = "GitHub issue #332 (Habr comment)"
+report_date = "2026-12-14"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-209"
+# Root cause: text fields bound only Ctrl+V/C/X; the app-wide Shift+Insert / Ctrl+Insert (the terminal's Paste and
+# Copy, which only a terminal handles) were the only bindings for those keys, so in a field they did nothing. Fix: off macOS, fields bind
+# Shift+Insert (paste), Ctrl+Insert (copy) and Shift+Delete (cut), which win over the app-wide keys while a field has
+# the focus. Secret fields already took Shift+Insert as their own paste and still never copy out.
+
+[[regression]]
+id = "REG-209"
+title = "Off macOS, Shift+Insert / Ctrl+Insert / Shift+Delete paste, copy and cut in a text field"
+expected = "In a TextInput the three keys resolve to the field's own Paste, Copy and Cut; in a terminal Shift+Insert and Ctrl+Insert stay the terminal's Paste and Copy; macOS fields get none of them."
+status = "passing"
+test = "myxterm-desktop: tests::insert_and_delete_clipboard_keys_work_in_text_fields_off_mac"
+platforms = ["windows", "linux"]

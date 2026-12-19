@@ -1484,6 +1484,13 @@ fn a_mistyped_one_time_code_never_blames_the_stored_password() {
             .any(|c| c.contains("update:") || c.contains("refused")),
         "{cards:?}"
     );
+    // The pane's thread collects notes from its channel: the last one can still be on its way when `connect`
+    // returns (seen on Linux CI), so wait for it before reading them all.
+    wait_for("the same-password note", || {
+        log.notes()
+            .iter()
+            .any(|n| n.contains("You signed in with the same password"))
+    });
     let notes = log.notes();
     assert!(
         notes
@@ -1496,12 +1503,6 @@ fn a_mistyped_one_time_code_never_blames_the_stored_password() {
         !notes.iter().any(|n| n.contains("Credentials")),
         "never sends the user to update a right password: {notes:?}"
     );
-    // Sent after the sign-in succeeds: the pane thread may still be on its way to it when `connect` returns.
-    wait_for("same-password note", || {
-        log.notes()
-            .iter()
-            .any(|n| n.contains("You signed in with the same password"))
-    });
     assert!(!store.lock().unwrap().is_rejected(&id));
 
     // The decline was lifted: the next connection answers the password question by itself again.

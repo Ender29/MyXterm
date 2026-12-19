@@ -92,8 +92,10 @@ mod tests {
         rt.block_on(rt.spawn_blocking(|| ())).unwrap();
         let waited = t.elapsed();
         drop(release);
+        // Queued behind the parked jobs it would wait their 10 s. Starting a 17th pool thread on a busy CI runner can
+        // take about a second (1.04 s seen on windows-latest), so the bound is well below 10 s, not a speed target.
         assert!(
-            waited < Duration::from_secs(1),
+            waited < Duration::from_secs(5),
             "a quick job waited {waited:?}"
         );
     }

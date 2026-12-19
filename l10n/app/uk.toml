@@ -8177,6 +8177,11 @@ src = "The copy and its folder are deleted; {path} on {host} stays as it is. Thi
 tgt = "Копію та її папку видалено; {path} на {host} залишається як є. Цю дію не можна скасувати."
 draft = "machine"
 
+[msg.92e362e1c207ff23]
+src = "Can't create the download folder {dir}: {e}"
+tgt = "Не вдається створити папку для завантажень {dir}: {e}"
+draft = "machine"
+
 [msg.93041bf783b171b0]
 src = "Needs a terminal tab"
 tgt = "Потрібна вкладка терміналу"
