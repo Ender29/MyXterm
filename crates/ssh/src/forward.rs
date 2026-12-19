@@ -103,7 +103,7 @@ pub(crate) struct Ctx {
     /// Dynamic forward: every client names its destination with SOCKS5 (`spec.remote_*` unused).
     pub socks: bool,
     pub stop: watch::Receiver<bool>,
-    pub closed: watch::Receiver<Option<String>>,
+    pub closed: watch::Receiver<Option<(String, crate::TransportEnd)>>,
     pub open_timeout: Duration,
     pub limits: crate::channel::Limits,
     pub rt: Runtime,

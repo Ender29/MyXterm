@@ -126,10 +126,15 @@ impl Connection {
         let mut rx = self.closed.subscribe();
         async move {
             match rx.wait_for(|v| v.is_some()).await {
-                Ok(v) => v.clone().unwrap_or_default(),
+                Ok(v) => v.as_ref().map(|(r, _)| r.clone()).unwrap_or_default(),
                 Err(_) => "connection dropped".into(),
             }
         }
+    }
+
+    /// How the transport ended, once it has (issue #327, Fable M8). `None` while it is up.
+    pub fn transport_end(&self) -> Option<crate::TransportEnd> {
+        self.closed.borrow().as_ref().map(|(_, how)| *how)
     }
 
     /// Test only: asks the target hop for a key re-exchange (FLOW_CONTROL_R3 S3).

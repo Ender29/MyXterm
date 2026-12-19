@@ -140,13 +140,38 @@ impl PromptGate {
     }
 }
 
-/// Set to the reason when any hop's transport ends (M8). First writer wins.
-pub(crate) type ClosedTx = Arc<watch::Sender<Option<String>>>;
+/// How a hop's transport ended (issue #327, Fable M8): what an automatic reconnect may act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransportEnd {
+    /// The server sent a disconnect message: it said no. Never retried by itself.
+    ByServer,
+    /// Local evidence the link is gone: our keepalive timed out, or the socket failed or ended with no message.
+    Lost,
+    /// Anything else (a protocol error, the session task ending): not known to be a lost link.
+    Other,
+}
 
-fn mark_closed(tx: &ClosedTx, reason: String) {
+impl TransportEnd {
+    /// Which errors are a lost link. The rest (protocol, decryption, key errors) are not.
+    pub(crate) fn of(e: &russh::Error) -> Self {
+        match e {
+            russh::Error::HUP
+            | russh::Error::ConnectionTimeout
+            | russh::Error::KeepaliveTimeout
+            | russh::Error::Disconnect
+            | russh::Error::IO(_) => TransportEnd::Lost,
+            _ => TransportEnd::Other,
+        }
+    }
+}
+
+/// Set to the reason, and how, when any hop's transport ends (M8). First writer wins.
+pub(crate) type ClosedTx = Arc<watch::Sender<Option<(String, TransportEnd)>>>;
+
+fn mark_closed(tx: &ClosedTx, reason: String, how: TransportEnd) {
     tx.send_if_modified(|v| {
         if v.is_none() {
-            *v = Some(reason);
+            *v = Some((reason, how));
             true
         } else {
             false
@@ -242,7 +267,11 @@ impl ClientHandler {
 impl Drop for ClientHandler {
     fn drop(&mut self) {
         // The handler lives in russh's session task: dropping it means the transport ended.
-        mark_closed(&self.closed, format!("{}: connection closed", self.label));
+        mark_closed(
+            &self.closed,
+            format!("{}: connection closed", self.label),
+            TransportEnd::Other,
+        );
         self.ended.send_replace(true);
     }
 }
@@ -432,11 +461,16 @@ impl client::Handler for ClientHandler {
                         self.label,
                         Unverified::line(&info.message).as_str()
                     ),
+                    TransportEnd::ByServer,
                 );
                 Ok(())
             }
             DisconnectReason::Error(e) => {
-                mark_closed(&self.closed, format!("{}: {e}", self.label));
+                mark_closed(
+                    &self.closed,
+                    format!("{}: {e}", self.label),
+                    TransportEnd::of(&e),
+                );
                 Err(e)
             }
         }
@@ -2290,5 +2324,32 @@ mod tests {
         // Without a prompt it does time out.
         let slow = tokio::time::sleep(Duration::from_secs(10));
         assert_eq!(gate.timeout(Duration::from_secs(5), slow).await, None);
+    }
+}
+
+#[cfg(test)]
+mod transport_end_tests {
+    use super::TransportEnd;
+
+    /// Issue #327, Fable M8: only local evidence is a lost link.
+    #[test]
+    fn only_local_evidence_is_a_lost_link() {
+        for e in [
+            russh::Error::HUP,
+            russh::Error::ConnectionTimeout,
+            russh::Error::KeepaliveTimeout,
+            russh::Error::Disconnect,
+            russh::Error::IO(std::io::ErrorKind::ConnectionReset.into()),
+        ] {
+            assert_eq!(TransportEnd::of(&e), TransportEnd::Lost, "{e:?}");
+        }
+        for e in [
+            russh::Error::DecryptionError,
+            russh::Error::WrongServerSig,
+            russh::Error::Inconsistent,
+            russh::Error::PacketAuth,
+        ] {
+            assert_eq!(TransportEnd::of(&e), TransportEnd::Other, "{e:?}");
+        }
     }
 }

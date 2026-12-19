@@ -8,10 +8,12 @@ use crate::Target;
 use crate::broker::{NoteAction, NoteLevel, Step, UiBroker};
 use crate::files::{EngineLink, SharedConnection};
 use bytes::Bytes;
+use myxterm_ssh::TransportEnd;
 use myxterm_ssh::{
     ChannelCloseReason, ChannelEvent, ChannelReader, ChannelWriter, Connection, HopLabel, Pty,
     X11Forwarding, X11Mode, X11Outcome, X11Status,
 };
+use myxterm_terminal::end::{EndKind, ended};
 use myxterm_terminal::{Size, Stream, StreamControl, StreamSpec};
 use std::io::{self, ErrorKind, Read, Write};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -501,19 +503,26 @@ impl Drop for Ctl {
 }
 
 impl Ctl {
-    /// Why the transport ended, if it did (keepalive timeout, server gone).
-    fn transport_reason(&self) -> Option<String> {
-        let fut = {
+    /// Why and how the transport ended, after the shell channel closed with no exit status (issue #327, Fable M8).
+    /// The transport may end a moment after the channel, so this waits up to 200 ms for it. `None`: the connection
+    /// is still up, so the server closed the shell (closed by the peer). The wait never decides the kind: a
+    /// transport that ended reports its own kind.
+    fn transport_end(&self) -> Option<(String, EndKind)> {
+        let (fut, conn) = {
             let conn = self.conn.lock().unwrap_or_else(|p| p.into_inner());
-            let c = conn.as_ref()?;
-            if !c.is_closed() {
-                return None;
-            }
-            c.closed()
+            let c = conn.as_ref()?.clone();
+            (c.closed(), c)
         };
-        self.rt
+        let reason = self
+            .rt
             .block_on(async { tokio::time::timeout(Duration::from_millis(200), fut).await })
-            .ok()
+            .ok()?;
+        let kind = match conn.transport_end() {
+            Some(TransportEnd::Lost) => EndKind::Lost,
+            Some(TransportEnd::ByServer) => EndKind::ClosedByPeer,
+            Some(TransportEnd::Other) | None => EndKind::Unknown,
+        };
+        Some((reason, kind))
     }
 }
 
@@ -606,15 +615,20 @@ impl Read for ShellRead {
                         .as_ref()
                         .and_then(ChannelCloseReason::describe)
                     {
-                        return Err(io::Error::other(format!("shell: {why}")));
+                        // A limit of ours closed the channel: not the server, not the network.
+                        return Err(ended(EndKind::Failed, format!("shell: {why}")));
                     }
                     if let Some(e) = self.exit.take() {
-                        return Err(io::Error::other(e));
+                        return Err(ended(EndKind::Exited, e));
                     }
-                    if let Some(r) = self.ctl.transport_reason() {
-                        return Err(io::Error::other(format!("connection lost: {r}")));
-                    }
-                    return Ok(0);
+                    return Err(match self.ctl.transport_end() {
+                        Some((r, EndKind::Lost)) => {
+                            ended(EndKind::Lost, format!("connection lost: {r}"))
+                        }
+                        Some((r, kind)) => ended(kind, r),
+                        // The shell closed with no status while the connection stayed up: the server ended it.
+                        None => ended(EndKind::ClosedByPeer, "closed by the remote end"),
+                    });
                 }
             }
         }

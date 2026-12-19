@@ -11,6 +11,7 @@ use myxterm_sshterm::{
     Ask, Card, CredentialPlan, Failure, HardStop, Hop, JumpCredential, ProxyCredential,
     RememberOffer, RememberSlot, Reply, Request, SignIn, Target, UiBroker, Vault,
 };
+use myxterm_terminal::end::EndKind;
 use myxterm_terminal::{Palette, Session, Size};
 use myxterm_vault::{Credential, CredentialStore, Kind, MemoryStore, Secret as VaultSecret};
 use russh::MethodKind;
@@ -314,6 +315,109 @@ fn shell_echo_resize_and_password_card_through_a_session_grid() {
     wait_for("server sees the disconnect", || {
         server.count("session:end") == 1
     });
+}
+
+/// Issue #327 (Fable M8): a signed-in login shell through the whole engine, for the end-kind tests.
+fn signed_in_shell(server: &TestServer, dir: &Path) -> (Session, PaneLog) {
+    let t = target(server, "alice", known_hosts(dir, server));
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("shell", || server.count("shell") == 1);
+    wait_for("signed in", || {
+        session_text(&session).contains("signed in with password")
+    });
+    (session, log)
+}
+
+fn block_on<F: std::future::Future>(f: F) -> F::Output {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(f)
+}
+
+fn ended(session: &Session) -> EndKind {
+    wait_for("the end", || session.end_kind().is_some());
+    session.end_kind().unwrap()
+}
+
+/// The server closes the shell channel with no exit status while the connection stays up: the server said no.
+/// Never "lost", so never reconnected by itself.
+#[test]
+fn a_shell_the_server_closes_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let (h, id) = server
+        .shells
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("shell");
+    block_on(h.close(id)).unwrap();
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+    assert_eq!(
+        session.exit_reason().as_deref(),
+        Some("closed by the remote end")
+    );
+}
+
+/// The server sends a disconnect message (maintenance, "too many sessions"): closed by the peer, not lost.
+#[test]
+fn a_server_disconnect_message_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let h = server
+        .handles
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("handle");
+    block_on(h.disconnect(
+        russh::Disconnect::ByApplication,
+        "maintenance".into(),
+        "en".into(),
+    ))
+    .unwrap();
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+    let reason = session.exit_reason().unwrap();
+    assert!(
+        reason.contains("server disconnected: maintenance"),
+        "{reason}"
+    );
+}
+
+/// The server process goes away with no disconnect message (the socket just closes): the only kind that may start
+/// an automatic reconnect.
+#[test]
+fn a_connection_that_just_drops_is_lost() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    drop(server);
+    assert_eq!(ended(&session), EndKind::Lost);
+    let reason = session.exit_reason().unwrap();
+    assert!(reason.starts_with("connection lost: "), "{reason}");
+}
+
+/// A remote command that exits with a status: exited, never reconnected by itself.
+#[test]
+fn a_command_that_exits_is_exited() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.command = Some("sudo -i".into());
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let _log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    assert_eq!(ended(&session), EndKind::Exited);
 }
 
 /// Issue #292: a session's remote command (`sudo -i`) runs on the PTY instead of the login shell, through the whole
