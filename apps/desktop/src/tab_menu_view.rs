@@ -127,6 +127,7 @@ impl Workspace {
             _ => None,
         };
         let win = self.strips[self.strip_in(window)].win;
+        self.drop_floating_elsewhere(win, cx);
         self.menu = Some(ContextMenu { target, at, win });
         window.focus(&self.menu_focus, cx);
         cx.notify();

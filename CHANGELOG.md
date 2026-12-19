@@ -4,6 +4,13 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 New entries go under `## [Unreleased]`. Before a release is tagged, rename that heading to `## [x.y.z] - YYYY-MM-DD` and start a new empty `## [Unreleased]` above it: the release workflow puts the version's section at the top of the GitHub release (`scripts/release/release-notes.sh`) and the app's update notes come from it too. The website's [release notes](https://myxterm.org/docs/changelog) are written by hand from it.
 
+
+
+### Known limitations
+- **A change in one window redraws the other windows (issue #342)**: with a tab in a window of its own, a change of the workspace's own state (a tab's title, switching tabs, resizing a split, a toast) draws every open window again, not only the one where it happened. Terminal output draws only the window that shows it, and an idle window draws nothing. The cost with several windows hasn't been measured yet; drawing only the window that changed is planned for 0.1.6, before tabs can be dragged out. Detached windows on Linux desktops that draw their own title bars (GNOME on Wayland) and on Windows haven't been checked by hand.
+
+## [Unreleased]`. Before a release is tagged, rename that heading to `## [x.y.z] - YYYY-MM-DD` and start a new empty `## [Unreleased]` above it: the release workflow puts the version's section at the top of the GitHub release (`scripts/release/release-notes.sh`) and the app's update notes come from it too. The website's [release notes](https://myxterm.org/docs/changelog) are written by hand from it.
+
 ## [0.1.5] - Unreleased
 
 ### Added

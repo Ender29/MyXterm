@@ -458,7 +458,7 @@ struct TabRename {
 }
 
 pub struct Workspace {
-    tabs: Vec<Tab>,
+    tabs: strips::Tabs,
     editor: Option<Entity<SessionEditor>>,
     /// The first press of a two-step multi-input include (PROD / ADMIN), for one tab and one target only
     /// (MULTI_HOST_SPLIT.md §2.4). Replaces a workspace-wide flag that let an arm in one tab include in another.
@@ -482,6 +482,9 @@ pub struct Workspace {
     next_win: u64,
     /// A dialog only the main window shows was open after the last change (`raise_main_for_sheet`).
     main_sheet_open: bool,
+    /// Issue #342 (Fable M-1): the window the Command history sheet was asked in. It is drawn and has the keyboard
+    /// there, never in another window.
+    history_win: strips::WinId,
     /// The tunnel manager outlives its tab: closing the tab never stops running tunnels.
     tunnels: Option<Entity<TunnelsView>>,
     /// RDP/VNC launcher (SESS-111), created on first use; owns the tunnels it starts.
@@ -934,7 +937,7 @@ impl Workspace {
             (import.entries, note)
         };
         let mut ws = Workspace {
-            tabs: Vec::new(),
+            tabs: strips::Tabs::new(),
             editor: None,
             armed: None,
             arm_timer: None,
@@ -1013,6 +1016,7 @@ impl Workspace {
             )],
             next_win: 1,
             main_sheet_open: false,
+            history_win: strips::WinId::MAIN,
             banner,
             data_notice: settings_notice,
             crash_notice: crate::CRASH_NOTICE.lock().ok().and_then(|mut n| n.take()),
@@ -1173,6 +1177,8 @@ impl Workspace {
                 None => note,
             });
         }
+        // The app-level Quit asks this workspace (issue #342, Fable M-2).
+        cx.set_global(HubGlobal(cx.weak_entity()));
         // Quit (menu, keys, the drawn close button, "Restart now"): the app's end-of-run work (`shutdown`). A close with
         // the window's own button runs it from the should-close handler below instead (BUG-111).
         let quit = cx.on_app_quit(|ws, cx| {
@@ -1227,13 +1233,8 @@ impl Workspace {
                 ws.closing_window = true;
                 let close = ws.request_quit(window, cx);
                 ws.closing_window = false;
-                if close && ws.strips.len() > 1 {
-                    // Issue #342: the main window holds the hub, so with tabs in detached windows closing it quits,
-                    // those windows included; the end-of-run work runs once, now.
-                    ws.shutdown(cx);
-                    App::defer(cx, |cx| cx.quit());
-                } else if close && cx.windows().len() <= 1 {
-                    ws.shutdown(cx);
+                if close {
+                    ws.main_window_closes(cx);
                 }
                 close
             })
@@ -1455,7 +1456,10 @@ impl Workspace {
     ) {
         let store = crate::credentials_view::store_name();
         let rx = crate::vault_io::spawn(move || crate::vault_io::read_details_blocking(&ids));
-        cx.spawn_in(window, async move |this, cx| {
+        // Issue #342 (Fable M-5): the session opens in the window it was asked in, or in the main window if that one
+        // closed during the read.
+        let win = self.strips[self.strip_in(window)].win;
+        cx.spawn(async move |this, cx| {
             let timer = cx
                 .background_executor()
                 .timer(crate::vault_io::STORE_TIMEOUT);
@@ -1473,18 +1477,20 @@ impl Workspace {
                     rx.await.ok()
                 }
             };
-            let _ = this.update_in(cx, |ws, window, cx| {
-                ws.banner = match result {
-                    Some(Ok(())) => None,
-                    Some(Err(e)) => Some(tr!(
-                        "\"{name}\": {why}; signing in without it.",
-                        name = entry.name,
-                        why = e
-                    )),
-                    None => Some(format!("\"{}\": {}", entry.name, crate::vault_io::lost())),
-                };
-                open(ws, &entry, window, cx);
-                cx.notify();
+            let _ = this.update(cx, |ws, cx| {
+                ws.in_strip(win, cx, move |ws, window, cx| {
+                    ws.banner = match result {
+                        Some(Ok(())) => None,
+                        Some(Err(e)) => Some(tr!(
+                            "\"{name}\": {why}; signing in without it.",
+                            name = entry.name,
+                            why = e
+                        )),
+                        None => Some(format!("\"{}\": {}", entry.name, crate::vault_io::lost())),
+                    };
+                    open(ws, &entry, window, cx);
+                    cx.notify();
+                })
             });
         })
         .detach();
@@ -2467,21 +2473,25 @@ impl Workspace {
         let weak = view.downgrade();
         match link {
             // Built-in engine: right after the shell opens; nothing if the tab closes or the sign-in fails first.
+            // Not tied to a window (issue #342, Fable M-5): the pane may move, or its window close, meanwhile.
             Some(link) => cx
-                .spawn_in(window, async move |ws, cx| {
+                .spawn(async move |ws, cx| {
                     if link.up().await
                         && let Some(view) = weak.upgrade()
                     {
-                        let _ = ws.update_in(cx, |ws, _, cx| ws.ensure_files_for(&view, cx));
+                        let _ = ws.update(cx, |ws, cx| ws.ensure_files_for(&view, cx));
                     }
                 })
                 .detach(),
             // System ssh: after the first frame; the engine itself waits for the signed-in control master.
-            None => cx.on_next_frame(window, move |ws, _, cx| {
-                if let Some(view) = weak.upgrade() {
-                    ws.ensure_files_for(&view, cx);
-                }
-            }),
+            None => {
+                let ws = cx.weak_entity();
+                window.on_next_frame(move |_, cx| {
+                    if let Some(view) = weak.upgrade() {
+                        let _ = ws.update(cx, |ws, cx| ws.ensure_files_for(&view, cx));
+                    }
+                });
+            }
         }
     }
 
@@ -3585,7 +3595,16 @@ impl Workspace {
             Some(Tab::Vnc(v)) => window.focus(&v.focus_handle(cx), cx),
             Some(Tab::Cold(t)) => window.focus(&t.default_focus(), cx),
             Some(Tab::Workspaces) => window.focus(&self.wsp.page_focus, cx),
-            _ => window.focus(&self.focus, cx),
+            _ => window.focus(&self.root_focus(window), cx),
+        }
+    }
+
+    /// Where `window`'s keyboard rests when no tab content has it: the main window's root, or a detached window's.
+    fn root_focus(&self, window: &Window) -> FocusHandle {
+        let s = self.strip_in(window);
+        match &self.strips[s].focus {
+            Some(f) if s != MAIN_STRIP => f.clone(),
+            _ => self.focus.clone(),
         }
     }
 
@@ -3615,9 +3634,15 @@ impl Workspace {
             return;
         }
         // Switching tabs dismisses floating UI: otherwise the palette could stay on screen with keyboard focus
-        // already on the new tab, so Esc no longer reached it (found in the phase A pass).
-        self.palette = None;
-        self.menu = None;
+        // already on the new tab, so Esc no longer reached it (found in the phase A pass). Only this window's: a
+        // palette or menu open in another window keeps that window's keyboard (issue #342, Fable M-2).
+        let here = self.strips[s].win;
+        if self.palette.as_ref().is_some_and(|p| p.win == here) {
+            self.palette = None;
+        }
+        if self.menu.as_ref().is_some_and(|m| m.win == here) {
+            self.menu = None;
+        }
         // A two-step include armed in one tab never confirms in another (MULTI_HOST_SPLIT.md §2.4).
         if self.active_of(s) != i {
             self.disarm(cx);
@@ -4123,7 +4148,7 @@ impl Workspace {
             return;
         }
         if std::mem::take(&mut self.pending_quit) {
-            cx.quit();
+            quit_app(cx);
             return;
         }
         tabs.sort_unstable();
@@ -4143,7 +4168,7 @@ impl Workspace {
             }
         }
         if self.tabs.is_empty() {
-            cx.quit();
+            quit_app(cx);
             return;
         }
         let next = self.active_of(shown);
@@ -4186,7 +4211,7 @@ impl Workspace {
         let gone = self.remove_tab(i);
         self.forget_tab(gone.key());
         if self.tabs.is_empty() {
-            cx.quit(); // last tab closed: quit, like closing the last window
+            quit_app(cx); // last tab closed: quit, like closing the last window
             return;
         }
         let next = self.active_of(s);
@@ -5976,7 +6001,7 @@ impl Workspace {
             }))
             .on_action(cx.listener(|ws, _: &Quit, window, cx| {
                 if ws.request_quit(window, cx) {
-                    cx.quit();
+                    quit_app(cx);
                 }
             }))
             .on_action(cx.listener(|ws, _: &ToggleCommandBar, window, cx| {
@@ -6142,6 +6167,8 @@ impl Render for Workspace {
                 _ => div().into_any_element(),
             };
         }
+        #[cfg(test)]
+        tab_window::hooks::count_render(window);
         static TRACED: std::sync::Once = std::sync::Once::new();
         TRACED.call_once(|| {
             if std::env::var_os("MYXTERM_TRACE_STARTUP").is_some()
@@ -6258,13 +6285,13 @@ impl Render for Workspace {
             .when_some(self.pw_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
                 d.child(s)
             })
-            .when_some(self.history_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
+            .when_some(self.history_sheet_in(strips::WinId::MAIN), |d, s| {
                 d.child(s)
             })
             .when(self.sheet_win == strips::WinId::MAIN, |d| {
                 d.children(self.close_box(cx))
             })
-            .children(self.edits_guard_box(cx))
+            .children(self.edits_guard_box(strips::WinId::MAIN, cx))
             .children(self.updates_sheet(cx))
             .children(self.tree_confirm_box(cx))
             .children(self.name_sheet_box(cx))
@@ -6280,6 +6307,50 @@ impl Render for Workspace {
             .children(self.toast_stack(cx))
             .into_any_element()
     }
+}
+
+/// The app quits: GPUI's quit, which runs every `on_app_quit` handler. Only after the live-session guard let it
+/// (a confirmed sheet, or nothing live), and the only way the workspace quits.
+fn quit_app(cx: &mut App) {
+    #[cfg(test)]
+    quit_tests::QUITS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    cx.quit();
+}
+
+/// The workspace, for the app-level Quit (see [`quit_guarded`]).
+struct HubGlobal(gpui::WeakEntity<Workspace>);
+
+impl gpui::Global for HubGlobal {}
+
+/// Issue #342 (Fable M-2): Quit that no workspace element handled. GPUI sends an action to the window's root when the
+/// focused element isn't drawn, and the root of a detached window isn't the workspace's element, so the app-level
+/// handler must ask too: it goes through the same live-session guard, in the window in front when it draws the
+/// workspace (else the main window). Never a quit without the guard.
+pub(crate) fn quit_guarded(cx: &mut App) {
+    // The action is dispatched while its window is being updated: ask after that.
+    cx.defer(|cx| {
+        let Some(hub) = cx.try_global::<HubGlobal>().and_then(|h| h.0.upgrade()) else {
+            quit_app(cx);
+            return;
+        };
+        let (main, front) = {
+            let ws = hub.read(cx);
+            let front = cx
+                .active_window()
+                .filter(|h| ws.strip_of_handle(*h).is_some());
+            (ws.main, front.unwrap_or(ws.main))
+        };
+        let ask = |w: gpui::AnyWindowHandle, cx: &mut App| {
+            w.update(cx, |_, window, cx| {
+                hub.update(cx, |ws, cx| ws.request_quit(window, cx))
+            })
+        };
+        let asked = ask(front, cx).or_else(|_| ask(main, cx));
+        // No window left to ask in: nothing can be shown, the run ends as it would have.
+        if asked.unwrap_or(true) {
+            quit_app(cx);
+        }
+    });
 }
 
 fn demo_store() -> (Option<Store>, Option<String>) {
@@ -7919,6 +7990,14 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Issue #342 (Fable M-1): only the main window shows the editor, so it is made and given the keyboard there,
+        // with the main window's `Window` (the main window comes forward, `raise_main_for_sheet`).
+        if window.window_handle() != self.main {
+            self.in_main(cx, move |ws, window, cx| {
+                ws.open_editor(id, folder, window, cx)
+            });
+            return;
+        }
         self.menu = None;
         if self.store.is_none() {
             self.banner = Some(
@@ -8478,6 +8557,8 @@ impl Workspace {
             _ => None,
         };
         // The sidebar's and command bar's menus: the main window's.
+        // The sidebar's menu is the main window's (Fable M-2: one slot).
+        self.drop_floating_elsewhere(strips::WinId::MAIN, cx);
         self.menu = Some(ContextMenu {
             target,
             at,
@@ -8505,6 +8586,14 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Issue #342 (Fable M-1): a main-window sheet, made and focused with the main window's `Window`.
+        if window.window_handle() != self.main {
+            let id = id.to_owned();
+            self.in_main(cx, move |ws, window, cx| {
+                ws.open_password_sheet(&id, window, cx)
+            });
+            return;
+        }
         self.menu = None;
         let Some((cred, label)) = self.session_password(id) else {
             self.banner = Some(
@@ -8597,6 +8686,9 @@ impl Workspace {
         };
         let (source, _, prod) = self.history_source(&view, cx);
         let ret = window.focused(cx).filter(|h| *h != self.menu_focus);
+        // Issue #342 (Fable M-1): drawn, and given the keyboard, in the window it was asked in; its close puts the
+        // keyboard back there (its events are handled in that window, `window_for`).
+        self.history_win = self.strips[self.strip_in(window)].win;
         let target = view.downgrade();
         let sheet =
             cx.new(|cx| crate::cmd_history::HistorySheet::new(target, source, prod, window, cx));
@@ -9564,6 +9656,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let here = self.strips[self.strip_in(window)].win;
+        self.drop_floating_elsewhere(here, cx);
         self.menu = None;
         // Saved workspaces are listed when typed (WS-001); a small file, read once, never while typing. An error
         // shows on the Workspaces page, not here.
@@ -9587,7 +9681,7 @@ impl Workspace {
                 cx.notify();
             },
         ));
-        let win = self.strips[self.strip_in(window)].win;
+        let win = here;
         self.palette = Some(PaletteState {
             input,
             selected: None,
@@ -13005,6 +13099,8 @@ pub(crate) mod quit_tests {
 
     /// How many times `shutdown` did its work in this process (each test runs in its own child process).
     pub(crate) static SHUTDOWNS: AtomicUsize = AtomicUsize::new(0);
+    /// How many times the workspace quit the app (`quit_app`; GPUI's quit does nothing in tests).
+    pub(crate) static QUITS: AtomicUsize = AtomicUsize::new(0);
 
     fn shutdowns() -> usize {
         SHUTDOWNS.load(Ordering::SeqCst)

@@ -96,7 +96,7 @@ pub(super) struct WsState {
     /// The workspace opened or saved last in this window: the default name for Save.
     current: Option<String>,
     pub queue: cold::ConnectQueue,
-    queue_task: Option<gpui::Task<()>>,
+    pub(super) queue_task: Option<gpui::Task<()>>,
     /// The restore bar is up (after a restore or a bulk open); dismissed by the user or when nothing is cold.
     bar: bool,
     sheet: Option<NameSheet>,
@@ -459,7 +459,7 @@ impl Workspace {
         }
     }
 
-    fn new_cold(&self, saved: SavedTab, cx: &mut Context<Self>) -> ColdTab {
+    pub(super) fn new_cold(&self, saved: SavedTab, cx: &mut Context<Self>) -> ColdTab {
         let first = saved.panes.first();
         let icon = if saved.panes.len() > 1 {
             "grid"
@@ -670,6 +670,13 @@ impl Workspace {
     /// all, and nothing redraws (BUG-076: this was a 250 ms tick that notified the workspace for as long as any
     /// card waited).
     pub(super) fn queue_run(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Issue #342 (Fable M-5): the queue starts the main window's cold tabs and arms its own wake; neither may
+        // belong to a detached window that closes meanwhile. Asked from one (a pane event there, its palette), the
+        // look runs in the main window.
+        if window.window_handle() != self.main {
+            self.in_main(cx, |ws, window, cx| ws.queue_run(window, cx));
+            return;
+        }
         self.wsp.queue_task = None;
         if !self.wsp.queue.is_active() {
             return;
@@ -682,12 +689,15 @@ impl Workspace {
         let Some(wait) = self.queue_wake(cx) else {
             return;
         };
-        self.wsp.queue_task = Some(cx.spawn_in(window, async move |ws, cx| {
+        let main = self.main;
+        self.wsp.queue_task = Some(cx.spawn(async move |ws, cx| {
             cx.background_executor().timer(wait).await;
-            let _ = ws.update_in(cx, |ws, window, cx| {
-                ws.queue_run(window, cx);
-                // The restore bar counts the tabs still waiting.
-                cx.notify();
+            let _ = main.update(cx, |_, window, cx| {
+                ws.update(cx, |ws, cx| {
+                    ws.queue_run(window, cx);
+                    // The restore bar counts the tabs still waiting.
+                    cx.notify();
+                })
             });
         }));
     }

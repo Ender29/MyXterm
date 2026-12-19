@@ -651,7 +651,8 @@ fn main() {
             bindings(cx);
             text_input::bind_keys(cx);
             menus(cx);
-            cx.on_action(|_: &Quit, cx| cx.quit());
+            // Quit that no workspace element handled (its window's focus isn't drawn) still asks first (#342 M-2).
+            cx.on_action(|_: &Quit, cx| workspace::quit_guarded(cx));
             // One main window: closing it (after the live-session guard) quits, on every OS.
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {

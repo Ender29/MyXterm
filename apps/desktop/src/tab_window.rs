@@ -60,6 +60,11 @@ impl TabWindow {
         window.on_window_should_close(cx, move |window, cx| {
             h.update(cx, |ws, cx| ws.detached_should_close(win, window, cx))
         });
+        // Fable M-4: a window that goes away any other way leaves no strip behind: its tabs go to the main window.
+        cx.on_release(move |this, cx| {
+            this.hub.update(cx, |ws, cx| ws.window_gone(win, cx));
+        })
+        .detach();
         Self { hub, _subs: subs }
     }
 }
@@ -113,14 +118,28 @@ pub(crate) fn detached_bounds(
 }
 
 #[cfg(test)]
-mod fail {
+pub(super) mod hooks {
+    use std::cell::{Cell, RefCell};
+    use std::collections::HashMap;
+
     thread_local! {
         /// Tests: the next detached window fails to open (Fable M2: the tab goes back where it was).
-        pub(crate) static FAIL_NEXT_WINDOW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+        pub(crate) static FAIL_NEXT_WINDOW: Cell<bool> = const { Cell::new(false) };
+        /// Tests: how many times the workspace drew each window (Fable M-7: idle and output draw nothing extra).
+        static RENDERS: RefCell<HashMap<gpui::WindowId, usize>> = RefCell::new(HashMap::new());
+    }
+
+    pub(crate) fn count_render(window: &gpui::Window) {
+        let id = window.window_handle().window_id();
+        RENDERS.with(|r| *r.borrow_mut().entry(id).or_default() += 1);
+    }
+
+    pub(crate) fn renders(id: gpui::WindowId) -> usize {
+        RENDERS.with(|r| r.borrow().get(&id).copied().unwrap_or(0))
     }
 }
 #[cfg(test)]
-use fail::FAIL_NEXT_WINDOW;
+use hooks::FAIL_NEXT_WINDOW;
 
 impl Workspace {
     /// Why tab `i` can't move to another window now, if it can't.
@@ -150,6 +169,17 @@ impl Workspace {
     /// The window that shows `id` (a terminal pane or its Files panel): its strip's window. Everything else is in the
     /// main window. Pane events are handled in the pane's own window (hub_route.rs).
     pub(super) fn window_for(&self, id: gpui::EntityId) -> AnyWindowHandle {
+        // The Command history sheet is handled where it is drawn (Fable M-1).
+        if self
+            .history_sheet
+            .as_ref()
+            .is_some_and(|(h, _)| h.entity_id() == id)
+            && let Some(h) = self
+                .strip_ix(self.history_win)
+                .and_then(|s| self.strips[s].handle)
+        {
+            return h;
+        }
         for s in 1..self.strips.len() {
             let Some(h) = self.strips[s].handle else {
                 continue;
@@ -284,7 +314,7 @@ impl Workspace {
         if let Some(s) = self.strip_ix(win)
             && self.strip_range(s).is_empty()
         {
-            self.strips.remove(s);
+            self.remove_strip(s);
         }
         let back = self.strip_ix(from.0).unwrap_or(MAIN_STRIP);
         let at = self.strip_start(back) + from.1;
@@ -381,7 +411,7 @@ impl Workspace {
     /// The close button of detached window `win`. Nothing live: its tabs close with it. Live sessions: the close
     /// sheet, in that window, with Cancel, "Move tabs to main window" and Close. While a close sheet is open in
     /// another window, the window stays and that one comes forward (Fable M6).
-    fn detached_should_close(
+    pub(super) fn detached_should_close(
         &mut self,
         win: WinId,
         window: &mut Window,
@@ -405,7 +435,7 @@ impl Workspace {
                 self.forget_tab(gone.key());
             }
             if let Some(s) = self.strip_ix(win) {
-                self.strips.remove(s);
+                self.remove_strip(s);
             }
             cx.notify();
             return true;
@@ -435,14 +465,19 @@ impl Workspace {
         if self.pending_close.is_none() || self.sheet_win == here {
             return false;
         }
-        if let Some(h) = self
+        // Fable M-4: the slot heals itself. A holder whose window is gone (or not open yet), or whose sheet has
+        // nothing left to ask about, doesn't hold it: that sheet goes, as if cancelled.
+        let holder = self
             .strip_ix(self.sheet_win)
-            .and_then(|s| self.strips[s].handle)
-        {
-            App::defer(cx, move |cx| {
-                let _ = h.update(cx, |_, w, _| w.activate_window());
-            });
-        }
+            .and_then(|s| self.strips[s].handle);
+        let Some(h) = holder.filter(|_| self.pending_tabs().is_some()) else {
+            self.drop_pending_close();
+            self.sheet_win = here;
+            return false;
+        };
+        App::defer(cx, move |cx| {
+            let _ = h.update(cx, |_, w, _| w.activate_window());
+        });
         true
     }
 
@@ -493,10 +528,7 @@ impl Workspace {
         let mut s = 1;
         while s < self.strips.len() {
             if self.strip_range(s).is_empty() && self.strips[s].handle.is_some() {
-                let gone = self.strips.remove(s);
-                if self.pending_window == Some(gone.win) {
-                    self.drop_pending_close();
-                }
+                let gone = self.remove_strip(s);
                 if let Some(h) = gone.handle {
                     App::defer(cx, move |cx| {
                         let _ = h.update(cx, |_, w, _| w.remove_window());
@@ -517,14 +549,12 @@ impl Workspace {
         }
     }
 
-    /// A dialog only the main window shows (session editor, saved password, command history, the open-edits
-    /// guard) opened by a command given in a detached window: the main window comes forward to show it. A dialog
-    /// only ever opens on a command, so no background event raises a window this way.
+    /// A dialog only the main window shows (session editor, saved password; made there, with the keyboard there,
+    /// Fable M-1) opened by a command given in a detached window: the main window comes forward to show it. A dialog
+    /// only ever opens on a command, so no background event raises a window this way. Command history and the
+    /// open-edits guard are drawn in the window they were asked in.
     pub(super) fn raise_main_for_sheet(&mut self, cx: &mut Context<Self>) {
-        let open = self.editor.is_some()
-            || self.pw_sheet.is_some()
-            || self.history_sheet.is_some()
-            || self.edits_guard.is_some();
+        let open = self.editor.is_some() || self.pw_sheet.is_some();
         if open && !self.main_sheet_open && self.strips.len() > 1 {
             let main = self.main;
             if cx.active_window().is_some_and(|w| w != main) {
@@ -559,7 +589,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
+        #[cfg(test)]
+        hooks::count_render(window);
         let win = self.strips[s].win;
+        self.watch_focus(s, window, cx);
         let content: Option<gpui::AnyElement> = match self.tabs.get(self.active_of(s)) {
             Some(Tab::Terminal(t)) => Some(self.panes_view(t, cx)),
             Some(t) => t.view().map(|v| v.into_any_element()),
@@ -600,7 +633,9 @@ impl Workspace {
             )
             .child(self.status_bar(window, cx))
             .children(edges)
+            .when_some(self.history_sheet_in(win), |d, h| d.child(h))
             .when(self.sheet_win == win, |d| d.children(self.close_box(cx)))
+            .children(self.edits_guard_box(win, cx))
             .when(self.palette.as_ref().is_some_and(|p| p.win == win), |d| {
                 d.children(self.palette_box(window, cx))
             })
@@ -662,6 +697,153 @@ fn open_detached(
 }
 
 impl Workspace {
+    /// The main window closes after the guard let it (its close button; Fable M-3, one function for both paths):
+    /// the end-of-run work runs once, and with tabs in detached windows the app quits, those windows included (the
+    /// main window holds the sidebar and the hub's main-window work). Alone, the window's close ends the app as it
+    /// always did.
+    pub(super) fn main_window_closes(&mut self, cx: &mut Context<Self>) {
+        if self.strips.len() > 1 {
+            self.shutdown(cx);
+            App::defer(cx, quit_app);
+        } else if cx.windows().len() <= 1 {
+            self.shutdown(cx);
+        }
+    }
+
+    /// The Command history sheet, when window `win` draws it.
+    pub(super) fn history_sheet_in(
+        &self,
+        win: WinId,
+    ) -> Option<Entity<crate::cmd_history::HistorySheet>> {
+        self.history_sheet
+            .as_ref()
+            .filter(|_| self.history_win == win)
+            .map(|(h, _)| h.clone())
+    }
+
+    /// Removes strip `s` (its window closed or is closing). What that window held goes with it (Fable M-4): its
+    /// palette, tab menu, close sheet, Command history and open-edits guard, as if cancelled.
+    fn remove_strip(&mut self, s: usize) -> Strip {
+        let gone = self.strips.remove(s);
+        let win = gone.win;
+        if self.palette.as_ref().is_some_and(|p| p.win == win) {
+            self.palette = None;
+        }
+        if self.menu.as_ref().is_some_and(|m| m.win == win) {
+            self.menu = None;
+        }
+        if self.sheet_win == win || self.pending_window == Some(win) {
+            // The sheet that window drew, or one about closing it: nothing is left to ask there.
+            self.drop_pending_close();
+            self.sheet_win = WinId::MAIN;
+        }
+        if self.history_win == win {
+            self.history_sheet = None;
+            self.history_win = WinId::MAIN;
+        }
+        if self.edits_guard_in(win) {
+            self.edits_guard = None;
+        }
+        gone
+    }
+
+    /// Fable M-4: the window of strip `win` went away without its own close handler finishing (a platform close,
+    /// `remove_window`). Its tabs go to the end of the main window's strip, the same tabs with the same sessions,
+    /// and the strip goes with what it held. Nothing to do after an ordinary close (its strip is gone already).
+    pub(super) fn window_gone(&mut self, win: WinId, cx: &mut Context<Self>) {
+        let Some(s) = self.strip_ix(win) else {
+            return;
+        };
+        let keys = self.keys_of(&self.strip_range(s).collect::<Vec<_>>());
+        for &k in &keys {
+            if let Some(i) = self.tab_index(k) {
+                self.leave_tab(i, cx);
+                let tab = self.take_tab(i);
+                self.push_tab(MAIN_STRIP, tab);
+            }
+        }
+        if let Some(s) = self.strip_ix(win) {
+            self.remove_strip(s);
+        }
+        self.in_main(cx, move |ws, window, cx| {
+            for k in &keys {
+                if let Some(i) = ws.tab_index(*k) {
+                    ws.enter_tab(i, window, cx);
+                }
+            }
+            cx.notify();
+        });
+        cx.notify();
+    }
+
+    /// The palette and the tab menu are one slot each. Opened in window `here` while another window shows one,
+    /// that one closes and its window's keyboard goes back to its active tab (Fable M-2: it never stays on a
+    /// palette input or menu that window no longer draws).
+    pub(super) fn drop_floating_elsewhere(&mut self, here: WinId, cx: &mut Context<Self>) {
+        let mut back = Vec::new();
+        if let Some(p) = self.palette.as_ref().filter(|p| p.win != here) {
+            back.push(p.win);
+            self.palette = None;
+        }
+        if let Some(m) = self.menu.as_ref().filter(|m| m.win != here) {
+            back.push(m.win);
+            self.menu = None;
+        }
+        back.dedup();
+        for w in back {
+            self.in_strip(w, cx, |ws, window, cx| ws.refocus_active(window, cx));
+        }
+    }
+
+    /// Fable M-2: a detached window's keyboard is always on something it draws. A close sheet that went away under
+    /// it leaves its focus on the sheet's button: back to the active tab (what the main window does with
+    /// `close_refocus`). Any other focus that changed is looked at once, right after the frame that saw it: if it didn't
+    /// draw it (a dialog that closed in another window, a handle of another window), the active tab gets it. Keys
+    /// and actions then reach this window's workspace again; nothing runs while the window is idle.
+    fn watch_focus(&mut self, s: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let win = self.strips[s].win;
+        if self.close_focus.is_focused(window)
+            && (self.sheet_win != win || self.pending_close.is_none())
+        {
+            self.refocus_active(window, cx);
+        }
+        let now = window.focused(cx);
+        let seen = self.strips[s].seen_focus.as_ref().and_then(|w| w.upgrade());
+        if now == seen {
+            return;
+        }
+        self.strips[s].seen_focus = now.as_ref().map(FocusHandle::downgrade);
+        // Deferred effects run once the frame being drawn now is done.
+        let hub = cx.weak_entity();
+        let here = window.window_handle();
+        App::defer(cx, move |cx| {
+            let _ = here.update(cx, |_, window, cx| {
+                hub.update(cx, |ws, cx| ws.repair_focus(win, window, cx))
+            });
+        });
+    }
+
+    /// See [`Self::watch_focus`]: after a frame of the window of strip `win`, its keyboard goes to its active tab
+    /// unless the frame drew what has it.
+    fn repair_focus(&mut self, win: WinId, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(s) = self.strip_ix(win) else {
+            return;
+        };
+        if self.strips[s].handle != Some(window.window_handle()) {
+            return;
+        }
+        let Some(root) = self.strips[s].focus.clone() else {
+            return;
+        };
+        if window
+            .focused(cx)
+            .is_some_and(|f| root.contains(&f, window))
+        {
+            return;
+        }
+        self.refocus_active(window, cx);
+    }
+
     /// The OS title for detached strip `win` (empty while it has no tab).
     fn detached_title_of(&self, win: WinId, cx: &App) -> String {
         self.strip_ix(win)
@@ -766,6 +948,22 @@ mod ui_tests {
         tx: Sender<Vec<u8>>,
         /// How many times the session's stream was opened.
         opened: Arc<AtomicUsize>,
+        /// Every byte the terminal sent to the session (what was typed into it).
+        written: Arc<std::sync::Mutex<Vec<u8>>>,
+    }
+
+    /// The session's input side: keeps every byte.
+    struct Capture(Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Capture {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().expect("capture").extend_from_slice(b);
+            Ok(b.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
     }
 
     /// A terminal tab in the main window whose session reads what the test sends; active and focused.
@@ -773,13 +971,15 @@ mod ui_tests {
         let (tx, rx) = channel::<Vec<u8>>();
         let opened = Arc::new(AtomicUsize::new(0));
         let o = opened.clone();
+        let written = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let w = written.clone();
         let spec = StreamSpec {
             connecting: None,
             connect: Box::new(move || {
                 o.fetch_add(1, Ordering::SeqCst);
                 Ok(Stream {
                     reader: Box::new(Script(rx, Vec::new())),
-                    writer: Box::new(std::io::sink()),
+                    writer: Box::new(Capture(w)),
                     control: Arc::new(NoControl),
                     banner: None,
                 })
@@ -805,6 +1005,7 @@ mod ui_tests {
             view,
             tx,
             opened,
+            written,
         }
     }
 
@@ -1168,5 +1369,793 @@ mod ui_tests {
         assert_eq!(place(&ws, &va2, cx).1, MAIN_STRIP);
         assert_eq!(windows(cx), 1);
         assert!(focused_in(&va2, main, cx));
+    }
+
+    // ---------------------------------------------------------------- Fable code review M-1 … M-7
+
+    use super::super::quit_tests::{QUITS, SHUTDOWNS};
+    use myxterm_sessions::workspaces::{PaneKind, SavedPane, SavedTab};
+
+    fn quits() -> usize {
+        QUITS.load(Ordering::SeqCst)
+    }
+
+    /// `f` in window `w` (not the window that drew the workspace last).
+    fn in_win<R>(
+        ws: &Entity<Workspace>,
+        w: AnyWindowHandle,
+        cx: &mut VisualTestContext,
+        f: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) -> R,
+    ) -> R {
+        cx.cx.update(|app| {
+            w.update(app, |_, window, app| {
+                ws.update(app, |ws, cx| f(ws, window, cx))
+            })
+            .expect("window")
+        })
+    }
+
+    /// A tab of one parked pane (of saved session `session`, if any) at the end of strip `s`, made and activated in
+    /// that strip's window.
+    fn parked_tab_in(
+        ws: &Entity<Workspace>,
+        s: usize,
+        session: Option<String>,
+        cx: &mut VisualTestContext,
+    ) -> (usize, Entity<TerminalView>) {
+        let w = handle_of(ws, s, cx);
+        let r = in_win(ws, w, cx, |ws, window, cx| {
+            let spec = StreamSpec {
+                connecting: None,
+                connect: Box::new(|| {
+                    loop {
+                        std::thread::park();
+                    }
+                }),
+            };
+            let identity = Identity::Local {
+                shell: "cmd".into(),
+            };
+            let view = TerminalView::open_stream(spec, identity, cx).expect("view");
+            let pane = ws.wire_pane(view.clone(), session, window, cx);
+            let uid = next_tab_uid(cx);
+            let ti = ws.push_tab(
+                s,
+                Tab::Terminal(TermTab::new(uid, vec![pane], 0, Layout::Columns)),
+            );
+            ws.activate(ti, window, cx);
+            (ti, view)
+        });
+        cx.run_until_parked();
+        r
+    }
+
+    /// Main-window tab `i` goes into a new window: that window and its id.
+    fn detach(
+        ws: &Entity<Workspace>,
+        i: usize,
+        cx: &mut VisualTestContext,
+    ) -> (AnyWindowHandle, WinId) {
+        in_main_window(ws, cx, |ws, window, cx| {
+            ws.move_tab_to_new_window(i, window, cx)
+        });
+        cx.run_until_parked();
+        let s = ws.read_with(cx, |ws, _| ws.strips.len() - 1);
+        let win = ws.read_with(cx, |ws, _| ws.strips[s].win);
+        (handle_of(ws, s, cx), win)
+    }
+
+    /// Fable M-1's invariant, in every window: its keyboard is on something its last frame drew, and on no tab that
+    /// another window shows.
+    fn assert_focus_in_place(ws: &Entity<Workspace>, cx: &mut VisualTestContext) {
+        cx.run_until_parked();
+        let wins: Vec<(usize, AnyWindowHandle, FocusHandle)> = ws.read_with(cx, |ws, _| {
+            (0..ws.strips.len())
+                .filter_map(|s| {
+                    let h = ws.strips[s].handle?;
+                    let root = if s == MAIN_STRIP {
+                        ws.focus.clone()
+                    } else {
+                        ws.strips[s].focus.clone()?
+                    };
+                    Some((s, h, root))
+                })
+                .collect()
+        });
+        for (s, h, root) in wins {
+            let (drawn, foreign) = in_win(ws, h, cx, |ws, window, cx| {
+                let drawn = window.focused(cx).is_none_or(|f| root.contains(&f, window));
+                let mine = ws.strip_range(s);
+                let foreign = (0..ws.tabs.len())
+                    .filter(|i| !mine.contains(i))
+                    .any(|i| ws.focus_in_tab(i, window, cx));
+                (drawn, foreign)
+            });
+            assert!(drawn, "window {s}: its keyboard is on something it draws");
+            assert!(
+                !foreign,
+                "window {s}: its keyboard is on no tab another window shows"
+            );
+        }
+    }
+
+    /// Pane `v` holds an edited copy changed on this computer and not uploaded (what the open-edits guard asks about).
+    fn attach_dirty(ws: &Entity<Workspace>, v: &Entity<TerminalView>, cx: &mut VisualTestContext) {
+        let root = std::path::PathBuf::from(
+            std::env::var_os("MYXTERM_TEST_PROFILE").expect("run by in_profile"),
+        )
+        .join("edits");
+        ws.update(cx, |ws, cx| {
+            let fc = cx.new(|_| {
+                crate::file_conn::FileConn::for_test(
+                    "ops@files.example",
+                    None,
+                    crate::file_conn::Conn::Ready,
+                    root,
+                )
+            });
+            fc.update(cx, |c, _| {
+                let origin = crate::edit_copy::Origin {
+                    host: c.label.clone(),
+                    server_name: None,
+                };
+                let t = c
+                    .edits
+                    .start("/srv/app/app.conf", "app.conf", origin)
+                    .expect("copy dir");
+                std::fs::write(t.file(), b"a=1\n").expect("write copy");
+                let sha = crate::edit_copy::sha256_file(t.file()).expect("hash");
+                t.downloaded(myxterm_files::EditBaseline {
+                    path: "/srv/app/app.conf".into(),
+                    size: 4,
+                    mtime: Some(1_700_000_000),
+                    sha256: sha,
+                    uid: Some(1000),
+                    gid: Some(1000),
+                    permissions: Some(0o100644),
+                });
+                std::fs::write(t.file(), b"a=2 changed here\n").expect("save");
+            });
+            for t in ws.tabs.iter_mut() {
+                if let Tab::Terminal(tt) = t {
+                    for p in &mut tt.panes {
+                        if &p.view == v {
+                            p.conn = Some(fc.clone());
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /// The tabs of the last-session file.
+    fn last_session_tabs() -> usize {
+        let path = myxterm_sessions::data_dir()
+            .expect("data dir")
+            .join("last-session.toml");
+        myxterm_sessions::workspaces::load_last(&path)
+            .expect("readable")
+            .map_or(0, |w| w.tabs.len())
+    }
+
+    /// A saved Telnet session to this computer (nothing listens on port 1).
+    fn telnet_entry(
+        ws: &Entity<Workspace>,
+        env: Option<&str>,
+        cx: &mut VisualTestContext,
+    ) -> String {
+        ws.update(cx, |ws, cx| {
+            let id = ws
+                .store
+                .as_mut()
+                .expect("store")
+                .add(Entry {
+                    name: "core-sw".into(),
+                    host: "127.0.0.1".into(),
+                    port: Some(1),
+                    kind: Kind::Telnet,
+                    environment: env.map(str::to_owned),
+                    ..Entry::default()
+                })
+                .expect("add");
+            cx.notify();
+            id
+        })
+    }
+
+    #[test]
+    fn command_history_asked_in_a_detached_window_takes_its_keys_there() {
+        in_profile("workspace::tab_window::ui_tests::history_in_window_child");
+    }
+
+    /// Fable M-1: Command history asked in a detached window is drawn and focused there. What the user types reaches
+    /// its filter and no terminal in either window (each session's input is captured). Esc gives the keyboard back
+    /// to that window's tab; no window's keyboard is ever on something it doesn't draw.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by command_history_asked_in_a_detached_window_takes_its_keys_there"]
+    fn history_in_window_child(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (ws, cx) = open(cx, 0);
+        let m = scripted_tab(&ws, cx);
+        let d = scripted_tab(&ws, cx);
+        let main = ws.read_with(cx, |ws, _| ws.main);
+        let (b, win) = detach(&ws, d.ti, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        bcx.dispatch_action(CommandHistory);
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.history_sheet.is_some()
+            && ws.history_win == win));
+        assert!(ws.read_with(cx, |ws, _| ws.history_sheet_in(WinId::MAIN).is_none()));
+        bcx.simulate_input("uptime");
+        cx.run_until_parked();
+        let filter = ws.read_with(cx, |ws, cx| {
+            ws.history_sheet
+                .as_ref()
+                .map(|(h, _)| h.read(cx).filter_for_test(cx))
+        });
+        assert_eq!(
+            filter.as_deref(),
+            Some("uptime"),
+            "the typing reached the sheet"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        cx.run_until_parked();
+        assert!(
+            m.written.lock().expect("m").is_empty(),
+            "the main window's session got nothing"
+        );
+        assert!(
+            d.written.lock().expect("d").is_empty(),
+            "the detached window's session got nothing"
+        );
+        assert_focus_in_place(&ws, cx);
+
+        bcx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.history_sheet.is_none()));
+        assert!(
+            focused_in(&d.view, b, cx),
+            "back on the detached window's tab"
+        );
+        assert!(
+            focused_in(&m.view, main, cx),
+            "the main window's keyboard never moved"
+        );
+        assert_focus_in_place(&ws, cx);
+    }
+
+    #[test]
+    fn the_open_edits_guard_answers_in_the_window_that_asked() {
+        in_profile("workspace::tab_window::ui_tests::guard_in_window_child");
+    }
+
+    /// Fable M-1: a detached window's close button with a changed edited copy: the guard is drawn in that window and
+    /// answered there by keyboard (Keep, then the close sheet in the same window, then Esc). The main window's
+    /// session receives nothing, and every window's keyboard stays on what it draws.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_open_edits_guard_answers_in_the_window_that_asked"]
+    fn guard_in_window_child(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (ws, cx) = open(cx, 0);
+        let m = scripted_tab(&ws, cx);
+        let (d, vd) = quiet_tab(&ws, cx);
+        attach_dirty(&ws, &vd, cx);
+        let (b, win) = detach(&ws, d, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        assert!(!bcx.simulate_close(), "a changed copy: the guard asks");
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.edits_guard_in(win)));
+        assert!(
+            bcx.debug_bounds("edits-guard").is_some(),
+            "drawn where it was asked"
+        );
+        assert!(
+            cx.debug_bounds("edits-guard").is_none(),
+            "not in the main window"
+        );
+        assert_focus_in_place(&ws, cx);
+        // Keep: the close goes on, and the live session's sheet opens in the same window.
+        bcx.simulate_keystrokes("right enter");
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.edits_guard.is_none()));
+        assert!(ws.read_with(cx, |ws, _| ws.pending_close.is_some()
+            && ws.sheet_win == win));
+        assert!(bcx.debug_bounds("close-sheet").is_some());
+        bcx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.pending_close.is_none()));
+        assert!(focused_in(&vd, b, cx));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        cx.run_until_parked();
+        assert!(
+            m.written.lock().expect("m").is_empty(),
+            "the main window's session got nothing"
+        );
+        assert_focus_in_place(&ws, cx);
+    }
+
+    #[test]
+    fn quit_asks_whatever_has_the_keyboard() {
+        in_profile("workspace::tab_window::ui_tests::quit_undrawn_child");
+    }
+
+    /// Fable M-2: Quit in a detached window whose keyboard is on something it doesn't draw (GPUI then sends the
+    /// action to the window's root, below the workspace) still asks: the quit sheet is up, the app runs on, the
+    /// session is live. Such a focus is put back on the window's tab after its next frame.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by quit_asks_whatever_has_the_keyboard"]
+    fn quit_undrawn_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, va) = quiet_tab(&ws, cx);
+        let (b, _) = detach(&ws, a, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        let stray = in_win(&ws, b, cx, |_, window, cx| {
+            let f = cx.focus_handle();
+            window.focus(&f, cx);
+            f
+        });
+        bcx.dispatch_action(Quit);
+        cx.run_until_parked();
+        assert!(
+            ws.read_with(cx, |ws, _| ws.pending_quit),
+            "the quit sheet asks"
+        );
+        assert_eq!(quits(), 0, "the app is running");
+        assert!(!va.read_with(cx, |v, _| v.exited()));
+        ws.update(cx, |ws, cx| {
+            ws.drop_pending_close();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(
+            focused_in(&va, b, cx),
+            "the sheet's focus went back to the tab"
+        );
+
+        let stray2 = in_win(&ws, b, cx, |_, window, cx| {
+            let f = cx.focus_handle();
+            window.focus(&f, cx);
+            f
+        });
+        cx.run_until_parked();
+        assert!(
+            focused_in(&va, b, cx),
+            "a focus the window doesn't draw is repaired"
+        );
+        assert_focus_in_place(&ws, cx);
+        drop((stray, stray2));
+    }
+
+    #[test]
+    fn a_window_keeps_its_keyboard_when_dialogs_come_and_go() {
+        in_profile("workspace::tab_window::ui_tests::focus_returns_child");
+    }
+
+    /// Fable M-2: a close sheet in a detached window that goes away because its tab went: the window's other tab
+    /// has its keyboard. The palette opened in a detached window while open in the main one: the main window's
+    /// keyboard goes back to its active tab.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_window_keeps_its_keyboard_when_dialogs_come_and_go"]
+    fn focus_returns_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, va) = quiet_tab(&ws, cx);
+        let (_, vm) = quiet_tab(&ws, cx);
+        let main = ws.read_with(cx, |ws, _| ws.main);
+        let (b, win) = detach(&ws, a, cx);
+        let s = ws.read_with(cx, |ws, _| ws.strip_ix(win).expect("strip"));
+        let (x, _) = parked_tab_in(&ws, s, None, cx);
+        let key = ws.read_with(cx, |ws, _| ws.tabs[x].key());
+        in_win(&ws, b, cx, |ws, window, cx| {
+            ws.request_close(vec![x], window, cx)
+        });
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.pending_close.is_some()
+            && ws.sheet_win == win));
+        // The tab goes without anyone touching the keyboard (as when a queue replaces it).
+        ws.update(cx, |ws, cx| {
+            let i = ws.tab_index(key).expect("open");
+            let gone = ws.remove_tab(i);
+            ws.forget_tab(gone.key());
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.pending_close.is_none()));
+        assert!(
+            focused_in(&va, b, cx),
+            "the window's other tab has its keyboard"
+        );
+        assert_focus_in_place(&ws, cx);
+
+        in_main_window(&ws, cx, |ws, window, cx| ws.open_palette(window, cx));
+        cx.run_until_parked();
+        in_win(&ws, b, cx, |ws, window, cx| ws.open_palette(window, cx));
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| {
+            ws.palette.as_ref().is_some_and(|p| p.win == win)
+        }));
+        assert!(
+            focused_in(&vm, main, cx),
+            "the main window's keyboard is on its tab again"
+        );
+        assert_focus_in_place(&ws, cx);
+    }
+
+    #[test]
+    fn closing_the_main_window_after_the_edits_guard_quits() {
+        in_profile("workspace::tab_window::ui_tests::main_close_quits_child");
+    }
+
+    /// Fable M-3: the main window's close button, the open-edits guard, Keep, with a detached window open and
+    /// nothing else to ask: the app quits (one function for both close paths), the end-of-run work ran once, and
+    /// the last session holds the tabs of both windows.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by closing_the_main_window_after_the_edits_guard_quits"]
+    fn main_close_quits_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        ws.update(cx, |ws, _| {
+            // Live sessions close without a question (issue #227's setting), so only the guard asks.
+            ws.confirm_close = false;
+            ws.restore_last = true;
+        });
+        let (_, vm) = quiet_tab(&ws, cx);
+        attach_dirty(&ws, &vm, cx);
+        let (d, _) = quiet_tab(&ws, cx);
+        let (b, _) = detach(&ws, d, cx);
+        assert!(!cx.simulate_close(), "the changed copy: the guard asks");
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.edits_guard_in(WinId::MAIN)));
+        cx.simulate_keystrokes("right enter");
+        let bcx = VisualTestContext::from_window(b, &cx.cx);
+        bcx.run_until_parked();
+        assert_eq!(quits(), 1, "the app quits, the detached window with it");
+        assert_eq!(
+            SHUTDOWNS.load(Ordering::SeqCst),
+            1,
+            "the end-of-run work ran, once"
+        );
+        assert!(ws.read_with(&bcx, |ws, _| ws.shut_down));
+        assert_eq!(
+            last_session_tabs(),
+            2,
+            "the last session has both windows' tabs"
+        );
+    }
+
+    #[test]
+    fn a_window_that_goes_away_leaves_nothing_behind() {
+        in_profile("workspace::tab_window::ui_tests::window_gone_child");
+    }
+
+    /// Fable M-4: a live tab in a detached window, a quit sheet asked there, and the window removed without its
+    /// close handler: the tab is in the main window with the same view and session, the sheet is gone, and Quit from
+    /// the main window asks again. A sheet slot whose holder is gone heals itself.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_window_that_goes_away_leaves_nothing_behind"]
+    fn window_gone_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, va) = quiet_tab(&ws, cx);
+        let (b, win) = detach(&ws, a, cx);
+        let asked = in_win(&ws, b, cx, |ws, window, cx| !ws.request_quit(window, cx));
+        assert!(asked);
+        assert!(ws.read_with(cx, |ws, _| ws.pending_quit && ws.sheet_win == win));
+        cx.cx
+            .update(|app| b.update(app, |_, w, _| w.remove_window()).expect("window"));
+        cx.run_until_parked();
+        assert_eq!(windows(cx), 1);
+        let (_, s) = place(&ws, &va, cx);
+        assert_eq!(s, MAIN_STRIP, "the tab came to the main window");
+        assert!(!va.read_with(cx, |v, _| v.exited()), "with its session");
+        assert!(va.read_with(cx, |v, _| v.window_bound_for_test()));
+        assert_eq!(ws.read_with(cx, |ws, _| ws.strips.len()), 1);
+        assert!(ws.read_with(cx, |ws, _| ws.pending_close.is_none() && !ws.pending_quit));
+        let asked = in_main_window(&ws, cx, |ws, window, cx| !ws.request_quit(window, cx));
+        assert!(asked, "Quit from the main window asks again");
+        assert!(ws.read_with(cx, |ws, _| ws.pending_quit && ws.sheet_win == WinId::MAIN));
+
+        // A holder that no longer exists doesn't hold the slot.
+        ws.update(cx, |ws, _| {
+            ws.drop_pending_close();
+            ws.pending_close = Some(Vec::new());
+            ws.sheet_win = WinId(99);
+        });
+        let asked = in_main_window(&ws, cx, |ws, window, cx| !ws.request_quit(window, cx));
+        assert!(asked);
+        assert!(ws.read_with(cx, |ws, _| ws.pending_quit && ws.sheet_win == WinId::MAIN));
+    }
+
+    #[test]
+    fn the_connect_queue_wakes_after_the_window_that_armed_it_closed() {
+        in_profile("workspace::tab_window::ui_tests::queue_wake_child");
+    }
+
+    /// Fable M-5: the bulk-connect queue has a waiting cold tab; an Attention from a pane in a detached window makes
+    /// it look (the four PROD tabs before it don't start, so it arms its one wake); that window closes; when the
+    /// clock passes the wake, the queue looks again, in the main window, and takes the last tab.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_connect_queue_wakes_after_the_window_that_armed_it_closed"]
+    fn queue_wake_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, va) = quiet_tab(&ws, cx);
+        let (b, _) = detach(&ws, a, cx);
+        // Five cold PROD tabs (the queue never starts PROD: each frees its place). Queued without a change event.
+        let keys = in_main_window(&ws, cx, |ws, _, cx| {
+            (0..5)
+                .map(|n| {
+                    let saved = SavedTab {
+                        panes: vec![SavedPane {
+                            kind: PaneKind::Ssh,
+                            address: Some(format!("ops@192.0.2.{}", n + 1)),
+                            environment: Some("PROD".into()),
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    };
+                    let t = ws.new_cold(saved, cx);
+                    let i = ws.push_tab(MAIN_STRIP, Tab::Cold(t));
+                    ws.tabs[i].key()
+                })
+                .collect::<Vec<_>>()
+        });
+        ws.update(cx, |ws, _| {
+            ws.wsp.queue.resume();
+            ws.wsp.queue.push(keys);
+        });
+        va.update(cx, |_, cx| cx.emit(TerminalEvent::Attention));
+        cx.run_until_parked();
+        assert_eq!(ws.read_with(cx, |ws, _| ws.wsp.queue.waiting()), 1);
+        assert!(
+            ws.read_with(cx, |ws, _| ws.wsp.queue_task.is_some()),
+            "the wake is armed"
+        );
+        cx.cx
+            .update(|app| b.update(app, |_, w, _| w.remove_window()).expect("window"));
+        cx.run_until_parked();
+        assert_eq!(windows(cx), 1);
+        std::thread::sleep(crate::cold::RETRY + std::time::Duration::from_millis(100));
+        cx.executor().advance_clock(crate::cold::RETRY * 4);
+        cx.run_until_parked();
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.wsp.queue.waiting()),
+            0,
+            "the wake ran after the window that armed it closed"
+        );
+    }
+
+    #[test]
+    fn a_detached_window_can_be_moved_and_closed_on_drawn_decorations() {
+        in_profile("workspace::tab_window::ui_tests::csd_child");
+    }
+
+    /// Fable M-6: where the compositor gives client-side decorations (GNOME Wayland), a detached window draws a
+    /// drag area and the window controls in its tab bar, and its close control asks like its close button.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_detached_window_can_be_moved_and_closed_on_drawn_decorations"]
+    fn csd_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, _) = quiet_tab(&ws, cx);
+        let (b, win) = detach(&ws, a, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        assert!(
+            bcx.debug_bounds("wc-close").is_none(),
+            "the system draws them"
+        );
+        cx.cx.simulate_window_decorations_change(
+            b,
+            gpui::Decorations::Client {
+                tiling: gpui::Tiling::default(),
+            },
+        );
+        bcx.run_until_parked();
+        let drag = bcx.debug_bounds("tb-drag").expect("a drag area");
+        assert!(f32::from(drag.size.width) >= 40.0, "{drag:?}");
+        assert!(
+            bcx.debug_bounds("tb-show-bar").is_none(),
+            "no command bar button"
+        );
+        let close = bcx.debug_bounds("wc-close").expect("a drawn close button");
+        bcx.simulate_click(close.center(), gpui::Modifiers::none());
+        bcx.run_until_parked();
+        assert!(
+            ws.read_with(cx, |ws, _| ws.pending_window == Some(win)
+                && ws.sheet_win == win),
+            "a live session: the close sheet asks in that window"
+        );
+        assert_eq!(windows(cx), 2);
+    }
+
+    #[test]
+    fn a_detached_window_title_says_prod() {
+        in_profile("workspace::tab_window::ui_tests::prod_title_child");
+    }
+
+    /// Fable M-7: the detached window's OS title starts with "PROD · " while its active tab is a PROD session, and
+    /// follows the active tab and the session's environment.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_detached_window_title_says_prod"]
+    fn prod_title_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let id = telnet_entry(&ws, Some("PROD"), cx);
+        cx.run_until_parked();
+        let (a, va) = parked_tab_in(&ws, MAIN_STRIP, Some(id.clone()), cx);
+        let (b, win) = detach(&ws, a, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        cx.run_until_parked();
+        let prod = |bcx: &mut VisualTestContext| {
+            let t = bcx.window_title().unwrap_or_default();
+            assert!(t.ends_with("MyXterm"), "{t}");
+            t.starts_with("PROD \u{b7} ")
+        };
+        assert!(prod(&mut bcx), "a PROD tab");
+        let s = ws.read_with(cx, |ws, _| ws.strip_ix(win).expect("strip"));
+        parked_tab_in(&ws, s, None, cx);
+        cx.run_until_parked();
+        assert!(!prod(&mut bcx), "another tab shown");
+        let (ai, _) = place(&ws, &va, cx);
+        in_win(&ws, b, cx, |ws, window, cx| ws.activate(ai, window, cx));
+        cx.run_until_parked();
+        assert!(prod(&mut bcx), "the PROD tab again");
+        ws.update(cx, |ws, cx| {
+            let mut e = ws.entry_by_id(&id).cloned().expect("entry");
+            e.environment = None;
+            ws.store.as_mut().expect("store").update(e).expect("update");
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(!prod(&mut bcx), "the session is no longer PROD");
+    }
+
+    #[test]
+    fn quit_with_two_windows_asks_once_and_ends_once() {
+        in_profile("workspace::tab_window::ui_tests::quit_two_windows_child");
+    }
+
+    /// Fable M-7: Quit asked in a detached window: one sheet, in that window (asked again from the main window, no
+    /// second one); confirmed there, the app quits once, the end-of-run work runs once, and the last session lists
+    /// the tabs of both windows.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by quit_with_two_windows_asks_once_and_ends_once"]
+    fn quit_two_windows_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        ws.update(cx, |ws, _| ws.restore_last = true);
+        quiet_tab(&ws, cx);
+        let (a, _) = quiet_tab(&ws, cx);
+        let (b, win) = detach(&ws, a, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        bcx.dispatch_action(Quit);
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.pending_quit && ws.sheet_win == win));
+        let again = in_main_window(&ws, cx, |ws, window, cx| ws.request_quit(window, cx));
+        assert!(!again);
+        assert!(ws.read_with(cx, |ws, _| ws.sheet_win == win), "one sheet");
+        assert!(bcx.debug_bounds("close-sheet").is_some());
+        assert!(cx.debug_bounds("close-sheet").is_none());
+        bcx.simulate_keystrokes("tab");
+        assert!(ws.read_with(cx, |ws, _| ws.close_on_confirm));
+        bcx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(quits(), 1);
+        // What GPUI's quit does next: every `on_app_quit` handler.
+        cx.cx.update(|app| app.shutdown());
+        assert_eq!(SHUTDOWNS.load(Ordering::SeqCst), 1);
+        assert_eq!(last_session_tabs(), 2, "both windows' tabs");
+    }
+
+    #[test]
+    fn the_palette_of_a_detached_window_opens_there() {
+        in_profile("workspace::tab_window::ui_tests::palette_opens_here_child");
+    }
+
+    /// Fable M-7 (open question 3): a saved session opened from a detached window's palette opens in that window.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_palette_of_a_detached_window_opens_there"]
+    fn palette_opens_here_child(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (ws, cx) = open(cx, 0);
+        let id = telnet_entry(&ws, None, cx);
+        let (a, _) = quiet_tab(&ws, cx);
+        let (b, win) = detach(&ws, a, cx);
+        in_win(&ws, b, cx, |ws, window, cx| {
+            ws.open_palette(window, cx);
+            ws.run_palette_item(PaletteItem::Host(id.clone()), false, false, window, cx);
+        });
+        cx.run_until_parked();
+        let (n, session) = ws.read_with(cx, |ws, _| {
+            let s = ws.strip_ix(win).expect("strip");
+            let r = ws.strip_range(s);
+            let session = match &ws.tabs[ws.active_of(s)] {
+                Tab::Terminal(t) => t.pane().session.clone(),
+                _ => None,
+            };
+            (r.len(), session)
+        });
+        assert_eq!(n, 2, "the new tab is in the detached window");
+        assert_eq!(session, Some(id), "and shown there");
+    }
+
+    #[test]
+    fn a_refused_close_leaves_the_other_sheet_as_it_was() {
+        in_profile("workspace::tab_window::ui_tests::refused_keeps_sheet_child");
+    }
+
+    /// Fable M-7 (design M6): a close sheet in the main window; the detached window's close is refused meanwhile.
+    /// The sheet still lists the same tabs, and confirming it closes those tabs only.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_refused_close_leaves_the_other_sheet_as_it_was"]
+    fn refused_keeps_sheet_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, va) = quiet_tab(&ws, cx);
+        let (_, vo) = quiet_tab(&ws, cx);
+        let (_, vk) = quiet_tab(&ws, cx);
+        let (b, _) = detach(&ws, a, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        let (oi, _) = place(&ws, &vo, cx);
+        in_main_window(&ws, cx, |ws, window, cx| {
+            ws.request_close(vec![oi], window, cx)
+        });
+        let keys = ws.read_with(cx, |ws, _| ws.pending_close.clone());
+        assert!(keys.is_some());
+        assert!(!bcx.simulate_close(), "the main window holds the sheet");
+        cx.run_until_parked();
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.pending_close.clone()),
+            keys,
+            "the same tabs"
+        );
+        assert!(ws.read_with(cx, |ws, _| ws.sheet_win == WinId::MAIN
+            && ws.pending_window.is_none()));
+        cx.simulate_keystrokes("tab enter");
+        cx.run_until_parked();
+        let open = |v: &Entity<TerminalView>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| {
+                ws.tabs.iter().any(
+                    |t| matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == v)),
+                )
+            })
+        };
+        assert!(!open(&vo, cx), "the sheet's tab closed");
+        assert!(open(&va, cx), "the detached window's tab didn't");
+        assert!(open(&vk, cx));
+        assert_eq!(windows(cx), 2);
+    }
+
+    #[test]
+    fn two_windows_draw_nothing_when_idle_and_output_draws_one() {
+        in_profile("workspace::tab_window::ui_tests::renders_child");
+    }
+
+    /// Fable M-7 (the M7 limits for 0.1.5): with two windows and no input, neither window's workspace draws; output
+    /// in the detached window's shown pane draws no frame of the main window.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by two_windows_draw_nothing_when_idle_and_output_draws_one"]
+    fn renders_child(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (ws, cx) = open(cx, 0);
+        quiet_tab(&ws, cx);
+        let s = scripted_tab(&ws, cx);
+        let main = ws.read_with(cx, |ws, _| ws.main);
+        let (b, _) = detach(&ws, s.ti, cx);
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(1));
+        cx.run_until_parked();
+        let count = || {
+            (
+                hooks::renders(main.window_id()),
+                hooks::renders(b.window_id()),
+            )
+        };
+        let (m0, b0) = count();
+        assert!(m0 > 0 && b0 > 0, "both windows drew");
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(10));
+        cx.run_until_parked();
+        assert_eq!(count(), (m0, b0), "idle: neither window draws");
+        s.tx.send(b"out\r\n".to_vec()).expect("send");
+        wait_for(&s.view, "out", cx);
+        let (m1, b1) = count();
+        assert_eq!(
+            m1, m0,
+            "output in the detached window draws no frame of the main window"
+        );
+        assert!(b1 > b0, "the detached window drew it");
     }
 }
