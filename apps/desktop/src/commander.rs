@@ -34,7 +34,9 @@ use gpui::{
     App, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent, Modifiers, MouseButton,
     MouseDownEvent, Subscription, WeakEntity, Window, canvas, div, prelude::*, px, relative,
 };
-use myxterm_files::{FileEntry, Mode, Op, join_remote, local, parent_remote};
+use myxterm_files::{
+    DeleteItem, ExistingFolder, FileEntry, Mode, Op, join_remote, local, parent_remote,
+};
 use myxterm_l10n::{tr, trn};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -1083,7 +1085,9 @@ impl CommanderView {
                             })
                             .collect();
                         let dir = PathBuf::from(&to.path);
-                        self.fc.update(cx, |c, cx| c.download(items, dir, mode, cx));
+                        self.fc.update(cx, |c, cx| {
+                            c.download(items, dir, mode, ExistingFolder::Merge, cx)
+                        });
                     }
                 }
                 self.panel_mut(from).list.marked.clear();
@@ -1091,9 +1095,15 @@ impl CommanderView {
             (OpKind::Delete, Side::Remote) => {
                 let recursive = card.items.iter().any(|e| e.is_dir);
                 let dir = card.from.path.clone();
+                // Bound to the kinds the card showed (FABLE_FILES_MULTI M1): a name that changed kind is refused.
+                let items: Vec<DeleteItem> = card
+                    .items
+                    .iter()
+                    .map(|e| DeleteItem::new(e.name.clone(), e.is_dir))
+                    .collect();
                 let g = self.fc.update(cx, |c, _| {
                     let g = c.generation();
-                    c.operate(dir, Op::Delete { names, recursive }, g);
+                    c.operate(dir, Op::Delete { items, recursive }, g);
                     g
                 });
                 // The fresh listing after the delete belongs to the remote panel.
