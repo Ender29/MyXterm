@@ -876,6 +876,12 @@ impl Service {
         }
         st.suspended.remove(&key);
         st.windows.end_grant(grant);
+        let record = st.grants.get(grant).map(grant_record);
+        drop(st);
+        if let Some(mut f) = record {
+            f.insert("profile".into(), profile_id.into());
+            self.inner.record_or_stop("grant_confirmed", f);
+        }
         true
     }
 
@@ -1087,6 +1093,22 @@ impl Inner {
                 host_key,
             );
         }
+        // Design 7.3: every suspension is audited, with the changed pins. Nothing waits on the record; a failure shows
+        // at the next write, which stops the service.
+        let changed: Vec<Value> = changes
+            .iter()
+            .map(|c| serde_json::json!({ "field": c.field, "old": c.old, "new": c.new }))
+            .collect();
+        self.audit.record(
+            "grant_suspended",
+            fields(&[
+                ("grant", grant.into()),
+                ("profile", profile_id.into()),
+                ("host_key", host_key.into()),
+                ("changes", Value::Array(changed)),
+            ]),
+            |_| {},
+        );
         self.emit(Event::GrantSuspended {
             grant: grant.to_string(),
             profile_id: profile_id.to_string(),

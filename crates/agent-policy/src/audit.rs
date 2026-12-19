@@ -423,6 +423,30 @@ pub struct VerifyReport {
     pub starts_after_prune: bool,
 }
 
+/// The last `n` complete records of the newest file in `dir`, oldest first, for the Agents page's viewer. Reads at most
+/// the last 64 KiB of the file, never the whole of it.
+pub fn recent(dir: &Path, n: usize) -> io::Result<Vec<String>> {
+    use std::io::{Read, Seek, SeekFrom};
+    let Some(newest) = list_files(dir)?.pop() else {
+        return Ok(Vec::new());
+    };
+    let mut f = std::fs::File::open(dir.join(newest))?;
+    let len = f.metadata()?.len();
+    let from = len.saturating_sub(64 * 1024);
+    f.seek(SeekFrom::Start(from))?;
+    let mut buf = Vec::with_capacity((len - from) as usize);
+    f.take(64 * 1024).read_to_end(&mut buf)?;
+    let text = String::from_utf8_lossy(&buf);
+    let mut lines: Vec<&str> = text.split('\n').collect();
+    // A partial first line (the read began mid-record) and the torn or empty last one are not records.
+    if from > 0 && !lines.is_empty() {
+        lines.remove(0);
+    }
+    lines.pop();
+    let skip = lines.len().saturating_sub(n);
+    Ok(lines[skip..].iter().map(|l| l.to_string()).collect())
+}
+
 /// Verifies the chain in `dir`. Reads each file line by line (bounded), never whole.
 pub fn verify(dir: &Path) -> io::Result<VerifyReport> {
     let files = list_files(dir)?;
@@ -819,6 +843,38 @@ mod tests {
             .unwrap();
         }
         log
+    }
+
+    /// The viewer reads only the tail: the last records, oldest first, whole lines only, even past 64 KiB.
+    #[test]
+    fn recent_reads_the_last_whole_records() {
+        let d = tempfile::tempdir().unwrap();
+        assert!(recent(d.path(), 5).unwrap().is_empty());
+        let mut log = AuditLog::open(d.path(), Retention::default()).unwrap();
+        let pad = "x".repeat(300);
+        for i in 0..400 {
+            log.append_at(
+                ts("2026-12-19T10:00:00Z"),
+                "command_requested",
+                &fields("command", &format!("echo {i} {pad}")),
+            )
+            .unwrap();
+        }
+        let r = recent(d.path(), 3).unwrap();
+        assert_eq!(r.len(), 3);
+        for (line, i) in r.iter().zip(397..400) {
+            let v: Value = serde_json::from_str(line).expect("a whole record");
+            assert!(
+                v["command"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with(&format!("echo {i} "))
+            );
+        }
+        assert!(
+            recent(d.path(), 1000).unwrap().len() < 400,
+            "bounded by the 64 KiB read"
+        );
     }
 
     #[test]

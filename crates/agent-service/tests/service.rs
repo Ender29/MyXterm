@@ -439,6 +439,18 @@ async fn a_changed_profile_suspends_without_a_card() {
     let repinned = r.service.grants().get("g1").unwrap().profiles[0].clone();
     assert!(r.service.confirm_suspension("g1", "p1", repinned));
     assert_eq!(call(&r, run("id", 0)).await.status, Status::PendingApproval);
+    // Design 7.3: the suspension (with what changed) and the confirmation are both audited.
+    assert!(r.service.flush_audit(Duration::from_secs(5)));
+    let ev = audit_events(&r);
+    let at = |e: &str| ev.iter().position(|x| x == e);
+    assert!(
+        at("grant_suspended") < at("grant_confirmed") && at("grant_suspended").is_some(),
+        "{ev:?}"
+    );
+    assert!(
+        audit_text(&r).contains("\"changes\":[{"),
+        "the changed pins are recorded"
+    );
 }
 
 fn run_on(profile: &str, command: &str) -> ToolCall {
