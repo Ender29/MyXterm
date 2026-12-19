@@ -1836,7 +1836,9 @@ async fn auth_kbd(
                             prompts: prompts
                                 .iter()
                                 .map(|p| KbdPrompt {
-                                    text: Unverified::line(&p.prompt),
+                                    // The server's line breaks are kept (#359: a menu of choices is one
+                                    // prompt); the card shows every line in its "from the server" frame.
+                                    text: Unverified::new(&p.prompt),
                                     echo: p.echo,
                                 })
                                 .collect(),

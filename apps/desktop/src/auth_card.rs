@@ -317,6 +317,9 @@ pub struct AuthPane {
     button_focus: [FocusHandle; 3],
     /// Where focus goes back after a card is answered.
     terminal_focus: FocusHandle,
+    /// The card scrolls, with a visible bar, when the pane is too short for it (BUG-160: a long server menu, a small
+    /// split pane or a large interface size); a new card starts at its top.
+    card_scroll: crate::page_scroll::PageScroll,
     _task: Task<()>,
 }
 
@@ -368,6 +371,7 @@ impl AuthPane {
             remember_focus: cx.focus_handle(),
             button_focus: [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()],
             terminal_focus,
+            card_scroll: crate::page_scroll::PageScroll::new(),
             _task: task,
         }
     }
@@ -464,6 +468,9 @@ impl AuthPane {
         };
         self.last_activity = std::time::Instant::now();
         self.card_seen = true;
+        self.card_scroll
+            .handle
+            .set_offset(gpui::point(px(0.0), px(0.0)));
         self.active = Some(Active {
             card,
             fields,
@@ -851,8 +858,9 @@ fn kv(label: &'static str, value: String, col: u32) -> gpui::Div {
         )
 }
 
-/// Server-chosen text in a framed box under a fixed label, so it can't pass for MyXterm's own words.
-fn unverified_box(lines: Vec<String>) -> gpui::Div {
+/// Server-chosen text in a framed box under a fixed label, so it can't pass for MyXterm's own words. Each block keeps
+/// the server's line breaks and wraps within the card (BUG-160, #359); `truncated` adds MyXterm's own "cut" line.
+fn unverified_box(lines: Vec<String>, truncated: bool) -> gpui::Div {
     div()
         .flex()
         .flex_col()
@@ -869,12 +877,26 @@ fn unverified_box(lines: Vec<String>) -> gpui::Div {
                 .text_color(c(color::TEXT_TERTIARY))
                 .child(tr!(safety, "FROM THE SERVER · NOT VERIFIED")),
         )
-        .children(lines.into_iter().filter(|l| !l.is_empty()).map(|l| {
-            div()
-                .font_family(theme::MONO_FONT)
-                .text_color(c(color::TEXT_SECONDARY))
-                .child(l)
-        }))
+        .children(lines.into_iter().filter(|l| !l.is_empty()).map(server_text))
+        .when(truncated, |d| d.child(truncated_line()))
+}
+
+/// One block of server text: its own line breaks, wrapped at the card's width (never one clipped line).
+fn server_text(text: String) -> gpui::Div {
+    div()
+        .w_full()
+        .min_w_0()
+        .font_family(theme::MONO_FONT)
+        .text_color(c(color::TEXT_SECONDARY))
+        .child(text)
+}
+
+/// MyXterm's own words (not the server's): the server sent more than the card keeps ([`Unverified::truncated`]).
+fn truncated_line() -> gpui::Div {
+    div()
+        .text_size(px(size::TAG))
+        .text_color(c(color::WARN))
+        .child(tr!("… truncated: the server sent more text than is shown"))
 }
 
 fn frame(prod: bool) -> gpui::Div {
@@ -1171,31 +1193,40 @@ impl AuthPane {
                             other = "The server asks {n} questions (keyboard-interactive). The text below is the server's own; check it before answering."
                         )))
                         .when_some(note, |d, n| d.child(note_line(&n)))
-                        .child(unverified_box(vec![
-                            name.as_str().to_string(),
-                            instructions.as_str().to_string(),
-                        ]));
-                    for q in prompts {
+                        .when(
+                            !name.as_str().is_empty() || !instructions.as_str().is_empty(),
+                            |d| {
+                                d.child(
+                                    unverified_box(
+                                        vec![
+                                            name.as_str().to_string(),
+                                            instructions.as_str().to_string(),
+                                        ],
+                                        name.truncated() || instructions.truncated(),
+                                    )
+                                    .debug_selector(|| "kbd-instructions".into()),
+                                )
+                            },
+                        );
+                    for (i, q) in prompts.iter().enumerate() {
+                        // The label above the question, the question in its own framed block (every line of it,
+                        // wrapped at the card's width: BUG-160, #359), then its field.
                         d = d.child(
                             div()
+                                .w_full()
                                 .flex()
                                 .flex_col()
                                 .gap(px(2.0))
                                 .child(
                                     div()
                                         .flex()
-                                        .gap_2()
+                                        .flex_wrap()
+                                        .gap_x_2()
                                         .child(
                                             div()
                                                 .text_size(px(size::TAG))
                                                 .text_color(c(color::TEXT_TERTIARY))
                                                 .child(tr!(ctx = "server question label", "SERVER:")),
-                                        )
-                                        .child(
-                                            div()
-                                                .font_family(theme::MONO_FONT)
-                                                .text_color(c(color::TEXT_SECONDARY))
-                                                .child(q.text.as_str().to_string()),
                                         )
                                         .when(q.echo, |d| {
                                             d.child(
@@ -1205,6 +1236,17 @@ impl AuthPane {
                                                     .child(tr!("shown while typing (server's choice)")),
                                             )
                                         }),
+                                )
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .min_w_0()
+                                        .pl_2()
+                                        .border_l_2()
+                                        .border_color(c(color::SEPARATOR_STRONG))
+                                        .child(server_text(q.text.as_str().to_string()))
+                                        .when(q.text.truncated(), |d| d.child(truncated_line()))
+                                        .debug_selector(move || format!("kbd-prompt-{i}")),
                                 )
                                 .when_some(field_el(&mut fields), |d, f| d.child(f)),
                         );
@@ -1414,9 +1456,11 @@ impl AuthPane {
                 .w_full()
                 .max_w(px(540.0))
                 .max_h(px(180.0))
+                .flex_none()
                 .overflow_hidden()
                 .child(unverified_box(
                     b.as_str().lines().map(str::to_string).collect(),
+                    b.truncated(),
                 )),
         )
     }
@@ -1596,20 +1640,32 @@ impl Render for AuthPane {
             .occlude()
             .debug_selector(|| "auth-pane".into())
             .absolute()
-            .top(px(10.0))
+            .top_0()
+            .pt(px(10.0))
             .left(px(12.0))
             .right(px(12.0))
+            // Never taller than the pane (BUG-160): the card shrinks into what is left and scrolls, the progress
+            // line and the banner keep their height.
+            .max_h(gpui::relative(1.0))
             .flex()
             .flex_col()
             .items_center()
             .gap_2()
-            .when_some(progress, |d, p| d.child(p))
+            .when_some(progress, |d, p| d.child(p.flex_none()))
             .when_some(card, |d, card| {
+                let page = div()
+                    .id("auth-card-scroll")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .child(card);
                 d.child(
                     div()
                         .w_full()
+                        .min_h_0()
                         .flex()
-                        .justify_center()
+                        .flex_col()
+                        .items_center()
+                        .debug_selector(|| "auth-card".into())
                         .track_focus(&self.focus)
                         .key_context("AuthCard")
                         // Before any field or button of the card: the type-ahead guard (BUG-066).
@@ -1617,7 +1673,10 @@ impl Render for AuthPane {
                         .on_key_down(cx.listener(Self::key_down))
                         // Clicks on a card never reach the terminal (no selection, no focus change underneath).
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                        .child(card),
+                        .child(
+                            self.card_scroll
+                                .wrap_in(div().w_full().max_w(px(540.0)).min_h_0(), page),
+                        ),
                 )
             })
             .when_some(banner, |d, b| d.child(b))
@@ -2093,6 +2152,94 @@ mod ui_tests {
             Ok(Reply::Answer(Answer::Secret(s))) => assert_eq!(s.expose(), "pw"),
             other => panic!("{other:?}"),
         }
+    }
+
+    /// A keyboard-interactive card asking `prompt` after `instructions` (both through the ssh crate's sanitiser).
+    fn kbd(instructions: &str, prompt: &str) -> Ask {
+        let Ask::Ssh(mut p) = host_key() else {
+            unreachable!()
+        };
+        p.kind = PromptKind::KeyboardInteractive {
+            name: Unverified::line(""),
+            instructions: Unverified::new(instructions),
+            prompts: vec![myxterm_ssh::KbdPrompt {
+                text: Unverified::new(prompt),
+                echo: true,
+            }],
+        };
+        Ask::Ssh(p)
+    }
+
+    /// BUG-160 (#359, QA B45): a server menu sent as one keyboard-interactive prompt keeps its lines, a long line wraps
+    /// inside the card instead of running past its right edge, and in a pane too short for it the card stops at the
+    /// pane's bottom and scrolls (a bar shows it) instead of being cut off.
+    #[gpui::test]
+    fn a_long_multi_line_server_menu_wraps_and_scrolls_inside_the_card(cx: &mut TestAppContext) {
+        let long = "Please choose one of the following second-factor methods to receive your one-time code \
+                    for this sign-in attempt on this host:";
+        let menu = format!(
+            "{long}\r\n1) Password\r\n2) Push\r\n3) SMS\r\n4) Authenticator\r\n5) Hardware token\r\n\x1b[1mEnter a number:\x1b[0m "
+        );
+        let one_line = |cx: &mut VisualTestContext| {
+            cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+            cx.debug_bounds("kbd-prompt-0").expect("prompt drawn")
+        };
+        let (_pane, _reply, cx) = open(cx, false, kbd("", "Code:"));
+        cx.simulate_resize(gpui::size(px(560.0), px(800.0)));
+        cx.run_until_parked();
+        let line_h = one_line(cx).size.height;
+
+        let (pane, _reply, cx) = open(cx, false, kbd("Second factor\nrequired", &menu));
+        for (w, h) in [(560.0, 800.0), (420.0, 260.0)] {
+            cx.simulate_resize(gpui::size(px(w), px(h)));
+            cx.run_until_parked();
+            let prompt = one_line(cx);
+            let card = cx.debug_bounds("auth-card").expect("card drawn");
+            let info = cx
+                .debug_bounds("kbd-instructions")
+                .expect("instructions drawn");
+            assert!(
+                prompt.right() <= card.right() + px(0.5),
+                "{prompt:?} in {card:?}"
+            );
+            assert!(prompt.right() <= px(w), "{prompt:?} at width {w}");
+            assert!(
+                info.right() <= card.right() + px(0.5),
+                "{info:?} in {card:?}"
+            );
+            // Seven server lines (the escape codes removed), the first one wrapped at least once.
+            assert!(
+                prompt.size.height >= line_h * 7.5,
+                "{} lines' height for a 7-line menu with a long line: {prompt:?}",
+                prompt.size.height / line_h
+            );
+            assert!(
+                card.bottom() <= px(h) + px(0.5),
+                "{card:?} in a {h} px pane"
+            );
+            let max = pane.read_with(cx, |p, _| p.card_scroll.handle.max_offset().y);
+            if h < 400.0 {
+                assert!(max > px(0.0), "the card scrolls in a short pane");
+            } else {
+                assert_eq!(max, px(0.0), "nothing to scroll in a tall pane");
+            }
+        }
+        let text = pane.read_with(cx, |p, _| {
+            match &p.active.as_ref().expect("card").card.ask {
+                Ask::Ssh(p) => match &p.kind {
+                    PromptKind::KeyboardInteractive { prompts, .. } => {
+                        prompts[0].text.as_str().to_string()
+                    }
+                    _ => unreachable!(),
+                },
+                _ => unreachable!(),
+            }
+        });
+        assert!(
+            text.ends_with("5) Hardware token\nEnter a number: "),
+            "{text:?}"
+        );
+        assert!(!text.contains('\x1b') && !text.contains("[1m"), "{text:?}");
     }
 }
 

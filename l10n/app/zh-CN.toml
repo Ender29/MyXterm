@@ -7303,6 +7303,11 @@ src = "Demo mode: workspaces aren't saved"
 tgt = "演示模式：不保存工作区"
 draft = "machine"
 
+[msg.835dcfa781ca1ec5]
+src = "… truncated: the server sent more text than is shown"
+tgt = "… 已截断：服务器发送的文本多于此处显示的内容"
+draft = "machine"
+
 [msg.8378cd9e9eb97350]
 src = "Create one, then pick it in a session's Basic settings. One change updates every session that uses it."
 tgt = "先创建一个，再在会话的“基本”设置中选择它。一处更改会更新所有使用它的会话。"
