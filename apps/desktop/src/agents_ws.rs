@@ -2424,8 +2424,27 @@ mod ui_tests {
         click(cx, format!("agents-confirm-{gid}-{pid}"));
         assert!(cx.debug_bounds("agents-confirm-review").is_some());
         assert!(cx.debug_bounds("agents-confirm-ok").is_none(), "no Confirm");
-        // Remove the client: unpaired, its grant gone, both files follow.
+        // Review 3d-2 S2 / R-S5: Remove with files that can't be written takes effect now, says what comes back at
+        // the next start, and Try again writes the files once they can be written.
+        ro(true);
         click(cx, format!("agents-remove-{id}"));
+        ro(false);
+        assert!(!service(&ws, cx).is_paired(&id), "in effect now");
+        assert!(
+            cx.debug_bounds("agents-page-error").is_some(),
+            "the failed write is said"
+        );
+        assert_eq!(
+            crate::agents_profiles::load_clients(&data.join(crate::agents_profiles::CLIENTS_FILE))
+                .unwrap()
+                .len(),
+            1,
+            "the file still has it"
+        );
+        click(cx, "agents-page-retry".into());
+        let left = ws.read_with(cx, |ws, _| ws.agents.page.error.clone());
+        assert!(left.is_none(), "{left:?}");
+        // Remove the client: unpaired, its grant gone, both files follow.
         assert!(!service(&ws, cx).is_paired(&id));
         assert!(service(&ws, cx).grants().list().is_empty());
         assert!(
@@ -2451,7 +2470,7 @@ mod ui_tests {
         assert!(cx.debug_bounds("agents-audit-list").is_some());
         let recent = ws.read_with(cx, |ws, _| ws.agents.page.audit_state().1.cloned().unwrap());
         assert!(
-            recent.iter().any(|l| l.contains("\"client_removed\"")),
+            recent.iter().any(|l| l.contains("  client_removed  ")),
             "{recent:?}"
         );
         click(cx, "agents-audit-verify".into());

@@ -1951,11 +1951,6 @@ src = "Not accepted yet: another command of this agent is still running. The car
 tgt = "暂未接受：此代理的另一条命令仍在运行。卡片保留。"
 draft = "machine"
 
-[msg.1eb26930ed8148b5]
-src = "This change is in effect now but could not be saved: {e}"
-tgt = "此更改已生效，但无法保存：{e}"
-draft = "machine"
-
 [msg.1ed9e9a0ea5370b8]
 src = "{shell} opened as administrator in its own window."
 tgt = "{shell} 已在单独的窗口中以管理员身份打开。"
@@ -11366,6 +11361,11 @@ draft = "machine"
 ctx = "password field"
 src = "type it again"
 tgt = "再次输入"
+draft = "machine"
+
+[msg.bb9efd7e9cf14346]
+src = "This suspension can't be confirmed, and the agents files could not be put back: {e}. Try again rewrites them."
+tgt = "无法确认此暂停，且无法恢复代理文件：{e}。“重试”会重新写入它们。"
 draft = "machine"
 
 [msg.bba04e1893ec4e5c]

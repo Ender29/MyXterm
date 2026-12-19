@@ -309,9 +309,11 @@ impl Workspace {
                     .rounded(px(size::R_SM))
                     .border_1()
                     .border_color(c(color::ERROR))
+                    // A long message wraps; it never pushes Try again off the page.
                     .child(
                         div()
                             .flex_1()
+                            .min_w_0()
                             .text_color(c(color::ERROR))
                             .child(myxterm_agent_policy::text::sanitise_line(e, 600)),
                     )
@@ -322,6 +324,7 @@ impl Workspace {
                             tr!(button, ctx = "agents page", "Try again"),
                             ButtonKind::Secondary,
                         )
+                        .debug_selector(|| "agents-page-retry".into())
                         .on_click(cx.listener(|ws, _, _, cx| {
                             ws.agents_write_after();
                             cx.notify();
@@ -815,6 +818,8 @@ impl Workspace {
         let Some(shown) = self.agents.page.confirm_review.clone() else {
             return;
         };
+        // Recheck R-S5: the service compares with its own copy of the profiles; bring it up to date first.
+        self.agents_sync_profiles(cx);
         let now = match self.agents_confirm_resolve(&shown.grant, &shown.profile) {
             Ok(r) => r,
             Err(why) => {
@@ -884,7 +889,7 @@ impl Workspace {
                         .to_string()
                 }
                 Err(e) => tr!(
-                    "This change is in effect now but could not be saved: {e}",
+                    "This suspension can't be confirmed, and the agents files could not be put back: {e}. Try again rewrites them.",
                     e = e
                 ),
             };
@@ -1042,7 +1047,7 @@ impl Workspace {
                 list = list.child(small(tr!("No records yet.")));
             }
             for l in lines.iter().rev() {
-                list = list.child(div().child(audit_line(l)));
+                list = list.child(div().child(l.clone()));
             }
             out = out.child(list);
         }
@@ -1054,8 +1059,11 @@ impl Workspace {
         let Some(dir) = agents_audit_dir() else {
             return;
         };
-        let task =
-            cx.background_spawn(async move { myxterm_agent_policy::audit::recent(&dir, 30) });
+        // Review 3e recheck R-S1: parsed and shortened once, here, never per frame.
+        let task = cx.background_spawn(async move {
+            myxterm_agent_policy::audit::recent(&dir, 30)
+                .map(|lines| lines.iter().map(|l| audit_line(l)).collect::<Vec<String>>())
+        });
         cx.spawn(async move |ws, cx| {
             let r = task.await;
             let _ = ws.update(cx, |ws, cx| {

@@ -1999,11 +1999,6 @@ src = "Not accepted yet: another command of this agent is still running. The car
 tgt = "Ainda não aceito: outro comando deste agente ainda está em execução. O cartão permanece."
 draft = "machine"
 
-[msg.1eb26930ed8148b5]
-src = "This change is in effect now but could not be saved: {e}"
-tgt = "Esta alteração já está em vigor, mas não pôde ser salva: {e}"
-draft = "machine"
-
 [msg.1ed9e9a0ea5370b8]
 src = "{shell} opened as administrator in its own window."
 tgt = "{shell} foi aberto como administrador em uma janela própria."
@@ -11620,6 +11615,11 @@ draft = "machine"
 ctx = "password field"
 src = "type it again"
 tgt = "digite novamente"
+draft = "machine"
+
+[msg.bb9efd7e9cf14346]
+src = "This suspension can't be confirmed, and the agents files could not be put back: {e}. Try again rewrites them."
+tgt = "Esta suspensão não pode ser confirmada, e os arquivos de agentes não puderam ser restaurados: {e}. “Tentar novamente” os regrava."
 draft = "machine"
 
 [msg.bba04e1893ec4e5c]

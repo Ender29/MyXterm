@@ -2001,11 +2001,6 @@ src = "Not accepted yet: another command of this agent is still running. The car
 tgt = "Пока не принято: другая команда этого агента ещё выполняется. Карточка остаётся."
 draft = "machine"
 
-[msg.1eb26930ed8148b5]
-src = "This change is in effect now but could not be saved: {e}"
-tgt = "Изменение уже действует, но его не удалось сохранить: {e}"
-draft = "machine"
-
 [msg.1ed9e9a0ea5370b8]
 src = "{shell} opened as administrator in its own window."
 tgt = "{shell} открыт от имени администратора в отдельном окне."
@@ -11622,6 +11617,11 @@ draft = "machine"
 ctx = "password field"
 src = "type it again"
 tgt = "повторите ввод"
+draft = "machine"
+
+[msg.bb9efd7e9cf14346]
+src = "This suspension can't be confirmed, and the agents files could not be put back: {e}. Try again rewrites them."
+tgt = "Эту приостановку нельзя подтвердить, а файлы агентов не удалось вернуть: {e}. «Повторить» перезапишет их."
 draft = "machine"
 
 [msg.bba04e1893ec4e5c]

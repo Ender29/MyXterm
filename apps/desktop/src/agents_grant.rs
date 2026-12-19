@@ -275,6 +275,20 @@ pub(super) fn pin_lines(pin: &ProfilePin, class: EnvClass) -> Vec<(String, bool)
                 true,
             ));
         }
+        // Recheck R-S3: the password tick is part of what is pinned (the Add grant sheet shows the tick itself).
+        if h.password_to_port {
+            v.push((
+                format!(
+                    "    {}",
+                    tr!(
+                        ctx = "agents review",
+                        "password to port {port}",
+                        port = h.port
+                    )
+                ),
+                true,
+            ));
+        }
         if !h.identity_files.is_empty() {
             let files: Vec<String> = h
                 .identity_files

@@ -454,6 +454,32 @@ async fn a_changed_profile_suspends_without_a_card() {
     );
 }
 
+/// Review 3e S2: confirm_suspension holds the invariants itself: only the live profile, the pinned key for a
+/// host:port already pinned, and the notes the grant had.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn confirm_takes_only_the_live_profile_with_the_pinned_keys_and_notes() {
+    let r = rig();
+    r.live.0.lock().unwrap().pin.target.user = "other".into();
+    assert_eq!(
+        call(&r, run("id", 0)).await.error,
+        Some(ErrorCode::GrantSuspended)
+    );
+    let old = r.service.grants().get("g1").unwrap().profiles[0].clone();
+    let mut live = old.clone();
+    live.target.user = "other".into();
+    let mut not_live = live.clone();
+    not_live.target.user = "third".into();
+    assert!(!r.service.confirm_suspension("g1", "p1", not_live));
+    let mut other_key = live.clone();
+    other_key.target.host_key = r.server.host_key.to_openssh().replace('A', "B");
+    assert!(!r.service.confirm_suspension("g1", "p1", other_key));
+    let mut other_notes = live.clone();
+    other_notes.notes = "new advice".into();
+    assert!(!r.service.confirm_suspension("g1", "p1", other_notes));
+    assert!(r.service.confirm_suspension("g1", "p1", live));
+    assert_eq!(call(&r, run("id", 0)).await.status, Status::PendingApproval);
+}
+
 fn run_on(profile: &str, command: &str) -> ToolCall {
     ToolCall::RunCommand {
         profile_id: profile.into(),

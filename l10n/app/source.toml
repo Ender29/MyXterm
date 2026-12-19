@@ -1948,11 +1948,6 @@ kind = "plain"
 src = "Not accepted yet: another command of this agent is still running. The card stays."
 files = ["apps/desktop/src/agent_tab_view.rs"]
 
-[msg.1eb26930ed8148b5]
-kind = "plain"
-src = "This change is in effect now but could not be saved: {e}"
-files = ["apps/desktop/src/agents_page.rs"]
-
 [msg.1ed9e9a0ea5370b8]
 kind = "plain"
 src = "{shell} opened as administrator in its own window."
@@ -4024,7 +4019,7 @@ files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 ctx = "agents review"
 src = "password to port {port}"
-files = ["apps/desktop/src/agents_page.rs", "apps/desktop/src/agents_ws.rs"]
+files = ["apps/desktop/src/agents_grant.rs", "apps/desktop/src/agents_page.rs", "apps/desktop/src/agents_ws.rs"]
 
 [msg.3fdf1c97c968a216]
 kind = "plain"
@@ -11373,6 +11368,11 @@ kind = "plain"
 ctx = "password field"
 src = "type it again"
 files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/password_change.rs"]
+
+[msg.bb9efd7e9cf14346]
+kind = "plain"
+src = "This suspension can't be confirmed, and the agents files could not be put back: {e}. Try again rewrites them."
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.bba04e1893ec4e5c]
 kind = "plain"
