@@ -822,10 +822,14 @@ pub(crate) async fn connect_chain(
             cancelled: cancel_rx.clone(),
             closed: closed.clone(),
             gate: (i + 1 == count).then(|| gate.clone()),
-            pin: cfg
-                .pinned_host_keys
-                .as_ref()
-                .and_then(|p| p.get(i).cloned()),
+            // Pinned mode has a pin for every hop (`validate`); never fall back to the normal flow for one.
+            pin: match &cfg.pinned_host_keys {
+                Some(p) => match p.get(i) {
+                    Some(k) => Some(k.clone()),
+                    None => return Err(Error::Config("a pinned host key is missing".into())),
+                },
+                None => None,
+            },
         };
         let prev = done.last().map(|c| &c.handle);
         match connect_hop(ctx, prev).await {
