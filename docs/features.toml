@@ -1158,7 +1158,7 @@ wave = 2
 
 
 [[feature]]
-id = "SFTP-108"
+id = "SFTP-109"
 name = "Settings: Download folder and Ask where to save each download"
 area = "sftp"
 tier = "P1"
