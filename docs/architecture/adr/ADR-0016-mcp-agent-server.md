@@ -208,3 +208,20 @@ connection `busy`; a secret the full needle store can't hold is not released; a 
 removing or changing a grant, or a host-key suspension, also cancels an approved run that has not finished. Its test
 gaps (interleavings forced rather than timed, cancel before the id exists, write-timeout behaviour, a failing audit
 writer) are step-3 test work: they need a test hook in the audit writer.
+
+## Step 3 (desktop side): review before code (2026-12-19)
+
+The step-3 UI proposal (`docs/design/MCP_STEP3_UI.md`) was reviewed before any code; all ten MUST and fifteen SHOULD
+items were accepted (table in the design, section 6). Decisions that change earlier text:
+
+- Host-key pins come only from keys verified on the wire in human connections during the same run, never from
+  `known_hosts` (a file the agent can write and that has no single key per host).
+- Agent secret releases use the vault's PROD destination rules; proxy passwords are never released to agents; pins with
+  a proxy or ProxyCommand may release SSH-hop passwords (step-2 S8 decided). Non-22 ports need the human's tick in the
+  grant until the vault scope can name a port.
+- The start-up review is a plate at start, a sheet only on explicit human action; `allow_this_run` takes the digest of
+  what the human saw.
+- OS notifications are not in v1 of the UI (deviation from design 8.3): with the window inactive, a request expires
+  unseen after 10 minutes. Adding them is a condition for removing the `agents` cargo gate.
+- The `Service` object lives for the whole app run; the switch stops and re-serves it (through a new review) instead
+  of recreating it.

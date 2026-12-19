@@ -585,6 +585,8 @@ pub struct Workspace {
     tab_width: crate::app_settings::TabWidth,
     /// The one-time "running as administrator" note was shown (issue #360 M6).
     elevated_note_shown: bool,
+    /// The AI agents master switch (MCP-001); acted on only with the `agents` feature.
+    agents_enabled: bool,
     /// Settings › Appearance › Language (APP-111): the saved choice, empty = system. Applies at the next start.
     ui_language: String,
     /// The one-time note about a draft translation of the system language was shown (review M13).
@@ -972,6 +974,7 @@ impl Workspace {
             plus_session: settings.plus_session.clone(),
             tab_width: settings.tab_width,
             elevated_note_shown: settings.elevated_note_shown,
+            agents_enabled: settings.agents_enabled,
             ui_language: settings.ui_language.clone(),
             language_note_shown: settings.language_note_shown,
             ui_scale: myxterm_ui_scale::step_of(settings.ui_scale),
@@ -4908,6 +4911,28 @@ impl Workspace {
         .child(self.tab_bar_tail(window, cx))
     }
 
+    /// What the agents plate says now. Until the agent service runs in the app, nothing is allowed for this run.
+    #[cfg(feature = "agents")]
+    pub(crate) fn agents_plate_state(&self) -> crate::agents_ui::PlateState {
+        crate::agents_ui::PlateState::of(&crate::agents_ui::Facts {
+            unavailable: crate::agents_ui::Unavailable::here(self.demo),
+            ..Default::default()
+        })
+    }
+
+    #[cfg(feature = "agents")]
+    fn agents_plate(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let state = self.agents_plate_state();
+        let (col, filled) = state.style();
+        div()
+            .id("agents-plate")
+            .debug_selector(|| "agents-plate".into())
+            .cursor_pointer()
+            .tooltip(crate::files_panel::tip(state.tooltip(), &[]))
+            .on_click(cx.listener(|ws, _, window, cx| ws.open_settings(window, cx)))
+            .child(plate(state.text(), col, filled))
+    }
+
     fn status_bar(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         // DES-002 §5.2: right side, leftmost of the application segments; nothing when there is no update.
         let update = self.updates_indicator(cx);
@@ -4955,6 +4980,12 @@ impl Workspace {
                         )),
                 )
             });
+        // MCP-001: the agents plate, whenever the master switch is on; it can't be hidden (design 7.1). It sits before
+        // the host text, which is the part cut at large interface sizes.
+        #[cfg(feature = "agents")]
+        if self.agents_enabled {
+            left = left.child(self.agents_plate(cx));
+        }
         match self.tabs.get(self.active) {
             Some(Tab::Terminal(t)) => {
                 let v = t.pane().view.read(cx);
@@ -7630,6 +7661,7 @@ impl Workspace {
             vnc_viewer: crate::remote_desktop::vnc_viewer(),
             tab_width: self.tab_width,
             elevated_note_shown: self.elevated_note_shown,
+            agents_enabled: self.agents_enabled,
             ui_scale: self.ui_scale,
             ui_language: self.ui_language.clone(),
             language_note_shown: self.language_note_shown,

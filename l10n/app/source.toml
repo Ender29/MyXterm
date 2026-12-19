@@ -72,6 +72,11 @@ kind = "plain"
 src = "no cache folder"
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.018b7b17ada9a8a3]
+kind = "plain"
+src = "AI agents are not available on Windows yet."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.019c46532a8251c1]
 kind = "plain"
 ctx = "keyboard hint after the keys"
@@ -572,6 +577,11 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "Pane: {title}"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.09a9952182ac60f4]
+kind = "plain"
+src = "Allow AI agents to use MyXterm"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.09cb00a7597da214]
 kind = "plain"
@@ -2517,6 +2527,12 @@ files = ["apps/desktop/src/ssh_tab.rs"]
 kind = "plain"
 src = "no reply — {reason}"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.2c8e6e4bc6e7f3ac]
+kind = "plain"
+src_one = "{n} agent request is waiting for your approval."
+src_other = "{n} agent requests are waiting for your approval."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.2c95004665eeb973]
 kind = "plain"
@@ -5086,6 +5102,12 @@ kind = "plain"
 src = " from {manager}"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.584fc683eb980112]
+kind = "plain"
+ctx = "setting search words"
+src = "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.585925dbc59b9ad2]
 kind = "plain"
 src = "Shells from /etc/shells and PATH; they start as login shells."
@@ -5499,6 +5521,11 @@ kind = "plain"
 src = "Apply to the other {rest} in this batch ({key}; asks again for a new batch)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.602730a00fbbe836]
+kind = "plain"
+src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.60336087a99f885b]
 kind = "plain"
 ctx = "about row"
@@ -5621,6 +5648,12 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "plain"
 src = "login name (optional)"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.625990bd9fe99a49]
+kind = "plain"
+ctx = "settings section"
+src = "AI agents"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.628deaadb43720be]
 kind = "safety"
@@ -5782,6 +5815,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Updated the secret of “{label}”."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.64fb6e129e843005]
+kind = "plain"
+src = "Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.6513b6788dea52d0]
 kind = "plain"
@@ -7650,6 +7688,11 @@ kind = "plain"
 src = "The connection isn't ready."
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.891da7e47cff795d]
+kind = "plain"
+src = "AI agents are on, but nothing runs until you review what they can reach and allow it for this run."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.897fcc83af3287b0]
 kind = "plain"
 src_one = "Ungrouped {name}: {n} session moved to {place}."
@@ -8081,6 +8124,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "safety"
 src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.92d58121c4c3a634]
+kind = "plain"
+src = "Every agent client is paused."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.93041bf783b171b0]
 kind = "plain"
@@ -9065,6 +9113,11 @@ kind = "plain"
 src = "also selected as {names}"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.a43618e3d1ed306d]
+kind = "plain"
+src = "AI agents are not available while MyXterm runs as administrator."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.a43ea9a00360d96f]
 kind = "plain"
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
@@ -9749,6 +9802,11 @@ files = ["apps/desktop/src/remote_desktop.rs"]
 kind = "plain"
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.b12bf5f80a99c23b]
+kind = "plain"
+src = "AI agents need a writable data folder for their audit log; this portable folder is read-only."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.b145c946f7ce59d6]
 kind = "button"
@@ -13371,6 +13429,11 @@ src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
 files = ["apps/desktop/src/cold.rs"]
 
+[msg.eba7de8534121fd8]
+kind = "plain"
+src = "AI agents are on. Every command needs your approval on its card."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.eba9680a2821085a]
 kind = "plain"
 src = "Disconnected by you. Press R or click Reconnect to connect again."
@@ -13918,6 +13981,11 @@ kind = "plain"
 src = "invalid port `{v}`"
 files = ["apps/desktop/src/connect.rs"]
 
+[msg.f618e8e94d831b35]
+kind = "plain"
+src = "A grant is suspended or a client is paused; open the Agents page."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.f6401b696aef6c38]
 kind = "button"
 ctx = "tunnels"
@@ -14127,6 +14195,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Connected, but MyXterm couldn't note that {address} uses TLS: {e}"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.f9ca5d620f07840e]
+kind = "plain"
+src = "AI agents are not available in demo mode."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.f9d595185cee631d]
 kind = "plain"
