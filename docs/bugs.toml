@@ -2573,7 +2573,7 @@ test = "myxterm-sessionlog: tests/tap_alloc.rs observing_allocates_nothing_in_st
 # monotonic and bounded (a per-chunk allocation would show in every window).
 
 [[bug]]
-id = "BUG-201"
+id = "BUG-195"
 title = "Flaky UI tests `workspace::reopen_dropped_ui_tests` and `workspace::middle_click_ui_tests` (\"Your test is not deterministic\")"
 source = "CI macOS and local runs under load, reported by the #330/#343 work on 2026-12-19"
 report_date = "2026-12-19"
