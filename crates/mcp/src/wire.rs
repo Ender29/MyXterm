@@ -55,9 +55,83 @@ pub fn read_frame<R: Read>(r: &mut R, max: usize) -> io::Result<Option<Vec<u8>>>
     Ok(Some(body))
 }
 
-/// Parses a frame strictly.
+/// Parses a frame strictly: a repeated key anywhere refuses the frame (step-3 addendum 7.2), then the typed parse.
 pub fn parse<T: for<'de> Deserialize<'de>>(body: &[u8]) -> io::Result<T> {
-    serde_json::from_slice(body).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    let invalid = |e: serde_json::Error| io::Error::new(io::ErrorKind::InvalidData, e);
+    let v = strict_value(body).map_err(invalid)?;
+    serde_json::from_value(v).map_err(invalid)
+}
+
+/// One JSON value, refused if any object in it repeats a key (serde_json's `Value` keeps the last of two equal keys
+/// silently: `{"command":"ls","command":"rm -rf x"}` would become `rm -rf x`). Nesting is bounded by serde_json's
+/// recursion limit; trailing data after the value is refused.
+pub fn strict_value(text: &[u8]) -> Result<Value, serde_json::Error> {
+    let mut de = serde_json::Deserializer::from_slice(text);
+    let v = Strict::deserialize(&mut de)?.0;
+    de.end()?;
+    Ok(v)
+}
+
+struct Strict(Value);
+
+impl<'de> Deserialize<'de> for Strict {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Strict, D::Error> {
+        d.deserialize_any(StrictVisitor)
+    }
+}
+
+struct StrictVisitor;
+
+impl<'de> serde::de::Visitor<'de> for StrictVisitor {
+    type Value = Strict;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("a JSON value without repeated keys")
+    }
+    fn visit_bool<E>(self, v: bool) -> Result<Strict, E> {
+        Ok(Strict(Value::Bool(v)))
+    }
+    fn visit_i64<E>(self, v: i64) -> Result<Strict, E> {
+        Ok(Strict(Value::from(v)))
+    }
+    fn visit_u64<E>(self, v: u64) -> Result<Strict, E> {
+        Ok(Strict(Value::from(v)))
+    }
+    fn visit_f64<E>(self, v: f64) -> Result<Strict, E> {
+        Ok(Strict(
+            serde_json::Number::from_f64(v).map_or(Value::Null, Value::Number),
+        ))
+    }
+    fn visit_str<E>(self, v: &str) -> Result<Strict, E> {
+        Ok(Strict(Value::String(v.to_owned())))
+    }
+    fn visit_string<E>(self, v: String) -> Result<Strict, E> {
+        Ok(Strict(Value::String(v)))
+    }
+    fn visit_unit<E>(self) -> Result<Strict, E> {
+        Ok(Strict(Value::Null))
+    }
+    fn visit_none<E>(self) -> Result<Strict, E> {
+        Ok(Strict(Value::Null))
+    }
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Strict, A::Error> {
+        let mut out = Vec::new();
+        while let Some(Strict(v)) = seq.next_element()? {
+            out.push(v);
+        }
+        Ok(Strict(Value::Array(out)))
+    }
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Strict, A::Error> {
+        let mut out = serde_json::Map::new();
+        while let Some(k) = map.next_key::<String>()? {
+            let Strict(v) = map.next_value()?;
+            if out.contains_key(&k) {
+                return Err(serde::de::Error::custom(format!("repeated key {k:?}")));
+            }
+            out.insert(k, v);
+        }
+        Ok(Strict(Value::Object(out)))
+    }
 }
 
 /// The `ipc_version` of a hello frame, read leniently.
@@ -555,6 +629,40 @@ mod tests {
         )
         .unwrap();
         assert!(read_frame(&mut &hello[..], PRE_AUTH_MAX).is_err());
+    }
+
+    /// Addendum 7.2 (review M4): a repeated key anywhere in an IPC frame refuses it, for every tagged level.
+    #[test]
+    fn repeated_keys_refuse_a_frame() {
+        let ok = br#"{"type":"call","call":1,"request":{"tool":"run_command","profile_id":"p1","command":"ls","timeout_s":10,"max_output_bytes":1024,"wait_s":0,"reason":null},"progress":false}"#;
+        assert!(parse::<ToApp>(ok).is_ok());
+        for dup in [
+            r#""command":"ls","command":"rm -rf x""#,
+            r#""tool":"run_command","tool":"run_command""#,
+        ] {
+            let body = String::from_utf8(ok.to_vec()).unwrap().replacen(
+                dup.split_once(',').unwrap().0,
+                dup,
+                1,
+            );
+            assert!(parse::<ToApp>(body.as_bytes()).is_err(), "{body}");
+        }
+        let dup_type = br#"{"type":"call","type":"cancel","call":1}"#;
+        assert!(parse::<ToApp>(dup_type).is_err());
+        let dup_call = br#"{"type":"cancel","call":1,"call":2}"#;
+        assert!(parse::<ToApp>(dup_call).is_err());
+        assert!(
+            strict_value(br#"{"a":{"b":1,"b":2}}"#).is_err(),
+            "at any depth"
+        );
+        assert!(
+            strict_value(br#"[{"x":1},{"x":2}]"#).is_ok(),
+            "equal keys in different objects"
+        );
+        assert!(
+            strict_value(br#"{"a":1} {"b":2}"#).is_err(),
+            "one value only"
+        );
     }
 
     #[test]
