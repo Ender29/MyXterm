@@ -1493,6 +1493,10 @@ mod tests {
                 operations: 1,
                 ..Sharing::default()
             },
+            Sharing {
+                agents: 1,
+                ..Sharing::default()
+            },
         ] {
             assert!(restart_asks(0, false, &work), "{work:?}");
         }

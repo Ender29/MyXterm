@@ -694,6 +694,15 @@ impl Service {
         lock(&self.inner.state).clients.insert(client.to_string());
     }
 
+    /// Requests of every client that have not ended (the quit guard counts them).
+    pub fn open_requests(&self) -> usize {
+        lock(&self.inner.state)
+            .requests
+            .values()
+            .filter(|r| r.phase != Phase::Done)
+            .count()
+    }
+
     /// Whether `client` has a request that has not ended: waiting for the human, or approved and running.
     pub fn busy(&self, client: &str) -> bool {
         lock(&self.inner.state)

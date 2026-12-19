@@ -7817,6 +7817,11 @@ impl Workspace {
             w.transfers += c.transfers.active.len();
             w.operations += c.ops_in_flight();
         }
+        // MCP-001 step 3e: quitting cancels every agent request still open; the guard says so.
+        #[cfg(feature = "agents")]
+        if let Some(h) = self.agents.host.as_ref() {
+            w.agents = h.service.open_requests();
+        }
         w
     }
 

@@ -6759,6 +6759,12 @@ ctx = "setting search words"
 src = "log, plain, raw, ansi, escape, text"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.6d596175c6506ce6]
+kind = "safety"
+src_one = "{n} AI agent request waiting or running (cancelled)"
+src_other = "{n} AI agent requests waiting or running (cancelled)"
+files = ["apps/desktop/src/close_sheet.rs"]
+
 [msg.6d8c350ff7213e95]
 kind = "plain"
 src = "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them. Session logging settings are among them: check Settings → Logging."

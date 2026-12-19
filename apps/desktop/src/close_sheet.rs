@@ -229,6 +229,8 @@ pub(crate) struct Sharing {
     pub operations: usize,
     /// Running tunnels (only quitting stops them: they never stop with a tab; BUG-064).
     pub tunnels: usize,
+    /// AI agent requests waiting for a decision or running (MCP-001 step 3e): quitting cancels them.
+    pub agents: usize,
 }
 
 impl Sharing {
@@ -238,6 +240,7 @@ impl Sharing {
             && self.transfers == 0
             && self.operations == 0
             && self.tunnels == 0
+            && self.agents == 0
     }
 
     /// "the Files panel, Commander “x” and 2 transfers in progress": what stops, in one phrase.
@@ -282,6 +285,14 @@ impl Sharing {
                 n = self.tunnels,
                 one = "{n} running tunnel (connections through it drop)",
                 other = "{n} running tunnels (connections through them drop)"
+            ));
+        }
+        if self.agents > 0 {
+            parts.push(trn!(
+                safety,
+                n = self.agents,
+                one = "{n} AI agent request waiting or running (cancelled)",
+                other = "{n} AI agent requests waiting or running (cancelled)"
             ));
         }
         and_list(parts)
@@ -710,6 +721,21 @@ mod tests {
 
     /// BUG-064: quitting with only tunnels or transfers running asks too, and names them; with sessions as well, the
     /// usual sheet gets an "Also stops" line.
+    /// MCP-001 step 3e: open AI agent requests make Quit ask, and the sheet says they are cancelled.
+    #[test]
+    fn quit_names_open_agent_requests() {
+        let work = Sharing {
+            agents: 2,
+            ..Sharing::default()
+        };
+        assert!(!work.is_empty());
+        let s = quit_sheet(&[], 0, &work);
+        assert_eq!(
+            s.body,
+            "Quitting stops 2 AI agent requests waiting or running (cancelled)."
+        );
+    }
+
     #[test]
     fn quit_names_running_tunnels_and_transfers() {
         let work = Sharing {
@@ -807,6 +833,7 @@ mod tests {
             transfers: 2,
             operations: 0,
             tunnels: 0,
+            agents: 0,
         };
         let s = disconnect_sheet("db", &[ssh("db", "pg@db", None, Some("prod"))], &sharing);
         assert_eq!(s.title, "Disconnect \u{201c}db\u{201d} (PROD)?");
