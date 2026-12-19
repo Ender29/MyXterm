@@ -87,6 +87,12 @@ src = "next"
 tgt = "下一个"
 draft = "machine"
 
+[msg.01b5d26724256b4e]
+src_one = "Delete {n} item"
+src_other = "Delete {n} items"
+tgt_other = "删除 {n} 项"
+draft = "machine"
+
 [msg.01b7e909d60a6e95]
 src = """The SSH tunnel through "{via}" failed: {reason}. "{name}" wasn't opened (tunnels sign in with keys or the SSH agent only)."""
 tgt = "通过“{via}”的 SSH 隧道失败：{reason}。未打开“{name}”（隧道仅通过密钥或 SSH 代理登录）。"
@@ -451,6 +457,11 @@ src = "Un-skip"
 tgt = "取消跳过"
 draft = "machine"
 
+[msg.079a16ae51d9ed73]
+src = "The folders hold more than {max} items; delete them from the terminal instead."
+tgt = "这些文件夹包含超过 {max} 个项目；请改为在终端中删除。"
+draft = "machine"
+
 [msg.079b0c820b44617f]
 ctx = "session tree"
 src = "New folder"
@@ -669,6 +680,11 @@ draft = "machine"
 [msg.0b1d6ea2e66e2bc2]
 src = "Apply to the other {rest} in this batch (A)"
 tgt = "应用于本批次中其余 {rest} 项（A）"
+draft = "machine"
+
+[msg.0b8c4f4c47911868]
+src = "Download to your Downloads folder again"
+tgt = "重新下载到您的“下载”文件夹"
 draft = "machine"
 
 [msg.0b934e5a8dd14f08]
@@ -1028,6 +1044,11 @@ draft = "machine"
 [msg.13c31b9e4def37f8]
 src = "Open an SSH session to browse its files."
 tgt = "打开 SSH 会话以浏览其文件。"
+draft = "machine"
+
+[msg.13cae4e86d5a661c]
+src = "The selection changed on the server, so nothing was deleted. Check the list and select again."
+tgt = "服务器上的选择已发生变化，因此没有删除任何内容。请检查列表后重新选择。"
 draft = "machine"
 
 [msg.13ec90f183df27e3]
@@ -2049,6 +2070,12 @@ src = "Certificate changed"
 tgt = "证书已更改"
 draft = "machine"
 
+[msg.2426981ee0068d04]
+src_one = "Delete {n} item in all"
+src_other = "Delete {n} items in all"
+tgt_other = "共删除 {n} 项"
+draft = "machine"
+
 [msg.242b90aad9442b84]
 src = "the VNC viewer from Settings ({path})"
 tgt = "设置中的 VNC 查看器（{path}）"
@@ -2537,6 +2564,11 @@ src = "Anything still running there stops."
 tgt = "其中仍在运行的内容将停止。"
 draft = "machine"
 
+[msg.2d0bed14168a3879]
+src = "Download the selection (folders with everything in them) to {dest}"
+tgt = "将所选内容（文件夹及其全部内容）下载到 {dest}"
+draft = "machine"
+
 [msg.2d1b82bcf0484df8]
 ctx = "session menu"
 src = "Connect"
@@ -2848,6 +2880,11 @@ draft = "machine"
 [msg.32a6d24aa6a9d369]
 src = "No Trash here ({why})."
 tgt = "此处没有回收站（{why}）。"
+draft = "machine"
+
+[msg.32da312360af8d4d]
+src = "your Downloads folder"
+tgt = "您的“下载”文件夹"
 draft = "machine"
 
 [msg.32e20e0fac359b2e]
@@ -4252,6 +4289,11 @@ src = "Tunnels"
 tgt = "隧道"
 draft = "machine"
 
+[msg.4a27c3db1afb23c4]
+src = "This system has no folder picker; downloads keep going to the folder shown below."
+tgt = "此系统没有文件夹选择器；下载仍会保存到下方显示的文件夹。"
+draft = "machine"
+
 [msg.4a3b5ba6b1c8298e]
 src = "the saved password isn't valid text"
 tgt = "已保存的密码不是有效文本"
@@ -4463,11 +4505,6 @@ draft = "machine"
 ctx = "field named in an error"
 src = "port"
 tgt = "端口"
-draft = "machine"
-
-[msg.4ddedf099d28b7bc]
-src = "Download to your Downloads folder"
-tgt = "下载到“下载”文件夹"
 draft = "machine"
 
 [msg.4df071145b72d1ad]
@@ -4788,6 +4825,12 @@ src_other = "Show all notes ({n} lines)"
 tgt_other = "显示全部说明（{n} 行）"
 draft = "machine"
 
+[msg.54faf1de60326be6]
+src_one = "{n} item is too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started."
+src_other = "{n} items are too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started. Select their folder instead: a folder is one transfer."
+tgt_other = "{n} 个项目太多，无法在已排队的 {busy} 个传输之外一次下载（最多 {max} 个）；未启动任何传输。请改为选择它们所在的文件夹：一个文件夹算一个传输。"
+draft = "machine"
+
 [msg.5533b97dff295b55]
 src = "Opens in Screen Sharing unless “Open in” or Settings > VNC client says the MyXterm tab. Screen Sharing asks for the password; MyXterm never stores or passes one."
 tgt = "在“屏幕共享”中打开，除非“打开方式”或“设置 > VNC 客户端”指定为 MyXterm 标签页。“屏幕共享”会询问密码；MyXterm 从不保存或传递密码。"
@@ -5094,6 +5137,11 @@ draft = "machine"
 ctx = "setting search words"
 src = "tab, width, narrow, wide, compact, long names, dot, label, environment"
 tgt = "标签页, 宽度, 窄, 宽, 紧凑, 长名称, 圆点, 标签, 环境, tab, width, narrow, wide, compact, long names, dot, label, environment"
+draft = "machine"
+
+[msg.59f2d9942ca8f579]
+src = "Permissions work on one item: select just that one."
+tgt = "权限只能作用于一个项目：请只选择该项目。"
 draft = "machine"
 
 [msg.5a279e3a9d2aaddd]
@@ -5502,6 +5550,11 @@ draft = "machine"
 [msg.61da823ff16ab989]
 src = "Password managers as credential sources are not available on Windows yet: MyXterm can't yet stop a CLI together with the helpers it starts there."
 tgt = "Windows 上暂不支持将密码管理器作为凭据来源：MyXterm 目前还无法在那里同时停止 CLI 及其启动的辅助进程。"
+draft = "machine"
+
+[msg.61fac6fbfe722a73]
+src = "Several items are selected: select just one file to edit"
+tgt = "已选择多个项目：请只选择一个文件进行编辑"
 draft = "machine"
 
 [msg.6201f594b0dcd93b]
@@ -6496,6 +6549,11 @@ src = "Saving…"
 tgt = "正在保存…"
 draft = "machine"
 
+[msg.750d946a55aaaa4e]
+src = "PROD: every item listed above is deleted on {host}."
+tgt = "PROD：上方列出的每个项目都将在 {host} 上被删除。"
+draft = "machine"
+
 [msg.752e8c2ac61b7973]
 src = "They open as tabs without connecting; press Connect in each, or Connect all."
 tgt = "它们将作为标签页打开但不连接；请在各标签页中点击“连接”，或点击“全部连接”。"
@@ -7191,6 +7249,11 @@ src = "Sent the saved password of “{label}”"
 tgt = "已发送“{label}”的已保存密码"
 draft = "machine"
 
+[msg.821d0d40468ce132]
+src = "{dir} isn't a folder here; nothing was downloaded"
+tgt = "{dir} 在此处不是文件夹；未下载任何内容"
+draft = "machine"
+
 [msg.826c95394411eb85]
 src = "empty = 3128"
 tgt = "留空 = 3128"
@@ -7215,6 +7278,12 @@ draft = "machine"
 [msg.829600d2bff15890]
 src = "“{name}” didn't reach the remote: it was no longer on the remote clipboard when the remote asked for it. Copy it again."
 tgt = "“{name}”未到达远程：远程请求它时，它已不在远程剪贴板中。请重新复制。"
+draft = "machine"
+
+[msg.82caa7baa2738170]
+ctx = "download folder"
+src = "Downloads"
+tgt = "下载"
 draft = "machine"
 
 [msg.82de40910e69d1bb]
@@ -8228,6 +8297,12 @@ draft = "machine"
 [msg.97995f4ff82487b9]
 src = "Reading key files…"
 tgt = "正在读取密钥文件…"
+draft = "machine"
+
+[msg.97b941b908de0e40]
+src_one = "The folders and everything in them go too: {n} more item inside them."
+src_other = "The folders and everything in them go too: {n} more items inside them."
+tgt_other = "这些文件夹及其中的所有内容也会被删除：其中还有 {n} 个项目。"
 draft = "machine"
 
 [msg.97bfcf836b9e8bba]
@@ -9720,6 +9795,12 @@ src = "The open tabs couldn't be remembered: {e}"
 tgt = "无法记住已打开的标签页：{e}"
 draft = "machine"
 
+[msg.b3c581199473b999]
+src_one = "{n} of {total} selected"
+src_other = "{n} of {total} selected"
+tgt_other = "已选择 {n}/{total}"
+draft = "machine"
+
 [msg.b3e627e704be2cb3]
 src = "{what}."
 tgt = "{what}。"
@@ -10678,6 +10759,11 @@ src = "{done} / {seen}+ files"
 tgt = "{done} / {seen}+ 个文件"
 draft = "machine"
 
+[msg.c273d1b17bc5a8ee]
+src = "Rename works on one item: select just that one."
+tgt = "重命名只能作用于一个项目：请只选择该项目。"
+draft = "machine"
+
 [msg.c294d4749a67d179]
 src = "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there."
 tgt = "保留的副本会在下次启动时列在“文件”中（在文件夹中显示 / 丢弃）；无法从那里上传。"
@@ -11316,6 +11402,12 @@ draft = "machine"
 [msg.cdbc36f7966142ed]
 src = "Choose a .mxtsessions or MobaXterm.ini file…"
 tgt = "选择 .mxtsessions 或 MobaXterm.ini 文件…"
+draft = "machine"
+
+[msg.cdc2aa02a3a6df49]
+src_one = "Delete {n} selected item from {dir} on {host}? This can't be undone."
+src_other = "Delete these {n} selected items from {dir} on {host}? This can't be undone."
+tgt_other = "要从 {host} 上的 {dir} 中删除这 {n} 个所选项目吗？此操作无法撤销。"
 draft = "machine"
 
 [msg.cdcc2d2402e1b84a]
@@ -12653,6 +12745,11 @@ src = "environment: letters, digits, spaces, - _ and . only"
 tgt = "环境：只能包含字母、数字、空格、- _ 和 ."
 draft = "machine"
 
+[msg.e4687924d665541f]
+src = "Counting what the folders hold…"
+tgt = "正在统计文件夹中的内容…"
+draft = "machine"
+
 [msg.e4915a904c1bc39d]
 src = "Looking for serial ports…"
 tgt = "正在查找串口…"
@@ -12803,6 +12900,12 @@ draft = "machine"
 ctx = "workspace row"
 src = "Delete…"
 tgt = "删除…"
+draft = "machine"
+
+[msg.e6e32b43eed631cf]
+ctx = "files toolbar"
+src = "Delete the selection…"
+tgt = "删除所选内容…"
 draft = "machine"
 
 [msg.e6fa6ad31026f5cb]
@@ -13209,6 +13312,12 @@ draft = "machine"
 ctx = "leftover copies"
 src = "Discard"
 tgt = "丢弃"
+draft = "machine"
+
+[msg.ec3260efc5ad4155]
+ctx = "file dialog"
+src = "Download here"
+tgt = "下载到此处"
 draft = "machine"
 
 [msg.ec46bb6d416a6b43]
@@ -13973,6 +14082,11 @@ src = "key file can't contain control characters"
 tgt = "密钥文件不能包含控制字符"
 draft = "machine"
 
+[msg.fad1dfe69c8a676a]
+src = "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
+tgt = "此标签页的下载保存到您的“下载”文件夹。点击可选择其他文件夹（Shift+Enter：选择后下载所选内容）"
+draft = "machine"
+
 [msg.fae6e906ba7253c7]
 src = "Open a terminal here (new pane on this host, in the selected or current folder)"
 tgt = "在此打开终端（在此主机上新建窗格，位于所选或当前文件夹）"
@@ -14148,6 +14262,11 @@ src = "Credentials"
 tgt = "凭据"
 draft = "machine"
 
+[msg.fd1f273ad25fe016]
+src = "The download folder {dir} is gone; nothing was downloaded. Downloads go to your Downloads folder again."
+tgt = "下载文件夹 {dir} 已不存在；未下载任何内容。下载将重新保存到您的“下载”文件夹。"
+draft = "machine"
+
 [msg.fd1f3eac6a23389b]
 src = 'Opened "{name}" in {client}.'
 tgt = "已在 {client} 中打开“{name}”。"
@@ -14174,6 +14293,11 @@ draft = "machine"
 [msg.fd683548e5937454]
 src = "Password remembered as “{label}” in the {store}."
 tgt = "密码已以“{label}”记住到 {store}。"
+draft = "machine"
+
+[msg.fd82db73b0f259e5]
+src = "Downloads from this tab go to {dir}. Click to choose another folder (Shift+Enter: choose, then download the selection)"
+tgt = "此标签页的下载保存到 {dir}。点击可选择其他文件夹（Shift+Enter：选择后下载所选内容）"
 draft = "machine"
 
 [msg.fda97c5fa80712df]
