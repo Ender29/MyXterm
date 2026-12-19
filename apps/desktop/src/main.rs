@@ -144,6 +144,8 @@ actions!(
         ResizePaneDown,
         EqualPaneSizes,
         ToggleMultiInput,
+        MultiInputIncludePane,
+        MultiInputExcludePane,
         Find,
         OpenCredentials,
         OpenPalette,

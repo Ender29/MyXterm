@@ -1552,6 +1552,24 @@ acceptance = '''
 '''
 
 [[feature]]
+id = "AUTO-111"
+name = "Multi-input control in each pane's identity strip, translated plates, strip wording, palette rows (#342 item 3, part A2)"
+area = "automation"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #342 item 3; docs/design/MULTI_HOST_SPLIT.md rev 2 §3b (PR A2)"
+notes = "2026-12-19, PR A2 of #342 (feature/mi-strip-control-342). While multi-input is on, every pane's identity strip has its own control right after its plates (left-anchored, so a label that changes length never moves a button under the pointer, Fable A2 M1): '● Receiving' or '○ Not receiving · reason' (PROD/env label, ADMIN, excluded, joined, new pane, signing in, ended, input locked; a liveness reason only while it holds); a receiving PROD/ADMIN pane says '● Receiving · TAG' in the PROD colour; armed for a PROD/ADMIN pane it asks 'Include host (TAG)? Press again' (host cut at 24 characters). The reason is the first thing the strip gives away when narrow (strip_fit order), the mark and word never. A click (keeps the keyboard on that pane's terminal) or Enter/Space (one activation on release; a key repeat is no press) excludes a member with one press or includes another pane, two presses ≥ 500 ms apart for PROD/ADMIN (multi_input::shown is the view model; TerminalEvent::MultiInputPress). The tab-wide strip lost its focused-pane include/exclude and now says who is signing in, which PROD/ADMIN panes are left out and, while any are in, which PROD/ADMIN hosts receive ('incl. PROD: a, b +n', whole text on hover), with a PROD band and a 'Run as a command on these hosts instead…' link (opens Run on hosts with the receivers' saved sessions; runs nothing). Plates translated ('● MULTI-INPUT', '○ NOT RECEIVING · TAG'). Tab pill: multi-input glyph plus receiving count while on (tab_fit measures it); its tooltip repeats the strip's sentence for the active tab and says 'r of n panes are in the group' for a background tab (Fable A2 M2). Palette-only rows 'Multi-input: include pane' / 'exclude pane' (disabled with a reason when off); including a PROD/ADMIN pane from the palette moves the keyboard to that pane's control instead of including; it then reads 'Include host (TAG): press Enter' (Enter twice; design §2.4 updated). The keyboard returns to the terminal when the pane becomes a member or the control goes away. The arm is now cleared by a window-wide mouse listener (also over overlays, Fable A1 S2) that spares only a left press hit-testing on the armed target's own control (Fable A2 S1), and by the root key capture again besides the keystroke observer (BUG-201: a terminal stops the keys it takes, so typing never cleared an arm after A1). A mirrored paste dropped because its pane left the group is said in the strip (Fable A1 S5). Automated tests only (macOS); not checked by hand; Windows/Linux only through CI."
+acceptance = '''
+1. While multi-input is on, each pane's identity strip says whether it receives and, if not, why. [all]
+2. The control includes or excludes that pane by mouse and by keyboard; a PROD or ADMIN pane needs two deliberate presses. [all]
+3. Typing into any terminal, any other mouse press, or a press on an overlay cancels a pending two-step include. [all]
+4. The strip names who is signing in, which PROD/ADMIN panes are left out, and which PROD/ADMIN hosts receive. [all]
+5. The tab pill shows multi-input and how many panes receive, in words in its tooltip. [all]
+'''
+
+[[feature]]
 id = "PROTO-001"
 name = "Telnet sessions"
 area = "protocols"
