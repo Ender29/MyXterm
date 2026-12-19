@@ -1,0 +1,26 @@
+[package]
+name = "myxterm-mcp"
+version = "0.1.0"
+publish = false
+description = "MyXterm AI agents (MCP-001): MCP JSON-RPC over stdio, the v1 tool schemas, the bridge-to-app IPC frames and handshake, endpoint naming and the stdio bridge"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+myxterm-agent-policy = { path = "../agent-policy" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The Windows handshake (design 5.3): HMAC-SHA-256 with the MAC's own constant-time check. Both already in the graph.
+hmac = "0.13"
+sha2 = "0.11"
+hex = "0.4"
+getrandom = "0.3"
+zeroize = "1.7"
+
+[target.'cfg(unix)'.dependencies]
+# Control-directory ownership checks and the socket's peer uid. Same version and features family crates/vault uses.
+nix = { version = "0.31", default-features = false, features = ["socket", "user", "fs"] }
+
+[dev-dependencies]
+tempfile = "3"

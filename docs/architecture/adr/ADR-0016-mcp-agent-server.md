@@ -54,6 +54,13 @@ human hold against it.
   SECURITY_IDENTIFICATION`, and the transcript-bound HMAC-SHA-256 handshake of design 5.3 with a 256-bit per-client
   token kept only in Windows Credential Manager.
 - Frames: `u32` little-endian length, at most 4 MiB, JSON with `deny_unknown_fields` and a protocol version.
+- MCP protocol versions offered: `2025-11-25`, `2025-06-18` and `2024-11-05`; the client's version is answered when
+  offered, else the newest. `2025-03-26` is **not** offered: it is the one revision whose clients may send JSON-RPC
+  batches, and the bridge refuses arrays (`-32600`) to keep one request per line and one answer per id. A client that
+  asks for it is answered with `2025-11-25` and decides itself whether to continue.
+- Unix socket paths longer than 100 bytes (the data folder of a long user name, a portable copy deep in a tree) fall
+  back to a per-user folder in the OS temporary directory, `myxterm-<uid>`, with the same owner/0700/no-symlink checks
+  by both sides. Prototype 1 hit exactly this limit with a deep scratch folder.
 
 ### 3. Open questions of the design (section 18), resolved with the recommended option
 The requester had not answered at the time of writing; the owner granted autonomy. Each answer can be revisited when

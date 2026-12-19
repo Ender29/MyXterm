@@ -1004,3 +1004,20 @@ decision. Where this section and an earlier section disagree, this section wins.
 - **Card** (R2-M12): the chord works only with keyboard focus inside the card's pane; the click only on a presented
   card; arming restarts whenever the card becomes presented; the window-activating click never approves; the service
   enforces the arming time too; no per-second countdowns.
+
+### Prototype 1, first run (2026-12-19, macOS 26.6, step-1 bridge with a stub app)
+
+The step-1 bridge (`crates/mcp`, example `bridge_proto`) was run against a stub app that answers `run_command` with
+`pending_approval` and `command_status` with a canned completed result; no host was contacted.
+
+- Scripted MCP client over stdio: `initialize` (2024-11-05 and 2025-11-25), `notifications/initialized`, `tools/list`,
+  `run_command` → `pending_approval` with `request_id`, `command_status` → `completed` with stdout in its own block;
+  without the app every call returned `app_not_running` as a tool result and `initialize`/`tools/list` still worked.
+  stdout carried protocol lines only.
+- A socket path in a deep scratch folder exceeded the Unix limit (`SUN_LEN`); the endpoint now falls back to a short
+  per-user folder (ADR-0016, transport).
+- Claude Code 2.1.335: `claude mcp list` found the server from a project `.mcp.json` but stopped at its project-trust
+  prompt (an interactive step); an end-to-end call could not be run because the local Claude Code sign-in had expired.
+  **Not verified**: Claude Code end-to-end, OpenCode (not installed here), Windows and Linux, client call timeouts
+  against `wait_s`. These stay open for prototype 1 before the switch is exposed in a release.
+
