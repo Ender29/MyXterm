@@ -659,6 +659,12 @@ src = "No command output found (needs shell integration, OSC 133)"
 tgt = "Aucune sortie de commande trouvée (nécessite l’intégration au shell, OSC 133)"
 draft = "machine"
 
+[msg.0a6064e9f0cceda7]
+ctx = "tab menu"
+src = "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+tgt = "Désactivé sur PROD dans Paramètres > Hôtes > Proxy SOCKS en un clic sur PROD"
+draft = "machine"
+
 [msg.0a6766fb4e6533f0]
 src = "This device has no SFTP, so the Commander can't list its folders."
 tgt = "Cet appareil n’a pas de SFTP : le Commander ne peut pas lister ses dossiers."
@@ -2010,6 +2016,12 @@ draft = "machine"
 [msg.21611639faf2ec22]
 src = "the saved session no longer exists; open the host again from Hosts or the sidebar"
 tgt = "la session enregistrée n’existe plus ; rouvrez l’hôte depuis Hôtes ou la barre latérale"
+draft = "machine"
+
+[msg.21668926da43ecc0]
+ctx = "settings"
+src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
+tgt = "Menu de l’onglet > Redirections > « Ouvrir un proxy SOCKS » dans une session PROD. Demander deux fois : le premier appui indique seulement ce que fait un second, qui ouvre sur 127.0.0.1 un proxy que tout programme de cet ordinateur peut utiliser pour atteindre le réseau derrière cet hôte. Désactivé : la ligne est grisée sur PROD. Les autres sessions l’ouvrent en un appui."
 draft = "machine"
 
 [msg.2183fe44831e3194]
@@ -3769,6 +3781,12 @@ src_other = "Restart now and close {n} sessions"
 tgt_one = "Redémarrer maintenant et fermer {n} session"
 tgt_many = "Redémarrer maintenant et fermer {n} sessions"
 tgt_other = "Redémarrer maintenant et fermer {n} sessions"
+draft = "machine"
+
+[msg.3e9eec0268747b56]
+ctx = "setting search words"
+src = "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+tgt = "socks, proxy, prod, production, redirection, tunnel, un clic, dynamique"
 draft = "machine"
 
 [msg.3eb42b808a66f1ce]
@@ -6057,6 +6075,12 @@ src = "“{name}” didn't reach the remote: reading it on this computer took lo
 tgt = "« {name} » n’est pas arrivé sur l’ordinateur distant : sa lecture sur cet ordinateur a pris plus de 30 secondes."
 draft = "machine"
 
+[msg.64b9568fe655b7d6]
+ctx = "settings"
+src = "One-click SOCKS proxy on PROD"
+tgt = "Proxy SOCKS en un clic sur PROD"
+draft = "machine"
+
 [msg.64c01fceec24c923]
 src = "{l} local port → host:port, {r} server port → host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal."
 tgt = "{l} port local → hôte:port, {r} port du serveur → hôte:port, {d} port SOCKS ; séparés par `{sep}`. Ils écoutent sur la boucle locale de cet ordinateur (127.0.0.1), sauf si une règle nomme une autre adresse et se termine par {allow}, ce qui exige aussi un second Enregistrer sur cet ordinateur. Ils passent par la connexion propre à cet onglet, dans le premier onglet de la session seulement. Le moteur de MyXterm affiche l’état de chaque redirection dans le menu de l’onglet ; ssh du système les reçoit sous la forme {flags} et signale les problèmes dans le terminal."
@@ -7371,6 +7395,12 @@ draft = "machine"
 ctx = "folder icon"
 src = "Folder (default)"
 tgt = "Dossier (par défaut)"
+draft = "machine"
+
+[msg.7c5224661f94de01]
+ctx = "tab menu"
+src = "More ({n}) ›"
+tgt = "Plus ({n}) ›"
 draft = "machine"
 
 [msg.7c62d308aa9c1de8]
@@ -12695,6 +12725,12 @@ src = "Import"
 tgt = "Importer"
 draft = "machine"
 
+[msg.d891b29cd1808897]
+ctx = "setting value"
+src = "Ask twice"
+tgt = "Demander deux fois"
+draft = "machine"
+
 [msg.d894931504177f24]
 src = "Split right: a new connection to {target}  {keys}"
 tgt = "Fractionner à droite : nouvelle connexion vers {target}  {keys}"
@@ -13492,12 +13528,6 @@ draft = "machine"
 [msg.e4981fac308ad580]
 src = "Keep"
 tgt = "Conserver"
-draft = "machine"
-
-[msg.e4a3a46986da2080]
-ctx = "tab menu"
-src = "{n} more: Edit session > Forwards"
-tgt = "{n} de plus : Modifier la session > Redirections"
 draft = "machine"
 
 [msg.e4b96adaa6fa7ca2]

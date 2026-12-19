@@ -661,6 +661,12 @@ src = "No command output found (needs shell integration, OSC 133)"
 tgt = "Вывод команды не найден (нужна интеграция с оболочкой, OSC 133)"
 draft = "machine"
 
+[msg.0a6064e9f0cceda7]
+ctx = "tab menu"
+src = "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+tgt = "Отключено для PROD: Настройки > Хосты > SOCKS-прокси одним нажатием на PROD"
+draft = "machine"
+
 [msg.0a6766fb4e6533f0]
 src = "This device has no SFTP, so the Commander can't list its folders."
 tgt = "На этом устройстве нет SFTP, поэтому Commander не может показать список его папок."
@@ -2012,6 +2018,12 @@ draft = "machine"
 [msg.21611639faf2ec22]
 src = "the saved session no longer exists; open the host again from Hosts or the sidebar"
 tgt = "сохранённой сессии больше нет; откройте хост снова из «Хостов» или боковой панели"
+draft = "machine"
+
+[msg.21668926da43ecc0]
+ctx = "settings"
+src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
+tgt = "Меню вкладки > Перенаправление портов > «Открыть SOCKS-прокси» в сеансе PROD. Спрашивать дважды: первое нажатие только сообщает, что сделает второе, — а оно открывает на 127.0.0.1 прокси, через который любая программа на этом компьютере может попасть в сеть за этим хостом. Выкл.: на PROD строка неактивна. Другие сеансы открывают его одним нажатием."
 draft = "machine"
 
 [msg.2183fe44831e3194]
@@ -3771,6 +3783,12 @@ src_other = "Restart now and close {n} sessions"
 tgt_one = "Перезапустить сейчас и закрыть {n} сессию"
 tgt_few = "Перезапустить сейчас и закрыть {n} сессии"
 tgt_many = "Перезапустить сейчас и закрыть {n} сессий"
+draft = "machine"
+
+[msg.3e9eec0268747b56]
+ctx = "setting search words"
+src = "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+tgt = "socks, прокси, prod, продакшн, перенаправление, туннель, одно нажатие, динамический"
 draft = "machine"
 
 [msg.3eb42b808a66f1ce]
@@ -6059,6 +6077,12 @@ src = "“{name}” didn't reach the remote: reading it on this computer took lo
 tgt = "«{name}» не дошёл до удалённого компьютера: чтение на этом компьютере заняло больше 30 секунд."
 draft = "machine"
 
+[msg.64b9568fe655b7d6]
+ctx = "settings"
+src = "One-click SOCKS proxy on PROD"
+tgt = "SOCKS-прокси одним нажатием на PROD"
+draft = "machine"
+
 [msg.64c01fceec24c923]
 src = "{l} local port → host:port, {r} server port → host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal."
 tgt = "{l} локальный порт → host:port, {r} порт сервера → host:port, {d} порт SOCKS; через `{sep}`. Они слушают на loopback этого компьютера (127.0.0.1), если правило не называет другой адрес и не оканчивается на {allow}; для этого также нужно второе сохранение на этом компьютере. Они идут по собственному соединению этой вкладки и только в первой вкладке сессии. Движок MyXterm показывает состояние каждого перенаправления в меню вкладки; системный ssh получает их как {flags} и сообщает о проблемах в терминале."
@@ -7373,6 +7397,12 @@ draft = "machine"
 ctx = "folder icon"
 src = "Folder (default)"
 tgt = "Папка (по умолчанию)"
+draft = "machine"
+
+[msg.7c5224661f94de01]
+ctx = "tab menu"
+src = "More ({n}) ›"
+tgt = "Ещё ({n}) ›"
 draft = "machine"
 
 [msg.7c62d308aa9c1de8]
@@ -12697,6 +12727,12 @@ src = "Import"
 tgt = "Импорт"
 draft = "machine"
 
+[msg.d891b29cd1808897]
+ctx = "setting value"
+src = "Ask twice"
+tgt = "Спрашивать дважды"
+draft = "machine"
+
 [msg.d894931504177f24]
 src = "Split right: a new connection to {target}  {keys}"
 tgt = "Разделить вправо: новое подключение к {target}  {keys}"
@@ -13494,12 +13530,6 @@ draft = "machine"
 [msg.e4981fac308ad580]
 src = "Keep"
 tgt = "Оставить"
-draft = "machine"
-
-[msg.e4a3a46986da2080]
-ctx = "tab menu"
-src = "{n} more: Edit session > Forwards"
-tgt = "Ещё {n}: «Изменить сессию» > Форварды"
 draft = "machine"
 
 [msg.e4b96adaa6fa7ca2]

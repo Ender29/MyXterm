@@ -2362,3 +2362,46 @@ fn a_tab_opens_one_loopback_socks_proxy() {
     );
     drop(session);
 }
+
+/// Issue #335 (Fable B4): a proxy that fails to open leaves no dead row: the note says so, the row is gone, and the
+/// tab may open one again at once.
+#[test]
+fn a_proxy_that_fails_to_open_leaves_no_row_and_can_be_opened_again() {
+    use myxterm_sshterm::ForwardState;
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("manager up", || log.forwards_full.lock().unwrap().is_some());
+    let control = log.forwards_full.lock().unwrap().clone().unwrap().control;
+    control.fail_next_proxy_open();
+    assert!(control.open_proxy());
+    wait_for("the failure note", || {
+        log.notes
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|n| n.contains("SOCKS proxy didn't open") && n.contains("unaffected"))
+    });
+    wait_for("no proxy row", || log.forwards.lock().unwrap().is_empty());
+    let f = log.forwards_full.lock().unwrap().clone().unwrap();
+    assert!(!f.ended, "the manager still runs");
+    assert!(f.proxy().is_none());
+    // A second press is accepted and opens it.
+    assert!(control.open_proxy());
+    wait_for("proxy listening", || {
+        log.forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| f.proxy && matches!(f.state, ForwardState::Listening(_)))
+    });
+    assert!(
+        session.exit_reason().is_none(),
+        "the terminal is unaffected"
+    );
+    drop(session);
+}

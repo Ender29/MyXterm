@@ -28,6 +28,14 @@ fn mouse_paste_labels() -> [&'static str; crate::app_settings::MousePaste::ALL.l
 }
 
 /// The "Tab width" choices, in [`crate::app_settings::TabWidth::ALL`] order (checked when compiling).
+/// "SOCKS proxy on PROD" (issue #335): ask twice, or off.
+fn prod_socks_labels() -> [&'static str; 2] {
+    [
+        tr!(ctx = "setting value", "Ask twice"),
+        tr!(ctx = "setting value", "Off"),
+    ]
+}
+
 fn tab_width_labels() -> [&'static str; crate::app_settings::TabWidth::ALL.len()] {
     [
         tr!(ctx = "tab width", "Compact"),
@@ -136,7 +144,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 49] = [
+pub(crate) const SETTINGS: [SettingDef; 50] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -684,6 +692,22 @@ pub(crate) const SETTINGS: [SettingDef; 49] = [
         }),
         needs: Needs::Now,
     },
+    // Issue #335 (Fable M9, MUST 5): the PROD two-step can be turned off; an administrator can lock it.
+    SettingDef {
+        id: "prod_socks_proxy",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!(ctx = "settings", "One-click SOCKS proxy on PROD").into()),
+        help: Msg(|| {
+            tr!(safety, ctx = "settings", "The tab menu > Forwards > \u{201c}Open a SOCKS proxy\u{201d} on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+            )
+        }),
+        needs: Needs::Now,
+    },
     SettingDef {
         id: "rdp_client",
         section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
@@ -958,6 +982,11 @@ pub(crate) struct Policy {
 }
 
 impl Policy {
+    /// The policy in force: the one place settings and the rows they govern read it (empty until policy files exist).
+    pub fn current() -> Policy {
+        Policy::default()
+    }
+
     pub fn lock_of(&self, id: &str) -> Option<&'static str> {
         self.locked.iter().find(|(i, _)| *i == id).map(|(_, r)| *r)
     }
@@ -1066,6 +1095,7 @@ impl Workspace {
             "log_lock_input" => self.log_settings.lock_input != d.logging.lock_input,
             "lock_arrangement" => self.tree.locked != d.lock_arrangement,
             "show_ssh_config" => self.tree.show_ssh_config != d.show_ssh_config,
+            "prod_socks_proxy" => self.prod_socks_proxy != d.prod_socks_proxy,
             "rdp_client" => self.rdp_client != d.rdp_client,
             "vnc_client" => self.vnc_client != d.vnc_client,
             "vnc_viewer" => crate::remote_desktop::vnc_viewer() != d.vnc_viewer,
@@ -1184,6 +1214,7 @@ impl Workspace {
             "log_header" => self.log_settings.header = d.logging.header,
             "log_lock_input" => self.log_settings.lock_input = d.logging.lock_input,
             "show_ssh_config" => self.tree.show_ssh_config = d.show_ssh_config,
+            "prod_socks_proxy" => self.prod_socks_proxy = d.prod_socks_proxy,
             "lock_arrangement" => {
                 if self.tree.locked != d.lock_arrangement {
                     self.toggle_tree_lock(cx);
@@ -1202,7 +1233,7 @@ impl Workspace {
             .as_ref()
             .map(|s| s.read(cx).text())
             .unwrap_or_default();
-        let policy = Policy::default();
+        let policy = Policy::current();
         let mut page = div()
             .w(px(size::TOOL_PAGE))
             .max_w_full()
@@ -1679,6 +1710,16 @@ impl Workspace {
                         ws.save_settings();
                         cx.notify();
                     },
+                )
+                .into_any_element(),
+            "prod_socks_proxy" => self
+                .segments(
+                    "set-prod-socks",
+                    &prod_socks_labels(),
+                    usize::from(!self.prod_socks_proxy),
+                    locked.is_none(),
+                    cx,
+                    |ws, i| ws.prod_socks_proxy = i == 0,
                 )
                 .into_any_element(),
             "lock_arrangement" => self
@@ -2498,7 +2539,7 @@ fn agents_switch_works(demo: bool) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 49] = [
+const SETTING_RESET_IDS: [&str; 50] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -2535,6 +2576,7 @@ const SETTING_RESET_IDS: [&str; 49] = [
     "reset-recent",
     "reset-tree-lock",
     "reset-ssh-config",
+    "reset-prod-socks",
     "reset-rdp-tab",
     "reset-vnc-client",
     "reset-vnc-viewer",

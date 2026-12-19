@@ -641,6 +641,12 @@ src = "No command output found (needs shell integration, OSC 133)"
 tgt = "未找到命令输出（需要 Shell 集成，OSC 133）"
 draft = "machine"
 
+[msg.0a6064e9f0cceda7]
+ctx = "tab menu"
+src = "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+tgt = "已在 PROD 上关闭：设置 > 主机 > 在 PROD 上一键开启 SOCKS 代理"
+draft = "machine"
+
 [msg.0a6766fb4e6533f0]
 src = "This device has no SFTP, so the Commander can't list its folders."
 tgt = "此设备不支持 SFTP，因此 Commander 无法列出其文件夹。"
@@ -1970,6 +1976,12 @@ draft = "machine"
 [msg.21611639faf2ec22]
 src = "the saved session no longer exists; open the host again from Hosts or the sidebar"
 tgt = "已保存的会话已不存在；请从“主机”或侧边栏重新打开该主机"
+draft = "machine"
+
+[msg.21668926da43ecc0]
+ctx = "settings"
+src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
+tgt = "PROD 会话中的“标签页菜单 > 转发 > 打开 SOCKS 代理”。询问两次：第一次按下只说明第二次按下会做什么——在 127.0.0.1 上打开一个代理，此计算机上的任何程序都能通过它访问该主机后面的网络。关：该行在 PROD 上显示为灰色。其他会话按一次即可打开。"
 draft = "machine"
 
 [msg.2183fe44831e3194]
@@ -3677,6 +3689,12 @@ draft = "machine"
 src_one = "Restart now and close {n} session"
 src_other = "Restart now and close {n} sessions"
 tgt_other = "立即重启并关闭 {n} 个会话"
+draft = "machine"
+
+[msg.3e9eec0268747b56]
+ctx = "setting search words"
+src = "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+tgt = "socks, 代理, prod, 生产, 转发, 隧道, 一键, 动态"
 draft = "machine"
 
 [msg.3eb42b808a66f1ce]
@@ -5919,6 +5937,12 @@ src = "“{name}” didn't reach the remote: reading it on this computer took lo
 tgt = "“{name}”未到达远程：在这台计算机上读取它花了超过 30 秒。"
 draft = "machine"
 
+[msg.64b9568fe655b7d6]
+ctx = "settings"
+src = "One-click SOCKS proxy on PROD"
+tgt = "在 PROD 上一键开启 SOCKS 代理"
+draft = "machine"
+
 [msg.64c01fceec24c923]
 src = "{l} local port → host:port, {r} server port → host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal."
 tgt = "{l} 本地端口 → host:port，{r} 服务器端口 → host:port，{d} SOCKS 端口；以 `{sep}` 分隔。默认监听此计算机的回环地址（127.0.0.1），除非规则指定了其他地址并以 {allow} 结尾，这还需要在此计算机上再保存一次。它们通过此标签页自己的连接运行，且仅限会话的第一个标签页。MyXterm 引擎会在标签页菜单中显示每个转发的状态；系统 ssh 以 {flags} 接收它们，并在终端中报告问题。"
@@ -7213,6 +7237,12 @@ draft = "machine"
 ctx = "folder icon"
 src = "Folder (default)"
 tgt = "文件夹（默认）"
+draft = "machine"
+
+[msg.7c5224661f94de01]
+ctx = "tab menu"
+src = "More ({n}) ›"
+tgt = "更多 ({n}) ›"
 draft = "machine"
 
 [msg.7c62d308aa9c1de8]
@@ -12437,6 +12467,12 @@ src = "Import"
 tgt = "导入"
 draft = "machine"
 
+[msg.d891b29cd1808897]
+ctx = "setting value"
+src = "Ask twice"
+tgt = "询问两次"
+draft = "machine"
+
 [msg.d894931504177f24]
 src = "Split right: a new connection to {target}  {keys}"
 tgt = "向右拆分：新建到 {target} 的连接  {keys}"
@@ -13216,12 +13252,6 @@ draft = "machine"
 [msg.e4981fac308ad580]
 src = "Keep"
 tgt = "保留"
-draft = "machine"
-
-[msg.e4a3a46986da2080]
-ctx = "tab menu"
-src = "{n} more: Edit session > Forwards"
-tgt = "另有 {n} 个：编辑会话 > 转发"
 draft = "machine"
 
 [msg.e4b96adaa6fa7ca2]

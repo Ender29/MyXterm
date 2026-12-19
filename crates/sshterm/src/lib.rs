@@ -40,7 +40,8 @@ pub use broker::{
 };
 pub use files::{EngineLink, SharedConnection};
 pub use forwards::{
-    ForwardControl, ForwardRule, ForwardState, ForwardStatus, Forwards, Listening, RuleKind,
+    ForwardCommand, ForwardControl, ForwardProbe, ForwardRule, ForwardState, ForwardStatus,
+    Forwards, Listening, RuleKind,
 };
 pub use shell::{MAX_SHARED_SHELLS, stream_spec, stream_spec_linked, stream_spec_shared};
 pub use target::{Hop, Target};

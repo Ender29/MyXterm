@@ -144,12 +144,15 @@ impl Forwards {
     }
 }
 
+/// What a [`ForwardControl`] asks its manager to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Cmd {
+pub enum ForwardCommand {
     Stop(u64),
     Start(u64),
     OpenProxy,
 }
+
+use ForwardCommand as Cmd;
 
 /// Sends commands to one manager. A control from before a reconnect belongs to the old generation: what it sends is
 /// dropped (Fable M2). Sending never blocks: a full queue or an ended manager drops the command.
@@ -192,7 +195,41 @@ impl ForwardControl {
             tx: mpsc::channel(1).0,
         }
     }
+
+    /// Tests of the app: a control of `generation` whose commands the test reads from the probe.
+    #[doc(hidden)]
+    pub fn probe(generation: u64) -> (Self, ForwardProbe) {
+        let (tx, rx) = mpsc::channel(COMMAND_QUEUE);
+        (ForwardControl { generation, tx }, ForwardProbe { rx })
+    }
+
+    /// Tests: the next proxy this manager opens fails as if the system refused the listener (Fable B4).
+    #[doc(hidden)]
+    pub fn fail_next_proxy_open(&self) {
+        FAIL_PROXY.store(self.generation, Ordering::Relaxed);
+    }
 }
+
+/// Tests of the app: what a [`ForwardControl::probe`] control sent.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct ForwardProbe {
+    rx: mpsc::Receiver<(u64, Cmd)>,
+}
+
+impl ForwardProbe {
+    /// The commands sent since the last call, with their generation.
+    pub fn sent(&mut self) -> Vec<(u64, ForwardCommand)> {
+        let mut out = Vec::new();
+        while let Ok(c) = self.rx.try_recv() {
+            out.push(c);
+        }
+        out
+    }
+}
+
+/// Tests: the generation whose next proxy open fails (0: none).
+static FAIL_PROXY: AtomicU64 = AtomicU64::new(0);
 
 static GENERATION: AtomicU64 = AtomicU64::new(1);
 
@@ -275,13 +312,18 @@ struct Manager {
 impl Manager {
     async fn run(&mut self, rules: Vec<ForwardRule>) {
         for rule in rules {
-            let id = self.add(rule, false);
-            let _ = id;
+            self.add(rule, false);
         }
         self.publish(false);
         let ids: Vec<u64> = self.rows.iter().map(|r| r.status.id).collect();
         for id in ids {
-            self.start_row(id).await;
+            // A rule stopped while it waited for its turn stays stopped.
+            let waiting = self
+                .row(id)
+                .is_some_and(|r| r.status.state == ForwardState::Starting);
+            if waiting && !self.start_row(id).await {
+                return;
+            }
         }
         loop {
             let cmd = match self.queued.pop_front() {
@@ -289,7 +331,8 @@ impl Manager {
                 None => match self.rx.recv().await {
                     Some((g, c)) if g == self.control.generation => c,
                     Some(_) => continue,
-                    // Every control is gone: nothing can command it any more; keep the forwards until the end.
+                    // Unreachable while the manager holds `self.control` (a sender of this channel); should that
+                    // change, nothing could command it any more: keep the forwards until the end (Fable R4).
                     None => std::future::pending().await,
                 },
             };
@@ -297,8 +340,11 @@ impl Manager {
                 // The tab let go of the connection (M1): nothing to command.
                 return;
             }
-            match cmd {
-                Cmd::Stop(id) => self.stop_row(id).await,
+            let more = match cmd {
+                Cmd::Stop(id) => {
+                    self.stop_row(id).await;
+                    true
+                }
                 Cmd::Start(id) => {
                     if self.row(id).is_some_and(|r| {
                         matches!(
@@ -306,7 +352,9 @@ impl Manager {
                             ForwardState::Stopped { .. } | ForwardState::Failed(_)
                         ) && !r.status.proxy
                     }) {
-                        self.start_row(id).await;
+                        self.start_row(id).await
+                    } else {
+                        true
                     }
                 }
                 Cmd::OpenProxy => {
@@ -314,8 +362,11 @@ impl Manager {
                         continue; // at most one per tab (M6)
                     }
                     let id = self.add(proxy_rule(), true);
-                    self.start_row(id).await;
+                    self.start_row(id).await
                 }
+            };
+            if !more {
+                return;
             }
         }
     }
@@ -350,43 +401,64 @@ impl Manager {
         self.publish(false);
     }
 
-    /// Starts one row with its own rule. Commands that arrive meanwhile wait; a Stop for this row drops the result
-    /// (the listener is closed again before anyone is told it is up).
-    async fn start_row(&mut self, id: u64) {
+    /// Starts one row with its own rule. Meanwhile a Stop for this row shows Stopping at once and drops the result
+    /// (the listener is closed again before anyone is told it is up); a Stop for another row runs at once (Fable R2);
+    /// other commands wait. Returns false when the connection is gone: the manager ends (Fable B4).
+    async fn start_row(&mut self, id: u64) -> bool {
         let Some((rule, proxy)) = self
             .row(id)
             .map(|r| (r.status.rule.clone(), r.status.proxy))
         else {
-            return;
+            return true;
         };
         self.set(id, ForwardState::Starting);
         let Some(conn) = self.conn.upgrade() else {
-            return;
+            return false;
         };
         let mut stop_after = false;
+        let mut listening = true;
+        let fault = proxy
+            && FAIL_PROXY
+                .compare_exchange(
+                    self.control.generation,
+                    0,
+                    Ordering::Relaxed,
+                    Ordering::Relaxed,
+                )
+                .is_ok();
         let result = {
-            let fut = open(&conn, &rule, proxy);
+            let fut = async {
+                if fault {
+                    return Err("this computer refused the listener".to_string()); // l10n: not-ui test fault
+                }
+                open(&conn, &rule, proxy).await
+            };
             tokio::pin!(fut);
             loop {
-                tokio::select! {
+                let got = tokio::select! {
                     r = &mut fut => break r,
-                    got = self.rx.recv() => match got {
-                        Some((g, Cmd::Stop(s))) if g == self.control.generation && s == id => stop_after = true,
-                        Some((g, c)) if g == self.control.generation => {
-                            if self.queued.len() < COMMAND_QUEUE {
-                                self.queued.push_back(c);
-                            }
+                    got = self.rx.recv(), if listening => got,
+                };
+                match got {
+                    // Unreachable while the manager holds a sender; never spin on a closed channel (Fable R4).
+                    None => listening = false,
+                    Some((g, _)) if g != self.control.generation => {}
+                    Some((_, Cmd::Stop(s))) if s == id => {
+                        stop_after = true;
+                        self.set(id, ForwardState::Stopping);
+                    }
+                    Some((_, Cmd::Stop(s))) => self.stop_row(s).await,
+                    Some((_, c)) => {
+                        if self.queued.len() < COMMAND_QUEUE {
+                            self.queued.push_back(c);
                         }
-                        Some(_) => {}
-                        None => {}
-                    },
+                    }
                 }
             }
         };
         drop(conn);
         match result {
-            Ok((at, held)) if stop_after => {
-                let _ = at;
+            Ok((_, held)) if stop_after => {
                 self.set(id, ForwardState::Stopping);
                 let confirmed = held.stop().await;
                 self.stopped(id, confirmed);
@@ -400,23 +472,38 @@ impl Manager {
             Err(e) => {
                 self.broker.note(
                     NoteLevel::Warn,
-                    format!(
-                        "Forward {} didn't start: {e}. The terminal is unaffected; start it again in the tab menu > Forwards.",
-                        rule.label
-                    ),
+                    if proxy {
+                        format!(
+                            "The SOCKS proxy didn't open: {e}. The terminal is unaffected; open it again in the tab menu > Forwards."
+                        )
+                    } else {
+                        format!(
+                            "Forward {} didn't start: {e}. The terminal is unaffected; start it again in the tab menu > Forwards.",
+                            rule.label
+                        )
+                    },
                 );
-                if stop_after {
+                if stop_after || proxy {
+                    // A proxy that didn't open is gone, so "Open a SOCKS proxy" comes back (Fable B4).
                     self.stopped(id, true);
                 } else {
                     self.set(id, ForwardState::Failed(e));
                 }
             }
         }
+        true
     }
 
     /// Stop: the row says Stopping until the listener is closed (and the server answered, for a remote forward).
     async fn stop_row(&mut self, id: u64) {
         let Some(held) = self.row_mut(id).and_then(|r| r.held.take()) else {
+            // Not started yet (it waits for its turn after the shell): it never starts.
+            if self
+                .row(id)
+                .is_some_and(|r| r.status.state == ForwardState::Starting)
+            {
+                self.stopped(id, true);
+            }
             return;
         };
         self.set(id, ForwardState::Stopping);
@@ -471,7 +558,7 @@ fn proxy_rule() -> ForwardRule {
 }
 
 /// Our own words for the common failures first; the library's text only after them (Fable S4).
-fn explain(rule: &ForwardRule, e: &Error) -> String {
+fn explain(e: &Error) -> String {
     use std::io::ErrorKind as K;
     let detail = clean(&e.to_string());
     match e {
@@ -484,14 +571,25 @@ fn explain(rule: &ForwardRule, e: &Error) -> String {
             K::AddrNotAvailable => format!("{} isn't an address of this computer", addr.ip()),
             _ => detail,
         },
-        _ if rule.kind == RuleKind::Remote => detail,
         _ => detail,
     }
 }
 
-/// Untrusted text (from the server or the OS) without control characters, for a menu row.
+/// Most characters of untrusted text kept for a menu row and a note.
+const MAX_DETAIL: usize = 200;
+
+/// Untrusted text (from the server or the OS) without control characters and capped, for a menu row.
 fn clean(s: &str) -> String {
-    s.chars().filter(|c| !c.is_control()).collect()
+    let mut out: String = s
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(MAX_DETAIL + 1)
+        .collect();
+    if out.chars().count() > MAX_DETAIL {
+        out = out.chars().take(MAX_DETAIL - 1).collect();
+        out.push('\u{2026}');
+    }
+    out
 }
 
 async fn open(
@@ -505,10 +603,7 @@ async fn open(
             allow_non_loopback: false,
             max_connections: MAX_CONNECTIONS,
         };
-        let h = conn
-            .forward_dynamic(spec)
-            .await
-            .map_err(|e| explain(r, &e))?;
+        let h = conn.forward_dynamic(spec).await.map_err(|e| explain(&e))?;
         return Ok((Listening::Socks(h.local_addr()), Held::Local(h)));
     }
     match r.kind {
@@ -517,7 +612,7 @@ async fn open(
             spec.bind = r.local_addr()?;
             spec.allow_non_loopback = r.network();
             spec.max_connections = MAX_CONNECTIONS;
-            let h = conn.forward_local(spec).await.map_err(|e| explain(r, &e))?;
+            let h = conn.forward_local(spec).await.map_err(|e| explain(&e))?;
             Ok((Listening::Local(h.local_addr()), Held::Local(h)))
         }
         RuleKind::Dynamic => {
@@ -526,10 +621,7 @@ async fn open(
                 allow_non_loopback: r.network(),
                 max_connections: MAX_CONNECTIONS,
             };
-            let h = conn
-                .forward_dynamic(spec)
-                .await
-                .map_err(|e| explain(r, &e))?;
+            let h = conn.forward_dynamic(spec).await.map_err(|e| explain(&e))?;
             Ok((Listening::Socks(h.local_addr()), Held::Local(h)))
         }
         RuleKind::Remote => {
@@ -540,10 +632,7 @@ async fn open(
                 to_port: r.to_port,
                 max_connections: MAX_CONNECTIONS,
             };
-            let h = conn
-                .forward_remote(spec)
-                .await
-                .map_err(|e| explain(r, &e))?;
+            let h = conn.forward_remote(spec).await.map_err(|e| explain(&e))?;
             Ok((
                 Listening::Remote {
                     bind: r.bind.clone(),
@@ -593,20 +682,15 @@ mod tests {
 
     #[test]
     fn our_words_come_first() {
-        let r = ForwardRule {
-            kind: RuleKind::Local,
-            bind: "127.0.0.1".into(),
-            port: 8080,
-            to_host: "db".into(),
-            to_port: 5432,
-            label: "L 8080 → db:5432".into(),
-        };
         let e = Error::ForwardBind {
             addr: "127.0.0.1:8080".parse().unwrap(),
             kind: std::io::ErrorKind::AddrInUse,
             detail: "Address already in use (os error 48)".into(),
         };
-        assert_eq!(explain(&r, &e), "port 8080 is in use on this computer");
+        assert_eq!(explain(&e), "port 8080 is in use on this computer");
         assert_eq!(clean("a\u{1b}[31mb\nc"), "a[31mbc");
+        let long = clean(&"x".repeat(5000));
+        assert_eq!(long.chars().count(), MAX_DETAIL);
+        assert!(long.ends_with('\u{2026}'));
     }
 }

@@ -434,6 +434,17 @@ impl ImportSource {
 struct ContextMenu {
     target: MenuTarget,
     at: gpui::Point<gpui::Pixels>,
+    /// Issue #335 (Fable M9, B1): the pane whose PROD SOCKS row was pressed once, and when. It lives in the open
+    /// menu, so every way the menu closes or reopens drops it; the next act in the menu, a section change or the
+    /// keyboard cursor leaving the row drops it too.
+    armed: Option<ProxyArm>,
+}
+
+/// A PROD "Open a SOCKS proxy" row pressed once (issue #335).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct ProxyArm {
+    pub pane: u64,
+    pub at: std::time::Instant,
 }
 
 /// An inline tab rename in progress (Enter commits, Esc cancels, leaving the field commits; empty restores the
@@ -568,6 +579,8 @@ pub struct Workspace {
     restore_last: bool,
     connect_restored: bool,
     open_many_cold: bool,
+    /// Settings > Hosts > "One-click SOCKS proxy on PROD" (issue #335): ask twice (true) or off.
+    pub(super) prod_socks_proxy: bool,
     /// Settings → Terminal (TERM-126): the stored font, size and scheme, and the page's controls.
     term_look: term_settings::TermLook,
     term_ui: term_settings::TermUi,
@@ -608,8 +621,6 @@ pub struct Workspace {
     forward_consent: crate::session_forwards::Consent,
     /// PROD sessions whose network listeners the user allowed for this app run.
     forward_prod_allowed: std::collections::HashSet<String>,
-    /// Issue #335 (Fable M9): the pane whose PROD SOCKS row was pressed once; any other menu act disarms it.
-    pub(super) proxy_armed: Option<u64>,
     /// Ids of the saved sessions whose server had SFTP the last time it answered: their tabs open with the Files
     /// column already in place (files_auto, BUG-075).
     files_seen: Vec<String>,
@@ -976,6 +987,7 @@ impl Workspace {
             restore_last: settings.restore_last_session,
             connect_restored: settings.connect_restored,
             open_many_cold: settings.open_many_cold,
+            prod_socks_proxy: settings.prod_socks_proxy,
             term_look: term_settings::TermLook::from_settings(&settings),
             term_ui: term_settings::TermUi::new(cx),
             active: 0,
@@ -999,7 +1011,6 @@ impl Workspace {
             forward_owner: Default::default(),
             forward_consent: crate::session_forwards::Consent::load(),
             forward_prod_allowed: Default::default(),
-            proxy_armed: None,
             files_seen: settings.files_seen.clone(),
             files_hidden: settings.files_dock_hidden,
             highlight: {
@@ -1715,6 +1726,26 @@ impl Workspace {
         Ok(())
     }
 
+    /// Whether "Open a SOCKS proxy" may be used on a PROD pane (issue #335, Fable MUST 5): the administrator's lock
+    /// first, then Settings > Hosts > "One-click SOCKS proxy on PROD" (ask twice, or off).
+    pub(super) fn prod_proxy_allowed(&self) -> Result<(), &'static str> {
+        if let Some(why) = settings_page::Policy::current().lock_of("prod_socks_proxy") {
+            return Err(why);
+        }
+        if !self.prod_socks_proxy {
+            return Err(tr!(
+                ctx = "tab menu",
+                "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+            ));
+        }
+        Ok(())
+    }
+
+    /// The pane whose PROD SOCKS row the open menu has armed (issue #335).
+    pub(super) fn proxy_armed_pane(&self) -> Option<u64> {
+        self.menu.as_ref().and_then(|m| m.armed).map(|a| a.pane)
+    }
+
     /// The Forwards section of the tab menu for the pane showing `view` (issue #335): its forwards with their
     /// controls, the PROD Allow row, and the temporary SOCKS proxy row. Empty for a tab with nothing to show.
     pub(super) fn forward_menu(
@@ -1745,6 +1776,7 @@ impl Workspace {
             copy: None,
             stop: false,
             start: None,
+            proxy: false,
         };
         // Saved rules run in one tab (M6.5); another tab's are named, not controlled here (M5).
         let owner = entry.and_then(|e| self.forward_owner.get(&e.id).and_then(|w| w.upgrade()));
@@ -1805,20 +1837,19 @@ impl Workspace {
                                 ForwardState::Stopped { .. } | ForwardState::Failed(_)
                             ))
                         .then(|| self.forward_may_start(session, &s.rule)),
+                        proxy: s.proxy,
                     });
                 }
                 out.proxy = if f.proxy().is_some() {
                     None
-                } else if prod
-                    && let Some(why) = settings_page::Policy::default().lock_of("prod_socks_proxy")
-                {
-                    Some(Err(why))
+                } else if prod {
+                    Some(self.prod_proxy_allowed())
                 } else {
                     Some(Ok(()))
                 };
                 if out.proxy.is_some()
                     && prod
-                    && self.proxy_armed == Some(view.entity_id().as_u64())
+                    && self.proxy_armed_pane() == Some(view.entity_id().as_u64())
                 {
                     out.proxy_armed = Some(tr!(
                         safety,
@@ -8311,6 +8342,7 @@ impl Workspace {
             option_as_meta: self.option_as_meta,
             connect_restored: self.connect_restored,
             open_many_cold: self.open_many_cold,
+            prod_socks_proxy: self.prod_socks_proxy,
             terminal_font: self.term_look.font.clone(),
             terminal_font_size: self.term_look.size,
             terminal_scheme: self.term_look.scheme,
@@ -8417,7 +8449,11 @@ impl Workspace {
             MenuTarget::Session(id) => self.session_password(id).map(|_| id.clone()),
             _ => None,
         };
-        self.menu = Some(ContextMenu { target, at });
+        self.menu = Some(ContextMenu {
+            target,
+            at,
+            armed: None,
+        });
         cx.notify();
     }
 
@@ -14262,5 +14298,482 @@ mod ui_scale_ui_tests {
         cx.simulate_resize(gpui::size(px(1024.0), px(700.0)));
         cx.run_until_parked();
         assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs);
+    }
+}
+
+/// Issue #335 (Fable review of the forward controls, MUST 1, 2, 5, 6): the PROD SOCKS two-step, the PROD proxy
+/// setting, and the checks that stop a wrong or unconsented listener, driven through the workspace.
+#[cfg(test)]
+mod forward_controls_ui_tests {
+    use super::hosts_ui_tests::{in_profile, profile};
+    use super::*;
+    use crate::tab_menu::{Action, FwdKey, Section};
+    use gpui::{KeyDownEvent, Keystroke, TestAppContext, VisualTestContext};
+    use myxterm_sessions::{ForwardKind, SessionForward};
+    use myxterm_sshterm::{
+        ForwardCommand, ForwardControl, ForwardProbe, ForwardRule, ForwardState, ForwardStatus,
+        Forwards, RuleKind,
+    };
+    use std::time::Duration;
+
+    /// The network rule both saved sessions carry.
+    fn lan_rule() -> SessionForward {
+        SessionForward {
+            kind: ForwardKind::Local,
+            bind: "0.0.0.0".into(),
+            port: 8080,
+            to_host: "db".into(),
+            to_port: 5432,
+            network: true,
+        }
+    }
+
+    /// A throw-away profile with a PROD and a LAB SSH session (built-in engine, one network forward each); the
+    /// workspace on it, and the two session ids.
+    fn open_two(
+        cx: &mut TestAppContext,
+    ) -> (Entity<Workspace>, &mut VisualTestContext, String, String) {
+        profile(0);
+        let data = myxterm_sessions::data_dir().expect("data dir");
+        let mut store = Store::load(data.join("sessions.toml")).expect("store");
+        let mut add = |name: &str, env: &str| {
+            let mut e = Entry {
+                name: name.into(),
+                host: format!("{name}.example"),
+                kind: Kind::Ssh,
+                environment: Some(env.into()),
+                ..Entry::default()
+            };
+            e.ssh.engine = myxterm_sessions::Engine::Builtin;
+            e.ssh.forwards = vec![lan_rule()];
+            store.add(e).expect("add")
+        };
+        let prod = add("db", "PROD");
+        let lab = add("lab", "LAB");
+        let (ws, cx) = cx.add_window_view(Workspace::new);
+        cx.simulate_resize(gpui::size(px(1024.0), px(700.0)));
+        cx.run_until_parked();
+        (ws, cx, prod, lab)
+    }
+
+    /// An SSH pane on the built-in engine bound to `session`, whose forwards are `rows` behind a control the test
+    /// reads; its tab is added and shown. Returns the tab's key and the probe.
+    fn ssh_tab(
+        ws: &mut Workspace,
+        session: Option<String>,
+        rows: Vec<ForwardStatus>,
+        ended: bool,
+        window: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> (u64, ForwardProbe) {
+        let spec = StreamSpec {
+            connecting: None,
+            connect: Box::new(|| {
+                loop {
+                    std::thread::park();
+                }
+            }),
+        };
+        let mut t = SshTarget {
+            user: Some("ops".into()),
+            host: "db.example".into(),
+            port: Some(22),
+            ..Default::default()
+        };
+        t.options.engine = myxterm_sessions::Engine::Builtin;
+        let view = TerminalView::open_stream(spec, Identity::Ssh(t), cx).expect("view");
+        let (control, probe) = ForwardControl::probe(5);
+        view.update(cx, |v, _| {
+            v.set_forwards_for_test(Forwards {
+                rows,
+                ended,
+                control,
+            })
+        });
+        let pane = ws.wire_pane(view, session, window, cx);
+        ws.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
+        let i = ws.tabs.len() - 1;
+        ws.activate(i, window, cx);
+        (ws.tabs[i].key(), probe)
+    }
+
+    fn loopback(id: u64, state: ForwardState) -> ForwardStatus {
+        ForwardStatus {
+            id,
+            rule: ForwardRule {
+                kind: RuleKind::Local,
+                bind: "127.0.0.1".into(),
+                port: 8081,
+                to_host: "db".into(),
+                to_port: 5432,
+                label: "L 8081 → db:5432".into(),
+            },
+            state,
+            proxy: false,
+        }
+    }
+
+    fn network_rule() -> ForwardRule {
+        ForwardRule {
+            kind: RuleKind::Local,
+            bind: "0.0.0.0".into(),
+            port: 8080,
+            to_host: "db".into(),
+            to_port: 5432,
+            label: "L 0.0.0.0:8080 → db:5432".into(),
+        }
+    }
+
+    /// Opens the tab menu of tab `key` on its Forwards section.
+    fn menu_on_forwards(
+        ws: &mut Workspace,
+        key: u64,
+        window: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) {
+        ws.open_tab_menu(
+            MenuTarget::Tab(key),
+            gpui::point(px(10.0), px(40.0)),
+            true,
+            window,
+            cx,
+        );
+        ws.run_menu_action(Some(key), Action::ForwardsMore, window, cx);
+        assert_eq!(ws.menu_section, Section::Forwards(0));
+    }
+
+    /// The armed menu's arm, moved `ago` into the past: as if the user came back to it later.
+    fn age_arm(ws: &mut Workspace, ago: Duration) {
+        let arm = ws
+            .menu
+            .as_mut()
+            .and_then(|m| m.armed.as_mut())
+            .expect("armed");
+        arm.at -= ago;
+    }
+
+    #[test]
+    fn the_prod_proxy_arm_dies_with_the_menu() {
+        in_profile("workspace::forward_controls_ui_tests::arm_dies_with_the_menu");
+    }
+
+    /// Release gate (Fable B1, MUST 1): a PROD "Open a SOCKS proxy" row pressed once, then the menu closed by
+    /// activating another tab, by reopening it with a right-click, by the palette, or by Esc: reopened later, one
+    /// press opens nothing (it arms again). With the arm still in its menu, the second press opens it.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_prod_proxy_arm_dies_with_the_menu"]
+    fn arm_dies_with_the_menu(cx: &mut TestAppContext) {
+        let (ws, cx, prod, _) = open_two(cx);
+        ws.update_in(cx, |ws, window, cx| {
+            let (other, _) = ssh_tab(ws, None, Vec::new(), false, window, cx);
+            let (key, mut probe) = ssh_tab(ws, Some(prod), Vec::new(), false, window, cx);
+            let arm = |ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>| {
+                menu_on_forwards(ws, key, window, cx);
+                ws.run_menu_action(Some(key), Action::OpenProxy, window, cx);
+                assert!(
+                    ws.proxy_armed_pane().is_some(),
+                    "the first press on PROD arms"
+                );
+                // Minutes later, as far as the two-step's own clock is concerned.
+                age_arm(ws, Duration::from_secs(120));
+            };
+            let press_once = |ws: &mut Workspace,
+                              probe: &mut ForwardProbe,
+                              window: &mut Window,
+                              cx: &mut Context<Workspace>,
+                              how: &str| {
+                menu_on_forwards(ws, key, window, cx);
+                ws.run_menu_action(Some(key), Action::OpenProxy, window, cx);
+                assert!(
+                    probe.sent().is_empty(),
+                    "{how}: one press after the menu closed opened the proxy"
+                );
+                assert!(
+                    ws.proxy_armed_pane().is_some(),
+                    "{how}: it armed again instead"
+                );
+                ws.dismiss_tab_menu(window, cx);
+            };
+            // 1. Another tab activated.
+            arm(ws, window, cx);
+            let i = ws.tab_index(other).expect("tab");
+            ws.activate(i, window, cx);
+            let i = ws.tab_index(key).expect("tab");
+            ws.activate(i, window, cx);
+            press_once(ws, &mut probe, window, cx, "another tab");
+            // 2. Reopened by a right-click while open.
+            arm(ws, window, cx);
+            ws.open_tab_menu(
+                MenuTarget::Tab(key),
+                gpui::point(px(10.0), px(40.0)),
+                false,
+                window,
+                cx,
+            );
+            assert_eq!(ws.proxy_armed_pane(), None);
+            ws.dismiss_tab_menu(window, cx);
+            press_once(ws, &mut probe, window, cx, "right-click");
+            // 3. The palette.
+            arm(ws, window, cx);
+            ws.open_palette_with(connect_placeholder(), "", window, cx);
+            ws.palette = None;
+            press_once(ws, &mut probe, window, cx, "palette");
+            // 4. Esc: Back to the main menu, then closed.
+            arm(ws, window, cx);
+            let esc = KeyDownEvent {
+                keystroke: Keystroke::parse("escape").expect("key"),
+                is_held: false,
+                prefer_character_input: false,
+            };
+            ws.tab_menu_key(&esc, window, cx);
+            assert_eq!(ws.menu_section, Section::Main);
+            assert_eq!(ws.proxy_armed_pane(), None, "a section change disarms");
+            ws.tab_menu_key(&esc, window, cx);
+            assert!(ws.menu.is_none());
+            press_once(ws, &mut probe, window, cx, "Esc");
+            // 5. The keyboard cursor leaving the row disarms it.
+            arm(ws, window, cx);
+            let target = MenuTarget::Tab(key);
+            ws.menu_cursor = ws
+                .menu_rows(&target, cx)
+                .iter()
+                .position(|r| r.action == Action::OpenProxy);
+            ws.step_menu_cursor(1, cx);
+            assert_eq!(ws.proxy_armed_pane(), None, "the cursor left the row");
+            ws.dismiss_tab_menu(window, cx);
+            // The test can see a send: armed in the open menu, a deliberate second press opens it.
+            arm(ws, window, cx);
+            ws.run_menu_action(Some(key), Action::OpenProxy, window, cx);
+            assert_eq!(probe.sent(), [(5, ForwardCommand::OpenProxy)]);
+        });
+    }
+
+    #[test]
+    fn a_held_key_or_a_double_click_never_opens_the_prod_proxy() {
+        in_profile("workspace::forward_controls_ui_tests::held_key_and_double_click");
+    }
+
+    /// Fable B2, MUST 2: on an armed PROD row a held Enter (key repeat) opens nothing; a second press 50 ms after
+    /// arming (a double-click) opens nothing and keeps the arm; one after the interval opens it.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_held_key_or_a_double_click_never_opens_the_prod_proxy"]
+    fn held_key_and_double_click(cx: &mut TestAppContext) {
+        let (ws, cx, prod, _) = open_two(cx);
+        ws.update_in(cx, |ws, window, cx| {
+            let (key, mut probe) = ssh_tab(ws, Some(prod), Vec::new(), false, window, cx);
+            menu_on_forwards(ws, key, window, cx);
+            let target = MenuTarget::Tab(key);
+            let at = ws
+                .menu_rows(&target, cx)
+                .iter()
+                .position(|r| r.action == Action::OpenProxy)
+                .expect("the proxy row");
+            ws.menu_cursor = Some(at);
+            let enter = |held: bool| KeyDownEvent {
+                keystroke: Keystroke::parse("enter").expect("key"),
+                is_held: held,
+                prefer_character_input: false,
+            };
+            ws.tab_menu_key(&enter(false), window, cx);
+            assert!(ws.proxy_armed_pane().is_some(), "Enter arms");
+            age_arm(ws, Duration::from_secs(2));
+            // The key is still down: its repeats are not a second press, however late they come.
+            ws.tab_menu_key(&enter(true), window, cx);
+            ws.tab_menu_key(&enter(true), window, cx);
+            let p = KeyDownEvent {
+                keystroke: Keystroke::parse("p").expect("key"),
+                is_held: true,
+                prefer_character_input: false,
+            };
+            ws.tab_menu_key(&p, window, cx);
+            assert!(probe.sent().is_empty(), "a held key opened the proxy");
+            assert!(ws.proxy_armed_pane().is_some());
+            ws.dismiss_tab_menu(window, cx);
+            // A double-click: the second click comes 50 ms after the first.
+            menu_on_forwards(ws, key, window, cx);
+            ws.run_menu_action(Some(key), Action::OpenProxy, window, cx);
+            age_arm(ws, Duration::from_millis(50));
+            ws.run_menu_action(Some(key), Action::OpenProxy, window, cx);
+            assert!(probe.sent().is_empty(), "a double-click opened the proxy");
+            assert!(ws.proxy_armed_pane().is_some(), "still armed");
+            // A deliberate second press, after the interval.
+            age_arm(ws, crate::tab_menu::PROXY_ARM_MIN);
+            ws.run_menu_action(Some(key), Action::OpenProxy, window, cx);
+            assert_eq!(probe.sent(), [(5, ForwardCommand::OpenProxy)]);
+        });
+    }
+
+    #[test]
+    fn the_prod_proxy_setting_greys_the_row_on_prod_only() {
+        in_profile("workspace::forward_controls_ui_tests::prod_proxy_setting");
+    }
+
+    /// Fable MUST 5: "One-click SOCKS proxy on PROD: Off" greys the row on a PROD pane with the reason; other panes
+    /// keep it; "Ask twice" (the default) offers it on PROD, behind the two-step.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_prod_proxy_setting_greys_the_row_on_prod_only"]
+    fn prod_proxy_setting(cx: &mut TestAppContext) {
+        let (ws, cx, prod, lab) = open_two(cx);
+        ws.update_in(cx, |ws, window, cx| {
+            let (p, _) = ssh_tab(ws, Some(prod), Vec::new(), false, window, cx);
+            let (l, _) = ssh_tab(ws, Some(lab), Vec::new(), false, window, cx);
+            let (q, _) = ssh_tab(ws, None, Vec::new(), false, window, cx);
+            assert!(ws.prod_socks_proxy, "ask twice by default");
+            let proxy = |ws: &Workspace, k: u64, cx: &App| ws.tab_facts(k, cx).expect("facts").proxy;
+            assert_eq!(proxy(ws, p, cx), Some(Ok(())));
+            ws.prod_socks_proxy = false;
+            assert!(matches!(proxy(ws, p, cx), Some(Err(why)) if why.contains("One-click SOCKS proxy on PROD")));
+            assert_eq!(proxy(ws, l, cx), Some(Ok(())), "LAB keeps it");
+            assert_eq!(proxy(ws, q, cx), Some(Ok(())), "an unsaved tab keeps it");
+            // Greyed: Enter on it does nothing.
+            let rows = crate::tab_menu::section_rows(&ws.tab_facts(p, cx).expect("facts"), Section::Forwards(0));
+            assert!(rows.iter().any(|r| r.action == Action::OpenProxy && r.enabled.is_err()));
+            // Saved like every setting.
+            ws.save_settings();
+            assert!(!crate::app_settings::load().0.prod_socks_proxy);
+        });
+    }
+
+    #[test]
+    fn start_rechecks_consent_and_prod() {
+        in_profile("workspace::forward_controls_ui_tests::forward_may_start_child");
+    }
+
+    /// Fable MUST 6 (M12): a network forward starts again only with this computer's consent and, on PROD, network
+    /// listeners allowed this app run; a loopback one always may; a tab without a saved session may not start a
+    /// network one.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by start_rechecks_consent_and_prod"]
+    fn forward_may_start_child(cx: &mut TestAppContext) {
+        let (ws, cx, prod, lab) = open_two(cx);
+        ws.update(cx, |ws, _| {
+            let net = network_rule();
+            let lo = loopback(1, ForwardState::Stopped { unconfirmed: false }).rule;
+            for s in [None, Some(prod.as_str()), Some(lab.as_str())] {
+                assert_eq!(
+                    ws.forward_may_start(s, &lo),
+                    Ok(()),
+                    "loopback always: {s:?}"
+                );
+            }
+            // Consent missing.
+            assert!(ws.forward_may_start(Some(&lab), &net).is_err());
+            assert!(ws.forward_may_start(Some(&prod), &net).is_err());
+            assert!(
+                ws.forward_may_start(None, &net).is_err(),
+                "no saved session"
+            );
+            // Consent present.
+            ws.forward_consent.set_session(&lab, &[lan_rule()]);
+            ws.forward_consent.set_session(&prod, &[lan_rule()]);
+            assert_eq!(ws.forward_may_start(Some(&lab), &net), Ok(()));
+            // PROD without "Allow network listeners (this app run)".
+            assert!(
+                matches!(ws.forward_may_start(Some(&prod), &net), Err(why) if why.contains("PROD"))
+            );
+            ws.forward_prod_allowed.insert(prod.clone());
+            assert_eq!(ws.forward_may_start(Some(&prod), &net), Ok(()));
+            // Consent withdrawn (the rule unticked in the editor).
+            ws.forward_consent.set_session(&lab, &[]);
+            assert!(ws.forward_may_start(Some(&lab), &net).is_err());
+            // Another rule than the saved one (another port) has no consent.
+            let other = ForwardRule {
+                port: 9090,
+                ..network_rule()
+            };
+            assert!(ws.forward_may_start(Some(&prod), &other).is_err());
+        });
+    }
+
+    #[test]
+    fn a_stale_or_ended_forward_row_sends_nothing() {
+        in_profile("workspace::forward_controls_ui_tests::run_forward_action_child");
+    }
+
+    /// Fable MUST 6 (M2, M7, M12): Copy, Stop or Start from a row of an older connection, or of a connection that
+    /// ended, sends nothing and says why; Start of a network forward without consent sends nothing and says why; the
+    /// live row's Stop and Start are sent.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_stale_or_ended_forward_row_sends_nothing"]
+    fn run_forward_action_child(cx: &mut TestAppContext) {
+        let (ws, cx, _, lab) = open_two(cx);
+        ws.update_in(cx, |ws, window, cx| {
+            let stopped = loopback(1, ForwardState::Stopped { unconfirmed: false });
+            let lan = ForwardStatus {
+                id: 2,
+                rule: network_rule(),
+                state: ForwardState::Failed("port in use".into()),
+                proxy: false,
+            };
+            let (key, mut probe) =
+                ssh_tab(ws, Some(lab.clone()), vec![stopped, lan], false, window, cx);
+            let i = ws.tab_index(key).expect("tab");
+            let gone = tr!("That forward is gone: the connection changed.");
+            // A row from before a reconnect (generation 4; the live one is 5).
+            for a in [
+                Action::ForwardStart(FwdKey {
+                    generation: 4,
+                    id: 1,
+                }),
+                Action::ForwardStop(FwdKey {
+                    generation: 4,
+                    id: 1,
+                }),
+                Action::ForwardCopy(FwdKey {
+                    generation: 4,
+                    id: 1,
+                }),
+            ] {
+                ws.info = None;
+                let k = match a {
+                    Action::ForwardStart(k) | Action::ForwardStop(k) | Action::ForwardCopy(k) => k,
+                    _ => unreachable!(),
+                };
+                ws.run_forward_action(i, a, k, cx);
+                assert!(probe.sent().is_empty(), "{a:?}: stale generation");
+                assert_eq!(ws.info.as_deref(), Some(gone), "{a:?}");
+            }
+            // An id this connection never had.
+            ws.info = None;
+            let k = FwdKey {
+                generation: 5,
+                id: 9,
+            };
+            ws.run_forward_action(i, Action::ForwardStart(k), k, cx);
+            assert!(probe.sent().is_empty());
+            assert_eq!(ws.info.as_deref(), Some(gone));
+            // A network forward without this computer's consent.
+            ws.info = None;
+            let k = FwdKey {
+                generation: 5,
+                id: 2,
+            };
+            ws.run_forward_action(i, Action::ForwardStart(k), k, cx);
+            assert!(probe.sent().is_empty(), "no consent: nothing sent");
+            assert!(ws.info.is_some(), "and the user is told why");
+            // The live rows: sent.
+            let k = FwdKey {
+                generation: 5,
+                id: 1,
+            };
+            ws.run_forward_action(i, Action::ForwardStart(k), k, cx);
+            ws.run_forward_action(i, Action::ForwardStop(k), k, cx);
+            assert_eq!(
+                probe.sent(),
+                [(5, ForwardCommand::Start(1)), (5, ForwardCommand::Stop(1))]
+            );
+            // The connection ended: same key, nothing sent, the user is told.
+            let Some(Tab::Terminal(t)) = ws.tabs.get(i) else {
+                panic!("terminal tab");
+            };
+            let view = t.pane().view.clone();
+            let mut f = view.read(cx).forwards(cx).expect("forwards");
+            f.ended = true;
+            view.update(cx, |v, _| v.set_forwards_for_test(f));
+            ws.info = None;
+            ws.run_forward_action(i, Action::ForwardStop(k), k, cx);
+            assert!(probe.sent().is_empty(), "ended: nothing sent");
+            assert_eq!(ws.info.as_deref(), Some(gone));
+        });
     }
 }

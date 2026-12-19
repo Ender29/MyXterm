@@ -299,6 +299,10 @@ pub struct Settings {
     /// "Open all" / "Open selected" (SESS-102) open cold tabs instead of connecting. Off by default.
     #[serde(default)]
     pub open_many_cold: bool,
+    /// "One-click SOCKS proxy on PROD" (issue #335): the tab menu's proxy row asks twice on a PROD pane (default), or
+    /// is off there. Elsewhere it always opens with one press.
+    #[serde(default = "yes")]
+    pub prod_socks_proxy: bool,
     /// Settings → Terminal → Font (TERM-126): a family installed on this computer; `None` = the bundled JetBrains
     /// Mono. Kept as written even while that family isn't installed (the bundled one is drawn and the row says so),
     /// so a settings file copied between computers works again where the font exists.
@@ -590,6 +594,7 @@ impl Default for Settings {
             option_as_meta: OptionAsMeta::Off,
             connect_restored: false,
             open_many_cold: false,
+            prod_socks_proxy: true,
             terminal_font: None,
             terminal_font_size: default_terminal_font_size(),
             terminal_scheme: TerminalScheme::Auto,

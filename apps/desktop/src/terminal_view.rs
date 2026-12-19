@@ -527,6 +527,9 @@ pub struct TerminalView {
     /// Tests: the ADMIN class as a fake token would give it (the token is never read off Windows).
     #[cfg(test)]
     admin_override: Option<bool>,
+    /// Tests: the forwards this pane reports, as if its engine had published them.
+    #[cfg(test)]
+    forwards_override: Option<myxterm_sshterm::Forwards>,
     /// Padding from the last layout, grown by up to a device pixel so the grid starts on one (issue #277).
     pad: (Pixels, Pixels),
     /// The plain device-pixel-snapped padding the grid fit uses ([`grid_dims`], [`Self::cols_at`]). The grid may then
@@ -1040,6 +1043,8 @@ impl TerminalView {
             mirrored: Vec::new(),
             #[cfg(test)]
             admin_override: None,
+            #[cfg(test)]
+            forwards_override: None,
             pad: (px(PAD_X), px(PAD_Y)),
             fit_pad: (px(PAD_X), px(PAD_Y)),
             find: None,
@@ -1205,6 +1210,10 @@ impl TerminalView {
     /// The built-in engine's forwards of this connection and their states (issue #335); `None` for a pane without
     /// in-pane sign-in (system OpenSSH, local).
     pub fn forwards(&self, cx: &App) -> Option<myxterm_sshterm::Forwards> {
+        #[cfg(test)]
+        if let Some(f) = &self.forwards_override {
+            return Some(f.clone());
+        }
         self.auth
             .as_ref()
             .and_then(|a| a.read(cx).forwards().cloned())
@@ -1773,6 +1782,12 @@ impl TerminalView {
             matches!(self.identity, Identity::Local { .. }),
             self.session.shell_token(),
         )
+    }
+
+    /// Tests: the forwards this pane reports (issue #335), as if its engine had published them.
+    #[cfg(test)]
+    pub(crate) fn set_forwards_for_test(&mut self, f: myxterm_sshterm::Forwards) {
+        self.forwards_override = Some(f);
     }
 
     /// Tests: what a fake token says about this pane.

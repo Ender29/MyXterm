@@ -126,7 +126,12 @@ impl Workspace {
                 .filter(|id| self.session_password(id).is_some()),
             _ => None,
         };
-        self.menu = Some(ContextMenu { target, at });
+        // A new menu starts unarmed (Fable B1): the armed state lives in the menu, never beside it.
+        self.menu = Some(ContextMenu {
+            target,
+            at,
+            armed: None,
+        });
         window.focus(&self.menu_focus, cx);
         cx.notify();
     }
@@ -250,7 +255,7 @@ impl Workspace {
 
     /// Copy, Stop or Start on one forward of tab `i`'s pane (issue #335). A row from another connection (Fable M2)
     /// or a connection that ended (M7) does nothing; Start re-checks the permission first (M12).
-    fn run_forward_action(
+    pub(super) fn run_forward_action(
         &mut self,
         i: usize,
         action: Action,
@@ -305,7 +310,6 @@ impl Workspace {
 
     /// Closes the menu and gives the keyboard back to what had it (R1 M3).
     pub(super) fn dismiss_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.proxy_armed = None;
         self.menu = None;
         self.menu_section = tab_menu::Section::Main;
         self.menu_cursor = None;
@@ -489,8 +493,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // Issue #335 (Fable M9): an armed PROD proxy row lasts until the next act in the menu.
-        let armed = self.proxy_armed.take();
+        // Issue #335 (Fable M9, B1): an armed PROD proxy row lasts until the next act in the menu.
+        let armed = self.menu.as_mut().and_then(|m| m.armed.take());
         // The close section opens in place: the menu stays, the keyboard cursor goes to its first row.
         if matches!(
             action,
@@ -498,36 +502,61 @@ impl Workspace {
                 | Action::MoveMore
                 | Action::CopyMore
                 | Action::ForwardsMore
+                | Action::ForwardsPage(_)
                 | Action::ForwardOpen(_)
                 | Action::Back
         ) {
-            let (section, cursor) = match (action, self.menu_section) {
-                (Action::CloseMore, _) => (tab_menu::Section::Close, 1),
-                (Action::MoveMore, _) => (tab_menu::Section::Move, 1),
-                (Action::CopyMore, _) => (tab_menu::Section::Copy, 1),
-                (Action::ForwardsMore, _) => (tab_menu::Section::Forwards, 1),
-                (Action::ForwardOpen(k), _) => (tab_menu::Section::Forward(k), 1),
-                // Back from one forward lands on that forward's row (keyboard rules of the review).
-                (Action::Back, tab_menu::Section::Forward(k)) => {
-                    let at = self
-                        .menu
-                        .as_ref()
-                        .map(|m| m.target.clone())
-                        .map(|t| self.menu_rows_in(&t, tab_menu::Section::Forwards, cx))
-                        .and_then(|rows| {
-                            rows.iter().position(|r| r.action == Action::ForwardOpen(k))
-                        })
-                        .unwrap_or(1);
-                    (tab_menu::Section::Forwards, at)
-                }
-                _ => (tab_menu::Section::Main, 0),
+            let facts = key.and_then(|k| self.tab_facts(k, cx));
+            let page_of = |k| {
+                facts
+                    .as_ref()
+                    .map(|f| tab_menu::forward_page_of(f, k))
+                    .unwrap_or(0)
+            };
+            // Where the section goes, and the row the keyboard cursor lands on there (`None`: its first row after
+            // Back).
+            let (section, on): (tab_menu::Section, Option<Action>) =
+                match (action, self.menu_section) {
+                    (Action::CloseMore, _) => (tab_menu::Section::Close, None),
+                    (Action::MoveMore, _) => (tab_menu::Section::Move, None),
+                    (Action::CopyMore, _) => (tab_menu::Section::Copy, None),
+                    (Action::ForwardsMore, _) => (tab_menu::Section::Forwards(0), None),
+                    (Action::ForwardsPage(from), _) => (tab_menu::Section::Forwards(from), None),
+                    (Action::ForwardOpen(k), _) => (tab_menu::Section::Forward(k), None),
+                    // Back from one forward lands on that forward's row, on its page (keyboard rules of the review).
+                    (Action::Back, tab_menu::Section::Forward(k)) => (
+                        tab_menu::Section::Forwards(page_of(k)),
+                        Some(Action::ForwardOpen(k)),
+                    ),
+                    // Back from a later page of forwards: the page before it, on its "More ›" row (Fable B3).
+                    (Action::Back, tab_menu::Section::Forwards(from)) => {
+                        match tab_menu::forwards_back(from) {
+                            Some(prev) => (
+                                tab_menu::Section::Forwards(prev),
+                                Some(Action::ForwardsPage(from)),
+                            ),
+                            None => (tab_menu::Section::Main, Some(Action::ForwardsMore)),
+                        }
+                    }
+                    _ => (tab_menu::Section::Main, None),
+                };
+            let cursor = match on {
+                Some(want) => self
+                    .menu
+                    .as_ref()
+                    .map(|m| m.target.clone())
+                    .map(|t| self.menu_rows_in(&t, section, cx))
+                    .and_then(|rows| rows.iter().position(|r| r.action == want))
+                    .unwrap_or(usize::from(section != tab_menu::Section::Main)),
+                None => usize::from(action != Action::Back),
             };
             self.menu_section = section;
             self.menu_cursor = Some(cursor);
             cx.notify();
             return;
         }
-        // The first press on PROD arms the row; the menu stays open on it.
+        // The first press on PROD arms the row; the menu stays open on it. A second press too soon (a double-click,
+        // a bounce) does nothing and keeps the arm (Fable B2).
         if action == Action::OpenProxy
             && let Some(k) = key
             && let Some(i) = self.tab_index(k)
@@ -539,8 +568,21 @@ impl Workspace {
                 let v = view.read(cx);
                 v.link().prod() || self.session_is_prod(t.pane().session.as_deref())
             };
-            if !tab_menu::proxy_press(prod, armed, pane) {
-                self.proxy_armed = Some(pane);
+            let now = std::time::Instant::now();
+            let press = tab_menu::proxy_press(
+                prod,
+                armed.map(|a| (a.pane, now.saturating_duration_since(a.at))),
+                pane,
+            );
+            let keep = match press {
+                tab_menu::ProxyPress::Open => None,
+                tab_menu::ProxyPress::Arm => Some(ProxyArm { pane, at: now }),
+                tab_menu::ProxyPress::TooSoon => armed,
+            };
+            if keep.is_some() {
+                if let Some(m) = self.menu.as_mut() {
+                    m.armed = keep;
+                }
                 cx.notify();
                 return;
             }
@@ -761,7 +803,27 @@ impl Workspace {
             (Some(c), true) => (c + 1) % n,
             (Some(c), false) => (c + n - 1) % n,
         });
+        self.disarm_off_the_row(cx);
         cx.notify();
+    }
+
+    /// Issue #335 (Fable B1): the keyboard cursor left the armed "Open a SOCKS proxy" row: it is no longer armed.
+    fn disarm_off_the_row(&mut self, cx: &App) {
+        let Some(target) = self
+            .menu
+            .as_ref()
+            .filter(|m| m.armed.is_some())
+            .map(|m| m.target.clone())
+        else {
+            return;
+        };
+        let on_it = self
+            .menu_cursor
+            .and_then(|c| self.menu_rows(&target, cx).get(c).map(|r| r.action))
+            == Some(Action::OpenProxy);
+        if !on_it && let Some(m) = self.menu.as_mut() {
+            m.armed = None;
+        }
     }
 
     /// Keys while the tab or strip menu is open: it owns the keyboard (R1 M3), so nothing typed reaches a terminal.
@@ -794,6 +856,7 @@ impl Workspace {
                             | Action::MoveMore
                             | Action::CopyMore
                             | Action::ForwardsMore
+                            | Action::ForwardsPage(_)
                             | Action::ForwardOpen(_)
                     )
                 {
@@ -803,8 +866,16 @@ impl Workspace {
             }
             "down" => self.step_menu_cursor(1, cx),
             "up" => self.step_menu_cursor(-1, cx),
-            "home" if n > 0 => self.menu_cursor = Some(0),
-            "end" if n > 0 => self.menu_cursor = Some(n - 1),
+            "home" if n > 0 => {
+                self.menu_cursor = Some(0);
+                self.disarm_off_the_row(cx);
+            }
+            "end" if n > 0 => {
+                self.menu_cursor = Some(n - 1);
+                self.disarm_off_the_row(cx);
+            }
+            // A held key repeats: one hold is one press, never two (Fable B2).
+            "enter" | "space" if ev.is_held => {}
             "enter" | "space" => {
                 if let Some(r) = self.menu_cursor.and_then(|c| rows.get(c))
                     && r.enabled.is_ok()
@@ -812,6 +883,7 @@ impl Workspace {
                     self.run_menu_action(key, r.action, window, cx);
                 }
             }
+            _ if ev.is_held && !k.modifiers.modified() => {}
             letter if !k.modifiers.modified() => {
                 if let Some(a) = tab_menu::action_for_key(&rows, letter) {
                     self.run_menu_action(key, a, window, cx);

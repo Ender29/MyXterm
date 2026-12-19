@@ -659,6 +659,12 @@ src = "No command output found (needs shell integration, OSC 133)"
 tgt = "Вивід команди не знайдено (потрібна інтеграція з оболонкою, OSC 133)"
 draft = "machine"
 
+[msg.0a6064e9f0cceda7]
+ctx = "tab menu"
+src = "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+tgt = "Вимкнено для PROD: Налаштування > Хости > SOCKS-проксі одним натисканням на PROD"
+draft = "machine"
+
 [msg.0a6766fb4e6533f0]
 src = "This device has no SFTP, so the Commander can't list its folders."
 tgt = "На цьому пристрої немає SFTP, тому Commander не може показати список його папок."
@@ -2010,6 +2016,12 @@ draft = "machine"
 [msg.21611639faf2ec22]
 src = "the saved session no longer exists; open the host again from Hosts or the sidebar"
 tgt = "збереженого сеансу більше не існує; відкрийте хост знову з розділу «Хости» або бічної панелі"
+draft = "machine"
+
+[msg.21668926da43ecc0]
+ctx = "settings"
+src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
+tgt = "Меню вкладки > Переспрямування > «Відкрити SOCKS-проксі» в сеансі PROD. Питати двічі: перше натискання лише повідомляє, що зробить друге, — а воно відкриває на 127.0.0.1 проксі, через який будь-яка програма на цьому комп’ютері може дістатися мережі за цим хостом. Вимкнено: на PROD рядок неактивний. Інші сеанси відкривають його одним натисканням."
 draft = "machine"
 
 [msg.2183fe44831e3194]
@@ -3769,6 +3781,12 @@ src_other = "Restart now and close {n} sessions"
 tgt_one = "Перезапустити зараз і закрити {n} сеанс"
 tgt_few = "Перезапустити зараз і закрити {n} сеанси"
 tgt_many = "Перезапустити зараз і закрити {n} сеансів"
+draft = "machine"
+
+[msg.3e9eec0268747b56]
+ctx = "setting search words"
+src = "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+tgt = "socks, проксі, prod, продакшн, переспрямування, тунель, одне натискання, динамічний"
 draft = "machine"
 
 [msg.3eb42b808a66f1ce]
@@ -6057,6 +6075,12 @@ src = "“{name}” didn't reach the remote: reading it on this computer took lo
 tgt = "«{name}» не дійшов до віддаленого комп’ютера: читання на цьому комп’ютері зайняло понад 30 секунд."
 draft = "machine"
 
+[msg.64b9568fe655b7d6]
+ctx = "settings"
+src = "One-click SOCKS proxy on PROD"
+tgt = "SOCKS-проксі одним натисканням на PROD"
+draft = "machine"
+
 [msg.64c01fceec24c923]
 src = "{l} local port → host:port, {r} server port → host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal."
 tgt = "{l} локальний порт → host:port, {r} порт сервера → host:port, {d} порт SOCKS; розділяються символом `{sep}`. Вони прослуховують лише loopback цього комп’ютера (127.0.0.1), якщо правило не задає іншу адресу й не закінчується на {allow} (для цього також потрібне друге «Зберегти» на цьому комп’ютері). Вони працюють через власне підключення цієї вкладки, лише в першій вкладці сеансу. Рушій MyXterm показує стан кожного переспрямування в меню вкладки; системний ssh отримує їх як {flags} і повідомляє про проблеми в терміналі."
@@ -7371,6 +7395,12 @@ draft = "machine"
 ctx = "folder icon"
 src = "Folder (default)"
 tgt = "Тека (типово)"
+draft = "machine"
+
+[msg.7c5224661f94de01]
+ctx = "tab menu"
+src = "More ({n}) ›"
+tgt = "Ще ({n}) ›"
 draft = "machine"
 
 [msg.7c62d308aa9c1de8]
@@ -12695,6 +12725,12 @@ src = "Import"
 tgt = "Імпортувати"
 draft = "machine"
 
+[msg.d891b29cd1808897]
+ctx = "setting value"
+src = "Ask twice"
+tgt = "Питати двічі"
+draft = "machine"
+
 [msg.d894931504177f24]
 src = "Split right: a new connection to {target}  {keys}"
 tgt = "Розділити праворуч: нове підключення до {target}  {keys}"
@@ -13492,12 +13528,6 @@ draft = "machine"
 [msg.e4981fac308ad580]
 src = "Keep"
 tgt = "Залишити"
-draft = "machine"
-
-[msg.e4a3a46986da2080]
-ctx = "tab menu"
-src = "{n} more: Edit session > Forwards"
-tgt = "Ще {n}: «Змінити сеанс» > Форварди"
 draft = "machine"
 
 [msg.e4b96adaa6fa7ca2]
