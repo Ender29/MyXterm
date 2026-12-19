@@ -2586,6 +2586,20 @@ test = "myxterm-desktop: workspace::reopen_dropped_ui_tests::opening_a_dropped_s
 # whenever the network decided (no route at once, or a SYN timeout); that thread woke the GPUI test scheduler from
 # outside. Fix: in test builds a Telnet stream to 192.0.2.0/24 never opens (parked), like the other UI tests' streams.
 
+[[bug]]
+id = "BUG-196"
+title = "Flaky engine test `a_mistyped_one_time_code_never_blames_the_stored_password` (macOS CI)"
+source = "CI macOS-15 run on PR #385, 2026-12-19"
+report_date = "2026-12-19"
+affected_version = "0.1.5-dev"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+test = "myxterm-sshterm: engine::a_mistyped_one_time_code_never_blames_the_stored_password"
+# Root cause: the broker sends its last note ("You signed in with the same password …") as the sign-in succeeds, and
+# the test's fake pane thread can record it just after `connect` returns; the test read the notes at once. Fix: wait for
+# the note before checking the notes. Product code unchanged.
+
 # ---------- Found in the RC1 re-test (build 98805c1, report "MyXterm v0.1.0-rc.1 re-test report") ----------
 
 [[regression]]

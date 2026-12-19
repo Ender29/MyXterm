@@ -1484,6 +1484,12 @@ fn a_mistyped_one_time_code_never_blames_the_stored_password() {
             .any(|c| c.contains("update:") || c.contains("refused")),
         "{cards:?}"
     );
+    // The last note is sent as the sign-in succeeds; the fake pane thread may record it just after `connect` returns.
+    wait_for("the same-password note", || {
+        log.notes()
+            .iter()
+            .any(|n| n.contains("You signed in with the same password"))
+    });
     let notes = log.notes();
     assert!(
         notes
