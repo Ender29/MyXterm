@@ -156,6 +156,48 @@ Defaults changed by them: `wait_s` 25 s (R2-S2), `max_output_bytes` 32 KiB (R2-S
   built together with prototype 5. The app does not start the service yet: without the approval UI (step 3) nobody
   could approve, so starting it, and the adapters from the app's resolver (`Profiles`) and the vault (`Secrets`), land
   with step 3.
-- MCP `notifications/cancelled` stops waiting for that call; a request it created stays until `cancel_command`, its
-  answer, its expiry or the end of the bridge connection. A bridge whose stdin ends closes its connection, so its
-  pending requests are withdrawn.
+- MCP `notifications/cancelled` of a `run_command` call withdraws the request it created (or cancels its run): the
+  agent never got an id to follow up with. For other calls it only ends the wait. A bridge whose stdin ends closes its
+  connection, so its pending requests are withdrawn.
+
+## Review of step 2 (2026-12-19)
+
+The independent review of the step-2 code (PR #381) found the pinned-mode SSH change sound and asked for seven MUST
+fixes in the service and the endpoint before merge. All accepted and fixed in the same PR:
+
+| Item | Fix |
+|---|---|
+| M1 lost cancel | The cancel is stored (`send_replace`), so a run that subscribes later sees it; `exec::run` checks it before connecting. A failed approval record ends the request as `not_started` / `audit_unavailable`. Test: cancel right after approving, the host sees no exec. |
+| M2 check-then-act | Every phase change happens in one critical section: `Recording → Pending/Connecting`, `Pending → Deciding` (reject) or `Connecting` (approve, token and progress taken in the same step), `Pending → Done` (withdraw), `Connecting → Running` only. `finish` names the phases it accepts. Test: approve after reject is `NotPending`, the audit log has no approval. |
+| M3 inert command tripwire | The service keeps the run's released secrets (bounded, zeroised) and checks every command against all of them; each run's output scan uses them too. Released proxy passwords are added as well. Test: a password released for one command is refused in the next. |
+| M4 arming | `approval::Arming` per request; `card_presented(id, render)`, `card_hidden(id)`; `decide(id, render, …)` refuses `NotArmed` / `StaleRender`. Test included. |
+| M5 MCP cancel left the card | The endpoint keeps call → request id; a cancel withdraws it, also when the id arrives after the cancel. Endpoint test over the socket. |
+| M6 card contents | `ApprovalCard` has the grant id, the saved credentials that may be sent (per hop and for the proxy), the proxy, the ProxyCommand, the legacy switches and the render token, all from the request's pin snapshot. |
+| M7 blocking writes | One writer thread per connection with a 64-frame queue and a 5 s write timeout; a full queue or a failed write closes the connection; at most 8 calls in flight per connection (`busy` beyond). |
+
+SHOULD items done in the same PR: S1 (`exec::run` takes `DecisionRecorded`; `command_finished` carries its sequence
+number), S2 (the slot is reserved before the audit await; one run per connection also enforced at approval, `Busy`),
+S3 (pause and suspension end windows and withdraw cards; `set_grants` does that for every removed or changed grant;
+approval re-checks client, pause, grant, expiry and suspension), S4 (`command_status` and `cancel_command` are not
+behind the pause or the rate limit), S5 (a host-key suspension is never downgraded; `confirm_suspension` takes the
+re-pinned profile), S6 (output ceiling → `outcome_unknown` with `limit`; network failures → new `unreachable` code;
+a channel closed without exit status on a live connection stays `completed`, as Run on N hosts reports it), S7 (no pin
+for a hop in pinned mode is a configuration error, never the normal flow), S8 (`Secrets` gets the use, `SshHop(n)` or
+`Proxy`, so the vault adapter can refuse transport-sensitive secrets for a proxy), S9 (at most 8 connections in
+handshake, call registered before its task runs and answered once, 64 KiB inbound limit after the handshake), S10 (a
+poisoned state lock stops the service), S11 (`secret_released` / `secret_refused` records, credential id and use only;
+a secret is sent only after its record is on disk).
+
+Recorded, not changed now:
+
+- S5 persistence: suspensions live in memory. After a restart nothing is sent either (the pin still mismatches and
+  suspends again on the next request), but the signal is lost until then. Step 3 persists them with the grants.
+- S8 residual risk (threat T3): exact scope names a host string; with a proxy, ProxyCommand or jump host in the pin
+  that string does not decide which machine answers. Same weakness as human tabs against a same-user process; the card
+  now shows the path. Step 3 decides whether a pin with a ProxyCommand may use stored secrets at all.
+- N1 one connection per command: every command signs in again (repeat-window runs included) and re-sends a saved
+  password; `ConnectLimiter` and the connection card wait for the persistent agent connection (step 3 or later).
+- N5 per-run permission is one switch; step 3 must not load clients or grants after the human allowed the run.
+- N6 CI lints the app with the feature; building and testing it, and binary size with and without, come with step 3.
+- N7 the owner lock is advisory; prototype 7 covers a second instance after the lock file was removed.
+- N9 `unknown_client` is answered before the per-run review; the client list is readable by the agent anyway.
