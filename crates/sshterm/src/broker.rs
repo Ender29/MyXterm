@@ -540,6 +540,10 @@ pub enum Request {
     Failed(Failure),
     /// The tab's port forwards and their states (issue #335), whole list each time something changes.
     Forwards(Vec<crate::forwards::ForwardStatus>),
+    /// An unattended attempt (issue #327) reached something that needs a person: a host key to confirm, a
+    /// password, a passphrase or a code. Nothing was shown and nothing was answered; the attempt is cancelled. Sent
+    /// once, before the attempt's [`Request::Failed`].
+    NeedsUser(PromptKindTag),
     /// System OpenSSH: OpenSSH confirmed that the pane's connection is signed in (its ControlMaster is up). The
     /// built-in engine says this with [`Request::Connected`]. Sent once.
     SignedIn,
@@ -644,6 +648,8 @@ pub struct UiBroker {
     save_file: Option<PathBuf>,
     /// The session allows legacy algorithms on its target (#346): the connected note says whether they were needed.
     legacy_allowed: bool,
+    /// Nobody is at the pane (issue #327): never a card, never a stored secret.
+    unattended: bool,
     state: Mutex<State>,
 }
 
@@ -688,6 +694,12 @@ impl UiBroker {
         vault: Option<Arc<dyn Vault>>,
     ) -> (Arc<UiBroker>, mpsc::Receiver<Request>) {
         let (tx, rx) = mpsc::channel(REQUEST_QUEUE);
+        // Unattended: no stored secret is ever released (Fable M5), so no plan is kept at all.
+        let plan = if target.unattended {
+            SignIn::default()
+        } else {
+            plan
+        };
         let broker = UiBroker {
             tx,
             scope: Scope {
@@ -699,6 +711,7 @@ impl UiBroker {
             vault,
             save_file: target.save_file().cloned(),
             legacy_allowed: target.legacy.any(),
+            unattended: target.unattended,
             state: Mutex::new(State::default()),
         };
         (Arc::new(broker), rx)
@@ -1489,6 +1502,12 @@ pub(crate) fn rejected_text(label: &str) -> String {
 impl Broker for UiBroker {
     async fn prompt(&self, p: Prompt) -> Answer {
         let tag = p.kind.tag();
+        if self.unattended {
+            // Issue #327 (Fable M4): with nobody at the pane nothing is asked and nothing is released. The pane
+            // ends its automatic reconnect and says "sign-in needs you"; R asks with the normal cards.
+            self.send(Request::NeedsUser(tag));
+            return Answer::Cancel;
+        }
         // Keyboard-interactive: is this the first question of the attempt? A later one means a second prompt (a
         // one-time code, or the server asking again): a held answer of this attempt is never stored, and a released
         // one's failure is no longer unambiguous.

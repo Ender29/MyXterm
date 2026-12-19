@@ -1281,13 +1281,23 @@ async fn authenticate(
         })
     };
 
-    if hop.methods.agent
+    // Issue #327 (Fable M4): unattended, only methods that need no person.
+    let methods = if cfg.unattended {
+        crate::AuthMethods {
+            password: false,
+            keyboard_interactive: false,
+            ..hop.methods
+        }
+    } else {
+        hop.methods
+    };
+    if methods.agent
         && st.can_offer_key()
         && let Step::Done = auth_agent(handle, cfg, hop, asker, &mut st).await?
     {
         return done("publickey", st);
     }
-    if hop.methods.key_files {
+    if methods.key_files {
         let configured = hop.identity_files.iter().map(|p| (p, true));
         let defaults = hop
             .default_identity_files
@@ -1298,7 +1308,9 @@ async fn authenticate(
             if !st.can_offer_key() {
                 break;
             }
-            if let Step::Done = auth_key_file(handle, hop, path, explicit, asker, &mut st).await? {
+            if let Step::Done =
+                auth_key_file(handle, cfg, hop, path, explicit, asker, &mut st).await?
+            {
                 return done("publickey", st);
             }
         }
@@ -1307,13 +1319,13 @@ async fn authenticate(
     // (`PreferredAuthentications`) and PuTTY do: a server that needs a second factor asks it only there, and refuses
     // the plain password. Lockout exposure does not grow: each method keeps its own MAX_ATTEMPTS and the broker's
     // once-per-connection release, so a stored password is still sent at most once.
-    if hop.methods.keyboard_interactive
+    if methods.keyboard_interactive
         && st.offers(MethodKind::KeyboardInteractive)
         && let Step::Done = auth_kbd(handle, &user, asker, &mut st).await?
     {
         return done("keyboard-interactive", st);
     }
-    if hop.methods.password
+    if methods.password
         && st.offers(MethodKind::Password)
         && let Step::Done = auth_password(handle, &user, asker, &mut st).await?
     {
@@ -1553,6 +1565,13 @@ async fn auth_agent(
             break;
         }
         let alg = id.public_key().algorithm();
+        if cfg.unattended && is_security_key(&alg) {
+            st.tried.push(format!(
+                "agent key {} (security key: not used without you)",
+                fp(&id)
+            ));
+            continue;
+        }
         let hash = match rsa_signature(handle, &alg, hop).await {
             RsaSig::NotRsa => None,
             RsaSig::Hash(h) => {
@@ -1678,8 +1697,17 @@ fn key_file_problem(e: &std::io::Error) -> KeyFileProblem {
 
 /// `explicit`: the user configured this file (reported when it can't be read); otherwise it is one of OpenSSH's
 /// default identities, skipped silently when missing or unreadable, as OpenSSH does.
+/// A FIDO security key (`sk-*`): signing waits for a touch on the device.
+fn is_security_key(alg: &russh::keys::Algorithm) -> bool {
+    matches!(
+        alg,
+        russh::keys::Algorithm::SkEcdsaSha2NistP256 | russh::keys::Algorithm::SkEd25519
+    )
+}
+
 async fn auth_key_file(
     handle: &mut SshHandle,
+    cfg: &ConnectConfig,
     hop: &HopConfig,
     path: &Path,
     explicit: bool,
@@ -1705,6 +1733,14 @@ async fn auth_key_file(
     let text = Arc::new(text);
     let key: PrivateKey = match russh::keys::decode_secret_key(&text, None) {
         Ok(k) => k,
+        Err(russh::keys::Error::KeyIsEncrypted) if cfg.unattended => {
+            // Issue #327 (Fable M4): a passphrase is never asked for with nobody at the pane.
+            st.tried.push(format!(
+                "key {} (needs its passphrase: not asked without you)",
+                display_name(path)
+            ));
+            return Ok(Step::Continue);
+        }
         Err(russh::keys::Error::KeyIsEncrypted) => {
             let fingerprint = PrivateKey::from_openssh(text.as_bytes())
                 .ok()
@@ -1771,6 +1807,13 @@ async fn auth_key_file(
             return Ok(Step::Continue);
         }
     };
+    if cfg.unattended && is_security_key(&key.algorithm()) {
+        st.tried.push(format!(
+            "key {} (security key: not used without you)",
+            display_name(path)
+        ));
+        return Ok(Step::Continue);
+    }
     let key = Arc::new(key);
     let hash = match rsa_signature(handle, &key.algorithm(), hop).await {
         RsaSig::NotRsa => None,

@@ -702,6 +702,63 @@ fn stored_password_is_released_once_without_a_card() {
     assert!(!server.events().join("\n").contains(CANARY));
 }
 
+/// Issue #327 (Fable M4/M5): an unattended attempt (automatic reconnect) never shows a card, never reads the vault
+/// and never sends a password, even with a stored credential planned. The pane is told the sign-in needs a person.
+#[test]
+fn unattended_shows_nothing_and_releases_nothing() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.unattended = true;
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], CANARY, Some("alice"));
+    let counting = Arc::new(Counting {
+        inner: store,
+        reads: AtomicUsize::new(0),
+    });
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, Some("alice"))), Some(counting.clone()));
+    let log = pane(rx, type_password(CANARY));
+    let err = connect(&t, broker).unwrap_err();
+    assert_eq!(err.kind(), myxterm_ssh::ErrorKind::Auth, "{err}");
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
+    assert_eq!(
+        counting.reads.load(Ordering::SeqCst),
+        0,
+        "the vault is never read"
+    );
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    assert!(!log.everything().contains(CANARY));
+}
+
+/// Issue #327 (Fable M4): an unattended attempt to a host whose key is not known stops before anything is sent and
+/// says so with `NeedsUser(HostKey)`; no card is shown.
+#[test]
+fn unattended_unknown_host_key_needs_the_user() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", dir.path().join("empty_known_hosts"));
+    t.unattended = true;
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let err = connect(&t, broker).unwrap_err();
+    assert_eq!(err.kind(), myxterm_ssh::ErrorKind::Cancelled, "{err}");
+    wait_for("the pane is told", || !log.debug.lock().unwrap().is_empty());
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
+    assert!(
+        log.debug
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|d| d == "NeedsUser(HostKey)"),
+        "{:?}",
+        log.debug.lock().unwrap()
+    );
+    assert!(
+        !server.events().iter().any(|e| e.starts_with("auth:")),
+        "{:?}",
+        server.events()
+    );
+}
+
 #[test]
 fn rejected_release_is_marked_never_resent_and_falls_back_to_the_card() {
     let server = password_server(RIGHT);

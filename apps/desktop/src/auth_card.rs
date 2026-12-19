@@ -419,6 +419,8 @@ impl AuthPane {
                 self.step = None;
             }
             Request::SignedIn => self.signed_in = true,
+            // Only an automatic reconnect's attempt sends this (issue #327); none is started yet.
+            Request::NeedsUser(_) => {}
             Request::Forwards(f) => self.forwards = f,
             Request::Remembered {
                 session,

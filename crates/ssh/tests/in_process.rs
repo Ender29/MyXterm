@@ -1105,3 +1105,67 @@ async fn a_remote_command_runs_on_a_pty_instead_of_the_shell() {
     );
     assert_eq!(server.count("shell"), 0, "no shell fallback");
 }
+
+/// Issue #327 (Fable M4): an unattended attempt (automatic reconnect) uses only what needs no person. A server that
+/// offers password and keyboard-interactive never sees either started (a keyboard-interactive start can push an MFA
+/// request to a phone); an encrypted key is skipped without asking; the broker is never asked anything; a usable key
+/// still signs in.
+#[tokio::test]
+async fn unattended_never_starts_a_method_that_needs_a_person() {
+    let client_key = ed25519(11);
+    let server = TestServer::start(
+        5,
+        ServerOpts {
+            methods: vec![
+                MethodKind::PublicKey,
+                MethodKind::KeyboardInteractive,
+                MethodKind::Password,
+            ],
+            password: Some("pw".into()),
+            kbd_rounds: vec![("Verification code: ".into(), "123456".into())],
+            accepted_key: Some(client_key.public_key().clone()),
+            ..Default::default()
+        },
+    );
+    let (d, kh) = tmp();
+    trust(&kh, &server);
+    let r = || {
+        (
+            PromptKindTag::KeyboardInteractive,
+            Answer::Responses(vec![Secret::new("123456")]),
+        )
+    };
+
+    // No usable key: the attempt fails at sign-in, and nothing that needs a person was started.
+    let mut c = cfg(&server, &kh);
+    c.unattended = true;
+    let enc = d.path().join("id_enc");
+    let encrypted = std::process::Command::new("ssh-keygen")
+        .args(["-q", "-t", "ed25519", "-N", "pass phrase", "-C", "", "-f"])
+        .arg(&enc)
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if encrypted {
+        c.target = c.target.with_identity_file(&enc);
+    }
+    let broker = ScriptBroker::new(vec![password("pw"), r()]);
+    let err = connect(c, broker.clone()).await.unwrap_err();
+    assert!(matches!(err, Error::AuthFailed { .. }), "{err}");
+    assert!(broker.seen().is_empty(), "{:?}", broker.kinds());
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    assert_eq!(server.count("kbd:start"), 0, "{:?}", server.events());
+    if encrypted {
+        assert!(err.to_string().contains("not asked without you"), "{err}");
+    }
+
+    // A usable key file still signs in unattended.
+    let key_path = write_key(d.path(), "id_ok", &client_key);
+    let mut c = cfg(&server, &kh);
+    c.unattended = true;
+    c.target = c.target.with_identity_file(&key_path);
+    let broker = ScriptBroker::new(vec![password("pw"), r()]);
+    connect(c, broker.clone()).await.unwrap();
+    assert!(broker.seen().is_empty());
+    assert_eq!(server.count("auth:publickey:tester:ok"), 1);
+}

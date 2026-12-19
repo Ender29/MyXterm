@@ -293,6 +293,11 @@ pub struct ConnectConfig {
     /// alone; known_hosts can only refuse (revoked, changed), never accept or prompt; nothing is written anywhere. `None`
     /// = the normal known_hosts and broker flow.
     pub pinned_host_keys: Option<Vec<HostKeyPin>>,
+    /// Nobody is at the pane: an automatic reconnect (issue #327, Fable M4). Only what needs no person is tried: the
+    /// agent and key files, never password or keyboard-interactive (a server may push an MFA request to a phone as
+    /// soon as that method starts, before any answer), and never a security key (`sk-*`), which waits for a touch.
+    /// Enforced here as well as by the caller's broker.
+    pub unattended: bool,
     /// Test only: the window the engine's violation check assumes the peer was given, smaller than the one russh really
     /// grants, so an honest test server trips the check (FLOW_CONTROL_R1 Q6.10). Also lifts the two-window minimum of
     /// `channel_byte_cap`.
@@ -322,6 +327,7 @@ impl ConnectConfig {
             agent_sign_timeout: Duration::from_secs(120),
             proxy: None,
             pinned_host_keys: None,
+            unattended: false,
             #[cfg(feature = "test-fixture")]
             test_assumed_window: None,
             #[cfg(feature = "test-fixture")]
@@ -396,6 +402,7 @@ impl ConnectConfig {
             agent_sign_timeout: Duration::from_secs(120),
             proxy,
             pinned_host_keys: Some(pinned_host_keys),
+            unattended: false,
             #[cfg(feature = "test-fixture")]
             test_assumed_window: None,
             #[cfg(feature = "test-fixture")]
