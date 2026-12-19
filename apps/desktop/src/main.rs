@@ -119,6 +119,8 @@ actions!(
         SplitRight,
         SplitDown,
         MovePaneToTab,
+        MoveTabToNewWindow,
+        MoveTabToMainWindow,
         NextPane,
         PrevPane,
         CycleLayout,
@@ -337,6 +339,9 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
     }
     if mac {
         b.push(KeyBinding::new("cmd-m", Minimize, None));
+        // Issue #342: the active tab into a new window (design §8.6). Windows and Linux: the tab menu and the palette
+        // (no free Ctrl+Shift letter there).
+        b.push(KeyBinding::new("cmd-alt-n", MoveTabToNewWindow, None));
         // Keyboard resize of splits (APP_REVIEW_R1 #4): ⌃⌘ arrows move the focused pane's divider 5 %. Windows and Linux
         // have no chord for it (UI_SPEC §6 amendment, BUG-048): Alt+Shift+arrows switch the layout, Ctrl+Shift+arrows
         // select words in shells and editors, Ctrl+Alt+arrows switch workspaces on GNOME and Xfce, Alt+arrows move by

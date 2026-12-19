@@ -19,7 +19,8 @@ impl Workspace {
         window.window_handle()
     }
 
-    /// `cx.subscribe_in(emitter, window, f)`, routed to the main window instead of the hub's current window.
+    /// `cx.subscribe_in(emitter, window, f)`, routed to the main window (or, for a pane, the window showing it,
+    /// issue #342 step 2b) instead of the hub's current window.
     ///
     /// The event is handled when GPUI flushes effects, when no window is being updated, so the main window can be
     /// updated then and there. Nothing is deferred and the order of events is kept. Only a closed main window (the
@@ -38,9 +39,18 @@ impl Workspace {
         let ws = cx.weak_entity();
         let main = self.main;
         App::subscribe(cx, emitter, move |emitter, ev, cx| {
-            let _ = main.update(cx, |_, window, cx| {
+            // Issue #342: a pane's event is handled in the window that shows the pane (a detached window's pane
+            // closes, splits and focuses there); everything else in the main window.
+            let id = emitter.entity_id();
+            let target = ws.upgrade().map_or(main, |w| w.read(cx).window_for(id));
+            let ran = target.update(cx, |_, window, cx| {
                 ws.update(cx, |ws, cx| f(ws, &emitter, ev, window, cx))
             });
+            if ran.is_err() && target != main {
+                let _ = main.update(cx, |_, window, cx| {
+                    ws.update(cx, |ws, cx| f(ws, &emitter, ev, window, cx))
+                });
+            }
         })
     }
 
@@ -77,6 +87,9 @@ impl Workspace {
         }
         // Whatever changed the sessions or the labels, nothing is drawn with a pane guarding by an older state.
         self.sync_safety(cx);
+        // Issue #342: detached windows without tabs close; their titles follow their active tabs.
+        self.sync_windows(cx);
+        self.raise_main_for_sheet(cx);
     }
 }
 

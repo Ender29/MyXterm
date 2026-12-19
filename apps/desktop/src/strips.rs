@@ -28,21 +28,28 @@ pub(super) const MAIN_STRIP: usize = 0;
 /// One window's tabs (see the module comment).
 pub(super) struct Strip {
     pub(super) win: WinId,
-    /// The window that draws this strip.
-    pub(super) handle: AnyWindowHandle,
+    /// The window that draws this strip; `None` for a moment while a new window is being opened for it.
+    pub(super) handle: Option<AnyWindowHandle>,
     /// How many of `Workspace::tabs` belong to this strip.
     len: usize,
     /// The active tab, counted from the strip's first tab.
     active: usize,
+    /// A detached window's root focus (the main window's is `Workspace::focus`): where its keyboard rests when no
+    /// tab content has it, so the window's actions still reach the workspace.
+    pub(super) focus: Option<FocusHandle>,
+    /// The OS title last given to a detached window (set again only when it changes).
+    pub(super) title: String,
 }
 
 impl Strip {
-    pub(super) fn new(win: WinId, handle: AnyWindowHandle) -> Self {
+    pub(super) fn new(win: WinId, handle: Option<AnyWindowHandle>) -> Self {
         Self {
             win,
             handle,
             len: 0,
             active: 0,
+            focus: None,
+            title: String::new(),
         }
     }
 }
@@ -57,7 +64,7 @@ impl Workspace {
 
     /// The strip drawn by the window `handle`, if any.
     pub(super) fn strip_of_handle(&self, handle: AnyWindowHandle) -> Option<usize> {
-        self.strips.iter().position(|s| s.handle == handle)
+        self.strips.iter().position(|s| s.handle == Some(handle))
     }
 
     /// The strip of the window `win`, while it is open.

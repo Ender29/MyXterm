@@ -64,6 +64,8 @@ mod sidebar_tree;
 pub(crate) mod strips;
 #[path = "tab_menu_view.rs"]
 mod tab_menu_view;
+#[path = "tab_window.rs"]
+pub(crate) mod tab_window;
 #[path = "term_settings.rs"]
 mod term_settings;
 #[path = "toasts.rs"]
@@ -443,6 +445,8 @@ impl ImportSource {
 struct ContextMenu {
     target: MenuTarget,
     at: gpui::Point<gpui::Pixels>,
+    /// The window it is drawn in (Fable M6).
+    win: strips::WinId,
 }
 
 /// An inline tab rename in progress (Enter commits, Esc cancels, leaving the field commits; empty restores the
@@ -466,6 +470,18 @@ pub struct Workspace {
     /// Tabs waiting for "close anyway?" because they hold live sessions, by key (TAB_MENU_R1 M1: resolved when the
     /// sheet is answered, so a tab opened or closed meanwhile never shifts the close onto another tab).
     pending_close: Option<Vec<u64>>,
+    /// Issue #342 (Fable M6): the window whose close sheet, palette or tab menu is open. These are single slots; a
+    /// request for one from another window while it is taken is refused, and the window holding it comes forward.
+    sheet_win: strips::WinId,
+    /// The close sheet asks about closing this detached window (three buttons: Cancel, Move tabs to main window,
+    /// Close), not about tabs.
+    pending_window: Option<strips::WinId>,
+    /// In that sheet, "Move tabs to main window" is the selected button.
+    close_on_move: bool,
+    /// The next detached window's `WinId`.
+    next_win: u64,
+    /// A dialog only the main window shows was open after the last change (`raise_main_for_sheet`).
+    main_sheet_open: bool,
     /// The tunnel manager outlives its tab: closing the tab never stops running tunnels.
     tunnels: Option<Entity<TunnelsView>>,
     /// RDP/VNC launcher (SESS-111), created on first use; owns the tunnels it starts.
@@ -924,6 +940,9 @@ impl Workspace {
             arm_timer: None,
             arm_press_claimed: false,
             pending_close: None,
+            sheet_win: strips::WinId::MAIN,
+            pending_window: None,
+            close_on_move: false,
             pending_quit: false,
             close_refocus: false,
             tunnels: None,
@@ -990,8 +1009,10 @@ impl Workspace {
             term_ui: term_settings::TermUi::new(cx),
             strips: vec![strips::Strip::new(
                 strips::WinId::MAIN,
-                window.window_handle(),
+                Some(window.window_handle()),
             )],
+            next_win: 1,
+            main_sheet_open: false,
             banner,
             data_notice: settings_notice,
             crash_notice: crate::CRASH_NOTICE.lock().ok().and_then(|mut n| n.take()),
@@ -1206,7 +1227,12 @@ impl Workspace {
                 ws.closing_window = true;
                 let close = ws.request_quit(window, cx);
                 ws.closing_window = false;
-                if close && cx.windows().len() <= 1 {
+                if close && ws.strips.len() > 1 {
+                    // Issue #342: the main window holds the hub, so with tabs in detached windows closing it quits,
+                    // those windows included; the end-of-run work runs once, now.
+                    ws.shutdown(cx);
+                    App::defer(cx, |cx| cx.quit());
+                } else if close && cx.windows().len() <= 1 {
                     ws.shutdown(cx);
                 }
                 close
@@ -2966,6 +2992,7 @@ impl Workspace {
                 .justify_center()
                 .bg(theme::scrim())
                 .occlude()
+                .debug_selector(|| "close-sheet".into())
                 .child(
                     div()
                         .track_focus(&self.close_focus)
@@ -2973,11 +3000,11 @@ impl Workspace {
                         // which moved focus out of the sheet before its key handler saw them (RC1 S7.04: Tab never
                         // reached Close). The sheet takes the actions itself and moves between its two buttons.
                         .on_action(cx.listener(|ws, _: &FocusNextControl, _, cx| {
-                            ws.close_on_confirm = !ws.close_on_confirm;
+                            ws.close_sheet_step(false);
                             cx.notify();
                         }))
                         .on_action(cx.listener(|ws, _: &FocusPrevControl, _, cx| {
-                            ws.close_on_confirm = !ws.close_on_confirm;
+                            ws.close_sheet_step(true);
                             cx.notify();
                         }))
                         .on_key_down(cx.listener(move |ws, ev: &KeyDownEvent, window, cx| {
@@ -2989,20 +3016,27 @@ impl Workspace {
                                     ws.pending_disconnect = false;
                                     ws.pending_quit = false;
                                     ws.pending_pane = None;
+                                    ws.pending_window = None;
                                     ws.activate(ws.active_in(window), window, cx);
                                 }
                                 "tab" | "left" | "right" => {
-                                    ws.close_on_confirm = !ws.close_on_confirm;
+                                    let back = ev.keystroke.key == "left"
+                                        || (ev.keystroke.key == "tab"
+                                            && ev.keystroke.modifiers.shift);
+                                    ws.close_sheet_step(back);
                                     cx.notify();
                                 }
                                 "enter" | "space" => {
-                                    if ws.close_on_confirm {
+                                    if ws.close_on_move {
+                                        ws.close_sheet_move(window, cx);
+                                    } else if ws.close_on_confirm {
                                         ws.confirm_pending(window, cx);
                                     } else {
                                         ws.pending_close = None;
                                         ws.pending_disconnect = false;
                                         ws.pending_quit = false;
                                         ws.pending_pane = None;
+                                        ws.pending_window = None;
                                         ws.activate(ws.active_in(window), window, cx);
                                     }
                                 }
@@ -3150,17 +3184,38 @@ impl Workspace {
                                         crate::close_sheet::cancel_button(),
                                         false,
                                     )
-                                    .when(!self.close_on_confirm, |d| d.shadow(theme::focus_ring()))
+                                    .when(!self.close_on_confirm && !self.close_on_move, |d| {
+                                        d.shadow(theme::focus_ring())
+                                    })
                                     .on_click(cx.listener(
                                         |ws, _, window, cx| {
                                             ws.pending_close = None;
                                             ws.pending_disconnect = false;
                                             ws.pending_quit = false;
                                             ws.pending_pane = None;
+                                            ws.pending_window = None;
                                             ws.activate(ws.active_in(window), window, cx);
                                         },
                                     )),
                                 )
+                                // Issue #342: closing a detached window can also keep its sessions in the main window.
+                                .when(self.pending_window.is_some(), |d| {
+                                    d.child(
+                                        Self::button(
+                                            "close-move",
+                                            "desktop",
+                                            crate::close_sheet::move_to_main_button(),
+                                            false,
+                                        )
+                                        .debug_selector(|| "close-move".into())
+                                        .when(self.close_on_move, |d| d.shadow(theme::focus_ring()))
+                                        .on_click(
+                                            cx.listener(|ws, _, window, cx| {
+                                                ws.close_sheet_move(window, cx)
+                                            }),
+                                        ),
+                                    )
+                                })
                                 .child(
                                     Self::button_kind(
                                         "close-confirm",
@@ -3538,12 +3593,32 @@ impl Workspace {
         if i >= self.tabs.len() {
             return;
         }
+        // Issue #342: a tab shown by another window is activated in that window, which comes forward when the user
+        // acted in this one (the window in front). A window still opening shows it when it opens.
+        let s = self.strip_of(i);
+        let here = self.strip_of_handle(window.window_handle());
+        if here.is_some_and(|h| h != s) || (here.is_none() && s != MAIN_STRIP) {
+            if self.strips[s].handle.is_none() {
+                self.set_active(s, i);
+                return;
+            }
+            let key = self.tabs[i].key();
+            let raise = window.is_window_active();
+            self.in_strip(self.strips[s].win, cx, move |ws, window, cx| {
+                if let Some(i) = ws.tab_index(key) {
+                    ws.activate(i, window, cx);
+                    if raise {
+                        window.activate_window();
+                    }
+                }
+            });
+            return;
+        }
         // Switching tabs dismisses floating UI: otherwise the palette could stay on screen with keyboard focus
         // already on the new tab, so Esc no longer reached it (found in the phase A pass).
         self.palette = None;
         self.menu = None;
         // A two-step include armed in one tab never confirms in another (MULTI_HOST_SPLIT.md §2.4).
-        let s = self.strip_of(i);
         if self.active_of(s) != i {
             self.disarm(cx);
         }
@@ -3776,9 +3851,14 @@ impl Workspace {
         }
         let weak = view.downgrade();
         let commander = cx.new(|cx| CommanderView::new(fc, weak, title, cx));
-        // Right after its SSH tab, so the pair stays together in the tab bar.
+        // Right after its SSH tab, so the pair stays together in the tab bar. A detached window holds terminal tabs
+        // only (issue #342 step 2b): from there Commander opens at the end of the main window's tabs.
         let s = self.strip_of(ti);
-        let at = self.insert_tab(s, ti + 1, Tab::Commander(commander));
+        let at = if s == MAIN_STRIP {
+            self.insert_tab(s, ti + 1, Tab::Commander(commander))
+        } else {
+            self.push_tab(MAIN_STRIP, Tab::Commander(commander))
+        };
         self.activate(at, window, cx);
     }
 
@@ -3972,7 +4052,8 @@ impl Workspace {
         }
         if !self.close_asks(&tabs, cx) {
             self.close_now(tabs, window, cx);
-        } else {
+        } else if !self.sheet_taken_elsewhere(window, cx) {
+            self.claim_sheet(window);
             self.menu = None;
             self.pending_disconnect = false;
             self.pending_close = Some(self.keys_of(&tabs));
@@ -4033,6 +4114,7 @@ impl Workspace {
         self.pending_disconnect = false;
         self.pending_quit = false;
         self.pending_pane = None;
+        self.pending_window = None;
     }
 
     fn close_now(&mut self, mut tabs: Vec<usize>, window: &mut Window, cx: &mut Context<Self>) {
@@ -4068,6 +4150,8 @@ impl Workspace {
         self.activate(next, window, cx);
         // A closed tab may have held a place in the bulk-connect queue.
         self.queue_event(window, cx);
+        // The tab list changed (a detached window left without tabs closes after this change).
+        cx.notify();
     }
 
     /// A closed tab's custom title, pill position, rename and menu go with it.
@@ -4109,6 +4193,8 @@ impl Workspace {
         self.activate(next, window, cx);
         // A closed tab may have held a place in the bulk-connect queue.
         self.queue_event(window, cx);
+        // The tab list changed (a detached window left without tabs closes after this change).
+        cx.notify();
     }
 
     /// credential id → number of saved sessions using it (shown in the Credentials tab).
@@ -5762,6 +5848,13 @@ impl Workspace {
             .on_action(cx.listener(|ws, _: &MovePaneToTab, window, cx| {
                 ws.pane_to_new_tab(ws.active_in(window), window, cx)
             }))
+            // Issue #342 step 2b: the active tab into a window of its own, and back.
+            .on_action(cx.listener(|ws, _: &MoveTabToNewWindow, window, cx| {
+                ws.move_tab_to_new_window(ws.active_in(window), window, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &MoveTabToMainWindow, window, cx| {
+                ws.move_tab_to_main(ws.active_in(window), window, cx)
+            }))
             .on_action(cx.listener(|ws, _: &NextPane, window, cx| ws.focus_pane(1, window, cx)))
             .on_action(cx.listener(|ws, _: &PrevPane, window, cx| ws.focus_pane(-1, window, cx)))
             .on_action(cx.listener(|ws, _: &CycleLayout, window, cx| {
@@ -6040,6 +6133,15 @@ impl Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Issue #342: a detached window draws its own strip; a window that draws none (being closed) draws nothing.
+        // What follows is the main window's.
+        let here = window.window_handle();
+        if here != self.main {
+            return match self.strip_of_handle(here) {
+                Some(s) if s != MAIN_STRIP => self.render_detached(s, window, cx),
+                _ => div().into_any_element(),
+            };
+        }
         static TRACED: std::sync::Once = std::sync::Once::new();
         TRACED.call_once(|| {
             if std::env::var_os("MYXTERM_TRACE_STARTUP").is_some()
@@ -6159,16 +6261,24 @@ impl Render for Workspace {
             .when_some(self.history_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
                 d.child(s)
             })
-            .when_some(self.close_box(cx), |d, b| d.child(b))
+            .when(self.sheet_win == strips::WinId::MAIN, |d| {
+                d.children(self.close_box(cx))
+            })
             .children(self.edits_guard_box(cx))
             .children(self.updates_sheet(cx))
             .children(self.tree_confirm_box(cx))
             .children(self.name_sheet_box(cx))
             .children(self.move_picker_box(cx))
             .children(self.icon_picker_box())
-            .when_some(self.palette_box(window, cx), |d, b| d.child(b))
+            .when(
+                self.palette
+                    .as_ref()
+                    .is_none_or(|p| p.win == strips::WinId::MAIN),
+                |d| d.children(self.palette_box(window, cx)),
+            )
             .when_some(self.context_menu(strip, cx), |d, m| d.child(m))
             .children(self.toast_stack(cx))
+            .into_any_element()
     }
 }
 
@@ -8103,6 +8213,11 @@ impl Workspace {
             .into_iter()
             .filter(|&i| !matches!(self.tabs[i], Tab::Home))
             .collect();
+        // Fable M6: one quit sheet, in the window it was asked in; never a second one elsewhere.
+        if self.sheet_taken_elsewhere(window, cx) {
+            return false;
+        }
+        self.claim_sheet(window);
         self.menu = None;
         self.pending_disconnect = false;
         self.pending_pane = None;
@@ -8322,6 +8437,10 @@ impl Workspace {
             "a-files" if self.focused_ssh_target(s, cx).is_none() && !self.dock_visible(s, cx) => {
                 Some(command_bar::files_needs_ssh())
             }
+            // Issue #342 step 2b.
+            "a-tab-new-window" => self.new_window_blocked(self.active_of(s)),
+            "a-tab-main-window" if s == MAIN_STRIP => Some(tab_window::in_main_already()),
+            "a-tab-main-window" => self.window_move_blocked(self.active_of(s)),
             _ => None,
         }
     }
@@ -8358,7 +8477,12 @@ impl Workspace {
             MenuTarget::Session(id) => self.session_password(id).map(|_| id.clone()),
             _ => None,
         };
-        self.menu = Some(ContextMenu { target, at });
+        // The sidebar's and command bar's menus: the main window's.
+        self.menu = Some(ContextMenu {
+            target,
+            at,
+            win: strips::WinId::MAIN,
+        });
         cx.notify();
     }
 
@@ -8558,6 +8682,10 @@ impl Workspace {
 
     fn context_menu(&self, s: usize, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let m = self.menu.as_ref()?;
+        // Drawn only by the window it was opened in (Fable M6).
+        if self.strips.get(s).map(|x| x.win) != Some(m.win) {
+            return None;
+        }
         // The tab and strip menus own the keyboard (TAB_MENU_R1 M3); the others keep their row-focus model.
         let owns_keys = matches!(
             m.target,
