@@ -16,7 +16,7 @@
 
 use crate::handshake::{self, NONCE_LEN, Role, TOKEN_LEN};
 use crate::tools::{self, ToolCall};
-use crate::wire::{self, ErrorCode, IPC_VERSION, Status, ToApp, ToBridge, ToolResult};
+use crate::wire::{self, ErrorCode, IPC_VERSION, Ran, Status, ToApp, ToBridge, ToolResult};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io::{self, BufRead, Read, Write};
@@ -147,9 +147,56 @@ const WATCHDOG_GRACE: Duration = if cfg!(test) {
     Duration::from_secs(15)
 };
 
+/// What kind of call is waiting, for the answer the bridge gives itself when the app is lost (review 3b-3 M1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    List,
+    Run,
+    FollowUp,
+}
+
+impl Kind {
+    fn of(call: &ToolCall) -> Kind {
+        match call {
+            ToolCall::ListProfiles { .. } => Kind::List,
+            ToolCall::RunCommand { .. } => Kind::Run,
+            ToolCall::CommandStatus { .. } | ToolCall::CancelCommand { .. } => Kind::FollowUp,
+        }
+    }
+
+    /// The app went away (or did not answer in time) after the call was sent.
+    fn lost(self) -> ToolResult {
+        match self {
+            Kind::Run => {
+                let mut r = ToolResult::status(Status::OutcomeUnknown);
+                r.ran = Some(Ran::Unknown);
+                r
+            }
+            Kind::FollowUp => {
+                let mut r = ToolResult::error(ErrorCode::AppNotRunning);
+                r.ran = Some(Ran::Unknown);
+                r
+            }
+            Kind::List => ToolResult::error(ErrorCode::AppNotRunning),
+        }
+    }
+
+    /// The call never reached the app: the connection was closed before the app could read a whole frame, so no
+    /// card can exist for it (review 3b-3 M3).
+    fn not_sent(self) -> ToolResult {
+        let mut r = ToolResult::error(ErrorCode::AppNotRunning);
+        r.ran = match self {
+            Kind::Run => Some(Ran::No),
+            Kind::FollowUp => Some(Ran::Unknown),
+            Kind::List => None,
+        };
+        r
+    }
+}
+
 struct Pending {
     rpc_id: Value,
-    may_run: bool,
+    kind: Kind,
     progress_token: Option<Value>,
     progress: u64,
 }
@@ -202,12 +249,16 @@ impl Shared {
         }
         let drained: Vec<Pending> = lock(&self.pending).drain().map(|(_, p)| p).collect();
         for p in drained {
-            let r = if p.may_run {
-                ToolResult::status(Status::OutcomeUnknown)
-            } else {
-                ToolResult::error(ErrorCode::AppNotRunning)
-            };
-            self.respond(&p.rpc_id, r.to_mcp());
+            self.respond(&p.rpc_id, p.kind.lost().to_mcp());
+        }
+    }
+
+    /// A write to the app failed or timed out, possibly after part of a frame left: the framing can no longer be
+    /// trusted, so the connection ends now and the reader answers every call still waiting; the next call
+    /// reconnects (review 3b-3 M3).
+    fn drop_ipc(&self) {
+        if let Some(ipc) = lock(&self.ipc).take() {
+            (ipc.shutdown)();
         }
     }
 }
@@ -312,10 +363,13 @@ impl<C: Connector> Bridge<C> {
             .iter()
             .find(|(_, p)| &p.rpc_id == rid)
             .map(|(c, _)| *c);
-        if let Some(call) = call
-            && let Some(ipc) = lock(&shared.ipc).as_mut()
-        {
-            let _ = wire::write_frame(&mut ipc.writer, &ToApp::Cancel { call });
+        if let Some(call) = call {
+            let failed = lock(&shared.ipc).as_mut().is_some_and(|ipc| {
+                wire::write_frame(&mut ipc.writer, &ToApp::Cancel { call }).is_err()
+            });
+            if failed {
+                shared.drop_ipc();
+            }
         }
     }
 
@@ -389,7 +443,7 @@ impl<C: Connector> Bridge<C> {
             n,
             Pending {
                 rpc_id: id.clone(),
-                may_run: call.may_run(),
+                kind: Kind::of(&call),
                 progress_token: progress_token.clone(),
                 progress: 0,
             },
@@ -406,12 +460,14 @@ impl<C: Connector> Bridge<C> {
             .is_ok(),
             None => false,
         };
-        if !sent && let Some(p) = lock(&shared.pending).remove(&n) {
-            // The frame did not leave: nothing can have started.
-            shared.respond(
-                &p.rpc_id,
-                ToolResult::error(ErrorCode::AppNotRunning).to_mcp(),
-            );
+        if !sent {
+            // Part of the frame may have left; the connection ends before any later frame could complete it, so the
+            // app never reads this call (review 3b-3 M3).
+            let p = lock(&shared.pending).remove(&n);
+            shared.drop_ipc();
+            if let Some(p) = p {
+                shared.respond(&p.rpc_id, p.kind.not_sent().to_mcp());
+            }
             return;
         }
         // Addendum 7.1 (review S2): the agent never waits past wait_s plus a grace for an app that does not answer.
@@ -422,12 +478,7 @@ impl<C: Connector> Bridge<C> {
             .spawn(move || {
                 std::thread::sleep(Duration::from_secs(wait) + WATCHDOG_GRACE);
                 if let Some(p) = lock(&s.pending).remove(&n) {
-                    let r = if p.may_run {
-                        ToolResult::status(Status::OutcomeUnknown)
-                    } else {
-                        ToolResult::error(ErrorCode::AppNotRunning)
-                    };
-                    s.respond(&p.rpc_id, r.to_mcp());
+                    s.respond(&p.rpc_id, p.kind.lost().to_mcp());
                 }
             });
     }
@@ -912,6 +963,249 @@ mod tests {
             serde_json::from_str(lines[1]["result"]["content"][0]["text"].as_str().unwrap())
                 .unwrap();
         assert_eq!(meta["status"], "outcome_unknown");
+    }
+
+    /// Runs `line` against an app that reads the call and dies without answering; returns the answer's metadata.
+    fn lost_answer(line: &str) -> Value {
+        let fake = Fake {
+            script: Arc::new(|rx, tx| {
+                let mut r = ChanRead {
+                    rx,
+                    buf: Vec::new(),
+                };
+                assert!(app_handshake(&mut r, &tx, None));
+                let _ = app_read(&mut r);
+            }),
+        };
+        let out = Out::default();
+        let (line_tx, line_rx) = mpsc::channel::<Vec<u8>>();
+        line_tx
+            .send(format!("{INIT}\n{line}\n").into_bytes())
+            .unwrap();
+        let reader = io::BufReader::new(ChanRead {
+            rx: line_rx,
+            buf: Vec::new(),
+        });
+        let w = out.clone();
+        let t = std::thread::spawn(move || {
+            Bridge::new("opencode-7f3a".into(), fake, None).run(reader, Box::new(w))
+        });
+        for _ in 0..200 {
+            if out.lines().len() >= 2 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        drop(line_tx);
+        t.join().unwrap().unwrap();
+        let lines = out.lines();
+        serde_json::from_str(lines[1]["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
+    }
+
+    /// Review 3b-3 M1: a lost app is answered per kind of call: a follow-up may concern a command that ran; a list
+    /// says nothing about any command.
+    #[test]
+    fn a_lost_app_is_answered_per_kind_of_call() {
+        let m = lost_answer(
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"run_command","arguments":{"profile_id":"p1","command":"reboot"}}}"#,
+        );
+        assert_eq!(
+            (m["status"].as_str(), m["ran"].as_str()),
+            (Some("outcome_unknown"), Some("unknown"))
+        );
+        let m = lost_answer(
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"command_status","arguments":{"request_id":"r-1a"}}}"#,
+        );
+        assert_eq!(
+            (m["error"].as_str(), m["ran"].as_str()),
+            (Some("app_not_running"), Some("unknown"))
+        );
+        let m = lost_answer(
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"cancel_command","arguments":{"request_id":"r-1a"}}}"#,
+        );
+        assert_eq!(
+            (m["error"].as_str(), m["ran"].as_str()),
+            (Some("app_not_running"), Some("unknown"))
+        );
+        let m = lost_answer(
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"list_profiles","arguments":{}}}"#,
+        );
+        assert_eq!(m["error"], "app_not_running");
+        assert!(m.get("ran").is_none(), "{m}");
+    }
+
+    /// The first connection's writer takes `k` bytes of the first frame after the handshake, then times out.
+    struct Cut {
+        k: usize,
+        opens: Arc<AtomicU64>,
+        shut: Arc<AtomicBool>,
+        writes_after_error: Arc<AtomicU64>,
+        answered: Arc<AtomicBool>,
+    }
+    struct CutWrite {
+        inner: ChanWrite,
+        armed: Arc<AtomicBool>,
+        budget: usize,
+        failed: bool,
+        writes_after_error: Arc<AtomicU64>,
+    }
+    impl Write for CutWrite {
+        fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+            if !self.armed.load(Ordering::SeqCst) {
+                return self.inner.write(b);
+            }
+            if self.failed {
+                self.writes_after_error.fetch_add(1, Ordering::SeqCst);
+            }
+            if self.budget == 0 {
+                self.failed = true;
+                return Err(io::Error::from(io::ErrorKind::WouldBlock));
+            }
+            let n = b.len().min(self.budget);
+            self.budget -= n;
+            self.inner.write(&b[..n])
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    impl Connector for Cut {
+        fn open(&self) -> Result<Conn, ErrorCode> {
+            let first = self.opens.fetch_add(1, Ordering::SeqCst) == 0;
+            let (to_app, app_rx) = mpsc::channel::<Vec<u8>>();
+            let (app_tx, from_app) = mpsc::channel::<Vec<u8>>();
+            let answered = self.answered.clone();
+            std::thread::spawn(move || {
+                let mut r = ChanRead {
+                    rx: app_rx,
+                    buf: Vec::new(),
+                };
+                assert!(app_handshake(&mut r, &app_tx, None));
+                if first {
+                    // A cut frame never parses as a call.
+                    assert!(app_read_raw(&mut r).is_none());
+                    return;
+                }
+                let Some(ToApp::Call { call, .. }) = app_read(&mut r) else {
+                    return;
+                };
+                let mut res = ToolResult::status(Status::PendingApproval);
+                res.request_id = Some("r-2b".into());
+                app_send(
+                    &app_tx,
+                    &ToBridge::Result {
+                        call,
+                        result: Box::new(res),
+                    },
+                );
+                answered.store(true, Ordering::SeqCst);
+                while app_read(&mut r).is_some() {}
+            });
+            let armed = Arc::new(AtomicBool::new(false));
+            let a = armed.clone();
+            let shut = self.shut.clone();
+            Ok(Conn {
+                reader: Box::new(ChanRead {
+                    rx: from_app,
+                    buf: Vec::new(),
+                }),
+                writer: Box::new(CutWrite {
+                    inner: ChanWrite(Some(to_app)),
+                    armed,
+                    budget: if first { self.k } else { usize::MAX },
+                    failed: false,
+                    writes_after_error: self.writes_after_error.clone(),
+                }),
+                shutdown: Box::new(move || shut.store(true, Ordering::SeqCst)),
+                ready: Some(Box::new(move || a.store(true, Ordering::SeqCst))),
+            })
+        }
+    }
+
+    /// A frame that may be cut: `None` when the stream ends first or the bytes are not a whole message.
+    fn app_read_raw(r: &mut ChanRead) -> Option<ToApp> {
+        wire::read_frame(r, wire::FRAME_MAX)
+            .ok()
+            .flatten()
+            .and_then(|b| wire::parse(&b).ok())
+    }
+
+    /// Review 3b-3 M3: a write that fails part-way (inside the length prefix or inside the body) ends that
+    /// connection: the call is answered once as not sent, nothing more is written to it, and the next call opens a
+    /// new connection.
+    #[test]
+    fn a_cut_write_ends_the_connection_and_the_next_call_reconnects() {
+        for k in [2usize, 4, 30] {
+            let cut = Cut {
+                k,
+                opens: Arc::default(),
+                shut: Arc::default(),
+                writes_after_error: Arc::default(),
+                answered: Arc::default(),
+            };
+            let (opens, shut, after, answered) = (
+                cut.opens.clone(),
+                cut.shut.clone(),
+                cut.writes_after_error.clone(),
+                cut.answered.clone(),
+            );
+            let out = Out::default();
+            let (line_tx, line_rx) = mpsc::channel::<Vec<u8>>();
+            let run = r#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"run_command","arguments":{"profile_id":"p1","command":"uptime","wait_s":0}}}"#;
+            let second = run.replace(r#""id":7"#, r#""id":8"#);
+            line_tx
+                .send(format!("{INIT}\n{run}\n{second}\n").into_bytes())
+                .unwrap();
+            let reader = io::BufReader::new(ChanRead {
+                rx: line_rx,
+                buf: Vec::new(),
+            });
+            let w = out.clone();
+            let t = std::thread::spawn(move || {
+                Bridge::new("opencode-7f3a".into(), cut, None).run(reader, Box::new(w))
+            });
+            for _ in 0..300 {
+                if out.lines().len() >= 3 {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            drop(line_tx);
+            t.join().unwrap().unwrap();
+            let lines = out.lines();
+            let of = |id: i64| -> Vec<Value> {
+                lines
+                    .iter()
+                    .filter(|l| l["id"] == id)
+                    .map(|l| {
+                        serde_json::from_str(l["result"]["content"][0]["text"].as_str().unwrap())
+                            .unwrap()
+                    })
+                    .collect()
+            };
+            let first = of(7);
+            assert_eq!(first.len(), 1, "k={k}: answered once");
+            assert_eq!(first[0]["error"], "app_not_running", "k={k}");
+            assert_eq!(first[0]["ran"], "no", "k={k}");
+            assert!(
+                shut.load(Ordering::SeqCst),
+                "k={k}: the cut connection is shut"
+            );
+            assert_eq!(
+                after.load(Ordering::SeqCst),
+                0,
+                "k={k}: nothing more written to it"
+            );
+            assert_eq!(
+                opens.load(Ordering::SeqCst),
+                2,
+                "k={k}: the next call reconnects"
+            );
+            assert!(answered.load(Ordering::SeqCst), "k={k}");
+            let second = of(8);
+            assert_eq!(second.len(), 1, "k={k}");
+            assert_eq!(second[0]["status"], "pending_approval", "k={k}");
+        }
     }
 
     #[test]

@@ -16,7 +16,7 @@ use myxterm_agent_service::{
     UserDecision,
 };
 use myxterm_mcp::tools::ToolCall;
-use myxterm_mcp::wire::{ErrorCode, Status, ToolResult};
+use myxterm_mcp::wire::{ErrorCode, Ran, Status, ToolResult};
 use myxterm_ssh::Secret;
 use russh::MethodKind;
 use std::path::PathBuf;
@@ -612,7 +612,15 @@ async fn a_private_key_in_the_command_is_withheld_and_pauses() {
     let r = rig();
     let cmd = concat!("echo '-----BEGIN ", "OPENSSH PRIVATE KEY-----' > k");
     let res = call(&r, run(cmd, 0)).await;
-    assert_eq!(res.status, Status::Withheld);
+    // Review 3b-3 M1: nothing ran and there was no output, so not `withheld` (which reads as "ran").
+    assert_eq!(
+        (res.status, res.error, res.ran),
+        (
+            Status::Withdrawn,
+            Some(ErrorCode::ClientPaused),
+            Some(Ran::No)
+        )
+    );
     assert!(cards(&r).is_empty());
     assert!(r.events.lock().unwrap().iter().any(|e| matches!(
         e,
@@ -712,7 +720,12 @@ async fn cancel_and_timeout_report_what_may_have_happened() {
         },
     )
     .await;
-    assert_eq!(c.status, Status::Ok);
+    // Review 3b-3 M1: the cancel answers with the command's state, never a bare "done": it was running.
+    assert_eq!(
+        (c.status, c.ran),
+        (Status::Running, Some(Ran::Unknown)),
+        "{c:?}"
+    );
     let res = call(&r, status(&id, 10)).await;
     assert_eq!(res.status, Status::Cancelled, "{res:?}");
 }
@@ -787,7 +800,12 @@ async fn a_cancel_right_after_the_approval_is_not_lost() {
         },
     )
     .await;
-    assert_eq!(c.status, Status::Ok);
+    // The approval is being written: the command is not on the host yet.
+    assert!(
+        matches!(c.status, Status::Connecting | Status::PendingApproval),
+        "{c:?}"
+    );
+    assert_ne!(c.ran, Some(Ran::Yes));
     drop(hold);
     let res = call(&r, status(&id, 10)).await;
     assert_eq!(res.status, Status::Cancelled, "{res:?}");
@@ -802,7 +820,15 @@ async fn a_secret_released_earlier_in_the_run_is_refused_in_a_later_command() {
     assert_eq!(call(&r, status(&id, 10)).await.status, Status::Completed);
     // The saved password was released for the first command; the agent now puts it in a command (review M3).
     let res = call(&r, run("echo pw-lab-1 | sudo -S id", 0)).await;
-    assert_eq!(res.status, Status::Withheld, "{res:?}");
+    assert_eq!(
+        (res.status, res.error, res.ran),
+        (
+            Status::Withdrawn,
+            Some(ErrorCode::ClientPaused),
+            Some(Ran::No)
+        ),
+        "{res:?}"
+    );
     assert_eq!(cards(&r).len(), 1, "no card for it");
     assert!(r.events.lock().unwrap().iter().any(|e| matches!(
         e,
@@ -828,6 +854,46 @@ async fn removing_a_grant_withdraws_its_cards() {
             .unwrap()
             .iter()
             .any(|e| matches!(e, Event::RequestEnded { request_id } if *request_id == id))
+    );
+}
+
+/// Review 3b-3 M1: `ran` only where it describes a command: a pruned or unknown request may have run; a list and a
+/// follow-up refused at call level (agents turned off) say nothing about any command.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ran_is_said_only_about_a_command() {
+    let r = rig();
+    let list = call(
+        &r,
+        ToolCall::ListProfiles {
+            filter: None,
+            limit: 50,
+            cursor: None,
+        },
+    )
+    .await;
+    assert_eq!((list.status, list.ran), (Status::Ok, None), "{list:?}");
+    let unknown = call(&r, status("r-0000", 0)).await;
+    assert_eq!(
+        (unknown.error, unknown.ran),
+        (Some(ErrorCode::UnknownRequest), Some(Ran::Unknown))
+    );
+    let unknown = call(&r, cancel("r-0000")).await;
+    assert_eq!(
+        (unknown.error, unknown.ran),
+        (Some(ErrorCode::UnknownRequest), Some(Ran::Unknown))
+    );
+    let pending = call(&r, run("uptime", 0)).await;
+    assert_eq!(
+        (pending.status, pending.ran),
+        (Status::PendingApproval, Some(Ran::No))
+    );
+    let id = pending.request_id.unwrap();
+    r.service.stop_all();
+    let off = call(&r, status(&id, 0)).await;
+    assert_eq!(
+        (off.error, off.ran),
+        (Some(ErrorCode::AgentsOff), None),
+        "{off:?}"
     );
 }
 
@@ -902,14 +968,14 @@ async fn an_agent_that_keeps_withdrawing_seen_cards_is_paused() {
     let r = rig();
     // Withdrawing a card nobody looked at does not count.
     let unseen = call(&r, run("uptime 0", 0)).await.request_id.unwrap();
-    assert_eq!(call(&r, cancel(&unseen)).await.status, Status::Ok);
+    assert_eq!(call(&r, cancel(&unseen)).await.status, Status::Withdrawn);
     for i in 1..=4 {
         let id = call(&r, run(&format!("uptime {i}"), 0))
             .await
             .request_id
             .unwrap();
         present(&r, &id);
-        assert_eq!(call(&r, cancel(&id)).await.status, Status::Ok);
+        assert_eq!(call(&r, cancel(&id)).await.status, Status::Withdrawn);
         let paused = r.service.paused_clients();
         if i <= 3 {
             assert!(paused.is_empty(), "paused after {i}: {paused:?}");
