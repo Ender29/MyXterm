@@ -4048,6 +4048,10 @@ name = "myxterm-alloc-count"
 version = "0.1.0"
 
 [[package]]
+name = "myxterm-auto-reconnect"
+version = "0.1.0"
+
+[[package]]
 name = "myxterm-comport"
 version = "0.1.0"
 dependencies = [

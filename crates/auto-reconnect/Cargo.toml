@@ -1,0 +1,10 @@
+[package]
+name = "myxterm-auto-reconnect"
+version = "0.1.0"
+publish = false
+description = "MyXterm automatic reconnect policy (issue #327): who may reconnect by itself, when, and when it stops. Pure decisions, no I/O and no timers"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
