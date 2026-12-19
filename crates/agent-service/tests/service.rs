@@ -5,13 +5,14 @@
 mod support;
 
 use myxterm_agent_policy::EnvClass;
-use myxterm_agent_policy::audit::{AuditLog, AuditWriter, Retention, Verdict, verify};
+use myxterm_agent_policy::audit::{AuditLog, AuditWriter, Retention, TestHooks, Verdict, verify};
 use myxterm_agent_policy::grants::{
     AgentPin, Capability, Grant, Grants, HopPin, LabelPin, LegacyPin, MethodsPin, ProfilePin, Scope,
 };
 use myxterm_agent_service::connect::{SecretUse, Secrets};
 use myxterm_agent_service::{
-    Config, DecideError, Event, LiveProfile, PauseReason, Profiles, Service, UserDecision,
+    Config, DecideError, Event, LiveProfile, PauseReason, Profiles, ReviewChanged, Service,
+    UserDecision,
 };
 use myxterm_mcp::tools::ToolCall;
 use myxterm_mcp::wire::{ErrorCode, Status, ToolResult};
@@ -121,6 +122,8 @@ struct Rig {
     events: Arc<Mutex<Vec<Event>>>,
     live: Arc<Live>,
     audit_dir: PathBuf,
+    /// Holds or fails the audit writer, to force interleavings (step-2 recheck R5).
+    hooks: Arc<TestHooks>,
     _dir: tempfile::TempDir,
 }
 
@@ -141,6 +144,7 @@ fn rig_with(class: EnvClass, pinned_key: Option<String>, exact: bool) -> Rig {
     let ev = events.clone();
     let audit =
         AuditWriter::spawn(AuditLog::open(&audit_dir, Retention::default()).unwrap()).unwrap();
+    let hooks = audit.test_hooks();
     let service = Service::new(
         Config {
             known_hosts: vec![dir.path().join("known_hosts")],
@@ -155,7 +159,9 @@ fn rig_with(class: EnvClass, pinned_key: Option<String>, exact: bool) -> Rig {
         move |e| ev.lock().unwrap().push(e),
         tokio::runtime::Handle::current(),
     );
-    service.allow_this_run();
+    service
+        .allow_this_run(&service.review().digest)
+        .expect("review unchanged");
     service.pair_client(CLIENT);
     Rig {
         server,
@@ -163,6 +169,7 @@ fn rig_with(class: EnvClass, pinned_key: Option<String>, exact: bool) -> Rig {
         events,
         live,
         audit_dir,
+        hooks,
         _dir: dir,
     }
 }
@@ -601,6 +608,8 @@ async fn a_rejected_card_can_not_be_approved_while_the_rejection_is_written() {
     let id = call(&r, run("reboot", 0)).await.request_id.unwrap();
     let render = present(&r, &id);
     tokio::time::sleep(Duration::from_millis(650)).await;
+    // The rejection record is still being written while the second click arrives (step-2 recheck R5).
+    let hold = r.hooks.hold.lock().unwrap();
     r.service
         .decide(&id, render, UserDecision::Reject { note: None })
         .unwrap();
@@ -610,17 +619,21 @@ async fn a_rejected_card_can_not_be_approved_while_the_rejection_is_written() {
             .decide(&id, render, UserDecision::Approve { repeat: None }),
         Err(DecideError::NotPending)
     );
+    drop(hold);
     assert_eq!(call(&r, status(&id, 5)).await.status, Status::Rejected);
     assert_eq!(r.server.count("auth:"), 0);
     assert!(!audit_events(&r).iter().any(|e| e == "approved"));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// The audit writer is held on purpose while the cancel call runs: the call never waits for the writer.
+#[allow(clippy::await_holding_lock)]
 async fn a_cancel_right_after_the_approval_is_not_lost() {
     let r = rig();
     let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
     let render = present(&r, &id);
     tokio::time::sleep(Duration::from_millis(650)).await;
+    let hold = r.hooks.hold.lock().unwrap();
     r.service
         .decide(&id, render, UserDecision::Approve { repeat: None })
         .unwrap();
@@ -633,6 +646,7 @@ async fn a_cancel_right_after_the_approval_is_not_lost() {
     )
     .await;
     assert_eq!(c.status, Status::Ok);
+    drop(hold);
     let res = call(&r, status(&id, 10)).await;
     assert_eq!(res.status, Status::Cancelled, "{res:?}");
     assert_eq!(r.server.count("exec:"), 0, "{:?}", r.server.events());
@@ -673,4 +687,192 @@ async fn removing_a_grant_withdraws_its_cards() {
             .iter()
             .any(|e| matches!(e, Event::RequestEnded { request_id } if *request_id == id))
     );
+}
+
+fn cancel(id: &str) -> ToolCall {
+    ToolCall::CancelCommand {
+        request_id: id.into(),
+    }
+}
+
+fn ended(r: &Rig, id: &str) -> bool {
+    r.events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|e| matches!(e, Event::RequestEnded { request_id } if request_id == id))
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stop_all_ends_everything_and_serving_again_needs_a_new_review() {
+    let r = rig();
+    let waiting = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    r.service.pause_client("other-client");
+    r.service.stop_all();
+    assert!(ended(&r, &waiting), "the waiting card is withdrawn");
+    let res = call(&r, status(&waiting, 0)).await;
+    assert_eq!(res.error, Some(ErrorCode::AgentsOff), "{res:?}");
+    assert_eq!(
+        call(&r, run("uptime", 0)).await.error,
+        Some(ErrorCode::AgentsOff)
+    );
+    assert!(r.service.is_stopped_by_user() && !r.service.is_allowed());
+    // Pauses survive the stop (step-3 review M10): the switch is no way to resume a paused client.
+    assert_eq!(r.service.paused_clients().len(), 1);
+    r.service
+        .allow_this_run(&r.service.review().digest)
+        .expect("same review");
+    assert!(r.service.is_allowed() && !r.service.is_stopped_by_user());
+    assert_eq!(
+        call(&r, run("uptime", 0)).await.status,
+        Status::PendingApproval
+    );
+    assert_eq!(r.server.count("auth:"), 0, "nothing was sent");
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let events = audit_events(&r);
+    assert!(events.contains(&"agents_stopped".to_string()), "{events:?}");
+    assert_eq!(
+        events.iter().filter(|e| *e == "agents_allowed").count(),
+        2,
+        "{events:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_review_allowed_is_the_review_shown() {
+    let r = rig();
+    r.service.stop_all();
+    let shown = r.service.review();
+    assert_eq!(shown.clients, vec![CLIENT.to_string()]);
+    assert_eq!(shown.grants.list().len(), 1);
+    // An agent pairs itself, or edits a grant, after the sheet was drawn: Allow is refused.
+    r.service.pair_client("planted-client");
+    assert_eq!(r.service.allow_this_run(&shown.digest), Err(ReviewChanged));
+    r.service.revoke_client("planted-client");
+    assert_eq!(r.service.review().digest, shown.digest);
+    r.service.set_grants(Grants::default());
+    assert_eq!(r.service.allow_this_run(&shown.digest), Err(ReviewChanged));
+    assert!(!r.service.is_allowed());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_that_keeps_withdrawing_seen_cards_is_paused() {
+    let r = rig();
+    // Withdrawing a card nobody looked at does not count.
+    let unseen = call(&r, run("uptime 0", 0)).await.request_id.unwrap();
+    assert_eq!(call(&r, cancel(&unseen)).await.status, Status::Ok);
+    for i in 1..=4 {
+        let id = call(&r, run(&format!("uptime {i}"), 0))
+            .await
+            .request_id
+            .unwrap();
+        present(&r, &id);
+        assert_eq!(call(&r, cancel(&id)).await.status, Status::Ok);
+        let paused = r.service.paused_clients();
+        if i <= 3 {
+            assert!(paused.is_empty(), "paused after {i}: {paused:?}");
+        } else {
+            assert_eq!(paused, vec![(CLIENT.to_string(), PauseReason::Withdrawals)]);
+        }
+    }
+    assert_eq!(
+        call(&r, run("uptime", 0)).await.error,
+        Some(ErrorCode::ClientPaused)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_card_names_the_pinned_key_the_expiry_and_how_often_it_was_approved() {
+    let r = rig();
+    let first = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    let card = cards(&r).pop().unwrap();
+    assert!(card.new_command && card.times_approved == 0);
+    assert_eq!(card.host_keys.len(), 1);
+    assert_eq!(
+        card.host_keys[0].fingerprint,
+        r.server.host_key.fingerprint()
+    );
+    assert!(
+        card.host_keys[0]
+            .hop
+            .starts_with(&format!("{USER}@127.0.0.1:"))
+    );
+    assert_eq!(
+        card.grant_expires,
+        r.service.grants().get(&card.grant).unwrap().expires_at()
+    );
+    approve(&r, &first).await;
+    assert_eq!(call(&r, status(&first, 10)).await.status, Status::Completed);
+    let second = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    let card = cards(&r)
+        .into_iter()
+        .find(|c| c.request_id == second)
+        .unwrap();
+    assert!(!card.new_command);
+    assert_eq!((card.times_approved, card.recent_approvals), (1, 1));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_command_the_card_could_not_show_whole_is_refused_before_a_card() {
+    let r = rig();
+    let long = "echo x\n".repeat(101);
+    let res = call(&r, run(&long, 0)).await;
+    assert_eq!(res.error, Some(ErrorCode::InvalidArguments), "{res:?}");
+    let big = "x".repeat(4 * 1024 + 1);
+    assert_eq!(
+        call(&r, run(&big, 0)).await.error,
+        Some(ErrorCode::InvalidArguments)
+    );
+    assert!(cards(&r).is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_revoke_while_the_approval_is_written_runs_nothing() {
+    let r = rig();
+    let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    let render = present(&r, &id);
+    tokio::time::sleep(Duration::from_millis(650)).await;
+    let hold = r.hooks.hold.lock().unwrap();
+    r.service
+        .decide(&id, render, UserDecision::Approve { repeat: None })
+        .unwrap();
+    r.service.revoke_client(CLIENT);
+    drop(hold);
+    for _ in 0..50 {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(r.server.count("auth:"), 0, "{:?}", r.server.events());
+    assert_eq!(r.server.count("exec:"), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_approval_record_sends_nothing_and_stops_the_service() {
+    let r = rig();
+    let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    let render = present(&r, &id);
+    tokio::time::sleep(Duration::from_millis(650)).await;
+    r.hooks
+        .fail
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let _ = r
+        .service
+        .decide(&id, render, UserDecision::Approve { repeat: None });
+    for _ in 0..100 {
+        if r.service.is_stopped() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(r.service.is_stopped());
+    assert_eq!(r.server.count("auth:"), 0, "{:?}", r.server.events());
+    assert!(
+        r.events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, Event::AuditFailed))
+    );
+    // Nothing more is approved or started; status and cancel answer the agent.
+    let next = call(&r, run("id", 0)).await;
+    assert_eq!(next.error, Some(ErrorCode::AuditUnavailable), "{next:?}");
 }

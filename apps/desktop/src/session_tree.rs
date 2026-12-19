@@ -327,6 +327,8 @@ pub struct ViewOpts<'a> {
     pub local: bool,
     /// Where an inline "new folder" row goes (the parent path; empty = top level).
     pub new_folder_in: Option<&'a [String]>,
+    /// The `~/.ssh/config` group is shown (issue #342: some people want only their saved sessions here).
+    pub ssh_config: bool,
 }
 
 fn words(filter: &str) -> Vec<String> {
@@ -460,7 +462,7 @@ pub fn rows(ix: &Index, o: &ViewOpts<'_>) -> Vec<Row> {
         .copied()
         .filter(|e| !filtering || hit(&ix.imported_hay[*e as usize], &w))
         .collect();
-    if !imported.is_empty() {
+    if o.ssh_config && !imported.is_empty() {
         out.push(Row::Group(Group::SshConfig, imported.len() as u32));
         out.extend(imported.into_iter().map(|entry| Row::SshConfig { entry }));
     }
@@ -732,6 +734,7 @@ mod tests {
                 collapsed,
                 local: false,
                 new_folder_in: None,
+                ssh_config: true,
             },
         )
     }
@@ -853,6 +856,7 @@ mod tests {
                 collapsed: &collapsed,
                 local: false,
                 new_folder_in: Some(&dc),
+                ssh_config: true,
             },
         );
         assert!(matches!(r[1], Row::Folder { expanded: true, .. }));
@@ -896,6 +900,52 @@ mod tests {
                 Key::SshConfig("id-cfg-host".into())
             ]
         );
+    }
+
+    /// Issue #342: with the `~/.ssh/config` group turned off, neither its header nor its hosts are rows, also while
+    /// filtering for one of them; saved sessions are unchanged.
+    #[test]
+    fn the_ssh_config_group_can_be_hidden() {
+        let entries = vec![e("core", &["DC"])];
+        let imported = vec![e("cfg-host", &[])];
+        let ix = Index::build(&entries, &folders_of(&entries, &[]), &imported);
+        let none = HashSet::new();
+        for filter in ["", "cfg"] {
+            let shown = rows(
+                &ix,
+                &ViewOpts {
+                    filter,
+                    collapsed: &none,
+                    local: true,
+                    new_folder_in: None,
+                    ssh_config: true,
+                },
+            );
+            let hidden = rows(
+                &ix,
+                &ViewOpts {
+                    filter,
+                    collapsed: &none,
+                    local: true,
+                    new_folder_in: None,
+                    ssh_config: false,
+                },
+            );
+            let cfg = |r: &[Row]| {
+                r.iter()
+                    .filter(|r| {
+                        matches!(r, Row::SshConfig { .. } | Row::Group(Group::SshConfig, _))
+                    })
+                    .count()
+            };
+            assert_eq!(cfg(&shown), 2, "{filter:?}: header and host");
+            assert_eq!(cfg(&hidden), 0, "{filter:?}: hidden");
+            assert_eq!(
+                shown.len() - hidden.len(),
+                2,
+                "{filter:?}: nothing else changes"
+            );
+        }
     }
 
     #[test]
@@ -995,6 +1045,7 @@ mod tests {
                 collapsed: &HashSet::new(),
                 local: default_shell,
                 new_folder_in: None,
+                ssh_config: true,
             },
         )
     }

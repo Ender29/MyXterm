@@ -136,7 +136,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 47] = [
+pub(crate) const SETTINGS: [SettingDef; 49] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -670,6 +670,21 @@ pub(crate) const SETTINGS: [SettingDef; 47] = [
         needs: Needs::Now,
     },
     SettingDef {
+        id: "show_ssh_config",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Show hosts from ~/.ssh/config").into()),
+        help: Msg(|| {
+            tr!("The read-only ~/.ssh/config group in the Sessions sidebar. Off: only your saved sessions are listed there; the command box and the palette still find those hosts.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "ssh config, openssh, imported hosts, hide group, sidebar"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
         id: "rdp_client",
         section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
         label: Msg(|| tr!("RDP client").into()),
@@ -856,10 +871,26 @@ pub(crate) const SETTINGS: [SettingDef; 47] = [
         }),
         needs: Needs::Now,
     },
+    // MCP-001: the AI agents master switch (design 5.5, MCP_STEP3_UI.md 1.1). Shown only with the `agents` feature.
+    SettingDef {
+        id: "agents_enabled",
+        section: "AI agents", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Allow AI agents to use MyXterm").into()),
+        help: Msg(|| {
+            tr!("Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+            )
+        }),
+        needs: Needs::Now,
+    },
 ];
 
 /// Sections in page order (the English names are the keys; the titles shown are [`section_title`]).
-const SECTIONS: [&str; 9] = [
+const SECTIONS: [&str; 10] = [
     "Appearance",     // l10n: not-ui section key
     "Terminal",       // l10n: not-ui section key
     "Logging",        // l10n: not-ui section key
@@ -869,6 +900,7 @@ const SECTIONS: [&str; 9] = [
     "Remote desktop", // l10n: not-ui section key
     "Security",       // l10n: not-ui section key
     "Updates",        // l10n: not-ui section key
+    "AI agents",      // l10n: not-ui section key
 ];
 
 /// The title of a section in the language shown. `section` is one of [`SECTIONS`] (anything else shows as it is).
@@ -883,6 +915,7 @@ fn section_title(section: &'static str) -> &'static str {
         "Remote desktop" => tr!(ctx = "settings section", "Remote desktop"), // l10n: not-ui key
         "Security" => tr!(ctx = "settings section", "Security"),     // l10n: not-ui key
         "Updates" => tr!(ctx = "settings section", "Updates"),       // l10n: not-ui key
+        "AI agents" => tr!(ctx = "settings section", "AI agents"),   // l10n: not-ui key
         other => other,
     }
 }
@@ -1015,6 +1048,7 @@ impl Workspace {
             "highlight_output" => self.highlight != d.highlight_output,
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
+            "agents_enabled" => self.agents_enabled != d.agents_enabled,
             "mouse_paste" => self.mouse_paste != d.mouse_paste,
             "ctrl_page_tabs" => self.ctrl_page_tabs != d.ctrl_page_switches_tabs,
             "confirm_close" => self.confirm_close != d.confirm_close_live,
@@ -1031,6 +1065,7 @@ impl Workspace {
             "log_header" => self.log_settings.header != d.logging.header,
             "log_lock_input" => self.log_settings.lock_input != d.logging.lock_input,
             "lock_arrangement" => self.tree.locked != d.lock_arrangement,
+            "show_ssh_config" => self.tree.show_ssh_config != d.show_ssh_config,
             "rdp_client" => self.rdp_client != d.rdp_client,
             "vnc_client" => self.vnc_client != d.vnc_client,
             "vnc_viewer" => crate::remote_desktop::vnc_viewer() != d.vnc_viewer,
@@ -1068,6 +1103,7 @@ impl Workspace {
                     i.update(cx, |i, cx| i.set_text(&d.vnc_viewer, cx));
                 }
             }
+            "agents_enabled" => self.agents_enabled = d.agents_enabled,
             "copy_on_select" => {
                 self.copy_on_select = d.copy_on_select;
                 crate::terminal_view::set_copy_on_select(self.copy_on_select);
@@ -1147,6 +1183,7 @@ impl Workspace {
             "log_if_exists" => self.log_settings.if_exists = d.logging.if_exists,
             "log_header" => self.log_settings.header = d.logging.header,
             "log_lock_input" => self.log_settings.lock_input = d.logging.lock_input,
+            "show_ssh_config" => self.tree.show_ssh_config = d.show_ssh_config,
             "lock_arrangement" => {
                 if self.tree.locked != d.lock_arrangement {
                     self.toggle_tree_lock(cx);
@@ -1375,6 +1412,19 @@ impl Workspace {
                         crate::terminal_view::set_highlight_rich(ws.highlight_rich);
                         ws.save_settings();
                         w.refresh();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "agents_enabled" => self
+                .switch(
+                    "set-agents-enabled",
+                    self.agents_enabled,
+                    locked.is_none() && (self.agents_enabled || agents_switch_works(self.demo)),
+                    cx,
+                    |ws, _, cx| {
+                        ws.agents_enabled = !ws.agents_enabled;
+                        ws.save_settings();
                         cx.notify();
                     },
                 )
@@ -1613,6 +1663,19 @@ impl Workspace {
                     cx,
                     |ws, _, cx| {
                         ws.open_many_cold = !ws.open_many_cold;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "show_ssh_config" => self
+                .switch(
+                    "set-ssh-config",
+                    self.tree.show_ssh_config,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.tree.show_ssh_config = !ws.tree.show_ssh_config;
                         ws.save_settings();
                         cx.notify();
                     },
@@ -2410,6 +2473,9 @@ impl Workspace {
 /// Rows that mean nothing on this platform stay out of the page: on macOS Ctrl+PgUp / Ctrl+PgDn switch no tabs, and
 /// ⌘C / ⌘V copy and paste while Ctrl+C / Ctrl+V always reach the program (TERM-127).
 fn shown_here(d: &SettingDef) -> bool {
+    if d.id == "agents_enabled" {
+        return cfg!(feature = "agents");
+    }
     if d.id == "ui_language" {
         return crate::lang::row_shown(myxterm_l10n::catalog);
     }
@@ -2417,8 +2483,22 @@ fn shown_here(d: &SettingDef) -> bool {
         && matches!(d.id, "ctrl_page_tabs" | "ctrl_c_copies" | "ctrl_v_pastes"))
 }
 
+/// Whether the agents switch can be turned on in this run (it can always be turned off). Without the `agents` feature
+/// the row is not shown at all.
+fn agents_switch_works(demo: bool) -> bool {
+    #[cfg(feature = "agents")]
+    {
+        crate::agents_ui::Unavailable::here(demo).is_none()
+    }
+    #[cfg(not(feature = "agents"))]
+    {
+        let _ = demo;
+        false
+    }
+}
+
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 47] = [
+const SETTING_RESET_IDS: [&str; 49] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -2454,6 +2534,7 @@ const SETTING_RESET_IDS: [&str; 47] = [
     "reset-env-labels",
     "reset-recent",
     "reset-tree-lock",
+    "reset-ssh-config",
     "reset-rdp-tab",
     "reset-vnc-client",
     "reset-vnc-viewer",
@@ -2466,6 +2547,7 @@ const SETTING_RESET_IDS: [&str; 47] = [
     "reset-data-location",
     "reset-saved-passwords",
     "reset-updates",
+    "reset-agents",
 ];
 
 /// What the "VNC client" row shows. Without the engine the row is disabled and shows System app (what will open),

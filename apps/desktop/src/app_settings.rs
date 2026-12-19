@@ -246,6 +246,10 @@ pub struct Settings {
     /// "Lock arrangement" (SESSION_TREE_R1 §2.3): no drag, cut/paste, rename or delete in the Sessions tree.
     #[serde(default)]
     pub lock_arrangement: bool,
+    /// The read-only `~/.ssh/config` group in the Sessions tree (issue #342). Shown by default; hiding it changes only
+    /// the tree: those hosts are still found by the command box and the palette.
+    #[serde(default = "yes")]
+    pub show_ssh_config: bool,
     /// "RDP client" (PROTO-003): MyXterm's own RDP tab (default) or the system's RDP app. A session's own "Open in"
     /// choice wins over this. The older `rdp_in_tab` switch (default off) is no longer read.
     #[serde(default)]
@@ -337,6 +341,10 @@ pub struct Settings {
     /// The one-time note "MyXterm is running as administrator" was shown (issue #360 M6): once per install.
     #[serde(default, skip_serializing_if = "is_default")]
     pub elevated_note_shown: bool,
+    /// "Allow AI agents to use MyXterm" (MCP-001): the master switch, off by default. Kept in every build so a build
+    /// without the `agents` feature does not drop it; only a build with the feature acts on it.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub agents_enabled: bool,
     /// "Interface size" in percent (issue #347): one of `myxterm_ui_scale::STEPS`, 100 by default and then not
     /// written. Another number read from the file is used as the nearest step.
     #[serde(
@@ -568,6 +576,7 @@ impl Default for Settings {
             logging: LogSettings::default(),
             collapsed_folders: None,
             lock_arrangement: false,
+            show_ssh_config: true,
             rdp_client: RdpClient::Builtin,
             vnc_client: VncClient::Builtin,
             copy_on_select: false,
@@ -592,6 +601,7 @@ impl Default for Settings {
             vnc_viewer: String::new(),
             tab_width: TabWidth::Normal,
             elevated_note_shown: false,
+            agents_enabled: false,
             ui_scale: default_ui_scale(),
             ui_language: String::new(),
             language_note_shown: false,
@@ -1619,5 +1629,14 @@ mod tests {
         let (_, disk, _) = SettingsFile::open(p);
         assert!(disk.logging.enabled && disk.logging.lock_input);
         assert_eq!(disk.logging.rotate_mb, 100);
+    }
+
+    #[test]
+    fn ai_agents_are_off_by_default_and_the_switch_round_trips() {
+        let d = Settings::default();
+        assert!(!d.agents_enabled);
+        assert!(!toml::to_string(&d).expect("ser").contains("agents_enabled"));
+        let s: Settings = toml::from_str("agents_enabled = true").expect("on");
+        assert!(s.agents_enabled);
     }
 }

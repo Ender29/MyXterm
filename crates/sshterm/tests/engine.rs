@@ -1484,6 +1484,13 @@ fn a_mistyped_one_time_code_never_blames_the_stored_password() {
             .any(|c| c.contains("update:") || c.contains("refused")),
         "{cards:?}"
     );
+    // The pane's thread collects notes from its channel: the last one can still be on its way when `connect`
+    // returns (seen on Linux CI), so wait for it before reading them all.
+    wait_for("the same-password note", || {
+        log.notes()
+            .iter()
+            .any(|n| n.contains("You signed in with the same password"))
+    });
     let notes = log.notes();
     assert!(
         notes
@@ -1495,12 +1502,6 @@ fn a_mistyped_one_time_code_never_blames_the_stored_password() {
     assert!(
         !notes.iter().any(|n| n.contains("Credentials")),
         "never sends the user to update a right password: {notes:?}"
-    );
-    assert!(
-        notes
-            .iter()
-            .any(|n| n.contains("You signed in with the same password")),
-        "{notes:?}"
     );
     assert!(!store.lock().unwrap().is_rejected(&id));
 
@@ -1865,4 +1866,321 @@ fn proxy_credential_presence_card_and_rejection_mark() {
             assert!(fetch(&again).unwrap_err().contains("rejected"));
         }
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SESS-106: Duplicate tab on the same connection.
+
+/// Tab A on its own connection, with its link (the seat a duplicate shares).
+fn tab_a(server: &TestServer, t: &Target) -> (Session, myxterm_sshterm::EngineLink, PaneLog) {
+    let link = myxterm_sshterm::EngineLink::default();
+    let (broker, rx) = UiBroker::new(t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec_linked(t, broker, (100, 30), link.clone());
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("A's shell", || server.count("shell") == 1);
+    wait_for("A's link up", || link.is_up());
+    (session, link, log)
+}
+
+/// Tab B duplicated on A's link: the shared spec with the normal new connection as its fallback, one broker for both
+/// (as `ssh_tab::open_duplicate` builds it).
+fn tab_b(
+    t: &Target,
+    a: &myxterm_sshterm::EngineLink,
+) -> (Session, myxterm_sshterm::EngineLink, PaneLog) {
+    let link = myxterm_sshterm::EngineLink::default();
+    let (broker, rx) = UiBroker::new(t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let fallback = myxterm_sshterm::stream_spec_linked(t, broker.clone(), (100, 30), link.clone());
+    let shared = a.shared().expect("A's connection is up");
+    let spec =
+        myxterm_sshterm::stream_spec_shared(shared, t, broker, (100, 30), link.clone(), fallback);
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    (session, link, log)
+}
+
+#[test]
+fn a_duplicate_opens_a_second_shell_with_no_sign_in_and_outlives_the_first_tab() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (a, a_link, _a_log) = tab_a(&server, &t);
+    let (b, b_link, b_log) = tab_b(&t, &a_link);
+    wait_for("B's shell", || server.count("shell") == 2);
+    wait_for("B's banner", || {
+        session_text(&b).contains("New shell on the existing connection: no new sign-in")
+    });
+    // Acceptance 1: no card, one sign-in and one TCP connection for both tabs.
+    assert!(b_log.cards().is_empty(), "{:?}", b_log.cards());
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+    assert_eq!(
+        *b_log.connected.lock().unwrap(),
+        1,
+        "the strip gets the connection's data"
+    );
+    assert!(b_link.is_up());
+    b.write(b"from-b\r".to_vec());
+    wait_for("B echoes", || session_text(&b).contains("from-b"));
+    // Closing A ends A's link only: B keeps its shell, the transport stays.
+    drop(a);
+    wait_for("A's link ended", || !a_link.is_up());
+    // A's Files panel watches its link: it ends with A, though the transport lives on for B (MUST 5).
+    let ended = myxterm_sshterm::runtime().unwrap().block_on(async {
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            myxterm_files::Channels::closed(&a_link),
+        )
+        .await
+    });
+    assert!(ended.is_ok(), "A's Files sees its tab end");
+    assert!(
+        a_link.shared().is_none(),
+        "an ended tab lends no connection"
+    );
+    b.write(b"after-a\r".to_vec());
+    wait_for("B still echoes", || session_text(&b).contains("after-a"));
+    assert_eq!(server.count("session:end"), 0, "{:?}", server.events());
+    assert!(b_link.is_up());
+    // Closing the last tab disconnects.
+    drop(b);
+    wait_for("disconnect", || server.count("session:end") == 1);
+}
+
+#[test]
+fn a_server_that_refuses_another_channel_gets_a_normal_new_connection() {
+    let server = TestServer::start(
+        1,
+        ServerOpts {
+            methods: vec![MethodKind::Password],
+            password: Some(CANARY.into()),
+            max_sessions: Some(1),
+            ..Default::default()
+        },
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    let (b, _b_link, b_log) = tab_b(&t, &a_link);
+    wait_for("B's shell on a new connection", || {
+        server.count("shell") == 2
+    });
+    assert_eq!(server.count("channel:session:refused"), 1);
+    assert_eq!(
+        server.count("auth:password:alice:ok"),
+        2,
+        "the fallback signs in as a first open does"
+    );
+    assert_eq!(b_log.cards().len(), 1, "{:?}", b_log.cards());
+    assert!(
+        b_log
+            .notes()
+            .iter()
+            .any(|n| n.contains("didn't open another channel") && n.contains("new sign-in")),
+        "{:?}",
+        b_log.notes()
+    );
+    b.write(b"fallback-ok\r".to_vec());
+    wait_for("B echoes", || session_text(&b).contains("fallback-ok"));
+}
+
+#[test]
+fn a_connection_for_other_hosts_is_never_shared() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let kh = known_hosts(dir.path(), &server);
+    let t = target(&server, "alice", kh.clone());
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    // Same address, another login name: not this connection.
+    let other = target(&server, "bob", kh);
+    let (b, _b_link, b_log) = tab_b(&other, &a_link);
+    wait_for("B's shell", || server.count("shell") == 2);
+    assert_eq!(
+        server.count("auth:password:bob:ok"),
+        1,
+        "{:?}",
+        server.events()
+    );
+    assert_eq!(server.count("channel:session"), 2);
+    assert!(
+        b_log.notes().iter().any(|n| n.contains("doesn't match")),
+        "{:?}",
+        b_log.notes()
+    );
+    drop(b);
+}
+
+#[test]
+fn the_owner_tabs_forwards_stop_with_it_even_while_a_duplicate_keeps_the_connection() {
+    use myxterm_sshterm::{ForwardRule, ForwardState, RuleKind};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let free = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.forwards = vec![ForwardRule {
+        kind: RuleKind::Local,
+        bind: "127.0.0.1".into(),
+        port: free,
+        to_host: "127.0.0.1".into(),
+        to_port: 9,
+        label: format!("L {free}"),
+    }];
+    let (a, a_link, a_log) = tab_a(&server, &t);
+    wait_for("A's forward listening", || {
+        a_log
+            .forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| matches!(f.state, ForwardState::Listening(_)))
+    });
+    // While A owns the forwards, the workspace gives a duplicate none of them.
+    let mut not_owner = t.clone();
+    not_owner.forwards.clear();
+    let (b, b_link, b_log) = tab_b(&not_owner, &a_link);
+    wait_for("B's shell", || server.count("shell") == 2);
+    assert!(b_log.forwards.lock().unwrap().is_empty());
+    drop(a);
+    wait_for("A's listener gone", || {
+        std::net::TcpListener::bind(("127.0.0.1", free)).is_ok()
+    });
+    assert!(b_link.is_up(), "B keeps the connection");
+    b.write(b"b-alive\r".to_vec());
+    wait_for("B echoes", || session_text(&b).contains("b-alive"));
+}
+
+#[test]
+fn disconnecting_a_tab_closes_only_its_own_channel_and_gives_back_its_slot() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (a, a_link, _a_log) = tab_a(&server, &t);
+    let (b, b_link, _b_log) = tab_b(&t, &a_link);
+    wait_for("B's shell", || server.count("shell") == 2);
+    wait_for("B up", || b_link.is_up());
+    assert_eq!(b_link.shared().unwrap().shells(), 2);
+    // Disconnect on A (the pane stays open for its scrollback): A's remote shell ends now, B's doesn't.
+    a.shut_down();
+    wait_for("A's channel closed at the server", || {
+        server.count("channel:close") == 1
+    });
+    wait_for("A's slot given back", || {
+        b_link.shared().is_some_and(|s| s.shells() == 1)
+    });
+    b.write(b"b-after-disconnect\r".to_vec());
+    wait_for("B echoes", || {
+        session_text(&b).contains("b-after-disconnect")
+    });
+    assert_eq!(server.count("session:end"), 0);
+    drop(a);
+    assert_eq!(b_link.shared().unwrap().shells(), 1, "released once");
+}
+
+#[test]
+fn at_most_four_tabs_share_a_connection() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    let mut dups = Vec::new();
+    for n in 2..=myxterm_sshterm::MAX_SHARED_SHELLS {
+        dups.push(tab_b(&t, &a_link));
+        wait_for("shared shell", || server.count("shell") == n);
+    }
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+    let (_e, _e_link, e_log) = tab_b(&t, &a_link);
+    wait_for("the fifth on its own connection", || {
+        server.count("auth:password:alice:ok") == 2
+    });
+    assert!(
+        e_log.notes().iter().any(|n| n.contains("already share")),
+        "{:?}",
+        e_log.notes()
+    );
+}
+
+#[test]
+fn a_duplicate_that_owns_the_forwards_runs_them_and_stops_them_when_it_closes() {
+    use myxterm_sshterm::{ForwardRule, ForwardState, RuleKind};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let free = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    // The workspace gives a duplicate the forwards only when it owns them (the owner tab is gone).
+    let mut owned = t.clone();
+    owned.forwards = vec![ForwardRule {
+        kind: RuleKind::Local,
+        bind: "127.0.0.1".into(),
+        port: free,
+        to_host: "127.0.0.1".into(),
+        to_port: 9,
+        label: format!("L {free}"),
+    }];
+    let (b, _b_link, b_log) = tab_b(&owned, &a_link);
+    wait_for("B's forward listening", || {
+        b_log
+            .forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| matches!(f.state, ForwardState::Listening(_)))
+    });
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+    drop(b);
+    wait_for("B's listener gone", || {
+        std::net::TcpListener::bind(("127.0.0.1", free)).is_ok()
+    });
+    assert!(a_link.is_up(), "A keeps the connection");
+}
+
+#[test]
+fn a_duplicate_runs_the_sessions_remote_command_on_the_same_connection() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    // A is a login shell (the test server's command exits at once); B runs the session's command on A's connection.
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    let mut with_command = t.clone();
+    with_command.command = Some("sudo -i".into());
+    let (b, _b_link, b_log) = tab_b(&with_command, &a_link);
+    wait_for("B's command", || server.count("exec:sudo -i") == 1);
+    wait_for("B shows it", || session_text(&b).contains("ran: sudo -i"));
+    assert_eq!(server.count("shell"), 1, "only A's login shell");
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+    assert!(b_log.cards().is_empty());
+    wait_for("B's command ends", || b.exit_reason().is_some());
+    assert!(
+        a_link.is_up(),
+        "a duplicate's command ending leaves A alone"
+    );
+}
+
+#[test]
+fn closing_a_duplicate_at_once_never_signs_in_again() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    // Below the cap (a fifth would rightly get its own connection while these still hold their slots).
+    for _ in 1..myxterm_sshterm::MAX_SHARED_SHELLS {
+        let (b, _b_link, _b_log) = tab_b(&t, &a_link);
+        drop(b);
+    }
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(
+        server.count("auth:password:alice:ok"),
+        1,
+        "{:?}",
+        server.events()
+    );
+    wait_for("every duplicate's slot given back", || {
+        a_link.shared().is_some_and(|s| s.shells() == 1)
+    });
 }

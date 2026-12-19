@@ -48,22 +48,50 @@ fn observing_allocates_nothing_in_steady_state() {
         Ok(Event::Opened { .. })
     ));
     let chunk = b"\x1b[01;34mprojects\x1b[0m  \x1b[32mrun.sh\x1b[0m  notes.txt\r\n".repeat(64);
-    // Warm-up: both queue buffers grow to their working size once.
+    // Warm-up. The queue is two swapped buffers that only ever grow, to the largest burst the writer had not yet
+    // taken. On Windows `sleep(1 ms)` lasts ~15 ms and a CI disk can stall the writer for a second or more, so a short
+    // warm-up of the same pattern left the buffers smaller than a burst the measured loop could still see (BUG-029:
+    // 2 allocations, the data and the marks buffer growing once). Grow both buffers past everything one measured
+    // window can queue (bytes and chunk marks), then run the pattern itself.
+    let window_bytes = 500 * (chunk.len() + 3);
+    let big = vec![b'.'; window_bytes + 64 * 1024];
+    for _ in 0..3 {
+        tap.observe(&big);
+        for _ in 0..1600 {
+            tap.observe(b"x");
+        }
+        std::thread::sleep(Duration::from_millis(300));
+    }
     for _ in 0..50 {
         tap.observe(&chunk);
         tap.observe(b"$ ");
         std::thread::sleep(Duration::from_millis(1));
     }
     std::thread::sleep(Duration::from_millis(50));
-    let n = myxterm_alloc_count::count(&mut s, || {
-        for _ in 0..500 {
-            tap.observe(&chunk);
-            tap.observe(b"$ ");
-            tap.observe(b"x");
-            std::thread::sleep(Duration::from_millis(1));
+    // Growth is monotonic and bounded (QUEUE_CAP, MAX_MARKS), so a window can allocate on this thread only while a
+    // buffer reaches a size it never had. If the writer was stalled through the whole warm-up, one more window
+    // finishes the growth. An allocation per chunk or per byte would show in every window, so the check stays exact:
+    // within three windows of 1500 observes, one must allocate nothing here.
+    let mut tries = Vec::new();
+    let mut n = myxterm_alloc_count::count(&mut s, || {});
+    for _ in 0..3 {
+        n = myxterm_alloc_count::count(&mut s, || {
+            for _ in 0..500 {
+                tap.observe(&chunk);
+                tap.observe(b"$ ");
+                tap.observe(b"x");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+        tries.push(n.this_thread);
+        if n.this_thread == 0 {
+            break;
         }
-    });
-    assert_eq!(n.this_thread, 0, "allocations on the observing thread: {n}");
+    }
+    assert_eq!(
+        n.this_thread, 0,
+        "allocations on the observing thread: {n}; per window: {tries:?}"
+    );
     // Windows: the writer checks the log's path after every batch, and std converts the path to UTF-16 in a new
     // buffer each time (issue #340). That is per batch (at most one per observed chunk), never per byte; the bound
     // keeps it from growing. Everywhere else the writer allocates nothing either.

@@ -98,20 +98,39 @@ fn grant() -> Grant {
     }
 }
 
+/// [`One`], but every lookup first takes `gate`: a test that holds it stalls a `run_command` before its request exists.
+struct Gated(Arc<Mutex<()>>);
+impl Profiles for Gated {
+    fn live(&self, id: &str) -> Option<LiveProfile> {
+        drop(self.0.lock());
+        One.live(id)
+    }
+}
+
 fn service(dir: &std::path::Path, events: Arc<Mutex<Vec<Event>>>) -> Arc<Service> {
+    service_with(dir, events, Arc::new(One))
+}
+
+fn service_with(
+    dir: &std::path::Path,
+    events: Arc<Mutex<Vec<Event>>>,
+    profiles: Arc<dyn Profiles>,
+) -> Arc<Service> {
     let service = Arc::new(Service::new(
         Config {
             known_hosts: vec![],
         },
         Grants::new(vec![grant()]).unwrap(),
-        Arc::new(One),
+        profiles,
         Arc::new(NoSecrets),
         AuditWriter::spawn(AuditLog::open(&dir.join("agents"), Retention::default()).unwrap())
             .unwrap(),
         move |e| events.lock().unwrap().push(e),
         tokio::runtime::Handle::current(),
     ));
-    service.allow_this_run();
+    service
+        .allow_this_run(&service.review().digest)
+        .expect("review unchanged");
     service.pair_client("opencode-7f3a");
     service
 }
@@ -275,6 +294,190 @@ async fn an_mcp_cancel_of_a_waiting_run_command_withdraws_its_card() {
         s.set_read_timeout(Some(std::time::Duration::from_millis(500)))
             .unwrap();
         assert!(wire::read_frame(&mut s, wire::FRAME_MAX).is_err());
+    })
+    .await
+    .unwrap();
+}
+
+/// Connects and completes the handshake as the paired client.
+fn connect(socket: &std::path::Path) -> std::os::unix::net::UnixStream {
+    let mut s = std::os::unix::net::UnixStream::connect(socket).unwrap();
+    wire::write_frame(
+        &mut s,
+        &ToApp::Hello {
+            ipc_version: IPC_VERSION,
+            client_id: "opencode-7f3a".into(),
+            nonce_b: "ab".repeat(32),
+        },
+    )
+    .unwrap();
+    assert!(matches!(read(&mut s), ToBridge::Challenge { .. }));
+    wire::write_frame(&mut s, &ToApp::Proof { proof: None }).unwrap();
+    assert_eq!(read(&mut s), ToBridge::Welcome);
+    s
+}
+
+fn run_call(call: u64, command: &str) -> ToApp {
+    ToApp::Call {
+        call,
+        request: ToolCall::RunCommand {
+            profile_id: "p1".into(),
+            command: command.into(),
+            timeout_s: 10,
+            max_output_bytes: 32 * 1024,
+            wait_s: 30,
+            reason: None,
+        },
+        progress: false,
+    }
+}
+
+fn wait_for(what: impl Fn() -> bool) -> bool {
+    (0..300).any(|_| {
+        let hit = what();
+        if !hit {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        hit
+    })
+}
+
+/// The MCP cancel arrives while the `run_command` has no request yet; the request it then creates is withdrawn at
+/// once and never shows a card the human could approve (step-2 recheck R5).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_mcp_cancel_before_the_request_exists_withdraws_it_when_it_appears() {
+    let dir = tempfile::tempdir().unwrap();
+    let events: Arc<Mutex<Vec<Event>>> = Arc::default();
+    let gate = Arc::new(Mutex::new(()));
+    let service = service_with(dir.path(), events.clone(), Arc::new(Gated(gate.clone())));
+    let socket = dir.path().join("run").join("a.sock");
+    let _server = serve(service, socket.clone(), tokio::runtime::Handle::current()).unwrap();
+    let ev = events.clone();
+    tokio::task::spawn_blocking(move || {
+        let mut s = connect(&socket);
+        let held = gate.lock().unwrap();
+        wire::write_frame(&mut s, &run_call(7, "uptime")).unwrap();
+        wire::write_frame(&mut s, &ToApp::Cancel { call: 7 }).unwrap();
+        match read(&mut s) {
+            ToBridge::Result { call, result } => {
+                assert_eq!(call, 7);
+                assert_eq!(result.status, Status::Cancelled);
+            }
+            other => panic!("{other:?}"),
+        }
+        drop(held);
+        // The request is created after the cancel and ends without the human doing anything.
+        assert!(wait_for(|| {
+            ev.lock()
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e, Event::RequestEnded { .. }))
+        }));
+        s.set_read_timeout(Some(std::time::Duration::from_millis(500)))
+            .unwrap();
+        assert!(
+            wire::read_frame(&mut s, wire::FRAME_MAX).is_err(),
+            "answered once"
+        );
+    })
+    .await
+    .unwrap();
+}
+
+/// A ninth call of one connection is answered `busy` at once; the eight in flight keep waiting (step-2 review M7).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_ninth_call_in_flight_is_busy() {
+    let dir = tempfile::tempdir().unwrap();
+    let service = service(dir.path(), Arc::default());
+    let socket = dir.path().join("run").join("a.sock");
+    let _server = serve(service, socket.clone(), tokio::runtime::Handle::current()).unwrap();
+    tokio::task::spawn_blocking(move || {
+        let mut s = connect(&socket);
+        // The same command joins one waiting request: eight calls wait on its card.
+        for call in 1..=9 {
+            wire::write_frame(&mut s, &run_call(call, "uptime")).unwrap();
+        }
+        match read(&mut s) {
+            ToBridge::Result { call, result } => {
+                assert_eq!(call, 9);
+                assert_eq!(result.error, Some(ErrorCode::Busy));
+            }
+            other => panic!("{other:?}"),
+        }
+        s.set_read_timeout(Some(std::time::Duration::from_millis(300)))
+            .unwrap();
+        assert!(
+            wire::read_frame(&mut s, wire::FRAME_MAX).is_err(),
+            "the eight still wait"
+        );
+    })
+    .await
+    .unwrap();
+}
+
+/// A bridge that stops reading loses its connection; the service and other bridges are not held up, and its waiting
+/// request is withdrawn (step-2 review M7).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bridge_that_stops_reading_is_disconnected() {
+    let dir = tempfile::tempdir().unwrap();
+    let events: Arc<Mutex<Vec<Event>>> = Arc::default();
+    let service = service(dir.path(), events.clone());
+    let socket = dir.path().join("run").join("a.sock");
+    let _server = serve(service, socket.clone(), tokio::runtime::Handle::current()).unwrap();
+    let ev = events.clone();
+    tokio::task::spawn_blocking(move || {
+        let mut stalled = connect(&socket);
+        wire::write_frame(&mut stalled, &run_call(1, "uptime")).unwrap();
+        assert!(wait_for(|| {
+            ev.lock()
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e, Event::Approval(_)))
+        }));
+        // Calls whose answers are never read: list_profiles answers at once (or `limit`, or `busy`).
+        stalled
+            .set_write_timeout(Some(std::time::Duration::from_secs(2)))
+            .unwrap();
+        for call in 2..20_000u64 {
+            let frame = ToApp::Call {
+                call,
+                request: ToolCall::ListProfiles {
+                    filter: None,
+                    limit: 100,
+                    cursor: None,
+                },
+                progress: false,
+            };
+            if wire::write_frame(&mut stalled, &frame).is_err() {
+                break;
+            }
+        }
+        // Its waiting request goes with the connection.
+        assert!(
+            wait_for(|| {
+                ev.lock()
+                    .unwrap()
+                    .iter()
+                    .any(|e| matches!(e, Event::RequestEnded { .. }))
+            }),
+            "the stalled connection was closed"
+        );
+        // Another bridge is served as usual.
+        let mut other = connect(&socket);
+        wire::write_frame(
+            &mut other,
+            &ToApp::Call {
+                call: 1,
+                request: ToolCall::ListProfiles {
+                    filter: None,
+                    limit: 100,
+                    cursor: None,
+                },
+                progress: false,
+            },
+        )
+        .unwrap();
+        assert!(matches!(read(&mut other), ToBridge::Result { call: 1, .. }));
     })
     .await
     .unwrap();

@@ -558,6 +558,8 @@ pub struct Workspace {
     /// Custom tab titles (Rename tab…), for the tab's life only. The pill shows it; everything that identifies a host
     /// (PROD plate, band, tooltip, close sheet, identity strip) keeps the real names (TAB_MENU_R1 M7).
     tab_names: std::collections::HashMap<u64, String>,
+    /// Background tabs with output since they were last shown (issue #322): their pill says so until shown.
+    new_output: std::collections::HashSet<u64>,
     /// The tab being renamed inline in its pill.
     renaming: Option<TabRename>,
     /// Workspaces, cold tabs and bulk connect (WS-001, SESS-102): workspaces_view.rs.
@@ -625,6 +627,8 @@ pub struct Workspace {
     tab_width: crate::app_settings::TabWidth,
     /// The one-time "running as administrator" note was shown (issue #360 M6).
     elevated_note_shown: bool,
+    /// The AI agents master switch (MCP-001); acted on only with the `agents` feature.
+    agents_enabled: bool,
     /// Settings › Appearance › Language (APP-111): the saved choice, empty = system. Applies at the next start.
     ui_language: String,
     /// The one-time note about a draft translation of the system language was shown (review M13).
@@ -964,6 +968,7 @@ impl Workspace {
             pending_disconnect: false,
             tab_bounds: Default::default(),
             tab_names: std::collections::HashMap::new(),
+            new_output: Default::default(),
             renaming: None,
             wsp: workspaces_view::WsState::new(cx),
             restore_last: settings.restore_last_session,
@@ -1014,6 +1019,7 @@ impl Workspace {
             plus_session: settings.plus_session.clone(),
             tab_width: settings.tab_width,
             elevated_note_shown: settings.elevated_note_shown,
+            agents_enabled: settings.agents_enabled,
             ui_language: settings.ui_language.clone(),
             language_note_shown: settings.language_note_shown,
             ui_scale: myxterm_ui_scale::step_of(settings.ui_scale),
@@ -1526,7 +1532,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        match self.ssh_pane(target, session, window, cx) {
+        self.open_ssh_with(target, session, None, window, cx);
+    }
+
+    /// [`Workspace::open_ssh`]; `share`: the live connection of the tab being duplicated (SESS-106).
+    fn open_ssh_with(
+        &mut self,
+        target: SshTarget,
+        session: Option<String>,
+        share: Option<myxterm_sshterm::SharedConnection>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.ssh_pane_with(target, session, share, window, cx) {
             Ok(pane) => {
                 self.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
                 self.activate(self.tabs.len() - 1, window, cx);
@@ -1538,12 +1556,25 @@ impl Workspace {
         }
     }
 
-    /// A pane for `target` on its engine. Built-in: a new connection with its own broker (a split signs in again;
-    /// sharing one connection across panes is the next step).
+    /// A pane for `target` on its engine. Built-in: a new connection with its own broker.
     fn ssh_pane(
+        &mut self,
+        target: SshTarget,
+        session: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> std::io::Result<Pane> {
+        self.ssh_pane_with(target, session, None, window, cx)
+    }
+
+    /// [`Workspace::ssh_pane`]. `share` (SESS-106): the live built-in connection of the pane being duplicated or
+    /// split; the new pane opens a shell on it with no new sign-in, or falls back to a new connection. Only Duplicate
+    /// and split pass it; opening, restoring, reopening and reconnecting a session never do.
+    fn ssh_pane_with(
         &mut self,
         mut target: SshTarget,
         session: Option<String>,
+        share: Option<myxterm_sshterm::SharedConnection>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> std::io::Result<Pane> {
@@ -1557,7 +1588,7 @@ impl Workspace {
             self.forward_plan(session.as_deref(), entry.as_ref(), None, cx)
         };
         target.options.forwards = forwards.run.clone();
-        let pane = self.ssh_pane_inner(target, session, window, cx)?;
+        let pane = self.ssh_pane_inner(target, session, share, window, cx)?;
         self.forwards_started(&pane.view, pane.session.as_deref(), forwards, cx);
         Ok(pane)
     }
@@ -1705,6 +1736,7 @@ impl Workspace {
         &mut self,
         target: SshTarget,
         session: Option<String>,
+        share: Option<myxterm_sshterm::SharedConnection>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> std::io::Result<Pane> {
@@ -1748,8 +1780,36 @@ impl Workspace {
             return Ok(self.wire_pane(view, session, window, cx));
         }
         let sessions = self.jump_sessions(target.jump.as_deref());
-        let (view, link) = crate::ssh_tab::open(&target, entry.as_ref(), &sessions, prod, cx)
-            .map_err(std::io::Error::other)?;
+        // A pane copied from a tab (Duplicate, split) whose saved session was edited since to point elsewhere: its
+        // stored credentials are for the new destination, so this sign-in uses none of them (as Reconnect refuses
+        // the same case). The session's PROD marking still applies.
+        let moved = entry.as_ref().is_some_and(|e| {
+            e.kind == Kind::Ssh
+                && target_of(e).is_ok_and(|now| {
+                    !crate::reconnect::same_destination(
+                        &Identity::Ssh(now),
+                        &Identity::Ssh(target.clone()),
+                    )
+                })
+        });
+        let sign_in_entry = if moved { None } else { entry.as_ref() };
+        let opened = match share {
+            Some(shared) => {
+                crate::ssh_tab::open_duplicate(&target, sign_in_entry, &sessions, prod, shared, cx)
+            }
+            None => crate::ssh_tab::open(&target, sign_in_entry, &sessions, prod, cx),
+        };
+        let (view, link) = opened.map_err(std::io::Error::other)?;
+        if moved {
+            view.update(cx, |v, cx| {
+                v.add_note(
+                    myxterm_sshterm::NoteLevel::Info,
+                    tr!("The saved session now points to another host, so its saved sign-in isn't used for this tab.")
+                        .to_owned(),
+                    cx,
+                )
+            });
+        }
         let mut pane = self.wire_pane(view, session, window, cx);
         pane.link = Some(link.clone());
         let auto = self.session_files_auto(pane.session.as_deref());
@@ -2166,6 +2226,7 @@ impl Workspace {
             window,
             |ws, view, ev: &TerminalEvent, window, cx| match ev {
                 TerminalEvent::TitleChanged => cx.notify(),
+                TerminalEvent::Output => ws.mark_output(view, cx),
                 // A sign-in card shown or answered, signed in, failed, ended: what the bulk-connect queue waits
                 // for. These events drive it; it keeps no timer of its own for them (BUG-076).
                 // Either can also mean the pane can't take input now: it leaves multi-input (never joins by it).
@@ -2571,8 +2632,8 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Splits the active terminal tab: the new pane opens the same destination (an SSH pane reuses the
-    /// tab's authenticated connection through the control socket, so there is no second login).
+    /// Splits the active terminal tab: the new pane opens the same destination. A built-in SSH pane opens a new shell
+    /// on the source pane's connection (SESS-106); a system-ssh pane reuses OpenSSH's control socket where it has one.
     fn split(&mut self, layout: Layout, window: &mut Window, cx: &mut Context<Self>) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
             // R1 S12: on a cold tab the reason is that it isn't connected, not that it isn't a terminal.
@@ -2595,7 +2656,11 @@ impl Workspace {
         let identity = src.view.read(cx).identity().clone();
         let session = src.session.clone();
         let made = match &identity {
-            Identity::Ssh(target) => self.ssh_pane(target.clone(), session, window, cx),
+            // SESS-106: a new shell on the source pane's connection when it is up (no new sign-in).
+            Identity::Ssh(target) => {
+                let shared = src.link.as_ref().and_then(|l| l.shared());
+                self.ssh_pane_with(target.clone(), session, shared, window, cx)
+            }
             Identity::Local { .. } => {
                 let cmd = self.local_pane_command(session.as_deref());
                 self.new_pane(cmd, identity, session, window, cx)
@@ -2669,8 +2734,20 @@ impl Workspace {
         }
     }
 
-    /// Opens a new tab to the destination of tab `ti`'s focused pane (SSH tabs reuse the authenticated connection).
+    /// Opens a new tab to the destination of tab `ti`'s focused pane. A built-in SSH tab whose connection is up opens
+    /// a new shell on that connection, with no new sign-in (SESS-106).
     fn duplicate_tab(&mut self, ti: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.duplicate_tab_with(ti, true, window, cx);
+    }
+
+    /// [`Workspace::duplicate_tab`]; `share: false` always signs in anew ("Duplicate, new sign-in").
+    fn duplicate_tab_with(
+        &mut self,
+        ti: usize,
+        share: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(Tab::Terminal(t)) = self.tabs.get(ti) else {
             return;
         };
@@ -2680,7 +2757,10 @@ impl Workspace {
         let cmd = match &identity {
             Identity::Ssh(target) => {
                 let target = target.clone();
-                self.open_ssh(target, session, window, cx);
+                let shared = share
+                    .then(|| p.link.as_ref().and_then(|l| l.shared()))
+                    .flatten();
+                self.open_ssh_with(target, session, shared, window, cx);
                 return;
             }
             // A plain local shell duplicates into the directory it last reported (OSC 7), when that is a directory
@@ -3318,6 +3398,46 @@ impl Workspace {
     }
 
     /// Closes the pane holding `view` (the tab when it is the last pane).
+    /// Output in a background tab's pane (issue #322): the tab's pill shows it until the tab is shown.
+    fn mark_output(&mut self, view: &Entity<TerminalView>, cx: &mut Context<Self>) {
+        let Some(ti) = self.tabs.iter().position(
+            |t| matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == view)),
+        ) else {
+            return;
+        };
+        if ti != self.active && self.new_output.insert(self.tabs[ti].key()) {
+            cx.notify();
+        }
+    }
+
+    /// Keeps the "new output" watch in step with which tab is shown (issue #322), whatever changed it (a click, a
+    /// close, a new tab, a drag): the shown tab's panes don't watch and its mark goes; every other terminal tab's panes
+    /// watch. Writes only what changed, so a frame with nothing new costs a read per pane.
+    fn sync_output_watch(&mut self, cx: &mut Context<Self>) {
+        let shown = self.tabs.get(self.active).map(Tab::key);
+        if let Some(k) = shown {
+            self.new_output.remove(&k);
+        }
+        if !self.new_output.is_empty() {
+            // Closed tabs lose their mark (no allocation: a few marks, each checked against the open tabs).
+            let tabs = &self.tabs;
+            self.new_output
+                .retain(|k| tabs.iter().any(|t| t.key() == *k));
+        }
+        for (i, tab) in self.tabs.iter().enumerate() {
+            let Tab::Terminal(t) = tab else {
+                continue;
+            };
+            let watch = i != self.active;
+            for p in &t.panes {
+                // Arming only from Off: a fired pane stays fired until shown (one event per background stay).
+                if p.view.read(cx).output_watch_off() == watch {
+                    p.view.update(cx, |v, _| v.set_output_watch(watch));
+                }
+            }
+        }
+    }
+
     fn close_pane_of(
         &mut self,
         view: &Entity<TerminalView>,
@@ -4906,6 +5026,9 @@ impl Workspace {
             let admin = part.is_some_and(|p| p.admin);
             let min_w = mins.get(i).copied().unwrap_or(size.min);
             let key = tab.key();
+            // Output since this background tab was last shown (issue #322): a brighter title in medium weight and an
+            // accent dot on its icon; neither changes the pill's width, so no tab moves when output arrives.
+            let fresh = !active && self.new_output.contains(&key);
             let custom = self.tab_names.get(&key).cloned();
             let cold = matches!(tab, Tab::Cold(_));
             let (panes, tooltip) = match tab {
@@ -4923,6 +5046,14 @@ impl Workspace {
             let tooltip = tooltip.map(|t| {
                 if size.dot && prod {
                     format!("{t}\n{}", env_label(env.as_deref().unwrap_or_default()))
+                } else {
+                    t
+                }
+            });
+            // The mark in words too, not only in colour (issue #322).
+            let tooltip = tooltip.map(|t| {
+                if fresh {
+                    format!("{t}\n{}", new_output_label())
                 } else {
                     t
                 }
@@ -4949,7 +5080,7 @@ impl Workspace {
                 .overflow_hidden()
                 .cursor_pointer()
                 .text_size(px(size::UI_TEXT))
-                .text_color(c(if active {
+                .text_color(c(if active || fresh {
                     color::TEXT
                 } else {
                     color::TEXT_SECONDARY
@@ -5103,15 +5234,21 @@ impl Workspace {
                                     .child(b)
                             }),
                     )
-                    .child(icon(
-                        tab.icon(cx),
-                        16.0,
-                        if active {
-                            color::TEXT_SECONDARY
-                        } else {
-                            color::TEXT_TERTIARY
-                        },
-                    ))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_none()
+                            .child(icon(
+                                tab.icon(cx),
+                                16.0,
+                                if active || fresh {
+                                    color::TEXT_SECONDARY
+                                } else {
+                                    color::TEXT_TERTIARY
+                                },
+                            ))
+                            .when(fresh, |d| d.child(new_output_dot(i))),
+                    )
                     .child(match renaming {
                         // Inline rename: the field fills the title's place; Enter commits, Esc cancels.
                         Some(input) => div()
@@ -5139,7 +5276,7 @@ impl Workspace {
                             .overflow_hidden()
                             .whitespace_nowrap()
                             .text_ellipsis()
-                            .when(active, |d| d.font_weight(FontWeight::MEDIUM))
+                            .when(active || fresh, |d| d.font_weight(FontWeight::MEDIUM))
                             .when(exited, |d| d.text_color(c(color::TEXT_TERTIARY)))
                             .child(custom.unwrap_or_else(|| self.tab_title(tab, cx)))
                             .into_any_element(),
@@ -5282,6 +5419,28 @@ impl Workspace {
         .child(self.tab_bar_tail(window, cx))
     }
 
+    /// What the agents plate says now. Until the agent service runs in the app, nothing is allowed for this run.
+    #[cfg(feature = "agents")]
+    pub(crate) fn agents_plate_state(&self) -> crate::agents_ui::PlateState {
+        crate::agents_ui::PlateState::of(&crate::agents_ui::Facts {
+            unavailable: crate::agents_ui::Unavailable::here(self.demo),
+            ..Default::default()
+        })
+    }
+
+    #[cfg(feature = "agents")]
+    fn agents_plate(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let state = self.agents_plate_state();
+        let (col, filled) = state.style();
+        div()
+            .id("agents-plate")
+            .debug_selector(|| "agents-plate".into())
+            .cursor_pointer()
+            .tooltip(crate::files_panel::tip(state.tooltip(), &[]))
+            .on_click(cx.listener(|ws, _, window, cx| ws.open_settings(window, cx)))
+            .child(plate(state.text(), col, filled))
+    }
+
     fn status_bar(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         // DES-002 §5.2: right side, leftmost of the application segments; nothing when there is no update.
         let update = self.updates_indicator(cx);
@@ -5329,6 +5488,12 @@ impl Workspace {
                         )),
                 )
             });
+        // MCP-001: the agents plate, whenever the master switch is on; it can't be hidden (design 7.1). It sits before
+        // the host text, which is the part cut at large interface sizes.
+        #[cfg(feature = "agents")]
+        if self.agents_enabled {
+            left = left.child(self.agents_plate(cx));
+        }
         match self.tabs.get(self.active) {
             Some(Tab::Terminal(t)) => {
                 let v = t.pane().view.read(cx);
@@ -5534,6 +5699,7 @@ impl Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_output_watch(cx);
         static TRACED: std::sync::Once = std::sync::Once::new();
         TRACED.call_once(|| {
             if std::env::var_os("MYXTERM_TRACE_STARTUP").is_some()
@@ -5767,6 +5933,12 @@ impl Render for Workspace {
             .on_action(
                 cx.listener(|ws, _: &OpenCommander, window, cx| ws.open_commander(window, cx)),
             )
+            .on_action(cx.listener(|ws, _: &DuplicateTab, window, cx| {
+                ws.duplicate_tab_with(ws.active, true, window, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &DuplicateTabNewSignIn, window, cx| {
+                ws.duplicate_tab_with(ws.active, false, window, cx)
+            }))
             .on_action(cx.listener(|ws, _: &NextTab, window, cx| {
                 let n = ws.tabs.len().max(1);
                 ws.activate((ws.active + 1) % n, window, cx)
@@ -5788,6 +5960,8 @@ impl Render for Workspace {
                 ws.activate(last, window, cx)
             }))
             .on_action(cx.listener(|_, _: &Minimize, window, _| window.minimize_window()))
+            // Issue #337: the window's own full screen (macOS: its own Space). The layout follows the new size.
+            .on_action(cx.listener(|_, _: &ToggleFullScreen, window, _| window.toggle_fullscreen()))
             .on_action(cx.listener(|ws, _: &ToggleSidebar, _, cx| {
                 ws.sidebar_open = !ws.sidebar_open;
                 // Issue #212 item 6: the next start opens the same way.
@@ -6418,6 +6592,26 @@ pub(crate) fn keycap(k: &'static str) -> gpui::Div {
         .font_weight(FontWeight::MEDIUM)
         .text_color(c(color::TEXT_SECONDARY))
         .child(k)
+}
+
+/// The tooltip line of a background tab with new output (issue #322).
+fn new_output_label() -> String {
+    tr!("New output since you last looked at this tab").to_string()
+}
+
+/// The "new output" dot on a background tab's icon (issue #322): 6 px accent, on the icon's top-right corner, ringed
+/// in the bar's colour so it stays a dot over any icon.
+fn new_output_dot(i: usize) -> impl IntoElement {
+    div()
+        .debug_selector(move || format!("tab-new-output-{i}"))
+        .absolute()
+        .top(px(-2.0))
+        .right(px(-3.0))
+        .size(px(8.0))
+        .rounded_full()
+        .border_1()
+        .border_color(c(color::APP))
+        .bg(c(color::ACCENT))
 }
 
 /// A split tab's pane count (design review R3 T6): keycap-shaped, tertiary, so it never reads as an unread badge.
@@ -7994,6 +8188,7 @@ impl Workspace {
             logging: self.log_settings.clone(),
             collapsed_folders: self.tree.collapsed_for_settings(),
             lock_arrangement: self.tree.locked,
+            show_ssh_config: self.tree.show_ssh_config,
             rdp_client: self.rdp_client,
             vnc_client: self.vnc_client,
             rdp_clipboard: self.rdp_clipboard,
@@ -8016,6 +8211,7 @@ impl Workspace {
             vnc_viewer: crate::remote_desktop::vnc_viewer(),
             tab_width: self.tab_width,
             elevated_note_shown: self.elevated_note_shown,
+            agents_enabled: self.agents_enabled,
             ui_scale: self.ui_scale,
             ui_language: self.ui_language.clone(),
             language_note_shown: self.language_note_shown,
@@ -13062,6 +13258,119 @@ mod admin_ui_tests {
                 }
             }
         }
+    }
+
+    /// Issue #322: output in a background tab marks its pill (dot on the icon, a line in the tooltip) until the tab is
+    /// shown; the shown tab is never marked; a split marks once for all its panes; a flood is one event; a closed
+    /// tab's mark goes with it; the pill keeps its width.
+    #[test]
+    fn background_output_marks_the_tab_until_shown() {
+        in_profile("workspace::admin_ui_tests::background_output_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by background_output_marks_the_tab_until_shown"]
+    fn background_output_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, b, b2, c_view) = ws.update_in(cx, |ws, window, cx| {
+            let pa = local_pane(ws, false, window, cx);
+            let a = pa.view.clone();
+            ws.tabs.push(Tab::Terminal(TermTab::single(pa, cx)));
+            let pb = local_pane(ws, false, window, cx);
+            let b = pb.view.clone();
+            ws.tabs.push(Tab::Terminal(TermTab::single(pb, cx)));
+            let tb = ws.tabs.len() - 1;
+            let pb2 = local_pane(ws, false, window, cx);
+            let b2 = pb2.view.clone();
+            ws.insert_pane(tb, 1, pb2, Some(Layout::Columns), cx);
+            let pc = local_pane(ws, false, window, cx);
+            let c_view = pc.view.clone();
+            ws.tabs.push(Tab::Terminal(TermTab::single(pc, cx)));
+            ws.activate(ws.tabs.len() - 3, window, cx); // tab A shown
+            (a, b, b2, c_view)
+        });
+        cx.run_until_parked();
+        let idx = |ws: &Entity<Workspace>, v: &Entity<TerminalView>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| {
+                ws.tabs
+                    .iter()
+                    .position(
+                        |t| matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == v)),
+                    )
+                    .expect("tab")
+            })
+        };
+        let (ta, tb, tc) = (idx(&ws, &a, cx), idx(&ws, &b, cx), idx(&ws, &c_view, cx));
+        let marked =
+            |cx: &mut VisualTestContext, i: usize| shown(cx, format!("tab-new-output-{i}"));
+        let width = |cx: &mut VisualTestContext, i: usize| {
+            let s: &'static str = Box::leak(format!("tab-pill-{i}").into_boxed_str());
+            cx.debug_bounds(s).expect("pill").size.width
+        };
+        assert!(
+            !marked(cx, ta) && !marked(cx, tb) && !marked(cx, tc),
+            "nothing yet"
+        );
+        let before = width(cx, tb);
+
+        // Output in the shown tab: no mark.
+        a.update(cx, |v, cx| v.output_for_test(cx));
+        cx.run_until_parked();
+        assert!(!marked(cx, ta), "the shown tab is never marked");
+
+        // Output in either pane of the background split, many times: one mark, one event.
+        let events = std::rc::Rc::new(std::cell::Cell::new(0));
+        let counted = events.clone();
+        let _sub = cx.update(|_, cx| {
+            cx.subscribe(&b, move |_, ev: &TerminalEvent, _| {
+                if matches!(ev, TerminalEvent::Output) {
+                    counted.set(counted.get() + 1);
+                }
+            })
+        });
+        for _ in 0..50 {
+            b.update(cx, |v, cx| v.output_for_test(cx));
+            b2.update(cx, |v, cx| v.output_for_test(cx));
+            cx.run_until_parked();
+        }
+        assert_eq!(events.get(), 1, "a flood is one event per background stay");
+        assert!(marked(cx, tb), "background split marked");
+        assert!(!marked(cx, tc), "a quiet tab is not");
+        assert_eq!(
+            width(cx, tb),
+            before,
+            "the mark never changes the pill's width"
+        );
+        assert!(
+            ws.read_with(cx, |ws, _| ws.new_output.contains(&ws.tabs[tb].key())),
+            "the mark is kept (the tooltip says it in words)"
+        );
+
+        // Showing the tab clears it; leaving again and new output marks again.
+        ws.update_in(cx, |ws, window, cx| ws.activate(tb, window, cx));
+        cx.run_until_parked();
+        assert!(!marked(cx, tb), "shown: cleared");
+        b.update(cx, |v, cx| v.output_for_test(cx));
+        cx.run_until_parked();
+        assert!(!marked(cx, tb), "output while shown: still clear");
+        ws.update_in(cx, |ws, window, cx| ws.activate(ta, window, cx));
+        cx.run_until_parked();
+        b.update(cx, |v, cx| v.output_for_test(cx));
+        cx.run_until_parked();
+        assert!(marked(cx, tb), "back in the background: marked again");
+        assert_eq!(events.get(), 2);
+
+        // Closing the marked tab drops its mark.
+        let key_b = ws.read_with(cx, |ws, _| ws.tabs[tb].key());
+        ws.update_in(cx, |ws, window, cx| {
+            ws.tabs.remove(tb);
+            ws.activate(0, window, cx);
+        });
+        cx.run_until_parked();
+        assert!(
+            !ws.read_with(cx, |ws, _| ws.new_output.contains(&key_b)),
+            "closed: forgotten"
+        );
     }
 
     #[test]

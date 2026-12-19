@@ -379,6 +379,9 @@ pub enum TerminalEvent {
     Submitted,
     /// A sign-in card started or stopped waiting (tab badge), or the connection came up (identity strip).
     Attention,
+    /// Output arrived while the workspace watches this pane (its tab is in the background, issue #322). Sent once:
+    /// the pane stops watching until the workspace arms it again ([`TerminalView::set_output_watch`]).
+    Output,
     /// Reconnect pressed on the reconnect bar (SSH-012): re-open the bound session into this pane, then call
     /// [`TerminalView::restart`] or [`TerminalView::reconnect_failed`].
     ReconnectRequested(Request),
@@ -456,6 +459,11 @@ pub struct TerminalView {
     font_size: f32,
     /// This pane's zoom, in points over or under the base size; ⌘0 / Ctrl+0 sets it back to 0.
     zoom: f32,
+    /// Whether output in this pane is announced to the workspace (issue #322: the tab's "new output" mark).
+    output_watch: OutputWatch,
+    /// Output was taken while arming the watch (it re-arms the notice) and not drawn yet: the next frame treats it
+    /// as changed, so the links under the pointer are re-read.
+    damage_carry: bool,
     /// The font this pane draws with and the [`crate::theme::TerminalLook`] generation it came from.
     font: gpui::Font,
     look_generation: Option<u32>,
@@ -871,6 +879,17 @@ struct LinkCard {
 
 impl EventEmitter<TerminalEvent> for TerminalView {}
 
+/// Whether a pane announces new output (issue #322).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum OutputWatch {
+    /// Shown, or never in the background: nothing is announced.
+    Off,
+    /// In the background: the next output sends [`TerminalEvent::Output`].
+    Armed,
+    /// Announced once; stays so until shown.
+    Fired,
+}
+
 impl Focusable for TerminalView {
     fn focus_handle(&self, _cx: &App) -> FocusHandle {
         self.focus.clone()
@@ -988,6 +1007,8 @@ impl TerminalView {
             zoom: 0.0,
             font: theme::mono_font(),
             look_generation: None,
+            output_watch: OutputWatch::Off,
+            damage_carry: false,
             metrics_hold: None,
             cell: (px(8.0), px(16.0)),
             bounds: None,
@@ -1982,6 +2003,7 @@ impl TerminalView {
             redraw = true;
         }
         if got.contains(Notice::Damage) {
+            self.announce_output(cx);
             // A pane that isn't drawn gets no frame to arm the flush timer from: do it here for its one notice.
             self.arm_sync_timer(cx);
             redraw = true;
@@ -1989,6 +2011,41 @@ impl TerminalView {
         if redraw {
             cx.notify();
         }
+    }
+
+    /// Whether output here is announced to the workspace: `true` when the pane's tab goes to the background, `false`
+    /// when it is shown (issue #322). Arming takes an output notice still pending from the last frames shown, so the
+    /// first output after this one wakes the view again; a pane already armed or fired is left as it is (a flooding
+    /// background tab sends one event, not one per chunk).
+    pub(crate) fn set_output_watch(&mut self, on: bool) {
+        match (on, self.output_watch) {
+            (false, _) => self.output_watch = OutputWatch::Off,
+            (true, OutputWatch::Off) => {
+                self.damage_carry |= self.session.take_damage();
+                self.output_watch = OutputWatch::Armed;
+            }
+            (true, _) => {}
+        }
+    }
+
+    /// New output arrived: tells the workspace once per stay in the background, however much arrives (issue #322).
+    fn announce_output(&mut self, cx: &mut Context<Self>) {
+        if self.output_watch == OutputWatch::Armed {
+            self.output_watch = OutputWatch::Fired;
+            cx.emit(TerminalEvent::Output);
+        }
+    }
+
+    /// Output arriving, as its notice delivers it (tests).
+    #[cfg(test)]
+    pub(crate) fn output_for_test(&mut self, cx: &mut Context<Self>) {
+        self.announce_output(cx);
+        cx.notify();
+    }
+
+    /// Whether the workspace still has to arm this pane (it is shown, or was never watched).
+    pub(crate) fn output_watch_off(&self) -> bool {
+        self.output_watch == OutputWatch::Off
     }
 
     /// Start of a frame: takes the session's pending output notice, which re-arms it, before the screen is read. So
@@ -1999,7 +2056,7 @@ impl TerminalView {
     /// opened by a chunk that sent no notice of its own would otherwise stay open if the program went quiet), and
     /// the links under the pointer and the keyboard focus are re-read.
     fn take_frame_damage(&mut self, cx: &mut Context<Self>) {
-        let mut changed = self.session.take_damage();
+        let mut changed = self.session.take_damage() | std::mem::take(&mut self.damage_carry);
         // While the timer is armed it does the flushing (also for a pane that isn't drawn).
         if self.sync_timer.is_none()
             && let Some(deadline) = self.session.sync_deadline()
