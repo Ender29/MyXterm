@@ -674,32 +674,54 @@ impl Workspace {
                 if l.legacy {
                     tags.push(tr!(ctx = "agents review", "legacy algorithms").into());
                 }
-                body =
-                    body.child(
-                        div()
-                            .pl_3()
-                            .flex()
-                            .flex_col()
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap_2()
-                                    .items_center()
-                                    .child(plate(p.class.clone(), class_colour(p.class()), true))
-                                    .child(div().font_weight(FontWeight::MEDIUM).child(
+                body = body.child(
+                    div()
+                        .pl_3()
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .flex()
+                                .gap_2()
+                                .items_center()
+                                .child(plate(p.class.clone(), class_colour(p.class()), true))
+                                .child(
+                                    div().font_weight(FontWeight::MEDIUM).child(
                                         myxterm_agent_policy::text::sanitise_line(&p.name, 80),
-                                    ))
-                                    .children((!tags.is_empty()).then(|| warn(tags.join(" · ")))),
-                            )
-                            .child(
+                                    ),
+                                )
+                                .children((!tags.is_empty()).then(|| warn(tags.join(" · ")))),
+                        )
+                        .child(
+                            div()
+                                .pl_1()
+                                .font_family(theme::MONO_FONT)
+                                .text_size(px(size::UI_SECONDARY))
+                                .text_color(c(color::TEXT_SECONDARY))
+                                .child(myxterm_agent_policy::text::sanitise_line(&line, 300)),
+                        )
+                        // Fable 3d-2 Q8: the grants file is writable by the agent, so its notes are shown here
+                        // in full, and the review's digest covers them.
+                        .when(!p.notes.is_empty(), |d| {
+                            d.child(
                                 div()
                                     .pl_1()
-                                    .font_family(theme::MONO_FONT)
                                     .text_size(px(size::UI_SECONDARY))
-                                    .text_color(c(color::TEXT_SECONDARY))
-                                    .child(myxterm_agent_policy::text::sanitise_line(&line, 300)),
-                            ),
-                    );
+                                    .child(
+                                        tr!(ctx = "agents review", "Notes for agents:").to_string(),
+                                    )
+                                    .children(
+                                        myxterm_agent_policy::text::sanitise_notes(
+                                            &p.notes,
+                                            myxterm_agent_policy::grants::MAX_AGENT_NOTES,
+                                        )
+                                        .lines()
+                                        .map(|l| div().pl_2().child(l.to_string()))
+                                        .collect::<Vec<_>>(),
+                                    ),
+                            )
+                        }),
+                );
             }
         }
         let allow = Workspace::button_kind(
@@ -2072,6 +2094,7 @@ mod ui_tests {
             name: "lab-web".into(),
             host: "web.lab.example".into(),
             user: Some("agent".into()),
+            agent_notes: Some("restart with systemctl restart web".into()),
             environment: Some("lab".into()),
             kind: myxterm_sessions::Kind::Ssh,
             ..myxterm_sessions::Entry::default()
@@ -2209,6 +2232,10 @@ mod ui_tests {
             cx.debug_bounds("agents-draft-pin").is_some(),
             "everything pinned is shown"
         );
+        assert!(
+            cx.debug_bounds("agents-draft-notes").is_some(),
+            "the notes for agents are shown before Save (Q8)"
+        );
         click(cx, "agents-draft-addresses".into());
         // Review S6 and recheck R1: with the ring on Save, a click into the filter takes the keyboard there; Space
         // and Enter typed in it go into the field and never save.
@@ -2260,6 +2287,10 @@ mod ui_tests {
         let g = &grants.list()[0];
         assert_eq!(g.client, id);
         assert!(g.show_addresses, "as clicked");
+        assert_eq!(
+            g.profiles[0].notes, "restart with systemctl restart web",
+            "the grant took its copy"
+        );
         assert_eq!(g.profiles[0].target.host_key, KEY);
         assert_eq!(
             myxterm_agent_policy::grants::Grants::load(

@@ -7518,12 +7518,14 @@ impl Workspace {
         let vnc_tab_possible = self.vnc_client == crate::app_settings::VncClient::Builtin
             && myxterm_vnc::engine_path().is_some();
         let consent = self.forward_consent.clone();
+        let agents_on = self.agents_enabled;
         let editor = cx.new(|cx| {
             let creds = crate::credentials_view::labels();
             let mut ed = SessionEditor::new(entry.as_ref(), folder, folders, creds, window, cx);
             ed.set_tunnel_hosts(ssh_hosts, cx);
             ed.set_app_log(log_settings);
             ed.set_vnc_tab_possible(vnc_tab_possible);
+            ed.set_agent_notes_allowed(cfg!(feature = "agents") && agents_on);
             ed.set_forward_consent(&consent);
             if entry.as_ref().is_some_and(|e| e.id.is_empty()) {
                 ed.mark_new();

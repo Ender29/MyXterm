@@ -148,6 +148,11 @@ pub(crate) fn live_profile(
             myxterm_ssh::AgentSource::Disabled => AgentPin::Disabled,
             myxterm_ssh::AgentSource::Path(p) => AgentPin::Path(p.to_string_lossy().into_owned()),
         },
+        // Copied into the grant at Save, sanitised and bounded (Fable 3d-2 Q8); not compared as a pin.
+        notes: myxterm_agent_policy::text::sanitise_notes(
+            e.agent_notes.as_deref().unwrap_or(""),
+            myxterm_agent_policy::grants::MAX_AGENT_NOTES,
+        ),
     };
     Ok(LiveProfile {
         pin,

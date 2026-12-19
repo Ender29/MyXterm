@@ -17,10 +17,13 @@ use myxterm_agent_policy::approval::{
 };
 use myxterm_agent_policy::audit::{AuditWriter, Decision, DecisionRecorded, RequestRecorded};
 use myxterm_agent_policy::grants::{
-    Grant, GrantError, Grants, HopPin, PinChange, PinCheck, ProfilePin, check_pin,
+    Grant, GrantError, Grants, HopPin, MAX_AGENT_NOTES, PinChange, PinCheck, ProfilePin, check_pin,
 };
 use myxterm_agent_policy::rules::{limits, rules};
-use myxterm_agent_policy::text::sanitise_line;
+use myxterm_agent_policy::text::{sanitise_line, sanitise_notes};
+
+/// Bytes of notes for agents in one `list_profiles` page.
+const NOTES_PAGE_BYTES: usize = 16 * 1024;
 use myxterm_agent_policy::tripwire::Needles;
 use myxterm_mcp::tools::ToolCall;
 use myxterm_mcp::wire::{ErrorCode, HostInfo, ProfileInfo, Status, StreamOut, ToolResult};
@@ -284,6 +287,9 @@ struct State {
     approved_before: HashMap<[u8; 32], u32>,
     /// Per client: when its agent withdrew a card the human was looking at.
     withdrawn_seen: HashMap<String, VecDeque<Instant>>,
+    /// (grant, profile) whose notes for agents were withheld because they hold a known secret (Fable 3d-2 Q8); the
+    /// Agents page flags the row. The agent sees no difference.
+    notes_withheld: HashSet<(String, String)>,
     next_request: u64,
 }
 
@@ -692,6 +698,17 @@ impl Service {
 
     pub fn pair_client(&self, client: &str) {
         lock(&self.inner.state).clients.insert(client.to_string());
+    }
+
+    /// Whether `text` holds a secret released in this run or a private-key marker (fails closed): the grant editor
+    /// refuses notes for agents that do (Fable 3d-2 Q8).
+    pub fn holds_known_secret(&self, text: &str) -> bool {
+        self.inner.known_secret_in(text)
+    }
+
+    /// (grant, profile) whose notes for agents were withheld in this run (they hold a known secret).
+    pub fn notes_withheld(&self) -> HashSet<(String, String)> {
+        lock(&self.inner.state).notes_withheld.clone()
     }
 
     /// Requests of every client that have not ended (the quit guard counts them).
@@ -1181,6 +1198,8 @@ impl Inner {
         };
         let filter = filter.map(str::to_lowercase);
         let mut out = Vec::new();
+        // (grant, notes) per listed profile: only the grant's copy is ever served (Fable 3d-2 Q8).
+        let mut notes_of: HashMap<String, (String, String)> = HashMap::new();
         let mut seen = HashSet::new();
         for g in &grants {
             for p in &g.profiles {
@@ -1209,6 +1228,9 @@ impl Inner {
                     continue;
                 }
                 let (dest, via) = destination(p);
+                if !p.notes.is_empty() {
+                    notes_of.insert(p.profile_id.clone(), (g.id.clone(), p.notes.clone()));
+                }
                 out.push(ProfileInfo {
                     profile_id: p.profile_id.clone(),
                     name: sanitise_line(&p.name, 120),
@@ -1226,6 +1248,35 @@ impl Inner {
         let total = out.len();
         let page: Vec<ProfileInfo> = out.into_iter().skip(start).take(limit as usize).collect();
         let mut r = ToolResult::status(Status::Ok);
+        // Notes for agents in a block of their own (the wire puts them there), bounded per page. Notes that hold a
+        // known secret are left out with no sign to the agent; the row is flagged for the human and audited.
+        let mut budget = NOTES_PAGE_BYTES;
+        for info in &page {
+            let Some((grant, text)) = notes_of.get(&info.profile_id) else {
+                continue;
+            };
+            let text = sanitise_notes(text, MAX_AGENT_NOTES);
+            if self.known_secret_in(&text) {
+                let key = (grant.clone(), info.profile_id.clone());
+                if lock(&self.state).notes_withheld.insert(key) {
+                    self.audit.record(
+                        "agent_notes_withheld",
+                        fields(&[
+                            ("grant", grant.as_str().into()),
+                            ("profile", info.profile_id.as_str().into()),
+                        ]),
+                        |_| {},
+                    );
+                }
+                continue;
+            }
+            if text.len() > budget {
+                r.notes_omitted = true;
+                continue;
+            }
+            budget -= text.len();
+            r.agent_notes.insert(info.profile_id.clone(), text);
+        }
         let end = start + page.len();
         r.next_cursor = (end < total).then(|| end.to_string());
         // Review S11: an empty first page says why, so an agent can tell the user what to do.

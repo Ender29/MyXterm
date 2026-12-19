@@ -727,6 +727,11 @@ kind = "plain"
 src = "{language} (not reviewed yet)"
 files = ["apps/desktop/src/lang.rs"]
 
+[msg.0b16ae39d55a54cb]
+kind = "plain"
+src = "Sent to an agent only through a grant that copied them; up to 500 characters."
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.0b1d6ea2e66e2bc2]
 kind = "plain"
 src = "Apply to the other {rest} in this batch (A)"
@@ -4028,6 +4033,11 @@ kind = "plain"
 src = "{path} isn't an executable any more"
 files = ["apps/desktop/src/shells.rs"]
 
+[msg.405452bc616b30e7]
+kind = "plain"
+src = "notes withheld: they hold a secret or a private key"
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.40621a36317735a8]
 kind = "plain"
 src = "RFB 3.{minor} · {choice} · nothing was sent yet."
@@ -7157,6 +7167,11 @@ files = ["apps/desktop/src/agents_page.rs"]
 kind = "safety"
 src = "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.74b10c9ea5591ab0]
+kind = "plain"
+src = "advice for agents, e.g. how to restart the web service"
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.74b5baf0f02fb5be]
 kind = "plain"
@@ -11142,6 +11157,12 @@ kind = "safety"
 src = "Reverting stops what is running"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.b8524ce0dd7ea301]
+kind = "plain"
+ctx = "agents review"
+src = "Notes for agents:"
+files = ["apps/desktop/src/agents_ws.rs"]
+
 [msg.b86be2e70d84eda8]
 kind = "safety"
 src = "{full} holds more than {max} items; delete it from the terminal instead."
@@ -11199,6 +11220,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Add at least one SSH session."
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.b9c26649dec1ce90]
+kind = "plain"
+src = "The notes for agents hold a secret or a private key. Remove it from the session and try again."
+files = ["apps/desktop/src/agents_grant.rs"]
 
 [msg.ba0f942a4df00ff6]
 kind = "plain"
@@ -11797,6 +11823,11 @@ files = ["apps/desktop/src/zmodem_card.rs"]
 kind = "plain"
 src = "Nothing matches the filter."
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.c236849299684d47]
+kind = "plain"
+src = "with notes for agents"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.c23d6d97fb774d4e]
 kind = "safety"
@@ -13420,6 +13451,11 @@ kind = "plain"
 src = "Forgot “{label}”: the secret was removed from the {store}. Sessions that used it ask for the password again."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.dc6104a91cf99129]
+kind = "plain"
+src = "Notes for AI agents"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.dc7fb71c1646ea9a]
 kind = "plain"
 src = "Saved “{label}”. The secret stays in {manager} and is fetched only when a session connects."
@@ -13653,6 +13689,11 @@ kind = "safety"
 src_one = "Restart now and close {n} session ({p} {production})"
 src_other = "Restart now and close {n} sessions ({p} {production})"
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.dfbb3119700c92cc]
+kind = "plain"
+src = "Notes for agents, sent with this grant (edit them in the session):"
+files = ["apps/desktop/src/agents_grant.rs"]
 
 [msg.dfdff57ab21c5db8]
 kind = "plain"

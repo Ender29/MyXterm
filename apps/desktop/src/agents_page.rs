@@ -63,6 +63,8 @@ pub(crate) struct GrantsView {
     pub grants: Grants,
     /// (grant, profile, caused by a host key).
     pub suspended: Vec<(String, String, bool)>,
+    /// (grant, profile) whose notes for agents were withheld in this run: they hold a known secret (Fable 3d-2 Q8).
+    pub notes_withheld: std::collections::HashSet<(String, String)>,
 }
 
 /// Grant profiles drawn per grant before "and N more" (the file allows 500).
@@ -123,6 +125,7 @@ impl Workspace {
             self.agents.page.grants = Some(GrantsView {
                 grants: r.grants,
                 suspended: r.suspended,
+                notes_withheld: h.service.notes_withheld(),
             });
         }
         self.agents.page.grants.as_ref()
@@ -739,6 +742,8 @@ impl Workspace {
             Ok((p, _)) => p,
             Err(why) => return fail(self, why, cx),
         };
+        // Notes are not a pin (Fable 3d-2 Q8): Confirm keeps the copy the human saw; new notes need a new grant.
+        new.notes = old.notes.clone();
         let old_hops: Vec<_> = old.hops().cloned().collect();
         let same = |a: &myxterm_agent_policy::grants::HopPin,
                     b: &myxterm_agent_policy::grants::HopPin| {
@@ -1177,6 +1182,17 @@ fn grant_row(
                 ctx = "agents review",
                 "password to port {port}",
                 port = h.port
+            )));
+        }
+        if !p.notes.is_empty() {
+            line = line.child(small(tr!("with notes for agents")));
+        }
+        if view
+            .notes_withheld
+            .contains(&(g.id.clone(), p.profile_id.clone()))
+        {
+            line = line.child(warn(tr!(
+                "notes withheld: they hold a secret or a private key"
             )));
         }
         out = out.child(line);

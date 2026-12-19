@@ -70,6 +70,7 @@ fn pin(server: &TestServer, class: EnvClass, host_key: String) -> ProfilePin {
         proxy: None,
         proxy_command: vec![],
         agent: AgentPin::Disabled,
+        notes: String::new(),
     }
 }
 
@@ -509,6 +510,64 @@ async fn list_profiles_lists_only_profiles_an_agent_could_use_now() {
             .unwrap_or_default()
             .contains("Agents page")
     );
+}
+
+/// Fable 3d-2 Q8: list_profiles serves the grant's copy of the notes for agents in a block of its own; notes that
+/// hold a private key are left out with no sign to the agent, flagged for the human and audited once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn list_profiles_serves_the_grants_notes_and_withholds_secrets() {
+    let r = rig();
+    let list = ToolCall::ListProfiles {
+        filter: None,
+        limit: 50,
+        cursor: None,
+    };
+    let plain = call(&r, list.clone()).await;
+    assert!(plain.agent_notes.is_empty());
+    let with_notes = |id: &str, text: &str| {
+        let mut g = r.service.grants().list()[0].clone();
+        g.id = id.into();
+        g.profiles[0].notes = text.into();
+        g
+    };
+    let old = r.service.grants().list()[0].id.clone();
+    r.service
+        .add_grant(
+            with_notes("g2", "restart with systemctl restart web"),
+            &[old],
+        )
+        .unwrap();
+    let served = call(&r, list.clone()).await;
+    assert_eq!(
+        served.agent_notes.get("p1").map(String::as_str),
+        Some("restart with systemctl restart web")
+    );
+    // The session's own notes changing later does not reach the agent: the live pin is not consulted for notes.
+    r.live.0.lock().unwrap().pin.notes = "something else".into();
+    let still = call(&r, list.clone()).await;
+    assert_eq!(still.agent_notes, served.agent_notes);
+    let key = concat!("-----BEGIN ", "OPENSSH PRIVATE KEY-----");
+    r.service
+        .add_grant(with_notes("g3", &format!("key: {key}")), &["g2".into()])
+        .unwrap();
+    let withheld = call(&r, list.clone()).await;
+    let _ = call(&r, list).await;
+    assert!(withheld.agent_notes.is_empty());
+    assert!(!withheld.notes_omitted, "no sign to the agent");
+    assert_eq!(withheld.profiles.as_ref().map(Vec::len), Some(1));
+    assert!(
+        r.service
+            .notes_withheld()
+            .contains(&("g3".to_string(), "p1".to_string()))
+    );
+    assert!(r.service.flush_audit(Duration::from_secs(5)));
+    let ev = audit_events(&r);
+    assert_eq!(
+        ev.iter().filter(|e| *e == "agent_notes_withheld").count(),
+        1,
+        "{ev:?}"
+    );
+    assert!(!audit_text(&r).contains("PRIVATE KEY"));
 }
 
 /// Addendum 7.1 (review S3): every way a waiting request can end reaches a waiting `command_status` at once, not at

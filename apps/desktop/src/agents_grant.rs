@@ -491,6 +491,15 @@ impl Workspace {
             return;
         }
         let mut pin = shown;
+        // Fable 3d-2 Q8: notes holding a secret released in this run, or a private key, are refused at Save.
+        if !pin.notes.is_empty() && h.service.holds_known_secret(&pin.notes) {
+            d.error = Some(
+                tr!("The notes for agents hold a secret or a private key. Remove it from the session and try again.")
+                    .to_string(),
+            );
+            cx.notify();
+            return;
+        }
         apply_port_ticks(&mut pin, &d.port_ticks);
         let Ok(n) = myxterm_mcp::handshake::nonce() else {
             d.error = Some(tr!("No grant id could be made. Try again.").to_string());
@@ -826,6 +835,21 @@ impl Workspace {
                     );
                 }
                 body = body.child(lines);
+                // Fable 3d-2 Q8: the notes the agent will get are shown in full before Save.
+                if !pin.notes.is_empty() {
+                    body = body.child(small(tr!(
+                        "Notes for agents, sent with this grant (edit them in the session):"
+                    )));
+                    body = body.child(
+                        div()
+                            .debug_selector(|| "agents-draft-notes".into())
+                            .pl_3()
+                            .flex()
+                            .flex_col()
+                            .text_size(px(size::UI_SECONDARY))
+                            .children(pin.notes.lines().map(|l| div().child(l.to_string()))),
+                    );
+                }
                 let hops: Vec<&HopPin> = pin.hops().collect();
                 for i in &ticks {
                     let i = *i;
@@ -1002,6 +1026,15 @@ mod tests {
     }
 
     /// Step-3d-2 review M1: the sheet lists hops jumps first, target last; a tick lands on the hop it was drawn for.
+    /// The editor's field takes no more than a grant holds.
+    #[test]
+    fn the_editor_bounds_agent_notes_as_the_grant_does() {
+        assert_eq!(
+            crate::session_editor::AGENT_NOTES_MAX,
+            myxterm_agent_policy::grants::MAX_AGENT_NOTES
+        );
+    }
+
     #[test]
     fn a_port_tick_lands_on_the_hop_it_was_shown_for() {
         let mut pin = ProfilePin {
@@ -1019,6 +1052,7 @@ mod tests {
             proxy: None,
             proxy_command: vec![],
             agent: AgentPin::Disabled,
+            notes: String::new(),
         };
         let shown: Vec<&str> = pin.hops().map(|h| h.host.as_str()).collect();
         assert_eq!(shown, ["jump.lab.example", "web.lab.example"]);

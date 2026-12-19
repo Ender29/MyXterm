@@ -159,6 +159,7 @@ mod tests {
             proxy: None,
             proxy_command: vec![],
             agent: AgentPin::Disabled,
+            notes: String::new(),
         }
     }
 
