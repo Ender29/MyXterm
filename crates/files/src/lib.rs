@@ -1510,8 +1510,8 @@ impl tokio::io::AsyncWrite for Lent {
     }
 }
 
-/// Reports end of stream (or a read error) on the SFTP byte stream once, so a channel that closes by itself is noticed
-/// even while no request is running.
+/// Reports end of stream, a read or write error, or the stream being dropped (the SFTP client stopped) once, so a
+/// channel that closes by itself is noticed even while no request is running.
 struct Watched {
     inner: Box<dyn SftpIo>,
     eof: Option<tokio::sync::oneshot::Sender<()>>,
@@ -1531,10 +1531,19 @@ impl tokio::io::AsyncRead for Watched {
             std::task::Poll::Ready(Err(_)) => true,
             std::task::Poll::Pending => false,
         };
-        if ended && let Some(tx) = self.eof.take() {
-            let _ = tx.send(());
+        if ended {
+            self.ended();
         }
         r
+    }
+}
+
+impl Watched {
+    /// The stream is over: tell the link (once).
+    fn ended(&mut self) {
+        if let Some(tx) = self.eof.take() {
+            let _ = tx.send(());
+        }
     }
 }
 
@@ -1544,13 +1553,21 @@ impl tokio::io::AsyncWrite for Watched {
         cx: &mut std::task::Context<'_>,
         buf: &[u8],
     ) -> std::task::Poll<std::io::Result<usize>> {
-        std::pin::Pin::new(&mut self.inner).poll_write(cx, buf)
+        let r = std::pin::Pin::new(&mut self.inner).poll_write(cx, buf);
+        if matches!(r, std::task::Poll::Ready(Err(_))) {
+            self.ended();
+        }
+        r
     }
     fn poll_flush(
         mut self: std::pin::Pin<&mut Self>,
         cx: &mut std::task::Context<'_>,
     ) -> std::task::Poll<std::io::Result<()>> {
-        std::pin::Pin::new(&mut self.inner).poll_flush(cx)
+        let r = std::pin::Pin::new(&mut self.inner).poll_flush(cx);
+        if matches!(r, std::task::Poll::Ready(Err(_))) {
+            self.ended();
+        }
+        r
     }
     fn poll_shutdown(
         mut self: std::pin::Pin<&mut Self>,
@@ -1833,7 +1850,13 @@ async fn worker(
         ),
     };
     let sftp = match failed {
-        Ok(s) => s,
+        Ok(s) => {
+            // BUG-170: from here on only the SFTP client holds the stream. It stops both halves when either one
+            // fails, and a write that fails first ends the read half before it sees an end of stream; dropping the
+            // last holder is then what tells `link.ended()` (an extra holder here kept the channel "alive" forever).
+            drop(slot);
+            s
+        }
         Err(reason) => {
             // Issue #348: a switch or router that accepted the `sftp` request but answers with its CLI (or
             // nothing) may end the whole SSH connection, the terminal's included, when that channel is closed. So the
@@ -5941,6 +5964,53 @@ mod tests {
         /// Issue #348: the "server" accepts the subsystem but answers with its CLI; the test holds the device's end.
         cli: Mutex<Option<tokio::io::DuplexStream>>,
         cli_mode: AtomicBool,
+        /// From now on the SFTP channel's writes fail and its reads never complete (a channel whose write half breaks
+        /// before any end of stream is read).
+        writes_die: Arc<AtomicBool>,
+    }
+
+    /// The SFTP stream of [`FakeChannels`], whose writes can be made to fail while reads hang (no end of stream).
+    struct WritesDie {
+        inner: ChildIo,
+        dead: Arc<AtomicBool>,
+    }
+
+    impl tokio::io::AsyncRead for WritesDie {
+        fn poll_read(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+            buf: &mut tokio::io::ReadBuf<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            if self.dead.load(Ordering::Relaxed) {
+                return std::task::Poll::Pending;
+            }
+            std::pin::Pin::new(&mut self.inner).poll_read(cx, buf)
+        }
+    }
+
+    impl tokio::io::AsyncWrite for WritesDie {
+        fn poll_write(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+            buf: &[u8],
+        ) -> std::task::Poll<std::io::Result<usize>> {
+            if self.dead.load(Ordering::Relaxed) {
+                return std::task::Poll::Ready(Err(std::io::ErrorKind::BrokenPipe.into()));
+            }
+            std::pin::Pin::new(&mut self.inner).poll_write(cx, buf)
+        }
+        fn poll_flush(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            std::pin::Pin::new(&mut self.inner).poll_flush(cx)
+        }
+        fn poll_shutdown(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            std::pin::Pin::new(&mut self.inner).poll_shutdown(cx)
+        }
     }
 
     impl FakeChannels {
@@ -5957,6 +6027,7 @@ mod tests {
                 no_exec: AtomicBool::new(false),
                 cli: Mutex::new(None),
                 cli_mode: AtomicBool::new(false),
+                writes_die: Arc::default(),
             })
         }
     }
@@ -5994,8 +6065,10 @@ mod tests {
                 if let Some(pid) = child.id() {
                     self.pids.lock().unwrap().push(pid);
                 }
-                let io: Box<dyn SftpIo> =
-                    Box::new(ChildIo::from_child(child).map_err(OpenError::Failed)?);
+                let io: Box<dyn SftpIo> = Box::new(WritesDie {
+                    inner: ChildIo::from_child(child).map_err(OpenError::Failed)?,
+                    dead: self.writes_die.clone(),
+                });
                 Ok(io)
             })
         }
@@ -6310,6 +6383,32 @@ mod tests {
         let again = channels_harness("ch-close2", ch.clone());
         assert!(matches!(again.next(), Event::Ready { .. }));
         assert_eq!(ch.pids.lock().unwrap().len(), 2);
+    }
+
+    /// BUG-170: the SFTP client stops both halves of the stream when a write fails, so the read half may never see the
+    /// end of the stream. The engine still has to report the channel as gone (it reported nothing and the Files view
+    /// stayed "connected" with every request failing; the transfer scale test waited for that report forever).
+    #[test]
+    fn an_sftp_channel_whose_write_half_breaks_first_is_reported() {
+        let Some(server) = sftp_server() else {
+            return;
+        };
+        let ch = FakeChannels::new(server, true, true);
+        let h = channels_harness("ch-wdie", ch.clone());
+        assert!(matches!(h.next(), Event::Ready { .. }));
+        ch.writes_die.store(true, Ordering::Relaxed);
+        h.files.list(h.remote(), 1);
+        loop {
+            match h.next() {
+                Event::Unavailable { reason } => {
+                    assert!(reason.contains("SFTP channel closed"), "{reason}");
+                    break;
+                }
+                // The listing itself fails ("sender dropped"): the request found the session stopped.
+                Event::Error { .. } | Event::Listing { .. } | Event::OperationFailed { .. } => {}
+                other => panic!("expected Unavailable, got {other:?}"),
+            }
+        }
     }
 
     // ---- SCP mode (SFTP-002): a server without SFTP, the machine's own `scp` behind a real `/bin/sh` ----
