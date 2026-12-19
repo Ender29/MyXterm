@@ -90,8 +90,10 @@ pub(crate) struct AgentsUi {
     starting: bool,
     /// Open the review when the start finishes.
     start_review: bool,
-    /// Give the review sheet the keyboard at its next draw (it opened on the human's action).
-    review_focus: bool,
+    /// Give the review sheet (or the Add grant sheet) the keyboard at its next draw (it opened on the human's action).
+    pub(super) review_focus: bool,
+    /// The AI agents page.
+    pub(super) page: super::agents_page::PageUi,
     /// Where the toast stack was drawn in the last frame (it moves off the card, and counts as a cover if not).
     pub(crate) toast_bounds: Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
     /// The toast stack is held back (not drawn) because it would lie on the selected agent card (code review M7).
@@ -399,6 +401,8 @@ impl Workspace {
         }) && self.agents.not_serving.is_none();
         if reviewable {
             self.agents_open_review(cx);
+        } else if self.agents.host.is_some() && self.agents.not_serving.is_none() {
+            self.open_agents_page(window, cx);
         } else {
             self.open_settings(window, cx);
         }
@@ -983,7 +987,7 @@ impl Workspace {
     /// identity strip and the card when it fits there, else held back until the card is decided or the tab left.
     pub(super) fn agent_toast_place(&self, cx: &App) -> ToastPlace {
         // Step-3d review S5: nothing is drawn over the start-up review; toasts wait for it.
-        if self.agents.review.is_some() {
+        if self.agents.review.is_some() || self.agents.page.draft.is_some() {
             return ToastPlace::Held;
         }
         let Some(Tab::Agent(v)) = self.tabs.get(self.active) else {
@@ -2026,6 +2030,131 @@ mod ui_tests {
         arm(cx);
         press(cx, CHORD);
         assert!(allowed(&ws, cx));
+    }
+
+    #[test]
+    fn the_agents_page_pairs_clients_and_refuses_unverified_pins() {
+        in_profile("workspace::agents_ws::ui_tests::page_child");
+    }
+
+    /// Step 3d: the AI agents page adds a client (saved, paired, its snippet shown), removes it, and Add grant…
+    /// refuses a profile whose host key no human connection verified in this run (step-3 review M4).
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_agents_page_pairs_clients_and_refuses_unverified_pins"]
+    fn page_child(cx: &mut TestAppContext) {
+        if crate::agents_ui::Unavailable::here(false).is_some() {
+            return;
+        }
+        let data = myxterm_sessions::data_dir().unwrap();
+        std::fs::create_dir_all(&data).unwrap();
+        let mut store = myxterm_sessions::Store::load(data.join("sessions.toml")).unwrap();
+        let mut e = myxterm_sessions::Entry {
+            name: "lab-web".into(),
+            host: "web.lab.example".into(),
+            user: Some("agent".into()),
+            environment: Some("lab".into()),
+            kind: myxterm_sessions::Kind::Ssh,
+            ..myxterm_sessions::Entry::default()
+        };
+        e.ssh.engine = myxterm_sessions::Engine::Builtin;
+        store.add(e).unwrap();
+        let (ws, cx) = open(cx, 0);
+        cx.simulate_resize(gpui::size(px(1024.0), px(1400.0)));
+        cx.update(|window, _| window.activate_window());
+        switch(&ws, cx, true);
+        arm(cx);
+        press(cx, CHORD);
+        assert!(
+            ws.read_with(cx, |ws, _| ws.agents.host.is_some()),
+            "serving"
+        );
+        ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
+        cx.dispatch_action(OpenAgentsPage);
+        cx.run_until_parked();
+        assert!(
+            ws.read_with(cx, |ws, _| matches!(
+                ws.tabs.get(ws.active),
+                Some(Tab::AgentsPage)
+            )),
+            "the page is open"
+        );
+        assert!(
+            cx.debug_bounds("agents-page-stop").is_some(),
+            "Stop all agents comes first"
+        );
+        // Add a client for OpenCode.
+        let add = cx
+            .debug_bounds("agents-add-opencode")
+            .expect("add OpenCode");
+        cx.simulate_click(add.center(), Modifiers::none());
+        cx.run_until_parked();
+        let clients = ws.read_with(cx, |ws, _| ws.agents.host.as_ref().unwrap().clients.clone());
+        assert_eq!(clients.len(), 1);
+        let id = clients[0].id.clone();
+        assert!(id.starts_with("opencode-"), "{id}");
+        assert!(ws.read_with(cx, |ws, _| {
+            ws.agents.host.as_ref().unwrap().service.is_paired(&id)
+        }));
+        let saved =
+            crate::agents_profiles::load_clients(&data.join(crate::agents_profiles::CLIENTS_FILE))
+                .unwrap();
+        assert_eq!(saved, clients, "saved at once");
+        assert!(
+            cx.debug_bounds("agents-snippet").is_some(),
+            "its configuration is shown"
+        );
+        // Add grant…: the profile has no host key verified in this run, so nothing can be saved.
+        let open_draft = cx.debug_bounds("agents-add-grant").expect("Add grant");
+        cx.simulate_click(open_draft.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(
+            ws.read_with(cx, |ws, _| ws.agents.page.draft.is_some()),
+            "Add grant opens the sheet ({open_draft:?})"
+        );
+        assert!(cx.debug_bounds("agents-draft").is_some());
+        let pid = ws.read_with(cx, |ws, _| {
+            ws.store.as_ref().unwrap().entries()[0].id.clone()
+        });
+        let pick = cx
+            .debug_bounds(Box::leak(
+                format!("agents-draft-profile-{pid}").into_boxed_str(),
+            ))
+            .expect("the profile is offered");
+        cx.simulate_click(pick.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| matches!(
+            ws.agents.page.draft.as_ref().and_then(|d| d.pin_error()),
+            Some(e) if e.contains("web.lab.example")
+        )));
+        let save = cx.debug_bounds("agents-draft-save").expect("Save");
+        cx.simulate_click(save.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| {
+            ws.agents
+                .host
+                .as_ref()
+                .unwrap()
+                .service
+                .grants()
+                .list()
+                .is_empty()
+        }));
+        press(cx, "escape");
+        assert!(cx.debug_bounds("agents-draft").is_none());
+        // Remove the client: unpaired and gone from the file.
+        let remove = cx
+            .debug_bounds(Box::leak(format!("agents-remove-{id}").into_boxed_str()))
+            .expect("Remove");
+        cx.simulate_click(remove.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(!ws.read_with(cx, |ws, _| {
+            ws.agents.host.as_ref().unwrap().service.is_paired(&id)
+        }));
+        assert!(
+            crate::agents_profiles::load_clients(&data.join(crate::agents_profiles::CLIENTS_FILE))
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]

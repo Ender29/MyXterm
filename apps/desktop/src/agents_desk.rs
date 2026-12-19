@@ -171,7 +171,6 @@ pub(crate) struct Desk {
 }
 
 impl Desk {
-    #[cfg(test)]
     pub(crate) fn tabs(&self) -> &[AgentTab] {
         &self.tabs
     }

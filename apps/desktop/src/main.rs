@@ -193,7 +193,9 @@ actions!(
         OpenWorkspaces,
         ConnectColdTabs,
         // MCP-001: withdraws every card and cancels every agent command (builds with the `agents` feature).
-        StopAllAgents
+        StopAllAgents,
+        // MCP-001: the AI agents page (builds with the `agents` feature).
+        OpenAgentsPage
     ]
 );
 

@@ -719,6 +719,20 @@ pub fn commands() -> Vec<Cmd> {
             StopAllAgents
         ),
     );
+    #[cfg(feature = "agents")]
+    v.insert(
+        v.iter()
+            .rposition(|c| c.section == TOOLS)
+            .map_or(v.len(), |i| i + 1),
+        p!(
+            "a-agents-page",
+            TOOLS,
+            "server",
+            tr!(ctx = "palette command", "AI agents"),
+            "",
+            OpenAgentsPage
+        ),
+    );
     v
 }
 

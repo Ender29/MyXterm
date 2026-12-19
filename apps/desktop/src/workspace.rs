@@ -41,6 +41,9 @@ const HOME_SCROLL_END: f32 = 24.0;
 pub(crate) const TRAFFIC_LIGHTS_W: f32 = 78.0;
 
 #[cfg(feature = "agents")]
+#[path = "agents_page.rs"]
+mod agents_page;
+#[cfg(feature = "agents")]
 #[path = "agents_ws.rs"]
 pub(crate) mod agents_ws;
 #[path = "command_bar.rs"]
@@ -249,6 +252,9 @@ enum Tab {
     /// An agent tab (MCP-001 step 3c): one client's requests for one profile, opened in the background.
     #[cfg(feature = "agents")]
     Agent(Entity<crate::agent_tab_view::AgentTabView>),
+    /// The AI agents page (MCP-001 step 3d), rendered by the workspace (it owns the agent service).
+    #[cfg(feature = "agents")]
+    AgentsPage,
 }
 
 /// The last component of a working directory for a tab title: `~` for the home directory, `/` for the root.
@@ -284,6 +290,8 @@ impl Tab {
             Tab::Vnc(v) => v.entity_id().as_u64(),
             #[cfg(feature = "agents")]
             Tab::Agent(v) => v.entity_id().as_u64(),
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => 4,
         }
     }
 
@@ -306,6 +314,8 @@ impl Tab {
             Tab::Vnc(v) => v.read(cx).title(),
             #[cfg(feature = "agents")]
             Tab::Agent(v) => v.read(cx).title(),
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => tr!(ctx = "tab title", "AI agents").into(),
             Tab::Home => tr!(ctx = "tab title", "Hosts").into(),
         }
     }
@@ -324,6 +334,8 @@ impl Tab {
             Tab::Vnc(v) => Some(v.clone().into()),
             #[cfg(feature = "agents")]
             Tab::Agent(v) => Some(v.clone().into()),
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => None,
             Tab::Terminal(_) | Tab::Home => None,
         }
     }
@@ -346,6 +358,8 @@ impl Tab {
             Tab::Vnc(_) => kind_icon(Kind::Vnc),
             #[cfg(feature = "agents")]
             Tab::Agent(_) => "server",
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => "server",
             Tab::Terminal(t) if t.panes.len() > 1 => "grid",
             // The focused pane's kind, in the same glyph family as the sidebar (SESSION_TREE_R1 §3.3).
             Tab::Terminal(t) => match t.pane().view.read(cx).identity() {
@@ -3221,6 +3235,8 @@ impl Workspace {
             Tab::Vnc(v) => window.focus(&v.focus_handle(cx), cx),
             #[cfg(feature = "agents")]
             Tab::Agent(v) => window.focus(&v.focus_handle(cx), cx),
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => window.focus(&self.focus, cx),
             Tab::Updates => window.focus(&self.focus, cx),
             Tab::Workspaces => window.focus(&self.wsp.page_focus, cx),
             Tab::Cold(t) => window.focus(&t.default_focus(), cx),
@@ -5245,7 +5261,7 @@ impl Workspace {
                 | Tab::Vnc(_),
             ) => {}
             #[cfg(feature = "agents")]
-            Some(Tab::Agent(_)) => {}
+            Some(Tab::Agent(_) | Tab::AgentsPage) => {}
             Some(Tab::Cold(t)) => {
                 if let Some(env) = self.cold_env(t) {
                     left = left.child(env_plate(&env, true));
@@ -5430,6 +5446,8 @@ impl Render for Workspace {
             Some(Tab::Terminal(t)) => Some(self.panes_view(t, cx)),
             Some(Tab::Cold(t)) => Some(self.cold_card(t, window, cx)),
             Some(Tab::Workspaces) => Some(self.workspaces_page(window, cx)),
+            #[cfg(feature = "agents")]
+            Some(Tab::AgentsPage) => Some(self.agents_page(window, cx)),
             Some(t) => t.view().map(|v| v.into_any_element()),
             None => None,
         };
@@ -5468,6 +5486,8 @@ impl Render for Workspace {
         overlays.extend(self.context_menu(cx).map(IntoElement::into_any_element));
         #[cfg(feature = "agents")]
         overlays.extend(self.agents_review_box(window, cx));
+        #[cfg(feature = "agents")]
+        overlays.extend(self.agents_grant_box(window, cx));
         #[cfg(feature = "agents")]
         self.agents_observe(peek.is_some() || !overlays.is_empty(), window, cx);
         div()
@@ -5543,6 +5563,10 @@ impl Render for Workspace {
                 cx.listener(|ws, _: &OpenCredentials, window, cx| ws.open_credentials(window, cx)),
             )
             .on_action(cx.listener(|ws, _: &OpenPalette, window, cx| ws.open_palette(window, cx)))
+            .on_action(cx.listener(|_ws, _: &OpenAgentsPage, _window, _cx| {
+                #[cfg(feature = "agents")]
+                _ws.open_agents_page(_window, _cx);
+            }))
             .on_action(cx.listener(|_ws, _: &StopAllAgents, _window, _cx| {
                 #[cfg(feature = "agents")]
                 _ws.agents_stop_all(_window, _cx);

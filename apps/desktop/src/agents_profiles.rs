@@ -281,7 +281,6 @@ pub(crate) fn load_clients(path: &Path) -> Result<Vec<ClientRecord>, String> {
 }
 
 /// Writes the clients file atomically.
-#[allow(dead_code)] // used by the Agents page (step 3d-2)
 pub(crate) fn save_clients(path: &Path, clients: &[ClientRecord]) -> std::io::Result<()> {
     let f = ClientsFile {
         version: 1,
@@ -292,7 +291,6 @@ pub(crate) fn save_clients(path: &Path, clients: &[ClientRecord]) -> std::io::Re
 }
 
 /// Whether a profile of this class may be offered in a grant at all.
-#[allow(dead_code)] // used by the Agents page (step 3d-2)
 pub(crate) fn grantable(class: EnvClass) -> bool {
     myxterm_agent_policy::rules::rules(class).grantable
 }

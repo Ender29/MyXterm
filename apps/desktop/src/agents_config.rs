@@ -3,9 +3,6 @@
 //! human pastes the snippet. Every generator is tested by parsing its output back (JSON, TOML) or running it through
 //! a stub that prints its argv (POSIX shell).
 
-// Used by the Agents page (step 3d-2).
-#![allow(dead_code)]
-
 use std::path::Path;
 
 /// The programs a client can be added for. One client id per program, so the audit log names the agent.
