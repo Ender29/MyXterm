@@ -1967,6 +1967,11 @@ src_one = "The remote copied {n} file ({size}): click “Copy to clipboard” or
 src_other = "The remote copied {n} files ({size}): click “Copy to clipboard” or “Save remote files…”."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.21f4f512521f8994]
+kind = "plain"
+src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.22124b3ca61f4d51]
 kind = "plain"
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
@@ -7967,6 +7972,11 @@ kind = "plain"
 src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.8d52744092d79839]
+kind = "plain"
+src = "Duplicate tab"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.8d747fc9721fc7fb]
 kind = "plain"
 src = "{path} was changed by another program and can't be read ({e}); it was left as it is"
@@ -9489,6 +9499,11 @@ kind = "plain"
 ctx = "this machine"
 src = "this computer"
 files = ["apps/desktop/src/platform.rs"]
+
+[msg.a916c170533cd5a7]
+kind = "plain"
+src = "Duplicate, new sign-in"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.a9201c388ff23e14]
 kind = "plain"

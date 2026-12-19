@@ -22,12 +22,12 @@ and never quote a progress percentage that doesn't come from it.
 
 | Tier | Total | Planned | In progress | Partial | Implemented | Verified | Blocked | Deferred | Implemented or verified | Verified |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P0 | 96 | 28 | 1 | 67 | 0 | 0 | 0 | 0 | 0.0 % | 0.0 % |
-| P1 | 85 | 60 | 0 | 20 | 5 | 0 | 0 | 0 | 5.9 % | 0.0 % |
+| P0 | 96 | 27 | 1 | 67 | 1 | 0 | 0 | 0 | 1.0 % | 0.0 % |
+| P1 | 84 | 60 | 0 | 20 | 4 | 0 | 0 | 0 | 4.8 % | 0.0 % |
 | P2 | 61 | 52 | 2 | 5 | 2 | 0 | 0 | 0 | 3.3 % | 0.0 % |
-| **All** | 242 | 140 | 3 | 92 | 7 | 0 | 0 | 0 | 2.9 % | 0.0 % |
+| **All** | 241 | 139 | 3 | 92 | 7 | 0 | 0 | 0 | 2.9 % | 0.0 % |
 
-Verified per area: ai 0/1 · app 0/26 · appliances 0/1 · automation 0/8 · containers 0/2 · databases 0/1 · editor 0/4 · enterprise 0/10 · extensibility 0/3 · files 0/15 · incident 0/1 · mobile 0/1 · monitoring 0/1 · protocols 0/19 · release 0/2 · safety 0/5 · search 0/1 · serial 0/5 · servers 0/2 · sessions 0/32 · sftp 0/1 · ssh 0/30 · sync 0/1 · teams 0/1 · terminal 0/49 · toolbox 0/6 · transfers 0/1 · tunnels 0/4 · update 0/2 · vault 0/6 · workspaces 0/1.
+Verified per area: ai 0/1 · app 0/26 · appliances 0/1 · automation 0/8 · containers 0/2 · databases 0/1 · editor 0/4 · enterprise 0/10 · extensibility 0/3 · files 0/15 · incident 0/1 · mobile 0/1 · monitoring 0/1 · protocols 0/19 · release 0/2 · safety 0/5 · search 0/1 · serial 0/5 · servers 0/2 · sessions 0/32 · sftp 0/1 · ssh 0/30 · sync 0/1 · teams 0/1 · terminal 0/48 · toolbox 0/6 · transfers 0/1 · tunnels 0/4 · update 0/2 · vault 0/6 · workspaces 0/1.
 P0 delivery waves: wave 1: 0/32 verified · wave 2: 0/58 verified · wave 3: 0/6 verified.
 Verified features applicable per platform: macOS 0 · Windows 0 · Linux 0.
 
@@ -42,7 +42,7 @@ Verified features applicable per platform: macOS 0 · Windows 0 · Linux 0.
 | Source | Total | Confirmed | Open | Fixed | Critical/high open |
 |---|---|---|---|---|---|
 | MobaXterm research (MOBA-*) | 140 | 9 | 140 | 0 | 60 |
-| MyXterm (BUG-*) | 137 | 122 | 2 | 135 | 0 |
+| MyXterm (BUG-*) | 135 | 119 | 3 | 132 | 0 |
 <!-- status:end -->
 
 ## Test results

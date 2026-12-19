@@ -1976,6 +1976,11 @@ src_other = "The remote copied {n} files ({size}): click “Copy to clipboard”
 tgt_other = "远程复制了 {n} 个文件（{size}）：请点击“复制到剪贴板”或“保存远程文件…”。"
 draft = "machine"
 
+[msg.21f4f512521f8994]
+src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
+tgt = "已保存的会话现在指向另一台主机，因此此标签页不使用其已保存的登录信息。"
+draft = "machine"
+
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "SSH 代理（SSH_AUTH_SOCK；在 Windows 上为 OpenSSH 代理或 Pageant）所持有的密钥。仅在你点击时才会询问：某些代理会弹出解锁窗口。"
@@ -7973,6 +7978,11 @@ src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks on
 tgt = "不使用 NLA 的服务器（例如 xrdp）会被拒绝；关闭时，MyXterm 会在使用不带 NLA 的 TLS 前对每台主机询问一次"
 draft = "machine"
 
+[msg.8d52744092d79839]
+src = "Duplicate tab"
+tgt = "复制标签页"
+draft = "machine"
+
 [msg.8d747fc9721fc7fb]
 src = "{path} was changed by another program and can't be read ({e}); it was left as it is"
 tgt = "{path} 已被其他程序修改且无法读取（{e}）；已保持原样"
@@ -9494,6 +9504,11 @@ draft = "machine"
 ctx = "this machine"
 src = "this computer"
 tgt = "这台计算机"
+draft = "machine"
+
+[msg.a916c170533cd5a7]
+src = "Duplicate, new sign-in"
+tgt = "复制并重新登录"
 draft = "machine"
 
 [msg.a9201c388ff23e14]

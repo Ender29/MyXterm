@@ -2020,6 +2020,11 @@ tgt_few = "Удалённый компьютер скопировал {n} фай
 tgt_many = "Удалённый компьютер скопировал {n} файлов ({size}): нажмите «Копировать в буфер» или «Сохранить файлы с удалённого компьютера…»."
 draft = "machine"
 
+[msg.21f4f512521f8994]
+src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
+tgt = "Сохранённая сессия теперь указывает на другой хост, поэтому её сохранённый вход для этой вкладки не используется."
+draft = "machine"
+
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "Ключи вашего агента SSH (SSH_AUTH_SOCK; в Windows — агент OpenSSH или Pageant). Запрашиваются только по вашему нажатию: некоторые агенты показывают окно разблокировки."
@@ -8143,6 +8148,11 @@ src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks on
 tgt = "серверы без NLA (например, xrdp) отклоняются; если выключено, MyXterm один раз для каждого хоста спрашивает про TLS без NLA"
 draft = "machine"
 
+[msg.8d52744092d79839]
+src = "Duplicate tab"
+tgt = "Дублировать вкладку"
+draft = "machine"
+
 [msg.8d747fc9721fc7fb]
 src = "{path} was changed by another program and can't be read ({e}); it was left as it is"
 tgt = "{path} изменила другая программа, и его нельзя прочитать ({e}); он оставлен как есть"
@@ -9696,6 +9706,11 @@ draft = "machine"
 ctx = "this machine"
 src = "this computer"
 tgt = "этот компьютер"
+draft = "machine"
+
+[msg.a916c170533cd5a7]
+src = "Duplicate, new sign-in"
+tgt = "Дублировать, новый вход"
 draft = "machine"
 
 [msg.a9201c388ff23e14]

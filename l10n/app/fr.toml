@@ -2018,6 +2018,11 @@ tgt_many = "L’ordinateur distant a copié {n} fichiers ({size}) : cliquez sur
 tgt_other = "L’ordinateur distant a copié {n} fichiers ({size}) : cliquez sur « Copier dans le presse-papiers » ou « Enregistrer les fichiers distants… »."
 draft = "machine"
 
+[msg.21f4f512521f8994]
+src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
+tgt = "La session enregistrée pointe maintenant vers un autre hôte : son identification enregistrée n’est pas utilisée pour cet onglet."
+draft = "machine"
+
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "Clés détenues par votre agent SSH (SSH_AUTH_SOCK ; sous Windows, l’agent OpenSSH ou Pageant). Interrogé uniquement lorsque vous cliquez : certains agents affichent une fenêtre de déverrouillage."
@@ -8141,6 +8146,11 @@ src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks on
 tgt = "les serveurs sans NLA (xrdp, par exemple) sont refusés ; désactivé, MyXterm demande une fois par hôte avant d’accepter TLS sans NLA"
 draft = "machine"
 
+[msg.8d52744092d79839]
+src = "Duplicate tab"
+tgt = "Dupliquer l’onglet"
+draft = "machine"
+
 [msg.8d747fc9721fc7fb]
 src = "{path} was changed by another program and can't be read ({e}); it was left as it is"
 tgt = "{path} a été modifié par un autre programme et ne peut pas être lu ({e}) ; il a été laissé tel quel"
@@ -9694,6 +9704,11 @@ draft = "machine"
 ctx = "this machine"
 src = "this computer"
 tgt = "cet ordinateur"
+draft = "machine"
+
+[msg.a916c170533cd5a7]
+src = "Duplicate, new sign-in"
+tgt = "Dupliquer, reconnexion"
 draft = "machine"
 
 [msg.a9201c388ff23e14]

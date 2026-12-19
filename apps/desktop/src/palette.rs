@@ -290,6 +290,24 @@ pub fn commands() -> Vec<Cmd> {
             crate::tab_menu::MOVE_RIGHT_SHORTCUT,
             MoveTabRight
         ),
+        // SESS-106: Duplicate (tab menu, D) opens a new shell on a built-in SSH tab's connection; this one signs in
+        // anew (X11, or a deliberately separate connection).
+        p!(
+            "a-tab-dup",
+            EDIT,
+            "copy",
+            tr!("Duplicate tab"),
+            "",
+            DuplicateTab
+        ),
+        p!(
+            "a-tab-dup-new",
+            EDIT,
+            "copy",
+            tr!("Duplicate, new sign-in"),
+            "",
+            DuplicateTabNewSignIn
+        ),
         c!(
             "a-fullscreen",
             VIEW,

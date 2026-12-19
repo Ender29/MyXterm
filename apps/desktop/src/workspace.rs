@@ -1477,7 +1477,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        match self.ssh_pane(target, session, window, cx) {
+        self.open_ssh_with(target, session, None, window, cx);
+    }
+
+    /// [`Workspace::open_ssh`]; `share`: the live connection of the tab being duplicated (SESS-106).
+    fn open_ssh_with(
+        &mut self,
+        target: SshTarget,
+        session: Option<String>,
+        share: Option<myxterm_sshterm::SharedConnection>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.ssh_pane_with(target, session, share, window, cx) {
             Ok(pane) => {
                 self.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
                 self.activate(self.tabs.len() - 1, window, cx);
@@ -1489,12 +1501,25 @@ impl Workspace {
         }
     }
 
-    /// A pane for `target` on its engine. Built-in: a new connection with its own broker (a split signs in again;
-    /// sharing one connection across panes is the next step).
+    /// A pane for `target` on its engine. Built-in: a new connection with its own broker.
     fn ssh_pane(
+        &mut self,
+        target: SshTarget,
+        session: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> std::io::Result<Pane> {
+        self.ssh_pane_with(target, session, None, window, cx)
+    }
+
+    /// [`Workspace::ssh_pane`]. `share` (SESS-106): the live built-in connection of the pane being duplicated or
+    /// split; the new pane opens a shell on it with no new sign-in, or falls back to a new connection. Only Duplicate
+    /// and split pass it; opening, restoring, reopening and reconnecting a session never do.
+    fn ssh_pane_with(
         &mut self,
         mut target: SshTarget,
         session: Option<String>,
+        share: Option<myxterm_sshterm::SharedConnection>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> std::io::Result<Pane> {
@@ -1508,7 +1533,7 @@ impl Workspace {
             self.forward_plan(session.as_deref(), entry.as_ref(), None, cx)
         };
         target.options.forwards = forwards.run.clone();
-        let pane = self.ssh_pane_inner(target, session, window, cx)?;
+        let pane = self.ssh_pane_inner(target, session, share, window, cx)?;
         self.forwards_started(&pane.view, pane.session.as_deref(), forwards, cx);
         Ok(pane)
     }
@@ -1656,6 +1681,7 @@ impl Workspace {
         &mut self,
         target: SshTarget,
         session: Option<String>,
+        share: Option<myxterm_sshterm::SharedConnection>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> std::io::Result<Pane> {
@@ -1699,8 +1725,36 @@ impl Workspace {
             return Ok(self.wire_pane(view, session, window, cx));
         }
         let sessions = self.jump_sessions(target.jump.as_deref());
-        let (view, link) = crate::ssh_tab::open(&target, entry.as_ref(), &sessions, prod, cx)
-            .map_err(std::io::Error::other)?;
+        // A pane copied from a tab (Duplicate, split) whose saved session was edited since to point elsewhere: its
+        // stored credentials are for the new destination, so this sign-in uses none of them (as Reconnect refuses
+        // the same case). The session's PROD marking still applies.
+        let moved = entry.as_ref().is_some_and(|e| {
+            e.kind == Kind::Ssh
+                && target_of(e).is_ok_and(|now| {
+                    !crate::reconnect::same_destination(
+                        &Identity::Ssh(now),
+                        &Identity::Ssh(target.clone()),
+                    )
+                })
+        });
+        let sign_in_entry = if moved { None } else { entry.as_ref() };
+        let opened = match share {
+            Some(shared) => {
+                crate::ssh_tab::open_duplicate(&target, sign_in_entry, &sessions, prod, shared, cx)
+            }
+            None => crate::ssh_tab::open(&target, sign_in_entry, &sessions, prod, cx),
+        };
+        let (view, link) = opened.map_err(std::io::Error::other)?;
+        if moved {
+            view.update(cx, |v, cx| {
+                v.add_note(
+                    myxterm_sshterm::NoteLevel::Info,
+                    tr!("The saved session now points to another host, so its saved sign-in isn't used for this tab.")
+                        .to_owned(),
+                    cx,
+                )
+            });
+        }
         let mut pane = self.wire_pane(view, session, window, cx);
         pane.link = Some(link.clone());
         let auto = self.session_files_auto(pane.session.as_deref());
@@ -2400,8 +2454,8 @@ impl Workspace {
         }
     }
 
-    /// Splits the active terminal tab: the new pane opens the same destination (an SSH pane reuses the
-    /// tab's authenticated connection through the control socket, so there is no second login).
+    /// Splits the active terminal tab: the new pane opens the same destination. A built-in SSH pane opens a new shell
+    /// on the source pane's connection (SESS-106); a system-ssh pane reuses OpenSSH's control socket where it has one.
     fn split(&mut self, layout: Layout, window: &mut Window, cx: &mut Context<Self>) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
             // R1 S12: on a cold tab the reason is that it isn't connected, not that it isn't a terminal.
@@ -2424,7 +2478,11 @@ impl Workspace {
         let identity = src.view.read(cx).identity().clone();
         let session = src.session.clone();
         let made = match &identity {
-            Identity::Ssh(target) => self.ssh_pane(target.clone(), session, window, cx),
+            // SESS-106: a new shell on the source pane's connection when it is up (no new sign-in).
+            Identity::Ssh(target) => {
+                let shared = src.link.as_ref().and_then(|l| l.shared());
+                self.ssh_pane_with(target.clone(), session, shared, window, cx)
+            }
             Identity::Local { .. } => {
                 let cmd = self.local_pane_command(session.as_deref());
                 self.new_pane(cmd, identity, session, window, cx)
@@ -2498,8 +2556,20 @@ impl Workspace {
         }
     }
 
-    /// Opens a new tab to the destination of tab `ti`'s focused pane (SSH tabs reuse the authenticated connection).
+    /// Opens a new tab to the destination of tab `ti`'s focused pane. A built-in SSH tab whose connection is up opens
+    /// a new shell on that connection, with no new sign-in (SESS-106).
     fn duplicate_tab(&mut self, ti: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.duplicate_tab_with(ti, true, window, cx);
+    }
+
+    /// [`Workspace::duplicate_tab`]; `share: false` always signs in anew ("Duplicate, new sign-in").
+    fn duplicate_tab_with(
+        &mut self,
+        ti: usize,
+        share: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(Tab::Terminal(t)) = self.tabs.get(ti) else {
             return;
         };
@@ -2509,7 +2579,10 @@ impl Workspace {
         let cmd = match &identity {
             Identity::Ssh(target) => {
                 let target = target.clone();
-                self.open_ssh(target, session, window, cx);
+                let shared = share
+                    .then(|| p.link.as_ref().and_then(|l| l.shared()))
+                    .flatten();
+                self.open_ssh_with(target, session, shared, window, cx);
                 return;
             }
             // A plain local shell duplicates into the directory it last reported (OSC 7), when that is a directory
@@ -5474,6 +5547,12 @@ impl Render for Workspace {
             .on_action(
                 cx.listener(|ws, _: &OpenCommander, window, cx| ws.open_commander(window, cx)),
             )
+            .on_action(cx.listener(|ws, _: &DuplicateTab, window, cx| {
+                ws.duplicate_tab_with(ws.active, true, window, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &DuplicateTabNewSignIn, window, cx| {
+                ws.duplicate_tab_with(ws.active, false, window, cx)
+            }))
             .on_action(cx.listener(|ws, _: &NextTab, window, cx| {
                 let n = ws.tabs.len().max(1);
                 ws.activate((ws.active + 1) % n, window, cx)
