@@ -43,6 +43,12 @@ const HOME_SCROLL_END: f32 = 24.0;
 pub(crate) const TRAFFIC_LIGHTS_W: f32 = 78.0;
 
 #[cfg(feature = "agents")]
+#[path = "agents_grant.rs"]
+mod agents_grant;
+#[cfg(feature = "agents")]
+#[path = "agents_page.rs"]
+mod agents_page;
+#[cfg(feature = "agents")]
 #[path = "agents_ws.rs"]
 pub(crate) mod agents_ws;
 #[path = "command_bar.rs"]
@@ -286,6 +292,9 @@ enum Tab {
     /// An agent tab (MCP-001 step 3c): one client's requests for one profile, opened in the background.
     #[cfg(feature = "agents")]
     Agent(Entity<crate::agent_tab_view::AgentTabView>),
+    /// The AI agents page (MCP-001 step 3d), rendered by the workspace (it owns the agent service).
+    #[cfg(feature = "agents")]
+    AgentsPage,
 }
 
 /// The last component of a working directory for a tab title: `~` for the home directory, `/` for the root.
@@ -321,6 +330,8 @@ impl Tab {
             Tab::Vnc(v) => v.entity_id().as_u64(),
             #[cfg(feature = "agents")]
             Tab::Agent(v) => v.entity_id().as_u64(),
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => 4,
         }
     }
 
@@ -343,6 +354,8 @@ impl Tab {
             Tab::Vnc(v) => v.read(cx).title(),
             #[cfg(feature = "agents")]
             Tab::Agent(v) => v.read(cx).title(),
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => tr!(ctx = "tab title", "AI agents").into(),
             Tab::Home => tr!(ctx = "tab title", "Hosts").into(),
         }
     }
@@ -361,6 +374,8 @@ impl Tab {
             Tab::Vnc(v) => Some(v.clone().into()),
             #[cfg(feature = "agents")]
             Tab::Agent(v) => Some(v.clone().into()),
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => None,
             Tab::Terminal(_) | Tab::Home => None,
         }
     }
@@ -383,6 +398,8 @@ impl Tab {
             Tab::Vnc(_) => kind_icon(Kind::Vnc),
             #[cfg(feature = "agents")]
             Tab::Agent(_) => "server",
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => "server",
             Tab::Terminal(t) if t.panes.len() > 1 => "grid",
             // The focused pane's kind, in the same glyph family as the sidebar (SESSION_TREE_R1 §3.3).
             Tab::Terminal(t) => match t.pane().view.read(cx).identity() {
@@ -1174,6 +1191,14 @@ impl Workspace {
         ws._subs.push(quit);
         #[cfg(all(feature = "agents", debug_assertions))]
         ws.agents_fake_from_env(cx);
+        // MCP-001 step 3d: the agent service starts after the first frame, never before the window is up.
+        #[cfg(feature = "agents")]
+        {
+            let this = cx.entity().downgrade();
+            window.on_next_frame(move |_, cx| {
+                let _ = this.update(cx, |ws, cx| ws.agents_first_frame(cx));
+            });
+        }
         apply_theme(ws.theme_choice, window);
         // "Follow system": re-apply when the OS switches between light and dark.
         let appearance = window.observe_window_appearance(|window, _cx| {
@@ -1214,6 +1239,11 @@ impl Workspace {
                 ws.closing_window = false;
                 if close && cx.windows().len() <= 1 {
                     ws.shutdown(cx);
+                } else if close {
+                    // Review 3e S11: the window that serves agents closes among several; its requests are cancelled
+                    // and their records flushed now, as the sheet said, not left to drop order.
+                    #[cfg(feature = "agents")]
+                    ws.agents_quit();
                 }
                 close
             })
@@ -3542,6 +3572,12 @@ impl Workspace {
         // already on the new tab, so Esc no longer reached it (found in the phase A pass).
         self.palette = None;
         self.menu = None;
+        // The Add grant sheet belongs to the AI agents page: leaving the page closes it, so nothing typed can reach a
+        // tab behind its scrim (step-3d-2 review S5).
+        #[cfg(feature = "agents")]
+        if !matches!(self.tabs[i], Tab::AgentsPage) {
+            self.agents.page.draft = None;
+        }
         // A two-step include armed in one tab never confirms in another (MULTI_HOST_SPLIT.md §2.4).
         if self.active != i {
             self.disarm(cx);
@@ -3577,6 +3613,8 @@ impl Workspace {
             Tab::Vnc(v) => window.focus(&v.focus_handle(cx), cx),
             #[cfg(feature = "agents")]
             Tab::Agent(v) => window.focus(&v.focus_handle(cx), cx),
+            #[cfg(feature = "agents")]
+            Tab::AgentsPage => window.focus(&self.focus, cx),
             Tab::Updates => window.focus(&self.focus, cx),
             Tab::Workspaces => window.focus(&self.wsp.page_focus, cx),
             Tab::Cold(t) => window.focus(&t.default_focus(), cx),
@@ -5461,11 +5499,7 @@ impl Workspace {
     /// What the agents plate says now. Until the agent service runs in the app, nothing is allowed for this run.
     #[cfg(feature = "agents")]
     pub(crate) fn agents_plate_state(&self) -> crate::agents_ui::PlateState {
-        crate::agents_ui::PlateState::of(&crate::agents_ui::Facts {
-            unavailable: crate::agents_ui::Unavailable::here(self.demo),
-            waiting: self.agents_waiting(),
-            ..Default::default()
-        })
+        crate::agents_ui::PlateState::of(&self.agents_facts())
     }
 
     #[cfg(feature = "agents")]
@@ -5477,7 +5511,7 @@ impl Workspace {
             .debug_selector(|| "agents-plate".into())
             .cursor_pointer()
             .tooltip(crate::files_panel::tip(state.tooltip(), &[]))
-            .on_click(cx.listener(|ws, _, window, cx| ws.open_settings(window, cx)))
+            .on_click(cx.listener(|ws, _, window, cx| ws.agents_plate_clicked(window, cx)))
             .child(plate(state.text(), col, filled))
     }
 
@@ -5605,7 +5639,7 @@ impl Workspace {
                 | Tab::Vnc(_),
             ) => {}
             #[cfg(feature = "agents")]
-            Some(Tab::Agent(_)) => {}
+            Some(Tab::Agent(_) | Tab::AgentsPage) => {}
             Some(Tab::Cold(t)) => {
                 if let Some(env) = self.cold_env(t) {
                     left = left.child(env_plate(&env, true));
@@ -5790,6 +5824,8 @@ impl Render for Workspace {
             Some(Tab::Terminal(t)) => Some(self.panes_view(t, cx)),
             Some(Tab::Cold(t)) => Some(self.cold_card(t, window, cx)),
             Some(Tab::Workspaces) => Some(self.workspaces_page(window, cx)),
+            #[cfg(feature = "agents")]
+            Some(Tab::AgentsPage) => Some(self.agents_page(window, cx)),
             Some(t) => t.view().map(|v| v.into_any_element()),
             None => None,
         };
@@ -5799,35 +5835,39 @@ impl Render for Workspace {
         let peek = (!self.bar_pinned && self.bar_peek)
             .then(|| self.command_bar(true, window, cx).into_any_element());
         let edges = self.csd_resize_edges(window);
-        // The overlays drawn above the tab content this frame (built first, so agent cards know what covers them).
-        let close_box = self.close_box(cx).map(IntoElement::into_any_element);
-        let edits_guard_box = self.edits_guard_box(cx).map(IntoElement::into_any_element);
-        let updates_sheet = self.updates_sheet(cx).map(IntoElement::into_any_element);
-        let tree_confirm_box = self.tree_confirm_box(cx).map(IntoElement::into_any_element);
-        let name_sheet_box = self.name_sheet_box(cx).map(IntoElement::into_any_element);
-        let move_picker_box = self.move_picker_box(cx).map(IntoElement::into_any_element);
-        let icon_picker_box = self.icon_picker_box().map(IntoElement::into_any_element);
-        let palette_box = self
-            .palette_box(window, cx)
-            .map(IntoElement::into_any_element);
-        let context_menu = self.context_menu(cx).map(IntoElement::into_any_element);
+        // Every overlay drawn above the tab content this frame, in drawing order: one list is both what is drawn and
+        // what an agent card counts as covering it (MCP-001 3c recheck, review S3), so a new sheet can't be drawn
+        // without being counted. The peeking command bar is an overlay too.
+        let mut overlays: Vec<gpui::AnyElement> = Vec::new();
+        overlays.extend(self.editor.clone().map(IntoElement::into_any_element));
+        overlays.extend(
+            self.pw_sheet
+                .as_ref()
+                .map(|s| s.0.clone().into_any_element()),
+        );
+        overlays.extend(
+            self.history_sheet
+                .as_ref()
+                .map(|s| s.0.clone().into_any_element()),
+        );
+        overlays.extend(self.close_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.edits_guard_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.updates_sheet(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.tree_confirm_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.name_sheet_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.move_picker_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.icon_picker_box().map(IntoElement::into_any_element));
+        overlays.extend(
+            self.palette_box(window, cx)
+                .map(IntoElement::into_any_element),
+        );
+        overlays.extend(self.context_menu(cx).map(IntoElement::into_any_element));
         #[cfg(feature = "agents")]
-        {
-            let overlay = peek.is_some()
-                || self.editor.is_some()
-                || self.pw_sheet.is_some()
-                || self.history_sheet.is_some()
-                || close_box.is_some()
-                || edits_guard_box.is_some()
-                || updates_sheet.is_some()
-                || tree_confirm_box.is_some()
-                || name_sheet_box.is_some()
-                || move_picker_box.is_some()
-                || icon_picker_box.is_some()
-                || palette_box.is_some()
-                || context_menu.is_some();
-            self.agents_observe(overlay, window, cx);
-        }
+        overlays.extend(self.agents_review_box(window, cx));
+        #[cfg(feature = "agents")]
+        overlays.extend(self.agents_grant_box(window, cx));
+        #[cfg(feature = "agents")]
+        self.agents_observe(peek.is_some() || !overlays.is_empty(), window, cx);
         div()
             .size_full()
             .relative()
@@ -5917,6 +5957,14 @@ impl Render for Workspace {
                 cx.listener(|ws, _: &OpenCredentials, window, cx| ws.open_credentials(window, cx)),
             )
             .on_action(cx.listener(|ws, _: &OpenPalette, window, cx| ws.open_palette(window, cx)))
+            .on_action(cx.listener(|_ws, _: &OpenAgentsPage, _window, _cx| {
+                #[cfg(feature = "agents")]
+                _ws.open_agents_page(_window, _cx);
+            }))
+            .on_action(cx.listener(|_ws, _: &StopAllAgents, _window, _cx| {
+                #[cfg(feature = "agents")]
+                _ws.agents_stop_all(_window, _cx);
+            }))
             .on_action(cx.listener(|ws, _: &ShowOpenTabs, window, cx| ws.open_tab_list(window, cx)))
             .on_action(
                 cx.listener(|ws, _: &MoveTabLeft, _, cx| ws.move_tab_step(ws.active, true, cx)),
@@ -6172,22 +6220,7 @@ impl Render for Workspace {
             )
             .children(peek)
             .children(edges)
-            .when_some(self.editor.clone(), |d, e| d.child(e))
-            .when_some(self.pw_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
-                d.child(s)
-            })
-            .when_some(self.history_sheet.as_ref().map(|s| s.0.clone()), |d, s| {
-                d.child(s)
-            })
-            .when_some(close_box, |d, b| d.child(b))
-            .children(edits_guard_box)
-            .children(updates_sheet)
-            .children(tree_confirm_box)
-            .children(name_sheet_box)
-            .children(move_picker_box)
-            .children(icon_picker_box)
-            .when_some(palette_box, |d, b| d.child(b))
-            .when_some(context_menu, |d, m| d.child(m))
+            .children(overlays)
             .children(self.toast_stack(cx))
     }
 }
@@ -7870,12 +7903,14 @@ impl Workspace {
         let vnc_tab_possible = self.vnc_client == crate::app_settings::VncClient::Builtin
             && myxterm_vnc::engine_path().is_some();
         let consent = self.forward_consent.clone();
+        let agents_on = self.agents_enabled;
         let editor = cx.new(|cx| {
             let creds = crate::credentials_view::labels();
             let mut ed = SessionEditor::new(entry.as_ref(), folder, folders, creds, window, cx);
             ed.set_tunnel_hosts(ssh_hosts, cx);
             ed.set_app_log(log_settings);
             ed.set_vnc_tab_possible(vnc_tab_possible);
+            ed.set_agent_notes_allowed(cfg!(feature = "agents") && agents_on);
             ed.set_forward_consent(&consent);
             if entry.as_ref().is_some_and(|e| e.id.is_empty()) {
                 ed.mark_new();
@@ -8096,6 +8131,10 @@ impl Workspace {
         // and it reads both.
         self.write_last_session_now(cx);
         self.geometry.flush();
+        // MCP-001 (step-3d review S9): agent work is cancelled and recorded, the endpoint closes. Before the update
+        // step, which may replace the executable.
+        #[cfg(feature = "agents")]
+        self.agents_quit();
         // A staged update installs now (Unix: renames; Windows: the helper after exit).
         self.upd.apply_at_quit();
         // Remote files staged for the clipboard don't outlive the app (RDP_LAND_R1 C-1).
@@ -8164,6 +8203,11 @@ impl Workspace {
             let c = conn.read(cx);
             w.transfers += c.transfers.active.len();
             w.operations += c.ops_in_flight();
+        }
+        // MCP-001 step 3e: quitting cancels every agent request still open; the guard says so.
+        #[cfg(feature = "agents")]
+        if let Some(h) = self.agents.host.as_ref() {
+            (w.agents_waiting, w.agents_running) = h.service.open_requests();
         }
         w
     }
@@ -10081,6 +10125,9 @@ impl Workspace {
             labels,
         });
         self.rebind_open(cx);
+        // MCP-001: the profiles the agent service may ask about follow the same changes.
+        #[cfg(feature = "agents")]
+        self.agents_sync_profiles(cx);
     }
 
     /// Re-derives the PROD state and environment of every open terminal pane (with its Files dock and Commander)

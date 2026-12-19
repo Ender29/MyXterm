@@ -21,6 +21,29 @@ pub(crate) trait Backend {
     fn pause_client(&self, client: &str);
 }
 
+/// The agent service in the app, shared with the endpoint (step 3d).
+pub(crate) struct ServiceBackend(pub std::sync::Arc<Service>);
+
+impl Backend for ServiceBackend {
+    fn card_presented(&self, request_id: &str, render: u64) {
+        self.0.card_presented(request_id, render);
+    }
+    fn card_hidden(&self, request_id: &str) {
+        self.0.card_hidden(request_id);
+    }
+    fn decide(
+        &self,
+        request_id: &str,
+        render: u64,
+        decision: UserDecision,
+    ) -> Result<(), DecideError> {
+        self.0.decide(request_id, render, decision)
+    }
+    fn pause_client(&self, client: &str) {
+        self.0.pause_client(client);
+    }
+}
+
 impl Backend for Service {
     fn card_presented(&self, request_id: &str, render: u64) {
         Service::card_presented(self, request_id, render);

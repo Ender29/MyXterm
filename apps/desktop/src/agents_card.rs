@@ -207,6 +207,8 @@ impl CardState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum KeyAct {
     Approve,
+    /// ⌘/Ctrl+Backspace: the keyboard path to Reject (3c recheck).
+    Reject,
     Nothing,
 }
 
@@ -217,10 +219,10 @@ pub(crate) fn key_act(key: &str, platform: bool, control: bool, shift: bool, alt
     } else {
         control && !platform
     };
-    if key == "enter" && chord && !shift && !alt {
-        KeyAct::Approve
-    } else {
-        KeyAct::Nothing
+    match key {
+        "enter" if chord && !shift && !alt => KeyAct::Approve,
+        "backspace" if chord && !shift && !alt => KeyAct::Reject,
+        _ => KeyAct::Nothing,
     }
 }
 
@@ -442,6 +444,18 @@ mod tests {
             key_act("enter", true, true, false, false),
             KeyAct::Nothing,
             "both"
+        );
+        assert_eq!(
+            key_act("backspace", cmd.0, cmd.1, false, false),
+            KeyAct::Reject
+        );
+        assert_eq!(
+            key_act("backspace", false, false, false, false),
+            KeyAct::Nothing
+        );
+        assert_eq!(
+            key_act("escape", cmd.0, cmd.1, false, false),
+            KeyAct::Nothing
         );
     }
 

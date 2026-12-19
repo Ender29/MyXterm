@@ -19,7 +19,13 @@ mod agents_card;
 #[cfg(feature = "agents")]
 mod agents_card_text;
 #[cfg(feature = "agents")]
+mod agents_config;
+#[cfg(feature = "agents")]
 mod agents_desk;
+#[cfg(feature = "agents")]
+mod agents_profiles;
+#[cfg(feature = "agents")]
+mod agents_review;
 #[cfg(feature = "agents")]
 mod agents_ui;
 mod app_settings;
@@ -189,7 +195,11 @@ actions!(
         SaveWorkspace,
         SaveTemplate,
         OpenWorkspaces,
-        ConnectColdTabs
+        ConnectColdTabs,
+        // MCP-001: withdraws every card and cancels every agent command (builds with the `agents` feature).
+        StopAllAgents,
+        // MCP-001: the AI agents page (builds with the `agents` feature).
+        OpenAgentsPage
     ]
 );
 
