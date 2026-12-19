@@ -118,6 +118,7 @@ actions!(
         SessionActions,
         SplitRight,
         SplitDown,
+        MovePaneToTab,
         NextPane,
         PrevPane,
         CycleLayout,

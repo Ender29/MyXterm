@@ -1462,6 +1462,11 @@ tgt_many = "{n} paneles Archivos"
 tgt_other = "{n} paneles Archivos"
 draft = "machine"
 
+[msg.19815c74efee8406]
+src = "Move pane to new tab"
+tgt = "Mover panel a una pestaña nueva"
+draft = "machine"
+
 [msg.1990f38fadb551b8]
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
 tgt = "Motor SSH integrado: se usa el nombre de inicio de sesión de la credencial cuando Usuario está vacío, y su contraseña se envía una sola vez en la propia solicitud de contraseña de este host (un host de salto usa la credencial de su propia sesión guardada, nunca esta). Sin credencial, la tarjeta de inicio de sesión ofrece «Recordar esta contraseña»."
@@ -1795,6 +1800,12 @@ draft = "machine"
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
 tgt = "Copia con {key} desactivada en PROD:"
+draft = "machine"
+
+[msg.1e0299c72268e390]
+ctx = "tab menu"
+src = "Move pane to new tab"
+tgt = "Mover panel a una pestaña nueva"
 draft = "machine"
 
 [msg.1e20aa18025bd8e3]
@@ -2781,6 +2792,12 @@ draft = "machine"
 [msg.2e2880e4e8608f39]
 src = "{agent} answered."
 tgt = "{agent} respondió."
+draft = "machine"
+
+[msg.2e3f46f5576c943d]
+ctx = "tab menu"
+src = "Join into “{tab}”"
+tgt = "Unir a «{tab}»"
 draft = "machine"
 
 [msg.2e7aab96ba010c3e]
@@ -6638,6 +6655,11 @@ draft = "machine"
 [msg.6fdd6f7e557a4869]
 src = "Continue without NLA"
 tgt = "Continuar sin NLA"
+draft = "machine"
+
+[msg.701e7819b754eb4e]
+src = "The joined panes don't receive multi-input until you include them."
+tgt = "Los paneles unidos no reciben la entrada múltiple hasta que los incluya."
 draft = "machine"
 
 [msg.70351daa571e9b9d]
@@ -12722,6 +12744,11 @@ src = "Turn off"
 tgt = "Desactivar"
 draft = "machine"
 
+[msg.da9b46ce2713ac07]
+src = "Not enough room: a tab holds at most 9 panes"
+tgt = "No hay espacio: una pestaña admite como máximo 9 paneles"
+draft = "machine"
+
 [msg.daac89fce7411c9c]
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
 src_other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
@@ -14103,6 +14130,11 @@ draft = "machine"
 [msg.ef378474d57c8349]
 src = "-p needs a port"
 tgt = "-p requiere un puerto"
+draft = "machine"
+
+[msg.ef3961a736ad2043]
+src = "Finish the open close dialog or tab rename first"
+tgt = "Termine primero el diálogo de cierre abierto o el cambio de nombre de la pestaña"
 draft = "machine"
 
 [msg.ef425a612a29ad02]

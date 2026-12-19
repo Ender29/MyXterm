@@ -1417,6 +1417,11 @@ src_one = "{n} Files panel"
 src_other = "{n} Files panels"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.19815c74efee8406]
+kind = "plain"
+src = "Move pane to new tab"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.1990f38fadb551b8]
 kind = "plain"
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
@@ -1749,6 +1754,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "safety"
 src = "{key} copy off in PROD:"
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.1e0299c72268e390]
+kind = "plain"
+ctx = "tab menu"
+src = "Move pane to new tab"
+files = ["apps/desktop/src/tab_menu.rs"]
 
 [msg.1e20aa18025bd8e3]
 kind = "plain"
@@ -2706,6 +2717,12 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "plain"
 src = "{agent} answered."
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.2e3f46f5576c943d]
+kind = "plain"
+ctx = "tab menu"
+src = "Join into “{tab}”"
+files = ["apps/desktop/src/tab_menu.rs"]
 
 [msg.2e7aab96ba010c3e]
 kind = "plain"
@@ -6478,6 +6495,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "safety"
 src = "Continue without NLA"
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.701e7819b754eb4e]
+kind = "plain"
+src = "The joined panes don't receive multi-input until you include them."
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.70351daa571e9b9d]
 kind = "plain"
@@ -12457,6 +12479,11 @@ ctx = "update checks"
 src = "Turn off"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.da9b46ce2713ac07]
+kind = "plain"
+src = "Not enough room: a tab holds at most 9 panes"
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.daac89fce7411c9c]
 kind = "safety"
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
@@ -13811,6 +13838,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "-p needs a port"
 files = ["apps/desktop/src/connect.rs"]
+
+[msg.ef3961a736ad2043]
+kind = "plain"
+src = "Finish the open close dialog or tab rename first"
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.ef425a612a29ad02]
 kind = "plain"
