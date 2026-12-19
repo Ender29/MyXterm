@@ -7577,6 +7577,7 @@ impl Workspace {
             logging: self.log_settings.clone(),
             collapsed_folders: self.tree.collapsed_for_settings(),
             lock_arrangement: self.tree.locked,
+            show_ssh_config: self.tree.show_ssh_config,
             rdp_client: self.rdp_client,
             vnc_client: self.vnc_client,
             rdp_clipboard: self.rdp_clipboard,

@@ -136,7 +136,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 46] = [
+pub(crate) const SETTINGS: [SettingDef; 47] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -654,6 +654,21 @@ pub(crate) const SETTINGS: [SettingDef; 46] = [
         needs: Needs::Now,
     },
     SettingDef {
+        id: "show_ssh_config",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Show hosts from ~/.ssh/config").into()),
+        help: Msg(|| {
+            tr!("The read-only ~/.ssh/config group in the Sessions sidebar. Off: only your saved sessions are listed there; the command box and the palette still find those hosts.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "ssh config, openssh, imported hosts, hide group, sidebar"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
         id: "rdp_client",
         section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
         label: Msg(|| tr!("RDP client").into()),
@@ -1015,6 +1030,7 @@ impl Workspace {
             "log_header" => self.log_settings.header != d.logging.header,
             "log_lock_input" => self.log_settings.lock_input != d.logging.lock_input,
             "lock_arrangement" => self.tree.locked != d.lock_arrangement,
+            "show_ssh_config" => self.tree.show_ssh_config != d.show_ssh_config,
             "rdp_client" => self.rdp_client != d.rdp_client,
             "vnc_client" => self.vnc_client != d.vnc_client,
             "vnc_viewer" => crate::remote_desktop::vnc_viewer() != d.vnc_viewer,
@@ -1129,6 +1145,7 @@ impl Workspace {
             "log_if_exists" => self.log_settings.if_exists = d.logging.if_exists,
             "log_header" => self.log_settings.header = d.logging.header,
             "log_lock_input" => self.log_settings.lock_input = d.logging.lock_input,
+            "show_ssh_config" => self.tree.show_ssh_config = d.show_ssh_config,
             "lock_arrangement" => {
                 if self.tree.locked != d.lock_arrangement {
                     self.toggle_tree_lock(cx);
@@ -1595,6 +1612,19 @@ impl Workspace {
                     cx,
                     |ws, _, cx| {
                         ws.open_many_cold = !ws.open_many_cold;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "show_ssh_config" => self
+                .switch(
+                    "set-ssh-config",
+                    self.tree.show_ssh_config,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.tree.show_ssh_config = !ws.tree.show_ssh_config;
                         ws.save_settings();
                         cx.notify();
                     },
@@ -2399,7 +2429,7 @@ fn shown_here(d: &SettingDef) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 46] = [
+const SETTING_RESET_IDS: [&str; 47] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -2434,6 +2464,7 @@ const SETTING_RESET_IDS: [&str; 46] = [
     "reset-env-labels",
     "reset-recent",
     "reset-tree-lock",
+    "reset-ssh-config",
     "reset-rdp-tab",
     "reset-vnc-client",
     "reset-vnc-viewer",

@@ -1837,6 +1837,11 @@ kind = "safety"
 src = "It will be able to read your 1Password vaults through the 1Password app's authorization."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.20b5d21fba553bb2]
+kind = "plain"
+src = "The read-only ~/.ssh/config group in the Sessions sidebar. Off: only your saved sessions are listed there; the command box and the palette still find those hosts."
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.20c8c0c224a8cad8]
 kind = "plain"
 src = "couldn't start the download"
@@ -8556,6 +8561,11 @@ kind = "plain"
 src = "hashed entry (name not stored)"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.9d748500537fca5b]
+kind = "plain"
+src = "Show hosts from ~/.ssh/config"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.9d80f1958823fb1d]
 kind = "plain"
 src = "the clipboard tool failed"
@@ -9098,6 +9108,12 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Queued: {n} of {of}"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.a73f0d1aa33b16f2]
+kind = "plain"
+ctx = "setting search words"
+src = "ssh config, openssh, imported hosts, hide group, sidebar"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.a74dba490568be63]
 kind = "plain"

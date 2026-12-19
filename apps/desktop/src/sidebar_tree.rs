@@ -45,8 +45,8 @@ fn row_prefix(slot: Option<gpui::AnyElement>, glyph: gpui::AnyElement) -> gpui::
         .child(glyph)
 }
 
-/// (index key, filter, collapse generation, Local visible, new-folder parent).
-type RowsKey = ((u64, u64), String, u64, bool, Option<Vec<String>>);
+/// (index key, filter, collapse generation, Local matches, new-folder parent, `~/.ssh/config` shown).
+type RowsKey = ((u64, u64), String, u64, bool, Option<Vec<String>>, bool);
 
 /// A drag's origin and what it moves: (session id, folder) pairs and top-most folders.
 pub(super) type DragPayload = (Key, Vec<(String, Vec<String>)>, Vec<Vec<String>>);
@@ -124,6 +124,8 @@ pub(super) struct TreeState {
     pub picker: Option<MovePicker>,
     /// "Lock arrangement" (settings.toml).
     pub locked: bool,
+    /// The `~/.ssh/config` group is in the tree (Settings → Hosts, issue #342).
+    pub show_ssh_config: bool,
 }
 
 impl TreeState {
@@ -162,6 +164,7 @@ impl TreeState {
             autoscrolling: false,
             picker: None,
             locked: settings.lock_arrangement,
+            show_ssh_config: settings.show_ssh_config,
         }
     }
 
@@ -227,6 +230,7 @@ impl Workspace {
             self.tree.collapsed_gen,
             local,
             new_in,
+            self.tree.show_ssh_config,
         );
         if self.tree.rows_of.as_ref() != Some(&rows_key) {
             self.tree.rows = st::rows(
@@ -236,6 +240,7 @@ impl Workspace {
                     collapsed: &self.tree.collapsed,
                     local,
                     new_folder_in: rows_key.4.as_deref(),
+                    ssh_config: self.tree.show_ssh_config,
                 },
             );
             self.tree.rows_of = Some(rows_key);
