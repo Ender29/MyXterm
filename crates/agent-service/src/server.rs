@@ -1,6 +1,9 @@
 //! The endpoint on macOS and Linux (design 5.2, review R2-M8): a Unix socket in the checked 0700 control folder. Every
-//! connection's peer uid is checked; the handshake has a deadline and a 1 KiB frame limit; at most
-//! [`limits::BRIDGES_TOTAL`] bridges, [`limits::BRIDGES_PER_CLIENT`] per client; idle connections close.
+//! connection's peer uid is checked; at most [`IN_HANDSHAKE`] connections may be in their handshake, which has a
+//! deadline and a 1 KiB frame limit; at most [`limits::BRIDGES_TOTAL`] bridges, [`limits::BRIDGES_PER_CLIENT`] per
+//! client, [`CALLS_IN_FLIGHT`] calls each; idle connections close. Writes go through one writer thread per connection
+//! with a bounded queue and a write timeout: a bridge that stops reading loses its connection, it never blocks the
+//! runtime (step-2 review M7).
 
 use crate::service::Service;
 use myxterm_agent_policy::approval::ConnectionId;
@@ -8,19 +11,31 @@ use myxterm_agent_policy::grants::valid_client_id;
 use myxterm_agent_policy::rules::limits;
 use myxterm_mcp::endpoint::{current_uid, ensure_control_dir};
 use myxterm_mcp::handshake::nonce;
+use myxterm_mcp::tools::ToolCall;
 use myxterm_mcp::wire::{self, ErrorCode, IPC_VERSION, Status, ToApp, ToBridge, ToolResult};
 use std::collections::HashMap;
 use std::io;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::mpsc::{SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::runtime::Handle;
 
 /// The handshake must complete within this (review R2-M8).
 pub const HANDSHAKE_DEADLINE: Duration = Duration::from_secs(5);
+/// Connections in their handshake at once; more are closed at once (review S9).
+pub const IN_HANDSHAKE: usize = 8;
+/// Calls of one bridge connection being answered at once; more get `busy` (review M7).
+pub const CALLS_IN_FLIGHT: usize = 8;
+/// The largest frame a bridge may send after the handshake: a `run_command` call is about 20 KiB at most.
+pub const CALL_MAX: usize = 64 * 1024;
+/// Frames waiting for the writer thread of one connection; a full queue closes the connection.
+pub const SEND_QUEUE: usize = 64;
+/// A local socket write that takes longer than this means the bridge stopped reading.
+pub const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The peer's uid, from the kernel.
 fn peer_uid(s: &UnixStream) -> io::Result<u32> {
@@ -90,6 +105,7 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
     std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600))?;
     let stop = Arc::new(AtomicBool::new(false));
     let counts = Arc::new(Mutex::new(Counts::default()));
+    let handshaking = Arc::new(AtomicUsize::new(0));
     let next = Arc::new(AtomicU64::new(1));
     let stop2 = stop.clone();
     let thread = std::thread::Builder::new()
@@ -104,11 +120,23 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
                 if peer_uid(&s).ok() != Some(uid) {
                     continue;
                 }
-                let (service, counts, rt) = (service.clone(), counts.clone(), rt.clone());
+                if handshaking.fetch_add(1, Ordering::SeqCst) >= IN_HANDSHAKE {
+                    handshaking.fetch_sub(1, Ordering::SeqCst);
+                    continue;
+                }
+                let (service, counts, rt, hs) = (
+                    service.clone(),
+                    counts.clone(),
+                    rt.clone(),
+                    handshaking.clone(),
+                );
                 let conn = next.fetch_add(1, Ordering::SeqCst);
-                let _ = std::thread::Builder::new()
+                let spawned = std::thread::Builder::new()
                     .name("agents-conn".into())
-                    .spawn(move || connection(s, conn, service, counts, rt));
+                    .spawn(move || connection(s, conn, service, counts, hs, rt));
+                if spawned.is_err() {
+                    handshaking.fetch_sub(1, Ordering::SeqCst);
+                }
             }
         })?;
     Ok(Server {
@@ -191,72 +219,172 @@ fn release(counts: &Mutex<Counts>, client: &str) {
     }
 }
 
+/// One call being answered.
+struct CallEntry {
+    /// The waiting task; `None` until it is spawned.
+    task: Option<tokio::task::AbortHandle>,
+    /// The request a `run_command` created, once known.
+    request: Option<String>,
+    run_command: bool,
+}
+
+type Calls = Arc<Mutex<HashMap<u64, CallEntry>>>;
+
+fn lock_calls(c: &Calls) -> std::sync::MutexGuard<'_, HashMap<u64, CallEntry>> {
+    c.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// Sends through the connection's writer thread; a full queue means the bridge stopped reading: close the connection.
+#[derive(Clone)]
+struct Sender {
+    tx: SyncSender<ToBridge>,
+    sock: Arc<UnixStream>,
+}
+
+impl Sender {
+    fn send(&self, m: ToBridge) {
+        match self.tx.try_send(m) {
+            Ok(()) => {}
+            Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => {
+                let _ = self.sock.shutdown(std::net::Shutdown::Both);
+            }
+        }
+    }
+}
+
+fn writer(mut w: UnixStream, rx: std::sync::mpsc::Receiver<ToBridge>) {
+    if w.set_write_timeout(Some(WRITE_TIMEOUT)).is_err() {
+        let _ = w.shutdown(std::net::Shutdown::Both);
+        return;
+    }
+    for m in rx {
+        if wire::write_frame(&mut w, &m).is_err() {
+            // Timed out or broken: the reader sees the shutdown and ends the connection.
+            let _ = w.shutdown(std::net::Shutdown::Both);
+            return;
+        }
+    }
+}
+
 fn connection(
     mut s: UnixStream,
     conn: ConnectionId,
     service: Arc<Service>,
     counts: Arc<Mutex<Counts>>,
+    handshaking: Arc<AtomicUsize>,
     rt: Handle,
 ) {
-    let Some(client) = handshake(&mut s, &service, &counts) else {
+    let client = handshake(&mut s, &service, &counts);
+    handshaking.fetch_sub(1, Ordering::SeqCst);
+    let Some(client) = client else {
         return;
     };
-    let Ok(w) = s.try_clone() else {
+    let (Ok(w), Ok(sock)) = (s.try_clone(), s.try_clone()) else {
         release(&counts, &client);
         return;
     };
-    let writer = Arc::new(Mutex::new(w));
-    let send = {
-        let writer = writer.clone();
-        move |m: &ToBridge| {
-            let mut w = writer.lock().unwrap_or_else(|p| p.into_inner());
-            let _ = wire::write_frame(&mut *w, m);
-        }
+    let (tx, rx) = sync_channel::<ToBridge>(SEND_QUEUE);
+    let writer_thread = std::thread::Builder::new()
+        .name("agents-write".into())
+        .spawn(move || writer(w, rx));
+    if writer_thread.is_err() {
+        release(&counts, &client);
+        return;
+    }
+    let out = Sender {
+        tx,
+        sock: Arc::new(sock),
     };
-    let send = Arc::new(send);
-    let tasks: Arc<Mutex<HashMap<u64, tokio::task::AbortHandle>>> = Arc::default();
-    while let Ok(Some(body)) = wire::read_frame(&mut s, wire::FRAME_MAX) {
+    let calls: Calls = Arc::default();
+    while let Ok(Some(body)) = wire::read_frame(&mut s, CALL_MAX) {
         match wire::parse::<ToApp>(&body) {
             Ok(ToApp::Call {
                 call,
                 request,
                 progress,
             }) => {
-                let (service, send2, client2, tasks2) =
-                    (service.clone(), send.clone(), client.clone(), tasks.clone());
-                let task = rt.spawn(async move {
-                    let psend = send2.clone();
-                    let result = service
-                        .call(conn, &client2, request, move |status: Status| {
-                            if progress {
-                                psend(&ToBridge::Progress { call, status });
-                            }
-                        })
-                        .await;
-                    tasks2
-                        .lock()
-                        .unwrap_or_else(|p| p.into_inner())
-                        .remove(&call);
-                    send2(&ToBridge::Result {
+                let run_command = matches!(request, ToolCall::RunCommand { .. });
+                // Registered before the task can run, under the same lock (review S9).
+                let mut c = lock_calls(&calls);
+                if c.contains_key(&call) {
+                    // A duplicate call id: protocol error.
+                    break;
+                }
+                if c.len() >= CALLS_IN_FLIGHT {
+                    drop(c);
+                    out.send(ToBridge::Result {
                         call,
-                        result: Box::new(result),
+                        result: Box::new(ToolResult::error(ErrorCode::Busy)),
                     });
+                    continue;
+                }
+                c.insert(
+                    call,
+                    CallEntry {
+                        task: None,
+                        request: None,
+                        run_command,
+                    },
+                );
+                let (service2, out2, client2, calls2, calls3) = (
+                    service.clone(),
+                    out.clone(),
+                    client.clone(),
+                    calls.clone(),
+                    calls.clone(),
+                );
+                let task = rt.spawn(async move {
+                    let pout = out2.clone();
+                    let (service3, client3) = (service2.clone(), client2.clone());
+                    let result = service2
+                        .call(
+                            conn,
+                            &client2,
+                            request,
+                            move |status: Status| {
+                                if progress {
+                                    pout.send(ToBridge::Progress { call, status });
+                                }
+                            },
+                            move |id: &str| {
+                                let mut c = lock_calls(&calls3);
+                                match c.get_mut(&call) {
+                                    Some(e) => e.request = Some(id.to_string()),
+                                    // Cancelled before the id existed: withdraw what it created (review M5).
+                                    None => {
+                                        drop(c);
+                                        service3.cancel_request(&client3, id);
+                                    }
+                                }
+                            },
+                        )
+                        .await;
+                    // Answered only if the call was not cancelled meanwhile.
+                    if lock_calls(&calls2).remove(&call).is_some() {
+                        out2.send(ToBridge::Result {
+                            call,
+                            result: Box::new(result),
+                        });
+                    }
                 });
-                tasks
-                    .lock()
-                    .unwrap_or_else(|p| p.into_inner())
-                    .insert(call, task.abort_handle());
+                if let Some(e) = c.get_mut(&call) {
+                    e.task = Some(task.abort_handle());
+                }
             }
             Ok(ToApp::Cancel { call }) => {
-                // Stops waiting for this call (MCP cancellation); a request it created stays until cancel_command,
-                // its approval or its expiry, and ends with the connection.
-                if let Some(t) = tasks
-                    .lock()
-                    .unwrap_or_else(|p| p.into_inner())
-                    .remove(&call)
-                {
-                    t.abort();
-                    send(&ToBridge::Result {
+                // MCP cancellation. A `run_command` call is not aborted: the request it created (or will create) is
+                // withdrawn, or its run cancelled, since the agent has no id to follow up with (review R2-M8, M5).
+                // Other calls only stop waiting.
+                let entry = lock_calls(&calls).remove(&call);
+                if let Some(e) = entry {
+                    if e.run_command {
+                        if let Some(id) = &e.request {
+                            service.cancel_request(&client, id);
+                        }
+                    } else if let Some(t) = e.task {
+                        t.abort();
+                    }
+                    out.send(ToBridge::Result {
                         call,
                         result: Box::new(ToolResult::status(Status::Cancelled)),
                     });
@@ -266,10 +394,15 @@ fn connection(
             _ => break,
         }
     }
-    for (_, t) in tasks.lock().unwrap_or_else(|p| p.into_inner()).drain() {
-        t.abort();
+    for (_, e) in lock_calls(&calls).drain() {
+        if !e.run_command
+            && let Some(t) = e.task
+        {
+            t.abort();
+        }
     }
     let _ = s.shutdown(std::net::Shutdown::Both);
+    // Withdraws every request of this connection (running ones cancelled); the run_command tasks then end.
     service.end_connection(conn);
     release(&counts, &client);
 }

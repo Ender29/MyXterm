@@ -5,16 +5,16 @@
 //! answered from the store; host-key prompts are unreachable (pinned mode) and refused if one came. The known-secret
 //! tripwire scans the raw bytes of both streams, the dropped middle included; a hit withholds the whole result.
 
-use crate::connect::Secrets;
+use crate::connect::{Releaser, SecretUse, release};
+use myxterm_agent_policy::audit::DecisionRecorded;
 use myxterm_agent_policy::capture::{Capture, Captured, Drain, Stream};
-use myxterm_agent_policy::tripwire::Needles;
 use myxterm_mcp::wire::{ErrorCode, Status};
 use myxterm_ssh::{
     Answer, AuthOutcome, Broker, ChannelEvent, ConnectConfig, Error as SshError, HopLabel, Notice,
     Prompt, PromptKind, PromptKindTag, connect,
 };
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::time::Instant;
@@ -52,6 +52,8 @@ pub struct ExecOutcome {
     /// known_hosts does not, review R2-M4).
     pub pin_mismatch: bool,
     pub duration: Duration,
+    /// The approval record this run was sent under.
+    pub approval_seq: u64,
 }
 
 impl ExecOutcome {
@@ -64,6 +66,7 @@ impl ExecOutcome {
             output: None,
             pin_mismatch: false,
             duration: Duration::ZERO,
+            approval_seq: 0,
         }
     }
 
@@ -77,10 +80,8 @@ impl ExecOutcome {
 
 struct AgentBroker {
     hops: Vec<HopCredential>,
-    secrets: Arc<dyn Secrets>,
+    rel: Releaser,
     released: Vec<AtomicBool>,
-    /// Secrets released on this connection: needles for the tripwire.
-    needles: Mutex<Needles>,
     sign_in_needed: AtomicBool,
 }
 
@@ -104,22 +105,17 @@ impl Broker for AgentBroker {
                     self.sign_in_needed.store(true, Ordering::SeqCst);
                     return Answer::Cancel;
                 }
-                let (secrets, host, port, user) =
-                    (self.secrets.clone(), h.host.clone(), h.port, h.user.clone());
-                let got = tokio::task::spawn_blocking(move || {
-                    secrets.exact_scope_password(&cred, &host, port, &user)
-                })
+                match release(
+                    &self.rel,
+                    &cred,
+                    &h.host,
+                    h.port,
+                    &h.user,
+                    SecretUse::SshHop(p.hop.index),
+                )
                 .await
-                .ok()
-                .flatten();
-                match got {
-                    Some(s) => {
-                        if let Ok(mut n) = self.needles.lock() {
-                            // A secret shorter than the minimum can't be matched reliably; it still goes to its host.
-                            let _ = n.add(s.expose().as_bytes());
-                        }
-                        Answer::Secret(s)
-                    }
+                {
+                    Some(s) => Answer::Secret(s),
                     None => {
                         self.sign_in_needed.store(true, Ordering::SeqCst);
                         Answer::Cancel
@@ -166,34 +162,44 @@ fn connect_failure(e: &SshError, sign_in: bool) -> ExecOutcome {
             ErrorCode::SignInNeeded
         }
         SshError::AuthFailed { .. } | SshError::WrongPassphrase { .. } => ErrorCode::SignInFailed,
+        // Down, refused, timed out, a jump or proxy refused: not MyXterm's fault (review S6).
+        SshError::Timeout { .. }
+        | SshError::Network { .. }
+        | SshError::JumpRefused { .. }
+        | SshError::Proxy { .. } => ErrorCode::Unreachable,
         _ => ErrorCode::Internal,
     };
     ExecOutcome::failed(Status::NotStarted, code)
 }
 
-/// Connects with `cfg` (pinned mode), runs the command, drains both streams and closes the connection.
-/// `needles` holds the secrets known before connecting (typed sign-in passwords); released ones are added.
+/// Connects with `cfg` (pinned mode), runs the command, drains both streams and closes the connection. Takes the
+/// proof that the human's approval is on disk (review R2-M10). Stored secrets are released through `rel` only; the
+/// output is scanned for every needle in `rel.needles` (secrets released earlier in this run included).
 pub async fn run(
     cfg: ConnectConfig,
     hops: Vec<HopCredential>,
-    secrets: Arc<dyn Secrets>,
+    rel: Releaser,
     req: ExecRequest,
-    needles: Needles,
+    approval: DecisionRecorded,
     cancel: watch::Receiver<bool>,
     on_running: impl FnOnce() + Send,
 ) -> ExecOutcome {
     let started = Instant::now();
-    let mut out = run_inner(cfg, hops, secrets, req, needles, cancel, on_running).await;
+    let mut out = if *cancel.borrow() {
+        ExecOutcome::new(Status::Cancelled)
+    } else {
+        run_inner(cfg, hops, rel, req, cancel, on_running).await
+    };
     out.duration = started.elapsed();
+    out.approval_seq = approval.seq();
     out
 }
 
 async fn run_inner(
     cfg: ConnectConfig,
     hops: Vec<HopCredential>,
-    secrets: Arc<dyn Secrets>,
+    rel: Releaser,
     req: ExecRequest,
-    needles: Needles,
     cancel: watch::Receiver<bool>,
     on_running: impl FnOnce() + Send,
 ) -> ExecOutcome {
@@ -204,9 +210,8 @@ async fn run_inner(
     let released = hops.iter().map(|_| AtomicBool::new(false)).collect();
     let broker = Arc::new(AgentBroker {
         hops,
-        secrets,
+        rel: rel.clone(),
         released,
-        needles: Mutex::new(needles),
         sign_in_needed: AtomicBool::new(false),
     });
     let conn = tokio::select! {
@@ -217,10 +222,14 @@ async fn run_inner(
         Ok(c) => c,
         Err(e) => return connect_failure(&e, broker.sign_in_needed.load(Ordering::SeqCst)),
     };
-    // Signed in: no more secrets can be released on this connection.
-    let needles = match broker.needles.lock() {
-        Ok(mut n) => std::mem::take(&mut *n),
-        Err(_) => return ExecOutcome::failed(Status::NotStarted, ErrorCode::Internal),
+    // Signed in: no more secrets can be released on this connection. Scan for all the run's known secrets.
+    let snapshot = rel.needles.lock().map(|n| n.clone()).ok();
+    let needles = match snapshot {
+        Some(n) => n,
+        None => {
+            conn.disconnect().await;
+            return ExecOutcome::failed(Status::NotStarted, ErrorCode::Internal);
+        }
     };
     let exec = tokio::select! {
         r = conn.exec_command(&req.command) => r,
@@ -253,6 +262,8 @@ async fn run_inner(
     let cancel_fut = cancelled(cancel);
     tokio::pin!(cancel_fut);
     let mut end: Option<Status> = None;
+    // The output ceiling closed the channel under a running command.
+    let mut ceiling = false;
     let shorten = |d: std::pin::Pin<&mut tokio::time::Sleep>| {
         let grace = Instant::now() + EXIT_GRACE;
         if grace < d.deadline() {
@@ -264,11 +275,11 @@ async fn run_inner(
             ev = exec.recv() => match ev {
                 Some(ChannelEvent::Data(d)) => {
                     scan_out.feed(&d);
-                    if capture.push(Stream::Stdout, &d) == Drain::Close { break; }
+                    if capture.push(Stream::Stdout, &d) == Drain::Close { ceiling = true; break; }
                 }
                 Some(ChannelEvent::Stderr(d)) => {
                     scan_err.feed(&d);
-                    if capture.push(Stream::Stderr, &d) == Drain::Close { break; }
+                    if capture.push(Stream::Stderr, &d) == Drain::Close { ceiling = true; break; }
                 }
                 Some(ChannelEvent::ExitStatus(c)) => {
                     exit = Some(c);
@@ -287,6 +298,9 @@ async fn run_inner(
     }
     let withheld = scan_out.hit() || scan_err.hit();
     let known = exit.is_some() || signal.is_some();
+    if ceiling && !known {
+        end = Some(Status::OutcomeUnknown);
+    }
     if end.is_some() && known {
         // The command ended; only the channel stayed open.
         end = None;
@@ -303,6 +317,11 @@ async fn run_inner(
     drop(exec);
     conn.disconnect().await;
     let mut o = ExecOutcome::new(if withheld { Status::Withheld } else { status });
+    if ceiling && !known && !withheld {
+        o.error = Some(ErrorCode::Limit);
+    }
+    // Same as Run on N hosts: a channel that closed without an exit status on a live connection is "completed" with
+    // no exit code (review S6 compared both).
     if !withheld {
         o.exit_code = exit.map(|c| i32::try_from(c).unwrap_or(i32::MAX));
         o.exit_signal = signal;

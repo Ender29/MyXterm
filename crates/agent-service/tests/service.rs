@@ -9,7 +9,7 @@ use myxterm_agent_policy::audit::{AuditLog, AuditWriter, Retention, Verdict, ver
 use myxterm_agent_policy::grants::{
     AgentPin, Capability, Grant, Grants, HopPin, LabelPin, LegacyPin, MethodsPin, ProfilePin, Scope,
 };
-use myxterm_agent_service::connect::Secrets;
+use myxterm_agent_service::connect::{SecretUse, Secrets};
 use myxterm_agent_service::{
     Config, DecideError, Event, LiveProfile, PauseReason, Profiles, Service, UserDecision,
 };
@@ -101,7 +101,15 @@ struct Vault {
 }
 
 impl Secrets for Vault {
-    fn exact_scope_password(&self, c: &str, host: &str, port: u16, user: &str) -> Option<Secret> {
+    fn exact_scope_password(
+        &self,
+        c: &str,
+        host: &str,
+        port: u16,
+        user: &str,
+        used_for: SecretUse,
+    ) -> Option<Secret> {
+        assert_eq!(used_for, SecretUse::SshHop(0));
         (self.exact && c == "cred-1" && host == "127.0.0.1" && port == self.port && user == USER)
             .then(|| Secret::new("pw-lab-1"))
     }
@@ -182,7 +190,7 @@ fn status(id: &str, wait_s: u32) -> ToolCall {
 }
 
 async fn call(r: &Rig, c: ToolCall) -> ToolResult {
-    r.service.call(1, CLIENT, c, |_| {}).await
+    r.service.call(1, CLIENT, c, |_| {}, |_| {}).await
 }
 
 fn cards(r: &Rig) -> Vec<myxterm_agent_service::ApprovalCard> {
@@ -191,17 +199,40 @@ fn cards(r: &Rig) -> Vec<myxterm_agent_service::ApprovalCard> {
         .unwrap()
         .iter()
         .filter_map(|e| match e {
-            Event::Approval(c) => Some(c.clone()),
+            Event::Approval(c) => Some((**c).clone()),
             _ => None,
         })
         .collect()
 }
 
-async fn approve(r: &Rig, id: &str) {
+/// The UI shows the card: returns its render token.
+fn present(r: &Rig, id: &str) -> u64 {
+    let render = cards(r)
+        .iter()
+        .find(|c| c.request_id == id)
+        .map(|c| c.render)
+        .unwrap();
+    r.service.card_presented(id, render);
+    render
+}
+
+/// Presents the card, waits out the arming delay, approves.
+async fn approve_with(r: &Rig, id: &str, repeat: Option<Duration>) -> Result<(), DecideError> {
+    let render = present(r, id);
     tokio::time::sleep(Duration::from_millis(650)).await;
     r.service
-        .decide(id, UserDecision::Approve { repeat: None })
-        .unwrap();
+        .decide(id, render, UserDecision::Approve { repeat })
+}
+
+async fn approve(r: &Rig, id: &str) {
+    approve_with(r, id, None).await.unwrap();
+}
+
+fn audit_text(r: &Rig) -> String {
+    std::fs::read_dir(&r.audit_dir)
+        .unwrap()
+        .map(|e| std::fs::read_to_string(e.unwrap().path()).unwrap_or_default())
+        .collect()
 }
 
 fn audit_events(r: &Rig) -> Vec<String> {
@@ -236,10 +267,16 @@ async fn nothing_is_sent_before_the_human_approves() {
         format!("{USER}@127.0.0.1:{}", r.server.port())
     );
     assert!(c[0].new_command && c[0].repeat_allowed);
-    // The approve control is armed only after the delay, also in the service.
+    // The card names what goes with the command (review M6).
+    assert_eq!(c[0].grant, "g1");
+    assert_eq!(c[0].releases.len(), 1);
+    assert_eq!(c[0].releases[0].credential, "cred-1");
+    assert_eq!(c[0].releases[0].used_for, SecretUse::SshHop(0));
+    assert!(c[0].proxy.is_none() && c[0].proxy_command.is_empty() && c[0].legacy.is_empty());
+    // The approve control is armed only after the card was presented for the delay, also in the service.
     assert_eq!(
         r.service
-            .decide(&id, UserDecision::Approve { repeat: None }),
+            .decide(&id, c[0].render, UserDecision::Approve { repeat: None }),
         Err(DecideError::NotArmed)
     );
     approve(&r, &id).await;
@@ -264,7 +301,12 @@ async fn nothing_is_sent_before_the_human_approves() {
     let ev = audit_events(&r);
     let pos = |name: &str| ev.iter().position(|e| e == name).unwrap();
     assert!(pos("command_requested") < pos("approved"));
-    assert!(pos("approved") < pos("command_finished"));
+    assert!(pos("approved") < pos("secret_released"));
+    assert!(pos("secret_released") < pos("command_finished"));
+    assert!(
+        !audit_text(&r).contains("pw-lab-1"),
+        "never the secret itself"
+    );
     drop(r.service);
     assert!(matches!(
         verify(&r.audit_dir).unwrap().verdict,
@@ -279,6 +321,7 @@ async fn rejection_returns_the_note_and_sends_nothing() {
     r.service
         .decide(
             &id,
+            1,
             UserDecision::Reject {
                 note: Some("not on this host\u{1b}[2J".into()),
             },
@@ -295,14 +338,19 @@ async fn permission_pairing_and_pause_come_first() {
     let r = rig();
     let other = r
         .service
-        .call(1, "claude-code-91c0", run("id", 0), |_| {})
+        .call(1, "claude-code-91c0", run("id", 0), |_| {}, |_| {})
         .await;
     assert_eq!(other.error, Some(ErrorCode::UnknownClient));
+    let waiting = call(&r, run("uptime", 0)).await.request_id.unwrap();
     r.service.pause_client(CLIENT);
     assert_eq!(
         call(&r, run("id", 0)).await.error,
         Some(ErrorCode::ClientPaused)
     );
+    // A pause withdraws the client's waiting cards; status still works for a paused client (review S3, S4).
+    let w = call(&r, status(&waiting, 0)).await;
+    assert_eq!(w.status, Status::Cancelled, "{w:?}");
+    assert_eq!(w.error, Some(ErrorCode::ClientPaused));
     r.service.resume_client(CLIENT);
     assert_eq!(call(&r, run("id", 0)).await.status, Status::PendingApproval);
 
@@ -322,7 +370,7 @@ async fn permission_pairing_and_pause_come_first() {
         tokio::runtime::Handle::current(),
     );
     svc.pair_client(CLIENT);
-    let r2 = svc.call(1, CLIENT, run("id", 0), |_| {}).await;
+    let r2 = svc.call(1, CLIENT, run("id", 0), |_| {}, |_| {}).await;
     assert_eq!(
         r2.error,
         Some(ErrorCode::ReviewNeeded),
@@ -346,7 +394,8 @@ async fn a_changed_profile_suspends_without_a_card() {
     )));
     // Confirm clears a non-host-key suspension only after the human looked.
     r.live.0.lock().unwrap().pin.target.port -= 1;
-    assert!(r.service.confirm_suspension("g1", "p1"));
+    let repinned = r.service.grants().get("g1").unwrap().profiles[0].clone();
+    assert!(r.service.confirm_suspension("g1", "p1", repinned));
     assert_eq!(call(&r, run("id", 0)).await.status, Status::PendingApproval);
 }
 
@@ -382,8 +431,9 @@ async fn a_host_key_mismatch_refuses_before_sign_in_and_suspends_for_good() {
             .iter()
             .any(|e| matches!(e, Event::GrantSuspended { host_key: true, .. }))
     );
+    let repinned = r.service.grants().get("g1").unwrap().profiles[0].clone();
     assert!(
-        !r.service.confirm_suspension("g1", "p1"),
+        !r.service.confirm_suspension("g1", "p1", repinned),
         "never cleared by Confirm"
     );
     assert_eq!(
@@ -457,7 +507,7 @@ async fn duplicates_queue_limits_and_the_connection_bind_requests() {
     // Another client can't read it.
     let foreign = r
         .service
-        .call(2, "claude-code-91c0", status(&a, 0), |_| {})
+        .call(2, "claude-code-91c0", status(&a, 0), |_| {}, |_| {})
         .await;
     assert_eq!(foreign.error, Some(ErrorCode::UnknownClient));
 }
@@ -466,14 +516,8 @@ async fn duplicates_queue_limits_and_the_connection_bind_requests() {
 async fn an_exact_repeat_window_covers_identical_bytes_only() {
     let r = rig();
     let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
-    tokio::time::sleep(Duration::from_millis(650)).await;
-    r.service
-        .decide(
-            &id,
-            UserDecision::Approve {
-                repeat: Some(Duration::from_secs(5 * 60)),
-            },
-        )
+    approve_with(&r, &id, Some(Duration::from_secs(5 * 60)))
+        .await
         .unwrap();
     assert_eq!(call(&r, status(&id, 10)).await.status, Status::Completed);
     let again = call(&r, run("uptime", 10)).await;
@@ -494,14 +538,8 @@ async fn repeat_windows_take_only_the_fixed_lengths() {
         .clone()
         .unwrap_or_else(|| panic!("{first:?}"));
     assert!(cards(&r)[0].repeat_allowed);
-    tokio::time::sleep(Duration::from_millis(650)).await;
     assert_eq!(
-        r.service.decide(
-            &id,
-            UserDecision::Approve {
-                repeat: Some(Duration::from_secs(7 * 60))
-            }
-        ),
+        approve_with(&r, &id, Some(Duration::from_secs(7 * 60))).await,
         Err(DecideError::RepeatNotAllowed)
     );
 }
@@ -528,4 +566,111 @@ async fn cancel_and_timeout_report_what_may_have_happened() {
     assert_eq!(c.status, Status::Ok);
     let res = call(&r, status(&id, 10)).await;
     assert_eq!(res.status, Status::Cancelled, "{res:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn arming_counts_from_presentation_and_needs_the_current_render() {
+    let r = rig();
+    let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    let render = cards(&r)[0].render;
+    let approve_now = || {
+        r.service
+            .decide(&id, render, UserDecision::Approve { repeat: None })
+    };
+    // Waiting in a background tab arms nothing (review M4).
+    tokio::time::sleep(Duration::from_millis(650)).await;
+    assert_eq!(approve_now(), Err(DecideError::NotArmed));
+    r.service.card_presented(&id, render);
+    assert_eq!(approve_now(), Err(DecideError::NotArmed), "too soon");
+    assert_eq!(
+        r.service
+            .decide(&id, render + 1, UserDecision::Approve { repeat: None }),
+        Err(DecideError::StaleRender)
+    );
+    tokio::time::sleep(Duration::from_millis(650)).await;
+    r.service.card_hidden(&id);
+    assert_eq!(approve_now(), Err(DecideError::NotArmed), "hidden again");
+    assert_eq!(r.server.count("auth:"), 0);
+    approve(&r, &id).await;
+    assert_eq!(call(&r, status(&id, 10)).await.status, Status::Completed);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rejected_card_can_not_be_approved_while_the_rejection_is_written() {
+    let r = rig();
+    let id = call(&r, run("reboot", 0)).await.request_id.unwrap();
+    let render = present(&r, &id);
+    tokio::time::sleep(Duration::from_millis(650)).await;
+    r.service
+        .decide(&id, render, UserDecision::Reject { note: None })
+        .unwrap();
+    // One transition per card (review M2).
+    assert_eq!(
+        r.service
+            .decide(&id, render, UserDecision::Approve { repeat: None }),
+        Err(DecideError::NotPending)
+    );
+    assert_eq!(call(&r, status(&id, 5)).await.status, Status::Rejected);
+    assert_eq!(r.server.count("auth:"), 0);
+    assert!(!audit_events(&r).iter().any(|e| e == "approved"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_right_after_the_approval_is_not_lost() {
+    let r = rig();
+    let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    let render = present(&r, &id);
+    tokio::time::sleep(Duration::from_millis(650)).await;
+    r.service
+        .decide(&id, render, UserDecision::Approve { repeat: None })
+        .unwrap();
+    // While the approval record is written: the cancel is stored and the run never starts (review M1).
+    let c = call(
+        &r,
+        ToolCall::CancelCommand {
+            request_id: id.clone(),
+        },
+    )
+    .await;
+    assert_eq!(c.status, Status::Ok);
+    let res = call(&r, status(&id, 10)).await;
+    assert_eq!(res.status, Status::Cancelled, "{res:?}");
+    assert_eq!(r.server.count("exec:"), 0, "{:?}", r.server.events());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_secret_released_earlier_in_the_run_is_refused_in_a_later_command() {
+    let r = rig();
+    let id = call(&r, run("id", 0)).await.request_id.unwrap();
+    approve(&r, &id).await;
+    assert_eq!(call(&r, status(&id, 10)).await.status, Status::Completed);
+    // The saved password was released for the first command; the agent now puts it in a command (review M3).
+    let res = call(&r, run("echo pw-lab-1 | sudo -S id", 0)).await;
+    assert_eq!(res.status, Status::Withheld, "{res:?}");
+    assert_eq!(cards(&r).len(), 1, "no card for it");
+    assert!(r.events.lock().unwrap().iter().any(|e| matches!(
+        e,
+        Event::ClientPaused {
+            reason: PauseReason::KnownSecret,
+            ..
+        }
+    )));
+    assert!(!audit_text(&r).contains("pw-lab-1"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn removing_a_grant_withdraws_its_cards() {
+    let r = rig();
+    let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    r.service.set_grants(Grants::default());
+    let res = call(&r, status(&id, 0)).await;
+    assert_eq!(res.status, Status::Cancelled);
+    assert_eq!(res.error, Some(ErrorCode::NotGranted));
+    assert!(
+        r.events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, Event::RequestEnded { request_id } if *request_id == id))
+    );
 }

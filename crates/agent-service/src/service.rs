@@ -1,19 +1,22 @@
-//! The request lifecycle (design 6–8, review R2-M6, R2-M8 to R2-M12).
+//! The request lifecycle (design 6–8, review R2-M6, R2-M8 to R2-M12, step-2 review M1–M7).
 //!
 //! Every tool call is checked here, whatever the bridge checked: per-run permission, pairing, pause, rate, grant,
-//! class and pins, queue limits, the known-secret tripwire on the command text. A request record is written to the
-//! audit log before the card is shown; an approval record before anything is sent. Approvals come only from the human
-//! through [`Service::decide`] (the UI's card) or from an exact-repeat window the human opened. Each request belongs to
-//! the bridge connection that sent it and is withdrawn when that connection goes away.
+//! class and pins, queue limits, the known-secret tripwire on the command text (against every secret released in this
+//! run of the app). A request record is written to the audit log before the card is shown; an approval record before
+//! anything is sent; each stored-secret release has its own record. Approvals come only from the human through
+//! [`Service::decide`] on a card the UI reported presented ([`Service::card_presented`]), or from an exact-repeat
+//! window the human opened. Each request belongs to the bridge connection that sent it and is withdrawn when that
+//! connection goes away. Every phase change happens in one critical section of the state lock.
 
-use crate::connect::{self, Secrets, SpecError};
+use crate::connect::{self, Release, ReleaseHook, Releaser, SecretUse, Secrets, SpecError};
 use crate::exec::{self, ExecRequest, HopCredential};
 use myxterm_agent_policy::EnvClass;
 use myxterm_agent_policy::approval::{
-    ConnectionId, RejectionCounter, RepeatKey, RepeatWindows, TokenBucket, VelocityBrake,
+    Arming, ConnectionId, NotArmed, RejectionCounter, RepeatKey, RepeatWindows, TokenBucket,
+    VelocityBrake,
 };
-use myxterm_agent_policy::audit::{AuditWriter, Decision, RequestRecorded};
-use myxterm_agent_policy::grants::{Grants, PinChange, PinCheck, ProfilePin, check_pin};
+use myxterm_agent_policy::audit::{AuditWriter, Decision, DecisionRecorded, RequestRecorded};
+use myxterm_agent_policy::grants::{Grants, HopPin, PinChange, PinCheck, ProfilePin, check_pin};
 use myxterm_agent_policy::rules::{limits, rules};
 use myxterm_agent_policy::text::sanitise_line;
 use myxterm_agent_policy::tripwire::Needles;
@@ -39,28 +42,52 @@ pub struct LiveProfile {
 
 /// The app's profiles. The service resolves nothing itself.
 pub trait Profiles: Send + Sync + 'static {
+    /// Called on runtime worker threads: must not block (no file, keychain or resolver I/O; answer from the app's
+    /// already resolved profile list).
     fn live(&self, profile_id: &str) -> Option<LiveProfile>;
 }
 
-/// What the UI shows on an approval card. The command is the exact text that will be sent.
+/// A stored secret the approved command will send (review M6, R2-M5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CardRelease {
+    /// `user@host:port` of the hop, or `kind host:port` of the proxy.
+    pub destination: String,
+    /// The saved credential's id (the UI shows its label).
+    pub credential: String,
+    pub used_for: SecretUse,
+}
+
+/// What the UI shows on an approval card. Everything comes from the request's own pin snapshot. The command is the
+/// exact text that will be sent.
 #[derive(Debug, Clone)]
 pub struct ApprovalCard {
     pub request_id: String,
+    /// The render token: [`Service::card_presented`] and [`Service::decide`] name it (review R2-M12).
+    pub render: u64,
     pub client: String,
+    pub grant: String,
     pub profile_id: String,
     pub profile_name: String,
     pub class: EnvClass,
     /// `user@host:port`, and the jump hosts, always shown to the human.
     pub destination: String,
     pub via: Vec<String>,
+    /// The proxy in front of the first hop (`socks5 host:port`).
+    pub proxy: Option<String>,
+    /// The ProxyCommand, one sanitised argument each.
+    pub proxy_command: Vec<String>,
+    /// Saved passwords MyXterm may send for this command (each only on its own prompt, under the exact-scope rule).
+    pub releases: Vec<CardRelease>,
+    /// Legacy algorithms switched on, as `user@host:port: sha1_kex` (review R2-S12).
+    pub legacy: Vec<String>,
     pub command: String,
     /// The agent's stated reason, sanitised; unverified.
     pub reason: Option<String>,
-    /// Never approved before for this grant and profile (review R2-S: the new-command marker).
+    /// Never approved before for this grant and profile (the new-command marker).
     pub new_command: bool,
-    /// The human may open an exact-repeat window (LAB only).
+    /// The human may open an exact-repeat window (LAB and STG).
     pub repeat_allowed: bool,
-    /// The approve control must not work before this (arming, review R2-M12).
+    /// The approve control must not work sooner than this after the card is presented (review R2-M12).
     pub armed_after: Duration,
 }
 
@@ -77,7 +104,7 @@ pub enum PauseReason {
 /// Service → UI.
 #[derive(Debug, Clone)]
 pub enum Event {
-    Approval(ApprovalCard),
+    Approval(Box<ApprovalCard>),
     /// The card's request ended (approved, rejected, withdrawn, expired): remove the card.
     RequestEnded {
         request_id: String,
@@ -101,7 +128,7 @@ pub enum Event {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UserDecision {
     Approve {
-        /// Also allow the exact same command again for this long (LAB only; one of the fixed lengths).
+        /// Also allow the exact same command again for this long (LAB and STG; one of the fixed lengths).
         repeat: Option<Duration>,
     },
     Reject {
@@ -113,8 +140,15 @@ pub enum UserDecision {
 pub enum DecideError {
     UnknownRequest,
     NotPending,
+    /// Not presented now, or too soon after it was presented.
     NotArmed,
+    /// The decision was made on an older render of the card.
+    StaleRender,
     RepeatNotAllowed,
+    /// Another command of the same agent connection is running; the card stays.
+    Busy,
+    /// The client, grant or profile changed since the card was shown; the request was withdrawn with this reason.
+    NoLongerAllowed(ErrorCode),
 }
 
 /// Fixed settings.
@@ -126,7 +160,11 @@ pub struct Config {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Phase {
+    /// The request record is being written; no card yet.
+    Recording,
     Pending,
+    /// A rejection is being recorded.
+    Deciding,
     Connecting,
     Running,
     Done,
@@ -146,8 +184,7 @@ struct Request {
     phase: Phase,
     result: Option<ToolResult>,
     token: Option<RequestRecorded>,
-    shown_at: Option<Instant>,
-    armed_after: Duration,
+    arming: Arming,
     fetched_at: Option<Instant>,
     finished_at: Option<Instant>,
     cancel: watch::Sender<bool>,
@@ -162,6 +199,7 @@ type Progress = Arc<dyn Fn(Status) + Send + Sync>;
 struct State {
     allowed_this_run: bool,
     stopped: bool,
+    stop_ran: bool,
     clients: HashSet<String>,
     paused: HashMap<String, PauseReason>,
     grants: Grants,
@@ -172,8 +210,8 @@ struct State {
     velocity: VelocityBrake,
     rejections: HashMap<String, RejectionCounter>,
     buckets: HashMap<String, TokenBucket>,
-    /// (grant, profile, command) approved by the human before.
-    approved_before: HashSet<(String, String, String)>,
+    /// Hashes of (grant, profile, command) the human approved before.
+    approved_before: HashSet<[u8; 32]>,
     next_request: u64,
 }
 
@@ -185,6 +223,8 @@ pub struct Service {
 struct Inner {
     config: Config,
     state: Mutex<State>,
+    /// Every secret released in this run of the app (review M3): checked against each command's text and output.
+    needles: Arc<Mutex<Needles>>,
     profiles: Arc<dyn Profiles>,
     secrets: Arc<dyn Secrets>,
     audit: AuditWriter,
@@ -192,8 +232,14 @@ struct Inner {
     rt: Handle,
 }
 
+/// A panic while the approval state was held stops the service (review R2-S10): nothing more is approved or started.
 fn lock(m: &Mutex<State>) -> MutexGuard<'_, State> {
-    m.lock().unwrap_or_else(|p| p.into_inner())
+    m.lock().unwrap_or_else(|p| {
+        let mut g = p.into_inner();
+        g.stopped = true;
+        g.windows.end_all();
+        g
+    })
 }
 
 fn err(code: ErrorCode) -> ToolResult {
@@ -205,6 +251,16 @@ fn sha256_hex(s: &str) -> String {
     hex::encode(Sha256::digest(s.as_bytes()))
 }
 
+fn approval_key(grant: &str, profile: &str, command: &str) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    for part in [grant, profile, command] {
+        h.update((part.len() as u64).to_le_bytes());
+        h.update(part.as_bytes());
+    }
+    h.finalize().into()
+}
+
 fn fields(pairs: &[(&str, Value)]) -> Map<String, Value> {
     pairs
         .iter()
@@ -212,10 +268,30 @@ fn fields(pairs: &[(&str, Value)]) -> Map<String, Value> {
         .collect()
 }
 
+fn hop_text(h: &HopPin) -> String {
+    format!("{}@{}:{}", h.user, h.host, h.port)
+}
+
 fn destination(pin: &ProfilePin) -> (String, Vec<String>) {
-    let hop =
-        |h: &myxterm_agent_policy::grants::HopPin| format!("{}@{}:{}", h.user, h.host, h.port);
-    (hop(&pin.target), pin.jumps.iter().map(hop).collect())
+    (
+        hop_text(&pin.target),
+        pin.jumps.iter().map(hop_text).collect(),
+    )
+}
+
+fn legacy_names(h: &HopPin) -> Vec<&'static str> {
+    let l = &h.legacy;
+    [
+        (l.sha1_kex, "sha1_kex"),
+        (l.group1_kex, "group1_kex"),
+        (l.ssh_rsa_host_key, "ssh_rsa_host_key"),
+        (l.cbc_ciphers, "cbc_ciphers"),
+        (l.hmac_sha1, "hmac_sha1"),
+        (l.rsa_sha1_user_sig, "rsa_sha1_user_sig"),
+    ]
+    .into_iter()
+    .filter_map(|(on, n)| on.then_some(n))
+    .collect()
 }
 
 /// Unguessable where the OS gives randomness; unique within the run either way (`n` is the request number).
@@ -225,6 +301,97 @@ fn new_request_id(n: u64) -> String {
         Ok(()) => format!("r-{}", hex::encode(b)),
         Err(_) => format!("r-{n:x}"),
     }
+}
+
+/// Moves a request in one of `from` to Done with the result `make` builds. False if it was in another phase.
+fn finish_locked(
+    st: &mut State,
+    request_id: &str,
+    from: &[Phase],
+    make: impl FnOnce(&Request) -> ToolResult,
+) -> bool {
+    let Some(r) = st.requests.get_mut(request_id) else {
+        return false;
+    };
+    if !from.contains(&r.phase) {
+        return false;
+    }
+    let mut t = make(r);
+    if let Some(h) = &mut t.host {
+        if !r.show_address {
+            h.address = None;
+        }
+    } else {
+        t.host = Some(HostInfo {
+            profile_id: r.profile.profile_id.clone(),
+            name: sanitise_line(&r.profile.name, 120),
+            environment: r.class.as_str().into(),
+            address: r.show_address.then(|| destination(&r.profile).0),
+        });
+    }
+    r.result = Some(t);
+    r.phase = Phase::Done;
+    r.progress = None;
+    r.token = None;
+    r.finished_at = Some(Instant::now());
+    r.changed.send_modify(|n| *n += 1);
+    let client = r.client.clone();
+    prune(st, &client);
+    true
+}
+
+fn status_result(status: Status, error: Option<ErrorCode>) -> impl FnOnce(&Request) -> ToolResult {
+    move |r| {
+        let mut t = ToolResult::status(status);
+        t.error = error;
+        t.request_id = Some(r.id.clone());
+        t
+    }
+}
+
+/// Whether another request of `conn` is connecting or running (one at a time per connection, review R2-M8).
+fn conn_busy(st: &State, conn: ConnectionId, except: &str) -> bool {
+    st.requests.values().any(|r| {
+        r.id != except && r.conn == conn && matches!(r.phase, Phase::Connecting | Phase::Running)
+    })
+}
+
+/// Everything that allowed the request when it was submitted still holds (review S3).
+fn still_allowed(st: &State, r: &Request) -> Result<(), ErrorCode> {
+    if st.stopped {
+        return Err(ErrorCode::AuditUnavailable);
+    }
+    if !st.clients.contains(&r.client) {
+        return Err(ErrorCode::Revoked);
+    }
+    if st.paused.contains_key(&r.client) {
+        return Err(ErrorCode::ClientPaused);
+    }
+    let Some(g) = st.grants.get(&r.grant) else {
+        return Err(ErrorCode::NotGranted);
+    };
+    if g.client != r.client || !g.profiles.contains(&r.profile) {
+        return Err(ErrorCode::NotGranted);
+    }
+    if g.is_expired(jiff::Timestamp::now()) {
+        return Err(ErrorCode::GrantExpired);
+    }
+    if st
+        .suspended
+        .contains_key(&(r.grant.clone(), r.profile.profile_id.clone()))
+    {
+        return Err(ErrorCode::GrantSuspended);
+    }
+    Ok(())
+}
+
+/// Pending (or a window) → Connecting: takes the request token and the progress callback.
+fn start_locked(st: &mut State, request_id: &str) -> Option<(RequestRecorded, Progress)> {
+    let r = st.requests.get_mut(request_id)?;
+    let token = r.token.take()?;
+    r.phase = Phase::Connecting;
+    let progress = r.progress.take().unwrap_or_else(|| Arc::new(|_| {}));
+    Some((token, progress))
 }
 
 impl Service {
@@ -245,6 +412,7 @@ impl Service {
                     grants,
                     ..State::default()
                 }),
+                needles: Arc::default(),
                 profiles,
                 secrets,
                 audit,
@@ -260,6 +428,11 @@ impl Service {
         lock(&self.inner.state).allowed_this_run = true;
     }
 
+    /// Stopped (audit failure, or a panic while the approval state was held): restart the app.
+    pub fn is_stopped(&self) -> bool {
+        lock(&self.inner.state).stopped
+    }
+
     pub fn pair_client(&self, client: &str) {
         lock(&self.inner.state).clients.insert(client.to_string());
     }
@@ -268,6 +441,7 @@ impl Service {
         lock(&self.inner.state).clients.contains(client)
     }
 
+    /// Pauses a client: its waiting cards are withdrawn and its repeat windows end; a running command finishes.
     pub fn pause_client(&self, client: &str) {
         self.inner.pause(client, PauseReason::ByUser);
     }
@@ -291,7 +465,7 @@ impl Service {
         };
         for id in ids {
             self.inner
-                .withdraw(&id, Status::Cancelled, Some(ErrorCode::Revoked));
+                .withdraw(&id, Status::Cancelled, Some(ErrorCode::Revoked), true);
         }
     }
 
@@ -300,32 +474,69 @@ impl Service {
         lock(&self.inner.state).grants.clone()
     }
 
-    /// Replaces the grants (after the human edited them). Repeat windows of removed grants end.
+    /// Replaces the grants (after the human edited them). For every grant removed or changed, its repeat windows end
+    /// and its waiting cards are withdrawn (review S3).
     pub fn set_grants(&self, grants: Grants) {
-        let mut st = lock(&self.inner.state);
-        let keep: HashSet<String> = grants.list().iter().map(|g| g.id.clone()).collect();
-        for g in st.grants.list().to_vec() {
-            if !keep.contains(&g.id) {
-                st.windows.end_grant(&g.id);
+        let ids: Vec<String> = {
+            let mut st = lock(&self.inner.state);
+            let mut touched = HashSet::new();
+            for g in st.grants.list().to_vec() {
+                match grants.get(&g.id) {
+                    Some(n) if *n == g => {}
+                    Some(_) => {
+                        touched.insert(g.id.clone());
+                    }
+                    None => {
+                        touched.insert(g.id.clone());
+                        st.suspended.retain(|(grant, _), _| *grant != g.id);
+                    }
+                }
             }
+            for g in &touched {
+                st.windows.end_grant(g);
+            }
+            st.grants = grants;
+            st.requests
+                .values()
+                .filter(|r| touched.contains(&r.grant))
+                .map(|r| r.id.clone())
+                .collect()
+        };
+        for id in ids {
+            self.inner
+                .withdraw(&id, Status::Cancelled, Some(ErrorCode::NotGranted), false);
         }
-        st.grants = grants;
     }
 
-    /// The human confirmed a suspended grant's changes. A host-key suspension is never cleared here.
-    pub fn confirm_suspension(&self, grant: &str, profile_id: &str) -> bool {
+    /// The human confirmed a suspended grant's changes: `repinned` (taken from the live profile after defaulting, with
+    /// the host keys of a fresh human-verified connection) replaces the profile's pin and the suspension ends. A
+    /// host-key suspension is never cleared here (review R2-M4).
+    pub fn confirm_suspension(&self, grant: &str, profile_id: &str, repinned: ProfilePin) -> bool {
         let mut st = lock(&self.inner.state);
         let key = (grant.to_string(), profile_id.to_string());
-        match st.suspended.get(&key) {
-            Some(false) => {
-                st.suspended.remove(&key);
-                true
-            }
-            _ => false,
+        if st.suspended.get(&key) != Some(&false) || repinned.profile_id != profile_id {
+            return false;
         }
+        let Some(mut g) = st.grants.get(grant).cloned() else {
+            return false;
+        };
+        let Some(slot) = g.profiles.iter_mut().find(|p| p.profile_id == profile_id) else {
+            return false;
+        };
+        *slot = repinned;
+        let old = st.grants.remove(grant);
+        if st.grants.add(g).is_err() {
+            if let Some(o) = old {
+                let _ = st.grants.add(o);
+            }
+            return false;
+        }
+        st.suspended.remove(&key);
+        st.windows.end_grant(grant);
+        true
     }
 
-    /// A bridge connection went away: its requests are withdrawn, its repeat windows end.
+    /// A bridge connection went away: its requests are withdrawn (running ones cancelled), its repeat windows end.
     pub fn end_connection(&self, conn: ConnectionId) {
         let ids: Vec<String> = {
             let mut st = lock(&self.inner.state);
@@ -337,47 +548,83 @@ impl Service {
                 .collect()
         };
         for id in ids {
-            self.inner.withdraw(&id, Status::Cancelled, None);
+            self.inner.withdraw(&id, Status::Cancelled, None, true);
         }
     }
 
-    /// The human's answer on a card.
-    pub fn decide(&self, request_id: &str, decision: UserDecision) -> Result<(), DecideError> {
-        Inner::decide(&self.inner, request_id, decision)
+    /// The UI shows the card `render` of `request_id` (tab selected, window active, nothing covering it). Restarts the
+    /// arming delay (review R2-M12).
+    pub fn card_presented(&self, request_id: &str, render: u64) {
+        if let Some(r) = lock(&self.inner.state).requests.get_mut(request_id) {
+            r.arming.presented(render, Instant::now().into_std());
+        }
     }
 
-    /// One tool call from bridge connection `conn` of `client`. `progress` gets the request's phase changes.
+    /// The card stopped being presented (tab switched, overlay, window inactive).
+    pub fn card_hidden(&self, request_id: &str) {
+        if let Some(r) = lock(&self.inner.state).requests.get_mut(request_id) {
+            r.arming.hidden();
+        }
+    }
+
+    /// The human's answer on render `render` of a card.
+    pub fn decide(
+        &self,
+        request_id: &str,
+        render: u64,
+        decision: UserDecision,
+    ) -> Result<(), DecideError> {
+        Inner::decide(&self.inner, request_id, render, decision)
+    }
+
+    /// `cancel_command` on behalf of the bridge connection: the agent cancelled the MCP call that created
+    /// `request_id` before it learned the id (review M5).
+    pub fn cancel_request(&self, client: &str, request_id: &str) {
+        let _ = self.inner.cancel(client, request_id);
+    }
+
+    /// One tool call from bridge connection `conn` of `client`. `progress` gets the request's phase changes;
+    /// `on_request` gets the id of the request a `run_command` created (or joined) as soon as it exists.
     pub async fn call(
         &self,
         conn: ConnectionId,
         client: &str,
         call: ToolCall,
         progress: impl Fn(Status) + Send + Sync + 'static,
+        on_request: impl FnOnce(&str) + Send + 'static,
     ) -> ToolResult {
         if call.validate().is_err() {
             return err(ErrorCode::InvalidArguments);
         }
+        // Status and cancel always work for a permitted, paired client: a pause or a used-up budget must not keep it
+        // from stopping its own command or reading a result (review S4).
+        let follow_up = matches!(
+            call,
+            ToolCall::CommandStatus { .. } | ToolCall::CancelCommand { .. }
+        );
         {
             let mut st = lock(&self.inner.state);
-            if st.stopped {
-                return err(ErrorCode::AuditUnavailable);
-            }
             if !st.allowed_this_run {
                 return err(ErrorCode::ReviewNeeded);
             }
             if !st.clients.contains(client) {
                 return err(ErrorCode::UnknownClient);
             }
-            if st.paused.contains_key(client) {
-                return err(ErrorCode::ClientPaused);
-            }
-            let now = Instant::now();
-            let bucket = st
-                .buckets
-                .entry(client.to_string())
-                .or_insert_with(|| TokenBucket::per_minute(limits::REQUESTS_PER_MINUTE));
-            if !bucket.take(now.into_std()) {
-                return err(ErrorCode::Limit);
+            if !follow_up {
+                if st.stopped {
+                    return err(ErrorCode::AuditUnavailable);
+                }
+                if st.paused.contains_key(client) {
+                    return err(ErrorCode::ClientPaused);
+                }
+                let now = Instant::now();
+                let bucket = st
+                    .buckets
+                    .entry(client.to_string())
+                    .or_insert_with(|| TokenBucket::per_minute(limits::REQUESTS_PER_MINUTE));
+                if !bucket.take(now.into_std()) {
+                    return err(ErrorCode::Limit);
+                }
             }
         }
         match call {
@@ -398,14 +645,17 @@ impl Service {
             } => {
                 let r = Inner::submit(
                     &self.inner,
-                    conn,
-                    client,
-                    &profile_id,
-                    command,
-                    timeout_s,
-                    max_output_bytes,
-                    reason,
+                    Submission {
+                        conn,
+                        client,
+                        profile_id: &profile_id,
+                        command,
+                        timeout_s,
+                        max_output_bytes,
+                        reason,
+                    },
                     Arc::new(progress),
+                    Box::new(on_request),
                 )
                 .await;
                 match r {
@@ -421,25 +671,83 @@ impl Service {
     }
 }
 
+struct Submission<'a> {
+    conn: ConnectionId,
+    client: &'a str,
+    profile_id: &'a str,
+    command: String,
+    timeout_s: u32,
+    max_output_bytes: u32,
+    reason: Option<String>,
+}
+
 impl Inner {
     fn emit(&self, e: Event) {
         (self.events)(e);
     }
 
+    /// Pauses `client`: waiting cards are withdrawn, repeat windows end (review S3).
     fn pause(&self, client: &str, reason: PauseReason) {
-        lock(&self.state)
-            .paused
-            .insert(client.to_string(), reason.clone());
+        let ids: Vec<String> = {
+            let mut st = lock(&self.state);
+            st.paused.insert(client.to_string(), reason.clone());
+            st.windows.end_client(client);
+            st.requests
+                .values()
+                .filter(|r| r.client == client)
+                .map(|r| r.id.clone())
+                .collect()
+        };
+        for id in ids {
+            self.withdraw(&id, Status::Cancelled, Some(ErrorCode::ClientPaused), false);
+        }
         self.emit(Event::ClientPaused {
             client: client.to_string(),
             reason,
         });
     }
 
-    /// The audit log failed: nothing more happens until the app restarts (design 12).
+    /// Suspends (grant, profile): its windows end, its waiting cards are withdrawn. A host-key suspension is never
+    /// downgraded to a confirmable one (review S5).
+    fn suspend(&self, grant: &str, profile_id: &str, changes: Vec<PinChange>, host_key: bool) {
+        let ids: Vec<String> = {
+            let mut st = lock(&self.state);
+            let e = st
+                .suspended
+                .entry((grant.to_string(), profile_id.to_string()))
+                .or_insert(host_key);
+            *e |= host_key;
+            st.windows.end_profile(profile_id);
+            st.requests
+                .values()
+                .filter(|r| r.grant == grant && r.profile.profile_id == profile_id)
+                .map(|r| r.id.clone())
+                .collect()
+        };
+        for id in ids {
+            self.withdraw(
+                &id,
+                Status::Cancelled,
+                Some(ErrorCode::GrantSuspended),
+                false,
+            );
+        }
+        self.emit(Event::GrantSuspended {
+            grant: grant.to_string(),
+            profile_id: profile_id.to_string(),
+            changes,
+            host_key,
+        });
+    }
+
+    /// The audit log failed: nothing more happens until the app restarts (design 12). Runs once.
     fn stop(&self) {
         let ids: Vec<String> = {
             let mut st = lock(&self.state);
+            if st.stop_ran {
+                return;
+            }
+            st.stop_ran = true;
             st.stopped = true;
             st.windows.end_all();
             st.requests
@@ -449,7 +757,12 @@ impl Inner {
                 .collect()
         };
         for id in ids {
-            self.withdraw(&id, Status::Cancelled, Some(ErrorCode::AuditUnavailable));
+            self.withdraw(
+                &id,
+                Status::Cancelled,
+                Some(ErrorCode::AuditUnavailable),
+                true,
+            );
         }
         self.emit(Event::AuditFailed);
     }
@@ -460,6 +773,13 @@ impl Inner {
             let _ = tx.send(r.is_ok());
         });
         rx.await.unwrap_or(false)
+    }
+
+    /// Whether `text` holds a secret released in this run, or a private-key marker. Fails closed.
+    fn known_secret_in(&self, text: &str) -> bool {
+        self.needles
+            .lock()
+            .map_or(true, |n| n.hit_in(text.as_bytes()))
     }
 
     fn list(
@@ -526,18 +846,88 @@ impl Inner {
         r
     }
 
-    #[allow(clippy::too_many_arguments)]
+    fn card(
+        r: &Request,
+        reason: Option<String>,
+        new_command: bool,
+        delay: Duration,
+    ) -> ApprovalCard {
+        let pin = &r.profile;
+        let (dest, via) = destination(pin);
+        let mut releases: Vec<CardRelease> = pin
+            .hops()
+            .enumerate()
+            .filter_map(|(i, h)| {
+                let c = h.credential.as_ref().filter(|_| h.methods.password)?;
+                Some(CardRelease {
+                    destination: hop_text(h),
+                    credential: c.clone(),
+                    used_for: SecretUse::SshHop(i),
+                })
+            })
+            .collect();
+        if let Some(p) = &pin.proxy
+            && let (Some(_), Some(c)) = (&p.username, &p.credential)
+        {
+            releases.push(CardRelease {
+                destination: format!("{} {}:{}", p.kind, p.host, p.port),
+                credential: c.clone(),
+                used_for: SecretUse::Proxy,
+            });
+        }
+        let legacy = pin
+            .hops()
+            .flat_map(|h| {
+                let at = hop_text(h);
+                legacy_names(h)
+                    .into_iter()
+                    .map(move |n| format!("{at}: {n}"))
+            })
+            .collect();
+        ApprovalCard {
+            request_id: r.id.clone(),
+            render: r.arming.render(),
+            client: r.client.clone(),
+            grant: r.grant.clone(),
+            profile_id: pin.profile_id.clone(),
+            profile_name: sanitise_line(&pin.name, 120),
+            class: r.class,
+            destination: dest,
+            via,
+            proxy: pin
+                .proxy
+                .as_ref()
+                .map(|p| format!("{} {}:{}", p.kind, p.host, p.port)),
+            proxy_command: pin
+                .proxy_command
+                .iter()
+                .map(|a| sanitise_line(a, 400))
+                .collect(),
+            releases,
+            legacy,
+            command: r.command.clone(),
+            reason,
+            new_command,
+            repeat_allowed: rules(r.class).repeat_window,
+            armed_after: delay,
+        }
+    }
+
     async fn submit(
         this: &Arc<Inner>,
-        conn: ConnectionId,
-        client: &str,
-        profile_id: &str,
-        command: String,
-        timeout_s: u32,
-        max_output_bytes: u32,
-        reason: Option<String>,
+        sub: Submission<'_>,
         progress: Progress,
+        on_request: Box<dyn FnOnce(&str) + Send>,
     ) -> Result<String, Box<ToolResult>> {
+        let Submission {
+            conn,
+            client,
+            profile_id,
+            command,
+            timeout_s,
+            max_output_bytes,
+            reason,
+        } = sub;
         let now = jiff::Timestamp::now();
         // Grant, class and pins.
         let (grant, pinned, show_address, grant_timeout, grant_output) = {
@@ -577,15 +967,7 @@ impl Inner {
             }
             PinCheck::NotGrantable => return Err(Box::new(err(ErrorCode::NotGranted))),
             PinCheck::Suspend(changes) => {
-                lock(&this.state)
-                    .suspended
-                    .insert((grant.clone(), profile_id.to_string()), false);
-                this.emit(Event::GrantSuspended {
-                    grant,
-                    profile_id: profile_id.to_string(),
-                    changes,
-                    host_key: false,
-                });
+                this.suspend(&grant, profile_id, changes, false);
                 return Err(Box::new(err(ErrorCode::GrantSuspended)));
             }
         };
@@ -593,10 +975,9 @@ impl Inner {
         if !class_rules.grantable {
             return Err(Box::new(err(ErrorCode::NotGranted)));
         }
-        // The known-secret tripwire on the command text (review R2-M6): refused like a hit in output; the audit
+        // The known-secret tripwire on the command text (review R2-M6, M3): refused like a hit in output; the audit
         // record has the shape of every refused-before-card record (hash only).
-        let needles = Needles::new();
-        if needles.hit_in(command.as_bytes()) {
+        if this.known_secret_in(&command) {
             let ok = this
                 .record(
                     "command_refused",
@@ -619,49 +1000,64 @@ impl Inner {
         ));
         let max_output =
             grant_output.map_or(max_output_bytes, |g| max_output_bytes.min(g)) as usize;
-        let key = RepeatKey {
-            client: client.to_string(),
-            grant: grant.clone(),
-            profile: profile_id.to_string(),
-            connection: conn,
+        // Limits and duplicates, then the slot is reserved before anything is awaited (review S2).
+        let (id, number, new_command) = {
+            let mut st = lock(&this.state);
+            let open = st
+                .requests
+                .values()
+                .filter(|r| r.client == client && r.phase != Phase::Done)
+                .count();
+            if let Some(dup) = st.requests.values().find(|r| {
+                matches!(r.phase, Phase::Recording | Phase::Pending)
+                    && r.conn == conn
+                    && r.client == client
+                    && r.profile.profile_id == profile_id
+                    && r.command == command
+            }) {
+                let id = dup.id.clone();
+                drop(st);
+                on_request(&id);
+                return Ok(id);
+            }
+            if open >= limits::QUEUE_PER_CLIENT || conn_busy(&st, conn, "") {
+                return Err(Box::new(err(ErrorCode::Busy)));
+            }
+            st.next_request += 1;
+            let n = st.next_request;
+            let id = new_request_id(n);
+            let new_command = !st
+                .approved_before
+                .contains(&approval_key(&grant, profile_id, &command));
+            st.requests.insert(
+                id.clone(),
+                Request {
+                    id: id.clone(),
+                    client: client.to_string(),
+                    conn,
+                    grant: grant.clone(),
+                    profile: pinned.clone(),
+                    class,
+                    command: command.clone(),
+                    timeout,
+                    max_output,
+                    show_address,
+                    phase: Phase::Recording,
+                    result: None,
+                    token: None,
+                    arming: Arming::new(limits::ARMING),
+                    fetched_at: None,
+                    finished_at: None,
+                    cancel: watch::channel(false).0,
+                    changed: watch::channel(0u64).0,
+                    progress: None,
+                },
+            );
+            (id, n, new_command)
         };
-        // Limits, duplicates, the request id.
-        let (id, number, new_command) =
-            {
-                let mut st = lock(&this.state);
-                let open = st
-                    .requests
-                    .values()
-                    .filter(|r| r.client == client && r.phase != Phase::Done)
-                    .count();
-                if open >= limits::QUEUE_PER_CLIENT {
-                    return Err(Box::new(err(ErrorCode::Busy)));
-                }
-                if st.requests.values().any(|r| {
-                    r.conn == conn && matches!(r.phase, Phase::Connecting | Phase::Running)
-                }) {
-                    return Err(Box::new(err(ErrorCode::Busy)));
-                }
-                if let Some(dup) = st.requests.values().find(|r| {
-                    r.phase == Phase::Pending
-                        && r.conn == conn
-                        && r.client == client
-                        && r.profile.profile_id == profile_id
-                        && r.command == command
-                }) {
-                    return Ok(dup.id.clone());
-                }
-                st.next_request += 1;
-                let n = st.next_request;
-                let new_command = !st.approved_before.contains(&(
-                    grant.clone(),
-                    profile_id.to_string(),
-                    command.clone(),
-                ));
-                (new_request_id(n), n, new_command)
-            };
+        on_request(&id);
         let reason = reason.map(|r| sanitise_line(&r, limits::REASON_MAX));
-        let (dest, via) = destination(&pinned);
+        let (dest, _) = destination(&pinned);
         let (tx, rx) = oneshot::channel();
         this.audit.record_request(
             number,
@@ -672,7 +1068,7 @@ impl Inner {
                 ("grant", grant.clone().into()),
                 ("profile", profile_id.into()),
                 ("class", class.as_str().into()),
-                ("destination", dest.clone().into()),
+                ("destination", dest.into()),
                 ("command", command.clone().into()),
                 ("reason", reason.clone().map_or(Value::Null, Value::from)),
             ]),
@@ -684,91 +1080,77 @@ impl Inner {
             this.stop();
             return Err(Box::new(err(ErrorCode::AuditUnavailable)));
         };
-        let (cancel, _) = watch::channel(false);
-        let (changed, _) = watch::channel(0u64);
-        let req = Request {
-            id: id.clone(),
+        let key = RepeatKey {
             client: client.to_string(),
-            conn,
             grant: grant.clone(),
-            profile: pinned.clone(),
-            class,
-            command: command.clone(),
-            timeout,
-            max_output,
-            show_address,
-            phase: Phase::Pending,
-            result: None,
-            token: Some(token),
-            shown_at: None,
-            armed_after: limits::ARMING,
-            fetched_at: None,
-            finished_at: None,
-            cancel,
-            changed,
-            progress: None,
+            profile: profile_id.to_string(),
+            connection: conn,
         };
-        // An exact-repeat window the human opened covers identical bytes only (LAB only).
-        let window = {
+        enum Next {
+            Gone,
+            Window(RequestRecorded, Progress, Decision),
+            Card(Box<ApprovalCard>),
+        }
+        // Recording → (a window the human opened) Connecting, or Pending with a card; one critical section.
+        let next = {
             let mut st = lock(&this.state);
-            st.requests.insert(id.clone(), req);
-            if class_rules.repeat_window {
-                st.windows.take(&key, &command, Instant::now().into_std())
+            let st = &mut *st;
+            match st.requests.get(&id) {
+                Some(r) if r.phase == Phase::Recording => {}
+                // Withdrawn while its record was written; its result is stored.
+                _ => return Ok(id),
+            }
+            let now = Instant::now().into_std();
+            let window = if class_rules.repeat_window
+                && !conn_busy(st, conn, &id)
+                && st
+                    .requests
+                    .get(&id)
+                    .is_some_and(|r| still_allowed(st, r).is_ok())
+            {
+                st.windows.take(&key, &command, now)
             } else {
                 None
+            };
+            let delay = st.velocity.arming_delay(now);
+            let r = st.requests.get_mut(&id).expect("checked above");
+            r.token = Some(token);
+            match window {
+                Some(run) => {
+                    r.progress = Some(progress.clone());
+                    match start_locked(st, &id) {
+                        Some((token, p)) => Next::Window(
+                            token,
+                            p,
+                            Decision::ApprovedByWindow {
+                                window: run.window,
+                                run: run.run,
+                            },
+                        ),
+                        None => Next::Gone,
+                    }
+                }
+                None => {
+                    r.phase = Phase::Pending;
+                    r.arming = Arming::new(delay);
+                    r.progress = Some(progress.clone());
+                    Next::Card(Box::new(Inner::card(r, reason, new_command, delay)))
+                }
             }
         };
-        progress(Status::PendingApproval);
-        match window {
-            Some(run) => {
-                Inner::approve(
-                    this,
-                    &id,
-                    Decision::ApprovedByWindow {
-                        window: run.window,
-                        run: run.run,
-                    },
-                    progress,
-                );
-            }
-            None => {
-                let armed_after = {
-                    let mut st = lock(&this.state);
-                    let d = st.velocity.arming_delay(Instant::now().into_std());
-                    if let Some(r) = st.requests.get_mut(&id) {
-                        r.shown_at = Some(Instant::now());
-                        r.armed_after = d;
-                        r.progress = Some(progress);
-                    }
-                    d
-                };
-                this.emit(Event::Approval(ApprovalCard {
-                    request_id: id.clone(),
-                    client: client.to_string(),
-                    profile_id: profile_id.to_string(),
-                    profile_name: sanitise_line(&pinned.name, 120),
-                    class,
-                    destination: dest,
-                    via,
-                    command,
-                    reason,
-                    new_command,
-                    repeat_allowed: class_rules.repeat_window,
-                    armed_after,
-                }));
+        match next {
+            Next::Gone => {}
+            Next::Window(token, p, decision) => Inner::run_approved(this, &id, token, decision, p),
+            Next::Card(card) => {
+                progress(Status::PendingApproval);
+                this.emit(Event::Approval(card));
                 // Unanswered cards expire.
                 let weak = Arc::downgrade(this);
                 let rid = id.clone();
                 this.rt.spawn(async move {
                     tokio::time::sleep(limits::APPROVAL_WAIT).await;
                     if let Some(inner) = weak.upgrade() {
-                        let pending = lock(&inner.state)
-                            .requests
-                            .get(&rid)
-                            .is_some_and(|r| r.phase == Phase::Pending);
-                        if pending {
-                            inner.withdraw(&rid, Status::Expired, None);
-                        }
+                        inner.withdraw(&rid, Status::Expired, None, false);
                     }
                 });
             }
@@ -779,62 +1161,100 @@ impl Inner {
     fn decide(
         this: &Arc<Inner>,
         request_id: &str,
+        render: u64,
         decision: UserDecision,
     ) -> Result<(), DecideError> {
-        let now = Instant::now();
+        let now = Instant::now().into_std();
         match decision {
             UserDecision::Approve { repeat } => {
-                {
+                let started = {
+                    let mut st = lock(&this.state);
+                    let st = &mut *st;
+                    let r = st
+                        .requests
+                        .get(request_id)
+                        .ok_or(DecideError::UnknownRequest)?;
+                    if r.phase != Phase::Pending {
+                        return Err(DecideError::NotPending);
+                    }
+                    // The service enforces the arming too (review R2-M12).
+                    r.arming.check(render, now).map_err(|e| match e {
+                        NotArmed::StaleRender => DecideError::StaleRender,
+                        NotArmed::NotPresented | NotArmed::TooSoon => DecideError::NotArmed,
+                    })?;
+                    if let Some(len) = repeat
+                        && (!rules(r.class).repeat_window || !limits::REPEAT_WINDOWS.contains(&len))
+                    {
+                        return Err(DecideError::RepeatNotAllowed);
+                    }
+                    if conn_busy(st, r.conn, request_id) {
+                        return Err(DecideError::Busy);
+                    }
+                    match still_allowed(st, r) {
+                        Err(code) => Err(code),
+                        Ok(()) => {
+                            let key = RepeatKey {
+                                client: r.client.clone(),
+                                grant: r.grant.clone(),
+                                profile: r.profile.profile_id.clone(),
+                                connection: r.conn,
+                            };
+                            let cmd = r.command.clone();
+                            let started = start_locked(st, request_id);
+                            if started.is_some() {
+                                if let Some(len) = repeat {
+                                    st.windows.open(key.clone(), &cmd, len, now);
+                                }
+                                st.velocity.record_approval(now);
+                                st.approved_before.insert(approval_key(
+                                    &key.grant,
+                                    &key.profile,
+                                    &cmd,
+                                ));
+                            }
+                            Ok(started)
+                        }
+                    }
+                };
+                match started {
+                    Err(code) => {
+                        this.withdraw(request_id, Status::Cancelled, Some(code), false);
+                        Err(DecideError::NoLongerAllowed(code))
+                    }
+                    Ok(None) => Err(DecideError::NotPending),
+                    Ok(Some((token, progress))) => {
+                        this.emit(Event::RequestEnded {
+                            request_id: request_id.to_string(),
+                        });
+                        Inner::run_approved(
+                            this,
+                            request_id,
+                            token,
+                            Decision::ApprovedByUser,
+                            progress,
+                        );
+                        Ok(())
+                    }
+                }
+            }
+            UserDecision::Reject { note } => {
+                // Pending → Deciding in one step: an approval for the same card can no longer be accepted.
+                let client = {
                     let mut st = lock(&this.state);
                     let r = st
                         .requests
-                        .get(request_id)
+                        .get_mut(request_id)
                         .ok_or(DecideError::UnknownRequest)?;
                     if r.phase != Phase::Pending {
                         return Err(DecideError::NotPending);
                     }
-                    // The service enforces the arming time too (review R2-M12).
-                    if r.shown_at
-                        .is_none_or(|t| now.duration_since(t) < r.armed_after)
-                    {
-                        return Err(DecideError::NotArmed);
-                    }
-                    let key = RepeatKey {
-                        client: r.client.clone(),
-                        grant: r.grant.clone(),
-                        profile: r.profile.profile_id.clone(),
-                        connection: r.conn,
-                    };
-                    let (class, cmd) = (r.class, r.command.clone());
-                    if let Some(len) = repeat {
-                        if !rules(class).repeat_window || !limits::REPEAT_WINDOWS.contains(&len) {
-                            return Err(DecideError::RepeatNotAllowed);
-                        }
-                        st.windows.open(key.clone(), &cmd, len, now.into_std());
-                    }
-                    st.velocity.record_approval(now.into_std());
-                    st.approved_before.insert((key.grant, key.profile, cmd));
-                }
-                let progress = lock(&this.state)
-                    .requests
-                    .get_mut(request_id)
-                    .and_then(|r| r.progress.take())
-                    .unwrap_or_else(|| Arc::new(|_| {}));
-                Inner::approve(this, request_id, Decision::ApprovedByUser, progress);
-                Ok(())
-            }
-            UserDecision::Reject { note } => {
-                let client = {
-                    let st = lock(&this.state);
-                    let r = st
-                        .requests
-                        .get(request_id)
-                        .ok_or(DecideError::UnknownRequest)?;
-                    if r.phase != Phase::Pending {
-                        return Err(DecideError::NotPending);
-                    }
+                    r.phase = Phase::Deciding;
+                    r.token = None;
                     r.client.clone()
                 };
+                this.emit(Event::RequestEnded {
+                    request_id: request_id.to_string(),
+                });
                 let note = note.map(|n| sanitise_line(&n, limits::REASON_MAX));
                 let this2 = this.clone();
                 let rid = request_id.to_string();
@@ -849,17 +1269,23 @@ impl Inner {
                         )
                         .await;
                     if !ok {
+                        finish_locked(
+                            &mut lock(&this2.state),
+                            &rid,
+                            &[Phase::Deciding],
+                            status_result(Status::Cancelled, Some(ErrorCode::AuditUnavailable)),
+                        );
                         this2.stop();
                         return;
                     }
-                    this2.finish(&rid, |r| {
-                        let mut t = ToolResult::status(Status::Rejected);
-                        t.note = note;
-                        t.request_id = Some(r.id.clone());
-                        t
-                    });
                     let pause = {
                         let mut st = lock(&this2.state);
+                        finish_locked(&mut st, &rid, &[Phase::Deciding], |r| {
+                            let mut t = ToolResult::status(Status::Rejected);
+                            t.note = note;
+                            t.request_id = Some(r.id.clone());
+                            t
+                        });
                         st.rejections
                             .entry(client.clone())
                             .or_default()
@@ -874,23 +1300,15 @@ impl Inner {
         }
     }
 
-    /// Writes the approval record, then connects and runs. Nothing is sent before the record is on disk.
-    fn approve(this: &Arc<Inner>, request_id: &str, decision: Decision, progress: Progress) {
-        let token = {
-            let mut st = lock(&this.state);
-            let Some(r) = st.requests.get_mut(request_id) else {
-                return;
-            };
-            if r.phase != Phase::Pending {
-                return;
-            }
-            r.phase = Phase::Connecting;
-            r.token.take()
-        };
-        let Some(token) = token else { return };
-        this.emit(Event::RequestEnded {
-            request_id: request_id.to_string(),
-        });
+    /// The request is Connecting: writes the approval record, then connects and runs. Nothing is sent before the
+    /// record is on disk; a failed record ends the request as not started.
+    fn run_approved(
+        this: &Arc<Inner>,
+        request_id: &str,
+        token: RequestRecorded,
+        decision: Decision,
+        progress: Progress,
+    ) {
         let this2 = this.clone();
         let rid = request_id.to_string();
         this.rt.spawn(async move {
@@ -900,22 +1318,64 @@ impl Inner {
                 .record_approval(token, decision, Map::new(), move |r| {
                     let _ = tx.send(r.ok());
                 });
-            let Some(_decision) = rx.await.ok().flatten() else {
+            let Some(approval) = rx.await.ok().flatten() else {
+                finish_locked(
+                    &mut lock(&this2.state),
+                    &rid,
+                    &[Phase::Connecting],
+                    status_result(Status::NotStarted, Some(ErrorCode::AuditUnavailable)),
+                );
                 this2.stop();
                 return;
             };
             progress(Status::Connecting);
-            Inner::execute(&this2, &rid, progress).await;
+            Inner::execute(&this2, &rid, approval, progress).await;
         });
     }
 
-    async fn execute(this: &Arc<Inner>, request_id: &str, progress: Progress) {
+    fn release_hook(this: &Arc<Inner>, request_id: &str) -> ReleaseHook {
+        let weak = Arc::downgrade(this);
+        let rid = request_id.to_string();
+        Arc::new(move |rel: Release| {
+            let (weak, rid) = (weak.clone(), rid.clone());
+            Box::pin(async move {
+                let Some(inner) = weak.upgrade() else {
+                    return false;
+                };
+                let used = match rel.used_for {
+                    SecretUse::SshHop(i) => format!("hop {i}"),
+                    SecretUse::Proxy => "proxy".to_string(),
+                };
+                inner
+                    .record(
+                        if rel.released {
+                            "secret_released"
+                        } else {
+                            "secret_refused"
+                        },
+                        fields(&[
+                            ("request_id", rid.into()),
+                            ("credential", rel.credential.into()),
+                            ("used_for", used.into()),
+                        ]),
+                    )
+                    .await
+            })
+        })
+    }
+
+    async fn execute(
+        this: &Arc<Inner>,
+        request_id: &str,
+        approval: DecisionRecorded,
+        progress: Progress,
+    ) {
         let (pin, command, timeout, max_output, cancel) = {
             let st = lock(&this.state);
             let Some(r) = st.requests.get(request_id) else {
                 return;
             };
-            if r.phase == Phase::Done {
+            if r.phase != Phase::Connecting {
                 return;
             }
             (
@@ -926,14 +1386,20 @@ impl Inner {
                 r.cancel.subscribe(),
             )
         };
-        let cfg = match connect::config(&pin, this.config.known_hosts.clone(), &this.secrets) {
+        let seq = approval.seq();
+        let rel = Releaser {
+            secrets: this.secrets.clone(),
+            hook: Inner::release_hook(this, request_id),
+            needles: this.needles.clone(),
+        };
+        let cfg = match connect::config(&pin, this.config.known_hosts.clone(), &rel) {
             Ok(c) => c,
             Err(e) => {
                 let code = match e {
                     SpecError::ProxySignInNeeded => ErrorCode::SignInNeeded,
                     SpecError::BadHostKey { .. } | SpecError::BadProxy => ErrorCode::Internal,
                 };
-                this.finish_with(request_id, ToolResult::error(code), Status::NotStarted)
+                this.finish_with(request_id, ToolResult::error(code), Status::NotStarted, seq)
                     .await;
                 return;
             }
@@ -953,41 +1419,35 @@ impl Inner {
         let outcome = exec::run(
             cfg,
             hops,
-            this.secrets.clone(),
+            rel,
             ExecRequest {
                 command,
                 timeout,
                 max_output,
             },
-            Needles::new(),
+            approval,
             cancel,
             move || {
-                if let Some(r) = lock(&this2.state).requests.get_mut(&rid) {
+                if let Some(r) = lock(&this2.state).requests.get_mut(&rid)
+                    && r.phase == Phase::Connecting
+                {
                     r.phase = Phase::Running;
                 }
                 p2(Status::Running);
             },
         )
         .await;
-        let client = lock(&this.state)
+        let owner = lock(&this.state)
             .requests
             .get(request_id)
             .map(|r| (r.client.clone(), r.grant.clone()));
         if outcome.pin_mismatch
-            && let Some((_, grant)) = &client
+            && let Some((_, grant)) = &owner
         {
-            lock(&this.state)
-                .suspended
-                .insert((grant.clone(), pin.profile_id.clone()), true);
-            this.emit(Event::GrantSuspended {
-                grant: grant.clone(),
-                profile_id: pin.profile_id.clone(),
-                changes: Vec::new(),
-                host_key: true,
-            });
+            this.suspend(grant, &pin.profile_id, Vec::new(), true);
         }
         if outcome.status == Status::Withheld
-            && let Some((client, _)) = &client
+            && let Some((client, _)) = &owner
         {
             this.pause(client, PauseReason::KnownSecret);
         }
@@ -1006,11 +1466,18 @@ impl Inner {
             r.stdout = Some(conv(c.stdout));
             r.stderr = Some(conv(c.stderr));
         }
-        this.finish_with(request_id, r, outcome.status).await;
+        this.finish_with(request_id, r, outcome.status, outcome.approval_seq)
+            .await;
     }
 
     /// Records the end of a request that ran (or tried to) and stores its result.
-    async fn finish_with(&self, request_id: &str, result: ToolResult, status: Status) {
+    async fn finish_with(
+        &self,
+        request_id: &str,
+        result: ToolResult,
+        status: Status,
+        approval_seq: u64,
+    ) {
         let stdout = result.stdout.as_ref().map_or(0, |s| s.total_bytes);
         let stderr = result.stderr.as_ref().map_or(0, |s| s.total_bytes);
         let ok = self
@@ -1018,6 +1485,7 @@ impl Inner {
                 "command_finished",
                 fields(&[
                     ("request_id", request_id.into()),
+                    ("approval_seq", approval_seq.into()),
                     (
                         "status",
                         serde_json::to_value(status).unwrap_or(Value::Null),
@@ -1031,86 +1499,68 @@ impl Inner {
                 ]),
             )
             .await;
-        self.finish(request_id, move |r| {
-            let mut t = result;
-            t.request_id = Some(r.id.clone());
-            t.audit_degraded = !ok;
-            t
-        });
+        finish_locked(
+            &mut lock(&self.state),
+            request_id,
+            &[Phase::Connecting, Phase::Running],
+            move |r| {
+                let mut t = result;
+                t.request_id = Some(r.id.clone());
+                t.audit_degraded = !ok;
+                t
+            },
+        );
         if !ok {
             self.stop();
         }
     }
 
-    fn finish(&self, request_id: &str, make: impl FnOnce(&Request) -> ToolResult) {
-        let mut st = lock(&self.state);
-        let Some(r) = st.requests.get_mut(request_id) else {
-            return;
-        };
-        if r.phase == Phase::Done {
-            return;
-        }
-        let mut t = make(r);
-        if let Some(h) = &mut t.host {
-            if !r.show_address {
-                h.address = None;
-            }
-        } else {
-            t.host = Some(HostInfo {
-                profile_id: r.profile.profile_id.clone(),
-                name: sanitise_line(&r.profile.name, 120),
-                environment: r.class.as_str().into(),
-                address: r.show_address.then(|| destination(&r.profile).0),
-            });
-        }
-        r.result = Some(t);
-        r.phase = Phase::Done;
-        r.progress = None;
-        r.finished_at = Some(Instant::now());
-        r.changed.send_modify(|n| *n += 1);
-        let client = r.client.clone();
-        prune(&mut st, &client);
-    }
-
-    /// Ends a request that is not running anything (pending), or cancels a running one.
-    fn withdraw(&self, request_id: &str, status: Status, error: Option<ErrorCode>) {
-        let phase = {
-            let st = lock(&self.state);
-            match st.requests.get(request_id) {
-                Some(r) => r.phase,
-                None => return,
-            }
-        };
-        match phase {
-            Phase::Pending => {
-                self.emit(Event::RequestEnded {
-                    request_id: request_id.to_string(),
-                });
-                let id = request_id.to_string();
-                self.audit.record(
-                    "withdrawn",
-                    fields(&[
-                        ("request_id", id.into()),
-                        (
-                            "status",
-                            serde_json::to_value(status).unwrap_or(Value::Null),
-                        ),
-                    ]),
-                    |_| {},
-                );
-                self.finish(request_id, |r| {
-                    let mut t = ToolResult::status(status);
-                    t.error = error;
-                    t.request_id = Some(r.id.clone());
-                    t
-                });
-            }
-            Phase::Connecting | Phase::Running => {
-                if let Some(r) = lock(&self.state).requests.get(request_id) {
-                    let _ = r.cancel.send(true);
+    /// Ends a request that is not running anything (recording or pending) in one step; with `cancel_running`, also
+    /// cancels one that is connecting or running (the cancel is stored, so a run that has not started yet sees it).
+    fn withdraw(
+        &self,
+        request_id: &str,
+        status: Status,
+        error: Option<ErrorCode>,
+        cancel_running: bool,
+    ) {
+        let withdrawn = {
+            let mut st = lock(&self.state);
+            let Some(r) = st.requests.get(request_id) else {
+                return;
+            };
+            match r.phase {
+                Phase::Recording | Phase::Pending => finish_locked(
+                    &mut st,
+                    request_id,
+                    &[Phase::Recording, Phase::Pending],
+                    status_result(status, error),
+                ),
+                Phase::Connecting | Phase::Running => {
+                    if cancel_running {
+                        r.cancel.send_replace(true);
+                    }
+                    false
                 }
+                Phase::Deciding | Phase::Done => false,
             }
-            Phase::Done => {}
+        };
+        if withdrawn {
+            self.emit(Event::RequestEnded {
+                request_id: request_id.to_string(),
+            });
+            // Nothing follows this record; a failure shows at the next write (review N4).
+            self.audit.record(
+                "withdrawn",
+                fields(&[
+                    ("request_id", request_id.into()),
+                    (
+                        "status",
+                        serde_json::to_value(status).unwrap_or(Value::Null),
+                    ),
+                ]),
+                |_| {},
+            );
         }
     }
 
@@ -1122,7 +1572,7 @@ impl Inner {
         if !known {
             return err(ErrorCode::UnknownRequest);
         }
-        self.withdraw(request_id, Status::Cancelled, None);
+        self.withdraw(request_id, Status::Cancelled, None, true);
         let mut r = ToolResult::status(Status::Ok);
         r.request_id = Some(request_id.to_string());
         r
@@ -1150,7 +1600,9 @@ impl Inner {
                 }
                 if Instant::now() >= deadline {
                     let mut t = ToolResult::status(match r.phase {
-                        Phase::Pending => Status::PendingApproval,
+                        Phase::Recording | Phase::Pending | Phase::Deciding => {
+                            Status::PendingApproval
+                        }
                         Phase::Connecting => Status::Connecting,
                         _ => Status::Running,
                     });

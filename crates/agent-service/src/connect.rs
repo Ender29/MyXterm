@@ -4,25 +4,39 @@
 //! So a field forgotten in the comparison can cause a missed suspension, never a connection nobody approved.
 
 use myxterm_agent_policy::grants::{AgentPin, HopPin, ProfilePin, ProxyPin};
+use myxterm_agent_policy::tripwire::Needles;
 use myxterm_ssh::{
     AgentConnectSpec, AgentSource, AuthMethods, ConnectConfig, HopConfig, HostKeyPin,
     LegacyAlgorithms, Proxy, ProxyAuth, ProxyKind, ProxyServer, Secret,
 };
+use std::future::Future;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
+
+/// Where a stored secret would go (review S8): the vault adapter applies its destination rules per use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SecretUse {
+    /// The SSH password prompt of hop `n` (jumps first, then the target), inside SSH encryption.
+    SshHop(usize),
+    /// The proxy in front of the first hop: SOCKS5 and HTTP proxies get it **in clear** from a peer nobody verified.
+    Proxy,
+}
 
 /// Stored secrets for agent connections. Implemented by the app over the vault.
 pub trait Secrets: Send + Sync + 'static {
     /// The saved password `credential`, **only** if its keychain scope names exactly this host and port and its user is
-    /// `user` (an empty or wildcard scope never qualifies), and only if it is a plain stored secret: never one from an
-    /// external password-manager program and never one that requires presence (review R2-M5). Blocking; called off the
-    /// async executor.
+    /// `user` (an empty or wildcard scope never qualifies), only if it is a plain stored secret (never one from an
+    /// external password-manager program, never one that requires presence, review R2-M5), and only if the vault's
+    /// destination rules allow it for `used_for` (a secret marked "encrypted transport only" is never given for
+    /// [`SecretUse::Proxy`]). Blocking; called off the async executor.
     fn exact_scope_password(
         &self,
         credential: &str,
         host: &str,
         port: u16,
         user: &str,
+        used_for: SecretUse,
     ) -> Option<Secret>;
 }
 
@@ -30,9 +44,72 @@ pub trait Secrets: Send + Sync + 'static {
 pub struct NoSecrets;
 
 impl Secrets for NoSecrets {
-    fn exact_scope_password(&self, _: &str, _: &str, _: u16, _: &str) -> Option<Secret> {
+    fn exact_scope_password(
+        &self,
+        _: &str,
+        _: &str,
+        _: u16,
+        _: &str,
+        _: SecretUse,
+    ) -> Option<Secret> {
         None
     }
+}
+
+/// A stored secret is about to be sent (`released`), or was refused for scope (review S11). The hook writes the audit
+/// record (credential id and use, never the secret) and answers whether it is on disk; a secret is sent only after a
+/// `true`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Release {
+    pub credential: String,
+    pub used_for: SecretUse,
+    pub released: bool,
+}
+
+pub type ReleaseHook =
+    Arc<dyn Fn(Release) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+
+/// What a connection may release, and where the released secrets go (the run's known-secret tripwire).
+#[derive(Clone)]
+pub struct Releaser {
+    pub secrets: Arc<dyn Secrets>,
+    pub hook: ReleaseHook,
+    pub needles: Arc<Mutex<Needles>>,
+}
+
+/// Asks the store under the exact-scope rule, records the release (or the refusal), adds the secret to the needles.
+pub(crate) async fn release(
+    r: &Releaser,
+    credential: &str,
+    host: &str,
+    port: u16,
+    user: &str,
+    used_for: SecretUse,
+) -> Option<Secret> {
+    let (secrets, c, h, u) = (
+        r.secrets.clone(),
+        credential.to_string(),
+        host.to_string(),
+        user.to_string(),
+    );
+    let got = tokio::task::spawn_blocking(move || {
+        secrets.exact_scope_password(&c, &h, port, &u, used_for)
+    })
+    .await
+    .ok()
+    .flatten();
+    let recorded = (r.hook)(Release {
+        credential: credential.to_string(),
+        used_for,
+        released: got.is_some(),
+    })
+    .await;
+    let s = got.filter(|_| recorded)?;
+    if let Ok(mut n) = r.needles.lock() {
+        // A secret shorter than the minimum can't be matched reliably; it still goes to its host.
+        let _ = n.add(s.expose().as_bytes());
+    }
+    Some(s)
 }
 
 /// Why a grant's pins don't make a connection.
@@ -100,7 +177,7 @@ pub fn hop_config(h: &HopPin) -> HopConfig {
     }
 }
 
-fn proxy(p: &ProxyPin, secrets: &Arc<dyn Secrets>) -> Result<ProxyServer, SpecError> {
+fn proxy(p: &ProxyPin, rel: &Releaser) -> Result<ProxyServer, SpecError> {
     let ProxyPin {
         kind,
         host,
@@ -113,20 +190,13 @@ fn proxy(p: &ProxyPin, secrets: &Arc<dyn Secrets>) -> Result<ProxyServer, SpecEr
         (None, _) => None,
         (Some(_), None) => return Err(SpecError::ProxySignInNeeded),
         (Some(u), Some(c)) => {
-            let (secrets, c, h, port, u2) =
-                (secrets.clone(), c.clone(), host.clone(), *port, u.clone());
+            let (rel, c, h, port, u2) = (rel.clone(), c.clone(), host.clone(), *port, u.clone());
             Some(ProxyAuth {
                 username: u.clone(),
                 password: Arc::new(move || {
-                    let (secrets, c, h, u2) = (secrets.clone(), c.clone(), h.clone(), u2.clone());
+                    let (rel, c, h, u2) = (rel.clone(), c.clone(), h.clone(), u2.clone());
                     Box::pin(async move {
-                        let got = tokio::task::spawn_blocking(move || {
-                            secrets.exact_scope_password(&c, &h, port, &u2)
-                        })
-                        .await
-                        .ok()
-                        .flatten();
-                        match got {
+                        match release(&rel, &c, &h, port, &u2, SecretUse::Proxy).await {
                             Some(s) => Ok(zeroize::Zeroizing::new(s.expose().to_string())),
                             None => {
                                 Err("this saved proxy password is not limited to this proxy".into())
@@ -150,7 +220,7 @@ fn proxy(p: &ProxyPin, secrets: &Arc<dyn Secrets>) -> Result<ProxyServer, SpecEr
 pub fn config(
     pin: &ProfilePin,
     known_hosts: Vec<PathBuf>,
-    secrets: &Arc<dyn Secrets>,
+    rel: &Releaser,
 ) -> Result<ConnectConfig, SpecError> {
     let mut pinned_host_keys = Vec::new();
     for (i, h) in pin.hops().enumerate() {
@@ -160,7 +230,7 @@ pub fn config(
     }
     let proxy = match (&pin.proxy, pin.proxy_command.is_empty()) {
         (Some(_), false) => return Err(SpecError::BadProxy),
-        (Some(p), true) => Some(Proxy::Server(proxy(p, secrets)?)),
+        (Some(p), true) => Some(Proxy::Server(proxy(p, rel)?)),
         (None, false) => Some(Proxy::Command(pin.proxy_command.clone())),
         (None, true) => None,
     };
