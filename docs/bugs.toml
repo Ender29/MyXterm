@@ -5607,7 +5607,7 @@ status = "fixed"
 # classify result in the assertion and look for fork-without-exec spawns in the desktop tests.
 
 [[bug]]
-id = "BUG-197"
+id = "BUG-198"
 title = "Session log writer allocated per batch on Windows (path check after every batch)"
 area = "logging"
 severity = "minor"
