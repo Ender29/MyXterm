@@ -40,6 +40,7 @@ mod multi_input;
 #[cfg(test)]
 mod multi_input_tests;
 mod nettools_view;
+mod open_split;
 mod page_scroll;
 mod palette;
 mod password_change;
@@ -128,6 +129,8 @@ actions!(
         EqualPaneSizes,
         ToggleMultiInput,
         MultiInputIncludePane,
+        OpenSelectionSplit,
+        OpenSelectionShared,
         MultiInputExcludePane,
         Find,
         OpenCredentials,

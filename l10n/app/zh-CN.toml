@@ -882,6 +882,12 @@ src = "no program at that path (for an app, choose the program in its Contents/M
 tgt = "该路径下没有程序（对于应用，请选择其 Contents/MacOS 文件夹中的程序）"
 draft = "machine"
 
+[msg.0efb404ec7588b82]
+src_one = "Open {n} session in one split tab?"
+src_other = "Open {n} sessions in one split tab?"
+tgt_other = "在一个分屏标签页中打开 {n} 个会话？"
+draft = "machine"
+
 [msg.0efcc65443fc18e3]
 src = "Menus"
 tgt = "菜单"
@@ -1060,9 +1066,20 @@ src = "skipped: {why}"
 tgt = "已跳过：{why}"
 draft = "machine"
 
+[msg.12bd27788e132364]
+src = "A tab holds at most {max} panes; {k} are selected. Select {max} or fewer, or use Open selected."
+tgt = "一个标签页最多容纳 {max} 个窗格；已选择 {k} 个。请选择 {max} 个或更少，或使用“打开所选”。"
+draft = "machine"
+
 [msg.12c742dad1acd9da]
 src = "Clipboard in RDP tabs"
 tgt = "RDP 标签页中的剪贴板"
+draft = "machine"
+
+[msg.12de5756fe018eca]
+src_one = "{n} signs in in the terminal: check it before Start"
+src_other = "{n} sign in in the terminal: check each before Start"
+tgt_other = "{n} 个在终端中登录：按“开始”前请逐个检查"
 draft = "machine"
 
 [msg.12efe91df8e49328]
@@ -2378,6 +2395,11 @@ src = "New tab"
 tgt = "新建标签页"
 draft = "machine"
 
+[msg.28618345f0943121]
+src = "Open selected in split"
+tgt = "分屏打开所选"
+draft = "machine"
+
 [msg.287819046d67449b]
 src = "No password"
 tgt = "无密码"
@@ -3449,6 +3471,12 @@ src = "Typing was paused for a moment when this card appeared: nothing typed was
 tgt = "此卡片出现时输入曾暂停片刻：已输入的内容均未发送。"
 draft = "machine"
 
+[msg.3b1238b44af9afb7]
+src_one = "{n} of these is already open in another tab: it gets a second connection here."
+src_other = "{n} of these are already open in other tabs: they get a second connection here."
+tgt_other = "其中 {n} 个已在其他标签页中打开：将在此建立第二个连接。"
+draft = "machine"
+
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
 tgt = "不回退"
@@ -3699,6 +3727,12 @@ draft = "machine"
 [msg.3ecffc792e5e2ab4]
 src = "This computer doesn't trust the certificate {address} presented. Nothing was sent."
 tgt = "这台计算机不信任 {address} 出示的证书。未发送任何内容。"
+draft = "machine"
+
+[msg.3ed76e7b38d8f3ed]
+src_one = "{n} waiting to sign in"
+src_other = "{n} waiting to sign in"
+tgt_other = "{n} 个等待登录"
 draft = "machine"
 
 [msg.3f001bc5fbf27d60]
@@ -4300,6 +4334,11 @@ draft = "machine"
 [msg.4821bd0bd4dc73de]
 src = "Search settings"
 tgt = "搜索设置"
+draft = "machine"
+
+[msg.4823f6980f43c1a6]
+src = "Some of these sign in inside the terminal (system OpenSSH, Telnet, serial): check each one before you press Start."
+tgt = "其中一些在终端内登录（系统 OpenSSH、Telnet、串口）：按“开始”前请逐个检查。"
 draft = "machine"
 
 [msg.482736babdae1071]
@@ -5126,6 +5165,11 @@ src = "Version"
 tgt = "版本"
 draft = "machine"
 
+[msg.56ebb18b5dbd124f]
+src = "Multi-input will be ready, not on: press Start once each host is signed in."
+tgt = "同步输入将处于就绪状态而非开启：每台主机登录后请按“开始”。"
+draft = "machine"
+
 [msg.56f05756d12f9a75]
 ctx = "card button"
 src = "Connect"
@@ -5240,6 +5284,11 @@ draft = "machine"
 src_one = "{n} live remote session will be disconnected:"
 src_other = "{n} live remote sessions will be disconnected:"
 tgt_other = "将断开 {n} 个活动的远程会话："
+draft = "machine"
+
+[msg.58f30a833218d714]
+src = "Open with shared input"
+tgt = "以共享输入打开"
 draft = "machine"
 
 [msg.58ff677a46f3f49b]
@@ -5746,6 +5795,12 @@ src = "Password managers as credential sources are not available on Windows yet:
 tgt = "Windows 上暂不支持将密码管理器作为凭据来源：MyXterm 目前还无法在那里同时停止 CLI 及其启动的辅助进程。"
 draft = "machine"
 
+[msg.61f3a3d1bcda62df]
+src_one = "{n} selected session no longer exists and is skipped."
+src_other = "{n} selected sessions no longer exist and are skipped."
+tgt_other = "{n} 个所选会话已不存在，已跳过。"
+draft = "machine"
+
 [msg.61fac6fbfe722a73]
 src = "Several items are selected: select just one file to edit"
 tgt = "已选择多个项目：请只选择一个文件进行编辑"
@@ -6151,6 +6206,11 @@ draft = "machine"
 [msg.680a03d543a0c7f7]
 src = "The password goes only to this computer after its certificate is verified, inside Network Level Authentication when the server offers it; a server without NLA gets it only after you agree for this host. Leave it empty to sign in on the server's own screen (servers without NLA)."
 tgt = "密码仅在其证书验证通过后发送给这台计算机；如果服务器支持，则通过网络级别身份验证传输；没有 NLA 的服务器只有在你针对此主机同意后才会收到密码。留空则在服务器自己的屏幕上登录（无 NLA 的服务器）。"
+draft = "machine"
+
+[msg.681f86f64e591e0c]
+src = "PROD and ADMIN panes won't receive typing until you include each one."
+tgt = "在您逐个加入之前，PROD 和 ADMIN 窗格不会接收输入。"
 draft = "machine"
 
 [msg.682fc4a150771b81]
@@ -6669,6 +6729,12 @@ draft = "machine"
 [msg.72501d0a4526a652]
 src = "Saved passwords"
 tgt = "已保存的密码"
+draft = "machine"
+
+[msg.727dbf55be9723a5]
+src_one = "Open {n} in split"
+src_other = "Open {n} in split"
+tgt_other = "分屏打开 {n} 个"
 draft = "machine"
 
 [msg.72ac2ad88907c4d8]
@@ -7591,6 +7657,17 @@ src = "Demo mode: workspaces aren't saved"
 tgt = "演示模式：不保存工作区"
 draft = "machine"
 
+[msg.832791e9285ab5bf]
+src = "Open selected, shared input"
+tgt = "所选，共享输入"
+draft = "machine"
+
+[msg.832c2677f52b4a55]
+src_one = "{n} of {total} signed in"
+src_other = "{n} of {total} signed in"
+tgt_other = "{total} 个中已登录 {n} 个"
+draft = "machine"
+
 [msg.835dcfa781ca1ec5]
 src = "… truncated: the server sent more text than is shown"
 tgt = "… 已截断：服务器发送的文本多于此处显示的内容"
@@ -8495,6 +8572,11 @@ src = "app setting   (e.g. {example})"
 tgt = "应用设置（例如 {example}）"
 draft = "machine"
 
+[msg.951f8b6440b92fb4]
+src = "Select two or more sessions in the tree first"
+tgt = "请先在树中选择两个或更多会话"
+draft = "machine"
+
 [msg.953c2c83a604894d]
 ctx = "commander bar"
 src = "Move"
@@ -8999,6 +9081,12 @@ src = "the clipboard tool failed"
 tgt = "剪贴板工具失败"
 draft = "machine"
 
+[msg.9d9925a71de7a553]
+src_one = "Open {n} with shared input"
+src_other = "Open {n} with shared input"
+tgt_other = "以共享输入打开 {n} 个"
+draft = "machine"
+
 [msg.9daef3d4092f7a9e]
 src = "Copied “{name}” to the remote ({total})."
 tgt = "已将“{name}”复制到远程（{total}）。"
@@ -9307,6 +9395,12 @@ draft = "machine"
 [msg.a301f2234ecdf39f]
 src = "Can't save workspaces: {why}."
 tgt = "无法保存工作区：{why}。"
+draft = "machine"
+
+[msg.a30351e866e8575c]
+src_one = "Open {n} session with shared input?"
+src_other = "Open {n} sessions with shared input?"
+tgt_other = "以共享输入打开 {n} 个会话？"
 draft = "machine"
 
 [msg.a30ce54d2d1690de]
@@ -9804,6 +9898,12 @@ draft = "machine"
 [msg.accbcb9367bb7ba8]
 src = "not uploaded: {why}"
 tgt = "未上传：{why}"
+draft = "machine"
+
+[msg.acd71f136f94c63a]
+src_one = "{n} remote desktop opens in its own tab."
+src_other = "{n} remote desktops open in their own tabs."
+tgt_other = "{n} 个远程桌面将在各自的标签页中打开。"
 draft = "machine"
 
 [msg.acd96e04e93009ba]
@@ -10708,6 +10808,12 @@ src = "Couldn't save the trusted certificate: {e}"
 tgt = "无法保存受信任的证书：{e}"
 draft = "machine"
 
+[msg.bbd3d2e66e2440fb]
+ctx = "shared input ready strip"
+src = "Start"
+tgt = "开始"
+draft = "machine"
+
 [msg.bbe2e01e4a134177]
 src = "The remote asked for a file that wasn't offered; nothing was sent."
 tgt = "远程请求了未提供的文件；未发送任何内容。"
@@ -10746,6 +10852,12 @@ draft = "machine"
 [msg.bca57f4299b00754]
 src = "Starting TLS…"
 tgt = "正在启动 TLS…"
+draft = "machine"
+
+[msg.bcac258c865f3829]
+src_one = "{n} PROD/ADMIN (not included)"
+src_other = "{n} PROD/ADMIN (not included)"
+tgt_other = "{n} 个 PROD/ADMIN（未加入）"
 draft = "machine"
 
 [msg.bcadd43d788124f5]
@@ -11634,6 +11746,11 @@ src = "click to control"
 tgt = "点击以控制"
 draft = "machine"
 
+[msg.c9dcd225335d8550]
+src = "Open in split"
+tgt = "分屏打开"
+draft = "machine"
+
 [msg.c9f0fd69eb27c52f]
 ctx = "pane"
 src = "Split right"
@@ -11923,6 +12040,12 @@ draft = "machine"
 ctx = "sign-in card title"
 src = "Password"
 tgt = "密码"
+draft = "machine"
+
+[msg.cfeb2dfca6ba7d44]
+ctx = "cold tab"
+src = "Connect, shared input ready"
+tgt = "连接，共享输入就绪"
 draft = "machine"
 
 [msg.cfef51bbf938766c]
@@ -13466,6 +13589,11 @@ src = "vnc, remote desktop, screen sharing, tigervnc, built-in, embedded, tab"
 tgt = "vnc, 远程桌面, 屏幕共享, tigervnc, 内置, 嵌入, 标签页, remote desktop, screen sharing, built-in, embedded, tab"
 draft = "machine"
 
+[msg.e7b7a788cd93c5f8]
+src = "Multi-input ready"
+tgt = "同步输入已就绪"
+draft = "machine"
+
 [msg.e7e3a1b9c22ecbc5]
 src = "Updates are delivered by Flatpak."
 tgt = "更新由 Flatpak 提供。"
@@ -14302,6 +14430,12 @@ draft = "machine"
 [msg.f5ce30670504a349]
 src = "Save visible screen to file…"
 tgt = "将可见屏幕保存到文件…"
+draft = "machine"
+
+[msg.f5d33beae83d618a]
+ctx = "shared input ready strip"
+src = "Not now"
+tgt = "暂不"
 draft = "machine"
 
 [msg.f5d8e0612dce2852]

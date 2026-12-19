@@ -873,6 +873,12 @@ kind = "plain"
 src = "no program at that path (for an app, choose the program in its Contents/MacOS folder)"
 files = ["apps/desktop/src/remote_desktop.rs"]
 
+[msg.0efb404ec7588b82]
+kind = "plain"
+src_one = "Open {n} session in one split tab?"
+src_other = "Open {n} sessions in one split tab?"
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.0efcc65443fc18e3]
 kind = "plain"
 src = "Menus"
@@ -1051,10 +1057,21 @@ kind = "plain"
 src = "skipped: {why}"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.12bd27788e132364]
+kind = "plain"
+src = "A tab holds at most {max} panes; {k} are selected. Select {max} or fewer, or use Open selected."
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.12c742dad1acd9da]
 kind = "plain"
 src = "Clipboard in RDP tabs"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.12de5756fe018eca]
+kind = "safety"
+src_one = "{n} signs in in the terminal: check it before Start"
+src_other = "{n} sign in in the terminal: check each before Start"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.12efe91df8e49328]
 kind = "plain"
@@ -1213,7 +1230,7 @@ files = ["apps/desktop/src/vnc_view.rs"]
 [msg.158585b6fe3c808a]
 kind = "plain"
 src = "From the selection."
-files = ["apps/desktop/src/sidebar_tree.rs"]
+files = ["apps/desktop/src/sidebar_tree.rs", "apps/desktop/src/workspaces_view.rs"]
 
 [msg.158a18a5b7b015ee]
 kind = "plain"
@@ -2370,6 +2387,11 @@ ctx = "status bar hint"
 src = "New tab"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.28618345f0943121]
+kind = "plain"
+src = "Open selected in split"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.287819046d67449b]
 kind = "plain"
 src = "No password"
@@ -3441,6 +3463,12 @@ kind = "safety"
 src = "Typing was paused for a moment when this card appeared: nothing typed was sent."
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.3b1238b44af9afb7]
+kind = "plain"
+src_one = "{n} of these is already open in another tab: it gets a second connection here."
+src_other = "{n} of these are already open in other tabs: they get a second connection here."
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.3b2c757a6a4079f9]
 kind = "button"
 src = "Don't revert"
@@ -3692,6 +3720,12 @@ files = ["apps/desktop/src/about.rs"]
 kind = "safety"
 src = "This computer doesn't trust the certificate {address} presented. Nothing was sent."
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.3ed76e7b38d8f3ed]
+kind = "safety"
+src_one = "{n} waiting to sign in"
+src_other = "{n} waiting to sign in"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.3f001bc5fbf27d60]
 kind = "button"
@@ -4293,6 +4327,11 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "plain"
 src = "Search settings"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.4823f6980f43c1a6]
+kind = "safety"
+src = "Some of these sign in inside the terminal (system OpenSSH, Telnet, serial): check each one before you press Start."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.482736babdae1071]
 kind = "plain"
@@ -5118,6 +5157,11 @@ ctx = "about row"
 src = "Version"
 files = ["apps/desktop/src/about.rs"]
 
+[msg.56ebb18b5dbd124f]
+kind = "safety"
+src = "Multi-input will be ready, not on: press Start once each host is signed in."
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.56f05756d12f9a75]
 kind = "button"
 ctx = "card button"
@@ -5233,6 +5277,11 @@ kind = "safety"
 src_one = "{n} live remote session will be disconnected:"
 src_other = "{n} live remote sessions will be disconnected:"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.58f30a833218d714]
+kind = "button"
+src = "Open with shared input"
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.58ff677a46f3f49b]
 kind = "plain"
@@ -5739,6 +5788,12 @@ kind = "plain"
 src = "Password managers as credential sources are not available on Windows yet: MyXterm can't yet stop a CLI together with the helpers it starts there."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.61f3a3d1bcda62df]
+kind = "plain"
+src_one = "{n} selected session no longer exists and is skipped."
+src_other = "{n} selected sessions no longer exist and are skipped."
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.61fac6fbfe722a73]
 kind = "plain"
 src = "Several items are selected: select just one file to edit"
@@ -6145,6 +6200,11 @@ files = ["apps/desktop/src/edit_guard.rs"]
 kind = "plain"
 src = "The password goes only to this computer after its certificate is verified, inside Network Level Authentication when the server offers it; a server without NLA gets it only after you agree for this host. Leave it empty to sign in on the server's own screen (servers without NLA)."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.681f86f64e591e0c]
+kind = "safety"
+src = "PROD and ADMIN panes won't receive typing until you include each one."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.682fc4a150771b81]
 kind = "plain"
@@ -6663,6 +6723,12 @@ files = ["apps/desktop/src/zmodem_card.rs"]
 kind = "plain"
 src = "Saved passwords"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.727dbf55be9723a5]
+kind = "plain"
+src_one = "Open {n} in split"
+src_other = "Open {n} in split"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.72ac2ad88907c4d8]
 kind = "plain"
@@ -7585,6 +7651,17 @@ kind = "plain"
 src = "Demo mode: workspaces aren't saved"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.832791e9285ab5bf]
+kind = "plain"
+src = "Open selected, shared input"
+files = ["apps/desktop/src/palette.rs"]
+
+[msg.832c2677f52b4a55]
+kind = "safety"
+src_one = "{n} of {total} signed in"
+src_other = "{n} of {total} signed in"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.835dcfa781ca1ec5]
 kind = "plain"
 src = "… truncated: the server sent more text than is shown"
@@ -8489,6 +8566,11 @@ kind = "plain"
 src = "app setting   (e.g. {example})"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.951f8b6440b92fb4]
+kind = "plain"
+src = "Select two or more sessions in the tree first"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.953c2c83a604894d]
 kind = "plain"
 ctx = "commander bar"
@@ -8993,6 +9075,12 @@ kind = "plain"
 src = "the clipboard tool failed"
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.9d9925a71de7a553]
+kind = "plain"
+src_one = "Open {n} with shared input"
+src_other = "Open {n} with shared input"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.9daef3d4092f7a9e]
 kind = "plain"
 src = "Copied “{name}” to the remote ({total})."
@@ -9302,6 +9390,12 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Can't save workspaces: {why}."
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.a30351e866e8575c]
+kind = "safety"
+src_one = "Open {n} session with shared input?"
+src_other = "Open {n} sessions with shared input?"
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.a30ce54d2d1690de]
 kind = "plain"
@@ -9799,6 +9893,12 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "not uploaded: {why}"
 files = ["apps/desktop/src/edit_copy.rs"]
+
+[msg.acd71f136f94c63a]
+kind = "plain"
+src_one = "{n} remote desktop opens in its own tab."
+src_other = "{n} remote desktops open in their own tabs."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.acd96e04e93009ba]
 kind = "plain"
@@ -10702,6 +10802,12 @@ kind = "safety"
 src = "Couldn't save the trusted certificate: {e}"
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 
+[msg.bbd3d2e66e2440fb]
+kind = "button"
+ctx = "shared input ready strip"
+src = "Start"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.bbe2e01e4a134177]
 kind = "plain"
 src = "The remote asked for a file that wasn't offered; nothing was sent."
@@ -10741,6 +10847,12 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "plain"
 src = "Starting TLS…"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.bcac258c865f3829]
+kind = "safety"
+src_one = "{n} PROD/ADMIN (not included)"
+src_other = "{n} PROD/ADMIN (not included)"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.bcadd43d788124f5]
 kind = "plain"
@@ -11629,6 +11741,11 @@ kind = "plain"
 src = "click to control"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.c9dcd225335d8550]
+kind = "button"
+src = "Open in split"
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.c9f0fd69eb27c52f]
 kind = "plain"
 ctx = "pane"
@@ -11919,6 +12036,12 @@ kind = "plain"
 ctx = "sign-in card title"
 src = "Password"
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.cfeb2dfca6ba7d44]
+kind = "button"
+ctx = "cold tab"
+src = "Connect, shared input ready"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.cfef51bbf938766c]
 kind = "plain"
@@ -13461,6 +13584,11 @@ ctx = "setting search words"
 src = "vnc, remote desktop, screen sharing, tigervnc, built-in, embedded, tab"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.e7b7a788cd93c5f8]
+kind = "safety"
+src = "Multi-input ready"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.e7e3a1b9c22ecbc5]
 kind = "plain"
 src = "Updates are delivered by Flatpak."
@@ -14298,6 +14426,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "Save visible screen to file…"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.f5d33beae83d618a]
+kind = "button"
+ctx = "shared input ready strip"
+src = "Not now"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.f5d8e0612dce2852]
 kind = "safety"

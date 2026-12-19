@@ -1979,6 +1979,21 @@ impl TerminalView {
         )
     }
 
+    /// What the Ready strip may say about this pane's sign-in (Fable MI-B M1): signed in only on a positive fact.
+    pub fn sign_in(&self, cx: &App) -> crate::open_split::SignIn {
+        use crate::open_split::SignIn;
+        if self.liveness(cx) != crate::multi_input::Live::Yes {
+            return SignIn::Waiting;
+        }
+        match &self.identity {
+            Identity::Local { .. } => SignIn::Done,
+            Identity::Ssh(_) if self.auth.as_ref().is_some_and(|a| a.read(cx).signed_in()) => {
+                SignIn::Done
+            }
+            _ => SignIn::InTerminal,
+        }
+    }
+
     /// [`Self::liveness`] is `Yes`.
     pub fn can_take_input(&self, cx: &App) -> bool {
         self.liveness(cx) == crate::multi_input::Live::Yes

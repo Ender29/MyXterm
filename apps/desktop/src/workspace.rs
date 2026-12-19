@@ -171,6 +171,49 @@ fn multi_input_sentence(focused_sends: bool, receiving: usize, n: usize) -> Stri
     }
 }
 
+/// The Ready strip's sentence: "Multi-input ready · 1 of 4 signed in · 2 sign in in the terminal: check each before
+/// Start · 1 waiting to sign in · 1 PROD/ADMIN (not included)". Signed in is said only on a positive fact (Fable MI-B
+/// M1): a login inside the terminal (system OpenSSH, Telnet, serial) is the user's to check. Each count picks its
+/// own plural form, and every part is a safety string (S7).
+fn ready_strip_text(signs: &[crate::open_split::SignIn], guarded: usize) -> String {
+    let (done, waiting, in_term) = crate::open_split::sign_in_counts(signs);
+    let mut parts = vec![
+        tr!(safety, "Multi-input ready").to_string(),
+        trn!(
+            safety,
+            n = done,
+            one = "{n} of {total} signed in",
+            other = "{n} of {total} signed in",
+            total = signs.len()
+        ),
+    ];
+    if in_term > 0 {
+        parts.push(trn!(
+            safety,
+            n = in_term,
+            one = "{n} signs in in the terminal: check it before Start",
+            other = "{n} sign in in the terminal: check each before Start"
+        ));
+    }
+    if waiting > 0 {
+        parts.push(trn!(
+            safety,
+            n = waiting,
+            one = "{n} waiting to sign in",
+            other = "{n} waiting to sign in"
+        ));
+    }
+    if guarded > 0 {
+        parts.push(trn!(
+            safety,
+            n = guarded,
+            one = "{n} PROD/ADMIN (not included)",
+            other = "{n} PROD/ADMIN (not included)"
+        ));
+    }
+    parts.join(" \u{b7} ")
+}
+
 /// The passive plate on a pane that receives multi-input (translated, short: the identity strip says the rest).
 fn receiving_plate() -> &'static str {
     tr!(
@@ -2643,9 +2686,11 @@ impl Workspace {
                 p.guard = g;
             }
         }
-        // Liveness also changes what a pane's control says when its membership doesn't.
+        // Liveness also changes what a pane's control says when its membership doesn't, and the Ready strip's count.
         self.sync_member_flags(ti, cx);
-        if changed {
+        let ready =
+            matches!(self.tabs.get(ti), Some(Tab::Terminal(t)) if t.broadcast == Broadcast::Ready);
+        if changed || ready {
             cx.notify();
         }
     }
@@ -3444,6 +3489,16 @@ impl Workspace {
 
     /// ⌘⌥I / Ctrl+Shift+I, the command bar, the palette and the strip's Stop: Start when the active tab's multi-input
     /// is off (or ready), Stop when it is on.
+    /// "Not now" on the Ready strip: multi-input goes Off (nothing was mirrored; the toggle starts it later).
+    fn dismiss_ready(&mut self, ti: usize, cx: &mut Context<Self>) {
+        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti)
+            && t.broadcast == Broadcast::Ready
+        {
+            t.broadcast = Broadcast::Off;
+            cx.notify();
+        }
+    }
+
     fn toggle_broadcast(&mut self, cx: &mut Context<Self>) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
             return;
@@ -4929,7 +4984,20 @@ impl Workspace {
     /// The tab's title: a split shows its first pane's, so the title doesn't follow focus around the tab.
     fn tab_title(&self, tab: &Tab, cx: &App) -> String {
         match tab {
-            Tab::Terminal(t) => self.pane_title(&t.panes[0], cx),
+            // A split of several places: the first and how many others ("db-1 +3", MULTI_HOST_SPLIT.md §2.6).
+            Tab::Terminal(t) => {
+                let mut places: SmallVec<[String; MAX_PANES]> = SmallVec::new();
+                for p in &t.panes {
+                    let place = p
+                        .session
+                        .clone()
+                        .unwrap_or_else(|| p.view.read(cx).identity().default_title());
+                    if !places.contains(&place) {
+                        places.push(place);
+                    }
+                }
+                crate::open_split::title(&self.pane_title(&t.panes[0], cx), places.len())
+            }
             Tab::Cold(t) => self.cold_title(t),
             // Two RDP tabs on one host at different ports: each title names its port.
             Tab::Rdp(v) => {
@@ -6139,6 +6207,12 @@ impl Render for Workspace {
             }))
             .on_action(cx.listener(|ws, _: &EqualPaneSizes, _, cx| ws.equal_splits(cx)))
             .on_action(cx.listener(|ws, _: &ToggleMultiInput, _, cx| ws.toggle_broadcast(cx)))
+            .on_action(cx.listener(|ws, _: &OpenSelectionSplit, window, cx| {
+                ws.open_tree_selection_split(false, window, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &OpenSelectionShared, window, cx| {
+                ws.open_tree_selection_split(true, window, cx)
+            }))
             .on_action(cx.listener(|ws, _: &MultiInputIncludePane, window, cx| {
                 ws.palette_include_pane(window, cx)
             }))
@@ -8605,6 +8679,9 @@ impl Workspace {
             {
                 Some(tr!("Needs a split terminal tab (two panes or more)"))
             }
+            "a-open-split" | "a-open-shared" if self.tree.sel.len() < 2 => {
+                Some(tr!("Select two or more sessions in the tree first"))
+            }
             "a-mi-include" | "a-mi-exclude"
                 if term.is_none_or(|t| t.broadcast != Broadcast::On) =>
             {
@@ -8944,6 +9021,49 @@ impl Workspace {
                                 move |ws, _, window, cx| {
                                     ws.menu = None;
                                     ws.open_tree_selection(window, cx);
+                                },
+                            )),
+                        )
+                        // #342 item 3 (MULTI_HOST_SPLIT.md §3a): the selection as one split tab.
+                        .child(
+                            sidebar_tree::with_access_key(
+                                Self::menu_item(
+                                    "m-open-split",
+                                    "",
+                                    trn!(
+                                        n = n,
+                                        one = "Open {n} in split",
+                                        other = "Open {n} in split"
+                                    ),
+                                    false,
+                                ),
+                                "l",
+                            )
+                            .on_click(cx.listener(
+                                move |ws, _, window, cx| {
+                                    ws.menu = None;
+                                    ws.open_tree_selection_split(false, window, cx);
+                                },
+                            )),
+                        )
+                        .child(
+                            sidebar_tree::with_access_key(
+                                Self::menu_item(
+                                    "m-open-shared",
+                                    "",
+                                    trn!(
+                                        n = n,
+                                        one = "Open {n} with shared input",
+                                        other = "Open {n} with shared input"
+                                    ),
+                                    false,
+                                ),
+                                "h",
+                            )
+                            .on_click(cx.listener(
+                                move |ws, _, window, cx| {
+                                    ws.menu = None;
+                                    ws.open_tree_selection_split(true, window, cx);
                                 },
                             )),
                         )
@@ -9418,6 +9538,88 @@ impl Workspace {
 impl Workspace {
     /// Renders a terminal tab's panes in its layout. The focused pane gets an accent outline when split; with
     /// multi-input on, every pane gets a broadcast-colour outline and a MULTI-INPUT badge (never the staging amber) so it is impossible to miss.
+    /// The strip of a tab opened "with shared input" (MULTI_HOST_SPLIT.md §3a step 7): multi-input is Ready, not on.
+    /// It says which panes are known to be signed in, which sign in inside the terminal (the user's to check) and how
+    /// many PROD / ADMIN panes Start would leave out, and offers Start
+    /// (the existing toggle: nothing is mirrored until then) and Not now. It never takes the keyboard.
+    fn ready_strip(&self, t: &TermTab, cx: &mut Context<Self>) -> gpui::Div {
+        let signs: SmallVec<[crate::open_split::SignIn; MAX_PANES]> = t
+            .panes
+            .iter()
+            .map(|p| p.view.read(cx).sign_in(cx))
+            .collect();
+        let guarded = t
+            .panes
+            .iter()
+            .filter(|p| self.pane_guard(p, cx).guarded())
+            .count();
+        let text = ready_strip_text(&signs, guarded);
+        div()
+            .h(px(28.0))
+            .flex_none()
+            .px_3()
+            .flex()
+            .items_center()
+            .gap_3()
+            .bg(c(color::SURFACE))
+            .border_b_1()
+            .border_color(c(color::BROADCAST))
+            .text_size(px(size::UI_SECONDARY))
+            .child(icon("multi-input", 14.0, color::BROADCAST))
+            .child(
+                div()
+                    .id("mi-ready")
+                    .debug_selector(|| "mi-ready".into())
+                    .flex_1()
+                    .min_w(px(160.0))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_color(c(color::TEXT))
+                    .tooltip(crate::files_panel::tip(text.clone(), &[]))
+                    .child(text),
+            )
+            .child(
+                div()
+                    .id("mi-ready-start")
+                    .debug_selector(|| "mi-ready-start".into())
+                    .flex_none()
+                    .px_2()
+                    .h(px(22.0))
+                    .flex()
+                    .items_center()
+                    .rounded(px(size::R_SM))
+                    .cursor_pointer()
+                    .bg(c(color::BROADCAST))
+                    .text_color(c(color::ON_FILL))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .on_click(cx.listener(|ws, _, window, cx| {
+                        ws.start_multi_input(ws.active, cx);
+                        ws.refocus_active(window, cx);
+                    }))
+                    .child(tr!(button, ctx = "shared input ready strip", "Start")),
+            )
+            .child(
+                div()
+                    .id("mi-ready-dismiss")
+                    .debug_selector(|| "mi-ready-dismiss".into())
+                    .flex_none()
+                    .px_2()
+                    .h(px(22.0))
+                    .flex()
+                    .items_center()
+                    .rounded(px(size::R_SM))
+                    .cursor_pointer()
+                    .hover(|s| s.bg(c(color::HOVER)))
+                    .text_color(c(color::TEXT_SECONDARY))
+                    .on_click(cx.listener(|ws, _, window, cx| {
+                        ws.dismiss_ready(ws.active, cx);
+                        ws.refocus_active(window, cx);
+                    }))
+                    .child(tr!(button, ctx = "shared input ready strip", "Not now")),
+            )
+    }
+
     fn panes_view(&self, t: &TermTab, cx: &mut Context<Self>) -> gpui::AnyElement {
         let n = t.panes.len();
         let on = t.broadcast == Broadcast::On;
@@ -9512,6 +9714,15 @@ impl Workspace {
         // APP_REVIEW_R1 #4: rows and panes with their shares, 1 px grabbable dividers and the grab zones.
         let grid =
             pane_split::pane_layout(&t.splits, cols, n, t.uid, t.area.clone(), &mut cell, cx);
+        if t.broadcast == Broadcast::Ready {
+            return div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(self.ready_strip(t, cx))
+                .child(div().flex_1().min_h_0().child(grid))
+                .into_any_element();
+        }
         if !on {
             return grid.into_any_element();
         }
@@ -14647,6 +14858,290 @@ mod multi_input_ui_tests {
             t.ends_with(&format!("incl. PROD/{}: db1, db2", crate::admin::TAG)),
             "{t}"
         );
+    }
+}
+
+/// #342 item 3, PR B (MULTI_HOST_SPLIT.md §3a): several saved sessions as one split tab, "with shared input" Ready
+/// (never on); the Ready strip; the title rule. Nothing connects in these tests (no network, no shells: connected
+/// panes are parked streams, `workspaces_view::PARKED_PANES`).
+#[cfg(test)]
+mod open_split_ui_tests {
+    use super::admin_ui_tests::local_pane;
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Modifiers, TestAppContext, VisualTestContext};
+
+    fn saved_ids(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Vec<String> {
+        ws.read_with(cx, |ws, _| {
+            ws.store
+                .as_ref()
+                .expect("store")
+                .entries()
+                .iter()
+                .map(|e| e.id.clone())
+                .collect()
+        })
+    }
+
+    #[test]
+    fn several_sessions_open_as_one_split_tab() {
+        in_profile("workspace::open_split_ui_tests::open_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by several_sessions_open_as_one_split_tab"]
+    fn open_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 3);
+        // "Open … without connecting": the tab stays cold here.
+        ws.update(cx, |ws, _| ws.open_many_cold = true);
+        let ids = saved_ids(&ws, cx);
+        let tabs_before = ws.read_with(cx, |ws, _| ws.tabs.len());
+
+        // "With shared input" always asks first; nothing opens before the answer.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.request_open_split(ids.clone(), true, window, cx)
+        });
+        cx.run_until_parked();
+        let sheet = ws.read_with(cx, |ws, _| {
+            ws.tree
+                .confirm
+                .as_ref()
+                .map(|c| (c.title.clone(), c.lines.join("\n"), c.on_confirm))
+        });
+        let (title, lines, on_confirm) = sheet.expect("the sheet");
+        assert!(title.contains("3 sessions with shared input"), "{title}");
+        assert!(lines.contains("ready, not on"), "{lines}");
+        assert!(!on_confirm, "the keyboard starts on Cancel");
+        assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs_before);
+        ws.update_in(cx, |ws, window, cx| {
+            let c = ws.tree.confirm.take().expect("sheet");
+            let sidebar_tree::ConfirmAction::OpenSplit {
+                terminals,
+                desktops,
+                shared,
+            } = c.action
+            else {
+                panic!("an open-split sheet");
+            };
+            ws.open_split_now(&terminals, &desktops, shared, window, cx);
+        });
+        cx.run_until_parked();
+
+        // One cold tab of three panes in selection order, marked for Ready, shown, titled by the rule.
+        let (panes, ready, title) = ws.read_with(cx, |ws, cx| match ws.tabs.get(ws.active) {
+            Some(Tab::Cold(t)) => (
+                t.saved
+                    .panes
+                    .iter()
+                    .filter_map(|p| p.session.clone())
+                    .collect::<Vec<_>>(),
+                t.ready_on_connect,
+                ws.tab_title(&ws.tabs[ws.active], cx),
+            ),
+            _ => panic!("a cold split tab"),
+        });
+        assert_eq!(panes, ids);
+        assert!(ready);
+        assert!(title.ends_with(" +2"), "the title rule: {title}");
+        assert!(
+            cx.debug_bounds("cold-connect-ready").is_some(),
+            "the card's second button"
+        );
+
+        // In split without shared input, nothing open yet: no sheet.
+        ws.update(cx, |ws, _| ws.tabs.retain(|t| !matches!(t, Tab::Cold(_))));
+        ws.update_in(cx, |ws, window, cx| {
+            ws.request_open_split(ids[..2].to_vec(), false, window, cx)
+        });
+        cx.run_until_parked();
+        assert!(
+            ws.read_with(cx, |ws, _| ws.tree.confirm.is_none()),
+            "no sheet"
+        );
+        assert!(ws.read_with(cx, |ws, _| matches!(
+            ws.tabs.get(ws.active),
+            Some(Tab::Cold(t)) if t.saved.panes.len() == 2 && !t.ready_on_connect
+        )));
+        // The same sessions again: they are open in another tab now, so it asks and says so.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.request_open_split(ids[..2].to_vec(), false, window, cx)
+        });
+        cx.run_until_parked();
+        let lines = ws.read_with(cx, |ws, _| {
+            ws.tree.confirm.as_ref().map(|c| c.lines.join("\n"))
+        });
+        assert!(lines.expect("asks").contains("second connection"));
+    }
+
+    /// Fable MI-B M2: the real connect path. "With shared input" comes up Ready, never on, from its own queue run
+    /// and from the card's "Connect, shared input ready"; a plain Connect drops it; nothing is mirrored before
+    /// Start, and Start leaves an ADMIN pane out.
+    #[test]
+    fn shared_input_comes_up_ready_only_from_its_own_act() {
+        in_profile("workspace::open_split_ui_tests::connect_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by shared_input_comes_up_ready_only_from_its_own_act"]
+    fn connect_child(cx: &mut TestAppContext) {
+        workspaces_view::PARKED_PANES.with(|p| p.set(true));
+        let (ws, cx) = open(cx, 3);
+        let ids = saved_ids(&ws, cx);
+        let active_term = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, cx| match ws.tabs.get(ws.active) {
+                Some(Tab::Terminal(t)) => Some((
+                    t.broadcast,
+                    t.panes.iter().any(|p| p.member.is_in()),
+                    t.panes.iter().map(|p| p.view.clone()).collect::<Vec<_>>(),
+                    ws.tab_title(&ws.tabs[ws.active], cx),
+                )),
+                _ => None,
+            })
+        };
+
+        // (a) Its own queue run: Ready, nobody in, a keystroke reaches no other pane.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.open_split_now(&ids, &[], true, window, cx)
+        });
+        cx.run_until_parked();
+        let (b, any_in, views, title) = active_term(&ws, cx).expect("connected by its queue run");
+        assert_eq!(b, Broadcast::Ready);
+        assert!(!any_in, "nobody is in before Start");
+        assert!(
+            title.ends_with(" +2"),
+            "the title rule on a live tab: {title}"
+        );
+        views[0].update(cx, |v, cx| v.type_for_test(b"x", cx));
+        cx.run_until_parked();
+        for v in &views[1..] {
+            assert!(
+                v.read_with(cx, |v, _| v.mirrored_for_test().is_empty()),
+                "Ready mirrors nothing"
+            );
+        }
+        // (d) An ADMIN pane stays out when Start is pressed.
+        views[2].update(cx, |v, _| v.set_admin_for_test(true));
+        let start = cx.debug_bounds("mi-ready-start").expect("Start");
+        cx.simulate_click(start.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(active_term(&ws, cx).expect("tab").0, Broadcast::On);
+        views[0].update(cx, |v, cx| v.type_for_test(b"y", cx));
+        cx.run_until_parked();
+        assert_eq!(
+            views[1].read_with(cx, |v, _| v.mirrored_for_test().to_vec()),
+            b"y"
+        );
+        assert!(
+            views[2].read_with(cx, |v, _| v.mirrored_for_test().is_empty()),
+            "the ADMIN pane is left out"
+        );
+
+        // (b) Opened without connecting, then a plain Connect: Off.
+        ws.update(cx, |ws, _| ws.open_many_cold = true);
+        ws.update_in(cx, |ws, window, cx| {
+            ws.open_split_now(&ids[..2], &[], true, window, cx)
+        });
+        cx.run_until_parked();
+        assert!(active_term(&ws, cx).is_none(), "still cold");
+        let connect = cx.debug_bounds("cold-connect").expect("Connect");
+        cx.simulate_click(connect.center(), Modifiers::none());
+        cx.run_until_parked();
+        let (b, ..) = active_term(&ws, cx).expect("connected");
+        assert_eq!(b, Broadcast::Off, "a plain Connect drops shared input");
+
+        // (c) The card's own button: Ready.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.open_split_now(&ids[..2], &[], true, window, cx)
+        });
+        cx.run_until_parked();
+        let ready = cx
+            .debug_bounds("cold-connect-ready")
+            .expect("the card's second button");
+        cx.simulate_click(ready.center(), Modifiers::none());
+        cx.run_until_parked();
+        let (b, any_in, ..) = active_term(&ws, cx).expect("connected");
+        assert_eq!((b, any_in), (Broadcast::Ready, false));
+        workspaces_view::PARKED_PANES.with(|p| p.set(false));
+    }
+
+    /// The connect path writes Ready and never On: Start (workspace.rs) is the only way on.
+    #[test]
+    fn the_connect_path_never_turns_multi_input_on() {
+        let src = include_str!("workspaces_view.rs");
+        assert_eq!(src.matches("Broadcast::Ready").count(), 1);
+        assert_eq!(src.matches("Broadcast::On").count(), 0);
+    }
+
+    #[test]
+    fn the_ready_strip_starts_or_dismisses_and_mirrors_nothing() {
+        in_profile("workspace::open_split_ui_tests::ready_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_ready_strip_starts_or_dismisses_and_mirrors_nothing"]
+    fn ready_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let views = ws.update_in(cx, |ws, window, cx| {
+            let panes: Vec<Pane> = (0..3).map(|_| local_pane(ws, false, window, cx)).collect();
+            let views: Vec<Entity<TerminalView>> = panes.iter().map(|p| p.view.clone()).collect();
+            let uid = next_tab_uid(cx);
+            let mut t = TermTab::new(uid, panes, 0, Layout::Grid);
+            t.broadcast = Broadcast::Ready;
+            ws.tabs.push(Tab::Terminal(t));
+            let i = ws.tabs.len() - 1;
+            ws.activate(i, window, cx);
+            views
+        });
+        cx.run_until_parked();
+        let state = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| match ws.tabs.get(ws.active) {
+                Some(Tab::Terminal(t)) => t.broadcast,
+                _ => panic!("terminal tab"),
+            })
+        };
+        {
+            use crate::open_split::SignIn::*;
+            let all = ready_strip_text(&[Done, Done, Done], 0);
+            assert!(
+                all.contains("3 of 3 signed in") && !all.contains("terminal"),
+                "{all}"
+            );
+            // A login inside the terminal is never counted as signed in (Fable MI-B M1).
+            let mixed = ready_strip_text(&[Done, InTerminal, InTerminal, Waiting], 1);
+            assert!(mixed.contains("1 of 4 signed in"), "{mixed}");
+            assert!(mixed.contains("2 sign in in the terminal"), "{mixed}");
+            assert!(mixed.contains("1 waiting to sign in"), "{mixed}");
+            assert!(mixed.contains("1 PROD/ADMIN (not included)"), "{mixed}");
+        }
+        assert!(cx.debug_bounds("mi-ready").is_some(), "the Ready strip");
+        // Ready mirrors nothing.
+        views[0].update(cx, |v, cx| v.type_for_test(b"x", cx));
+        cx.run_until_parked();
+        assert!(views[1].read_with(cx, |v, _| v.mirrored_for_test().is_empty()));
+        // Start is the user's act: the panes that can take input receive from then on.
+        let start = cx.debug_bounds("mi-ready-start").expect("Start");
+        cx.simulate_click(start.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(state(&ws, cx), Broadcast::On);
+        views[0].update(cx, |v, cx| v.type_for_test(b"y", cx));
+        cx.run_until_parked();
+        assert_eq!(
+            views[1].read_with(cx, |v, _| v.mirrored_for_test().to_vec()),
+            b"y"
+        );
+        // Back to Ready (as a fresh open would leave it), then Not now: Off, the strip goes.
+        ws.update(cx, |ws, cx| {
+            ws.stop_multi_input(ws.active, cx);
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active) {
+                t.broadcast = Broadcast::Ready;
+            }
+        });
+        cx.run_until_parked();
+        let not_now = cx.debug_bounds("mi-ready-dismiss").expect("Not now");
+        cx.simulate_click(not_now.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(state(&ws, cx), Broadcast::Off);
+        assert!(cx.debug_bounds("mi-ready").is_none());
     }
 }
 
