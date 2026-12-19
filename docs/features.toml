@@ -3687,3 +3687,20 @@ acceptance = '''
 2. A split tab is marked once for output in any of its panes; a flood of output is one event. [all]
 3. The mark never changes the tab's width; it is also said in words in the tooltip. [all]
 '''
+
+[[feature]]
+id = "TERM-142"
+name = "Edit a multi-line paste on the paste card before it is sent (SecureCRT style)"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "neither"
+source = "GitHub issue #302 (kissingers)"
+notes = "2026-12-19: on the Confirm paste card, E turns the lines into fields (one per line, numbered, each with a remove button). Enter or Down go to the next line, Up to the one before. Ctrl+Enter (Cmd+Enter on macOS) pastes the text as the card shows it, through the same path as Enter on the card (multi-input, type-ahead and the line buffer included). Esc in the fields goes back to the unedited card; Enter on the terminal while editing also pastes what the card shows. Only plain pastes are editable: line breaks LF or CR LF only, no hidden or control characters (tabs included, which the fields would drop), at most 100 lines of 2000 characters; a mirrored multi-input paste is not editable in the receiving pane. The trailing line break is kept and the card says the last line runs. Tests: paste_guard::tests::only_plain_pastes_are_editable_and_join_back_as_they_were, every_paste_path_in_the_terminal_goes_through_the_guard (now counts the edited paste); terminal_view::ctrl_clip_tests::the_paste_card_lets_the_lines_be_edited_first. Not verified by hand."
+acceptance = '''
+1. A multi-line paste's card offers E; E shows the lines as fields with the first focused. [all]
+2. Ctrl+Enter (Cmd+Enter) pastes the edited lines; a removed line is not sent; the trailing line break is kept. [all]
+3. Esc in the fields goes back to the card without the edits; Enter then pastes the original. [all]
+4. Pastes with tabs, hidden characters, other line breaks or over 100 lines have no E. [all]
+'''

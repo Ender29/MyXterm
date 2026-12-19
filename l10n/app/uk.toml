@@ -4397,6 +4397,11 @@ src = "Opens in the system VNC app until Settings > Remote desktop > VNC client 
 tgt = "Відкривається в системному застосунку VNC, доки в розділі Налаштування > Віддалений робочий стіл > Клієнт VNC не вибрано «Вбудований»."
 draft = "machine"
 
+[msg.488b262a3a181f7d]
+src = "{enter}: paste   ·   {edit}: edit first   ·   {esc}: cancel"
+tgt = "{enter}: вставити   ·   {edit}: спершу змінити   ·   {esc}: скасувати"
+draft = "machine"
+
 [msg.48932059e99d7ee5]
 src = "Don't run it"
 tgt = "Не запускати"
@@ -7549,6 +7554,11 @@ src = "open"
 tgt = "відкритий"
 draft = "machine"
 
+[msg.802f4d04c5b6b1d6]
+src = "The text ends with a line break (↵): the last line runs too."
+tgt = "Текст закінчується переведенням рядка (↵): останній рядок теж виконається."
+draft = "machine"
+
 [msg.804736a362273baa]
 ctx = "when an update is found"
 src = "Tell me"
@@ -9371,6 +9381,11 @@ src = "Database"
 tgt = "База даних"
 draft = "machine"
 
+[msg.a2e0531f7612f086]
+src = "{paste}: paste the text as shown   ·   {next}: next line   ·   {esc}: back"
+tgt = "{paste}: вставити текст як показано   ·   {next}: наступний рядок   ·   {esc}: назад"
+draft = "machine"
+
 [msg.a2f97d18b02835ea]
 src = "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on for this host and port. Compare the fingerprint with the one its administrator sees."
 tgt = "Якщо ви йому довіряєте, MyXterm підключиться знову і прийматиме лише цей сертифікат: один раз або відтепер для цього хоста й порту. Порівняйте відбиток із тим, який бачить його адміністратор."
@@ -9567,6 +9582,11 @@ draft = "machine"
 [msg.a63a588283066e0e]
 src = "Connecting to {who}…"
 tgt = "Підключення до {who}…"
+draft = "machine"
+
+[msg.a64ad6ef15d02489]
+src = "Remove line {n}"
+tgt = "Видалити рядок {n}"
 draft = "machine"
 
 [msg.a64c155b9d5edfe1]
@@ -11078,6 +11098,11 @@ draft = "machine"
 [msg.bff9d3ebcdc292bb]
 src = "e.g. *.lab.example, 192.0.2.*  (empty = any host)"
 tgt = "наприклад, *.lab.example, 192.0.2.*  (порожньо = будь-який хост)"
+draft = "machine"
+
+[msg.bffa637db8d85d3e]
+src = "Every line was removed: nothing will be pasted."
+tgt = "Усі рядки видалено: нічого не буде вставлено."
 draft = "machine"
 
 [msg.bffc5912664c6e95]

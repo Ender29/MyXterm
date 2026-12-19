@@ -166,6 +166,7 @@ pub fn paste_card(
     admin: bool,
     mirrored: bool,
     hidden: usize,
+    editable: bool,
 ) -> myxterm_l10n::Modal<PasteCard> {
     myxterm_l10n::modal(|| {
         let mut body = paste_card_body(lines, trailing_break, prod, admin);
@@ -190,14 +191,36 @@ pub fn paste_card(
             title: myxterm_l10n::tr!(safety, "Confirm paste").to_owned(),
             body,
             // The keys are the bound keys' names, never part of a translation (review M7 rule 6).
-            hint: myxterm_l10n::tr!(
-                safety,
-                "{enter}: paste   \u{b7}   {esc}: cancel",
-                enter = "Enter",
-                esc = "Esc"
-            ),
+            hint: if editable {
+                // Issue #302: E edits the lines before anything is sent.
+                myxterm_l10n::tr!(
+                    safety,
+                    "{enter}: paste   \u{b7}   {edit}: edit first   \u{b7}   {esc}: cancel",
+                    enter = "Enter",
+                    edit = "E",
+                    esc = "Esc"
+                )
+            } else {
+                myxterm_l10n::tr!(
+                    safety,
+                    "{enter}: paste   \u{b7}   {esc}: cancel",
+                    enter = "Enter",
+                    esc = "Esc"
+                )
+            },
         }
     })
+}
+
+/// The paste card's hint while its lines are being edited (issue #302).
+pub fn paste_edit_hint() -> String {
+    myxterm_l10n::tr!(
+        safety,
+        "{paste}: paste the text as shown   \u{b7}   {next}: next line   \u{b7}   {esc}: back",
+        paste = crate::platform::key("⌘Enter", "Ctrl+Enter"),
+        next = "Enter",
+        esc = "Esc"
+    )
 }
 
 #[cfg(test)]
@@ -376,7 +399,7 @@ mod tests {
     /// APP-111 (review M12): the whole card reads exactly as before in English, and has no original there.
     #[test]
     fn the_paste_card_reads_as_before_in_english() {
-        let c = paste_card(3, true, true, false, true, 2);
+        let c = paste_card(3, true, true, false, true, 2, false);
         assert_eq!(c.original, None);
         assert_eq!(c.text.title, "Confirm paste");
         assert_eq!(
@@ -385,7 +408,7 @@ mod tests {
              hidden or control characters (zero-width, bidi or control codes)."
         );
         assert_eq!(c.text.hint, "Enter: paste   \u{b7}   Esc: cancel");
-        let c = paste_card(1, true, false, true, false, 1);
+        let c = paste_card(1, true, false, true, false, 1, false);
         assert_eq!(
             c.text.body,
             "You're about to paste into an ADMIN shell (administrator rights), and the text ends with a line break: \
@@ -412,7 +435,7 @@ mod tests {
     #[test]
     fn the_paste_card_draft_comes_with_its_original() {
         myxterm_l10n::with_lang(myxterm_l10n::Lang::Ru, || {
-            let c = paste_card(2, false, true, false, false, 0);
+            let c = paste_card(2, false, true, false, false, 0, false);
             assert!(c.text.body.contains("PROD"), "{}", c.text.body);
             assert_ne!(
                 c.text.body,
@@ -429,7 +452,7 @@ mod tests {
         });
         // The pseudo-locale: every word wrapped, the plates and the count untouched.
         myxterm_l10n::with_lang(myxterm_l10n::Lang::Pseudo, || {
-            let c = paste_card(5, false, false, true, false, 0);
+            let c = paste_card(5, false, false, true, false, 0, false);
             assert!(
                 c.text.body.starts_with('\u{27e6}')
                     && c.text.body.contains("ADMIN")
