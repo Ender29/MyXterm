@@ -153,7 +153,7 @@ fn layout_from_saved(l: SplitLayout) -> Layout {
 }
 
 /// A pane's way to connect, checked before anything starts (so a 4-pane tab with one bad pane starts nothing).
-enum Plan {
+pub(super) enum Plan {
     Entry(Box<Entry>),
     Local(Option<std::path::PathBuf>),
     Ssh(Box<SshTarget>),
@@ -574,7 +574,7 @@ impl Workspace {
 
     /// Adds `w`'s tabs after the open ones as cold tabs (custom titles kept). `activate`: show the saved active tab.
     /// Returns the new tabs' keys. With "Connect restored tabs automatically", the eligible ones are queued.
-    fn add_cold_tabs(
+    pub(super) fn add_cold_tabs(
         &mut self,
         w: &SavedWorkspace,
         activate: bool,
@@ -750,7 +750,7 @@ impl Workspace {
     }
 
     /// The panes a saved session opens in (terminal kinds); `Err` with the reason shown on the card.
-    fn plan_pane(&self, p: &SavedPane) -> Result<Plan, String> {
+    pub(super) fn plan_pane(&self, p: &SavedPane) -> Result<Plan, String> {
         match p.kind {
             PaneKind::Local => Ok(Plan::Local(crate::tab_menu::local_dir(p.cwd.as_deref()))),
             PaneKind::Ssh => p
@@ -785,7 +785,7 @@ impl Workspace {
     }
 
     /// A pane for saved session `e` (terminal kinds), wired like any other.
-    fn entry_pane(
+    pub(super) fn entry_pane(
         &mut self,
         e: &Entry,
         window: &mut Window,
@@ -1187,8 +1187,9 @@ impl Workspace {
             if webs > 0 {
                 lines.push(trn!(
                     n = webs,
-                    one = "{n} is a web session: it opens in its browser (a PROD one over HTTP is skipped).",
-                    other = "{n} are web sessions: each opens in its browser (PROD ones over HTTP are skipped)."
+                    one = "{n} is a web session: it opens in its browser (a PROD one is skipped).",
+                    other =
+                        "{n} are web sessions: each opens in its browser (PROD ones are skipped)."
                 ));
             }
             lines.push(from.clone());
@@ -1222,6 +1223,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.web.disarm();
         // Web sessions open in a browser, never as tabs (PROTO-008, review S3): they leave the tab path here.
         let (web, rest): (Vec<String>, Vec<String>) = ids
             .iter()

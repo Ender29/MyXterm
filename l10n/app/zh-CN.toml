@@ -922,11 +922,6 @@ src = "Send files…"
 tgt = "发送文件…"
 draft = "machine"
 
-[msg.0fb0430501548ed5]
-src = "Not opened: {names} (PROD over HTTP; open each one by itself, twice)."
-tgt = "未打开：{names}（PROD 且使用 HTTP；请分别单独打开，每个两次）。"
-draft = "machine"
-
 [msg.0fb84602df76a021]
 src = "Alt as Meta"
 tgt = "Alt 作为 Meta"
@@ -1511,6 +1506,11 @@ draft = "machine"
 [msg.1ab0bf65dcfc8899]
 src = "Credentials"
 tgt = "凭据"
+draft = "machine"
+
+[msg.1ac73c9209536239]
+src = "the host name can only contain letters a-z, digits, dots, hyphens and underscores"
+tgt = "主机名只能包含字母 a-z、数字、点、连字符和下划线"
 draft = "machine"
 
 [msg.1ac869c9cc76bec0]
@@ -2570,6 +2570,12 @@ draft = "machine"
 [msg.2be5b8d715e630e5]
 src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords."
 tgt = "设置、已保存的会话、隧道、日志和 known_hosts。不含密码。"
+draft = "machine"
+
+[msg.2bf76cbc9c7aca7b]
+src_one = "{n} is a web session: it opens in its browser (a PROD one is skipped)."
+src_other = "{n} are web sessions: each opens in its browser (PROD ones are skipped)."
+tgt_other = "{n} 个是网页会话：各自在其浏览器中打开（PROD 会话将被跳过）。"
 draft = "machine"
 
 [msg.2bfd62a7940af8a6]
@@ -5826,12 +5832,6 @@ src = "login name (optional)"
 tgt = "登录名（可选）"
 draft = "machine"
 
-[msg.624c8bcd5833f457]
-src_one = "{n} is a web session: it opens in its browser (a PROD one over HTTP is skipped)."
-src_other = "{n} are web sessions: each opens in its browser (PROD ones over HTTP are skipped)."
-tgt_other = "{n} 个是网页会话：各自在其浏览器中打开（使用 HTTP 的 PROD 会话将被跳过）。"
-draft = "machine"
-
 [msg.625990bd9fe99a49]
 ctx = "settings section"
 src = "AI agents"
@@ -6033,6 +6033,11 @@ draft = "machine"
 [msg.659d1f6f3257adad]
 src = "e.g. 22,80,443,3389,8000-8010"
 tgt = "例如 22,80,443,3389,8000-8010"
+draft = "machine"
+
+[msg.65d26e235a6221e4]
+src = "Not opened: {names} (PROD: open each one by itself)."
+tgt = "未打开：{names}（PROD：请分别单独打开）。"
 draft = "machine"
 
 [msg.65d56791d37aeb02]
@@ -8288,6 +8293,11 @@ draft = "machine"
 ctx = "security plate"
 src = "SSH tunnel"
 tgt = "SSH 隧道"
+draft = "machine"
+
+[msg.912ba2a8a7814bd8]
+src = """The user name of "{name}" wasn't copied: it contains a line break or a hidden character, or is longer than 256 characters. Edit the session or its credential."""
+tgt = "未复制“{name}”的用户名：其中包含换行符或隐藏字符，或超过 256 个字符。请编辑该会话或其凭据。"
 draft = "machine"
 
 [msg.91348a35609af325]
@@ -13586,6 +13596,11 @@ draft = "machine"
 [msg.e863ea36e7414229]
 src = "{size} is too much for the clipboard: use “Save remote files…”."
 tgt = "{size} 对剪贴板来说太大：请使用“保存远程文件…”。"
+draft = "machine"
+
+[msg.e86a9a1b529286ef]
+src = '"{name}" changed since that note (its address or environment): open it again.'
+tgt = "自该提示以来，“{name}”已更改（地址或环境）：请重新打开。"
 draft = "machine"
 
 [msg.e8746039139f2ece]

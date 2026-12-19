@@ -859,7 +859,12 @@ impl Workspace {
         self.tree.confirm_original = m.original.map(|o| (o.title, o.lines));
     }
 
-    fn close_confirm(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn close_confirm(
+        &mut self,
+        confirmed: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(c) = self.tree.confirm.take() else {
             return;
         };

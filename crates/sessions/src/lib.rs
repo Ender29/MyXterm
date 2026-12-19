@@ -82,24 +82,10 @@ impl Kind {
     }
 
     /// A web session: opened in an external browser, never a terminal, never a jump, tunnel or proxy carrier, never
-    /// in broadcast, Run on N, logging, split or duplicate, never offered to AI agents (review M10).
+    /// in broadcast, Run on N, logging, split or duplicate (review M10). The app builds no
+    /// MCP profiles from saved sessions yet; when it does, it must take SSH sessions only.
     pub fn is_web(self) -> bool {
         self == Kind::Web
-    }
-
-    /// Whether an AI agent may ever be shown this kind of session as a profile (MCP `list_profiles`): SSH only, the
-    /// one kind the agent service can run commands on. Web sessions never (review M10).
-    pub fn agent_profile(self) -> bool {
-        match self {
-            Kind::Ssh => true,
-            Kind::Local
-            | Kind::Serial
-            | Kind::Telnet
-            | Kind::Rdp
-            | Kind::Vnc
-            | Kind::Mosh
-            | Kind::Web => false,
-        }
     }
 }
 
@@ -1209,8 +1195,8 @@ impl Entry {
                 } else {
                     ("vnc", VNC_PORT)
                 };
-                let user = match (&self.user, self.kind) {
-                    (Some(u), Kind::Rdp) => format!("{u}@"),
+                let user = match (&self.user, self.kind == Kind::Rdp) {
+                    (Some(u), true) => format!("{u}@"),
                     _ => String::new(),
                 };
                 let via = if self.desktop.tunnel_via.is_some() {
@@ -1239,7 +1225,7 @@ impl Entry {
             Kind::Web => {
                 return match web::parse_url(&self.web.url) {
                     Ok(u) => u.shown,
-                    Err(_) => format!("web {} (invalid address)", self.host),
+                    Err(_) => "web (invalid address)".into(),
                 };
             }
             Kind::Ssh | Kind::Mosh => {}
@@ -1611,6 +1597,7 @@ impl Store {
     /// Adds a session (a fresh id is assigned) and saves. Returns the id.
     pub fn add(&mut self, mut entry: Entry) -> Result<String, Error> {
         self.writable()?;
+        web_host_from_url(&mut entry);
         entry.id = new_id();
         entry.origin = Origin::Saved;
         let id = entry.id.clone();
@@ -1639,6 +1626,7 @@ impl Store {
         let mut dup = 0;
         let mut log_reset = 0;
         for mut e in entries {
+            web_host_from_url(&mut e);
             if e.log.neutralise_for_import() {
                 log_reset += 1;
             }
@@ -1697,8 +1685,9 @@ impl Store {
     }
 
     /// Replaces the entry with the same id and saves. Returns false (nothing written) if the id is unknown.
-    pub fn update(&mut self, entry: Entry) -> Result<bool, Error> {
+    pub fn update(&mut self, mut entry: Entry) -> Result<bool, Error> {
         self.writable()?;
+        web_host_from_url(&mut entry);
         let Some(slot) = self.entries.iter_mut().find(|e| e.id == entry.id) else {
             return Ok(false);
         };
@@ -2330,7 +2319,19 @@ fn file_state(file: File) -> Tree {
     // A folder listed twice (a hand edit): the first record's look wins.
     looks.sort_by(|a, b| a.0.cmp(&b.0));
     looks.dedup_by(|a, b| a.0 == b.0);
-    (file.sessions, folders, looks)
+    let mut sessions = file.sessions;
+    sessions.iter_mut().for_each(web_host_from_url);
+    (sessions, folders, looks)
+}
+
+/// A web session's `host` is the parsed address's host, never a second source (code review S2): a hand-edited or
+/// shared file can't name one host in `host` and another in `url`. Empty when the address fails the check.
+fn web_host_from_url(e: &mut Entry) {
+    if e.kind == Kind::Web {
+        e.host = web::parse_url(&e.web.url)
+            .map(|u| u.host)
+            .unwrap_or_default();
+    }
 }
 
 /// The file text for `entries`, `folders` and the folders' `looks`.
@@ -2434,6 +2435,49 @@ folder = []
 host = "192.0.2.1"
 "#;
 
+    /// Code review S2: `host` of a web session always comes from its address, at load, add, update and import.
+    #[test]
+    fn a_web_sessions_host_is_derived_from_its_address() {
+        let p = tmp("web-host");
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        let text = WEB_FIXTURE.replace("host = \"192.0.2.20\"", "host = \"core-fw\"");
+        assert!(text.contains("core-fw"));
+        std::fs::write(&p, &text).expect("write");
+        let mut s = Store::load(&p).expect("load");
+        assert_eq!(s.entries()[0].host, "192.0.2.20", "the address wins");
+        assert_eq!(s.entries()[1].host, "192.0.2.1", "other kinds untouched");
+        let mut e = s.entries()[0].clone();
+        e.host = "elsewhere".into();
+        e.web.url = "https://[::ffff:192.0.2.1]/".into();
+        s.update(e.clone()).expect("update");
+        assert_eq!(s.entries()[0].host, "[::ffff:c000:201]");
+        e.web.url = "javascript:alert(1)".into();
+        let id = s.add(e.clone()).expect("add");
+        let added = s.entries().iter().find(|x| x.id == id).expect("added");
+        assert_eq!(added.host, "", "an invalid address has no host");
+        assert_eq!(added.label(), "web (invalid address)");
+        let mut i = e.clone();
+        i.id = "s-imported".into();
+        i.web.url = "http://h.example/".into();
+        i.host = "other".into();
+        s.import(vec![i]).expect("import");
+        assert_eq!(
+            s.entries()
+                .iter()
+                .find(|x| x.id == "s-imported")
+                .map(|x| x.host.as_str()),
+            Some("h.example")
+        );
+        let again = Store::load(&p).expect("reload");
+        assert!(again.entries().iter().all(|x| {
+            x.kind != Kind::Web
+                || web::parse_url(&x.web.url)
+                    .map(|u| u.host)
+                    .unwrap_or_default()
+                    == x.host
+        }));
+    }
+
     #[test]
     fn web_sessions_round_trip_as_version_3() {
         let p = tmp("web-v3");
@@ -2481,8 +2525,6 @@ host = "192.0.2.1"
             !text.contains("browser"),
             "the default browser isn't written: {text}"
         );
-        // Review M10: never offered to AI agents as a profile.
-        assert!(!Kind::Web.agent_profile() && Kind::Ssh.agent_profile());
         assert!(Kind::Web.is_web() && !Kind::Web.is_remote_desktop());
     }
 

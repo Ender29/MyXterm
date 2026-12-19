@@ -387,9 +387,16 @@ impl Parser {
         }
         // A gateway would reach the host by another network path; importing without it could connect somewhere
         // else, so skip, as for SSH sessions whose gateway can't be carried over.
+        // Only RDP and VNC reach here; every kind is named so a new one never falls through (review M10).
         let (gw_hosts, rdp_gateway) = match kind {
             Kind::Rdp => (field(13), field(20)),
-            _ => (field(5), String::new()),
+            Kind::Vnc
+            | Kind::Ssh
+            | Kind::Local
+            | Kind::Serial
+            | Kind::Telnet
+            | Kind::Mosh
+            | Kind::Web => (field(5), String::new()),
         };
         if !gw_hosts.replace('|', "").trim().is_empty() {
             return self.skip(
@@ -424,7 +431,13 @@ impl Parser {
                     *self.unsupported.entry("RDP remote command").or_default() += 1;
                 }
             }
-            _ => {
+            Kind::Vnc
+            | Kind::Ssh
+            | Kind::Local
+            | Kind::Serial
+            | Kind::Telnet
+            | Kind::Mosh
+            | Kind::Web => {
                 if field(4) == "-1" {
                     *self.unsupported.entry("VNC view only").or_default() += 1;
                 }

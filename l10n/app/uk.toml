@@ -948,11 +948,6 @@ src = "Send files…"
 tgt = "Надіслати файли…"
 draft = "machine"
 
-[msg.0fb0430501548ed5]
-src = "Not opened: {names} (PROD over HTTP; open each one by itself, twice)."
-tgt = "Не відкрито: {names} (PROD через HTTP; відкрийте кожен окремо, двічі)."
-draft = "machine"
-
 [msg.0fb84602df76a021]
 src = "Alt as Meta"
 tgt = "Alt як Meta"
@@ -1547,6 +1542,11 @@ draft = "machine"
 [msg.1ab0bf65dcfc8899]
 src = "Credentials"
 tgt = "Облікові дані"
+draft = "machine"
+
+[msg.1ac73c9209536239]
+src = "the host name can only contain letters a-z, digits, dots, hyphens and underscores"
+tgt = "ім’я хоста може містити лише літери a-z, цифри, крапки, дефіси та підкреслення"
 draft = "machine"
 
 [msg.1ac869c9cc76bec0]
@@ -2634,6 +2634,14 @@ draft = "machine"
 [msg.2be5b8d715e630e5]
 src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords."
 tgt = "Налаштування, збережені сеанси, тунелі, журнали й відомі хости. Ніколи не паролі."
+draft = "machine"
+
+[msg.2bf76cbc9c7aca7b]
+src_one = "{n} is a web session: it opens in its browser (a PROD one is skipped)."
+src_other = "{n} are web sessions: each opens in its browser (PROD ones are skipped)."
+tgt_one = "{n} — вебсеанс: він відкриється у своєму браузері (PROD пропускається)."
+tgt_few = "{n} — вебсеанси: кожен відкриється у своєму браузері (PROD пропускаються)."
+tgt_many = "{n} — вебсеансів: кожен відкриється у своєму браузері (PROD пропускаються)."
 draft = "machine"
 
 [msg.2bfd62a7940af8a6]
@@ -5964,14 +5972,6 @@ src = "login name (optional)"
 tgt = "ім’я для входу (необов’язково)"
 draft = "machine"
 
-[msg.624c8bcd5833f457]
-src_one = "{n} is a web session: it opens in its browser (a PROD one over HTTP is skipped)."
-src_other = "{n} are web sessions: each opens in its browser (PROD ones over HTTP are skipped)."
-tgt_one = "{n} — вебсеанс: він відкриється у своєму браузері (PROD через HTTP пропускається)."
-tgt_few = "{n} — вебсеанси: кожен відкриється у своєму браузері (PROD через HTTP пропускаються)."
-tgt_many = "{n} — вебсеансів: кожен відкриється у своєму браузері (PROD через HTTP пропускаються)."
-draft = "machine"
-
 [msg.625990bd9fe99a49]
 ctx = "settings section"
 src = "AI agents"
@@ -6175,6 +6175,11 @@ draft = "machine"
 [msg.659d1f6f3257adad]
 src = "e.g. 22,80,443,3389,8000-8010"
 tgt = "наприклад, 22,80,443,3389,8000-8010"
+draft = "machine"
+
+[msg.65d26e235a6221e4]
+src = "Not opened: {names} (PROD: open each one by itself)."
+tgt = "Не відкрито: {names} (PROD: відкрийте кожен окремо)."
 draft = "machine"
 
 [msg.65d56791d37aeb02]
@@ -8460,6 +8465,11 @@ draft = "machine"
 ctx = "security plate"
 src = "SSH tunnel"
 tgt = "Тунель SSH"
+draft = "machine"
+
+[msg.912ba2a8a7814bd8]
+src = """The user name of "{name}" wasn't copied: it contains a line break or a hidden character, or is longer than 256 characters. Edit the session or its credential."""
+tgt = "Ім’я користувача «{name}» не скопійовано: воно містить розрив рядка чи прихований символ або довше за 256 символів. Змініть сеанс або його облікові дані."
 draft = "machine"
 
 [msg.91348a35609af325]
@@ -13868,6 +13878,11 @@ draft = "machine"
 [msg.e863ea36e7414229]
 src = "{size} is too much for the clipboard: use “Save remote files…”."
 tgt = "{size} — забагато для буфера обміну: скористайтеся «Зберегти віддалені файли…»."
+draft = "machine"
+
+[msg.e86a9a1b529286ef]
+src = '"{name}" changed since that note (its address or environment): open it again.'
+tgt = "«{name}» змінився після цього повідомлення (адреса або середовище): відкрийте його ще раз."
 draft = "machine"
 
 [msg.e8746039139f2ece]

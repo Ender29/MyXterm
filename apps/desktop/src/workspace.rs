@@ -426,7 +426,7 @@ pub struct Workspace {
     /// Web sessions (PROTO-008): the PROD-over-HTTP arming, and the sessions whose failed launch offers "Open in the
     /// system browser" (by toast token).
     web: crate::web_session::Opener,
-    web_fallbacks: Vec<(u64, String)>,
+    web_fallbacks: Vec<(u64, crate::web_session::Ready)>,
     web_seq: u64,
     /// "RDP client" in Settings (PROTO-003): the built-in tab (default) or the system app; a session can override it.
     rdp_client: crate::app_settings::RdpClient,
@@ -1254,6 +1254,8 @@ impl Workspace {
             self.open_web(entry, cx);
             return;
         }
+        // Opening anything else ends a pending PROD web arming (code review S3).
+        self.web.disarm();
         if !force_new && let Some((i, pi)) = self.open_pane_of(&entry.id, cx) {
             // An open session is focused, never duplicated (UI_SPEC §3); Shift+double-click opens another. A dropped
             // one is also reconnected in place (issue #327): opening it is asking for it, as the Reconnect bar does,

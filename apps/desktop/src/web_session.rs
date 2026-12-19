@@ -52,6 +52,9 @@ pub(crate) fn url_error_text(e: &UrlError) -> String {
         UrlError::NoHost => tr!("the address has no host").into(),
         UrlError::PortZero => tr!("port must be 1–65535").into(),
         UrlError::ZoneId => tr!("IPv6 addresses with a zone (%) aren't supported").into(),
+        UrlError::HostChars => {
+            tr!("the host name can only contain letters a-z, digits, dots, hyphens and underscores").into()
+        }
         UrlError::Invalid(why) => tr!("not a valid address ({why})", why = why),
     }
 }
@@ -307,9 +310,11 @@ pub(crate) enum Press {
     Refused(String),
 }
 
-/// A name for notes: no control characters, at most 80 characters.
+/// A name for notes: no control characters, no invisible or bidi ones (a U+202E would reorder the host and class
+/// the note states: code review S7), at most 80 characters.
 fn clean_name(s: &str) -> String {
     s.chars()
+        .filter(|&c| !myxterm_sessions::web::invisible(c))
         .map(|c| if c.is_control() { ' ' } else { c })
         .take(80)
         .collect()
@@ -349,50 +354,100 @@ pub(crate) fn ready(e: &Entry) -> Result<Ready, String> {
     })
 }
 
-/// Whether a web session needs the PROD + HTTP second press (and is skipped in bulk).
+/// Whether a web session needs the PROD + HTTP second press.
 fn prod_http(e: &Entry, r: &Ready) -> bool {
     e.is_prod() && !r.url.https
 }
 
+/// How long a first press of a PROD session over HTTP stays armed (RDP/VNC arming has no timeout to copy).
+pub(crate) const ARM_FOR: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The press that armed: the session, the exact address its note named, and when.
+#[derive(Debug, Clone)]
+struct Armed {
+    id: String,
+    url: String,
+    at: std::time::Instant,
+}
+
 /// Open presses for web sessions: a PROD session over HTTP arms on the first press and opens on the second, as a
-/// PROD RDP/VNC launch does (`remote_desktop::Launcher`). Any other press disarms.
+/// PROD RDP/VNC launch does (`remote_desktop::Launcher`). The second press must come within [`ARM_FOR`], for the
+/// same session and the same address the first note named (code review S3). Opening anything else disarms
+/// ([`Opener::disarm`] for presses that aren't web sessions).
 #[derive(Debug, Default)]
 pub(crate) struct Opener {
-    armed: Option<String>,
+    armed: Option<Armed>,
 }
 
 impl Opener {
     pub(crate) fn press(&mut self, e: &Entry) -> Press {
+        self.press_at(e, std::time::Instant::now())
+    }
+
+    pub(crate) fn press_at(&mut self, e: &Entry, now: std::time::Instant) -> Press {
+        let armed = self.armed.take();
         let r = match ready(e) {
             Ok(r) => r,
-            Err(why) => {
-                self.armed = None;
-                return Press::Refused(why);
-            }
+            Err(why) => return Press::Refused(why),
         };
-        if prod_http(e, &r) && self.armed.as_deref() != Some(e.id.as_str()) {
-            self.armed = Some(e.id.clone());
-            return Press::Armed(tr!(
-                safety,
-                "\"{name}\" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to launch the browser.",
-                name = r.name,
-                host = r.url.host_label()
-            ));
+        if !prod_http(e, &r) {
+            return Press::Open(r);
         }
+        let confirmed = armed.is_some_and(|a| {
+            a.id == e.id && a.url == r.url.url && now.saturating_duration_since(a.at) <= ARM_FOR
+        });
+        if confirmed {
+            return Press::Open(r);
+        }
+        self.armed = Some(Armed {
+            id: e.id.clone(),
+            url: r.url.url.clone(),
+            at: now,
+        });
+        Press::Armed(tr!(
+            safety,
+            "\"{name}\" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to launch the browser.",
+            name = r.name,
+            host = r.url.host_label()
+        ))
+    }
+
+    /// Something other than a web session was opened: a pending PROD arming no longer applies.
+    pub(crate) fn disarm(&mut self) {
         self.armed = None;
-        Press::Open(r)
     }
 }
 
-/// Bulk open (review S3): the sessions that launch, and the names of PROD sessions over HTTP that are skipped (they
-/// need their own two presses) and of sessions whose address fails the check.
+/// "Open in the system browser" after a named browser failed (code review S3): opens exactly the address the failure
+/// note named, and only while the session still has that address and class; otherwise the note says to open it
+/// again, which goes through the PROD gate anew.
+pub(crate) fn fallback(named: &Ready, now: Option<&Entry>) -> Result<Ready, String> {
+    let Some(e) = now else {
+        return Err(tr!("That web session no longer exists in your saved sessions.").into());
+    };
+    let r = ready(e)?;
+    if r.url.url != named.url.url || r.class != named.class {
+        return Err(tr!(
+            "\"{name}\" changed since that note (its address or environment): open it again.",
+            name = r.name
+        ));
+    }
+    Ok(Ready {
+        browser: WebBrowser::System,
+        ..r
+    })
+}
+
+/// Bulk open (review S3, code review S1): the sessions that launch, the names of PROD sessions that are skipped
+/// (every PROD session, HTTPS too: bulk open never connects a PROD session of any kind) and of sessions whose
+/// address fails the check.
 pub(crate) fn bulk<'a>(
     entries: impl IntoIterator<Item = &'a Entry>,
 ) -> (Vec<Ready>, Vec<String>, Vec<String>) {
     let (mut go, mut prod, mut bad) = (Vec::new(), Vec::new(), Vec::new());
     for e in entries {
         match ready(e) {
-            Ok(r) if prod_http(e, &r) => prod.push(r.name),
+            Ok(r) if e.is_prod() => prod.push(r.name),
             Ok(r) => go.push(r),
             Err(_) => bad.push(clean_name(&e.name)),
         }
@@ -409,7 +464,7 @@ pub(crate) fn bulk_note(prod: &[String], bad: &[String]) -> Option<String> {
     if !prod.is_empty() {
         parts.push(tr!(
             safety,
-            "Not opened: {names} (PROD over HTTP; open each one by itself, twice).",
+            "Not opened: {names} (PROD: open each one by itself).",
             names = quote(prod)
         ));
     }
@@ -504,13 +559,31 @@ pub(crate) fn plan_error_note(r: &Ready, e: &PlanError) -> String {
 }
 
 /// "Copy user" in the tree's menu (review S4): the credential's user name when one is attached and readable, else
-/// the session's own user. An ordinary copy: no timer, no marks. `None`: nothing to copy.
-pub(crate) fn user_to_copy(e: &Entry, credential_user: Option<&str>) -> Option<String> {
-    credential_user
-        .map(str::trim)
-        .filter(|u| !u.is_empty())
-        .or_else(|| e.user.as_deref().map(str::trim).filter(|u| !u.is_empty()))
-        .map(str::to_string)
+/// the session's own user. An ordinary copy: no timer, no marks. Checked at copy time (code review C1): a name from a
+/// hand-edited file or an outside credential with a line break, a control, bidi or invisible character, or over 256
+/// characters is refused, never copied (pasted into a terminal, a line break is a command). `Err`: the note.
+pub(crate) fn user_to_copy(e: &Entry, credential_user: Option<&str>) -> Result<String, String> {
+    let name = clean_name(&e.name);
+    let user = credential_user
+        .filter(|u| !u.trim().is_empty())
+        .or_else(|| e.user.as_deref().filter(|u| !u.trim().is_empty()));
+    let Some(user) = user else {
+        return Err(tr!(
+            "\"{name}\" has no user name to copy. Edit the session to add one.",
+            name = name
+        ));
+    };
+    // The whole value, edges included: a trailing line break is refused, not trimmed away.
+    let hidden = user
+        .chars()
+        .any(|c| c.is_control() || myxterm_sessions::web::invisible(c));
+    if hidden || !valid_web_user(user) {
+        return Err(tr!(
+            "The user name of \"{name}\" wasn't copied: it contains a line break or a hidden character, or is longer than 256 characters. Edit the session or its credential.",
+            name = name
+        ));
+    }
+    Ok(user.trim().to_string())
 }
 
 #[cfg(test)]
@@ -765,15 +838,70 @@ mod tests {
             "non-PROD HTTP opens at once"
         );
         assert!(matches!(o.press(&prod_http), Press::Armed(_)));
-        // PROD over HTTPS opens at once.
-        let prod_https = web("https://192.0.2.20/", WebBrowser::System, Some("prod"));
-        assert!(matches!(o.press(&prod_https), Press::Open(_)));
-        // An invalid address is refused with the reason.
+        // So does opening something that isn't a web session.
+        o.disarm();
+        assert!(matches!(o.press(&prod_http), Press::Armed(_)));
+        // So does a refused press.
         let bad = web("javascript:alert(1)", WebBrowser::System, None);
         assert!(matches!(o.press(&bad), Press::Refused(t) if t.contains("http://")));
+        assert!(matches!(o.press(&prod_http), Press::Armed(_)));
+        // PROD over HTTPS opens at once.
+        o.disarm();
+        let prod_https = web("https://192.0.2.20/", WebBrowser::System, Some("prod"));
+        assert!(matches!(o.press(&prod_https), Press::Open(_)));
         // Not a web session.
         let ssh = Entry::default();
         assert!(matches!(o.press(&ssh), Press::Refused(_)));
+    }
+
+    /// Code review S3: the second press counts only for the address the first note named, and only for 10 s.
+    #[test]
+    fn arming_is_bound_to_the_named_address_and_expires() {
+        let t0 = std::time::Instant::now();
+        let mut o = Opener::default();
+        let mut e = web("http://192.0.2.20/", WebBrowser::System, Some("prod"));
+        assert!(matches!(o.press_at(&e, t0), Press::Armed(_)));
+        // The file changed between the presses: the new address is named and armed first.
+        e.web.url = "http://192.0.2.99/".into();
+        let Press::Armed(note) = o.press_at(&e, t0) else {
+            panic!("a changed address arms again")
+        };
+        assert!(note.contains("192.0.2.99"), "{note}");
+        assert!(
+            matches!(o.press_at(&e, t0 + ARM_FOR), Press::Open(r) if r.url.url == "http://192.0.2.99/")
+        );
+        // Too late: arms again instead of opening.
+        assert!(matches!(o.press_at(&e, t0), Press::Armed(_)));
+        assert!(matches!(
+            o.press_at(&e, t0 + ARM_FOR + std::time::Duration::from_millis(1)),
+            Press::Armed(_)
+        ));
+        // A different session with the same address doesn't confirm.
+        let mut other = e.clone();
+        other.id = "s-other".into();
+        assert!(matches!(o.press_at(&other, t0), Press::Armed(_)));
+        assert!(matches!(o.press_at(&e, t0), Press::Armed(_)));
+    }
+
+    /// Code review S3: "Open in the system browser" opens exactly the named address, only while it and the class
+    /// are unchanged.
+    #[test]
+    fn the_system_browser_fallback_opens_only_what_was_named() {
+        let e = web("https://192.0.2.20/x?y=1", WebBrowser::Firefox, Some("lab"));
+        let named = ready(&e).expect("ready");
+        let r = fallback(&named, Some(&e)).expect("unchanged");
+        assert_eq!(r.url.url, "https://192.0.2.20/x?y=1");
+        assert_eq!(r.browser, WebBrowser::System);
+        let mut moved = e.clone();
+        moved.web.url = "https://192.0.2.66/".into();
+        assert!(fallback(&named, Some(&moved)).is_err_and(|t| t.contains("open it again")));
+        let mut now_prod = e.clone();
+        now_prod.environment = Some("prod".into());
+        assert!(fallback(&named, Some(&now_prod)).is_err());
+        assert!(fallback(&named, None).is_err_and(|t| t.contains("no longer exists")));
+        let mut broken = e.clone();
+        broken.web.url = "javascript:x".into();
+        assert!(fallback(&named, Some(&broken)).is_err());
     }
 
     #[test]
@@ -809,7 +937,7 @@ mod tests {
     }
 
     #[test]
-    fn bulk_skips_prod_over_http_and_names_it() {
+    fn bulk_skips_every_prod_session_and_names_it() {
         let a = web("http://192.0.2.1/", WebBrowser::System, Some("prod"));
         let mut b = web("https://192.0.2.2/", WebBrowser::System, Some("prod"));
         b.name = "b".into();
@@ -817,16 +945,26 @@ mod tests {
         c.name = "c".into();
         let mut d = web("file:///etc/passwd", WebBrowser::System, None);
         d.name = "d".into();
-        let (go, prod, bad) = bulk([&a, &b, &c, &d]);
+        let mut e = web("https://192.0.2.5/", WebBrowser::System, Some("Produktion"));
+        e.name = "e".into();
+        let mut f = web("https://192.0.2.6/", WebBrowser::System, Some("stage"));
+        f.name = "f".into();
+        let (go, prod, bad) = bulk([&a, &b, &c, &d, &e, &f]);
         assert_eq!(
             go.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
-            ["b", "c"]
+            ["c", "f"]
         );
-        assert_eq!(prod, ["Switch admin"]);
+        assert_eq!(
+            prod,
+            ["Switch admin", "b", "e"],
+            "HTTPS and custom PROD labels too"
+        );
         assert_eq!(bad, ["d"]);
         let note = bulk_note(&prod, &bad).expect("note");
         assert!(
-            note.contains("Switch admin") && note.contains("PROD"),
+            note.contains("Switch admin")
+                && note.contains("PROD")
+                && note.contains("\u{201c}b\u{201d}"),
             "{note}"
         );
         assert_eq!(bulk_note(&[], &[]), None);
@@ -835,11 +973,49 @@ mod tests {
     #[test]
     fn copy_user_prefers_the_credential() {
         let mut e = web("https://h/", WebBrowser::System, None);
-        assert_eq!(user_to_copy(&e, None), None);
+        assert!(user_to_copy(&e, None).is_err_and(|t| t.contains("no user name")));
         e.user = Some(" admin ".into());
-        assert_eq!(user_to_copy(&e, None).as_deref(), Some("admin"));
-        assert_eq!(user_to_copy(&e, Some("ops")).as_deref(), Some("ops"));
-        assert_eq!(user_to_copy(&e, Some(" ")).as_deref(), Some("admin"));
+        assert_eq!(user_to_copy(&e, None).as_deref(), Ok("admin"));
+        assert_eq!(user_to_copy(&e, Some("ops")).as_deref(), Ok("ops"));
+        assert_eq!(user_to_copy(&e, Some(" ")).as_deref(), Ok("admin"));
+    }
+
+    /// Code review C1: what reaches the clipboard is checked at copy time, from the file and from a credential.
+    #[test]
+    fn copy_user_refuses_line_breaks_hidden_characters_and_long_names() {
+        let long = "a".repeat(257);
+        let bad = [
+            "ad\nmin",
+            "admin\n",
+            "admin\r",
+            "a\u{202E}nimda",
+            "ad\u{200B}min",
+            "a\tb",
+            long.as_str(),
+        ];
+        for b in bad {
+            let mut e = web("https://h/", WebBrowser::System, None);
+            e.user = Some(b.into());
+            assert!(
+                user_to_copy(&e, None).is_err_and(|t| t.contains("wasn't copied")),
+                "stored {b:?}"
+            );
+            e.user = Some("admin".into());
+            assert!(
+                user_to_copy(&e, Some(b)).is_err_and(|t| t.contains("wasn't copied")),
+                "from the credential {b:?}: never falls back to another name"
+            );
+        }
+        let mut e = web("https://h/", WebBrowser::System, None);
+        e.user = Some("a".repeat(256));
+        assert!(user_to_copy(&e, None).is_ok());
+    }
+
+    /// Code review S7: a session name can't reorder the note that states host and class.
+    #[test]
+    fn names_in_notes_lose_bidi_and_invisible_characters() {
+        assert_eq!(clean_name("core\u{202E}lab\u{200B}-fw\n"), "corelab-fw ");
+        assert_eq!(clean_name(&"x".repeat(100)).chars().count(), 80);
     }
 
     #[test]
@@ -853,19 +1029,41 @@ mod tests {
         assert!(!valid_web_user(&"a".repeat(257)));
     }
 
-    /// Review M10: no `match` on a session `Kind` in `apps/desktop/src` has a `_ =>` arm, so a new kind (Web here)
-    /// never inherits SSH or remote-desktop behaviour by falling through. Matches are found by a small scanner
-    /// (comments and literals skipped): a match counts as one on `Kind` when an arm's pattern names a session kind
-    /// (`Kind::Ssh`, `SessionKind::Rdp`, … or a bare variant after `use …Kind::*`).
+    /// Review M10 (widened by code review S4): no `match` on a session `Kind` has a catch-all arm, so a new kind (Web
+    /// here) never inherits SSH or remote-desktop behaviour by falling through. Scanned: `apps/desktop/src` and the
+    /// `src` of every crate that depends on `myxterm-sessions` (and that crate itself). A match counts as one on
+    /// `Kind` when an arm's pattern names a session kind (`Kind::Ssh`, `SessionKind::Rdp`, … or a bare variant after
+    /// `use …Kind::*`; in a file with its own `enum Kind` only `myxterm_sessions::Kind::…`). Refused arms: `_`, a
+    /// binding (`other =>`, `k if … =>`), and in a tuple pattern `_`, `..` or a binding at a position where another
+    /// arm names a kind (`(_, Some(e)) =>`). NOT covered (checked by hand): `matches!`, `==`/`!=` with an `else`,
+    /// `if let`, `Self::Ssh` patterns, struct patterns.
     #[test]
     fn no_match_on_kind_has_a_wildcard_arm() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let desktop = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = desktop.join("../..");
+        let mut dirs = vec![desktop.join("src")];
+        for c in std::fs::read_dir(root.join("crates"))
+            .expect("crates")
+            .flatten()
+        {
+            let toml = std::fs::read_to_string(c.path().join("Cargo.toml")).unwrap_or_default();
+            if c.file_name() == "sessions" || toml.contains("myxterm-sessions") {
+                dirs.push(c.path().join("src"));
+            }
+        }
+        assert!(
+            dirs.len() >= 3,
+            "the dependents of myxterm-sessions are found: {dirs:?}"
+        );
         let mut found = Vec::new();
         let mut kind_matches = 0;
         let mut files: Vec<PathBuf> = Vec::new();
-        let mut stack = vec![dir.clone()];
+        let mut stack = dirs.clone();
         while let Some(d) = stack.pop() {
-            for f in std::fs::read_dir(&d).expect("src").flatten() {
+            let Ok(rd) = std::fs::read_dir(&d) else {
+                continue;
+            };
+            for f in rd.flatten() {
                 let p = f.path();
                 if p.is_dir() {
                     stack.push(p);
@@ -874,17 +1072,21 @@ mod tests {
                 }
             }
         }
+        let sessions_lib = root.join("crates/sessions/src/lib.rs");
         for p in files {
             let text = std::fs::read_to_string(&p).expect("read");
             let code = scan::strip(&text);
+            let own_kind = code.contains("enum Kind ")
+                && p.canonicalize().ok() != sessions_lib.canonicalize().ok();
             for m in scan::matches(&code) {
-                if m.arms.iter().any(|a| scan::names_session_kind(a)) {
+                let names = |a: &String| scan::names_session_kind_in(a, own_kind);
+                if m.arms.iter().any(names) {
                     kind_matches += 1;
-                    if m.arms.iter().any(|a| scan::is_wildcard(a)) {
+                    if scan::catch_all(&m.arms, own_kind).is_some() {
                         let line = code[..m.at].matches('\n').count() + 1;
                         found.push(format!(
                             "{}:{line}",
-                            p.strip_prefix(&dir).unwrap_or(&p).display()
+                            p.strip_prefix(&root).unwrap_or(&p).display()
                         ));
                     }
                 }
@@ -896,7 +1098,7 @@ mod tests {
         );
         assert!(
             found.is_empty(),
-            "a match on Kind with `_ =>` (decide every kind explicitly, review M10): {found:#?}"
+            "a match on Kind with a catch-all arm (decide every kind explicitly, review M10): {found:#?}"
         );
     }
 
@@ -1122,9 +1324,19 @@ mod tests {
         /// Whether a pattern names a session kind. A guard (`Some(e) if e.kind == Kind::Ssh`) doesn't count: that
         /// is a match on something else.
         pub fn names_session_kind(pat: &str) -> bool {
+            names_session_kind_in(pat, false)
+        }
+
+        /// [`names_session_kind`]; `qualified_only` for a file with an `enum Kind` of its own.
+        pub fn names_session_kind_in(pat: &str, qualified_only: bool) -> bool {
             let pat = pat.split(" if ").next().unwrap_or(pat);
             let b = pat.as_bytes();
-            for prefix in ["Kind::", "SessionKind::", "myxterm_sessions::Kind::"] {
+            let prefixes: &[&str] = if qualified_only {
+                &["myxterm_sessions::Kind::"]
+            } else {
+                &["Kind::", "SessionKind::", "myxterm_sessions::Kind::"]
+            };
+            for &prefix in prefixes {
                 let mut from = 0;
                 while let Some(k) = pat[from..].find(prefix) {
                     let at = from + k;
@@ -1143,15 +1355,16 @@ mod tests {
                 }
             }
             // `use myxterm_sessions::Kind::*` then `Ssh | Rdp =>`.
-            BARE.iter().any(|v| {
-                (0..b.len()).any(|i| {
-                    word_at(b, i, v)
-                        && !pat[..i].ends_with("::")
-                        && !pat[i + v.len()..].trim_start().starts_with("::")
-                        && !pat[i + v.len()..].trim_start().starts_with('(')
-                        && !pat[i + v.len()..].trim_start().starts_with('{')
+            !qualified_only
+                && BARE.iter().any(|v| {
+                    (0..b.len()).any(|i| {
+                        word_at(b, i, v)
+                            && !pat[..i].ends_with("::")
+                            && !pat[i + v.len()..].trim_start().starts_with("::")
+                            && !pat[i + v.len()..].trim_start().starts_with('(')
+                            && !pat[i + v.len()..].trim_start().starts_with('{')
+                    })
                 })
-            })
         }
 
         /// `_` or `_ if …` (after any `if … { } else { }` tail of the arm before, which the scanner may keep).
@@ -1159,6 +1372,86 @@ mod tests {
             let p = pat.rsplit('}').next().unwrap_or(pat);
             let p = p.trim().trim_start_matches('|').trim();
             p == "_" || p.starts_with("_ if ")
+        }
+
+        /// The pattern without the tail the scanner may keep from the arm before, a leading `|` and a guard.
+        fn core(pat: &str) -> &str {
+            let p = pat.rsplit('}').next().unwrap_or(pat);
+            let p = p.trim().trim_start_matches('|').trim();
+            p.split(" if ").next().unwrap_or(p).trim()
+        }
+
+        /// `_`, `..` or a plain binding (`other`, `k`, `ref x`, `mut y`): matches anything.
+        fn any_value(p: &str) -> bool {
+            let p = p.trim();
+            let p = p.strip_prefix("ref ").unwrap_or(p).trim();
+            let p = p.strip_prefix("mut ").unwrap_or(p).trim();
+            p == "_"
+                || p == ".."
+                || (!p.is_empty()
+                    && !matches!(p, "true" | "false")
+                    && p.starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
+                    && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+        }
+
+        /// A tuple pattern's top-level elements, or `None` when it isn't one.
+        fn tuple(p: &str) -> Option<Vec<&str>> {
+            let inner = p.strip_prefix('(')?.strip_suffix(')')?;
+            let mut out = Vec::new();
+            let (mut depth, mut from) = (0i32, 0);
+            for (i, c) in inner.char_indices() {
+                match c {
+                    '(' | '[' | '{' => depth += 1,
+                    ')' | ']' | '}' => depth -= 1,
+                    ',' if depth == 0 => {
+                        out.push(inner[from..i].trim());
+                        from = i + 1;
+                    }
+                    _ => {}
+                }
+                if depth < 0 {
+                    return None;
+                }
+            }
+            let last = inner[from..].trim();
+            if !last.is_empty() {
+                out.push(last);
+            }
+            (out.len() >= 2).then_some(out)
+        }
+
+        /// The first arm of a match on `Kind` that catches any kind: `_`, a binding, or a tuple with `_`, `..` or a
+        /// binding where another arm names a kind.
+        pub fn catch_all(arms: &[String], qualified_only: bool) -> Option<String> {
+            let names = |p: &str| names_session_kind_in(p, qualified_only);
+            let kind_at: Vec<usize> = arms
+                .iter()
+                .filter_map(|a| tuple(core(a)))
+                .flat_map(|t| {
+                    t.iter()
+                        .enumerate()
+                        .filter(|(_, e)| names(e))
+                        .map(|(i, _)| i)
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            arms.iter()
+                .find(|a| {
+                    let p = core(a);
+                    if is_wildcard(a) || any_value(p) || p == "(..)" {
+                        return true;
+                    }
+                    match tuple(p) {
+                        Some(t) => {
+                            t.contains(&"..")
+                                || kind_at
+                                    .iter()
+                                    .any(|&i| t.get(i).is_none_or(|e| any_value(e)))
+                        }
+                        None => false,
+                    }
+                })
+                .cloned()
         }
 
         #[test]
@@ -1173,6 +1466,35 @@ mod tests {
             assert!(m[0].arms.iter().any(|a| names_session_kind(a)));
             assert!(m[0].arms.iter().any(|a| is_wildcard(a)));
             assert!(!m[1].arms.iter().any(|a| names_session_kind(a)));
+        }
+
+        /// Code review S4: binding arms and tuple wildcards are catch-alls too; a `_` beside the kind isn't.
+        #[test]
+        fn the_scanner_finds_every_catch_all() {
+            let arms = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+            assert!(catch_all(&arms(&["Kind::Ssh", "other"]), false).is_some());
+            assert!(catch_all(&arms(&["Kind::Ssh", "k if k.is_web()"]), false).is_some());
+            assert!(catch_all(&arms(&["Kind::Ssh", "ref k"]), false).is_some());
+            assert!(catch_all(&arms(&["(Kind::Ssh, Some(e))", "(_, Some(e))"]), false).is_some());
+            assert!(catch_all(&arms(&["(Kind::Ssh, x)", "(other, None)"]), false).is_some());
+            assert!(catch_all(&arms(&["(Kind::Ssh, 1)", "(..)"]), false).is_some());
+            // Explicit kinds with `_` in another position are fine.
+            assert!(
+                catch_all(
+                    &arms(&[
+                        "(Kind::Ssh, _)",
+                        "(Kind::Rdp | Kind::Vnc, Some(_))",
+                        "(Kind::Rdp | Kind::Vnc, None)"
+                    ]),
+                    false
+                )
+                .is_none()
+            );
+            assert!(catch_all(&arms(&["Kind::Ssh", "Kind::Rdp", "Kind::Web"]), false).is_none());
+            assert!(catch_all(&arms(&["Kind::Ssh", "true"]), false).is_none());
+            // A file with its own `enum Kind`: only the qualified session kind counts.
+            assert!(!names_session_kind_in("Kind::Local", true));
+            assert!(names_session_kind_in("myxterm_sessions::Kind::Ssh", true));
         }
     }
 }

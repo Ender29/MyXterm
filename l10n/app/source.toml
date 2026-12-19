@@ -913,11 +913,6 @@ kind = "plain"
 src = "Send files…"
 files = ["apps/desktop/src/rdp_view.rs"]
 
-[msg.0fb0430501548ed5]
-kind = "safety"
-src = "Not opened: {names} (PROD over HTTP; open each one by itself, twice)."
-files = ["apps/desktop/src/web_session.rs"]
-
 [msg.0fb84602df76a021]
 kind = "plain"
 src = "Alt as Meta"
@@ -1503,6 +1498,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Credentials"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.1ac73c9209536239]
+kind = "plain"
+src = "the host name can only contain letters a-z, digits, dots, hyphens and underscores"
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.1ac869c9cc76bec0]
 kind = "plain"
@@ -2563,6 +2563,12 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Settings, saved sessions, tunnels, logs and known hosts. Never passwords."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.2bf76cbc9c7aca7b]
+kind = "plain"
+src_one = "{n} is a web session: it opens in its browser (a PROD one is skipped)."
+src_other = "{n} are web sessions: each opens in its browser (PROD ones are skipped)."
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.2bfd62a7940af8a6]
 kind = "plain"
@@ -4767,7 +4773,7 @@ files = ["apps/desktop/src/sidebar_tree.rs"]
 [msg.50119d67f9438be4]
 kind = "plain"
 src = '"{name}" has no user name to copy. Edit the session to add one.'
-files = ["apps/desktop/src/web_open.rs"]
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.506ebba554dada14]
 kind = "safety"
@@ -5819,12 +5825,6 @@ kind = "plain"
 src = "login name (optional)"
 files = ["apps/desktop/src/credentials_view.rs"]
 
-[msg.624c8bcd5833f457]
-kind = "plain"
-src_one = "{n} is a web session: it opens in its browser (a PROD one over HTTP is skipped)."
-src_other = "{n} are web sessions: each opens in its browser (PROD ones over HTTP are skipped)."
-files = ["apps/desktop/src/workspaces_view.rs"]
-
 [msg.625990bd9fe99a49]
 kind = "plain"
 ctx = "settings section"
@@ -6027,6 +6027,11 @@ files = ["apps/desktop/src/import_view.rs"]
 kind = "plain"
 src = "e.g. 22,80,443,3389,8000-8010"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.65d26e235a6221e4]
+kind = "safety"
+src = "Not opened: {names} (PROD: open each one by itself)."
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.65d56791d37aeb02]
 kind = "safety"
@@ -8283,6 +8288,11 @@ kind = "plain"
 ctx = "security plate"
 src = "SSH tunnel"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.912ba2a8a7814bd8]
+kind = "plain"
+src = """The user name of "{name}" wasn't copied: it contains a line break or a hidden character, or is longer than 256 characters. Edit the session or its credential."""
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.91348a35609af325]
 kind = "plain"
@@ -12836,7 +12846,7 @@ files = ["apps/desktop/src/strip_fit.rs"]
 [msg.ddd21aabdf51bb6e]
 kind = "plain"
 src = "That web session no longer exists in your saved sessions."
-files = ["apps/desktop/src/web_open.rs"]
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.ddd94af1758b93b7]
 kind = "plain"
@@ -13582,6 +13592,11 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = "{size} is too much for the clipboard: use “Save remote files…”."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.e86a9a1b529286ef]
+kind = "plain"
+src = '"{name}" changed since that note (its address or environment): open it again.'
+files = ["apps/desktop/src/web_session.rs"]
 
 [msg.e8746039139f2ece]
 kind = "plain"

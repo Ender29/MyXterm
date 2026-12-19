@@ -113,6 +113,10 @@ pub enum UrlError {
     PortZero,
     /// An IPv6 zone id (`[fe80::1%25en0]`).
     ZoneId,
+    /// A host name with a character outside `a-z 0-9 . _ -` after the parser (and IDNA): quotes, `$`, `&`, `;` and
+    /// the like are allowed by WHATWG but no device needs them, and other programs' quoting may not expect them
+    /// (code review S5).
+    HostChars,
     /// Anything else the parser refuses, in its own (English) words.
     Invalid(String),
 }
@@ -173,6 +177,8 @@ pub fn invisible(c: char) -> bool {
             | '\u{FEFF}'
             | '\u{FFA0}'
             | '\u{FFF9}'..='\u{FFFB}'
+            // Unicode tag characters: drawn as nothing.
+            | '\u{E0000}'..='\u{E007F}'
     )
 }
 
@@ -231,9 +237,18 @@ pub fn parse_url(text: &str) -> Result<WebUrl, UrlError> {
         return Err(UrlError::UserInfo);
     }
     let host = match parsed.host() {
+        Some(url::Host::Domain(d))
+            if !d.is_empty()
+                && !d.bytes().all(|b| {
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+                }) =>
+        {
+            return Err(UrlError::HostChars);
+        }
         Some(url::Host::Domain(d)) if !d.is_empty() => d.to_string(),
         Some(url::Host::Ipv4(a)) => a.to_string(),
-        Some(url::Host::Ipv6(a)) => format!("[{a}]"),
+        // The serialised form (the launch's), not std's display, which writes a mapped IPv4 differently.
+        Some(url::Host::Ipv6(_)) => parsed.host_str().unwrap_or_default().to_string(),
         _ => return Err(UrlError::NoHost),
     };
     if parsed.port() == Some(0) {
@@ -307,12 +322,34 @@ mod tests {
                 "http://h.example:65535/",
                 "h.example",
             ),
+            // Code review S6: pinned parser behaviour.
+            ("http://h.example:/", "http://h.example/", "h.example"),
+            ("http://%31%32%37.0.0.1/", "http://127.0.0.1/", "127.0.0.1"),
+            ("http://1.2.3/", "http://1.2.0.3/", "1.2.0.3"),
+            (
+                "http://[::ffff:192.0.2.1]/",
+                "http://[::ffff:c000:201]/",
+                "[::ffff:c000:201]",
+            ),
+            ("http://h.example./", "http://h.example./", "h.example."),
+            (
+                "http://\u{FF25}\u{FF38}\u{FF21}\u{FF2D}\u{FF30}\u{FF2C}\u{FF25}.com/",
+                "http://example.com/",
+                "example.com",
+            ),
+            (
+                "http://under_score.lan/",
+                "http://under_score.lan/",
+                "under_score.lan",
+            ),
         ];
         for (input, launched, host) in cases {
             let u = ok(input);
             assert_eq!(u.url, *launched, "{input}");
             assert_eq!(u.host, *host, "{input}");
             assert!(u.url.starts_with("http://") || u.url.starts_with("https://"));
+            // One source: the host shown is the one in what is launched.
+            assert!(u.url.contains(u.host.as_str()), "{input}");
         }
         assert!(ok("https://h.example/").https);
         assert!(!ok("http://h.example/").https);
@@ -373,6 +410,27 @@ mod tests {
             ("http://", UrlError::NoHost),
             ("http://[fe80::1%25en0]/", UrlError::ZoneId),
             ("http://[fe80::1%en0]/", UrlError::ZoneId),
+            // Code review S5: a host name is a-z 0-9 . _ - only, after the parser.
+            ("http://a\"b/", UrlError::HostChars),
+            ("http://a'b/", UrlError::HostChars),
+            ("http://a`b/", UrlError::HostChars),
+            ("http://a$b/", UrlError::HostChars),
+            ("http://a&b/", UrlError::HostChars),
+            ("http://a;b/", UrlError::HostChars),
+            ("http://a!b/", UrlError::HostChars),
+            ("http://a(b)/", UrlError::HostChars),
+            ("http://a*b/", UrlError::HostChars),
+            ("http://a,b/", UrlError::HostChars),
+            ("http://a=b/", UrlError::HostChars),
+            ("http://a{b}/", UrlError::HostChars),
+            ("http://a+b/", UrlError::HostChars),
+            ("http://a~b/", UrlError::HostChars),
+            ("http://%22quoted%22/", UrlError::HostChars),
+            // Code review S6.
+            ("https:///h.example", UrlError::NoHost),
+            ("http://h.example/\u{E0041}", UrlError::Invisible),
+            ("http://h.example/\u{A0}", UrlError::Whitespace),
+            ("http://h.example/\u{3000}", UrlError::Whitespace),
         ];
         for (input, want) in cases {
             assert_eq!(parse_url(input).as_ref().err(), Some(want), "{input:?}");
@@ -390,6 +448,11 @@ mod tests {
         assert!(matches!(
             parse_url("http://[::1/"),
             Err(UrlError::Invalid(_))
+        ));
+        // A percent-encoded `@` in the host is decoded by the parser into a forbidden host character: refused.
+        assert!(matches!(
+            parse_url("http://user%40h.example/"),
+            Err(UrlError::Invalid(_)) | Err(UrlError::HostChars)
         ));
         // 2048 characters exactly is fine.
         let max = format!("https://h.example/{}", "a".repeat(MAX_URL_LEN - 18));
