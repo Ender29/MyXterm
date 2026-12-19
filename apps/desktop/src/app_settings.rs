@@ -333,6 +333,10 @@ pub struct Settings {
     /// The one-time note "MyXterm is running as administrator" was shown (issue #360 M6): once per install.
     #[serde(default, skip_serializing_if = "is_default")]
     pub elevated_note_shown: bool,
+    /// "Allow AI agents to use MyXterm" (MCP-001): the master switch, off by default. Kept in every build so a build
+    /// without the `agents` feature does not drop it; only a build with the feature acts on it.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub agents_enabled: bool,
     /// "Interface size" in percent (issue #347): one of `myxterm_ui_scale::STEPS`, 100 by default and then not
     /// written. Another number read from the file is used as the nearest step.
     #[serde(
@@ -587,6 +591,7 @@ impl Default for Settings {
             vnc_viewer: String::new(),
             tab_width: TabWidth::Normal,
             elevated_note_shown: false,
+            agents_enabled: false,
             ui_scale: default_ui_scale(),
             ui_language: String::new(),
             language_note_shown: false,
@@ -1588,5 +1593,14 @@ mod tests {
         let (_, disk, _) = SettingsFile::open(p);
         assert!(disk.logging.enabled && disk.logging.lock_input);
         assert_eq!(disk.logging.rotate_mb, 100);
+    }
+
+    #[test]
+    fn ai_agents_are_off_by_default_and_the_switch_round_trips() {
+        let d = Settings::default();
+        assert!(!d.agents_enabled);
+        assert!(!toml::to_string(&d).expect("ser").contains("agents_enabled"));
+        let s: Settings = toml::from_str("agents_enabled = true").expect("on");
+        assert!(s.agents_enabled);
     }
 }

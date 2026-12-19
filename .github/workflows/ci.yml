@@ -71,6 +71,8 @@ jobs:
         run: cargo clippy -p myxterm-desktop --features agents --locked -- -D warnings
       - name: Tests
         run: cargo nextest run --workspace --locked --no-fail-fast
+      - name: App tests with the AI-agents feature (MCP-001)
+        run: cargo nextest run -p myxterm-desktop --features agents --locked --no-fail-fast
       - name: SSH flow-control release gate at full volume (F-COR-1, 128 MiB, 5 s pause)
         env:
           MXT_FLOW_TEST_BYTES: "134217728"
@@ -198,6 +200,13 @@ jobs:
         run: |
           target/fast/myxterm --version
           ls -l target/fast/myxterm target/fast/myxterm-rdp-engine target/fast/myxterm-vnc-engine
+      - name: App size with and without the AI-agents feature (MCP-001, informational)
+        run: |
+          plain=$(wc -c < target/fast/myxterm)
+          cargo build --profile fast -p myxterm-desktop --features agents --locked
+          agents=$(wc -c < target/fast/myxterm)
+          echo "myxterm (fast profile): $plain bytes without agents, $agents bytes with, $((agents - plain)) more" | tee -a "$GITHUB_STEP_SUMMARY"
+          cargo build --profile fast -p myxterm-desktop --locked
       # SSH-018 end to end against real components on this runner: Xvfb on :99 with cookie access control, a second
       # OpenSSH sshd on 127.0.0.1:2222 (X11Forwarding yes, xauth), throwaway keys. Both engines run a real remote X
       # client (xdpyinfo) through the forwarding: the built-in engine (crates/ssh tests/x11_e2e.rs) and the exact argv
