@@ -265,6 +265,12 @@ impl ToolCall {
                         limits::COMMAND_MAX
                     ));
                 }
+                if command.lines().count() > limits::COMMAND_LINES_MAX {
+                    return Err(format!(
+                        "command must have at most {} lines",
+                        limits::COMMAND_LINES_MAX
+                    ));
+                }
                 if command.contains('\0') {
                     return Err("command must not contain NUL".into());
                 }
@@ -344,7 +350,8 @@ mod tests {
         for bad in [
             json!({"profile_id": "p1", "command": ""}),
             json!({"profile_id": "p1", "command": "a\u{0}b"}),
-            json!({"profile_id": "p1", "command": "x".repeat(16 * 1024 + 1)}),
+            json!({"profile_id": "p1", "command": "x".repeat(4 * 1024 + 1)}),
+            json!({"profile_id": "p1", "command": "x\n".repeat(101)}),
             json!({"profile_id": "p 1", "command": "x"}),
             json!({"profile_id": "p1", "command": "x", "timeout_s": 0}),
             json!({"profile_id": "p1", "command": "x", "timeout_s": 601}),

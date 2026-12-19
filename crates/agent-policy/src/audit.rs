@@ -636,6 +636,18 @@ enum Job {
 pub struct AuditWriter {
     tx: Option<mpsc::SyncSender<Job>>,
     thread: Option<std::thread::JoinHandle<()>>,
+    #[cfg(feature = "test-hooks")]
+    hooks: std::sync::Arc<TestHooks>,
+}
+
+/// Test-only controls of the writer thread (feature `test-hooks`).
+#[cfg(feature = "test-hooks")]
+#[derive(Default)]
+pub struct TestHooks {
+    /// The writer takes this lock before each job: a test that holds it stalls every write.
+    pub hold: std::sync::Mutex<()>,
+    /// Every record from now on fails, as on a full disk.
+    pub fail: std::sync::atomic::AtomicBool,
 }
 
 /// Jobs waiting for the writer thread.
@@ -648,10 +660,26 @@ fn closed<T>() -> io::Result<T> {
 impl AuditWriter {
     pub fn spawn(mut log: AuditLog) -> io::Result<AuditWriter> {
         let (tx, rx) = mpsc::sync_channel::<Job>(QUEUE);
+        #[cfg(feature = "test-hooks")]
+        let hooks = std::sync::Arc::new(TestHooks::default());
+        #[cfg(feature = "test-hooks")]
+        let thread_hooks = hooks.clone();
         let thread = std::thread::Builder::new()
             .name("agents-audit".into())
             .spawn(move || {
                 while let Ok(job) = rx.recv() {
+                    #[cfg(feature = "test-hooks")]
+                    let job = {
+                        drop(thread_hooks.hold.lock());
+                        if thread_hooks.fail.load(std::sync::atomic::Ordering::SeqCst) {
+                            match job {
+                                Job::Append { done, .. } => done(Err(io::Error::other("test"))),
+                                Job::FlushHead { done } => done(Err(io::Error::other("test"))),
+                            }
+                            continue;
+                        }
+                        job
+                    };
                     match job {
                         Job::Append {
                             event,
@@ -666,7 +694,15 @@ impl AuditWriter {
         Ok(AuditWriter {
             tx: Some(tx),
             thread: Some(thread),
+            #[cfg(feature = "test-hooks")]
+            hooks,
         })
+    }
+
+    /// The writer's test controls (feature `test-hooks`).
+    #[cfg(feature = "test-hooks")]
+    pub fn test_hooks(&self) -> std::sync::Arc<TestHooks> {
+        self.hooks.clone()
     }
 
     fn submit(&self, job: Job) -> Result<(), Job> {

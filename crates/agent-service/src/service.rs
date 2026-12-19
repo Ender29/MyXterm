@@ -23,7 +23,7 @@ use myxterm_agent_policy::tripwire::Needles;
 use myxterm_mcp::tools::ToolCall;
 use myxterm_mcp::wire::{ErrorCode, HostInfo, ProfileInfo, Status, StreamOut, ToolResult};
 use serde_json::{Map, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -57,6 +57,15 @@ pub struct CardRelease {
     pub used_for: SecretUse,
 }
 
+/// A pinned host key as the card shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CardKey {
+    /// `user@host:port` of the hop.
+    pub hop: String,
+    /// `SHA256:…`, as `ssh-keygen -l` prints it; the stored text if it does not parse.
+    pub fingerprint: String,
+}
+
 /// What the UI shows on an approval card. Everything comes from the request's own pin snapshot. The command is the
 /// exact text that will be sent.
 #[derive(Debug, Clone)]
@@ -80,6 +89,14 @@ pub struct ApprovalCard {
     pub releases: Vec<CardRelease>,
     /// Legacy algorithms switched on, as `user@host:port: sha1_kex` (review R2-S12).
     pub legacy: Vec<String>,
+    /// The key each hop must present, in hop order: the connection is refused otherwise (step-3 review S1).
+    pub host_keys: Vec<CardKey>,
+    /// When the grant ends.
+    pub grant_expires: Option<jiff::Timestamp>,
+    /// How often the human approved this exact command for this grant and profile in this run.
+    pub times_approved: u32,
+    /// Approvals by the human in the last minutes (the velocity brake's count).
+    pub recent_approvals: u32,
     pub command: String,
     /// The agent's stated reason, sanitised; unverified.
     pub reason: Option<String>,
@@ -98,6 +115,8 @@ pub enum PauseReason {
     KnownSecret,
     /// Too many rejections in a short time.
     Rejections,
+    /// The agent withdrew too many cards the human was looking at (step-3 review M3).
+    Withdrawals,
     ByUser,
 }
 
@@ -151,6 +170,21 @@ pub enum DecideError {
     NoLongerAllowed(ErrorCode),
 }
 
+/// What the start-up review shows (step-3 review M6): the human allows exactly this, named by its digest.
+#[derive(Debug, Clone)]
+pub struct Review {
+    /// Paired client ids, sorted.
+    pub clients: Vec<String>,
+    pub grants: Grants,
+    /// (grant, profile, caused by a host key), sorted.
+    pub suspended: Vec<(String, String, bool)>,
+    pub digest: [u8; 32],
+}
+
+/// The clients, grants or suspensions changed after the review was shown: show it again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReviewChanged;
+
 /// Fixed settings.
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -191,6 +225,8 @@ struct Request {
     changed: watch::Sender<u64>,
     /// The calling bridge's progress notifications, kept until the request starts or ends.
     progress: Option<Progress>,
+    /// The UI reports the card presented now.
+    seen: bool,
 }
 
 type Progress = Arc<dyn Fn(Status) + Send + Sync>;
@@ -198,6 +234,8 @@ type Progress = Arc<dyn Fn(Status) + Send + Sync>;
 #[derive(Default)]
 struct State {
     allowed_this_run: bool,
+    /// The human stopped all agents; serving again needs a new review (step-3 review M10).
+    stopped_by_user: bool,
     stopped: bool,
     stop_ran: bool,
     clients: HashSet<String>,
@@ -210,8 +248,10 @@ struct State {
     velocity: VelocityBrake,
     rejections: HashMap<String, RejectionCounter>,
     buckets: HashMap<String, TokenBucket>,
-    /// Hashes of (grant, profile, command) the human approved before.
-    approved_before: HashSet<[u8; 32]>,
+    /// Hashes of (grant, profile, command) the human approved before, with how often.
+    approved_before: HashMap<[u8; 32], u32>,
+    /// Per client: when its agent withdrew a card the human was looking at.
+    withdrawn_seen: HashMap<String, VecDeque<Instant>>,
     next_request: u64,
 }
 
@@ -361,6 +401,9 @@ fn still_allowed(st: &State, r: &Request) -> Result<(), ErrorCode> {
     if st.stopped {
         return Err(ErrorCode::AuditUnavailable);
     }
+    if st.stopped_by_user {
+        return Err(ErrorCode::AgentsOff);
+    }
     if !st.clients.contains(&r.client) {
         return Err(ErrorCode::Revoked);
     }
@@ -394,6 +437,39 @@ fn start_locked(st: &mut State, request_id: &str) -> Option<(RequestRecorded, Pr
     Some((token, progress))
 }
 
+fn review_of(st: &State) -> Review {
+    use sha2::{Digest, Sha256};
+    let mut clients: Vec<String> = st.clients.iter().cloned().collect();
+    clients.sort();
+    let mut suspended: Vec<(String, String, bool)> = st
+        .suspended
+        .iter()
+        .map(|((g, p), k)| (g.clone(), p.clone(), *k))
+        .collect();
+    suspended.sort();
+    let mut h = Sha256::new();
+    let mut part = |b: &[u8]| {
+        h.update((b.len() as u64).to_le_bytes());
+        h.update(b);
+    };
+    for c in &clients {
+        part(c.as_bytes());
+    }
+    part(b"grants");
+    part(st.grants.to_toml().as_bytes());
+    for (g, p, k) in &suspended {
+        part(g.as_bytes());
+        part(p.as_bytes());
+        part(&[u8::from(*k)]);
+    }
+    Review {
+        clients,
+        grants: st.grants.clone(),
+        suspended,
+        digest: h.finalize().into(),
+    }
+}
+
 impl Service {
     /// `events` is called from service threads; it must not block (post to the UI thread).
     pub fn new(
@@ -422,10 +498,73 @@ impl Service {
         }
     }
 
-    /// The human allowed agents for this run of the app (review R2-M11). Until then every tool answers
-    /// `review_needed`.
-    pub fn allow_this_run(&self) {
-        lock(&self.inner.state).allowed_this_run = true;
+    /// What the start-up review shows now, with its digest.
+    pub fn review(&self) -> Review {
+        review_of(&lock(&self.inner.state))
+    }
+
+    /// The human allowed agents for this run of the app after seeing the review named by `digest` (review R2-M11,
+    /// step-3 review M6). Until then every tool answers `review_needed`. Refused when the clients, grants or
+    /// suspensions changed since. Also serves again after [`Service::stop_all`].
+    pub fn allow_this_run(&self, digest: &[u8; 32]) -> Result<(), ReviewChanged> {
+        {
+            let mut st = lock(&self.inner.state);
+            if review_of(&st).digest != *digest {
+                return Err(ReviewChanged);
+            }
+            st.allowed_this_run = true;
+            st.stopped_by_user = false;
+        }
+        self.inner.record_or_stop(
+            "agents_allowed",
+            fields(&[("review", hex::encode(digest).into())]),
+        );
+        Ok(())
+    }
+
+    /// Whether the human allowed agents for this run (and did not stop them since).
+    pub fn is_allowed(&self) -> bool {
+        let st = lock(&self.inner.state);
+        st.allowed_this_run && !st.stopped_by_user && !st.stopped
+    }
+
+    /// "Stop all agents" (design 7.8, step-3 review M10): every waiting card is withdrawn, every running command
+    /// cancelled, every repeat window ends, and every tool answers `agents_off` until the human allows a new review.
+    /// Paused clients, counters and known secrets are kept.
+    pub fn stop_all(&self) {
+        let ids: Vec<String> = {
+            let mut st = lock(&self.inner.state);
+            st.stopped_by_user = true;
+            st.allowed_this_run = false;
+            st.windows.end_all();
+            st.requests
+                .values()
+                .filter(|r| r.phase != Phase::Done)
+                .map(|r| r.id.clone())
+                .collect()
+        };
+        for id in ids {
+            self.inner
+                .withdraw(&id, Status::Cancelled, Some(ErrorCode::AgentsOff), true);
+        }
+        self.inner.record_or_stop("agents_stopped", Map::new());
+    }
+
+    /// Stopped by the human ([`Service::stop_all`]).
+    pub fn is_stopped_by_user(&self) -> bool {
+        lock(&self.inner.state).stopped_by_user
+    }
+
+    /// The clients paused now, and why.
+    pub fn paused_clients(&self) -> Vec<(String, PauseReason)> {
+        let st = lock(&self.inner.state);
+        let mut v: Vec<_> = st
+            .paused
+            .iter()
+            .map(|(c, r)| (c.clone(), r.clone()))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
     }
 
     /// Stopped (audit failure, or a panic while the approval state was held): restart the app.
@@ -549,7 +688,7 @@ impl Service {
                 .collect()
         };
         for id in ids {
-            self.inner.withdraw(&id, Status::Cancelled, None, true);
+            self.inner.withdraw_by_agent(&id);
         }
     }
 
@@ -558,6 +697,7 @@ impl Service {
     pub fn card_presented(&self, request_id: &str, render: u64) {
         if let Some(r) = lock(&self.inner.state).requests.get_mut(request_id) {
             r.arming.presented(render, Instant::now().into_std());
+            r.seen = r.arming.render() == render;
         }
     }
 
@@ -565,6 +705,7 @@ impl Service {
     pub fn card_hidden(&self, request_id: &str) {
         if let Some(r) = lock(&self.inner.state).requests.get_mut(request_id) {
             r.arming.hidden();
+            r.seen = false;
         }
     }
 
@@ -605,6 +746,9 @@ impl Service {
         );
         {
             let mut st = lock(&self.inner.state);
+            if st.stopped_by_user {
+                return err(ErrorCode::AgentsOff);
+            }
             if !st.allowed_this_run {
                 return err(ErrorCode::ReviewNeeded);
             }
@@ -850,10 +994,21 @@ impl Inner {
     fn card(
         r: &Request,
         reason: Option<String>,
-        new_command: bool,
+        times_approved: u32,
+        recent_approvals: u32,
+        grant_expires: Option<jiff::Timestamp>,
         delay: Duration,
     ) -> ApprovalCard {
         let pin = &r.profile;
+        let host_keys = pin
+            .hops()
+            .map(|h| CardKey {
+                hop: hop_text(h),
+                fingerprint: myxterm_ssh::HostKey::from_openssh(&h.host_key)
+                    .map(|k| k.fingerprint())
+                    .unwrap_or_else(|_| sanitise_line(&h.host_key, 120)),
+            })
+            .collect();
         let (dest, via) = destination(pin);
         let mut releases: Vec<CardRelease> = pin
             .hops()
@@ -906,9 +1061,13 @@ impl Inner {
                 .collect(),
             releases,
             legacy,
+            host_keys,
+            grant_expires,
+            times_approved,
+            recent_approvals,
             command: r.command.clone(),
             reason,
-            new_command,
+            new_command: times_approved == 0,
             repeat_allowed: rules(r.class).repeat_window,
             armed_after: delay,
         }
@@ -1002,7 +1161,7 @@ impl Inner {
         let max_output =
             grant_output.map_or(max_output_bytes, |g| max_output_bytes.min(g)) as usize;
         // Limits and duplicates, then the slot is reserved before anything is awaited (review S2).
-        let (id, number, new_command) = {
+        let (id, number) = {
             let mut st = lock(&this.state);
             let open = st
                 .requests
@@ -1027,9 +1186,6 @@ impl Inner {
             st.next_request += 1;
             let n = st.next_request;
             let id = new_request_id(n);
-            let new_command = !st
-                .approved_before
-                .contains(&approval_key(&grant, profile_id, &command));
             st.requests.insert(
                 id.clone(),
                 Request {
@@ -1052,9 +1208,10 @@ impl Inner {
                     cancel: watch::channel(false).0,
                     changed: watch::channel(0u64).0,
                     progress: None,
+                    seen: false,
                 },
             );
-            (id, n, new_command)
+            (id, n)
         };
         on_request(&id);
         let reason = reason.map(|r| sanitise_line(&r, limits::REASON_MAX));
@@ -1120,6 +1277,13 @@ impl Inner {
                 None
             };
             let delay = st.velocity.arming_delay(now);
+            let recent = u32::try_from(st.velocity.recent(now)).unwrap_or(u32::MAX);
+            let times = st
+                .approved_before
+                .get(&approval_key(&grant, profile_id, &command))
+                .copied()
+                .unwrap_or(0);
+            let expires = st.grants.get(&grant).and_then(|g| g.expires_at());
             let r = st.requests.get_mut(&id).expect("checked above");
             r.token = Some(token);
             match window {
@@ -1141,7 +1305,9 @@ impl Inner {
                     r.phase = Phase::Pending;
                     r.arming = Arming::new(delay);
                     r.progress = Some(progress.clone());
-                    Next::Card(Box::new(Inner::card(r, reason, new_command, delay)))
+                    Next::Card(Box::new(Inner::card(
+                        r, reason, times, recent, expires, delay,
+                    )))
                 }
             }
         };
@@ -1213,11 +1379,9 @@ impl Inner {
                                     st.windows.open(key.clone(), &cmd, len, now);
                                 }
                                 st.velocity.record_approval(now);
-                                st.approved_before.insert(approval_key(
-                                    &key.grant,
-                                    &key.profile,
-                                    &cmd,
-                                ));
+                                *st.approved_before
+                                    .entry(approval_key(&key.grant, &key.profile, &cmd))
+                                    .or_insert(0) += 1;
                             }
                             Ok(started)
                         }
@@ -1583,6 +1747,57 @@ impl Inner {
         }
     }
 
+    /// The agent withdrew `request_id` (cancel, or its connection went away). A card the human was looking at counts
+    /// toward the withdrawal pause (step-3 review M3).
+    fn withdraw_by_agent(&self, request_id: &str) {
+        let seen_by = {
+            let st = lock(&self.state);
+            st.requests
+                .get(request_id)
+                .filter(|r| r.phase == Phase::Pending && r.seen)
+                .map(|r| r.client.clone())
+        };
+        self.withdraw(request_id, Status::Cancelled, None, true);
+        let Some(client) = seen_by else {
+            return;
+        };
+        let too_many = {
+            let mut st = lock(&self.state);
+            let now = Instant::now();
+            let q = st.withdrawn_seen.entry(client.clone()).or_default();
+            q.push_back(now);
+            while q
+                .front()
+                .is_some_and(|t| now.duration_since(*t) > limits::WITHDRAWAL_WINDOW)
+            {
+                q.pop_front();
+            }
+            let over = q.len() > limits::WITHDRAWALS_SEEN_MAX;
+            if over {
+                q.clear();
+            }
+            over && !st.paused.contains_key(&client)
+        };
+        if too_many {
+            self.pause(&client, PauseReason::Withdrawals);
+        }
+    }
+
+    /// Writes a record that nothing waits for; a failure stops the service.
+    fn record_or_stop(self: &Arc<Self>, event: &str, f: Map<String, Value>) {
+        let weak = Arc::downgrade(self);
+        let rt = self.rt.clone();
+        self.audit.record(event, f, move |r| {
+            if r.is_err() {
+                rt.spawn(async move {
+                    if let Some(inner) = weak.upgrade() {
+                        inner.stop();
+                    }
+                });
+            }
+        });
+    }
+
     fn cancel(&self, client: &str, request_id: &str) -> ToolResult {
         let known = lock(&self.state)
             .requests
@@ -1591,7 +1806,7 @@ impl Inner {
         if !known {
             return err(ErrorCode::UnknownRequest);
         }
-        self.withdraw(request_id, Status::Cancelled, None, true);
+        self.withdraw_by_agent(request_id);
         let mut r = ToolResult::status(Status::Ok);
         r.request_id = Some(request_id.to_string());
         r
