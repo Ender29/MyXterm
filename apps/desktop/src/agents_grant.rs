@@ -217,7 +217,7 @@ fn life_label(d: Duration) -> String {
 }
 
 /// Everything the grant will pin, one line each (review M5). Shown in full: nothing is cut.
-fn pin_lines(pin: &ProfilePin, class: EnvClass) -> Vec<(String, bool)> {
+pub(super) fn pin_lines(pin: &ProfilePin, class: EnvClass) -> Vec<(String, bool)> {
     let mut v = Vec::new();
     let label = pin.label.tag.as_deref().unwrap_or("-");
     v.push((
@@ -420,7 +420,7 @@ impl Workspace {
     }
 
     fn agents_pick_profile(&mut self, id: String, cx: &mut Context<Self>) {
-        let pin = self.entry_by_id(&id).map(draft_pin);
+        let pin = self.agents_entry(&id).map(draft_pin);
         let Some(d) = self.agents.page.draft.as_mut() else {
             return;
         };
@@ -468,7 +468,7 @@ impl Workspace {
             .draft
             .as_ref()
             .and_then(|d| d.profile.clone())
-            .and_then(|id| self.entry_by_id(&id).map(draft_pin));
+            .and_then(|id| self.agents_entry(&id).map(draft_pin));
         let (Some(h), Some(d)) = (self.agents.host.as_ref(), self.agents.page.draft.as_mut())
         else {
             return;

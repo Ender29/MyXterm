@@ -760,11 +760,6 @@ src = "{language} (not reviewed yet)"
 tgt = "{language} (ще не перевірено)"
 draft = "machine"
 
-[msg.0b16ae39d55a54cb]
-src = "Sent to an agent only through a grant that copied them; up to 500 characters."
-tgt = "Передаються агенту лише через дозвіл, до якого їх скопійовано; до 500 символів."
-draft = "machine"
-
 [msg.0b1d6ea2e66e2bc2]
 src = "Apply to the other {rest} in this batch (A)"
 tgt = "Застосувати до решти ({rest}) у цьому пакеті (A)"
@@ -1872,6 +1867,11 @@ src = "Sent only to the proxy, never to an SSH server, and not encrypted. The cr
 tgt = "Надсилається лише проксі, ніколи серверу SSH, і не шифрується. Список хостів в облікових даних має містити хост проксі; його ім’я для входу використовується, коли «Користувач проксі» порожній."
 draft = "machine"
 
+[msg.1cfcccb6de2cf06e]
+src = "A grant keeps the copy it took; editing here does not change a grant already made. Up to 500 characters."
+tgt = "Дозвіл зберігає зроблену копію; редагування тут не змінює вже наданий дозвіл. До 500 символів."
+draft = "machine"
+
 [msg.1d03c903146d1b09]
 ctx = "about row"
 src = "License"
@@ -1997,6 +1997,11 @@ draft = "machine"
 [msg.1e9f4bb7c52fffa5]
 src = "Not accepted yet: another command of this agent is still running. The card stays."
 tgt = "Поки не прийнято: інша команда цього агента ще виконується. Картка залишається."
+draft = "machine"
+
+[msg.1eb26930ed8148b5]
+src = "This change is in effect now but could not be saved: {e}"
+tgt = "Зміна вже діє, але її не вдалося зберегти: {e}"
 draft = "machine"
 
 [msg.1ed9e9a0ea5370b8]
@@ -2502,6 +2507,11 @@ src_other = "Delete {n} sessions"
 tgt_one = "Видалити {n} сеанс"
 tgt_few = "Видалити {n} сеанси"
 tgt_many = "Видалити {n} сеансів"
+draft = "machine"
+
+[msg.26b2ca5bfed0e868]
+src = "Verifying…"
+tgt = "Перевірка…"
 draft = "machine"
 
 [msg.26b38dd5b2cbd467]
@@ -3818,6 +3828,11 @@ draft = "machine"
 [msg.3be9315fa1d20e73]
 src = "ZMODEM: Sending {file}"
 tgt = "ZMODEM: надсилання {file}"
+draft = "machine"
+
+[msg.3bfaaeb0edabe230]
+src = "This grant or its session no longer exists."
+tgt = "Цього дозволу або його сеансу більше немає."
 draft = "machine"
 
 [msg.3c20302795ef4913]
@@ -6229,6 +6244,11 @@ src = "Click to delete"
 tgt = "Клацніть, щоб видалити"
 draft = "machine"
 
+[msg.61aad9127324ddad]
+src = "The session changed again. Check the new pins."
+tgt = "Сеанс знову змінився. Перевірте нові прив’язки."
+draft = "machine"
+
 [msg.61ad37f76d28a9c3]
 src = "SSH keys"
 tgt = "Ключі SSH"
@@ -6582,6 +6602,12 @@ draft = "machine"
 [msg.66fcc5827e256bb8]
 src = "uses less memory and CPU in the RDP engine but more network traffic (on xrdp: 4-6x less memory, a third less CPU, 1.5x the bytes for scrolling text); GNOME Remote Desktop has no other graphics and refuses the connection"
 tgt = "використовує менше пам’яті й ЦП у рушії RDP, але більше мережевого трафіку (на xrdp: у 4–6 разів менше пам’яті, на третину менше ЦП, у 1,5 раза більше байтів для прокручування тексту); GNOME Remote Desktop не має іншої графіки й відхиляє підключення"
+draft = "machine"
+
+[msg.67013cec7268949c]
+ctx = "agents page"
+src = "Review new pins…"
+tgt = "Переглянути нові прив’язки…"
 draft = "machine"
 
 [msg.67176c17acebcca7]
@@ -7774,6 +7800,11 @@ src = "Change password"
 tgt = "Змінити пароль"
 draft = "machine"
 
+[msg.7c15877f9d3e37ef]
+src = "Nothing differs from the grant now. If it stays suspended, revoke it and grant again."
+tgt = "Зараз нічого не відрізняється від дозволу. Якщо він залишається призупиненим, відкличте його й надайте знову."
+draft = "machine"
+
 [msg.7c1bd9fe5beb8e80]
 src = "Anyone on the network path can read it. Needs an explicit host list; never sent to PROD sessions; Telnet and serial send it only when you press Send saved password."
 tgt = "Будь-хто на мережевому шляху може його прочитати. Потрібен явний список хостів; ніколи не надсилається в сеансі PROD; Telnet і serial надсилають його лише коли ви натискаєте «Надіслати збережений пароль»."
@@ -8187,6 +8218,11 @@ tgt_few = "{n} профілі можуть надіслати збережени
 tgt_many = "{n} профілів можуть надіслати збережений пароль на порт, відмінний від 22."
 draft = "machine"
 
+[msg.82c11a2fef88fa93]
+src = "What changed:"
+tgt = "Що змінилося:"
+draft = "machine"
+
 [msg.82caa7baa2738170]
 ctx = "download folder"
 src = "Downloads"
@@ -8509,12 +8545,6 @@ draft = "machine"
 [msg.88b27668d0bc151e]
 src = "Start when MyXterm opens (never for PROD sessions)"
 tgt = "Запускати під час відкриття MyXterm (ніколи для сеансів PROD)"
-draft = "machine"
-
-[msg.88b9043190128018]
-ctx = "agents page"
-src = "Confirm new pins"
-tgt = "Підтвердити нові прив’язки"
 draft = "machine"
 
 [msg.88ca0ca1944ce394]
@@ -10678,6 +10708,11 @@ src = "Session name"
 tgt = "Назва сеансу"
 draft = "machine"
 
+[msg.ada0f6c1c3eac71d]
+src = "was: {old}"
+tgt = "було: {old}"
+draft = "machine"
+
 [msg.ada171302a10da33]
 ctx = "agents page"
 src = "Show recent events"
@@ -12083,11 +12118,6 @@ draft = "machine"
 [msg.c22f514a94355208]
 src = "Nothing matches the filter."
 tgt = "Нічого не відповідає фільтру."
-draft = "machine"
-
-[msg.c236849299684d47]
-src = "with notes for agents"
-tgt = "з нотатками для агентів"
 draft = "machine"
 
 [msg.c23d6d97fb774d4e]
@@ -14786,6 +14816,12 @@ src = "Connect {eligible} eligible"
 tgt = "Підключити придатні: {eligible}"
 draft = "machine"
 
+[msg.ea3f5787656a84db]
+ctx = "agents page"
+src = "Confirm these pins"
+tgt = "Підтвердити ці прив’язки"
+draft = "machine"
+
 [msg.ea7693fb4f5af3a3]
 ctx = "colour scheme"
 src = "Automatic"
@@ -15688,6 +15724,11 @@ src = "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual
 tgt = "Ключів SSH поки немає. Згенеруйте один (G); він записується до ~/.ssh зі звичною назвою."
 draft = "machine"
 
+[msg.f917c6bef3c0b2b3]
+src = "now: {new}"
+tgt = "стало: {new}"
+draft = "machine"
+
 [msg.f931563be8ed0a82]
 src = "Protection"
 tgt = "Захист"
@@ -16064,6 +16105,11 @@ draft = "machine"
 [msg.fe7307237559f1d3]
 src = "is a reserved device name"
 tgt = "це зарезервована назва пристрою"
+draft = "machine"
+
+[msg.fe74ff862299ea10]
+src = "serves older notes for agents than the session has; revoke and grant again to change them"
+tgt = "надсилає старіші нотатки для агентів, ніж у сеансі; щоб змінити, відкличте й надайте знову"
 draft = "machine"
 
 [msg.fea89381c9b89648]

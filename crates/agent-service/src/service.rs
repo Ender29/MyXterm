@@ -160,6 +160,11 @@ pub enum Event {
     },
     /// The audit log could not be written: the service stopped.
     AuditFailed,
+    /// Notes for agents of (grant, profile) were withheld: they hold a known secret (Fable 3d-2 Q8, review 3e S5).
+    NotesWithheld {
+        grant: String,
+        profile_id: String,
+    },
 }
 
 /// The human's answer on a card.
@@ -708,16 +713,26 @@ impl Service {
 
     /// (grant, profile) whose notes for agents were withheld in this run (they hold a known secret).
     pub fn notes_withheld(&self) -> HashSet<(String, String)> {
-        lock(&self.inner.state).notes_withheld.clone()
+        let mut st = lock(&self.inner.state);
+        // Revoked or replaced grants drop out (review 3e S5).
+        let live: HashSet<String> = st.grants.list().iter().map(|g| g.id.clone()).collect();
+        st.notes_withheld.retain(|(g, _)| live.contains(g));
+        st.notes_withheld.clone()
     }
 
-    /// Requests of every client that have not ended (the quit guard counts them).
-    pub fn open_requests(&self) -> usize {
-        lock(&self.inner.state)
-            .requests
-            .values()
-            .filter(|r| r.phase != Phase::Done)
-            .count()
+    /// Requests of every client that have not ended, for the quit guard (review 3e S10): (waiting for a decision or
+    /// being recorded, connecting or running).
+    pub fn open_requests(&self) -> (usize, usize) {
+        let st = lock(&self.inner.state);
+        let mut out = (0, 0);
+        for r in st.requests.values() {
+            match r.phase {
+                Phase::Done => {}
+                Phase::Connecting | Phase::Running => out.1 += 1,
+                _ => out.0 += 1,
+            }
+        }
+        out
     }
 
     /// Whether `client` has a request that has not ended: waiting for the human, or approved and running.
@@ -872,6 +887,17 @@ impl Service {
     /// the host keys of a fresh human-verified connection) replaces the profile's pin and the suspension ends. A
     /// host-key suspension is never cleared here (review R2-M4).
     pub fn confirm_suspension(&self, grant: &str, profile_id: &str, repinned: ProfilePin) -> bool {
+        // Review 3e S2: the invariants live here, not only in the page. The confirmed pin is the profile as it
+        // resolves now (asked before taking the lock), and a host:port already pinned keeps its pinned key.
+        let Some(live) = self.inner.profiles.live(profile_id) else {
+            return false;
+        };
+        if !matches!(
+            check_pin(&repinned, &live.pin, live.class),
+            PinCheck::Unchanged | PinCheck::Stricter(_)
+        ) {
+            return false;
+        }
         let mut st = lock(&self.inner.state);
         let key = (grant.to_string(), profile_id.to_string());
         if st.suspended.get(&key) != Some(&false) || repinned.profile_id != profile_id {
@@ -883,6 +909,14 @@ impl Service {
         let Some(slot) = g.profiles.iter_mut().find(|p| p.profile_id == profile_id) else {
             return false;
         };
+        let same_key = repinned.hops().all(|h| {
+            slot.hops()
+                .find(|o| o.host.eq_ignore_ascii_case(&h.host) && o.port == h.port)
+                .is_none_or(|o| o.host_key == h.host_key)
+        });
+        if !same_key || repinned.notes != slot.notes {
+            return false;
+        }
         *slot = repinned;
         let old = st.grants.remove(grant);
         if st.grants.add(g).is_err() {
@@ -1087,7 +1121,13 @@ impl Inner {
 
     /// Suspends (grant, profile): its windows end, its waiting cards are withdrawn. A host-key suspension is never
     /// downgraded to a confirmable one (review S5).
-    fn suspend(&self, grant: &str, profile_id: &str, changes: Vec<PinChange>, host_key: bool) {
+    fn suspend(
+        self: &Arc<Self>,
+        grant: &str,
+        profile_id: &str,
+        changes: Vec<PinChange>,
+        host_key: bool,
+    ) {
         let ids: Vec<String> = {
             let mut st = lock(&self.state);
             let e = st
@@ -1110,13 +1150,13 @@ impl Inner {
                 host_key,
             );
         }
-        // Design 7.3: every suspension is audited, with the changed pins. Nothing waits on the record; a failure shows
-        // at the next write, which stops the service.
+        // Design 7.3: every suspension is audited, with the changed pins; a record that cannot be written stops the
+        // service (review 3e S4).
         let changed: Vec<Value> = changes
             .iter()
             .map(|c| serde_json::json!({ "field": c.field, "old": c.old, "new": c.new }))
             .collect();
-        self.audit.record(
+        self.record_or_stop(
             "grant_suspended",
             fields(&[
                 ("grant", grant.into()),
@@ -1124,7 +1164,6 @@ impl Inner {
                 ("host_key", host_key.into()),
                 ("changes", Value::Array(changed)),
             ]),
-            |_| {},
         );
         self.emit(Event::GrantSuspended {
             grant: grant.to_string(),
@@ -1177,7 +1216,7 @@ impl Inner {
     }
 
     fn list(
-        &self,
+        self: &Arc<Self>,
         client: &str,
         filter: Option<&str>,
         limit: u32,
@@ -1248,35 +1287,41 @@ impl Inner {
         let total = out.len();
         let page: Vec<ProfileInfo> = out.into_iter().skip(start).take(limit as usize).collect();
         let mut r = ToolResult::status(Status::Ok);
-        // Notes for agents in a block of their own (the wire puts them there), bounded per page. Notes that hold a
-        // known secret are left out with no sign to the agent; the row is flagged for the human and audited.
+        // Notes for agents in a block of their own (the wire puts them there), bounded per page: the page ends before
+        // the first profile whose notes don't fit, so no profile is listed without its notes (review 3e S6). Notes
+        // that hold a known secret are left out with no sign to the agent; the row is flagged for the human, an
+        // event tells the page, and the record is written or the service stops (S4, S5).
         let mut budget = NOTES_PAGE_BYTES;
+        let mut kept = 0;
         for info in &page {
-            let Some((grant, text)) = notes_of.get(&info.profile_id) else {
-                continue;
-            };
-            let text = sanitise_notes(text, MAX_AGENT_NOTES);
-            if self.known_secret_in(&text) {
-                let key = (grant.clone(), info.profile_id.clone());
-                if lock(&self.state).notes_withheld.insert(key) {
-                    self.audit.record(
-                        "agent_notes_withheld",
-                        fields(&[
-                            ("grant", grant.as_str().into()),
-                            ("profile", info.profile_id.as_str().into()),
-                        ]),
-                        |_| {},
-                    );
+            if let Some((grant, text)) = notes_of.get(&info.profile_id) {
+                let text = sanitise_notes(text, MAX_AGENT_NOTES);
+                if self.known_secret_in(&text) {
+                    let key = (grant.clone(), info.profile_id.clone());
+                    if lock(&self.state).notes_withheld.insert(key) {
+                        self.record_or_stop(
+                            "agent_notes_withheld",
+                            fields(&[
+                                ("grant", grant.as_str().into()),
+                                ("profile", info.profile_id.as_str().into()),
+                            ]),
+                        );
+                        self.emit(Event::NotesWithheld {
+                            grant: grant.clone(),
+                            profile_id: info.profile_id.clone(),
+                        });
+                    }
+                } else if text.len() > budget && kept > 0 {
+                    break;
+                } else {
+                    budget = budget.saturating_sub(text.len());
+                    r.agent_notes.insert(info.profile_id.clone(), text);
                 }
-                continue;
             }
-            if text.len() > budget {
-                r.notes_omitted = true;
-                continue;
-            }
-            budget -= text.len();
-            r.agent_notes.insert(info.profile_id.clone(), text);
+            kept += 1;
         }
+        let mut page = page;
+        page.truncate(kept);
         let end = start + page.len();
         r.next_cursor = (end < total).then(|| end.to_string());
         // Review S11: an empty first page says why, so an agent can tell the user what to do.
@@ -1928,7 +1973,17 @@ impl Inner {
         if outcome.pin_mismatch
             && let Some((_, grant)) = &owner
         {
-            this.suspend(grant, &pin.profile_id, Vec::new(), true);
+            // Review 3e S4: the record names the hop and the key that was presented.
+            let changes = outcome
+                .mismatch
+                .iter()
+                .map(|(hop, old, new)| PinChange {
+                    field: format!("host key of {hop}"),
+                    old: old.clone(),
+                    new: new.clone(),
+                })
+                .collect();
+            this.suspend(grant, &pin.profile_id, changes, true);
         }
         if outcome.status == Status::Withheld
             && let Some((client, _)) = &owner

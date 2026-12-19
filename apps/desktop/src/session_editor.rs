@@ -3218,7 +3218,7 @@ impl SessionEditor {
                         d.child(Self::row(
                             tr!("Notes for AI agents"),
                             self.input(Field::AgentNotes),
-                            Some(tr!("Sent to an agent only through a grant that copied them; up to 500 characters.")),
+                            Some(tr!("A grant keeps the copy it took; editing here does not change a grant already made. Up to 500 characters.")),
                         ))
                     })
                     .child(div().pl(px(162.0)).child(self.checkbox(

@@ -748,11 +748,6 @@ src = "{language} (not reviewed yet)"
 tgt = "{language} (noch nicht geprüft)"
 draft = "machine"
 
-[msg.0b16ae39d55a54cb]
-src = "Sent to an agent only through a grant that copied them; up to 500 characters."
-tgt = "Werden einem Agenten nur über eine Freigabe gesendet, die sie kopiert hat; bis zu 500 Zeichen."
-draft = "machine"
-
 [msg.0b1d6ea2e66e2bc2]
 src = "Apply to the other {rest} in this batch (A)"
 tgt = "Auf die übrigen {rest} dieses Stapels anwenden (A)"
@@ -1848,6 +1843,11 @@ src = "Sent only to the proxy, never to an SSH server, and not encrypted. The cr
 tgt = "Wird nur an den Proxy gesendet, nie an einen SSH-Server, und ist nicht verschlüsselt. Die Host-Liste der Zugangsdaten muss den Proxy-Host enthalten; ihr Login wird verwendet, wenn Proxy-Benutzer leer ist."
 draft = "machine"
 
+[msg.1cfcccb6de2cf06e]
+src = "A grant keeps the copy it took; editing here does not change a grant already made. Up to 500 characters."
+tgt = "Eine Freigabe behält die Kopie, die sie übernommen hat; Änderungen hier ändern keine bestehende Freigabe. Bis zu 500 Zeichen."
+draft = "machine"
+
 [msg.1d03c903146d1b09]
 ctx = "about row"
 src = "License"
@@ -1973,6 +1973,11 @@ draft = "machine"
 [msg.1e9f4bb7c52fffa5]
 src = "Not accepted yet: another command of this agent is still running. The card stays."
 tgt = "Noch nicht angenommen: Ein anderer Befehl dieses Agenten läuft noch. Die Karte bleibt."
+draft = "machine"
+
+[msg.1eb26930ed8148b5]
+src = "This change is in effect now but could not be saved: {e}"
+tgt = "Diese Änderung gilt jetzt, konnte aber nicht gespeichert werden: {e}"
 draft = "machine"
 
 [msg.1ed9e9a0ea5370b8]
@@ -2468,6 +2473,11 @@ src_one = "Delete {n} session"
 src_other = "Delete {n} sessions"
 tgt_one = "{n} Sitzung löschen"
 tgt_other = "{n} Sitzungen löschen"
+draft = "machine"
+
+[msg.26b2ca5bfed0e868]
+src = "Verifying…"
+tgt = "Wird geprüft…"
 draft = "machine"
 
 [msg.26b38dd5b2cbd467]
@@ -3770,6 +3780,11 @@ draft = "machine"
 [msg.3be9315fa1d20e73]
 src = "ZMODEM: Sending {file}"
 tgt = "ZMODEM: {file} wird gesendet"
+draft = "machine"
+
+[msg.3bfaaeb0edabe230]
+src = "This grant or its session no longer exists."
+tgt = "Diese Freigabe oder ihre Sitzung existiert nicht mehr."
 draft = "machine"
 
 [msg.3c20302795ef4913]
@@ -6153,6 +6168,11 @@ src = "Click to delete"
 tgt = "Zum Löschen klicken"
 draft = "machine"
 
+[msg.61aad9127324ddad]
+src = "The session changed again. Check the new pins."
+tgt = "Die Sitzung hat sich erneut geändert. Prüfen Sie die neuen Pins."
+draft = "machine"
+
 [msg.61ad37f76d28a9c3]
 src = "SSH keys"
 tgt = "SSH-Schlüssel"
@@ -6503,6 +6523,12 @@ draft = "machine"
 [msg.66fcc5827e256bb8]
 src = "uses less memory and CPU in the RDP engine but more network traffic (on xrdp: 4-6x less memory, a third less CPU, 1.5x the bytes for scrolling text); GNOME Remote Desktop has no other graphics and refuses the connection"
 tgt = "braucht in der RDP-Engine weniger Speicher und CPU, aber mehr Netzwerkverkehr (bei xrdp: 4–6-mal weniger Speicher, ein Drittel weniger CPU, 1,5-mal so viele Bytes bei scrollendem Text); GNOME Remote Desktop kennt keine andere Grafik und lehnt die Verbindung ab"
+draft = "machine"
+
+[msg.67013cec7268949c]
+ctx = "agents page"
+src = "Review new pins…"
+tgt = "Neue Pins prüfen…"
 draft = "machine"
 
 [msg.67176c17acebcca7]
@@ -7686,6 +7712,11 @@ src = "Change password"
 tgt = "Passwort ändern"
 draft = "machine"
 
+[msg.7c15877f9d3e37ef]
+src = "Nothing differs from the grant now. If it stays suspended, revoke it and grant again."
+tgt = "Nichts weicht jetzt von der Freigabe ab. Bleibt sie gesperrt, widerrufen Sie sie und geben Sie erneut frei."
+draft = "machine"
+
 [msg.7c1bd9fe5beb8e80]
 src = "Anyone on the network path can read it. Needs an explicit host list; never sent to PROD sessions; Telnet and serial send it only when you press Send saved password."
 tgt = "Jeder im Netzwerkpfad kann es lesen. Braucht eine ausdrückliche Host-Liste; wird nie an PROD-Sitzungen gesendet; Telnet und seriell senden es nur, wenn Sie „Gespeichertes Passwort senden“ drücken."
@@ -8095,6 +8126,11 @@ tgt_one = "{n} Profil darf sein gespeichertes Passwort an einen anderen Port als
 tgt_other = "{n} Profile dürfen ihr gespeichertes Passwort an einen anderen Port als 22 senden."
 draft = "machine"
 
+[msg.82c11a2fef88fa93]
+src = "What changed:"
+tgt = "Was sich geändert hat:"
+draft = "machine"
+
 [msg.82caa7baa2738170]
 ctx = "download folder"
 src = "Downloads"
@@ -8415,12 +8451,6 @@ draft = "machine"
 [msg.88b27668d0bc151e]
 src = "Start when MyXterm opens (never for PROD sessions)"
 tgt = "Beim Öffnen von MyXterm starten (nie für PROD-Sitzungen)"
-draft = "machine"
-
-[msg.88b9043190128018]
-ctx = "agents page"
-src = "Confirm new pins"
-tgt = "Neue Pins bestätigen"
 draft = "machine"
 
 [msg.88ca0ca1944ce394]
@@ -10559,6 +10589,11 @@ src = "Session name"
 tgt = "Sitzungsname"
 draft = "machine"
 
+[msg.ada0f6c1c3eac71d]
+src = "was: {old}"
+tgt = "vorher: {old}"
+draft = "machine"
+
 [msg.ada171302a10da33]
 ctx = "agents page"
 src = "Show recent events"
@@ -11952,11 +11987,6 @@ draft = "machine"
 [msg.c22f514a94355208]
 src = "Nothing matches the filter."
 tgt = "Nichts passt zum Filter."
-draft = "machine"
-
-[msg.c236849299684d47]
-src = "with notes for agents"
-tgt = "mit Notizen für Agenten"
 draft = "machine"
 
 [msg.c23d6d97fb774d4e]
@@ -14626,6 +14656,12 @@ src = "Connect {eligible} eligible"
 tgt = "{eligible} geeignete verbinden"
 draft = "machine"
 
+[msg.ea3f5787656a84db]
+ctx = "agents page"
+src = "Confirm these pins"
+tgt = "Diese Pins bestätigen"
+draft = "machine"
+
 [msg.ea7693fb4f5af3a3]
 ctx = "colour scheme"
 src = "Automatic"
@@ -15517,6 +15553,11 @@ src = "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual
 tgt = "Noch keine SSH-Schlüssel. Erzeugen Sie einen (G); er wird mit dem üblichen Namen in ~/.ssh geschrieben."
 draft = "machine"
 
+[msg.f917c6bef3c0b2b3]
+src = "now: {new}"
+tgt = "jetzt: {new}"
+draft = "machine"
+
 [msg.f931563be8ed0a82]
 src = "Protection"
 tgt = "Schutz"
@@ -15892,6 +15933,11 @@ draft = "machine"
 [msg.fe7307237559f1d3]
 src = "is a reserved device name"
 tgt = "ist ein reservierter Gerätename"
+draft = "machine"
+
+[msg.fe74ff862299ea10]
+src = "serves older notes for agents than the session has; revoke and grant again to change them"
+tgt = "sendet ältere Notizen für Agenten als die Sitzung hat; zum Ändern widerrufen und erneut freigeben"
 draft = "machine"
 
 [msg.fea89381c9b89648]

@@ -423,19 +423,40 @@ pub struct VerifyReport {
     pub starts_after_prune: bool,
 }
 
-/// The last `n` complete records of the newest file in `dir`, oldest first, for the Agents page's viewer. Reads at most
-/// the last 64 KiB of the file, never the whole of it.
+/// The last `n` complete records in `dir`, oldest first, for the Agents page's viewer (review 3e S7). Reads at most
+/// `2 * RECORD_MAX + 1` bytes from the end of the newest file, so one record of any allowed length is whole, and the
+/// tail of the file before it when that holds fewer than `n` (just after a rotation). Opens regular files only, never
+/// a FIFO or a link put there.
 pub fn recent(dir: &Path, n: usize) -> io::Result<Vec<String>> {
+    let mut names = list_files(dir)?;
+    let mut out: Vec<String> = Vec::new();
+    while out.len() < n {
+        let Some(name) = names.pop() else {
+            break;
+        };
+        let mut lines = tail_lines(&dir.join(name))?;
+        lines.extend(out);
+        out = lines;
+    }
+    let skip = out.len().saturating_sub(n);
+    Ok(out.split_off(skip))
+}
+
+fn tail_lines(path: &Path) -> io::Result<Vec<String>> {
     use std::io::{Read, Seek, SeekFrom};
-    let Some(newest) = list_files(dir)?.pop() else {
-        return Ok(Vec::new());
-    };
-    let mut f = std::fs::File::open(dir.join(newest))?;
+    if !std::fs::symlink_metadata(path)?.file_type().is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "not a regular file",
+        ));
+    }
+    let mut f = std::fs::File::open(path)?;
     let len = f.metadata()?.len();
-    let from = len.saturating_sub(64 * 1024);
+    let window = (2 * RECORD_MAX + 1) as u64;
+    let from = len.saturating_sub(window);
     f.seek(SeekFrom::Start(from))?;
-    let mut buf = Vec::with_capacity((len - from) as usize);
-    f.take(64 * 1024).read_to_end(&mut buf)?;
+    let mut buf = Vec::new();
+    f.take(window).read_to_end(&mut buf)?;
     let text = String::from_utf8_lossy(&buf);
     let mut lines: Vec<&str> = text.split('\n').collect();
     // A partial first line (the read began mid-record) and the torn or empty last one are not records.
@@ -443,8 +464,7 @@ pub fn recent(dir: &Path, n: usize) -> io::Result<Vec<String>> {
         lines.remove(0);
     }
     lines.pop();
-    let skip = lines.len().saturating_sub(n);
-    Ok(lines[skip..].iter().map(|l| l.to_string()).collect())
+    Ok(lines.into_iter().map(str::to_string).collect())
 }
 
 /// Verifies the chain in `dir`. Reads each file line by line (bounded), never whole.
@@ -872,9 +892,30 @@ mod tests {
             );
         }
         assert!(
-            recent(d.path(), 1000).unwrap().len() < 400,
-            "bounded by the 64 KiB read"
+            recent(d.path(), 1000).unwrap().len() <= 401,
+            "at most what the files hold"
         );
+    }
+
+    /// Review 3e S7: a record longer than 64 KiB is still read whole, and just after a rotation the records before it
+    /// come from the previous file.
+    #[test]
+    fn recent_reads_a_long_record_and_across_a_rotation() {
+        let d = tempfile::tempdir().unwrap();
+        let mut log = AuditLog::open(d.path(), Retention::default()).unwrap();
+        log.append_at(ts("2026-12-19T10:00:00Z"), "x", &fields("a", "1"))
+            .unwrap();
+        let long = "y".repeat(100 * 1024);
+        log.append_at(ts("2026-12-19T10:00:01Z"), "big", &fields("command", &long))
+            .unwrap();
+        let r = recent(d.path(), 1).unwrap();
+        assert_eq!(r.len(), 1);
+        assert!(r[0].contains(&long));
+        log.append_at(ts("2026-12-20T00:00:01Z"), "next_day", &Map::new())
+            .unwrap();
+        let r = recent(d.path(), 4).unwrap();
+        assert!(r.iter().any(|l| l.contains("\"big\"")), "{}", r.len());
+        assert!(r.last().unwrap().contains("next_day"));
     }
 
     #[test]

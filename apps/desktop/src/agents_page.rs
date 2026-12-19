@@ -10,7 +10,8 @@ use super::*;
 use crate::agents_config::{self as config, Program};
 use crate::agents_profiles::ClientRecord;
 use myxterm_agent_policy::EnvClass;
-use myxterm_agent_policy::grants::{Grant, Grants, PinChange};
+use myxterm_agent_policy::grants::{Grant, Grants, HopPin, PinChange};
+use myxterm_agent_policy::text::sanitise_line;
 use myxterm_agent_service::PauseReason;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -36,25 +37,23 @@ pub(crate) struct PageUi {
     paused_seen: HashMap<String, Instant>,
     /// Remove asked a second time, in place, for this client (it has requests waiting or running; review S4).
     confirm_remove: Option<String>,
-    /// What changed, per suspended (grant, profile), as the service reported it in this run (bounded by the grants).
-    changes: HashMap<(String, String), Vec<PinChange>>,
+    /// Confirm's first step: what would be pinned now for one suspended (grant, profile) (review 3e M1).
+    confirm_review: Option<ConfirmReview>,
     /// The last Verify chain result.
     verify: Option<(String, bool)>,
-    /// Recent audit records, read when the human asks (never per frame).
-    recent: Option<Vec<String>>,
+    /// Recent audit records, read when the human asks (never per frame), or why they could not be read.
+    recent: Option<Result<Vec<String>, String>>,
+    /// A Verify chain is running.
+    verifying: bool,
 }
 
 impl PageUi {
     #[cfg(test)]
     pub(super) fn audit_state(&self) -> (Option<&(String, bool)>, Option<&Vec<String>>) {
-        (self.verify.as_ref(), self.recent.as_ref())
-    }
-
-    pub(super) fn note_suspension(&mut self, grant: &str, profile: &str, changes: &[PinChange]) {
-        if self.changes.len() < 1024 {
-            self.changes
-                .insert((grant.to_string(), profile.to_string()), changes.to_vec());
-        }
+        (
+            self.verify.as_ref(),
+            self.recent.as_ref().and_then(|r| r.as_ref().ok()),
+        )
     }
 }
 
@@ -682,12 +681,17 @@ impl Workspace {
                 .collect(),
             None => return out.into_any_element(),
         };
-        let classes: HashMap<String, EnvClass> = ids
+        // With each, the session's notes for agents now, to say when a grant serves an older copy (review 3e S1).
+        let classes: HashMap<String, (EnvClass, String)> = ids
             .into_iter()
             .filter_map(|id| {
-                let e = self.entry_by_id(&id)?;
+                let e = self.agents_entry(&id)?;
                 let c = myxterm_sessions::agent_class(e.environment.as_deref(), state);
-                Some((id, c))
+                let notes = myxterm_agent_policy::text::sanitise_notes(
+                    e.agent_notes.as_deref().unwrap_or(""),
+                    myxterm_agent_policy::grants::MAX_AGENT_NOTES,
+                );
+                Some((id, (c, notes)))
             })
             .collect();
         let Some(view) = self.agents.page.grants.as_ref() else {
@@ -716,65 +720,147 @@ impl Workspace {
         .into_any_element()
     }
 
-    /// Confirm new pins for a suspended (grant, profile): the live profile with this run's verified keys, which must be
-    /// the keys pinned before (a different key needs a new grant made after a human connection checked it). Written
-    /// first, then applied (review S2).
-    fn agents_confirm(&mut self, grant: &str, profile: &str, cx: &mut Context<Self>) {
+    /// What Confirm would pin for a suspended (grant, profile), resolved now: the live profile with this run's
+    /// verified keys, which must be the keys pinned before for every host:port already pinned (a different key needs
+    /// a new grant after a human connection checked it); a password tick stays only for the same hop with the same
+    /// saved credential; the notes stay the copy the human saw (Fable 3d-2 Q8). With the differences from the grant.
+    fn agents_confirm_resolve(&self, grant: &str, profile: &str) -> Result<ConfirmReview, String> {
+        let gone = || tr!("This grant or its session no longer exists.").to_string();
+        let h = self.agents.host.as_ref().ok_or_else(gone)?;
+        let all = h.service.grants();
+        let old = all
+            .get(grant)
+            .and_then(|g| g.profiles.iter().find(|p| p.profile_id == profile))
+            .cloned()
+            .ok_or_else(gone)?;
+        let entry = self.agents_entry(profile).ok_or_else(gone)?;
+        let (mut new, class) = super::agents_grant::draft_pin(entry)?;
+        new.notes = old.notes.clone();
+        let old_hops: Vec<HopPin> = old.hops().cloned().collect();
+        let same =
+            |a: &HopPin, b: &HopPin| a.host.eq_ignore_ascii_case(&b.host) && a.port == b.port;
+        let mut added = Vec::new();
+        for h in std::iter::once(&mut new.target).chain(new.jumps.iter_mut()) {
+            match old_hops.iter().find(|o| same(o, h)) {
+                Some(o) if o.host_key != h.host_key => {
+                    return Err(tr!(
+                        "The host key of {host}:{port} is not the one pinned. Revoke this grant and make a new one.",
+                        host = sanitise_line(&h.host, 120),
+                        port = h.port
+                    ));
+                }
+                Some(o) => h.password_to_port = o.password_to_port && o.credential == h.credential,
+                None => {
+                    h.password_to_port = false;
+                    added.push(PinChange {
+                        field: format!("host key of {}:{}", h.host, h.port),
+                        old: "-".into(),
+                        new: myxterm_ssh::HostKey::from_openssh(&h.host_key)
+                            .map(|k| k.fingerprint())
+                            .unwrap_or_else(|_| h.host_key.clone()),
+                    });
+                }
+            }
+        }
+        let mut cleared = new.clone();
+        for h in std::iter::once(&mut cleared.target).chain(cleared.jumps.iter_mut()) {
+            h.host_key.clear();
+        }
+        let mut changes = match myxterm_agent_policy::grants::check_pin(&old, &cleared, class) {
+            myxterm_agent_policy::grants::PinCheck::Suspend(c) => c,
+            _ => Vec::new(),
+        };
+        if old.class != new.class && !changes.iter().any(|c| c.field == "class") {
+            changes.push(PinChange {
+                field: "class".into(),
+                old: old.class.clone(),
+                new: new.class.clone(),
+            });
+        }
+        changes.extend(added);
+        Ok(ConfirmReview {
+            grant: grant.to_string(),
+            profile: profile.to_string(),
+            pin: new,
+            class,
+            changes,
+        })
+    }
+
+    /// First step of Confirm (review 3e M1): resolve and show in full what would be pinned, with the differences.
+    fn agents_confirm_review(&mut self, grant: &str, profile: &str, cx: &mut Context<Self>) {
+        match self.agents_confirm_resolve(grant, profile) {
+            Ok(r) => {
+                self.agents.page.confirm_review = Some(r);
+                self.agents.page.error = None;
+            }
+            Err(why) => {
+                self.agents.page.confirm_review = None;
+                self.agents.page.error = Some(why);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Second step: resolve again and refuse if anything differs from what was shown; then the file first, then the
+    /// service, and the file put back if the service refuses (review S2, 3e S3).
+    fn agents_confirm(&mut self, cx: &mut Context<Self>) {
+        if !self.agents_page_live() {
+            return;
+        }
         let fail = |ws: &mut Self, t: String, cx: &mut Context<Self>| {
             ws.agents.page.error = Some(t);
             cx.notify();
         };
+        let Some(shown) = self.agents.page.confirm_review.clone() else {
+            return;
+        };
+        let now = match self.agents_confirm_resolve(&shown.grant, &shown.profile) {
+            Ok(r) => r,
+            Err(why) => {
+                self.agents.page.confirm_review = None;
+                return fail(self, why, cx);
+            }
+        };
+        if now.pin != shown.pin || now.class != shown.class {
+            self.agents.page.confirm_review = Some(now);
+            return fail(
+                self,
+                tr!("The session changed again. Check the new pins.").to_string(),
+                cx,
+            );
+        }
+        if shown.changes.is_empty() {
+            return;
+        }
         let Some(h) = self.agents.host.as_ref() else {
             return;
         };
         let all = h.service.grants();
-        let Some(old) = all
-            .get(grant)
-            .and_then(|g| g.profiles.iter().find(|p| p.profile_id == profile))
-            .cloned()
-        else {
-            return;
-        };
-        let Some(entry) = self.entry_by_id(profile) else {
-            return fail(self, tr!("This session no longer exists.").to_string(), cx);
-        };
-        let mut new = match super::agents_grant::draft_pin(entry) {
-            Ok((p, _)) => p,
-            Err(why) => return fail(self, why, cx),
-        };
-        // Notes are not a pin (Fable 3d-2 Q8): Confirm keeps the copy the human saw; new notes need a new grant.
-        new.notes = old.notes.clone();
-        let old_hops: Vec<_> = old.hops().cloned().collect();
-        let same = |a: &myxterm_agent_policy::grants::HopPin,
-                    b: &myxterm_agent_policy::grants::HopPin| {
-            a.host.eq_ignore_ascii_case(&b.host) && a.port == b.port
-        };
-        for h in std::iter::once(&mut new.target).chain(new.jumps.iter_mut()) {
-            match old_hops.iter().find(|o| same(o, h)) {
-                Some(o) if o.host_key != h.host_key => {
-                    return fail(
-                        self,
-                        tr!(
-                            "The host key of {host}:{port} is not the one pinned. Revoke this grant and make a new one.",
-                            host = myxterm_agent_policy::text::sanitise_line(&h.host, 120),
-                            port = h.port
-                        ),
-                        cx,
-                    );
-                }
-                // A tick stays only for the same hop with the same saved credential.
-                Some(o) => h.password_to_port = o.password_to_port && o.credential == h.credential,
-                None => h.password_to_port = false,
-            }
-        }
         let mut next = all.clone();
-        if let Some(mut g) = next.remove(grant) {
-            if let Some(slot) = g.profiles.iter_mut().find(|p| p.profile_id == profile) {
-                *slot = new.clone();
-            }
-            if next.add(g).is_err() {
-                return;
-            }
+        let Some(mut g) = next.remove(&shown.grant) else {
+            return fail(
+                self,
+                tr!("This grant or its session no longer exists.").to_string(),
+                cx,
+            );
+        };
+        if let Some(slot) = g
+            .profiles
+            .iter_mut()
+            .find(|p| p.profile_id == shown.profile)
+        {
+            *slot = shown.pin.clone();
+        }
+        if let Err(e) = g.validate().and_then(|()| next.add(g)) {
+            return fail(
+                self,
+                tr!(
+                    "This grant breaks a rule and was not saved: {why}",
+                    why = sanitise_line(&e.to_string(), 300)
+                ),
+                cx,
+            );
         }
         if let Err(e) = Self::agents_write(&next, &h.clients) {
             return fail(
@@ -786,27 +872,34 @@ impl Workspace {
                 cx,
             );
         }
-        if !h.service.confirm_suspension(grant, profile, new) {
-            // Put the file back as the service still has it.
-            let _ = Self::agents_write(&all, &h.clients);
-            return fail(
-                self,
-                tr!("This suspension can't be confirmed. Revoke the grant and make a new one.")
-                    .to_string(),
-                cx,
-            );
+        if !h
+            .service
+            .confirm_suspension(&shown.grant, &shown.profile, shown.pin.clone())
+        {
+            // Put the file back as the service still has it; a failed write says so, and Try again rewrites it.
+            let back = Self::agents_write(&all, &h.clients);
+            let msg = match back {
+                Ok(()) => {
+                    tr!("This suspension can't be confirmed. Revoke the grant and make a new one.")
+                        .to_string()
+                }
+                Err(e) => tr!(
+                    "This change is in effect now but could not be saved: {e}",
+                    e = e
+                ),
+            };
+            self.agents.page.confirm_review = None;
+            return fail(self, msg, cx);
         }
-        self.agents
-            .page
-            .changes
-            .remove(&(grant.to_string(), profile.to_string()));
+        self.agents.page.confirm_review = None;
         self.agents.page.error = None;
         self.agents.page.grants = None;
         self.agents_sync_profiles(cx);
         cx.notify();
     }
 
-    /// Suspended grants (design 7.3): what changed, and Confirm new pins where a human may.
+    /// Suspended grants (design 7.3). Review new pins… resolves and shows in full what would be pinned now, with the
+    /// differences from the grant; only then can it be confirmed (review 3e M1).
     fn agents_page_suspended(&mut self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let Some(view) = self.agents_grants_view() else {
             return div().into_any_element();
@@ -840,44 +933,46 @@ impl Workspace {
                 .flex()
                 .gap_2()
                 .items_center()
-                .child(myxterm_agent_policy::text::sanitise_line(&name, 80))
+                .child(sanitise_line(&name, 80))
                 .child(small(client));
-            let mut details = div().pl_4().flex().flex_col().font_family(theme::MONO_FONT);
+            let mut details = div().pl_4().flex().flex_col().gap_1();
             if host_key {
                 row = row.child(warn(tr!("suspended: a host key changed")));
                 details = details.child(small(tr!(
                     "A different host key was presented. Revoke this grant, connect in a normal tab to check the new key, and grant again."
                 )));
             } else {
-                match self.agents.page.changes.get(&(g.clone(), p.clone())) {
-                    Some(changes) => {
-                        for c in changes {
-                            details =
-                                details.child(small(myxterm_agent_policy::text::sanitise_line(
-                                    &format!("{}: {} \u{2192} {}", c.field, c.old, c.new),
-                                    600,
-                                )));
-                        }
-                    }
+                let review = self
+                    .agents
+                    .page
+                    .confirm_review
+                    .as_ref()
+                    .filter(|r| r.grant == g && r.profile == p);
+                match review {
                     None => {
                         details =
-                            details.child(small(tr!("The session changed since it was granted.")))
+                            details.child(small(tr!("The session changed since it was granted.")));
+                        let (g2, p2) = (g.clone(), p.clone());
+                        row = row.child(div().flex_1()).child(
+                            Workspace::button_kind(
+                                gpui::SharedString::from(format!("agents-confirm-{g}-{p}")),
+                                "",
+                                tr!(button, ctx = "agents page", "Review new pins…"),
+                                ButtonKind::Secondary,
+                            )
+                            .debug_selector({
+                                let sel = format!("agents-confirm-{g}-{p}");
+                                move || sel.clone()
+                            })
+                            .on_click(cx.listener(
+                                move |ws, _, _, cx| ws.agents_confirm_review(&g2, &p2, cx),
+                            )),
+                        );
+                    }
+                    Some(r) => {
+                        details = details.child(confirm_block(r, cx));
                     }
                 }
-                let (g2, p2) = (g.clone(), p.clone());
-                row = row.child(div().flex_1()).child(
-                    Workspace::button_kind(
-                        gpui::SharedString::from(format!("agents-confirm-{g}-{p}")),
-                        "check",
-                        tr!(button, ctx = "agents page", "Confirm new pins"),
-                        ButtonKind::Secondary,
-                    )
-                    .debug_selector({
-                        let sel = format!("agents-confirm-{g}-{p}");
-                        move || sel.clone()
-                    })
-                    .on_click(cx.listener(move |ws, _, _, cx| ws.agents_confirm(&g2, &p2, cx))),
-                );
             }
             out = out.child(row).child(details);
         }
@@ -902,7 +997,11 @@ impl Workspace {
                         Workspace::button_kind(
                             "agents-audit-verify",
                             "",
-                            tr!(button, ctx = "agents page", "Verify chain"),
+                            if self.agents.page.verifying {
+                                tr!("Verifying…")
+                            } else {
+                                tr!(button, ctx = "agents page", "Verify chain")
+                            },
                             ButtonKind::Secondary,
                         )
                         .debug_selector(|| "agents-audit-verify".into())
@@ -916,14 +1015,7 @@ impl Workspace {
                             ButtonKind::Secondary,
                         )
                         .debug_selector(|| "agents-audit-recent".into())
-                        .on_click(cx.listener(|ws, _, _, cx| {
-                            ws.agents.page.recent = Some(
-                                agents_audit_dir()
-                                    .and_then(|d| myxterm_agent_policy::audit::recent(&d, 30).ok())
-                                    .unwrap_or_default(),
-                            );
-                            cx.notify();
-                        })),
+                        .on_click(cx.listener(|ws, _, _, cx| ws.agents_recent(cx))),
                     ),
             );
         if let Some((t, ok)) = &self.agents.page.verify {
@@ -933,7 +1025,13 @@ impl Workspace {
                     .child(t.clone()),
             );
         }
-        if let Some(lines) = &self.agents.page.recent {
+        if let Some(Err(e)) = &self.agents.page.recent {
+            out = out.child(div().text_color(c(color::ERROR)).child(tr!(
+                "The audit log could not be read: {e}",
+                e = sanitise_line(e, 300)
+            )));
+        }
+        if let Some(Ok(lines)) = &self.agents.page.recent {
             let mut list = div()
                 .debug_selector(|| "agents-audit-list".into())
                 .flex()
@@ -951,14 +1049,38 @@ impl Workspace {
         out.into_any_element()
     }
 
-    fn agents_verify(&mut self, cx: &mut Context<Self>) {
+    /// The latest records, read off the UI thread (review 3e S7).
+    fn agents_recent(&mut self, cx: &mut Context<Self>) {
         let Some(dir) = agents_audit_dir() else {
             return;
         };
+        let task =
+            cx.background_spawn(async move { myxterm_agent_policy::audit::recent(&dir, 30) });
+        cx.spawn(async move |ws, cx| {
+            let r = task.await;
+            let _ = ws.update(cx, |ws, cx| {
+                ws.agents.page.recent = Some(r.map_err(|e| e.to_string()));
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// One Verify at a time; the button says it is running (review 3e S9).
+    fn agents_verify(&mut self, cx: &mut Context<Self>) {
+        if self.agents.page.verifying {
+            return;
+        }
+        let Some(dir) = agents_audit_dir() else {
+            return;
+        };
+        self.agents.page.verifying = true;
+        cx.notify();
         let task = cx.background_spawn(async move { myxterm_agent_policy::audit::verify(&dir) });
         cx.spawn(async move |ws, cx| {
             let r = task.await;
             let _ = ws.update(cx, |ws, cx| {
+                ws.agents.page.verifying = false;
                 use myxterm_agent_policy::audit::Verdict;
                 ws.agents.page.verify = Some(match r {
                     Ok(r) => match r.verdict {
@@ -973,7 +1095,7 @@ impl Workspace {
                         Verdict::Broken { file, line, reason } => (
                             tr!(
                                 "The chain is broken in {file} at line {line}: {reason}",
-                                file = file,
+                                file = sanitise_line(&file, 200),
                                 line = line,
                                 reason = myxterm_agent_policy::text::sanitise_line(&reason, 300)
                             ),
@@ -1118,7 +1240,7 @@ impl Workspace {
 fn grant_row(
     g: &Grant,
     view: &GrantsView,
-    classes: &HashMap<String, EnvClass>,
+    classes: &HashMap<String, (EnvClass, String)>,
     now: jiff::Timestamp,
     cx: &mut Context<Workspace>,
 ) -> gpui::AnyElement {
@@ -1172,7 +1294,7 @@ fn grant_row(
         }
         match classes.get(&p.profile_id) {
             None => line = line.child(warn(tr!("the session is gone"))),
-            Some(c) if !crate::agents_profiles::grantable(*c) => {
+            Some((c, _)) if !crate::agents_profiles::grantable(*c) => {
                 line = line.child(warn(tr!("the session is now {class}", class = c.as_str())));
             }
             _ => {}
@@ -1184,8 +1306,29 @@ fn grant_row(
                 port = h.port
             )));
         }
+        // Review 3e S1: the served text is readable here, and a grant that serves an older copy than the session
+        // now has says so.
+        let current = classes.get(&p.profile_id).map(|(_, n)| n.as_str());
+        if current.is_some_and(|n| n != p.notes) {
+            line = line.child(warn(tr!(
+                "serves older notes for agents than the session has; revoke and grant again to change them"
+            )));
+        }
+        out = out.child(line);
+        let mut line = div();
         if !p.notes.is_empty() {
-            line = line.child(small(tr!("with notes for agents")));
+            line = div()
+                .pl(px(40.0))
+                .flex()
+                .flex_col()
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(tr!(ctx = "agents review", "Notes for agents:").to_string())
+                .children(
+                    p.notes
+                        .lines()
+                        .map(|l| div().pl_2().child(sanitise_line(l, 600))),
+                );
         }
         if view
             .notes_withheld
@@ -1221,12 +1364,106 @@ fn audit_line(line: &str) -> String {
         .and_then(|c| c.as_str().or_else(|| c.get("id").and_then(|i| i.as_str())))
         .unwrap_or("");
     let mut t = format!("{}  {}  {}", s("ts"), s("event"), client);
-    for k in ["request", "request_id", "grant", "profile"] {
-        if let Some(x) = v.get(k).and_then(|x| x.as_str()) {
-            t.push_str(&format!("  {k}={x}"));
+    for k in [
+        "request",
+        "request_id",
+        "grant",
+        "profile",
+        "decision",
+        "status",
+        "exit_code",
+    ] {
+        match v.get(k) {
+            Some(serde_json::Value::String(x)) => t.push_str(&format!("  {k}={x}")),
+            Some(serde_json::Value::Number(x)) => t.push_str(&format!("  {k}={x}")),
+            _ => {}
         }
     }
     myxterm_agent_policy::text::sanitise_line(&t, 400)
+}
+
+/// Confirm's first step, shown in full before anything is pinned (review 3e M1).
+#[derive(Clone, Debug)]
+pub(super) struct ConfirmReview {
+    grant: String,
+    profile: String,
+    pin: myxterm_agent_policy::grants::ProfilePin,
+    class: EnvClass,
+    changes: Vec<PinChange>,
+}
+
+/// The review block: each difference as field, was, now (whole values, wrapped), everything that would be pinned,
+/// and the buttons. With no difference there is nothing to confirm.
+fn confirm_block(r: &ConfirmReview, cx: &mut Context<Workspace>) -> gpui::Div {
+    let mut b = div()
+        .debug_selector(|| "agents-confirm-review".into())
+        .flex()
+        .flex_col()
+        .gap_1();
+    if r.changes.is_empty() {
+        return b.child(small(tr!(
+            "Nothing differs from the grant now. If it stays suspended, revoke it and grant again."
+        )));
+    }
+    b = b.child(small(tr!("What changed:")));
+    for ch in &r.changes {
+        b = b.child(
+            div()
+                .pl_2()
+                .flex()
+                .flex_col()
+                .font_family(theme::MONO_FONT)
+                .text_size(px(size::UI_SECONDARY))
+                .child(
+                    div()
+                        .font_weight(FontWeight::MEDIUM)
+                        .child(sanitise_line(&ch.field, 4096)),
+                )
+                .child(tr!("was: {old}", old = sanitise_line(&ch.old, 4096)))
+                .child(tr!("now: {new}", new = sanitise_line(&ch.new, 4096))),
+        );
+    }
+    b = b.child(small(tr!("What will be pinned")));
+    let mut lines = div()
+        .pl_2()
+        .flex()
+        .flex_col()
+        .font_family(theme::MONO_FONT)
+        .text_size(px(size::UI_SECONDARY));
+    for (t, w) in super::agents_grant::pin_lines(&r.pin, r.class) {
+        lines = lines.child(
+            div()
+                .text_color(c(if w { color::WARN } else { color::TEXT }))
+                .child(t),
+        );
+    }
+    b.child(lines).child(
+        div()
+            .flex()
+            .gap_2()
+            .child(
+                Workspace::button_kind(
+                    "agents-confirm-ok",
+                    "check",
+                    tr!(button, ctx = "agents page", "Confirm these pins"),
+                    ButtonKind::Secondary,
+                )
+                .debug_selector(|| "agents-confirm-ok".into())
+                .on_click(cx.listener(|ws, _, _, cx| ws.agents_confirm(cx))),
+            )
+            .child(
+                Workspace::button_kind(
+                    "agents-confirm-cancel",
+                    "",
+                    tr!(button, ctx = "agents page", "Cancel"),
+                    ButtonKind::Ghost,
+                )
+                .on_click(cx.listener(|ws, _, _, cx| {
+                    ws.agents.page.confirm_review = None;
+                    cx.notify();
+                })),
+            ),
+    )
 }
 
 pub(super) fn small(t: impl Into<gpui::SharedString>) -> gpui::Div {

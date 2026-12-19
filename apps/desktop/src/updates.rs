@@ -1494,7 +1494,11 @@ mod tests {
                 ..Sharing::default()
             },
             Sharing {
-                agents: 1,
+                agents_waiting: 1,
+                ..Sharing::default()
+            },
+            Sharing {
+                agents_running: 1,
                 ..Sharing::default()
             },
         ] {

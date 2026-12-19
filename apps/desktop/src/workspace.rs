@@ -1182,6 +1182,11 @@ impl Workspace {
                 ws.closing_window = false;
                 if close && cx.windows().len() <= 1 {
                     ws.shutdown(cx);
+                } else if close {
+                    // Review 3e S11: the window that serves agents closes among several; its requests are cancelled
+                    // and their records flushed now, as the sheet said, not left to drop order.
+                    #[cfg(feature = "agents")]
+                    ws.agents_quit();
                 }
                 close
             })
@@ -7822,7 +7827,7 @@ impl Workspace {
         // MCP-001 step 3e: quitting cancels every agent request still open; the guard says so.
         #[cfg(feature = "agents")]
         if let Some(h) = self.agents.host.as_ref() {
-            w.agents = h.service.open_requests();
+            (w.agents_waiting, w.agents_running) = h.service.open_requests();
         }
         w
     }

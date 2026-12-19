@@ -354,6 +354,12 @@ impl Workspace {
 
     /// At quit (step-3d review S9): cancelled work is recorded and the records reach the disk (bounded), the endpoint
     /// closes and the lock is freed.
+    /// A saved session by id, from the store only: never an ssh-config import or a session deleted while its tab is
+    /// open (review 3e S12). Every agent path resolves through this.
+    pub(super) fn agents_entry(&self, id: &str) -> Option<&myxterm_sessions::Entry> {
+        self.store.as_ref()?.get(id)
+    }
+
     pub(super) fn agents_quit(&mut self) {
         if let Some(h) = self.agents.host.as_mut() {
             h.service.stop_all();
@@ -431,7 +437,7 @@ impl Workspace {
         let user = crate::connect::local_user();
         let mut map = std::collections::HashMap::new();
         for id in granted {
-            if let Some(e) = self.entry_by_id(&id)
+            if let Some(e) = self.agents_entry(&id)
                 && let Ok(live) = crate::agents_profiles::live_profile(e, state, user.as_deref())
             {
                 map.insert(id, live);
@@ -879,15 +885,7 @@ impl Workspace {
     fn agents_event(&mut self, e: &AgentEvent, cx: &mut Context<Self>) {
         // The page reads the grants again at its next draw (suspensions, pauses).
         self.agents.page.grants = None;
-        if let AgentEvent::GrantSuspended {
-            grant,
-            profile_id,
-            changes,
-            ..
-        } = e
-        {
-            self.agents.page.note_suspension(grant, profile_id, changes);
-        }
+
         let fx = self.agents.desk.apply(e);
         self.agents_effects(fx, cx);
         cx.notify();
@@ -2339,39 +2337,93 @@ mod ui_tests {
         assert_eq!(again.list().len(), 1, "one grant per client and profile");
         assert_ne!(again.list()[0].id, g.id);
         assert!(!again.list()[0].show_addresses, "the new one, as shown");
-        // Step 3e (design 7.3): the session changes under a grant; the page lists the suspension with what changed,
-        // and Confirm new pins takes the live pins (same host key), in the file and in the service.
-        ws.update_in(cx, |ws, _, cx| {
-            let store = ws.store.as_mut().unwrap();
-            let mut e = store
-                .entries()
-                .iter()
-                .find(|e| e.id == pid)
-                .unwrap()
-                .clone();
-            e.user = Some("third".into());
-            store.update(e).unwrap();
-            ws.agents_sync_profiles(cx);
-        });
+        // Step 3e (design 7.3, review 3e M1): the session changes under a grant; the page lists the suspension, and
+        // Confirm is two steps: Review new pins… shows in full what would be pinned now, and Confirm these pins
+        // resolves again and refuses if anything differs from what was shown.
+        let set_user = |ws: &Entity<Workspace>, cx: &mut VisualTestContext, user: &str| {
+            ws.update_in(cx, |ws, _, cx| {
+                let store = ws.store.as_mut().unwrap();
+                let mut e = store
+                    .entries()
+                    .iter()
+                    .find(|e| e.id == pid)
+                    .unwrap()
+                    .clone();
+                e.user = Some(user.into());
+                store.update(e).unwrap();
+                ws.agents_sync_profiles(cx);
+            });
+        };
+        let file_grants = || {
+            myxterm_agent_policy::grants::Grants::load(
+                &data.join(myxterm_agent_policy::grants::FILE_NAME),
+            )
+            .unwrap()
+        };
+        set_user(&ws, cx, "third");
         service(&ws, cx).recheck_pins();
         cx.run_until_parked();
         let gid = again.list()[0].id.clone();
         assert!(cx.debug_bounds("agents-page-suspended").is_some(), "listed");
         click(cx, format!("agents-confirm-{gid}-{pid}"));
         assert!(
+            cx.debug_bounds("agents-confirm-review").is_some(),
+            "shown first"
+        );
+        assert_eq!(
+            service(&ws, cx).grants(),
+            file_grants(),
+            "nothing pinned yet"
+        );
+        // (b) A second edit after the review: refused, and the review now shows the new values.
+        set_user(&ws, cx, "fourth");
+        click(cx, "agents-confirm-ok".into());
+        assert!(
+            cx.debug_bounds("agents-page-error").is_some(),
+            "the change is said"
+        );
+        assert_eq!(
+            service(&ws, cx).grants().list()[0].profiles[0].target.user,
+            "other",
+            "nothing pinned"
+        );
+        click(cx, "agents-confirm-ok".into());
+        assert!(
             cx.debug_bounds("agents-page-suspended").is_none(),
             "cleared"
         );
         let confirmed = service(&ws, cx).grants();
-        assert_eq!(confirmed.list()[0].profiles[0].target.user, "third");
+        assert_eq!(confirmed.list()[0].profiles[0].target.user, "fourth");
         assert_eq!(
-            myxterm_agent_policy::grants::Grants::load(
-                &data.join(myxterm_agent_policy::grants::FILE_NAME)
-            )
-            .unwrap(),
             confirmed,
+            file_grants(),
             "the file holds the confirmed pins"
         );
+        // (c) A different host key for a pinned host:port is refused before anything is shown; the file is unchanged.
+        set_user(&ws, cx, "fifth");
+        service(&ws, cx).recheck_pins();
+        cx.run_until_parked();
+        const OTHER: &str =
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrn0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+        myxterm_sshterm::seen_keys::seed_for_tests(
+            "web.lab.example",
+            22,
+            myxterm_ssh::HostKey::from_openssh(OTHER).unwrap(),
+        );
+        click(cx, format!("agents-confirm-{gid}-{pid}"));
+        assert!(cx.debug_bounds("agents-confirm-review").is_none());
+        assert!(cx.debug_bounds("agents-page-error").is_some());
+        assert_eq!(confirmed, file_grants(), "unchanged");
+        // (d) Back as pinned: nothing differs, so nothing can be confirmed.
+        myxterm_sshterm::seen_keys::seed_for_tests(
+            "web.lab.example",
+            22,
+            myxterm_ssh::HostKey::from_openssh(KEY).unwrap(),
+        );
+        set_user(&ws, cx, "fourth");
+        click(cx, format!("agents-confirm-{gid}-{pid}"));
+        assert!(cx.debug_bounds("agents-confirm-review").is_some());
+        assert!(cx.debug_bounds("agents-confirm-ok").is_none(), "no Confirm");
         // Remove the client: unpaired, its grant gone, both files follow.
         click(cx, format!("agents-remove-{id}"));
         assert!(!service(&ws, cx).is_paired(&id));

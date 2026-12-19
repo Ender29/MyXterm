@@ -21,6 +21,12 @@ kind = "plain"
 src = "Move MyXterm to the Applications folder first: this copy's path changes on every start."
 files = ["apps/desktop/src/agents_page.rs"]
 
+[msg.005afb087c6cac1d]
+kind = "safety"
+src_one = "{n} AI agent command running (disconnected; it may keep running on the host)"
+src_other = "{n} AI agent commands running (disconnected; they may keep running on the host)"
+files = ["apps/desktop/src/close_sheet.rs"]
+
 [msg.00797a44596b5953]
 kind = "plain"
 src = "Saving the new secret of “{label}” in the {store}…"
@@ -727,11 +733,6 @@ kind = "plain"
 src = "{language} (not reviewed yet)"
 files = ["apps/desktop/src/lang.rs"]
 
-[msg.0b16ae39d55a54cb]
-kind = "plain"
-src = "Sent to an agent only through a grant that copied them; up to 500 characters."
-files = ["apps/desktop/src/session_editor.rs"]
-
 [msg.0b1d6ea2e66e2bc2]
 kind = "plain"
 src = "Apply to the other {rest} in this batch (A)"
@@ -740,7 +741,7 @@ files = ["apps/desktop/src/commander.rs"]
 [msg.0b4cdfac69d454bb]
 kind = "plain"
 src = "This session no longer exists."
-files = ["apps/desktop/src/agents_grant.rs", "apps/desktop/src/agents_page.rs"]
+files = ["apps/desktop/src/agents_grant.rs"]
 
 [msg.0b8c4f4c47911868]
 kind = "plain"
@@ -1815,6 +1816,11 @@ kind = "plain"
 src = "Sent only to the proxy, never to an SSH server, and not encrypted. The credential's host list must include the proxy host; its login is used when Proxy user is empty."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.1cfcccb6de2cf06e]
+kind = "plain"
+src = "A grant keeps the copy it took; editing here does not change a grant already made. Up to 500 characters."
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.1d03c903146d1b09]
 kind = "plain"
 ctx = "about row"
@@ -1941,6 +1947,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Not accepted yet: another command of this agent is still running. The card stays."
 files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.1eb26930ed8148b5]
+kind = "plain"
+src = "This change is in effect now but could not be saved: {e}"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.1ed9e9a0ea5370b8]
 kind = "plain"
@@ -2427,6 +2438,11 @@ kind = "safety"
 src_one = "Delete {n} session"
 src_other = "Delete {n} sessions"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.26b2ca5bfed0e868]
+kind = "plain"
+src = "Verifying…"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.26b38dd5b2cbd467]
 kind = "plain"
@@ -3715,6 +3731,11 @@ files = ["apps/desktop/src/agents_grant.rs"]
 kind = "plain"
 src = "ZMODEM: Sending {file}"
 files = ["apps/desktop/src/zmodem_card.rs"]
+
+[msg.3bfaaeb0edabe230]
+kind = "plain"
+src = "This grant or its session no longer exists."
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.3c20302795ef4913]
 kind = "plain"
@@ -5027,7 +5048,7 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "button"
 ctx = "agents page"
 src = "Cancel"
-files = ["apps/desktop/src/agents_grant.rs"]
+files = ["apps/desktop/src/agents_grant.rs", "apps/desktop/src/agents_page.rs"]
 
 [msg.507df13f65837fbc]
 kind = "plain"
@@ -6070,6 +6091,11 @@ ctx = "tunnels"
 src = "Click to delete"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
+[msg.61aad9127324ddad]
+kind = "plain"
+src = "The session changed again. Check the new pins."
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.61ad37f76d28a9c3]
 kind = "plain"
 src = "SSH keys"
@@ -6418,6 +6444,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "uses less memory and CPU in the RDP engine but more network traffic (on xrdp: 4-6x less memory, a third less CPU, 1.5x the bytes for scrolling text); GNOME Remote Desktop has no other graphics and refuses the connection"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.67013cec7268949c]
+kind = "button"
+ctx = "agents page"
+src = "Review new pins…"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.67176c17acebcca7]
 kind = "safety"
@@ -6784,12 +6816,6 @@ kind = "plain"
 ctx = "setting search words"
 src = "log, plain, raw, ansi, escape, text"
 files = ["apps/desktop/src/settings_page.rs"]
-
-[msg.6d596175c6506ce6]
-kind = "safety"
-src_one = "{n} AI agent request waiting or running (cancelled)"
-src_other = "{n} AI agent requests waiting or running (cancelled)"
-files = ["apps/desktop/src/close_sheet.rs"]
 
 [msg.6d8c350ff7213e95]
 kind = "plain"
@@ -7598,6 +7624,11 @@ kind = "button"
 src = "Change password"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.7c15877f9d3e37ef]
+kind = "plain"
+src = "Nothing differs from the grant now. If it stays suspended, revoke it and grant again."
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.7c1bd9fe5beb8e80]
 kind = "safety"
 src = "Anyone on the network path can read it. Needs an explicit host list; never sent to PROD sessions; Telnet and serial send it only when you press Send saved password."
@@ -8003,6 +8034,11 @@ src_one = "{n} profile may send its saved password to a port other than 22."
 src_other = "{n} profiles may send their saved password to a port other than 22."
 files = ["apps/desktop/src/agents_ws.rs"]
 
+[msg.82c11a2fef88fa93]
+kind = "plain"
+src = "What changed:"
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.82caa7baa2738170]
 kind = "plain"
 ctx = "download folder"
@@ -8322,12 +8358,6 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "safety"
 src = "Start when MyXterm opens (never for PROD sessions)"
 files = ["apps/desktop/src/tunnels_view.rs"]
-
-[msg.88b9043190128018]
-kind = "button"
-ctx = "agents page"
-src = "Confirm new pins"
-files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.88ca0ca1944ce394]
 kind = "safety"
@@ -10440,6 +10470,11 @@ kind = "plain"
 src = "Session name"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.ada0f6c1c3eac71d]
+kind = "plain"
+src = "was: {old}"
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.ada171302a10da33]
 kind = "button"
 ctx = "agents page"
@@ -11017,6 +11052,12 @@ kind = "plain"
 src = "{size} + folders"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.b5bdd5b06c6f68b2]
+kind = "safety"
+src_one = "{n} AI agent request waiting for you (withdrawn)"
+src_other = "{n} AI agent requests waiting for you (withdrawn)"
+files = ["apps/desktop/src/close_sheet.rs"]
+
 [msg.b5ccadaf13de36b4]
 kind = "plain"
 src = "Suggested on Windows"
@@ -11161,7 +11202,7 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "plain"
 ctx = "agents review"
 src = "Notes for agents:"
-files = ["apps/desktop/src/agents_ws.rs"]
+files = ["apps/desktop/src/agents_page.rs", "apps/desktop/src/agents_ws.rs"]
 
 [msg.b86be2e70d84eda8]
 kind = "safety"
@@ -11823,11 +11864,6 @@ files = ["apps/desktop/src/zmodem_card.rs"]
 kind = "plain"
 src = "Nothing matches the filter."
 files = ["apps/desktop/src/keys_view.rs"]
-
-[msg.c236849299684d47]
-kind = "plain"
-src = "with notes for agents"
-files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.c23d6d97fb774d4e]
 kind = "safety"
@@ -13617,7 +13653,7 @@ files = ["apps/desktop/src/file_conn.rs"]
 [msg.deb67332a96fa100]
 kind = "plain"
 src = "This grant breaks a rule and was not saved: {why}"
-files = ["apps/desktop/src/agents_grant.rs"]
+files = ["apps/desktop/src/agents_grant.rs", "apps/desktop/src/agents_page.rs"]
 
 [msg.ded3501af748db4e]
 kind = "plain"
@@ -13811,7 +13847,7 @@ files = ["apps/desktop/src/settings_page.rs"]
 [msg.e1995b39ffe57204]
 kind = "plain"
 src = "What will be pinned"
-files = ["apps/desktop/src/agents_grant.rs"]
+files = ["apps/desktop/src/agents_grant.rs", "apps/desktop/src/agents_page.rs"]
 
 [msg.e1a573c665487b70]
 kind = "safety"
@@ -14466,6 +14502,12 @@ files = ["apps/desktop/src/env_labels_page.rs"]
 kind = "button"
 src = "Connect {eligible} eligible"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.ea3f5787656a84db]
+kind = "button"
+ctx = "agents page"
+src = "Confirm these pins"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.ea7693fb4f5af3a3]
 kind = "plain"
@@ -15347,6 +15389,11 @@ kind = "plain"
 src = "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.f917c6bef3c0b2b3]
+kind = "plain"
+src = "now: {new}"
+files = ["apps/desktop/src/agents_page.rs"]
+
 [msg.f931563be8ed0a82]
 kind = "plain"
 src = "Protection"
@@ -15722,6 +15769,11 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "plain"
 src = "is a reserved device name"
 files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.fe74ff862299ea10]
+kind = "plain"
+src = "serves older notes for agents than the session has; revoke and grant again to change them"
+files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.fea89381c9b89648]
 kind = "plain"
