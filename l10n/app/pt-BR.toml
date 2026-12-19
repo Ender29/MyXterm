@@ -9992,6 +9992,11 @@ src = "The remote's clipboard changed: copy the files there again."
 tgt = "A área de transferência remota mudou: copie os arquivos novamente lá."
 draft = "machine"
 
+[msg.ae630fc0db01ea85]
+src = "New output since you last looked at this tab"
+tgt = "Nova saída desde a última vez que você viu esta aba"
+draft = "machine"
+
 [msg.aea559ff11a904dc]
 src = "proxy command: type the program and its arguments"
 tgt = "comando de proxy: digite o programa e os argumentos dele"

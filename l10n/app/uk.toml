@@ -9992,6 +9992,11 @@ src = "The remote's clipboard changed: copy the files there again."
 tgt = "Буфер обміну віддаленого комп’ютера змінився: скопіюйте файли там ще раз."
 draft = "machine"
 
+[msg.ae630fc0db01ea85]
+src = "New output since you last looked at this tab"
+tgt = "Новий вивід відтоді, як ви востаннє переглядали цю вкладку"
+draft = "machine"
+
 [msg.aea559ff11a904dc]
 src = "proxy command: type the program and its arguments"
 tgt = "команда проксі: введіть програму та її аргументи"

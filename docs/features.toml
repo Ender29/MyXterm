@@ -3660,6 +3660,12 @@ acceptance = '''
 id = "APP-120"
 name = "Full-screen window and a Commander shortcut"
 area = "app"
+'''
+
+[[feature]]
+id = "TERM-140"
+name = "New-output mark on background tabs"
+area = "terminal"
 tier = "P1"
 status = "implemented"
 test_status = "partial"
@@ -3670,4 +3676,13 @@ acceptance = '''
 1. F11 (Windows, Linux) and Ctrl+Cmd+F (macOS) enter and leave full screen; the terminal grid follows the new size. [all]
 2. F1-F10 and F12 still reach programs in the terminal; F11 does on macOS. [all]
 3. Cmd+Shift+M / Ctrl+Shift+M opens Commander for the current SSH tab. [all]
+'''
+
+[[feature]]
+source = "GitHub issue #322"
+notes = "2026-12-19: a terminal tab in the background that gets output shows it until you open the tab: an accent dot on the tab's icon, a brighter title in medium weight, and a tooltip line in words. The pill's width never changes, so no tab moves or goes to the overflow list when output arrives. A pane sends one event per stay in the background (armed when its tab is hidden, fired once, reset when shown), so a flooding background tab costs nothing more; the workspace re-checks which tab is shown on each of its own frames, so every way of switching (click, keyboard, close, drag) clears the mark. Automated UI test; not verified by hand on any platform yet."
+acceptance = '''
+1. Output in a background tab marks it; the shown tab is never marked; opening the tab clears the mark. [all]
+2. A split tab is marked once for output in any of its panes; a flood of output is one event. [all]
+3. The mark never changes the tab's width; it is also said in words in the tooltip. [all]
 '''
