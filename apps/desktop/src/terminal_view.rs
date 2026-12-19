@@ -4824,13 +4824,16 @@ impl TerminalView {
             )
             // A mouse press never moves the keyboard here (the pane would draw unfocused, and a press released off the
             // control would leave the keyboard on it): it goes to this pane's terminal, as a press anywhere on a pane.
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|v, _, window, cx| {
-                    window.prevent_default();
+            // Any button: GPUI focuses a focusable element on every press, so a right press used to give the control
+            // the keyboard, its label became the keyboard's ("… press Enter"), and the next click, landing where the
+            // longer label was, was released off the shorter one and lost (CI, Linux). A press while the keyboard is
+            // already here (from the palette) leaves it here, so the label doesn't change under the pointer.
+            .on_any_mouse_down(cx.listener(|v, _, window, cx| {
+                window.prevent_default();
+                if !v.mi_focus.is_focused(window) {
                     window.focus(&v.focus, cx);
-                }),
-            )
+                }
+            }))
             // Escape gives the keyboard back to the terminal; a key repeat of Enter / Space is not a press.
             .on_key_down(cx.listener(|v, ev: &KeyDownEvent, window, cx| {
                 match ev.keystroke.key.as_str() {
