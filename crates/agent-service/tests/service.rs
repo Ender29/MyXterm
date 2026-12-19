@@ -89,10 +89,12 @@ fn grant(p: ProfilePin) -> Grant {
     }
 }
 
-struct Live(Mutex<LiveProfile>);
+/// The app's resolver, with a count of lookups (an ungranted id must never reach it, addendum 7.1).
+struct Live(Mutex<LiveProfile>, std::sync::atomic::AtomicUsize);
 
 impl Profiles for Live {
     fn live(&self, id: &str) -> Option<LiveProfile> {
+        self.1.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let l = self.0.lock().unwrap().clone();
         (l.pin.profile_id == id).then_some(l)
     }
@@ -138,11 +140,14 @@ fn rig_with(class: EnvClass, pinned_key: Option<String>, exact: bool) -> Rig {
     let p = pin(&server, class, key);
     let mut live_pin = p.clone();
     live_pin.target.host_key.clear();
-    let live = Arc::new(Live(Mutex::new(LiveProfile {
-        pin: live_pin,
-        class,
-        folder: vec!["lab".into()],
-    })));
+    let live = Arc::new(Live(
+        Mutex::new(LiveProfile {
+            pin: live_pin,
+            class,
+            folder: vec!["lab".into()],
+        }),
+        std::sync::atomic::AtomicUsize::new(0),
+    ));
     let events: Arc<Mutex<Vec<Event>>> = Arc::default();
     let ev = events.clone();
     let audit =
@@ -359,7 +364,8 @@ async fn permission_pairing_and_pause_come_first() {
     );
     // A pause withdraws the client's waiting cards; status still works for a paused client (review S3, S4).
     let w = call(&r, status(&waiting, 0)).await;
-    assert_eq!(w.status, Status::Cancelled, "{w:?}");
+    // Addendum 7.1: nothing was sent, so `withdrawn`, not `cancelled` (which means "may have run").
+    assert_eq!(w.status, Status::Withdrawn, "{w:?}");
     assert_eq!(w.error, Some(ErrorCode::ClientPaused));
     r.service.resume_client(CLIENT);
     assert_eq!(call(&r, run("id", 0)).await.status, Status::PendingApproval);
@@ -409,13 +415,87 @@ async fn a_changed_profile_suspends_without_a_card() {
     assert_eq!(call(&r, run("id", 0)).await.status, Status::PendingApproval);
 }
 
+fn run_on(profile: &str, command: &str) -> ToolCall {
+    ToolCall::RunCommand {
+        profile_id: profile.into(),
+        command: command.into(),
+        timeout_s: 10,
+        max_output_bytes: 32 * 1024,
+        wait_s: 0,
+        reason: None,
+    }
+}
+
+/// Addendum 7.1 (review M3): for an id the client holds no grant for, the answer is byte-identical whether the
+/// profile is absent, LAB or PROD, and the app's resolver is never asked: no oracle for which profiles exist.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ungranted_id_learns_nothing_about_the_profile() {
+    let r = rig();
+    r.service.set_grants(Grants::default());
+    let wire = |t: &ToolResult| t.to_mcp().to_string();
+    let absent = call(&r, run_on("no-such-profile", "id")).await;
+    let lab = call(&r, run_on("p1", "id")).await;
+    r.live.0.lock().unwrap().class = EnvClass::Prod;
+    let prod = call(&r, run_on("p1", "id")).await;
+    assert_eq!(absent.error, Some(ErrorCode::NotGranted));
+    assert_eq!(wire(&absent), wire(&lab));
+    assert_eq!(wire(&lab), wire(&prod));
+    assert_eq!(
+        r.live.1.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "no lookup for an ungranted id"
+    );
+    assert!(cards(&r).is_empty());
+}
+
+/// Addendum 7.1 (review M8, S11): list_profiles keeps its "LAB or STG" promise after a granted profile became PROD,
+/// and an empty first page says why.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn list_profiles_lists_only_profiles_an_agent_could_use_now() {
+    let r = rig();
+    let list = ToolCall::ListProfiles {
+        filter: None,
+        limit: 50,
+        cursor: None,
+    };
+    let before = call(&r, list.clone()).await;
+    assert_eq!(before.profiles.as_ref().map(Vec::len), Some(1));
+    assert!(before.hint.is_none());
+    r.live.0.lock().unwrap().class = EnvClass::Prod;
+    let after = call(&r, list).await;
+    assert_eq!(after.profiles.as_ref().map(Vec::len), Some(0), "{after:?}");
+    assert!(
+        after
+            .hint
+            .as_deref()
+            .unwrap_or_default()
+            .contains("Agents page")
+    );
+}
+
+/// Addendum 7.1 (review S1): a pending result says when the card expires.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pending_result_says_when_the_card_expires() {
+    let r = rig();
+    let res = call(&r, run("uptime", 0)).await;
+    assert_eq!(res.status, Status::PendingApproval);
+    let left = res.approval_expires_in_s.expect("expiry");
+    let wait = myxterm_agent_policy::rules::limits::APPROVAL_WAIT.as_secs();
+    assert!(left <= wait && left + 5 >= wait, "{left}");
+    let meta: serde_json::Value =
+        serde_json::from_str(res.to_mcp()["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(meta["ran"], "no");
+    assert_eq!(meta["next"], "wait");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_profile_that_became_prod_is_not_granted() {
     let r = rig();
     r.live.0.lock().unwrap().class = EnvClass::Prod;
+    // The client holds a grant naming it: it is told the profile can't be used any more (addendum 7.1).
     assert_eq!(
         call(&r, run("id", 0)).await.error,
-        Some(ErrorCode::NotGranted)
+        Some(ErrorCode::NotGrantable)
     );
     assert!(cards(&r).is_empty());
 }
@@ -513,7 +593,7 @@ async fn duplicates_queue_limits_and_the_connection_bind_requests() {
     // The bridge goes away: every request of that connection ends.
     r.service.end_connection(1);
     let res = call(&r, status(&a, 1)).await;
-    assert_eq!(res.status, Status::Cancelled);
+    assert_eq!(res.status, Status::Withdrawn);
     // Another client can't read it.
     let foreign = r
         .service
@@ -681,7 +761,7 @@ async fn removing_a_grant_withdraws_its_cards() {
     let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
     r.service.set_grants(Grants::default());
     let res = call(&r, status(&id, 0)).await;
-    assert_eq!(res.status, Status::Cancelled);
+    assert_eq!(res.status, Status::Withdrawn);
     assert_eq!(res.error, Some(ErrorCode::NotGranted));
     assert!(
         r.events
