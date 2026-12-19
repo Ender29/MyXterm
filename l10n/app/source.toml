@@ -7228,6 +7228,11 @@ kind = "plain"
 src = "Demo mode: workspaces aren't saved"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.835dcfa781ca1ec5]
+kind = "plain"
+src = "… truncated: the server sent more text than is shown"
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.8378cd9e9eb97350]
 kind = "plain"
 src = "Create one, then pick it in a session's Basic settings. One change updates every session that uses it."

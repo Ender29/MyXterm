@@ -7386,6 +7386,11 @@ src = "Demo mode: workspaces aren't saved"
 tgt = "Mode démo : les espaces de travail ne sont pas enregistrés"
 draft = "machine"
 
+[msg.835dcfa781ca1ec5]
+src = "… truncated: the server sent more text than is shown"
+tgt = "… tronqué : le serveur a envoyé plus de texte que ce qui est affiché"
+draft = "machine"
+
 [msg.8378cd9e9eb97350]
 src = "Create one, then pick it in a session's Basic settings. One change updates every session that uses it."
 tgt = "Créez-en un, puis choisissez-le dans les paramètres de base d’une session. Une modification met à jour toutes les sessions qui l’utilisent."

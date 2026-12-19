@@ -5350,6 +5350,44 @@ regression = "REG-206"
 # exited, so a taller bar costs rows of old output only.
 # STATUS: fixed, Windows retest pending. macOS only.
 
+[[bug]]
+id = "BUG-160"
+title = "A keyboard-interactive menu from the server showed on one line, clipped at the card's right edge"
+source = "QA batch B45 (Windows 11 100 % Files closed; macOS Files open; build 3bd3040), issue #359"
+report_date = "2026-12-19"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-220"
+# Root cause 1: a keyboard-interactive prompt went through the single-line sanitiser (newlines became spaces), so a
+# menu sent as one prompt ("1) Password 2) Push 3) SMS ... Enter a number:") became one long line. Root cause 2: the
+# card drew the prompt in a flex row beside its "SERVER:" label with no min-width, so the text never wrapped and ran
+# past the card's right edge. Root cause 3: the card overlay had no height limit, so a tall card was cut at the pane's
+# bottom. Also: only ESC itself was dropped from server text, so "[1m" and the like showed; a cut was silent.
+# Fix: prompts keep the server's line breaks (CRLF and lone CR as one, at most 24 lines / 1024 bytes); every block of
+# server text wraps at the card's width; the question sits under its label in its own framed block; the card is never
+# taller than the pane and scrolls with a visible bar; escape sequences (CSI, OSC, DCS/SOS/PM/APC, 7- and 8-bit) are
+# removed whole; a cut adds MyXterm's own "... truncated" line. The framed block keeps a second prompt line from
+# passing for MyXterm's words (review_r1 m4 test updated accordingly).
+# STATUS: fixed, Windows and macOS retest pending (Dot: the same menu server, Windows 11 100 %, macOS with Files open).
+
+[[bug]]
+id = "BUG-161"
+title = "Files dock on an empty folder: the empty-folder message overlapped the item-count footer at 200 %"
+source = "QA batch B45 (Windows 10, 200 %, maximized, sidebar, split PROD tab with two SSH panes; build 3bd3040)"
+report_date = "2026-12-19"
+affected_version = "0.1.4 candidate"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+regression = "REG-221"
+# Root cause: the empty-folder message (icon, title, hint, "Show hidden files") sat in the list area's remaining
+# space without a scroll container, and the list area did not clip; in a short dock (200 % halves the logical window)
+# the message was taller than that space and painted over the footer below. Fix: the message gets its own scroll area
+# in the space between the list chrome and the footer, and the list area clips, so nothing in it reaches the footer.
+# STATUS: fixed, Windows retest pending (Dot: Windows 10, 200 %, split PROD tab, Files on an empty folder). macOS only.
+
 [[regression]]
 id = "REG-204"
 title = "Setting rows keep their text readable and their controls inside the card; strip plates stay whole in a narrow pane at 125-200 %"
@@ -5370,3 +5408,17 @@ title = "The reconnect bar keeps its buttons inside the pane down to the splits'
 expected = "Exited PROD SSH pane in a 1760, 171, 240 and 160 px pane: bar inside the pane, Reconnect / Duplicate / Close inside the bar and not overlapping; one 28 px line when wide. Passing on macOS; Windows retest pending."
 status = "implemented"
 test = "myxterm-desktop: terminal_view::strip_ui_tests::the_reconnect_bar_keeps_its_buttons_inside_a_narrow_pane (Windows rendering: retest pending)"
+
+[[regression]]
+id = "REG-220"
+title = "A multi-line keyboard-interactive menu keeps its lines, wraps inside the card and scrolls in a short pane"
+expected = "A 7-line server menu with a 150-character line and escape codes as one prompt: line breaks kept, escape codes gone, the prompt and the instructions inside the card at 560 and 420 px wide, the card inside a 260 px pane and scrollable there, nothing to scroll at 800 px. Sanitiser: CRLF / CR kept as line breaks, tabs as spaces, CSI / OSC / DCS / 8-bit forms removed whole, an unterminated one ends the text, the 24-line / 1024-byte cap sets truncated (not for trailing line breaks alone). Passing on macOS; Windows retest pending."
+status = "implemented"
+test = "myxterm-ssh: broker::tests::multi_line_server_text_keeps_its_line_breaks; broker::tests::escape_sequences_are_removed_whole; broker::tests::unverified_text_is_sanitised_and_bounded; review_r1::m4_kbd_prompt_cap_and_sanitising. myxterm-desktop: auth_card::ui_tests::a_long_multi_line_server_menu_wraps_and_scrolls_inside_the_card (Windows rendering: retest pending)"
+
+[[regression]]
+id = "REG-221"
+title = "The Files dock's empty-folder message never overlaps its footer"
+expected = "Files panel on an empty folder at 420x700, 300x320, 240x230 and 200x190 px: the message's area ends at or above the footer's top, the footer inside the dock. Passing on macOS; Windows retest pending."
+status = "implemented"
+test = "myxterm-desktop: files_panel::tests::the_empty_folder_message_never_overlaps_the_footer (Windows rendering: retest pending)"

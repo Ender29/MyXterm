@@ -3447,6 +3447,16 @@ impl FilesPanel {
                         ))
                     })
                     .into_any_element();
+                    // Its own scroll area in the space between the list chrome and the footer: at a large interface
+                    // size in a short dock it scrolls instead of running under the item count (BUG-161).
+                    let message = div()
+                        .id("files-empty")
+                        .debug_selector(|| "files-empty".into())
+                        .size_full()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .child(message)
+                        .into_any_element();
                     self.list.empty_with_parent_row(
                         "files-list",
                         Side::Remote,
@@ -3492,6 +3502,7 @@ impl FilesPanel {
                 .unwrap_or_default()
         };
         div()
+            .debug_selector(|| "files-footer".into())
             .h(px(FOOTER_H))
             .flex_none()
             .px(px(10.0))
@@ -4426,6 +4437,8 @@ impl Render for FilesPanel {
                     .id("files-list-area")
                     .flex_1()
                     .min_h_0()
+                    // Nothing in the list area ever paints over the footer below it (BUG-161).
+                    .overflow_hidden()
                     .flex()
                     .flex_col()
                     .pt(px(2.0))
@@ -5209,6 +5222,42 @@ mod edit_ui_tests {
             card_actions(CardId::EditAsk(1, AskKind::Retargeted)),
             &[CardAction::KeepMine]
         );
+    }
+
+    /// BUG-161 (QA B45: Windows 10 at 200 %, a split PROD tab, the dock on an empty folder): the empty-folder message
+    /// never runs under the item-count footer, from a roomy dock down to one barely taller than its chrome. It keeps
+    /// to the space above the footer and scrolls there.
+    #[gpui::test]
+    fn the_empty_folder_message_never_overlaps_the_footer(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let panel = o.panel.clone();
+        o.cx.update(|_, cx| {
+            panel.update(cx, |p, _| {
+                p.list.set_listing("/srv/empty".into(), Vec::new(), None);
+            })
+        });
+        for (w, h) in [
+            (420.0, 700.0),
+            (300.0, 320.0),
+            (240.0, 230.0),
+            (200.0, 190.0),
+        ] {
+            o.cx.simulate_resize(gpui::size(px(w), px(h)));
+            o.cx.run_until_parked();
+            o.cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, gpui::Modifiers::none());
+            let footer = o.cx.debug_bounds("files-footer").expect("footer drawn");
+            let empty =
+                o.cx.debug_bounds("files-empty")
+                    .expect("empty-folder message drawn");
+            assert!(
+                empty.bottom() <= footer.top() + px(0.5),
+                "{w}x{h}: message {empty:?} runs under the footer {footer:?}"
+            );
+            assert!(
+                footer.bottom() <= px(h) + px(0.5),
+                "{w}x{h}: footer {footer:?} off the dock"
+            );
+        }
     }
 
     /// F4 on a folder opens nothing (no copy, no editor) and says why.

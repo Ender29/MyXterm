@@ -79,27 +79,37 @@ fn is_invisible_format(c: char) -> bool {
 /// Text chosen by the server. It may imitate anything (another host's password prompt, a MyXterm message), so the UI must
 /// show it under a fixed "Text from server (not verified)" label and a broker must never match stored secrets against it.
 ///
-/// Sanitised on construction: control characters (except newline and tab where lines are allowed), bidi overrides and
-/// isolates, zero-width and other invisible format characters are removed; length and line count are capped.
+/// Sanitised on construction: terminal escape sequences (CSI, OSC, DCS and the other string controls, in their 7-bit
+/// and 8-bit forms) are removed whole, other control characters (except newline, and tab as a space, where lines are
+/// allowed), bidi overrides and isolates, zero-width and other invisible format characters are removed; length and line
+/// count are capped, and [`Unverified::truncated`] says when something was cut so the UI can say so (never silently).
 #[derive(Clone, PartialEq, Eq)]
-pub struct Unverified(String);
+pub struct Unverified {
+    text: String,
+    truncated: bool,
+}
 
 impl Unverified {
     /// Upper bound on server text we keep, so a hostile server cannot make us hold megabytes.
     pub const MAX_LEN: usize = 1024;
-    /// Upper bound on lines in multi-line server text (instructions, banner).
+    /// Upper bound on lines in multi-line server text (instructions, keyboard-interactive prompts, banner).
     pub const MAX_LINES: usize = 24;
 
-    /// Multi-line text (instructions, banner).
-    pub(crate) fn new(text: &str) -> Unverified {
-        Self::build(text, true, Self::MAX_LEN)
+    /// Multi-line text (instructions, a keyboard-interactive prompt, a banner): the server's line breaks are kept
+    /// (CRLF and a lone CR count as one), trailing line breaks are dropped.
+    pub fn new(text: &str) -> Unverified {
+        let mut u = Self::build(text, true, Self::MAX_LEN);
+        let keep = u.text.trim_end_matches('\n').len();
+        u.text.truncate(keep);
+        u
     }
 
-    /// Single-line text (a prompt): newlines become spaces.
-    pub(crate) fn line(text: &str) -> Unverified {
+    /// Single-line text (a name, a disconnect message): newlines become spaces.
+    pub fn line(text: &str) -> Unverified {
         Self::build(text, false, Self::MAX_LEN)
     }
 
+    /// A pre-login banner: as [`Unverified::new`], its trailing line break kept (it is shown as sent).
     pub(crate) fn banner(text: &str, max_len: usize) -> Unverified {
         Self::build(text, true, max_len)
     }
@@ -107,16 +117,24 @@ impl Unverified {
     fn build(text: &str, multiline: bool, max_len: usize) -> Unverified {
         let mut s = String::with_capacity(text.len().min(max_len));
         let mut lines = 1usize;
-        for c in text.chars() {
+        let mut truncated = false;
+        let mut it = text.char_indices().peekable();
+        while let Some((at, c)) = it.next() {
             if is_invisible_format(c) {
                 continue;
             }
             let c = match c {
-                '\n' if multiline => {
-                    lines += 1;
-                    if lines > Self::MAX_LINES {
+                '\x1b' | '\u{9B}' | '\u{9D}' | '\u{90}' | '\u{98}' | '\u{9E}' | '\u{9F}' => {
+                    skip_escape(c, &mut it);
+                    continue;
+                }
+                '\r' if multiline && it.peek().is_some_and(|&(_, n)| n == '\n') => continue,
+                '\n' | '\r' if multiline => {
+                    if lines == Self::MAX_LINES {
+                        truncated = has_text(&text[at..]);
                         break;
                     }
+                    lines += 1;
                     '\n'
                 }
                 '\n' | '\r' | '\t' => ' ',
@@ -124,21 +142,79 @@ impl Unverified {
                 c => c,
             };
             if s.len() + c.len_utf8() > max_len {
+                truncated = true;
                 break;
             }
             s.push(c);
         }
-        Unverified(s)
+        Unverified { text: s, truncated }
     }
 
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.text
+    }
+
+    /// The server sent more than [`Unverified::MAX_LEN`] bytes or [`Unverified::MAX_LINES`] lines: the rest was cut.
+    pub fn truncated(&self) -> bool {
+        self.truncated
+    }
+}
+
+/// Anything visible left in `rest` (cut text that was only line breaks, spaces or controls loses nothing).
+fn has_text(rest: &str) -> bool {
+    rest.chars()
+        .any(|c| !c.is_whitespace() && !c.is_control() && !is_invisible_format(c))
+}
+
+/// Skips one escape sequence whose introducer `first` was just read: ESC [ … final (CSI), ESC ] / P / X / ^ / _ …
+/// BEL or ST (OSC, DCS, SOS, PM, APC), ESC and one more character for the rest; the same for the 8-bit forms
+/// (U+009B CSI, U+009D OSC, U+0090 DCS, U+0098 SOS, U+009E PM, U+009F APC). An unterminated sequence ends the text.
+fn skip_escape(first: char, it: &mut std::iter::Peekable<std::str::CharIndices<'_>>) {
+    #[derive(PartialEq)]
+    enum Kind {
+        Csi,
+        Str,
+    }
+    let kind = match first {
+        '\u{9B}' => Kind::Csi,
+        '\u{9D}' | '\u{90}' | '\u{98}' | '\u{9E}' | '\u{9F}' => Kind::Str,
+        _ => match it.next() {
+            Some((_, '[')) => Kind::Csi,
+            Some((_, ']' | 'P' | 'X' | '^' | '_')) => Kind::Str,
+            // ESC ( B and the other designations carry one more byte; other two-byte escapes end here.
+            Some((_, '(' | ')' | '*' | '+' | '-' | '.' | '/' | '#' | '%' | ' ')) => {
+                it.next();
+                return;
+            }
+            Some((_, c @ '\x1b')) => return skip_escape(c, it),
+            _ => return,
+        },
+    };
+    while let Some((_, c)) = it.next() {
+        match kind {
+            Kind::Csi if ('\u{40}'..='\u{7E}').contains(&c) => return,
+            // A CSI never carries anything but parameters and intermediates: any other character ends it too.
+            Kind::Csi if !('\u{20}'..='\u{3F}').contains(&c) => return,
+            Kind::Csi => {}
+            Kind::Str if c == '\x07' || c == '\u{9C}' => return,
+            Kind::Str if c == '\x1b' => {
+                if it.peek().is_some_and(|&(_, n)| n == '\\') {
+                    it.next();
+                }
+                return;
+            }
+            Kind::Str => {}
+        }
     }
 }
 
 impl fmt::Debug for Unverified {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Unverified({:?})", self.0)
+        write!(f, "Unverified({:?}", self.text)?;
+        if self.truncated {
+            f.write_str(", truncated")?;
+        }
+        f.write_str(")")
     }
 }
 
@@ -449,9 +525,10 @@ mod tests {
 
     #[test]
     fn unverified_text_is_sanitised_and_bounded() {
+        // The whole escape sequence goes, not only its ESC (BUG-160).
         assert_eq!(
             Unverified::new("Pass\x1b[2Jword:\x07").as_str(),
-            "Pass[2Jword:"
+            "Password:"
         );
         // Bidi override, isolates, zero-width and BOM are removed.
         assert_eq!(
@@ -465,11 +542,61 @@ mod tests {
         );
         let long = "é".repeat(2000);
         assert!(Unverified::new(&long).as_str().len() <= Unverified::MAX_LEN);
+        assert!(Unverified::new(&long).truncated());
         let many = "x\n".repeat(100);
         assert_eq!(
             Unverified::new(&many).as_str().lines().count(),
             Unverified::MAX_LINES
         );
+        assert!(Unverified::new(&many).truncated());
+        assert!(!Unverified::new("short").truncated());
+    }
+
+    /// BUG-160 (#359): a keyboard-interactive menu keeps the server's line breaks (CRLF and a lone CR as one), loses
+    /// only its trailing ones, and says when it was cut.
+    #[test]
+    fn multi_line_server_text_keeps_its_line_breaks() {
+        let menu = "Choose how to get the code:\r\n1) Password\r\n2) Push\n3) SMS\r4) Authenticator\n\nEnter a number: \r\n";
+        let u = Unverified::new(menu);
+        assert_eq!(
+            u.as_str(),
+            "Choose how to get the code:\n1) Password\n2) Push\n3) SMS\n4) Authenticator\n\nEnter a number: "
+        );
+        assert!(!u.truncated());
+        // Tabs become spaces; a single-line text still has no line break.
+        assert_eq!(Unverified::new("a\tb").as_str(), "a b");
+        assert_eq!(Unverified::line("a\r\nb").as_str(), "a  b");
+        // Exactly MAX_LINES lines and a trailing newline lose nothing.
+        let full = "x\n".repeat(Unverified::MAX_LINES);
+        let u = Unverified::new(&full);
+        assert_eq!(u.as_str().lines().count(), Unverified::MAX_LINES);
+        assert!(!u.truncated(), "only line breaks were cut");
+        let over = format!("{full}one more");
+        assert!(Unverified::new(&over).truncated());
+    }
+
+    /// BUG-160: terminal escape sequences are removed whole (CSI, OSC with BEL or ST, DCS, the 8-bit forms, charset
+    /// designations), so none can recolour, move, retitle or hide part of the card's text, and no remnant shows.
+    #[test]
+    fn escape_sequences_are_removed_whole() {
+        for (raw, want) in [
+            ("\x1b[1;31mRED\x1b[0m ok", "RED ok"),
+            ("a\x1b]0;fake title\x07b", "ab"),
+            (
+                "a\x1b]8;;https://x.example\x1b\\link\x1b]8;;\x1b\\b",
+                "alinkb",
+            ),
+            ("a\x1bP1$r0m\x1b\\b", "ab"),
+            ("a\u{9B}2Jb", "ab"),
+            ("a\u{9D}0;t\u{9C}b", "ab"),
+            ("a\x1b(Bb\x1b7c\x1b\x1b[2Kd", "abcd"),
+            ("a\x08\x7fb\u{85}c", "abc"),
+            // Unterminated: the rest is the sequence's, never shown as text.
+            ("Code:\x1b]0;never ends", "Code:"),
+        ] {
+            assert_eq!(Unverified::new(raw).as_str(), want, "{raw:?}");
+            assert_eq!(Unverified::line(raw).as_str(), want, "{raw:?}");
+        }
     }
 
     #[test]
