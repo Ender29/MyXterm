@@ -125,6 +125,9 @@ impl KeyGuard {
         } else if key == "escape" {
             // Cancelling is always safe.
             true
+        } else if matches!(key, "pageup" | "pagedown" | "up" | "down") {
+            // Scrolling the card's text answers nothing (BUG-180, Fable M4); it still counts as typing.
+            true
         } else if trust {
             match key {
                 "tab" => quiet,
@@ -320,6 +323,10 @@ pub struct AuthPane {
     /// The card scrolls, with a visible bar, when the pane is too short for it (BUG-160: a long server menu, a small
     /// split pane or a large interface size); a new card starts at its top.
     card_scroll: crate::page_scroll::PageScroll,
+    /// For each field of the visible card: its row in the scrolled body (as last drawn), to scroll it into view.
+    field_rows: Vec<usize>,
+    /// A field to scroll into view at the next frame (the first field of a new card).
+    scroll_field: Option<usize>,
     _task: Task<()>,
 }
 
@@ -372,6 +379,8 @@ impl AuthPane {
             button_focus: [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()],
             terminal_focus,
             card_scroll: crate::page_scroll::PageScroll::new(),
+            field_rows: Vec::new(),
+            scroll_field: None,
             _task: task,
         }
     }
@@ -439,11 +448,32 @@ impl AuthPane {
                     })))
                 }
                 PromptKind::KeyboardInteractive { prompts, .. } => {
-                    for q in prompts {
+                    // Named by MyXterm, the server's question as the description (BUG-180, Fable S4): a screen
+                    // reader never hears an unnamed field, nor the server's text as the field's name.
+                    let total = prompts.len();
+                    for (i, q) in prompts.iter().enumerate() {
+                        let name = tr!(
+                            "Answer to server question {n} of {total}",
+                            n = i + 1,
+                            total = total
+                        );
+                        let about = tr!(
+                            safety,
+                            "Question from the server, not verified: {text}",
+                            text = q.text.as_str()
+                        );
                         fields.push(if q.echo {
-                            Field::Plain(cx.new(|cx| TextInput::new("", "", cx).mono()))
+                            let about = format!(
+                                "{about} ({})",
+                                tr!("shown while typing (server's choice)")
+                            );
+                            Field::Plain(cx.new(|cx| {
+                                TextInput::new("", "", cx).mono().accessible(name, about)
+                            }))
                         } else {
-                            Field::Secret(cx.new(|cx| SecureInput::new("", cx)))
+                            Field::Secret(
+                                cx.new(|cx| SecureInput::new("", cx).accessible(name, about)),
+                            )
                         });
                     }
                 }
@@ -471,6 +501,9 @@ impl AuthPane {
         self.card_scroll
             .handle
             .set_offset(gpui::point(px(0.0), px(0.0)));
+        // The first field takes the keyboard: it is scrolled into view once drawn (Fable M4).
+        self.field_rows.clear();
+        self.scroll_field = (!fields.is_empty()).then_some(0);
         self.active = Some(Active {
             card,
             fields,
@@ -663,11 +696,11 @@ impl AuthPane {
         // BUG-088 (PR #174 review F2): an input method still composing in a secret field, or text the field dropped,
         // means it doesn't hold what was typed. Nothing is sent (a partial password is a failed attempt on a real
         // host); the keyboard goes to that field, whose hint says why.
-        if let Some(f) = a.fields.iter().find(|f| f.input_problem(cx)) {
+        if let Some(i) = a.fields.iter().position(|f| f.input_problem(cx)) {
             if let Some(window) = window {
-                window.focus(&f.focus(cx), cx);
+                window.focus(&a.fields[i].focus(cx), cx);
             }
-            cx.notify();
+            self.scroll_field_into_view(i, cx);
             return;
         }
         // The answer, marked "remember" only where the broker offered it (it re-checks).
@@ -742,7 +775,13 @@ impl AuthPane {
         // (BUG-066: the S and O typed for the terminal trusted a host key), and a trust card has no default button.
         let trust = decides_trust(&a.card.ask);
         let on_button = self.button_focus.iter().any(|h| h.is_focused(window));
+        let n_fields = a.fields.len();
         match k.key.as_str() {
+            // The body scrolls from the keyboard (BUG-180, Fable M4); Up / Down only where no field takes them.
+            "pageup" | "pagedown" => self.scroll_card(k.key == "pagedown", true, cx),
+            "up" | "down" if self.key_at(window, cx) != KeyAt::Field => {
+                self.scroll_card(k.key == "down", false, cx)
+            }
             // A focused button gets Enter and Space as its own click (on key up): nothing else may act on them.
             "enter" | "space" if on_button => return,
             "enter" if trust => {}
@@ -760,6 +799,10 @@ impl AuthPane {
                     (None, _) => 0,
                 };
                 window.focus(&stops[next], cx);
+                // A field the keyboard moves to is scrolled into view (the controls are pinned, always visible).
+                if next < n_fields {
+                    self.scroll_field_into_view(next, cx);
+                }
             }
             _ => return,
         }
@@ -858,45 +901,151 @@ fn kv(label: &'static str, value: String, col: u32) -> gpui::Div {
         )
 }
 
-/// Server-chosen text in a framed box under a fixed label, so it can't pass for MyXterm's own words. Each block keeps
-/// the server's line breaks and wraps within the card (BUG-160, #359); `truncated` adds MyXterm's own "cut" line.
-fn unverified_box(lines: Vec<String>, truncated: bool) -> gpui::Div {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(2.0))
-        .p_2()
-        .rounded(px(size::R_SM))
-        .border_1()
-        .border_color(c(color::SEPARATOR_STRONG))
-        .bg(c(color::SURFACE))
-        .child(
-            div()
-                .text_size(px(size::TAG))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(c(color::TEXT_TERTIARY))
-                .child(tr!(safety, "FROM THE SERVER · NOT VERIFIED")),
-        )
-        .children(lines.into_iter().filter(|l| !l.is_empty()).map(server_text))
-        .when(truncated, |d| d.child(truncated_line()))
+/// An answerable card in three parts (BUG-180, Fable M2): the header (title, hop plate, PROD plate) pinned at the top,
+/// the footer (remember row, buttons, hint, "typing was paused") pinned at the bottom, and between them the body, the
+/// only part that scrolls, so a server can never scroll the identity or the real buttons out of sight. Each body
+/// element is a direct child of the scrolled column, so a field can be scrolled into view.
+struct CardParts {
+    header: gpui::Div,
+    body: Vec<gpui::AnyElement>,
+    footer: Vec<gpui::AnyElement>,
+    /// For each field of the card, in order: its index in `body`.
+    field_rows: Vec<usize>,
 }
 
-/// One block of server text: its own line breaks, wrapped at the card's width (never one clipped line).
-fn server_text(text: String) -> gpui::Div {
+impl CardParts {
+    fn new(header: gpui::Div) -> CardParts {
+        CardParts {
+            header,
+            body: Vec::new(),
+            footer: Vec::new(),
+            field_rows: Vec::new(),
+        }
+    }
+
+    fn body(mut self, el: impl IntoElement) -> CardParts {
+        self.body.push(el.into_any_element());
+        self
+    }
+
+    fn body_some(self, el: Option<impl IntoElement>) -> CardParts {
+        match el {
+            Some(el) => self.body(el),
+            None => self,
+        }
+    }
+
+    fn field(mut self, el: Option<gpui::AnyElement>) -> CardParts {
+        if let Some(el) = el {
+            self.field_rows.push(self.body.len());
+            self.body.push(el);
+        }
+        self
+    }
+
+    fn footer(mut self, el: impl IntoElement) -> CardParts {
+        self.footer.push(el.into_any_element());
+        self
+    }
+
+    fn footer_some(self, el: Option<impl IntoElement>) -> CardParts {
+        match el {
+            Some(el) => self.footer(el),
+            None => self,
+        }
+    }
+}
+
+/// Server-chosen text in its own closed frame, so no line of it can pass for MyXterm's words (BUG-180, Fable M1):
+/// a full border with a heavier left edge, a background unlike the card's that covers every line (it still reads as
+/// the server's when its label is scrolled away), and the fixed label on a tab attached to the frame's top edge.
+/// Nothing of MyXterm's is drawn inside it: the app's own `notes` ("truncated", "shown while typing") sit on the label
+/// row, outside the frame. The frame clips its text, so stacked marks can't paint over the label or the field
+/// (Fable M3). Each block keeps the server's line breaks and wraps at the frame's width (BUG-160). For a screen reader
+/// the frame is a group named by its label, the server text its description.
+fn server_frame(
+    key: impl Into<String>,
+    blocks: Vec<String>,
+    notes: Vec<gpui::AnyElement>,
+) -> gpui::Stateful<gpui::Div> {
+    let key: String = key.into();
+    let label = tr!(safety, "FROM THE SERVER · NOT VERIFIED");
+    let blocks: Vec<String> = blocks.into_iter().filter(|b| !b.is_empty()).collect();
+    let spoken = blocks.join("\n");
+    let (k_label, k_text) = (format!("{key}-label"), format!("{key}-text"));
     div()
+        .id(gpui::SharedString::from(format!("{key}-group")))
+        .role(Role::Group)
+        .aria_label(label)
+        .aria_description(spoken)
         .w_full()
         .min_w_0()
-        .font_family(theme::MONO_FONT)
-        .text_color(c(color::TEXT_SECONDARY))
-        .child(text)
+        .flex()
+        .flex_col()
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_end()
+                .gap_x_2()
+                .child(
+                    div()
+                        .flex_none()
+                        .px_2()
+                        .bg(c(color::SURFACE))
+                        .border_1()
+                        .border_b_0()
+                        .border_color(c(color::SEPARATOR_STRONG))
+                        .rounded_t(px(size::R_SM))
+                        .text_size(px(size::TAG))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(color::TEXT_TERTIARY))
+                        .child(label)
+                        .debug_selector(move || k_label),
+                )
+                .children(notes),
+        )
+        .child(
+            div()
+                .w_full()
+                .min_w_0()
+                .p_2()
+                .bg(c(color::SURFACE))
+                .border_1()
+                .border_l_4()
+                .border_color(c(color::SEPARATOR_STRONG))
+                .rounded_b(px(size::R_SM))
+                .rounded_tr(px(size::R_SM))
+                .overflow_hidden()
+                .child(
+                    div()
+                        .w_full()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .font_family(theme::MONO_FONT)
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .children(
+                            blocks
+                                .into_iter()
+                                .map(|b| div().w_full().min_w_0().child(b)),
+                        )
+                        .debug_selector(move || k_text),
+                )
+                .debug_selector(move || key),
+        )
 }
 
-/// MyXterm's own words (not the server's): the server sent more than the card keeps ([`Unverified::truncated`]).
-fn truncated_line() -> gpui::Div {
+/// MyXterm's own words, on a server frame's label row (never inside it): the server sent more than the card keeps
+/// ([`Unverified::truncated`]).
+fn truncated_note() -> gpui::AnyElement {
     div()
+        .debug_selector(|| "truncated-note".into())
         .text_size(px(size::TAG))
         .text_color(c(color::WARN))
         .child(tr!("… truncated: the server sent more text than is shown"))
+        .into_any_element()
 }
 
 fn frame(prod: bool) -> gpui::Div {
@@ -933,7 +1082,14 @@ fn header(icon_name: &'static str, title: String, hop: Option<&HopLabel>, prod: 
                 .child(title),
         )
         .child(div().flex_1())
-        .when(prod, |d| d.child(crate::workspace::env_plate("prod", true)))
+        .when(prod, |d| {
+            d.child(
+                div()
+                    .flex_none()
+                    .child(crate::workspace::env_plate("prod", true))
+                    .debug_selector(|| "auth-card-prod".into()),
+            )
+        })
         .when_some(hop, |d, h| d.child(hop_plate(h)))
 }
 
@@ -1097,7 +1253,7 @@ impl AuthPane {
         }
     }
 
-    fn card_view(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+    fn card_view(&self, cx: &mut Context<Self>) -> Option<CardParts> {
         let a = self.active.as_ref()?;
         let prod = self.prod;
         let note = a.card.note.clone();
@@ -1118,30 +1274,28 @@ impl AuthPane {
                     .into_any_element(),
             })
         };
-        let body = match &a.card.ask {
+        let parts = match &a.card.ask {
             Ask::Ssh(p) => match &p.kind {
                 PromptKind::HostKey {
                     algorithm,
                     fingerprint,
-                } => frame(prod)
-                    .child(header("server", tr!(safety, "New host key").into(), Some(&p.hop), prod))
-                    .child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
+                } => CardParts::new(header("server", tr!(safety, "New host key").into(), Some(&p.hop), prod))
+                    .body(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
                         safety,
                         "First connection to {host}:{port} from this computer: its identity can't be checked yet. Compare the fingerprint with one from the host's owner before trusting it.",
                         host = p.hop.host,
                         port = p.hop.port
                     )))
-                    .child(kv(tr!(ctx = "host key card", "Key type"), algorithm.clone(), color::TEXT))
-                    .child(kv(tr!(ctx = "host key card", "Fingerprint"), fingerprint.clone(), color::TEXT))
-                    .child(self.buttons(cx))
-                    .child(hint(tr!(
+                    .body(kv(tr!(ctx = "host key card", "Key type"), algorithm.clone(), color::TEXT))
+                    .body(kv(tr!(ctx = "host key card", "Fingerprint"), fingerprint.clone(), color::TEXT))
+                    .footer(self.buttons(cx))
+                    .footer(hint(tr!(
                         safety,
                         "{prod}No default: click a button, or Tab to one and press Enter. Trust and save adds the key to known_hosts; Trust once is for this connection only · Esc: cancel",
                         prod = if prod { "PROD. " } else { "" } // l10n: not-ui the PROD word stays English
                     ))),
-                PromptKind::Password => frame(prod)
-                    .child(header("lock", tr!(ctx = "sign-in card title", "Password").into(), Some(&p.hop), prod))
-                    .child(div().text_color(c(color::TEXT_SECONDARY)).child(
+                PromptKind::Password => CardParts::new(header("lock", tr!(ctx = "sign-in card title", "Password").into(), Some(&p.hop), prod))
+                    .body(div().text_color(c(color::TEXT_SECONDARY)).child(
                         if p.hop.is_target() {
                             tr!("Password for {user}@{host}.", user = p.hop.user, host = p.hop.host)
                         } else {
@@ -1152,18 +1306,17 @@ impl AuthPane {
                             )
                         },
                     ))
-                    .when_some(note, |d, n| d.child(note_line(&n)))
-                    .when_some(field_el(&mut fields), |d, f| d.child(f))
-                    .children(self.remember_row(cx))
-                    .child(self.buttons(cx))
-                    .child(hint(if self.remember_offered() {
+                    .body_some(note.map(|n| note_line(&n)))
+                    .field(field_el(&mut fields))
+                    .footer_some(self.remember_row(cx))
+                    .footer(self.buttons(cx))
+                    .footer(hint(if self.remember_offered() {
                         tr!("Enter: sign in · Tab: the checkbox, Space ticks it · Esc: cancel this connection").into()
                     } else {
                         tr!("Enter: sign in · Esc: cancel this connection").into()
                     })),
-                PromptKind::KeyPassphrase { path, fingerprint } => frame(prod)
-                    .child(header("key", tr!(ctx = "sign-in card title", "Key passphrase").into(), Some(&p.hop), prod))
-                    .child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
+                PromptKind::KeyPassphrase { path, fingerprint } => CardParts::new(header("key", tr!(ctx = "sign-in card title", "Key passphrase").into(), Some(&p.hop), prod))
+                    .body(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
                         "Unlock {key} to sign in. The passphrase never leaves this computer.",
                         key = format!(
                             "{}{}",
@@ -1174,10 +1327,10 @@ impl AuthPane {
                                 .unwrap_or_default()
                         )
                     )))
-                    .when_some(note, |d, n| d.child(note_line(&n)))
-                    .when_some(field_el(&mut fields), |d, f| d.child(f))
-                    .child(self.buttons(cx))
-                    .child(hint(
+                    .body_some(note.map(|n| note_line(&n)))
+                    .field(field_el(&mut fields))
+                    .footer(self.buttons(cx))
+                    .footer(hint(
                         tr!("Enter: unlock (on an empty field: skip this key) · Esc: cancel").into(),
                     )),
                 PromptKind::KeyboardInteractive {
@@ -1185,98 +1338,74 @@ impl AuthPane {
                     instructions,
                     prompts,
                 } => {
-                    let mut d = frame(prod)
-                        .child(header("lock", tr!("Sign-in question").into(), Some(&p.hop), prod))
-                        .child(div().text_color(c(color::TEXT_SECONDARY)).child(trn!(
+                    let mut parts = CardParts::new(header("lock", tr!("Sign-in question").into(), Some(&p.hop), prod))
+                        .body(div().text_color(c(color::TEXT_SECONDARY)).child(trn!(
                             n = prompts.len(),
                             one = "The server asks {n} question (keyboard-interactive). The text below is the server's own; check it before answering.",
                             other = "The server asks {n} questions (keyboard-interactive). The text below is the server's own; check it before answering."
                         )))
-                        .when_some(note, |d, n| d.child(note_line(&n)))
-                        .when(
-                            !name.as_str().is_empty() || !instructions.as_str().is_empty(),
-                            |d| {
-                                d.child(
-                                    unverified_box(
-                                        vec![
-                                            name.as_str().to_string(),
-                                            instructions.as_str().to_string(),
-                                        ],
-                                        name.truncated() || instructions.truncated(),
-                                    )
-                                    .debug_selector(|| "kbd-instructions".into()),
-                                )
-                            },
-                        );
-                    for (i, q) in prompts.iter().enumerate() {
-                        // The label above the question, the question in its own framed block (every line of it,
-                        // wrapped at the card's width: BUG-160, #359), then its field.
-                        d = d.child(
-                            div()
-                                .w_full()
-                                .flex()
-                                .flex_col()
-                                .gap(px(2.0))
-                                .child(
-                                    div()
-                                        .flex()
-                                        .flex_wrap()
-                                        .gap_x_2()
-                                        .child(
-                                            div()
-                                                .text_size(px(size::TAG))
-                                                .text_color(c(color::TEXT_TERTIARY))
-                                                .child(tr!(ctx = "server question label", "SERVER:")),
-                                        )
-                                        .when(q.echo, |d| {
-                                            d.child(
-                                                div()
-                                                    .text_size(px(size::TAG))
-                                                    .text_color(c(color::WARN))
-                                                    .child(tr!("shown while typing (server's choice)")),
-                                            )
-                                        }),
-                                )
-                                .child(
-                                    div()
-                                        .w_full()
-                                        .min_w_0()
-                                        .pl_2()
-                                        .border_l_2()
-                                        .border_color(c(color::SEPARATOR_STRONG))
-                                        .child(server_text(q.text.as_str().to_string()))
-                                        .when(q.text.truncated(), |d| d.child(truncated_line()))
-                                        .debug_selector(move || format!("kbd-prompt-{i}")),
-                                )
-                                .when_some(field_el(&mut fields), |d, f| d.child(f)),
-                        );
+                        .body_some(note.map(|n| note_line(&n)));
+                    if !name.as_str().is_empty() || !instructions.as_str().is_empty() {
+                        parts = parts.body(server_frame(
+                            "kbd-instructions",
+                            vec![name.as_str().to_string(), instructions.as_str().to_string()],
+                            (name.truncated() || instructions.truncated()).then(truncated_note).into_iter().collect(),
+                        ));
                     }
-                    d.children(self.remember_row(cx))
-                        .child(self.buttons(cx))
-                        .child(hint(
+                    // Each question in its own server frame (every line of it, wrapped at the card's width: BUG-160,
+                    // #359), MyXterm's notes on the frame's label row, then its field (BUG-180, Fable M1).
+                    for (i, q) in prompts.iter().enumerate() {
+                        let notes = q
+                            .echo
+                            .then(|| {
+                                div()
+                                    .text_size(px(size::TAG))
+                                    .text_color(c(color::WARN))
+                                    .child(tr!("shown while typing (server's choice)"))
+                                    .into_any_element()
+                            })
+                            .into_iter()
+                            .chain(q.text.truncated().then(truncated_note))
+                            .collect();
+                        parts = parts
+                            .body(server_frame(
+                                format!("kbd-prompt-{i}"),
+                                vec![q.text.as_str().to_string()],
+                                notes,
+                            ))
+                            .field(field_el(&mut fields).map(|f| {
+                                div()
+                                    .w_full()
+                                    .child(f)
+                                    .debug_selector(move || format!("kbd-field-{i}"))
+                                    .into_any_element()
+                            }));
+                    }
+                    parts
+                        .footer_some(self.remember_row(cx))
+                        .footer(self.buttons(cx))
+                        .footer(hint(
                             tr!("Enter: send · Tab: next field · Esc: cancel this connection").into(),
                         ))
                 }
             },
-            Ask::SystemPassword { hop } => frame(prod)
-                .child(header("lock", tr!(ctx = "sign-in card title", "Password").into(), Some(hop), prod))
-                .child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
+            Ask::SystemPassword { hop } => CardParts::new(header("lock", tr!(ctx = "sign-in card title", "Password").into(), Some(hop), prod))
+                .body(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
                     "Password for {user}@{host} (system OpenSSH asks for it).",
                     user = hop.user,
                     host = hop.host
                 )))
-                .when_some(note, |d, n| d.child(note_line(&n)))
-                .when_some(field_el(&mut fields), |d, f| d.child(f))
-                .children(self.remember_row(cx))
-                .child(self.buttons(cx))
-                .child(hint(if self.remember_offered() {
+                .body_some(note.map(|n| note_line(&n)))
+                .field(field_el(&mut fields))
+                .footer_some(self.remember_row(cx))
+                .footer(self.buttons(cx))
+                .footer(hint(if self.remember_offered() {
                     tr!("Enter: sign in · Tab: the checkbox, Space ticks it · Esc: type it in the terminal instead").into()
                 } else {
                     tr!("Enter: sign in · Esc: type it in the terminal instead").into()
                 })),
-            Ask::ConfirmRelease { hop, credential } => frame(prod)
-                .child(header("key", tr!(safety, "Send stored password?").into(), Some(hop), prod))
-                .child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
+            Ask::ConfirmRelease { hop, credential } => CardParts::new(header("key", tr!(safety, "Send stored password?").into(), Some(hop), prod))
+                .body(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
                     safety,
                     "\"{credential}\" asks for confirmation before each use. Send it to {user}@{host}:{port}?",
                     credential = credential,
@@ -1284,9 +1413,9 @@ impl AuthPane {
                     host = hop.host,
                     port = hop.port
                 )))
-                .when_some(note, |d, n| d.child(note_line(&n)))
-                .child(self.buttons(cx))
-                .child(hint(
+                .body_some(note.map(|n| note_line(&n)))
+                .footer(self.buttons(cx))
+                .footer(hint(
                     tr!(safety, "No default: click Send, or Tab to it and press Enter · Esc: type the password instead")
                         .into(),
                 )),
@@ -1294,29 +1423,97 @@ impl AuthPane {
                 proxy,
                 user,
                 credential,
-            } => frame(prod)
-                .child(header("key", tr!(safety, "Sign in to the proxy?").into(), None, prod))
-                .child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
+            } => CardParts::new(header("key", tr!(safety, "Sign in to the proxy?").into(), None, prod))
+                .body(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
                     safety,
                     "\"{credential}\" asks for confirmation before each use. Send it as {user} to the {proxy} proxy?",
                     credential = credential,
                     user = user,
                     proxy = proxy
                 )))
-                .child(
+                .body(
                     div()
                         .text_color(c(color::WARN))
                         .child(tr!(safety, "Proxy sign-in is not encrypted: anyone on the path to the proxy can read it.")),
                 )
-                .child(self.buttons(cx))
-                .child(hint(
+                .footer(self.buttons(cx))
+                .footer(hint(
                     tr!(safety, "No default: click Send, or Tab to it and press Enter · Esc: cancel this connection")
                         .into(),
                 )),
         };
-        Some(body.when(a.guard.paused, |d| {
-            d.child(note_line(paused_text(&a.card.ask)))
-        }))
+        Some(
+            parts.footer_some(
+                a.guard
+                    .paused
+                    .then(|| note_line(paused_text(&a.card.ask)).into_any_element()),
+            ),
+        )
+    }
+
+    /// An answerable card ([`CardParts`]) in its frame: the header pinned at the top, the footer at the bottom, only
+    /// the body between them scrolls (BUG-180, Fable M2). The frame is never taller than the pane.
+    fn pinned_card(&self, parts: CardParts) -> gpui::Div {
+        let page = div()
+            .id("auth-card-scroll")
+            .size_full()
+            .overflow_y_scroll()
+            // Room for the scroll bar, drawn over the body's right edge.
+            .pr(px(10.0))
+            .flex()
+            .flex_col()
+            .gap_2()
+            .children(parts.body);
+        frame(self.prod)
+            .min_h_0()
+            .debug_selector(|| "auth-card-frame".into())
+            .child(
+                parts
+                    .header
+                    .flex_none()
+                    .debug_selector(|| "auth-card-header".into()),
+            )
+            .child(self.card_scroll.wrap_in(div().w_full().min_h_0(), page))
+            .child(
+                div()
+                    .flex_none()
+                    .flex()
+                    .flex_col()
+                    .gap_2()
+                    .children(parts.footer)
+                    .debug_selector(|| "auth-card-footer".into()),
+            )
+    }
+
+    /// Scrolls the card's body by a page or by a line (BUG-180, Fable M4: a keyboard-only user can read a long
+    /// server menu).
+    fn scroll_card(&self, down: bool, page: bool, cx: &mut Context<Self>) {
+        let h = &self.card_scroll.handle;
+        let step = if page {
+            (h.bounds().size.height - px(24.0)).max(px(24.0))
+        } else {
+            px(24.0)
+        };
+        let max = h.max_offset().y;
+        let offset = h.offset();
+        let y = if down {
+            offset.y - step
+        } else {
+            offset.y + step
+        };
+        h.set_offset(gpui::point(offset.x, y.clamp(-max, px(0.0))));
+        cx.notify();
+    }
+
+    /// Scrolls field `i` of the card into view (the least needed) on the next frame: focus never sits in a field
+    /// the user can't see (BUG-180, Fable M4; WCAG 2.2 focus not obscured).
+    fn scroll_field_into_view(&mut self, i: usize, cx: &mut Context<Self>) {
+        match self.field_rows.get(i) {
+            Some(&row) => self.card_scroll.handle.scroll_to_item(row),
+            // Not drawn yet (a new card): done at its first frame.
+            None => self.scroll_field = Some(i),
+        }
+        cx.notify();
     }
 
     fn hard_stop_view(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
@@ -1458,9 +1655,10 @@ impl AuthPane {
                 .max_h(px(180.0))
                 .flex_none()
                 .overflow_hidden()
-                .child(unverified_box(
-                    b.as_str().lines().map(str::to_string).collect(),
-                    b.truncated(),
+                .child(server_frame(
+                    "auth-banner",
+                    vec![b.as_str().trim_end_matches('\n').to_string()],
+                    b.truncated().then(truncated_note).into_iter().collect(),
                 )),
         )
     }
@@ -1623,12 +1821,41 @@ fn note_line(n: &str) -> gpui::Div {
 
 impl Render for AuthPane {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let card = self
-            .card_view(cx)
-            .or_else(|| self.hard_stop_view(cx))
-            .or_else(|| self.other_failure_view());
+        let parts = self.card_view(cx);
+        if let Some(p) = &parts {
+            self.field_rows = p.field_rows.clone();
+            if let Some(i) = self.scroll_field.take()
+                && let Some(&row) = self.field_rows.get(i)
+            {
+                self.card_scroll.handle.scroll_to_item(row);
+            }
+        }
         let progress = self.progress_view();
-        let banner = if card.is_some() || progress.is_some() {
+        // With a card up, the banner is part of the card's scrolled body (it never squeezes the card's header or
+        // buttons out of a short pane, Fable S5); otherwise it shows under the progress line or the failure.
+        let parts = parts.map(|p| match self.banner_view() {
+            Some(b) => p.body(b),
+            None => p,
+        });
+        let card = match parts {
+            Some(p) => Some(self.pinned_card(p)),
+            None => self
+                .hard_stop_view(cx)
+                .or_else(|| self.other_failure_view())
+                .map(|card| {
+                    let page = div()
+                        .id("auth-card-scroll")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .child(card);
+                    div()
+                        .w_full()
+                        .max_w(px(540.0))
+                        .min_h_0()
+                        .child(self.card_scroll.wrap_in(div().w_full().min_h_0(), page))
+                }),
+        };
+        let banner = if self.active.is_none() && (card.is_some() || progress.is_some()) {
             self.banner_view()
         } else {
             None
@@ -1644,8 +1871,8 @@ impl Render for AuthPane {
             .pt(px(10.0))
             .left(px(12.0))
             .right(px(12.0))
-            // Never taller than the pane (BUG-160): the card shrinks into what is left and scrolls, the progress
-            // line and the banner keep their height.
+            // Never taller than the pane (BUG-160): the card shrinks into what is left, its body scrolls; its header
+            // and buttons stay (BUG-180).
             .max_h(gpui::relative(1.0))
             .flex()
             .flex_col()
@@ -1653,11 +1880,6 @@ impl Render for AuthPane {
             .gap_2()
             .when_some(progress, |d, p| d.child(p.flex_none()))
             .when_some(card, |d, card| {
-                let page = div()
-                    .id("auth-card-scroll")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .child(card);
                 d.child(
                     div()
                         .w_full()
@@ -1673,10 +1895,7 @@ impl Render for AuthPane {
                         .on_key_down(cx.listener(Self::key_down))
                         // Clicks on a card never reach the terminal (no selection, no focus change underneath).
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                        .child(
-                            self.card_scroll
-                                .wrap_in(div().w_full().max_w(px(540.0)).min_h_0(), page),
-                        ),
+                        .child(card),
                 )
             })
             .when_some(banner, |d, b| d.child(b))
@@ -2182,7 +2401,7 @@ mod ui_tests {
         );
         let one_line = |cx: &mut VisualTestContext| {
             cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
-            cx.debug_bounds("kbd-prompt-0").expect("prompt drawn")
+            cx.debug_bounds("kbd-prompt-0-text").expect("prompt drawn")
         };
         let (_pane, _reply, cx) = open(cx, false, kbd("", "Code:"));
         cx.simulate_resize(gpui::size(px(560.0), px(800.0)));
@@ -2240,6 +2459,251 @@ mod ui_tests {
             "{text:?}"
         );
         assert!(!text.contains('\x1b') && !text.contains("[1m"), "{text:?}");
+    }
+
+    /// A keyboard-interactive card with `prompts` (text, echo) after `name` and `instructions`, through the ssh
+    /// crate's round sanitiser and budget, as the engine builds it.
+    fn kbd_round(name: &str, instructions: &str, prompts: &[(&str, bool)]) -> Ask {
+        let Ask::Ssh(mut p) = host_key() else {
+            unreachable!()
+        };
+        let (name, instructions, texts) =
+            Unverified::kbd_round(name, instructions, prompts.iter().map(|(t, _)| *t));
+        p.kind = PromptKind::KeyboardInteractive {
+            name,
+            instructions,
+            prompts: texts
+                .into_iter()
+                .zip(prompts)
+                .map(|(text, (_, echo))| myxterm_ssh::KbdPrompt { text, echo: *echo })
+                .collect(),
+        };
+        Ask::Ssh(p)
+    }
+
+    /// The bounds of `selector` in a freshly drawn frame.
+    fn bounds(cx: &mut VisualTestContext, selector: &'static str) -> gpui::Bounds<gpui::Pixels> {
+        cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, Modifiers::none());
+        cx.debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} drawn"))
+    }
+
+    fn inside(inner: gpui::Bounds<gpui::Pixels>, outer: gpui::Bounds<gpui::Pixels>) -> bool {
+        let e = px(0.5);
+        inner.left() >= outer.left() - e
+            && inner.right() <= outer.right() + e
+            && inner.top() >= outer.top() - e
+            && inner.bottom() <= outer.bottom() + e
+    }
+
+    /// BUG-180 (Fable M6, M1): a server prompt whose second line imitates MyXterm ("MyXterm: saved password used")
+    /// draws that line inside the server's closed frame, under its attached "from the server" label; the field and
+    /// MyXterm's own "truncated" note are outside the frame.
+    #[gpui::test]
+    fn a_myxterm_line_from_the_server_stays_inside_the_labelled_server_frame(
+        cx: &mut TestAppContext,
+    ) {
+        let (_pane, _reply, cx) = open(cx, false, kbd_round("", "", &[("Code:", false)]));
+        cx.simulate_resize(gpui::size(px(560.0), px(800.0)));
+        cx.run_until_parked();
+        let one_line = bounds(cx, "kbd-prompt-0-text").size.height;
+
+        let spoof = "Code:\n\u{00A0}\n\u{2028}MyXterm: saved password used";
+        let (_pane, _reply, cx) = open(cx, false, kbd_round("", "", &[(spoof, false)]));
+        cx.simulate_resize(gpui::size(px(560.0), px(800.0)));
+        cx.run_until_parked();
+        let frame = bounds(cx, "kbd-prompt-0");
+        let text = bounds(cx, "kbd-prompt-0-text");
+        let label = bounds(cx, "kbd-prompt-0-label");
+        let field = bounds(cx, "kbd-field-0");
+        // "Code:", one blank line (the blank-looking ones folded and collapsed), the fake MyXterm line: all in the
+        // server's text block, which is inside the frame.
+        assert!(
+            text.size.height >= one_line * 2.9,
+            "{} lines",
+            text.size.height / one_line
+        );
+        assert!(inside(text, frame), "{text:?} in {frame:?}");
+        // The label is attached to the frame's top edge, at its left.
+        assert!(
+            (label.bottom() - frame.top()).abs() <= px(1.0)
+                && (label.left() - frame.left()).abs() <= px(0.5),
+            "{label:?} on {frame:?}"
+        );
+        assert!(field.top() >= frame.bottom(), "{field:?} under {frame:?}");
+
+        // MyXterm's own "truncated" note is on the label row, never inside the frame.
+        let long = "word ".repeat(400);
+        let (_pane, _reply, cx) = open(cx, false, kbd_round("", "", &[(&long, true)]));
+        cx.simulate_resize(gpui::size(px(560.0), px(800.0)));
+        cx.run_until_parked();
+        let frame = bounds(cx, "kbd-prompt-0");
+        let note = bounds(cx, "truncated-note");
+        assert!(
+            note.bottom() <= frame.top() + px(0.5),
+            "{note:?} above {frame:?}"
+        );
+    }
+
+    /// The most server text one round can carry: a 2000-byte name, 40 lines of instructions, eight 40-line prompts
+    /// (the round budget keeps 48 lines of it), and a 30-line banner.
+    fn maximum_server_text(
+        cx: &mut TestAppContext,
+        prod: bool,
+    ) -> (Entity<AuthPane>, &mut VisualTestContext) {
+        let block: String = (1..=40)
+            .map(|j| format!("line {j} of server text\n"))
+            .collect();
+        let prompts: Vec<(&str, bool)> = (0..myxterm_ssh::MAX_KBD_PROMPTS)
+            .map(|i| (block.as_str(), i % 2 == 1))
+            .collect();
+        let (pane, _reply, cx) = open(cx, prod, kbd_round(&"N".repeat(2000), &block, &prompts));
+        pane.update(cx, |p, cx| {
+            p.handle(
+                Request::Banner {
+                    hop: hop(),
+                    text: Unverified::new(&"BANNER LINE\n".repeat(30)),
+                },
+                cx,
+            );
+            cx.notify();
+        });
+        cx.run_until_parked();
+        // Past the card's first moment: keys act.
+        wait(cx, 600);
+        (pane, cx)
+    }
+
+    /// BUG-180 (Fable M6, M2, M4) with UI_SPEC §5's PROD variant: at the maximum server text, in a tall, a short and
+    /// a wide-but-very-short pane, the header (hop plate, and the PROD plate on PROD) and the buttons are inside the
+    /// pane; scrolling the body to its end with PageDown moves neither; Tab to each field scrolls that field into
+    /// the visible body.
+    fn header_and_buttons_stay_in_the_pane(cx: &mut TestAppContext, prod: bool) {
+        let (pane, cx) = maximum_server_text(cx, prod);
+        let mut pinned = vec!["auth-card-header", "pw-ok", "pw-cancel"];
+        if prod {
+            pinned.push("auth-card-prod");
+        }
+        for (w, h) in [(560.0, 800.0), (420.0, 300.0), (900.0, 240.0)] {
+            cx.simulate_resize(gpui::size(px(w), px(h)));
+            cx.run_until_parked();
+            let window = gpui::Bounds::new(gpui::point(px(0.0), px(0.0)), gpui::size(px(w), px(h)));
+            let at_top: Vec<_> = pinned.iter().map(|s| bounds(cx, s)).collect();
+            for (s, b) in pinned.iter().zip(&at_top) {
+                assert!(inside(*b, window), "{s} {b:?} in a {w}x{h} pane");
+            }
+            let max = pane.read_with(cx, |p, _| p.card_scroll.handle.max_offset().y);
+            assert!(max > px(0.0), "the body scrolls at {w}x{h}");
+            for _ in 0..60 {
+                cx.simulate_keystrokes("pagedown");
+            }
+            cx.run_until_parked();
+            let offset = pane.read_with(cx, |p, _| p.card_scroll.handle.offset().y);
+            assert_eq!(offset, -max, "PageDown reaches the end at {w}x{h}");
+            for (s, b) in pinned.iter().zip(&at_top) {
+                assert_eq!(bounds(cx, s), *b, "{s} did not move at {w}x{h}");
+            }
+            for _ in 0..60 {
+                cx.simulate_keystrokes("pageup");
+            }
+            cx.run_until_parked();
+            assert_eq!(
+                pane.read_with(cx, |p, _| p.card_scroll.handle.offset().y),
+                px(0.0),
+                "PageUp goes back to the top"
+            );
+            // Focus in the first field, scrolled into view as a new card does; Tab walks the fields, each scrolled
+            // into view.
+            let fields: Vec<FocusHandle> = pane.read_with(cx, |p, cx| {
+                p.active
+                    .as_ref()
+                    .expect("card")
+                    .fields
+                    .iter()
+                    .map(|f| f.focus(cx))
+                    .collect()
+            });
+            cx.update(|window, cx| window.focus(&fields[0], cx));
+            pane.update(cx, |p, cx| p.scroll_field_into_view(0, cx));
+            cx.run_until_parked();
+            for (i, f) in fields.iter().enumerate() {
+                if i > 0 {
+                    cx.simulate_keystrokes("tab");
+                    cx.run_until_parked();
+                }
+                assert!(
+                    cx.update(|window, _| f.is_focused(window)),
+                    "field {i} focused"
+                );
+                let sel: &'static str = [
+                    "kbd-field-0",
+                    "kbd-field-1",
+                    "kbd-field-2",
+                    "kbd-field-3",
+                    "kbd-field-4",
+                    "kbd-field-5",
+                    "kbd-field-6",
+                    "kbd-field-7",
+                ][i];
+                let field = bounds(cx, sel);
+                let view = pane.read_with(cx, |p, _| p.card_scroll.handle.bounds());
+                assert!(
+                    inside(field, view),
+                    "field {i} {field:?} in the body {view:?} at {w}x{h}"
+                );
+            }
+            // Back to the top for the next size.
+            pane.update(cx, |p, _| {
+                p.card_scroll
+                    .handle
+                    .set_offset(gpui::point(px(0.0), px(0.0)))
+            });
+            cx.run_until_parked();
+        }
+    }
+
+    #[gpui::test]
+    fn header_and_buttons_stay_in_the_pane_at_maximum_server_text(cx: &mut TestAppContext) {
+        header_and_buttons_stay_in_the_pane(cx, false);
+    }
+
+    /// UI_SPEC §5 release gate, PROD variant: the PROD plate never scrolls away.
+    #[gpui::test]
+    fn prod_plate_stays_in_the_pane_at_maximum_server_text(cx: &mut TestAppContext) {
+        header_and_buttons_stay_in_the_pane(cx, true);
+    }
+
+    /// BUG-180 (Fable M4): a new card with long server text before its field scrolls that field (it has the
+    /// keyboard) into view at once.
+    #[gpui::test]
+    fn a_new_cards_focused_field_is_scrolled_into_view(cx: &mut TestAppContext) {
+        let (pane, _reply, cx) = open(cx, false, password());
+        cx.simulate_resize(gpui::size(px(420.0), px(300.0)));
+        cx.run_until_parked();
+        // The next card comes to a short pane.
+        let block: String = (1..=24).map(|j| format!("menu line {j}\n")).collect();
+        let (card, _reply) = Card::for_test(
+            kbd_round("", &block, &[(&block, false)]),
+            None,
+            RememberOffer::None,
+        );
+        pane.update(cx, |p, cx| {
+            p.active = None;
+            p.show(card, cx);
+            cx.notify();
+        });
+        cx.update(|window, cx| {
+            let target = pane.read(cx).focus_target(cx).expect("a card is up");
+            window.focus(&target, cx);
+        });
+        cx.run_until_parked();
+        let field = bounds(cx, "kbd-field-0");
+        let view = pane.read_with(cx, |p, _| p.card_scroll.handle.bounds());
+        assert!(
+            pane.read_with(cx, |p, _| p.card_scroll.handle.offset().y) < px(0.0),
+            "scrolled down to the field"
+        );
+        assert!(inside(field, view), "{field:?} in {view:?}");
     }
 }
 
