@@ -47,16 +47,17 @@ pub struct MethodsPin {
     pub keyboard_interactive: bool,
 }
 
-/// The legacy-algorithm switches of a hop (turning one on is a loosening).
+/// The legacy-algorithm switches of a hop (turning one on is a loosening). One field per switch of the SSH engine's
+/// `LegacyAlgorithms`, same names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LegacyPin {
-    pub kex_sha1: bool,
-    pub kex_group1: bool,
-    pub host_key_rsa_sha1: bool,
-    pub host_key_dss: bool,
-    pub cbc: bool,
+    pub sha1_kex: bool,
+    pub group1_kex: bool,
+    pub ssh_rsa_host_key: bool,
+    pub cbc_ciphers: bool,
     pub hmac_sha1: bool,
+    pub rsa_sha1_user_sig: bool,
 }
 
 /// One hop (a jump host or the target), resolved and defaulted.
@@ -661,7 +662,7 @@ pub(crate) mod tests {
             Box::new(|l| l.target.identity_files.push("/tmp/k".into())),
             Box::new(|l| l.target.default_identities = true),
             Box::new(|l| l.target.methods.password = true),
-            Box::new(|l| l.target.legacy.cbc = true),
+            Box::new(|l| l.target.legacy.cbc_ciphers = true),
             Box::new(|l| l.jumps[0].host = "other-bastion".into()),
             Box::new(|l| l.jumps.clear()),
             Box::new(|l| {

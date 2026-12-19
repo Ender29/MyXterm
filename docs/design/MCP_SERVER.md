@@ -1021,3 +1021,8 @@ The step-1 bridge (`crates/mcp`, example `bridge_proto`) was run against a stub 
   **Not verified**: Claude Code end-to-end, OpenCode (not installed here), Windows and Linux, client call timeouts
   against `wait_s`. These stay open for prototype 1 before the switch is exposed in a release.
 
+- Second run (step 2, same day): the app executable itself (`myxterm mcp --client …`, debug build with the `agents`
+  feature) answered `initialize`, `tools/list` and a call (`app_not_running`, the service not being started yet) on
+  macOS, with nothing but protocol lines on stdout and nothing on stderr. The bridge-to-service path over the real
+  socket is covered by an automated test (`crates/agent-service/tests/endpoint.rs`). Windows GUI executable: not
+  verified.

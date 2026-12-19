@@ -71,6 +71,17 @@ pub fn socket_path(data_dir: &Path, candidates: &[PathBuf]) -> Option<PathBuf> {
         .find(|p| p.as_os_str().len() <= SOCKET_PATH_MAX)
 }
 
+/// The socket both the app and the bridge use for `data_dir` (canonicalised when it exists, so two spellings of one
+/// folder meet). `None` when no candidate gives a short enough path.
+#[cfg(unix)]
+pub fn default_socket_path(data_dir: &Path) -> Option<PathBuf> {
+    let data = std::fs::canonicalize(data_dir).unwrap_or_else(|_| data_dir.to_path_buf());
+    let xdg = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+    let candidates =
+        control_dir_candidates(&data, xdg.as_deref(), &std::env::temp_dir(), current_uid());
+    socket_path(&data, &candidates)
+}
+
 /// Why a control directory is refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DirProblem {

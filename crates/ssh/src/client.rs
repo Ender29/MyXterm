@@ -8,7 +8,7 @@ use crate::broker::{
 use crate::channel::ChannelStream;
 use crate::config::{AgentSource, ConnectConfig, HopConfig, LegacyAlgorithms};
 use crate::error::{Error, Result};
-use crate::known_hosts::{HostKey, HostKeyCheck, KnownHosts};
+use crate::known_hosts::{HostKey, HostKeyCheck, HostKeyPin, KnownHosts};
 use crate::proxy::{self, Proxy};
 use crate::x11::InboundGate;
 use russh::client::{self, AuthResult, DisconnectReason, KeyboardInteractiveAuthResponse};
@@ -186,12 +186,55 @@ pub(crate) struct ClientHandler {
     ended: watch::Sender<bool>,
     /// The target hop's inbound-channel gate (X11 grants). Jump hops have none and refuse every server-opened channel.
     inbound: Option<Arc<InboundGate>>,
+    /// Pinned mode: the only key this hop may present (review R2-M4).
+    pin: Option<HostKeyPin>,
 }
 
 impl ClientHandler {
     fn refuse(&self, e: Error) {
         if let Ok(mut s) = self.shared.lock() {
             s.refusal = Some(e);
+        }
+    }
+
+    /// Pinned mode (review R2-M4): the key must equal the pin; then known_hosts may only refuse (`Revoked`, `Changed`).
+    /// No broker prompt is reachable and nothing is written.
+    fn check_pinned(&self, pin: HostKeyPin, key: HostKey, hop: Box<HopLabel>) -> bool {
+        if !pin.matches(&key) {
+            self.refuse(Error::HostKeyPinMismatch {
+                hop,
+                expected: pin.fingerprint(),
+                got: key.fingerprint(),
+            });
+            return false;
+        }
+        match self.known.check(&hop.host, hop.port, &key) {
+            HostKeyCheck::Changed {
+                expected,
+                got,
+                line,
+            } => {
+                self.refuse(Error::HostKeyChanged {
+                    hop,
+                    expected,
+                    got,
+                    line,
+                });
+                false
+            }
+            HostKeyCheck::Revoked(fingerprint) => {
+                self.refuse(Error::HostKeyRevoked { hop, fingerprint });
+                false
+            }
+            HostKeyCheck::Known
+            | HostKeyCheck::Unknown(_)
+            | HostKeyCheck::CertAuthorityUnsupported(_)
+            | HostKeyCheck::Unverifiable { .. } => {
+                if let Ok(mut s) = self.shared.lock() {
+                    s.host_key = Some((key, HostKeyStatus::Pinned));
+                }
+                true
+            }
         }
     }
 }
@@ -418,6 +461,9 @@ impl client::Handler for ClientHandler {
             }
         };
         let hop: Box<HopLabel> = Box::new(self.label.clone());
+        if let Some(pin) = &self.pin {
+            return Ok(self.check_pinned(pin.clone(), key, hop));
+        }
         match self.known.check(&hop.host, hop.port, &key) {
             HostKeyCheck::Known => {
                 if let Ok(mut s) = self.shared.lock() {
@@ -690,10 +736,16 @@ fn russh_config(
     cfg: &ConnectConfig,
     hop: &HopConfig,
     known_algs: &[Algorithm],
+    pin: Option<&HostKeyPin>,
 ) -> Arc<client::Config> {
+    let key = match pin {
+        // Pinned mode: offer the pin's algorithms only (review R2-M4).
+        Some(p) => p.algorithms(hop.legacy.ssh_rsa_host_key),
+        None => host_key_preference(known_algs, &hop.legacy),
+    };
     let preferred = Preferred {
         kex: Cow::Owned(kex_preference(&hop.legacy)),
-        key: Cow::Owned(host_key_preference(known_algs, &hop.legacy)),
+        key: Cow::Owned(key),
         cipher: Cow::Owned(cipher_preference(&hop.legacy)),
         mac: Cow::Owned(mac_preference(&hop.legacy)),
         // No compression unless asked for (F22).
@@ -770,6 +822,14 @@ pub(crate) async fn connect_chain(
             cancelled: cancel_rx.clone(),
             closed: closed.clone(),
             gate: (i + 1 == count).then(|| gate.clone()),
+            // Pinned mode has a pin for every hop (`validate`); never fall back to the normal flow for one.
+            pin: match &cfg.pinned_host_keys {
+                Some(p) => match p.get(i) {
+                    Some(k) => Some(k.clone()),
+                    None => return Err(Error::Config("a pinned host key is missing".into())),
+                },
+                None => None,
+            },
         };
         let prev = done.last().map(|c| &c.handle);
         match connect_hop(ctx, prev).await {
@@ -801,6 +861,7 @@ struct HopCtx<'a> {
     cancelled: watch::Receiver<bool>,
     closed: ClosedTx,
     gate: Option<Arc<InboundGate>>,
+    pin: Option<HostKeyPin>,
 }
 
 async fn connect_hop(ctx: HopCtx<'_>, prev: Option<&SshHandle>) -> Result<ConnectedHop> {
@@ -814,6 +875,7 @@ async fn connect_hop(ctx: HopCtx<'_>, prev: Option<&SshHandle>) -> Result<Connec
         cancelled,
         closed,
         gate: inbound,
+        pin,
     } = ctx;
     let gate = PromptGate::new();
     let shared = Arc::new(Mutex::new(HopShared::default()));
@@ -828,11 +890,13 @@ async fn connect_hop(ctx: HopCtx<'_>, prev: Option<&SshHandle>) -> Result<Connec
         closed,
         ended: ended_tx,
         inbound,
+        pin: pin.clone(),
     };
     let rcfg = russh_config(
         cfg,
         hop_cfg,
         &known.known_algorithms(&hop_cfg.host, hop_cfg.port),
+        pin.as_ref(),
     );
     let phase = |p: ConnectPhase| broker.notice_dyn(&label, Notice::Phase(p));
     phase(ConnectPhase::Connecting);

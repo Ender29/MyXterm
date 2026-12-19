@@ -51,15 +51,18 @@ pub use channel::{
     ExecOutput, Pty, Shell, shell_quote,
 };
 pub use client::{AgentKey, AgentListing, HopInfo, IMPLICIT_MAC, Negotiated, agent_identities};
-pub use config::{AgentSource, AuthMethods, ConnectConfig, HopConfig, Keepalive, LegacyAlgorithms};
+pub use config::{
+    AgentConnectSpec, AgentSource, AuthMethods, ConnectConfig, HopConfig, Keepalive,
+    LegacyAlgorithms,
+};
 pub use connection::{Connection, ExecFailure, SftpStream, connect};
 pub use error::{Error, ErrorKind, Result};
 pub use forward::{
     DynamicForward, ForwardHandle, LocalForward, RemoteForward, RemoteForwardHandle,
 };
 pub use known_hosts::{
-    AddOutcome, HostKey, HostKeyCheck, HostsView, KnownHostLine, KnownHosts, KnownHostsFile,
-    LineRef, SkippedLine, lookup_name, remove_lines,
+    AddOutcome, HostKey, HostKeyCheck, HostKeyPin, HostsView, KnownHostLine, KnownHosts,
+    KnownHostsFile, LineRef, SkippedLine, lookup_name, remove_lines,
 };
 pub use paths::{default_identity_files, default_known_hosts, default_ssh_dir};
 pub use proxy::{Proxy, ProxyAuth, ProxyKind, ProxyServer};

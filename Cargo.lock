@@ -4019,6 +4019,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "myxterm-agent-service"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "getrandom 0.3.4",
+ "hex",
+ "jiff",
+ "myxterm-agent-policy",
+ "myxterm-alloc-count",
+ "myxterm-mcp",
+ "myxterm-ssh",
+ "nix 0.31.4",
+ "russh",
+ "serde_json",
+ "sha2 0.11.2",
+ "tempfile",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
 name = "myxterm-alloc-cap"
 version = "0.1.0"
 
@@ -4046,12 +4067,14 @@ dependencies = [
  "gpui_platform",
  "image",
  "jiff",
+ "myxterm-agent-policy",
  "myxterm-alloc-count",
  "myxterm-elevation",
  "myxterm-files",
  "myxterm-highlight",
  "myxterm-kbd-probe",
  "myxterm-l10n",
+ "myxterm-mcp",
  "myxterm-nettools",
  "myxterm-package-identity",
  "myxterm-paths",

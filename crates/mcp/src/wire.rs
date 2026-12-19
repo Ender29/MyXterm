@@ -181,6 +181,8 @@ pub enum ErrorCode {
     SignInNeeded,
     SignInFailed,
     HostKeyMismatch,
+    /// The host (or a jump host or proxy) could not be reached; nothing ran.
+    Unreachable,
     InvalidArguments,
     UnknownRequest,
     Internal,
@@ -221,6 +223,7 @@ impl ErrorCode {
             ErrorCode::UnknownRequest => {
                 "There is no such request for this client (it may have expired)."
             }
+            ErrorCode::Unreachable => "The host could not be reached; nothing ran.",
             ErrorCode::Internal => "MyXterm hit an internal error; nothing more was done.",
         }
     }

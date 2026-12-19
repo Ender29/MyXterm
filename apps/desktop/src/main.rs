@@ -8,6 +8,8 @@
 mod about;
 mod admin;
 mod admin_launch;
+#[cfg(feature = "agents")]
+mod agents_bridge;
 mod app_settings;
 mod assets;
 mod auth_card;
@@ -518,6 +520,13 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--proxy-exec") {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(myxterm_ssh::proxy::exec_main(&args));
+    }
+    // The stdio bridge for AI agents (MCP-001): `myxterm mcp --client <id>`. Before any window, logging or update
+    // code, so stdout carries protocol messages only.
+    #[cfg(feature = "agents")]
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        std::process::exit(agents_bridge::main(&args));
     }
     STARTED.get_or_init(std::time::Instant::now);
     // Before any session or thread: lift the inherited open-file limit (macOS apps from Finder get 256, BUG-045).
