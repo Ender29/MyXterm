@@ -200,6 +200,11 @@ kind = "plain"
 src = "What a click on “+” in the tab strip opens: a local terminal, New session…, Connect… (pick a host), or one saved session, chosen below from the sessions you opened recently (an open one is shown, not opened twice). A right click on “+”, or the arrow next to it, offers all of these and your recent saved sessions, whatever this says."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.03361efebd205c06]
+kind = "safety"
+src = "{client} and its model provider will receive the output."
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.0363e90f9c35f38d]
 kind = "plain"
 ctx = "log timestamps"
@@ -713,6 +718,12 @@ ctx = "updates page"
 src = "Previous version"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.0c1a332507a271d3]
+kind = "plain"
+src_one = "{n} approved in the last 5 minutes"
+src_other = "{n} approved in the last 5 minutes"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.0c4ec5bf666956fb]
 kind = "plain"
 ctx = "password field"
@@ -1004,6 +1015,12 @@ kind = "plain"
 src = "open failed"
 files = ["apps/desktop/src/remote_desktop.rs"]
 
+[msg.12926d1f69adcaeb]
+kind = "button"
+ctx = "agent card"
+src = "Reject"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.129f3a97d2f51e57]
 kind = "plain"
 src = "{client} closed right away (exit code {code})"
@@ -1294,6 +1311,12 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "plain"
 src = "remote X programs get full access to your display: other windows, keystrokes, screen"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.17eb46d15f14115a]
+kind = "plain"
+src_one = "and {n} more line"
+src_other = "and {n} more lines"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.1823ed92470f5902]
 kind = "safety"
@@ -1771,6 +1794,11 @@ kind = "plain"
 src = "A serial port can only be open in one tab."
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.1e9f4bb7c52fffa5]
+kind = "plain"
+src = "Not accepted yet: another command of this agent is still running. The card stays."
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.1ed9e9a0ea5370b8]
 kind = "plain"
 src = "{shell} opened as administrator in its own window."
@@ -1924,6 +1952,11 @@ kind = "plain"
 ctx = "import result"
 src = "{counts} {tail}"
 files = ["apps/desktop/src/import_view.rs"]
+
+[msg.21bdd9936fcbb461]
+kind = "safety"
+src = "Legacy algorithms on: {what}"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.21cdf70836023e1f]
 kind = "plain"
@@ -2887,6 +2920,11 @@ files = ["apps/desktop/src/terminal_view.rs"]
 kind = "plain"
 src = "No Trash here ({why})."
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.32bad99f301b315b]
+kind = "plain"
+src = "New command on this host"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.32e20e0fac359b2e]
 kind = "safety"
@@ -4181,6 +4219,12 @@ ctx = "banner"
 src = "Dismiss"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.47c3cd1101475efd]
+kind = "plain"
+src_one = "{n} more waiting"
+src_other = "{n} more waiting"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.47d9fd3971948710]
 kind = "plain"
 src = "Portable mode: settings, sessions, logs and known hosts are kept in {location}. Nothing is written to this computer's profile. {passwords}"
@@ -4216,7 +4260,7 @@ files = ["apps/desktop/src/session_icons.rs"]
 kind = "plain"
 ctx = "identity strip"
 src = "via {jump}"
-files = ["apps/desktop/src/terminal_view.rs"]
+files = ["apps/desktop/src/agent_tab_view.rs", "apps/desktop/src/terminal_view.rs"]
 
 [msg.485b5ae1aef71e34]
 kind = "plain"
@@ -4630,6 +4674,12 @@ src_one = "Changed the icon of {n} session"
 src_other = "Changed the icon of {n} sessions"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.5053fe9c398554fc]
+kind = "plain"
+ctx = "agent log"
+src = "Rejected by you"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.506ebba554dada14]
 kind = "safety"
 src = "Nothing was sent to this host: no password, no key signature."
@@ -4815,6 +4865,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Remote command"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.53d8e469aca7f841]
+kind = "plain"
+src = "Not accepted: the card was not on screen long enough. Look at it again, then decide."
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.53dc965b56c8ee21]
 kind = "plain"
@@ -5118,6 +5173,11 @@ kind = "plain"
 src = "Connect restored tabs automatically"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.5897fe6a233c01f2]
+kind = "plain"
+src = "Not accepted: the card changed since it was drawn. Look at it again, then decide."
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.5898cc12ba4580b2]
 kind = "plain"
 src = "No VNC viewer found. Install TigerVNC (https://tigervnc.org) or RealVNC Viewer."
@@ -5198,6 +5258,11 @@ ctx = "setting search words"
 src = "tab, width, narrow, wide, compact, long names, dot, label, environment"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.5a24b2c260964787]
+kind = "plain"
+src = "Withdrawn: the client, grant or host changed since the card was shown ({code})."
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.5a279e3a9d2aaddd]
 kind = "safety"
 src_one = "Deletes the {n} copy with your changes; this can't be undone"
@@ -5277,6 +5342,12 @@ kind = "plain"
 ctx = "menu title"
 src = "Edit"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.5b697011dd802cf3]
+kind = "button"
+ctx = "agent card"
+src = "Show next request"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.5b698ab007668e9a]
 kind = "plain"
@@ -6267,6 +6338,11 @@ kind = "plain"
 src = "No results"
 files = ["apps/desktop/src/find_bar.rs"]
 
+[msg.6cfda415df509318]
+kind = "plain"
+src = "Agent's description (unverified)"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.6d1ec73d22930345]
 kind = "plain"
 src = "Couldn't record that this host uses NLA: {e}"
@@ -6389,6 +6465,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "app log folder   (or a folder inside it, e.g. DC-East/Core)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.6fc7d81a1f93acb2]
+kind = "plain"
+src_one = "{n} control character"
+src_other = "{n} control characters"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.6fdd6f7e557a4869]
 kind = "safety"
@@ -6607,6 +6689,11 @@ kind = "plain"
 src = "ZMODEM: the remote program is waiting for files"
 files = ["apps/desktop/src/zmodem_card.rs"]
 
+[msg.742448347b10af19]
+kind = "safety"
+src = "ProxyCommand {command}"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.743439a3939b6389]
 kind = "button"
 ctx = "tunnel form"
@@ -6655,6 +6742,11 @@ kind = "button"
 ctx = "password sheet"
 src = "Saving…"
 files = ["apps/desktop/src/password_change.rs"]
+
+[msg.74e8d23f197f63c7]
+kind = "plain"
+src = "Scroll to the end of the command to approve it"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.752e8c2ac61b7973]
 kind = "plain"
@@ -7086,6 +7178,18 @@ kind = "plain"
 src = "Saving “{label}” in the {store}…"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.7cc3065c132f5717]
+kind = "button"
+ctx = "agent card"
+src = "Reject and pause client"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.7cc3c83ae4ccd809]
+kind = "button"
+ctx = "agent card"
+src = "Approve"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.7cc3f369a3ad61cf]
 kind = "plain"
 src = "Off until you choose. One small signed file from github.com, no identifiers. Settings, previews, skipped versions and revert are on the Updates page."
@@ -7171,6 +7275,12 @@ files = ["apps/desktop/src/nettools_view.rs"]
 kind = "button"
 src = "Save & connect"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.7dc8ef53666f5dd4]
+kind = "plain"
+ctx = "agent card"
+src = "Run command"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.7dd444ff073198c8]
 kind = "plain"
@@ -8024,6 +8134,11 @@ kind = "plain"
 src = "Make canary"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.90e772a2036f713b]
+kind = "plain"
+src = "Note for the agent (optional)"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.90ed0f4e69a00d5b]
 kind = "plain"
 src = "Dismiss"
@@ -8113,6 +8228,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "That tab's connection can't be used: {e}"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.923fbc2c28b4d5d2]
+kind = "plain"
+src = "Requests from this agent on this host appear here."
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.92a49cf2a54738b9]
 kind = "plain"
@@ -8423,6 +8543,11 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "plain"
 src = "Folders can't be edited: select a file"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.97ccc6ef5c2a4f54]
+kind = "safety"
+src = "MyXterm may send the saved password ‘{credential}’ to {destination}"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.97ceb6b457bcb2ca]
 kind = "plain"
@@ -9154,6 +9279,12 @@ ctx = "run stage"
 src = "the rest of PROD"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.a4dd47164e5f119e]
+kind = "plain"
+src_one = "Approved {n} time in this grant since MyXterm started"
+src_other = "Approved {n} times in this grant since MyXterm started"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.a4f95d4a204bd280]
 kind = "plain"
 src = "No command matches."
@@ -9367,11 +9498,23 @@ kind = "safety"
 src = "{key} pastes only outside PROD sessions:"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.a83dc90a4d078e6a]
+kind = "plain"
+src_one = "Contains {n} character outside ASCII"
+src_other = "Contains {n} characters outside ASCII"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.a8d3b20e80ef67d5]
 kind = "plain"
 ctx = "this machine"
 src = "this computer"
 files = ["apps/desktop/src/platform.rs"]
+
+[msg.a8e1ca5a745ec569]
+kind = "button"
+ctx = "agent card"
+src = "Approve, again for {minutes} min"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.a9201c388ff23e14]
 kind = "plain"
@@ -9638,6 +9781,12 @@ kind = "plain"
 src = "Update · {p}%"
 files = ["apps/desktop/src/updates.rs"]
 
+[msg.ae181f75b6dd58c7]
+kind = "plain"
+ctx = "agent log"
+src = "Ended without your decision"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.ae2923d4c4697037]
 kind = "plain"
 ctx = "session editor"
@@ -9706,6 +9855,11 @@ kind = "plain"
 src_one = "Saved workspace “{name}” ({n} tab)."
 src_other = "Saved workspace “{name}” ({n} tabs)."
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.af5ec0b1b7269ddc]
+kind = "plain"
+src = "Not accepted: repeating is not allowed for this host."
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.af8b0d83271005f4]
 kind = "plain"
@@ -9964,6 +10118,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Confirm the {manager} program first."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.b4261ee2968f88fc]
+kind = "safety"
+src = "Host keys must match the grant:"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.b4372c6da65088b6]
 kind = "plain"
@@ -11116,6 +11275,12 @@ kind = "button"
 src = "Close and keep the copies"
 files = ["apps/desktop/src/edit_guard.rs"]
 
+[msg.c59934ec57e9ed33]
+kind = "button"
+ctx = "agent card"
+src = "Approve and allow again…"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.c59dc66c57abf5a8]
 kind = "button"
 ctx = "toast action"
@@ -11131,6 +11296,11 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "plain"
 src = "→ {path} (appended to if it exists) · outside the app log folder"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.c62ec5e4a5f030ed]
+kind = "safety"
+src = "proxy {proxy}"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.c6320c0a80535aa3]
 kind = "plain"
@@ -11867,6 +12037,11 @@ kind = "plain"
 src = "That link doesn't lead to a folder."
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.d3b887365a2ccc5b]
+kind = "plain"
+src = "Approve this command"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.d3bf06058175bf04]
 kind = "plain"
 ctx = "data folder"
@@ -11930,6 +12105,11 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "plain"
 src = "XQuartz runs on macOS only"
 files = ["apps/desktop/src/platform.rs"]
+
+[msg.d459d2efbd80ebc4]
+kind = "plain"
+src = "Make the window larger to decide"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.d470a0d01214401d]
 kind = "plain"
@@ -11997,6 +12177,11 @@ files = ["apps/desktop/src/platform.rs"]
 kind = "plain"
 src = "Couldn't save {path}: {e}"
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.d58612676ffbf4a7]
+kind = "plain"
+src = "This request is no longer waiting."
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.d58ae0de6bcf7597]
 kind = "plain"
@@ -12073,6 +12258,11 @@ kind = "safety"
 src = "Disconnect “{name}”?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.d6bb30c93e35cdcd]
+kind = "plain"
+src = "The agent withdrew the request you were looking at."
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.d6da39fd61817cf7]
 kind = "plain"
 ctx = "key form"
@@ -12143,6 +12333,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Downloading {done} of {total}"
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.d7cbdca63a829a0b]
+kind = "plain"
+ctx = "agent log"
+src = "Waiting for you"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.d84b00372d96959b]
 kind = "plain"
@@ -13318,6 +13514,11 @@ ctx = "update frequency"
 src = "Off"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.e9279ab87208f881]
+kind = "plain"
+src = "Grant ends at {time}"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.e95de6fd8f19e2f0]
 kind = "plain"
 src = "The host name has characters a shell would misread"
@@ -13706,6 +13907,12 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "Couldn't start the session: {e}"
 files = ["apps/desktop/src/platform.rs"]
+
+[msg.f155103f113c3f7f]
+kind = "plain"
+ctx = "agent log"
+src = "Approved by you"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.f18ec7e63bcdfa12]
 kind = "plain"

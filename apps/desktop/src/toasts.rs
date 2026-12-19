@@ -328,10 +328,17 @@ impl Workspace {
         if self.toasts.is_empty() {
             return None;
         }
+        // MCP-001 review M2: a toast is never drawn over an agent's approval card. With one on screen the stack sits
+        // at the top right, over the tab's log, and its bounds count as a cover if it still reaches the card.
+        #[cfg(feature = "agents")]
+        let top = self.agent_toast_top(cx);
+        #[cfg(not(feature = "agents"))]
+        let top: Option<gpui::Pixels> = None;
         let mut stack = div()
             .absolute()
             .right(px(16.0))
-            .bottom(px(size::STATUS_BAR + 12.0))
+            .when_some(top, |d, t| d.top(t))
+            .when(top.is_none(), |d| d.bottom(px(size::STATUS_BAR + 12.0)))
             .flex()
             .flex_col()
             .gap_2()
@@ -441,6 +448,17 @@ impl Workspace {
                     .child(body),
             );
         }
+        #[cfg(feature = "agents")]
+        let stack = {
+            let cell = self.agents.toast_bounds.clone();
+            stack.child(
+                gpui::canvas(move |b, _, _| cell.set(Some(b)), |_, _, _, _| {})
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+            )
+        };
         Some(stack)
     }
 }
