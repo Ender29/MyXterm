@@ -1172,6 +1172,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    /// Waits (at most 2 s) until no process holds `dir`'s lock. A released lock can stay held for a moment by a child
+    /// that another test thread forked before our close and hasn't exec'd yet (it inherits the descriptor, and with it
+    /// the `flock`): BUG-190, one failure in many full runs. After a real crash the app can see the same thing; it keeps the
+    /// copy until the next start, which is safe. The test only needs the lock to be gone before it classifies.
+    fn unlocked(dir: &Path) {
+        for _ in 0..100 {
+            if classify(dir) != Found::InUse {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+
     #[test]
     fn clean_copies_go_dirty_ones_stay_and_a_crash_keeps_the_dirty_one() {
         let root = tmp("cleanup");
@@ -1194,6 +1207,8 @@ mod tests {
             "a crash deletes nothing"
         );
         // The next start: the clean copy goes, the dirty one is kept and listed.
+        unlocked(&clean_dir);
+        unlocked(&dirty_dir);
         let kept = sweep(&root);
         assert_eq!(
             kept,
@@ -1213,6 +1228,7 @@ mod tests {
             tr.dir().to_path_buf()
         };
         t2.items.clear();
+        unlocked(&swp_dir);
         assert_eq!(classify(&swp_dir), Found::Dirty);
         // No manifest (a crash right after the folder was made, with a file in it): kept.
         std::fs::remove_file(swp_dir.join(MANIFEST)).expect("rm");
