@@ -71,8 +71,6 @@ jobs:
         run: cargo clippy -p myxterm-desktop --features agents --locked -- -D warnings
       - name: Tests
         run: cargo nextest run --workspace --locked --no-fail-fast
-      - name: App tests with the AI-agents feature (MCP-001)
-        run: cargo nextest run -p myxterm-desktop --features agents --locked --no-fail-fast
       - name: SSH flow-control release gate at full volume (F-COR-1, 128 MiB, 5 s pause)
         env:
           MXT_FLOW_TEST_BYTES: "134217728"
@@ -200,13 +198,6 @@ jobs:
         run: |
           target/fast/myxterm --version
           ls -l target/fast/myxterm target/fast/myxterm-rdp-engine target/fast/myxterm-vnc-engine
-      - name: App size with and without the AI-agents feature (MCP-001, informational)
-        run: |
-          plain=$(wc -c < target/fast/myxterm)
-          cargo build --profile fast -p myxterm-desktop --features agents --locked
-          agents=$(wc -c < target/fast/myxterm)
-          echo "myxterm (fast profile): $plain bytes without agents, $agents bytes with, $((agents - plain)) more" | tee -a "$GITHUB_STEP_SUMMARY"
-          cargo build --profile fast -p myxterm-desktop --locked
       # SSH-018 end to end against real components on this runner: Xvfb on :99 with cookie access control, a second
       # OpenSSH sshd on 127.0.0.1:2222 (X11Forwarding yes, xauth), throwaway keys. Both engines run a real remote X
       # client (xdpyinfo) through the forwarding: the built-in engine (crates/ssh tests/x11_e2e.rs) and the exact argv
@@ -251,6 +242,40 @@ jobs:
   # a throwaway user whose random password exists only in this job (masked), and the ignored-by-default
   # integration test. xrdp has no NLA, so this covers TLS, the certificate card and pin, frames, input, resize
   # refusal and disconnect, and that an NLA-only session is refused; NLA against Windows is not covered here.
+  agents-feature:
+    # MCP-001: the app with the AI-agents feature (off in release builds until its UI and prototypes land): its tests
+    # and its size, in a job of its own so the main job stays inside its time (two more app builds pushed it past 60 min).
+    name: ubuntu-24.04 (AI-agents feature)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: GPUI Linux system dependencies
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources  # packages.microsoft.com is not needed and its 403s break apt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            pkg-config mold \
+            libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libx11-xcb-dev libwayland-dev \
+            libfontconfig-dev libfreetype-dev
+      - name: Toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: agents-feature
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-nextest
+      - name: App tests with the AI-agents feature
+        run: cargo nextest run -p myxterm-desktop --features agents --locked --no-fail-fast
+      - name: App size with and without the AI-agents feature (informational)
+        run: |
+          cargo build --profile fast -p myxterm-desktop --locked
+          plain=$(wc -c < target/fast/myxterm)
+          cargo build --profile fast -p myxterm-desktop --features agents --locked
+          agents=$(wc -c < target/fast/myxterm)
+          echo "myxterm (fast profile): $plain bytes without agents, $agents bytes with, $((agents - plain)) more" | tee -a "$GITHUB_STEP_SUMMARY"
+
   rdp-interop:
     name: rdp-interop (xrdp, ubuntu-24.04)
     runs-on: ubuntu-24.04
