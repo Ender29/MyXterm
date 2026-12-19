@@ -1236,7 +1236,16 @@ impl FilesPanel {
     fn download_dest(&mut self, cx: &mut Context<Self>) -> Option<PathBuf> {
         let chosen = self.fc.read(cx).download_dir.clone();
         match chosen {
-            None => Some(downloads_dir()),
+            // The user's download folder (the XDG one on Linux, issue #337), created when missing; a folder that
+            // can't be created is named in the panel's notice and nothing starts.
+            None => match crate::platform::ensure_downloads_dir() {
+                Ok(dir) => Some(dir),
+                Err(e) => {
+                    self.notice = Some(e);
+                    cx.notify();
+                    None
+                }
+            },
             Some(d) if d.is_dir() => Some(d),
             Some(d) => {
                 self.fc.update(cx, |c, cx| {
@@ -2142,14 +2151,6 @@ fn batch_fits(n: usize, busy: usize) -> Result<(), String> {
         busy = busy,
         max = MAX_QUEUED_TRANSFERS
     ))
-}
-
-/// The user's Downloads folder (`%USERPROFILE%\Downloads` on Windows, `~/Downloads` elsewhere). Local paths are only
-/// ever built with `Path::join`, never by string concatenation; remote paths stay POSIX.
-fn downloads_dir() -> PathBuf {
-    crate::platform::home_dir()
-        .map(|h| h.join("Downloads")) // l10n: not-ui folder name on disk
-        .unwrap_or_else(std::env::temp_dir)
 }
 
 /// A path typed in the path bar: absolute, `~`-relative (the remote home) or relative to the current folder.

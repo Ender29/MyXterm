@@ -8172,6 +8172,11 @@ src = "The copy and its folder are deleted; {path} on {host} stays as it is. Thi
 tgt = "La copie et son dossier sont supprimés ; {path} sur {host} reste tel quel. Cette action est irréversible."
 draft = "machine"
 
+[msg.92e362e1c207ff23]
+src = "Can't create the download folder {dir}: {e}"
+tgt = "Impossible de créer le dossier de téléchargement {dir} : {e}"
+draft = "machine"
+
 [msg.93041bf783b171b0]
 src = "Needs a terminal tab"
 tgt = "Nécessite un onglet de terminal"

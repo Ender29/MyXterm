@@ -8172,6 +8172,11 @@ src = "The copy and its folder are deleted; {path} on {host} stays as it is. Thi
 tgt = "La copia y su carpeta se eliminan; {path} en {host} permanece como está. Esto no se puede deshacer."
 draft = "machine"
 
+[msg.92e362e1c207ff23]
+src = "Can't create the download folder {dir}: {e}"
+tgt = "No se puede crear la carpeta de descargas {dir}: {e}"
+draft = "machine"
+
 [msg.93041bf783b171b0]
 src = "Needs a terminal tab"
 tgt = "Requiere una pestaña de terminal"
