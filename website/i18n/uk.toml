@@ -5244,11 +5244,11 @@ fact = true
 src = "Coming in 0.1.5 (0.1.4 folded in)"
 tgt = "Буде в 0.1.5 (разом із 0.1.4)"
 
-[segments.2feb02aea6a3]
+[segments.d799a4b055a5]
 pages = ["roadmap"]
 fact = true
-src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
-tgt = '''Окремої 0.1.4 не буде: усе, що для неї планували, виходить разом із роботою над 0.1.5 як 0.1.5, після однієї повної ручної перевірки на Windows, macOS і Linux замість двох. 0.1.5 заплановано на кінець грудня 2026 року, точний день буде оголошено в <a href="/news/no-0-1-4-everything-in-0-1-5">новинах</a>. Станом на 19 грудня 2026 року нічого з цього не випущено, і більшість покрито лише автоматичними тестами.'''
+src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
+tgt = '''Окремої 0.1.4 не буде: усе, що для неї планували, виходить разом із роботою над 0.1.5 як 0.1.5, після однієї повної ручної перевірки на Windows, macOS і Linux замість двох. 0.1.5 заплановано на кінець грудня 2026 року, точний день буде оголошено в <a href="/news">новинах</a>. Станом на 19 грудня 2026 року нічого з цього не випущено, і більшість покрито лише автоматичними тестами.'''
 
 [segments.d3d842ae5a29]
 pages = ["roadmap"]
@@ -5874,11 +5874,11 @@ fact = true
 src = "End of December 2026"
 tgt = "Кінець грудня 2026"
 
-[segments.de64bac781a5]
+[segments.d5badada5257]
 pages = ["roadmap"]
 fact = true
-src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>'''
-tgt = '''0.1.5, до якої входить і все, що планували для 0.1.4 (окремої 0.1.4 не буде): інтерфейс сімома мовами, розмір інтерфейсу, двофакторний вхід, переадресація портів і застарілі алгоритми для окремої сесії, оболонка адміністратора у Windows, значки сесій і відтінок тла за середовищем; точний день буде оголошено в <a href="/news/no-0-1-4-everything-in-0-1-5">новинах</a>'''
+src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news">news</a>'''
+tgt = '''0.1.5, до якої входить і все, що планували для 0.1.4 (окремої 0.1.4 не буде): інтерфейс сімома мовами, розмір інтерфейсу, двофакторний вхід, переадресація портів і застарілі алгоритми для окремої сесії, оболонка адміністратора у Windows, значки сесій і відтінок тла за середовищем; точний день буде оголошено в <a href="/news">новинах</a>'''
 
 [segments.7c05274264fb]
 pages = ["roadmap"]

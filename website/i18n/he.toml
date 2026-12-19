@@ -5242,11 +5242,11 @@ fact = true
 src = "Coming in 0.1.5 (0.1.4 folded in)"
 tgt = "מגיע ב־0.1.5 (כולל 0.1.4)"
 
-[segments.2feb02aea6a3]
+[segments.d799a4b055a5]
 pages = ["roadmap"]
 fact = true
-src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
-tgt = '''לא תהיה 0.1.4 נפרדת: כל מה שתוכנן לה יוצא יחד עם העבודה על 0.1.5 בתור 0.1.5, אחרי בדיקה ידנית מלאה אחת ב־Windows, ב־macOS וב־Linux במקום שתיים. 0.1.5 מתוכננת לסוף דצמבר 2026, והיום המדויק יפורסם ב<a href="/news/no-0-1-4-everything-in-0-1-5">חדשות</a>. נכון ל־19 בדצמבר 2026 שום דבר מזה לא שוחרר, ולרובו יש עד עכשיו רק בדיקות אוטומטיות.'''
+src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
+tgt = '''לא תהיה 0.1.4 נפרדת: כל מה שתוכנן לה יוצא יחד עם העבודה על 0.1.5 בתור 0.1.5, אחרי בדיקה ידנית מלאה אחת ב־Windows, ב־macOS וב־Linux במקום שתיים. 0.1.5 מתוכננת לסוף דצמבר 2026, והיום המדויק יפורסם ב<a href="/news">חדשות</a>. נכון ל־19 בדצמבר 2026 שום דבר מזה לא שוחרר, ולרובו יש עד עכשיו רק בדיקות אוטומטיות.'''
 
 [segments.d3d842ae5a29]
 pages = ["roadmap"]
@@ -5872,11 +5872,11 @@ fact = true
 src = "End of December 2026"
 tgt = "סוף דצמבר 2026"
 
-[segments.de64bac781a5]
+[segments.d5badada5257]
 pages = ["roadmap"]
 fact = true
-src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>'''
-tgt = '''0.1.5, שכוללת גם את כל מה שתוכנן ל־0.1.4 (לא תהיה 0.1.4 נפרדת): הממשק בשבע שפות, גודל הממשק, התחברות עם גורם שני, הפניית פורטים ואלגוריתמים ישנים לכל session, ה־shell כמנהל מערכת ב־Windows, אייקונים ל־sessions וגוון הרקע לפי סביבה; היום המדויק יפורסם ב<a href="/news/no-0-1-4-everything-in-0-1-5">חדשות</a>'''
+src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news">news</a>'''
+tgt = '''0.1.5, שכוללת גם את כל מה שתוכנן ל־0.1.4 (לא תהיה 0.1.4 נפרדת): הממשק בשבע שפות, גודל הממשק, התחברות עם גורם שני, הפניית פורטים ואלגוריתמים ישנים לכל session, ה־shell כמנהל מערכת ב־Windows, אייקונים ל־sessions וגוון הרקע לפי סביבה; היום המדויק יפורסם ב<a href="/news">חדשות</a>'''
 
 [segments.7c05274264fb]
 pages = ["roadmap"]

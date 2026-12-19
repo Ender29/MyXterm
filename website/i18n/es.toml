@@ -5241,11 +5241,11 @@ fact = true
 src = "Coming in 0.1.5 (0.1.4 folded in)"
 tgt = "Llega en 0.1.5 (con la 0.1.4 incluida)"
 
-[segments.2feb02aea6a3]
+[segments.d799a4b055a5]
 pages = ["roadmap"]
 fact = true
-src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
-tgt = '''No habrá una 0.1.4 aparte: todo lo previsto para ella sale junto con el trabajo de la 0.1.5 como 0.1.5, tras una sola prueba manual completa en Windows, macOS y Linux en lugar de dos. La 0.1.5 está prevista para finales de diciembre de 2026, y el día exacto se anunciará en las <a href="/news/no-0-1-4-everything-in-0-1-5">noticias</a>. A 19 de diciembre de 2026 nada de esto está publicado, y casi todo tiene solo pruebas automáticas.'''
+src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
+tgt = '''No habrá una 0.1.4 aparte: todo lo previsto para ella sale junto con el trabajo de la 0.1.5 como 0.1.5, tras una sola prueba manual completa en Windows, macOS y Linux en lugar de dos. La 0.1.5 está prevista para finales de diciembre de 2026, y el día exacto se anunciará en las <a href="/news">noticias</a>. A 19 de diciembre de 2026 nada de esto está publicado, y casi todo tiene solo pruebas automáticas.'''
 
 [segments.d3d842ae5a29]
 pages = ["roadmap"]
@@ -5871,11 +5871,11 @@ fact = true
 src = "End of December 2026"
 tgt = "Finales de diciembre de 2026"
 
-[segments.de64bac781a5]
+[segments.d5badada5257]
 pages = ["roadmap"]
 fact = true
-src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>'''
-tgt = '''0.1.5, que también trae todo lo previsto para la 0.1.4 (no habrá una 0.1.4 aparte): la interfaz en siete idiomas, tamaño de la interfaz, inicio de sesión con segundo factor, reenvío de puertos y algoritmos heredados por sesión, el shell de administrador en Windows, iconos de sesión y el tinte por entorno; el día exacto se anunciará en las <a href="/news/no-0-1-4-everything-in-0-1-5">noticias</a>'''
+src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news">news</a>'''
+tgt = '''0.1.5, que también trae todo lo previsto para la 0.1.4 (no habrá una 0.1.4 aparte): la interfaz en siete idiomas, tamaño de la interfaz, inicio de sesión con segundo factor, reenvío de puertos y algoritmos heredados por sesión, el shell de administrador en Windows, iconos de sesión y el tinte por entorno; el día exacto se anunciará en las <a href="/news">noticias</a>'''
 
 [segments.7c05274264fb]
 pages = ["roadmap"]

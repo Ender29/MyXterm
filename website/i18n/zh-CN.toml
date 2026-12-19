@@ -5196,11 +5196,11 @@ fact = true
 src = "Coming in 0.1.5 (0.1.4 folded in)"
 tgt = "0.1.5 即将带来（并入 0.1.4）"
 
-[segments.2feb02aea6a3]
+[segments.d799a4b055a5]
 pages = ["roadmap"]
 fact = true
-src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
-tgt = '''不再单独发布 0.1.4：原本为它计划的内容将与 0.1.5 的工作一起作为 0.1.5 发布，发布前在 Windows、macOS 和 Linux 上只做一轮完整的手动测试，而不是两轮。0.1.5 计划在 2026 年 12 月底发布，具体日期将在<a href="/news/no-0-1-4-everything-in-0-1-5">新闻</a>中公布。截至 2026 年 12 月 19 日，这些内容都还没有发布，大部分目前只有自动化测试。'''
+src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
+tgt = '''不再单独发布 0.1.4：原本为它计划的内容将与 0.1.5 的工作一起作为 0.1.5 发布，发布前在 Windows、macOS 和 Linux 上只做一轮完整的手动测试，而不是两轮。0.1.5 计划在 2026 年 12 月底发布，具体日期将在<a href="/news">新闻</a>中公布。截至 2026 年 12 月 19 日，这些内容都还没有发布，大部分目前只有自动化测试。'''
 
 [segments.d3d842ae5a29]
 pages = ["roadmap"]
@@ -5826,11 +5826,11 @@ fact = true
 src = "End of December 2026"
 tgt = "2026 年 12 月底"
 
-[segments.de64bac781a5]
+[segments.d5badada5257]
 pages = ["roadmap"]
 fact = true
-src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news/no-0-1-4-everything-in-0-1-5">news</a>'''
-tgt = '''0.1.5，同时包含原本为 0.1.4 计划的全部内容（不再单独发布 0.1.4）：界面支持七种语言、界面大小、双因素登录、按会话配置端口转发和旧算法、Windows 上的管理员 Shell、会话图标以及按环境着色；具体日期将在<a href="/news/no-0-1-4-everything-in-0-1-5">新闻</a>中公布'''
+src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news">news</a>'''
+tgt = '''0.1.5，同时包含原本为 0.1.4 计划的全部内容（不再单独发布 0.1.4）：界面支持七种语言、界面大小、双因素登录、按会话配置端口转发和旧算法、Windows 上的管理员 Shell、会话图标以及按环境着色；具体日期将在<a href="/news">新闻</a>中公布'''
 
 [segments.7c05274264fb]
 pages = ["roadmap"]
