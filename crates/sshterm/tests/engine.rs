@@ -366,6 +366,30 @@ fn a_shell_the_server_closes_is_closed_by_the_peer() {
     );
 }
 
+/// Fable code review 2: an embedded server on `exit` (or its idle timeout) closes the shell channel with no exit
+/// status and then closes the socket with no disconnect message. The server ended it: closed by the peer, never
+/// "lost", so never signed back in by itself.
+#[test]
+fn a_shell_closed_then_a_dropped_socket_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let (h, id) = server
+        .shells
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("shell");
+    block_on(async {
+        h.eof(id).await.unwrap();
+        h.close(id).await.unwrap();
+    });
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    drop(server);
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+}
+
 /// The server sends a disconnect message (maintenance, "too many sessions"): closed by the peer, not lost.
 #[test]
 fn a_server_disconnect_message_is_closed_by_the_peer() {

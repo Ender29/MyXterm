@@ -1151,13 +1151,16 @@ async fn unattended_never_starts_a_method_that_needs_a_person() {
     }
     let broker = ScriptBroker::new(vec![password("pw"), r()]);
     let err = connect(c, broker.clone()).await.unwrap_err();
-    assert!(matches!(err, Error::AuthFailed { .. }), "{err}");
+    // A key that was skipped because it needs a passphrase is "needs you" (Cancelled), not a refusal by the server
+    // (issue #327, Fable code review): an automatic reconnect then stops and waits for R without counting a failure.
+    if encrypted {
+        assert!(matches!(err, Error::Cancelled { .. }), "{err}");
+    } else {
+        assert!(matches!(err, Error::AuthFailed { .. }), "{err}");
+    }
     assert!(broker.seen().is_empty(), "{:?}", broker.kinds());
     assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
     assert_eq!(server.count("kbd:start"), 0, "{:?}", server.events());
-    if encrypted {
-        assert!(err.to_string().contains("not asked without you"), "{err}");
-    }
 
     // A usable key file still signs in unattended.
     let key_path = write_key(d.path(), "id_ok", &client_key);

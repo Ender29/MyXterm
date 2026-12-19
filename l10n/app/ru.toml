@@ -227,6 +227,12 @@ src = "What a click on “+” in the tab strip opens: a local terminal, New ses
 tgt = "Что открывает щелчок по «+» на панели вкладок: локальный терминал, «Новая сессия…», «Подключиться…» (выбор хоста) или одну сохранённую сессию, выбранную ниже из недавно открытых (открытая показывается, а не открывается дважды). Щелчок правой кнопкой по «+» или стрелка рядом с ним предлагают всё это и ваши недавние сохранённые сессии, что бы ни было выбрано здесь."
 draft = "machine"
 
+[msg.03448e0f41907758]
+ctx = "reconnect bar"
+src = "the automatic reconnect was stopped"
+tgt = "автоматическое переподключение остановлено"
+draft = "machine"
+
 [msg.0363e90f9c35f38d]
 ctx = "log timestamps"
 src = "Local"
@@ -2363,11 +2369,6 @@ src = "“{label}” is sent only over encrypted connections again."
 tgt = "«{label}» снова передаётся только по зашифрованным соединениям."
 draft = "machine"
 
-[msg.2705fd7712b01064]
-src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. Never PROD, sessions with a startup command or older algorithms, or sign-ins that need you. Keys you type are not sent until you press Enter in the pane."
-tgt = "Когда сеть обрывает сохранённую SSH-сессию (встроенный движок, вход по ключу или через агент), она переподключается сама: сначала через 5 секунд, затем всё реже, до 10 минут. Никогда для PROD, сессий с командой при запуске или старыми алгоритмами, а также входов, требующих вашего участия. Набранные клавиши не отправляются, пока вы не нажмёте Enter в панели."
-draft = "machine"
-
 [msg.271aa08db3ccf7d8]
 ctx = "hosts page title"
 src = "Hosts"
@@ -3910,6 +3911,11 @@ src = "{path} isn't an executable any more"
 tgt = "{path} больше не является исполняемым файлом"
 draft = "machine"
 
+[msg.404302101149a438]
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane."
+tgt = "Когда сеть обрывает сохранённую SSH-сессию (встроенный движок, вход по ключу или через агент), она переподключается сама: сначала через 5 секунд, затем всё реже, до 10 минут. Обрыв сети замечается примерно за 90 секунд (keepalive). Никогда для PROD, сессий с командой при запуске, командой прокси или старыми алгоритмами, агентов, которые просят подтверждать каждое использование, а также входов, требующих вашего участия. Когда сессия вернётся, клавиши отбрасываются, пока вы не нажмёте Enter в панели."
+draft = "machine"
+
 [msg.40621a36317735a8]
 src = "RFB 3.{minor} · {choice} · nothing was sent yet."
 tgt = "RFB 3.{minor} · {choice} · пока ничего не отправлено."
@@ -4601,6 +4607,11 @@ draft = "machine"
 [msg.4b22ee48ac2f9651]
 src = "Connect to {address}?"
 tgt = "Подключиться к {address}?"
+draft = "machine"
+
+[msg.4b2dcf1c55f8b690]
+src = "it connects through a proxy command"
+tgt = "она подключается через команду прокси"
 draft = "machine"
 
 [msg.4b3d76d5df59c768]
@@ -9275,6 +9286,12 @@ src = "Hide hidden files"
 tgt = "Скрыть скрытые файлы"
 draft = "machine"
 
+[msg.9f99df73da100cf6]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+tgt = "Автоматическое переподключение остановлено: 3 автоматических входа на этот сервер за 10 минут. Нажмите R."
+draft = "machine"
+
 [msg.9fb227429d873b8e]
 ctx = "keys section"
 src = "Keys"
@@ -11663,6 +11680,12 @@ src = "Other hosts"
 tgt = "Остальные хосты"
 draft = "machine"
 
+[msg.c6812e7926e3b52c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the try took too long. Press R."
+tgt = "Автоматическое переподключение остановлено: попытка заняла слишком много времени. Нажмите R."
+draft = "machine"
+
 [msg.c697527976d40c60]
 src = "Files on your clipboard."
 tgt = "Файлы в вашем буфере обмена."
@@ -12681,12 +12704,6 @@ src = "Automatic reconnect stopped: the host key needs you. Press R."
 tgt = "Автоподключение остановлено: ключ хоста требует вашего решения. Нажмите R."
 draft = "machine"
 
-[msg.d79a2a95b4507aec]
-ctx = "reconnect bar"
-src = "Automatic reconnect stopped: the server was reached 3 times and refused. Press R."
-tgt = "Автоподключение остановлено: сервер 3 раза ответил отказом. Нажмите R."
-draft = "machine"
-
 [msg.d7a9f962e58a1e20]
 src = "Forward {label} would accept connections from the network. It stays off until you allow that on this computer in Edit session > Forwards (an imported or shared session never allows it by itself)."
 tgt = "Перенаправление {label} принимало бы подключения из сети. Оно остаётся выключенным, пока вы не разрешите это на этом компьютере в «Изменить сессию > Перенаправления» (импортированная или общая сессия сама этого никогда не разрешает)."
@@ -13589,6 +13606,12 @@ draft = "machine"
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "Сжатие"
+draft = "machine"
+
+[msg.e563035806b4a5d6]
+ctx = "reconnect bar"
+src = "Not automatic: it connects through a proxy command."
+tgt = "Не автоматически: подключение идёт через команду прокси."
 draft = "machine"
 
 [msg.e56b46b6ad408a1e]

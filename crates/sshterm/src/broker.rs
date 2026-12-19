@@ -462,6 +462,9 @@ pub enum Failure {
     Other {
         message: String,
         kind: myxterm_ssh::ErrorKind,
+        /// It never reached a server ([`myxterm_ssh::Error::unreachable`]): the only failure automatic reconnect
+        /// tries again (issue #327).
+        unreachable: bool,
     },
 }
 
@@ -518,6 +521,7 @@ impl Failure {
             other => Failure::Other {
                 message: other.to_string(),
                 kind: other.kind(),
+                unreachable: other.unreachable(),
             },
         }
     }

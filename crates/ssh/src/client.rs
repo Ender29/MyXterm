@@ -34,6 +34,8 @@ const MAX_KBD_ROUNDS: usize = 16;
 const MAX_KEY_FILE_BYTES: u64 = 1024 * 1024;
 /// Server banners are kept up to this size.
 const MAX_BANNER_BYTES: usize = 8 * 1024;
+/// Unattended sign-in (issue #327): an agent that hasn't signed in this long is waiting for a person.
+pub const UNATTENDED_AGENT_SIGN: Duration = Duration::from_secs(4);
 
 pub(crate) type SshHandle = client::Handle<ClientHandler>;
 
@@ -168,7 +170,7 @@ impl TransportEnd {
 /// Set to the reason, and how, when any hop's transport ends (M8). First writer wins.
 pub(crate) type ClosedTx = Arc<watch::Sender<Option<(String, TransportEnd)>>>;
 
-fn mark_closed(tx: &ClosedTx, reason: String, how: TransportEnd) {
+pub(crate) fn mark_closed(tx: &ClosedTx, reason: String, how: TransportEnd) {
     tx.send_if_modified(|v| {
         if v.is_none() {
             *v = Some((reason, how));
@@ -1187,6 +1189,9 @@ struct AuthState {
     /// Public-key offers left on this hop (agent identities, key files and certificates share it: M6).
     key_offers_left: usize,
     legacy_used: Vec<String>,
+    /// Unattended (issue #327): a key or method was left out because it needs a person (a passphrase, a touch, an
+    /// agent that asks). A failure then says the sign-in needs you, not that the server refused.
+    skipped_for_user: bool,
 }
 
 impl AuthState {
@@ -1270,6 +1275,7 @@ async fn authenticate(
             offered: remaining_methods.clone(),
             remaining: remaining_methods,
             tried: Vec::new(),
+            skipped_for_user: false,
             key_offers_left: cfg.max_key_offers,
             legacy_used: Vec::new(),
         },
@@ -1330,6 +1336,10 @@ async fn authenticate(
         && let Step::Done = auth_password(handle, &user, asker, &mut st).await?
     {
         return done("password", st);
+    }
+    if st.skipped_for_user {
+        // Issue #327 (Fable review NIT): what was left out needs a person; the server never refused it.
+        return Err(Error::Cancelled { hop: label.into() });
     }
     Err(Error::AuthFailed {
         hop: label.into(),
@@ -1495,6 +1505,8 @@ struct AgentSigner<'a> {
     gate: &'a PromptGate,
     asker: &'a Asker,
     limit: Duration,
+    /// The agent did not sign within `limit`.
+    timed_out: bool,
 }
 
 impl Signer for AgentSigner<'_> {
@@ -1517,7 +1529,10 @@ impl Signer for AgentSigner<'_> {
             self.asker.notice(Notice::AgentDone);
             match out {
                 Ok(r) => r,
-                Err(_) => Err(AgentAuthError::Key(russh::keys::Error::AgentFailure)),
+                Err(_) => {
+                    self.timed_out = true;
+                    Err(AgentAuthError::Key(russh::keys::Error::AgentFailure))
+                }
             }
         }
     }
@@ -1570,6 +1585,7 @@ async fn auth_agent(
                 "agent key {} (security key: not used without you)",
                 fp(&id)
             ));
+            st.skipped_for_user = true;
             continue;
         }
         let hash = match rsa_signature(handle, &alg, hop).await {
@@ -1590,11 +1606,19 @@ async fn auth_agent(
             }
         };
         st.take_key_offer();
+        let id_fp = fp(&id);
         let mut signer = AgentSigner {
             agent: &mut agent,
             gate: &asker.gate,
             asker,
-            limit: cfg.agent_sign_timeout,
+            // Issue #327 (Fable code review 6): unattended, an agent that takes longer than a machine would is asking
+            // someone (1Password, Secretive, `ssh-add -c`, pinentry): give up at once instead of waiting 120 s.
+            limit: if cfg.unattended {
+                UNATTENDED_AGENT_SIGN
+            } else {
+                cfg.agent_sign_timeout
+            },
+            timed_out: false,
         };
         let res = match id {
             AgentIdentity::PublicKey { key, .. } => {
@@ -1619,6 +1643,15 @@ async fn auth_agent(
                     asker.after_partial_success = true;
                     break;
                 }
+            }
+            // Unattended: the agent is waiting for a person. Stop the whole sign-in: the next key would ask again.
+            Err(AgentAuthError::Key(_)) if cfg.unattended && signer.timed_out => {
+                st.tried.push(format!(
+                    "agent key {id_fp} (the agent asks for a confirmation: not used without you)"
+                ));
+                return Err(Error::Cancelled {
+                    hop: asker.label.clone().into(),
+                });
             }
             // The agent declined to sign (locked, confirmation refused, key gone, timed out): next identity.
             Err(AgentAuthError::Key(_)) => continue,
@@ -1739,6 +1772,7 @@ async fn auth_key_file(
                 "key {} (needs its passphrase: not asked without you)",
                 display_name(path)
             ));
+            st.skipped_for_user = true;
             return Ok(Step::Continue);
         }
         Err(russh::keys::Error::KeyIsEncrypted) => {
@@ -1812,6 +1846,7 @@ async fn auth_key_file(
             "key {} (security key: not used without you)",
             display_name(path)
         ));
+        st.skipped_for_user = true;
         return Ok(Step::Continue);
     }
     let key = Arc::new(key);
@@ -2073,6 +2108,7 @@ mod tests {
             tried: vec!["password".into()],
             key_offers_left: 0,
             legacy_used: Vec::new(),
+            skipped_for_user: false,
         };
         use MethodKind::{KeyboardInteractive as Kbd, Password};
         assert_eq!(

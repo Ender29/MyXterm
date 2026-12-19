@@ -528,6 +528,9 @@ pub struct TerminalView {
     /// Tests: what reached this pane from multi-input (bytes, then pastes as UTF-8).
     #[cfg(test)]
     mirrored: Vec<u8>,
+    /// Tests: what typing wrote to this pane's session.
+    #[cfg(test)]
+    written: Vec<u8>,
     /// Tests: the ADMIN class as a fake token would give it (the token is never read off Windows).
     #[cfg(test)]
     admin_override: Option<bool>,
@@ -581,6 +584,18 @@ pub struct TerminalView {
     was_up: bool,
     /// How the automatic try that just ended went, for the workspace's scheduler.
     auto_result: Option<(u64, myxterm_auto_reconnect::Attempt)>,
+    /// This session was started by an automatic try and nobody has acknowledged it yet (Fable code review 1): input
+    /// is dropped whatever the scheduler did meanwhile (a sibling's stop relabels the pane before its shell opens).
+    unattended: bool,
+    /// The automatic try was stopped while it ran and its session was ended for it: its end is not a try's result.
+    auto_aborted: bool,
+    /// When the pane came back by itself, and when a key was last dropped while it was held (Fable code review S9:
+    /// Enter acknowledges only after a second of quiet, so an Enter typed into the old shell doesn't).
+    held_since: Option<std::time::Instant>,
+    dropped_at: Option<std::time::Instant>,
+    /// The transcript before the first automatic try of this run (Fable code review S13): every try starts from it,
+    /// so tries that fail add no lines or markers. Dropped once the pane is acknowledged or restarted by the user.
+    auto_base: Option<String>,
     /// Tests: how the session "ended", without a real engine.
     #[cfg(test)]
     end_for_test: Option<myxterm_terminal::end::EndKind>,
@@ -1054,6 +1069,8 @@ impl TerminalView {
             #[cfg(test)]
             mirrored: Vec::new(),
             #[cfg(test)]
+            written: Vec::new(),
+            #[cfg(test)]
             admin_override: None,
             pad: (px(PAD_X), px(PAD_Y)),
             fit_pad: (px(PAD_X), px(PAD_Y)),
@@ -1081,6 +1098,11 @@ impl TerminalView {
             stop_focus: cx.focus_handle(),
             was_up: false,
             auto_result: None,
+            unattended: false,
+            auto_aborted: false,
+            held_since: None,
+            dropped_at: None,
+            auto_base: None,
             #[cfg(test)]
             end_for_test: None,
         };
@@ -1394,17 +1416,35 @@ impl TerminalView {
         self.drop_for_test(cx);
     }
 
-    /// Tests: an automatic try in this pane came up (the engine's "signed in, shell open").
+    /// Tests: an automatic try with this token starts in this pane, as `restart` does for it (its session is the
+    /// pane's own local shell here).
+    #[cfg(test)]
+    pub(crate) fn try_for_test(&mut self, token: u64, cx: &mut Context<Self>) {
+        self.auto = crate::auto_reconnect::Auto::Trying { token };
+        self.unattended = true;
+        self.auto_aborted = false;
+        self.exited = false;
+        cx.notify();
+    }
+
+    /// Tests: the automatic try in this pane came up (the engine's "signed in, shell open").
     #[cfg(test)]
     pub(crate) fn auto_up_for_test(&mut self, cx: &mut Context<Self>) {
-        if let crate::auto_reconnect::Auto::Trying { token } = self.auto {
-            self.exited = false;
-            self.auto = crate::auto_reconnect::Auto::Held {
-                at: crate::reconnect::clock_hhmm(),
-            };
-            cx.emit(TerminalEvent::AutoUp(token));
-            cx.notify();
-        }
+        self.auto_came_up(cx);
+    }
+
+    /// Tests: the pane has been held for more than a second and no key was dropped in the last one.
+    #[cfg(test)]
+    pub(crate) fn age_hold_for_test(&mut self) {
+        let back = std::time::Instant::now() - std::time::Duration::from_secs(2);
+        self.held_since = self.held_since.map(|_| back);
+        self.dropped_at = self.dropped_at.map(|_| back);
+    }
+
+    /// Tests: whether this pane's session was started unattended and not acknowledged.
+    #[cfg(test)]
+    pub(crate) fn unattended_for_test(&self) -> bool {
+        self.unattended
     }
 
     /// The result of the automatic try that just ended, once.
@@ -1423,19 +1463,77 @@ impl TerminalView {
             return;
         }
         self.was_up = true;
+        self.auto_came_up(cx);
+    }
+
+    /// An unattended session came up. A try still running is held and reported; a session whose try was stopped
+    /// meanwhile stays held too (its input was never the user's) and is being ended (Fable code review 1).
+    fn auto_came_up(&mut self, cx: &mut Context<Self>) {
+        if !self.unattended {
+            return;
+        }
         if let crate::auto_reconnect::Auto::Trying { token } = self.auto {
             self.auto = crate::auto_reconnect::Auto::Held {
                 at: crate::reconnect::clock_hhmm(),
             };
+            self.held_since = Some(std::time::Instant::now());
+            self.auto_base = None;
             cx.emit(TerminalEvent::AutoUp(token));
+            cx.emit(TerminalEvent::TitleChanged);
+            cx.emit(TerminalEvent::Attention);
             cx.notify();
         }
+    }
+
+    /// The scheduler stopped this pane's automatic reconnect (a sibling's failure, a sleep, a budget). A try that is
+    /// running is ended too, not only relabelled (Fable code review 1): its session never reaches the user.
+    pub fn stop_auto_with(&mut self, auto: crate::auto_reconnect::Auto, cx: &mut Context<Self>) {
+        let unacknowledged = self.unattended
+            || matches!(
+                self.auto,
+                crate::auto_reconnect::Auto::Trying { .. }
+                    | crate::auto_reconnect::Auto::Held { .. }
+            );
+        self.set_auto(auto, cx);
+        if unacknowledged && !self.exited {
+            // Ended here as a Disconnect ends it (a shut-down session reports nothing more), but not "by you": the
+            // bar offers R as after any drop.
+            self.auto_aborted = true;
+            self.session.shut_down();
+            self.drop_type_ahead(cx);
+            self.auth = None;
+            self._auth_events = None;
+            #[cfg(unix)]
+            {
+                self._system = None;
+            }
+            self.exited = true;
+            self.unattended = false;
+            self.held_since = None;
+            self.link.dropped(Some(
+                myxterm_l10n::tr!(ctx = "reconnect bar", "the automatic reconnect was stopped")
+                    .into(),
+            ));
+            cx.emit(TerminalEvent::Exited);
+            cx.notify();
+        }
+    }
+
+    /// This pane's session is an automatic try that was stopped while it ran: its end is not a result, and nothing
+    /// it reports later starts another try. Until the next start.
+    pub fn auto_aborted(&self) -> bool {
+        self.auto_aborted
     }
 
     /// The session ended: an automatic try that never came up records how it went (Fable M8), and a pane that came
     /// back by itself is no longer waiting to be acknowledged.
     fn auto_session_ended(&mut self, cx: &App) {
         use crate::auto_reconnect::{Auto, attempt_of};
+        self.unattended = false;
+        self.held_since = None;
+        if self.auto_aborted {
+            return;
+        }
         match self.auto {
             Auto::Trying { token } => {
                 let auth = self.auth.as_ref().map(|a| a.read(cx));
@@ -1456,6 +1554,8 @@ impl TerminalView {
     fn acknowledge_auto(&mut self, cx: &mut Context<Self>) {
         if matches!(self.auto, crate::auto_reconnect::Auto::Held { .. }) {
             self.auto = crate::auto_reconnect::Auto::Off;
+            self.unattended = false;
+            self.held_since = None;
             cx.emit(TerminalEvent::AutoChanged);
             cx.notify();
         }
@@ -1561,8 +1661,18 @@ impl TerminalView {
     ) -> std::io::Result<()> {
         let hhmm = crate::reconnect::clock_hhmm();
         let automatic = matches!(self.auto, crate::auto_reconnect::Auto::Trying { .. });
+        self.unattended = automatic;
+        self.auto_aborted = false;
         let marker = crate::reconnect::marker(&identity, &hhmm, automatic);
-        let prelude = myxterm_terminal::reconnect_prelude(&self.session.transcript(), &marker);
+        let transcript = if automatic {
+            self.auto_base
+                .get_or_insert_with(|| self.session.transcript())
+                .clone()
+        } else {
+            self.auto_base = None;
+            self.session.transcript()
+        };
+        let prelude = myxterm_terminal::reconnect_prelude(&transcript, &marker);
         let size = self.session.size();
         let (inbox, notify) = notice_inbox();
         #[cfg(unix)]
@@ -1633,8 +1743,11 @@ impl TerminalView {
                 cx.emit(TerminalEvent::Log(crate::session_log::Tell::Warn(e)));
             }
         }
-        cx.emit(TerminalEvent::TitleChanged);
-        cx.emit(TerminalEvent::Attention);
+        // A try with nobody there doesn't mark the tab each time (S13); coming back does (`auto_came_up`).
+        if !automatic {
+            cx.emit(TerminalEvent::TitleChanged);
+            cx.emit(TerminalEvent::Attention);
+        }
         cx.notify();
         Ok(())
     }
@@ -1800,6 +1913,7 @@ impl TerminalView {
         // Issue #327 (Fable M1, M2): also while an automatic reconnect runs or waits to be acknowledged, so the pane
         // is out of multi-input then too.
         self.auto.holds_input()
+            || self.unattended
             || self
                 .auth
                 .as_ref()
@@ -1993,6 +2107,12 @@ impl TerminalView {
         &self.mirrored
     }
 
+    /// Tests: what typing wrote to the session.
+    #[cfg(test)]
+    pub(crate) fn written_for_test(&self) -> &[u8] {
+        &self.written
+    }
+
     /// Tests: the session log's input lock, as the logger sets it when a write fails.
     #[cfg(test)]
     pub(crate) fn lock_input_for_test(&self, on: bool) {
@@ -2052,12 +2172,31 @@ impl TerminalView {
 
     /// Writes user input to this pane's PTY and, while it is a multi-input member, reports it for the other members.
     fn typed(&mut self, bytes: Vec<u8>, cx: &mut Context<Self>) {
-        if self.auto.holds_input() {
+        if self.auto.holds_input() || self.unattended {
             // Issue #327 (Fable M1): around an automatic reconnect keys are dropped, never kept for the new shell.
-            // Enter acknowledges a pane that came back by itself.
-            if matches!(self.auto, crate::auto_reconnect::Auto::Held { .. }) && bytes == b"\r" {
+            // Enter acknowledges a pane that came back by itself, after a second of quiet (Fable code review S9);
+            // Esc ends a try that is running (S12).
+            let now = std::time::Instant::now();
+            let quiet = |t: Option<std::time::Instant>| {
+                t.is_none_or(|t| now.duration_since(t) >= std::time::Duration::from_secs(1))
+            };
+            let held = matches!(self.auto, crate::auto_reconnect::Auto::Held { .. });
+            if held
+                && bytes == b"\r"
+                && self.held_since.is_some()
+                && quiet(self.held_since)
+                && quiet(self.dropped_at)
+            {
+                self.dropped_at = None;
                 self.acknowledge_auto(cx);
+                return;
             }
+            if bytes == b"\x1b" && matches!(self.auto, crate::auto_reconnect::Auto::Trying { .. }) {
+                self.stop_auto_with(crate::auto_reconnect::Auto::Off, cx);
+                cx.emit(TerminalEvent::AutoChanged);
+                return;
+            }
+            self.dropped_at = Some(now);
             return;
         }
         if self.input_blocked(cx) {
@@ -2084,6 +2223,8 @@ impl TerminalView {
                 .line_before_cursor(crate::cmd_history::MAX_LINE)?;
             crate::cmd_history::decide(&f, &screen)
         });
+        #[cfg(test)]
+        self.written.extend_from_slice(&bytes);
         self.session.write(bytes);
         if let Some(command) = command {
             cx.emit(TerminalEvent::Command(command));
@@ -8509,6 +8650,7 @@ mod type_ahead_tests {
         tx.try_send(Request::Failed(Failure::Other {
             message: "connection refused".into(),
             kind: myxterm_ssh::ErrorKind::Network,
+            unreachable: true,
         }))
         .expect("queue");
         settle(cx);

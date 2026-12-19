@@ -75,8 +75,13 @@ pub fn attempt_of(
     }
     match failure {
         Some(Failure::HostKey { .. }) => Attempt::HostKey,
+        // Fable code review 4: only a try that never reached a server is tried again; a timeout in key exchange or
+        // sign-in, a refused jump channel and a proxy error stop.
+        Some(Failure::Other {
+            unreachable: true, ..
+        }) => Attempt::Unreachable,
         Some(Failure::Other { kind, .. }) => match kind {
-            ErrorKind::Network => Attempt::Unreachable,
+            ErrorKind::Network => Attempt::ServerEnded,
             ErrorKind::Auth => Attempt::AuthFailed,
             ErrorKind::HostKey => Attempt::HostKey,
             ErrorKind::Cancelled => Attempt::NeedsUser,
@@ -119,6 +124,8 @@ pub fn facts(setting_on: bool, locked_off: bool, s: &SessionFacts) -> Facts {
                 .is_some_and(|c| !c.trim().is_empty())
         }),
         legacy: e.is_some_and(|e| !e.ssh.legacy.is_off()),
+        proxy_command: e.is_some_and(|e| !e.ssh.proxy_command.is_empty())
+            || s.jumps.iter().any(|j| !j.ssh.proxy_command.is_empty()),
         builtin_engine: s.builtin_engine,
         // Any stored secret on the way, the proxy's and the jump hosts' included (Fable M5): the first step signs in
         // with keys and the agent only.
@@ -151,6 +158,18 @@ pub fn destination(user: Option<&str>, host: &str, port: u16, jump: Option<&str>
     }
 }
 
+/// The first host the app connects to: the first jump host, or the destination itself (Fable code review 8). Tries
+/// through one bastion share its budget, so thirty targets behind a bastion that refuses the key are one failure.
+pub fn first_hop(user: Option<&str>, host: &str, port: u16, jump: Option<&str>) -> String {
+    match jump
+        .and_then(|j| j.split(',').map(str::trim).find(|h| !h.is_empty()))
+        .map(str::to_ascii_lowercase)
+    {
+        Some(h) => format!("hop {h}"),
+        None => destination(user, host, port, None),
+    }
+}
+
 /// Why the pane is not reconnected automatically, in a few words for the bar. `None` for "the setting is off": the
 /// bar then says nothing new, as before this feature.
 pub fn not_auto_text(n: NotAuto) -> Option<String> {
@@ -179,6 +198,10 @@ pub fn not_auto_text(n: NotAuto) -> Option<String> {
                     "Not automatic: older algorithms are on."
                 )
             }
+            NotAuto::ProxyCommand => tr!(
+                ctx = "reconnect bar",
+                "Not automatic: it connects through a proxy command."
+            ),
             NotAuto::Engine => tr!(
                 ctx = "reconnect bar",
                 "Not automatic: only the built-in SSH engine reconnects by itself."
@@ -213,7 +236,12 @@ pub fn stop_text(s: Stop) -> String {
         .to_string(),
         Stop::Budget => tr!(
             ctx = "reconnect bar",
-            "Automatic reconnect stopped: the server was reached 3 times and refused. Press R."
+            "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+        )
+        .to_string(),
+        Stop::TookTooLong => tr!(
+            ctx = "reconnect bar",
+            "Automatic reconnect stopped: the try took too long. Press R."
         )
         .to_string(),
         Stop::HourlyCap => tr!(
@@ -342,6 +370,11 @@ mod tests {
         legacy.ssh.legacy.sha1_kex = true;
         assert_eq!(eligible(&up(&legacy)), Err(NotAuto::Legacy));
 
+        // Fable code review 5: a proxy command never runs with nobody there.
+        let mut proxy = entry();
+        proxy.ssh.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];
+        assert_eq!(eligible(&up(&proxy)), Err(NotAuto::ProxyCommand));
+
         let mut pw = entry();
         pw.credential = Some("cred-1".into());
         assert_eq!(eligible(&up(&pw)), Err(NotAuto::Password));
@@ -391,10 +424,21 @@ mod tests {
         let other = |kind| Failure::Other {
             message: String::new(),
             kind,
+            unreachable: false,
+        };
+        let unreachable = Failure::Other {
+            message: String::new(),
+            kind: ErrorKind::Network,
+            unreachable: true,
         };
         assert_eq!(
-            attempt_of(None, Some(&other(ErrorKind::Network)), None),
+            attempt_of(None, Some(&unreachable), None),
             Attempt::Unreachable
+        );
+        // A sign-in timeout, a refused jump channel, a proxy error: something answered, so it stops.
+        assert_eq!(
+            attempt_of(None, Some(&other(ErrorKind::Network)), None),
+            Attempt::ServerEnded
         );
         assert_eq!(
             attempt_of(None, Some(&other(ErrorKind::Auth)), None),
@@ -442,6 +486,16 @@ mod tests {
             "ops@web1:22 via bastion"
         );
         assert_eq!(destination(None, "web1", 2222, Some(" ")), "@web1:2222");
+        // Fable code review 8: the budget's hop is the first jump host, shared by every target behind it.
+        assert_eq!(
+            first_hop(Some("ops"), "db1", 22, Some(" Ops@Bastion:2222 , inner")),
+            "hop ops@bastion:2222"
+        );
+        assert_eq!(
+            first_hop(Some("ops"), "db1", 22, Some("ops@bastion:2222")),
+            first_hop(Some("dba"), "db2", 22, Some("ops@bastion:2222"))
+        );
+        assert_eq!(first_hop(Some("ops"), "web1", 22, None), "ops@web1:22");
     }
 
     /// Every stop names what to do next.

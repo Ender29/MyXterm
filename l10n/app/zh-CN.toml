@@ -215,6 +215,12 @@ src = "What a click on “+” in the tab strip opens: a local terminal, New ses
 tgt = "点击标签栏中“+”时打开的内容：本地终端、新建会话…、连接…（选择主机），或下方从最近打开的会话中选定的一个已保存会话（已打开的会话会切换到它，不会重复打开）。右键点击“+”或其旁边的箭头，无论此处如何设置，都会列出以上所有选项和最近的已保存会话。"
 draft = "machine"
 
+[msg.03448e0f41907758]
+ctx = "reconnect bar"
+src = "the automatic reconnect was stopped"
+tgt = "自动重连已停止"
+draft = "machine"
+
 [msg.0363e90f9c35f38d]
 ctx = "log timestamps"
 src = "Local"
@@ -2307,11 +2313,6 @@ src = "“{label}” is sent only over encrypted connections again."
 tgt = "“{label}”再次仅通过加密连接发送。"
 draft = "machine"
 
-[msg.2705fd7712b01064]
-src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. Never PROD, sessions with a startup command or older algorithms, or sign-ins that need you. Keys you type are not sent until you press Enter in the pane."
-tgt = "当网络中断已保存的 SSH 会话时（内置引擎，密钥或代理登录），它会自行重连：先在 5 秒后，之后间隔逐渐拉长，最长持续 10 分钟。PROD、带启动命令或使用旧算法的会话，以及需要您操作的登录，都不会自动重连。在窗格中按 Enter 之前，您键入的按键不会被发送。"
-draft = "machine"
-
 [msg.271aa08db3ccf7d8]
 ctx = "hosts page title"
 src = "Hosts"
@@ -3812,6 +3813,11 @@ src = "{path} isn't an executable any more"
 tgt = "{path} 已不再是可执行文件"
 draft = "machine"
 
+[msg.404302101149a438]
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane."
+tgt = "当网络断开已保存的 SSH 会话（内置引擎，使用密钥或代理登录）时，它会自行重连：先在 5 秒后，然后间隔逐渐变长，最长 10 分钟。网络断开会在约 90 秒内被发现（keepalive）。PROD、带启动命令、代理命令或旧算法的会话、每次使用都要求确认的代理，以及需要您参与的登录，都不会自动重连。会话恢复后，在您于该窗格中按下 Enter 之前，按键都会被丢弃。"
+draft = "machine"
+
 [msg.40621a36317735a8]
 src = "RFB 3.{minor} · {choice} · nothing was sent yet."
 tgt = "RFB 3.{minor} · {choice} · 尚未发送任何内容。"
@@ -4493,6 +4499,11 @@ draft = "machine"
 [msg.4b22ee48ac2f9651]
 src = "Connect to {address}?"
 tgt = "连接到 {address}？"
+draft = "machine"
+
+[msg.4b2dcf1c55f8b690]
+src = "it connects through a proxy command"
+tgt = "它通过代理命令连接"
 draft = "machine"
 
 [msg.4b3d76d5df59c768]
@@ -9087,6 +9098,12 @@ src = "Hide hidden files"
 tgt = "不显示隐藏文件"
 draft = "machine"
 
+[msg.9f99df73da100cf6]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+tgt = "自动重连已停止：10 分钟内对此服务器自动登录了 3 次。请按 R。"
+draft = "machine"
+
 [msg.9fb227429d873b8e]
 ctx = "keys section"
 src = "Keys"
@@ -11427,6 +11444,12 @@ src = "Other hosts"
 tgt = "其他主机"
 draft = "machine"
 
+[msg.c6812e7926e3b52c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the try took too long. Press R."
+tgt = "自动重连已停止：尝试耗时过长。请按 R。"
+draft = "machine"
+
 [msg.c697527976d40c60]
 src = "Files on your clipboard."
 tgt = "文件已在你的剪贴板中。"
@@ -12421,12 +12444,6 @@ src = "Automatic reconnect stopped: the host key needs you. Press R."
 tgt = "自动重连已停止：主机密钥需要您确认。按 R 键重连。"
 draft = "machine"
 
-[msg.d79a2a95b4507aec]
-ctx = "reconnect bar"
-src = "Automatic reconnect stopped: the server was reached 3 times and refused. Press R."
-tgt = "自动重连已停止：已 3 次连到服务器但被拒绝。按 R 键。"
-draft = "machine"
-
 [msg.d7a9f962e58a1e20]
 src = "Forward {label} would accept connections from the network. It stays off until you allow that on this computer in Edit session > Forwards (an imported or shared session never allows it by itself)."
 tgt = "转发 {label} 会接受来自网络的连接。在你于此计算机上的“编辑会话 > 转发”中允许之前，它保持关闭（导入或共享的会话绝不会自行允许）。"
@@ -13309,6 +13326,12 @@ draft = "machine"
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "压缩"
+draft = "machine"
+
+[msg.e563035806b4a5d6]
+ctx = "reconnect bar"
+src = "Not automatic: it connects through a proxy command."
+tgt = "非自动：通过代理命令连接。"
 draft = "machine"
 
 [msg.e56b46b6ad408a1e]

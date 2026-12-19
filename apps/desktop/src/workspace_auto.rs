@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::auto_reconnect::{Auto, SessionFacts};
-use myxterm_auto_reconnect::{Due, Facts, Outcome, Scheduler, eligible};
+use myxterm_auto_reconnect::{Due, Facts, Outcome, Scheduler, SleepWatch, Stop, awake, eligible};
 use std::time::{Instant, SystemTime};
 
 /// The workspace's automatic-reconnect state.
@@ -18,6 +18,12 @@ pub(crate) struct AutoState {
     pub(crate) timer: Option<gpui::Task<()>>,
     /// The deadline the timer is armed for.
     pub(crate) armed_for: Option<Instant>,
+    /// Notices a sleep between two of its observations (Fable code review 3): fed at every loss, fire, try end and
+    /// typed key, and when a window becomes active.
+    pub(crate) sleep: SleepWatch,
+    /// Each pane's session fingerprint when the user last connected it (Fable code review S18): an edit made while
+    /// it was up stops the automatic reconnect too, as one made while it waits does.
+    pub(crate) connected_rev: std::collections::HashMap<u64, u64>,
     /// Tests: the facts every pane reports, in place of the saved session's.
     #[cfg(test)]
     pub(crate) facts_for_test: Option<Facts>,
@@ -41,16 +47,17 @@ impl Workspace {
             .and_then(|(_, s)| s)
     }
 
-    /// The facts, the session's fingerprint and the budget's destination for `view`, read fresh (Fable M11).
-    fn auto_facts(&self, view: &Entity<TerminalView>, cx: &App) -> (Facts, u64, String) {
+    /// The facts, the session's fingerprint, and the budget's destination and first hop for `view`, read fresh
+    /// (Fable M11, code review 8).
+    fn auto_facts(&self, view: &Entity<TerminalView>, cx: &App) -> (Facts, u64, String, String) {
         #[cfg(test)]
         if let Some(f) = self.auto.facts_for_test {
-            return (f, 0, "test@host:22".into());
+            return (f, 0, "test@host:22".into(), "test@host:22".into());
         }
         let session = self.auto_session_of(view);
         let entry = session.as_deref().and_then(|id| self.entry_by_id(id));
         let v = view.read(cx);
-        let (builtin, jumps, dest) = match v.identity() {
+        let (builtin, jumps, dest, hop) = match v.identity() {
             Identity::Ssh(t) => (
                 t.is_builtin(),
                 self.jump_sessions(t.jump.as_deref()),
@@ -60,8 +67,14 @@ impl Workspace {
                     t.port.unwrap_or(22),
                     t.jump.as_deref(),
                 ),
+                crate::auto_reconnect::first_hop(
+                    t.user.as_deref(),
+                    &t.host,
+                    t.port.unwrap_or(22),
+                    t.jump.as_deref(),
+                ),
             ),
-            _ => (false, Vec::new(), String::new()),
+            _ => (false, Vec::new(), String::new(), String::new()),
         };
         let facts = crate::auto_reconnect::facts(
             self.auto_reconnect,
@@ -76,20 +89,89 @@ impl Workspace {
                 was_up: v.was_up(),
             },
         );
-        (facts, crate::auto_reconnect::revision(entry, &jumps), dest)
+        (
+            facts,
+            crate::auto_reconnect::revision(entry, &jumps),
+            dest,
+            hop,
+        )
+    }
+
+    /// Feeds the sleep watch. A sleep just noticed stops every automatic reconnect, running tries included: the
+    /// network after a wake may be another one (Fable M12, code review 3). Whether a sleep was noticed recently.
+    pub(super) fn auto_observe_sleep(&mut self, cx: &mut Context<Self>) -> bool {
+        let now = Instant::now();
+        if self.auto.sleep.observe(now, SystemTime::now(), awake()) {
+            let stopped = self.auto.scheduler.stop_all(Stop::Slept);
+            for (pane, why) in stopped {
+                if let Some((view, _)) = self.auto_pane(pane) {
+                    let text = crate::auto_reconnect::stop_text(why);
+                    view.update(cx, |v, cx| v.stop_auto_with(Auto::Stopped(text), cx));
+                }
+            }
+            self.auto_arm(cx);
+        }
+        self.auto.sleep.woke_recently(now)
+    }
+
+    /// Every waiting pane's bar shows the scheduler's time for its next try (a probe's result moves the others).
+    fn auto_refresh_waiting(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        let views: Vec<Entity<TerminalView>> = self
+            .tabs
+            .iter()
+            .filter_map(|t| match t {
+                Tab::Terminal(tt) => Some(tt.panes.iter().map(|p| p.view.clone())),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        for view in views {
+            let pane = view.entity_id().as_u64();
+            let Auto::Waiting { token, .. } = *view.read(cx).auto() else {
+                continue;
+            };
+            if let Some(at) = self.auto.scheduler.due_at(pane) {
+                let at = crate::auto_reconnect::clock_in(at.saturating_duration_since(now));
+                view.update(cx, |v, cx| v.set_auto(Auto::Waiting { token, at }, cx));
+            }
+        }
+    }
+
+    /// A pane went away (closed, its tab closed): the scheduler forgets it, so a try of its never holds a slot.
+    pub(super) fn auto_released(&mut self, pane: u64, cx: &mut Context<Self>) {
+        self.auto.scheduler.forget(pane);
+        self.auto.connected_rev.remove(&pane);
+        self.auto_arm(cx);
+    }
+
+    /// The user connected this pane (opened, or reconnected it themselves): what the session looked like then.
+    pub(super) fn auto_note_connect(&mut self, view: &Entity<TerminalView>, cx: &App) {
+        let (_, revision, _, _) = self.auto_facts(view, cx);
+        self.auto
+            .connected_rev
+            .insert(view.entity_id().as_u64(), revision);
     }
 
     /// A pane's session ended. An automatic try that ended reports to the scheduler; otherwise a lost link of an
     /// eligible pane arms its first try, and an ineligible one says why on its bar.
     pub(super) fn auto_exited(&mut self, view: &Entity<TerminalView>, cx: &mut Context<Self>) {
         let pane = view.entity_id().as_u64();
+        let woke = self.auto_observe_sleep(cx);
         let (now, wall) = (Instant::now(), SystemTime::now());
+        // A try stopped while it ran (a sibling's failure, a sleep): its end is not a result.
+        if view.read(cx).auto_aborted() {
+            self.auto.scheduler.stop(pane);
+            self.auto_arm(cx);
+            return;
+        }
         if let Some((token, attempt)) = view.update(cx, |v, _| v.take_auto_result()) {
             let outcome = self
                 .auto
                 .scheduler
                 .attempt_ended(pane, token, attempt, now, wall);
             self.auto_apply(outcome, pane, cx);
+            self.auto_refresh_waiting(cx);
             self.auto_arm(cx);
             return;
         }
@@ -103,13 +185,25 @@ impl Workspace {
             self.auto_arm(cx);
             return;
         }
-        let (facts, revision, dest) = self.auto_facts(view, cx);
+        let (facts, now_rev, dest, hop) = self.auto_facts(view, cx);
+        let revision = self
+            .auto
+            .connected_rev
+            .get(&pane)
+            .copied()
+            .unwrap_or(now_rev);
         let auto = match eligible(&facts) {
             Err(n) => match crate::auto_reconnect::not_auto_text(n) {
                 Some(why) => Auto::Ineligible(why),
                 None => Auto::Off,
             },
-            Ok(()) => match self.auto.scheduler.lost(pane, &dest, revision, now, wall) {
+            // Lost a moment after a wake: the old network's connection ending, not a reason to try on this one.
+            Ok(()) if woke => Auto::Stopped(crate::auto_reconnect::stop_text(Stop::Slept)),
+            Ok(()) => match self
+                .auto
+                .scheduler
+                .lost_via(pane, &dest, &hop, revision, now, wall)
+            {
                 Ok((token, at)) => Auto::Waiting {
                     token,
                     at: crate::auto_reconnect::clock_in(at.saturating_duration_since(now)),
@@ -130,6 +224,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let pane = view.entity_id().as_u64();
+        self.auto_observe_sleep(cx);
         let outcome = self.auto.scheduler.attempt_ended(
             pane,
             token,
@@ -139,6 +234,7 @@ impl Workspace {
         );
         self.auto_apply(outcome, pane, cx);
         self.refresh_members_of(view, cx);
+        self.auto_refresh_waiting(cx);
         self.auto_arm(cx);
     }
 
@@ -171,7 +267,8 @@ impl Workspace {
                 for (p, why) in list {
                     if let Some((view, _)) = self.auto_pane(p) {
                         let text = crate::auto_reconnect::stop_text(why);
-                        view.update(cx, |v, cx| v.set_auto(Auto::Stopped(text), cx));
+                        // A sibling's try that is running ends too (Fable code review 1).
+                        view.update(cx, |v, cx| v.stop_auto_with(Auto::Stopped(text), cx));
                     }
                 }
             }
@@ -200,6 +297,7 @@ impl Workspace {
 
     /// The timer fired: start the tries that are due (re-checked first), stop the ones the scheduler stopped.
     fn auto_fire(&mut self, cx: &mut Context<Self>) {
+        self.auto_observe_sleep(cx);
         self.auto_fire_at(Instant::now(), SystemTime::now(), cx);
     }
 
@@ -211,7 +309,8 @@ impl Workspace {
                 Due::Stop { pane, why } => {
                     if let Some((view, _)) = self.auto_pane(pane) {
                         let text = crate::auto_reconnect::stop_text(why);
-                        view.update(cx, |v, cx| v.set_auto(Auto::Stopped(text), cx));
+                        // A try that took too long is ended, not left running (Fable code review 7).
+                        view.update(cx, |v, cx| v.stop_auto_with(Auto::Stopped(text), cx));
                     } else {
                         self.auto.scheduler.forget(pane);
                     }
@@ -230,7 +329,7 @@ impl Workspace {
                         self.auto.scheduler.stop(pane);
                         continue;
                     }
-                    let (facts, revision, _) = self.auto_facts(&view, cx);
+                    let (facts, revision, _, _) = self.auto_facts(&view, cx);
                     match self
                         .auto
                         .scheduler
@@ -246,6 +345,7 @@ impl Workspace {
                 }
             }
         }
+        self.auto_refresh_waiting(cx);
         self.auto_arm(cx);
     }
 
@@ -412,7 +512,7 @@ mod tests {
         // this pane; then it types again but stays out of multi-input until the user puts it back (M1, M2).
         lose(&v[0], cx);
         let token = auto_of(&v[0], cx).token().expect("waiting");
-        v[0].update(cx, |v, cx| v.set_auto(Auto::Trying { token }, cx));
+        v[0].update(cx, |v, cx| v.try_for_test(token, cx));
         ws.update(cx, |ws, _| {
             let _ = ws
                 .auto
@@ -437,9 +537,22 @@ mod tests {
             matches!(auto_of(&v[0], cx), Auto::Held { .. }),
             "a key is not Enter"
         );
+        // Fable code review S9: an Enter right after other keys (typed into the old shell) does not acknowledge.
         v[0].update(cx, |v, cx| v.type_for_test(b"\r", cx));
         cx.run_until_parked();
-        assert_eq!(auto_of(&v[0], cx), Auto::Off, "Enter acknowledges");
+        assert!(
+            matches!(auto_of(&v[0], cx), Auto::Held { .. }),
+            "an Enter within a second of a dropped key is dropped too"
+        );
+        v[0].update(cx, |v, _| v.age_hold_for_test());
+        v[0].update(cx, |v, cx| v.type_for_test(b"\r", cx));
+        cx.run_until_parked();
+        assert_eq!(
+            auto_of(&v[0], cx),
+            Auto::Off,
+            "Enter after a quiet second acknowledges"
+        );
+        assert!(!v[0].read_with(cx, |v, _| v.unattended_for_test()));
         v[1].update(cx, |v, cx| v.type_for_test(b"ls", cx));
         cx.run_until_parked();
         assert!(
@@ -447,5 +560,50 @@ mod tests {
             "it does not rejoin multi-input by itself"
         );
         let _ = Modifiers::none();
+
+        // Fable code review 1: a sibling's sign-in failure stops this pane while its try runs. Keys typed during
+        // the try reach nothing; the stop ends its session at once (not only relabels it), so a "signed in" that
+        // arrives after it is for a dead session; the pane stays stopped with the reason, its end not a try's.
+        lose(&v[1], cx);
+        let token = auto_of(&v[1], cx).token().expect("waiting");
+        v[1].update(cx, |v, cx| v.try_for_test(token, cx));
+        let before = v[1].read_with(cx, |v, _| v.written_for_test().len());
+        v[1].update(cx, |v, cx| v.type_for_test(b"rm -rf /tmp/x\r", cx));
+        assert_eq!(
+            v[1].read_with(cx, |v, _| v.written_for_test().len()),
+            before,
+            "keys typed during the try reach nothing"
+        );
+        let pane = v[1].entity_id().as_u64();
+        ws.update(cx, |ws, cx| {
+            ws.auto_apply(
+                Outcome::Stopped(vec![(
+                    pane,
+                    Stop::Sibling(myxterm_auto_reconnect::Attempt::AuthFailed),
+                )]),
+                pane,
+                cx,
+            )
+        });
+        assert!(
+            v[1].read_with(cx, |v, _| v.exited() && v.auto_aborted()),
+            "its session was ended at once"
+        );
+        v[1].update(cx, |v, cx| v.auto_up_for_test(cx));
+        cx.run_until_parked();
+        assert!(
+            matches!(auto_of(&v[1], cx), Auto::Stopped(ref why) if why.contains("Press R")),
+            "a late \"signed in\" doesn't make it held or up: {:?}",
+            auto_of(&v[1], cx)
+        );
+        assert!(!ws.read_with(cx, |ws, _| ws.auto.scheduler.is_waiting(pane)));
+        assert!(!v[1].read_with(cx, |v, _| v.unattended_for_test()));
+
+        // Fable code review 7: a closed pane leaves the scheduler (its slot and its timer).
+        lose(&v[0], cx);
+        let pane0 = v[0].entity_id().as_u64();
+        assert!(ws.read_with(cx, |ws, _| ws.auto.scheduler.is_waiting(pane0)));
+        ws.update(cx, |ws, cx| ws.auto_released(pane0, cx));
+        assert!(!ws.read_with(cx, |ws, _| ws.auto.scheduler.is_waiting(pane0)));
     }
 }

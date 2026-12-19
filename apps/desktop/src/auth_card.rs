@@ -1631,7 +1631,7 @@ impl AuthPane {
     }
 
     fn other_failure_view(&self) -> Option<gpui::Div> {
-        let Some(Failure::Other { message, kind }) = &self.failure else {
+        let Some(Failure::Other { message, kind, .. }) = &self.failure else {
             return None;
         };
         if *kind == myxterm_ssh::ErrorKind::Cancelled {

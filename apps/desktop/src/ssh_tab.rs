@@ -489,6 +489,10 @@ fn sign_in_parts(
     {
         return Err(tr!("the proxy signs in with a stored password").into());
     }
+    // Fable code review 5: a proxy command is a local program that may ask or act on its own; never unattended.
+    if unattended && !target.options.proxy_command.is_empty() {
+        return Err(tr!("it connects through a proxy command").into());
+    }
     let vault: Arc<dyn Vault> = Arc::new(AppVault);
     let plan = sign_in(&t, entry, plan, sessions, is_prod(entry));
     let (broker, requests) = UiBroker::with_sign_in(&t, plan, Some(vault));

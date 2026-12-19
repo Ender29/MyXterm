@@ -206,6 +206,12 @@ kind = "plain"
 src = "What a click on “+” in the tab strip opens: a local terminal, New session…, Connect… (pick a host), or one saved session, chosen below from the sessions you opened recently (an open one is shown, not opened twice). A right click on “+”, or the arrow next to it, offers all of these and your recent saved sessions, whatever this says."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.03448e0f41907758]
+kind = "plain"
+ctx = "reconnect bar"
+src = "the automatic reconnect was stopped"
+files = ["apps/desktop/src/terminal_view.rs"]
+
 [msg.0363e90f9c35f38d]
 kind = "plain"
 ctx = "log timestamps"
@@ -2299,11 +2305,6 @@ kind = "plain"
 src = "“{label}” is sent only over encrypted connections again."
 files = ["apps/desktop/src/credentials_view.rs"]
 
-[msg.2705fd7712b01064]
-kind = "plain"
-src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. Never PROD, sessions with a startup command or older algorithms, or sign-ins that need you. Keys you type are not sent until you press Enter in the pane."
-files = ["apps/desktop/src/settings_page.rs"]
-
 [msg.271aa08db3ccf7d8]
 kind = "plain"
 ctx = "hosts page title"
@@ -3804,6 +3805,11 @@ kind = "plain"
 src = "{path} isn't an executable any more"
 files = ["apps/desktop/src/shells.rs"]
 
+[msg.404302101149a438]
+kind = "plain"
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane."
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.40621a36317735a8]
 kind = "plain"
 src = "RFB 3.{minor} · {choice} · nothing was sent yet."
@@ -4486,6 +4492,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Connect to {address}?"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.4b2dcf1c55f8b690]
+kind = "plain"
+src = "it connects through a proxy command"
+files = ["apps/desktop/src/ssh_tab.rs"]
 
 [msg.4b3d76d5df59c768]
 kind = "safety"
@@ -9081,6 +9092,12 @@ ctx = "toolbar"
 src = "Hide hidden files"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.9f99df73da100cf6]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.9fb227429d873b8e]
 kind = "plain"
 ctx = "keys section"
@@ -11422,6 +11439,12 @@ ctx = "hosts page group"
 src = "Other hosts"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.c6812e7926e3b52c]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the try took too long. Press R."
+files = ["apps/desktop/src/auto_reconnect.rs"]
+
 [msg.c697527976d40c60]
 kind = "plain"
 src = "Files on your clipboard."
@@ -12416,12 +12439,6 @@ ctx = "reconnect bar"
 src = "Automatic reconnect stopped: the host key needs you. Press R."
 files = ["apps/desktop/src/auto_reconnect.rs"]
 
-[msg.d79a2a95b4507aec]
-kind = "plain"
-ctx = "reconnect bar"
-src = "Automatic reconnect stopped: the server was reached 3 times and refused. Press R."
-files = ["apps/desktop/src/auto_reconnect.rs"]
-
 [msg.d7a9f962e58a1e20]
 kind = "safety"
 src = "Forward {label} would accept connections from the network. It stays off until you allow that on this computer in Edit session > Forwards (an imported or shared session never allows it by itself)."
@@ -13305,6 +13322,12 @@ files = ["apps/desktop/src/vault_io.rs"]
 kind = "plain"
 src = "Compression"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.e563035806b4a5d6]
+kind = "plain"
+ctx = "reconnect bar"
+src = "Not automatic: it connects through a proxy command."
+files = ["apps/desktop/src/auto_reconnect.rs"]
 
 [msg.e56b46b6ad408a1e]
 kind = "plain"

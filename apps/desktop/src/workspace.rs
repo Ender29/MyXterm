@@ -570,7 +570,8 @@ pub struct Workspace {
     restore_last: bool,
     connect_restored: bool,
     open_many_cold: bool,
-    /// Settings → Connections → "Reconnect lost sessions automatically" (issue #327). Off by default.
+    /// Settings → Workspaces → "Reconnect lost sessions automatically" (issue #327). Off by default; a policy can only
+    /// keep it off.
     auto_reconnect: bool,
     /// The automatic reconnect's scheduler and its one timer (workspace_auto.rs).
     auto: workspace_auto::AutoState,
@@ -1106,6 +1107,8 @@ impl Workspace {
             // SFTP-006: coming back from the editor is when a save is noticed (no polling, no file watcher).
             if active {
                 ws.check_all_edits(cx);
+                // Issue #327 (Fable code review 3): a wake is noticed when the window comes back too.
+                ws.auto_observe_sleep(cx);
             }
         });
         ws._subs.push(sub);
@@ -2239,6 +2242,16 @@ impl Workspace {
                 // for. These events drive it; it keeps no timer of its own for them (BUG-076).
                 // Either can also mean the pane can't take input now: it leaves multi-input (never joins by it).
                 TerminalEvent::Exited | TerminalEvent::Attention => {
+                    // Issue #327 (Fable code review S18): the session as it was when the pane first signed in.
+                    if view.read(cx).was_up()
+                        && view.read(cx).auto() == &crate::auto_reconnect::Auto::Off
+                        && !ws
+                            .auto
+                            .connected_rev
+                            .contains_key(&view.entity_id().as_u64())
+                    {
+                        ws.auto_note_connect(view, cx);
+                    }
                     if matches!(ev, TerminalEvent::Exited) {
                         ws.auto_exited(view, cx);
                     }
@@ -2273,6 +2286,10 @@ impl Workspace {
             },
         );
         self._subs.push(sub);
+        // Issue #327 (Fable code review 7): a closed pane leaves the automatic-reconnect scheduler, its try included.
+        let pane_id = view.entity_id().as_u64();
+        self._subs
+            .push(cx.observe_release(&view, move |ws, _, cx| ws.auto_released(pane_id, cx)));
         // The reconnect bar re-opens this session id, never one inferred later (SSH-012). Whether the session is PROD
         // is not fixed here: `sync_safety` re-derives it whenever saved sessions or labels change (BUG-072).
         let prod = self.session_is_prod(session.as_deref());
@@ -4498,6 +4515,12 @@ impl Workspace {
             if prod || view.read(cx).link().prod() {
                 done.prod += 1;
                 continue;
+            }
+            // The user opened it: automatic mode ends for the pane first (Fable code review S19), so a timer of its
+            // never fires into the session they just started.
+            if view.read(cx).auto().token().is_some() {
+                self.auto.scheduler.stop(view.entity_id().as_u64());
+                view.update(cx, |v, cx| v.set_auto(crate::auto_reconnect::Auto::Off, cx));
             }
             let req = view.update(cx, |v, cx| v.begin_reconnect(cx));
             if let Some(req) = req {
@@ -10142,6 +10165,10 @@ impl Workspace {
             .as_deref()
             .and_then(|id| self.entry_by_id(id))
             .cloned();
+        if !unattended {
+            // The user's own reconnect: the session as it is when this one signs in counts from now (S18).
+            self.auto.connected_rev.remove(&view.entity_id().as_u64());
+        }
         let (bound_prod, current, size) = {
             let v = view.read(cx);
             (v.link().prod(), v.identity().clone(), v.grid_size())

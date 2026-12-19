@@ -2,9 +2,13 @@
 name = "myxterm-auto-reconnect"
 version = "0.1.0"
 publish = false
-description = "MyXterm automatic reconnect policy (issue #327): who may reconnect by itself, when, and when it stops. Pure decisions, no I/O and no timers"
+description = "MyXterm automatic reconnect policy (issue #327): who may reconnect by itself, when, and when it stops. Pure decisions and a sleep detector, no I/O and no timers"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+
+# A clock that stops in sleep (awake.rs): QueryUnbiasedInterruptTime. The windows-sys version already in the graph.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_WindowsProgramming"] }

@@ -225,6 +225,12 @@ src = "What a click on “+” in the tab strip opens: a local terminal, New ses
 tgt = "Ce qu’ouvre un clic sur « + » dans la barre d’onglets : un terminal local, Nouvelle session…, Connecter… (choisir un hôte) ou une session enregistrée, choisie ci-dessous parmi les sessions ouvertes récemment (une session ouverte est affichée, pas ouverte deux fois). Un clic droit sur « + », ou la flèche à côté, propose tout cela et vos sessions enregistrées récentes, quel que soit ce paramètre."
 draft = "machine"
 
+[msg.03448e0f41907758]
+ctx = "reconnect bar"
+src = "the automatic reconnect was stopped"
+tgt = "la reconnexion automatique a été arrêtée"
+draft = "machine"
+
 [msg.0363e90f9c35f38d]
 ctx = "log timestamps"
 src = "Local"
@@ -2361,11 +2367,6 @@ src = "“{label}” is sent only over encrypted connections again."
 tgt = "« {label} » n’est de nouveau envoyé que sur des connexions chiffrées."
 draft = "machine"
 
-[msg.2705fd7712b01064]
-src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. Never PROD, sessions with a startup command or older algorithms, or sign-ins that need you. Keys you type are not sent until you press Enter in the pane."
-tgt = "Quand le réseau coupe une session SSH enregistrée (moteur intégré, connexion par clé ou agent), elle se reconnecte seule : d'abord après 5 secondes, puis de moins en moins souvent, jusqu'à 10 minutes. Jamais pour PROD, les sessions avec commande de démarrage ou anciens algorithmes, ni les connexions qui exigent votre intervention. Les touches saisies ne sont pas envoyées avant que vous appuyiez sur Enter dans le volet."
-draft = "machine"
-
 [msg.271aa08db3ccf7d8]
 ctx = "hosts page title"
 src = "Hosts"
@@ -3908,6 +3909,11 @@ src = "{path} isn't an executable any more"
 tgt = "{path} n’est plus un exécutable"
 draft = "machine"
 
+[msg.404302101149a438]
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane."
+tgt = "Quand le réseau coupe une session SSH enregistrée (moteur intégré, connexion par clé ou agent), elle se reconnecte d'elle-même : d'abord après 5 secondes, puis moins souvent, pendant 10 minutes au plus. Une coupure réseau est détectée en 90 secondes environ (keepalives). Jamais pour PROD, les sessions avec une commande au démarrage, une commande proxy ou d'anciens algorithmes, les agents qui demandent de confirmer chaque utilisation, ni les connexions qui ont besoin de vous. Au retour, les touches sont ignorées jusqu'à ce que vous appuyiez sur Entrée dans le volet."
+draft = "machine"
+
 [msg.40621a36317735a8]
 src = "RFB 3.{minor} · {choice} · nothing was sent yet."
 tgt = "RFB 3.{minor} · {choice} · rien n’a encore été envoyé."
@@ -4599,6 +4605,11 @@ draft = "machine"
 [msg.4b22ee48ac2f9651]
 src = "Connect to {address}?"
 tgt = "Se connecter à {address} ?"
+draft = "machine"
+
+[msg.4b2dcf1c55f8b690]
+src = "it connects through a proxy command"
+tgt = "elle se connecte via une commande proxy"
 draft = "machine"
 
 [msg.4b3d76d5df59c768]
@@ -9273,6 +9284,12 @@ src = "Hide hidden files"
 tgt = "Masquer les fichiers masqués"
 draft = "machine"
 
+[msg.9f99df73da100cf6]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+tgt = "Reconnexion automatique arrêtée : 3 connexions automatiques à ce serveur en 10 minutes. Appuyez sur R."
+draft = "machine"
+
 [msg.9fb227429d873b8e]
 ctx = "keys section"
 src = "Keys"
@@ -11661,6 +11678,12 @@ src = "Other hosts"
 tgt = "Autres hôtes"
 draft = "machine"
 
+[msg.c6812e7926e3b52c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the try took too long. Press R."
+tgt = "Reconnexion automatique arrêtée : la tentative a pris trop de temps. Appuyez sur R."
+draft = "machine"
+
 [msg.c697527976d40c60]
 src = "Files on your clipboard."
 tgt = "Fichiers dans votre presse-papiers."
@@ -12679,12 +12702,6 @@ src = "Automatic reconnect stopped: the host key needs you. Press R."
 tgt = "Reconnexion automatique arrêtée : la clé d'hôte exige votre intervention. Appuyez sur R."
 draft = "machine"
 
-[msg.d79a2a95b4507aec]
-ctx = "reconnect bar"
-src = "Automatic reconnect stopped: the server was reached 3 times and refused. Press R."
-tgt = "Reconnexion automatique arrêtée : le serveur a été atteint 3 fois et a refusé. Appuyez sur R."
-draft = "machine"
-
 [msg.d7a9f962e58a1e20]
 src = "Forward {label} would accept connections from the network. It stays off until you allow that on this computer in Edit session > Forwards (an imported or shared session never allows it by itself)."
 tgt = "La redirection {label} accepterait des connexions venant du réseau. Elle reste désactivée tant que vous ne l’autorisez pas sur cet ordinateur dans Modifier la session > Redirections (une session importée ou partagée ne l’autorise jamais d’elle-même)."
@@ -13587,6 +13604,12 @@ draft = "machine"
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "Compression"
+draft = "machine"
+
+[msg.e563035806b4a5d6]
+ctx = "reconnect bar"
+src = "Not automatic: it connects through a proxy command."
+tgt = "Pas automatique : connexion via une commande proxy."
 draft = "machine"
 
 [msg.e56b46b6ad408a1e]

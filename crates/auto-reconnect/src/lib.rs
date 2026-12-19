@@ -1,15 +1,18 @@
 //! Automatic reconnect of dropped SSH sessions (issue #327, a follow-up to the reconnect bar SSH-012).
 //!
-//! Design: `docs/design/AUTO_RECONNECT.md`, narrowed by Fable's review (M1–M13). This crate holds the decisions only:
-//! who may reconnect by itself, when the next try is, and when automatic mode stops. It reads no clock, arms no
-//! timer and connects nothing. The app passes in the time, keeps **one** one-shot timer for
+//! Design: `docs/design/AUTO_RECONNECT.md`, narrowed by Fable's review (M1–M13) and code review (1–8). This crate
+//! holds the decisions only: who may reconnect by itself, when the next try is, and when automatic mode stops. It
+//! arms no timer and connects nothing, and reads no clock except [`awake`] (a clock that stops in sleep). The app passes in the time, keeps **one** one-shot timer for
 //! [`Scheduler::next_deadline`] (Fable S1), and does the connecting.
 //!
 //! What the app owns, not this crate: holding input after an automatic reconnect until the user acknowledges (M1),
 //! keeping the pane out of multi-input (M2), never starting a sign-in that needs a person (M4) or a secret release
 //! that needs a press (M5), and the bar (M13).
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
+
+mod awake;
+pub use awake::{SleepWatch, WAKE_WINDOW, awake};
 
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant, SystemTime};
@@ -95,6 +98,9 @@ pub enum NotAuto {
     StartupCommand,
     /// LEGACY: old ciphers or key exchange.
     Legacy,
+    /// It connects through a proxy command: a local program that may ask for something or act on its own, so it
+    /// never runs with nobody there (Fable code review 5).
+    ProxyCommand,
     /// Not the built-in SSH engine (system ssh, mosh, Telnet, serial, local).
     Engine,
     /// It signs in with a stored password and passwords are not allowed for automatic sign-in (Fable M5).
@@ -113,6 +119,8 @@ pub struct Facts {
     pub prod: bool,
     pub remote_command: bool,
     pub legacy: bool,
+    /// It connects through a local proxy command (`ProxyCommand`).
+    pub proxy_command: bool,
     pub builtin_engine: bool,
     /// The session signs in with a stored password (rather than a key or the agent).
     pub stored_password: bool,
@@ -146,6 +154,9 @@ pub fn eligible(f: &Facts) -> Result<(), NotAuto> {
     if f.legacy {
         return Err(NotAuto::Legacy);
     }
+    if f.proxy_command {
+        return Err(NotAuto::ProxyCommand);
+    }
     if !f.builtin_engine {
         return Err(NotAuto::Engine);
     }
@@ -177,6 +188,8 @@ pub enum Stop {
     Edited,
     /// The pane is no longer eligible when the timer fired.
     Not(NotAuto),
+    /// A try ran longer than [`IN_FLIGHT_LIMIT`] without an end (Fable code review 7).
+    TookTooLong,
 }
 
 /// The first try, and the waits after each try that never reached the server (each "after the previous try
@@ -197,6 +210,12 @@ pub const SERVER_WINDOW: Duration = Duration::from_secs(10 * 60);
 pub const MAX_IN_FLIGHT: usize = 4;
 /// At most this many automatic reconnects per pane that came up, per hour.
 pub const HOURLY_CAP: usize = 10;
+/// At most this many tries that reach a jump host (the first hop the app connects to), for all the targets behind
+/// it, in [`SERVER_WINDOW`] (Fable code review 8b).
+pub const HOP_TRIES: usize = 10;
+/// A try with no end after this long is treated as ended and stops automatic mode for its pane (Fable code review 7:
+/// a pane closed during a try must not hold a slot for ever).
+pub const IN_FLIGHT_LIMIT: Duration = Duration::from_secs(3 * 60);
 const HOUR: Duration = Duration::from_secs(3600);
 /// A timer that fires this much later by the wall clock than it was due means the computer slept.
 pub const WAKE_SLACK: Duration = Duration::from_secs(30);
@@ -206,12 +225,16 @@ pub const WAKE_SLACK: Duration = Duration::from_secs(30);
 struct Wait {
     token: u64,
     dest: String,
+    /// The first hop the app connects to (the jump host, or the target itself).
+    hop: String,
     revision: u64,
     lost_at: Instant,
     due: Instant,
     due_wall: SystemTime,
     tries: usize,
     in_flight: bool,
+    /// When the running try started, by both clocks.
+    started: Option<(Instant, SystemTime)>,
 }
 
 /// What the app does when the timer fires.
@@ -240,8 +263,11 @@ pub enum Outcome {
 #[derive(Debug, Default)]
 pub struct Scheduler {
     waits: HashMap<PaneId, Wait>,
-    /// Tries that reached each destination's server, in the last [`SERVER_WINDOW`].
+    /// Tries that reached each destination's server, and each first hop, in the last [`SERVER_WINDOW`].
     server: HashMap<String, VecDeque<Instant>>,
+    /// When a try to each destination (and each first hop) last came up: until then, one try at a time goes there
+    /// (a probe; Fable code review 8).
+    last_up: HashMap<String, Instant>,
     /// Automatic reconnects per pane that came up, in the last hour.
     ups: HashMap<PaneId, VecDeque<Instant>>,
     next_token: u64,
@@ -263,6 +289,20 @@ impl Scheduler {
         now: Instant,
         wall: SystemTime,
     ) -> Result<(u64, Instant), Stop> {
+        self.lost_via(pane, dest, dest, revision, now, wall)
+    }
+
+    /// [`Scheduler::lost`] for a destination behind a jump host: `hop` is the first hop the app connects to. Its own
+    /// budget and probe cover every target behind it, and a sign-in that stops at one target stops the others.
+    pub fn lost_via(
+        &mut self,
+        pane: PaneId,
+        dest: &str,
+        hop: &str,
+        revision: u64,
+        now: Instant,
+        wall: SystemTime,
+    ) -> Result<(u64, Instant), Stop> {
         let ups = self.ups.entry(pane).or_default();
         prune(ups, now, HOUR);
         if ups.len() >= HOURLY_CAP {
@@ -277,12 +317,14 @@ impl Scheduler {
             Wait {
                 token,
                 dest: dest.to_owned(),
+                hop: hop.to_owned(),
                 revision,
                 lost_at: now,
                 due: now + wait,
                 due_wall: wall + wait,
                 tries: 0,
                 in_flight: false,
+                started: None,
             },
         );
         Ok((token, now + wait))
@@ -292,14 +334,49 @@ impl Scheduler {
     /// while [`MAX_IN_FLIGHT`] tries run (the end of one of them calls [`Scheduler::attempt_ended`], which is the
     /// next moment anything can change).
     pub fn next_deadline(&self) -> Option<Instant> {
-        if self.in_flight() >= MAX_IN_FLIGHT {
-            return None;
-        }
-        self.waits
+        // A running try's own limit (Fable code review 7), so a lost end never stops the timer for good.
+        let stuck = self
+            .waits
             .values()
-            .filter(|w| !w.in_flight)
-            .map(|w| w.due)
-            .min()
+            .filter_map(|w| w.started.map(|(t, _)| t + IN_FLIGHT_LIMIT))
+            .min();
+        let next = if self.in_flight() >= MAX_IN_FLIGHT {
+            None
+        } else {
+            self.waits
+                .values()
+                .filter(|w| !w.in_flight && !self.probing(w))
+                .map(|w| w.due)
+                .min()
+        };
+        match (next, stuck) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
+    }
+
+    /// A probe is out to this wait's destination or first hop, and neither has come up since this pane dropped: it
+    /// waits for that result instead of trying too (Fable code review 8). The probe's end re-arms the timer.
+    fn probing(&self, w: &Wait) -> bool {
+        let unproven = |key: &str| self.last_up.get(key).is_none_or(|t| *t < w.lost_at);
+        let busy = |key: &str, of: fn(&Wait) -> &str| {
+            self.waits.values().any(|o| o.in_flight && of(o) == key)
+        };
+        (unproven(&w.dest) && busy(&w.dest, |o| &o.dest))
+            || (unproven(&w.hop) && busy(&w.hop, |o| &o.hop))
+    }
+
+    /// Tries to `key` that count against its budget now: those that reached it in the window, and those running.
+    fn counted(&mut self, key: &str, now: Instant, of: fn(&Wait) -> &str) -> usize {
+        let ended = self.server.entry(key.to_owned()).or_default();
+        prune(ended, now, SERVER_WINDOW);
+        let ended = ended.len();
+        ended
+            + self
+                .waits
+                .values()
+                .filter(|w| w.in_flight && of(w) == key)
+                .count()
     }
 
     /// Whether this pane is in automatic mode (waiting or trying).
@@ -326,6 +403,21 @@ impl Scheduler {
 
     /// The timer fired: what is due now, in deadline order, within the app-wide limit of tries at once.
     pub fn due(&mut self, now: Instant, wall: SystemTime) -> Vec<Due> {
+        let mut out = vec![];
+        // Fable code review 7: a try that never reported an end (its pane went away, or the end was lost).
+        let stuck: Vec<PaneId> = self
+            .waits
+            .iter()
+            .filter(|(_, w)| w.started.is_some_and(|(t, _)| now >= t + IN_FLIGHT_LIMIT))
+            .map(|(p, _)| *p)
+            .collect();
+        for pane in stuck {
+            self.waits.remove(&pane);
+            out.push(Due::Stop {
+                pane,
+                why: Stop::TookTooLong,
+            });
+        }
         let mut ready: Vec<(Instant, PaneId)> = self
             .waits
             .iter()
@@ -333,16 +425,17 @@ impl Scheduler {
             .map(|(p, w)| (w.due, *p))
             .collect();
         ready.sort();
-        let mut out = vec![];
         let mut running = self.in_flight();
         for (_, pane) in ready {
             let Some(w) = self.waits.get(&pane) else {
                 continue;
             };
-            // Fable M12: the monotonic clock stops in sleep; the wall clock doesn't.
+            // Fable M12: the monotonic clock stops in sleep; the wall clock doesn't. Late by the wall clock beyond
+            // what it is late by the monotonic one (a wait held back by a probe is late by both) means a sleep.
+            let late_mono = now.saturating_duration_since(w.due);
             if wall
                 .duration_since(w.due_wall)
-                .is_ok_and(|late| late > WAKE_SLACK)
+                .is_ok_and(|late| late.saturating_sub(late_mono) > WAKE_SLACK)
             {
                 self.waits.remove(&pane);
                 out.push(Due::Stop {
@@ -351,9 +444,14 @@ impl Scheduler {
                 });
                 continue;
             }
-            let tries = self.server.entry(w.dest.clone()).or_default();
-            prune(tries, now, SERVER_WINDOW);
-            if tries.len() >= SERVER_TRIES {
+            let (dest, hop) = (w.dest.clone(), w.hop.clone());
+            if self.probing(w) {
+                continue;
+            }
+            // Fable code review 8a: running tries count too, so four at once can't pass a budget of three.
+            let over = self.counted(&dest, now, |w| &w.dest) >= SERVER_TRIES
+                || (hop != dest && self.counted(&hop, now, |w| &w.hop) >= HOP_TRIES);
+            if over {
                 self.waits.remove(&pane);
                 out.push(Due::Stop {
                     pane,
@@ -367,6 +465,7 @@ impl Scheduler {
             running += 1;
             if let Some(w) = self.waits.get_mut(&pane) {
                 w.in_flight = true;
+                w.started = Some((now, wall));
                 out.push(Due::Try {
                     pane,
                     token: w.token,
@@ -412,16 +511,33 @@ impl Scheduler {
             return Outcome::Stale;
         };
         if result.reached_server() {
-            self.server
-                .entry(w.dest.clone())
-                .or_default()
-                .push_back(now);
+            for key in [&w.dest, &w.hop] {
+                self.server.entry(key.clone()).or_default().push_back(now);
+            }
+            if w.hop == w.dest {
+                // One server, counted once.
+                if let Some(q) = self.server.get_mut(&w.hop) {
+                    q.pop_back();
+                }
+            }
         }
+        // Fable code review 3: a try that spanned a sleep failed on whatever network is there now; don't try again.
+        let slept = w.started.is_some_and(|(t, t_wall)| {
+            wall.duration_since(t_wall).is_ok_and(|by_wall| {
+                by_wall.saturating_sub(now.saturating_duration_since(t)) > WAKE_SLACK
+            })
+        });
         match result {
             Attempt::Up => {
                 self.waits.remove(&pane);
                 self.ups.entry(pane).or_default().push_back(now);
+                self.last_up.insert(w.dest.clone(), now);
+                self.last_up.insert(w.hop.clone(), now);
                 Outcome::Up
+            }
+            Attempt::Unreachable if slept => {
+                self.waits.remove(&pane);
+                Outcome::Stopped(vec![(pane, Stop::Slept)])
             }
             Attempt::Unreachable => {
                 if now.saturating_duration_since(w.lost_at) >= GIVE_UP_AFTER {
@@ -437,18 +553,31 @@ impl Scheduler {
                 if let Some(w) = self.waits.get_mut(&pane) {
                     w.tries = tries;
                     w.in_flight = false;
+                    w.started = None;
                     w.due = now + wait;
                     w.due_wall = wall + wait;
+                }
+                // Fable code review S17: the others waiting for the same destination follow this result instead of
+                // each finding out by itself.
+                // (The app reads their new times with `due_at`.)
+                for (p, o) in self.waits.iter_mut() {
+                    if *p != pane && !o.in_flight && o.dest == w.dest && o.due < now + wait {
+                        let later = jitter(wait, *p, o.token + tries as u64);
+                        o.due = now + later;
+                        o.due_wall = wall + later;
+                    }
                 }
                 Outcome::Again(now + wait)
             }
             stop => {
                 self.waits.remove(&pane);
                 let mut out = vec![(pane, Stop::SignIn(stop))];
+                // Same target, or the same first hop (thirty targets behind one bastion that refuses the key: one
+                // failed sign-in, not thirty; Fable code review 8b). Running tries included: the app ends them.
                 let siblings: Vec<PaneId> = self
                     .waits
                     .iter()
-                    .filter(|(_, o)| o.dest == w.dest)
+                    .filter(|(_, o)| o.dest == w.dest || o.hop == w.hop)
                     .map(|(p, _)| *p)
                     .collect();
                 for p in siblings {
@@ -470,6 +599,21 @@ impl Scheduler {
     pub fn forget(&mut self, pane: PaneId) {
         self.waits.remove(&pane);
         self.ups.remove(&pane);
+    }
+
+    /// Whether this pane has a try running.
+    pub fn is_trying(&self, pane: PaneId) -> bool {
+        self.waits.get(&pane).is_some_and(|w| w.in_flight)
+    }
+
+    /// The computer woke (Fable code review 3): every pane leaves automatic mode, running tries included.
+    pub fn stop_all(&mut self, why: Stop) -> Vec<(PaneId, Stop)> {
+        self.waits.drain().map(|(p, _)| (p, why)).collect()
+    }
+
+    /// Panes waiting or trying, for the app's checks.
+    pub fn panes(&self) -> Vec<PaneId> {
+        self.waits.keys().copied().collect()
     }
 }
 
@@ -600,7 +744,11 @@ mod tests {
             wall += step;
             let due = s.due(now, wall);
             assert_eq!(due, [Due::Try { pane: 1, token }]);
-            assert_eq!(s.next_deadline(), None, "nothing else waits while it tries");
+            assert_eq!(
+                s.next_deadline(),
+                Some(now + IN_FLIGHT_LIMIT),
+                "nothing else waits while it tries, but the try has a limit"
+            );
             now += Duration::from_secs(3);
             wall += Duration::from_secs(3);
             match s.attempt_ended(1, token, Attempt::Unreachable, now, wall) {
@@ -625,8 +773,8 @@ mod tests {
         assert!(!s.is_waiting(1));
     }
 
-    /// Fable M6: 30 panes to one host drop together: at most 4 try at once, at most 3 tries reach the server, and
-    /// the first sign-in failure stops all of them.
+    /// Fable M6 and code review 8: 30 panes to one host drop together: one try goes first (a probe) and the others
+    /// wait for its result; the first sign-in failure stops all of them, so the server sees one failure, not four.
     #[test]
     fn thirty_panes_to_one_host_are_one_budget() {
         let (now, wall) = t0();
@@ -645,11 +793,18 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(tries.len(), MAX_IN_FLIGHT);
+        assert_eq!(tries.len(), 1, "one probe before anything came up");
         assert_eq!(
             s.next_deadline(),
-            None,
-            "full: the next change is a try ending"
+            Some(later + IN_FLIGHT_LIMIT),
+            "the others wait for the probe's end, not for a time"
+        );
+        assert!(
+            s.due(
+                later + Duration::from_secs(60),
+                w2 + Duration::from_secs(60)
+            )
+            .is_empty()
         );
         // The first one reaches the server and the server refuses the key.
         let first = tries[0];
@@ -665,14 +820,145 @@ mod tests {
             }
             o => panic!("{o:?}"),
         }
-        // The other three that were trying: their results are stale now.
-        for p in &tries[1..] {
-            assert_eq!(
-                s.attempt_ended(*p, tokens[p], Attempt::Up, later, w2),
-                Outcome::Stale
+        assert_eq!(s.next_deadline(), None);
+    }
+
+    /// Fable code review 8: once one try to a destination came up, the others go, at most 4 at once, and running
+    /// tries count against the budget of 3.
+    #[test]
+    fn after_the_probe_comes_up_the_budget_counts_running_tries() {
+        let (now, wall) = t0();
+        let mut s = Scheduler::new();
+        let mut tokens = HashMap::new();
+        for pane in 0..6 {
+            tokens.insert(pane, s.lost(pane, "u@h:22", 1, now, wall).unwrap().0);
+        }
+        let t1 = now + Duration::from_secs(7);
+        let w1 = wall + Duration::from_secs(7);
+        let probe = match s.due(t1, w1).as_slice() {
+            [Due::Try { pane, .. }] => *pane,
+            d => panic!("{d:?}"),
+        };
+        assert_eq!(
+            s.attempt_ended(probe, tokens[&probe], Attempt::Up, t1, w1),
+            Outcome::Up
+        );
+        let due = s.due(t1, w1);
+        let tries = due.iter().filter(|d| matches!(d, Due::Try { .. })).count();
+        let budget = due
+            .iter()
+            .filter(|d| {
+                matches!(
+                    d,
+                    Due::Stop {
+                        why: Stop::Budget,
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert_eq!(tries, 2, "1 reached + 2 running = the budget of 3: {due:?}");
+        assert_eq!(budget, 3, "{due:?}");
+    }
+
+    /// Fable code review 8b: thirty targets behind one bastion that refuses the key: one failed sign-in there, and
+    /// every target behind it stops.
+    #[test]
+    fn thirty_targets_behind_one_bastion_are_one_probe() {
+        let (now, wall) = t0();
+        let mut s = Scheduler::new();
+        let mut tokens = HashMap::new();
+        for pane in 0..30u64 {
+            let dest = format!("u@db{pane}:22 via bastion");
+            tokens.insert(
+                pane,
+                s.lost_via(pane, &dest, "bastion", 1, now, wall).unwrap().0,
             );
         }
+        let t1 = now + Duration::from_secs(7);
+        let w1 = wall + Duration::from_secs(7);
+        let due = s.due(t1, w1);
+        let [Due::Try { pane: probe, .. }] = due.as_slice() else {
+            panic!("one probe through the bastion: {due:?}");
+        };
+        match s.attempt_ended(*probe, tokens[probe], Attempt::AuthFailed, t1, w1) {
+            Outcome::Stopped(v) => assert_eq!(v.len(), 30),
+            o => panic!("{o:?}"),
+        }
         assert_eq!(s.next_deadline(), None);
+    }
+
+    /// Fable code review 7: a try whose end never arrives (its pane went away) stops after the limit and frees the
+    /// slot; the next pane still fires.
+    #[test]
+    fn a_try_that_never_ends_frees_its_slot() {
+        let (now, wall) = t0();
+        let mut s = Scheduler::new();
+        let (_, at) = s.lost(1, "u@a:22", 1, now, wall).unwrap();
+        let w_at = wall + (at - now);
+        assert!(matches!(
+            s.due(at, w_at).as_slice(),
+            [Due::Try { pane: 1, .. }]
+        ));
+        let late = at + IN_FLIGHT_LIMIT;
+        let w_late = w_at + IN_FLIGHT_LIMIT;
+        let six = Duration::from_secs(6);
+        let (t2, _) = s.lost(2, "u@b:22", 1, late - six, w_late - six).unwrap();
+        let due = s.due(late, w_late);
+        assert!(
+            due.contains(&Due::Stop {
+                pane: 1,
+                why: Stop::TookTooLong
+            }),
+            "{due:?}"
+        );
+        assert!(due.contains(&Due::Try { pane: 2, token: t2 }), "{due:?}");
+    }
+
+    /// Fable code review 3: a try that spanned a sleep and failed is not tried again on the new network.
+    #[test]
+    fn an_unreachable_try_across_a_sleep_stops() {
+        let (now, wall) = t0();
+        let mut s = Scheduler::new();
+        let (token, at) = s.lost(1, "u@h:22", 1, now, wall).unwrap();
+        let w_at = wall + (at - now);
+        s.due(at, w_at);
+        // 5 s awake, an hour by the wall clock.
+        let end = at + Duration::from_secs(5);
+        let w_end = w_at + Duration::from_secs(3605);
+        assert_eq!(
+            s.attempt_ended(1, token, Attempt::Unreachable, end, w_end),
+            Outcome::Stopped(vec![(1, Stop::Slept)])
+        );
+    }
+
+    /// Fable code review S17: the others to an unreachable destination follow the probe's backoff.
+    #[test]
+    fn panes_to_an_unreachable_destination_follow_the_probe() {
+        let (now, wall) = t0();
+        let mut s = Scheduler::new();
+        let (t1, _) = s.lost(1, "u@h:22", 1, now, wall).unwrap();
+        s.lost(2, "u@h:22", 1, now, wall).unwrap();
+        let at = now + Duration::from_secs(7);
+        let w_at = wall + Duration::from_secs(7);
+        let probe = match s.due(at, w_at).as_slice() {
+            [Due::Try { pane, token }] => (*pane, *token),
+            d => panic!("{d:?}"),
+        };
+        let other = if probe.0 == 1 { 2 } else { 1 };
+        let _ = t1;
+        let Outcome::Again(next) =
+            s.attempt_ended(probe.0, probe.1, Attempt::Unreachable, at, w_at)
+        else {
+            panic!("again");
+        };
+        let follower = s.due_at(other).expect("still waiting");
+        assert!(
+            follower >= at + Duration::from_secs(12),
+            "the follower waits a backoff too, not its old 5 s: {:?} vs probe {:?}",
+            follower - at,
+            next - at
+        );
     }
 
     #[test]

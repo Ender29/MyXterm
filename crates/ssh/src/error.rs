@@ -190,6 +190,20 @@ impl Error {
         }
     }
 
+    /// Never reached a server (issue #327, Fable code review 4): the name didn't resolve, the TCP connection to the
+    /// first hop failed or timed out. A key exchange or sign-in that timed out, a refused jump channel and every
+    /// proxy error are not: something answered, and trying again would sign in again.
+    pub fn unreachable(&self) -> bool {
+        matches!(
+            self,
+            Error::Network { .. }
+                | Error::Timeout {
+                    phase: "TCP connect",
+                    ..
+                }
+        )
+    }
+
     /// A coarse category for diagnostics (SSH-002): [`ErrorKind::as_str`] of [`Error::kind`].
     pub fn category(&self) -> &'static str {
         self.kind().as_str()

@@ -484,6 +484,12 @@ impl Connection {
     pub async fn disconnect(mut self) {
         let _ = self.stop.send(true);
         self.gate.shutdown();
+        // Issue #327 (Fable code review S11): our own disconnect is never "lost", whatever russh reports after it.
+        client::mark_closed(
+            &self.closed,
+            "disconnected".into(),
+            client::TransportEnd::Other,
+        );
         let handles: Vec<Arc<SshHandle>> = self.handles.drain(..).rev().collect();
         let ended: Vec<watch::Receiver<bool>> = self.ended.drain(..).rev().collect();
         for (h, mut e) in handles.into_iter().zip(ended) {
@@ -505,6 +511,11 @@ impl Drop for Connection {
         if self.handles.is_empty() {
             return; // `disconnect` already ran
         }
+        client::mark_closed(
+            &self.closed,
+            "disconnected".into(),
+            client::TransportEnd::Other,
+        );
         let handles: Vec<Arc<SshHandle>> = self.handles.drain(..).rev().collect();
         // The captured runtime, not the ambient one: tabs are dropped on the UI thread, where no runtime is current (B4).
         self.rt.spawn(async move {

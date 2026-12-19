@@ -156,6 +156,10 @@ fn into_stream(
 /// every tab also uses channels for its Files panel (SFTP, helper commands); beyond this a duplicate signs in anew.
 pub const MAX_SHARED_SHELLS: usize = 4;
 
+/// How long a shell that ended with no word from the server waits for the transport to report how it ended (issue
+/// #327, Fable code review S10). Only the reader thread waits.
+const TRANSPORT_END_WAIT: Duration = Duration::from_secs(3);
+
 /// Whether `conn` is the connection `target` describes: the same hops (host, port, login name), jump hosts first. A
 /// duplicate shares a connection only then (never "the same host" by name alone: SESS-106 wrong-host guard).
 fn same_hops(conn: &Connection, target: &Target) -> bool {
@@ -503,10 +507,10 @@ impl Drop for Ctl {
 }
 
 impl Ctl {
-    /// Why and how the transport ended, after the shell channel closed with no exit status (issue #327, Fable M8).
-    /// The transport may end a moment after the channel, so this waits up to 200 ms for it. `None`: the connection
-    /// is still up, so the server closed the shell (closed by the peer). The wait never decides the kind: a
-    /// transport that ended reports its own kind.
+    /// Why and how the transport ended, after the shell channel ended with no exit status and no EOF or CLOSE from
+    /// the server (issue #327, Fable M8 and code review S10): the transport's end is what ended the channel, and it
+    /// may be reported a moment later, so this waits up to [`TRANSPORT_END_WAIT`]. `None`: no end arrived in time;
+    /// the caller says "unknown", which is never retried.
     fn transport_end(&self) -> Option<(String, EndKind)> {
         let (fut, conn) = {
             let conn = self.conn.lock().unwrap_or_else(|p| p.into_inner());
@@ -515,7 +519,7 @@ impl Ctl {
         };
         let reason = self
             .rt
-            .block_on(async { tokio::time::timeout(Duration::from_millis(200), fut).await })
+            .block_on(async { tokio::time::timeout(TRANSPORT_END_WAIT, fut).await })
             .ok()?;
         let kind = match conn.transport_end() {
             Some(TransportEnd::Lost) => EndKind::Lost,
@@ -621,13 +625,18 @@ impl Read for ShellRead {
                     if let Some(e) = self.exit.take() {
                         return Err(ended(EndKind::Exited, e));
                     }
+                    // Fable code review 2: the server sent EOF or CLOSE, so it ended the shell (`exit` on a device that
+                    // sends no exit status, its idle timeout), even if it then closed the socket with no disconnect
+                    // message. Never "lost".
+                    if self.rx.peer_ended() {
+                        return Err(ended(EndKind::ClosedByPeer, "closed by the remote end"));
+                    }
                     return Err(match self.ctl.transport_end() {
                         Some((r, EndKind::Lost)) => {
                             ended(EndKind::Lost, format!("connection lost: {r}"))
                         }
                         Some((r, kind)) => ended(kind, r),
-                        // The shell closed with no status while the connection stayed up: the server ended it.
-                        None => ended(EndKind::ClosedByPeer, "closed by the remote end"),
+                        None => ended(EndKind::Unknown, "the session ended"),
                     });
                 }
             }
