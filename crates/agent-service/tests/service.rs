@@ -1064,3 +1064,153 @@ async fn a_proxy_that_needs_a_password_gets_no_card() {
     assert!(cards(&r).is_empty());
     assert_eq!(r.server.count("auth:"), 0);
 }
+
+fn report(name: &str, mut d: Vec<Duration>) {
+    d.sort();
+    let at = |q: f64| d[((d.len() as f64 * q) as usize).min(d.len() - 1)];
+    println!(
+        "BENCH {name}: n={} p50={}us p95={}us max={}us",
+        d.len(),
+        at(0.5).as_micros(),
+        at(0.95).as_micros(),
+        d.last().unwrap().as_micros()
+    );
+}
+
+/// Seconds of CPU this process has used, from `ps` (macOS and Linux).
+fn cpu_seconds() -> f64 {
+    let out = std::process::Command::new("ps")
+        .args(["-o", "time=", "-p", &std::process::id().to_string()])
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    // [[dd-]hh:]mm:ss[.cc]
+    text.trim()
+        .rsplit(['-', ':'])
+        .zip([1.0, 60.0, 3600.0, 86400.0])
+        .map(|(p, m)| p.parse::<f64>().unwrap_or(0.0) * m)
+        .sum()
+}
+
+/// Step-3 addendum 7.3, spans 4 to 6 (benchmark, not a gate; run with
+/// `cargo test --release -p myxterm-agent-service --test service -- --ignored --nocapture latency`):
+/// the human's approval to the result of `true` (each approved command opens its own SSH connection, so this includes
+/// connecting and signing in to the in-process server on loopback), `list_profiles` over a 500-profile grant among
+/// 10 000 known profiles, and the CPU an idle service uses while one card waits.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "benchmark"]
+async fn latency_of_approval_and_listing() {
+    use std::time::Instant;
+    // 4. Approve -> result. Ten approvals per rig stay under the velocity brake.
+    let mut approve = Vec::new();
+    for _ in 0..22 {
+        let r = rig();
+        for k in 0..10 {
+            let id = call(&r, run(&format!("true {k}"), 0))
+                .await
+                .request_id
+                .unwrap();
+            let render = present(&r, &id);
+            tokio::time::sleep(Duration::from_millis(650)).await;
+            let t0 = Mutex::new(None);
+            let (res, ()) = tokio::join!(call(&r, status(&id, 25)), async {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+                *t0.lock().unwrap() = Some(Instant::now());
+                r.service
+                    .decide(&id, render, UserDecision::Approve { repeat: None })
+                    .unwrap();
+            });
+            let took = t0.lock().unwrap().unwrap().elapsed();
+            assert_eq!(res.status, Status::Completed, "{res:?}");
+            approve.push(took);
+        }
+    }
+    report(
+        "approve -> result of `true` (incl. SSH connect + sign-in, loopback, in-process server)",
+        approve,
+    );
+
+    // 5. list_profiles: a 500-profile grant, 10 000 profiles known to the resolver.
+    struct Many(std::collections::HashMap<String, LiveProfile>);
+    impl Profiles for Many {
+        fn live(&self, id: &str) -> Option<LiveProfile> {
+            self.0.get(id).cloned()
+        }
+    }
+    let server = server();
+    let dir = tempfile::tempdir().unwrap();
+    let base = pin(&server, EnvClass::Lab, server.host_key.to_openssh());
+    let mut known = std::collections::HashMap::new();
+    let mut pins = Vec::new();
+    for i in 0..10_000 {
+        let mut p = base.clone();
+        p.profile_id = format!("p{i}");
+        p.name = format!("lab-host-{i}");
+        let mut live = p.clone();
+        live.target.host_key.clear();
+        known.insert(
+            p.profile_id.clone(),
+            LiveProfile {
+                pin: live,
+                class: EnvClass::Lab,
+                folder: vec!["lab".into(), format!("rack-{}", i / 100)],
+            },
+        );
+        if i % 20 == 0 {
+            pins.push(p);
+        }
+    }
+    let mut g = grant(base);
+    g.profiles = pins;
+    g.scope = Scope::FolderSnapshot {
+        folder: vec!["lab".into()],
+    };
+    let service = Service::new(
+        Config {
+            known_hosts: vec![],
+        },
+        Grants::new(vec![g]).unwrap(),
+        Arc::new(Many(known)),
+        Arc::new(Vault {
+            port: server.port(),
+            exact: true,
+        }),
+        AuditWriter::spawn(
+            AuditLog::open(&dir.path().join("audit"), Retention::default()).unwrap(),
+        )
+        .unwrap(),
+        |_| {},
+        tokio::runtime::Handle::current(),
+    );
+    service.allow_this_run(&service.review().digest).unwrap();
+    service.pair_client(CLIENT);
+    let mut list = Vec::new();
+    for i in 0..20 {
+        let c = ToolCall::ListProfiles {
+            filter: None,
+            limit: 100,
+            cursor: None,
+        };
+        let t0 = Instant::now();
+        let res = service.call(1, CLIENT, c, |_| {}, |_| {}).await;
+        if i >= 5 {
+            list.push(t0.elapsed());
+        }
+        assert_eq!(res.profiles.as_ref().map(Vec::len), Some(100));
+    }
+    report(
+        "list_profiles, first page of 100 (500 granted of 10 000)",
+        list,
+    );
+
+    // 6. Idle: one card waiting, nothing else; CPU used by the whole test process over 10 s.
+    let r = rig();
+    let _id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let c0 = cpu_seconds();
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    println!(
+        "BENCH idle, one card waiting: {:.2} s of CPU in 10 s (whole test process, ps resolution 0.01 s)",
+        cpu_seconds() - c0
+    );
+}
