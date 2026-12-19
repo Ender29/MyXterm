@@ -5438,3 +5438,39 @@ expected = "In a TextInput the three keys resolve to the field's own Paste, Copy
 status = "passing"
 test = "myxterm-desktop: tests::insert_and_delete_clipboard_keys_work_in_text_fields_off_mac"
 platforms = ["windows", "linux"]
+
+[[bug]]
+id = "BUG-170"
+title = "Files panel kept showing a dead SFTP channel as connected when the channel's write side failed first"
+source = "CI: crates/files/tests/scale.rs hung on macOS runners until the 60-minute job timeout (3 of 5 runs)"
+report_date = "2026-12-19"
+affected_version = "0.1.3 and earlier"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-230"
+# Root cause: on the built-in engine's connection (the Channels transport), Files learns that its SFTP channel ended
+# from the stream: end of stream on a read, or the stream being dropped. The SFTP client stops both halves of the
+# stream when a write fails, so when the server went away while a write was in flight, the read half was cancelled
+# before it ever read the end of stream, and the worker kept its own handle on the stream (`Lent`, kept for the
+# issue #348 fallback), so it was never dropped either. Nothing reported the end: every request failed, but the panel
+# never said the connection was gone and never offered to reconnect. The scale test's "server killed mid-file" step
+# waited for that report with no deadline (killing the server's process races the write against the read, which is
+# why only some runs hung). Fix: a failed write or flush ends the stream as a read error does, and the worker lets go
+# of the stream once SFTP is up, so the client stopping is always seen. The scale test's waits now all have deadlines
+# that name the step, and nextest stops a scale test after 10 minutes (.config/nextest.toml).
+
+[[regression]]
+id = "REG-230"
+title = "An SFTP channel whose write side breaks before any end of stream is read is reported as gone"
+expected = "With the SFTP stream's writes failing and its reads never completing, the next request fails and Files reports Unavailable (\"the SFTP channel closed\") within seconds."
+status = "passing"
+test = "myxterm-files: tests::an_sftp_channel_whose_write_half_breaks_first_is_reported; tests/scale.rs killed_mid_file (60 s deadline)"
+
+[[regression]]
+id = "REG-231"
+title = "A PTY session's log holds everything after the login banner (issue #341)"
+expected = "A log wired as the pane wires it, on a PTY session that behaves like an interactive system ssh (raw mode, banner, Last login, coloured prompt with a title sequence, a typed command and its output, 300 lines in bursts), holds every line, in a log folder the logger created two levels deep."
+status = "passing"
+test = "myxterm-terminal: tests/session_log_pty.rs a_pty_session_log_keeps_everything_after_the_banner"
+platforms = ["macos", "linux"]
