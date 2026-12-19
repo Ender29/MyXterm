@@ -2,6 +2,7 @@
 # them: wrap it in tr!/trn!, or mark the line `// l10n: not-ui <reason>`. A PR that converts a file adds it here.
 apps/desktop/src/about.rs
 apps/desktop/src/admin.rs
+apps/desktop/src/agents_ui.rs
 apps/desktop/src/app_settings.rs
 apps/desktop/src/auth_card.rs
 apps/desktop/src/close_sheet.rs
@@ -14,6 +15,7 @@ apps/desktop/src/credentials_view.rs
 apps/desktop/src/edit_copy.rs
 apps/desktop/src/edit_guard.rs
 apps/desktop/src/env_labels_page.rs
+apps/desktop/src/env_tint.rs
 apps/desktop/src/file_conn.rs
 apps/desktop/src/file_list.rs
 apps/desktop/src/files_panel.rs
@@ -37,6 +39,7 @@ apps/desktop/src/secure_input.rs
 apps/desktop/src/self_check.rs
 apps/desktop/src/session_editor.rs
 apps/desktop/src/session_forwards.rs
+apps/desktop/src/session_icons.rs
 apps/desktop/src/settings_page.rs
 apps/desktop/src/shells.rs
 apps/desktop/src/sidebar_tree.rs

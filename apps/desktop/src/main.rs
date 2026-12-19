@@ -10,6 +10,8 @@ mod admin;
 mod admin_launch;
 #[cfg(feature = "agents")]
 mod agents_bridge;
+#[cfg(feature = "agents")]
+mod agents_ui;
 mod app_settings;
 mod assets;
 mod auth_card;
@@ -52,6 +54,7 @@ mod secure_input;
 mod self_check;
 mod session_editor;
 mod session_forwards;
+mod session_icons;
 mod session_log;
 mod session_tree;
 mod shell_idle;

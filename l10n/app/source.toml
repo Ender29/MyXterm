@@ -72,6 +72,11 @@ kind = "plain"
 src = "no cache folder"
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.018b7b17ada9a8a3]
+kind = "plain"
+src = "AI agents are not available on Windows yet."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.019c46532a8251c1]
 kind = "plain"
 ctx = "keyboard hint after the keys"
@@ -276,6 +281,12 @@ kind = "plain"
 src = "Uploading from this computer"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.046a4e005a6dc5f4]
+kind = "plain"
+ctx = "session icon"
+src = "Connection type (default)"
+files = ["apps/desktop/src/session_editor.rs", "apps/desktop/src/session_icons.rs"]
+
 [msg.047dba13ecdd6363]
 kind = "plain"
 src = "couldn't start “{program}” ({e}); set {setting}"
@@ -312,6 +323,12 @@ kind = "plain"
 ctx = "palette search words"
 src = "workspace open"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.051b34c2bc0749f6]
+kind = "plain"
+ctx = "folder icon"
+src = "Site or building"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.05544923695ce099]
 kind = "plain"
@@ -561,6 +578,11 @@ kind = "plain"
 src = "Pane: {title}"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.09a9952182ac60f4]
+kind = "plain"
+src = "Allow AI agents to use MyXterm"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.09cb00a7597da214]
 kind = "plain"
 src = "listens on 127.0.0.1 only · key / agent sign-in"
@@ -724,6 +746,12 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "safety"
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 files = ["apps/desktop/src/admin.rs"]
+
+[msg.0cc5819ad2527908]
+kind = "plain"
+ctx = "folder icon"
+src = "Security"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.0cd0b3ac56aebebf]
 kind = "plain"
@@ -1664,6 +1692,12 @@ kind = "safety"
 src = "Quit MyXterm?"
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.1d6d6ba219d88981]
+kind = "plain"
+ctx = "session icon"
+src = "Storage"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.1d723de2629815b1]
 kind = "plain"
 ctx = "command bar button"
@@ -2494,6 +2528,12 @@ kind = "plain"
 src = "no reply — {reason}"
 files = ["apps/desktop/src/nettools_view.rs"]
 
+[msg.2c8e6e4bc6e7f3ac]
+kind = "plain"
+src_one = "{n} agent request is waiting for your approval."
+src_other = "{n} agent requests are waiting for your approval."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.2c95004665eeb973]
 kind = "plain"
 src = "{label}  ·  double-click or Enter to connect, ⇧ for a new tab"
@@ -2852,6 +2892,12 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "safety"
 src = "“{name}” is no longer on {host}"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.32e59a5a5ddacff9]
+kind = "plain"
+ctx = "session editor"
+src = "Icon"
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.32e5bced089849a9]
 kind = "plain"
@@ -3611,6 +3657,12 @@ kind = "plain"
 src = "Terminal"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.3f6bddf840a4ac88]
+kind = "plain"
+src_one = "Changed the icon of {n} folder"
+src_other = "Changed the icon of {n} folders"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.3f78d5bdf5124056]
 kind = "plain"
 src = "Update checks are off in demo mode and without a home folder."
@@ -3675,6 +3727,12 @@ files = ["apps/desktop/src/admin.rs"]
 kind = "plain"
 src = "Nothing matches. Type user@host to connect."
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.40b55057e921a7ed]
+kind = "plain"
+ctx = "session icon"
+src = "Database"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.40d10221b2176ee3]
 kind = "plain"
@@ -3879,6 +3937,12 @@ ctx = "tab title"
 src = "SSH keys"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.448130abe46ebdcc]
+kind = "plain"
+ctx = "session icon"
+src = "Switch"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.44b2146864052c7c]
 kind = "plain"
 src = "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect."
@@ -3909,6 +3973,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "Check now"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.451940ae424c36d0]
+kind = "plain"
+ctx = "session icon"
+src = "Firewall"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.45378a881bf3c37c]
 kind = "plain"
@@ -4135,6 +4205,12 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "plain"
 src = "Search settings"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.482736babdae1071]
+kind = "plain"
+ctx = "session icon"
+src = "Cloud"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.483ad28779fcccc9]
 kind = "plain"
@@ -4548,6 +4624,12 @@ kind = "plain"
 src = "This proxy credential no longer exists. Pick another."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.4fff9e7ebb8a88de]
+kind = "plain"
+src_one = "Changed the icon of {n} session"
+src_other = "Changed the icon of {n} sessions"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.506ebba554dada14]
 kind = "safety"
 src = "Nothing was sent to this host: no password, no key signature."
@@ -4780,6 +4862,11 @@ kind = "plain"
 ctx = "key tag"
 src = "PUBLIC ONLY"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.5486ddfc55316012]
+kind = "plain"
+src = "Can't change the icon: {why}."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.548e2a30830297b8]
 kind = "plain"
@@ -5014,6 +5101,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = " from {manager}"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.584fc683eb980112]
+kind = "plain"
+ctx = "setting search words"
+src = "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.585925dbc59b9ad2]
 kind = "plain"
@@ -5428,6 +5521,11 @@ kind = "plain"
 src = "Apply to the other {rest} in this batch ({key}; asks again for a new batch)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.602730a00fbbe836]
+kind = "plain"
+src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.60336087a99f885b]
 kind = "plain"
 ctx = "about row"
@@ -5525,6 +5623,12 @@ kind = "plain"
 src = "Password managers as credential sources are not available on Windows yet: MyXterm can't yet stop a CLI together with the helpers it starts there."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.61fc6843a3423765]
+kind = "plain"
+ctx = "session icon"
+src = "Out-of-band management"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.6201f594b0dcd93b]
 kind = "plain"
 src = "Links on screen…"
@@ -5544,6 +5648,12 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "plain"
 src = "login name (optional)"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.625990bd9fe99a49]
+kind = "plain"
+ctx = "settings section"
+src = "AI agents"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.628deaadb43720be]
 kind = "safety"
@@ -5705,6 +5815,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Updated the secret of “{label}”."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.64fb6e129e843005]
+kind = "plain"
+src = "Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.6513b6788dea52d0]
 kind = "plain"
@@ -6248,6 +6363,12 @@ kind = "safety"
 src = "Tick each PROD host (or host without an environment) to include it; unticked ones don't run."
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.6edf5c5e67ae5bf9]
+kind = "plain"
+ctx = "folder icon"
+src = "Home"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.6ef981274e190c19]
 kind = "plain"
 src = "{n} of the tab's panes couldn't start: {why}"
@@ -6279,6 +6400,12 @@ kind = "plain"
 src = "passphrase (at least 5 characters)"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.7047b28545c28003]
+kind = "plain"
+ctx = "folder icon"
+src = "Cloud"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.707d430dbed8debb]
 kind = "plain"
 ctx = "connect stage"
@@ -6290,6 +6417,12 @@ kind = "plain"
 ctx = "session menu"
 src = "Move to…"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.70bb93c35551c1e6]
+kind = "plain"
+ctx = "session icon"
+src = "Container or cluster"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.70c03e7384894b7a]
 kind = "plain"
@@ -6916,6 +7049,12 @@ kind = "plain"
 src = "Connect"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.7c50e72e11a0db6e]
+kind = "plain"
+ctx = "folder icon"
+src = "Folder (default)"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.7c62d308aa9c1de8]
 kind = "plain"
 src_one = "{n} typed character was not sent: a sign-in question came up, or the connection failed, before the shell opened."
@@ -7166,6 +7305,12 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "plain"
 src = "What is sent"
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.80c716860089681f]
+kind = "plain"
+ctx = "session tree menu"
+src = "Change icon…"
+files = ["apps/desktop/src/sidebar_tree.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.80cc72b9000359f9]
 kind = "plain"
@@ -7543,6 +7688,11 @@ kind = "plain"
 src = "The connection isn't ready."
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.891da7e47cff795d]
+kind = "plain"
+src = "AI agents are on, but nothing runs until you review what they can reach and allow it for this run."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.897fcc83af3287b0]
 kind = "plain"
 src_one = "Ungrouped {name}: {n} session moved to {place}."
@@ -7633,6 +7783,12 @@ files = ["apps/desktop/src/nettools_view.rs"]
 kind = "plain"
 src = "Raw bytes (everything received)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.8b7eafbf20cf258e]
+kind = "plain"
+ctx = "session icon"
+src = "Load balancer"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.8b9a84308c65d81d]
 kind = "plain"
@@ -7968,6 +8124,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "safety"
 src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.92d58121c4c3a634]
+kind = "plain"
+src = "Every agent client is paused."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.93041bf783b171b0]
 kind = "plain"
@@ -8952,6 +9113,11 @@ kind = "plain"
 src = "also selected as {names}"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.a43618e3d1ed306d]
+kind = "plain"
+src = "AI agents are not available while MyXterm runs as administrator."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.a43ea9a00360d96f]
 kind = "plain"
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
@@ -9152,6 +9318,12 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "the remote program stopped waiting; run it again"
 files = ["apps/desktop/src/zmodem_card.rs"]
+
+[msg.a788e53d18c4a7e7]
+kind = "plain"
+ctx = "session icon"
+src = "Hypervisor or VM host"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.a799870da91d3f9e]
 kind = "plain"
@@ -9630,6 +9802,11 @@ files = ["apps/desktop/src/remote_desktop.rs"]
 kind = "plain"
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.b12bf5f80a99c23b]
+kind = "plain"
+src = "AI agents need a writable data folder for their audit log; this portable folder is read-only."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.b145c946f7ce59d6]
 kind = "button"
@@ -10190,6 +10367,12 @@ kind = "plain"
 src = "It is not stored."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.baeb6cf0e27984f3]
+kind = "plain"
+ctx = "session icon"
+src = "Power (UPS, PDU)"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.bb0e399bda5e0835]
 kind = "plain"
 src = "“{to}” isn't a valid name (no “/”, “.” or “..”)"
@@ -10637,6 +10820,12 @@ ctx = "tab menu"
 src = "Copy SSH command"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.c1582eb16e26f5ed]
+kind = "plain"
+ctx = "session icon"
+src = "Router"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.c17fc93679530ffc]
 kind = "plain"
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
@@ -10699,6 +10888,12 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "“{name}”: {colour}, not production-like."
 files = ["apps/desktop/src/env_labels_page.rs"]
+
+[msg.c24b847e3ad7cc2b]
+kind = "plain"
+ctx = "session icon"
+src = "Server"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.c2510c70ba1e978d]
 kind = "plain"
@@ -11493,6 +11688,12 @@ files = ["apps/desktop/src/about.rs"]
 kind = "plain"
 src = "no home directory"
 files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/tunnels_view.rs"]
+
+[msg.d0e4527c4d250b9d]
+kind = "plain"
+ctx = "folder icon"
+src = "Location"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.d0e46df263fc55d3]
 kind = "plain"
@@ -12413,6 +12614,12 @@ src_one = "Restart now and close {n} session ({p} {production})"
 src_other = "Restart now and close {n} sessions ({p} {production})"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.dfdff57ab21c5db8]
+kind = "plain"
+ctx = "session icon"
+src = "Console server"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.e00cf86e8652872a]
 kind = "plain"
 src_one = "Opened “{name}”: {n} tab added, not connected."
@@ -12543,6 +12750,12 @@ kind = "plain"
 src = "Quit MyXterm"
 files = ["apps/desktop/src/main.rs"]
 
+[msg.e1e90ff1d7f71829]
+kind = "plain"
+ctx = "list name"
+src = "Icon"
+files = ["apps/desktop/src/session_editor.rs", "apps/desktop/src/sidebar_tree.rs"]
+
 [msg.e1ec08ff3f978b55]
 kind = "plain"
 src = "its tab was closed"
@@ -12621,6 +12834,12 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "a quote in the command isn't closed"
 files = ["apps/desktop/src/platform.rs"]
+
+[msg.e3482b4daaa23210]
+kind = "plain"
+ctx = "session icon"
+src = "Wireless access point"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.e34830f483deb136]
 kind = "plain"
@@ -12832,6 +13051,12 @@ kind = "plain"
 ctx = "session editor"
 src = "Off"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.e61bff8217397735]
+kind = "plain"
+ctx = "folder icon"
+src = "Rack"
+files = ["apps/desktop/src/session_icons.rs"]
 
 [msg.e628f52aaf4e301a]
 kind = "plain"
@@ -13203,6 +13428,11 @@ kind = "plain"
 src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
 files = ["apps/desktop/src/cold.rs"]
+
+[msg.eba7de8534121fd8]
+kind = "plain"
+src = "AI agents are on. Every command needs your approval on its card."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.eba9680a2821085a]
 kind = "plain"
@@ -13586,6 +13816,12 @@ ctx = "about row"
 src = "Updates"
 files = ["apps/desktop/src/about.rs"]
 
+[msg.f36dfb964ea56638]
+kind = "plain"
+ctx = "folder icon"
+src = "Region or internet"
+files = ["apps/desktop/src/session_icons.rs"]
+
 [msg.f37da238a5565280]
 kind = "plain"
 src = "macOS refused the clipboard update"
@@ -13744,6 +13980,11 @@ files = ["apps/desktop/src/strip_fit.rs"]
 kind = "plain"
 src = "invalid port `{v}`"
 files = ["apps/desktop/src/connect.rs"]
+
+[msg.f618e8e94d831b35]
+kind = "plain"
+src = "A grant is suspended or a client is paused; open the Agents page."
+files = ["apps/desktop/src/agents_ui.rs"]
 
 [msg.f6401b696aef6c38]
 kind = "button"
@@ -13955,6 +14196,11 @@ kind = "plain"
 src = "Connected, but MyXterm couldn't note that {address} uses TLS: {e}"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.f9ca5d620f07840e]
+kind = "plain"
+src = "AI agents are not available in demo mode."
+files = ["apps/desktop/src/agents_ui.rs"]
+
 [msg.f9d595185cee631d]
 kind = "plain"
 ctx = "setting search words"
@@ -13965,6 +14211,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Multi-input needs two or more panes: split the tab first."
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.f9e9c235944feab9]
+kind = "plain"
+ctx = "session icon"
+src = "From a newer MyXterm (kept)"
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.f9fbafc1e0966a98]
 kind = "plain"

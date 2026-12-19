@@ -83,6 +83,11 @@ src = "no cache folder"
 tgt = "нет папки кэша"
 draft = "machine"
 
+[msg.018b7b17ada9a8a3]
+src = "AI agents are not available on Windows yet."
+tgt = "ИИ-агенты пока недоступны в Windows."
+draft = "machine"
+
 [msg.019c46532a8251c1]
 ctx = "keyboard hint after the keys"
 src = "next"
@@ -295,6 +300,12 @@ src = "Uploading from this computer"
 tgt = "Отправка с этого компьютера"
 draft = "machine"
 
+[msg.046a4e005a6dc5f4]
+ctx = "session icon"
+src = "Connection type (default)"
+tgt = "Тип подключения (по умолчанию)"
+draft = "machine"
+
 [msg.047dba13ecdd6363]
 src = "couldn't start “{program}” ({e}); set {setting}"
 tgt = "не удалось запустить «{program}» ({e}); укажите {setting}"
@@ -330,6 +341,12 @@ draft = "machine"
 ctx = "palette search words"
 src = "workspace open"
 tgt = "рабочая область открыть"
+draft = "machine"
+
+[msg.051b34c2bc0749f6]
+ctx = "folder icon"
+src = "Site or building"
+tgt = "Площадка или здание"
 draft = "machine"
 
 [msg.05544923695ce099]
@@ -586,6 +603,11 @@ src = "Pane: {title}"
 tgt = "Панель: {title}"
 draft = "machine"
 
+[msg.09a9952182ac60f4]
+src = "Allow AI agents to use MyXterm"
+tgt = "Разрешить ИИ-агентам использовать MyXterm"
+draft = "machine"
+
 [msg.09cb00a7597da214]
 src = "listens on 127.0.0.1 only · key / agent sign-in"
 tgt = "слушает только 127.0.0.1 · вход по ключу / агенту"
@@ -756,6 +778,12 @@ draft = "machine"
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Вы собираетесь вставить текст в сессию PROD, и он заканчивается переводом строки: он выполнится сразу, как только дойдёт."
+draft = "machine"
+
+[msg.0cc5819ad2527908]
+ctx = "folder icon"
+src = "Security"
+tgt = "Безопасность"
 draft = "machine"
 
 [msg.0cd0b3ac56aebebf]
@@ -1711,6 +1739,12 @@ src = "Quit MyXterm?"
 tgt = "Выйти из MyXterm?"
 draft = "machine"
 
+[msg.1d6d6ba219d88981]
+ctx = "session icon"
+src = "Storage"
+tgt = "Хранилище"
+draft = "machine"
+
 [msg.1d723de2629815b1]
 ctx = "command bar button"
 src = "Network"
@@ -2564,6 +2598,14 @@ src = "no reply — {reason}"
 tgt = "нет ответа — {reason}"
 draft = "machine"
 
+[msg.2c8e6e4bc6e7f3ac]
+src_one = "{n} agent request is waiting for your approval."
+src_other = "{n} agent requests are waiting for your approval."
+tgt_one = "{n} запрос агента ждёт вашего подтверждения."
+tgt_few = "{n} запроса агентов ждут вашего подтверждения."
+tgt_many = "{n} запросов агентов ждут вашего подтверждения."
+draft = "machine"
+
 [msg.2c95004665eeb973]
 src = "{label}  ·  double-click or Enter to connect, ⇧ for a new tab"
 tgt = "{label}  ·  двойной щелчок или Enter — подключить, ⇧ — в новой вкладке"
@@ -2927,6 +2969,12 @@ draft = "machine"
 [msg.32e20e0fac359b2e]
 src = "“{name}” is no longer on {host}"
 tgt = "«{name}» больше нет на {host}"
+draft = "machine"
+
+[msg.32e59a5a5ddacff9]
+ctx = "session editor"
+src = "Icon"
+tgt = "Значок"
 draft = "machine"
 
 [msg.32e5bced089849a9]
@@ -3707,6 +3755,14 @@ src = "Terminal"
 tgt = "Терминал"
 draft = "machine"
 
+[msg.3f6bddf840a4ac88]
+src_one = "Changed the icon of {n} folder"
+src_other = "Changed the icon of {n} folders"
+tgt_one = "Значок изменён у {n} папки"
+tgt_few = "Значок изменён у {n} папок"
+tgt_many = "Значок изменён у {n} папок"
+draft = "machine"
+
 [msg.3f78d5bdf5124056]
 src = "Update checks are off in demo mode and without a home folder."
 tgt = "Проверки обновлений выключены в демо-режиме и без домашней папки."
@@ -3772,6 +3828,12 @@ draft = "machine"
 [msg.40a4e090639fa1e9]
 src = "Nothing matches. Type user@host to connect."
 tgt = "Ничего не найдено. Введите user@host, чтобы подключиться."
+draft = "machine"
+
+[msg.40b55057e921a7ed]
+ctx = "session icon"
+src = "Database"
+tgt = "База данных"
 draft = "machine"
 
 [msg.40d10221b2176ee3]
@@ -3981,6 +4043,12 @@ src = "SSH keys"
 tgt = "SSH-ключи"
 draft = "machine"
 
+[msg.448130abe46ebdcc]
+ctx = "session icon"
+src = "Switch"
+tgt = "Коммутатор"
+draft = "machine"
+
 [msg.44b2146864052c7c]
 src = "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect."
 tgt = "Восстановленные и массово открытые вкладки подключаются сами, по четыре за раз. Никогда PROD, сессии с командой запуска и несохранённые хосты: они ждут «Подключиться»."
@@ -4012,6 +4080,12 @@ draft = "machine"
 [msg.451617aaef95ac6f]
 src = "Check now"
 tgt = "Проверить сейчас"
+draft = "machine"
+
+[msg.451940ae424c36d0]
+ctx = "session icon"
+src = "Firewall"
+tgt = "Межсетевой экран"
 draft = "machine"
 
 [msg.45378a881bf3c37c]
@@ -4240,6 +4314,12 @@ draft = "machine"
 [msg.4821bd0bd4dc73de]
 src = "Search settings"
 tgt = "Поиск по настройкам"
+draft = "machine"
+
+[msg.482736babdae1071]
+ctx = "session icon"
+src = "Cloud"
+tgt = "Облако"
 draft = "machine"
 
 [msg.483ad28779fcccc9]
@@ -4656,6 +4736,14 @@ src = "This proxy credential no longer exists. Pick another."
 tgt = "Учётные данные этого прокси больше не существуют. Выберите другие."
 draft = "machine"
 
+[msg.4fff9e7ebb8a88de]
+src_one = "Changed the icon of {n} session"
+src_other = "Changed the icon of {n} sessions"
+tgt_one = "Значок изменён у {n} сеанса"
+tgt_few = "Значок изменён у {n} сеансов"
+tgt_many = "Значок изменён у {n} сеансов"
+draft = "machine"
+
 [msg.506ebba554dada14]
 src = "Nothing was sent to this host: no password, no key signature."
 tgt = "На этот хост ничего не отправлено: ни пароля, ни подписи ключа."
@@ -4893,6 +4981,11 @@ draft = "machine"
 ctx = "key tag"
 src = "PUBLIC ONLY"
 tgt = "ТОЛЬКО ОТКРЫТЫЙ"
+draft = "machine"
+
+[msg.5486ddfc55316012]
+src = "Can't change the icon: {why}."
+tgt = "Не удаётся изменить значок: {why}."
 draft = "machine"
 
 [msg.548e2a30830297b8]
@@ -5133,6 +5226,12 @@ draft = "machine"
 [msg.582dfca874ef3010]
 src = " from {manager}"
 tgt = " из {manager}"
+draft = "machine"
+
+[msg.584fc683eb980112]
+ctx = "setting search words"
+src = "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+tgt = "ИИ, агент, агенты, MCP, Claude, OpenCode, LLM, ассистент, автоматизация"
 draft = "machine"
 
 [msg.585925dbc59b9ad2]
@@ -5557,6 +5656,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Применить к остальным ({rest}) в этом пакете ({key}; для нового пакета спросит снова)"
 draft = "machine"
 
+[msg.602730a00fbbe836]
+src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
+tgt = "Агенты остановлены: ничего не подтверждается и не выполняется. Откройте страницу «Агенты», чтобы узнать причину."
+draft = "machine"
+
 [msg.60336087a99f885b]
 ctx = "about row"
 src = "Website"
@@ -5658,6 +5762,12 @@ src = "Password managers as credential sources are not available on Windows yet:
 tgt = "Менеджеры паролей как источники учётных данных пока недоступны в Windows: MyXterm пока не умеет останавливать CLI вместе с запускаемыми им помощниками."
 draft = "machine"
 
+[msg.61fc6843a3423765]
+ctx = "session icon"
+src = "Out-of-band management"
+tgt = "Внеполосное управление"
+draft = "machine"
+
 [msg.6201f594b0dcd93b]
 src = "Links on screen…"
 tgt = "Ссылки на экране…"
@@ -5676,6 +5786,12 @@ draft = "machine"
 [msg.624551fc2d98c158]
 src = "login name (optional)"
 tgt = "имя для входа (необязательно)"
+draft = "machine"
+
+[msg.625990bd9fe99a49]
+ctx = "settings section"
+src = "AI agents"
+tgt = "ИИ-агенты"
 draft = "machine"
 
 [msg.628deaadb43720be]
@@ -5839,6 +5955,11 @@ draft = "machine"
 [msg.64fa6938325a4925]
 src = "Updated the secret of “{label}”."
 tgt = "Секрет «{label}» обновлён."
+draft = "machine"
+
+[msg.64fb6e129e843005]
+src = "Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm."
+tgt = "Агенты вроде Claude Code или OpenCode могут выполнять команды в сеансах LAB и STG, к которым вы дали доступ. Каждой команде нужно ваше подтверждение на её карточке, и ничего не выполняется, пока вы не проверите, к чему агенты получат доступ. Выкл.: ни один агент не может обратиться к MyXterm."
 draft = "machine"
 
 [msg.6513b6788dea52d0]
@@ -6399,6 +6520,12 @@ src = "Tick each PROD host (or host without an environment) to include it; untic
 tgt = "Отметьте каждый хост PROD (или хост без окружения), чтобы включить его; неотмеченные не запускаются."
 draft = "machine"
 
+[msg.6edf5c5e67ae5bf9]
+ctx = "folder icon"
+src = "Home"
+tgt = "Дом"
+draft = "machine"
+
 [msg.6ef981274e190c19]
 src = "{n} of the tab's panes couldn't start: {why}"
 tgt = "Не запустилось панелей вкладки: {n}. {why}"
@@ -6430,6 +6557,12 @@ src = "passphrase (at least 5 characters)"
 tgt = "парольная фраза (не менее 5 символов)"
 draft = "machine"
 
+[msg.7047b28545c28003]
+ctx = "folder icon"
+src = "Cloud"
+tgt = "Облако"
+draft = "machine"
+
 [msg.707d430dbed8debb]
 ctx = "connect stage"
 src = "Connecting…"
@@ -6440,6 +6573,12 @@ draft = "machine"
 ctx = "session menu"
 src = "Move to…"
 tgt = "Переместить…"
+draft = "machine"
+
+[msg.70bb93c35551c1e6]
+ctx = "session icon"
+src = "Container or cluster"
+tgt = "Контейнер или кластер"
 draft = "machine"
 
 [msg.70c03e7384894b7a]
@@ -7070,6 +7209,12 @@ src = "Connect"
 tgt = "Подключиться"
 draft = "machine"
 
+[msg.7c50e72e11a0db6e]
+ctx = "folder icon"
+src = "Folder (default)"
+tgt = "Папка (по умолчанию)"
+draft = "machine"
+
 [msg.7c62d308aa9c1de8]
 src_one = "{n} typed character was not sent: a sign-in question came up, or the connection failed, before the shell opened."
 src_other = "{n} typed characters were not sent: a sign-in question came up, or the connection failed, before the shell opened."
@@ -7325,6 +7470,12 @@ draft = "machine"
 [msg.8053a3cb09444c59]
 src = "What is sent"
 tgt = "Что отправляется"
+draft = "machine"
+
+[msg.80c716860089681f]
+ctx = "session tree menu"
+src = "Change icon…"
+tgt = "Изменить значок…"
 draft = "machine"
 
 [msg.80cc72b9000359f9]
@@ -7705,6 +7856,11 @@ src = "The connection isn't ready."
 tgt = "Подключение не готово."
 draft = "machine"
 
+[msg.891da7e47cff795d]
+src = "AI agents are on, but nothing runs until you review what they can reach and allow it for this run."
+tgt = "ИИ-агенты включены, но ничего не выполняется, пока вы не проверите, к чему у них доступ, и не разрешите это на текущий запуск."
+draft = "machine"
+
 [msg.897fcc83af3287b0]
 src_one = "Ungrouped {name}: {n} session moved to {place}."
 src_other = "Ungrouped {name}: {n} sessions moved to {place}."
@@ -7796,6 +7952,12 @@ draft = "machine"
 [msg.8b60a92101aab869]
 src = "Raw bytes (everything received)"
 tgt = "Необработанные байты (всё полученное)"
+draft = "machine"
+
+[msg.8b7eafbf20cf258e]
+ctx = "session icon"
+src = "Load balancer"
+tgt = "Балансировщик нагрузки"
 draft = "machine"
 
 [msg.8b9a84308c65d81d]
@@ -8131,6 +8293,11 @@ draft = "machine"
 [msg.92afa163e7101a82]
 src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
 tgt = "Копия и её папка удаляются; {path} на {host} остаётся как есть. Это нельзя отменить."
+draft = "machine"
+
+[msg.92d58121c4c3a634]
+src = "Every agent client is paused."
+tgt = "Все клиенты агентов приостановлены."
 draft = "machine"
 
 [msg.93041bf783b171b0]
@@ -9134,6 +9301,11 @@ src = "also selected as {names}"
 tgt = "также выбрано как {names}"
 draft = "machine"
 
+[msg.a43618e3d1ed306d]
+src = "AI agents are not available while MyXterm runs as administrator."
+tgt = "ИИ-агенты недоступны, пока MyXterm запущен от имени администратора."
+draft = "machine"
+
 [msg.a43ea9a00360d96f]
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
 tgt = "Встроенный (по умолчанию): сессии VNC открываются во вкладке MyXterm, с полосой идентификации и входом прямо во вкладке; другое приложение не нужно. У вкладки пока нет буфера обмена и передачи файлов. Системное приложение: они открываются в приложении VNC этого компьютера («Общий экран», TigerVNC, Remmina). Если движок VNC MyXterm не установлен, открывается системное приложение. Собственный выбор «Открыть в» у сессии приоритетнее. Через туннель SSH вкладка запускает клиент OpenSSH этого компьютера с вашими ключами SSH или агентом (запроса пароля нет); сессию SSH туннеля нужно хотя бы раз открыть, чтобы ключ её хоста был сохранён."
@@ -9343,6 +9515,12 @@ draft = "machine"
 [msg.a76dfc038c251e31]
 src = "the remote program stopped waiting; run it again"
 tgt = "удалённая программа перестала ждать; запустите её снова"
+draft = "machine"
+
+[msg.a788e53d18c4a7e7]
+ctx = "session icon"
+src = "Hypervisor or VM host"
+tgt = "Гипервизор или хост ВМ"
 draft = "machine"
 
 [msg.a799870da91d3f9e]
@@ -9839,6 +10017,11 @@ draft = "machine"
 [msg.b118521415ac2895]
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 tgt = "Вход во вкладке, сохранённые пароли и «Файлы» через то же соединение. ~/.ssh/config не читается; перенаправления агента пока нет."
+draft = "machine"
+
+[msg.b12bf5f80a99c23b]
+src = "AI agents need a writable data folder for their audit log; this portable folder is read-only."
+tgt = "ИИ-агентам нужна папка данных с правом записи для журнала аудита; эта переносная папка доступна только для чтения."
 draft = "machine"
 
 [msg.b145c946f7ce59d6]
@@ -10406,6 +10589,12 @@ src = "It is not stored."
 tgt = "Он не сохраняется."
 draft = "machine"
 
+[msg.baeb6cf0e27984f3]
+ctx = "session icon"
+src = "Power (UPS, PDU)"
+tgt = "Питание (ИБП, PDU)"
+draft = "machine"
+
 [msg.bb0e399bda5e0835]
 src = "“{to}” isn't a valid name (no “/”, “.” or “..”)"
 tgt = "«{to}» — недопустимое имя (без «/», «.» и «..»)"
@@ -10858,6 +11047,12 @@ src = "Copy SSH command"
 tgt = "Копировать команду SSH"
 draft = "machine"
 
+[msg.c1582eb16e26f5ed]
+ctx = "session icon"
+src = "Router"
+tgt = "Маршрутизатор"
+draft = "machine"
+
 [msg.c17fc93679530ffc]
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
 tgt = "Mosh входит через ssh (ключи, агент или пароль, введённый во вкладке), затем переключается на UDP 60000–61000. На хосте нужен mosh-server; промежуточные хосты не поддерживаются."
@@ -10919,6 +11114,12 @@ draft = "machine"
 [msg.c24715cdd3970e71]
 src = "“{name}”: {colour}, not production-like."
 tgt = "«{name}»: {colour}, не как PROD."
+draft = "machine"
+
+[msg.c24b847e3ad7cc2b]
+ctx = "session icon"
+src = "Server"
+tgt = "Сервер"
 draft = "machine"
 
 [msg.c2510c70ba1e978d]
@@ -11729,6 +11930,12 @@ draft = "machine"
 [msg.d0d49a770a17858a]
 src = "no home directory"
 tgt = "нет домашней папки"
+draft = "machine"
+
+[msg.d0e4527c4d250b9d]
+ctx = "folder icon"
+src = "Location"
+tgt = "Местоположение"
 draft = "machine"
 
 [msg.d0e46df263fc55d3]
@@ -12668,6 +12875,12 @@ tgt_few = "Перезапустить сейчас и закрыть {n} сес�
 tgt_many = "Перезапустить сейчас и закрыть {n} сессий ({p} {production})"
 draft = "machine"
 
+[msg.dfdff57ab21c5db8]
+ctx = "session icon"
+src = "Console server"
+tgt = "Консольный сервер"
+draft = "machine"
+
 [msg.e00cf86e8652872a]
 src_one = "Opened “{name}”: {n} tab added, not connected."
 src_other = "Opened “{name}”: {n} tabs added, not connected."
@@ -12802,6 +13015,12 @@ src = "Quit MyXterm"
 tgt = "Завершить MyXterm"
 draft = "machine"
 
+[msg.e1e90ff1d7f71829]
+ctx = "list name"
+src = "Icon"
+tgt = "Значок"
+draft = "machine"
+
 [msg.e1ec08ff3f978b55]
 src = "its tab was closed"
 tgt = "его вкладка закрыта"
@@ -12879,6 +13098,12 @@ draft = "machine"
 [msg.e33b45c2ce6842ac]
 src = "a quote in the command isn't closed"
 tgt = "кавычка в команде не закрыта"
+draft = "machine"
+
+[msg.e3482b4daaa23210]
+ctx = "session icon"
+src = "Wireless access point"
+tgt = "Точка беспроводного доступа"
 draft = "machine"
 
 [msg.e34830f483deb136]
@@ -13098,6 +13323,12 @@ draft = "machine"
 ctx = "session editor"
 src = "Off"
 tgt = "Выкл."
+draft = "machine"
+
+[msg.e61bff8217397735]
+ctx = "folder icon"
+src = "Rack"
+tgt = "Стойка"
 draft = "machine"
 
 [msg.e628f52aaf4e301a]
@@ -13477,6 +13708,11 @@ src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
 tgt_one = "{n} завершившаяся PROD-вкладка не переподключена: нажмите «Переподключиться» в ней"
 tgt_few = "{n} завершившиеся PROD-вкладки не переподключены: нажмите «Переподключиться» в каждой"
 tgt_many = "{n} завершившихся PROD-вкладок не переподключены: нажмите «Переподключиться» в каждой"
+draft = "machine"
+
+[msg.eba7de8534121fd8]
+src = "AI agents are on. Every command needs your approval on its card."
+tgt = "ИИ-агенты включены. Каждой команде нужно ваше подтверждение на её карточке."
 draft = "machine"
 
 [msg.eba9680a2821085a]
@@ -13865,6 +14101,12 @@ src = "Updates"
 tgt = "Обновления"
 draft = "machine"
 
+[msg.f36dfb964ea56638]
+ctx = "folder icon"
+src = "Region or internet"
+tgt = "Регион или интернет"
+draft = "machine"
+
 [msg.f37da238a5565280]
 src = "macOS refused the clipboard update"
 tgt = "macOS отклонила обновление буфера обмена"
@@ -14026,6 +14268,11 @@ draft = "machine"
 [msg.f6153b12858accf7]
 src = "invalid port `{v}`"
 tgt = "недопустимый порт `{v}`"
+draft = "machine"
+
+[msg.f618e8e94d831b35]
+src = "A grant is suspended or a client is paused; open the Agents page."
+tgt = "Доступ приостановлен или клиент на паузе; откройте страницу «Агенты»."
 draft = "machine"
 
 [msg.f6401b696aef6c38]
@@ -14250,6 +14497,11 @@ src = "Connected, but MyXterm couldn't note that {address} uses TLS: {e}"
 tgt = "Подключено, но MyXterm не смог записать, что {address} использует TLS: {e}"
 draft = "machine"
 
+[msg.f9ca5d620f07840e]
+src = "AI agents are not available in demo mode."
+tgt = "ИИ-агенты недоступны в демо-режиме."
+draft = "machine"
+
 [msg.f9d595185cee631d]
 ctx = "setting search words"
 src = "reopen, startup, tabs, resume, session restore"
@@ -14259,6 +14511,12 @@ draft = "machine"
 [msg.f9d6ebc17bb18313]
 src = "Multi-input needs two or more panes: split the tab first."
 tgt = "Для группового ввода нужно две или больше панелей: сначала разделите вкладку."
+draft = "machine"
+
+[msg.f9e9c235944feab9]
+ctx = "session icon"
+src = "From a newer MyXterm (kept)"
+tgt = "Из более новой версии MyXterm (сохранён)"
 draft = "machine"
 
 [msg.f9fbafc1e0966a98]

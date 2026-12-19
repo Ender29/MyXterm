@@ -81,6 +81,11 @@ src = "no cache folder"
 tgt = "没有缓存文件夹"
 draft = "machine"
 
+[msg.018b7b17ada9a8a3]
+src = "AI agents are not available on Windows yet."
+tgt = "AI 代理暂不支持 Windows。"
+draft = "machine"
+
 [msg.019c46532a8251c1]
 ctx = "keyboard hint after the keys"
 src = "next"
@@ -285,6 +290,12 @@ src = "Uploading from this computer"
 tgt = "从此计算机上传"
 draft = "machine"
 
+[msg.046a4e005a6dc5f4]
+ctx = "session icon"
+src = "Connection type (default)"
+tgt = "连接类型（默认）"
+draft = "machine"
+
 [msg.047dba13ecdd6363]
 src = "couldn't start “{program}” ({e}); set {setting}"
 tgt = "无法启动“{program}”（{e}）；请设置 {setting}"
@@ -320,6 +331,12 @@ draft = "machine"
 ctx = "palette search words"
 src = "workspace open"
 tgt = "打开工作区, workspace open"
+draft = "machine"
+
+[msg.051b34c2bc0749f6]
+ctx = "folder icon"
+src = "Site or building"
+tgt = "站点或建筑"
 draft = "machine"
 
 [msg.05544923695ce099]
@@ -570,6 +587,11 @@ src = "Pane: {title}"
 tgt = "窗格：{title}"
 draft = "machine"
 
+[msg.09a9952182ac60f4]
+src = "Allow AI agents to use MyXterm"
+tgt = "允许 AI 代理使用 MyXterm"
+draft = "machine"
+
 [msg.09cb00a7597da214]
 src = "listens on 127.0.0.1 only · key / agent sign-in"
 tgt = "仅监听 127.0.0.1 · 密钥 / SSH 代理登录"
@@ -732,6 +754,12 @@ draft = "machine"
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "你即将向 PROD 会话粘贴内容，且文本以换行结尾：到达后会立即执行。"
+draft = "machine"
+
+[msg.0cc5819ad2527908]
+ctx = "folder icon"
+src = "Security"
+tgt = "安全"
 draft = "machine"
 
 [msg.0cd0b3ac56aebebf]
@@ -1673,6 +1701,12 @@ src = "Quit MyXterm?"
 tgt = "退出 MyXterm？"
 draft = "machine"
 
+[msg.1d6d6ba219d88981]
+ctx = "session icon"
+src = "Storage"
+tgt = "存储"
+draft = "machine"
+
 [msg.1d723de2629815b1]
 ctx = "command bar button"
 src = "Network"
@@ -2502,6 +2536,12 @@ src = "no reply — {reason}"
 tgt = "无应答 — {reason}"
 draft = "machine"
 
+[msg.2c8e6e4bc6e7f3ac]
+src_one = "{n} agent request is waiting for your approval."
+src_other = "{n} agent requests are waiting for your approval."
+tgt_other = "有 {n} 个代理请求等待你批准。"
+draft = "machine"
+
 [msg.2c95004665eeb973]
 src = "{label}  ·  double-click or Enter to connect, ⇧ for a new tab"
 tgt = "{label}  ·  双击或按 Enter 连接，按住 ⇧ 在新标签页中打开"
@@ -2859,6 +2899,12 @@ draft = "machine"
 [msg.32e20e0fac359b2e]
 src = "“{name}” is no longer on {host}"
 tgt = "“{name}”已不在 {host} 上"
+draft = "machine"
+
+[msg.32e59a5a5ddacff9]
+ctx = "session editor"
+src = "Icon"
+tgt = "图标"
 draft = "machine"
 
 [msg.32e5bced089849a9]
@@ -3619,6 +3665,12 @@ src = "Terminal"
 tgt = "终端"
 draft = "machine"
 
+[msg.3f6bddf840a4ac88]
+src_one = "Changed the icon of {n} folder"
+src_other = "Changed the icon of {n} folders"
+tgt_other = "已更改 {n} 个文件夹的图标"
+draft = "machine"
+
 [msg.3f78d5bdf5124056]
 src = "Update checks are off in demo mode and without a home folder."
 tgt = "演示模式下以及没有主目录时，更新检查处于关闭状态。"
@@ -3682,6 +3734,12 @@ draft = "machine"
 [msg.40a4e090639fa1e9]
 src = "Nothing matches. Type user@host to connect."
 tgt = "没有匹配项。输入 user@host 即可连接。"
+draft = "machine"
+
+[msg.40b55057e921a7ed]
+ctx = "session icon"
+src = "Database"
+tgt = "数据库"
 draft = "machine"
 
 [msg.40d10221b2176ee3]
@@ -3887,6 +3945,12 @@ src = "SSH keys"
 tgt = "SSH 密钥"
 draft = "machine"
 
+[msg.448130abe46ebdcc]
+ctx = "session icon"
+src = "Switch"
+tgt = "交换机"
+draft = "machine"
+
 [msg.44b2146864052c7c]
 src = "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect."
 tgt = "恢复的标签页和批量打开的标签页会自动连接，每次四个。PROD、带启动命令的会话和未保存的主机除外：它们需要你点击“连接”。"
@@ -3916,6 +3980,12 @@ draft = "machine"
 [msg.451617aaef95ac6f]
 src = "Check now"
 tgt = "立即检查"
+draft = "machine"
+
+[msg.451940ae424c36d0]
+ctx = "session icon"
+src = "Firewall"
+tgt = "防火墙"
 draft = "machine"
 
 [msg.45378a881bf3c37c]
@@ -4142,6 +4212,12 @@ draft = "machine"
 [msg.4821bd0bd4dc73de]
 src = "Search settings"
 tgt = "搜索设置"
+draft = "machine"
+
+[msg.482736babdae1071]
+ctx = "session icon"
+src = "Cloud"
+tgt = "云"
 draft = "machine"
 
 [msg.483ad28779fcccc9]
@@ -4556,6 +4632,12 @@ src = "This proxy credential no longer exists. Pick another."
 tgt = "此代理凭据已不存在。请另选一个。"
 draft = "machine"
 
+[msg.4fff9e7ebb8a88de]
+src_one = "Changed the icon of {n} session"
+src_other = "Changed the icon of {n} sessions"
+tgt_other = "已更改 {n} 个会话的图标"
+draft = "machine"
+
 [msg.506ebba554dada14]
 src = "Nothing was sent to this host: no password, no key signature."
 tgt = "未向此主机发送任何内容：没有密码，也没有密钥签名。"
@@ -4787,6 +4869,11 @@ draft = "machine"
 ctx = "key tag"
 src = "PUBLIC ONLY"
 tgt = "仅公钥"
+draft = "machine"
+
+[msg.5486ddfc55316012]
+src = "Can't change the icon: {why}."
+tgt = "无法更改图标：{why}。"
 draft = "machine"
 
 [msg.548e2a30830297b8]
@@ -5021,6 +5108,12 @@ draft = "machine"
 [msg.582dfca874ef3010]
 src = " from {manager}"
 tgt = " 来自 {manager}"
+draft = "machine"
+
+[msg.584fc683eb980112]
+ctx = "setting search words"
+src = "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+tgt = "人工智能, AI, 代理, 智能体, MCP, Claude, OpenCode, 大模型, 助手, 自动化"
 draft = "machine"
 
 [msg.585925dbc59b9ad2]
@@ -5435,6 +5528,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "应用于本批次中其余 {rest} 项（{key}；新一批会再次询问）"
 draft = "machine"
 
+[msg.602730a00fbbe836]
+src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
+tgt = "代理已停止：不会批准或运行任何内容。打开“代理”页面查看原因。"
+draft = "machine"
+
 [msg.60336087a99f885b]
 ctx = "about row"
 src = "Website"
@@ -5532,6 +5630,12 @@ src = "Password managers as credential sources are not available on Windows yet:
 tgt = "Windows 上暂不支持将密码管理器作为凭据来源：MyXterm 目前还无法在那里同时停止 CLI 及其启动的辅助进程。"
 draft = "machine"
 
+[msg.61fc6843a3423765]
+ctx = "session icon"
+src = "Out-of-band management"
+tgt = "带外管理"
+draft = "machine"
+
 [msg.6201f594b0dcd93b]
 src = "Links on screen…"
 tgt = "屏幕上的链接…"
@@ -5550,6 +5654,12 @@ draft = "machine"
 [msg.624551fc2d98c158]
 src = "login name (optional)"
 tgt = "登录名（可选）"
+draft = "machine"
+
+[msg.625990bd9fe99a49]
+ctx = "settings section"
+src = "AI agents"
+tgt = "AI 代理"
 draft = "machine"
 
 [msg.628deaadb43720be]
@@ -5711,6 +5821,11 @@ draft = "machine"
 [msg.64fa6938325a4925]
 src = "Updated the secret of “{label}”."
 tgt = "已更新“{label}”的机密。"
+draft = "machine"
+
+[msg.64fb6e129e843005]
+src = "Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm."
+tgt = "Claude Code、OpenCode 等代理可以在你授权的 LAB 和 STG 会话上运行命令。每条命令都需要你在其卡片上批准；在你检查代理能访问的内容之前，什么都不会运行。关闭：任何代理都无法访问 MyXterm。"
 draft = "machine"
 
 [msg.6513b6788dea52d0]
@@ -6255,6 +6370,12 @@ src = "Tick each PROD host (or host without an environment) to include it; untic
 tgt = "勾选每台 PROD 主机（或未设置环境的主机）以将其包含；未勾选的不会运行。"
 draft = "machine"
 
+[msg.6edf5c5e67ae5bf9]
+ctx = "folder icon"
+src = "Home"
+tgt = "家"
+draft = "machine"
+
 [msg.6ef981274e190c19]
 src = "{n} of the tab's panes couldn't start: {why}"
 tgt = "此标签页有 {n} 个窗格无法启动：{why}"
@@ -6286,6 +6407,12 @@ src = "passphrase (at least 5 characters)"
 tgt = "密码短语（至少 5 个字符）"
 draft = "machine"
 
+[msg.7047b28545c28003]
+ctx = "folder icon"
+src = "Cloud"
+tgt = "云"
+draft = "machine"
+
 [msg.707d430dbed8debb]
 ctx = "connect stage"
 src = "Connecting…"
@@ -6296,6 +6423,12 @@ draft = "machine"
 ctx = "session menu"
 src = "Move to…"
 tgt = "移动到…"
+draft = "machine"
+
+[msg.70bb93c35551c1e6]
+ctx = "session icon"
+src = "Container or cluster"
+tgt = "容器或集群"
 draft = "machine"
 
 [msg.70c03e7384894b7a]
@@ -6922,6 +7055,12 @@ src = "Connect"
 tgt = "连接"
 draft = "machine"
 
+[msg.7c50e72e11a0db6e]
+ctx = "folder icon"
+src = "Folder (default)"
+tgt = "文件夹（默认）"
+draft = "machine"
+
 [msg.7c62d308aa9c1de8]
 src_one = "{n} typed character was not sent: a sign-in question came up, or the connection failed, before the shell opened."
 src_other = "{n} typed characters were not sent: a sign-in question came up, or the connection failed, before the shell opened."
@@ -7171,6 +7310,12 @@ draft = "machine"
 [msg.8053a3cb09444c59]
 src = "What is sent"
 tgt = "发送的内容"
+draft = "machine"
+
+[msg.80c716860089681f]
+ctx = "session tree menu"
+src = "Change icon…"
+tgt = "更改图标…"
 draft = "machine"
 
 [msg.80cc72b9000359f9]
@@ -7549,6 +7694,11 @@ src = "The connection isn't ready."
 tgt = "连接尚未就绪。"
 draft = "machine"
 
+[msg.891da7e47cff795d]
+src = "AI agents are on, but nothing runs until you review what they can reach and allow it for this run."
+tgt = "AI 代理已开启，但在你检查它们能访问的内容并允许本次运行之前，什么都不会运行。"
+draft = "machine"
+
 [msg.897fcc83af3287b0]
 src_one = "Ungrouped {name}: {n} session moved to {place}."
 src_other = "Ungrouped {name}: {n} sessions moved to {place}."
@@ -7638,6 +7788,12 @@ draft = "machine"
 [msg.8b60a92101aab869]
 src = "Raw bytes (everything received)"
 tgt = "原始字节（收到的全部内容）"
+draft = "machine"
+
+[msg.8b7eafbf20cf258e]
+ctx = "session icon"
+src = "Load balancer"
+tgt = "负载均衡器"
 draft = "machine"
 
 [msg.8b9a84308c65d81d]
@@ -7973,6 +8129,11 @@ draft = "machine"
 [msg.92afa163e7101a82]
 src = "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone."
 tgt = "将删除副本及其文件夹；{host} 上的 {path} 保持不变。此操作无法撤销。"
+draft = "machine"
+
+[msg.92d58121c4c3a634]
+src = "Every agent client is paused."
+tgt = "所有代理客户端均已暂停。"
 draft = "machine"
 
 [msg.93041bf783b171b0]
@@ -8958,6 +9119,11 @@ src = "also selected as {names}"
 tgt = "同时被选为 {names}"
 draft = "machine"
 
+[msg.a43618e3d1ed306d]
+src = "AI agents are not available while MyXterm runs as administrator."
+tgt = "MyXterm 以管理员身份运行时无法使用 AI 代理。"
+draft = "machine"
+
 [msg.a43ea9a00360d96f]
 src = "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm’s VNC engine isn’t installed, the system app opens. A session’s own “Open in” choice wins. Through an SSH tunnel the tab runs this computer’s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel’s SSH session must have been opened once so its host key is saved."
 tgt = "内置（默认）：VNC 会话在 MyXterm 标签页中打开，带身份栏和窗格内登录；无需其他应用。标签页暂不支持剪贴板和文件传输。系统应用：在此计算机的 VNC 应用（屏幕共享、TigerVNC、Remmina）中打开。未安装 MyXterm 的 VNC 引擎时，将打开系统应用。会话自己的“打开方式”优先。经 SSH 隧道时，标签页会使用此计算机的 OpenSSH 客户端和你的 SSH 密钥或 SSH 代理（不提示输入密码）；隧道的 SSH 会话必须已打开过一次，以便保存其主机密钥。"
@@ -9157,6 +9323,12 @@ draft = "machine"
 [msg.a76dfc038c251e31]
 src = "the remote program stopped waiting; run it again"
 tgt = "远程程序已停止等待；请重新运行"
+draft = "machine"
+
+[msg.a788e53d18c4a7e7]
+ctx = "session icon"
+src = "Hypervisor or VM host"
+tgt = "虚拟机管理程序或虚拟机主机"
 draft = "machine"
 
 [msg.a799870da91d3f9e]
@@ -9635,6 +9807,11 @@ draft = "machine"
 [msg.b118521415ac2895]
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 tgt = "在标签页中登录、使用已保存的密码，并在同一连接上使用文件。不读取 ~/.ssh/config；暂不支持 SSH 代理转发。"
+draft = "machine"
+
+[msg.b12bf5f80a99c23b]
+src = "AI agents need a writable data folder for their audit log; this portable folder is read-only."
+tgt = "AI 代理需要可写的数据文件夹来保存审计日志；此便携文件夹为只读。"
 draft = "machine"
 
 [msg.b145c946f7ce59d6]
@@ -10196,6 +10373,12 @@ src = "It is not stored."
 tgt = "不会保存。"
 draft = "machine"
 
+[msg.baeb6cf0e27984f3]
+ctx = "session icon"
+src = "Power (UPS, PDU)"
+tgt = "电源（UPS、PDU）"
+draft = "machine"
+
 [msg.bb0e399bda5e0835]
 src = "“{to}” isn't a valid name (no “/”, “.” or “..”)"
 tgt = "“{to}”不是有效的名称（不能是“/”、“.”或“..”）"
@@ -10642,6 +10825,12 @@ src = "Copy SSH command"
 tgt = "复制 SSH 命令"
 draft = "machine"
 
+[msg.c1582eb16e26f5ed]
+ctx = "session icon"
+src = "Router"
+tgt = "路由器"
+draft = "machine"
+
 [msg.c17fc93679530ffc]
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
 tgt = "Mosh 先通过 ssh 登录（密钥、SSH 代理，或在标签页中输入密码），然后切换到 UDP 60000–61000。主机需要 mosh-server；不支持跳板机。"
@@ -10703,6 +10892,12 @@ draft = "machine"
 [msg.c24715cdd3970e71]
 src = "“{name}”: {colour}, not production-like."
 tgt = "“{name}”：{colour}，非类生产环境。"
+draft = "machine"
+
+[msg.c24b847e3ad7cc2b]
+ctx = "session icon"
+src = "Server"
+tgt = "服务器"
 draft = "machine"
 
 [msg.c2510c70ba1e978d]
@@ -11497,6 +11692,12 @@ draft = "machine"
 [msg.d0d49a770a17858a]
 src = "no home directory"
 tgt = "没有主目录"
+draft = "machine"
+
+[msg.d0e4527c4d250b9d]
+ctx = "folder icon"
+src = "Location"
+tgt = "位置"
 draft = "machine"
 
 [msg.d0e46df263fc55d3]
@@ -12418,6 +12619,12 @@ src_other = "Restart now and close {n} sessions ({p} {production})"
 tgt_other = "立即重启并关闭 {n} 个会话（{p} {production}）"
 draft = "machine"
 
+[msg.dfdff57ab21c5db8]
+ctx = "session icon"
+src = "Console server"
+tgt = "控制台服务器"
+draft = "machine"
+
 [msg.e00cf86e8652872a]
 src_one = "Opened “{name}”: {n} tab added, not connected."
 src_other = "Opened “{name}”: {n} tabs added, not connected."
@@ -12548,6 +12755,12 @@ src = "Quit MyXterm"
 tgt = "退出 MyXterm"
 draft = "machine"
 
+[msg.e1e90ff1d7f71829]
+ctx = "list name"
+src = "Icon"
+tgt = "图标"
+draft = "machine"
+
 [msg.e1ec08ff3f978b55]
 src = "its tab was closed"
 tgt = "其标签页已关闭"
@@ -12625,6 +12838,12 @@ draft = "machine"
 [msg.e33b45c2ce6842ac]
 src = "a quote in the command isn't closed"
 tgt = "命令中的引号未闭合"
+draft = "machine"
+
+[msg.e3482b4daaa23210]
+ctx = "session icon"
+src = "Wireless access point"
+tgt = "无线接入点"
 draft = "machine"
 
 [msg.e34830f483deb136]
@@ -12836,6 +13055,12 @@ draft = "machine"
 ctx = "session editor"
 src = "Off"
 tgt = "关"
+draft = "machine"
+
+[msg.e61bff8217397735]
+ctx = "folder icon"
+src = "Rack"
+tgt = "机架"
 draft = "machine"
 
 [msg.e628f52aaf4e301a]
@@ -13207,6 +13432,11 @@ draft = "machine"
 src_one = "{n} ended PROD tab was not reconnected: press Reconnect in it"
 src_other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
 tgt_other = "{n} 个已结束的 PROD 标签页未重新连接：请在各标签页中点击“重新连接”"
+draft = "machine"
+
+[msg.eba7de8534121fd8]
+src = "AI agents are on. Every command needs your approval on its card."
+tgt = "AI 代理已开启。每条命令都需要你在其卡片上批准。"
 draft = "machine"
 
 [msg.eba9680a2821085a]
@@ -13591,6 +13821,12 @@ src = "Updates"
 tgt = "更新"
 draft = "machine"
 
+[msg.f36dfb964ea56638]
+ctx = "folder icon"
+src = "Region or internet"
+tgt = "区域或互联网"
+draft = "machine"
+
 [msg.f37da238a5565280]
 src = "macOS refused the clipboard update"
 tgt = "macOS 拒绝了剪贴板更新"
@@ -13748,6 +13984,11 @@ draft = "machine"
 [msg.f6153b12858accf7]
 src = "invalid port `{v}`"
 tgt = "端口 `{v}` 无效"
+draft = "machine"
+
+[msg.f618e8e94d831b35]
+src = "A grant is suspended or a client is paused; open the Agents page."
+tgt = "有授权被暂停或客户端已暂停；请打开“代理”页面。"
 draft = "machine"
 
 [msg.f6401b696aef6c38]
@@ -13960,6 +14201,11 @@ src = "Connected, but MyXterm couldn't note that {address} uses TLS: {e}"
 tgt = "已连接，但 MyXterm 无法记录 {address} 使用 TLS：{e}"
 draft = "machine"
 
+[msg.f9ca5d620f07840e]
+src = "AI agents are not available in demo mode."
+tgt = "演示模式下无法使用 AI 代理。"
+draft = "machine"
+
 [msg.f9d595185cee631d]
 ctx = "setting search words"
 src = "reopen, startup, tabs, resume, session restore"
@@ -13969,6 +14215,12 @@ draft = "machine"
 [msg.f9d6ebc17bb18313]
 src = "Multi-input needs two or more panes: split the tab first."
 tgt = "同步输入需要两个或更多窗格：请先拆分标签页。"
+draft = "machine"
+
+[msg.f9e9c235944feab9]
+ctx = "session icon"
+src = "From a newer MyXterm (kept)"
+tgt = "来自更新版本的 MyXterm（已保留）"
 draft = "machine"
 
 [msg.f9fbafc1e0966a98]

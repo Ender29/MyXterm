@@ -9,6 +9,7 @@
 pub mod agent_class;
 pub mod demo;
 pub mod env_labels;
+pub mod icon;
 pub mod look;
 pub mod mobaxterm;
 pub mod putty;
@@ -1269,6 +1270,35 @@ struct File {
 #[serde(deny_unknown_fields)]
 struct FolderRecord {
     path: Vec<String>,
+    /// The folder's icon (issue #343), written only when set; keeps a newer build's cosmetic keys (B-S10).
+    #[serde(default, skip_serializing_if = "look::Look::is_empty")]
+    look: look::Look,
+}
+
+/// Explicit folders' looks, sorted by path; every path is also an explicit folder (so a file with a folder icon is
+/// always a version-2 file with a folder record: review FABLE_TINT_ICONS B-M4).
+type Looks = Vec<(Vec<String>, look::Look)>;
+
+/// Sessions, explicit folders and folder looks: what the file holds.
+type Tree = (Vec<Entry>, Vec<Vec<String>>, Looks);
+
+/// Three-way merge of folder looks: [`myxterm_paths::store::merge_set`] on (path, look) pairs; when both sides
+/// changed one folder's look, this window's wins. Looks of folders that no longer exist are dropped.
+fn merge_looks(base: &Looks, ours: &Looks, theirs: &Looks, folders: &[Vec<String>]) -> Looks {
+    let mut out = myxterm_paths::store::merge_set(base, ours, theirs);
+    out.retain(|(p, _)| folders.contains(p));
+    let mut kept: Looks = Vec::with_capacity(out.len());
+    for (p, l) in out {
+        match kept.last_mut() {
+            Some((q, k)) if *q == p => {
+                if ours.iter().any(|(op, ol)| *op == p && *ol == l) {
+                    *k = l;
+                }
+            }
+            _ => kept.push((p, l)),
+        }
+    }
+    kept
 }
 
 /// The newest file format this build writes. A file with a higher version opens read-only.
@@ -1308,14 +1338,12 @@ pub struct Store {
     disk: myxterm_paths::store::Fingerprint,
     /// The sessions and folders as last read or written: the common base when another MyXterm changed the file
     /// meanwhile and the two are merged.
-    base: (Vec<Entry>, Vec<Vec<String>>),
+    base: Tree,
     /// After a refused save ([`Error::Conflict`]): the file as it is now, taken over once the refused change is
     /// rolled back, so the next attempt starts from the other window's version instead of clashing again.
-    on_disk: Option<(
-        Vec<Entry>,
-        Vec<Vec<String>>,
-        myxterm_paths::store::Fingerprint,
-    )>,
+    on_disk: Option<(Tree, myxterm_paths::store::Fingerprint)>,
+    /// Explicit folders' looks (issue #343), sorted by path, each path also in `folders`.
+    looks: Looks,
 }
 
 /// A process-wide unique revision: a reloaded store never reuses the number of the one it replaces.
@@ -1359,6 +1387,18 @@ pub enum Op {
     },
     /// Back to name order in one folder (issue #228): every session in it loses its place.
     SortByName(Vec<String>),
+    /// Sets (`Some`, a [`icon::SessionIcon`] id) or clears (`None`) the icon of these sessions (issue #343). Only the
+    /// icon changes; other look keys stay.
+    SetIcon {
+        ids: Vec<String>,
+        icon: Option<String>,
+    },
+    /// Sets (`Some`, a [`icon::FolderIcon`] id) or clears the icon of a folder. A folder that only exists because
+    /// sessions are in it gets a record for the icon; clearing the icon of such a folder removes that record again.
+    SetFolderIcon {
+        path: Vec<String>,
+        icon: Option<String>,
+    },
     /// Several operations as one: one write and one undo (a multi-selection move). If any part is refused,
     /// nothing changes.
     Batch(Vec<Op>),
@@ -1369,9 +1409,10 @@ pub enum Op {
 pub struct Undo {
     entries: Vec<Entry>,
     folders: Vec<Vec<String>>,
+    looks: Looks,
     /// The state right after the operation: undoing reverts only what the operation changed, so changes another
     /// MyXterm made meanwhile (merged on save) stay.
-    after: (Vec<Entry>, Vec<Vec<String>>),
+    after: Tree,
 }
 
 /// Why a folder name is refused, in words for the inline editor.
@@ -1460,12 +1501,13 @@ impl Store {
             None => File::default(),
         };
         let version = file.version;
-        let (entries, folders) = file_state(file);
+        let (entries, folders, looks) = file_state(file);
         Ok(Store {
             path,
-            base: (entries.clone(), folders.clone()),
+            base: (entries.clone(), folders.clone(), looks.clone()),
             entries,
             folders,
+            looks,
             read_only: version > FILE_VERSION,
             locked: None,
             revision: next_revision(),
@@ -1634,6 +1676,19 @@ impl Store {
         self.add(e).map(Some)
     }
 
+    /// The icon set on the folder at `path` (issue #343), if it is one this build draws.
+    pub fn folder_icon(&self, path: &[String]) -> Option<icon::FolderIcon> {
+        self.looks
+            .iter()
+            .find(|(p, _)| p == path)
+            .and_then(|(_, l)| l.folder_icon())
+    }
+
+    /// Every folder that has a look: (path, look), sorted by path.
+    pub fn folder_looks(&self) -> &[(Vec<String>, look::Look)] {
+        &self.looks
+    }
+
     /// Distinct folder paths (every prefix included), sorted, for folder pickers and the tree.
     pub fn folders(&self) -> Vec<Vec<String>> {
         // A set, not `Vec::contains`: 10,000 sessions in 800 folders must not cost 10⁷ comparisons (R1 F3).
@@ -1697,6 +1752,7 @@ impl Store {
         let mut undo = Undo {
             entries: self.entries.clone(),
             folders: self.folders.clone(),
+            looks: self.looks.clone(),
             after: Default::default(),
         };
         let changed = match self.apply_in_memory(op) {
@@ -1705,6 +1761,7 @@ impl Store {
                 // A refused part of a batch may follow parts already applied in memory.
                 self.entries = undo.entries;
                 self.folders = undo.folders;
+                self.looks = undo.looks;
                 return Err(e);
             }
         };
@@ -1713,11 +1770,18 @@ impl Store {
         }
         self.folders.sort();
         self.folders.dedup();
+        self.looks.sort_by(|a, b| a.0.cmp(&b.0));
+        self.looks.dedup_by(|a, b| a.0 == b.0);
         self.revision = next_revision();
-        undo.after = (self.entries.clone(), self.folders.clone());
+        undo.after = (
+            self.entries.clone(),
+            self.folders.clone(),
+            self.looks.clone(),
+        );
         if let Err(e) = self.save() {
             self.entries = undo.entries;
             self.folders = undo.folders;
+            self.looks = undo.looks;
             self.adopt_disk();
             return Err(e);
         }
@@ -1769,6 +1833,11 @@ impl Store {
                     }
                 }
                 for f in &mut self.folders {
+                    if f.starts_with(&path) {
+                        f[at] = name.clone();
+                    }
+                }
+                for (f, _) in &mut self.looks {
                     if f.starts_with(&path) {
                         f[at] = name.clone();
                     }
@@ -1847,6 +1916,7 @@ impl Store {
                 };
                 self.entries.iter_mut().for_each(|e| rebase(&mut e.folder));
                 self.folders.iter_mut().for_each(rebase);
+                self.looks.iter_mut().for_each(|(p, _)| rebase(p));
                 // Keep the moved folder even if it has no sessions.
                 if !self.folders.contains(&target) {
                     self.folders.push(target.clone());
@@ -1896,6 +1966,13 @@ impl Store {
                         f.remove(at);
                     }
                 }
+                // The removed folder's icon goes with it; its sub-folders keep theirs one level up.
+                self.looks.retain(|(f, _)| f != &path);
+                for (f, _) in &mut self.looks {
+                    if f.starts_with(&path) {
+                        f.remove(at);
+                    }
+                }
                 true
             }
             Op::DeleteFolder(path) => {
@@ -1904,6 +1981,7 @@ impl Store {
                 }
                 self.entries.retain(|e| !e.folder.starts_with(&path));
                 self.folders.retain(|f| !f.starts_with(&path));
+                self.looks.retain(|(f, _)| !f.starts_with(&path));
                 true
             }
             Op::DeleteSessions(ids) => {
@@ -1923,6 +2001,64 @@ impl Store {
                     return Ok(false);
                 }
                 e.name = name.to_string();
+                true
+            }
+            Op::SetIcon { ids, icon } => {
+                if icon
+                    .as_deref()
+                    .is_some_and(|i| icon::SessionIcon::parse(i).is_none())
+                {
+                    return invalid("That icon isn't one MyXterm has.");
+                }
+                let mut changed = false;
+                for e in &mut self.entries {
+                    if ids.contains(&e.id) && e.look.icon != icon {
+                        e.look.set_icon(icon.as_deref());
+                        changed = true;
+                    }
+                }
+                changed
+            }
+            Op::SetFolderIcon { path, icon } => {
+                if path.is_empty() || !self.folder_exists(&path) {
+                    return invalid("That folder no longer exists.");
+                }
+                if icon
+                    .as_deref()
+                    .is_some_and(|i| icon::FolderIcon::parse(i).is_none())
+                {
+                    return invalid("That icon isn't one MyXterm has.");
+                }
+                let at = self.looks.iter().position(|(p, _)| *p == path);
+                let now = at.and_then(|i| self.looks[i].1.icon.clone());
+                if now == icon {
+                    return Ok(false);
+                }
+                match (at, icon) {
+                    (Some(i), icon) => {
+                        self.looks[i].1.set_icon(icon.as_deref());
+                        if self.looks[i].1.is_empty() {
+                            self.looks.remove(i);
+                        }
+                    }
+                    (None, Some(icon)) => {
+                        let mut l = look::Look::default();
+                        l.set_icon(Some(&icon));
+                        self.looks.push((path.clone(), l));
+                    }
+                    (None, None) => {}
+                }
+                let has_look = self.looks.iter().any(|(p, _)| *p == path);
+                let has_sessions = self.entries.iter().any(|e| e.folder.starts_with(&path));
+                if has_look {
+                    // The icon lives on the folder's record (an implied folder gets one).
+                    if !self.folders.contains(&path) {
+                        self.folders.push(path);
+                    }
+                } else if has_sessions {
+                    // The sessions inside keep the folder; the record was only there for the icon (B-M4).
+                    self.folders.retain(|f| *f != path);
+                }
                 true
             }
             Op::Batch(ops) => {
@@ -1951,13 +2087,15 @@ impl Store {
                 ))
             })?;
         let folders = myxterm_paths::store::merge_set(&undo.after.1, &undo.folders, &self.folders);
+        let looks = merge_looks(&undo.after.2, &undo.looks, &self.looks, &folders);
         let redo = (
             std::mem::replace(&mut self.entries, entries),
             std::mem::replace(&mut self.folders, folders),
+            std::mem::replace(&mut self.looks, looks),
         );
         self.revision = next_revision();
         if let Err(e) = self.save() {
-            (self.entries, self.folders) = redo;
+            (self.entries, self.folders, self.looks) = redo;
             self.adopt_disk();
             return Err(e);
         }
@@ -1997,7 +2135,7 @@ impl Store {
         self.writable()?;
         let path = self.path.clone();
         let io = |e| Error::Io(path.clone(), e);
-        let mut merged: Option<(Vec<Entry>, Vec<Vec<String>>)> = None;
+        let mut merged: Option<Tree> = None;
         let mut clash = None;
         let disk = myxterm_paths::store::save_checked(&self.path, self.disk, true, |on_disk| {
             use myxterm_paths::store::OnDisk;
@@ -2017,9 +2155,13 @@ impl Store {
                     Some((file_state(file), fp))
                 }
             };
-            let (entries, folders) = match theirs {
-                None => (self.entries.clone(), self.folders.clone()),
-                Some(((t_entries, t_folders), fp)) => {
+            let (entries, folders, looks) = match theirs {
+                None => (
+                    self.entries.clone(),
+                    self.folders.clone(),
+                    self.looks.clone(),
+                ),
+                Some(((t_entries, t_folders, t_looks), fp)) => {
                     let entries = myxterm_paths::store::merge_keyed(
                         &self.base.0,
                         &self.entries,
@@ -2027,7 +2169,7 @@ impl Store {
                         |e| e.id.as_str(),
                     )
                     .map_err(|ids| {
-                        clash = Some((t_entries.clone(), t_folders.clone(), fp));
+                        clash = Some(((t_entries.clone(), t_folders.clone(), t_looks.clone()), fp));
                         Error::Conflict(format!(
                             "Not saved: {} was also changed in another MyXterm window (or by hand) at the same time. That version was kept; make the change again.",
                             self.names(&ids)
@@ -2035,11 +2177,13 @@ impl Store {
                     })?;
                     let folders =
                         myxterm_paths::store::merge_set(&self.base.1, &self.folders, &t_folders);
-                    (entries, folders)
+                    let looks = merge_looks(&self.base.2, &self.looks, &t_looks, &folders);
+                    (entries, folders, looks)
                 }
             };
-            let text = file_text(&entries, &folders).map_err(|e| Error::Parse(path.clone(), e))?;
-            merged = Some((entries, folders));
+            let text =
+                file_text(&entries, &folders, &looks).map_err(|e| Error::Parse(path.clone(), e))?;
+            merged = Some((entries, folders, looks));
             Ok::<_, Error>(text.into_bytes())
         });
         let disk = match disk {
@@ -2050,23 +2194,25 @@ impl Store {
                 return Err(e);
             }
         };
-        let (entries, folders) = merged.unwrap_or_default();
-        if entries != self.entries || folders != self.folders {
+        let (entries, folders, looks) = merged.unwrap_or_default();
+        if entries != self.entries || folders != self.folders || looks != self.looks {
             self.entries = entries.clone();
             self.folders = folders.clone();
+            self.looks = looks.clone();
             self.revision = next_revision();
         }
-        self.base = (entries, folders);
+        self.base = (entries, folders, looks);
         self.disk = disk;
         Ok(())
     }
 
     /// After a refused save and its rollback: takes over the file as it is now (see `on_disk`).
     fn adopt_disk(&mut self) {
-        if let Some((entries, folders, disk)) = self.on_disk.take() {
-            self.base = (entries.clone(), folders.clone());
+        if let Some(((entries, folders, looks), disk)) = self.on_disk.take() {
+            self.base = (entries.clone(), folders.clone(), looks.clone());
             self.entries = entries;
             self.folders = folders;
+            self.looks = looks;
             self.disk = disk;
             self.revision = next_revision();
         }
@@ -2113,27 +2259,42 @@ fn parse_file(path: &Path, bytes: &[u8]) -> Result<File, Error> {
     toml::from_str::<File>(text).map_err(|e| Error::Parse(path.to_path_buf(), e.to_string()))
 }
 
-/// Entries and the sorted, unique explicit folders of a parsed file.
-fn file_state(file: File) -> (Vec<Entry>, Vec<Vec<String>>) {
-    let mut folders: Vec<Vec<String>> = file
+/// Entries, the sorted, unique explicit folders and the folders' looks of a parsed file.
+fn file_state(file: File) -> Tree {
+    let records: Vec<FolderRecord> = file
         .folders
         .into_iter()
-        .map(|f| f.path)
-        .filter(|p| !p.is_empty())
+        .filter(|f| !f.path.is_empty())
         .collect();
+    let mut folders: Vec<Vec<String>> = records.iter().map(|f| f.path.clone()).collect();
     folders.sort();
     folders.dedup();
-    (file.sessions, folders)
+    let mut looks: Looks = records
+        .into_iter()
+        .filter(|f| !f.look.is_empty())
+        .map(|f| (f.path, f.look))
+        .collect();
+    // A folder listed twice (a hand edit): the first record's look wins.
+    looks.sort_by(|a, b| a.0.cmp(&b.0));
+    looks.dedup_by(|a, b| a.0 == b.0);
+    (file.sessions, folders, looks)
 }
 
-/// The file text for `entries` and `folders`.
-fn file_text(entries: &[Entry], folders: &[Vec<String>]) -> Result<String, String> {
+/// The file text for `entries`, `folders` and the folders' `looks`.
+fn file_text(entries: &[Entry], folders: &[Vec<String>], looks: &Looks) -> Result<String, String> {
     // Version 1 unless explicit folders exist, so files without them stay readable by older builds.
     let file = File {
         version: if folders.is_empty() { 1 } else { FILE_VERSION },
         folders: folders
             .iter()
-            .map(|p| FolderRecord { path: p.clone() })
+            .map(|p| FolderRecord {
+                path: p.clone(),
+                look: looks
+                    .iter()
+                    .find(|(q, _)| q == p)
+                    .map(|(_, l)| l.clone())
+                    .unwrap_or_default(),
+            })
             .collect(),
         sessions: entries.to_vec(),
     };
@@ -3191,12 +3352,12 @@ mod tests {
         let mut plain = entry("db", "db.example", Some("ops"), None);
         plain.ssh.compression = true;
         // The store's own writer and reader.
-        let text = file_text(std::slice::from_ref(&plain), &[]).expect("serialise");
+        let text = file_text(std::slice::from_ref(&plain), &[], &Vec::new()).expect("serialise");
         assert!(!text.contains("legacy"), "{text}");
-        let (entries, folders) =
+        let (entries, folders, looks) =
             file_state(parse_file(Path::new("sessions.toml"), text.as_bytes()).expect("reparse"));
         assert_eq!(
-            file_text(&entries, &folders).expect("again"),
+            file_text(&entries, &folders, &looks).expect("again"),
             text,
             "byte-identical"
         );
@@ -3230,18 +3391,18 @@ mod tests {
     #[test]
     fn files_auto_is_written_only_when_set() {
         let plain = entry("sw", "192.0.2.7", Some("admin"), None);
-        let text = file_text(std::slice::from_ref(&plain), &[]).expect("serialise");
+        let text = file_text(std::slice::from_ref(&plain), &[], &Vec::new()).expect("serialise");
         assert!(!text.contains("files_auto"), "{text}");
-        let (entries, folders) =
+        let (entries, folders, looks) =
             file_state(parse_file(Path::new("sessions.toml"), text.as_bytes()).expect("reparse"));
-        assert_eq!(file_text(&entries, &folders).expect("again"), text);
+        assert_eq!(file_text(&entries, &folders, &looks).expect("again"), text);
         assert_eq!(entries[0].files_auto, None);
         for v in [false, true] {
             let mut e = plain.clone();
             e.files_auto = Some(v);
-            let text = file_text(std::slice::from_ref(&e), &[]).expect("serialise");
+            let text = file_text(std::slice::from_ref(&e), &[], &Vec::new()).expect("serialise");
             assert!(text.contains(&format!("files_auto = {v}")), "{text}");
-            let (back, _) =
+            let (back, _, _) =
                 file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
             assert_eq!(back[0].files_auto, Some(v));
         }
@@ -3252,22 +3413,22 @@ mod tests {
     #[test]
     fn look_is_written_only_when_set_and_keeps_newer_keys() {
         let plain = entry("sw", "192.0.2.7", Some("admin"), None);
-        let text = file_text(std::slice::from_ref(&plain), &[]).expect("serialise");
+        let text = file_text(std::slice::from_ref(&plain), &[], &Vec::new()).expect("serialise");
         assert!(!text.contains("look"), "{text}");
         let mut e = plain.clone();
         e.look.set_tint_off(true);
-        let text = file_text(std::slice::from_ref(&e), &[]).expect("serialise");
+        let text = file_text(std::slice::from_ref(&e), &[], &Vec::new()).expect("serialise");
         assert!(
             text.contains("[session.look]") && text.contains("tint = \"none\""),
             "{text}"
         );
-        let (back, _) =
+        let (back, _, _) =
             file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
         assert!(back[0].look.tint_off());
         let newer = format!("{text}glow = \"soft\"\n");
-        let (back, folders) =
+        let (back, folders, looks) =
             file_state(parse_file(Path::new("s.toml"), newer.as_bytes()).expect("newer key kept"));
-        assert_eq!(file_text(&back, &folders).expect("again"), newer);
+        assert_eq!(file_text(&back, &folders, &looks).expect("again"), newer);
         // Outside `look`, an unknown key still refuses the file.
         let unknown = text.replace("[session.look]", "glow = 1\n[session.look]");
         assert!(parse_file(Path::new("s.toml"), unknown.as_bytes()).is_err());
@@ -3279,7 +3440,7 @@ mod tests {
     #[test]
     fn session_forwards_round_trip_parse_and_validate() {
         let plain = entry("db", "db.example", Some("ops"), None);
-        let text = file_text(std::slice::from_ref(&plain), &[]).expect("serialise");
+        let text = file_text(std::slice::from_ref(&plain), &[], &Vec::new()).expect("serialise");
         assert!(!text.contains("forwards"), "{text}");
 
         let lines = "L 8080 db.internal:5432; D 1080   # socks\nR 0.0.0.0:9000 localhost:3000\nL [::1]:8443 [fd00::5]:443";
@@ -3309,10 +3470,10 @@ mod tests {
 
         let mut e = plain.clone();
         e.ssh.forwards = f.clone();
-        let text = file_text(std::slice::from_ref(&e), &[]).expect("serialise");
+        let text = file_text(std::slice::from_ref(&e), &[], &Vec::new()).expect("serialise");
         assert!(text.contains("[[session.ssh.forwards]]"), "{text}");
         assert!(text.contains("network = true"), "{text}");
-        let (back, _) =
+        let (back, _, _) =
             file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
         assert_eq!(back[0].ssh.forwards, f);
 
@@ -3620,6 +3781,228 @@ mod tests {
             "undo dropped the other window's session"
         );
         assert_eq!(named(&disk, "two").notes.as_deref(), Some("edited"));
+    }
+
+    fn icon_of(s: &Store, p: &[&str]) -> Option<icon::FolderIcon> {
+        s.folder_icon(&path(p))
+    }
+
+    /// Issue #343: a session icon is one undoable change for any number of sessions; an unknown id is refused.
+    #[test]
+    fn session_icons_are_one_undo_and_only_known_ids() {
+        let mut s = store_with(
+            "icons-sessions",
+            &[("a", &[], None), ("b", &[], None), ("c", &[], None)],
+        );
+        let (a, b) = (named(&s, "a").id, named(&s, "b").id);
+        let undo = s
+            .apply(Op::SetIcon {
+                ids: vec![a.clone(), b.clone()],
+                icon: Some("firewall".into()),
+            })
+            .expect("set")
+            .expect("changed");
+        let disk = Store::load(s.path()).expect("reload");
+        assert_eq!(
+            named(&disk, "a").look.session_icon(),
+            Some(icon::SessionIcon::Firewall)
+        );
+        assert_eq!(
+            named(&disk, "b").look.session_icon(),
+            Some(icon::SessionIcon::Firewall)
+        );
+        assert_eq!(named(&disk, "c").look.icon, None);
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(text.contains("icon = \"firewall\""), "{text}");
+        // Same icon again: nothing to write.
+        assert!(
+            s.apply(Op::SetIcon {
+                ids: vec![a.clone()],
+                icon: Some("firewall".into()),
+            })
+            .expect("same")
+            .is_none()
+        );
+        for bad in ["../x", "Firewall", "rack", ""] {
+            assert!(
+                s.apply(Op::SetIcon {
+                    ids: vec![a.clone()],
+                    icon: Some(bad.into()),
+                })
+                .is_err(),
+                "{bad}"
+            );
+        }
+        s.undo(undo).expect("undo");
+        assert!(named(&s, "a").look.is_empty() && named(&s, "b").look.is_empty());
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(!text.contains("look"), "{text}");
+    }
+
+    /// Acceptance check 8 (FABLE_TINT_ICONS B-M4): a folder icon lives on the folder's record; rename, move, ungroup and
+    /// delete carry or drop it in the same operation, and undo restores it.
+    #[test]
+    fn folder_icons_follow_rename_move_ungroup_delete_and_undo() {
+        let mut s = store_with(
+            "icons-folders",
+            &[("a", &["DC", "Racks"], None), ("b", &["Lab"], None)],
+        );
+        // An implied folder gets a record for its icon: the file becomes version 2 with that record only.
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(text.contains("version = 1"), "{text}");
+        s.apply(Op::SetFolderIcon {
+            path: path(&["DC", "Racks"]),
+            icon: Some("rack".into()),
+        })
+        .expect("set")
+        .expect("changed");
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(text.contains("version = 2"), "{text}");
+        assert!(
+            text.contains("[[folder]]") && text.contains("icon = \"rack\""),
+            "{text}"
+        );
+        assert_eq!(
+            icon_of(&Store::load(s.path()).expect("reload"), &["DC", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        // Unknown id or missing folder: refused.
+        assert!(
+            s.apply(Op::SetFolderIcon {
+                path: path(&["DC"]),
+                icon: Some("router".into())
+            })
+            .is_err()
+        );
+        assert!(
+            s.apply(Op::SetFolderIcon {
+                path: path(&["Nope"]),
+                icon: Some("rack".into())
+            })
+            .is_err()
+        );
+        // Rename the parent: the icon moves with the path.
+        s.apply(Op::RenameFolder {
+            path: path(&["DC"]),
+            name: "East".into(),
+        })
+        .expect("rename");
+        assert_eq!(
+            icon_of(&s, &["East", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        assert_eq!(icon_of(&s, &["DC", "Racks"]), None);
+        // Move it under Lab.
+        let moved = s
+            .apply(Op::MoveFolder {
+                path: path(&["East", "Racks"]),
+                parent: path(&["Lab"]),
+            })
+            .expect("move")
+            .expect("moved");
+        assert_eq!(icon_of(&s, &["Lab", "Racks"]), Some(icon::FolderIcon::Rack));
+        s.undo(moved).expect("undo move");
+        assert_eq!(
+            icon_of(&s, &["East", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        // Ungroup the parent: the sub-folder keeps its icon one level up; the ungrouped folder's own icon goes.
+        s.apply(Op::SetFolderIcon {
+            path: path(&["East"]),
+            icon: Some("site".into()),
+        })
+        .expect("site");
+        let ungrouped = s
+            .apply(Op::Ungroup(path(&["East"])))
+            .expect("ungroup")
+            .expect("done");
+        assert_eq!(icon_of(&s, &["Racks"]), Some(icon::FolderIcon::Rack));
+        assert!(s.folder_looks().iter().all(|(p, _)| *p != path(&["East"])));
+        s.undo(ungrouped).expect("undo ungroup");
+        assert_eq!(icon_of(&s, &["East"]), Some(icon::FolderIcon::Site));
+        assert_eq!(
+            icon_of(&s, &["East", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        // Delete: the icons inside go too, and come back with undo.
+        let deleted = s
+            .apply(Op::DeleteFolder(path(&["East"])))
+            .expect("delete")
+            .expect("done");
+        assert!(s.folder_looks().is_empty());
+        s.undo(deleted).expect("undo delete");
+        assert_eq!(
+            icon_of(&s, &["East", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        let disk = Store::load(s.path()).expect("reload");
+        assert_eq!(disk.folder_looks(), s.folder_looks());
+        // Clearing the icon of a folder that has sessions removes the record it needed only for the icon.
+        s.apply(Op::SetFolderIcon {
+            path: path(&["East"]),
+            icon: None,
+        })
+        .expect("clear");
+        s.apply(Op::SetFolderIcon {
+            path: path(&["East", "Racks"]),
+            icon: None,
+        })
+        .expect("clear");
+        assert!(s.folder_looks().is_empty());
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(
+            !text.contains("[[folder]]") && text.contains("version = 1"),
+            "{text}"
+        );
+        assert!(s.folders().contains(&path(&["East", "Racks"])));
+    }
+
+    /// An empty folder keeps its record when its icon is cleared (it would vanish otherwise).
+    #[test]
+    fn clearing_an_empty_folders_icon_keeps_the_folder() {
+        let mut s = store_with("icons-empty", &[]);
+        s.apply(Op::CreateFolder(path(&["Empty"]))).expect("create");
+        s.apply(Op::SetFolderIcon {
+            path: path(&["Empty"]),
+            icon: Some("pin".into()),
+        })
+        .expect("set");
+        s.apply(Op::SetFolderIcon {
+            path: path(&["Empty"]),
+            icon: None,
+        })
+        .expect("clear");
+        assert!(
+            Store::load(s.path())
+                .expect("reload")
+                .folders()
+                .contains(&path(&["Empty"]))
+        );
+    }
+
+    /// Two windows: a folder icon set in one survives a save in the other, and an unknown folder look key is kept.
+    #[test]
+    fn folder_icons_merge_with_another_window_and_keep_newer_keys() {
+        let mut a = store_with("icons-merge", &[("one", &["DC"], None)]);
+        let mut b = Store::load(a.path()).expect("second window");
+        a.apply(Op::SetFolderIcon {
+            path: path(&["DC"]),
+            icon: Some("site".into()),
+        })
+        .expect("a sets");
+        b.add(entry("from-b", "192.0.2.5", None, None))
+            .expect("b adds");
+        let disk = Store::load(b.path()).expect("reload");
+        assert_eq!(icon_of(&disk, &["DC"]), Some(icon::FolderIcon::Site));
+        assert!(disk.entries().iter().any(|e| e.name == "from-b"));
+        // A newer build's folder look key is kept and written back.
+        let text = std::fs::read_to_string(a.path()).expect("read");
+        let newer = text.replace("icon = \"site\"", "icon = \"site\"\nshade = 3");
+        std::fs::write(a.path(), &newer).expect("write");
+        let mut c = Store::load(a.path()).expect("newer file");
+        c.add(entry("x", "192.0.2.6", None, None)).expect("c adds");
+        let text = std::fs::read_to_string(a.path()).expect("read");
+        assert!(text.contains("shade = 3"), "{text}");
     }
 
     #[test]
