@@ -340,6 +340,16 @@ pub fn install(labels: EnvLabels) {
     let mut g = installed_cell().write().unwrap_or_else(|p| p.into_inner());
     *g = Arc::new(labels);
     FAIL_CLOSED.store(false, std::sync::atomic::Ordering::Relaxed);
+    GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Changes every time labels are installed (fail-closed included): a view that derives something from the labels
+/// (a terminal pane's background tint, issue #330) compares it each frame, one load, and derives again only after a
+/// change.
+pub fn generation() -> u64 {
+    GENERATION.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 static FAIL_CLOSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -349,6 +359,7 @@ static FAIL_CLOSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 pub fn install_fail_closed() {
     install(EnvLabels::default());
     FAIL_CLOSED.store(true, std::sync::atomic::Ordering::Relaxed);
+    GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Whether the labels are in the fail-closed state ([`install_fail_closed`]).
@@ -575,5 +586,18 @@ mod tests {
         );
         install(EnvLabels::default());
         assert!(!crate::is_prod_env("anything"));
+    }
+
+    /// Issue #330: every install (fail-closed included) changes the generation views compare.
+    #[test]
+    fn every_install_changes_the_generation() {
+        let _g = test_lock();
+        let g0 = generation();
+        install(EnvLabels::default());
+        let g1 = generation();
+        assert_ne!(g0, g1);
+        install_fail_closed();
+        assert_ne!(generation(), g1);
+        install(EnvLabels::default());
     }
 }

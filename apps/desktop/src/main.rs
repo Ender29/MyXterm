@@ -19,6 +19,7 @@ mod commander;
 mod connect;
 mod credentials_view;
 mod edit_copy;
+mod env_tint;
 mod file_conn;
 mod file_list;
 mod files_auto;

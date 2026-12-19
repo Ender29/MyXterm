@@ -4,6 +4,11 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 New entries go under `## [Unreleased]`. Before a release is tagged, rename that heading to `## [x.y.z] - YYYY-MM-DD` and start a new empty `## [Unreleased]` above it: the release workflow puts the version's section at the top of the GitHub release (`scripts/release/release-notes.sh`) and the app's update notes come from it too. The website's [release notes](https://myxterm.org/docs/changelog) are written by hand from it.
 
+## [0.1.5] - Unreleased
+
+### Added
+- **Tint the terminal background by environment (issue #330, TERM-128)**: Settings > Terminal > "Tint the background by environment" (Off, Production only, All environments; off by default) puts a faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Each split pane follows its own session. The wash is only as strong as the text's contrast allows: every colour that was readable stays readable, and selections and search matches stay as visible as before. A colour too close to PROD's red is left out. MyXterm Night gets it; the light schemes (MyXterm Day today) leave no room, and Settings says so; high contrast never tints. Edit session > Terminal > Background tint: None keeps one session plain. It is decoration, not a safety signal: programs that paint their own background (vim, mc, htop) hide it, and the PROD plate and band still mark production. Saved output is written without it. Covered by automated tests; not yet checked by hand.
+
 ## [Unreleased]
 
 ### Added

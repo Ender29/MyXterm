@@ -8,6 +8,7 @@
 
 pub mod demo;
 pub mod env_labels;
+pub mod look;
 pub mod mobaxterm;
 pub mod putty;
 pub mod securecrt;
@@ -1023,6 +1024,10 @@ pub struct Entry {
     /// automatically"); `Some(false)` for a switch or router without SFTP. Written only when set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub files_auto: Option<bool>,
+    /// How the session looks (issue #330): `[session.look]`, written only when set. Keeps a newer MyXterm's cosmetic
+    /// keys instead of refusing the file ([`look`]).
+    #[serde(default, skip_serializing_if = "look::Look::is_empty")]
+    pub look: look::Look,
     #[serde(skip)]
     pub origin: Origin,
 }
@@ -3237,6 +3242,32 @@ mod tests {
                 file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
             assert_eq!(back[0].files_auto, Some(v));
         }
+    }
+
+    /// Issue #330: `[session.look]` is written only when set, so an untouched session round-trips byte for byte;
+    /// "Background tint: None" round-trips; a newer build's cosmetic keys are kept instead of refusing the file.
+    #[test]
+    fn look_is_written_only_when_set_and_keeps_newer_keys() {
+        let plain = entry("sw", "192.0.2.7", Some("admin"), None);
+        let text = file_text(std::slice::from_ref(&plain), &[]).expect("serialise");
+        assert!(!text.contains("look"), "{text}");
+        let mut e = plain.clone();
+        e.look.set_tint_off(true);
+        let text = file_text(std::slice::from_ref(&e), &[]).expect("serialise");
+        assert!(
+            text.contains("[session.look]") && text.contains("tint = \"none\""),
+            "{text}"
+        );
+        let (back, _) =
+            file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
+        assert!(back[0].look.tint_off());
+        let newer = format!("{text}glow = \"soft\"\n");
+        let (back, folders) =
+            file_state(parse_file(Path::new("s.toml"), newer.as_bytes()).expect("newer key kept"));
+        assert_eq!(file_text(&back, &folders).expect("again"), newer);
+        // Outside `look`, an unknown key still refuses the file.
+        let unknown = text.replace("[session.look]", "glow = 1\n[session.look]");
+        assert!(parse_file(Path::new("s.toml"), unknown.as_bytes()).is_err());
     }
 
     /// Issue #335: forwards are written only when present (byte-identical otherwise), round-trip, parse from the
