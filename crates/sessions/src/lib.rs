@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod agent_class;
 pub mod demo;
 pub mod env_labels;
 pub mod mobaxterm;
@@ -13,6 +14,8 @@ pub mod putty;
 pub mod securecrt;
 pub mod ssh_config;
 pub mod workspaces;
+
+pub use agent_class::{EnvClass, LabelState, agent_class};
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
