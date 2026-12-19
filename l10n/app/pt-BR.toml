@@ -6614,6 +6614,12 @@ src = "clipboard, copy, paste, rdp, remote desktop"
 tgt = "área de transferência, copiar, colar, rdp, área de trabalho remota, clipboard, copy, paste, remote desktop"
 draft = "machine"
 
+[msg.6f55b5e90e74c94a]
+ctx = "view menu"
+src = "Full screen"
+tgt = "Tela cheia"
+draft = "machine"
+
 [msg.6f91c2853c636d2b]
 src = "app log folder   (or a folder inside it, e.g. DC-East/Core)"
 tgt = "pasta de logs do aplicativo   (ou uma pasta dentro dela, p. ex. DC-East/Core)"
