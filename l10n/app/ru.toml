@@ -1949,6 +1949,11 @@ src = "It will be able to read your 1Password vaults through the 1Password app's
 tgt = "Она сможет читать ваши хранилища 1Password с разрешения приложения 1Password."
 draft = "machine"
 
+[msg.20b5d21fba553bb2]
+src = "The read-only ~/.ssh/config group in the Sessions sidebar. Off: only your saved sessions are listed there; the command box and the palette still find those hosts."
+tgt = "Группа ~/.ssh/config (только чтение) в боковой панели «Сессии». Выключено: там видны только ваши сохранённые сессии; командная строка и палитра по-прежнему находят эти хосты."
+draft = "machine"
+
 [msg.20c8c0c224a8cad8]
 src = "couldn't start the download"
 tgt = "не удалось начать скачивание"
@@ -9043,6 +9048,11 @@ src = "hashed entry (name not stored)"
 tgt = "хешированная запись (имя не хранится)"
 draft = "machine"
 
+[msg.9d748500537fca5b]
+src = "Show hosts from ~/.ssh/config"
+tgt = "Показывать хосты из ~/.ssh/config"
+draft = "machine"
+
 [msg.9d80f1958823fb1d]
 src = "the clipboard tool failed"
 tgt = "сбой средства работы с буфером обмена"
@@ -9608,6 +9618,12 @@ draft = "machine"
 [msg.a72674a8cce9b6e2]
 src = "Queued: {n} of {of}"
 tgt = "В очереди: {n} из {of}"
+draft = "machine"
+
+[msg.a73f0d1aa33b16f2]
+ctx = "setting search words"
+src = "ssh config, openssh, imported hosts, hide group, sidebar"
+tgt = "ssh config, openssh, импортированные хосты, скрыть группу, боковая панель"
 draft = "machine"
 
 [msg.a74dba490568be63]

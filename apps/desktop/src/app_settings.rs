@@ -246,6 +246,10 @@ pub struct Settings {
     /// "Lock arrangement" (SESSION_TREE_R1 §2.3): no drag, cut/paste, rename or delete in the Sessions tree.
     #[serde(default)]
     pub lock_arrangement: bool,
+    /// The read-only `~/.ssh/config` group in the Sessions tree (issue #342). Shown by default; hiding it changes only
+    /// the tree: those hosts are still found by the command box and the palette.
+    #[serde(default = "yes")]
+    pub show_ssh_config: bool,
     /// "RDP client" (PROTO-003): MyXterm's own RDP tab (default) or the system's RDP app. A session's own "Open in"
     /// choice wins over this. The older `rdp_in_tab` switch (default off) is no longer read.
     #[serde(default)]
@@ -572,6 +576,7 @@ impl Default for Settings {
             logging: LogSettings::default(),
             collapsed_folders: None,
             lock_arrangement: false,
+            show_ssh_config: true,
             rdp_client: RdpClient::Builtin,
             vnc_client: VncClient::Builtin,
             copy_on_select: false,

@@ -1907,6 +1907,11 @@ src = "It will be able to read your 1Password vaults through the 1Password app's
 tgt = "它将能够通过 1Password 应用的授权读取你的 1Password 密码库。"
 draft = "machine"
 
+[msg.20b5d21fba553bb2]
+src = "The read-only ~/.ssh/config group in the Sessions sidebar. Off: only your saved sessions are listed there; the command box and the palette still find those hosts."
+tgt = "“会话”侧栏中只读的 ~/.ssh/config 分组。关闭时：那里只列出您保存的会话；命令框和命令面板仍能找到这些主机。"
+draft = "machine"
+
 [msg.20c8c0c224a8cad8]
 src = "couldn't start the download"
 tgt = "无法开始下载"
@@ -8857,6 +8862,11 @@ src = "hashed entry (name not stored)"
 tgt = "哈希条目（未存储名称）"
 draft = "machine"
 
+[msg.9d748500537fca5b]
+src = "Show hosts from ~/.ssh/config"
+tgt = "显示 ~/.ssh/config 中的主机"
+draft = "machine"
+
 [msg.9d80f1958823fb1d]
 src = "the clipboard tool failed"
 tgt = "剪贴板工具失败"
@@ -9408,6 +9418,12 @@ draft = "machine"
 [msg.a72674a8cce9b6e2]
 src = "Queued: {n} of {of}"
 tgt = "排队中：{n} / {of}"
+draft = "machine"
+
+[msg.a73f0d1aa33b16f2]
+ctx = "setting search words"
+src = "ssh config, openssh, imported hosts, hide group, sidebar"
+tgt = "ssh config, openssh, 导入的主机, 隐藏分组, 侧栏"
 draft = "machine"
 
 [msg.a74dba490568be63]

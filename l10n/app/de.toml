@@ -1927,6 +1927,11 @@ src = "It will be able to read your 1Password vaults through the 1Password app's
 tgt = "Es kann über die Autorisierung der 1Password-App auf Ihre 1Password-Tresore zugreifen."
 draft = "machine"
 
+[msg.20b5d21fba553bb2]
+src = "The read-only ~/.ssh/config group in the Sessions sidebar. Off: only your saved sessions are listed there; the command box and the palette still find those hosts."
+tgt = "Die schreibgeschützte Gruppe ~/.ssh/config in der Seitenleiste „Sitzungen“. Aus: Dort stehen nur Ihre gespeicherten Sitzungen; das Befehlsfeld und die Befehlspalette finden diese Hosts weiterhin."
+draft = "machine"
+
 [msg.20c8c0c224a8cad8]
 src = "couldn't start the download"
 tgt = "der Download konnte nicht gestartet werden"
@@ -8949,6 +8954,11 @@ src = "hashed entry (name not stored)"
 tgt = "gehashter Eintrag (Name nicht gespeichert)"
 draft = "machine"
 
+[msg.9d748500537fca5b]
+src = "Show hosts from ~/.ssh/config"
+tgt = "Hosts aus ~/.ssh/config anzeigen"
+draft = "machine"
+
 [msg.9d80f1958823fb1d]
 src = "the clipboard tool failed"
 tgt = "das Zwischenablage-Werkzeug ist fehlgeschlagen"
@@ -9507,6 +9517,12 @@ draft = "machine"
 [msg.a72674a8cce9b6e2]
 src = "Queued: {n} of {of}"
 tgt = "In Warteschlange: {n} von {of}"
+draft = "machine"
+
+[msg.a73f0d1aa33b16f2]
+ctx = "setting search words"
+src = "ssh config, openssh, imported hosts, hide group, sidebar"
+tgt = "ssh config, openssh, importierte Hosts, Gruppe ausblenden, Seitenleiste"
 draft = "machine"
 
 [msg.a74dba490568be63]
