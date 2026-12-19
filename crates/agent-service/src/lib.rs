@@ -9,7 +9,7 @@
 pub mod connect;
 pub mod exec;
 pub mod lock;
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 pub mod server;
 pub mod service;
 

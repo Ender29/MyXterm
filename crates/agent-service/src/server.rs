@@ -1,28 +1,36 @@
-//! The endpoint on macOS and Linux (design 5.2, review R2-M8): a Unix socket in the checked 0700 control folder. Every
-//! connection's peer uid is checked; at most [`IN_HANDSHAKE`] connections may be in their handshake, which has a
-//! deadline and a 1 KiB frame limit; at most [`limits::BRIDGES_TOTAL`] bridges, [`limits::BRIDGES_PER_CLIENT`] per
-//! client, [`CALLS_IN_FLIGHT`] calls each; idle connections close. Writes go through one writer thread per connection
-//! with a bounded queue and a write timeout: a bridge that stops reading loses its connection, it never blocks the
-//! runtime (step-2 review M7).
+//! The endpoint (design 5.2, review R2-M8, threat T2). On macOS and Linux a Unix socket in the checked 0700 control
+//! folder, with every connection's peer uid checked at accept. On Windows a named pipe ([`myxterm_agent_pipe`]):
+//! owned by this user, a DACL that allows this user only, the first instance or nothing, no remote clients; every
+//! client's user is read from its token after its first frame and must be this user, before anything is answered.
+//!
+//! Both: at most [`IN_HANDSHAKE`] connections may be in their handshake, which has a deadline and a 1 KiB frame limit;
+//! at most [`limits::BRIDGES_TOTAL`] bridges, [`limits::BRIDGES_PER_CLIENT`] per client, [`CALLS_IN_FLIGHT`] calls
+//! each; idle connections close. Writes go through one writer thread per connection with a bounded queue and a write
+//! timeout: a bridge that stops reading loses its connection, it never blocks the runtime (step-2 review M7).
 
 use crate::service::Service;
 use myxterm_agent_policy::approval::ConnectionId;
 use myxterm_agent_policy::grants::valid_client_id;
 use myxterm_agent_policy::rules::limits;
-use myxterm_mcp::endpoint::{current_uid, ensure_control_dir};
 use myxterm_mcp::handshake::nonce;
 use myxterm_mcp::tools::ToolCall;
 use myxterm_mcp::wire::{self, ErrorCode, IPC_VERSION, Status, ToApp, ToBridge, ToolResult};
 use std::collections::HashMap;
-use std::io;
-use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
-use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::{Path, PathBuf};
+use std::io::{self, Read, Write};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::runtime::Handle;
+
+#[cfg(unix)]
+use myxterm_mcp::endpoint::{current_uid, ensure_control_dir};
+#[cfg(unix)]
+use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
+#[cfg(unix)]
+use std::os::unix::net::{UnixListener, UnixStream};
+#[cfg(unix)]
+use std::path::{Path, PathBuf};
 
 /// The handshake must complete within this (review R2-M8).
 pub const HANDSHAKE_DEADLINE: Duration = Duration::from_secs(5);
@@ -38,6 +46,7 @@ pub const SEND_QUEUE: usize = 64;
 pub const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The peer's uid, from the kernel.
+#[cfg(unix)]
 fn peer_uid(s: &UnixStream) -> io::Result<u32> {
     #[cfg(any(target_os = "linux", target_os = "android"))]
     {
@@ -60,12 +69,108 @@ struct Counts {
     per_client: HashMap<String, usize>,
 }
 
+/// Shutdown and deadlines of one bridge connection, whatever carries it.
+trait Ctl: Send + Sync {
+    /// Ends the connection in both directions at once; never blocks.
+    fn shutdown(&self);
+    fn set_read_timeout(&self, t: Option<Duration>) -> io::Result<()>;
+}
+
+/// One accepted bridge connection.
+struct Link {
+    reader: Box<dyn Read + Send>,
+    /// Writes time out after [`WRITE_TIMEOUT`].
+    writer: Box<dyn Write + Send>,
+    ctl: Arc<dyn Ctl>,
+    /// Checks the peer's user once its first frame is read (Windows can tell only then); `None` when it was checked
+    /// at accept (macOS, Linux).
+    peer_check: Option<Box<dyn FnOnce() -> bool + Send>>,
+}
+
 /// Bridge connections past their handshake, so stopping can close them (step-3d review S2).
-type Live = Arc<Mutex<HashMap<ConnectionId, Arc<UnixStream>>>>;
+type Live = Arc<Mutex<HashMap<ConnectionId, Arc<dyn Ctl>>>>;
+
+/// What every accepted connection shares.
+struct Accepting {
+    service: Arc<Service>,
+    counts: Arc<Mutex<Counts>>,
+    handshaking: Arc<AtomicUsize>,
+    next: AtomicU64,
+    live: Live,
+    stop: Arc<AtomicBool>,
+    rt: Handle,
+}
+
+impl Accepting {
+    fn new(service: Arc<Service>, live: Live, stop: Arc<AtomicBool>, rt: Handle) -> Accepting {
+        Accepting {
+            service,
+            counts: Arc::default(),
+            handshaking: Arc::new(AtomicUsize::new(0)),
+            next: AtomicU64::new(1),
+            live,
+            stop,
+            rt,
+        }
+    }
+
+    /// Starts the connection's thread, unless [`IN_HANDSHAKE`] connections are already in their handshake (then the
+    /// connection is closed at once).
+    fn admit(&self, link: Link) {
+        if self.handshaking.fetch_add(1, Ordering::SeqCst) >= IN_HANDSHAKE {
+            self.handshaking.fetch_sub(1, Ordering::SeqCst);
+            link.ctl.shutdown();
+            return;
+        }
+        let (service, counts, rt, hs, live, stopped) = (
+            self.service.clone(),
+            self.counts.clone(),
+            self.rt.clone(),
+            self.handshaking.clone(),
+            self.live.clone(),
+            self.stop.clone(),
+        );
+        let conn = self.next.fetch_add(1, Ordering::SeqCst);
+        let spawned = std::thread::Builder::new()
+            .name("agents-conn".into())
+            .spawn(move || connection(link, conn, service, counts, hs, (live, stopped), rt));
+        if spawned.is_err() {
+            self.handshaking.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+}
+
+#[cfg(unix)]
+struct UnixCtl(UnixStream);
+
+#[cfg(unix)]
+impl Ctl for UnixCtl {
+    fn shutdown(&self) {
+        let _ = self.0.shutdown(std::net::Shutdown::Both);
+    }
+    // The timeout is a property of the socket, shared by every handle to it.
+    fn set_read_timeout(&self, t: Option<Duration>) -> io::Result<()> {
+        self.0.set_read_timeout(t)
+    }
+}
+
+#[cfg(unix)]
+fn unix_link(s: UnixStream) -> io::Result<Link> {
+    let w = s.try_clone()?;
+    w.set_write_timeout(Some(WRITE_TIMEOUT))?;
+    let ctl = s.try_clone()?;
+    Ok(Link {
+        reader: Box::new(s),
+        writer: Box::new(w),
+        ctl: Arc::new(UnixCtl(ctl)),
+        peer_check: None,
+    })
+}
 
 /// The listener; stops, closes every bridge connection and removes the socket when dropped. Dropping never waits on
 /// anything but the accept thread, which it wakes through its own socket pair: not through the socket path, which
 /// may be gone (step-3d review M1).
+#[cfg(unix)]
 pub struct Server {
     path: PathBuf,
     stop: Arc<AtomicBool>,
@@ -75,6 +180,7 @@ pub struct Server {
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
+#[cfg(unix)]
 impl Drop for Server {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);
@@ -82,8 +188,8 @@ impl Drop for Server {
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
-        for (_, s) in self.live.lock().unwrap_or_else(|p| p.into_inner()).drain() {
-            let _ = s.shutdown(std::net::Shutdown::Both);
+        for (_, c) in self.live.lock().unwrap_or_else(|p| p.into_inner()).drain() {
+            c.shutdown();
         }
         let _ = std::fs::remove_file(&self.path);
     }
@@ -91,6 +197,7 @@ impl Drop for Server {
 
 /// Waits until the listener has a connection (true) or the server stops (false). Blocks without a timeout: no
 /// polling while idle.
+#[cfg(unix)]
 fn wait_for_connection(listener: &UnixListener, wake: &UnixStream, stop: &AtomicBool) -> bool {
     use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
     use std::os::fd::AsFd;
@@ -127,6 +234,7 @@ fn wait_for_connection(listener: &UnixListener, wake: &UnixStream, stop: &Atomic
 
 /// Removes a socket left by a crashed instance; the caller holds the owner lock, so nothing else serves here. Anything
 /// that is not our own socket is left alone and refused.
+#[cfg(unix)]
 fn clear_stale(path: &Path, uid: u32) -> io::Result<()> {
     match std::fs::symlink_metadata(path) {
         Ok(m) if m.file_type().is_socket() && m.uid() == uid => std::fs::remove_file(path),
@@ -140,6 +248,7 @@ fn clear_stale(path: &Path, uid: u32) -> io::Result<()> {
 }
 
 /// Starts serving `service` at `socket`. Call only while holding the owner lock.
+#[cfg(unix)]
 pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<Server> {
     let uid = current_uid();
     let dir = socket
@@ -153,11 +262,8 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
     listener.set_nonblocking(true)?;
     let (wake, woken) = UnixStream::pair()?;
     let live: Live = Arc::default();
-    let live2 = live.clone();
     let stop = Arc::new(AtomicBool::new(false));
-    let counts = Arc::new(Mutex::new(Counts::default()));
-    let handshaking = Arc::new(AtomicUsize::new(0));
-    let next = Arc::new(AtomicU64::new(1));
+    let accepting = Accepting::new(service, live.clone(), stop.clone(), rt);
     let stop2 = stop.clone();
     let thread = std::thread::Builder::new()
         .name("agents-accept".into())
@@ -180,24 +286,8 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
                 if peer_uid(&s).ok() != Some(uid) {
                     continue;
                 }
-                if handshaking.fetch_add(1, Ordering::SeqCst) >= IN_HANDSHAKE {
-                    handshaking.fetch_sub(1, Ordering::SeqCst);
-                    continue;
-                }
-                let (service, counts, rt, hs, live, stopped) = (
-                    service.clone(),
-                    counts.clone(),
-                    rt.clone(),
-                    handshaking.clone(),
-                    live2.clone(),
-                    stop2.clone(),
-                );
-                let conn = next.fetch_add(1, Ordering::SeqCst);
-                let spawned = std::thread::Builder::new()
-                    .name("agents-conn".into())
-                    .spawn(move || connection(s, conn, service, counts, hs, (live, stopped), rt));
-                if spawned.is_err() {
-                    handshaking.fetch_sub(1, Ordering::SeqCst);
+                if let Ok(link) = unix_link(s) {
+                    accepting.admit(link);
                 }
             }
         })?;
@@ -210,13 +300,132 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
     })
 }
 
-fn refuse(s: &mut UnixStream, code: ErrorCode) {
-    let _ = wire::write_frame(s, &ToBridge::Refused { code });
+#[cfg(windows)]
+struct PipeCtl(myxterm_agent_pipe::Control);
+
+#[cfg(windows)]
+impl Ctl for PipeCtl {
+    fn shutdown(&self) {
+        self.0.shutdown();
+    }
+    fn set_read_timeout(&self, t: Option<Duration>) -> io::Result<()> {
+        self.0.set_read_timeout(t);
+        Ok(())
+    }
 }
 
-fn handshake(s: &mut UnixStream, service: &Service, counts: &Mutex<Counts>) -> Option<String> {
-    s.set_read_timeout(Some(HANDSHAKE_DEADLINE)).ok()?;
-    let body = wire::read_frame(s, wire::PRE_AUTH_MAX).ok()??;
+/// Pipe instances at most: every bridge, every connection in its handshake, and the instance waiting for the next.
+#[cfg(windows)]
+const PIPE_INSTANCES: u32 = (limits::BRIDGES_TOTAL + IN_HANDSHAKE + 2) as u32;
+
+#[cfg(windows)]
+fn pipe_link(s: myxterm_agent_pipe::Stream, user: String) -> Link {
+    let check = s.control.clone();
+    Link {
+        reader: Box::new(s.reader),
+        writer: Box::new(s.writer),
+        ctl: Arc::new(PipeCtl(s.control)),
+        // The client's user from its token (identification level); a client that allows only anonymous access has
+        // none and is refused.
+        peer_check: Some(Box::new(move || {
+            check.client_user_sid().is_ok_and(|u| u == user)
+        })),
+    }
+}
+
+/// The listener; stops and closes every bridge connection when dropped (the pipe name goes with its last instance).
+/// Dropping never waits on anything but the accept thread, which it wakes through the listener's stop event.
+#[cfg(windows)]
+pub struct Server {
+    stop: Arc<AtomicBool>,
+    stopper: myxterm_agent_pipe::Stopper,
+    live: Live,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+#[cfg(windows)]
+impl Drop for Server {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        self.stopper.stop();
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+        for (_, c) in self.live.lock().unwrap_or_else(|p| p.into_inner()).drain() {
+            c.shutdown();
+        }
+    }
+}
+
+/// Starts serving `service` on the pipe `name` ([`myxterm_mcp::endpoint::default_pipe_name`]). Call only while
+/// holding the owner lock. Fails with `AddrInUse` when another process holds the name.
+#[cfg(windows)]
+pub fn serve(service: Arc<Service>, name: String, rt: Handle) -> io::Result<Server> {
+    let user = myxterm_agent_pipe::current_user_sid()?;
+    serve_for_user(service, name, rt, user)
+}
+
+/// [`serve`], accepting clients of `user` only. Tests pass another user's SID to see this user's bridge refused.
+#[cfg(windows)]
+#[doc(hidden)]
+pub fn serve_for_user(
+    service: Arc<Service>,
+    name: String,
+    rt: Handle,
+    user: String,
+) -> io::Result<Server> {
+    let mut listener = myxterm_agent_pipe::Listener::bind(&name, PIPE_INSTANCES, WRITE_TIMEOUT)?;
+    let stopper = listener.stopper();
+    let live: Live = Arc::default();
+    let stop = Arc::new(AtomicBool::new(false));
+    let accepting = Accepting::new(service, live.clone(), stop.clone(), rt);
+    let stop2 = stop.clone();
+    let thread = std::thread::Builder::new()
+        .name("agents-accept".into())
+        .spawn(move || {
+            loop {
+                match listener.accept() {
+                    Ok(Some(s)) => {
+                        if stop2.load(Ordering::SeqCst) {
+                            break;
+                        }
+                        accepting.admit(pipe_link(s, user.clone()));
+                    }
+                    Ok(None) => break,
+                    Err(e) if e.kind() == io::ErrorKind::AddrInUse => {
+                        // The name is no longer this user's pipe: serving on stops rather than join another's.
+                        eprintln!("myxterm: agents endpoint closed: {e}");
+                        break;
+                    }
+                    // A client that came and went.
+                    Err(e) if [109, 232].contains(&e.raw_os_error().unwrap_or(0)) => {}
+                    // Out of resources or similar: don't spin on it.
+                    Err(_) => std::thread::sleep(Duration::from_millis(100)),
+                }
+            }
+        })?;
+    Ok(Server {
+        stop,
+        stopper,
+        live,
+        thread: Some(thread),
+    })
+}
+
+fn refuse(w: &mut Box<dyn Write + Send>, code: ErrorCode) {
+    let _ = wire::write_frame(w, &ToBridge::Refused { code });
+}
+
+fn handshake(link: &mut Link, service: &Service, counts: &Mutex<Counts>) -> Option<String> {
+    link.ctl.set_read_timeout(Some(HANDSHAKE_DEADLINE)).ok()?;
+    let body = wire::read_frame(&mut link.reader, wire::PRE_AUTH_MAX).ok()??;
+    // Windows tells the client's user only after a read: nothing is answered to another user, not even a refusal.
+    if let Some(check) = link.peer_check.take()
+        && !check()
+    {
+        return None;
+    }
+    let s = &mut link.writer;
     // Review 3b-3 M2: either direction gets a typed answer. An older bridge (the agent program kept its MCP server
     // process across an app update) would otherwise see the socket close and read "MyXterm is not running".
     if wire::hello_version(&body).is_some_and(|v| v != IPC_VERSION) {
@@ -252,20 +461,22 @@ fn handshake(s: &mut UnixStream, service: &Service, counts: &Mutex<Counts>) -> O
     let ok = (|| {
         let ns = nonce().ok()?;
         wire::write_frame(
-            s,
+            &mut link.writer,
             &ToBridge::Challenge {
                 nonce_s: hex::encode(ns),
                 proof: None,
             },
         )
         .ok()?;
-        let body = wire::read_frame(s, wire::PRE_AUTH_MAX).ok()??;
+        let body = wire::read_frame(&mut link.reader, wire::PRE_AUTH_MAX).ok()??;
         match wire::parse::<ToApp>(&body).ok()? {
             ToApp::Proof { proof: None } => {}
             _ => return None,
         }
-        wire::write_frame(s, &ToBridge::Welcome).ok()?;
-        s.set_read_timeout(Some(limits::CONNECTION_IDLE)).ok()
+        wire::write_frame(&mut link.writer, &ToBridge::Welcome).ok()?;
+        link.ctl
+            .set_read_timeout(Some(limits::CONNECTION_IDLE))
+            .ok()
     })();
     if ok.is_none() {
         release(counts, &client_id);
@@ -304,36 +515,34 @@ fn lock_calls(c: &Calls) -> std::sync::MutexGuard<'_, HashMap<u64, CallEntry>> {
 #[derive(Clone)]
 struct Sender {
     tx: SyncSender<ToBridge>,
-    sock: Arc<UnixStream>,
+    ctl: Arc<dyn Ctl>,
 }
 
 impl Sender {
     fn send(&self, m: ToBridge) {
         match self.tx.try_send(m) {
             Ok(()) => {}
-            Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => {
-                let _ = self.sock.shutdown(std::net::Shutdown::Both);
-            }
+            Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => self.ctl.shutdown(),
         }
     }
 }
 
-fn writer(mut w: UnixStream, rx: std::sync::mpsc::Receiver<ToBridge>) {
-    if w.set_write_timeout(Some(WRITE_TIMEOUT)).is_err() {
-        let _ = w.shutdown(std::net::Shutdown::Both);
-        return;
-    }
+fn writer(
+    mut w: Box<dyn Write + Send>,
+    rx: std::sync::mpsc::Receiver<ToBridge>,
+    ctl: Arc<dyn Ctl>,
+) {
     for m in rx {
         if wire::write_frame(&mut w, &m).is_err() {
             // Timed out or broken: the reader sees the shutdown and ends the connection.
-            let _ = w.shutdown(std::net::Shutdown::Both);
+            ctl.shutdown();
             return;
         }
     }
 }
 
 fn connection(
-    mut s: UnixStream,
+    mut link: Link,
     conn: ConnectionId,
     service: Arc<Service>,
     counts: Arc<Mutex<Counts>>,
@@ -342,40 +551,46 @@ fn connection(
     (live, stopped): (Live, Arc<AtomicBool>),
     rt: Handle,
 ) {
-    let client = handshake(&mut s, &service, &counts);
+    let client = handshake(&mut link, &service, &counts);
     handshaking.fetch_sub(1, Ordering::SeqCst);
     let Some(client) = client else {
+        link.ctl.shutdown();
         return;
     };
-    let (Ok(w), Ok(sock), Ok(watch)) = (s.try_clone(), s.try_clone(), s.try_clone()) else {
-        release(&counts, &client);
-        return;
-    };
+    let Link {
+        mut reader,
+        writer: w,
+        ctl,
+        ..
+    } = link;
     live.lock()
         .unwrap_or_else(|p| p.into_inner())
-        .insert(conn, Arc::new(watch));
+        .insert(conn, ctl.clone());
     // The server stopped while this bridge was in its handshake: Drop may have closed the live connections already
     // (step-3d recheck R2). The flag is set before that, so one of the two closes this one.
     if stopped.load(Ordering::SeqCst) {
-        let _ = s.shutdown(std::net::Shutdown::Both);
+        ctl.shutdown();
         live.lock().unwrap_or_else(|p| p.into_inner()).remove(&conn);
         release(&counts, &client);
         return;
     }
     let (tx, rx) = sync_channel::<ToBridge>(SEND_QUEUE);
+    let wctl = ctl.clone();
     let writer_thread = std::thread::Builder::new()
         .name("agents-write".into())
-        .spawn(move || writer(w, rx));
+        .spawn(move || writer(w, rx, wctl));
     if writer_thread.is_err() {
+        ctl.shutdown();
+        live.lock().unwrap_or_else(|p| p.into_inner()).remove(&conn);
         release(&counts, &client);
         return;
     }
     let out = Sender {
         tx,
-        sock: Arc::new(sock),
+        ctl: ctl.clone(),
     };
     let calls: Calls = Arc::default();
-    while let Ok(Some(body)) = wire::read_frame(&mut s, CALL_MAX) {
+    while let Ok(Some(body)) = wire::read_frame(&mut reader, CALL_MAX) {
         match wire::parse::<ToApp>(&body) {
             Ok(ToApp::Call {
                 call,
@@ -480,7 +695,7 @@ fn connection(
             t.abort();
         }
     }
-    let _ = s.shutdown(std::net::Shutdown::Both);
+    ctl.shutdown();
     live.lock().unwrap_or_else(|p| p.into_inner()).remove(&conn);
     // Withdraws every request of this connection (running ones cancelled); the run_command tasks then end.
     service.end_connection(conn);
