@@ -575,7 +575,6 @@ impl Service {
         self.inner.record_or_stop("agents_stopped", Map::new());
     }
 
-    /// Stopped by the human ([`Service::stop_all`]).
     /// What the app's plate shows, under one lock and without allocating: it is read on every frame (step-3d review
     /// M4).
     pub fn status(&self) -> ServiceStatus {
@@ -624,6 +623,7 @@ impl Service {
         rx.recv_timeout(limit).unwrap_or(false)
     }
 
+    /// Stopped by the human ([`Service::stop_all`]).
     pub fn is_stopped_by_user(&self) -> bool {
         lock(&self.inner.state).stopped_by_user
     }

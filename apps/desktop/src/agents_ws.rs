@@ -357,6 +357,8 @@ impl Workspace {
             {
                 h.server = None;
             }
+            // Known limit (step-3d recheck, S9): a running command's own end record can come after this flush; the
+            // cancel record before it is written.
             if !h.service.flush_audit(AUDIT_FLUSH_AT_QUIT) {
                 eprintln!(
                     "myxterm: the agents audit log was still writing after {AUDIT_FLUSH_AT_QUIT:?} at quit; its end may be missing" // l10n: not-ui stderr log
@@ -656,8 +658,12 @@ impl Workspace {
                         port = port
                     ));
                 }
-                if l.proxy {
-                    tags.push(tr!(ctx = "agents review", "proxy").into());
+                if let Some(route) = rv::proxy_text(p) {
+                    tags.push(format!(
+                        "{} {}",
+                        tr!(ctx = "agents review", "proxy"),
+                        myxterm_agent_policy::text::sanitise_line(&route, 120)
+                    ));
                 }
                 if l.legacy {
                     tags.push(tr!(ctx = "agents review", "legacy algorithms").into());
@@ -760,13 +766,7 @@ impl Workspace {
                             }
                             ws.agents_allow(cx);
                         }))
-                        .on_key_up(cx.listener(|ws, ev: &gpui::KeyUpEvent, _, _| {
-                            if ev.keystroke.key == "enter"
-                                && let Some(sheet) = ws.agents.review.as_mut()
-                            {
-                                sheet.chord_down = false;
-                            }
-                        }))
+                        // The latch clears only when the chord's modifier goes up (step-3d recheck R3).
                         .on_modifiers_changed(cx.listener(
                             |ws, ev: &gpui::ModifiersChangedEvent, _, _| {
                                 let m = &ev.modifiers;
@@ -1186,6 +1186,11 @@ mod ui_tests {
             prefer_character_input: false,
         });
         cx.simulate_event(gpui::KeyUpEvent { keystroke });
+        // The hand lets go of the modifier too: a fresh press can follow.
+        cx.simulate_event(gpui::ModifiersChangedEvent {
+            modifiers: Modifiers::none(),
+            capslock: gpui::Capslock::default(),
+        });
         cx.run_until_parked();
     }
 
@@ -1405,10 +1410,15 @@ mod ui_tests {
             });
             cx.run_until_parked();
         };
+        let let_go = |cx: &mut VisualTestContext| {
+            cx.simulate_event(gpui::ModifiersChangedEvent {
+                modifiers: Modifiers::none(),
+                capslock: gpui::Capslock::default(),
+            });
+            cx.run_until_parked();
+        };
         // The chord's earlier repeat left it down: release it first.
-        cx.simulate_event(gpui::KeyUpEvent {
-            keystroke: chord.clone(),
-        });
+        let_go(cx);
         send(&fake, "r4", "p1", cx);
         arm(cx);
         down(cx);
@@ -1421,10 +1431,19 @@ mod ui_tests {
             3,
             "a repeat without is_held does not approve r4"
         );
+        // Step-3d recheck R3: X11 repeats a held key as key-up and key-down pairs. An Enter key-up with the modifier
+        // still down is not a release.
         cx.simulate_event(gpui::KeyUpEvent {
             keystroke: chord.clone(),
         });
         cx.run_until_parked();
+        down(cx);
+        assert_eq!(
+            decisions(&fake).len(),
+            3,
+            "an X11 repeat pair does not approve r4"
+        );
+        let_go(cx);
         // A refused decision leaves one line on the card and the card stays.
         *fake.refuse.borrow_mut() = Some(myxterm_agent_service::DecideError::Busy);
         arm(cx);
@@ -1983,6 +2002,30 @@ mod ui_tests {
             PlateState::ReviewNeeded
         );
         assert!(cx.debug_bounds("agents-review").is_some());
+        // Step-3d review S6: the list changes while it is shown (a client is paired): Allow is refused, the sheet
+        // says so and arms again before it allows.
+        arm(cx);
+        ws.read_with(cx, |ws, _| {
+            ws.agents
+                .host
+                .as_ref()
+                .unwrap()
+                .service
+                .pair_client("codex-1a2b")
+        });
+        press(cx, CHORD);
+        let allowed = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| {
+                ws.agents.host.as_ref().unwrap().service.status().allowed
+            })
+        };
+        assert!(!allowed(&ws, cx));
+        assert!(cx.debug_bounds("agents-review-changed").is_some());
+        press(cx, CHORD);
+        assert!(!allowed(&ws, cx), "armed again from the new list");
+        arm(cx);
+        press(cx, CHORD);
+        assert!(allowed(&ws, cx));
     }
 
     #[test]

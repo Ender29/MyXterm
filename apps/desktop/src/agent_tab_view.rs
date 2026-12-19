@@ -1187,12 +1187,8 @@ impl Render for AgentTabView {
             .track_focus(&self.focus)
             .key_context("AgentTab")
             .on_key_down(cx.listener(Self::on_key))
-            // The chord counts as released when Enter or the chord's modifier goes up.
-            .on_key_up(cx.listener(|v, ev: &gpui::KeyUpEvent, _, _| {
-                if matches!(ev.keystroke.key.as_str(), "enter" | "backspace") {
-                    v.chord_down = false;
-                }
-            }))
+            // The chord counts as released only when its modifier goes up: on X11 a held key repeats as release and
+            // press pairs, so an Enter key-up proves nothing (step-3d recheck R3).
             .on_modifiers_changed(cx.listener(|v, ev: &gpui::ModifiersChangedEvent, _, _| {
                 let m = &ev.modifiers;
                 if !(if cfg!(target_os = "macos") {

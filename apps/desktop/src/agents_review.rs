@@ -49,6 +49,14 @@ pub(crate) fn loose(p: &ProfilePin) -> Loose {
     out
 }
 
+/// The proxy of a pin as the row shows it: `socks5 host:port`, or the proxy command's words.
+pub(crate) fn proxy_text(p: &ProfilePin) -> Option<String> {
+    if let Some(x) = &p.proxy {
+        return Some(format!("{} {}:{}", x.kind, x.host, x.port));
+    }
+    (!p.proxy_command.is_empty()).then(|| p.proxy_command.join(" "))
+}
+
 pub(crate) fn is_suspended(
     suspended: &[(String, String, bool)],
     grant: &str,
@@ -76,14 +84,17 @@ pub(crate) fn counts(
             c.addresses += 1;
         }
         for p in &g.profiles {
-            if is_suspended(suspended, &g.id, &p.profile_id) || !seen.insert(p.profile_id.as_str())
-            {
+            if is_suspended(suspended, &g.id, &p.profile_id) {
                 continue;
             }
-            match p.class() {
-                Some(EnvClass::Lab) => c.lab += 1,
-                Some(EnvClass::Stg) => c.stg += 1,
-                _ => {}
+            // Reach: once per profile. Loose items: once per (grant, profile), since each grant pins its own path
+            // and switches (step-3d recheck R1).
+            if seen.insert(p.profile_id.as_str()) {
+                match p.class() {
+                    Some(EnvClass::Lab) => c.lab += 1,
+                    Some(EnvClass::Stg) => c.stg += 1,
+                    _ => {}
+                }
             }
             let l = loose(p);
             c.saved_password += usize::from(l.saved_password);
@@ -198,6 +209,20 @@ mod tests {
                 ..Counts::default()
             }
         );
+    }
+
+    /// Recheck R1: a second grant pinning the same profile with a proxy command counts as a loose item, while the
+    /// profile is reached once.
+    #[test]
+    fn loose_items_count_per_grant_and_reach_per_profile() {
+        let now: jiff::Timestamp = NOW.parse().unwrap();
+        let plain = grant("g1", LATER, vec![pin("p1", EnvClass::Lab)]);
+        let mut via = pin("p1", EnvClass::Lab);
+        via.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];
+        let second = grant("g2", LATER, vec![via.clone()]);
+        let c = counts(&[plain, second], &[], now);
+        assert_eq!((c.lab + c.stg, c.proxy), (1, 1));
+        assert_eq!(proxy_text(&via).as_deref(), Some("nc %h %p"));
     }
 
     #[test]

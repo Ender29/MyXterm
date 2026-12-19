@@ -19,6 +19,8 @@ mod agents_card;
 #[cfg(feature = "agents")]
 mod agents_card_text;
 #[cfg(feature = "agents")]
+mod agents_config;
+#[cfg(feature = "agents")]
 mod agents_desk;
 #[cfg(feature = "agents")]
 mod agents_profiles;

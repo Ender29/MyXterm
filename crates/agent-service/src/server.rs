@@ -165,7 +165,12 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
             while wait_for_connection(&listener, &woken, &stop2) {
                 let s = match listener.accept() {
                     Ok((s, _)) => s,
-                    Err(_) => continue,
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => continue,
+                    // Out of descriptors or similar: don't spin on it.
+                    Err(_) => {
+                        std::thread::sleep(Duration::from_millis(100));
+                        continue;
+                    }
                 };
                 // Accepted sockets inherit non-blocking mode on macOS and the BSDs.
                 if s.set_nonblocking(false).is_err() {
@@ -179,17 +184,18 @@ pub fn serve(service: Arc<Service>, socket: PathBuf, rt: Handle) -> io::Result<S
                     handshaking.fetch_sub(1, Ordering::SeqCst);
                     continue;
                 }
-                let (service, counts, rt, hs, live) = (
+                let (service, counts, rt, hs, live, stopped) = (
                     service.clone(),
                     counts.clone(),
                     rt.clone(),
                     handshaking.clone(),
                     live2.clone(),
+                    stop2.clone(),
                 );
                 let conn = next.fetch_add(1, Ordering::SeqCst);
                 let spawned = std::thread::Builder::new()
                     .name("agents-conn".into())
-                    .spawn(move || connection(s, conn, service, counts, hs, live, rt));
+                    .spawn(move || connection(s, conn, service, counts, hs, (live, stopped), rt));
                 if spawned.is_err() {
                     handshaking.fetch_sub(1, Ordering::SeqCst);
                 }
@@ -330,7 +336,8 @@ fn connection(
     service: Arc<Service>,
     counts: Arc<Mutex<Counts>>,
     handshaking: Arc<AtomicUsize>,
-    live: Live,
+    // The server's live connections and its stop flag.
+    (live, stopped): (Live, Arc<AtomicBool>),
     rt: Handle,
 ) {
     let client = handshake(&mut s, &service, &counts);
@@ -345,6 +352,14 @@ fn connection(
     live.lock()
         .unwrap_or_else(|p| p.into_inner())
         .insert(conn, Arc::new(watch));
+    // The server stopped while this bridge was in its handshake: Drop may have closed the live connections already
+    // (step-3d recheck R2). The flag is set before that, so one of the two closes this one.
+    if stopped.load(Ordering::SeqCst) {
+        let _ = s.shutdown(std::net::Shutdown::Both);
+        live.lock().unwrap_or_else(|p| p.into_inner()).remove(&conn);
+        release(&counts, &client);
+        return;
+    }
     let (tx, rx) = sync_channel::<ToBridge>(SEND_QUEUE);
     let writer_thread = std::thread::Builder::new()
         .name("agents-write".into())
