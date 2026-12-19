@@ -52,6 +52,11 @@ pub struct Conn {
 }
 
 /// Opens a raw connection to the app's endpoint (Unix socket, Windows pipe; a test double in tests).
+///
+/// Contract (review 3b-3 recheck): an error from the writer means the frame's last byte was not delivered. The bridge
+/// shuts the connection on any write error before it writes again, so the app can never complete that frame, and a
+/// `run_command` whose write failed is answered `ran: no`. A writer that can fail after full delivery (a buffered
+/// writer that fails in `flush`, or a pipe that reports late) breaks this and must not be used here as is.
 pub trait Connector: Send + Sync + 'static {
     /// `Err(AppNotRunning)` when there is no endpoint or it is not trustworthy.
     fn open(&self) -> Result<Conn, ErrorCode>;
@@ -197,6 +202,8 @@ impl Kind {
 struct Pending {
     rpc_id: Value,
     kind: Kind,
+    /// The connection the call was sent on: only its end answers the call (review 3b-3 recheck R1).
+    generation: u64,
     progress_token: Option<Value>,
     progress: u64,
 }
@@ -247,7 +254,17 @@ impl Shared {
                 *ipc = None;
             }
         }
-        let drained: Vec<Pending> = lock(&self.pending).drain().map(|(_, p)| p).collect();
+        // Only this connection's calls: after a cut write the next call may already wait on a new connection, and
+        // the old reader ending must not answer it (review 3b-3 recheck R1).
+        let drained: Vec<Pending> = {
+            let mut pending = lock(&self.pending);
+            let ids: Vec<u64> = pending
+                .iter()
+                .filter(|(_, p)| p.generation == generation)
+                .map(|(n, _)| *n)
+                .collect();
+            ids.into_iter().filter_map(|n| pending.remove(&n)).collect()
+        };
         for p in drained {
             self.respond(&p.rpc_id, p.kind.lost().to_mcp());
         }
@@ -413,7 +430,11 @@ impl<C: Connector> Bridge<C> {
         let call = match ToolCall::parse(name, params.and_then(|p| p.get("arguments"))) {
             Ok(c) => c,
             Err(_) => {
-                return shared.respond(id, ToolResult::error(ErrorCode::InvalidArguments).to_mcp());
+                // Nothing was sent (review 3b-3 recheck R2): a run did not run; a follow-up refused at call level
+                // says nothing about its command.
+                let mut r = ToolResult::error(ErrorCode::InvalidArguments);
+                r.ran = (name == "run_command").then_some(Ran::No);
+                return shared.respond(id, r.to_mcp());
             }
         };
         let progress_token = params
@@ -430,8 +451,16 @@ impl<C: Connector> Bridge<C> {
             );
         }
         if let Err(code) = self.ensure_ipc(shared) {
-            return shared.respond(id, ToolResult::error(code).to_mcp());
+            // No connection: nothing was sent (review 3b-3 recheck R2).
+            let mut r = ToolResult::error(code);
+            r.ran = match Kind::of(&call) {
+                Kind::Run => Some(Ran::No),
+                Kind::FollowUp if code == ErrorCode::AppNotRunning => Some(Ran::Unknown),
+                Kind::FollowUp | Kind::List => None,
+            };
+            return shared.respond(id, r.to_mcp());
         }
+        let generation = lock(&shared.ipc).as_ref().map_or(0, |i| i.generation);
         let wait = match &call {
             ToolCall::RunCommand { wait_s, .. } | ToolCall::CommandStatus { wait_s, .. } => {
                 u64::from(*wait_s)
@@ -444,6 +473,7 @@ impl<C: Connector> Bridge<C> {
             Pending {
                 rpc_id: id.clone(),
                 kind: Kind::of(&call),
+                generation,
                 progress_token: progress_token.clone(),
                 progress: 0,
             },
@@ -1128,6 +1158,120 @@ mod tests {
             .ok()
             .flatten()
             .and_then(|b| wire::parse(&b).ok())
+    }
+
+    /// Review 3b-3 recheck R1: the cut connection's reader ends only after the next call went out on a new
+    /// connection; that call must still get the app's answer, not the old connection's "outcome unknown".
+    #[test]
+    fn the_old_connection_ending_late_never_answers_a_call_on_the_new_one() {
+        struct Race {
+            opens: Arc<AtomicU64>,
+            second_sent: Arc<(Mutex<bool>, std::sync::Condvar)>,
+            first_ended: Arc<(Mutex<bool>, std::sync::Condvar)>,
+        }
+        fn set(f: &(Mutex<bool>, std::sync::Condvar)) {
+            *lock(&f.0) = true;
+            f.1.notify_all();
+        }
+        fn wait(f: &(Mutex<bool>, std::sync::Condvar)) {
+            let mut g = lock(&f.0);
+            while !*g {
+                g = f.1.wait(g).unwrap();
+            }
+        }
+        impl Connector for Race {
+            fn open(&self) -> Result<Conn, ErrorCode> {
+                let first = self.opens.fetch_add(1, Ordering::SeqCst) == 0;
+                let (to_app, app_rx) = mpsc::channel::<Vec<u8>>();
+                let (app_tx, from_app) = mpsc::channel::<Vec<u8>>();
+                let (sent, ended) = (self.second_sent.clone(), self.first_ended.clone());
+                std::thread::spawn(move || {
+                    let mut r = ChanRead {
+                        rx: app_rx,
+                        buf: Vec::new(),
+                    };
+                    assert!(app_handshake(&mut r, &app_tx, None));
+                    if first {
+                        // Keep this connection's reader alive until the next call is on the new connection.
+                        wait(&sent);
+                        drop(app_tx);
+                        std::thread::sleep(Duration::from_millis(100));
+                        set(&ended);
+                        return;
+                    }
+                    let Some(ToApp::Call { call, .. }) = app_read(&mut r) else {
+                        return;
+                    };
+                    set(&sent);
+                    wait(&ended);
+                    let mut res = ToolResult::status(Status::PendingApproval);
+                    res.request_id = Some("r-2b".into());
+                    app_send(
+                        &app_tx,
+                        &ToBridge::Result {
+                            call,
+                            result: Box::new(res),
+                        },
+                    );
+                    while app_read(&mut r).is_some() {}
+                });
+                let armed = Arc::new(AtomicBool::new(false));
+                let a = armed.clone();
+                Ok(Conn {
+                    reader: Box::new(ChanRead {
+                        rx: from_app,
+                        buf: Vec::new(),
+                    }),
+                    writer: Box::new(CutWrite {
+                        inner: ChanWrite(Some(to_app)),
+                        armed,
+                        budget: if first { 3 } else { usize::MAX },
+                        failed: false,
+                        writes_after_error: Arc::default(),
+                    }),
+                    shutdown: Box::new(|| {}),
+                    ready: Some(Box::new(move || a.store(true, Ordering::SeqCst))),
+                })
+            }
+        }
+        let race = Race {
+            opens: Arc::default(),
+            second_sent: Arc::default(),
+            first_ended: Arc::default(),
+        };
+        let out = Out::default();
+        let (line_tx, line_rx) = mpsc::channel::<Vec<u8>>();
+        let run = r#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"run_command","arguments":{"profile_id":"p1","command":"uptime","wait_s":0}}}"#;
+        let second = run.replace(r#""id":7"#, r#""id":8"#);
+        line_tx
+            .send(format!("{INIT}\n{run}\n{second}\n").into_bytes())
+            .unwrap();
+        let reader = io::BufReader::new(ChanRead {
+            rx: line_rx,
+            buf: Vec::new(),
+        });
+        let w = out.clone();
+        let t = std::thread::spawn(move || {
+            Bridge::new("opencode-7f3a".into(), race, None).run(reader, Box::new(w))
+        });
+        for _ in 0..300 {
+            if out.lines().len() >= 3 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        drop(line_tx);
+        t.join().unwrap().unwrap();
+        let answers: Vec<Value> = out
+            .lines()
+            .iter()
+            .filter(|l| l["id"] == 8)
+            .map(|l| {
+                serde_json::from_str(l["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
+            })
+            .collect();
+        assert_eq!(answers.len(), 1, "{answers:?}");
+        assert_eq!(answers[0]["status"], "pending_approval", "{answers:?}");
     }
 
     /// Review 3b-3 M3: a write that fails part-way (inside the length prefix or inside the body) ends that

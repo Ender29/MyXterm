@@ -1890,11 +1890,8 @@ impl Inner {
                 t.request_id = Some(r.id.clone());
                 t
             }
-            None => {
-                let mut r = ToolResult::status(Status::Withdrawn);
-                r.request_id = Some(request_id.to_string());
-                r
-            }
+            // Gone already: it may have been a finished command that was pruned (review 3b-3 recheck R3).
+            None => err(ErrorCode::UnknownRequest),
         }
     }
 
