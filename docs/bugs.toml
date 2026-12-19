@@ -2562,13 +2562,43 @@ title = "Flaky on Windows CI: myxterm-sessionlog test `observing_allocates_nothi
 source = "CI: ci run 47069335649, windows-latest, PR #103 (which does not touch crates/sessionlog); passed on the next run of the same code after a merge of main"
 report_date = "2026-12-03"
 affected_version = "0.1.0-rc.2"
-verification = "unverified"
+verification = "confirmed"
 severity = "low"
-status = "open"
-# Not root-caused. Suspected: on Windows `thread::sleep(1 ms)` lasts ~15 ms, so the writer thread can fall behind after
-# the 50-round warm-up and a queue buffer grows once more inside the measured loop. If so, the steady state is still
-# allocation-free but the warm-up is too short for Windows timer resolution; the fix belongs in the test or in a
-# capacity reserved up front, never in loosening the assertion.
+status = "fixed"
+notes = "Test: myxterm-sessionlog: tests/tap_alloc.rs observing_allocates_nothing_in_steady_state"
+# Root cause (2026-12-19, CI run 50464180182: "2 on the measuring thread"): the two swapped queue buffers grow to the
+# largest burst the writer has not yet taken; on Windows a stalled CI writer let a burst in the measured loop exceed the
+# 50-round warm-up, so the data and marks buffers each grew once. Fix in the test, assertion unchanged: the warm-up now
+# grows both buffers past everything one measured window can queue, and up to three windows run because growth is
+# monotonic and bounded (a per-chunk allocation would show in every window).
+
+[[bug]]
+id = "BUG-195"
+title = "Flaky UI tests `workspace::reopen_dropped_ui_tests` and `workspace::middle_click_ui_tests` (\"Your test is not deterministic\")"
+source = "CI macOS and local runs under load, reported by the #330/#343 work on 2026-12-19"
+report_date = "2026-12-19"
+affected_version = "0.1.5-dev"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+notes = "Test: myxterm-desktop: workspace::reopen_dropped_ui_tests::opening_a_dropped_session_again_reconnects_it, workspace::middle_click_ui_tests::a_middle_click_on_a_saved_session_opens_a_new_tab"
+# Root cause: the tests open saved Telnet sessions on 192.0.2.7 (RFC 5737 documentation range), and the real dial ended
+# whenever the network decided (no route at once, or a SYN timeout); that thread woke the GPUI test scheduler from
+# outside. Fix: in test builds a Telnet stream to 192.0.2.0/24 never opens (parked), like the other UI tests' streams.
+
+[[bug]]
+id = "BUG-196"
+title = "Flaky engine test `a_mistyped_one_time_code_never_blames_the_stored_password` (macOS CI)"
+source = "CI macOS-15 run on PR #385, 2026-12-19"
+report_date = "2026-12-19"
+affected_version = "0.1.5-dev"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+notes = "Test: myxterm-sshterm: engine::a_mistyped_one_time_code_never_blames_the_stored_password"
+# Root cause: the broker sends its last note ("You signed in with the same password …") as the sign-in succeeds, and
+# the test's fake pane thread can record it just after `connect` returns; the test read the notes at once. Fix: wait for
+# the note before checking the notes. Product code unchanged.
 
 # ---------- Found in the RC1 re-test (build 98805c1, report "MyXterm v0.1.0-rc.1 re-test report") ----------
 
