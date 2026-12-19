@@ -523,6 +523,9 @@ pub(crate) fn forward_rows(f: &Facts, from: usize) -> Vec<Row> {
         "b",
         0,
     )];
+    // A list that shrank since the page was opened shows its last page (Fable N3).
+    let list = forwards_in_order(f);
+    let from = page_start(list.len(), from);
     // Open Files sits on the first page when the main menu had no room for it.
     let folded = from == 0
         && rows(f)
@@ -541,8 +544,6 @@ pub(crate) fn forward_rows(f: &Facts, from: usize) -> Vec<Row> {
         out.push(Row { group: 1, ..files });
     }
     // Fable S2, B3: a page keeps the menu's cap; the rest are one "More ›" away, so every forward has its controls.
-    let list = forwards_in_order(f);
-    let from = page_start(list.len(), from);
     let end = list.len().min(from + MAX_FORWARD_ROWS);
     out.extend(list[from..end].iter().map(|fw| match fw.key {
         Some(k) => row(
@@ -1305,11 +1306,14 @@ mod tests {
         );
         // A list that shrank since: a page past its end shows the last page.
         big.forwards.truncate(3);
-        assert!(
-            forward_rows(&big, 14)
-                .iter()
-                .any(|r| r.action == AllowNetworkForwards)
+        let shrunk = forward_rows(&big, 14);
+        assert!(shrunk.iter().any(|r| r.action == AllowNetworkForwards));
+        assert_eq!(
+            shrunk,
+            forward_rows(&big, 0),
+            "the first page, Open Files included"
         );
+        assert_eq!(shrunk[1].action, OpenFiles);
         // With no proxy open, the row that opens one is on the first page.
         big.proxy = Some(Ok(()));
         big.forwards = (1..=16).map(|i| fwd(i, &format!("L {i}"))).collect();

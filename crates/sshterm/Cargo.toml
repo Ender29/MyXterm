@@ -11,6 +11,9 @@ license.workspace = true
 # Lets UI tests build a card and read the pane's answer (`Card::for_test`). Never enabled in a shipped build: only
 # the desktop crate's dev-dependencies turn it on.
 test-cards = []
+# Fault hooks for the engine's own tests (`ForwardControl::fail_next_proxy_open`). Never in a shipped build: only this
+# crate's dev-dependency on itself turns it on.
+test-hooks = []
 
 [dependencies]
 myxterm-ssh = { path = "../ssh" }
@@ -23,6 +26,8 @@ tokio = { version = "1.47", features = ["rt", "rt-multi-thread", "sync", "time",
 zeroize = "1.7"
 
 [dev-dependencies]
+# The integration tests use the fault hooks (feature `test-hooks`).
+myxterm-sshterm = { path = ".", features = ["test-hooks"] }
 myxterm-alloc-count = { path = "../alloc-count" }
 # The in-process russh test server of crates/ssh (tests/support/mod.rs), included by path.
 russh = "0.65.4"

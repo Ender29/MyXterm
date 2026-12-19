@@ -445,6 +445,9 @@ struct ContextMenu {
 pub(super) struct ProxyArm {
     pub pane: u64,
     pub at: std::time::Instant,
+    /// A key was released since it was armed (a click counts as released). A key press opens the proxy only after
+    /// one: X11 marks no key repeat as held, and its repeat delay is longer than the 500 ms guard (Fable N1).
+    pub released: bool,
 }
 
 /// An inline tab rename in progress (Enter commits, Esc cancels, leaving the field commits; empty restores the
@@ -8692,6 +8695,11 @@ impl Workspace {
                 ws.menu = None;
                 cx.notify();
             }))
+            .on_key_up(cx.listener(move |ws, _: &gpui::KeyUpEvent, _, _| {
+                if owns_keys {
+                    ws.tab_menu_key_up();
+                }
+            }))
             .on_key_down(cx.listener(move |ws, ev: &KeyDownEvent, window, cx| {
                 if owns_keys {
                     return ws.tab_menu_key(ev, window, cx);
@@ -14598,6 +14606,69 @@ mod forward_controls_ui_tests {
             assert!(ws.proxy_armed_pane().is_some(), "still armed");
             // A deliberate second press, after the interval.
             age_arm(ws, crate::tab_menu::PROXY_ARM_MIN);
+            ws.run_menu_action(Some(key), Action::OpenProxy, window, cx);
+            assert_eq!(probe.sent(), [(5, ForwardCommand::OpenProxy)]);
+        });
+    }
+
+    #[test]
+    fn an_unmarked_key_repeat_never_opens_the_prod_proxy() {
+        in_profile("workspace::forward_controls_ui_tests::unmarked_repeat_child");
+    }
+
+    /// Fable N1 (Linux X11 sends a repeat as a plain key-down): two Enter key-downs without `is_held`, 700 ms apart
+    /// and no key-up between, open nothing; with a key-up between, the second opens it. A click needs no key-up.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by an_unmarked_key_repeat_never_opens_the_prod_proxy"]
+    fn unmarked_repeat_child(cx: &mut TestAppContext) {
+        let (ws, cx, prod, _) = open_two(cx);
+        ws.update_in(cx, |ws, window, cx| {
+            let (key, mut probe) = ssh_tab(ws, Some(prod), Vec::new(), false, window, cx);
+            let enter = KeyDownEvent {
+                keystroke: Keystroke::parse("enter").expect("key"),
+                is_held: false,
+                prefer_character_input: false,
+            };
+            let on_proxy = |ws: &mut Workspace, cx: &mut Context<Workspace>| {
+                let target = MenuTarget::Tab(key);
+                ws.menu_cursor = ws
+                    .menu_rows(&target, cx)
+                    .iter()
+                    .position(|r| r.action == Action::OpenProxy);
+            };
+            menu_on_forwards(ws, key, window, cx);
+            on_proxy(ws, cx);
+            ws.tab_menu_key(&enter, window, cx);
+            assert!(ws.proxy_armed_pane().is_some(), "the first key-down arms");
+            age_arm(ws, Duration::from_millis(700));
+            ws.tab_menu_key(&enter, window, cx);
+            assert!(
+                probe.sent().is_empty(),
+                "a repeat X11 doesn't mark opened the proxy"
+            );
+            assert!(ws.proxy_armed_pane().is_some(), "still armed");
+            // The same with a key-up between: a second, deliberate press.
+            ws.tab_menu_key_up();
+            ws.tab_menu_key(&enter, window, cx);
+            assert_eq!(probe.sent(), [(5, ForwardCommand::OpenProxy)]);
+            ws.dismiss_tab_menu(window, cx);
+            // The access key `p` follows the same rule.
+            menu_on_forwards(ws, key, window, cx);
+            let p = KeyDownEvent {
+                keystroke: Keystroke::parse("p").expect("key"),
+                is_held: false,
+                prefer_character_input: false,
+            };
+            ws.tab_menu_key(&p, window, cx);
+            age_arm(ws, Duration::from_millis(700));
+            ws.tab_menu_key(&p, window, cx);
+            assert!(probe.sent().is_empty(), "held p opened the proxy");
+            ws.dismiss_tab_menu(window, cx);
+            // Armed by key, then a click after the interval: a click is a release of its own.
+            menu_on_forwards(ws, key, window, cx);
+            on_proxy(ws, cx);
+            ws.tab_menu_key(&enter, window, cx);
+            age_arm(ws, Duration::from_millis(700));
             ws.run_menu_action(Some(key), Action::OpenProxy, window, cx);
             assert_eq!(probe.sent(), [(5, ForwardCommand::OpenProxy)]);
         });

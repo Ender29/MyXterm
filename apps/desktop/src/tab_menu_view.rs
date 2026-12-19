@@ -576,7 +576,12 @@ impl Workspace {
             );
             let keep = match press {
                 tab_menu::ProxyPress::Open => None,
-                tab_menu::ProxyPress::Arm => Some(ProxyArm { pane, at: now }),
+                // A click arms released; `tab_menu_key` marks a key's arm as not released yet.
+                tab_menu::ProxyPress::Arm => Some(ProxyArm {
+                    pane,
+                    at: now,
+                    released: true,
+                }),
                 tab_menu::ProxyPress::TooSoon => armed,
             };
             if keep.is_some() {
@@ -826,6 +831,38 @@ impl Workspace {
         }
     }
 
+    /// A key went up while the tab menu owns the keyboard: an armed PROD proxy row may now open by key (Fable N1).
+    pub(super) fn tab_menu_key_up(&mut self) {
+        if let Some(a) = self.menu.as_mut().and_then(|m| m.armed.as_mut()) {
+            a.released = true;
+        }
+    }
+
+    /// Runs `action` pressed by a key. On the PROD proxy row a key press opens nothing until a key went up since the
+    /// row was armed (X11 repeats a held key without marking it held, Fable N1); a key that arms it leaves it not
+    /// released.
+    fn run_menu_key_action(
+        &mut self,
+        key: Option<u64>,
+        action: Action,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if action != Action::OpenProxy {
+            return self.run_menu_action(key, action, window, cx);
+        }
+        let before = self.menu.as_ref().and_then(|m| m.armed);
+        if before.is_some_and(|a| !a.released) {
+            return;
+        }
+        self.run_menu_action(key, action, window, cx);
+        if let Some(a) = self.menu.as_mut().and_then(|m| m.armed.as_mut())
+            && before.is_none_or(|b| b.at != a.at)
+        {
+            a.released = false;
+        }
+    }
+
     /// Keys while the tab or strip menu is open: it owns the keyboard (R1 M3), so nothing typed reaches a terminal.
     pub(super) fn tab_menu_key(
         &mut self,
@@ -880,13 +917,13 @@ impl Workspace {
                 if let Some(r) = self.menu_cursor.and_then(|c| rows.get(c))
                     && r.enabled.is_ok()
                 {
-                    self.run_menu_action(key, r.action, window, cx);
+                    self.run_menu_key_action(key, r.action, window, cx);
                 }
             }
             _ if ev.is_held && !k.modifiers.modified() => {}
             letter if !k.modifiers.modified() => {
                 if let Some(a) = tab_menu::action_for_key(&rows, letter) {
-                    self.run_menu_action(key, a, window, cx);
+                    self.run_menu_key_action(key, a, window, cx);
                 }
             }
             _ => {}

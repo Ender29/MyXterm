@@ -204,6 +204,7 @@ impl ForwardControl {
     }
 
     /// Tests: the next proxy this manager opens fails as if the system refused the listener (Fable B4).
+    #[cfg(any(test, feature = "test-hooks"))]
     #[doc(hidden)]
     pub fn fail_next_proxy_open(&self) {
         FAIL_PROXY.store(self.generation, Ordering::Relaxed);
@@ -229,6 +230,7 @@ impl ForwardProbe {
 }
 
 /// Tests: the generation whose next proxy open fails (0: none).
+#[cfg(any(test, feature = "test-hooks"))]
 static FAIL_PROXY: AtomicU64 = AtomicU64::new(0);
 
 static GENERATION: AtomicU64 = AtomicU64::new(1);
@@ -417,6 +419,9 @@ impl Manager {
         };
         let mut stop_after = false;
         let mut listening = true;
+        #[cfg(not(any(test, feature = "test-hooks")))]
+        let fault = false;
+        #[cfg(any(test, feature = "test-hooks"))]
         let fault = proxy
             && FAIL_PROXY
                 .compare_exchange(
