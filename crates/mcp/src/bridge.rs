@@ -206,6 +206,7 @@ pub struct Bridge<C: Connector> {
     client_id: String,
     connector: C,
     token: Option<Zeroizing<[u8; TOKEN_LEN]>>,
+    version: String,
 }
 
 impl<C: Connector> Bridge<C> {
@@ -218,7 +219,14 @@ impl<C: Connector> Bridge<C> {
             client_id,
             connector,
             token,
+            version: env!("CARGO_PKG_VERSION").to_string(),
         }
+    }
+
+    /// The version reported in `serverInfo` (the app's own version).
+    pub fn with_server_version(mut self, version: impl Into<String>) -> Bridge<C> {
+        self.version = version.into();
+        self
     }
 
     /// Serves until stdin ends.
@@ -309,7 +317,7 @@ impl<C: Connector> Bridge<C> {
                     json!({
                         "protocolVersion": negotiate(requested),
                         "capabilities": {"tools": {"listChanged": false}},
-                        "serverInfo": {"name": "myxterm", "version": env!("CARGO_PKG_VERSION")},
+                        "serverInfo": {"name": "myxterm", "version": self.version},
                         "instructions": tools::INSTRUCTIONS,
                     }),
                 );

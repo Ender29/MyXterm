@@ -44,8 +44,12 @@ fn run(
     let socket =
         myxterm_paths::config_dir().and_then(|d| myxterm_mcp::endpoint::default_socket_path(&d));
     match socket {
-        Some(path) => Bridge::new(client, UnixConnector::new(path), None).run(stdin, stdout),
-        None => Bridge::new(client, Unavailable, None).run(stdin, stdout),
+        Some(path) => Bridge::new(client, UnixConnector::new(path), None)
+            .with_server_version(crate::about::version())
+            .run(stdin, stdout),
+        None => Bridge::new(client, Unavailable, None)
+            .with_server_version(crate::about::version())
+            .run(stdin, stdout),
     }
 }
 
@@ -57,5 +61,6 @@ fn run(
 ) -> std::io::Result<()> {
     // The Windows named-pipe endpoint and its handshake token come with prototype 5 (ADR-0016).
     myxterm_mcp::bridge::Bridge::new(client, myxterm_mcp::bridge::Unavailable, None)
+        .with_server_version(crate::about::version())
         .run(stdin, stdout)
 }
