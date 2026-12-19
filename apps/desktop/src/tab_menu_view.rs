@@ -248,8 +248,64 @@ impl Workspace {
         }
     }
 
+    /// Copy, Stop or Start on one forward of tab `i`'s pane (issue #335). A row from another connection (Fable M2)
+    /// or a connection that ended (M7) does nothing; Start re-checks the permission first (M12).
+    fn run_forward_action(
+        &mut self,
+        i: usize,
+        action: Action,
+        k: tab_menu::FwdKey,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(Tab::Terminal(t)) = self.tabs.get(i) else {
+            return;
+        };
+        let session = t.pane().session.clone();
+        let Some(f) = t.pane().view.read(cx).forwards(cx) else {
+            return;
+        };
+        let Some(row) = f
+            .rows
+            .iter()
+            .find(|r| r.id == k.id)
+            .filter(|_| !f.ended && f.control.generation() == k.generation)
+            .cloned()
+        else {
+            self.info = Some(tr!("That forward is gone: the connection changed.").into());
+            cx.notify();
+            return;
+        };
+        match action {
+            Action::ForwardCopy(_) => {
+                if let myxterm_sshterm::ForwardState::Listening(l) = &row.state {
+                    let (_, text) = crate::session_forwards::copy_offer(l);
+                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.clone()));
+                    self.info = Some(tr!(
+                        ctx = "forward copied",
+                        "Copied {address}",
+                        address = text
+                    ));
+                }
+            }
+            Action::ForwardStop(_) => {
+                f.control.stop(k.id);
+            }
+            Action::ForwardStart(_) => {
+                match self.forward_may_start(session.as_deref(), &row.rule) {
+                    Ok(()) => {
+                        f.control.start(k.id);
+                    }
+                    Err(why) => self.info = Some(why.to_string()),
+                }
+            }
+            _ => {}
+        }
+        cx.notify();
+    }
+
     /// Closes the menu and gives the keyboard back to what had it (R1 M3).
     pub(super) fn dismiss_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.proxy_armed = None;
         self.menu = None;
         self.menu_section = tab_menu::Section::Main;
         self.menu_cursor = None;
@@ -266,6 +322,11 @@ impl Workspace {
 
     /// The rows for a menu target (empty when the tab is gone).
     pub(super) fn menu_rows(&self, target: &MenuTarget, cx: &App) -> Vec<Row> {
+        self.menu_rows_in(target, self.menu_section, cx)
+    }
+
+    /// The rows `target`'s menu shows in `section`.
+    fn menu_rows_in(&self, target: &MenuTarget, section: tab_menu::Section, cx: &App) -> Vec<Row> {
         match target {
             MenuTarget::Strip => tab_menu::strip_rows(self.closed_tabs(), admin_row()),
             MenuTarget::Plus(ids) => {
@@ -277,7 +338,7 @@ impl Workspace {
             }
             MenuTarget::Tab(k) => self
                 .tab_facts(*k, cx)
-                .map(|f| tab_menu::section_rows(&f, self.menu_section))
+                .map(|f| tab_menu::section_rows(&f, section))
                 .unwrap_or_default(),
             _ => Vec::new(),
         }
@@ -327,6 +388,8 @@ impl Workspace {
             right: tab_menu::right_of(n, i, is_home).len(),
             forwards: Vec::new(),
             forwards_waiting: false,
+            proxy: None,
+            proxy_armed: None,
             admin: None,
         };
         match tab {
@@ -357,8 +420,10 @@ impl Workspace {
                         };
                         if let Identity::Ssh(target) = id {
                             // Issue #335: the session's forwards, as this pane sees them.
-                            (f.forwards, f.forwards_waiting) =
+                            let m =
                                 self.forward_menu(&t.pane().view, t.pane().session.as_deref(), cx);
+                            (f.forwards, f.forwards_waiting, f.proxy, f.proxy_armed) =
+                                (m.rows, m.waiting, m.proxy, m.proxy_armed);
                             f.files = Some(if v.exited() {
                                 Err(tr!("The session has ended: reconnect first"))
                             } else {
@@ -424,6 +489,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Issue #335 (Fable M9): an armed PROD proxy row lasts until the next act in the menu.
+        let armed = self.proxy_armed.take();
         // The close section opens in place: the menu stays, the keyboard cursor goes to its first row.
         if matches!(
             action,
@@ -431,18 +498,52 @@ impl Workspace {
                 | Action::MoveMore
                 | Action::CopyMore
                 | Action::ForwardsMore
+                | Action::ForwardOpen(_)
                 | Action::Back
         ) {
-            self.menu_section = match action {
-                Action::CloseMore => tab_menu::Section::Close,
-                Action::MoveMore => tab_menu::Section::Move,
-                Action::CopyMore => tab_menu::Section::Copy,
-                Action::ForwardsMore => tab_menu::Section::Forwards,
-                _ => tab_menu::Section::Main,
+            let (section, cursor) = match (action, self.menu_section) {
+                (Action::CloseMore, _) => (tab_menu::Section::Close, 1),
+                (Action::MoveMore, _) => (tab_menu::Section::Move, 1),
+                (Action::CopyMore, _) => (tab_menu::Section::Copy, 1),
+                (Action::ForwardsMore, _) => (tab_menu::Section::Forwards, 1),
+                (Action::ForwardOpen(k), _) => (tab_menu::Section::Forward(k), 1),
+                // Back from one forward lands on that forward's row (keyboard rules of the review).
+                (Action::Back, tab_menu::Section::Forward(k)) => {
+                    let at = self
+                        .menu
+                        .as_ref()
+                        .map(|m| m.target.clone())
+                        .map(|t| self.menu_rows_in(&t, tab_menu::Section::Forwards, cx))
+                        .and_then(|rows| {
+                            rows.iter().position(|r| r.action == Action::ForwardOpen(k))
+                        })
+                        .unwrap_or(1);
+                    (tab_menu::Section::Forwards, at)
+                }
+                _ => (tab_menu::Section::Main, 0),
             };
-            self.menu_cursor = Some(usize::from(action != Action::Back));
+            self.menu_section = section;
+            self.menu_cursor = Some(cursor);
             cx.notify();
             return;
+        }
+        // The first press on PROD arms the row; the menu stays open on it.
+        if action == Action::OpenProxy
+            && let Some(k) = key
+            && let Some(i) = self.tab_index(k)
+            && let Some(Tab::Terminal(t)) = self.tabs.get(i)
+        {
+            let view = t.pane().view.clone();
+            let pane = view.entity_id().as_u64();
+            let prod = {
+                let v = view.read(cx);
+                v.link().prod() || self.session_is_prod(t.pane().session.as_deref())
+            };
+            if !tab_menu::proxy_press(prod, armed, pane) {
+                self.proxy_armed = Some(pane);
+                cx.notify();
+                return;
+            }
         }
         // The "+" menu's sessions, as captured when it opened (R1 M1: ids, not places in a list that may move).
         let plus_ids = match self.menu.take().map(|m| m.target) {
@@ -503,6 +604,24 @@ impl Workspace {
             }
             (Action::SplitRight, Some(_)) => self.split(Layout::Columns, window, cx),
             (Action::ForwardInfo, Some(_)) => self.give_focus_back(window, cx),
+            (
+                Action::ForwardCopy(k) | Action::ForwardStop(k) | Action::ForwardStart(k),
+                Some(i),
+            ) => {
+                self.give_focus_back(window, cx);
+                self.run_forward_action(i, action, k, cx);
+            }
+            (Action::OpenProxy, Some(i)) => {
+                self.give_focus_back(window, cx);
+                if let Some(Tab::Terminal(t)) = self.tabs.get(i)
+                    && let Some(f) = t.pane().view.read(cx).forwards(cx)
+                    && !f.ended
+                    && f.proxy().is_none()
+                {
+                    // A full queue drops it (Fable M6); the row stays and can be pressed again.
+                    f.control.open_proxy();
+                }
+            }
             (Action::AllowNetworkForwards, Some(i)) => {
                 self.give_focus_back(window, cx);
                 if let Some(Tab::Terminal(t)) = self.tabs.get(i)
@@ -675,6 +794,7 @@ impl Workspace {
                             | Action::MoveMore
                             | Action::CopyMore
                             | Action::ForwardsMore
+                            | Action::ForwardOpen(_)
                     )
                 {
                     let a = r.action;

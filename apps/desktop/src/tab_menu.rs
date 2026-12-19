@@ -26,6 +26,41 @@ pub(crate) enum TabKind {
     Cold,
 }
 
+/// Names one forward of one connection (issue #335, Fable M2): a row from before a reconnect names an old
+/// generation, and the workspace drops what it asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct FwdKey {
+    pub generation: u64,
+    pub id: u64,
+}
+
+/// A forward as the tab menu shows it (gathered by the workspace).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FwdRow {
+    /// `None`: a line to read only (system OpenSSH, another tab's, not running, the connection ended).
+    pub key: Option<FwdKey>,
+    /// Its label and state, short: `L 8080 → db:5432 · listening on 127.0.0.1:8080`.
+    pub line: String,
+    /// The full state with the host, for its own section (Fable S3).
+    pub detail: String,
+    /// Copy's row label and what it puts on the clipboard (a typed address, never `localhost` or a wildcard; Fable
+    /// M11).
+    pub copy: Option<(String, String)>,
+    /// It is up or starting: Stop is offered.
+    pub stop: bool,
+    /// It is stopped or failed: Start is offered, greyed with the reason when it may not start now (Fable M12).
+    pub start: Option<Result<(), &'static str>>,
+}
+
+/// The Forwards part of [`Facts`], as the workspace gathers it for one pane.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct FwdMenu {
+    pub rows: Vec<FwdRow>,
+    pub waiting: bool,
+    pub proxy: Option<Result<(), &'static str>>,
+    pub proxy_armed: Option<String>,
+}
+
 /// What the menu needs to know about the tab (gathered by the workspace at render time).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Facts {
@@ -57,10 +92,15 @@ pub(crate) struct Facts {
     /// The tab can move one place left / right (never past the pinned Hosts tab).
     pub can_left: bool,
     pub can_right: bool,
-    /// Issue #335: the session's forwards as the tab shows them (one line each: label and state); empty hides the row.
-    pub forwards: Vec<String>,
+    /// Issue #335: the session's forwards as the tab shows them; empty (and no proxy row) hides the row.
+    pub forwards: Vec<FwdRow>,
     /// Issue #335: a PROD session's network listeners wait for "Allow network listeners (this app run)".
     pub forwards_waiting: bool,
+    /// Issue #335: "Open a SOCKS proxy" for this pane. `None` hides it (not the built-in engine, or one is open);
+    /// `Err` greys it with the reason.
+    pub proxy: Option<Result<(), &'static str>>,
+    /// Issue #335 (Fable M9): on PROD the first press arms it; this is the armed row's text (host, PROD, consequence).
+    pub proxy_armed: Option<String>,
     /// Issue #360: "Open as administrator" on a local tab. `None` hides it (not Windows), `Err` greys it with the
     /// reason (portable, Scoop, Store, a folder others can change).
     pub admin: Option<Result<(), &'static str>>,
@@ -76,6 +116,8 @@ pub(crate) enum Section {
     Copy,
     /// Issue #335: the session's forwards (and Open Files, when the menu would pass 12 rows).
     Forwards,
+    /// Issue #335: one forward's controls (Copy, Stop, Start).
+    Forward(FwdKey),
 }
 
 /// A row's action.
@@ -107,6 +149,16 @@ pub(crate) enum Action {
     ForwardsMore,
     /// A forward's line in that section (its state; nothing to run).
     ForwardInfo,
+    /// Opens one forward's section.
+    ForwardOpen(FwdKey),
+    /// Copies the forward's address (the row says exactly what).
+    ForwardCopy(FwdKey),
+    /// Stops the forward: its listener closes and every connection it carries is cut.
+    ForwardStop(FwdKey),
+    /// Starts a stopped or failed forward again, with the same rule.
+    ForwardStart(FwdKey),
+    /// Opens this pane's temporary SOCKS proxy (loopback only); on PROD the first press arms it.
+    OpenProxy,
     /// A PROD session's network listeners: allowed until the app quits, from the next connection (M6.7).
     AllowNetworkForwards,
     /// Back from that section.
@@ -360,7 +412,7 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
             )
         });
     }
-    if f.kind == TabKind::Remote && !f.forwards.is_empty() {
+    if f.kind == TabKind::Remote && (!f.forwards.is_empty() || f.proxy.is_some()) {
         out.push(row(
             Action::ForwardsMore,
             tr!(ctx = "tab menu", "Forwards \u{203a}"),
@@ -476,11 +528,29 @@ pub(crate) fn forward_rows(f: &Facts) -> Vec<Row> {
     {
         out.push(Row { group: 1, ..files });
     }
-    out.extend(
-        f.forwards
-            .iter()
-            .map(|line| row(Action::ForwardInfo, line.clone(), "", 2)),
-    );
+    // Fable S2: the section keeps the menu's cap; the rest are named, not hidden silently.
+    let shown = f.forwards.len().min(MAX_FORWARD_ROWS);
+    out.extend(f.forwards[..shown].iter().map(|fw| match fw.key {
+        Some(k) => row(
+            Action::ForwardOpen(k),
+            format!("{} \u{203a}", fw.line),
+            "",
+            2,
+        ),
+        None => row(Action::ForwardInfo, fw.line.clone(), "", 2),
+    }));
+    if f.forwards.len() > shown {
+        out.push(row(
+            Action::ForwardInfo,
+            tr!(
+                ctx = "tab menu",
+                "{n} more: Edit session > Forwards",
+                n = f.forwards.len() - shown
+            ),
+            "",
+            2,
+        ));
+    }
     if f.forwards_waiting {
         out.push(row(
             Action::AllowNetworkForwards,
@@ -488,6 +558,74 @@ pub(crate) fn forward_rows(f: &Facts) -> Vec<Row> {
             "a",
             3,
         ));
+    }
+    if let Some(proxy) = f.proxy {
+        let label = match &f.proxy_armed {
+            Some(armed) => armed.clone(),
+            None => tr!(ctx = "tab menu", "Open a SOCKS proxy on this computer").into(),
+        };
+        out.push(Row {
+            enabled: proxy,
+            ..row(Action::OpenProxy, label, "p", 3)
+        });
+    }
+    out
+}
+
+/// What a press on "Open a SOCKS proxy" does (Fable M9): on PROD the first press only arms the row, the second (on
+/// the same pane, with nothing pressed in between) opens it. Elsewhere one press opens it.
+pub(crate) fn proxy_press(prod: bool, armed: Option<u64>, pane: u64) -> bool {
+    !prod || armed == Some(pane)
+}
+
+/// The most forward rows the Forwards section lists (Fable S2): with Back, Open Files, the overflow line, Allow and
+/// the proxy row it stays within [`MAX_ROWS`].
+pub(crate) const MAX_FORWARD_ROWS: usize = 7;
+
+/// One forward's section (issue #335): Back, its full state with the host (to read), then what it can do now:
+/// Copy, and Stop or Start. A forward that is gone (another generation, or no longer listed) has only Back.
+pub(crate) fn forward_detail_rows(f: &Facts, key: FwdKey) -> Vec<Row> {
+    let mut out = vec![row(
+        Action::Back,
+        tr!(ctx = "tab menu", "\u{2039} Back"),
+        "b",
+        0,
+    )];
+    let Some(fw) = f.forwards.iter().find(|r| r.key == Some(key)) else {
+        out.push(row(
+            Action::ForwardInfo,
+            tr!(
+                ctx = "tab menu",
+                "This forward is gone: the connection changed."
+            ),
+            "",
+            1,
+        ));
+        return out;
+    };
+    out.push(row(Action::ForwardInfo, fw.detail.clone(), "", 1));
+    if let Some((label, _)) = &fw.copy {
+        out.push(row(Action::ForwardCopy(key), label.clone(), "c", 2));
+    }
+    if fw.stop {
+        // Fable M8: it says what it does; no confirmation, PROD included (it reduces exposure).
+        out.push(row(
+            Action::ForwardStop(key),
+            tr!(ctx = "tab menu", "Stop (cuts its connections)"),
+            "s",
+            3,
+        ));
+    }
+    if let Some(start) = fw.start {
+        out.push(Row {
+            enabled: start,
+            ..row(
+                Action::ForwardStart(key),
+                tr!(ctx = "tab menu", "Start"),
+                "s",
+                3,
+            )
+        });
     }
     out
 }
@@ -523,6 +661,7 @@ pub(crate) fn section_rows(f: &Facts, s: Section) -> Vec<Row> {
         Section::Move => move_rows(f),
         Section::Copy => copy_rows(f),
         Section::Forwards => forward_rows(f),
+        Section::Forward(k) => forward_detail_rows(f, k),
     }
 }
 
@@ -934,8 +1073,117 @@ mod tests {
             can_right: false,
             forwards: Vec::new(),
             forwards_waiting: false,
+            proxy: None,
+            proxy_armed: None,
             admin: None,
         }
+    }
+
+    fn fwd(id: u64, line: &str) -> FwdRow {
+        FwdRow {
+            key: Some(FwdKey { generation: 1, id }),
+            line: line.into(),
+            detail: format!("{line}, through db-host"),
+            copy: Some(("Copy 127.0.0.1:8080".into(), "127.0.0.1:8080".into())),
+            stop: true,
+            start: None,
+        }
+    }
+
+    /// Issue #335 (Fable M8, M11, M12, S2): one forward's section says what each row does; a forward that is gone has
+    /// only Back; the list keeps the menu's cap and names the rest.
+    #[test]
+    fn a_forwards_section_has_its_controls_and_its_cap() {
+        let mut f = facts(TabKind::Remote);
+        f.forwards = vec![fwd(7, "L 8080 → db:5432 · listening on 127.0.0.1:8080")];
+        let k = FwdKey {
+            generation: 1,
+            id: 7,
+        };
+        let s = forward_rows(&f);
+        assert_eq!(s[1].action, ForwardOpen(k));
+        let d = section_rows(&f, Section::Forward(k));
+        assert_eq!(
+            d.iter().map(|r| r.action).collect::<Vec<_>>(),
+            vec![Back, ForwardInfo, ForwardCopy(k), ForwardStop(k)]
+        );
+        assert!(d[1].label.contains("through db-host"));
+        assert_eq!(d[2].label, "Copy 127.0.0.1:8080");
+        assert_eq!(d[3].label, "Stop (cuts its connections)");
+        // Stopped, and not allowed to start now: Start greyed with the reason (M12).
+        f.forwards[0].stop = false;
+        f.forwards[0].copy = None;
+        f.forwards[0].start = Some(Err("Allow it in Edit session > Forwards first"));
+        let d = forward_detail_rows(&f, k);
+        let start = d
+            .iter()
+            .find(|r| r.action == ForwardStart(k))
+            .expect("Start");
+        assert!(start.enabled.is_err());
+        assert!(
+            !d.iter()
+                .any(|r| matches!(r.action, ForwardStop(_) | ForwardCopy(_)))
+        );
+        // Another generation (a reconnect since the menu opened): only Back and a line.
+        let old = FwdKey {
+            generation: 0,
+            id: 7,
+        };
+        let d = forward_detail_rows(&f, old);
+        assert_eq!(
+            d.iter().map(|r| r.action).collect::<Vec<_>>(),
+            vec![Back, ForwardInfo]
+        );
+        // Info lines (another tab's, system OpenSSH) open nothing.
+        f.forwards = vec![FwdRow {
+            key: None,
+            ..fwd(1, "Forwarded by the tab \"db\"")
+        }];
+        assert_eq!(forward_rows(&f)[1].action, ForwardInfo);
+        // S2: sixteen rules, a waiting PROD and the proxy row: still within the cap, the rest named.
+        let mut big = facts(TabKind::Remote);
+        big.forwards = (0..16).map(|i| fwd(i, &format!("L {i}"))).collect();
+        big.forwards_waiting = true;
+        big.proxy = Some(Ok(()));
+        let s = forward_rows(&big);
+        assert!(s.len() <= MAX_ROWS, "{}", s.len());
+        assert!(s.iter().any(|r| r.label.contains("9 more")));
+        let keys: Vec<_> = s.iter().map(|r| r.key).filter(|k| !k.is_empty()).collect();
+        let mut u = keys.clone();
+        u.sort();
+        u.dedup();
+        assert_eq!(u.len(), keys.len());
+    }
+
+    /// Issue #335 (Fable M9, release gate): one press on PROD never opens the proxy; the second on the same pane does;
+    /// arming another pane or nothing doesn't count.
+    #[test]
+    fn one_press_on_prod_never_opens_the_proxy() {
+        assert!(!proxy_press(true, None, 7));
+        assert!(!proxy_press(true, Some(8), 7));
+        assert!(proxy_press(true, Some(7), 7));
+        assert!(proxy_press(false, None, 7));
+    }
+
+    /// Issue #335 (Fable M9, M5): the proxy row shows for a tab with no saved forwards (quick connect), and its armed
+    /// text replaces the label; greyed with the policy's reason when locked.
+    #[test]
+    fn the_proxy_row_shows_without_saved_forwards_and_arms() {
+        let mut f = facts(TabKind::Remote);
+        f.proxy = Some(Ok(()));
+        assert!(actions(&f).contains(&ForwardsMore));
+        let s = forward_rows(&f);
+        assert_eq!(s.last().unwrap().action, OpenProxy);
+        assert_eq!(action_for_key(&s, "p"), Some(OpenProxy));
+        f.proxy_armed = Some("PROD db: press again".into());
+        assert_eq!(
+            forward_rows(&f).last().unwrap().label,
+            "PROD db: press again"
+        );
+        f.proxy = Some(Err("locked"));
+        assert_eq!(forward_rows(&f).last().unwrap().enabled, Err("locked"));
+        f.proxy = None;
+        assert!(!actions(&f).contains(&ForwardsMore));
     }
 
     fn actions(f: &Facts) -> Vec<Action> {
@@ -995,7 +1243,10 @@ mod tests {
     #[test]
     fn forwards_get_a_section_and_the_menu_keeps_its_cap() {
         let mut f = facts(TabKind::Remote);
-        f.forwards = vec!["L 8080 → db:5432 · listening on 127.0.0.1:8080".into()];
+        f.forwards = vec![FwdRow {
+            key: None,
+            ..fwd(1, "L 8080 → db:5432 · listening on 127.0.0.1:8080")
+        }];
         let a = actions(&f);
         let at = a.iter().position(|x| *x == ForwardsMore).expect("row");
         assert_eq!(a[at - 1], OpenFiles);

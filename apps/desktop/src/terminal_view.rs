@@ -1204,8 +1204,10 @@ impl TerminalView {
     /// A note in the pane's note bar (e.g. why this tab can't use stored passwords).
     /// The built-in engine's forwards of this connection and their states (issue #335); `None` for a pane without
     /// in-pane sign-in (system OpenSSH, local).
-    pub fn forward_status(&self, cx: &App) -> Option<Vec<myxterm_sshterm::ForwardStatus>> {
-        self.auth.as_ref().map(|a| a.read(cx).forwards().to_vec())
+    pub fn forwards(&self, cx: &App) -> Option<myxterm_sshterm::Forwards> {
+        self.auth
+            .as_ref()
+            .and_then(|a| a.read(cx).forwards().cloned())
     }
 
     /// The strip's LAN plate (issue #335, M6.4): the built-in engine's network listeners that are up; for system
@@ -1218,16 +1220,26 @@ impl TerminalView {
             return None;
         }
         if t.is_builtin() {
-            let live = self.forward_status(cx)?;
+            use myxterm_sshterm::{ForwardState, Listening};
+            let live = self.forwards(cx).filter(|f| !f.ended)?;
+            // Fable M11: typed addresses; a remote rule listens on the server, never here.
             let binds: Vec<String> = live
+                .rows
                 .iter()
                 .filter(|s| s.lan())
-                .map(|s| match &s.state {
-                    myxterm_sshterm::ForwardState::Listening(at) => at.clone(),
-                    _ => String::new(),
+                .filter_map(|s| match &s.state {
+                    ForwardState::Listening(Listening::Local(a) | Listening::Socks(a)) => {
+                        Some(a.to_string())
+                    }
+                    _ => None,
                 })
                 .collect();
-            crate::session_forwards::lan_mark(&binds, false)
+            // Fable M10: the tab's SOCKS proxy is shown while it is up, never hidden.
+            let proxy = live.proxy().and_then(|p| match &p.state {
+                ForwardState::Listening(Listening::Socks(a)) => Some(*a),
+                _ => None,
+            });
+            crate::session_forwards::exposure_mark(&binds, proxy, &t.host)
         } else {
             let binds: Vec<String> = t
                 .options

@@ -155,15 +155,128 @@ impl Consent {
     }
 }
 
-/// The tab menu's line for a forward: its label and where it is.
+/// What the menu calls a forward: its saved label, or "SOCKS proxy (this tab)" for the temporary proxy.
+pub(crate) fn forward_label(s: &myxterm_sshterm::ForwardStatus) -> String {
+    if s.proxy {
+        tr!(ctx = "tab menu", "SOCKS proxy (this tab)").into()
+    } else {
+        s.rule.label.clone()
+    }
+}
+
+/// Where a forward listens, for reading (Fable M11: made here from the typed value).
+pub(crate) fn listening_text(l: &myxterm_sshterm::Listening) -> String {
+    use myxterm_sshterm::Listening;
+    match l {
+        Listening::Local(a) | Listening::Socks(a) => a.to_string(),
+        Listening::Remote { bind, port } => tr!(
+            ctx = "tab menu",
+            "port {port} on the server ({bind})",
+            port = port,
+            bind = bind
+        ),
+    }
+}
+
+/// What Copy offers for a listening forward: the row's label and the clipboard text (Fable M11). An address on this
+/// computer is copied as bound, a wildcard as the loopback of its family (never `localhost`); a remote forward copies
+/// only its port number, since whether the server listens beyond its loopback is its own setting.
+pub(crate) fn copy_offer(l: &myxterm_sshterm::Listening) -> (String, String) {
+    use myxterm_sshterm::Listening;
+    use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+    match l {
+        Listening::Local(a) | Listening::Socks(a) => {
+            let at = if a.ip().is_unspecified() {
+                let ip = match a.ip() {
+                    IpAddr::V4(_) => IpAddr::V4(Ipv4Addr::LOCALHOST),
+                    IpAddr::V6(_) => IpAddr::V6(Ipv6Addr::LOCALHOST),
+                };
+                SocketAddr::new(ip, a.port())
+            } else {
+                *a
+            };
+            let text = at.to_string();
+            (
+                tr!(ctx = "tab menu", "Copy {address}", address = text),
+                text,
+            )
+        }
+        Listening::Remote { port, .. } => (
+            tr!(
+                ctx = "tab menu",
+                "Copy port {port} (on the server)",
+                port = port
+            ),
+            port.to_string(),
+        ),
+    }
+}
+
+/// The tab menu's line for a forward: its label and its state.
 pub(crate) fn status_line(s: &myxterm_sshterm::ForwardStatus) -> String {
     use myxterm_sshterm::ForwardState;
+    let label = forward_label(s);
     match &s.state {
-        ForwardState::Starting => tr!("{label} · starting", label = s.rule.label),
-        ForwardState::Listening(at) => {
-            tr!("{label} · listening on {at}", label = s.rule.label, at = at)
+        ForwardState::Starting => tr!(ctx = "tab menu", "{label} · starting", label = label),
+        ForwardState::Listening(at) => tr!(
+            ctx = "tab menu",
+            "{label} · listening on {at}",
+            label = label,
+            at = listening_text(at)
+        ),
+        ForwardState::Stopping => tr!(ctx = "tab menu", "{label} · stopping", label = label),
+        ForwardState::Stopped { unconfirmed: false } => {
+            tr!(ctx = "tab menu", "{label} · stopped", label = label)
         }
-        ForwardState::Failed(e) => tr!("{label} · failed: {e}", label = s.rule.label, e = e),
+        ForwardState::Stopped { unconfirmed: true } => tr!(
+            ctx = "tab menu",
+            "{label} · stopped here (the server didn't confirm)",
+            label = label
+        ),
+        ForwardState::Failed(e) => {
+            tr!(
+                ctx = "tab menu",
+                "{label} · failed: {e}",
+                label = label,
+                e = e
+            )
+        }
+    }
+}
+
+/// A forward's line once its connection has ended (Fable M7): nothing runs and nothing can be done.
+pub(crate) fn ended_line(s: &myxterm_sshterm::ForwardStatus) -> String {
+    tr!(
+        ctx = "tab menu",
+        "{label} · not running (the connection has ended)",
+        label = forward_label(s)
+    )
+}
+
+/// The identity strip's exposure plate (issue #335): the LAN listeners that are up (Fable M11: never a remote rule)
+/// and the tab's SOCKS proxy while it is up (Fable M10), in text, with a tooltip that says what each means.
+pub(crate) fn exposure_mark(
+    binds: &[String],
+    proxy: Option<std::net::SocketAddr>,
+    host: &str,
+) -> Option<(String, String)> {
+    let lan = lan_mark(binds, false);
+    let socks = proxy.map(|a| {
+        (
+            format!("SOCKS :{}", a.port()),
+            tr!(
+                safety,
+                "A SOCKS proxy is open on this computer at {address}: programs here can reach the network behind {host} through it. Stop it in the tab menu > Forwards.",
+                address = a,
+                host = host
+            )
+            .to_string(),
+        )
+    });
+    match (lan, socks) {
+        (None, None) => None,
+        (Some(m), None) | (None, Some(m)) => Some(m),
+        (Some((l1, t1)), Some((l2, t2))) => Some((format!("{l1} · {l2}"), format!("{t1}\n{t2}"))),
     }
 }
 
@@ -260,6 +373,51 @@ mod tests {
         let f = rules("L 0.0.0.0:8080 web:80\nD 1080");
         let p = plan(&f, "s", None, &Consent::default(), false, false);
         assert_eq!(p.run, vec![f[1].clone()]);
+    }
+
+    /// Fable M11: Copy never offers a wildcard or `localhost`; a remote forward offers its port number only.
+    #[test]
+    fn copy_offers_a_typed_address_or_the_port() {
+        use myxterm_sshterm::Listening;
+        let at = |s: &str| s.parse::<std::net::SocketAddr>().unwrap();
+        assert_eq!(
+            copy_offer(&Listening::Local(at("0.0.0.0:8080"))).1,
+            "127.0.0.1:8080"
+        );
+        assert_eq!(
+            copy_offer(&Listening::Local(at("[::]:8080"))).1,
+            "[::1]:8080"
+        );
+        assert_eq!(
+            copy_offer(&Listening::Socks(at("127.0.0.1:53211"))).1,
+            "127.0.0.1:53211"
+        );
+        let (label, text) = copy_offer(&Listening::Local(at("192.168.1.5:80")));
+        assert_eq!(text, "192.168.1.5:80");
+        assert!(
+            label.contains("192.168.1.5:80"),
+            "the row says what it copies"
+        );
+        let (label, text) = copy_offer(&Listening::Remote {
+            bind: "0.0.0.0".into(),
+            port: 9000,
+        });
+        assert_eq!(text, "9000");
+        assert!(label.contains("on the server"));
+    }
+
+    /// Fable M10, M11: the SOCKS proxy has its own plate (never "(SOCKS)" in the LAN one); both show together.
+    #[test]
+    fn the_strip_shows_the_proxy_and_the_lan_listeners() {
+        let p = "127.0.0.1:53211".parse().ok();
+        assert_eq!(exposure_mark(&[], None, "db"), None);
+        let (l, tip) = exposure_mark(&[], p, "db").unwrap();
+        assert_eq!(l, "SOCKS :53211");
+        assert!(tip.contains("db") && tip.contains("127.0.0.1:53211"));
+        let (l, _) = exposure_mark(&["0.0.0.0:8080".into()], p, "db").unwrap();
+        assert_eq!(l, "LAN :8080 · SOCKS :53211");
+        let (l, _) = exposure_mark(&["0.0.0.0:8080".into()], None, "db").unwrap();
+        assert!(!l.contains("SOCKS"));
     }
 
     #[test]

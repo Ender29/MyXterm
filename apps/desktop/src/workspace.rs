@@ -608,6 +608,8 @@ pub struct Workspace {
     forward_consent: crate::session_forwards::Consent,
     /// PROD sessions whose network listeners the user allowed for this app run.
     forward_prod_allowed: std::collections::HashSet<String>,
+    /// Issue #335 (Fable M9): the pane whose PROD SOCKS row was pressed once; any other menu act disarms it.
+    pub(super) proxy_armed: Option<u64>,
     /// Ids of the saved sessions whose server had SFTP the last time it answered: their tabs open with the Files
     /// column already in place (files_auto, BUG-075).
     files_seen: Vec<String>,
@@ -997,6 +999,7 @@ impl Workspace {
             forward_owner: Default::default(),
             forward_consent: crate::session_forwards::Consent::load(),
             forward_prod_allowed: Default::default(),
+            proxy_armed: None,
             files_seen: settings.files_seen.clone(),
             files_hidden: settings.files_dock_hidden,
             highlight: {
@@ -1675,61 +1678,173 @@ impl Workspace {
         cx.notify();
     }
 
-    /// The forwards lines of the tab menu for the pane showing `view` (issue #335): empty when its session has none.
+    /// Whether a stopped network forward may start again now (Fable M12): this computer's consent for it still
+    /// holds and, on PROD, network listeners were allowed this app run. Loopback forwards always may.
+    pub(super) fn forward_may_start(
+        &self,
+        session: Option<&str>,
+        rule: &myxterm_sshterm::ForwardRule,
+    ) -> Result<(), &'static str> {
+        if !rule.network() {
+            return Ok(());
+        }
+        let Some(e) = session.and_then(|id| self.entry_by_id(id)) else {
+            return Err(tr!("Allow it in Edit session > Forwards first"));
+        };
+        let saved = e.ssh.forwards.iter().find(|f| {
+            f.bind == rule.bind
+                && f.port == rule.port
+                && f.kind.letter()
+                    == match rule.kind {
+                        myxterm_sshterm::RuleKind::Local => 'L',
+                        myxterm_sshterm::RuleKind::Remote => 'R',
+                        myxterm_sshterm::RuleKind::Dynamic => 'D',
+                    }
+        });
+        match saved {
+            Some(f) if f.network && self.forward_consent.allows(&f.consent_key(&e.id)) => {}
+            _ => return Err(tr!("Allow it in Edit session > Forwards first")),
+        }
+        let prod = e
+            .environment
+            .as_deref()
+            .is_some_and(myxterm_sessions::is_prod_env);
+        if prod && !self.forward_prod_allowed.contains(&e.id) {
+            return Err(tr!("PROD: allow network listeners for this app run first"));
+        }
+        Ok(())
+    }
+
+    /// The Forwards section of the tab menu for the pane showing `view` (issue #335): its forwards with their
+    /// controls, the PROD Allow row, and the temporary SOCKS proxy row. Empty for a tab with nothing to show.
     pub(super) fn forward_menu(
         &self,
         view: &Entity<TerminalView>,
         session: Option<&str>,
         cx: &App,
-    ) -> (Vec<String>, bool) {
-        let Some(e) = session.and_then(|id| self.entry_by_id(id)) else {
-            return (Vec::new(), false);
-        };
-        if e.kind != Kind::Ssh || e.ssh.forwards.is_empty() {
-            return (Vec::new(), false);
-        }
-        let id = e.id.as_str();
-        let owner = self.forward_owner.get(id).and_then(|w| w.upgrade());
-        if owner.as_ref().is_some_and(|o| o != view) {
-            let tab = self.view_tab_label(owner.as_ref().unwrap_or(view), cx);
-            return (
-                vec![tr!("Forwarded by the tab \"{tab}\"", tab = tab)],
-                false,
-            );
-        }
+    ) -> crate::tab_menu::FwdMenu {
+        use crate::session_forwards as sf;
+        use crate::tab_menu::{FwdKey, FwdMenu, FwdRow};
+        use myxterm_sshterm::ForwardState;
+        let mut out = FwdMenu::default();
         let v = view.read(cx);
-        let live = v.forward_status(cx);
-        let prod = e
-            .environment
-            .as_deref()
-            .is_some_and(myxterm_sessions::is_prod_env);
-        let waiting = prod
-            && !self.forward_prod_allowed.contains(id)
-            && e.ssh.forwards.iter().any(|f| f.listens_on_network());
-        let lines = match (live, v.identity()) {
-            (Some(live), _) if !live.is_empty() => live
-                .iter()
-                .map(crate::session_forwards::status_line)
-                .collect(),
-            (_, Identity::Ssh(t)) if !t.is_builtin() && !t.options.forwards.is_empty() => t
-                .options
-                .forwards
-                .iter()
-                .map(|f| {
-                    tr!(
-                        "{forward} · requested (system OpenSSH)",
-                        forward = f.label()
-                    )
-                })
-                .collect(),
-            _ => e
-                .ssh
-                .forwards
-                .iter()
-                .map(|f| tr!("{forward} · not running", forward = f.label()))
-                .collect(),
+        let Identity::Ssh(target) = v.identity() else {
+            return out;
         };
-        (lines, waiting)
+        let entry = session
+            .and_then(|id| self.entry_by_id(id))
+            .filter(|e| e.kind == Kind::Ssh);
+        let prod = v.link().prod()
+            || entry
+                .and_then(|e| e.environment.as_deref())
+                .is_some_and(myxterm_sessions::is_prod_env);
+        let info = |line: String| FwdRow {
+            key: None,
+            detail: line.clone(),
+            line,
+            copy: None,
+            stop: false,
+            start: None,
+        };
+        // Saved rules run in one tab (M6.5); another tab's are named, not controlled here (M5).
+        let owner = entry.and_then(|e| self.forward_owner.get(&e.id).and_then(|w| w.upgrade()));
+        let other_owner = owner.as_ref().filter(|o| *o != view);
+        if let (Some(o), Some(e)) = (other_owner, entry)
+            && !e.ssh.forwards.is_empty()
+        {
+            let tab = self.view_tab_label(o, cx);
+            out.rows
+                .push(info(tr!("Forwarded by the tab \"{tab}\"", tab = tab)));
+        }
+        if let Some(e) = entry {
+            out.waiting = prod
+                && other_owner.is_none()
+                && !self.forward_prod_allowed.contains(&e.id)
+                && e.ssh.forwards.iter().any(|f| f.listens_on_network());
+        }
+        if !target.is_builtin() {
+            // System OpenSSH reports nothing: what it was asked for, as before.
+            out.rows.extend(target.options.forwards.iter().map(|f| {
+                info(tr!(
+                    "{forward} · requested (system OpenSSH)",
+                    forward = f.label()
+                ))
+            }));
+            return out;
+        }
+        let live = v.forwards(cx);
+        match live {
+            Some(f) if !f.ended && !v.exited() => {
+                let generation = f.control.generation();
+                for s in &f.rows {
+                    let key = FwdKey {
+                        generation,
+                        id: s.id,
+                    };
+                    let line = sf::status_line(s);
+                    out.rows.push(FwdRow {
+                        key: Some(key),
+                        detail: tr!(
+                            ctx = "tab menu",
+                            "{state}, through {host}",
+                            state = line,
+                            host = target.host
+                        ),
+                        line,
+                        copy: match &s.state {
+                            ForwardState::Listening(l) => Some(sf::copy_offer(l)),
+                            _ => None,
+                        },
+                        stop: matches!(
+                            s.state,
+                            ForwardState::Starting | ForwardState::Listening(_)
+                        ),
+                        start: (!s.proxy
+                            && matches!(
+                                s.state,
+                                ForwardState::Stopped { .. } | ForwardState::Failed(_)
+                            ))
+                        .then(|| self.forward_may_start(session, &s.rule)),
+                    });
+                }
+                out.proxy = if f.proxy().is_some() {
+                    None
+                } else if prod
+                    && let Some(why) = settings_page::Policy::default().lock_of("prod_socks_proxy")
+                {
+                    Some(Err(why))
+                } else {
+                    Some(Ok(()))
+                };
+                if out.proxy.is_some()
+                    && prod
+                    && self.proxy_armed == Some(view.entity_id().as_u64())
+                {
+                    out.proxy_armed = Some(tr!(
+                        safety,
+                        ctx = "tab menu",
+                        "PROD {host}: press again to open a SOCKS proxy. Every program on this computer will be able to reach the network behind {host} through it.",
+                        host = target.host
+                    ));
+                }
+            }
+            Some(f) => out
+                .rows
+                .extend(f.rows.iter().map(|s| info(sf::ended_line(s)))),
+            None => {
+                if other_owner.is_none()
+                    && let Some(e) = entry
+                {
+                    out.rows.extend(
+                        e.ssh
+                            .forwards
+                            .iter()
+                            .map(|f| info(tr!("{forward} · not running", forward = f.label()))),
+                    );
+                }
+            }
+        }
+        out
     }
 
     fn ssh_pane_inner(
@@ -9963,7 +10078,7 @@ impl Safety {
 
 /// Reconnect (SSH-012): the workspace side of the pane's reconnect bar.
 impl Workspace {
-    fn session_is_prod(&self, session: Option<&str>) -> bool {
+    pub(super) fn session_is_prod(&self, session: Option<&str>) -> bool {
         session
             .and_then(|id| self.entry_by_id(id))
             .and_then(|e| e.environment.as_deref())

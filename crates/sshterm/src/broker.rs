@@ -539,7 +539,7 @@ pub enum Request {
     Connected(Connected),
     Failed(Failure),
     /// The tab's port forwards and their states (issue #335), whole list each time something changes.
-    Forwards(Vec<crate::forwards::ForwardStatus>),
+    Forwards(crate::forwards::Forwards),
     /// System OpenSSH: OpenSSH confirmed that the pane's connection is signed in (its ControlMaster is up). The
     /// built-in engine says this with [`Request::Connected`]. Sent once.
     SignedIn,
@@ -719,7 +719,7 @@ impl UiBroker {
     }
 
     /// The tab's forwards changed state (issue #335).
-    pub fn forwards(&self, status: Vec<crate::forwards::ForwardStatus>) {
+    pub fn forwards(&self, status: crate::forwards::Forwards) {
         self.send(Request::Forwards(status));
     }
 
