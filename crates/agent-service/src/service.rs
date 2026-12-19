@@ -16,9 +16,14 @@ use myxterm_agent_policy::approval::{
     VelocityBrake,
 };
 use myxterm_agent_policy::audit::{AuditWriter, Decision, DecisionRecorded, RequestRecorded};
-use myxterm_agent_policy::grants::{Grants, HopPin, PinChange, PinCheck, ProfilePin, check_pin};
+use myxterm_agent_policy::grants::{
+    Grant, GrantError, Grants, HopPin, MAX_AGENT_NOTES, PinChange, PinCheck, ProfilePin, check_pin,
+};
 use myxterm_agent_policy::rules::{limits, rules};
-use myxterm_agent_policy::text::sanitise_line;
+use myxterm_agent_policy::text::{sanitise_line, sanitise_notes};
+
+/// Bytes of notes for agents in one `list_profiles` page.
+const NOTES_PAGE_BYTES: usize = 16 * 1024;
 use myxterm_agent_policy::tripwire::Needles;
 use myxterm_mcp::tools::ToolCall;
 use myxterm_mcp::wire::{ErrorCode, HostInfo, ProfileInfo, Status, StreamOut, ToolResult};
@@ -122,6 +127,18 @@ pub enum PauseReason {
     ByUser,
 }
 
+impl PauseReason {
+    /// Its name in the audit log.
+    pub fn key(&self) -> &'static str {
+        match self {
+            PauseReason::KnownSecret => "known_secret",
+            PauseReason::Rejections => "rejections",
+            PauseReason::Withdrawals => "withdrawals",
+            PauseReason::ByUser => "by_user",
+        }
+    }
+}
+
 /// Service → UI.
 #[derive(Debug, Clone)]
 pub enum Event {
@@ -143,6 +160,11 @@ pub enum Event {
     },
     /// The audit log could not be written: the service stopped.
     AuditFailed,
+    /// Notes for agents of (grant, profile) were withheld: they hold a known secret (Fable 3d-2 Q8, review 3e S5).
+    NotesWithheld {
+        grant: String,
+        profile_id: String,
+    },
 }
 
 /// The human's answer on a card.
@@ -170,6 +192,20 @@ pub enum DecideError {
     Busy,
     /// The client, grant or profile changed since the card was shown; the request was withdrawn with this reason.
     NoLongerAllowed(ErrorCode),
+}
+
+/// The service's state for the app's plate, read on every frame.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ServiceStatus {
+    /// Allowed this run, not stopped.
+    pub allowed: bool,
+    /// The audit log failed: restart the app.
+    pub stopped: bool,
+    /// Stop all agents: a new review serves again.
+    pub stopped_by_user: bool,
+    pub suspended: usize,
+    pub paused: usize,
+    pub known_secret_pause: bool,
 }
 
 /// What the start-up review shows (step-3 review M6): the human allows exactly this, named by its digest.
@@ -256,6 +292,9 @@ struct State {
     approved_before: HashMap<[u8; 32], u32>,
     /// Per client: when its agent withdrew a card the human was looking at.
     withdrawn_seen: HashMap<String, VecDeque<Instant>>,
+    /// (grant, profile) whose notes for agents were withheld because they hold a known secret (Fable 3d-2 Q8); the
+    /// Agents page flags the row. The agent sees no difference.
+    notes_withheld: HashSet<(String, String)>,
     next_request: u64,
 }
 
@@ -310,6 +349,37 @@ fn fields(pairs: &[(&str, Value)]) -> Map<String, Value> {
         .iter()
         .map(|(k, v)| ((*k).to_string(), v.clone()))
         .collect()
+}
+
+/// A `grant_created` record: what the grant pins, with no secret (credential ids, not passwords; public host keys).
+fn grant_record(g: &Grant) -> Map<String, Value> {
+    let profiles: Vec<Value> = g
+        .profiles
+        .iter()
+        .map(|p| {
+            serde_json::json!({
+                "id": p.profile_id,
+                "name": sanitise_line(&p.name, 200),
+                "class": p.class,
+                "hops": p.hops().map(hop_text).collect::<Vec<_>>(),
+                "host_keys": p.hops().map(|h| h.host_key.clone()).collect::<Vec<_>>(),
+                "password_to_port": p.hops().filter(|h| h.password_to_port).map(hop_text).collect::<Vec<_>>(),
+                "proxy": p.proxy.as_ref().map(|x| format!("{} {}:{}", x.kind, x.host, x.port)),
+                "proxy_command": p.proxy_command,
+            })
+        })
+        .collect();
+    // The whole grant, every pin field included (credential ids, identity files, agent source, methods, legacy
+    // switches), bound by one hash of its serialised form (step-3d-2 recheck R-S1).
+    let whole = serde_json::to_string(g).unwrap_or_default();
+    fields(&[
+        ("grant", g.id.as_str().into()),
+        ("grant_sha256", sha256_hex(&whole).into()),
+        ("client", g.client.as_str().into()),
+        ("expires", g.expires.as_str().into()),
+        ("show_addresses", g.show_addresses.into()),
+        ("profiles", Value::Array(profiles)),
+    ])
 }
 
 fn hop_text(h: &HopPin) -> String {
@@ -561,6 +631,54 @@ impl Service {
         self.inner.record_or_stop("agents_stopped", Map::new());
     }
 
+    /// What the app's plate shows, under one lock and without allocating: it is read on every frame (step-3d review
+    /// M4).
+    pub fn status(&self) -> ServiceStatus {
+        let st = lock(&self.inner.state);
+        ServiceStatus {
+            allowed: st.allowed_this_run && !st.stopped_by_user && !st.stopped,
+            stopped: st.stopped,
+            stopped_by_user: st.stopped_by_user,
+            suspended: st.suspended.len(),
+            paused: st.paused.len(),
+            known_secret_pause: st.paused.values().any(|r| *r == PauseReason::KnownSecret),
+        }
+    }
+
+    /// Compares every granted profile with its live profile now and suspends what changed, so the start-up review
+    /// lists suspensions before anything is allowed (step-3d review S10). Same rule as at run time.
+    pub fn recheck_pins(&self) {
+        let pins: Vec<(String, ProfilePin)> = {
+            let st = lock(&self.inner.state);
+            st.grants
+                .list()
+                .iter()
+                .flat_map(|g| g.profiles.iter().map(|p| (g.id.clone(), p.clone())))
+                .filter(|(g, p)| {
+                    !st.suspended
+                        .contains_key(&(g.clone(), p.profile_id.clone()))
+                })
+                .collect()
+        };
+        for (grant, pin) in pins {
+            let Some(live) = self.inner.profiles.live(&pin.profile_id) else {
+                continue;
+            };
+            if let PinCheck::Suspend(changes) = check_pin(&pin, &live.pin, live.class) {
+                self.inner.suspend(&grant, &pin.profile_id, changes, false);
+            }
+        }
+    }
+
+    /// At quit: waits, at most `limit`, until every audit record submitted so far is on disk. False if it was not.
+    pub fn flush_audit(&self, limit: std::time::Duration) -> bool {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.inner.audit.flush_head(move |r| {
+            let _ = tx.send(r.is_ok());
+        });
+        rx.recv_timeout(limit).unwrap_or(false)
+    }
+
     /// Stopped by the human ([`Service::stop_all`]).
     pub fn is_stopped_by_user(&self) -> bool {
         lock(&self.inner.state).stopped_by_user
@@ -587,6 +705,44 @@ impl Service {
         lock(&self.inner.state).clients.insert(client.to_string());
     }
 
+    /// Whether `text` holds a secret released in this run or a private-key marker (fails closed): the grant editor
+    /// refuses notes for agents that do (Fable 3d-2 Q8).
+    pub fn holds_known_secret(&self, text: &str) -> bool {
+        self.inner.known_secret_in(text)
+    }
+
+    /// (grant, profile) whose notes for agents were withheld in this run (they hold a known secret).
+    pub fn notes_withheld(&self) -> HashSet<(String, String)> {
+        let mut st = lock(&self.inner.state);
+        // Revoked or replaced grants drop out (review 3e S5).
+        let live: HashSet<String> = st.grants.list().iter().map(|g| g.id.clone()).collect();
+        st.notes_withheld.retain(|(g, _)| live.contains(g));
+        st.notes_withheld.clone()
+    }
+
+    /// Requests of every client that have not ended, for the quit guard (review 3e S10): (waiting for a decision or
+    /// being recorded, connecting or running).
+    pub fn open_requests(&self) -> (usize, usize) {
+        let st = lock(&self.inner.state);
+        let mut out = (0, 0);
+        for r in st.requests.values() {
+            match r.phase {
+                Phase::Done => {}
+                Phase::Connecting | Phase::Running => out.1 += 1,
+                _ => out.0 += 1,
+            }
+        }
+        out
+    }
+
+    /// Whether `client` has a request that has not ended: waiting for the human, or approved and running.
+    pub fn busy(&self, client: &str) -> bool {
+        lock(&self.inner.state)
+            .requests
+            .values()
+            .any(|r| r.client == client && r.phase != Phase::Done)
+    }
+
     pub fn is_paired(&self, client: &str) -> bool {
         lock(&self.inner.state).clients.contains(client)
     }
@@ -597,7 +753,75 @@ impl Service {
     }
 
     pub fn resume_client(&self, client: &str) {
-        lock(&self.inner.state).paused.remove(client);
+        if lock(&self.inner.state).paused.remove(client).is_some() {
+            self.inner
+                .record_or_stop("client_resumed", fields(&[("client", client.into())]));
+        }
+    }
+
+    /// The human added a client on the Agents page: paired and audited (design 12). Loading the clients file at
+    /// start uses [`Service::pair_client`], which records nothing.
+    pub fn add_client(&self, client: &str) {
+        self.pair_client(client);
+        self.inner
+            .record_or_stop("client_paired", fields(&[("client", client.into())]));
+    }
+
+    /// The human removed a client: [`Service::revoke_client`], audited with the grants that went with it.
+    pub fn remove_client(&self, client: &str) {
+        let grants: Vec<Value> = lock(&self.inner.state)
+            .grants
+            .list()
+            .iter()
+            .filter(|g| g.client == client)
+            .map(|g| g.id.clone().into())
+            .collect();
+        self.revoke_client(client);
+        self.inner.record_or_stop(
+            "client_removed",
+            fields(&[
+                ("client", client.into()),
+                ("grants_revoked", Value::Array(grants)),
+            ]),
+        );
+    }
+
+    /// The human created `grant` on the Agents page; `replaces` (the same client and profile) go in the same step.
+    /// Audited with everything it pins (design 12).
+    pub fn add_grant(&self, grant: Grant, replaces: &[String]) -> Result<(), GrantError> {
+        let mut all = self.grants();
+        for r in replaces {
+            all.remove(r);
+        }
+        let record = grant_record(&grant);
+        all.add(grant)?;
+        self.set_grants(all);
+        for r in replaces {
+            self.inner.record_or_stop(
+                "grant_revoked",
+                fields(&[("grant", r.as_str().into()), ("why", "replaced".into())]),
+            );
+        }
+        self.inner.record_or_stop("grant_created", record);
+        Ok(())
+    }
+
+    /// The human revoked a grant on the Agents page. False if there was no such grant.
+    pub fn revoke_grant(&self, id: &str) -> bool {
+        let mut all = self.grants();
+        let Some(g) = all.remove(id) else {
+            return false;
+        };
+        self.set_grants(all);
+        self.inner.record_or_stop(
+            "grant_revoked",
+            fields(&[
+                ("grant", id.into()),
+                ("client", g.client.into()),
+                ("why", "by_user".into()),
+            ]),
+        );
+        true
     }
 
     /// Revokes a client: its grants go, every request of it ends at once.
@@ -663,6 +887,17 @@ impl Service {
     /// the host keys of a fresh human-verified connection) replaces the profile's pin and the suspension ends. A
     /// host-key suspension is never cleared here (review R2-M4).
     pub fn confirm_suspension(&self, grant: &str, profile_id: &str, repinned: ProfilePin) -> bool {
+        // Review 3e S2: the invariants live here, not only in the page. The confirmed pin is the profile as it
+        // resolves now (asked before taking the lock), and a host:port already pinned keeps its pinned key.
+        let Some(live) = self.inner.profiles.live(profile_id) else {
+            return false;
+        };
+        if !matches!(
+            check_pin(&repinned, &live.pin, live.class),
+            PinCheck::Unchanged | PinCheck::Stricter(_)
+        ) {
+            return false;
+        }
         let mut st = lock(&self.inner.state);
         let key = (grant.to_string(), profile_id.to_string());
         if st.suspended.get(&key) != Some(&false) || repinned.profile_id != profile_id {
@@ -674,6 +909,14 @@ impl Service {
         let Some(slot) = g.profiles.iter_mut().find(|p| p.profile_id == profile_id) else {
             return false;
         };
+        let same_key = repinned.hops().all(|h| {
+            slot.hops()
+                .find(|o| o.host.eq_ignore_ascii_case(&h.host) && o.port == h.port)
+                .is_none_or(|o| o.host_key == h.host_key)
+        });
+        if !same_key || repinned.notes != slot.notes {
+            return false;
+        }
         *slot = repinned;
         let old = st.grants.remove(grant);
         if st.grants.add(g).is_err() {
@@ -684,6 +927,12 @@ impl Service {
         }
         st.suspended.remove(&key);
         st.windows.end_grant(grant);
+        let record = st.grants.get(grant).map(grant_record);
+        drop(st);
+        if let Some(mut f) = record {
+            f.insert("profile".into(), profile_id.into());
+            self.inner.record_or_stop("grant_confirmed", f);
+        }
         true
     }
 
@@ -774,9 +1023,6 @@ impl Service {
         progress: impl Fn(Status) + Send + Sync + 'static,
         on_request: impl FnOnce(&str) + Send + 'static,
     ) -> ToolResult {
-        if call.validate().is_err() {
-            return err(ErrorCode::InvalidArguments);
-        }
         // Status and cancel always work for a permitted, paired client: a pause or a used-up budget must not keep it
         // from stopping its own command or reading a result (review S4).
         let follow_up = matches!(
@@ -810,6 +1056,10 @@ impl Service {
                     return err(ErrorCode::Limit);
                 }
             }
+        }
+        // After the gates (step-3d review): before Allow every call, well-formed or not, gets the same answer.
+        if call.validate().is_err() {
+            return err(ErrorCode::InvalidArguments);
         }
         match call {
             ToolCall::ListProfiles {
@@ -885,6 +1135,12 @@ impl Inner {
         for id in ids {
             self.withdraw(&id, Status::Cancelled, Some(ErrorCode::ClientPaused), false);
         }
+        // Nothing waits on this record; a failure shows at the next write, which stops the service.
+        self.audit.record(
+            "client_paused",
+            fields(&[("client", client.into()), ("reason", reason.key().into())]),
+            |_| {},
+        );
         self.emit(Event::ClientPaused {
             client: client.to_string(),
             reason,
@@ -893,7 +1149,13 @@ impl Inner {
 
     /// Suspends (grant, profile): its windows end, its waiting cards are withdrawn. A host-key suspension is never
     /// downgraded to a confirmable one (review S5).
-    fn suspend(&self, grant: &str, profile_id: &str, changes: Vec<PinChange>, host_key: bool) {
+    fn suspend(
+        self: &Arc<Self>,
+        grant: &str,
+        profile_id: &str,
+        changes: Vec<PinChange>,
+        host_key: bool,
+    ) {
         let ids: Vec<String> = {
             let mut st = lock(&self.state);
             let e = st
@@ -916,6 +1178,21 @@ impl Inner {
                 host_key,
             );
         }
+        // Design 7.3: every suspension is audited, with the changed pins; a record that cannot be written stops the
+        // service (review 3e S4).
+        let changed: Vec<Value> = changes
+            .iter()
+            .map(|c| serde_json::json!({ "field": c.field, "old": c.old, "new": c.new }))
+            .collect();
+        self.record_or_stop(
+            "grant_suspended",
+            fields(&[
+                ("grant", grant.into()),
+                ("profile", profile_id.into()),
+                ("host_key", host_key.into()),
+                ("changes", Value::Array(changed)),
+            ]),
+        );
         self.emit(Event::GrantSuspended {
             grant: grant.to_string(),
             profile_id: profile_id.to_string(),
@@ -967,7 +1244,7 @@ impl Inner {
     }
 
     fn list(
-        &self,
+        self: &Arc<Self>,
         client: &str,
         filter: Option<&str>,
         limit: u32,
@@ -988,6 +1265,8 @@ impl Inner {
         };
         let filter = filter.map(str::to_lowercase);
         let mut out = Vec::new();
+        // (grant, notes) per listed profile: only the grant's copy is ever served (Fable 3d-2 Q8).
+        let mut notes_of: HashMap<String, (String, String)> = HashMap::new();
         let mut seen = HashSet::new();
         for g in &grants {
             for p in &g.profiles {
@@ -1016,6 +1295,9 @@ impl Inner {
                     continue;
                 }
                 let (dest, via) = destination(p);
+                if !p.notes.is_empty() {
+                    notes_of.insert(p.profile_id.clone(), (g.id.clone(), p.notes.clone()));
+                }
                 out.push(ProfileInfo {
                     profile_id: p.profile_id.clone(),
                     name: sanitise_line(&p.name, 120),
@@ -1033,6 +1315,41 @@ impl Inner {
         let total = out.len();
         let page: Vec<ProfileInfo> = out.into_iter().skip(start).take(limit as usize).collect();
         let mut r = ToolResult::status(Status::Ok);
+        // Notes for agents in a block of their own (the wire puts them there), bounded per page: the page ends before
+        // the first profile whose notes don't fit, so no profile is listed without its notes (review 3e S6). Notes
+        // that hold a known secret are left out with no sign to the agent; the row is flagged for the human, an
+        // event tells the page, and the record is written or the service stops (S4, S5).
+        let mut budget = NOTES_PAGE_BYTES;
+        let mut kept = 0;
+        for info in &page {
+            if let Some((grant, text)) = notes_of.get(&info.profile_id) {
+                let text = sanitise_notes(text, MAX_AGENT_NOTES);
+                if self.known_secret_in(&text) {
+                    let key = (grant.clone(), info.profile_id.clone());
+                    if lock(&self.state).notes_withheld.insert(key) {
+                        self.record_or_stop(
+                            "agent_notes_withheld",
+                            fields(&[
+                                ("grant", grant.as_str().into()),
+                                ("profile", info.profile_id.as_str().into()),
+                            ]),
+                        );
+                        self.emit(Event::NotesWithheld {
+                            grant: grant.clone(),
+                            profile_id: info.profile_id.clone(),
+                        });
+                    }
+                } else if text.len() > budget && kept > 0 {
+                    break;
+                } else {
+                    budget = budget.saturating_sub(text.len());
+                    r.agent_notes.insert(info.profile_id.clone(), text);
+                }
+            }
+            kept += 1;
+        }
+        let mut page = page;
+        page.truncate(kept);
         let end = start + page.len();
         r.next_cursor = (end < total).then(|| end.to_string());
         // Review S11: an empty first page says why, so an agent can tell the user what to do.
@@ -1688,7 +2005,17 @@ impl Inner {
         if outcome.pin_mismatch
             && let Some((_, grant)) = &owner
         {
-            this.suspend(grant, &pin.profile_id, Vec::new(), true);
+            // Review 3e S4: the record names the hop and the key that was presented.
+            let changes = outcome
+                .mismatch
+                .iter()
+                .map(|(hop, old, new)| PinChange {
+                    field: format!("host key of {hop}"),
+                    old: old.clone(),
+                    new: new.clone(),
+                })
+                .collect();
+            this.suspend(grant, &pin.profile_id, changes, true);
         }
         if outcome.status == Status::Withheld
             && let Some((client, _)) = &owner

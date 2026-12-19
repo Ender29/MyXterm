@@ -70,6 +70,7 @@ fn pin(server: &TestServer, class: EnvClass, host_key: String) -> ProfilePin {
         proxy: None,
         proxy_command: vec![],
         agent: AgentPin::Disabled,
+        notes: String::new(),
     }
 }
 
@@ -392,6 +393,32 @@ async fn permission_pairing_and_pause_come_first() {
         Some(ErrorCode::ReviewNeeded),
         "per-run permission first"
     );
+    // Before Allow a malformed call gets the same answer as any other (step-3d review).
+    let bad = svc.call(2, CLIENT, run("", 0), |_| {}, |_| {}).await;
+    assert_eq!(bad.error, Some(ErrorCode::ReviewNeeded));
+    assert!(!svc.status().allowed);
+    // After Allow it is refused for what it is.
+    svc.allow_this_run(&svc.review().digest).unwrap();
+    let bad = svc.call(3, CLIENT, run("", 0), |_| {}, |_| {}).await;
+    assert_eq!(bad.error, Some(ErrorCode::InvalidArguments));
+    assert!(svc.status().allowed);
+    svc.stop_all();
+    let st = svc.status();
+    assert!(!st.allowed && st.stopped_by_user && !st.stopped);
+}
+
+/// The start-up review lists suspensions before anything is allowed (step-3d review S10).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pin_recheck_suspends_before_any_call() {
+    let r = rig();
+    assert_eq!(r.service.status().suspended, 0);
+    r.live.0.lock().unwrap().pin.target.port += 1;
+    r.service.recheck_pins();
+    assert_eq!(r.service.status().suspended, 1);
+    assert_eq!(r.service.review().suspended.len(), 1);
+    // Rechecking again changes nothing.
+    r.service.recheck_pins();
+    assert_eq!(r.service.status().suspended, 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -412,6 +439,44 @@ async fn a_changed_profile_suspends_without_a_card() {
     r.live.0.lock().unwrap().pin.target.port -= 1;
     let repinned = r.service.grants().get("g1").unwrap().profiles[0].clone();
     assert!(r.service.confirm_suspension("g1", "p1", repinned));
+    assert_eq!(call(&r, run("id", 0)).await.status, Status::PendingApproval);
+    // Design 7.3: the suspension (with what changed) and the confirmation are both audited.
+    assert!(r.service.flush_audit(Duration::from_secs(5)));
+    let ev = audit_events(&r);
+    let at = |e: &str| ev.iter().position(|x| x == e);
+    assert!(
+        at("grant_suspended") < at("grant_confirmed") && at("grant_suspended").is_some(),
+        "{ev:?}"
+    );
+    assert!(
+        audit_text(&r).contains("\"changes\":[{"),
+        "the changed pins are recorded"
+    );
+}
+
+/// Review 3e S2: confirm_suspension holds the invariants itself: only the live profile, the pinned key for a
+/// host:port already pinned, and the notes the grant had.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn confirm_takes_only_the_live_profile_with_the_pinned_keys_and_notes() {
+    let r = rig();
+    r.live.0.lock().unwrap().pin.target.user = "other".into();
+    assert_eq!(
+        call(&r, run("id", 0)).await.error,
+        Some(ErrorCode::GrantSuspended)
+    );
+    let old = r.service.grants().get("g1").unwrap().profiles[0].clone();
+    let mut live = old.clone();
+    live.target.user = "other".into();
+    let mut not_live = live.clone();
+    not_live.target.user = "third".into();
+    assert!(!r.service.confirm_suspension("g1", "p1", not_live));
+    let mut other_key = live.clone();
+    other_key.target.host_key = r.server.host_key.to_openssh().replace('A', "B");
+    assert!(!r.service.confirm_suspension("g1", "p1", other_key));
+    let mut other_notes = live.clone();
+    other_notes.notes = "new advice".into();
+    assert!(!r.service.confirm_suspension("g1", "p1", other_notes));
+    assert!(r.service.confirm_suspension("g1", "p1", live));
     assert_eq!(call(&r, run("id", 0)).await.status, Status::PendingApproval);
 }
 
@@ -471,6 +536,64 @@ async fn list_profiles_lists_only_profiles_an_agent_could_use_now() {
             .unwrap_or_default()
             .contains("Agents page")
     );
+}
+
+/// Fable 3d-2 Q8: list_profiles serves the grant's copy of the notes for agents in a block of its own; notes that
+/// hold a private key are left out with no sign to the agent, flagged for the human and audited once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn list_profiles_serves_the_grants_notes_and_withholds_secrets() {
+    let r = rig();
+    let list = ToolCall::ListProfiles {
+        filter: None,
+        limit: 50,
+        cursor: None,
+    };
+    let plain = call(&r, list.clone()).await;
+    assert!(plain.agent_notes.is_empty());
+    let with_notes = |id: &str, text: &str| {
+        let mut g = r.service.grants().list()[0].clone();
+        g.id = id.into();
+        g.profiles[0].notes = text.into();
+        g
+    };
+    let old = r.service.grants().list()[0].id.clone();
+    r.service
+        .add_grant(
+            with_notes("g2", "restart with systemctl restart web"),
+            &[old],
+        )
+        .unwrap();
+    let served = call(&r, list.clone()).await;
+    assert_eq!(
+        served.agent_notes.get("p1").map(String::as_str),
+        Some("restart with systemctl restart web")
+    );
+    // The session's own notes changing later does not reach the agent: the live pin is not consulted for notes.
+    r.live.0.lock().unwrap().pin.notes = "something else".into();
+    let still = call(&r, list.clone()).await;
+    assert_eq!(still.agent_notes, served.agent_notes);
+    let key = concat!("-----BEGIN ", "OPENSSH PRIVATE KEY-----");
+    r.service
+        .add_grant(with_notes("g3", &format!("key: {key}")), &["g2".into()])
+        .unwrap();
+    let withheld = call(&r, list.clone()).await;
+    let _ = call(&r, list).await;
+    assert!(withheld.agent_notes.is_empty());
+    assert!(!withheld.notes_omitted, "no sign to the agent");
+    assert_eq!(withheld.profiles.as_ref().map(Vec::len), Some(1));
+    assert!(
+        r.service
+            .notes_withheld()
+            .contains(&("g3".to_string(), "p1".to_string()))
+    );
+    assert!(r.service.flush_audit(Duration::from_secs(5)));
+    let ev = audit_events(&r);
+    assert_eq!(
+        ev.iter().filter(|e| *e == "agent_notes_withheld").count(),
+        1,
+        "{ev:?}"
+    );
+    assert!(!audit_text(&r).contains("PRIVATE KEY"));
 }
 
 /// Addendum 7.1 (review S3): every way a waiting request can end reaches a waiting `command_status` at once, not at
@@ -1279,4 +1402,76 @@ async fn latency_of_approval_and_listing() {
         "BENCH idle, one card waiting: {:.2} s of CPU in 10 s (whole test process, ps resolution 0.01 s)",
         cpu_seconds() - c0
     );
+}
+
+/// Step-3d review M4: what the human does on the Agents page is in the audit log (design 12), and a grant made to
+/// replace another for the same client and profile leaves one grant, not two (M2).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn page_actions_are_audited_and_a_replacing_grant_leaves_one() {
+    let r = rig();
+    r.service.add_client("codex-0a1b2c3d");
+    let old = r.service.grants().list()[0].clone();
+    let mut new = old.clone();
+    new.id = "g-new".into();
+    new.client = "codex-0a1b2c3d".into();
+    r.service
+        .add_grant(new.clone(), &[])
+        .expect("a second client's grant");
+    let mut mine = old.clone();
+    mine.id = "g-mine".into();
+    r.service
+        .add_grant(mine, std::slice::from_ref(&old.id))
+        .expect("replaces the old one");
+    let ids: Vec<String> = r
+        .service
+        .grants()
+        .list()
+        .iter()
+        .map(|g| g.id.clone())
+        .collect();
+    assert_eq!(ids, ["g-new", "g-mine"], "one grant per client and profile");
+    r.service.pause_client("codex-0a1b2c3d");
+    r.service.resume_client("codex-0a1b2c3d");
+    r.service.resume_client("codex-0a1b2c3d"); // not paused: nothing to record
+    assert!(r.service.revoke_grant("g-mine"));
+    assert!(!r.service.revoke_grant("g-mine"), "gone already");
+    r.service.remove_client("codex-0a1b2c3d");
+    assert!(
+        r.service.grants().list().is_empty(),
+        "its grant went with it"
+    );
+    assert!(!r.service.is_paired("codex-0a1b2c3d"));
+    assert!(r.service.flush_audit(Duration::from_secs(5)));
+    let ev: Vec<String> = audit_events(&r)
+        .into_iter()
+        .filter(|e| e.starts_with("client_") || e.starts_with("grant_"))
+        .collect();
+    assert_eq!(
+        ev,
+        [
+            "client_paired",
+            "grant_created",
+            "grant_revoked",
+            "grant_created",
+            "client_paused",
+            "client_resumed",
+            "grant_revoked",
+            "client_removed",
+        ]
+    );
+    let text = audit_text(&r);
+    assert!(text.contains("\"grants_revoked\":[\"g-new\"]"), "{text}");
+    assert!(
+        text.contains(&old.profiles[0].target.host_key),
+        "the pinned key is recorded"
+    );
+    assert!(
+        text.contains("\"grant_sha256\":\""),
+        "the whole grant is bound by a hash"
+    );
+    assert!(!text.contains("pw-lab-1"));
+    assert!(matches!(
+        verify(&r.audit_dir).unwrap().verdict,
+        Verdict::Consistent
+    ));
 }

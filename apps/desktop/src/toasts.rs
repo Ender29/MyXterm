@@ -284,6 +284,12 @@ impl Workspace {
                     Self::expire_toast(id, HOVER_RECHECK, cx);
                     return;
                 }
+                // MCP-001 (3c recheck): a toast held back over an agent card has not been seen; it waits.
+                #[cfg(feature = "agents")]
+                if ws.agents.toasts_held {
+                    Self::expire_toast(id, HOVER_RECHECK, cx);
+                    return;
+                }
                 ws.toasts.retain(|t| t.id != id);
                 cx.notify();
             });

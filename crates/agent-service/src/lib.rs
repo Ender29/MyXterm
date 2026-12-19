@@ -15,5 +15,5 @@ pub mod service;
 
 pub use service::{
     ApprovalCard, CardKey, CardRelease, Config, DecideError, Event, LiveProfile, PauseReason,
-    Profiles, Review, ReviewChanged, Service, UserDecision,
+    Profiles, Review, ReviewChanged, Service, ServiceStatus, UserDecision,
 };
