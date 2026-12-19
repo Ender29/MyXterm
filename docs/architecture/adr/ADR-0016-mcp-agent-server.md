@@ -201,3 +201,10 @@ Recorded, not changed now:
 - N6 CI lints the app with the feature; building and testing it, and binary size with and without, come with step 3.
 - N7 the owner lock is advisory; prototype 7 covers a second instance after the lock file was removed.
 - N9 `unknown_client` is answered before the per-run review; the client list is readable by the agent anyway.
+
+A second, focused pass over the fixes (same day) confirmed M1–M7 fixed, found no new defect and recommended merging. Its four
+follow-ups were also done before merge: a panic in a run ends that request as `outcome_unknown` instead of leaving the
+connection `busy`; a secret the full needle store can't hold is not released; a failed request record ends the request;
+removing or changing a grant, or a host-key suspension, also cancels an approved run that has not finished. Its test
+gaps (interleavings forced rather than timed, cancel before the id exists, write-timeout behaviour, a failing audit
+writer) are step-3 test work: they need a test hook in the audit writer.

@@ -4,7 +4,7 @@
 //! So a field forgotten in the comparison can cause a missed suspension, never a connection nobody approved.
 
 use myxterm_agent_policy::grants::{AgentPin, HopPin, ProfilePin, ProxyPin};
-use myxterm_agent_policy::tripwire::Needles;
+use myxterm_agent_policy::tripwire::{NeedleRefused, Needles};
 use myxterm_ssh::{
     AgentConnectSpec, AgentSource, AuthMethods, ConnectConfig, HopConfig, HostKeyPin,
     LegacyAlgorithms, Proxy, ProxyAuth, ProxyKind, ProxyServer, Secret,
@@ -98,6 +98,12 @@ pub(crate) async fn release(
     .await
     .ok()
     .flatten();
+    // A secret the tripwire can't hold (the run's needle store is full) is not released (re-check R2); one too short to
+    // match reliably still goes to its host.
+    let got = got.filter(|s| match r.needles.lock() {
+        Ok(mut n) => !matches!(n.add(s.expose().as_bytes()), Err(NeedleRefused::TooMany)),
+        Err(_) => false,
+    });
     let recorded = (r.hook)(Release {
         credential: credential.to_string(),
         used_for,
@@ -105,10 +111,6 @@ pub(crate) async fn release(
     })
     .await;
     let s = got.filter(|_| recorded)?;
-    if let Ok(mut n) = r.needles.lock() {
-        // A secret shorter than the minimum can't be matched reliably; it still goes to its host.
-        let _ = n.add(s.expose().as_bytes());
-    }
     Some(s)
 }
 

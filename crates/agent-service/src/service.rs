@@ -502,9 +502,10 @@ impl Service {
                 .map(|r| r.id.clone())
                 .collect()
         };
+        // Approved runs of a removed or changed grant are cancelled too (re-check R4).
         for id in ids {
             self.inner
-                .withdraw(&id, Status::Cancelled, Some(ErrorCode::NotGranted), false);
+                .withdraw(&id, Status::Cancelled, Some(ErrorCode::NotGranted), true);
         }
     }
 
@@ -729,7 +730,7 @@ impl Inner {
                 &id,
                 Status::Cancelled,
                 Some(ErrorCode::GrantSuspended),
-                false,
+                host_key,
             );
         }
         self.emit(Event::GrantSuspended {
@@ -1077,6 +1078,12 @@ impl Inner {
             },
         );
         let Some(token) = rx.await.ok().flatten() else {
+            finish_locked(
+                &mut lock(&this.state),
+                &id,
+                &[Phase::Recording],
+                status_result(Status::Cancelled, Some(ErrorCode::AuditUnavailable)),
+            );
             this.stop();
             return Err(Box::new(err(ErrorCode::AuditUnavailable)));
         };
@@ -1329,7 +1336,19 @@ impl Inner {
                 return;
             };
             progress(Status::Connecting);
-            Inner::execute(&this2, &rid, approval, progress).await;
+            // A panic in the run costs this request, not the connection (re-check R1): it ends as outcome unknown.
+            let (this3, rid2) = (this2.clone(), rid.clone());
+            let run = tokio::spawn(async move {
+                Inner::execute(&this3, &rid2, approval, progress).await;
+            });
+            if run.await.is_err() {
+                finish_locked(
+                    &mut lock(&this2.state),
+                    &rid,
+                    &[Phase::Connecting, Phase::Running],
+                    status_result(Status::OutcomeUnknown, Some(ErrorCode::Internal)),
+                );
+            }
         });
     }
 
