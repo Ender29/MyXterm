@@ -1491,6 +1491,11 @@ tgt_few = "{n} панели «Файлы»"
 tgt_many = "{n} панелей «Файлы»"
 draft = "machine"
 
+[msg.19815c74efee8406]
+src = "Move pane to new tab"
+tgt = "Вынести панель в новую вкладку"
+draft = "machine"
+
 [msg.1990f38fadb551b8]
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
 tgt = "Встроенный движок SSH: если «Имя пользователя» пусто, берётся логин из учётных данных, а пароль отправляется один раз, на запрос пароля этого хоста (промежуточный хост использует учётные данные своей сохранённой сессии, а не эти). Без учётных данных карточка входа предложит «Запомнить этот пароль»."
@@ -1824,6 +1829,12 @@ draft = "machine"
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
 tgt = "Копирование {key} в PROD выкл.:"
+draft = "machine"
+
+[msg.1e0299c72268e390]
+ctx = "tab menu"
+src = "Move pane to new tab"
+tgt = "Вынести панель в новую вкладку"
 draft = "machine"
 
 [msg.1e20aa18025bd8e3]
@@ -2820,6 +2831,12 @@ draft = "machine"
 [msg.2e2880e4e8608f39]
 src = "{agent} answered."
 tgt = "{agent} ответил."
+draft = "machine"
+
+[msg.2e3f46f5576c943d]
+ctx = "tab menu"
+src = "Join into “{tab}”"
+tgt = "Присоединить к «{tab}»"
 draft = "machine"
 
 [msg.2e6da5ba9c8149ec]
@@ -6740,6 +6757,11 @@ draft = "machine"
 [msg.6fdd6f7e557a4869]
 src = "Continue without NLA"
 tgt = "Продолжить без NLA"
+draft = "machine"
+
+[msg.701e7819b754eb4e]
+src = "The joined panes don't receive multi-input until you include them."
+tgt = "Присоединённые панели не получают общий ввод, пока вы их не включите."
 draft = "machine"
 
 [msg.70351daa571e9b9d]
@@ -12936,6 +12958,11 @@ src = "Turn off"
 tgt = "Отключить"
 draft = "machine"
 
+[msg.da9b46ce2713ac07]
+src = "Not enough room: a tab holds at most 9 panes"
+tgt = "Нет места: во вкладке не больше 9 панелей"
+draft = "machine"
+
 [msg.daac89fce7411c9c]
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
 src_other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
@@ -14327,6 +14354,11 @@ draft = "machine"
 [msg.ef378474d57c8349]
 src = "-p needs a port"
 tgt = "-p требует порт"
+draft = "machine"
+
+[msg.ef3961a736ad2043]
+src = "Finish the open close dialog or tab rename first"
+tgt = "Сначала завершите открытый диалог закрытия или переименование вкладки"
 draft = "machine"
 
 [msg.ef425a612a29ad02]

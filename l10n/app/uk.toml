@@ -1489,6 +1489,11 @@ tgt_few = "{n} панелі «Файли»"
 tgt_many = "{n} панелей «Файли»"
 draft = "machine"
 
+[msg.19815c74efee8406]
+src = "Move pane to new tab"
+tgt = "Винести панель у нову вкладку"
+draft = "machine"
+
 [msg.1990f38fadb551b8]
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
 tgt = "Вбудований рушій SSH: якщо «Ім’я користувача» порожнє, використовується ім’я для входу з облікових даних, а їхній пароль надсилається за вас один раз у відповідь на запит пароля цього хоста (jump-хост використовує облікові дані власного збереженого сеансу, ніколи не ці). Без облікових даних картка входу пропонує «Запам’ятати цей пароль»."
@@ -1822,6 +1827,12 @@ draft = "machine"
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
 tgt = "{key} копіювання вимкнено в PROD:"
+draft = "machine"
+
+[msg.1e0299c72268e390]
+ctx = "tab menu"
+src = "Move pane to new tab"
+tgt = "Винести панель у нову вкладку"
 draft = "machine"
 
 [msg.1e20aa18025bd8e3]
@@ -2818,6 +2829,12 @@ draft = "machine"
 [msg.2e2880e4e8608f39]
 src = "{agent} answered."
 tgt = "{agent} відповів."
+draft = "machine"
+
+[msg.2e3f46f5576c943d]
+ctx = "tab menu"
+src = "Join into “{tab}”"
+tgt = "Приєднати до «{tab}»"
 draft = "machine"
 
 [msg.2e6da5ba9c8149ec]
@@ -6738,6 +6755,11 @@ draft = "machine"
 [msg.6fdd6f7e557a4869]
 src = "Continue without NLA"
 tgt = "Продовжити без NLA"
+draft = "machine"
+
+[msg.701e7819b754eb4e]
+src = "The joined panes don't receive multi-input until you include them."
+tgt = "Приєднані панелі не отримують спільне введення, доки ви їх не ввімкнете."
 draft = "machine"
 
 [msg.70351daa571e9b9d]
@@ -12934,6 +12956,11 @@ src = "Turn off"
 tgt = "Вимкнути"
 draft = "machine"
 
+[msg.da9b46ce2713ac07]
+src = "Not enough room: a tab holds at most 9 panes"
+tgt = "Немає місця: у вкладці щонайбільше 9 панелей"
+draft = "machine"
+
 [msg.daac89fce7411c9c]
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
 src_other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
@@ -14325,6 +14352,11 @@ draft = "machine"
 [msg.ef378474d57c8349]
 src = "-p needs a port"
 tgt = "-p потребує порту"
+draft = "machine"
+
+[msg.ef3961a736ad2043]
+src = "Finish the open close dialog or tab rename first"
+tgt = "Спочатку завершіть відкритий діалог закриття або перейменування вкладки"
 draft = "machine"
 
 [msg.ef425a612a29ad02]

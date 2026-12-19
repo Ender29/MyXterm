@@ -47,8 +47,7 @@ pub(crate) enum Why {
     Admin,
     /// The user excluded it.
     You,
-    /// It came from another tab while multi-input was on (PR C).
-    #[allow(dead_code)]
+    /// It came from another tab (issue #342: "Join tab into").
     Joined,
     /// It was added to the tab (split, duplicate) while multi-input was on.
     New,

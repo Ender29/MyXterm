@@ -1449,6 +1449,11 @@ src_other = "{n} Files panels"
 tgt_other = "{n} 个文件面板"
 draft = "machine"
 
+[msg.19815c74efee8406]
+src = "Move pane to new tab"
+tgt = "将窗格移到新标签页"
+draft = "machine"
+
 [msg.1990f38fadb551b8]
 src = "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers “Remember this password”."
 tgt = "内置 SSH 引擎：用户名为空时使用凭据的登录名，并在此主机自己的密码提示处为你发送一次密码（跳板机使用其自己已保存会话的凭据，绝不使用此凭据）。没有凭据时，登录卡片会提供“记住此密码”。"
@@ -1780,6 +1785,12 @@ draft = "machine"
 [msg.1da1285ff1aecdca]
 src = "{key} copy off in PROD:"
 tgt = "PROD 中 {key} 复制已关闭："
+draft = "machine"
+
+[msg.1e0299c72268e390]
+ctx = "tab menu"
+src = "Move pane to new tab"
+tgt = "将窗格移到新标签页"
 draft = "machine"
 
 [msg.1e20aa18025bd8e3]
@@ -2746,6 +2757,12 @@ draft = "machine"
 [msg.2e2880e4e8608f39]
 src = "{agent} answered."
 tgt = "{agent} 已应答。"
+draft = "machine"
+
+[msg.2e3f46f5576c943d]
+ctx = "tab menu"
+src = "Join into “{tab}”"
+tgt = "合并到“{tab}”"
 draft = "machine"
 
 [msg.2e6da5ba9c8149ec]
@@ -6576,6 +6593,11 @@ draft = "machine"
 [msg.6fdd6f7e557a4869]
 src = "Continue without NLA"
 tgt = "不使用 NLA 继续"
+draft = "machine"
+
+[msg.701e7819b754eb4e]
+src = "The joined panes don't receive multi-input until you include them."
+tgt = "加入的窗格在您将其纳入之前不会接收多路输入。"
 draft = "machine"
 
 [msg.70351daa571e9b9d]
@@ -12662,6 +12684,11 @@ src = "Turn off"
 tgt = "关闭"
 draft = "machine"
 
+[msg.da9b46ce2713ac07]
+src = "Not enough room: a tab holds at most 9 panes"
+tgt = "空间不足：一个标签页最多容纳 9 个窗格"
+draft = "machine"
+
 [msg.daac89fce7411c9c]
 src_one = "It lists {n} tab. Open tabs stay open; no session is deleted."
 src_other = "It lists {n} tabs. Open tabs stay open; no session is deleted."
@@ -14025,6 +14052,11 @@ draft = "machine"
 [msg.ef378474d57c8349]
 src = "-p needs a port"
 tgt = "-p 需要一个端口"
+draft = "machine"
+
+[msg.ef3961a736ad2043]
+src = "Finish the open close dialog or tab rename first"
+tgt = "请先完成已打开的关闭对话框或标签页重命名"
 draft = "machine"
 
 [msg.ef425a612a29ad02]
