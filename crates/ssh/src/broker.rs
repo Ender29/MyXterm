@@ -77,81 +77,307 @@ impl HostKeyStatus {
     }
 }
 
-/// Bidi controls, zero-width characters and other invisible format characters a server could use to fake layout.
+/// Bidi controls, zero-width characters and other invisible format characters a server could use to fake layout:
+/// soft hyphen, Arabic letter mark, Mongolian vowel separator, zero-width space/joiners and marks, bidi embeddings,
+/// overrides and isolates, word joiner and invisible operators, deprecated format controls (U+206A..U+206F), the
+/// combining grapheme joiner, BOM, interlinear annotation controls, the object replacement character, musical-symbol
+/// formatting controls and the tag characters (BUG-180, Fable M3).
 fn is_invisible_format(c: char) -> bool {
     matches!(c,
-        '\u{00AD}' | '\u{061C}' | '\u{180E}'
+        '\u{00AD}' | '\u{034F}' | '\u{061C}' | '\u{180E}'
         | '\u{200B}'..='\u{200F}'
         | '\u{202A}'..='\u{202E}'
         | '\u{2060}'..='\u{2064}'
-        | '\u{2066}'..='\u{2069}'
+        | '\u{2066}'..='\u{206F}'
         | '\u{FEFF}'
-        | '\u{FFF9}'..='\u{FFFB}')
+        | '\u{FFF9}'..='\u{FFFC}'
+        | '\u{1D173}'..='\u{1D17A}'
+        | '\u{E0001}'
+        | '\u{E0020}'..='\u{E007F}')
+}
+
+/// Characters that draw as blank but are not a plain space: no-break and typographic spaces, the ogham and
+/// ideographic spaces, the Hangul fillers and the blank braille pattern. Folded to `' '` so a "blank" line is seen as
+/// one (BUG-180, Fable M3).
+fn is_blank_lookalike(c: char) -> bool {
+    matches!(
+        c,
+        '\u{00A0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200A}'
+                | '\u{202F}'
+                | '\u{205F}'
+                | '\u{3000}'
+                | '\u{115F}'
+                | '\u{1160}'
+                | '\u{3164}'
+                | '\u{FFA0}'
+                | '\u{2800}'
+    )
+}
+
+/// Unicode line and paragraph separators: line breaks where lines are allowed (and counted against the cap), spaces
+/// in single-line text (BUG-180, Fable M3).
+fn is_unicode_break(c: char) -> bool {
+    matches!(c, '\u{2028}' | '\u{2029}')
 }
 
 /// Text chosen by the server. It may imitate anything (another host's password prompt, a MyXterm message), so the UI must
 /// show it under a fixed "Text from server (not verified)" label and a broker must never match stored secrets against it.
 ///
-/// Sanitised on construction: control characters (except newline and tab where lines are allowed), bidi overrides and
-/// isolates, zero-width and other invisible format characters are removed; length and line count are capped.
+/// Sanitised on construction: terminal escape sequences (CSI, OSC, DCS and the other string controls, in their 7-bit
+/// and 8-bit forms) are removed whole, other control characters (except newline, and tab as a space, where lines are
+/// allowed), bidi overrides and isolates, zero-width and other invisible format characters are removed; length and line
+/// count are capped, and [`Unverified::truncated`] says when something was cut so the UI can say so (never silently).
 #[derive(Clone, PartialEq, Eq)]
-pub struct Unverified(String);
+pub struct Unverified {
+    text: String,
+    truncated: bool,
+}
 
 impl Unverified {
     /// Upper bound on server text we keep, so a hostile server cannot make us hold megabytes.
     pub const MAX_LEN: usize = 1024;
-    /// Upper bound on lines in multi-line server text (instructions, banner).
+    /// Upper bound on lines in multi-line server text (instructions, keyboard-interactive prompts, banner).
     pub const MAX_LINES: usize = 24;
+    /// Combining marks kept on one base character; more are dropped, so stacked marks can't paint over the lines
+    /// around them (BUG-180, Fable M3). Four keeps Vietnamese, Thai, Devanagari and pointed Hebrew whole.
+    pub const MAX_MARKS: usize = 4;
+    /// Budget of one keyboard-interactive round: the name, the instructions and every prompt together (BUG-180, Fable
+    /// S2). Later fields get what is left; each prompt keeps at least [`Unverified::ROUND_PROMPT_FLOOR`] bytes.
+    pub const ROUND_MAX_LEN: usize = 4096;
+    pub const ROUND_MAX_LINES: usize = 48;
+    pub const ROUND_PROMPT_FLOOR: usize = 64;
 
-    /// Multi-line text (instructions, banner).
-    pub(crate) fn new(text: &str) -> Unverified {
-        Self::build(text, true, Self::MAX_LEN)
+    /// Multi-line text (instructions, a keyboard-interactive prompt): the server's line breaks are kept (CRLF and a
+    /// lone CR count as one, U+2028 and U+2029 too), leading and trailing blank lines are dropped and a run of blank
+    /// lines becomes one.
+    pub fn new(text: &str) -> Unverified {
+        Self::multi_line(text, Self::MAX_LEN, Self::MAX_LINES)
     }
 
-    /// Single-line text (a prompt): newlines become spaces.
-    pub(crate) fn line(text: &str) -> Unverified {
-        Self::build(text, false, Self::MAX_LEN)
+    /// Single-line text (a name, a disconnect message): newlines become spaces.
+    pub fn line(text: &str) -> Unverified {
+        Self::build(text, false, Self::MAX_LEN, 1)
     }
 
+    /// A pre-login banner: line breaks kept as sent (blank lines too: banners draw with them), trailing one included.
     pub(crate) fn banner(text: &str, max_len: usize) -> Unverified {
-        Self::build(text, true, max_len)
+        Self::build(text, true, max_len, Self::MAX_LINES)
     }
 
-    fn build(text: &str, multiline: bool, max_len: usize) -> Unverified {
+    /// The server text of one keyboard-interactive round, under the round's budget ([`Unverified::ROUND_MAX_LEN`],
+    /// [`Unverified::ROUND_MAX_LINES`]) as well as each field's own caps: `(name, instructions, prompts)`. A field cut
+    /// to fit is marked [`Unverified::truncated`]. Every prompt keeps at least one line and
+    /// [`Unverified::ROUND_PROMPT_FLOOR`] bytes (at most [`crate::MAX_KBD_PROMPTS`] prompts reach this).
+    pub fn kbd_round<'a>(
+        name: &str,
+        instructions: &str,
+        prompts: impl ExactSizeIterator<Item = &'a str>,
+    ) -> (Unverified, Unverified, Vec<Unverified>) {
+        let n = prompts.len();
+        let mut bytes = Self::ROUND_MAX_LEN;
+        let mut lines = Self::ROUND_MAX_LINES;
+        // Room for the prompts after a field: one line and the floor each.
+        let reserve = |after: usize| (after, after * Self::ROUND_PROMPT_FLOOR);
+        let take = |u: Unverified, bytes: &mut usize, lines: &mut usize| {
+            *bytes = bytes.saturating_sub(u.text.len());
+            *lines = lines.saturating_sub(u.line_count());
+            u
+        };
+        let (rl, rb) = reserve(n);
+        let name_cap = Self::MAX_LEN.min(bytes.saturating_sub(rb));
+        let name = take(
+            Self::build(name, false, name_cap, 1),
+            &mut bytes,
+            &mut lines,
+        );
+        let info = take(
+            Self::multi_line(
+                instructions,
+                Self::MAX_LEN.min(bytes.saturating_sub(rb)),
+                Self::MAX_LINES.min(lines.saturating_sub(rl)),
+            ),
+            &mut bytes,
+            &mut lines,
+        );
+        let mut out = Vec::with_capacity(n);
+        for (i, p) in prompts.enumerate() {
+            let (rl, rb) = reserve(n - i - 1);
+            let u = Self::multi_line(
+                p,
+                Self::MAX_LEN.min(bytes.saturating_sub(rb)),
+                Self::MAX_LINES.min(lines.saturating_sub(rl)).max(1),
+            );
+            out.push(take(u, &mut bytes, &mut lines));
+        }
+        (name, info, out)
+    }
+
+    fn line_count(&self) -> usize {
+        if self.text.is_empty() {
+            0
+        } else {
+            self.text.split('\n').count()
+        }
+    }
+
+    fn multi_line(text: &str, max_len: usize, max_lines: usize) -> Unverified {
+        let mut u = Self::build(text, true, max_len, max_lines);
+        u.text = tidy_blank_lines(&u.text);
+        u
+    }
+
+    /// `max_lines` (at least 1) bounds the lines of multi-line text; `max_len` the bytes.
+    fn build(text: &str, multiline: bool, max_len: usize, max_lines: usize) -> Unverified {
+        let max_lines = max_lines.max(1);
         let mut s = String::with_capacity(text.len().min(max_len));
         let mut lines = 1usize;
-        for c in text.chars() {
+        let mut marks = 0usize;
+        let mut truncated = false;
+        let mut it = text.char_indices().peekable();
+        while let Some((at, c)) = it.next() {
             if is_invisible_format(c) {
                 continue;
             }
             let c = match c {
-                '\n' if multiline => {
-                    lines += 1;
-                    if lines > Self::MAX_LINES {
-                        break;
+                '\x1b' | '\u{9B}' | '\u{9D}' | '\u{90}' | '\u{98}' | '\u{9E}' | '\u{9F}' => {
+                    if !skip_escape(c, &mut it) {
+                        // Unterminated: the rest of the text was the sequence's. Say so if it had text in it.
+                        truncated = has_text(&text[at + c.len_utf8()..]);
                     }
-                    '\n'
+                    continue;
                 }
-                '\n' | '\r' | '\t' => ' ',
-                c if c.is_control() => continue,
+                '\r' if multiline && it.peek().is_some_and(|&(_, n)| n == '\n') => continue,
+                '\n' | '\r' => '\n',
+                c if is_unicode_break(c) => '\n',
+                c if c.is_control() && c != '\t' => continue,
+                c if is_blank_lookalike(c) => ' ',
                 c => c,
             };
+            let c = match c {
+                '\n' if multiline => {
+                    if lines >= max_lines {
+                        truncated = has_text(&text[at..]);
+                        break;
+                    }
+                    lines += 1;
+                    '\n'
+                }
+                '\n' | '\t' => ' ',
+                c => c,
+            };
+            if unicode_normalization::char::is_combining_mark(c) {
+                marks += 1;
+                if marks > Self::MAX_MARKS {
+                    continue;
+                }
+            } else {
+                marks = 0;
+            }
             if s.len() + c.len_utf8() > max_len {
+                truncated = true;
                 break;
             }
             s.push(c);
         }
-        Unverified(s)
+        Unverified { text: s, truncated }
     }
 
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.text
     }
+
+    /// The server sent more than fits ([`Unverified::MAX_LEN`] bytes, [`Unverified::MAX_LINES`] lines, the round's
+    /// budget) or an unterminated escape sequence swallowed text: something was cut.
+    pub fn truncated(&self) -> bool {
+        self.truncated
+    }
+}
+
+/// Drops leading and trailing blank lines and turns every run of blank lines into one empty line (BUG-180, Fable S3:
+/// "SERVER" label, twenty empty lines, then the fake text). A blank line holds only spaces after sanitising.
+fn tidy_blank_lines(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut gap = false;
+    for line in s.split('\n') {
+        if line.chars().all(|c| c == ' ') {
+            gap = !out.is_empty();
+            continue;
+        }
+        if !out.is_empty() {
+            out.push('\n');
+            if gap {
+                out.push('\n');
+            }
+        }
+        gap = false;
+        out.push_str(line);
+    }
+    out
+}
+
+/// Anything visible left in `rest` (cut text that was only line breaks, spaces or controls loses nothing).
+fn has_text(rest: &str) -> bool {
+    rest.chars().any(|c| {
+        !c.is_whitespace() && !c.is_control() && !is_invisible_format(c) && !is_blank_lookalike(c)
+    })
+}
+
+/// Skips one escape sequence whose introducer `first` was just read: ESC [ … final (CSI), ESC ] / P / X / ^ / _ …
+/// BEL or ST (OSC, DCS, SOS, PM, APC), ESC and one more character for the rest; the same for the 8-bit forms
+/// (U+009B CSI, U+009D OSC, U+0090 DCS, U+0098 SOS, U+009E PM, U+009F APC). An unterminated sequence ends the text:
+/// returns false then. A loop, never recursion: a run of a million ESCs is pre-authentication server data, and a stack
+/// overflow would abort every tab (BUG-180, Fable M5).
+fn skip_escape(first: char, it: &mut std::iter::Peekable<std::str::CharIndices<'_>>) -> bool {
+    #[derive(PartialEq)]
+    enum Kind {
+        Csi,
+        Str,
+    }
+    let kind = match first {
+        '\u{9B}' => Kind::Csi,
+        '\u{9D}' | '\u{90}' | '\u{98}' | '\u{9E}' | '\u{9F}' => Kind::Str,
+        _ => loop {
+            match it.next() {
+                Some((_, '[')) => break Kind::Csi,
+                Some((_, ']' | 'P' | 'X' | '^' | '_')) => break Kind::Str,
+                // ESC ( B and the other designations carry one more byte; other two-byte escapes end here.
+                Some((_, '(' | ')' | '*' | '+' | '-' | '.' | '/' | '#' | '%' | ' ')) => {
+                    return it.next().is_some();
+                }
+                // ESC ESC: the second one starts the sequence.
+                Some((_, '\x1b')) => continue,
+                Some(_) => return true,
+                None => return false,
+            }
+        },
+    };
+    while let Some((_, c)) = it.next() {
+        match kind {
+            Kind::Csi if ('\u{40}'..='\u{7E}').contains(&c) => return true,
+            // A CSI never carries anything but parameters and intermediates: any other character ends it too.
+            Kind::Csi if !('\u{20}'..='\u{3F}').contains(&c) => return true,
+            Kind::Csi => {}
+            Kind::Str if c == '\x07' || c == '\u{9C}' => return true,
+            Kind::Str if c == '\x1b' => {
+                if it.peek().is_some_and(|&(_, n)| n == '\\') {
+                    it.next();
+                }
+                return true;
+            }
+            Kind::Str => {}
+        }
+    }
+    false
 }
 
 impl fmt::Debug for Unverified {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Unverified({:?})", self.0)
+        write!(f, "Unverified({:?}", self.text)?;
+        if self.truncated {
+            f.write_str(", truncated")?;
+        }
+        f.write_str(")")
     }
 }
 
@@ -468,9 +694,10 @@ mod tests {
 
     #[test]
     fn unverified_text_is_sanitised_and_bounded() {
+        // The whole escape sequence goes, not only its ESC (BUG-160).
         assert_eq!(
             Unverified::new("Pass\x1b[2Jword:\x07").as_str(),
-            "Pass[2Jword:"
+            "Password:"
         );
         // Bidi override, isolates, zero-width and BOM are removed.
         assert_eq!(
@@ -484,11 +711,219 @@ mod tests {
         );
         let long = "é".repeat(2000);
         assert!(Unverified::new(&long).as_str().len() <= Unverified::MAX_LEN);
+        assert!(Unverified::new(&long).truncated());
         let many = "x\n".repeat(100);
         assert_eq!(
             Unverified::new(&many).as_str().lines().count(),
             Unverified::MAX_LINES
         );
+        assert!(Unverified::new(&many).truncated());
+        assert!(!Unverified::new("short").truncated());
+    }
+
+    /// BUG-160 (#359): a keyboard-interactive menu keeps the server's line breaks (CRLF and a lone CR as one), loses
+    /// only its trailing ones, and says when it was cut.
+    #[test]
+    fn multi_line_server_text_keeps_its_line_breaks() {
+        let menu = "Choose how to get the code:\r\n1) Password\r\n2) Push\n3) SMS\r4) Authenticator\n\nEnter a number: \r\n";
+        let u = Unverified::new(menu);
+        assert_eq!(
+            u.as_str(),
+            "Choose how to get the code:\n1) Password\n2) Push\n3) SMS\n4) Authenticator\n\nEnter a number: "
+        );
+        assert!(!u.truncated());
+        // Tabs become spaces; a single-line text still has no line break.
+        assert_eq!(Unverified::new("a\tb").as_str(), "a b");
+        assert_eq!(Unverified::line("a\r\nb").as_str(), "a  b");
+        // Exactly MAX_LINES lines and a trailing newline lose nothing.
+        let full = "x\n".repeat(Unverified::MAX_LINES);
+        let u = Unverified::new(&full);
+        assert_eq!(u.as_str().lines().count(), Unverified::MAX_LINES);
+        assert!(!u.truncated(), "only line breaks were cut");
+        let over = format!("{full}one more");
+        assert!(Unverified::new(&over).truncated());
+    }
+
+    /// BUG-160: terminal escape sequences are removed whole (CSI, OSC with BEL or ST, DCS, the 8-bit forms, charset
+    /// designations), so none can recolour, move, retitle or hide part of the card's text, and no remnant shows.
+    #[test]
+    fn escape_sequences_are_removed_whole() {
+        for (raw, want) in [
+            ("\x1b[1;31mRED\x1b[0m ok", "RED ok"),
+            ("a\x1b]0;fake title\x07b", "ab"),
+            (
+                "a\x1b]8;;https://x.example\x1b\\link\x1b]8;;\x1b\\b",
+                "alinkb",
+            ),
+            ("a\x1bP1$r0m\x1b\\b", "ab"),
+            ("a\u{9B}2Jb", "ab"),
+            ("a\u{9D}0;t\u{9C}b", "ab"),
+            ("a\x1b(Bb\x1b7c\x1b\x1b[2Kd", "abcd"),
+            ("a\x08\x7fb\u{85}c", "abc"),
+            // Unterminated: the rest is the sequence's, never shown as text.
+            ("Code:\x1b]0;never ends", "Code:"),
+        ] {
+            assert_eq!(Unverified::new(raw).as_str(), want, "{raw:?}");
+            assert_eq!(Unverified::line(raw).as_str(), want, "{raw:?}");
+        }
+    }
+
+    /// BUG-180 (Fable M3): U+2028 and U+2029 are line breaks counted against the cap (spaces in one-line text), so
+    /// they can't carry 250 lines past the 24-line rule.
+    #[test]
+    fn unicode_line_separators_are_counted_line_breaks() {
+        assert_eq!(Unverified::new("a\u{2028}b\u{2029}c").as_str(), "a\nb\nc");
+        assert_eq!(Unverified::line("a\u{2028}b\u{2029}c").as_str(), "a b c");
+        let many = "x\u{2028}".repeat(300);
+        let u = Unverified::new(&many);
+        assert_eq!(u.as_str().split('\n').count(), Unverified::MAX_LINES);
+        assert!(u.truncated());
+        assert!(!u.as_str().contains(['\u{2028}', '\u{2029}']));
+    }
+
+    /// BUG-180 (Fable M3): characters that draw blank fold to a plain space, so blank-looking lines are blank lines
+    /// (and S3 drops or collapses them).
+    #[test]
+    fn blank_lookalikes_fold_to_spaces() {
+        for c in [
+            '\u{00A0}', '\u{1680}', '\u{2000}', '\u{2005}', '\u{200A}', '\u{202F}', '\u{205F}',
+            '\u{3000}', '\u{115F}', '\u{1160}', '\u{3164}', '\u{FFA0}', '\u{2800}',
+        ] {
+            assert_eq!(
+                Unverified::line(&format!("a{c}b")).as_str(),
+                "a b",
+                "U+{:04X}",
+                c as u32
+            );
+            // A line of them is a blank line: leading blank lines go, a run in the middle becomes one.
+            let pad = c.to_string().repeat(8);
+            assert_eq!(
+                Unverified::new(&format!(
+                    "{pad}\n{pad}\nCode:\n{pad}\n{pad}\n{pad}\nMyXterm: ok\n{pad}"
+                ))
+                .as_str(),
+                "Code:\n\nMyXterm: ok",
+                "U+{:04X}",
+                c as u32
+            );
+        }
+    }
+
+    /// BUG-180 (Fable M3): invisible format and tag characters are dropped.
+    #[test]
+    fn invisible_format_and_tag_characters_are_dropped() {
+        for c in [
+            '\u{034F}',
+            '\u{206A}',
+            '\u{206D}',
+            '\u{206F}',
+            '\u{FFFC}',
+            '\u{1D173}',
+            '\u{1D17A}',
+            '\u{E0001}',
+            '\u{E0020}',
+            '\u{E0041}',
+            '\u{E007F}',
+            '\u{200B}',
+            '\u{202E}',
+            '\u{2066}',
+        ] {
+            assert_eq!(
+                Unverified::new(&format!("My{c}Xterm")).as_str(),
+                "MyXterm",
+                "U+{:04X}",
+                c as u32
+            );
+        }
+    }
+
+    /// BUG-180 (Fable M3): at most four combining marks stay on a base character (no mark tower painting over the
+    /// lines around it); real text with one or two marks is untouched.
+    #[test]
+    fn combining_marks_are_capped_per_base_character() {
+        let zalgo = format!("a{}b{}", "\u{0301}".repeat(60), "\u{0300}".repeat(5));
+        let u = Unverified::new(&zalgo);
+        assert_eq!(
+            u.as_str(),
+            format!("a{}b{}", "\u{0301}".repeat(4), "\u{0300}".repeat(4))
+        );
+        for real in ["Tiếng Việt", "ภาษาไทย ที่", "हिन्दी", "Ελληνικά", "שָׁלוֹם"]
+        {
+            assert_eq!(Unverified::new(real).as_str(), real);
+        }
+    }
+
+    /// BUG-180 (Fable M5): a million ESCs in a row (pre-authentication server data) are skipped by a loop, not one
+    /// recursion each: no stack overflow, even on a small stack in a debug build.
+    #[test]
+    fn a_million_escapes_do_not_overflow_the_stack() {
+        let t = std::thread::Builder::new()
+            .stack_size(64 * 1024)
+            .spawn(|| {
+                let esc = "\x1b".repeat(1_000_000);
+                let a = Unverified::new(&format!("{esc}Zok"));
+                let b = Unverified::line(&format!("{esc}[31mok"));
+                let c = Unverified::new(&"\u{9B}".repeat(1_000_000));
+                (a, b, c)
+            })
+            .expect("thread");
+        let (a, b, c) = t.join().expect("no stack overflow");
+        assert_eq!(a.as_str(), "ok");
+        assert_eq!(b.as_str(), "ok");
+        assert_eq!(c.as_str(), "");
+    }
+
+    /// BUG-180 (Fable S8): an unterminated string sequence that swallowed visible text says so.
+    #[test]
+    fn an_unterminated_sequence_that_hid_text_is_reported() {
+        let u = Unverified::new("Code:\x1b]0;never ends");
+        assert_eq!(u.as_str(), "Code:");
+        assert!(u.truncated());
+        assert!(!Unverified::new("Code:\x1b").truncated());
+        assert!(!Unverified::new("Code:\x1b[0m").truncated());
+    }
+
+    /// BUG-180 (Fable S2): one keyboard-interactive round keeps at most 48 lines and 4096 bytes of server text across
+    /// its name, instructions and prompts; later fields get what is left (marked cut), and every prompt keeps a line.
+    #[test]
+    fn a_keyboard_interactive_round_has_one_budget() {
+        let lines = |u: &Unverified| {
+            if u.as_str().is_empty() {
+                0
+            } else {
+                u.as_str().split('\n').count()
+            }
+        };
+        let block = "abcdefghijklmnopqrstuvwxyz\n".repeat(40);
+        let prompts = [block.as_str(); crate::MAX_KBD_PROMPTS];
+        let (name, info, ps) =
+            Unverified::kbd_round(&"N".repeat(2000), &block, prompts.iter().copied());
+        let total_bytes = name.as_str().len()
+            + info.as_str().len()
+            + ps.iter().map(|p| p.as_str().len()).sum::<usize>();
+        let total_lines = lines(&name) + lines(&info) + ps.iter().map(lines).sum::<usize>();
+        assert!(total_bytes <= Unverified::ROUND_MAX_LEN, "{total_bytes}");
+        assert!(total_lines <= Unverified::ROUND_MAX_LINES, "{total_lines}");
+        assert!(name.truncated() && info.truncated());
+        assert_eq!(ps.len(), crate::MAX_KBD_PROMPTS);
+        for p in &ps {
+            assert!(
+                p.as_str().starts_with("abcdefghijklmnopqrstuvwxyz"),
+                "{p:?}"
+            );
+            assert!(p.truncated());
+        }
+        // A round within budget is unchanged and nothing is marked cut.
+        let (name, info, ps) = Unverified::kbd_round(
+            "Duo",
+            "Second factor\nrequired",
+            ["1) Push\n2) SMS\nChoice: ", "Code: "].into_iter(),
+        );
+        assert_eq!(name.as_str(), "Duo");
+        assert_eq!(info.as_str(), "Second factor\nrequired");
+        assert_eq!(ps[0].as_str(), "1) Push\n2) SMS\nChoice: ");
+        assert_eq!(ps[1].as_str(), "Code: ");
+        assert!(!name.truncated() && !info.truncated() && ps.iter().all(|p| !p.truncated()));
     }
 
     #[test]

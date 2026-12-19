@@ -3,13 +3,17 @@
 //! Files engine opens its SFTP subsystem and helper commands as new channels on that connection. No second login, no
 //! second host-key prompt.
 //!
-//! Ownership: the tab's stream control holds the only strong reference to the connection. The link holds a `Weak`,
-//! upgraded only while a channel is being opened, so closing the tab (or the shell ending) drops the connection,
-//! which closes every channel the Files panel opened. A failing SFTP channel closes only itself: the shell channel
-//! and the transport keep running (the pump design of `myxterm_ssh::channel`).
+//! Ownership: each tab's stream control holds one strong reference to the connection; a tab duplicated on the same
+//! connection (SESS-106) holds another, so the transport ends with the **last** tab using it. The link holds a `Weak`,
+//! upgraded only while a channel is being opened. A tab's link ends when that tab's shell ends or the tab closes, even
+//! if the transport lives on for another tab: its Files panel watches [`Channels::closed`], which resolves on the
+//! link's end as well as the transport's, and drops its SFTP session; its forwards stop on [`EngineLink::ended`]. A
+//! failing SFTP channel closes only itself: the shell channel and the transport keep running (the pump design of
+//! `myxterm_ssh::channel`).
 
 use myxterm_files::{BoxFuture, Channels, CommandOutput, OpenError, SftpIo};
 use myxterm_ssh::{ChannelEvent, Connection, Error};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Weak};
 use tokio::runtime::Handle;
 use tokio::sync::watch;
@@ -21,6 +25,8 @@ enum State {
     Up {
         conn: Weak<Connection>,
         rt: Handle,
+        /// Shells open on this connection, across every tab that shares it (SESS-106).
+        shells: Arc<AtomicUsize>,
     },
     /// Will never be up again (sign-in failed or cancelled, shell ended, tab closed).
     Ended(String),
@@ -52,6 +58,20 @@ impl std::fmt::Debug for EngineLink {
     }
 }
 
+/// A tab's live connection, lent to a new shell on it (SESS-106): see [`EngineLink::shared`].
+pub struct SharedConnection {
+    pub(crate) conn: Arc<Connection>,
+    pub(crate) rt: Handle,
+    pub(crate) shells: Arc<AtomicUsize>,
+}
+
+impl SharedConnection {
+    /// Shells open on this connection now, across all its tabs.
+    pub fn shells(&self) -> usize {
+        self.shells.load(Ordering::Acquire)
+    }
+}
+
 impl EngineLink {
     /// A link that is already up on `conn` (whose channels run on `rt`). The caller keeps `conn` alive.
     pub fn for_connection(conn: &Arc<Connection>, rt: Handle) -> EngineLink {
@@ -61,10 +81,47 @@ impl EngineLink {
     }
 
     pub(crate) fn set_up(&self, conn: &Arc<Connection>, rt: Handle) {
+        self.set_up_counted(conn, rt, Arc::default());
+    }
+
+    /// [`EngineLink::set_up`] with the connection's shell count (shared by every tab on the connection).
+    pub(crate) fn set_up_counted(
+        &self,
+        conn: &Arc<Connection>,
+        rt: Handle,
+        shells: Arc<AtomicUsize>,
+    ) {
         self.state.send_replace(State::Up {
             conn: Arc::downgrade(conn),
             rt,
+            shells,
         });
+    }
+
+    /// This tab's connection, for a new shell on it (SESS-106): only while the link is up and the transport alive.
+    /// The caller holds a strong reference for as long as it keeps the result, so a duplicate takes it only for its
+    /// own channel open and drops it before anything else (a fallback sign-in never pins this transport).
+    pub fn shared(&self) -> Option<SharedConnection> {
+        match &*self.state.borrow() {
+            State::Up { conn, rt, shells } => {
+                let conn = conn.upgrade().filter(|c| !c.is_closed())?;
+                Some(SharedConnection {
+                    conn,
+                    rt: rt.clone(),
+                    shells: shells.clone(),
+                })
+            }
+            _ => None,
+        }
+    }
+
+    /// Resolves once this link has ended (its tab closed, its shell ended, or connecting failed), even if the
+    /// transport lives on for another tab. Runtime-agnostic.
+    pub fn ended(&self) -> impl std::future::Future<Output = ()> + Send + 'static {
+        let mut rx = self.state.subscribe();
+        async move {
+            let _ = rx.wait_for(|s| matches!(s, State::Ended(_))).await;
+        }
     }
 
     /// Marks the link ended (first reason wins). Channels already open close with the connection.
@@ -150,7 +207,7 @@ impl EngineLink {
 
     fn conn(&self) -> Result<(Arc<Connection>, Handle), String> {
         match &*self.state.borrow() {
-            State::Up { conn, rt } => conn
+            State::Up { conn, rt, .. } => conn
                 .upgrade()
                 .map(|c| (c, rt.clone()))
                 .ok_or_else(|| "the terminal's connection has ended".to_string()),

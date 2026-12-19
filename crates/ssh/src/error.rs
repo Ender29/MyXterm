@@ -117,6 +117,11 @@ pub enum Error {
     #[error("channel: {0}")]
     Channel(String),
 
+    /// The server didn't open a new session channel on a working connection: refused (OpenSSH `MaxSessions`, policy)
+    /// or no answer in time. Unlike [`Error::Channel`], nothing ran on the channel, so another connection may work.
+    #[error("the server didn't open another channel: {0}")]
+    ChannelOpen(String),
+
     #[error("the server refused the {0} request")]
     RequestRefused(&'static str),
 
@@ -177,6 +182,7 @@ impl Error {
             Error::WrongPassphrase { .. } | Error::AuthFailed { .. } => ErrorKind::Auth,
             Error::Protocol { .. } => ErrorKind::Protocol,
             Error::Channel(_)
+            | Error::ChannelOpen(_)
             | Error::RequestRefused(_)
             | Error::SftpUnavailable(_)
             | Error::Forward(_)

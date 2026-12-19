@@ -4309,6 +4309,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "unicode-normalization",
  "zeroize",
 ]
 
@@ -4341,7 +4342,9 @@ dependencies = [
  "myxterm-alloc-count",
  "myxterm-elevation",
  "myxterm-pty-tap",
+ "myxterm-sessionlog",
  "rustix",
+ "tempfile",
 ]
 
 [[package]]

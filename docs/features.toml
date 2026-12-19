@@ -1123,6 +1123,51 @@ Regression requirements: REG-010, REG-024, REG-044
 wave = 2
 
 [[feature]]
+id = "SFTP-106"
+name = "Files dock: several entries at once (Explorer-style multi-selection; download, delete and copy path on the selection)"
+area = "files"
+tier = "P0"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issues #369, #326; docs/reviews/files/FABLE_FILES_MULTI_2026-12-19.md (not in git)"
+notes = "2026-12-19 (feature/files-multi-folder): click selects one, Cmd (macOS) / Ctrl (Windows, Linux) + click adds or removes, Shift + click selects a range from the last clicked entry (anchor kept by name, so it survives re-sorting and refreshes), Cmd/Ctrl+A selects every visible entry, Space toggles the cursor's entry, Shift+Up/Down extend the range, Esc clears; a press on empty list space clears the selection; `..` is never selected. While several are selected the marks are drawn as the selection (fill + check glyph) and an unmarked cursor is only a ring. Download, Delete and Copy (paths, one per line) act on the selection; Rename, Permissions and Edit need exactly one and say so. Delete: one card for the whole selection listing every entry (scrolling list), the folder and the host; folders are counted first; on PROD a PROD line, no Enter default and a second press. The card is bound to what it showed: the folder it was opened in and each entry's kind; the engine refuses the whole delete if any entry is gone or changed kind (Op::Delete items with kinds, also used by the Commander), and a refresh that no longer matches or any selection change drops the card. A batch over the transfer-queue cap (1,000) is refused whole. Automated tests (engine + dock UI tests); not visually verified, not checked by hand on any OS."
+acceptance = '''
+1. Click, Cmd/Ctrl+click, Shift+click, Cmd/Ctrl+A, Space and Shift+arrows select as in Explorer/Finder; `..` is never selected; Esc and a click on empty space clear. [all]
+2. Delete on N entries shows one card with the host, the folder and every entry; folders are counted first; on PROD it needs a second press. An entry that changed kind or vanished before confirming deletes nothing. [all]
+3. Download and Copy path act on the whole selection; single-entry actions refuse a multi-selection with a reason. [all]
+'''
+wave = 2
+
+[[feature]]
+id = "SFTP-107"
+name = "Files dock: download folders recursively and \"Download to…\" any folder (remembered per tab)"
+area = "files"
+tier = "P0"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issues #369, #326; docs/reviews/files/FABLE_FILES_MULTI_2026-12-19.md (not in git)"
+notes = "2026-12-19 (feature/files-multi-folder): the dock's Download works on folders and on multi-selections as one batch (one apply-to-all scope) using the engine's existing lazy folder walk (links never followed, local names checked per component, temp + verify + rename per file, MAX_FOLDER_ENTRIES/DEPTH, cancellable from the transfer row). New ExistingFolder::KeepBoth (dock only): a downloaded folder never merges into a local folder of its name; it is created beside it as `name (1)` with an atomic create_dir (never through a link). The footer shows where downloads go (Downloads, or the chosen folder with an × to go back); clicking it opens the system folder picker; Shift+Enter picks a folder and downloads the selection. The chosen folder is remembered in memory for the tab's connection only and checked at every use (gone = forgotten, nothing downloaded). Known gaps: no Cancel all for a batch, case-folding name collisions on macOS/Windows not detected (FABLE S4), execute bits kept as on the server, SCP-only devices still download one typed file. Automated tests; not checked by hand."
+acceptance = '''
+1. Download on a folder copies the whole tree with progress and cancel, links not followed, no partial files; an existing local folder of the same name is never written into. [all]
+2. Download to… picks any local folder with the system picker, downloads there, and later downloads from that tab go there until reset; the destination is always visible. [all]
+3. A selection over the queue cap is refused whole with a message. [all]
+'''
+wave = 2
+
+[[feature]]
+id = "SFTP-108"
+name = "Files dock: drag files and folders out to Finder / Explorer / the desktop to download them"
+area = "files"
+tier = "P1"
+status = "blocked"
+test_status = "none"
+mobaxterm = "both"
+source = "GitHub issues #369, #326"
+notes = "2026-12-19: blocked on GPUI. The pinned GPUI revision can only drag files that already exist on disk (external_drag_payload, macOS and Wayland only); it has no file promises (NSFilePromiseProvider), no delayed rendering (IDataObject on Windows) and no XDS on X11. Downloading to a temporary folder when the drag starts was rejected (FABLE_FILES_MULTI Q5: it blocks on the network or hands over incomplete, unverified copies of server data). Use Download to… meanwhile."
+
+[[feature]]
 id = "XFER-001"
 name = "Transfer queue: concurrency, priority, pause/resume, retry, bandwidth limit, history"
 area = "files"
@@ -2269,8 +2314,8 @@ id = "SESS-106"
 name = "Duplicate tab (reusing the authenticated transport where allowed) and clone a saved session"
 area = "sessions"
 tier = "P0"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "both"
 source = "https://mobaxterm.mobatek.net/documentation.html#5_3"
 acceptance = '''
@@ -2280,7 +2325,7 @@ acceptance = '''
 Regression requirements: REG-008
 '''
 wave = 2
-notes = "MobaXterm Ctrl+Shift+U duplicate tab (docs §5.3); startup macro kept on duplicate (26.6)."
+notes = "MobaXterm Ctrl+Shift+U duplicate tab (docs §5.3); startup macro kept on duplicate (26.6). 2026-12-19: Duplicate tab and split of a built-in SSH pane open a new shell on its live connection (no new sign-in, same hops only, max 4 shells, fallback to a normal sign-in on a refused channel); palette \"Duplicate tab with a new sign-in\". Fable review docs/reviews/ssh/FABLE_DUPLICATE_SAME_CONNECTION_2026-12-19.md. Tests: crates/sshterm/tests/engine.rs (duplicate, refused channel, other hosts, owner forwards)."
 
 [[feature]]
 id = "SESS-107"
@@ -3593,4 +3638,52 @@ acceptance = '''
 1. A saved SSH session runs its -L, -R and -D forwards over the tab's own connection on both engines; only the first tab of a session runs them. [all]
 2. A non-loopback bind needs allow-network on the rule and consent on this computer; the identity strip shows a LAN :port plate while it is up; PROD waits for per-run consent. [all]
 3. A failed bind is a pane note and never ends the terminal; caps 16 rules per session, 64 connections per rule. [all]
+'''
+
+[[feature]]
+id = "SESS-130"
+name = "Setting to hide the ~/.ssh/config group in the Sessions tree"
+area = "sessions"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #342 (item 2)"
+notes = "2026-12-19: Settings > Hosts > \"Show hosts from ~/.ssh/config\" (on by default). Off: the read-only ~/.ssh/config group and its hosts are not rows in the Sessions tree, also while filtering; the command box and the palette still find those hosts. Takes effect at once, has a Reset like every setting, strings in 7 languages. Unit test on the row builder; not verified by hand yet. Items 1, 3 and 4 of #342 (detached windows, input to several hosts, pane <-> tab) are separate and need a design first."
+acceptance = '''
+1. With the setting off, the Sessions tree shows no ~/.ssh/config group or hosts, also while filtering. [all]
+2. The command box and the palette still find ~/.ssh/config hosts. [all]
+3. The setting persists across restarts and Reset turns it back on. [all]
+'''
+
+[[feature]]
+id = "APP-120"
+name = "Full-screen window and a Commander shortcut"
+area = "app"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #337 (other requests)"
+notes = "2026-12-19: View > Full screen (and the palette) on the platforms' own keys: Ctrl+Cmd+F on macOS, F11 on Windows and Linux (as Windows Terminal, GNOME Terminal and MobaXterm). F11 is the only F-key an app takes off macOS; F1-F12 stay the terminal's on macOS and F1-F10, F12 elsewhere (key test). Open in Commander gets Cmd+Shift+M / Ctrl+Shift+M. View is at its 12-row cap, so \"Command bar labels\" moved to palette only (it is also in Settings). Not verified by hand yet."
+acceptance = '''
+1. F11 (Windows, Linux) and Ctrl+Cmd+F (macOS) enter and leave full screen; the terminal grid follows the new size. [all]
+2. F1-F10 and F12 still reach programs in the terminal; F11 does on macOS. [all]
+3. Cmd+Shift+M / Ctrl+Shift+M opens Commander for the current SSH tab. [all]
+'''
+
+[[feature]]
+id = "TERM-140"
+name = "New-output mark on background tabs"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #322"
+notes = "2026-12-19: a terminal tab in the background that gets output shows it until you open the tab: an accent dot on the tab's icon, a brighter title in medium weight, and a tooltip line in words. The pill's width never changes, so no tab moves or goes to the overflow list when output arrives. A pane sends one event per stay in the background (armed when its tab is hidden, fired once, reset when shown), so a flooding background tab costs nothing more; the workspace re-checks which tab is shown on each of its own frames, so every way of switching (click, keyboard, close, drag) clears the mark. Automated UI test; not verified by hand on any platform yet."
+acceptance = '''
+1. Output in a background tab marks it; the shown tab is never marked; opening the tab clears the mark. [all]
+2. A split tab is marked once for output in any of its panes; a flood of output is one event. [all]
+3. The mark never changes the tab's width; it is also said in words in the tooltip. [all]
 '''

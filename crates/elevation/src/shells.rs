@@ -151,6 +151,13 @@ pub fn program_files_dir() -> std::io::Result<PathBuf> {
     imp::program_files_dir()
 }
 
+/// The current user's Downloads folder, from `SHGetKnownFolderPath(FOLDERID_Downloads)`: where Windows keeps it,
+/// also after the user moved it to another drive (issue #337). Not an elevation matter; it lives here beside the one
+/// known-folder call of the app. `Unsupported` off Windows.
+pub fn downloads_dir() -> std::io::Result<PathBuf> {
+    imp::downloads_dir()
+}
+
 /// Where `shell` is on this machine, found in the system locations above; `None` when it isn't installed.
 pub fn locate(shell: AdminShell) -> std::io::Result<Option<PathBuf>> {
     let system32 = system_dir()?;
@@ -195,6 +202,13 @@ pub(crate) mod imp {
         data3: 0x494e,
         data4: [0xb2, 0x9c, 0x65, 0xb7, 0x32, 0xd3, 0xd2, 0x1a],
     };
+    /// `FOLDERID_Downloads` {374DE290-123F-4565-9164-39C4925E467B} (knownfolders.h).
+    const FOLDERID_DOWNLOADS: Guid = Guid {
+        data1: 0x374d_e290,
+        data2: 0x123f,
+        data3: 0x4565,
+        data4: [0x91, 0x64, 0x39, 0xc4, 0x92, 0x5e, 0x46, 0x7b],
+    };
     /// MAX_PATH is enough for System32; a longer answer is refused.
     const MAX: u32 = 260;
     /// A known-folder path is far below this; a longer one is refused, never read on.
@@ -235,6 +249,10 @@ pub(crate) mod imp {
 
     pub fn program_files_dir() -> std::io::Result<PathBuf> {
         known_folder(&FOLDERID_PROGRAM_FILES)
+    }
+
+    pub fn downloads_dir() -> std::io::Result<PathBuf> {
+        known_folder(&FOLDERID_DOWNLOADS)
     }
 
     /// A known folder's path (`SHGetKnownFolderPath`, no token: the current user's).
@@ -283,6 +301,10 @@ mod imp {
     }
 
     pub fn program_files_dir() -> std::io::Result<PathBuf> {
+        Err(unsupported())
+    }
+
+    pub fn downloads_dir() -> std::io::Result<PathBuf> {
         Err(unsupported())
     }
 }
@@ -444,6 +466,8 @@ mod tests {
                 .is_some()
         );
         assert!(program_files_dir().expect("Program Files").is_dir());
+        // Issue #337: the Downloads known folder is an absolute path (it may not exist on a CI runner).
+        assert!(downloads_dir().expect("Downloads").is_absolute());
     }
 
     #[cfg(not(windows))]
@@ -451,6 +475,7 @@ mod tests {
     fn nothing_is_located_off_windows() {
         assert!(system_dir().is_err());
         assert!(program_files_dir().is_err());
+        assert!(downloads_dir().is_err());
         assert!(locate(AdminShell::Cmd).is_err());
     }
 }

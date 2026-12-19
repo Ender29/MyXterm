@@ -1014,6 +1014,21 @@ mod tests {
         }
     }
 
+    /// Waits until nobody holds `dir`'s lock. A dropped copy releases it at once, but a PTY test running in parallel
+    /// forks a child that holds every open descriptor of the test process (the lock's too) until it execs, so the
+    /// lock can look held for a moment after the drop (seen under a full parallel run on macOS).
+    fn released(dir: &Path) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while classify(dir) == Found::InUse {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "{} stays locked",
+                dir.display()
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+
     /// A tracked copy as after a finished download of `data`.
     fn downloaded<'a>(t: &'a mut EditTable, remote: &str, data: &[u8]) -> &'a mut Tracked {
         let name = remote.rsplit('/').next().unwrap_or(remote).to_string();
@@ -1193,6 +1208,8 @@ mod tests {
             clean_dir.exists() && dirty_dir.exists(),
             "a crash deletes nothing"
         );
+        released(&clean_dir);
+        released(&dirty_dir);
         // The next start: the clean copy goes, the dirty one is kept and listed.
         let kept = sweep(&root);
         assert_eq!(
@@ -1213,6 +1230,7 @@ mod tests {
             tr.dir().to_path_buf()
         };
         t2.items.clear();
+        released(&swp_dir);
         assert_eq!(classify(&swp_dir), Found::Dirty);
         // No manifest (a crash right after the folder was made, with a file in it): kept.
         std::fs::remove_file(swp_dir.join(MANIFEST)).expect("rm");
