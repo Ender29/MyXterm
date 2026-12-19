@@ -101,11 +101,15 @@ pub fn destination(url_path: &Path) -> Result<PathBuf, &'static str> {
         .ok_or("no folder")
 }
 
+/// The name given for an entry with no usable local name (its write is refused).
+#[cfg(any(target_os = "macos", test))]
+const PLACEHOLDER: &str = "MyXterm item";
+
 /// A name the OS can be given for `remote_name`: `name`'s answer (the app passes `myxterm_files::local_name`), or a
 /// placeholder for an entry with none; its write is then refused, so nothing is written under it.
 #[cfg(any(target_os = "macos", test))]
 fn promise_name(name: fn(&str) -> Option<String>, remote_name: &str) -> String {
-    name(remote_name).unwrap_or_else(|| "MyXterm item".to_string())
+    name(remote_name).unwrap_or_else(|| PLACEHOLDER.to_string())
 }
 
 #[cfg(target_os = "macos")]

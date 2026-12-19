@@ -219,11 +219,10 @@ pub(crate) trait DragOutBackend {
     ) -> Result<OsDrag, String>;
 }
 
-/// No OS drag (Windows and Linux in 0.1.5): a release outside the window shows the notice.
-#[cfg(not(target_os = "macos"))]
+/// No OS drag (Windows and Linux in 0.1.5; macOS with `MACOS_FILE_PROMISES` off): a release outside the window
+/// shows the notice.
 pub(crate) struct NoOsDrag;
 
-#[cfg(not(target_os = "macos"))]
 impl DragOutBackend for NoOsDrag {
     fn hands_off(&self) -> bool {
         false
@@ -289,11 +288,16 @@ impl DragOutBackend for MacOsDrag {
     }
 }
 
+/// macOS hands drags to Finder as file promises. The release decision (review S1): set this to `false` to ship
+/// the shared part only; macOS then shows the "Download to…" notice like Windows and Linux.
+const MACOS_FILE_PROMISES: bool = true;
+
 /// This platform's backend.
 pub(crate) fn platform_backend() -> Rc<dyn DragOutBackend> {
-    #[cfg(target_os = "macos")]
-    return Rc::new(MacOsDrag);
-    #[cfg(not(target_os = "macos"))]
+    if cfg!(target_os = "macos") && MACOS_FILE_PROMISES {
+        #[cfg(target_os = "macos")]
+        return Rc::new(MacOsDrag);
+    }
     Rc::new(NoOsDrag)
 }
 
@@ -487,8 +491,15 @@ pub(crate) struct DragOutSession {
     requested: usize,
     /// The OS drag ended; `dropped` says whether anything was dropped.
     ended: Option<bool>,
-    /// The wait for write requests after a drop is over (the OS asked for none or not all).
+    /// A whole grace period passed with nothing pending and no request since (the OS asked for none or not all).
+    /// Measured from the last activity, never from the end of the drag (review C1): AppKit writes at most four
+    /// promises at once and asks for the next only when one is answered.
     grace_over: bool,
+    /// Bumped by every request, answer and the end of the drag; a grace timer counts only if nothing happened
+    /// since it was started.
+    activity: u64,
+    /// The activity a grace timer is already running for.
+    grace_timer: Option<u64>,
     /// The OS objects; dropped after the answers (field order: `pending` is answered in `Drop` first).
     keep: Option<Box<dyn Any>>,
 }
@@ -503,6 +514,8 @@ impl DragOutSession {
             requested: 0,
             ended: None,
             grace_over: false,
+            activity: 0,
+            grace_timer: None,
             keep: Some(keep),
         }
     }
@@ -516,6 +529,7 @@ impl DragOutSession {
         done: Done,
         start: impl FnOnce(&FileEntry, &str, &Path) -> Result<u64, String>,
     ) {
+        self.touch();
         self.requested += 1;
         let Some((item, remote)) = self
             .snapshot
@@ -555,6 +569,7 @@ impl DragOutSession {
         };
         let (_, done) = self.pending.remove(pos);
         done(answer);
+        self.touch();
         true
     }
 
@@ -563,16 +578,38 @@ impl DragOutSession {
         for (_, done) in self.pending.drain(..) {
             done(Answer::Failed(why.to_string()));
         }
+        // The session stays for its grace period, so requests the OS still has queued get the binding text, not
+        // a silent cancel (review C1).
+        self.touch();
     }
 
     /// The OS drag ended.
     pub(crate) fn os_ended(&mut self, dropped: bool) {
         self.ended = Some(dropped);
+        self.touch();
     }
 
-    /// No more write requests are expected after a drop (a timer after the drag ended).
-    pub(crate) fn grace_over(&mut self) {
-        self.grace_over = true;
+    /// Something happened: any running grace period starts again.
+    fn touch(&mut self) {
+        self.activity += 1;
+        self.grace_over = false;
+    }
+
+    /// A grace timer to start now, with its token: after a drop, once nothing is pending, one per quiet spell.
+    pub(crate) fn grace_timer(&mut self) -> Option<u64> {
+        let quiet = self.ended == Some(true) && self.pending.is_empty() && !self.finished();
+        if !quiet || self.grace_timer == Some(self.activity) {
+            return None;
+        }
+        self.grace_timer = Some(self.activity);
+        Some(self.activity)
+    }
+
+    /// The grace timer started with `token` fired. It counts only if nothing happened since and nothing waits.
+    pub(crate) fn grace_over(&mut self, token: u64) {
+        if token == self.activity && self.pending.is_empty() {
+            self.grace_over = true;
+        }
     }
 
     /// Whether the OS drag ended.
@@ -867,14 +904,123 @@ mod tests {
         assert!(s.ended());
         assert!(s.transfer_ended(1, Answer::Done));
         assert!(!s.finished(), "item b may still be asked for");
-        s.grace_over();
-        assert!(s.finished());
+        let quiet = s.grace_timer().expect("a timer once nothing waits");
+        assert_eq!(s.grace_timer(), None, "one timer per quiet spell");
+        s.grace_over(quiet);
+        assert!(s.finished(), "a whole grace period after the last answer");
 
         let mut s = session(vec![entry("a", false)], &freed);
         s.os_ended(true);
         s.write(0, &tmp, done(&log, 1), |_, _, _| Ok(2));
         assert!(!s.finished());
         s.transfer_ended(2, Answer::Done);
+        assert!(s.finished());
+    }
+
+    fn six(freed: &Rc<Cell<u32>>) -> DragOutSession {
+        session(
+            (0..6).map(|i| entry(&format!("f{i}"), false)).collect(),
+            freed,
+        )
+    }
+
+    /// Review C1: six items, four written at once (AppKit's queue); the grace timer fires while they wait and all
+    /// four end in one turn. The session stays (OS objects held) for items 5 and 6 and ends only after them.
+    #[test]
+    fn a_grace_timer_during_writes_does_not_end_the_session() {
+        let tmp = std::env::temp_dir();
+        let log = Rc::new(Answers::default());
+        let freed = Rc::new(Cell::new(0));
+        let mut s = six(&freed);
+        s.os_ended(true);
+        let at_drop = s.grace_timer().expect("timer after the drop");
+        for i in 0..4 {
+            s.write(i, &tmp, done(&log, i), |_, _, _| Ok(100 + i as u64));
+        }
+        assert_eq!(s.grace_timer(), None, "no timer while requests wait");
+        s.grace_over(at_drop);
+        for i in 0..4 {
+            assert!(s.transfer_ended(100 + i, Answer::Done));
+        }
+        assert!(!s.finished());
+        assert!(s.holds_os_objects());
+        let quiet = s.grace_timer().expect("a new quiet spell");
+        s.write(4, &tmp, done(&log, 4), |_, _, _| Ok(104));
+        s.write(5, &tmp, done(&log, 5), |_, _, _| Ok(105));
+        s.grace_over(quiet);
+        assert!(s.transfer_ended(104, Answer::Done));
+        assert!(!s.finished(), "item 6 still waits");
+        assert!(s.transfer_ended(105, Answer::Done));
+        assert!(s.finished(), "every item was asked for and answered");
+        let a = answers(&log);
+        assert_eq!(a.len(), 6);
+        assert!(
+            a.iter()
+                .enumerate()
+                .all(|(i, r)| *r == (i, Some(Answer::Done))),
+            "{a:?}"
+        );
+        drop(s);
+        assert_eq!(freed.get(), 1);
+    }
+
+    /// Review C1: the connection is lost with four writes waiting. The session stays; the two requests the OS still
+    /// had queued are answered Failed with the binding text, not Cancelled.
+    #[test]
+    fn requests_queued_after_a_connection_loss_get_the_binding_text() {
+        let tmp = std::env::temp_dir();
+        let log = Rc::new(Answers::default());
+        let freed = Rc::new(Cell::new(0));
+        let mut s = six(&freed);
+        s.os_ended(true);
+        let at_drop = s.grace_timer().expect("timer");
+        for i in 0..4 {
+            s.write(i, &tmp, done(&log, i), |_, _, _| Ok(100 + i as u64));
+        }
+        s.grace_over(at_drop);
+        s.fail_all(&lost_text("ops@db1"));
+        assert!(!s.finished(), "queued requests may still come");
+        assert!(s.holds_os_objects());
+        let changed = changed_text("ops@db1");
+        for i in 4..6 {
+            s.write(i, &tmp, done(&log, i), |_, _, _| Err(changed.clone()));
+        }
+        assert!(s.finished());
+        let a = answers(&log);
+        assert_eq!(a.len(), 6);
+        for (i, r) in &a[..4] {
+            assert!(
+                matches!(r, Some(Answer::Failed(m)) if m.contains("lost")),
+                "{i}: {r:?}"
+            );
+        }
+        for (i, r) in &a[4..] {
+            assert!(
+                matches!(r, Some(Answer::Failed(m)) if m.contains("changed after the drag started")),
+                "{i}: {r:?}"
+            );
+        }
+    }
+
+    /// The idle case stays: the OS asked for fewer items than were dragged; the session ends one whole grace period
+    /// after the last answer, and a timer from before that answer counts for nothing.
+    #[test]
+    fn a_drop_asking_for_fewer_items_ends_a_grace_period_after_the_last_answer() {
+        let tmp = std::env::temp_dir();
+        let log = Rc::new(Answers::default());
+        let freed = Rc::new(Cell::new(0));
+        let mut s = session(
+            vec![entry("a", false), entry("b", false), entry("c", false)],
+            &freed,
+        );
+        s.os_ended(true);
+        let at_drop = s.grace_timer().expect("timer");
+        s.write(0, &tmp, done(&log, 0), |_, _, _| Ok(1));
+        assert!(s.transfer_ended(1, Answer::Done));
+        s.grace_over(at_drop);
+        assert!(!s.finished(), "the timer started before the last answer");
+        let quiet = s.grace_timer().expect("timer after the last answer");
+        s.grace_over(quiet);
         assert!(s.finished());
     }
 }

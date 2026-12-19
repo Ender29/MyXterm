@@ -1,7 +1,7 @@
 //! macOS file promises: `NSFilePromiseProvider` per entry, our own `NSDraggingSource`, an AppKit drag started with
 //! the event [`arm`] kept. Every `unsafe` block says why it holds.
 
-use super::{Item, Message, Outcome, Reply, destination, promise_name};
+use super::{Item, Message, Outcome, PLACEHOLDER, Reply, destination, promise_name};
 use block2::{DynBlock, RcBlock};
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use objc2::Message as _;
@@ -19,12 +19,15 @@ use objc2_foundation::{
     NSArray, NSCocoaErrorDomain, NSDictionary, NSError, NSLocalizedDescriptionKey, NSObject,
     NSOperationQueue, NSPoint, NSRect, NSSize, NSString, NSURL,
 };
-use objc2_uniform_type_identifiers::{UTType, UTTypeData, UTTypeFolder};
+use objc2_uniform_type_identifiers::{
+    UTType, UTTypeApplication, UTTypeData, UTTypeDirectory, UTTypeFolder, UTTypePackage,
+};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use std::panic::AssertUnwindSafe;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr::{self, NonNull};
 
-/// Promises written at once; the rest wait on the queue (the transfer engine has its own limits behind this).
+/// Promises written at once; the rest wait on the queue (the transfer engine has its own limits behind this). Each
+/// write blocks its queue thread until the app answers, so at most 16 threads wait (4 sessions x 4); acceptable.
 const MAX_WRITERS: isize = 4;
 /// `NSUserCancelledError` (Foundation): the OS shows no alert.
 const USER_CANCELLED: isize = 3072;
@@ -75,14 +78,18 @@ pub fn arm(window: &impl HasWindowHandle) -> Option<Armed> {
     let mtm = MainThreadMarker::new()?;
     let ours = view(window)?.window()?;
     let event = NSApplication::sharedApplication(mtm).currentEvent()?;
-    if !matches!(
-        event.r#type(),
-        NSEventType::LeftMouseDragged | NSEventType::LeftMouseDown
-    ) {
-        return None;
-    }
-    let theirs = event.window(mtm)?;
-    ptr::eq(&*ours, &*theirs).then_some(Armed { event })
+    let same_window = event.window(mtm).is_some_and(|w| ptr::eq(&*ours, &*w));
+    keeps(event.r#type(), same_window).then_some(Armed { event })
+}
+
+/// Whether an event may start the OS drag (review M3/C2): only a left press or a left drag, only in our window.
+/// Keys, other buttons, plain mouse moves and events of other windows are refused.
+fn keeps(kind: NSEventType, same_window: bool) -> bool {
+    same_window
+        && matches!(
+            kind,
+            NSEventType::LeftMouseDragged | NSEventType::LeftMouseDown
+        )
 }
 
 /// Hands the drag of `items` to AppKit, once. `name` gives the local name of a remote one when the OS asks for it
@@ -105,6 +112,10 @@ pub fn begin(
     }
     if items.is_empty() {
         return Err("nothing to drag".into());
+    }
+    // A drag session started with the button already up would stick to the pointer (review S5).
+    if NSEvent::pressedMouseButtons() & 1 == 0 {
+        return Err("the mouse button is up".into());
     }
     let (tx, messages) = unbounded();
     let queue = writers();
@@ -185,15 +196,19 @@ fn promises(
 
 /// The item's type for the OS (its icon, which apps accept it): a folder, or what its extension says.
 fn content_type(item: &Item) -> Retained<UTType> {
-    // SAFETY: `UTTypeFolder` and `UTTypeData` are constants of UniformTypeIdentifiers, valid for the process.
+    // SAFETY: constants of UniformTypeIdentifiers, valid for the process.
     let (folder, data) = unsafe { (UTTypeFolder, UTTypeData) };
+    // SAFETY: as above.
+    let not_plain = unsafe { [UTTypeDirectory, UTTypePackage, UTTypeApplication] };
     if item.is_dir {
         return folder.retain();
     }
+    // A file named like an application, bundle or package (`x.app`) is still plain data (review S11).
     std::path::Path::new(&item.remote_name)
         .extension()
         .and_then(|e| e.to_str())
         .and_then(|e| UTType::typeWithFilenameExtension(&NSString::from_str(e)))
+        .filter(|t| not_plain.iter().all(|n| !t.conformsToType(n)))
         .unwrap_or_else(|| data.retain())
 }
 
@@ -281,7 +296,9 @@ define_class!(
             _provider: &NSFilePromiseProvider,
             _type: &NSString,
         ) -> Retained<NSString> {
-            NSString::from_str(&self.name())
+            // No Rust panic may unwind into AppKit (review S3).
+            let name = catch_unwind(AssertUnwindSafe(|| self.name()));
+            NSString::from_str(&name.unwrap_or_else(|_| PLACEHOLDER.to_string()))
         }
 
         #[unsafe(method(filePromiseProvider:writePromiseToURL:completionHandler:))]
@@ -291,7 +308,12 @@ define_class!(
             url: &NSURL,
             done: &DynBlock<dyn Fn(*mut NSError)>,
         ) {
-            answer(done, self.write(url));
+            // Held for the whole (blocking) call, whatever a later edit does with `self` (review S6).
+            let this = self.retain();
+            let outcome = catch_unwind(AssertUnwindSafe(|| this.write(url))).unwrap_or_else(|_| {
+                Outcome::Failed("MyXterm hit an internal error; nothing was saved.".into())
+            });
+            answer(done, outcome);
         }
 
         #[unsafe(method_id(operationQueueForFilePromiseProvider:))]
@@ -390,8 +412,10 @@ define_class!(
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
         fn ended(&self, _session: &NSDraggingSession, _at: NSPoint, operation: NSDragOperation) {
             let dropped = operation != NSDragOperation::None;
-            // The app may have dropped the session already; nothing waits then.
-            let _ = self.ivars().tx.unbounded_send(Message::Ended { dropped });
+            // The app may have dropped the session already; nothing waits then. No panic may unwind into AppKit.
+            let _ = catch_unwind(AssertUnwindSafe(|| {
+                self.ivars().tx.unbounded_send(Message::Ended { dropped })
+            }));
         }
     }
 );
@@ -652,6 +676,46 @@ mod tests {
             err.contains("NSRangeException") || err.contains("range"),
             "{err}"
         );
+    }
+
+    /// Review C2: only a left press or a left drag in our window is kept. This tests the decision over the event
+    /// type and the window comparison; an `NSEvent` for our window can't be made in a unit test (no window off the
+    /// main thread), so `arm` reading the real event and `begin` starting the drag are hand checks.
+    #[test]
+    fn only_a_left_press_or_drag_in_our_window_starts_a_drag() {
+        for kind in [NSEventType::LeftMouseDown, NSEventType::LeftMouseDragged] {
+            assert!(keeps(kind, true), "{kind:?}");
+            assert!(!keeps(kind, false), "{kind:?} in another window");
+        }
+        for kind in [
+            NSEventType::KeyDown,
+            NSEventType::KeyUp,
+            NSEventType::FlagsChanged,
+            NSEventType::RightMouseDown,
+            NSEventType::RightMouseDragged,
+            NSEventType::OtherMouseDown,
+            NSEventType::OtherMouseDragged,
+            NSEventType::MouseMoved,
+            NSEventType::LeftMouseUp,
+            NSEventType::ScrollWheel,
+            NSEventType::AppKitDefined,
+            NSEventType::ApplicationDefined,
+        ] {
+            assert!(!keeps(kind, true), "{kind:?}");
+        }
+    }
+
+    /// A file named like a bundle (`x.app`) is offered as plain data, a folder as a folder.
+    #[test]
+    fn a_bundle_name_is_offered_as_data() {
+        let item = |n: &str, d: bool| Item {
+            remote_name: n.into(),
+            is_dir: d,
+        };
+        let id = |i: Item| content_type(&i).identifier().to_string();
+        assert_eq!(id(item("x.app", false)), "public.data");
+        assert_eq!(id(item("x", true)), "public.folder");
+        assert_eq!(id(item("notes.txt", false)), "public.plain-text");
     }
 
     /// Off the main thread, or without a window, there is no event to keep: `arm` returns nothing, so `begin` can't

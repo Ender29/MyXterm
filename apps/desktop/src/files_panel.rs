@@ -1172,7 +1172,7 @@ impl FilesPanel {
                     .find(|s| s.waits_for(ended.id))
                 {
                     s.transfer_ended(ended.id, answer);
-                    self.reap_drag_sessions();
+                    self.reap_drag_sessions(cx);
                 }
                 let refresh =
                     ended.upload && ended.ok && ended.last_into_dir && ended.dir == self.list.path;
@@ -1652,40 +1652,54 @@ impl FilesPanel {
                     })
                 });
             }
-            OsEvent::Ended { dropped } => {
-                s.os_ended(dropped);
-                if dropped && !s.finished() {
-                    cx.spawn(async move |this, cx| {
-                        cx.background_executor().timer(DRAG_GRACE).await;
-                        let _ = this.update(cx, |p, _| {
-                            if let Some(s) = p.drag_sessions.iter_mut().find(|s| s.id == id) {
-                                s.grace_over();
-                            }
-                            p.reap_drag_sessions();
-                        });
-                    })
-                    .detach();
-                }
-            }
+            OsEvent::Ended { dropped } => s.os_ended(dropped),
         }
-        self.reap_drag_sessions();
+        self.reap_drag_sessions(cx);
         cx.notify();
     }
 
     /// A session whose connection is no longer the one its drag started on fails what it waits for.
     fn drag_sessions_check_binding(&mut self, cx: &mut Context<Self>) {
+        let mut cancel = Vec::new();
         for s in &mut self.drag_sessions {
             if s.waiting() > 0 && s.snapshot.binding.check(cx).is_err() {
                 let why = crate::drag_out::lost_text(&s.snapshot.binding.label);
+                // The OS is told "failed": nothing may land afterwards (review S4).
+                cancel.extend(s.waiting_ids());
                 s.fail_all(&why);
             }
         }
-        self.reap_drag_sessions();
+        if !cancel.is_empty() {
+            self.fc.update(cx, |c, _| {
+                for id in cancel {
+                    c.cancel(id);
+                }
+            });
+        }
+        self.reap_drag_sessions(cx);
     }
 
-    /// Lets go of sessions that have nothing left to answer (their OS objects go with them).
-    fn reap_drag_sessions(&mut self) {
+    /// Lets go of sessions that have nothing left to answer (their OS objects go with them), and starts a grace
+    /// timer for each dropped session that just went quiet: it ends only after a whole grace period with nothing
+    /// pending and no request (review C1).
+    fn reap_drag_sessions(&mut self, cx: &mut Context<Self>) {
         self.drag_sessions.retain(|s| !s.finished());
+        for s in &mut self.drag_sessions {
+            let Some(token) = s.grace_timer() else {
+                continue;
+            };
+            let id = s.id;
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(DRAG_GRACE).await;
+                let _ = this.update(cx, |p, cx| {
+                    if let Some(s) = p.drag_sessions.iter_mut().find(|s| s.id == id) {
+                        s.grace_over(token);
+                    }
+                    p.reap_drag_sessions(cx);
+                });
+            })
+            .detach();
+        }
     }
 
     fn upload_paths(&mut self, paths: Vec<PathBuf>, remote_dir: String, cx: &mut Context<Self>) {
@@ -6938,6 +6952,113 @@ mod edit_ui_tests {
         assert_eq!(answers.borrow().len(), 2);
         assert_eq!(os.alive.get(), 0);
         assert!(o.panel.read_with(o.cx, |p, _| p.drag_sessions.is_empty()));
+    }
+
+    /// Review C1 at the dock: six entries; the OS asks for four (its queue), the grace period passes while they
+    /// download, all four end in one turn. The OS objects stay for the last two requests and go only after their
+    /// answers; every request is answered exactly once.
+    #[gpui::test]
+    fn queued_os_requests_after_the_grace_period_still_get_written(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        let names = ["a", "b", "c", "e", "f", "g"];
+        let rows: Vec<(&str, bool)> = names.iter().map(|n| (*n, false)).collect();
+        listed(o, &rows);
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        assert_eq!(marked(o), names);
+        start_drag(o, 1);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert_eq!(os.begun.borrow().last().map(Vec::len), Some(6));
+        let answers: Rc<RefCell<Vec<(usize, Answer)>>> = Rc::default();
+        let send = |o: &mut Open, e: OsEvent| {
+            os.tx
+                .borrow()
+                .as_ref()
+                .expect("drag")
+                .unbounded_send(e)
+                .expect("send");
+            o.cx.run_until_parked();
+        };
+        let write = |i: usize, dir: &PathBuf| {
+            let answers = answers.clone();
+            OsEvent::Write {
+                index: i,
+                dir: dir.clone(),
+                done: Box::new(move |r| answers.borrow_mut().push((i, r))),
+            }
+        };
+        let end_all = |o: &mut Open, ids: std::ops::RangeInclusive<u64>| {
+            let fc = o.fc.clone();
+            o.cx.update(|_, cx| {
+                fc.update(cx, |_, cx| {
+                    for id in ids {
+                        cx.emit(ConnEvent::TransferEnded(Ended {
+                            id,
+                            upload: false,
+                            dir: String::new(),
+                            last_into_dir: false,
+                            ok: true,
+                            error: None,
+                            cancelled: false,
+                        }));
+                    }
+                })
+            });
+            o.cx.run_until_parked();
+        };
+        let dest = o.dir.clone();
+        let later = DRAG_GRACE + std::time::Duration::from_secs(1);
+        send(o, OsEvent::Ended { dropped: true });
+        for i in 0..4 {
+            send(o, write(i, &dest));
+        }
+        o.cx.executor().advance_clock(later);
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 1, "four wait: the OS objects stay");
+        end_all(o, 10_001..=10_004);
+        assert_eq!(answers.borrow().len(), 4);
+        assert_eq!(os.alive.get(), 1, "the OS may still ask for two");
+        send(o, write(4, &dest));
+        send(o, write(5, &dest));
+        assert_eq!(downloads(o).len(), 6);
+        o.cx.executor().advance_clock(later);
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 1, "two wait");
+        end_all(o, 10_005..=10_006);
+        let mut got: Vec<usize> = answers.borrow().iter().map(|(i, _)| *i).collect();
+        got.sort_unstable();
+        assert_eq!(
+            got,
+            [0, 1, 2, 3, 4, 5],
+            "each request answered exactly once"
+        );
+        assert!(answers.borrow().iter().all(|(_, a)| *a == Answer::Done));
+        assert_eq!(os.alive.get(), 0, "every item asked for and answered");
+        // A drop that asks for fewer: the objects go one whole grace period after the last answer.
+        start_drag(o, 1);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 1);
+        send(o, OsEvent::Ended { dropped: true });
+        send(o, write(0, &dest));
+        o.cx.executor().advance_clock(later);
+        o.cx.run_until_parked();
+        end_all(o, 10_007..=10_007);
+        o.cx.executor().advance_clock(DRAG_GRACE / 2);
+        o.cx.run_until_parked();
+        assert_eq!(
+            os.alive.get(),
+            1,
+            "half a grace period after the last answer"
+        );
+        o.cx.executor().advance_clock(DRAG_GRACE);
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 0);
     }
 
     /// A write after a reconnect is refused with the binding text and starts nothing (design §4.1).
