@@ -2683,6 +2683,11 @@ kind = "plain"
 src = "{agent} answered."
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.2e6da5ba9c8149ec]
+kind = "plain"
+src = "Click into MyXterm to decide"
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.2e7aab96ba010c3e]
 kind = "plain"
 src_one = "Saved {n} row from {label} to {place}."
@@ -5535,6 +5540,11 @@ kind = "button"
 ctx = "card button"
 src = "Reconnect"
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.5ee344be194992ec]
+kind = "plain"
+src = "Approve this command, and the same command again without a card for:"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.5efe5942921c9f5e]
 kind = "plain"
@@ -9510,12 +9520,6 @@ ctx = "this machine"
 src = "this computer"
 files = ["apps/desktop/src/platform.rs"]
 
-[msg.a8e1ca5a745ec569]
-kind = "button"
-ctx = "agent card"
-src = "Approve, again for {minutes} min"
-files = ["apps/desktop/src/agent_tab_view.rs"]
-
 [msg.a9201c388ff23e14]
 kind = "plain"
 src = "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
@@ -12037,11 +12041,6 @@ kind = "plain"
 src = "That link doesn't lead to a folder."
 files = ["apps/desktop/src/commander.rs"]
 
-[msg.d3b887365a2ccc5b]
-kind = "plain"
-src = "Approve this command"
-files = ["apps/desktop/src/agent_tab_view.rs"]
-
 [msg.d3bf06058175bf04]
 kind = "plain"
 ctx = "data folder"
@@ -12226,6 +12225,11 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "plain"
 src = "Host, user, key, jump host, folder"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.d62587472a668f4f]
+kind = "plain"
+src = "Something covers this card: close it to decide"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.d6589155340f22ae]
 kind = "plain"
@@ -13593,6 +13597,11 @@ ctx = "credentials page"
 src = "New credential"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.eae4f6e50a252932]
+kind = "safety"
+src = "Port {port} is not 22: you allowed sending the password there in this grant."
+files = ["apps/desktop/src/agent_tab_view.rs"]
+
 [msg.eaec822438fdfe47]
 kind = "plain"
 src = "New file after"
@@ -13861,6 +13870,12 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "safety"
 src = "Remove every entry for {name}"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.f08278ac7719b471]
+kind = "button"
+ctx = "agent card"
+src = "{minutes} min"
+files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.f098d82c7ddd68b5]
 kind = "plain"

@@ -11,7 +11,7 @@
 //! - **Approve and allow again** is offered only where the service allows repeats and the command is plain ASCII that
 //!   fits without scrolling (S2), and never on the chord.
 
-use gpui::{Bounds, Pixels};
+use gpui::{Bounds, Pixels, px};
 use std::time::{Duration, Instant};
 
 /// Why a card is not presented now.
@@ -27,10 +27,16 @@ pub(crate) enum Hidden {
     Covered,
 }
 
-/// Where the card's three decisive parts were drawn, in window coordinates.
+/// The narrowest command viewport the card decides in: every drawn piece of a line is at most
+/// [`crate::agents_card_text::PIECE`] characters, so this width always holds one piece and nothing is cut at the edge.
+pub(crate) const MIN_COMMAND_W: f32 = 200.0;
+
+/// Where the card was drawn, in window coordinates: the whole card (nothing may cover any of it, review S1) and its
+/// three decisive parts (each must lie inside the pane).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Layout {
     pub pane: Bounds<Pixels>,
+    pub card: Bounds<Pixels>,
     pub identity: Bounds<Pixels>,
     pub command: Bounds<Pixels>,
     pub buttons: Bounds<Pixels>,
@@ -68,10 +74,10 @@ pub(crate) fn presence(
     }
     let l = layout.ok_or(Hidden::NotLaidOut)?;
     let parts = [l.identity, l.command, l.buttons];
-    if !parts.iter().all(|p| inside(&l.pane, p)) {
+    if !parts.iter().all(|p| inside(&l.pane, p)) || l.command.size.width < px(MIN_COMMAND_W) {
         return Err(Hidden::TooSmall);
     }
-    if covers.iter().any(|c| parts.iter().any(|p| overlaps(c, p))) {
+    if covers.iter().any(|c| overlaps(c, &l.card)) {
         return Err(Hidden::Covered);
     }
     Ok(())
@@ -221,7 +227,7 @@ pub(crate) fn key_act(key: &str, platform: bool, control: bool, shift: bool, alt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::{point, px, size};
+    use gpui::{point, size};
 
     fn b(x: f32, y: f32, w: f32, h: f32) -> Bounds<Pixels> {
         Bounds::new(point(px(x), px(y)), size(px(w), px(h)))
@@ -230,6 +236,7 @@ mod tests {
     fn layout() -> Layout {
         Layout {
             pane: b(200.0, 40.0, 800.0, 600.0),
+            card: b(208.0, 36.0, 784.0, 600.0),
             identity: b(200.0, 40.0, 800.0, 24.0),
             command: b(212.0, 380.0, 776.0, 160.0),
             buttons: b(212.0, 590.0, 776.0, 32.0),
@@ -300,10 +307,25 @@ mod tests {
             );
         }
         let beside = b(0.0, 0.0, 190.0, 800.0);
-        let between = b(212.0, 100.0, 300.0, 200.0);
-        assert_eq!(presence(true, true, Some(&l), &[beside, between]), Ok(()));
+        let right = b(1000.0, 0.0, 200.0, 800.0);
+        assert_eq!(presence(true, true, Some(&l), &[beside, right]), Ok(()));
+        // S1: the lines between the command and the buttons (saved passwords, legacy algorithms) count too.
+        let facts = b(600.0, 560.0, 100.0, 20.0);
+        assert_eq!(
+            presence(true, true, Some(&l), &[facts]),
+            Err(Hidden::Covered),
+            "facts"
+        );
+        // M3 (code review): a viewport too narrow for one piece of a line fails closed.
+        let mut narrow = l;
+        narrow.command.size.width = px(MIN_COMMAND_W - 1.0);
+        assert_eq!(
+            presence(true, true, Some(&narrow), &[]),
+            Err(Hidden::TooSmall),
+            "too narrow"
+        );
         // Touching edges do not overlap.
-        let touching = b(212.0, 540.0, 776.0, 50.0);
+        let touching = b(212.0, -14.0, 776.0, 50.0);
         assert_eq!(presence(true, true, Some(&l), &[touching]), Ok(()));
     }
 

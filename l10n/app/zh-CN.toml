@@ -2691,6 +2691,11 @@ src = "{agent} answered."
 tgt = "{agent} 已应答。"
 draft = "machine"
 
+[msg.2e6da5ba9c8149ec]
+src = "Click into MyXterm to decide"
+tgt = "点击 MyXterm 窗口后再做决定"
+draft = "machine"
+
 [msg.2e7aab96ba010c3e]
 src_one = "Saved {n} row from {label} to {place}."
 src_other = "Saved {n} rows from {label} to {place}."
@@ -5541,6 +5546,11 @@ draft = "machine"
 ctx = "card button"
 src = "Reconnect"
 tgt = "重新连接"
+draft = "machine"
+
+[msg.5ee344be194992ec]
+src = "Approve this command, and the same command again without a card for:"
+tgt = "批准此命令，并在以下时间内无需卡片即可再次运行同一命令："
 draft = "machine"
 
 [msg.5efe5942921c9f5e]
@@ -9516,12 +9526,6 @@ src = "this computer"
 tgt = "这台计算机"
 draft = "machine"
 
-[msg.a8e1ca5a745ec569]
-ctx = "agent card"
-src = "Approve, again for {minutes} min"
-tgt = "批准，{minutes} 分钟内可重复"
-draft = "machine"
-
 [msg.a9201c388ff23e14]
 src = "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
 tgt = "显示前 {key} 张卡片，共 {cards} 张。请搜索以缩小范围，或在列表中查看所有主机。"
@@ -12042,11 +12046,6 @@ src = "That link doesn't lead to a folder."
 tgt = "该链接未指向文件夹。"
 draft = "machine"
 
-[msg.d3b887365a2ccc5b]
-src = "Approve this command"
-tgt = "批准此命令"
-draft = "machine"
-
 [msg.d3bf06058175bf04]
 ctx = "data folder"
 src = "no data folder"
@@ -12230,6 +12229,11 @@ draft = "machine"
 [msg.d6101d2255975dab]
 src = "Host, user, key, jump host, folder"
 tgt = "主机、用户、密钥、跳板机、文件夹"
+draft = "machine"
+
+[msg.d62587472a668f4f]
+src = "Something covers this card: close it to decide"
+tgt = "有内容遮挡了此卡片：请先关闭它再做决定"
 draft = "machine"
 
 [msg.d6589155340f22ae]
@@ -13598,6 +13602,11 @@ src = "New credential"
 tgt = "新建凭据"
 draft = "machine"
 
+[msg.eae4f6e50a252932]
+src = "Port {port} is not 22: you allowed sending the password there in this grant."
+tgt = "端口 {port} 不是 22：你在此授权中允许将密码发送到该端口。"
+draft = "machine"
+
 [msg.eaec822438fdfe47]
 src = "New file after"
 tgt = "在其后新建文件"
@@ -13865,6 +13874,12 @@ draft = "machine"
 [msg.f02974ae36e399fa]
 src = "Remove every entry for {name}"
 tgt = "移除 {name} 的所有条目"
+draft = "machine"
+
+[msg.f08278ac7719b471]
+ctx = "agent card"
+src = "{minutes} min"
+tgt = "{minutes} 分钟"
 draft = "machine"
 
 [msg.f098d82c7ddd68b5]

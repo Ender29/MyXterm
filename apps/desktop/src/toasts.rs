@@ -235,6 +235,10 @@ impl Workspace {
     /// activated or deactivated, pointer on or off it), and removes it as seen once its full time has counted. One
     /// one-shot timer at a time; nothing runs while it is paused.
     pub(crate) fn update_toast_clock(&mut self, cx: &mut Context<Self>) {
+        // A stack held back over an agent card (MCP-001) is not on screen: its time doesn't count either.
+        #[cfg(feature = "agents")]
+        let active = self.win_active && !self.agents.toasts_held;
+        #[cfg(not(feature = "agents"))]
         let active = self.win_active;
         let hover = self.toast_hover;
         let now = Instant::now();
@@ -331,7 +335,11 @@ impl Workspace {
         // MCP-001 review M2: a toast is never drawn over an agent's approval card. With one on screen the stack sits
         // at the top right, over the tab's log, and its bounds count as a cover if it still reaches the card.
         #[cfg(feature = "agents")]
-        let top = self.agent_toast_top(cx);
+        let top = match self.agent_toast_place(cx) {
+            agents_ws::ToastPlace::Normal => None,
+            agents_ws::ToastPlace::Top(t) => Some(t),
+            agents_ws::ToastPlace::Held => return None,
+        };
         #[cfg(not(feature = "agents"))]
         let top: Option<gpui::Pixels> = None;
         let mut stack = div()
@@ -452,11 +460,22 @@ impl Workspace {
         let stack = {
             let cell = self.agents.toast_bounds.clone();
             stack.child(
-                gpui::canvas(move |b, _, _| cell.set(Some(b)), |_, _, _, _| {})
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full(),
+                gpui::canvas(
+                    move |b, window, cx| {
+                        // A new place asks for one more frame, so the agent card is judged against it (review M7).
+                        if cell.replace(Some(b)) != Some(b) {
+                            let handle = window.window_handle();
+                            cx.defer(move |cx| {
+                                let _ = handle.update(cx, |_, window, _| window.refresh());
+                            });
+                        }
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
             )
         };
         Some(stack)

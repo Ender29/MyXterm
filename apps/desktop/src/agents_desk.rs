@@ -17,6 +17,8 @@ use std::collections::VecDeque;
 pub(crate) const MAX_TABS: usize = 8;
 /// Command blocks kept in an agent tab's log; older ones drop off the top (bounded, like every list).
 pub(crate) const LOG_CAP: usize = 200;
+/// Decisions remembered until their request's end arrives.
+const DECIDED_CAP: usize = 64;
 
 /// One agent tab: the requests of one client for one profile.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -68,10 +70,12 @@ pub(crate) struct LogBlock {
 #[derive(Debug, Clone)]
 pub(crate) struct AgentTab {
     pub key: PairKey,
-    /// From the newest card: the tab's identity strip.
+    /// The tab's identity strip: from the card shown now, or the last one shown (code review S8: never from a queued
+    /// request, so the strip and the card always name the same destination).
     pub identity: Box<ApprovalCard>,
     pub front: Front,
-    /// Whether the front card has been presented to the human at least once (the M3 rule).
+    /// Whether the front card has been on screen at least once: its tab selected and the card drawn, in an active
+    /// window or not (the M3 rule; code review M6: a card read beside the agent's own window counts).
     pub front_seen: bool,
     pub queue: VecDeque<Box<ApprovalCard>>,
     pub log: VecDeque<LogBlock>,
@@ -130,7 +134,10 @@ impl AgentTab {
     /// Show the next queued card (or nothing).
     fn advance(&mut self) {
         self.front = match self.queue.pop_front() {
-            Some(c) => Front::Card(c),
+            Some(c) => {
+                *self.identity = (*c).clone();
+                Front::Card(c)
+            }
             None => Front::Empty,
         };
         self.front_seen = false;
@@ -223,9 +230,9 @@ impl Desk {
         let key = PairKey::of(card);
         let tab = self.tab_mut(&key).expect("the pair's tab is open");
         tab.log_push(card);
-        *tab.identity = card.clone();
         match tab.front {
             Front::Empty => {
+                *tab.identity = card.clone();
                 tab.front = Front::Card(Box::new(card.clone()));
                 tab.front_seen = false;
             }
@@ -263,8 +270,8 @@ impl Desk {
         vec![Effect::Changed(tab.key.clone())]
     }
 
-    /// The card of `key` was presented to the human (the view's presentation predicate held).
-    pub(crate) fn presented(&mut self, key: &PairKey) {
+    /// The card of `key` was on screen (its tab selected and the card drawn).
+    pub(crate) fn seen(&mut self, key: &PairKey) {
         if let Some(t) = self.tab_mut(key)
             && matches!(t.front, Front::Card(_))
         {
@@ -280,6 +287,11 @@ impl Desk {
             Outcome::RejectedByYou
         };
         self.decided.retain(|(id, _)| id != request_id);
+        // Bounded: an end that never comes must not grow the list (a decided request ends within the service's
+        // limits; the oldest are dropped first).
+        if self.decided.len() >= DECIDED_CAP {
+            self.decided.remove(0);
+        }
         self.decided.push((request_id.to_string(), outcome));
     }
 
@@ -434,12 +446,12 @@ pub(crate) mod tests {
         let k = key("oc", "p1");
         d.apply(&approval("r1", "oc", "p1"));
         d.apply(&approval("r2", "oc", "p1"));
-        d.presented(&k);
+        d.seen(&k);
         d.decided("r1", true);
         d.apply(&ended("r1"));
         assert_eq!(front_id(&d, &k).as_deref(), Some("r2"));
         let t = d.tab(&k).expect("tab");
-        assert!(!t.front_seen, "the new card has not been presented yet");
+        assert!(!t.front_seen, "the new card has not been on screen yet");
         assert_eq!(t.log[0].outcome, Outcome::ApprovedByYou);
         assert_eq!(t.log[1].outcome, Outcome::Waiting);
     }
@@ -450,7 +462,7 @@ pub(crate) mod tests {
         let k = key("oc", "p1");
         d.apply(&approval("r1", "oc", "p1"));
         d.apply(&approval("r2", "oc", "p1"));
-        d.presented(&k);
+        d.seen(&k);
         d.apply(&ended("r1"));
         let t = d.tab(&k).expect("tab");
         assert!(
@@ -486,7 +498,7 @@ pub(crate) mod tests {
         let k = key("oc", "p1");
         d.apply(&approval("r1", "oc", "p1"));
         d.apply(&approval("r2", "oc", "p1"));
-        d.presented(&k);
+        d.seen(&k);
         d.apply(&ended("r2"));
         assert_eq!(front_id(&d, &k).as_deref(), Some("r1"));
         assert!(d.tab(&k).expect("tab").queue.is_empty());
@@ -540,6 +552,25 @@ pub(crate) mod tests {
             "never presented: replaced quietly"
         );
         assert_eq!(d.waiting(), 1);
+    }
+
+    #[test]
+    fn the_strip_names_the_shown_card_not_a_queued_one() {
+        let mut d = Desk::default();
+        let k = key("oc", "p1");
+        d.apply(&approval("r1", "oc", "p1"));
+        let mut later = card("r2", "oc", "p1", "uptime");
+        later.destination = "tester@other.lab.example:22".into();
+        d.apply(&Event::Approval(Box::new(later)));
+        let t = d.tab(&k).expect("tab");
+        assert_eq!(
+            t.identity.request_id, "r1",
+            "the queued r2 does not change the strip"
+        );
+        d.decided("r1", true);
+        d.apply(&ended("r1"));
+        let t = d.tab(&k).expect("tab");
+        assert_eq!(t.identity.destination, "tester@other.lab.example:22");
     }
 
     #[test]

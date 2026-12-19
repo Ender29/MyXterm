@@ -15,8 +15,8 @@ use crate::text_input::TextInput;
 use crate::theme::{self, c, color, size};
 use crate::workspace::{ButtonKind, Workspace, plate};
 use gpui::{
-    App, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight, KeyDownEvent,
-    Pixels, ScrollHandle, Window, canvas, div, prelude::*, px,
+    App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
+    KeyDownEvent, Pixels, ScrollHandle, Window, canvas, div, prelude::*, px,
 };
 use myxterm_agent_policy::EnvClass;
 use myxterm_agent_policy::rules::limits;
@@ -28,6 +28,9 @@ use std::time::{Duration, Instant};
 
 /// The approve chord's key caps.
 const APPROVE_KEYS: &[&str] = &[crate::platform::SECONDARY, "Enter"]; // l10n: not-ui key caps
+
+/// The shortest time between the repeat choices appearing and a click on one counting (code review M5).
+pub(crate) const MIN_SETTLE: Duration = Duration::from_millis(600);
 
 /// The tallest the command block grows before it scrolls.
 const COMMAND_MAX_H: f32 = 240.0;
@@ -45,6 +48,7 @@ pub(crate) enum AgentTabEvent {
 #[derive(Default)]
 struct Drawn {
     pane: Cell<Option<Bounds<Pixels>>>,
+    card: Cell<Option<Bounds<Pixels>>>,
     identity: Cell<Option<Bounds<Pixels>>>,
     command: Cell<Option<Bounds<Pixels>>>,
     /// The command text itself, inside its scrolling viewport.
@@ -56,6 +60,7 @@ impl Drawn {
     fn layout(&self) -> Option<Layout> {
         Some(Layout {
             pane: self.pane.get()?,
+            card: self.card.get()?,
             identity: self.identity.get()?,
             command: self.command.get()?,
             buttons: self.buttons.get()?,
@@ -73,6 +78,7 @@ impl Drawn {
     }
 
     fn clear_card(&self) {
+        self.card.set(None);
         self.identity.set(None);
         self.command.set(None);
         self.command_text.set(None);
@@ -81,15 +87,22 @@ impl Drawn {
 }
 
 /// The shown card's view state.
+#[derive(Clone)]
 struct Shown {
     request_id: String,
     render: u64,
-    text: card_text::CardText,
+    text: Rc<card_text::CardText>,
     state: CardState,
     /// The agent's description is collapsed until the human opens it.
     reason_open: bool,
-    /// The "allow again for…" choice is open.
-    repeat_open: bool,
+    /// When the "allow again for…" choices were opened: a click on one counts only after the arming delay from
+    /// here (code review M5: the second click of a double click on the opener is not a choice).
+    repeat_opened: Option<Instant>,
+    /// The card has been on screen (tab selected, card drawn), reported to the desk once (code review M6).
+    seen: bool,
+    /// The decisive parts where the current presentation saw them: if they move, the presentation starts over
+    /// (code review S4).
+    presented_at: Option<Layout>,
 }
 
 pub struct AgentTabView {
@@ -131,6 +144,15 @@ impl AgentTabView {
             arm_timer: None,
         };
         v.sync_front(cx);
+        // Code review M8: a view that goes away (its tab closed) while its card is presented tells the service.
+        cx.on_release(|v: &mut Self, _| {
+            if let Some(s) = v.shown.as_ref()
+                && s.state.is_presented()
+            {
+                v.backend.card_hidden(&s.request_id);
+            }
+        })
+        .detach();
         v
     }
 
@@ -149,6 +171,17 @@ impl AgentTabView {
     /// Where the tab's content starts in the window (last frame): the toast stack goes below its identity strip.
     pub(crate) fn top(&self) -> Option<Pixels> {
         self.drawn.pane.get().map(|b| b.origin.y)
+    }
+
+    /// The command block's viewport and its text, as last drawn (tests).
+    #[cfg(test)]
+    pub(crate) fn command_bounds(&self) -> Option<(Bounds<Pixels>, Bounds<Pixels>)> {
+        Some((self.drawn.command.get()?, self.drawn.command_text.get()?))
+    }
+
+    /// Where the card's top was drawn (last frame).
+    pub(crate) fn card_top(&self) -> Option<Pixels> {
+        self.drawn.card.get().map(|b| b.origin.y)
     }
 
     /// Requests waiting in this tab: the tab's `WAITING` plate.
@@ -184,15 +217,24 @@ impl AgentTabView {
         self.shown = self.tab.card().map(|c| Shown {
             request_id: c.request_id.clone(),
             render: c.render,
-            text: card_text::layout(&c.command),
+            text: Rc::new(card_text::layout(&c.command)),
             state: CardState::new(c.armed_after),
             reason_open: false,
-            repeat_open: false,
+            repeat_opened: None,
+            seen: false,
+            presented_at: None,
         });
     }
 
-    /// The workspace's verdict inputs for this frame. Returns `true` when the card was presented just now (the
-    /// workspace records it on the desk). Reports each transition to the service exactly once.
+    /// Whether the workspace must call [`Self::observe`] this frame although the tab is not selected: only while its
+    /// card counts as presented (it has to report the transition out).
+    pub(crate) fn needs_observe(&self) -> bool {
+        self.shown.as_ref().is_some_and(|s| s.state.is_presented())
+    }
+
+    /// The workspace's verdict inputs for this frame. Reports each presented/hidden transition to the service exactly
+    /// once. Returns `true` the first time the card is on screen (tab selected and card drawn, whether or not the
+    /// window is active): the desk records it for the withdrawn-card rule.
     pub(crate) fn observe(
         &mut self,
         window_active: bool,
@@ -212,6 +254,8 @@ impl AgentTabView {
         });
         let verdict = presence(window_active, selected, layout.as_ref(), covers);
         self.hidden = verdict.err();
+        let newly_seen = selected && layout.is_some() && !s.seen;
+        s.seen |= newly_seen;
         // The command block overflows when its content is taller than its viewport (measured in the last frame).
         if let Some((over, scrolled)) = self.drawn.command_overflow() {
             s.state.measured(over > px(0.5));
@@ -221,9 +265,23 @@ impl AgentTabView {
             }
         }
         let now = Instant::now();
-        let changed = s.state.observe(verdict.is_ok(), now);
-        match changed {
+        // S4: the identity, the command or the buttons moved while presented: hidden, then presented again, so the
+        // arming delay starts over and nothing is decided on a control that just moved under the pointer.
+        let moved = s.state.is_presented()
+            && verdict.is_ok()
+            && match (s.presented_at, layout) {
+                (Some(a), Some(b)) => {
+                    a.identity != b.identity || a.command != b.command || a.buttons != b.buttons
+                }
+                _ => false,
+            };
+        if moved {
+            s.state.observe(false, now);
+            self.backend.card_hidden(&s.request_id);
+        }
+        match s.state.observe(verdict.is_ok(), now) {
             Some(true) => {
+                s.presented_at = layout;
                 self.backend.card_presented(&s.request_id, s.render);
                 if let Some(at) = s.state.armed_at() {
                     let wait = at.saturating_duration_since(now) + Duration::from_millis(15);
@@ -233,16 +291,16 @@ impl AgentTabView {
                     }));
                 }
                 cx.notify();
-                true
             }
             Some(false) => {
+                s.presented_at = None;
                 self.backend.card_hidden(&s.request_id);
                 self.arm_timer = None;
                 cx.notify();
-                false
             }
-            None => false,
+            None => {}
         }
+        newly_seen
     }
 
     fn focus_now(&self, window: &Window, cx: &App) -> Focus {
@@ -260,14 +318,29 @@ impl AgentTabView {
             return;
         };
         let approve = matches!(decision, UserDecision::Approve { .. });
-        if approve && s.state.approve_ready(self.hidden, Instant::now()).is_err() {
+        let now = Instant::now();
+        if approve && s.state.approve_ready(self.hidden, now).is_err() {
             return;
+        }
+        if let UserDecision::Approve { repeat: Some(_) } = decision {
+            let offered = self
+                .tab
+                .card()
+                .is_some_and(|c| s.state.offers_repeat(c.repeat_allowed, s.text.non_ascii));
+            // M5: a choice counts only once the arming delay has passed since the choices appeared.
+            let settled = s
+                .repeat_opened
+                .is_some_and(|t| now >= t + s.state.armed_after.max(MIN_SETTLE));
+            if !offered || !settled {
+                return;
+            }
+        }
+        // S11: pausing is the safe direction; it happens whether or not the service still takes the reject.
+        if pause {
+            self.backend.pause_client(&self.tab.key.client);
         }
         match self.backend.decide(&s.request_id, s.render, decision) {
             Ok(()) => {
-                if pause {
-                    self.backend.pause_client(&self.tab.key.client);
-                }
                 s.state.refusal = None;
                 cx.emit(AgentTabEvent::Decided {
                     request_id: s.request_id.clone(),
@@ -286,6 +359,11 @@ impl AgentTabView {
         }
         // Handled here whatever happens next: the chord never reaches anything else from inside an agent tab.
         cx.stop_propagation();
+        // M2 (code review): a key held down repeats; only a fresh press approves, never the repeat that arrives after
+        // the next card arms.
+        if ev.is_held {
+            return;
+        }
         let focus = self.focus_now(window, cx);
         let ok = self
             .shown
@@ -384,7 +462,11 @@ impl AgentTabView {
                     color::TEXT_TERTIARY,
                 ),
             };
-            let first = b.command.lines().next().unwrap_or_default().to_string();
+            // S9: agent text, cleaned of controls and invisible characters before it is drawn.
+            let first = myxterm_agent_policy::text::sanitise_line(
+                b.command.lines().next().unwrap_or_default(),
+                200,
+            );
             let more = b.command.lines().count().saturating_sub(1);
             list = list.child(
                 div()
@@ -438,7 +520,11 @@ impl AgentTabView {
         for l in &s.text.lines {
             let mut row = div().flex().flex_wrap().items_start();
             for seg in &l.segs {
-                row = row.child(segment(seg));
+                row = row.children(segment(seg));
+            }
+            // M4: the CR of a CRLF line end is shown, like any other control.
+            if l.ending == card_text::Ending::CrLf {
+                row = row.children(segment(&Seg::Control(0x0D)));
             }
             lines = lines.child(
                 div()
@@ -482,6 +568,8 @@ impl AgentTabView {
         let (col, _) = class_style(card.class);
         let drawn_id = self.drawn.clone();
         let drawn_btn = self.drawn.clone();
+        let drawn_card = self.drawn.clone();
+        let small = |d: gpui::Div| d.w_full().text_size(px(size::UI_SECONDARY));
         let mut facts = div()
             .flex()
             .flex_col()
@@ -499,10 +587,10 @@ impl AgentTabView {
                 other = "Approved {n} times in this grant since MyXterm started"
             ))
         });
-        // 4. Saved passwords and legacy algorithms.
+        // 4. Saved passwords (and, in words, a port other than 22 the human allowed: S12) and legacy algorithms.
         for r in &card.releases {
             facts = facts.child(
-                div()
+                small(div())
                     .when(r.other_port, |d| d.text_color(c(color::WARN)))
                     .child(tr!(
                         safety,
@@ -511,23 +599,31 @@ impl AgentTabView {
                         destination = r.destination
                     )),
             );
+            if r.other_port {
+                let port = r.destination.rsplit(':').next().unwrap_or_default();
+                facts = facts.child(small(div()).text_color(c(color::WARN)).child(tr!(
+                    safety,
+                    "Port {port} is not 22: you allowed sending the password there in this grant.",
+                    port = port
+                )));
+            }
         }
         for l in &card.legacy {
-            facts = facts.child(div().text_color(c(color::WARN)).child(tr!(
+            facts = facts.child(small(div()).text_color(c(color::WARN)).child(tr!(
                 safety,
                 "Legacy algorithms on: {what}",
                 what = l
             )));
         }
         // 5. Who receives the output.
-        facts = facts.child(div().child(tr!(
+        facts = facts.child(small(div()).child(tr!(
             safety,
             "{client} and its model provider will receive the output.",
             client = card.client
         )));
         if let Some(t) = card.grant_expires {
             facts = facts.child(
-                div()
+                small(div())
                     .text_color(c(color::TEXT_SECONDARY))
                     .child(tr!("Grant ends at {time}", time = when(t))),
             );
@@ -588,19 +684,24 @@ impl AgentTabView {
                 )
                 .when(open, |d| {
                     d.child(
-                        div()
+                        small(div())
                             .px_2()
-                            .text_size(px(size::UI_SECONDARY))
                             .text_color(c(color::TEXT_SECONDARY))
-                            .child(r),
+                            .child(myxterm_agent_policy::text::sanitise_line(&r, 2000)),
                     )
                 })
         });
-        let blocked_line = match ready {
-            Ok(()) => None,
+        // S4/S12: one line of fixed height above the buttons says why Approve is off; it never moves the buttons.
+        let status: Option<&'static str> = match ready {
+            Ok(()) | Err(Blocked::Arming(_)) => None,
             Err(Blocked::Hidden(Hidden::TooSmall)) => Some(tr!("Make the window larger to decide")),
+            Err(Blocked::Hidden(Hidden::Covered)) => {
+                Some(tr!("Something covers this card: close it to decide"))
+            }
+            Err(Blocked::Hidden(Hidden::WindowInactive)) => {
+                Some(tr!("Click into MyXterm to decide"))
+            }
             Err(Blocked::Hidden(_)) => None,
-            Err(Blocked::Arming(_)) => None,
             Err(Blocked::ReadToEnd) => Some(tr!("Scroll to the end of the command to approve it")),
         };
         let repeat_offered = s.state.offers_repeat(card.repeat_allowed, s.text.non_ascii);
@@ -612,17 +713,60 @@ impl AgentTabView {
                 tr!(button, ctx = "agent card", "Approve"),
                 ButtonKind::Primary,
             )
-            .debug_selector(|| "agent-approve".into())
-            .tooltip(crate::files_panel::tip(
-                tr!("Approve this command"),
-                APPROVE_KEYS,
-            )),
+            .debug_selector(|| "agent-approve".into()),
             approve_enabled,
         )
         .when(approve_enabled, |d| {
-            d.on_click(cx.listener(|v, _, _, cx| {
-                v.decide(UserDecision::Approve { repeat: None }, false, cx)
+            d.on_click(cx.listener(|v, ev: &ClickEvent, _, cx| {
+                if aimed(ev) {
+                    v.decide(UserDecision::Approve { repeat: None }, false, cx)
+                }
             }))
+        });
+        // M5: the repeat choices get a row of their own, above the buttons and never under the opener.
+        let repeat_row = (repeat_offered && s.repeat_opened.is_some()).then(|| {
+            let mut row = div()
+                .debug_selector(|| "agent-repeat-row".into())
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(
+                    small(div())
+                        .w_auto()
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(tr!(
+                            "Approve this command, and the same command again without a card for:"
+                        )),
+                );
+            for (i, d) in limits::REPEAT_WINDOWS.iter().copied().enumerate() {
+                let label = tr!(
+                    button,
+                    ctx = "agent card",
+                    "{minutes} min",
+                    minutes = d.as_secs() / 60
+                );
+                row = row.child(
+                    disabled_unless(
+                        Workspace::button_kind(
+                            ("agent-repeat", i),
+                            "",
+                            label,
+                            ButtonKind::Secondary,
+                        )
+                        .debug_selector(move || format!("agent-repeat-{i}")),
+                        approve_enabled,
+                    )
+                    .when(approve_enabled, |b| {
+                        b.on_click(cx.listener(move |v, ev: &ClickEvent, _, cx| {
+                            if aimed(ev) {
+                                v.decide(UserDecision::Approve { repeat: Some(d) }, false, cx)
+                            }
+                        }))
+                    }),
+                );
+            }
+            row
         });
         let mut buttons = div()
             .debug_selector(|| "agent-buttons".into())
@@ -638,7 +782,11 @@ impl AgentTabView {
                     tr!(button, ctx = "agent card", "Reject"),
                     ButtonKind::Secondary,
                 )
-                .on_click(cx.listener(|v, _, _, cx| {
+                .debug_selector(|| "agent-reject".into())
+                .on_click(cx.listener(|v, ev: &ClickEvent, _, cx| {
+                    if !aimed(ev) {
+                        return;
+                    }
                     let note = v.note.read(cx).text();
                     let note = (!note.trim().is_empty()).then_some(note);
                     v.decide(UserDecision::Reject { note }, false, cx)
@@ -657,60 +805,51 @@ impl AgentTabView {
                     tr!(button, ctx = "agent card", "Reject and pause client"),
                     ButtonKind::Danger,
                 )
-                .on_click(cx.listener(|v, _, _, cx| {
-                    v.decide(UserDecision::Reject { note: None }, true, cx)
+                .on_click(cx.listener(|v, ev: &ClickEvent, _, cx| {
+                    if aimed(ev) {
+                        v.decide(UserDecision::Reject { note: None }, true, cx)
+                    }
                 })),
             )
             .child(div().flex_1());
-        if repeat_offered {
-            if s.repeat_open {
-                for (i, d) in limits::REPEAT_WINDOWS.iter().copied().enumerate() {
-                    let label = tr!(
-                        button,
-                        ctx = "agent card",
-                        "Approve, again for {minutes} min",
-                        minutes = d.as_secs() / 60
-                    );
-                    buttons = buttons.child(
-                        disabled_unless(
-                            Workspace::button_kind(
-                                ("agent-repeat", i),
-                                "",
-                                label,
-                                ButtonKind::Secondary,
-                            ),
-                            approve_enabled,
-                        )
-                        .when(approve_enabled, |b| {
-                            b.on_click(cx.listener(move |v, _, _, cx| {
-                                v.decide(UserDecision::Approve { repeat: Some(d) }, false, cx)
-                            }))
-                        }),
-                    );
-                }
-            } else {
-                buttons = buttons.child(
-                    Workspace::button_kind(
-                        "agent-repeat-open",
-                        "",
-                        tr!(button, ctx = "agent card", "Approve and allow again…"),
-                        ButtonKind::Ghost,
-                    )
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        if let Some(s) = v.shown.as_mut() {
-                            s.repeat_open = true;
-                        }
-                        cx.notify();
-                    })),
-                );
-            }
+        if repeat_offered && s.repeat_opened.is_none() {
+            buttons = buttons.child(
+                Workspace::button_kind(
+                    "agent-repeat-open",
+                    "",
+                    tr!(button, ctx = "agent card", "Approve and allow again…"),
+                    ButtonKind::Ghost,
+                )
+                .debug_selector(|| "agent-repeat-open".into())
+                .on_click(cx.listener(|v, ev: &ClickEvent, _, cx| {
+                    if !aimed(ev) {
+                        return;
+                    }
+                    if let Some(s) = v.shown.as_mut() {
+                        s.repeat_opened = Some(Instant::now());
+                    }
+                    cx.notify();
+                })),
+            );
         }
         buttons = buttons
+            // The keyboard path, in words beside the button (no tooltip over the card: review S3).
+            .child(
+                div()
+                    .text_size(px(size::CAPTION))
+                    .text_color(c(color::TEXT_TERTIARY))
+                    .child(APPROVE_KEYS.join(" ")), // l10n: not-ui key caps
+            )
             .child(approve)
             .child(capture(drawn_btn, |d| &d.buttons));
         let queued = self.tab.queue.len();
+        let root = card
+            .destination
+            .split_once('@')
+            .is_some_and(|(u, _)| u == "root");
         div()
             .debug_selector(|| "agent-card".into())
+            .relative()
             .flex_none()
             .m_2()
             .p_3()
@@ -722,7 +861,7 @@ impl AgentTabView {
             .border_1()
             .border_color(c(col))
             .shadow(theme::elevation(2))
-            // 1. Identity.
+            // 1. Identity. Every value wraps (S7): nothing of it is cut at the edge.
             .child(
                 div()
                     .relative()
@@ -732,50 +871,63 @@ impl AgentTabView {
                     .child(
                         div()
                             .flex()
-                            .flex_wrap()
-                            .items_center()
+                            .items_start()
                             .gap_2()
                             .child(plate(card.class.plate().into(), col, true))
+                            .when(root, |d| d.child(plate("ROOT".into(), color::PROD, true))) // l10n: not-ui plate
                             .child(
                                 div()
+                                    .flex_1()
+                                    .min_w_0()
                                     .font_family(theme::MONO_FONT)
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .child(card.destination.clone()),
                             )
-                            .children(card.via.iter().map(|v| {
-                                div()
-                                    .text_size(px(size::UI_SECONDARY))
-                                    .text_color(c(color::TEXT_SECONDARY))
-                                    .child(tr!(ctx = "identity strip", "via {jump}", jump = v))
-                            }))
-                            .children(card.proxy.iter().map(|p| {
-                                div()
-                                    .text_size(px(size::UI_SECONDARY))
-                                    .text_color(c(color::WARN))
-                                    .child(tr!(safety, "proxy {proxy}", proxy = p))
-                            }))
-                            .when(!card.proxy_command.is_empty(), |d| {
+                            // S4: the queue count sits in the header, where it moves nothing under the pointer.
+                            .when(queued > 0, |d| {
                                 d.child(
                                     div()
+                                        .flex_none()
                                         .text_size(px(size::UI_SECONDARY))
-                                        .text_color(c(color::WARN))
-                                        .child(tr!(
-                                            safety,
-                                            "ProxyCommand {command}",
-                                            command = card.proxy_command.join(" ")
+                                        .text_color(c(color::TEXT_SECONDARY))
+                                        .child(trn!(
+                                            n = queued,
+                                            one = "{n} more waiting",
+                                            other = "{n} more waiting"
                                         )),
                                 )
                             }),
                     )
+                    .children(card.via.iter().map(|v| {
+                        small(div()).text_color(c(color::TEXT_SECONDARY)).child(tr!(
+                            ctx = "identity strip",
+                            "via {jump}",
+                            jump = v
+                        ))
+                    }))
+                    .children(card.proxy.iter().map(|p| {
+                        small(div()).text_color(c(color::WARN)).child(tr!(
+                            safety,
+                            "proxy {proxy}",
+                            proxy = p
+                        ))
+                    }))
+                    .when(!card.proxy_command.is_empty(), |d| {
+                        d.child(small(div()).text_color(c(color::WARN)).child(tr!(
+                            safety,
+                            "ProxyCommand {command}",
+                            command = card.proxy_command.join(" ")
+                        )))
+                    })
                     .when(!card.host_keys.is_empty(), |d| {
                         d.child(
-                            div()
-                                .text_size(px(size::UI_SECONDARY))
+                            small(div())
                                 .text_color(c(color::OK))
                                 .child(tr!(safety, "Host keys must match the grant:")),
                         )
                         .children(card.host_keys.iter().map(|k| {
                             div()
+                                .w_full()
                                 .pl_2()
                                 .font_family(theme::MONO_FONT)
                                 .text_size(px(size::CAPTION))
@@ -789,6 +941,7 @@ impl AgentTabView {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_center()
                     .gap_2()
                     .child(
@@ -801,13 +954,17 @@ impl AgentTabView {
             .child(self.command_block(s))
             .child(facts)
             .children(reason)
-            .children(blocked_line.map(|t| {
+            .children(repeat_row)
+            .child(
                 div()
-                    .debug_selector(|| "agent-blocked".into())
+                    .debug_selector(|| "agent-status".into())
+                    .h(px(18.0))
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::WARN))
-                    .child(t)
-            }))
+                    .children(
+                        status.map(|t| div().debug_selector(|| "agent-blocked".into()).child(t)),
+                    ),
+            )
             .children(s.state.refusal.clone().map(|t| {
                 div()
                     .debug_selector(|| "agent-refusal".into())
@@ -816,18 +973,7 @@ impl AgentTabView {
                     .child(t)
             }))
             .child(buttons)
-            .when(queued > 0, |d| {
-                d.child(
-                    div()
-                        .text_size(px(size::UI_SECONDARY))
-                        .text_color(c(color::TEXT_SECONDARY))
-                        .child(trn!(
-                            n = queued,
-                            one = "{n} more waiting",
-                            other = "{n} more waiting"
-                        )),
-                )
-            })
+            .child(capture(drawn_card, |d| &d.card))
     }
 
     fn withdrawn(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -853,7 +999,11 @@ impl AgentTabView {
                         ButtonKind::Secondary,
                     )
                     .debug_selector(|| "agent-show-next".into())
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(AgentTabEvent::ShowNext))),
+                    .on_click(cx.listener(|_, ev: &ClickEvent, _, cx| {
+                        if aimed(ev) {
+                            cx.emit(AgentTabEvent::ShowNext)
+                        }
+                    })),
                 )
             })
             .child(
@@ -907,40 +1057,59 @@ fn class_style(class: EnvClass) -> (u32, ()) {
     }
 }
 
-/// One segment of a command line, in the marker style where it is not plain ASCII.
-fn segment(seg: &Seg) -> gpui::AnyElement {
+/// A decision click: one mouse click, not the click that brought the window to the front, not a double click, not
+/// Enter or Space on a focused button (code review M1, M5, S5). The keyboard path is the approve chord alone.
+fn aimed(ev: &ClickEvent) -> bool {
+    match ev {
+        ClickEvent::Mouse(m) => m.up.click_count == 1 && !m.down.first_mouse,
+        ClickEvent::Keyboard(_) | ClickEvent::Touch(_) => false,
+    }
+}
+
+/// One segment of a command line as drawn: plain text and blanks in pieces of at most
+/// [`card_text::PIECE`] characters, so a line wraps between any two pieces (code review M3); everything not plain
+/// ASCII in the marker style with its code (S6: the glyph alone may be blank, or missing from the font).
+fn segment(seg: &Seg) -> Vec<gpui::AnyElement> {
     let marker = |text: String| {
         div()
             .px(px(2.0))
             .mx(px(1.0))
             .rounded(px(2.0))
-            .bg(theme::tint(color::WARN))
+            .border_1()
+            .border_color(c(color::WARN))
             .text_color(c(color::WARN))
             .child(text)
             .into_any_element()
     };
+    let plain = |t: &str, col: Option<u32>| {
+        card_text::pieces(t)
+            .map(|p| {
+                div()
+                    .when_some(col, |d, col| d.text_color(c(col)))
+                    .child(p.to_owned())
+                    .into_any_element()
+            })
+            .collect::<Vec<_>>()
+    };
     match seg {
-        Seg::Text(t) => div().child(t.clone()).into_any_element(),
+        Seg::Text(t) => plain(t, None),
         Seg::Blanks(n) => {
-            // One visible glyph per space; the count from BLANK_COUNT_FROM on.
-            let dots = "·".repeat(*n);
-            let text = if *n >= card_text::BLANK_COUNT_FROM {
-                format!("{dots}({n})")
-            } else {
-                dots
-            };
+            // One visible glyph per space; the count from BLANK_COUNT_FROM on, as a chip of its own.
+            let mut out = plain(&"·".repeat(*n), Some(color::TEXT_TERTIARY));
+            if *n >= card_text::BLANK_COUNT_FROM {
+                out.push(marker(format!("{n}×␠"))); // l10n: not-ui blank count chip
+            }
+            out
+        }
+        Seg::Tab => vec![
             div()
                 .text_color(c(color::TEXT_TERTIARY))
-                .child(text)
-                .into_any_element()
-        }
-        Seg::Tab => div()
-            .text_color(c(color::TEXT_TERTIARY))
-            .child("→\u{2003}")
-            .into_any_element(),
-        Seg::Control(code) => marker(card_text::code(*code)),
-        Seg::Invisible(ch) => marker(card_text::code(u32::from(*ch))),
-        Seg::NonAscii(ch) => marker(ch.to_string()),
+                .child("→\u{2003}")
+                .into_any_element(),
+        ],
+        Seg::Control(code) => vec![marker(card_text::code(*code))],
+        Seg::Invisible(ch) => vec![marker(card_text::code(u32::from(*ch)))],
+        Seg::NonAscii(ch) => vec![marker(format!("{ch} {}", card_text::code(u32::from(*ch))))],
     }
 }
 
@@ -986,15 +1155,9 @@ impl Render for AgentTabView {
                 (Front::Withdrawn, _, _) => Some(self.withdrawn(cx).into_any_element()),
                 (Front::Card(_), Some(card), Some(s)) => {
                     let card = card.clone();
-                    // A borrow of `self.shown` can't cross `cx.listener`; the view state is cheap to clone per frame.
-                    let s = Shown {
-                        request_id: s.request_id.clone(),
-                        render: s.render,
-                        text: s.text.clone(),
-                        state: s.state.clone(),
-                        reason_open: s.reason_open,
-                        repeat_open: s.repeat_open,
-                    };
+                    // A borrow of `self.shown` can't cross `cx.listener`; the view state is cheap to clone (the
+                    // command's layout is shared).
+                    let s = s.clone();
                     Some(self.card(&card, &s, cx).into_any_element())
                 }
                 _ => None,

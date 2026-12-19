@@ -2759,6 +2759,11 @@ src = "{agent} answered."
 tgt = "{agent} a répondu."
 draft = "machine"
 
+[msg.2e6da5ba9c8149ec]
+src = "Click into MyXterm to decide"
+tgt = "Cliquez dans MyXterm pour décider"
+draft = "machine"
+
 [msg.2e7aab96ba010c3e]
 src_one = "Saved {n} row from {label} to {place}."
 src_other = "Saved {n} rows from {label} to {place}."
@@ -5671,6 +5676,11 @@ draft = "machine"
 ctx = "card button"
 src = "Reconnect"
 tgt = "Reconnecter"
+draft = "machine"
+
+[msg.5ee344be194992ec]
+src = "Approve this command, and the same command again without a card for:"
+tgt = "Approuver cette commande, et la même commande à nouveau sans carte pendant :"
 draft = "machine"
 
 [msg.5efe5942921c9f5e]
@@ -9720,12 +9730,6 @@ src = "this computer"
 tgt = "cet ordinateur"
 draft = "machine"
 
-[msg.a8e1ca5a745ec569]
-ctx = "agent card"
-src = "Approve, again for {minutes} min"
-tgt = "Approuver, à nouveau pendant {minutes} min"
-draft = "machine"
-
 [msg.a9201c388ff23e14]
 src = "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
 tgt = "Affichage des {key} premières cartes sur {cards}. Recherchez pour les réduire, ou voyez tous les hôtes dans la liste."
@@ -12294,11 +12298,6 @@ src = "That link doesn't lead to a folder."
 tgt = "Ce lien ne mène pas à un dossier."
 draft = "machine"
 
-[msg.d3b887365a2ccc5b]
-src = "Approve this command"
-tgt = "Approuver cette commande"
-draft = "machine"
-
 [msg.d3bf06058175bf04]
 ctx = "data folder"
 src = "no data folder"
@@ -12484,6 +12483,11 @@ draft = "machine"
 [msg.d6101d2255975dab]
 src = "Host, user, key, jump host, folder"
 tgt = "Hôte, utilisateur, clé, hôte de rebond, dossier"
+draft = "machine"
+
+[msg.d62587472a668f4f]
+src = "Something covers this card: close it to decide"
+tgt = "Quelque chose couvre cette carte : fermez-le pour décider"
 draft = "machine"
 
 [msg.d6589155340f22ae]
@@ -13882,6 +13886,11 @@ src = "New credential"
 tgt = "Nouvel identifiant"
 draft = "machine"
 
+[msg.eae4f6e50a252932]
+src = "Port {port} is not 22: you allowed sending the password there in this grant."
+tgt = "Le port {port} n’est pas 22 : vous avez autorisé l’envoi du mot de passe vers ce port dans cette autorisation."
+draft = "machine"
+
 [msg.eaec822438fdfe47]
 src = "New file after"
 tgt = "Nouveau fichier après"
@@ -14153,6 +14162,12 @@ draft = "machine"
 [msg.f02974ae36e399fa]
 src = "Remove every entry for {name}"
 tgt = "Supprimer toutes les entrées de {name}"
+draft = "machine"
+
+[msg.f08278ac7719b471]
+ctx = "agent card"
+src = "{minutes} min"
+tgt = "{minutes} min"
 draft = "machine"
 
 [msg.f098d82c7ddd68b5]

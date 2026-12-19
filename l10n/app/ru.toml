@@ -2761,6 +2761,11 @@ src = "{agent} answered."
 tgt = "{agent} ответил."
 draft = "machine"
 
+[msg.2e6da5ba9c8149ec]
+src = "Click into MyXterm to decide"
+tgt = "Щёлкните в окне MyXterm, чтобы принять решение"
+draft = "machine"
+
 [msg.2e7aab96ba010c3e]
 src_one = "Saved {n} row from {label} to {place}."
 src_other = "Saved {n} rows from {label} to {place}."
@@ -5673,6 +5678,11 @@ draft = "machine"
 ctx = "card button"
 src = "Reconnect"
 tgt = "Переподключиться"
+draft = "machine"
+
+[msg.5ee344be194992ec]
+src = "Approve this command, and the same command again without a card for:"
+tgt = "Одобрить эту команду и ту же команду повторно без карточки в течение:"
 draft = "machine"
 
 [msg.5efe5942921c9f5e]
@@ -9722,12 +9732,6 @@ src = "this computer"
 tgt = "этот компьютер"
 draft = "machine"
 
-[msg.a8e1ca5a745ec569]
-ctx = "agent card"
-src = "Approve, again for {minutes} min"
-tgt = "Одобрить, повторять {minutes} мин"
-draft = "machine"
-
 [msg.a9201c388ff23e14]
 src = "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
 tgt = "Показаны первые {key} из {cards} карточек. Сузьте выбор поиском или посмотрите все хосты списком."
@@ -12296,11 +12300,6 @@ src = "That link doesn't lead to a folder."
 tgt = "Эта ссылка не ведёт к папке."
 draft = "machine"
 
-[msg.d3b887365a2ccc5b]
-src = "Approve this command"
-tgt = "Одобрить эту команду"
-draft = "machine"
-
 [msg.d3bf06058175bf04]
 ctx = "data folder"
 src = "no data folder"
@@ -12486,6 +12485,11 @@ draft = "machine"
 [msg.d6101d2255975dab]
 src = "Host, user, key, jump host, folder"
 tgt = "Хост, пользователь, ключ, промежуточный хост, папка"
+draft = "machine"
+
+[msg.d62587472a668f4f]
+src = "Something covers this card: close it to decide"
+tgt = "Карточку что-то закрывает: закройте это, чтобы принять решение"
 draft = "machine"
 
 [msg.d6589155340f22ae]
@@ -13884,6 +13888,11 @@ src = "New credential"
 tgt = "Новые учётные данные"
 draft = "machine"
 
+[msg.eae4f6e50a252932]
+src = "Port {port} is not 22: you allowed sending the password there in this grant."
+tgt = "Порт {port} — не 22: в этом разрешении вы позволили отправлять туда пароль."
+draft = "machine"
+
 [msg.eaec822438fdfe47]
 src = "New file after"
 tgt = "Новый файл после"
@@ -14155,6 +14164,12 @@ draft = "machine"
 [msg.f02974ae36e399fa]
 src = "Remove every entry for {name}"
 tgt = "Удалить все записи для {name}"
+draft = "machine"
+
+[msg.f08278ac7719b471]
+ctx = "agent card"
+src = "{minutes} min"
+tgt = "{minutes} мин"
 draft = "machine"
 
 [msg.f098d82c7ddd68b5]

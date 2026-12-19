@@ -2759,6 +2759,11 @@ src = "{agent} answered."
 tgt = "{agent} відповів."
 draft = "machine"
 
+[msg.2e6da5ba9c8149ec]
+src = "Click into MyXterm to decide"
+tgt = "Клацніть у вікні MyXterm, щоб ухвалити рішення"
+draft = "machine"
+
 [msg.2e7aab96ba010c3e]
 src_one = "Saved {n} row from {label} to {place}."
 src_other = "Saved {n} rows from {label} to {place}."
@@ -5671,6 +5676,11 @@ draft = "machine"
 ctx = "card button"
 src = "Reconnect"
 tgt = "Перепідключити"
+draft = "machine"
+
+[msg.5ee344be194992ec]
+src = "Approve this command, and the same command again without a card for:"
+tgt = "Схвалити цю команду й ту саму команду повторно без картки протягом:"
 draft = "machine"
 
 [msg.5efe5942921c9f5e]
@@ -9720,12 +9730,6 @@ src = "this computer"
 tgt = "цей комп’ютер"
 draft = "machine"
 
-[msg.a8e1ca5a745ec569]
-ctx = "agent card"
-src = "Approve, again for {minutes} min"
-tgt = "Схвалити, повторювати {minutes} хв"
-draft = "machine"
-
 [msg.a9201c388ff23e14]
 src = "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
 tgt = "Показано перші {key} із {cards} карток. Скористайтеся пошуком, щоб звузити їх, або перегляньте всі хости в списку."
@@ -12294,11 +12298,6 @@ src = "That link doesn't lead to a folder."
 tgt = "Це посилання не веде до папки."
 draft = "machine"
 
-[msg.d3b887365a2ccc5b]
-src = "Approve this command"
-tgt = "Схвалити цю команду"
-draft = "machine"
-
 [msg.d3bf06058175bf04]
 ctx = "data folder"
 src = "no data folder"
@@ -12484,6 +12483,11 @@ draft = "machine"
 [msg.d6101d2255975dab]
 src = "Host, user, key, jump host, folder"
 tgt = "Хост, користувач, ключ, jump-хост, папка"
+draft = "machine"
+
+[msg.d62587472a668f4f]
+src = "Something covers this card: close it to decide"
+tgt = "Картку щось закриває: закрийте це, щоб ухвалити рішення"
 draft = "machine"
 
 [msg.d6589155340f22ae]
@@ -13882,6 +13886,11 @@ src = "New credential"
 tgt = "Нові облікові дані"
 draft = "machine"
 
+[msg.eae4f6e50a252932]
+src = "Port {port} is not 22: you allowed sending the password there in this grant."
+tgt = "Порт {port} — не 22: у цьому дозволі ви дозволили надсилати туди пароль."
+draft = "machine"
+
 [msg.eaec822438fdfe47]
 src = "New file after"
 tgt = "Новий файл після"
@@ -14153,6 +14162,12 @@ draft = "machine"
 [msg.f02974ae36e399fa]
 src = "Remove every entry for {name}"
 tgt = "Вилучити всі записи для {name}"
+draft = "machine"
+
+[msg.f08278ac7719b471]
+ctx = "agent card"
+src = "{minutes} min"
+tgt = "{minutes} хв"
 draft = "machine"
 
 [msg.f098d82c7ddd68b5]
