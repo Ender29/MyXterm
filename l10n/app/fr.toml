@@ -5728,6 +5728,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Appliquer aux {rest} autres de ce lot ({key} ; redemande pour un nouveau lot)"
 draft = "machine"
 
+[msg.600463d866558e19]
+src = "Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them."
+tgt = "Les fichiers de police (.ttf, .otf) du dossier de polices de MyXterm sont chargés au prochain démarrage, sans les installer."
+draft = "machine"
+
 [msg.602730a00fbbe836]
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
 tgt = "Les agents sont arrêtés : rien n’est approuvé ni exécuté. Ouvrez la page Agents pour savoir pourquoi."
@@ -8523,6 +8528,11 @@ draft = "machine"
 [msg.94a67fbb6cefb1f4]
 src = "Empty: Screen Sharing"
 tgt = "Vide : Partage d’écran"
+draft = "machine"
+
+[msg.94a829c3a493edf4]
+src = "Open the fonts folder"
+tgt = "Ouvrir le dossier de polices"
 draft = "machine"
 
 [msg.94bafb3b7363cca4]
@@ -13709,6 +13719,14 @@ draft = "machine"
 ctx = "short month"
 src = "May"
 tgt = "mai"
+draft = "machine"
+
+[msg.e8d05aa88e8d3ee4]
+src_one = "{n} font file loaded from MyXterm's fonts folder."
+src_other = "{n} font files loaded from MyXterm's fonts folder."
+tgt_one = "{n} fichier de police chargé depuis le dossier de polices de MyXterm."
+tgt_many = "{n} fichiers de police chargés depuis le dossier de polices de MyXterm."
+tgt_other = "{n} fichiers de police chargés depuis le dossier de polices de MyXterm."
 draft = "machine"
 
 [msg.e8d6097977355bb6]

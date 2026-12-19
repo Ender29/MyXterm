@@ -5728,6 +5728,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Застосувати до решти ({rest}) у цьому пакеті ({key}; для нового пакета запит повториться)"
 draft = "machine"
 
+[msg.600463d866558e19]
+src = "Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them."
+tgt = "Файли шрифтів (.ttf, .otf) з теки шрифтів MyXterm завантажуються під час наступного запуску, без встановлення."
+draft = "machine"
+
 [msg.602730a00fbbe836]
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
 tgt = "Агентів зупинено: нічого не підтверджується й не виконується. Відкрийте сторінку «Агенти», щоб дізнатися причину."
@@ -8523,6 +8528,11 @@ draft = "machine"
 [msg.94a67fbb6cefb1f4]
 src = "Empty: Screen Sharing"
 tgt = "Порожньо: «Спільний доступ до екрана»"
+draft = "machine"
+
+[msg.94a829c3a493edf4]
+src = "Open the fonts folder"
+tgt = "Відкрити теку шрифтів"
 draft = "machine"
 
 [msg.94bafb3b7363cca4]
@@ -13709,6 +13719,14 @@ draft = "machine"
 ctx = "short month"
 src = "May"
 tgt = "трав."
+draft = "machine"
+
+[msg.e8d05aa88e8d3ee4]
+src_one = "{n} font file loaded from MyXterm's fonts folder."
+src_other = "{n} font files loaded from MyXterm's fonts folder."
+tgt_one = "Завантажено {n} файл шрифту з теки шрифтів MyXterm."
+tgt_few = "Завантажено {n} файли шрифтів з теки шрифтів MyXterm."
+tgt_many = "Завантажено {n} файлів шрифтів з теки шрифтів MyXterm."
 draft = "machine"
 
 [msg.e8d6097977355bb6]

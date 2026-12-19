@@ -5728,6 +5728,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Aplicar a los otros {rest} de este lote ({key}; vuelve a preguntar en un lote nuevo)"
 draft = "machine"
 
+[msg.600463d866558e19]
+src = "Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them."
+tgt = "Los archivos de fuente (.ttf, .otf) de la carpeta de fuentes de MyXterm se cargan en el próximo inicio, sin instalarlos."
+draft = "machine"
+
 [msg.602730a00fbbe836]
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
 tgt = "Los agentes están detenidos: no se aprueba ni se ejecuta nada. Abra la página Agentes para ver el motivo."
@@ -8523,6 +8528,11 @@ draft = "machine"
 [msg.94a67fbb6cefb1f4]
 src = "Empty: Screen Sharing"
 tgt = "Vacío: Compartir pantalla"
+draft = "machine"
+
+[msg.94a829c3a493edf4]
+src = "Open the fonts folder"
+tgt = "Abrir la carpeta de fuentes"
 draft = "machine"
 
 [msg.94bafb3b7363cca4]
@@ -13709,6 +13719,14 @@ draft = "machine"
 ctx = "short month"
 src = "May"
 tgt = "may"
+draft = "machine"
+
+[msg.e8d05aa88e8d3ee4]
+src_one = "{n} font file loaded from MyXterm's fonts folder."
+src_other = "{n} font files loaded from MyXterm's fonts folder."
+tgt_one = "{n} archivo de fuente cargado desde la carpeta de fuentes de MyXterm."
+tgt_many = "{n} archivos de fuente cargados desde la carpeta de fuentes de MyXterm."
+tgt_other = "{n} archivos de fuente cargados desde la carpeta de fuentes de MyXterm."
 draft = "machine"
 
 [msg.e8d6097977355bb6]
