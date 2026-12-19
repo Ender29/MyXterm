@@ -636,6 +636,24 @@ pub fn commands() -> Vec<Cmd> {
             key("⌘⌥I", "Ctrl+Shift+I"),
             ToggleMultiInput
         ),
+        // MULTI_HOST_SPLIT.md §3b: the focused pane, from the keyboard. No shortcut: including a PROD host is
+        // deliberate (for one, the keyboard goes to the pane's own control, where it takes two presses).
+        p!(
+            "a-mi-include",
+            TOOLS,
+            "multi-input",
+            tr!("Multi-input: include pane"),
+            "",
+            MultiInputIncludePane
+        ),
+        p!(
+            "a-mi-exclude",
+            TOOLS,
+            "multi-input",
+            tr!("Multi-input: exclude pane"),
+            "",
+            MultiInputExcludePane
+        ),
         c!(
             "a-xquartz",
             TOOLS,
