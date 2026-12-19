@@ -25,8 +25,8 @@ sessions: an agent can't be granted a PROD session at all, and a session without
 - **Grants** are per tool and per session, for LAB and STG sessions only, and they expire (8 hours for LAB, 1 hour
   for STG by default, 7 days at most). A grant pins the session's host, user, jump hosts, proxy and host key; if any
   of these changes, the grant is suspended until you review it.
-- **Every command needs your approval** in MyXterm. For LAB sessions you can allow the *exact same* command to repeat
-  for a few minutes; any different byte needs a new approval.
+- **Every command needs your approval** in MyXterm. For LAB and STG sessions you can allow the *exact same* command
+  to repeat for a few minutes; any different byte needs a new approval.
 - **Output is data.** What the host prints goes back to the agent with control characters removed and in its own
   field, marked as coming from the remote host. If the output contains a password or key MyXterm knows for that host,
   the whole result is withheld and the agent is paused.

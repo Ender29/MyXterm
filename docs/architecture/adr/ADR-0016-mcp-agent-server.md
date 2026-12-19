@@ -135,3 +135,27 @@ SHOULD items R2-S1–R2-S18 are accepted. Two are scheduled later rather than no
 invisible characters: the table is created in `agent-policy` in step 1; `crates/ssh` and the paste-risk analysis move
 to it in step 2) and R2-S14/R2-S15 (WSL and packaged builds are added to the prototype list and to "not verified").
 Defaults changed by them: `wait_s` 25 s (R2-S2), `max_output_bytes` 32 KiB (R2-S3), CRLF shown as LF (R2-S4).
+
+## Step 2 as built (2026-12-19)
+
+- `crates/ssh`: pinned mode as R2-M4 asks (`ConnectConfig::pinned_host_keys`, `HostKeyPin` with the key itself,
+  algorithm offer from the pin, `HostKeyPinMismatch` before any authentication, known_hosts only refuses,
+  `HostKeyStatus::Pinned` accepted by the stored-secret rules, nothing written) and `ConnectConfig::for_agent`, which
+  names every field (R2-M3).
+- `crates/agent-service`: owner lock, the Unix endpoint (peer uid from the kernel on every connection, 0600 socket in
+  the checked 0700 folder, 5 s / 1 KiB handshake, bridge caps, idle close, typed `app_restart_needed` and
+  `unknown_client`), the request lifecycle (per-run permission, pairing, pause, rate, grant and pin check before any
+  card, tripwire on the command text, duplicates, queue and per-connection limits, request record before the card,
+  approval record before connecting, service-side arming, exact-repeat windows, expiry, rejection pause, withdrawal
+  when the bridge goes away, kept results) and agent connections built from the pins only, with exact-scope secrets
+  (R2-M5), no keyboard-interactive answers from the store, and the tripwire over raw output.
+- `myxterm mcp --client <id>` in the app executable, behind the `agents` cargo feature (off by default); CI runs clippy
+  on the app with it on.
+- **Deferred, recorded here:** the Windows endpoint (named pipe, DACL, SQOS, Credential Manager token). Until it lands
+  the bridge on Windows answers `initialize`, `ping` and `tools/list` and every call with `app_not_running`. It is
+  built together with prototype 5. The app does not start the service yet: without the approval UI (step 3) nobody
+  could approve, so starting it, and the adapters from the app's resolver (`Profiles`) and the vault (`Secrets`), land
+  with step 3.
+- MCP `notifications/cancelled` stops waiting for that call; a request it created stays until `cancel_command`, its
+  answer, its expiry or the end of the bridge connection. A bridge whose stdin ends closes its connection, so its
+  pending requests are withdrawn.
