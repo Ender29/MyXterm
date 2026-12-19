@@ -1583,6 +1583,12 @@ kind = "plain"
 src = "That terminal has ended: nothing was inserted."
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.1c7945f11833974d]
+kind = "plain"
+ctx = "setting search words"
+src = "tint, background, colour, color, environment, prod, production, staging, lab, red, wash"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.1c960b32c4f8ffd1]
 kind = "button"
 ctx = "known hosts row"
@@ -3008,6 +3014,12 @@ kind = "plain"
 src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab won't connect until the file is repaired or removed."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.358f21a78ac32fb0]
+kind = "plain"
+ctx = "background tint"
+src = "None"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.364f2a22bc7363a0]
 kind = "plain"
 ctx = "setting search words"
@@ -4169,7 +4181,7 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 ctx = "setting value"
 src = "Off"
-files = ["apps/desktop/src/settings_page.rs"]
+files = ["apps/desktop/src/settings_page.rs", "apps/desktop/src/term_settings.rs"]
 
 [msg.49209413cf5417be]
 kind = "plain"
@@ -4515,6 +4527,11 @@ kind = "plain"
 ctx = "certificate"
 src = "Why"
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.4f2dc74c15bff728]
+kind = "plain"
+src = "A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.4f509fb02ea4dbb9]
 kind = "plain"
@@ -5157,6 +5174,11 @@ kind = "safety"
 src = "The session has already ended."
 files = ["apps/desktop/src/close_sheet.rs"]
 
+[msg.5b4992ee86e4cf29]
+kind = "plain"
+src = "Follow environment"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.5b55121b5206117c]
 kind = "plain"
 ctx = "menu title"
@@ -5437,6 +5459,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Transfers that were running failed; nothing half-written was kept."
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.60bf30674ea1ed40]
+kind = "plain"
+ctx = "environment tint"
+src = "All environments"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.60c0efdcdfe39d3b]
 kind = "plain"
@@ -5723,6 +5751,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Connect: user@host, an ssh command, or a saved name  {keys}"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.660f067a30fac1aa]
+kind = "plain"
+ctx = "environment tint"
+src = "Production only"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.661a87a6500393cf]
 kind = "plain"
@@ -8535,6 +8569,11 @@ kind = "plain"
 src = "Forwards"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.9d1d10f1833b1002]
+kind = "plain"
+src = "Background tint"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.9d5e2cee0b8704fe]
 kind = "plain"
 ctx = "tab menu"
@@ -9025,6 +9064,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "safety"
 src = "PROD {host}: files will be written on this production host."
 files = ["apps/desktop/src/zmodem_card.rs"]
+
+[msg.a61b321d02ee39bb]
+kind = "plain"
+src = "Tint the background by environment"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.a62894dbb60fbd90]
 kind = "plain"
@@ -9591,6 +9635,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "button"
 src = "Ask again"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.b17d1737d1a81a0c]
+kind = "plain"
+src = "When Settings → Terminal tints backgrounds by environment, this session's follows its environment's colour. None keeps it plain. The environment plate and band stay either way."
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.b1910e693386f018]
 kind = "plain"
@@ -10700,6 +10749,11 @@ ctx = "drag chip"
 src = "{folders}, {sessions}"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.c306c160d7fa3e5a]
+kind = "plain"
+src = "This colour scheme leaves no room for a tint: the text would lose contrast. Nothing is tinted."
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.c324777657c04137]
 kind = "plain"
 ctx = "pane"
@@ -11393,6 +11447,11 @@ files = ["apps/desktop/src/command_bar.rs"]
 kind = "plain"
 src = "Database password"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.d01e17a5e72bb4c8]
+kind = "plain"
+src = "High contrast never tints the background."
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.d0212083dd0d11b4]
 kind = "plain"

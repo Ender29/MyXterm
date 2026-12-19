@@ -61,6 +61,8 @@ pub struct TerminalLook {
     pub scheme: Option<myxterm_terminal::Scheme>,
     /// Settings → Terminal → Custom colours over the scheme (issue #238).
     pub colors: Option<myxterm_terminal::ColorOverrides>,
+    /// Settings → Terminal → "Tint the background by environment" (issue #330).
+    pub tint: crate::env_tint::TintScope,
 }
 
 impl gpui::Global for TerminalLook {}
@@ -73,6 +75,7 @@ impl Default for TerminalLook {
             size: size::TERMINAL_FONT,
             scheme: None,
             colors: None,
+            tint: crate::env_tint::TintScope::Off,
         }
     }
 }

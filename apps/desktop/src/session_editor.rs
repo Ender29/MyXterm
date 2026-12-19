@@ -200,6 +200,7 @@ enum Group {
     LogStamps,
     Folders,
     FilesAuto,
+    Tint,
 }
 
 impl Group {
@@ -230,6 +231,7 @@ impl Group {
             Group::LogFormat => "g-log-format",
             Group::LogStamps => "g-log-stamps",
             Group::Folders => "g-folders",
+            Group::Tint => "g-tint",
         }
     }
 }
@@ -507,6 +509,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             if s.term_other {
                 o.push(F::TermOther.into());
             }
+            o.push(G::Tint.into());
         }
         Page::Logging => {
             o.extend([
@@ -773,6 +776,8 @@ pub struct SessionEditor {
     /// Terminal page (TERM-126): the terminal type, and the name typed after "Other…".
     term_pick: TermPick,
     term_text: Entity<TextInput>,
+    /// Terminal page (issue #330): "Background tint: None".
+    tint_off: bool,
     telnet_port: Entity<TextInput>,
     rdp_port: Entity<TextInput>,
     vnc_port: Entity<TextInput>,
@@ -1355,6 +1360,7 @@ impl SessionEditor {
         );
         let break_ms = field("250", &num(e.serial.break_ms), true, 4, cx);
         let (term_pick, typed_term) = term_pick_of(e.term.as_deref());
+        let tint_off = e.look.tint_off();
         let term_text = field(myxterm_sessions::DEFAULT_TERM, &typed_term, true, 64, cx);
         let telnet_port = field(
             "23",
@@ -1412,6 +1418,7 @@ impl SessionEditor {
             break_ms,
             term_pick,
             term_text,
+            tint_off,
             telnet_port,
             rdp_port,
             vnc_port,
@@ -1706,6 +1713,10 @@ impl SessionEditor {
         } else {
             None
         };
+        // Issue #330: only where the Terminal page shows the choice; elsewhere what is stored stays.
+        if has_terminal_page(self.kind) {
+            e.look.set_tint_off(self.tint_off);
+        }
         e.notes = none_if_empty(self.text(&self.notes, cx));
         e.folder = self
             .text(&self.folder, cx)
@@ -3101,6 +3112,23 @@ impl SessionEditor {
                         )
                     })
                     .child(Self::hint_line(hint))
+                    .child(Self::row(
+                        tr!("Background tint"),
+                        self.chip_row(
+                            Group::Tint,
+                            &[
+                                (false, tr!("Follow environment")),
+                                (true, tr!(ctx = "background tint", "None")),
+                            ],
+                            self.tint_off,
+                            |this, v| this.tint_off = v,
+                            cx,
+                        ),
+                        None,
+                    ))
+                    .child(Self::hint_line(tr!(
+                        "When Settings \u{2192} Terminal tints backgrounds by environment, this session's follows its environment's colour. None keeps it plain. The environment plate and band stay either way."
+                    )))
                     .into_any_element()
             }
             Page::Logging => self.logging_page(cx),
@@ -5878,9 +5906,15 @@ mod tests {
             .unwrap();
         assert_eq!(o[at + 1], Stop::Group(Group::TermType));
         assert!(!o.contains(&Stop::Field(Field::TermOther)));
+        assert_eq!(
+            o[at + 2],
+            Stop::Group(Group::Tint),
+            "then Background tint (#330)"
+        );
         s.term_other = true;
         let o = tab_order(&s);
         assert_eq!(o[at + 2], Stop::Field(Field::TermOther));
+        assert_eq!(o[at + 3], Stop::Group(Group::Tint));
     }
 
     /// The pages and the optional controls slot in where they are drawn.
@@ -6116,6 +6150,7 @@ mod tests {
                 G::LogStamps,
                 G::Folders,
                 G::FilesAuto,
+                G::Tint,
             ]
             .map(Stop::Group),
         )
@@ -6625,6 +6660,29 @@ mod env_custom_ui_tests {
             !cx.update(|_, cx| ed.read(cx).tls_forget_shown(cx)),
             "never for a saved PROD session"
         );
+    }
+
+    /// Issue #330: Edit session > Terminal > Background tint: Follow environment by default; None is saved in the
+    /// session's look, picked with the arrow keys, and Follow clears it again.
+    #[gpui::test]
+    fn background_tint_none_is_picked_and_saved(cx: &mut TestAppContext) {
+        let (ed, cx) = open(cx, Some("prod"));
+        ed.update(cx, |e, cx| {
+            e.page = Page::Terminal;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let saved = |ed: &Entity<SessionEditor>, cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("the form is valid")
+                .look
+        };
+        assert!(saved(&ed, cx).is_empty(), "nothing written by default");
+        focus(&ed, Stop::Group(Group::Tint), cx);
+        cx.simulate_keystrokes("right");
+        assert!(saved(&ed, cx).tint_off());
+        cx.simulate_keystrokes("left");
+        assert!(saved(&ed, cx).is_empty());
     }
 
     /// Issue #292: Become root sets the remote command to `su -` or `sudo -i`; "No" clears only what it set.
