@@ -14,6 +14,9 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 ### Fixed
 - **Multi-input: who receives your typing changes only when you act (issue #342, AUTO-110, BUG-200)**: with multi-input on, each pane is in or out of the group on its own. Start takes in every pane that is ready and not PROD or ADMIN; after that only "Include this pane" and "Include all PROD/ADMIN" add one, and including a PROD or ADMIN pane takes two separate clicks (a double-click, a second click within half a second, any key press or other click in between, leaving the window, or 10 seconds of waiting cancel it). Nothing else adds a pane: a new split pane, a pane that finished signing in or was reconnected, or a session whose PROD tag was removed stays out until you include it, and a pane that becomes PROD, drops, waits on a sign-in card or has its input locked by a failed session log leaves the group at once. A pane whose own input is locked no longer sends what you type to the others. Fixed: "Include PROD" clicked once in one tab and once in another tab included the second tab's PROD panes. The strip has "Include this pane" / "Exclude this pane" for the focused pane until each pane's identity strip gets its own control, and when the pane you are typing in is not in the group it says that your typing stays there. Include and exclude are mouse-only for now. Covered by automated tests; not yet checked by hand.
 
+### Security
+- **Windows device names in downloaded file names**: a file on the server named like a Windows device (`CON .txt` with a space before the dot, `COM0`, `LPT0`, `COM¹`–`COM³`, `LPT¹`–`LPT³`, `CONIN$`, `CONOUT$`) is now saved with a leading `_`, as `CON` and `COM1` already were, in downloads and in Edit's local copies. Windows would otherwise open the device instead of creating the file. Covered by automated tests; not yet checked on Windows by hand.
+
 ## [Unreleased]
 
 ### Added

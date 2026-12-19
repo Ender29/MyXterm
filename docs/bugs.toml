@@ -5632,3 +5632,19 @@ status = "fixed"
 # more full-suite runs. Hypothesis (not proven): another test's child process briefly shares the copy's lock file
 # descriptor between fork and exec, so try_lock answers WouldBlock and classify says InUse. Next step: print the
 # classify result in the assertion and look for fork-without-exec spawns in the desktop tests.
+
+[[bug]]
+id = "BUG-210"
+title = "Windows: a server file named like a device (CON .txt, COM0, COM¹, CONIN$) was saved under its own name"
+source = "Release-readiness security tests for 0.1.5 (triage rank 19, Windows SFTP path traversal)"
+report_date = "2026-12-19"
+affected_version = "0.1.4"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: `windows_safe_name` (downloads) and `edit_copy::local_name` (Edit's local copies) each had their own
+# device list: CON, PRN, AUX, NUL, COM1-9, LPT1-9, matched on the exact stem. Windows also treats COM0, LPT0, the
+# superscript ports COM¹-³ / LPT¹-³, CONIN$ and CONOUT$ as devices, and ignores spaces at the end of the stem
+# ("CON .txt" is the console). A remote file with such a name would be opened as the device instead of created.
+# Fix: one shared `myxterm_files::windows_device_name`, used by both; such names get a leading `_`.
+# STATUS: fixed, unit tests on every platform (the rules are pure); not checked on Windows by hand.

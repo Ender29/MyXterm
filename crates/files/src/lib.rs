@@ -2735,6 +2735,32 @@ pub fn local_name(remote_name: &str) -> Option<String> {
     windows_safe_name(remote_name)
 }
 
+/// A name Windows opens as a device instead of a file (`CON`, `NUL.txt`, `COM1`, `LPT³.log`, `CONIN$`...). Windows
+/// matches on the part before the first dot, ignoring spaces at its end ("CON .txt" is the console), case-blind, and
+/// the superscript digits ¹ ² ³ count as port digits.
+pub fn windows_device_name(name: &str) -> bool {
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches(' ')
+        .to_ascii_uppercase();
+    let port = |p: &str| {
+        stem.strip_prefix(p).is_some_and(|d| {
+            let mut c = d.chars();
+            matches!(
+                (c.next(), c.next()),
+                (Some('0'..='9' | '¹' | '²' | '³'), None)
+            )
+        })
+    };
+    matches!(
+        stem.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+    ) || port("COM")
+        || port("LPT")
+}
+
 /// The Windows rules of [`local_name`], testable on every platform.
 fn windows_safe_name(name: &str) -> Option<String> {
     let mut s: String = name
@@ -2752,12 +2778,7 @@ fn windows_safe_name(name: &str) -> Option<String> {
         s.truncate(keep);
         s.extend(std::iter::repeat_n('_', n));
     }
-    let stem = s.split('.').next().unwrap_or("").to_ascii_uppercase();
-    const RESERVED: [&str; 22] = [
-        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
-        "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
-    ];
-    if RESERVED.contains(&stem.as_str()) {
+    if windows_device_name(&s) {
         s.insert(0, '_');
     }
     (!s.is_empty() && s != "." && s != "..").then_some(s)
@@ -5139,6 +5160,31 @@ mod tests {
         assert_eq!(windows_safe_name("..\\evil").as_deref(), Some(".._evil"));
         assert_eq!(windows_safe_name("CON").as_deref(), Some("_CON"));
         assert_eq!(windows_safe_name("lpt1.log").as_deref(), Some("_lpt1.log"));
+        // Device names Windows also opens as devices (a server can name a file anything).
+        for (name, safe) in [
+            ("CON .txt", "_CON .txt"),
+            ("nul  .tar.gz", "_nul  .tar.gz"),
+            ("COM0", "_COM0"),
+            ("lpt0.txt", "_lpt0.txt"),
+            ("COM¹", "_COM¹"),
+            ("LPT³.log", "_LPT³.log"),
+            ("CONIN$", "_CONIN$"),
+            ("conout$.txt", "_conout$.txt"),
+        ] {
+            assert_eq!(windows_safe_name(name).as_deref(), Some(safe), "{name}");
+        }
+        // Not devices: longer stems, other characters, a device name later in the name.
+        for name in [
+            "CONSOLE",
+            "COM10",
+            "LPT",
+            "COMX.txt",
+            "my.CON",
+            "AUXILIARY.doc",
+            "COM1a",
+        ] {
+            assert_eq!(windows_safe_name(name).as_deref(), Some(name), "{name}");
+        }
         assert_eq!(
             windows_safe_name("trailing. ").as_deref(),
             Some("trailing__")

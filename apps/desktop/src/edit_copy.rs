@@ -79,12 +79,7 @@ pub(crate) fn local_name(remote_name: &str) -> String {
     if s.is_empty() || s == "." || s == ".." {
         s = "file".into();
     }
-    let stem = s.split('.').next().unwrap_or_default().to_ascii_uppercase();
-    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || (stem.len() == 4
-            && (stem.starts_with("COM") || stem.starts_with("LPT"))
-            && stem.as_bytes()[3].is_ascii_digit());
-    if reserved {
+    if myxterm_files::windows_device_name(&s) {
         s.insert(0, '_');
     }
     const MAX: usize = 120;
@@ -1047,6 +1042,9 @@ mod tests {
         assert_eq!(local_name("a:b.txt"), "a_b.txt");
         assert_eq!(local_name("aux.conf"), "_aux.conf");
         assert_eq!(local_name("COM1"), "_COM1");
+        assert_eq!(local_name("CON .txt"), "_CON .txt");
+        assert_eq!(local_name("COM¹.log"), "_COM¹.log");
+        assert_eq!(local_name("conout$"), "_conout$");
         assert_eq!(local_name("com10.txt"), "com10.txt");
         assert_eq!(local_name("notes. "), "notes");
         assert_eq!(local_name(".."), "file");
