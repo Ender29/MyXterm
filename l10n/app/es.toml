@@ -30,6 +30,14 @@ src = "Move MyXterm to the Applications folder first: this copy's path changes o
 tgt = "Primero mueve MyXterm a la carpeta Aplicaciones: la ruta de esta copia cambia en cada inicio."
 draft = "machine"
 
+[msg.005afb087c6cac1d]
+src_one = "{n} AI agent command running (disconnected; it may keep running on the host)"
+src_other = "{n} AI agent commands running (disconnected; they may keep running on the host)"
+tgt_one = "{n} comando de agente de IA en ejecución (desconectado; puede seguir ejecutándose en el host)"
+tgt_many = "{n} comandos de agentes de IA en ejecución (desconectados; pueden seguir ejecutándose en el host)"
+tgt_other = "{n} comandos de agentes de IA en ejecución (desconectados; pueden seguir ejecutándose en el host)"
+draft = "machine"
+
 [msg.00797a44596b5953]
 src = "Saving the new secret of “{label}” in the {store}…"
 tgt = "Guardando el nuevo secreto de «{label}» en {store}…"
@@ -716,11 +724,6 @@ draft = "machine"
 [msg.09a9952182ac60f4]
 src = "Allow AI agents to use MyXterm"
 tgt = "Permitir que agentes de IA usen MyXterm"
-draft = "machine"
-
-[msg.09cb00a7597da214]
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-tgt = "escucha solo en 127.0.0.1 · inicio de sesión con clave / agente"
 draft = "machine"
 
 [msg.09e102d953c6f99a]
@@ -2210,11 +2213,6 @@ draft = "machine"
 ctx = "theme menu"
 src = "System"
 tgt = "Sistema"
-draft = "machine"
-
-[msg.1e76f3b3d63abcaf]
-src = "Click again to include this pane ({tag})"
-tgt = "Haga clic de nuevo para incluir este panel ({tag})"
 draft = "machine"
 
 [msg.1e91bb43c4ec9a64]
@@ -3922,11 +3920,6 @@ draft = "machine"
 [msg.37d04bf0f9351abf]
 src = "Forward a remote port to this computer (e.g. a database or a web console behind a bastion), or run a SOCKS proxy."
 tgt = "Reenvíe un puerto remoto a este equipo (p. ej., una base de datos o una consola web detrás de un bastión) o ejecute un proxy SOCKS."
-draft = "machine"
-
-[msg.37d96245181f748c]
-src = "{label} · failed: {e}"
-tgt = "{label} · error: {e}"
 draft = "machine"
 
 [msg.3812ec60c29de51e]
@@ -7235,11 +7228,6 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "Todos los destinos son PROD o no tienen entorno: elija el canary PROD con «Usar como canary PROD»."
-draft = "machine"
-
-[msg.66bfdab9afc804d0]
-src = "Include this pane ({tag})…"
-tgt = "Incluir este panel ({tag})…"
 draft = "machine"
 
 [msg.66cbc812d19739d0]
@@ -11277,11 +11265,6 @@ tgt_many = "¿Abrir {n} sesiones con entrada compartida?"
 tgt_other = "¿Abrir {n} sesiones con entrada compartida?"
 draft = "machine"
 
-[msg.a30ce54d2d1690de]
-src = "{label} · starting"
-tgt = "{label} · iniciando"
-draft = "machine"
-
 [msg.a32d19f474527b4a]
 src = "Both"
 tgt = "Ambos"
@@ -12617,6 +12600,14 @@ src = "{size} + folders"
 tgt = "{size} + carpetas"
 draft = "machine"
 
+[msg.b5bdd5b06c6f68b2]
+src_one = "{n} AI agent request waiting for you (withdrawn)"
+src_other = "{n} AI agent requests waiting for you (withdrawn)"
+tgt_one = "{n} solicitud de agente de IA esperándote (retirada)"
+tgt_many = "{n} solicitudes de agentes de IA esperándote (retiradas)"
+tgt_other = "{n} solicitudes de agentes de IA esperándote (retiradas)"
+draft = "machine"
+
 [msg.b5ccadaf13de36b4]
 src = "Suggested on Windows"
 tgt = "Sugerida en Windows"
@@ -13086,11 +13077,6 @@ draft = "machine"
 ctx = "edit state"
 src = "not changed"
 tgt = "sin cambios"
-draft = "machine"
-
-[msg.bce8c8beccf70dd7]
-src = "{label} · listening on {at}"
-tgt = "{label} · escuchando en {at}"
 draft = "machine"
 
 [msg.bd1576643a8c6f3f]
@@ -13625,12 +13611,6 @@ src_other = "{n} were already open"
 tgt_one = "{n} ya estaba abierta"
 tgt_many = "{n} ya estaban abiertas"
 tgt_other = "{n} ya estaban abiertas"
-draft = "machine"
-
-[msg.c35560e88e67df3d]
-ctx = "multi-input strip"
-src = "Include this pane"
-tgt = "Incluir este panel"
 draft = "machine"
 
 [msg.c37e15063f5fca58]
@@ -15175,12 +15155,6 @@ draft = "machine"
 [msg.d991a01f7621f4bd]
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 tgt = "Sin cambios: {e}. La contraseña anterior sigue almacenada; no se guardó nada en ningún otro lugar."
-draft = "machine"
-
-[msg.d9a3589eba786ee7]
-ctx = "multi-input strip"
-src = "Exclude this pane"
-tgt = "Excluir este panel"
 draft = "machine"
 
 [msg.d9ddad8e64b1129c]
@@ -17669,11 +17643,6 @@ draft = "machine"
 [msg.fab72a40413bd27e]
 src = "key file can't contain control characters"
 tgt = "el archivo de clave no puede contener caracteres de control"
-draft = "machine"
-
-[msg.fad1dfe69c8a676a]
-src = "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
-tgt = "Las descargas de esta pestaña van a su carpeta Descargas. Haga clic para elegir otra carpeta (Shift+Enter: elegir y luego descargar la selección)"
 draft = "machine"
 
 [msg.fae6e906ba7253c7]

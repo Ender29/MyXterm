@@ -32,6 +32,14 @@ src = "Move MyXterm to the Applications folder first: this copy's path changes o
 tgt = "Сначала переместите MyXterm в папку «Программы»: путь этой копии меняется при каждом запуске."
 draft = "machine"
 
+[msg.005afb087c6cac1d]
+src_one = "{n} AI agent command running (disconnected; it may keep running on the host)"
+src_other = "{n} AI agent commands running (disconnected; they may keep running on the host)"
+tgt_one = "{n} команда ИИ-агента выполняется (связь потеряна; на хосте она может продолжаться)"
+tgt_few = "{n} команды ИИ-агентов выполняются (связь потеряна; на хосте они могут продолжаться)"
+tgt_many = "{n} команд ИИ-агентов выполняются (связь потеряна; на хосте они могут продолжаться)"
+draft = "machine"
+
 [msg.00797a44596b5953]
 src = "Saving the new secret of “{label}” in the {store}…"
 tgt = "Сохранение нового секрета «{label}» в {store}…"
@@ -704,11 +712,6 @@ draft = "machine"
 [msg.09a9952182ac60f4]
 src = "Allow AI agents to use MyXterm"
 tgt = "Разрешить ИИ-агентам использовать MyXterm"
-draft = "machine"
-
-[msg.09cb00a7597da214]
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-tgt = "слушает только 127.0.0.1 · вход по ключу / агенту"
 draft = "machine"
 
 [msg.09e102d953c6f99a]
@@ -2192,11 +2195,6 @@ draft = "machine"
 ctx = "theme menu"
 src = "System"
 tgt = "Системная"
-draft = "machine"
-
-[msg.1e76f3b3d63abcaf]
-src = "Click again to include this pane ({tag})"
-tgt = "Нажмите ещё раз, чтобы включить эту панель ({tag})"
 draft = "machine"
 
 [msg.1e91bb43c4ec9a64]
@@ -3903,11 +3901,6 @@ draft = "machine"
 [msg.37d04bf0f9351abf]
 src = "Forward a remote port to this computer (e.g. a database or a web console behind a bastion), or run a SOCKS proxy."
 tgt = "Перенаправить удалённый порт на этот компьютер (например, базу данных или веб-консоль за бастионом) или запустить прокси SOCKS."
-draft = "machine"
-
-[msg.37d96245181f748c]
-src = "{label} · failed: {e}"
-tgt = "{label} · сбой: {e}"
 draft = "machine"
 
 [msg.3812ec60c29de51e]
@@ -7216,11 +7209,6 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "Все цели — PROD или без окружения: выберите PROD-канарейку через «Сделать PROD-канарейкой»."
-draft = "machine"
-
-[msg.66bfdab9afc804d0]
-src = "Include this pane ({tag})…"
-tgt = "Включить эту панель ({tag})…"
 draft = "machine"
 
 [msg.66cbc812d19739d0]
@@ -11258,11 +11246,6 @@ tgt_few = "Открыть {n} сеанса с общим вводом?"
 tgt_many = "Открыть {n} сеансов с общим вводом?"
 draft = "machine"
 
-[msg.a30ce54d2d1690de]
-src = "{label} · starting"
-tgt = "{label} · запуск"
-draft = "machine"
-
 [msg.a32d19f474527b4a]
 src = "Both"
 tgt = "Обе"
@@ -12598,6 +12581,14 @@ src = "{size} + folders"
 tgt = "{size} + папки"
 draft = "machine"
 
+[msg.b5bdd5b06c6f68b2]
+src_one = "{n} AI agent request waiting for you (withdrawn)"
+src_other = "{n} AI agent requests waiting for you (withdrawn)"
+tgt_one = "{n} запрос ИИ-агента ждёт вас (отозван)"
+tgt_few = "{n} запроса ИИ-агентов ждут вас (отозваны)"
+tgt_many = "{n} запросов ИИ-агентов ждут вас (отозваны)"
+draft = "machine"
+
 [msg.b5ccadaf13de36b4]
 src = "Suggested on Windows"
 tgt = "Рекомендуется в Windows"
@@ -13067,11 +13058,6 @@ draft = "machine"
 ctx = "edit state"
 src = "not changed"
 tgt = "не изменён"
-draft = "machine"
-
-[msg.bce8c8beccf70dd7]
-src = "{label} · listening on {at}"
-tgt = "{label} · слушает на {at}"
 draft = "machine"
 
 [msg.bd1576643a8c6f3f]
@@ -13606,12 +13592,6 @@ src_other = "{n} were already open"
 tgt_one = "{n} уже был открыт"
 tgt_few = "{n} уже были открыты"
 tgt_many = "{n} уже было открыто"
-draft = "machine"
-
-[msg.c35560e88e67df3d]
-ctx = "multi-input strip"
-src = "Include this pane"
-tgt = "Включить эту панель"
 draft = "machine"
 
 [msg.c37e15063f5fca58]
@@ -15156,12 +15136,6 @@ draft = "machine"
 [msg.d991a01f7621f4bd]
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 tgt = "Не изменено: {e}. Старый пароль по-прежнему сохранён; больше нигде ничего не записано."
-draft = "machine"
-
-[msg.d9a3589eba786ee7]
-ctx = "multi-input strip"
-src = "Exclude this pane"
-tgt = "Исключить эту панель"
 draft = "machine"
 
 [msg.d9ddad8e64b1129c]
@@ -17650,11 +17624,6 @@ draft = "machine"
 [msg.fab72a40413bd27e]
 src = "key file can't contain control characters"
 tgt = "файл ключа не может содержать управляющие символы"
-draft = "machine"
-
-[msg.fad1dfe69c8a676a]
-src = "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
-tgt = "Загрузки из этой вкладки идут в папку «Загрузки». Нажмите, чтобы выбрать другую папку (Shift+Enter: выбрать и скачать выделенное)"
 draft = "machine"
 
 [msg.fae6e906ba7253c7]

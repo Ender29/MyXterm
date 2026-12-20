@@ -30,6 +30,12 @@ src = "Move MyXterm to the Applications folder first: this copy's path changes o
 tgt = "请先将 MyXterm 移到“应用程序”文件夹：此副本的路径每次启动都会变化。"
 draft = "machine"
 
+[msg.005afb087c6cac1d]
+src_one = "{n} AI agent command running (disconnected; it may keep running on the host)"
+src_other = "{n} AI agent commands running (disconnected; they may keep running on the host)"
+tgt_other = "{n} 条 AI 智能体命令正在运行（已断开；可能仍在主机上继续运行）"
+draft = "machine"
+
 [msg.00797a44596b5953]
 src = "Saving the new secret of “{label}” in the {store}…"
 tgt = "正在将“{label}”的新机密保存到 {store}…"
@@ -696,11 +702,6 @@ draft = "machine"
 [msg.09a9952182ac60f4]
 src = "Allow AI agents to use MyXterm"
 tgt = "允许 AI 代理使用 MyXterm"
-draft = "machine"
-
-[msg.09cb00a7597da214]
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-tgt = "仅监听 127.0.0.1 · 密钥 / SSH 代理登录"
 draft = "machine"
 
 [msg.09e102d953c6f99a]
@@ -2156,11 +2157,6 @@ draft = "machine"
 ctx = "theme menu"
 src = "System"
 tgt = "跟随系统"
-draft = "machine"
-
-[msg.1e76f3b3d63abcaf]
-src = "Click again to include this pane ({tag})"
-tgt = "再点一次以包含此窗格（{tag}）"
 draft = "machine"
 
 [msg.1e91bb43c4ec9a64]
@@ -3826,11 +3822,6 @@ draft = "machine"
 [msg.37d04bf0f9351abf]
 src = "Forward a remote port to this computer (e.g. a database or a web console behind a bastion), or run a SOCKS proxy."
 tgt = "将远程端口转发到此计算机（例如堡垒机后面的数据库或 Web 控制台），或运行 SOCKS 代理。"
-draft = "machine"
-
-[msg.37d96245181f748c]
-src = "{label} · failed: {e}"
-tgt = "{label} · 失败：{e}"
 draft = "machine"
 
 [msg.3812ec60c29de51e]
@@ -7065,11 +7056,6 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "所有目标都是 PROD 或未设置环境：请用“设为 PROD 金丝雀”选出 PROD 金丝雀。"
-draft = "machine"
-
-[msg.66bfdab9afc804d0]
-src = "Include this pane ({tag})…"
-tgt = "包含此窗格（{tag}）…"
 draft = "machine"
 
 [msg.66cbc812d19739d0]
@@ -11029,11 +11015,6 @@ src_other = "Open {n} sessions with shared input?"
 tgt_other = "以共享输入打开 {n} 个会话？"
 draft = "machine"
 
-[msg.a30ce54d2d1690de]
-src = "{label} · starting"
-tgt = "{label} · 正在启动"
-draft = "machine"
-
 [msg.a32d19f474527b4a]
 src = "Both"
 tgt = "两者"
@@ -12333,6 +12314,12 @@ src = "{size} + folders"
 tgt = "{size} + 文件夹"
 draft = "machine"
 
+[msg.b5bdd5b06c6f68b2]
+src_one = "{n} AI agent request waiting for you (withdrawn)"
+src_other = "{n} AI agent requests waiting for you (withdrawn)"
+tgt_other = "{n} 个 AI 智能体请求在等待你（已撤回）"
+draft = "machine"
+
 [msg.b5ccadaf13de36b4]
 src = "Suggested on Windows"
 tgt = "Windows 上的建议字体"
@@ -12794,11 +12781,6 @@ draft = "machine"
 ctx = "edit state"
 src = "not changed"
 tgt = "未更改"
-draft = "machine"
-
-[msg.bce8c8beccf70dd7]
-src = "{label} · listening on {at}"
-tgt = "{label} · 正在监听 {at}"
 draft = "machine"
 
 [msg.bd1576643a8c6f3f]
@@ -13323,12 +13305,6 @@ draft = "machine"
 src_one = "{n} was already open"
 src_other = "{n} were already open"
 tgt_other = "{n} 个已处于打开状态"
-draft = "machine"
-
-[msg.c35560e88e67df3d]
-ctx = "multi-input strip"
-src = "Include this pane"
-tgt = "包含此窗格"
 draft = "machine"
 
 [msg.c37e15063f5fca58]
@@ -14847,12 +14823,6 @@ draft = "machine"
 [msg.d991a01f7621f4bd]
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 tgt = "未更改：{e}。旧密码仍在存储中；其他任何位置都没有保存。"
-draft = "machine"
-
-[msg.d9a3589eba786ee7]
-ctx = "multi-input strip"
-src = "Exclude this pane"
-tgt = "排除此窗格"
 draft = "machine"
 
 [msg.d9ddad8e64b1129c]
@@ -17281,11 +17251,6 @@ draft = "machine"
 [msg.fab72a40413bd27e]
 src = "key file can't contain control characters"
 tgt = "密钥文件不能包含控制字符"
-draft = "machine"
-
-[msg.fad1dfe69c8a676a]
-src = "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
-tgt = "此标签页的下载保存到您的“下载”文件夹。点击可选择其他文件夹（Shift+Enter：选择后下载所选内容）"
 draft = "machine"
 
 [msg.fae6e906ba7253c7]
