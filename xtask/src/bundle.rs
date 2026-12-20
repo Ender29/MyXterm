@@ -20,16 +20,23 @@ pub fn macos(root: &Path, profile: &str) -> Result<String, String> {
         .ok()
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
         .unwrap_or_else(|| "unknown".into());
+    // `MYXTERM_FEATURES` (e.g. `myxterm-desktop/agents`, set by the release workflow): cargo features the app is
+    // built with. Without it the bundle would rebuild the app with the default features only.
+    let features = std::env::var("MYXTERM_FEATURES").unwrap_or_default();
+    let mut args = vec![
+        "build",
+        "--profile",
+        profile,
+        "-p",
+        "myxterm-desktop",
+        "-p",
+        "myxterm-vnc-engine",
+    ];
+    if !features.trim().is_empty() {
+        args.extend(["--features", features.trim()]);
+    }
     let status = Command::new("cargo")
-        .args([
-            "build",
-            "--profile",
-            profile,
-            "-p",
-            "myxterm-desktop",
-            "-p",
-            "myxterm-vnc-engine",
-        ])
+        .args(&args)
         .env("MYXTERM_COMMIT", &commit)
         .current_dir(root)
         .status()

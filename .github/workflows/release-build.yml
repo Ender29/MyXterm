@@ -397,7 +397,7 @@ jobs:
         run: |
           # MCP preview, as on Linux above (MCP-001).
           cargo build --release -p myxterm-desktop -p myxterm-vnc-engine --features myxterm-desktop/agents --locked
-          cargo xtask bundle-macos
+          MYXTERM_FEATURES=myxterm-desktop/agents cargo xtask bundle-macos
       # Each macOS package holds its own architecture only (ADR-0013): an Intel Mac must never get an Apple silicon
       # binary and the other way round. Both programs, and the size of each, in the log and the run summary.
       - name: Architecture of the app (macOS)
