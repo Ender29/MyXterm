@@ -5,7 +5,9 @@
 //! Nothing here runs before the first frame except [`early_start`] (file reads only, no network): it finishes an
 //! interrupted swap and rolls back a version that failed to start twice, before the session store is read. On
 //! Windows every swap (install, rollback, revert) and the MSI install run from a helper after this process exits,
-//! because a running executable can't be replaced.
+//! because a running executable can't be replaced. That helper never runs elevated (Fable review of #438, M2): its
+//! job and the staged files live in a folder unelevated code can write, so an elevated MyXterm installs nothing and
+//! the helper refuses to run as administrator; the update waits for the next normal start.
 // The Flatpak build (no `update-checker`) keeps the page and the state but has no network or install path.
 #![cfg_attr(not(feature = "update-checker"), allow(dead_code, unused_imports))]
 
@@ -174,7 +176,17 @@ pub fn early_start() -> Early {
     match start {
         Start::Rollback(rec) => {
             let data = myxterm_sessions::data_dir().unwrap_or_default();
-            if cfg!(windows) {
+            if cfg!(windows) && myxterm_elevation::app_elevated() {
+                // M2: no helper runs elevated. This start goes on; if it fails too, the next normal start (or
+                // the one after it) returns to the previous version.
+                notice = Some(Notice::SwapFailed {
+                    reason: format!(
+                        // l10n: not-ui the reason is written into the update notice file, English in every language
+                        "{} failed to start twice, but MyXterm runs as administrator, so it did not return to {}; if it fails again, start MyXterm normally and it will",
+                        rec.to, rec.from
+                    ),
+                });
+            } else if cfg!(windows) {
                 // This executable is the one to replace: the helper does it after this process has exited.
                 if spawn_helper(
                     &l,
@@ -438,6 +450,29 @@ pub struct UpdateToast {
     pub sticky: bool,
 }
 
+/// Why an elevated MyXterm does not install updates (M2): the Updates page's line, the toast and the card.
+pub fn elevated_text() -> &'static str {
+    tr!(
+        safety,
+        "Updates install the next time MyXterm starts normally (not as administrator)."
+    )
+}
+
+/// The reason in the update notice file when an install, a revert or a way back was not started (or a helper
+/// refused) because MyXterm or the helper ran as administrator.
+// l10n: not-ui the reason is written into the update notice file, English in every language
+const ELEVATED_REASON: &str = "MyXterm was running as administrator, so nothing was changed; updates install the next time MyXterm starts normally (not as administrator)";
+
+/// M2: how this copy installs, when MyXterm itself runs elevated. A method that would hand the swap to the helper
+/// (or run the MSI from it) is blocked with [`elevated_text`]; the others (notify-only, managed) are unchanged.
+pub fn method_when(m: Method, elevated: bool) -> Method {
+    if elevated && m.downloads() {
+        Method::Blocked(elevated_text())
+    } else {
+        m
+    }
+}
+
 /// The card's primary install label.
 pub fn install_label() -> &'static str {
     tr!(button, "Download and install when I quit")
@@ -511,6 +546,9 @@ pub struct Updater {
     pub restart_after: bool,
     /// A revert to the previous version is armed for quit.
     pub revert_on_quit: bool,
+    /// MyXterm itself runs elevated (Windows; fail-closed, never true elsewhere): nothing is installed, reverted or
+    /// handed to the helper (M2).
+    pub elevated: bool,
     /// The running check was "Check now" (only those show their failure as the current state; automatic ones
     /// fail silently into "Last check").
     manual: bool,
@@ -554,6 +592,7 @@ impl Updater {
             prepared: None,
             restart_after: false,
             revert_on_quit: false,
+            elevated: myxterm_elevation::app_elevated(),
             manual: false,
             cancel: Default::default(),
             state,
@@ -794,9 +833,9 @@ impl Updater {
     pub fn method(&self) -> Method {
         #[cfg(feature = "update-checker")]
         if let Some(f) = &self.found {
-            return f.method(&self.kind);
+            return method_when(f.method(&self.kind), self.elevated);
         }
-        target::method(&self.kind, None)
+        method_when(target::method(&self.kind, None), self.elevated)
     }
 
     pub fn skip(&mut self) -> Option<decision::SkipOutcome> {
@@ -938,7 +977,7 @@ impl Updater {
     #[cfg(feature = "update-checker")]
     pub fn take_toast(&mut self) -> Option<UpdateToast> {
         let offer = self.offer()?;
-        let method = self.found.as_ref()?.method(&self.kind);
+        let method = method_when(self.found.as_ref()?.method(&self.kind), self.elevated);
         if !self.state.toast_due(&offer, now_secs()) {
             return None;
         }
@@ -975,15 +1014,39 @@ impl Updater {
         )
     }
 
+    /// M2: an elevated MyXterm starts no helper and swaps nothing (the job and the staged files are in a folder
+    /// unelevated code can write). An armed revert or a staged update is dropped with a notice and a helper-log line;
+    /// the next normal start checks again and offers it. Returns whether it stopped the quit-time work.
+    fn deferred_while_elevated(&mut self, l: &Layout) -> bool {
+        if !self.elevated || !(self.revert_on_quit || self.prepared.is_some()) {
+            return false;
+        }
+        self.revert_on_quit = false;
+        self.prepared = None;
+        // l10n: not-ui helper log line, English in every language
+        helper_log(l, "not started: MyXterm runs as administrator");
+        boot::set_notice(
+            l,
+            &Notice::SwapFailed {
+                reason: ELEVATED_REASON.into(),
+            },
+        );
+        true
+    }
+
     /// The staging folder for `version`.
     pub fn staging(&self, version: &str) -> Option<PathBuf> {
         self.layout.as_ref().map(|l| l.staging(version))
     }
 
-    /// Runs at quit: installs a staged update (or a revert), then relaunches if asked. Never elevates.
+    /// Runs at quit: installs a staged update (or a revert), then relaunches if asked. Never elevates, and does
+    /// nothing while MyXterm runs elevated ([`Updater::deferred_while_elevated`]).
     pub fn apply_at_quit(&mut self) {
         clean_exit();
         let Some(l) = self.layout.clone() else { return };
+        if self.deferred_while_elevated(&l) {
+            return;
+        }
         let data = myxterm_sessions::data_dir().unwrap_or_default();
         let now = now_secs();
         if self.revert_on_quit {
@@ -1227,8 +1290,10 @@ fn helper_dir(l: &Layout) -> std::io::Result<PathBuf> {
     Ok(d)
 }
 
-/// Windows: the swap (install, rollback or revert) runs after this process exits, unelevated, from a checked copy
-/// of an executable that knows the job: the new one for an install, this one for going back.
+/// Windows: the swap (install, rollback or revert) runs after this process exits, from a checked copy of an
+/// executable that knows the job: the new one for an install, this one for going back. Never called while MyXterm
+/// runs elevated (M2: [`Updater::deferred_while_elevated`], [`early_start`]), so the helper is never elevated;
+/// the helper refuses if it is anyway ([`run_helper`]).
 #[cfg(windows)]
 fn spawn_helper(l: &Layout, data: &Path, task: HelperTask, relaunch: bool) -> std::io::Result<()> {
     let exe = std::env::current_exe()?;
@@ -1320,7 +1385,8 @@ const HELPER_LOG_MAX: u64 = 64 * 1024;
 /// A job file no helper has taken this long after it was written is reported at start ([`report_stale_job`]).
 const STALE_JOB_SECS: u64 = 120;
 
-// Helper exit codes: 0 done; 2 refused (not this install's job, nothing touched, no relaunch); 3 the app was still
+// Helper exit codes: 0 done; 2 refused (not this install's job, or started as administrator; nothing touched, no
+// relaunch); 3 the app was still
 // running (nothing touched, no relaunch); 4 and 5 the install or the way back failed and the previous files are in
 // place (relaunched if asked). The MSI helper returns msiexec's own code once the installer ran.
 
@@ -1609,14 +1675,21 @@ pub fn helper_main(job_path: &Path) -> i32 {
     let Ok(own) = std::env::current_exe() else {
         return 2;
     };
-    run_helper(&own, job_path, &updates_dir_of)
+    run_helper(
+        &own,
+        job_path,
+        &updates_dir_of,
+        myxterm_elevation::app_elevated(),
+    )
 }
 
 /// [`helper_main`] for the helper at `own_exe`, with the install's updates folder resolved by `updates_of`.
+/// `elevated`: the helper's own token is elevated (or unreadable); it then refuses (M2).
 fn run_helper(
     own_exe: &Path,
     job_path: &Path,
     updates_of: &dyn Fn(&Path) -> Option<PathBuf>,
+    elevated: bool,
 ) -> i32 {
     // Not in `<updates>/helper`: no updates folder this helper may write to, so not even a notice.
     let Some((own_dir, updates)) = own_exe
@@ -1633,6 +1706,18 @@ fn run_helper(
             // l10n: not-ui the reason is written into the update notice file, English in every language
             "the update job was not in the update helper's folder, so nothing was changed",
             Some(&job_path.display().to_string()),
+        );
+    }
+    // M2: the job and the staged files are writable by unelevated code; an elevated helper acts on neither. The job
+    // is this helper's own (checked above), so it is consumed: the refusal is the report.
+    if elevated {
+        let _ = std::fs::remove_file(job_path);
+        return helper_failed(
+            &l,
+            2,
+            ELEVATED_REASON,
+            // l10n: not-ui helper log line, English in every language
+            Some("the update helper was started as administrator"),
         );
     }
     let job = match std::fs::read(job_path)
@@ -1796,16 +1881,23 @@ pub fn msi_helper_main(args: &[std::ffi::OsString]) -> i32 {
     let Ok(own) = std::env::current_exe() else {
         return 2;
     };
-    run_msi_helper(&own, args, &updates_dir_of)
+    run_msi_helper(
+        &own,
+        args,
+        &updates_dir_of,
+        myxterm_elevation::app_elevated(),
+    )
 }
 
 /// [`msi_helper_main`] for the helper at `own_exe`. The same folder rule as [`run_helper`]: the helper runs from
 /// `<updates>/helper`, and that updates folder is the one the installed `exe` resolves for itself; the MSI must be
-/// in its `staging` folder.
+/// in its `staging` folder. Started elevated, it refuses (M2): only `msiexec` may elevate, through Windows' own
+/// prompt.
 fn run_msi_helper(
     own_exe: &Path,
     args: &[std::ffi::OsString],
     updates_of: &dyn Fn(&Path) -> Option<PathBuf>,
+    elevated: bool,
 ) -> i32 {
     let (Some(msi), Some(sha), Some(size), Some(exe)) =
         (args.first(), args.get(1), args.get(2), args.get(3))
@@ -1822,6 +1914,15 @@ fn run_msi_helper(
         return 2;
     };
     let l = Layout::new(updates.clone());
+    if elevated {
+        return helper_failed(
+            &l,
+            2,
+            ELEVATED_REASON,
+            // l10n: not-ui helper log line, English in every language
+            Some("the installer helper was started as administrator"),
+        );
+    }
     let exe = Path::new(exe);
     if !updates_of(exe).is_some_and(|theirs| same_path(&theirs, &updates)) {
         return helper_failed(
@@ -2310,7 +2411,12 @@ mod tests {
             path
         }
         fn run(&self, updates: &Path, job_path: &Path) -> i32 {
-            run_helper(&Machine::helper(updates), job_path, &|e| self.updates_of(e))
+            run_helper(
+                &Machine::helper(updates),
+                job_path,
+                &|e| self.updates_of(e),
+                false,
+            )
         }
     }
 
@@ -2427,8 +2533,12 @@ mod tests {
         let stray_job = stray.join(JOB_FILE);
         std::fs::write(&stray_job, serde_json::to_vec(&job).expect("ser")).expect("w");
         assert_eq!(
-            run_helper(&stray.join("myxterm-update-helper.exe"), &stray_job, &|e| m
-                .updates_of(e)),
+            run_helper(
+                &stray.join("myxterm-update-helper.exe"),
+                &stray_job,
+                &|e| m.updates_of(e),
+                false
+            ),
             2
         );
         assert!(!m.root.join("notice.json").exists() && !stray.join("notice.json").exists());
@@ -2466,6 +2576,123 @@ mod tests {
         assert!(swap_failed(&pu));
 
         assert!(unchanged(&m), "nothing was swapped");
+    }
+
+    /// M2: a helper started as administrator acts on nothing, even on a job that is this install's own: the job is
+    /// consumed, the refusal is reported (notice + log) and nothing is relaunched.
+    #[test]
+    fn a_helper_started_as_administrator_refuses_every_job() {
+        let m = Machine::new("elevated");
+        for (exe, u) in [
+            (&m.portable_exe, m.portable_updates()),
+            (&m.installed_exe, m.installed_updates()),
+        ] {
+            let mut job = m.install_job(exe, &u, "0.1.6");
+            job.relaunch = true;
+            assert_eq!(job_matches(&u, &job, &|e| m.updates_of(e)), Ok(()));
+            let path = Machine::write_job(&u, &job);
+            assert_eq!(
+                run_helper(&Machine::helper(&u), &path, &|e| m.updates_of(e), true),
+                2
+            );
+            assert_eq!(std::fs::read_to_string(exe).expect("exe"), "old");
+            assert!(!path.exists(), "the job is consumed");
+            let log = log_of(&u);
+            assert!(log.contains("exit 2") && log.contains("started as administrator"));
+            assert!(!log.contains("starting "), "nothing is relaunched: {log}");
+            assert!(matches!(
+                boot::take_notice(&Layout::new(&u)),
+                Some(Notice::SwapFailed { reason }) if reason == ELEVATED_REASON
+            ));
+            assert!(boot::read_pending(&Layout::new(&u)).is_none());
+        }
+        // A way back is refused the same way.
+        let u = m.portable_updates();
+        let mut job = m.install_job(&m.portable_exe, &u, "0.1.6");
+        job.task = HelperTask::GoBack {
+            why: boot::Back::Revert,
+        };
+        let path = Machine::write_job(&u, &job);
+        assert_eq!(
+            run_helper(&Machine::helper(&u), &path, &|e| m.updates_of(e), true),
+            2
+        );
+        assert!(swap_failed(&u));
+    }
+
+    /// M2: an elevated MyXterm hands nothing to the helper at quit: a staged update and an armed revert are dropped
+    /// with the notice and a log line, no helper folder is made, and the Updates page says why it doesn't install.
+    #[test]
+    fn an_elevated_myxterm_starts_no_helper_at_quit_and_says_why() {
+        let m = Machine::new("elevated-quit");
+        let u = m.root.join("data").join("updates");
+        std::fs::create_dir_all(&u).expect("updates");
+        // Built here, not with `Updater::new`, which reads and writes this machine's real update state.
+        let mut upd = Updater {
+            unavailable: None,
+            anchors: None,
+            strip: false,
+            preset: false,
+            notes_expanded: false,
+            phase: Phase::Idle,
+            notice: None,
+            #[cfg(feature = "update-checker")]
+            found: None,
+            #[cfg(feature = "update-checker")]
+            ctx: None,
+            prepared: None,
+            restart_after: false,
+            revert_on_quit: false,
+            elevated: true,
+            manual: false,
+            cancel: Default::default(),
+            state: State::default(),
+            layout: Some(Layout::new(&u)),
+            kind: InstallKind::WindowsPortable {
+                dir: m.portable_exe.parent().expect("dir").to_path_buf(),
+            },
+            policy: Policy::default(),
+            policy_load: Loaded::None,
+        };
+        upd.restart_after = true;
+        upd.prepared = Some(Prepared::Swap {
+            pairs: vec![(m.portable_exe.clone(), u.join("staging").join("new.exe"))],
+        });
+        upd.phase = Phase::Ready {
+            version: "0.1.6".into(),
+        };
+        upd.apply_at_quit();
+        assert!(upd.prepared.is_none());
+        assert!(!u.join(HELPER_DIR).exists(), "no helper was prepared");
+        assert!(log_of(&u).contains("not started: MyXterm runs as administrator"));
+        assert!(matches!(
+            boot::take_notice(&Layout::new(&u)),
+            Some(Notice::SwapFailed { reason }) if reason == ELEVATED_REASON
+        ));
+        assert_eq!(
+            std::fs::read_to_string(&m.portable_exe).expect("exe"),
+            "old"
+        );
+
+        upd.revert_on_quit = true;
+        upd.apply_at_quit();
+        assert!(!upd.revert_on_quit && !u.join(HELPER_DIR).exists());
+        assert!(swap_failed(&u));
+
+        // Nothing staged, nothing armed: no notice.
+        upd.apply_at_quit();
+        assert!(boot::take_notice(&Layout::new(&u)).is_none());
+
+        // The methods that would use the helper are blocked with the reason; the others are unchanged.
+        for m in [Method::SelfReplace, Method::MsiAfterQuit] {
+            assert_eq!(method_when(m.clone(), false), m);
+            let blocked = method_when(m, true);
+            assert!(!blocked.downloads());
+            assert_eq!(blocked.describe(), elevated_text());
+        }
+        let notify = Method::NotifyOnly { how: "x".into() };
+        assert_eq!(method_when(notify.clone(), true), notify);
+        assert!(!upd.method().downloads());
     }
 
     #[test]
@@ -2740,9 +2967,17 @@ mod tests {
         let args = |msi: &Path, exe: &Path| -> Vec<std::ffi::OsString> {
             vec![msi.into(), "00".repeat(32).into(), "10".into(), exe.into()]
         };
-        let run = |updates: &Path, a: &[std::ffi::OsString]| {
-            run_msi_helper(&Machine::helper(updates), a, &|e| m.updates_of(e))
+        let run_as = |updates: &Path, a: &[std::ffi::OsString], elevated: bool| {
+            run_msi_helper(&Machine::helper(updates), a, &|e| m.updates_of(e), elevated)
         };
+        let run = |updates: &Path, a: &[std::ffi::OsString]| run_as(updates, a, false);
+        // Started as administrator (M2): refused before anything is checked or run, and reported.
+        assert_eq!(run_as(&iu, &args(&msi, &m.installed_exe), true), 2);
+        assert!(log_of(&iu).contains("started as administrator"));
+        assert!(matches!(
+            boot::take_notice(&Layout::new(&iu)),
+            Some(Notice::SwapFailed { reason }) if reason == ELEVATED_REASON
+        ));
         // Past every folder check, then the MSI's checksum is wrong (so no installer ever runs in a test): 4.
         assert_eq!(run(&iu, &args(&msi, &m.installed_exe)), 4);
         assert!(swap_failed(&iu));
@@ -2757,7 +2992,8 @@ mod tests {
             run_msi_helper(
                 &m.root.join("myxterm-update-helper.exe"),
                 &args(&msi, &m.installed_exe),
-                &|e| m.updates_of(e)
+                &|e| m.updates_of(e),
+                false
             ),
             2
         );
@@ -2773,7 +3009,7 @@ mod tests {
         let job = m.install_job(&m.portable_exe, &u, "0.1.6");
         let path = Machine::write_job(&u, &job);
         assert_eq!(
-            run_helper(&Machine::helper(&u), &path, &updates_dir_of),
+            run_helper(&Machine::helper(&u), &path, &updates_dir_of, false),
             0,
             "log: {}",
             log_of(&u)

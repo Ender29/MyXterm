@@ -4146,6 +4146,11 @@ kind = "safety"
 src = "{expected}  (known_hosts line {line})"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.3d084420ed5691e9]
+kind = "safety"
+src = "Updates install the next time MyXterm starts normally (not as administrator)."
+files = ["apps/desktop/src/updates.rs"]
+
 [msg.3d331da344262456]
 kind = "plain"
 src = "Labels on command bar buttons"
@@ -14849,6 +14854,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Can't copy the ssh command: {why}"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.da0aeb49ac8cf7bc]
+kind = "plain"
+src = "Reverting works the next time MyXterm starts normally (not as administrator)."
+files = ["apps/desktop/src/update_view.rs"]
 
 [msg.da1c2d05961cccb2]
 kind = "plain"
