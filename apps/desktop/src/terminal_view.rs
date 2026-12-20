@@ -5709,8 +5709,10 @@ impl TerminalView {
                 }
         } else if let Some(p) = &self.pending_paste {
             // The card's words (APP-111): a safety surface, with the English original under an unreviewed draft.
+            // While editing, the count follows the rows left (removing a line says "2 lines", not the original 3).
+            let lines = p.edit.as_ref().map_or(p.check.lines, |e| e.rows.len());
             let card = crate::admin::paste_card(
-                p.check.lines,
+                lines,
                 p.check.breaks > 0,
                 p.prod,
                 p.admin,
