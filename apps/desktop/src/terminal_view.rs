@@ -1820,7 +1820,7 @@ impl TerminalView {
     }
 
     /// Starts the pane's next session (SSH-012) in place of the ended one, with the same grid size. The earlier
-    /// scrollback is carried over as plain text under a "— reconnected HH:MM —" line; nothing is sent to the new
+    /// scrollback is carried over as plain text under a "— reconnect HH:MM —" line; nothing is sent to the new
     /// session. The earlier session, its sign-in pane and its find state are dropped.
     pub fn restart(
         &mut self,

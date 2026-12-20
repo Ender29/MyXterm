@@ -542,21 +542,26 @@ pub fn clock_hhmm() -> String {
     jiff::ZonedDateTime::now().strftime("%H:%M").to_string()
 }
 
-/// The dim line drawn under the carried-over scrollback. A serial device keeps running across a reconnect; every
+/// The dim line drawn under the carried-over scrollback, when the attempt starts: it never says the new session is up
+/// (that may still fail; RC-0.1.5 QA). A serial device keeps running across a reconnect; every
 /// other session is a new process (no tmux/screen detection yet, so it never claims the old one survived). An
 /// automatic reconnect (issue #327) says so, so the scrollback shows which reconnects nobody asked for (Fable S5).
 pub fn marker(identity: &Identity, hhmm: &str, automatic: bool) -> String {
     match identity {
-        Identity::Serial { .. } => format!("— reconnected {hhmm} —"), // l10n: not-ui drawn into the terminal grid
+        Identity::Serial { .. } => format!("— reconnect {hhmm} —"), // l10n: not-ui drawn into the terminal grid
         Identity::Local { .. } => {
             // l10n: not-ui drawn into the terminal grid, English in every language
             format!("— restarted {hhmm} · new shell, previous process lost —")
         }
         _ if automatic => {
             // l10n: not-ui drawn into the terminal grid, English in every language
-            format!("— reconnected automatically {hhmm} · new shell, previous process lost —")
+            format!(
+                "— automatic reconnect {hhmm} · a new session starts below, the previous process is gone —"
+            )
         }
-        _ => format!("— reconnected {hhmm} · new shell, previous process lost —"), // l10n: not-ui drawn into the terminal grid
+        _ => format!(
+            "— reconnect {hhmm} · a new session starts below, the previous process is gone —"
+        ), // l10n: not-ui drawn into the terminal grid
     }
 }
 
@@ -996,17 +1001,17 @@ mod tests {
         let ssh = Identity::Ssh(ssh("h", false));
         assert_eq!(
             marker(&ssh, "14:03", false),
-            "— reconnected 14:03 · new shell, previous process lost —"
+            "— reconnect 14:03 · a new session starts below, the previous process is gone —"
         );
         let serial = Identity::Serial {
             port: "/dev/ttyUSB0".into(),
             settings: "9600 8N1".into(),
             break_len: std::time::Duration::from_millis(250),
         };
-        assert_eq!(marker(&serial, "09:30", false), "— reconnected 09:30 —");
+        assert_eq!(marker(&serial, "09:30", false), "— reconnect 09:30 —");
         assert_eq!(
             marker(&ssh, "14:05", true),
-            "— reconnected automatically 14:05 · new shell, previous process lost —",
+            "— automatic reconnect 14:05 · a new session starts below, the previous process is gone —",
             "an automatic reconnect says so (issue #327, Fable S5)"
         );
         let now = clock_hhmm();
