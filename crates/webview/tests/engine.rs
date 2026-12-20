@@ -754,7 +754,19 @@ mod mac {
 
         step("camera: not granted");
         p.view.load(&format!("{base}/camera"));
-        p.title("camera", "denied");
+        // The page asks for the camera; the engine must never grant it. Where the system has a camera WebKit asks our
+        // delegate, which denies ("denied"); a machine without one (a CI runner on macOS 15) may leave the request
+        // unanswered. Either way the page never says "granted".
+        let end = Instant::now() + Duration::from_secs(10);
+        let cam = loop {
+            p.drain();
+            let s = p.view.state();
+            if s.title == "denied" || s.title == "granted" || Instant::now() > end {
+                break s;
+            }
+            spin(0.02);
+        };
+        assert_ne!(cam.title, "granted", "camera: granted; events {:?}", p.log);
         let _ = Denied::Camera;
 
         step("http → https on the same host is followed (to the certificate check)");
