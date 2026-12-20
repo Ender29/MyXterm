@@ -623,6 +623,12 @@ impl AuthPane {
         self.connected.is_none()
     }
 
+    /// The built-in engine finished signing in. System OpenSSH signs in inside the terminal, so this never knows it
+    /// for that engine (Fable MI-B M1).
+    pub fn signed_in(&self) -> bool {
+        !self.pty && self.connected.is_some()
+    }
+
     pub fn connected(&self) -> Option<&Connected> {
         self.connected.as_ref()
     }
