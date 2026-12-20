@@ -19,6 +19,9 @@
 //! Text from the page (titles, dialog messages, file names) is remote and untrusted: pass it through
 //! [`policy::clean_text`] before showing it.
 
+// Only macOS has the engine in this step: elsewhere the WebView methods are stubs whose arguments go unused.
+#![cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+
 #![deny(unsafe_code)]
 
 pub mod policy;

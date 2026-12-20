@@ -2169,7 +2169,20 @@ mod ui_tests {
                 hooks::renders(b.window_id()),
             )
         };
-        let (m0, b0) = count();
+        // A window just opened may still draw a settling frame (seen on Linux CI); idle is measured once both counts
+        // have held still for a 10 s step.
+        let mut settled = count();
+        for _ in 0..5 {
+            cx.executor()
+                .advance_clock(std::time::Duration::from_secs(10));
+            cx.run_until_parked();
+            let now = count();
+            if now == settled {
+                break;
+            }
+            settled = now;
+        }
+        let (m0, b0) = settled;
         assert!(m0 > 0 && b0 > 0, "both windows drew");
         cx.executor()
             .advance_clock(std::time::Duration::from_secs(10));
