@@ -21,6 +21,9 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 - **Multi-input: each pane says whether it receives, and why not (issue #342, AUTO-111, BUG-201)**: while multi-input is on, every pane's identity strip shows "● Receiving" or "○ Not receiving" with the reason (PROD, ADMIN, excluded, new pane, signing in, ended, input locked). Click it, or press Enter on it, to take that pane out or bring it in; a PROD or ADMIN pane asks "Include host (PROD)? Press again" and takes a second press after half a second. The command palette has "Multi-input: include pane" and "Multi-input: exclude pane". The strip above the panes now says who is still signing in, which PROD or ADMIN panes are left out and, when some are in, which PROD or ADMIN hosts get your typing, with a link to run a command on those hosts instead. The tab shows the multi-input mark and how many panes receive. The pane plates are translated. Fixed: typing into a terminal didn't cancel a pending "Include PROD", and a click on a menu or dialog over the window didn't either. A paste dropped because its pane left the group is now said in that pane. Covered by automated tests; not yet checked by hand.
 - **Session logs on Windows (issue #340, BUG-198)**: a log that is being written can't be deleted or moved, and neither can its folder; Windows says it is in use. The writer no longer checks the file after every batch, so it allocates nothing in steady state.
 
+### Security
+- **Windows device names in downloaded file names**: a file on the server named like a Windows device (`CON .txt` with a space before the dot, `COM0`, `LPT0`, `COM¹`–`COM³`, `LPT¹`–`LPT³`, `CONIN$`, `CONOUT$`) is now saved with a leading `_`, as `CON` and `COM1` already were, in downloads and in Edit's local copies. Windows would otherwise open the device instead of creating the file. Covered by automated tests; not yet checked on Windows by hand.
+
 ## [Unreleased]
 
 ### Added

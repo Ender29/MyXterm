@@ -5678,3 +5678,19 @@ verification = "confirmed"
 severity = "high"
 status = "fixed"
 notes = "remove_pane clamped the tab's focused index but never shifted it, so when a pane before the focused one left (Move them here taking it, or a pane closing by itself), the index pointed at the next pane and the keyboard went to another host on return. Fixed in remove_pane (shift when the removed pane is before the focused one). Test: workspace::open_split_ui_tests::a_move_keeps_the_source_tabs_keyboard_on_its_pane (fails without the fix, checked locally)."
+
+[[bug]]
+id = "BUG-210"
+title = "Windows: a server file named like a device (CON .txt, COM0, COM¹, CONIN$) was saved under its own name"
+source = "Release-readiness security tests for 0.1.5 (triage rank 19, Windows SFTP path traversal)"
+report_date = "2026-12-19"
+affected_version = "0.1.4"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: `windows_safe_name` (downloads) and `edit_copy::local_name` (Edit's local copies) each had their own
+# device list: CON, PRN, AUX, NUL, COM1-9, LPT1-9, matched on the exact stem. Windows also treats COM0, LPT0, the
+# superscript ports COM¹-³ / LPT¹-³, CONIN$ and CONOUT$ as devices, and ignores spaces at the end of the stem
+# ("CON .txt" is the console). A remote file with such a name would be opened as the device instead of created.
+# Fix: one shared `myxterm_files::windows_device_name`, used by both; such names get a leading `_`.
+# STATUS: fixed, unit tests on every platform (the rules are pure); not checked on Windows by hand.
