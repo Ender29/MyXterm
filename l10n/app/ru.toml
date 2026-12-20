@@ -1745,6 +1745,11 @@ src = "Close tabs to the left ({count})"
 tgt = "Закрыть вкладки слева ({count})"
 draft = "machine"
 
+[msg.1b4b77ac82123abe]
+src = "{name} got a second connection: its session there had ended."
+tgt = "{name} получил второе подключение: его сессия там уже завершилась."
+draft = "machine"
+
 [msg.1b61400c5cd1440a]
 src = "e.g. sudo -i   (runs instead of the login shell)"
 tgt = "напр. sudo -i   (выполняется вместо оболочки входа)"
@@ -1795,6 +1800,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Rename tab…"
 tgt = "Переименовать вкладку…"
+draft = "machine"
+
+[msg.1babeb09afc7e379]
+src = "{name} got a second connection: it was in the tab on screen."
+tgt = "{name} получил второе подключение: он был во вкладке на экране."
 draft = "machine"
 
 [msg.1bcf179332ce72bd]
@@ -2129,6 +2139,11 @@ draft = "machine"
 [msg.1f8dfb43bb7ca554]
 src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps waiting and shows the result here; nothing is saved anywhere else."
 tgt = "{store} не отвечает уже {secs} секунд. {hint} MyXterm продолжает ждать и покажет результат здесь; больше нигде ничего не сохраняется."
+draft = "machine"
+
+[msg.1f9daac52a1b13cb]
+src = "Multi-input isn't ready in this tab"
+tgt = "Групповой ввод в этой вкладке не готов"
 draft = "machine"
 
 [msg.1fb2c4d16a546401]
@@ -2757,6 +2772,11 @@ draft = "machine"
 [msg.2907987466fdf625]
 src = "Read the card first: removal is possible 5 seconds after it opens."
 tgt = "Сначала прочитайте карточку: удаление возможно через 5 секунд после её открытия."
+draft = "machine"
+
+[msg.2921543dc34f5ad5]
+src = "{name} got a second connection: a dialog was open."
+tgt = "{name} получил второе подключение: был открыт диалог."
 draft = "machine"
 
 [msg.293b611109fc0e40]
@@ -3855,13 +3875,6 @@ draft = "machine"
 src = "SSH agent from the environment"
 tgt = "SSH-агент из окружения"
 draft = "machine"
-
-[msg.3b1238b44af9afb7]
-src_one = "{n} of these is already open in another tab: it gets a second connection here."
-src_other = "{n} of these are already open in other tabs: they get a second connection here."
-tgt_one = "{n} из них уже открыт в другой вкладке: здесь он получит второе подключение."
-tgt_few = "{n} из них уже открыты в других вкладках: здесь они получат второе подключение."
-tgt_many = "{n} из них уже открыты в других вкладках: здесь они получат второе подключение."
 
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
@@ -6476,6 +6489,11 @@ src = "Created folder {place}."
 tgt = "Создана папка {place}."
 draft = "machine"
 
+[msg.62f478a5d06ef0d7]
+src = "From the keyboard: command palette, “Multi-input: not now”"
+tgt = "С клавиатуры: палитра команд, «Групповой ввод: не сейчас»"
+draft = "machine"
+
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "Отправить на прокси"
@@ -7206,6 +7224,11 @@ tgt_few = "Групповой ввод включён: в группе {receivin
 tgt_many = "Групповой ввод включён: в группе {receiving} из {n} панелей"
 draft = "machine"
 
+[msg.6e5dc86d324b8287]
+src = "{name} got a second connection: it was closed meanwhile."
+tgt = "{name} получил второе подключение: тем временем его закрыли."
+draft = "machine"
+
 [msg.6e66b35faa318da1]
 src = "ZMODEM: Sending… (waiting for the remote program)"
 tgt = "ZMODEM: отправка… (ожидание удалённой программы)"
@@ -7292,6 +7315,14 @@ draft = "machine"
 [msg.701e7819b754eb4e]
 src = "The joined panes don't receive multi-input until you include them."
 tgt = "Присоединённые панели не получают общий ввод, пока вы их не включите."
+draft = "machine"
+
+[msg.702af2faa0430e63]
+src_one = "Moved {n} open session here: it didn't reconnect."
+src_other = "Moved {n} open sessions here: they didn't reconnect."
+tgt_one = "Сюда перемещена {n} открытая сессия: она не переподключалась."
+tgt_few = "Сюда перемещены {n} открытые сессии: они не переподключались."
+tgt_many = "Сюда перемещено {n} открытых сессий: они не переподключались."
 draft = "machine"
 
 [msg.70351daa571e9b9d]
@@ -7788,6 +7819,14 @@ src = "No later prompt"
 tgt = "Нет более позднего приглашения"
 draft = "machine"
 
+[msg.77db5b2df0fa9e33]
+src_one = "{n} of these is open in a tab that isn't connected: it gets a second connection here."
+src_other = "{n} of these are open in tabs that aren't connected: they get a second connection here."
+tgt_one = "{n} из них открыта во вкладке без подключения: здесь она получит второе подключение."
+tgt_few = "{n} из них открыты во вкладках без подключения: здесь они получат второе подключение."
+tgt_many = "{n} из них открыты во вкладках без подключения: здесь они получат второе подключение."
+draft = "machine"
+
 [msg.77fefcedfebfa7a7]
 src = "Save new password"
 tgt = "Сохранить новый пароль"
@@ -7816,6 +7855,14 @@ draft = "machine"
 [msg.785eae4dd8008158]
 src = "Quit and keep the copies"
 tgt = "Выйти и сохранить копии"
+draft = "machine"
+
+[msg.7872a6ff93b93a15]
+src_one = "Connect moves {n} open session here from another tab, without reconnecting it."
+src_other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+tgt_one = "«Подключить» перенесёт сюда {n} открытую сессию из другой вкладки без переподключения."
+tgt_few = "«Подключить» перенесёт сюда {n} открытые сессии из других вкладок без переподключения."
+tgt_many = "«Подключить» перенесёт сюда {n} открытых сессий из других вкладок без переподключения."
 draft = "machine"
 
 [msg.787860ec4a9975da]
@@ -7852,6 +7899,14 @@ draft = "machine"
 ctx = "install kind"
 src = "Installed"
 tgt = "Установленная"
+draft = "machine"
+
+[msg.79146dc456e13825]
+src_one = "{n} of these is already open in another tab."
+src_other = "{n} of these are already open in other tabs."
+tgt_one = "{n} из них уже открыта в другой вкладке."
+tgt_few = "{n} из них уже открыты в других вкладках."
+tgt_many = "{n} из них уже открыты в других вкладках."
 draft = "machine"
 
 [msg.793da350525be6a3]
@@ -8249,6 +8304,11 @@ src = "It is stored in the keychain only if the sign-in succeeds, never in the s
 tgt = "Он сохраняется в хранилище ключей ОС, только если вход удался, и никогда — в файле сессий."
 draft = "machine"
 
+[msg.7f4d1c743e2161b1]
+src = "{name} got a second connection: its tab was still signing in with the others."
+tgt = "{name} получил второе подключение: его вкладка ещё входила вместе с остальными."
+draft = "machine"
+
 [msg.7f84954c7b27640b]
 ctx = "theme"
 src = "System"
@@ -8536,6 +8596,11 @@ src = "only the first certificate is trusted"
 tgt = "доверяется только первый сертификат"
 draft = "machine"
 
+[msg.84677b3e3598449d]
+src = "{name} got a second connection: its tab wasn't connected."
+tgt = "{name} получил второе подключение: его вкладка не была подключена."
+draft = "machine"
+
 [msg.84864959259c40a5]
 src = "Can't connect as saved: see below."
 tgt = "Нельзя подключиться, как сохранено: см. ниже."
@@ -8812,6 +8877,12 @@ draft = "machine"
 [msg.89b8ab2f7a0dc103]
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 tgt = "PROD: нажмите N ещё раз или нажмите «Дублировать», чтобы открыть {dest} в новой вкладке"
+draft = "machine"
+
+[msg.89c1feaf1c0498f5]
+ctx = "open in split"
+src = "Open second connections"
+tgt = "Открыть вторые подключения"
 draft = "machine"
 
 [msg.89f34d9816e43e93]
@@ -9861,6 +9932,11 @@ draft = "machine"
 [msg.9ac62a5afd3470e1]
 src = "ZMODEM: the remote program wants to send files"
 tgt = "ZMODEM: удалённая программа хочет отправить файлы"
+draft = "machine"
+
+[msg.9aca7349bf9edfb9]
+src = "Not connected. ↩ connects without shared input; Tab, then ↩, connects with shared input ready."
+tgt = "Не подключено. ↩ — подключить без общего ввода; Tab, затем ↩ — подключить с готовым общим вводом."
 draft = "machine"
 
 [msg.9b00143cc8d2f392]
@@ -10968,6 +11044,12 @@ src = "Run"
 tgt = "Выполнить"
 draft = "machine"
 
+[msg.ad270af507949329]
+ctx = "open in split"
+src = "Move them here"
+tgt = "Переместить сюда"
+draft = "machine"
+
 [msg.ad5ebd2d02a20d27]
 src = "uses a jump host: not in the VNC tab on Windows yet"
 tgt = "использует промежуточный хост: пока не поддерживается во вкладке VNC в Windows"
@@ -11531,6 +11613,11 @@ draft = "machine"
 [msg.b4f53d0f455574db]
 src = "Couldn't start the tunnel: {e}"
 tgt = "Не удалось запустить туннель: {e}"
+draft = "machine"
+
+[msg.b4fb61555fd56d4a]
+src = "Multi-input: not now"
+tgt = "Групповой ввод: не сейчас"
 draft = "machine"
 
 [msg.b4fb74057b69034a]
@@ -12909,6 +12996,11 @@ src = "Clear all"
 tgt = "Очистить всё"
 draft = "machine"
 
+[msg.c97e2ed86d456c3c]
+src = "PROD: Tab to Connect, then ↩ connects without shared input. Tab twice, then ↩, connects with shared input ready. Nothing connects by itself."
+tgt = "PROD: Tab — к «Подключить», затем ↩ подключает без общего ввода. Дважды Tab, затем ↩ — подключить с готовым общим вводом. Ничего не подключается само."
+draft = "machine"
+
 [msg.c97efe86a21f21a0]
 src = "A file didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote."
 tgt = "Файл не дошёл до удалённого компьютера: он запросил больше частей одновременно, чем отдаёт MyXterm. Вставьте ещё раз на удалённом компьютере."
@@ -13476,6 +13568,11 @@ src = "Deploy the public key “{name}”"
 tgt = "Развернуть открытый ключ «{name}»"
 draft = "machine"
 
+[msg.d26a4a556846a33d]
+src = "A pane to move was closed meanwhile"
+tgt = "Панель, которую нужно было перенести, тем временем закрыли"
+draft = "machine"
+
 [msg.d26fc53bd2e84d6a]
 src = "Your changes are only in the copies on this computer:"
 tgt = "Ваши изменения есть только в копиях на этом компьютере:"
@@ -13515,6 +13612,11 @@ draft = "machine"
 ctx = "port state"
 src = "closed"
 tgt = "закрыт"
+draft = "machine"
+
+[msg.d36890f9e5e5068f]
+src = "tab between the buttons, then ↩ · esc cancels"
+tgt = "Tab — между кнопками, затем ↩ · Esc — отмена"
 draft = "machine"
 
 [msg.d37a90ad86ff9f9f]
@@ -14646,6 +14748,11 @@ draft = "machine"
 [msg.e35d69b888448491]
 src = "No other fixed-width fonts found on this computer. {font} is built in."
 tgt = "На этом компьютере не найдено других моноширинных шрифтов. {font} встроен."
+draft = "machine"
+
+[msg.e3813d69f8cf9795]
+src = "“Move them here” keeps their connections; one that can't move then gets a second connection, and you'll be told which."
+tgt = "«Переместить сюда» сохраняет их подключения; та, что не сможет переместиться, получит второе подключение, и вы узнаете, какая."
 draft = "machine"
 
 [msg.e3822f2d604c6c54]

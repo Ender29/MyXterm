@@ -365,6 +365,21 @@ pub(crate) fn card_start(prod: bool) -> CardFocus {
     }
 }
 
+/// The card's line for a tab opened "with shared input" (Fable MI-B S5): Enter on Connect connects without shared
+/// input, so the line says so, and how to reach "Connect, shared input ready" from where the keyboard starts
+/// ([`card_start`]: Connect, or the card for PROD).
+pub(crate) fn ready_card_status(prod: bool) -> &'static str {
+    if prod {
+        tr!(
+            "PROD: Tab to Connect, then \u{21a9} connects without shared input. Tab twice, then \u{21a9}, connects with shared input ready. Nothing connects by itself."
+        )
+    } else {
+        tr!(
+            "Not connected. \u{21a9} connects without shared input; Tab, then \u{21a9}, connects with shared input ready."
+        )
+    }
+}
+
 /// Tab and Shift+Tab on a cold card: the card and its Connect button are the only two stops, so focus never leaves
 /// the card for another control (RC2 S7.06: Tab used to land on "New session", and Enter opened the editor).
 ///
@@ -649,6 +664,12 @@ impl ConnectQueue {
         }
     }
 
+    /// Whether tab `key` holds a place: it started from the queue and is still signing in (MULTI_HOST_SPLIT.md
+    /// §2.3 R6: moving one of its panes out would free the place before its sign-in is answered).
+    pub fn holds(&self, key: u64) -> bool {
+        self.slots.iter().any(|(k, _)| *k == key)
+    }
+
     /// Frees the slot of a tab that turned out not to start (ineligible at dequeue, R1 M3).
     pub fn release(&mut self, key: u64) {
         self.slots.retain(|(k, _)| *k != key);
@@ -696,6 +717,29 @@ impl ConnectQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Fable MI-B S5: a shared-input card says Enter connects without shared input, and the Tab count it names
+    /// reaches "Connect, shared input ready" from where the keyboard starts.
+    #[test]
+    fn a_shared_input_card_says_what_enter_drops() {
+        for prod in [false, true] {
+            let line = ready_card_status(prod);
+            assert!(
+                line.contains("\u{21a9} connects without shared input"),
+                "{line}"
+            );
+            let tabs = if prod { 2 } else { 1 };
+            let mut at = card_start(prod);
+            for _ in 0..tabs {
+                at = card_ring(at, true, false);
+            }
+            assert_eq!(at, CardFocus::Ready, "{line}");
+            assert!(
+                line.contains(if prod { "Tab twice" } else { "Tab, then" }),
+                "{line}"
+            );
+        }
+    }
 
     fn f(prod: bool, cmd: bool, unsaved: bool, missing: bool) -> PaneFacts {
         PaneFacts {
@@ -907,6 +951,28 @@ mod tests {
         let cold = open_many_lines(12, 2, true, Some(80)).join(" ");
         assert!(cold.starts_with("Only the first 12 of 80"));
         assert!(cold.contains("without connecting"));
+    }
+
+    /// R6's predicate (Fable MTH M2): a waiting tab holds no place; a started one does until its slot is freed.
+    #[test]
+    fn a_tab_holds_a_place_from_its_start_until_its_slot_is_freed() {
+        let mut q = ConnectQueue::default();
+        q.push([7, 8]);
+        assert!(!q.holds(7), "waiting is not holding");
+        let t0 = Instant::now();
+        assert_eq!(q.step(t0, |_| Slot::Busy, |_| String::new()), [7, 8]);
+        assert!(q.holds(7) && q.holds(8));
+        q.connecting(7);
+        assert!(q.holds(7), "connecting keeps the place (RC3 S12.07)");
+        q.step(
+            t0 + MIN_SLOT,
+            |k| if k == 7 { Slot::Done } else { Slot::Busy },
+            |_| String::new(),
+        );
+        assert!(!q.holds(7), "signed in: freed");
+        assert!(q.holds(8));
+        q.remove(8);
+        assert!(!q.holds(8));
     }
 
     #[test]

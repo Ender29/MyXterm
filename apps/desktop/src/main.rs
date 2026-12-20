@@ -149,6 +149,7 @@ actions!(
         OpenSelectionSplit,
         OpenSelectionShared,
         MultiInputExcludePane,
+        MultiInputNotNow,
         Find,
         OpenCredentials,
         OpenPalette,

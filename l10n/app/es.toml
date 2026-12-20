@@ -1743,6 +1743,11 @@ src = "Close tabs to the left ({count})"
 tgt = "Cerrar pestañas a la izquierda ({count})"
 draft = "machine"
 
+[msg.1b4b77ac82123abe]
+src = "{name} got a second connection: its session there had ended."
+tgt = "{name} recibió una segunda conexión: su sesión allí había terminado."
+draft = "machine"
+
 [msg.1b61400c5cd1440a]
 src = "e.g. sudo -i   (runs instead of the login shell)"
 tgt = "p. ej. sudo -i   (se ejecuta en lugar del shell de inicio de sesión)"
@@ -1793,6 +1798,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Rename tab…"
 tgt = "Cambiar nombre de pestaña…"
+draft = "machine"
+
+[msg.1babeb09afc7e379]
+src = "{name} got a second connection: it was in the tab on screen."
+tgt = "{name} recibió una segunda conexión: estaba en la pestaña en pantalla."
 draft = "machine"
 
 [msg.1bcf179332ce72bd]
@@ -2127,6 +2137,11 @@ draft = "machine"
 [msg.1f8dfb43bb7ca554]
 src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps waiting and shows the result here; nothing is saved anywhere else."
 tgt = "{store} no ha respondido tras {secs} segundos. {hint} MyXterm sigue esperando y mostrará aquí el resultado; no se guarda nada en ningún otro sitio."
+draft = "machine"
+
+[msg.1f9daac52a1b13cb]
+src = "Multi-input isn't ready in this tab"
+tgt = "La entrada múltiple no está lista en esta pestaña"
 draft = "machine"
 
 [msg.1fb2c4d16a546401]
@@ -2755,6 +2770,11 @@ draft = "machine"
 [msg.2907987466fdf625]
 src = "Read the card first: removal is possible 5 seconds after it opens."
 tgt = "Lea primero la tarjeta: la eliminación es posible 5 segundos después de abrirse."
+draft = "machine"
+
+[msg.2921543dc34f5ad5]
+src = "{name} got a second connection: a dialog was open."
+tgt = "{name} recibió una segunda conexión: había un diálogo abierto."
 draft = "machine"
 
 [msg.293b611109fc0e40]
@@ -3853,13 +3873,6 @@ draft = "machine"
 src = "SSH agent from the environment"
 tgt = "agente SSH del entorno"
 draft = "machine"
-
-[msg.3b1238b44af9afb7]
-src_one = "{n} of these is already open in another tab: it gets a second connection here."
-src_other = "{n} of these are already open in other tabs: they get a second connection here."
-tgt_one = "{n} de ellas ya está abierta en otra pestaña: aquí obtiene una segunda conexión."
-tgt_many = "{n} de ellas ya están abiertas en otras pestañas: aquí obtienen una segunda conexión."
-tgt_other = "{n} de ellas ya están abiertas en otras pestañas: aquí obtienen una segunda conexión."
 
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
@@ -6474,6 +6487,11 @@ src = "Created folder {place}."
 tgt = "Se creó la carpeta {place}."
 draft = "machine"
 
+[msg.62f478a5d06ef0d7]
+src = "From the keyboard: command palette, “Multi-input: not now”"
+tgt = "Desde el teclado: paleta de comandos, «Entrada múltiple: ahora no»"
+draft = "machine"
+
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "Enviar al proxy"
@@ -7204,6 +7222,11 @@ tgt_many = "Entrada múltiple activa: {receiving} de {n} paneles están en el gr
 tgt_other = "Entrada múltiple activa: {receiving} de {n} paneles están en el grupo"
 draft = "machine"
 
+[msg.6e5dc86d324b8287]
+src = "{name} got a second connection: it was closed meanwhile."
+tgt = "{name} recibió una segunda conexión: se cerró mientras tanto."
+draft = "machine"
+
 [msg.6e66b35faa318da1]
 src = "ZMODEM: Sending… (waiting for the remote program)"
 tgt = "ZMODEM: enviando… (esperando al programa remoto)"
@@ -7290,6 +7313,14 @@ draft = "machine"
 [msg.701e7819b754eb4e]
 src = "The joined panes don't receive multi-input until you include them."
 tgt = "Los paneles unidos no reciben la entrada múltiple hasta que los incluya."
+draft = "machine"
+
+[msg.702af2faa0430e63]
+src_one = "Moved {n} open session here: it didn't reconnect."
+src_other = "Moved {n} open sessions here: they didn't reconnect."
+tgt_one = "Se movió aquí {n} sesión abierta: no se volvió a conectar."
+tgt_many = "Se movieron aquí {n} sesiones abiertas: no se volvieron a conectar."
+tgt_other = "Se movieron aquí {n} sesiones abiertas: no se volvieron a conectar."
 draft = "machine"
 
 [msg.70351daa571e9b9d]
@@ -7786,6 +7817,14 @@ src = "No later prompt"
 tgt = "No hay un prompt posterior"
 draft = "machine"
 
+[msg.77db5b2df0fa9e33]
+src_one = "{n} of these is open in a tab that isn't connected: it gets a second connection here."
+src_other = "{n} of these are open in tabs that aren't connected: they get a second connection here."
+tgt_one = "{n} de ellas está abierta en una pestaña sin conectar: aquí obtiene una segunda conexión."
+tgt_many = "{n} de ellas están abiertas en pestañas sin conectar: aquí obtienen una segunda conexión."
+tgt_other = "{n} de ellas están abiertas en pestañas sin conectar: aquí obtienen una segunda conexión."
+draft = "machine"
+
 [msg.77fefcedfebfa7a7]
 src = "Save new password"
 tgt = "Guardar contraseña nueva"
@@ -7814,6 +7853,14 @@ draft = "machine"
 [msg.785eae4dd8008158]
 src = "Quit and keep the copies"
 tgt = "Salir y conservar las copias"
+draft = "machine"
+
+[msg.7872a6ff93b93a15]
+src_one = "Connect moves {n} open session here from another tab, without reconnecting it."
+src_other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+tgt_one = "Conectar trae aquí {n} sesión abierta de otra pestaña, sin volver a conectarla."
+tgt_many = "Conectar trae aquí {n} sesiones abiertas de otras pestañas, sin volver a conectarlas."
+tgt_other = "Conectar trae aquí {n} sesiones abiertas de otras pestañas, sin volver a conectarlas."
 draft = "machine"
 
 [msg.787860ec4a9975da]
@@ -7850,6 +7897,14 @@ draft = "machine"
 ctx = "install kind"
 src = "Installed"
 tgt = "Instalado"
+draft = "machine"
+
+[msg.79146dc456e13825]
+src_one = "{n} of these is already open in another tab."
+src_other = "{n} of these are already open in other tabs."
+tgt_one = "{n} de ellas ya está abierta en otra pestaña."
+tgt_many = "{n} de ellas ya están abiertas en otras pestañas."
+tgt_other = "{n} de ellas ya están abiertas en otras pestañas."
 draft = "machine"
 
 [msg.793da350525be6a3]
@@ -8247,6 +8302,11 @@ src = "It is stored in the keychain only if the sign-in succeeds, never in the s
 tgt = "Se guarda en el llavero solo si el inicio de sesión tiene éxito, nunca en el archivo de sesiones."
 draft = "machine"
 
+[msg.7f4d1c743e2161b1]
+src = "{name} got a second connection: its tab was still signing in with the others."
+tgt = "{name} recibió una segunda conexión: su pestaña aún estaba iniciando sesión con las demás."
+draft = "machine"
+
 [msg.7f84954c7b27640b]
 ctx = "theme"
 src = "System"
@@ -8534,6 +8594,11 @@ src = "only the first certificate is trusted"
 tgt = "solo se confía en el primer certificado"
 draft = "machine"
 
+[msg.84677b3e3598449d]
+src = "{name} got a second connection: its tab wasn't connected."
+tgt = "{name} recibió una segunda conexión: su pestaña no estaba conectada."
+draft = "machine"
+
 [msg.84864959259c40a5]
 src = "Can't connect as saved: see below."
 tgt = "No se puede conectar como se guardó: vea abajo."
@@ -8810,6 +8875,12 @@ draft = "machine"
 [msg.89b8ab2f7a0dc103]
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 tgt = "PROD: pulse N de nuevo o haga clic en Duplicar para abrir {dest} en una pestaña nueva"
+draft = "machine"
+
+[msg.89c1feaf1c0498f5]
+ctx = "open in split"
+src = "Open second connections"
+tgt = "Abrir segundas conexiones"
 draft = "machine"
 
 [msg.89f34d9816e43e93]
@@ -9859,6 +9930,11 @@ draft = "machine"
 [msg.9ac62a5afd3470e1]
 src = "ZMODEM: the remote program wants to send files"
 tgt = "ZMODEM: el programa remoto quiere enviar archivos"
+draft = "machine"
+
+[msg.9aca7349bf9edfb9]
+src = "Not connected. ↩ connects without shared input; Tab, then ↩, connects with shared input ready."
+tgt = "Sin conexión. ↩ conecta sin entrada compartida; Tab y luego ↩ conecta con la entrada compartida lista."
 draft = "machine"
 
 [msg.9b00143cc8d2f392]
@@ -10966,6 +11042,12 @@ src = "Run"
 tgt = "Ejecutar"
 draft = "machine"
 
+[msg.ad270af507949329]
+ctx = "open in split"
+src = "Move them here"
+tgt = "Moverlas aquí"
+draft = "machine"
+
 [msg.ad5ebd2d02a20d27]
 src = "uses a jump host: not in the VNC tab on Windows yet"
 tgt = "usa un host de salto: todavía no en la pestaña VNC en Windows"
@@ -11529,6 +11611,11 @@ draft = "machine"
 [msg.b4f53d0f455574db]
 src = "Couldn't start the tunnel: {e}"
 tgt = "No se pudo iniciar el túnel: {e}"
+draft = "machine"
+
+[msg.b4fb61555fd56d4a]
+src = "Multi-input: not now"
+tgt = "Entrada múltiple: ahora no"
 draft = "machine"
 
 [msg.b4fb74057b69034a]
@@ -12907,6 +12994,11 @@ src = "Clear all"
 tgt = "Borrar todo"
 draft = "machine"
 
+[msg.c97e2ed86d456c3c]
+src = "PROD: Tab to Connect, then ↩ connects without shared input. Tab twice, then ↩, connects with shared input ready. Nothing connects by itself."
+tgt = "PROD: Tab hasta Conectar y luego ↩ conecta sin entrada compartida. Tab dos veces y luego ↩ conecta con la entrada compartida lista. Nada se conecta por sí solo."
+draft = "machine"
+
 [msg.c97efe86a21f21a0]
 src = "A file didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote."
 tgt = "Un archivo no llegó al equipo remoto: pidió más fragmentos a la vez de los que MyXterm sirve. Vuelva a pegar en el equipo remoto."
@@ -13474,6 +13566,11 @@ src = "Deploy the public key “{name}”"
 tgt = "Implementar la clave pública «{name}»"
 draft = "machine"
 
+[msg.d26a4a556846a33d]
+src = "A pane to move was closed meanwhile"
+tgt = "Un panel que se iba a mover se cerró mientras tanto"
+draft = "machine"
+
 [msg.d26fc53bd2e84d6a]
 src = "Your changes are only in the copies on this computer:"
 tgt = "Sus cambios solo están en las copias de este equipo:"
@@ -13513,6 +13610,11 @@ draft = "machine"
 ctx = "port state"
 src = "closed"
 tgt = "cerrado"
+draft = "machine"
+
+[msg.d36890f9e5e5068f]
+src = "tab between the buttons, then ↩ · esc cancels"
+tgt = "tab entre los botones, luego ↩ · esc cancela"
 draft = "machine"
 
 [msg.d37a90ad86ff9f9f]
@@ -14644,6 +14746,11 @@ draft = "machine"
 [msg.e35d69b888448491]
 src = "No other fixed-width fonts found on this computer. {font} is built in."
 tgt = "No se encontraron otras fuentes de ancho fijo en este equipo. {font} viene incluida."
+draft = "machine"
+
+[msg.e3813d69f8cf9795]
+src = "“Move them here” keeps their connections; one that can't move then gets a second connection, and you'll be told which."
+tgt = "«Moverlas aquí» conserva sus conexiones; la que entonces no se pueda mover obtiene una segunda conexión, y se le indicará cuál."
 draft = "machine"
 
 [msg.e3822f2d604c6c54]

@@ -1693,6 +1693,11 @@ src = "Close tabs to the left ({count})"
 tgt = "关闭左侧标签页（{count}）"
 draft = "machine"
 
+[msg.1b4b77ac82123abe]
+src = "{name} got a second connection: its session there had ended."
+tgt = "{name} 使用了第二个连接：它在那里的会话已结束。"
+draft = "machine"
+
 [msg.1b61400c5cd1440a]
 src = "e.g. sudo -i   (runs instead of the login shell)"
 tgt = "例如 sudo -i（代替登录 Shell 运行）"
@@ -1743,6 +1748,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Rename tab…"
 tgt = "重命名标签页…"
+draft = "machine"
+
+[msg.1babeb09afc7e379]
+src = "{name} got a second connection: it was in the tab on screen."
+tgt = "{name} 使用了第二个连接：它在当前显示的标签页中。"
 draft = "machine"
 
 [msg.1bcf179332ce72bd]
@@ -2075,6 +2085,11 @@ draft = "machine"
 [msg.1f8dfb43bb7ca554]
 src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps waiting and shows the result here; nothing is saved anywhere else."
 tgt = "{store} 在 {secs} 秒后仍未响应。{hint}MyXterm 会继续等待并在此显示结果；不会在其他任何位置保存任何内容。"
+draft = "machine"
+
+[msg.1f9daac52a1b13cb]
+src = "Multi-input isn't ready in this tab"
+tgt = "此标签页的同步输入尚未就绪"
 draft = "machine"
 
 [msg.1fb2c4d16a546401]
@@ -2679,6 +2694,11 @@ draft = "machine"
 [msg.2907987466fdf625]
 src = "Read the card first: removal is possible 5 seconds after it opens."
 tgt = "请先阅读卡片内容：卡片打开 5 秒后才能移除。"
+draft = "machine"
+
+[msg.2921543dc34f5ad5]
+src = "{name} got a second connection: a dialog was open."
+tgt = "{name} 使用了第二个连接：当时有对话框打开。"
 draft = "machine"
 
 [msg.293b611109fc0e40]
@@ -3757,11 +3777,6 @@ draft = "machine"
 src = "SSH agent from the environment"
 tgt = "来自环境变量的 SSH 代理"
 draft = "machine"
-
-[msg.3b1238b44af9afb7]
-src_one = "{n} of these is already open in another tab: it gets a second connection here."
-src_other = "{n} of these are already open in other tabs: they get a second connection here."
-tgt_other = "其中 {n} 个已在其他标签页中打开：将在此建立第二个连接。"
 
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
@@ -6310,6 +6325,11 @@ src = "Created folder {place}."
 tgt = "已创建文件夹 {place}。"
 draft = "machine"
 
+[msg.62f478a5d06ef0d7]
+src = "From the keyboard: command palette, “Multi-input: not now”"
+tgt = "键盘操作：命令面板中的“同步输入：暂不”"
+draft = "machine"
+
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "发送给代理"
@@ -7018,6 +7038,11 @@ src_other = "Multi-input on: {receiving} of {n} panes are in the group"
 tgt_other = "同步输入已开启：{n} 个窗格中有 {receiving} 个在组中"
 draft = "machine"
 
+[msg.6e5dc86d324b8287]
+src = "{name} got a second connection: it was closed meanwhile."
+tgt = "{name} 使用了第二个连接：它在此期间已被关闭。"
+draft = "machine"
+
 [msg.6e66b35faa318da1]
 src = "ZMODEM: Sending… (waiting for the remote program)"
 tgt = "ZMODEM：正在发送…（等待远程程序）"
@@ -7102,6 +7127,12 @@ draft = "machine"
 [msg.701e7819b754eb4e]
 src = "The joined panes don't receive multi-input until you include them."
 tgt = "加入的窗格在您将其纳入之前不会接收多路输入。"
+draft = "machine"
+
+[msg.702af2faa0430e63]
+src_one = "Moved {n} open session here: it didn't reconnect."
+src_other = "Moved {n} open sessions here: they didn't reconnect."
+tgt_other = "已将 {n} 个打开的会话移到此处，没有重新连接。"
 draft = "machine"
 
 [msg.70351daa571e9b9d]
@@ -7592,6 +7623,12 @@ src = "No later prompt"
 tgt = "没有更晚的提示符"
 draft = "machine"
 
+[msg.77db5b2df0fa9e33]
+src_one = "{n} of these is open in a tab that isn't connected: it gets a second connection here."
+src_other = "{n} of these are open in tabs that aren't connected: they get a second connection here."
+tgt_other = "其中 {n} 个在未连接的标签页中打开：将在此建立第二个连接。"
+draft = "machine"
+
 [msg.77fefcedfebfa7a7]
 src = "Save new password"
 tgt = "保存新密码"
@@ -7620,6 +7657,12 @@ draft = "machine"
 [msg.785eae4dd8008158]
 src = "Quit and keep the copies"
 tgt = "退出并保留副本"
+draft = "machine"
+
+[msg.7872a6ff93b93a15]
+src_one = "Connect moves {n} open session here from another tab, without reconnecting it."
+src_other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+tgt_other = "“连接”会把 {n} 个已打开的会话从其他标签页移到这里，不会重新连接。"
 draft = "machine"
 
 [msg.787860ec4a9975da]
@@ -7656,6 +7699,12 @@ draft = "machine"
 ctx = "install kind"
 src = "Installed"
 tgt = "已安装"
+draft = "machine"
+
+[msg.79146dc456e13825]
+src_one = "{n} of these is already open in another tab."
+src_other = "{n} of these are already open in other tabs."
+tgt_other = "其中 {n} 个已在其他标签页中打开。"
 draft = "machine"
 
 [msg.793da350525be6a3]
@@ -8049,6 +8098,11 @@ src = "It is stored in the keychain only if the sign-in succeeds, never in the s
 tgt = "仅当登录成功时才会存入钥匙串，绝不会写入会话文件。"
 draft = "machine"
 
+[msg.7f4d1c743e2161b1]
+src = "{name} got a second connection: its tab was still signing in with the others."
+tgt = "{name} 使用了第二个连接：它的标签页仍在与其他标签页一起登录。"
+draft = "machine"
+
 [msg.7f84954c7b27640b]
 ctx = "theme"
 src = "System"
@@ -8328,6 +8382,11 @@ src = "only the first certificate is trusted"
 tgt = "仅信任第一个证书"
 draft = "machine"
 
+[msg.84677b3e3598449d]
+src = "{name} got a second connection: its tab wasn't connected."
+tgt = "{name} 使用了第二个连接：它的标签页未连接。"
+draft = "machine"
+
 [msg.84864959259c40a5]
 src = "Can't connect as saved: see below."
 tgt = "无法按已保存的设置连接：见下。"
@@ -8600,6 +8659,12 @@ draft = "machine"
 [msg.89b8ab2f7a0dc103]
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 tgt = "PROD：再按一次 N，或点击“复制会话”，在新标签页中打开 {dest}"
+draft = "machine"
+
+[msg.89c1feaf1c0498f5]
+ctx = "open in split"
+src = "Open second connections"
+tgt = "建立第二个连接"
 draft = "machine"
 
 [msg.89f34d9816e43e93]
@@ -9631,6 +9696,11 @@ draft = "machine"
 [msg.9ac62a5afd3470e1]
 src = "ZMODEM: the remote program wants to send files"
 tgt = "ZMODEM：远程程序想要发送文件"
+draft = "machine"
+
+[msg.9aca7349bf9edfb9]
+src = "Not connected. ↩ connects without shared input; Tab, then ↩, connects with shared input ready."
+tgt = "未连接。按 ↩ 连接但不启用共享输入；按 Tab 再按 ↩，连接并使共享输入就绪。"
 draft = "machine"
 
 [msg.9b00143cc8d2f392]
@@ -10702,6 +10772,12 @@ src = "Run"
 tgt = "运行"
 draft = "machine"
 
+[msg.ad270af507949329]
+ctx = "open in split"
+src = "Move them here"
+tgt = "移到此处"
+draft = "machine"
+
 [msg.ad5ebd2d02a20d27]
 src = "uses a jump host: not in the VNC tab on Windows yet"
 tgt = "使用跳板机：Windows 上的 VNC 标签页暂不支持"
@@ -11255,6 +11331,11 @@ draft = "machine"
 [msg.b4f53d0f455574db]
 src = "Couldn't start the tunnel: {e}"
 tgt = "无法启动隧道：{e}"
+draft = "machine"
+
+[msg.b4fb61555fd56d4a]
+src = "Multi-input: not now"
+tgt = "同步输入：暂不"
 draft = "machine"
 
 [msg.b4fb74057b69034a]
@@ -12609,6 +12690,11 @@ src = "Clear all"
 tgt = "全部清除"
 draft = "machine"
 
+[msg.c97e2ed86d456c3c]
+src = "PROD: Tab to Connect, then ↩ connects without shared input. Tab twice, then ↩, connects with shared input ready. Nothing connects by itself."
+tgt = "PROD：按 Tab 到“连接”，再按 ↩ 连接但不启用共享输入。按两次 Tab 再按 ↩，连接并使共享输入就绪。不会自动连接。"
+draft = "machine"
+
 [msg.c97efe86a21f21a0]
 src = "A file didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote."
 tgt = "有一个文件未到达远程：它一次请求的分块数超过了 MyXterm 提供的数量。请在远程再次粘贴。"
@@ -13162,6 +13248,11 @@ src = "Deploy the public key “{name}”"
 tgt = "部署公钥“{name}”"
 draft = "machine"
 
+[msg.d26a4a556846a33d]
+src = "A pane to move was closed meanwhile"
+tgt = "要移动的窗格在此期间已被关闭"
+draft = "machine"
+
 [msg.d26fc53bd2e84d6a]
 src = "Your changes are only in the copies on this computer:"
 tgt = "你的更改仅存在于此计算机上的副本中："
@@ -13201,6 +13292,11 @@ draft = "machine"
 ctx = "port state"
 src = "closed"
 tgt = "关闭"
+draft = "machine"
+
+[msg.d36890f9e5e5068f]
+src = "tab between the buttons, then ↩ · esc cancels"
+tgt = "按 Tab 在按钮之间切换，再按 ↩ · Esc 取消"
 draft = "machine"
 
 [msg.d37a90ad86ff9f9f]
@@ -14308,6 +14404,11 @@ draft = "machine"
 [msg.e35d69b888448491]
 src = "No other fixed-width fonts found on this computer. {font} is built in."
 tgt = "这台计算机上没有找到其他等宽字体。{font} 为内置字体。"
+draft = "machine"
+
+[msg.e3813d69f8cf9795]
+src = "“Move them here” keeps their connections; one that can't move then gets a second connection, and you'll be told which."
+tgt = "“移到此处”会保留它们的连接；届时无法移动的会话将建立第二个连接，并会告诉你是哪一个。"
 draft = "machine"
 
 [msg.e3822f2d604c6c54]

@@ -1690,6 +1690,11 @@ ctx = "tab menu"
 src = "Close tabs to the left ({count})"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.1b4b77ac82123abe]
+kind = "plain"
+src = "{name} got a second connection: its session there had ended."
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.1b61400c5cd1440a]
 kind = "plain"
 src = "e.g. sudo -i   (runs instead of the login shell)"
@@ -1741,6 +1746,11 @@ kind = "plain"
 ctx = "tab menu"
 src = "Rename tab…"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.1babeb09afc7e379]
+kind = "plain"
+src = "{name} got a second connection: it was in the tab on screen."
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.1bcf179332ce72bd]
 kind = "plain"
@@ -2073,6 +2083,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps waiting and shows the result here; nothing is saved anywhere else."
 files = ["apps/desktop/src/vault_io.rs"]
+
+[msg.1f9daac52a1b13cb]
+kind = "plain"
+src = "Multi-input isn't ready in this tab"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.1fb2c4d16a546401]
 kind = "plain"
@@ -2678,6 +2693,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "safety"
 src = "Read the card first: removal is possible 5 seconds after it opens."
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.2921543dc34f5ad5]
+kind = "plain"
+src = "{name} got a second connection: a dialog was open."
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.293b611109fc0e40]
 kind = "plain"
@@ -3756,12 +3776,6 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = "SSH agent from the environment"
 files = ["apps/desktop/src/agents_grant.rs"]
-
-[msg.3b1238b44af9afb7]
-kind = "plain"
-src_one = "{n} of these is already open in another tab: it gets a second connection here."
-src_other = "{n} of these are already open in other tabs: they get a second connection here."
-files = ["apps/desktop/src/open_split.rs"]
 
 [msg.3b2c757a6a4079f9]
 kind = "button"
@@ -6311,6 +6325,11 @@ kind = "plain"
 src = "Created folder {place}."
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.62f478a5d06ef0d7]
+kind = "plain"
+src = "From the keyboard: command palette, “Multi-input: not now”"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.6310672dc9496883]
 kind = "button"
 src = "Send to the proxy"
@@ -7020,6 +7039,11 @@ src_one = "Multi-input on: {receiving} of {n} pane is in the group"
 src_other = "Multi-input on: {receiving} of {n} panes are in the group"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.6e5dc86d324b8287]
+kind = "plain"
+src = "{name} got a second connection: it was closed meanwhile."
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.6e66b35faa318da1]
 kind = "plain"
 src = "ZMODEM: Sending… (waiting for the remote program)"
@@ -7105,6 +7129,12 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "plain"
 src = "The joined panes don't receive multi-input until you include them."
 files = ["apps/desktop/src/pane_move.rs"]
+
+[msg.702af2faa0430e63]
+kind = "plain"
+src_one = "Moved {n} open session here: it didn't reconnect."
+src_other = "Moved {n} open sessions here: they didn't reconnect."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.70351daa571e9b9d]
 kind = "plain"
@@ -7595,6 +7625,12 @@ kind = "plain"
 src = "No later prompt"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.77db5b2df0fa9e33]
+kind = "plain"
+src_one = "{n} of these is open in a tab that isn't connected: it gets a second connection here."
+src_other = "{n} of these are open in tabs that aren't connected: they get a second connection here."
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.77fefcedfebfa7a7]
 kind = "plain"
 src = "Save new password"
@@ -7624,6 +7660,12 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "button"
 src = "Quit and keep the copies"
 files = ["apps/desktop/src/edit_guard.rs"]
+
+[msg.7872a6ff93b93a15]
+kind = "plain"
+src_one = "Connect moves {n} open session here from another tab, without reconnecting it."
+src_other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.787860ec4a9975da]
 kind = "plain"
@@ -7660,6 +7702,12 @@ kind = "plain"
 ctx = "install kind"
 src = "Installed"
 files = ["apps/desktop/src/about.rs"]
+
+[msg.79146dc456e13825]
+kind = "plain"
+src_one = "{n} of these is already open in another tab."
+src_other = "{n} of these are already open in other tabs."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.793da350525be6a3]
 kind = "button"
@@ -8052,6 +8100,11 @@ kind = "plain"
 src = "It is stored in the keychain only if the sign-in succeeds, never in the sessions file."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.7f4d1c743e2161b1]
+kind = "plain"
+src = "{name} got a second connection: its tab was still signing in with the others."
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.7f84954c7b27640b]
 kind = "plain"
 ctx = "theme"
@@ -8332,6 +8385,11 @@ kind = "plain"
 src = "only the first certificate is trusted"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.84677b3e3598449d]
+kind = "plain"
+src = "{name} got a second connection: its tab wasn't connected."
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.84864959259c40a5]
 kind = "plain"
 src = "Can't connect as saved: see below."
@@ -8606,6 +8664,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "safety"
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 files = ["apps/desktop/src/reconnect.rs"]
+
+[msg.89c1feaf1c0498f5]
+kind = "button"
+ctx = "open in split"
+src = "Open second connections"
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.89f34d9816e43e93]
 kind = "button"
@@ -9637,6 +9701,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "ZMODEM: the remote program wants to send files"
 files = ["apps/desktop/src/zmodem_card.rs"]
+
+[msg.9aca7349bf9edfb9]
+kind = "plain"
+src = "Not connected. ↩ connects without shared input; Tab, then ↩, connects with shared input ready."
+files = ["apps/desktop/src/cold.rs"]
 
 [msg.9b00143cc8d2f392]
 kind = "button"
@@ -10707,6 +10776,12 @@ ctx = "palette hint"
 src = "Run"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.ad270af507949329]
+kind = "button"
+ctx = "open in split"
+src = "Move them here"
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.ad5ebd2d02a20d27]
 kind = "plain"
 src = "uses a jump host: not in the VNC tab on Windows yet"
@@ -11261,6 +11336,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Couldn't start the tunnel: {e}"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.b4fb61555fd56d4a]
+kind = "plain"
+src = "Multi-input: not now"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.b4fb74057b69034a]
 kind = "plain"
@@ -12621,6 +12701,11 @@ kind = "button"
 src = "Clear all"
 files = ["apps/desktop/src/cmd_history.rs"]
 
+[msg.c97e2ed86d456c3c]
+kind = "plain"
+src = "PROD: Tab to Connect, then ↩ connects without shared input. Tab twice, then ↩, connects with shared input ready. Nothing connects by itself."
+files = ["apps/desktop/src/cold.rs"]
+
 [msg.c97efe86a21f21a0]
 kind = "plain"
 src = "A file didn't reach the remote: it asked for more pieces at once than MyXterm serves. Paste again on the remote."
@@ -13174,6 +13259,11 @@ kind = "plain"
 src = "Deploy the public key “{name}”"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.d26a4a556846a33d]
+kind = "plain"
+src = "A pane to move was closed meanwhile"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.d26fc53bd2e84d6a]
 kind = "safety"
 src = "Your changes are only in the copies on this computer:"
@@ -13214,6 +13304,11 @@ kind = "plain"
 ctx = "port state"
 src = "closed"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.d36890f9e5e5068f]
+kind = "plain"
+src = "tab between the buttons, then ↩ · esc cancels"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.d37a90ad86ff9f9f]
 kind = "safety"
@@ -14321,6 +14416,11 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "plain"
 src = "No other fixed-width fonts found on this computer. {font} is built in."
 files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.e3813d69f8cf9795]
+kind = "plain"
+src = "“Move them here” keeps their connections; one that can't move then gets a second connection, and you'll be told which."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.e3822f2d604c6c54]
 kind = "plain"
