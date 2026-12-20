@@ -721,6 +721,12 @@ src = "No command output found (needs shell integration, OSC 133)"
 tgt = "Вивід команди не знайдено (потрібна інтеграція з оболонкою, OSC 133)"
 draft = "machine"
 
+[msg.0a6064e9f0cceda7]
+ctx = "tab menu"
+src = "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+tgt = "Вимкнено для PROD: Налаштування > Хости > SOCKS-проксі одним натисканням на PROD"
+draft = "machine"
+
 [msg.0a6766fb4e6533f0]
 src = "This device has no SFTP, so the Commander can't list its folders."
 tgt = "На цьому пристрої немає SFTP, тому Commander не може показати список його папок."
@@ -871,6 +877,12 @@ tgt_few = "Хости (вибрано {n})"
 tgt_many = "Хости (вибрано {n})"
 draft = "machine"
 
+[msg.0c90cfea22ed782c]
+ctx = "tab menu"
+src = "port {port} on the server ({bind})"
+tgt = "порт {port} на сервері ({bind})"
+draft = "machine"
+
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Ви збираєтеся вставити текст у сеанс PROD, і він закінчується розривом рядка: команда виконається, щойно текст надійде."
@@ -954,6 +966,12 @@ draft = "machine"
 ctx = "conflict card"
 src = "Overwrite"
 tgt = "Перезаписати"
+draft = "machine"
+
+[msg.0e94f2d6ba614214]
+ctx = "tab menu"
+src = "Stop (cuts its connections)"
+tgt = "Зупинити (обриває його з’єднання)"
 draft = "machine"
 
 [msg.0e9e35dfa57519a5]
@@ -2082,6 +2100,12 @@ src = "font, typeface, mono, monospace, consolas, cascadia, blurry, fuzzy, sharp
 tgt = "шрифт, гарнітура, моно, моноширинний, consolas, cascadia, розмитий, нечіткий, чіткий, cleartype"
 draft = "machine"
 
+[msg.1e6cf83fd5f652ba]
+ctx = "tab menu"
+src = "{label} · not running (the connection has ended)"
+tgt = "{label} · не працює (з’єднання закрито)"
+draft = "machine"
+
 [msg.1e71fa9374d05df0]
 ctx = "theme menu"
 src = "System"
@@ -2278,9 +2302,21 @@ src = "the saved session no longer exists; open the host again from Hosts or the
 tgt = "збереженого сеансу більше не існує; відкрийте хост знову з розділу «Хости» або бічної панелі"
 draft = "machine"
 
+[msg.21668926da43ecc0]
+ctx = "settings"
+src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
+tgt = "Меню вкладки > Переспрямування > «Відкрити SOCKS-проксі» в сеансі PROD. Питати двічі: перше натискання лише повідомляє, що зробить друге, — а воно відкриває на 127.0.0.1 проксі, через який будь-яка програма на цьому комп’ютері може дістатися мережі за цим хостом. Вимкнено: на PROD рядок неактивний. Інші сеанси відкривають його одним натисканням."
+draft = "machine"
+
 [msg.2183fe44831e3194]
 src = "Move Tab Left"
 tgt = "Перемістити вкладку ліворуч"
+draft = "machine"
+
+[msg.218f55818f6eb151]
+ctx = "tab menu"
+src = "{state}, through {host}"
+tgt = "{state}, через {host}"
 draft = "machine"
 
 [msg.21a36b1b8dafd5cd]
@@ -4196,6 +4232,12 @@ src = "Client"
 tgt = "Клієнт"
 draft = "machine"
 
+[msg.3e9eec0268747b56]
+ctx = "setting search words"
+src = "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+tgt = "socks, проксі, prod, продакшн, переспрямування, тунель, одне натискання, динамічний"
+draft = "machine"
+
 [msg.3eb42b808a66f1ce]
 src = "unavailable (no home folder)"
 tgt = "недоступно (немає домашньої папки)"
@@ -4654,6 +4696,12 @@ draft = "machine"
 [msg.456fe9b7c8f36957]
 src = "This removes the stored password from the {store} for every session that uses it; they ask for it again."
 tgt = "Це видалить збережений пароль із {store} для кожного сеансу, що його використовує; вони запитуватимуть його знову."
+draft = "machine"
+
+[msg.458098ba3eade20e]
+ctx = "tab menu"
+src = "Copy port {port} (on the server)"
+tgt = "Копіювати порт {port} (на сервері)"
 draft = "machine"
 
 [msg.458c50280683f652]
@@ -5336,6 +5384,12 @@ draft = "machine"
 [msg.4f53250229077432]
 src = "tab to Replace, then ↩ · esc cancels"
 tgt = "tab — «Замінити», потім ↩ · esc скасовує"
+draft = "machine"
+
+[msg.4f7c15a8ae8a096e]
+ctx = "tab menu"
+src = "SOCKS proxy (this tab)"
+tgt = "SOCKS-проксі (ця вкладка)"
 draft = "machine"
 
 [msg.4fd317e289c107b0]
@@ -6443,6 +6497,12 @@ src = "The terminal is on a different host"
 tgt = "Термінал на іншому хості"
 draft = "machine"
 
+[msg.610457fb92f8f0a3]
+ctx = "tab menu"
+src = "Open a SOCKS proxy on this computer"
+tgt = "Відкрити SOCKS-проксі на цьому комп’ютері"
+draft = "machine"
+
 [msg.6141ec8e75904eb5]
 src = "The audit record couldn't be written: {e}."
 tgt = "Не вдалося зберегти запис аудиту: {e}."
@@ -6572,6 +6632,12 @@ draft = "machine"
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "Надіслати проксі"
+draft = "machine"
+
+[msg.6322f45378212d39]
+ctx = "tab menu"
+src = "{label} · listening on {at}"
+tgt = "{label} · слухає на {at}"
 draft = "machine"
 
 [msg.6339edfc9b8a236f]
@@ -6709,6 +6775,12 @@ draft = "machine"
 [msg.64a75672b4d233f1]
 src = "“{name}” didn't reach the remote: reading it on this computer took longer than 30 seconds."
 tgt = "«{name}» не дійшов до віддаленого комп’ютера: читання на цьому комп’ютері зайняло понад 30 секунд."
+draft = "machine"
+
+[msg.64b9568fe655b7d6]
+ctx = "settings"
+src = "One-click SOCKS proxy on PROD"
+tgt = "SOCKS-проксі одним натисканням на PROD"
 draft = "machine"
 
 [msg.64c01fceec24c923]
@@ -6905,6 +6977,11 @@ tgt_few = "Збережено {n} файли у {dir}."
 tgt_many = "Збережено {n} файлів у {dir}."
 draft = "machine"
 
+[msg.676d0283b60aee2d]
+src = "PROD: allow network listeners for this app run first"
+tgt = "PROD: спершу дозвольте мережеві слухачі на цей запуск застосунку"
+draft = "machine"
+
 [msg.677051bee775e44f]
 ctx = "tab width"
 src = "Wide"
@@ -6940,6 +7017,12 @@ draft = "machine"
 [msg.67ba360770b67b34]
 src = "Remote screen, opened in the system VNC viewer."
 tgt = "Віддалений екран, відкритий у системному засобі перегляду VNC."
+draft = "machine"
+
+[msg.67c54d6b4de908b4]
+ctx = "forward copied"
+src = "Copied {address}"
+tgt = "Скопійовано: {address}"
 draft = "machine"
 
 [msg.67c66af7a13c0b9e]
@@ -7652,6 +7735,11 @@ src = "{text} See Tools → Updates for what changed."
 tgt = "{text} Що змінилося, дивіться в розділі «Інструменти» → «Оновлення»."
 draft = "machine"
 
+[msg.73db06a05b79609a]
+src = "A SOCKS proxy is open on this computer at {address}: programs here can reach the network behind {host} through it. Stop it in the tab menu > Forwards."
+tgt = "На цьому комп’ютері відкрито SOCKS-проксі за адресою {address}: програми тут можуть через нього виходити в мережу за {host}. Зупинити його можна в меню вкладки > Форварди."
+draft = "machine"
+
 [msg.73eb448b66fa07ff]
 src = "ZMODEM: the remote program is waiting for files"
 tgt = "ZMODEM: віддалена програма чекає на файли"
@@ -7909,6 +7997,12 @@ draft = "machine"
 [msg.7799754cd1fa2b06]
 src = "A console port on this computer (USB or built-in)."
 tgt = "Консольний порт на цьому комп’ютері (USB або вбудований)."
+draft = "machine"
+
+[msg.779d3e3fdcf9847a]
+ctx = "tab menu"
+src = "{label} · stopped here (the server didn't confirm)"
+tgt = "{label} · зупинено тут (сервер не підтвердив)"
 draft = "machine"
 
 [msg.77b7f79ce126457c]
@@ -8177,6 +8271,12 @@ draft = "machine"
 ctx = "folder icon"
 src = "Folder (default)"
 tgt = "Тека (типово)"
+draft = "machine"
+
+[msg.7c5224661f94de01]
+ctx = "tab menu"
+src = "More ({n}) ›"
+tgt = "Ще ({n}) ›"
 draft = "machine"
 
 [msg.7c62d308aa9c1de8]
@@ -8868,6 +8968,12 @@ src = "New local terminal"
 tgt = "Новий локальний термінал"
 draft = "machine"
 
+[msg.8731abc8adde1470]
+ctx = "tab menu"
+src = "{label} · starting"
+tgt = "{label} · запускається"
+draft = "machine"
+
 [msg.876d819c11efb2be]
 src = "too many files with this name"
 tgt = "забагато файлів з такою назвою"
@@ -9422,6 +9528,12 @@ src = "Files for {label}  {keys}"
 tgt = "Файли для {label}  {keys}"
 draft = "machine"
 
+[msg.919f68a5d749c9c1]
+ctx = "tab menu"
+src = "Start"
+tgt = "Запустити"
+draft = "machine"
+
 [msg.91e3ad74934e3ec6]
 ctx = "permission bit"
 src = "run"
@@ -9627,6 +9739,12 @@ draft = "machine"
 [msg.94f72326a8ae1c7e]
 src = "The agent didn't answer: {e}"
 tgt = "Агент не відповів: {e}"
+draft = "machine"
+
+[msg.94f821c7a23f5455]
+ctx = "tab menu"
+src = "{label} · stopped"
+tgt = "{label} · зупинено"
 draft = "machine"
 
 [msg.950ce95531cc1a52]
@@ -10765,6 +10883,11 @@ tgt_few = "Нова робоча область із «{name}»: додано {n
 tgt_many = "Нова робоча область із «{name}»: додано {n} вкладок без підключення. Щоб зберегти, виберіть «Зберегти робочу область»."
 draft = "machine"
 
+[msg.a5bea9e8a29538ed]
+src = "That forward is gone: the connection changed."
+tgt = "Цього форварду більше немає: з’єднання змінилося."
+draft = "machine"
+
 [msg.a5c0cdb3053f3106]
 ctx = "drag chip"
 src_one = "{n} item"
@@ -11490,6 +11613,12 @@ src = "the VNC viewer program in Settings can't be used: {why}. Change it in Set
 tgt = "засіб перегляду VNC із налаштувань використати не можна: {why}. Змініть його в «Налаштування» › «Віддалений робочий стіл»."
 draft = "machine"
 
+[msg.b11823e8a84f34a4]
+ctx = "tab menu"
+src = "This forward is gone: the connection changed."
+tgt = "Цього форварду більше немає: з’єднання змінилося."
+draft = "machine"
+
 [msg.b118521415ac2895]
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 tgt = "Вхід у вкладці, збережені паролі та «Файли» через те саме підключення. Не читає ~/.ssh/config; переспрямування агента поки немає."
@@ -11594,6 +11723,12 @@ draft = "machine"
 [msg.b3468adb670650eb]
 src = "System OpenSSH on Windows: the credential's login name is used when Username is empty; ssh asks for the password in the terminal, and stored or remembered passwords aren't used. The built-in SSH engine (Advanced) uses them."
 tgt = "Системний OpenSSH у Windows: якщо «Ім’я користувача» порожнє, використовується ім’я для входу з облікових даних; ssh запитує пароль у терміналі, а збережені чи запам’ятані паролі не використовуються. Вбудований рушій SSH («Додатково») їх використовує."
+draft = "machine"
+
+[msg.b35c64cdb8d6f530]
+ctx = "tab menu"
+src = "Copy {address}"
+tgt = "Копіювати {address}"
 draft = "machine"
 
 [msg.b35d050fde52f199]
@@ -12751,6 +12886,11 @@ src = "Kept copies are listed in Files at the next start (Show in folder / Disca
 tgt = "Збережені копії буде показано в розділі «Файли» під час наступного запуску (Показати в папці / Відкинути); вивантажити їх звідти не можна."
 draft = "machine"
 
+[msg.c2a77dd62d3e9ccc]
+src = "Allow it in Edit session > Forwards first"
+tgt = "Спершу дозвольте це в «Змінити сеанс» > Форварди"
+draft = "machine"
+
 [msg.c2c03e6454773d3e]
 src = "Create it again"
 tgt = "Створити знову"
@@ -13218,6 +13358,12 @@ src = "This {manager} program changed since you confirmed it. Run it?"
 tgt = "Ця програма {manager} змінилася відтоді, як ви її підтвердили. Запустити її?"
 draft = "machine"
 
+[msg.c9ba9438ed2fe534]
+ctx = "tab menu"
+src = "{label} · stopping"
+tgt = "{label} · зупиняється"
+draft = "machine"
+
 [msg.c9bcba22db4f209a]
 src = "the session is now {class}"
 tgt = "сеанс тепер {class}"
@@ -13252,6 +13398,12 @@ draft = "machine"
 [msg.ca10ab943bb4abc4]
 src = "Folder (type a new path to create it)"
 tgt = "Папка (введіть новий шлях, щоб її створити)"
+draft = "machine"
+
+[msg.ca3df545b37b68bf]
+ctx = "tab menu"
+src = "PROD {host}: press again to open a SOCKS proxy. Every program on this computer will be able to reach the network behind {host} through it."
+tgt = "PROD {host}: натисніть ще раз, щоб відкрити SOCKS-проксі. Будь-яка програма на цьому комп’ютері зможе через нього виходити в мережу за {host}."
 draft = "machine"
 
 [msg.ca3e72c8ed065de9]
@@ -14179,6 +14331,12 @@ draft = "machine"
 ctx = "hosts page"
 src = "Import"
 tgt = "Імпортувати"
+draft = "machine"
+
+[msg.d891b29cd1808897]
+ctx = "setting value"
+src = "Ask twice"
+tgt = "Питати двічі"
 draft = "machine"
 
 [msg.d894931504177f24]
@@ -16475,6 +16633,12 @@ draft = "machine"
 [msg.f8bd69ebc80cc9cc]
 src = "Tunnel through a saved SSH session…"
 tgt = "Тунелювати через збережений сеанс SSH…"
+draft = "machine"
+
+[msg.f8cc99cfe0351996]
+ctx = "tab menu"
+src = "{label} · failed: {e}"
+tgt = "{label} · помилка: {e}"
 draft = "machine"
 
 [msg.f8fabe8d00825ba6]

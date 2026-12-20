@@ -544,6 +544,9 @@ pub struct TerminalView {
     /// Tests: the ADMIN class as a fake token would give it (the token is never read off Windows).
     #[cfg(test)]
     admin_override: Option<bool>,
+    /// Tests: the forwards this pane reports, as if its engine had published them.
+    #[cfg(test)]
+    forwards_override: Option<myxterm_sshterm::Forwards>,
     /// Padding from the last layout, grown by up to a device pixel so the grid starts on one (issue #277).
     pad: (Pixels, Pixels),
     /// The plain device-pixel-snapped padding the grid fit uses ([`grid_dims`], [`Self::cols_at`]). The grid may then
@@ -1182,6 +1185,8 @@ impl TerminalView {
             mirrored: Vec::new(),
             #[cfg(test)]
             admin_override: None,
+            #[cfg(test)]
+            forwards_override: None,
             pad: (px(PAD_X), px(PAD_Y)),
             fit_pad: (px(PAD_X), px(PAD_Y)),
             find: None,
@@ -1346,8 +1351,14 @@ impl TerminalView {
     /// A note in the pane's note bar (e.g. why this tab can't use stored passwords).
     /// The built-in engine's forwards of this connection and their states (issue #335); `None` for a pane without
     /// in-pane sign-in (system OpenSSH, local).
-    pub fn forward_status(&self, cx: &App) -> Option<Vec<myxterm_sshterm::ForwardStatus>> {
-        self.auth.as_ref().map(|a| a.read(cx).forwards().to_vec())
+    pub fn forwards(&self, cx: &App) -> Option<myxterm_sshterm::Forwards> {
+        #[cfg(test)]
+        if let Some(f) = &self.forwards_override {
+            return Some(f.clone());
+        }
+        self.auth
+            .as_ref()
+            .and_then(|a| a.read(cx).forwards().cloned())
     }
 
     /// The strip's LAN plate (issue #335, M6.4): the built-in engine's network listeners that are up; for system
@@ -1360,16 +1371,26 @@ impl TerminalView {
             return None;
         }
         if t.is_builtin() {
-            let live = self.forward_status(cx)?;
+            use myxterm_sshterm::{ForwardState, Listening};
+            let live = self.forwards(cx).filter(|f| !f.ended)?;
+            // Fable M11: typed addresses; a remote rule listens on the server, never here.
             let binds: Vec<String> = live
+                .rows
                 .iter()
                 .filter(|s| s.lan())
-                .map(|s| match &s.state {
-                    myxterm_sshterm::ForwardState::Listening(at) => at.clone(),
-                    _ => String::new(),
+                .filter_map(|s| match &s.state {
+                    ForwardState::Listening(Listening::Local(a) | Listening::Socks(a)) => {
+                        Some(a.to_string())
+                    }
+                    _ => None,
                 })
                 .collect();
-            crate::session_forwards::lan_mark(&binds, false)
+            // Fable M10: the tab's SOCKS proxy is shown while it is up, never hidden.
+            let proxy = live.proxy().and_then(|p| match &p.state {
+                ForwardState::Listening(Listening::Socks(a)) => Some(*a),
+                _ => None,
+            });
+            crate::session_forwards::exposure_mark(&binds, proxy, &t.host)
         } else {
             let binds: Vec<String> = t
                 .options
@@ -1920,6 +1941,12 @@ impl TerminalView {
             matches!(self.identity, Identity::Local { .. }),
             self.session.shell_token(),
         )
+    }
+
+    /// Tests: the forwards this pane reports (issue #335), as if its engine had published them.
+    #[cfg(test)]
+    pub(crate) fn set_forwards_for_test(&mut self, f: myxterm_sshterm::Forwards) {
+        self.forwards_override = Some(f);
     }
 
     /// Tests: what a fake token says about this pane.

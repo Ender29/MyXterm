@@ -77,8 +77,11 @@ struct PaneLog {
     notes: Arc<Mutex<Vec<String>>>,
     failures: Arc<Mutex<Vec<Failure>>>,
     connected: Arc<Mutex<usize>>,
-    /// The latest `Request::Forwards`.
+    /// The rows of the latest `Request::Forwards`.
     forwards: Arc<Mutex<Vec<myxterm_sshterm::ForwardStatus>>>,
+    /// The latest `Request::Forwards` whole, and how many said "ended".
+    forwards_full: Arc<Mutex<Option<myxterm_sshterm::Forwards>>>,
+    forwards_ended: Arc<Mutex<usize>>,
     /// Every `Request::Remembered`.
     remembered: Arc<Mutex<Vec<Remembered>>>,
 }
@@ -147,7 +150,13 @@ fn pane(
                 Request::Note(n) => l.notes.lock().unwrap().push(n.text),
                 Request::Failed(f) => l.failures.lock().unwrap().push(f),
                 Request::Connected(_) => *l.connected.lock().unwrap() += 1,
-                Request::Forwards(f) => *l.forwards.lock().unwrap() = f,
+                Request::Forwards(f) => {
+                    *l.forwards.lock().unwrap() = f.rows.clone();
+                    if f.ended {
+                        *l.forwards_ended.lock().unwrap() += 1;
+                    }
+                    *l.forwards_full.lock().unwrap() = Some(f);
+                }
                 Request::Remembered {
                     hop,
                     session,
@@ -367,8 +376,12 @@ fn a_tabs_forwards_start_after_the_shell_and_a_failed_one_never_ends_it() {
     let f = log.forwards.lock().unwrap().clone();
     assert!(matches!(f[0].state, ForwardState::Failed(_)), "{f:?}");
     assert!(
-        matches!(&f[1].state, ForwardState::Listening(a) if a.ends_with(&free.to_string())),
+        matches!(&f[1].state, ForwardState::Listening(myxterm_sshterm::Listening::Local(a)) if a.port() == free),
         "{f:?}"
+    );
+    assert!(
+        matches!(&f[0].state, ForwardState::Failed(e) if e.contains("in use on this computer")),
+        "our own words: {f:?}"
     );
     assert!(
         !f.iter().any(|s| s.lan()),
@@ -379,7 +392,9 @@ fn a_tabs_forwards_start_after_the_shell_and_a_failed_one_never_ends_it() {
             .lock()
             .unwrap()
             .iter()
-            .any(|n| n.contains("didn't start") && n.contains("unaffected")),
+            .any(|n| n.contains("didn't start")
+                && n.contains("unaffected")
+                && n.contains("tab menu > Forwards")),
         "{:?}",
         log.notes.lock().unwrap()
     );
@@ -2193,4 +2208,200 @@ fn closing_a_duplicate_at_once_never_signs_in_again() {
     wait_for("every duplicate's slot given back", || {
         a_link.shared().is_some_and(|s| s.shells() == 1)
     });
+}
+
+/// Issue #335 (Fable M3, M4, M7, test 1): Stop closes the listener before the row says stopped, so Start on the same
+/// fixed port never meets our own half-closed socket; Start keeps the rule; after the tab closes, the status says
+/// "ended" once and the control does nothing.
+#[test]
+fn a_forward_stops_and_starts_again_on_the_same_port() {
+    use myxterm_sshterm::{ForwardRule, ForwardState, Listening, RuleKind};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let free = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.forwards = vec![ForwardRule {
+        kind: RuleKind::Local,
+        bind: "127.0.0.1".into(),
+        port: free,
+        to_host: "127.0.0.1".into(),
+        to_port: 9,
+        label: format!("L {free}"),
+    }];
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    let state = |log: &PaneLog| {
+        log.forwards
+            .lock()
+            .unwrap()
+            .first()
+            .map(|f| f.state.clone())
+    };
+    wait_for("listening", || {
+        matches!(state(&log), Some(ForwardState::Listening(_)))
+    });
+    let control = log.forwards_full.lock().unwrap().clone().unwrap().control;
+    let id = log.forwards.lock().unwrap()[0].id;
+    for round in 0..50 {
+        assert!(control.stop(id), "round {round}");
+        wait_for("stopped", || {
+            matches!(
+                state(&log),
+                Some(ForwardState::Stopped { unconfirmed: false })
+            )
+        });
+        // Stopped means closed: the port is free now.
+        drop(std::net::TcpListener::bind(("127.0.0.1", free)).expect("port free once stopped"));
+        assert!(control.start(id));
+        wait_for("listening again", || {
+            matches!(
+                state(&log),
+                Some(ForwardState::Listening(Listening::Local(a))) if a.port() == free
+            ) || matches!(state(&log), Some(ForwardState::Failed(_)))
+        });
+        assert!(
+            matches!(state(&log), Some(ForwardState::Listening(_))),
+            "round {round}: {:?}",
+            state(&log)
+        );
+    }
+    assert!(!control.start(id) || matches!(state(&log), Some(ForwardState::Listening(_))));
+    drop(session);
+    wait_for("ended", || *log.forwards_ended.lock().unwrap() > 0);
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(
+        *log.forwards_ended.lock().unwrap(),
+        1,
+        "the final status once"
+    );
+    assert!(!control.stop(id), "a control of an ended tab does nothing");
+    wait_for("listener gone", || {
+        std::net::TcpListener::bind(("127.0.0.1", free)).is_ok()
+    });
+}
+
+/// Issue #335 (Fable M5, M6, M10, test 3): a tab with no saved forwards can open one SOCKS proxy, on 127.0.0.1 and a
+/// port the system picked; a second press opens nothing; a SOCKS client through it reaches a host behind the server;
+/// stopping it removes it, and a reconnect would not bring it back (it isn't a rule).
+#[test]
+fn a_tab_opens_one_loopback_socks_proxy() {
+    use myxterm_sshterm::{ForwardState, Listening};
+    use std::io::{Read, Write};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let echo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let echo_port = echo.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for s in echo.incoming().flatten() {
+            std::thread::spawn(move || {
+                let mut s = s;
+                let mut buf = [0u8; 256];
+                while let Ok(n) = s.read(&mut buf) {
+                    if n == 0 || s.write_all(&buf[..n]).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    });
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    assert!(t.forwards.is_empty());
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("manager up", || log.forwards_full.lock().unwrap().is_some());
+    let control = log.forwards_full.lock().unwrap().clone().unwrap().control;
+    assert!(control.open_proxy());
+    wait_for("proxy listening", || {
+        log.forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| f.proxy && matches!(f.state, ForwardState::Listening(_)))
+    });
+    control.open_proxy();
+    std::thread::sleep(Duration::from_millis(200));
+    let rows = log.forwards.lock().unwrap().clone();
+    assert_eq!(rows.len(), 1, "one proxy per tab: {rows:?}");
+    let ForwardState::Listening(Listening::Socks(at)) = rows[0].state.clone() else {
+        panic!("{rows:?}");
+    };
+    assert_eq!(at.ip(), std::net::IpAddr::from([127, 0, 0, 1]));
+    assert_ne!(at.port(), 0);
+    assert!(!rows[0].lan());
+    // SOCKS5: no auth, CONNECT 127.0.0.1:echo_port (as the server sees it).
+    let mut c = std::net::TcpStream::connect(at).unwrap();
+    c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    c.write_all(&[5, 1, 0]).unwrap();
+    let mut hello = [0u8; 2];
+    c.read_exact(&mut hello).unwrap();
+    assert_eq!(hello, [5, 0]);
+    let mut req = vec![5, 1, 0, 1, 127, 0, 0, 1];
+    req.extend_from_slice(&echo_port.to_be_bytes());
+    c.write_all(&req).unwrap();
+    let mut reply = [0u8; 10];
+    c.read_exact(&mut reply).unwrap();
+    assert_eq!(reply[1], 0, "CONNECT granted: {reply:?}");
+    c.write_all(b"through the proxy").unwrap();
+    let mut buf = [0u8; 17];
+    c.read_exact(&mut buf).unwrap();
+    assert_eq!(&buf, b"through the proxy");
+    drop(c);
+    // Stopping the proxy removes it, and the tab may open one again.
+    assert!(control.stop(rows[0].id));
+    wait_for("proxy gone", || log.forwards.lock().unwrap().is_empty());
+    assert!(
+        std::net::TcpListener::bind(at).is_ok(),
+        "its port is closed"
+    );
+    drop(session);
+}
+
+/// Issue #335 (Fable B4): a proxy that fails to open leaves no dead row: the note says so, the row is gone, and the
+/// tab may open one again at once.
+#[test]
+fn a_proxy_that_fails_to_open_leaves_no_row_and_can_be_opened_again() {
+    use myxterm_sshterm::ForwardState;
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("manager up", || log.forwards_full.lock().unwrap().is_some());
+    let control = log.forwards_full.lock().unwrap().clone().unwrap().control;
+    control.fail_next_proxy_open();
+    assert!(control.open_proxy());
+    wait_for("the failure note", || {
+        log.notes
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|n| n.contains("SOCKS proxy didn't open") && n.contains("unaffected"))
+    });
+    wait_for("no proxy row", || log.forwards.lock().unwrap().is_empty());
+    let f = log.forwards_full.lock().unwrap().clone().unwrap();
+    assert!(!f.ended, "the manager still runs");
+    assert!(f.proxy().is_none());
+    // A second press is accepted and opens it.
+    assert!(control.open_proxy());
+    wait_for("proxy listening", || {
+        log.forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| f.proxy && matches!(f.state, ForwardState::Listening(_)))
+    });
+    assert!(
+        session.exit_reason().is_none(),
+        "the terminal is unaffected"
+    );
+    drop(session);
 }

@@ -696,6 +696,12 @@ kind = "plain"
 src = "No command output found (needs shell integration, OSC 133)"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.0a6064e9f0cceda7]
+kind = "plain"
+ctx = "tab menu"
+src = "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.0a6766fb4e6533f0]
 kind = "plain"
 src = "This device has no SFTP, so the Commander can't list its folders."
@@ -838,6 +844,12 @@ src_one = "Hosts ({n} selected)"
 src_other = "Hosts ({n} selected)"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.0c90cfea22ed782c]
+kind = "plain"
+ctx = "tab menu"
+src = "port {port} on the server ({bind})"
+files = ["apps/desktop/src/session_forwards.rs"]
+
 [msg.0cac3fb82934004d]
 kind = "safety"
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
@@ -920,6 +932,12 @@ kind = "button"
 ctx = "conflict card"
 src = "Overwrite"
 files = ["apps/desktop/src/commander.rs", "apps/desktop/src/files_panel.rs"]
+
+[msg.0e94f2d6ba614214]
+kind = "plain"
+ctx = "tab menu"
+src = "Stop (cuts its connections)"
+files = ["apps/desktop/src/tab_menu.rs"]
 
 [msg.0e9e35dfa57519a5]
 kind = "plain"
@@ -2027,6 +2045,12 @@ ctx = "setting search words"
 src = "font, typeface, mono, monospace, consolas, cascadia, blurry, fuzzy, sharp, cleartype"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.1e6cf83fd5f652ba]
+kind = "plain"
+ctx = "tab menu"
+src = "{label} · not running (the connection has ended)"
+files = ["apps/desktop/src/session_forwards.rs"]
+
 [msg.1e71fa9374d05df0]
 kind = "plain"
 ctx = "theme menu"
@@ -2219,10 +2243,22 @@ kind = "plain"
 src = "the saved session no longer exists; open the host again from Hosts or the sidebar"
 files = ["apps/desktop/src/reconnect.rs"]
 
+[msg.21668926da43ecc0]
+kind = "safety"
+ctx = "settings"
+src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.2183fe44831e3194]
 kind = "plain"
 src = "Move Tab Left"
 files = ["apps/desktop/src/main.rs"]
+
+[msg.218f55818f6eb151]
+kind = "plain"
+ctx = "tab menu"
+src = "{state}, through {host}"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.21a36b1b8dafd5cd]
 kind = "plain"
@@ -4085,6 +4121,12 @@ kind = "plain"
 src = "Client"
 files = ["apps/desktop/src/agents_grant.rs"]
 
+[msg.3e9eec0268747b56]
+kind = "plain"
+ctx = "setting search words"
+src = "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.3eb42b808a66f1ce]
 kind = "plain"
 src = "unavailable (no home folder)"
@@ -4532,6 +4574,12 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "This removes the stored password from the {store} for every session that uses it; they ask for it again."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.458098ba3eade20e]
+kind = "plain"
+ctx = "tab menu"
+src = "Copy port {port} (on the server)"
+files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.458c50280683f652]
 kind = "plain"
@@ -5208,6 +5256,12 @@ files = ["apps/desktop/src/file_conn.rs"]
 kind = "plain"
 src = "tab to Replace, then ↩ · esc cancels"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.4f7c15a8ae8a096e]
+kind = "plain"
+ctx = "tab menu"
+src = "SOCKS proxy (this tab)"
+files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.4fd317e289c107b0]
 kind = "plain"
@@ -6287,6 +6341,12 @@ kind = "plain"
 src = "The terminal is on a different host"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.610457fb92f8f0a3]
+kind = "plain"
+ctx = "tab menu"
+src = "Open a SOCKS proxy on this computer"
+files = ["apps/desktop/src/tab_menu.rs"]
+
 [msg.6141ec8e75904eb5]
 kind = "plain"
 src = "The audit record couldn't be written: {e}."
@@ -6411,6 +6471,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "button"
 src = "Send to the proxy"
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.6322f45378212d39]
+kind = "plain"
+ctx = "tab menu"
+src = "{label} · listening on {at}"
+files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.6339edfc9b8a236f]
 kind = "plain"
@@ -6546,6 +6612,12 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "“{name}” didn't reach the remote: reading it on this computer took longer than 30 seconds."
 files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.64b9568fe655b7d6]
+kind = "plain"
+ctx = "settings"
+src = "One-click SOCKS proxy on PROD"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.64c01fceec24c923]
 kind = "plain"
@@ -6735,6 +6807,11 @@ src_one = "Saved {n} file to {dir}."
 src_other = "Saved {n} files to {dir}."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.676d0283b60aee2d]
+kind = "plain"
+src = "PROD: allow network listeners for this app run first"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.677051bee775e44f]
 kind = "plain"
 ctx = "tab width"
@@ -6771,6 +6848,12 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Remote screen, opened in the system VNC viewer."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.67c54d6b4de908b4]
+kind = "plain"
+ctx = "forward copied"
+src = "Copied {address}"
+files = ["apps/desktop/src/tab_menu_view.rs"]
 
 [msg.67c66af7a13c0b9e]
 kind = "safety"
@@ -7459,6 +7542,11 @@ kind = "plain"
 src = "{text} See Tools → Updates for what changed."
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.73db06a05b79609a]
+kind = "safety"
+src = "A SOCKS proxy is open on this computer at {address}: programs here can reach the network behind {host} through it. Stop it in the tab menu > Forwards."
+files = ["apps/desktop/src/session_forwards.rs"]
+
 [msg.73eb448b66fa07ff]
 kind = "plain"
 src = "ZMODEM: the remote program is waiting for files"
@@ -7718,6 +7806,12 @@ files = ["apps/desktop/src/terminal_view.rs"]
 kind = "plain"
 src = "A console port on this computer (USB or built-in)."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.779d3e3fdcf9847a]
+kind = "plain"
+ctx = "tab menu"
+src = "{label} · stopped here (the server didn't confirm)"
+files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.77b7f79ce126457c]
 kind = "plain"
@@ -7980,6 +8074,12 @@ kind = "plain"
 ctx = "folder icon"
 src = "Folder (default)"
 files = ["apps/desktop/src/session_icons.rs"]
+
+[msg.7c5224661f94de01]
+kind = "plain"
+ctx = "tab menu"
+src = "More ({n}) ›"
+files = ["apps/desktop/src/tab_menu.rs"]
 
 [msg.7c62d308aa9c1de8]
 kind = "plain"
@@ -8657,6 +8757,12 @@ ctx = "tab menu"
 src = "New local terminal"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.8731abc8adde1470]
+kind = "plain"
+ctx = "tab menu"
+src = "{label} · starting"
+files = ["apps/desktop/src/session_forwards.rs"]
+
 [msg.876d819c11efb2be]
 kind = "plain"
 src = "too many files with this name"
@@ -9208,6 +9314,12 @@ kind = "plain"
 src = "Files for {label}  {keys}"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.919f68a5d749c9c1]
+kind = "plain"
+ctx = "tab menu"
+src = "Start"
+files = ["apps/desktop/src/tab_menu.rs"]
+
 [msg.91e3ad74934e3ec6]
 kind = "plain"
 ctx = "permission bit"
@@ -9410,6 +9522,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "The agent didn't answer: {e}"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.94f821c7a23f5455]
+kind = "plain"
+ctx = "tab menu"
+src = "{label} · stopped"
+files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.950ce95531cc1a52]
 kind = "plain"
@@ -10517,6 +10635,11 @@ src_one = "New workspace from “{name}”: {n} tab added, not connected. Save w
 src_other = "New workspace from “{name}”: {n} tabs added, not connected. Save workspace to keep it."
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.a5bea9e8a29538ed]
+kind = "plain"
+src = "That forward is gone: the connection changed."
+files = ["apps/desktop/src/tab_menu_view.rs"]
+
 [msg.a5c0cdb3053f3106]
 kind = "plain"
 ctx = "drag chip"
@@ -11216,6 +11339,12 @@ kind = "plain"
 src = "the VNC viewer program in Settings can't be used: {why}. Change it in Settings › Remote desktop."
 files = ["apps/desktop/src/remote_desktop.rs"]
 
+[msg.b11823e8a84f34a4]
+kind = "plain"
+ctx = "tab menu"
+src = "This forward is gone: the connection changed."
+files = ["apps/desktop/src/tab_menu.rs"]
+
 [msg.b118521415ac2895]
 kind = "plain"
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
@@ -11321,6 +11450,12 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "System OpenSSH on Windows: the credential's login name is used when Username is empty; ssh asks for the password in the terminal, and stored or remembered passwords aren't used. The built-in SSH engine (Advanced) uses them."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.b35c64cdb8d6f530]
+kind = "plain"
+ctx = "tab menu"
+src = "Copy {address}"
+files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.b35d050fde52f199]
 kind = "plain"
@@ -12466,6 +12601,11 @@ kind = "plain"
 src = "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there."
 files = ["apps/desktop/src/edit_guard.rs"]
 
+[msg.c2a77dd62d3e9ccc]
+kind = "plain"
+src = "Allow it in Edit session > Forwards first"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.c2c03e6454773d3e]
 kind = "button"
 src = "Create it again"
@@ -12925,6 +13065,12 @@ kind = "safety"
 src = "This {manager} program changed since you confirmed it. Run it?"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.c9ba9438ed2fe534]
+kind = "plain"
+ctx = "tab menu"
+src = "{label} · stopping"
+files = ["apps/desktop/src/session_forwards.rs"]
+
 [msg.c9bcba22db4f209a]
 kind = "plain"
 src = "the session is now {class}"
@@ -12960,6 +13106,12 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Folder (type a new path to create it)"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.ca3df545b37b68bf]
+kind = "safety"
+ctx = "tab menu"
+src = "PROD {host}: press again to open a SOCKS proxy. Every program on this computer will be able to reach the network behind {host} through it."
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.ca3e72c8ed065de9]
 kind = "plain"
@@ -13867,6 +14019,12 @@ kind = "button"
 ctx = "hosts page"
 src = "Import"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.d891b29cd1808897]
+kind = "plain"
+ctx = "setting value"
+src = "Ask twice"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.d894931504177f24]
 kind = "plain"
@@ -16106,6 +16264,12 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Tunnel through a saved SSH session…"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.f8cc99cfe0351996]
+kind = "plain"
+ctx = "tab menu"
+src = "{label} · failed: {e}"
+files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.f8fabe8d00825ba6]
 kind = "plain"

@@ -721,6 +721,12 @@ src = "No command output found (needs shell integration, OSC 133)"
 tgt = "No se encontró salida de ningún comando (requiere integración con el shell, OSC 133)"
 draft = "machine"
 
+[msg.0a6064e9f0cceda7]
+ctx = "tab menu"
+src = "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+tgt = "Desactivado en PROD en Configuración > Hosts > Proxy SOCKS con un clic en PROD"
+draft = "machine"
+
 [msg.0a6766fb4e6533f0]
 src = "This device has no SFTP, so the Commander can't list its folders."
 tgt = "Este dispositivo no tiene SFTP, por lo que el Commander no puede listar sus carpetas."
@@ -871,6 +877,12 @@ tgt_many = "Hosts ({n} seleccionados)"
 tgt_other = "Hosts ({n} seleccionados)"
 draft = "machine"
 
+[msg.0c90cfea22ed782c]
+ctx = "tab menu"
+src = "port {port} on the server ({bind})"
+tgt = "puerto {port} en el servidor ({bind})"
+draft = "machine"
+
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Está a punto de pegar en una sesión PROD y el texto termina con un salto de línea: se ejecutará en cuanto llegue."
@@ -954,6 +966,12 @@ draft = "machine"
 ctx = "conflict card"
 src = "Overwrite"
 tgt = "Sobrescribir"
+draft = "machine"
+
+[msg.0e94f2d6ba614214]
+ctx = "tab menu"
+src = "Stop (cuts its connections)"
+tgt = "Detener (corta sus conexiones)"
 draft = "machine"
 
 [msg.0e9e35dfa57519a5]
@@ -2082,6 +2100,12 @@ src = "font, typeface, mono, monospace, consolas, cascadia, blurry, fuzzy, sharp
 tgt = "fuente, tipografía, mono, monoespaciada, consolas, cascadia, borrosa, difuminada, nítida, cleartype"
 draft = "machine"
 
+[msg.1e6cf83fd5f652ba]
+ctx = "tab menu"
+src = "{label} · not running (the connection has ended)"
+tgt = "{label} · no está en marcha (la conexión terminó)"
+draft = "machine"
+
 [msg.1e71fa9374d05df0]
 ctx = "theme menu"
 src = "System"
@@ -2278,9 +2302,21 @@ src = "the saved session no longer exists; open the host again from Hosts or the
 tgt = "la sesión guardada ya no existe; vuelva a abrir el host desde Hosts o la barra lateral"
 draft = "machine"
 
+[msg.21668926da43ecc0]
+ctx = "settings"
+src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
+tgt = "Menú de la pestaña > Reenvíos > «Abrir un proxy SOCKS» en una sesión PROD. Preguntar dos veces: la primera pulsación solo indica qué hace una segunda, que abre en 127.0.0.1 un proxy que cualquier programa de este equipo puede usar para llegar a la red detrás de ese host. Desactivado: la fila aparece atenuada en PROD. Las demás sesiones lo abren con una pulsación."
+draft = "machine"
+
 [msg.2183fe44831e3194]
 src = "Move Tab Left"
 tgt = "Mover pestaña a la izquierda"
+draft = "machine"
+
+[msg.218f55818f6eb151]
+ctx = "tab menu"
+src = "{state}, through {host}"
+tgt = "{state}, a través de {host}"
 draft = "machine"
 
 [msg.21a36b1b8dafd5cd]
@@ -4196,6 +4232,12 @@ src = "Client"
 tgt = "Cliente"
 draft = "machine"
 
+[msg.3e9eec0268747b56]
+ctx = "setting search words"
+src = "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+tgt = "socks, proxy, prod, producción, reenvío, túnel, un clic, dinámico"
+draft = "machine"
+
 [msg.3eb42b808a66f1ce]
 src = "unavailable (no home folder)"
 tgt = "no disponible (sin carpeta personal)"
@@ -4654,6 +4696,12 @@ draft = "machine"
 [msg.456fe9b7c8f36957]
 src = "This removes the stored password from the {store} for every session that uses it; they ask for it again."
 tgt = "Esto elimina la contraseña almacenada de {store} para todas las sesiones que la usan; la pedirán de nuevo."
+draft = "machine"
+
+[msg.458098ba3eade20e]
+ctx = "tab menu"
+src = "Copy port {port} (on the server)"
+tgt = "Copiar puerto {port} (en el servidor)"
 draft = "machine"
 
 [msg.458c50280683f652]
@@ -5336,6 +5384,12 @@ draft = "machine"
 [msg.4f53250229077432]
 src = "tab to Replace, then ↩ · esc cancels"
 tgt = "tab para Reemplazar, luego ↩ · esc cancela"
+draft = "machine"
+
+[msg.4f7c15a8ae8a096e]
+ctx = "tab menu"
+src = "SOCKS proxy (this tab)"
+tgt = "Proxy SOCKS (esta pestaña)"
 draft = "machine"
 
 [msg.4fd317e289c107b0]
@@ -6443,6 +6497,12 @@ src = "The terminal is on a different host"
 tgt = "El terminal está en otro host"
 draft = "machine"
 
+[msg.610457fb92f8f0a3]
+ctx = "tab menu"
+src = "Open a SOCKS proxy on this computer"
+tgt = "Abrir un proxy SOCKS en este equipo"
+draft = "machine"
+
 [msg.6141ec8e75904eb5]
 src = "The audit record couldn't be written: {e}."
 tgt = "No se pudo escribir el registro de auditoría: {e}."
@@ -6572,6 +6632,12 @@ draft = "machine"
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "Enviar al proxy"
+draft = "machine"
+
+[msg.6322f45378212d39]
+ctx = "tab menu"
+src = "{label} · listening on {at}"
+tgt = "{label} · escuchando en {at}"
 draft = "machine"
 
 [msg.6339edfc9b8a236f]
@@ -6709,6 +6775,12 @@ draft = "machine"
 [msg.64a75672b4d233f1]
 src = "“{name}” didn't reach the remote: reading it on this computer took longer than 30 seconds."
 tgt = "«{name}» no llegó al equipo remoto: leerlo en este equipo tardó más de 30 segundos."
+draft = "machine"
+
+[msg.64b9568fe655b7d6]
+ctx = "settings"
+src = "One-click SOCKS proxy on PROD"
+tgt = "Proxy SOCKS con un clic en PROD"
 draft = "machine"
 
 [msg.64c01fceec24c923]
@@ -6905,6 +6977,11 @@ tgt_many = "Se guardaron {n} archivos en {dir}."
 tgt_other = "Se guardaron {n} archivos en {dir}."
 draft = "machine"
 
+[msg.676d0283b60aee2d]
+src = "PROD: allow network listeners for this app run first"
+tgt = "PROD: primero permita escuchas de red para esta ejecución de la aplicación"
+draft = "machine"
+
 [msg.677051bee775e44f]
 ctx = "tab width"
 src = "Wide"
@@ -6940,6 +7017,12 @@ draft = "machine"
 [msg.67ba360770b67b34]
 src = "Remote screen, opened in the system VNC viewer."
 tgt = "Pantalla remota, abierta en el visor VNC del sistema."
+draft = "machine"
+
+[msg.67c54d6b4de908b4]
+ctx = "forward copied"
+src = "Copied {address}"
+tgt = "Copiado: {address}"
 draft = "machine"
 
 [msg.67c66af7a13c0b9e]
@@ -7652,6 +7735,11 @@ src = "{text} See Tools → Updates for what changed."
 tgt = "{text} Consulte Herramientas → Actualizaciones para ver qué cambió."
 draft = "machine"
 
+[msg.73db06a05b79609a]
+src = "A SOCKS proxy is open on this computer at {address}: programs here can reach the network behind {host} through it. Stop it in the tab menu > Forwards."
+tgt = "Hay un proxy SOCKS abierto en este equipo en {address}: los programas de aquí pueden llegar a la red detrás de {host} a través de él. Deténgalo en el menú de la pestaña > Reenvíos."
+draft = "machine"
+
 [msg.73eb448b66fa07ff]
 src = "ZMODEM: the remote program is waiting for files"
 tgt = "ZMODEM: el programa remoto está esperando archivos"
@@ -7909,6 +7997,12 @@ draft = "machine"
 [msg.7799754cd1fa2b06]
 src = "A console port on this computer (USB or built-in)."
 tgt = "Un puerto de consola de este equipo (USB o integrado)."
+draft = "machine"
+
+[msg.779d3e3fdcf9847a]
+ctx = "tab menu"
+src = "{label} · stopped here (the server didn't confirm)"
+tgt = "{label} · detenido aquí (el servidor no lo confirmó)"
 draft = "machine"
 
 [msg.77b7f79ce126457c]
@@ -8177,6 +8271,12 @@ draft = "machine"
 ctx = "folder icon"
 src = "Folder (default)"
 tgt = "Carpeta (predeterminada)"
+draft = "machine"
+
+[msg.7c5224661f94de01]
+ctx = "tab menu"
+src = "More ({n}) ›"
+tgt = "Más ({n}) ›"
 draft = "machine"
 
 [msg.7c62d308aa9c1de8]
@@ -8868,6 +8968,12 @@ src = "New local terminal"
 tgt = "Nuevo terminal local"
 draft = "machine"
 
+[msg.8731abc8adde1470]
+ctx = "tab menu"
+src = "{label} · starting"
+tgt = "{label} · iniciando"
+draft = "machine"
+
 [msg.876d819c11efb2be]
 src = "too many files with this name"
 tgt = "demasiados archivos con este nombre"
@@ -9422,6 +9528,12 @@ src = "Files for {label}  {keys}"
 tgt = "Archivos de {label}  {keys}"
 draft = "machine"
 
+[msg.919f68a5d749c9c1]
+ctx = "tab menu"
+src = "Start"
+tgt = "Iniciar"
+draft = "machine"
+
 [msg.91e3ad74934e3ec6]
 ctx = "permission bit"
 src = "run"
@@ -9627,6 +9739,12 @@ draft = "machine"
 [msg.94f72326a8ae1c7e]
 src = "The agent didn't answer: {e}"
 tgt = "El agente no respondió: {e}"
+draft = "machine"
+
+[msg.94f821c7a23f5455]
+ctx = "tab menu"
+src = "{label} · stopped"
+tgt = "{label} · detenido"
 draft = "machine"
 
 [msg.950ce95531cc1a52]
@@ -10765,6 +10883,11 @@ tgt_many = "Nuevo espacio de trabajo a partir de «{name}»: se agregaron {n} pe
 tgt_other = "Nuevo espacio de trabajo a partir de «{name}»: se agregaron {n} pestañas, sin conectar. Guarde el espacio de trabajo para conservarlo."
 draft = "machine"
 
+[msg.a5bea9e8a29538ed]
+src = "That forward is gone: the connection changed."
+tgt = "Ese reenvío ya no existe: la conexión cambió."
+draft = "machine"
+
 [msg.a5c0cdb3053f3106]
 ctx = "drag chip"
 src_one = "{n} item"
@@ -11490,6 +11613,12 @@ src = "the VNC viewer program in Settings can't be used: {why}. Change it in Set
 tgt = "no se puede usar el programa visor VNC de Configuración: {why}. Cámbielo en Configuración › Escritorio remoto."
 draft = "machine"
 
+[msg.b11823e8a84f34a4]
+ctx = "tab menu"
+src = "This forward is gone: the connection changed."
+tgt = "Este reenvío ya no existe: la conexión cambió."
+draft = "machine"
+
 [msg.b118521415ac2895]
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 tgt = "Inicio de sesión en la pestaña, contraseñas almacenadas y Archivos sobre la misma conexión. No lee ~/.ssh/config; todavía sin reenvío del agente."
@@ -11594,6 +11723,12 @@ draft = "machine"
 [msg.b3468adb670650eb]
 src = "System OpenSSH on Windows: the credential's login name is used when Username is empty; ssh asks for the password in the terminal, and stored or remembered passwords aren't used. The built-in SSH engine (Advanced) uses them."
 tgt = "OpenSSH del sistema en Windows: se usa el nombre de inicio de sesión de la credencial cuando Usuario está vacío; ssh pide la contraseña en el terminal, y no se usan las contraseñas almacenadas ni recordadas. El motor SSH integrado (Avanzado) sí las usa."
+draft = "machine"
+
+[msg.b35c64cdb8d6f530]
+ctx = "tab menu"
+src = "Copy {address}"
+tgt = "Copiar {address}"
 draft = "machine"
 
 [msg.b35d050fde52f199]
@@ -12751,6 +12886,11 @@ src = "Kept copies are listed in Files at the next start (Show in folder / Disca
 tgt = "Las copias conservadas aparecen en Archivos en el próximo inicio (Mostrar carpeta / Descartar); no se pueden subir desde allí."
 draft = "machine"
 
+[msg.c2a77dd62d3e9ccc]
+src = "Allow it in Edit session > Forwards first"
+tgt = "Permítalo primero en Editar sesión > Reenvíos"
+draft = "machine"
+
 [msg.c2c03e6454773d3e]
 src = "Create it again"
 tgt = "Crearlo de nuevo"
@@ -13218,6 +13358,12 @@ src = "This {manager} program changed since you confirmed it. Run it?"
 tgt = "Este programa {manager} cambió desde que lo confirmó. ¿Ejecutarlo?"
 draft = "machine"
 
+[msg.c9ba9438ed2fe534]
+ctx = "tab menu"
+src = "{label} · stopping"
+tgt = "{label} · deteniéndose"
+draft = "machine"
+
 [msg.c9bcba22db4f209a]
 src = "the session is now {class}"
 tgt = "la sesión ahora es {class}"
@@ -13252,6 +13398,12 @@ draft = "machine"
 [msg.ca10ab943bb4abc4]
 src = "Folder (type a new path to create it)"
 tgt = "Carpeta (escriba una ruta nueva para crearla)"
+draft = "machine"
+
+[msg.ca3df545b37b68bf]
+ctx = "tab menu"
+src = "PROD {host}: press again to open a SOCKS proxy. Every program on this computer will be able to reach the network behind {host} through it."
+tgt = "PROD {host}: pulse de nuevo para abrir un proxy SOCKS. Cualquier programa de este equipo podrá llegar a través de él a la red detrás de {host}."
 draft = "machine"
 
 [msg.ca3e72c8ed065de9]
@@ -14179,6 +14331,12 @@ draft = "machine"
 ctx = "hosts page"
 src = "Import"
 tgt = "Importar"
+draft = "machine"
+
+[msg.d891b29cd1808897]
+ctx = "setting value"
+src = "Ask twice"
+tgt = "Preguntar dos veces"
 draft = "machine"
 
 [msg.d894931504177f24]
@@ -16475,6 +16633,12 @@ draft = "machine"
 [msg.f8bd69ebc80cc9cc]
 src = "Tunnel through a saved SSH session…"
 tgt = "Túnel a través de una sesión SSH guardada…"
+draft = "machine"
+
+[msg.f8cc99cfe0351996]
+ctx = "tab menu"
+src = "{label} · failed: {e}"
+tgt = "{label} · falló: {e}"
 draft = "machine"
 
 [msg.f8fabe8d00825ba6]

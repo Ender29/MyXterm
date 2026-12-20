@@ -305,8 +305,8 @@ pub struct AuthPane {
     choices: RememberChoices,
     queue: VecDeque<Card>,
     connected: Option<Connected>,
-    /// The connection's port forwards and their states (issue #335).
-    forwards: Vec<myxterm_sshterm::ForwardStatus>,
+    /// The connection's port forwards, their states and their control (issue #335).
+    forwards: Option<myxterm_sshterm::Forwards>,
     failure: Option<Failure>,
     /// System OpenSSH: OpenSSH confirmed the sign-in ([`Request::SignedIn`]).
     signed_in: bool,
@@ -374,7 +374,7 @@ impl AuthPane {
             choices: RememberChoices::default(),
             queue: VecDeque::new(),
             connected: None,
-            forwards: Vec::new(),
+            forwards: None,
             failure: None,
             signed_in: false,
             card_seen: false,
@@ -437,7 +437,7 @@ impl AuthPane {
                 self.step = None;
             }
             Request::SignedIn => self.signed_in = true,
-            Request::Forwards(f) => self.forwards = f,
+            Request::Forwards(f) => self.forwards = Some(f),
             Request::Remembered {
                 session,
                 credential,
@@ -651,9 +651,10 @@ impl AuthPane {
         self.connected.as_ref()
     }
 
-    /// The connection's port forwards and their states (issue #335); empty when it runs none.
-    pub fn forwards(&self) -> &[myxterm_sshterm::ForwardStatus] {
-        &self.forwards
+    /// The connection's port forwards, their states and their control (issue #335); `None` before its manager
+    /// reported (no connection yet).
+    pub fn forwards(&self) -> Option<&myxterm_sshterm::Forwards> {
+        self.forwards.as_ref()
     }
 
     /// What becomes of keys typed into the terminal while [`Self::blocks_input`] (BUG-083). Only the built-in

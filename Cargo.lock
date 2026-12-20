@@ -4340,6 +4340,7 @@ dependencies = [
  "myxterm-alloc-count",
  "myxterm-files",
  "myxterm-ssh",
+ "myxterm-sshterm",
  "myxterm-terminal",
  "myxterm-tunnels",
  "myxterm-vault",

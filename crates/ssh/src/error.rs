@@ -131,6 +131,14 @@ pub enum Error {
     #[error("port forward: {0}")]
     Forward(String),
 
+    /// A forward's local listener could not bind (issue #335): the OS's kind, so the app can say it in its own words.
+    #[error("port forward: bind {addr}: {detail}")]
+    ForwardBind {
+        addr: std::net::SocketAddr,
+        kind: std::io::ErrorKind,
+        detail: String,
+    },
+
     #[error("connection closed")]
     Closed,
 }
@@ -186,6 +194,7 @@ impl Error {
             | Error::RequestRefused(_)
             | Error::SftpUnavailable(_)
             | Error::Forward(_)
+            | Error::ForwardBind { .. }
             | Error::Closed => ErrorKind::Channel,
         }
     }

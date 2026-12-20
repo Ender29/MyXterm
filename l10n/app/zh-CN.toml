@@ -699,6 +699,12 @@ src = "No command output found (needs shell integration, OSC 133)"
 tgt = "未找到命令输出（需要 Shell 集成，OSC 133）"
 draft = "machine"
 
+[msg.0a6064e9f0cceda7]
+ctx = "tab menu"
+src = "Off on PROD in Settings > Hosts > One-click SOCKS proxy on PROD"
+tgt = "已在 PROD 上关闭：设置 > 主机 > 在 PROD 上一键开启 SOCKS 代理"
+draft = "machine"
+
 [msg.0a6766fb4e6533f0]
 src = "This device has no SFTP, so the Commander can't list its folders."
 tgt = "此设备不支持 SFTP，因此 Commander 无法列出其文件夹。"
@@ -841,6 +847,12 @@ src_other = "Hosts ({n} selected)"
 tgt_other = "主机（已选 {n} 台）"
 draft = "machine"
 
+[msg.0c90cfea22ed782c]
+ctx = "tab menu"
+src = "port {port} on the server ({bind})"
+tgt = "服务器上的端口 {port}（{bind}）"
+draft = "machine"
+
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "你即将向 PROD 会话粘贴内容，且文本以换行结尾：到达后会立即执行。"
@@ -922,6 +934,12 @@ draft = "machine"
 ctx = "conflict card"
 src = "Overwrite"
 tgt = "覆盖"
+draft = "machine"
+
+[msg.0e94f2d6ba614214]
+ctx = "tab menu"
+src = "Stop (cuts its connections)"
+tgt = "停止（会切断其连接）"
 draft = "machine"
 
 [msg.0e9e35dfa57519a5]
@@ -2030,6 +2048,12 @@ src = "font, typeface, mono, monospace, consolas, cascadia, blurry, fuzzy, sharp
 tgt = "字体, 等宽, 模糊, 清晰, consolas, cascadia, font, typeface, mono, monospace, blurry, fuzzy, sharp, cleartype"
 draft = "machine"
 
+[msg.1e6cf83fd5f652ba]
+ctx = "tab menu"
+src = "{label} · not running (the connection has ended)"
+tgt = "{label} · 未运行（连接已结束）"
+draft = "machine"
+
 [msg.1e71fa9374d05df0]
 ctx = "theme menu"
 src = "System"
@@ -2222,9 +2246,21 @@ src = "the saved session no longer exists; open the host again from Hosts or the
 tgt = "已保存的会话已不存在；请从“主机”或侧边栏重新打开该主机"
 draft = "machine"
 
+[msg.21668926da43ecc0]
+ctx = "settings"
+src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
+tgt = "PROD 会话中的“标签页菜单 > 转发 > 打开 SOCKS 代理”。询问两次：第一次按下只说明第二次按下会做什么——在 127.0.0.1 上打开一个代理，此计算机上的任何程序都能通过它访问该主机后面的网络。关：该行在 PROD 上显示为灰色。其他会话按一次即可打开。"
+draft = "machine"
+
 [msg.2183fe44831e3194]
 src = "Move Tab Left"
 tgt = "标签页左移"
+draft = "machine"
+
+[msg.218f55818f6eb151]
+ctx = "tab menu"
+src = "{state}, through {host}"
+tgt = "{state}，经由 {host}"
 draft = "machine"
 
 [msg.21a36b1b8dafd5cd]
@@ -4086,6 +4122,12 @@ src = "Client"
 tgt = "客户端"
 draft = "machine"
 
+[msg.3e9eec0268747b56]
+ctx = "setting search words"
+src = "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+tgt = "socks, 代理, prod, 生产, 转发, 隧道, 一键, 动态"
+draft = "machine"
+
 [msg.3eb42b808a66f1ce]
 src = "unavailable (no home folder)"
 tgt = "不可用（没有主文件夹）"
@@ -4532,6 +4574,12 @@ draft = "machine"
 [msg.456fe9b7c8f36957]
 src = "This removes the stored password from the {store} for every session that uses it; they ask for it again."
 tgt = "这会从 {store} 中移除所有使用该密码的会话所存储的密码；这些会话将再次询问。"
+draft = "machine"
+
+[msg.458098ba3eade20e]
+ctx = "tab menu"
+src = "Copy port {port} (on the server)"
+tgt = "复制端口 {port}（服务器上）"
 draft = "machine"
 
 [msg.458c50280683f652]
@@ -5208,6 +5256,12 @@ draft = "machine"
 [msg.4f53250229077432]
 src = "tab to Replace, then ↩ · esc cancels"
 tgt = "按 Tab 选择“替换”，再按 ↩ · Esc 取消"
+draft = "machine"
+
+[msg.4f7c15a8ae8a096e]
+ctx = "tab menu"
+src = "SOCKS proxy (this tab)"
+tgt = "SOCKS 代理（此标签页）"
 draft = "machine"
 
 [msg.4fd317e289c107b0]
@@ -6287,6 +6341,12 @@ src = "The terminal is on a different host"
 tgt = "终端位于另一台主机"
 draft = "machine"
 
+[msg.610457fb92f8f0a3]
+ctx = "tab menu"
+src = "Open a SOCKS proxy on this computer"
+tgt = "在此计算机上打开 SOCKS 代理"
+draft = "machine"
+
 [msg.6141ec8e75904eb5]
 src = "The audit record couldn't be written: {e}."
 tgt = "无法写入审计记录：{e}。"
@@ -6410,6 +6470,12 @@ draft = "machine"
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "发送给代理"
+draft = "machine"
+
+[msg.6322f45378212d39]
+ctx = "tab menu"
+src = "{label} · listening on {at}"
+tgt = "{label} · 正在 {at} 上监听"
 draft = "machine"
 
 [msg.6339edfc9b8a236f]
@@ -6545,6 +6611,12 @@ draft = "machine"
 [msg.64a75672b4d233f1]
 src = "“{name}” didn't reach the remote: reading it on this computer took longer than 30 seconds."
 tgt = "“{name}”未到达远程：在这台计算机上读取它花了超过 30 秒。"
+draft = "machine"
+
+[msg.64b9568fe655b7d6]
+ctx = "settings"
+src = "One-click SOCKS proxy on PROD"
+tgt = "在 PROD 上一键开启 SOCKS 代理"
 draft = "machine"
 
 [msg.64c01fceec24c923]
@@ -6735,6 +6807,11 @@ src_other = "Saved {n} files to {dir}."
 tgt_other = "已将 {n} 个文件保存到 {dir}。"
 draft = "machine"
 
+[msg.676d0283b60aee2d]
+src = "PROD: allow network listeners for this app run first"
+tgt = "PROD：请先允许本次运行的网络监听"
+draft = "machine"
+
 [msg.677051bee775e44f]
 ctx = "tab width"
 src = "Wide"
@@ -6770,6 +6847,12 @@ draft = "machine"
 [msg.67ba360770b67b34]
 src = "Remote screen, opened in the system VNC viewer."
 tgt = "远程屏幕，已在系统 VNC 查看器中打开。"
+draft = "machine"
+
+[msg.67c54d6b4de908b4]
+ctx = "forward copied"
+src = "Copied {address}"
+tgt = "已复制 {address}"
 draft = "machine"
 
 [msg.67c66af7a13c0b9e]
@@ -7458,6 +7541,11 @@ src = "{text} See Tools → Updates for what changed."
 tgt = "{text} 变更内容见“工具 → 更新”。"
 draft = "machine"
 
+[msg.73db06a05b79609a]
+src = "A SOCKS proxy is open on this computer at {address}: programs here can reach the network behind {host} through it. Stop it in the tab menu > Forwards."
+tgt = "此计算机上已在 {address} 打开 SOCKS 代理：这里的程序可以通过它访问 {host} 后面的网络。可在标签页菜单 > 转发中停止。"
+draft = "machine"
+
 [msg.73eb448b66fa07ff]
 src = "ZMODEM: the remote program is waiting for files"
 tgt = "ZMODEM：远程程序正在等待文件"
@@ -7715,6 +7803,12 @@ draft = "machine"
 [msg.7799754cd1fa2b06]
 src = "A console port on this computer (USB or built-in)."
 tgt = "此计算机上的控制台端口（USB 或内置）。"
+draft = "machine"
+
+[msg.779d3e3fdcf9847a]
+ctx = "tab menu"
+src = "{label} · stopped here (the server didn't confirm)"
+tgt = "{label} · 已在本地停止（服务器未确认）"
 draft = "machine"
 
 [msg.77b7f79ce126457c]
@@ -7977,6 +8071,12 @@ draft = "machine"
 ctx = "folder icon"
 src = "Folder (default)"
 tgt = "文件夹（默认）"
+draft = "machine"
+
+[msg.7c5224661f94de01]
+ctx = "tab menu"
+src = "More ({n}) ›"
+tgt = "更多 ({n}) ›"
 draft = "machine"
 
 [msg.7c62d308aa9c1de8]
@@ -8654,6 +8754,12 @@ src = "New local terminal"
 tgt = "新建本地终端"
 draft = "machine"
 
+[msg.8731abc8adde1470]
+ctx = "tab menu"
+src = "{label} · starting"
+tgt = "{label} · 正在启动"
+draft = "machine"
+
 [msg.876d819c11efb2be]
 src = "too many files with this name"
 tgt = "同名文件太多"
@@ -9204,6 +9310,12 @@ src = "Files for {label}  {keys}"
 tgt = "{label} 的文件  {keys}"
 draft = "machine"
 
+[msg.919f68a5d749c9c1]
+ctx = "tab menu"
+src = "Start"
+tgt = "启动"
+draft = "machine"
+
 [msg.91e3ad74934e3ec6]
 ctx = "permission bit"
 src = "run"
@@ -9405,6 +9517,12 @@ draft = "machine"
 [msg.94f72326a8ae1c7e]
 src = "The agent didn't answer: {e}"
 tgt = "SSH 代理没有应答：{e}"
+draft = "machine"
+
+[msg.94f821c7a23f5455]
+ctx = "tab menu"
+src = "{label} · stopped"
+tgt = "{label} · 已停止"
 draft = "machine"
 
 [msg.950ce95531cc1a52]
@@ -10513,6 +10631,11 @@ src_other = "New workspace from “{name}”: {n} tabs added, not connected. Sav
 tgt_other = "已从“{name}”新建工作区：添加了 {n} 个标签页，均未连接。点击“保存工作区”可保留。"
 draft = "machine"
 
+[msg.a5bea9e8a29538ed]
+src = "That forward is gone: the connection changed."
+tgt = "该转发已不存在：连接已变化。"
+draft = "machine"
+
 [msg.a5c0cdb3053f3106]
 ctx = "drag chip"
 src_one = "{n} item"
@@ -11212,6 +11335,12 @@ src = "the VNC viewer program in Settings can't be used: {why}. Change it in Set
 tgt = "无法使用设置中的 VNC 查看器程序：{why}。请在“设置 › 远程桌面”中更改。"
 draft = "machine"
 
+[msg.b11823e8a84f34a4]
+ctx = "tab menu"
+src = "This forward is gone: the connection changed."
+tgt = "此转发已不存在：连接已变化。"
+draft = "machine"
+
 [msg.b118521415ac2895]
 src = "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding yet."
 tgt = "在标签页中登录、使用已保存的密码，并在同一连接上使用文件。不读取 ~/.ssh/config；暂不支持 SSH 代理转发。"
@@ -11316,6 +11445,12 @@ draft = "machine"
 [msg.b3468adb670650eb]
 src = "System OpenSSH on Windows: the credential's login name is used when Username is empty; ssh asks for the password in the terminal, and stored or remembered passwords aren't used. The built-in SSH engine (Advanced) uses them."
 tgt = "Windows 上的系统 OpenSSH：用户名为空时使用凭据的登录名；ssh 在终端中询问密码，不使用已存储或已记住的密码。内置 SSH 引擎（高级）会使用它们。"
+draft = "machine"
+
+[msg.b35c64cdb8d6f530]
+ctx = "tab menu"
+src = "Copy {address}"
+tgt = "复制 {address}"
 draft = "machine"
 
 [msg.b35d050fde52f199]
@@ -12455,6 +12590,11 @@ src = "Kept copies are listed in Files at the next start (Show in folder / Disca
 tgt = "保留的副本会在下次启动时列在“文件”中（在文件夹中显示 / 丢弃）；无法从那里上传。"
 draft = "machine"
 
+[msg.c2a77dd62d3e9ccc]
+src = "Allow it in Edit session > Forwards first"
+tgt = "请先在“编辑会话 > 转发”中允许"
+draft = "machine"
+
 [msg.c2c03e6454773d3e]
 src = "Create it again"
 tgt = "重新创建"
@@ -12914,6 +13054,12 @@ src = "This {manager} program changed since you confirmed it. Run it?"
 tgt = "自你确认以来，此 {manager} 程序已更改。仍要运行吗？"
 draft = "machine"
 
+[msg.c9ba9438ed2fe534]
+ctx = "tab menu"
+src = "{label} · stopping"
+tgt = "{label} · 正在停止"
+draft = "machine"
+
 [msg.c9bcba22db4f209a]
 src = "the session is now {class}"
 tgt = "会话现为 {class}"
@@ -12948,6 +13094,12 @@ draft = "machine"
 [msg.ca10ab943bb4abc4]
 src = "Folder (type a new path to create it)"
 tgt = "文件夹（输入新路径即可创建）"
+draft = "machine"
+
+[msg.ca3df545b37b68bf]
+ctx = "tab menu"
+src = "PROD {host}: press again to open a SOCKS proxy. Every program on this computer will be able to reach the network behind {host} through it."
+tgt = "PROD {host}：再按一次以打开 SOCKS 代理。此计算机上的任何程序都可以通过它访问 {host} 后面的网络。"
 draft = "machine"
 
 [msg.ca3e72c8ed065de9]
@@ -13855,6 +14007,12 @@ draft = "machine"
 ctx = "hosts page"
 src = "Import"
 tgt = "导入"
+draft = "machine"
+
+[msg.d891b29cd1808897]
+ctx = "setting value"
+src = "Ask twice"
+tgt = "询问两次"
 draft = "machine"
 
 [msg.d894931504177f24]
@@ -16093,6 +16251,12 @@ draft = "machine"
 [msg.f8bd69ebc80cc9cc]
 src = "Tunnel through a saved SSH session…"
 tgt = "通过已保存的 SSH 会话建立隧道…"
+draft = "machine"
+
+[msg.f8cc99cfe0351996]
+ctx = "tab menu"
+src = "{label} · failed: {e}"
+tgt = "{label} · 失败：{e}"
 draft = "machine"
 
 [msg.f8fabe8d00825ba6]
