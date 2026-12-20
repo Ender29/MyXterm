@@ -3696,6 +3696,23 @@ acceptance = '''
 '''
 
 [[feature]]
+id = "TUN-004"
+name = "Standalone tunnels sign in with password, keyboard-interactive and MFA (built-in engine)"
+area = "tunnels"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #335"
+notes = "2026-12-20: tunnels gain an engine (system OpenSSH default; built-in). Built-in runner in myxterm-sshterm::tunnel over Connection::forward_local/dynamic/remote; one UiBroker per connection; the sign-in card is an inline AuthPane in the tunnel row. Only user-started attempts prompt; autostart and reconnects use unattended brokers (no card, no host-key card, no presence-gated release) and wait with Sign in. No automatic reconnect after a typed sign-in; PROD by carrier or any hop: no autostart, no reconnect on either engine, two-step Start, once-per-run consent for network listeners. Design TUNNELS_SIGN_IN_335 with Fable gate (M1-M8). In-process server tests: password, kbd+OTP over SOCKS, wrong password not re-sent, cancel, changed host key, typed-drop waits, unattended never releases gated credential, key-only autostart/reconnect, refused -R closes the connection; GPUI focus test. Not verified by hand against a real server."
+acceptance = '''
+1. A built-in tunnel signs in with a password, keyboard-interactive or MFA from a card in its row; cancel sends nothing; a changed host key is a hard stop. [all]
+2. Autostart and reconnects never prompt; after a typed sign-in a drop waits for the user. [all]
+3. PROD (carrier or any hop) never autostarts or reconnects on either engine; Start needs a second press. [all]
+4. Existing tunnels stay system OpenSSH with byte-identical files. [all]
+'''
+
+[[feature]]
 id = "SESS-130"
 name = "Setting to hide the ~/.ssh/config group in the Sessions tree"
 area = "sessions"

@@ -4341,6 +4341,7 @@ dependencies = [
  "myxterm-files",
  "myxterm-ssh",
  "myxterm-terminal",
+ "myxterm-tunnels",
  "myxterm-vault",
  "russh",
  "tempfile",

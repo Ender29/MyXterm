@@ -137,6 +137,24 @@ pub enum State {
         attempt: u32,
         retry_in: Option<Duration>,
     },
+    /// Stopped by itself and waiting for the user (built-in engine, TUN-004): nothing is retried until they act.
+    Waiting {
+        reason: String,
+        wait: Wait,
+    },
+}
+
+/// What a [`State::Waiting`] tunnel needs from the user (Fable TUNNELS_SIGN_IN S7: each its own state).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wait {
+    /// An automatic attempt needed a typed answer (password, one-time code, "send the stored password?"), or the last
+    /// sign-in needed one: **Sign in**.
+    SignIn,
+    /// An automatic attempt met a host key that isn't trusted yet: **Sign in** shows the host-key card.
+    HostKey,
+    /// The tunnel never reconnects by itself (PROD, a proxy command, a network listener on every interface):
+    /// **Start again**.
+    StartAgain,
 }
 
 impl State {
@@ -151,6 +169,17 @@ impl State {
                 retry_in: Some(d), ..
             } => format!("Retrying in {} s", d.as_secs().max(1)),
             State::Failed { .. } => "Failed".into(),
+            State::Waiting {
+                wait: Wait::SignIn, ..
+            } => "Sign-in needed".into(),
+            State::Waiting {
+                wait: Wait::HostKey,
+                ..
+            } => "Host key not trusted".into(),
+            State::Waiting {
+                wait: Wait::StartAgain,
+                ..
+            } => "Stopped".into(),
         }
     }
 
@@ -263,6 +292,18 @@ impl Tunnels {
     /// (for `Via::Session`, pass the resolved carrier from [`crate::Via::resolve`]). Progress arrives as events.
     /// A tunnel that gave up is restarted; one that is starting, up or retrying is refused.
     pub fn start(&mut self, t: &Tunnel, via: &SshVia) -> Result<(), StartError> {
+        let policy = self.opts.reconnect.clone();
+        self.start_with(t, via, policy)
+    }
+
+    /// [`Tunnels::start`] with this tunnel's own reconnect policy (a PROD carrier never reconnects by itself, UI_SPEC
+    /// §5 and Fable TUNNELS_SIGN_IN M8).
+    pub fn start_with(
+        &mut self,
+        t: &Tunnel,
+        via: &SshVia,
+        reconnect: Reconnect,
+    ) -> Result<(), StartError> {
         self.prune();
         if let Some(h) = self.running.get(&t.id) {
             if lock(&h.state).is_active() {
@@ -299,7 +340,7 @@ impl Tunnels {
             clear_control_socket(&self.opts.ssh_program, cp, &destination);
         }
         if t.kind.listens_locally() {
-            preflight(bind, t.bind_port, &t.bind_host)?;
+            preflight_bind(bind, t.bind_port, &t.bind_host)?;
         }
         let (tx, rx) = channel();
         let state = Arc::new(Mutex::new(State::Starting { attempt: 1 }));
@@ -314,7 +355,10 @@ impl Tunnels {
             display: command_line(t, via).unwrap_or_default(),
             destination,
             control_path,
-            opts: self.opts.clone(),
+            opts: RunOptions {
+                reconnect,
+                ..self.opts.clone()
+            },
             notify: self.notify.clone(),
             state: state.clone(),
             pid: pid.clone(),
@@ -409,8 +453,18 @@ impl Drop for Tunnels {
     }
 }
 
-/// Fails fast when another program already listens on a Local/Dynamic tunnel's port.
-fn preflight(bind: Bind, port: u16, shown_host: &str) -> Result<(), StartError> {
+/// Fails fast when another program already listens on a Local/Dynamic tunnel's port (nothing to check for Remote).
+/// Validates the tunnel first.
+pub fn preflight(t: &Tunnel) -> Result<(), StartError> {
+    t.validate().map_err(StartError::Invalid)?;
+    if !t.kind.listens_locally() {
+        return Ok(());
+    }
+    let bind = parse_bind_host(&t.bind_host).map_err(StartError::Invalid)?;
+    preflight_bind(bind, t.bind_port, &t.bind_host)
+}
+
+fn preflight_bind(bind: Bind, port: u16, shown_host: &str) -> Result<(), StartError> {
     for (i, ip) in bind.local_addrs().into_iter().enumerate() {
         match TcpListener::bind(SocketAddr::new(ip, port)) {
             Ok(l) => drop(l),
@@ -624,7 +678,7 @@ fn supervise_inner(ctx: &Ctx, rx: &Receiver<Msg>) {
         ctx.set(State::Starting { attempt });
         // The first run's pre-flight check already ran synchronously in `Tunnels::start`.
         let outcome = if generation > 0 && ctx.kind.listens_locally() {
-            match preflight(ctx.bind, ctx.bind_port, &ctx.bind_host) {
+            match preflight_bind(ctx.bind, ctx.bind_port, &ctx.bind_host) {
                 Ok(()) => None,
                 Err(e) => Some(Outcome::Failed {
                     reason: e.to_string(),
@@ -904,7 +958,7 @@ fn classify_line(line: &str, bind: &str, port: u16, kind: Kind) -> Option<(Strin
     let has = |p: &str| l.contains(p);
     if has("permission denied") || has("too many authentication failures") {
         return Some((
-            "authentication failed: tunnels sign in with your SSH key or agent only (no password prompts yet)".into(),
+            "authentication failed: this tunnel uses system OpenSSH, which signs in with your SSH key or agent only. For a password or a one-time code, edit the tunnel and choose the built-in SSH engine".into(),
             true,
         ));
     }
@@ -1051,7 +1105,7 @@ mod tests {
     fn preflight_reports_a_busy_port() {
         let l = TcpListener::bind("127.0.0.1:0").expect("bind");
         let port = l.local_addr().expect("addr").port();
-        let e = preflight(
+        let e = preflight_bind(
             Bind::Ip("127.0.0.1".parse().expect("ip")),
             port,
             "127.0.0.1",
@@ -1061,10 +1115,10 @@ mod tests {
             e.to_string(),
             format!("port {port} on 127.0.0.1 is already in use")
         );
-        assert!(preflight(Bind::Localhost, port, "localhost").is_err());
+        assert!(preflight_bind(Bind::Localhost, port, "localhost").is_err());
         drop(l);
         assert!(
-            preflight(
+            preflight_bind(
                 Bind::Ip("127.0.0.1".parse().expect("ip")),
                 port,
                 "127.0.0.1"
@@ -1073,7 +1127,7 @@ mod tests {
         );
         // An address that isn't on this machine can't be listened on.
         assert!(matches!(
-            preflight(
+            preflight_bind(
                 Bind::Ip("192.0.2.1".parse().expect("ip")),
                 port,
                 "192.0.2.1"

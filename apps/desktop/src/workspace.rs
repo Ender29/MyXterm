@@ -4558,6 +4558,26 @@ impl Workspace {
             }
             None => {
                 let v = cx.new(|cx| TunnelsView::new(sessions, cx));
+                // TUN-004: "Remember this password" on a tunnel's sign-in card assigns the credential to its session.
+                let sub =
+                    cx.subscribe(
+                        &v,
+                        |ws, _, ev: &crate::tunnels_view::TunnelsEvent, cx| match ev {
+                            crate::tunnels_view::TunnelsEvent::AssignCredential {
+                                session,
+                                credential,
+                                label,
+                            } => {
+                                ws.assign_remembered(session, credential, label, cx);
+                                // The page signs in from its own copy of the sessions: give it the updated one.
+                                let sessions = ws.session_snapshot();
+                                if let Some(t) = ws.tunnels.clone() {
+                                    t.update(cx, |t, cx| t.set_sessions(sessions, cx));
+                                }
+                            }
+                        },
+                    );
+                self._subs.push(sub);
                 self.tunnels = Some(v.clone());
                 v
             }

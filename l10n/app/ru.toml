@@ -678,11 +678,6 @@ src = "Allow AI agents to use MyXterm"
 tgt = "Разрешить ИИ-агентам использовать MyXterm"
 draft = "machine"
 
-[msg.09cb00a7597da214]
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-tgt = "слушает только 127.0.0.1 · вход по ключу / агенту"
-draft = "machine"
-
 [msg.09e102d953c6f99a]
 src = "this computer has no folder for MyXterm's data"
 tgt = "на этом компьютере нет папки для данных MyXterm"
@@ -1664,6 +1659,11 @@ draft = "machine"
 [msg.19a1ff975bfcabb1]
 src = "host can't contain spaces or control characters"
 tgt = "имя хоста не может содержать пробелы и управляющие символы"
+draft = "machine"
+
+[msg.19ca7a243ab50ee2]
+src = "the saved session for this tunnel no longer exists"
+tgt = "сохранённый сеанс этого туннеля больше не существует"
 draft = "machine"
 
 [msg.19fa8477e1192b06]
@@ -4087,6 +4087,12 @@ src = "an unnamed host"
 tgt = "безымянный хост"
 draft = "machine"
 
+[msg.3dd14451956c22db]
+ctx = "tunnels"
+src = "Press again"
+tgt = "Нажмите ещё раз"
+draft = "machine"
+
 [msg.3dd41d5492286789]
 src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
 tgt = "PROD: MyXterm не может проверить или потребовать шифрование в системном приложении VNC."
@@ -4423,6 +4429,11 @@ draft = "machine"
 [msg.41fc348d6ba88606]
 src = "Unpin the command bar (☰ in the tab bar brings it back)"
 tgt = "Открепить панель команд (вернуть её можно кнопкой ☰ в строке вкладок)"
+draft = "machine"
+
+[msg.4201d793e5824e1f]
+src = "Built-in SSH: password, MFA, key or agent"
+tgt = "Встроенный SSH: пароль, MFA, ключ или агент"
 draft = "machine"
 
 [msg.422124a109f10392]
@@ -6820,6 +6831,12 @@ src = "Wide"
 tgt = "Широкая"
 draft = "machine"
 
+[msg.6773cd8b52c7063c]
+ctx = "tunnels"
+src = "Sign in"
+tgt = "Войти"
+draft = "machine"
+
 [msg.6788b22944e2393d]
 src = "Type the new password."
 tgt = "Введите новый пароль."
@@ -7383,6 +7400,11 @@ draft = "machine"
 ctx = "commander card"
 src = "folders"
 tgt = "папки"
+draft = "machine"
+
+[msg.714170a4d4a4afb1]
+src = "listens on 127.0.0.1 only"
+tgt = "слушает только 127.0.0.1"
 draft = "machine"
 
 [msg.715b852f97684339]
@@ -8315,6 +8337,11 @@ src = "System"
 tgt = "Системная"
 draft = "machine"
 
+[msg.7f84c7494310eb30]
+src = "System OpenSSH: key or agent, reads ~/.ssh/config"
+tgt = "Системный OpenSSH: ключ или агент, читает ~/.ssh/config"
+draft = "machine"
+
 [msg.7fb39dc05576645a]
 ctx = "short month"
 src = "Aug"
@@ -8970,6 +8997,11 @@ draft = "machine"
 [msg.8b9a84308c65d81d]
 src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
 tgt = "С какого размера начинается каждая панель терминала, от 8 до 32. Масштабирование меняет только ту панель, в которой вы находитесь."
+draft = "machine"
+
+[msg.8bb1d5328d3da3c9]
+src = "This session uses system OpenSSH. The built-in engine doesn't read ~/.ssh/config: a host alias, ProxyJump or IdentityAgent set only there isn't used, and the host's key is checked against MyXterm's known hosts."
+tgt = "Этот сеанс использует системный OpenSSH. Встроенный движок не читает ~/.ssh/config: псевдоним хоста, ProxyJump или IdentityAgent, заданные только там, не используются, а ключ хоста проверяется по известным хостам MyXterm."
 draft = "machine"
 
 [msg.8be3b910ee8e849b]
@@ -11882,6 +11914,11 @@ src = "Off for a switch or router without SFTP"
 tgt = "Отключите для коммутатора или маршрутизатора без SFTP"
 draft = "machine"
 
+[msg.b95109d0626324cd]
+src = "Sign-in for tunnel “{name}”"
+tgt = "Вход для туннеля «{name}»"
+draft = "machine"
+
 [msg.b9b3d94dee68610c]
 src = "Add at least one SSH session."
 tgt = "Добавьте хотя бы одну сессию SSH."
@@ -13036,6 +13073,11 @@ draft = "machine"
 [msg.c9bcba22db4f209a]
 src = "the session is now {class}"
 tgt = "сессия теперь {class}"
+draft = "machine"
+
+[msg.c9d75e049d2b4e91]
+src = "Without a saved session a password can't be remembered: automatic starts and reconnects then wait for you to sign in."
+tgt = "Без сохранённого сеанса пароль нельзя запомнить: автозапуск и переподключения будут ждать вашего входа."
 draft = "machine"
 
 [msg.c9d8de74ab6f08a1]
@@ -14603,6 +14645,11 @@ src = "What will be pinned"
 tgt = "Что будет закреплено"
 draft = "machine"
 
+[msg.e1a33ba956f32a69]
+src = "PROD: press Start again to start “{name}”; Esc cancels."
+tgt = "PROD: нажмите «Запустить» ещё раз, чтобы запустить «{name}»; Esc — отмена."
+draft = "machine"
+
 [msg.e1a573c665487b70]
 src_one = "{n} session labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
 src_other = "{n} sessions labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
@@ -14970,6 +15017,11 @@ draft = "machine"
 ctx = "folder icon"
 src = "Rack"
 tgt = "Стойка"
+draft = "machine"
+
+[msg.e61ecbf3ba341386]
+src = "Waiting to ask for sign-in: another tunnel is asking first."
+tgt = "Ожидает запроса входа: сначала спрашивает другой туннель."
 draft = "machine"
 
 [msg.e628f52aaf4e301a]
@@ -15467,6 +15519,12 @@ src = "Discard"
 tgt = "Отбросить"
 draft = "machine"
 
+[msg.ec2d858bcb4bf09b]
+ctx = "tunnel form"
+src = "Sign in with"
+tgt = "Вход через"
+draft = "machine"
+
 [msg.ec3260efc5ad4155]
 ctx = "file dialog"
 src = "Download here"
@@ -15557,6 +15615,11 @@ src_other = "Saved {n} lines from {label} to {place} (a full-screen program was 
 tgt_one = "Сохранена {n} строка из {label} в {place} (показывалась полноэкранная программа: сохранён только её экран)."
 tgt_few = "Сохранено {n} строки из {label} в {place} (показывалась полноэкранная программа: сохранён только её экран)."
 tgt_many = "Сохранено {n} строк из {label} в {place} (показывалась полноэкранная программа: сохранён только её экран)."
+draft = "machine"
+
+[msg.ee3b934b9111b50b]
+src = "PROD: “{name}” would accept connections from the network into a PROD host. Press Start again to allow network listeners for this app run and start it; Esc cancels."
+tgt = "PROD: «{name}» будет принимать подключения из сети к PROD-хосту. Нажмите «Запустить» ещё раз, чтобы разрешить сетевые прослушиватели до перезапуска приложения и запустить его; Esc — отмена."
 draft = "machine"
 
 [msg.ee5828b4169bf236]

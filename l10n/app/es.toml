@@ -676,11 +676,6 @@ src = "Allow AI agents to use MyXterm"
 tgt = "Permitir que agentes de IA usen MyXterm"
 draft = "machine"
 
-[msg.09cb00a7597da214]
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-tgt = "escucha solo en 127.0.0.1 · inicio de sesión con clave / agente"
-draft = "machine"
-
 [msg.09e102d953c6f99a]
 src = "this computer has no folder for MyXterm's data"
 tgt = "este equipo no tiene una carpeta para los datos de MyXterm"
@@ -1662,6 +1657,11 @@ draft = "machine"
 [msg.19a1ff975bfcabb1]
 src = "host can't contain spaces or control characters"
 tgt = "el host no puede contener espacios ni caracteres de control"
+draft = "machine"
+
+[msg.19ca7a243ab50ee2]
+src = "the saved session for this tunnel no longer exists"
+tgt = "la sesión guardada de este túnel ya no existe"
 draft = "machine"
 
 [msg.19fa8477e1192b06]
@@ -4085,6 +4085,12 @@ src = "an unnamed host"
 tgt = "un host sin nombre"
 draft = "machine"
 
+[msg.3dd14451956c22db]
+ctx = "tunnels"
+src = "Press again"
+tgt = "Pulse de nuevo"
+draft = "machine"
+
 [msg.3dd41d5492286789]
 src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
 tgt = "PROD: MyXterm no puede comprobar ni exigir el cifrado en la aplicación VNC del sistema."
@@ -4421,6 +4427,11 @@ draft = "machine"
 [msg.41fc348d6ba88606]
 src = "Unpin the command bar (☰ in the tab bar brings it back)"
 tgt = "Desfijar la barra de comandos (☰ en la barra de pestañas la recupera)"
+draft = "machine"
+
+[msg.4201d793e5824e1f]
+src = "Built-in SSH: password, MFA, key or agent"
+tgt = "SSH integrado: contraseña, MFA, clave o agente"
 draft = "machine"
 
 [msg.422124a109f10392]
@@ -6818,6 +6829,12 @@ src = "Wide"
 tgt = "Ancha"
 draft = "machine"
 
+[msg.6773cd8b52c7063c]
+ctx = "tunnels"
+src = "Sign in"
+tgt = "Iniciar sesión"
+draft = "machine"
+
 [msg.6788b22944e2393d]
 src = "Type the new password."
 tgt = "Escriba la contraseña nueva."
@@ -7381,6 +7398,11 @@ draft = "machine"
 ctx = "commander card"
 src = "folders"
 tgt = "carpetas"
+draft = "machine"
+
+[msg.714170a4d4a4afb1]
+src = "listens on 127.0.0.1 only"
+tgt = "escucha solo en 127.0.0.1"
 draft = "machine"
 
 [msg.715b852f97684339]
@@ -8313,6 +8335,11 @@ src = "System"
 tgt = "Sistema"
 draft = "machine"
 
+[msg.7f84c7494310eb30]
+src = "System OpenSSH: key or agent, reads ~/.ssh/config"
+tgt = "OpenSSH del sistema: clave o agente, lee ~/.ssh/config"
+draft = "machine"
+
 [msg.7fb39dc05576645a]
 ctx = "short month"
 src = "Aug"
@@ -8968,6 +8995,11 @@ draft = "machine"
 [msg.8b9a84308c65d81d]
 src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
 tgt = "Dónde empieza cada panel de terminal, de 8 a 32. Hacer zoom solo cambia el panel en el que está."
+draft = "machine"
+
+[msg.8bb1d5328d3da3c9]
+src = "This session uses system OpenSSH. The built-in engine doesn't read ~/.ssh/config: a host alias, ProxyJump or IdentityAgent set only there isn't used, and the host's key is checked against MyXterm's known hosts."
+tgt = "Esta sesión usa OpenSSH del sistema. El motor integrado no lee ~/.ssh/config: un alias de host, ProxyJump o IdentityAgent definido solo allí no se usa, y la clave del host se comprueba con los hosts conocidos de MyXterm."
 draft = "machine"
 
 [msg.8be3b910ee8e849b]
@@ -11880,6 +11912,11 @@ src = "Off for a switch or router without SFTP"
 tgt = "Desactivado para un switch o router sin SFTP"
 draft = "machine"
 
+[msg.b95109d0626324cd]
+src = "Sign-in for tunnel “{name}”"
+tgt = "Inicio de sesión del túnel «{name}»"
+draft = "machine"
+
 [msg.b9b3d94dee68610c]
 src = "Add at least one SSH session."
 tgt = "Agregue al menos una sesión SSH."
@@ -13034,6 +13071,11 @@ draft = "machine"
 [msg.c9bcba22db4f209a]
 src = "the session is now {class}"
 tgt = "la sesión ahora es {class}"
+draft = "machine"
+
+[msg.c9d75e049d2b4e91]
+src = "Without a saved session a password can't be remembered: automatic starts and reconnects then wait for you to sign in."
+tgt = "Sin una sesión guardada no se puede recordar una contraseña: los inicios automáticos y las reconexiones esperarán a que inicie sesión."
 draft = "machine"
 
 [msg.c9d8de74ab6f08a1]
@@ -14601,6 +14643,11 @@ src = "What will be pinned"
 tgt = "Lo que se fijará"
 draft = "machine"
 
+[msg.e1a33ba956f32a69]
+src = "PROD: press Start again to start “{name}”; Esc cancels."
+tgt = "PROD: pulse Iniciar de nuevo para iniciar «{name}»; Esc cancela."
+draft = "machine"
+
 [msg.e1a573c665487b70]
 src_one = "{n} session labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
 src_other = "{n} sessions labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
@@ -14968,6 +15015,11 @@ draft = "machine"
 ctx = "folder icon"
 src = "Rack"
 tgt = "Rack"
+draft = "machine"
+
+[msg.e61ecbf3ba341386]
+src = "Waiting to ask for sign-in: another tunnel is asking first."
+tgt = "Esperando para pedir el inicio de sesión: otro túnel pregunta primero."
 draft = "machine"
 
 [msg.e628f52aaf4e301a]
@@ -15465,6 +15517,12 @@ src = "Discard"
 tgt = "Descartar"
 draft = "machine"
 
+[msg.ec2d858bcb4bf09b]
+ctx = "tunnel form"
+src = "Sign in with"
+tgt = "Iniciar sesión con"
+draft = "machine"
+
 [msg.ec3260efc5ad4155]
 ctx = "file dialog"
 src = "Download here"
@@ -15555,6 +15613,11 @@ src_other = "Saved {n} lines from {label} to {place} (a full-screen program was 
 tgt_one = "Se guardó {n} línea de {label} en {place} (se mostraba un programa de pantalla completa: solo se guardó su pantalla)."
 tgt_many = "Se guardaron {n} líneas de {label} en {place} (se mostraba un programa de pantalla completa: solo se guardó su pantalla)."
 tgt_other = "Se guardaron {n} líneas de {label} en {place} (se mostraba un programa de pantalla completa: solo se guardó su pantalla)."
+draft = "machine"
+
+[msg.ee3b934b9111b50b]
+src = "PROD: “{name}” would accept connections from the network into a PROD host. Press Start again to allow network listeners for this app run and start it; Esc cancels."
+tgt = "PROD: «{name}» aceptaría conexiones desde la red hacia un host PROD. Pulse Iniciar de nuevo para permitir escuchas de red durante esta ejecución de la app e iniciarlo; Esc cancela."
 draft = "machine"
 
 [msg.ee5828b4169bf236]
