@@ -6322,6 +6322,12 @@ fact = true
 src = "Your sessions and settings stay in a local folder on your computer; secrets are stored only in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service)."
 tgt = "Las sesiones y los ajustes se quedan en una carpeta local del equipo; los secretos se guardan solo en el llavero del sistema operativo (Llavero de macOS, Administrador de credenciales de Windows, Secret Service de Linux)."
 
+[segments.f0ecd6692dd3]
+pages = ["privacy"]
+fact = true
+src = "<strong>Web sessions</strong> (macOS) show a device's page in a MyXterm tab with the system's web engine (WebKit), which connects only to the address you saved and to hosts you allow. Each page keeps its cookies and cache in memory only; nothing of it is written to disk. The engine's fraudulent-website check is off, so device pages are never looked up in Apple's or Google's lists, and a page you open from there gets no phishing warning either. The system may still check certificates online (revocation), as it does for every app."
+tgt = "Las <strong>sesiones web</strong> (macOS) muestran la página de un dispositivo en una pestaña de MyXterm con el motor web del sistema (WebKit), que solo se conecta a la dirección guardada y a los hosts que permitas. Cada página guarda cookies y caché solo en memoria; nada se escribe en disco. La comprobación de sitios fraudulentos del motor está desactivada: las páginas de los dispositivos nunca se consultan en las listas de Apple o Google, y una página abierta desde ellas tampoco recibe aviso de phishing. El sistema aún puede comprobar certificados en línea (revocación), como hace con cualquier app."
+
 [segments.9e201e799340]
 pages = ["privacy"]
 fact = true

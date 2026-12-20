@@ -77,7 +77,7 @@ fn has_terminal_page(k: Kind) -> bool {
     match k {
         Kind::Ssh | Kind::Mosh | Kind::Telnet => true,
         Kind::Local => !cfg!(windows),
-        Kind::Serial | Kind::Rdp | Kind::Vnc => false,
+        Kind::Serial | Kind::Rdp | Kind::Vnc | Kind::Web => false,
     }
 }
 
@@ -138,6 +138,8 @@ fn logs(k: Kind) -> bool {
 /// The editor's text fields, as Tab stops.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Field {
+    /// Web sessions: the address.
+    Url,
     Host,
     User,
     Port,
@@ -423,6 +425,7 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             }
         }
         Kind::Local => o.extend([Stop::from(F::Workdir), G::Shell.into()]),
+        Kind::Web => o.extend([Stop::from(F::Url), F::User.into()]),
         Kind::Serial => {
             o.extend([Stop::from(F::SerialPort), B::PortsRefresh.into()]);
             if s.ports_listed {
@@ -563,7 +566,7 @@ fn pages_for(kind: Kind) -> Vec<(Page, &'static str)> {
         ]),
         Kind::Mosh => v.push((Page::Advanced, tr!("SSH login"))),
         Kind::Serial => v.push((Page::Serial, tr!("Serial settings"))),
-        Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Local => {}
+        Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Local | Kind::Web => {}
     }
     if has_terminal_page(kind) {
         v.push((Page::Terminal, tr!("Terminal")));
@@ -679,6 +682,9 @@ fn kind_blurb(k: Kind) -> &'static str {
         }
         Kind::Vnc => tr!("Remote screen, opened in the system VNC viewer."),
         Kind::Local => tr!("A shell on this computer."),
+        Kind::Web => tr!(
+            "A device's web page, opened in a MyXterm tab. MyXterm keeps the address and the login name, never a password."
+        ),
     }
 }
 
@@ -687,13 +693,14 @@ fn kind_name(k: Kind) -> &'static str {
 }
 
 /// The type tiles, in display order.
-const KINDS: [Kind; 7] = [
+const KINDS: [Kind; 8] = [
     Kind::Ssh,
     Kind::Mosh,
     Kind::Telnet,
     Kind::Serial,
     Kind::Rdp,
     Kind::Vnc,
+    Kind::Web,
     Kind::Local,
 ];
 
@@ -761,6 +768,8 @@ pub struct SessionEditor {
     host: Entity<TextInput>,
     user: Entity<TextInput>,
     port: Entity<TextInput>,
+    /// Web sessions (PROTO-008): the address as typed.
+    url: Entity<TextInput>,
     key: Entity<TextInput>,
     remote_cmd: Entity<TextInput>,
     keepalive: Entity<TextInput>,
@@ -1121,6 +1130,19 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
         old.desktop.tunnel_via.as_deref(),
         new.desktop.tunnel_via.as_deref(),
     );
+    // A PROD web session's address is what it reaches; the list shows it without its query (a token stays unshown).
+    if old.web.url != new.web.url {
+        let shown = |u: &str| {
+            myxterm_sessions::web::parse_url(u)
+                .map(|w| w.shown)
+                .unwrap_or_else(|_| "(invalid)".into()) // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
+        };
+        out.push(format!(
+            "address: {} → {}", // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
+            shown(&old.web.url),
+            shown(&new.web.url)
+        ));
+    }
     if old.kind != new.kind {
         out.push(format!(
             "type: {} → {}",
@@ -1236,6 +1258,14 @@ impl SessionEditor {
         // Bytes, not characters: an RDP name may be 256 characters of any script (SSH still checks its own 64).
         let user = field(tr!("login (optional)"), opt(&e.user), true, 1024, cx);
         let port = field("22", &num(e.port), true, 5, cx);
+        // Characters, not bytes, are checked at Save (2048); the field takes the bytes of that many.
+        let url = field(
+            "https://192.0.2.10:8443/",
+            &e.web.url,
+            true,
+            myxterm_sessions::web::MAX_URL_LEN * 4,
+            cx,
+        );
         let key = field(
             tr!("agent keys by default, or ~/.ssh/id_ed25519"),
             opt(&e.identity_file),
@@ -1422,6 +1452,7 @@ impl SessionEditor {
         let first = match base.kind {
             Kind::Local => &workdir,
             Kind::Serial => &serial_port,
+            Kind::Web => &url,
             Kind::Ssh | Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Mosh => &host,
         };
         window.focus(&first.focus_handle(cx), cx);
@@ -1439,7 +1470,7 @@ impl SessionEditor {
             page: match base.kind {
                 Kind::Ssh | Kind::Mosh => Page::Advanced,
                 Kind::Serial => Page::Serial,
-                Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc => Page::Bookmark,
+                Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Web => Page::Bookmark,
             },
             serial_port,
             baud,
@@ -1512,6 +1543,7 @@ impl SessionEditor {
             host,
             user,
             port,
+            url,
             key,
             remote_cmd,
             keepalive,
@@ -1647,7 +1679,11 @@ impl SessionEditor {
                 host: e.host.clone(),
                 port: e.port.unwrap_or(myxterm_sessions::TELNET_PORT),
             },
-            _ => crate::terminal_view::Identity::Ssh(connect::from_entry(&e)?),
+            Kind::Ssh | Kind::Mosh => crate::terminal_view::Identity::Ssh(connect::from_entry(&e)?),
+            // No terminal, so no log (the Logging page isn't offered for these).
+            Kind::Rdp | Kind::Vnc | Kind::Web => {
+                return Err(tr!("this session type has no terminal to log").into());
+            }
         };
         let names = crate::session_log::names_for(&identity, Some(&e), &e.name);
         let path = crate::session_log::preview_path(&eff.settings, &names)?;
@@ -1845,6 +1881,34 @@ impl SessionEditor {
                 let t = crate::remote_desktop::target(&e)?;
                 e.name = none_if_empty(self.text(&self.name, cx))
                     .unwrap_or_else(|| format!("{} {}", kind_name(self.kind), t.host));
+            }
+            Kind::Web => {
+                let typed = self.text(&self.url, cx);
+                let u = myxterm_sessions::web::parse_url(&typed).map_err(|why| {
+                    tr!(
+                        "address: {why}",
+                        why = crate::web_session::url_error_text(&why)
+                    )
+                })?;
+                // Review M7: the host is the parser's, the one shown and launched; the port lives in the address.
+                e.host = u.host.clone();
+                e.port = None;
+                e.web = myxterm_sessions::web::WebOptions { url: typed };
+                e.user = none_if_empty(self.text(&self.user, cx));
+                if let Some(user) = &e.user
+                    && !crate::web_session::valid_web_user(user)
+                {
+                    return Err(tr!(
+                        "user: at most 256 characters, no control or invisible characters"
+                    )
+                    .into());
+                }
+                e.jump = None;
+                e.identity_file = None;
+                // No password in this step: a credential attached by hand stays (Copy user reads its name).
+                e.ssh = Default::default();
+                e.desktop = Default::default();
+                e.name = none_if_empty(self.text(&self.name, cx)).unwrap_or_else(|| u.host.clone());
             }
             Kind::Mosh => {
                 e.host = self.text(&self.host, cx).trim().to_string();
@@ -2307,6 +2371,7 @@ impl SessionEditor {
 
     fn entity(&self, f: Field) -> Option<&Entity<TextInput>> {
         Some(match f {
+            Field::Url => &self.url,
             Field::Host => &self.host,
             Field::User => &self.user,
             Field::Port => &self.port,
@@ -2729,6 +2794,11 @@ impl SessionEditor {
             Kind::Mosh => ("kind-mosh", "Mosh", "roaming SSH"),       // l10n: not-ui protocol name
             Kind::Rdp => ("kind-rdp", "RDP", "system client"),        // l10n: not-ui unused
             Kind::Vnc => ("kind-vnc", "VNC", "system viewer"),        // l10n: not-ui unused
+            Kind::Web => (
+                "kind-web",
+                tr!(ctx = "session type", "Web"),
+                "in a tab", // l10n: not-ui unused
+            ),
         };
         let icon_name = crate::workspace::kind_icon(kind);
         let on = self.kind == kind;
@@ -2807,7 +2877,7 @@ impl SessionEditor {
                 }
                 self.scan_ports(cx);
             }
-            Kind::Telnet | Kind::Rdp | Kind::Vnc => {
+            Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Web => {
                 if !keep {
                     self.page = Page::Bookmark;
                 }
@@ -2838,6 +2908,7 @@ impl SessionEditor {
         let f = match self.kind {
             Kind::Local => &self.workdir,
             Kind::Serial => &self.serial_port,
+            Kind::Web => &self.url,
             Kind::Ssh | Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Mosh => &self.host,
         };
         window.focus(&f.focus_handle(cx), cx);
@@ -3139,7 +3210,8 @@ impl SessionEditor {
                     Kind::Local => tr!(
                         "Set as TERM for the shell. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
                     ),
-                    _ => tr!(
+                    // The Terminal page is only offered for these and the two above (`has_terminal_page`).
+                    Kind::Ssh | Kind::Mosh | Kind::Serial | Kind::Rdp | Kind::Vnc | Kind::Web => tr!(
                         "Sent to the server when the session opens. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
                     ),
                 };
@@ -4831,6 +4903,75 @@ impl SessionEditor {
 
     /// Whether this VNC session, as edited, opens in the MyXterm tab (Settings and the engine allow it, and Open in
     /// doesn't say the system app; tunnelled sessions open in the tab too).
+    /// Web sessions (PROTO-008): the address, its check shown under it as it is typed, and the login name. The error is inline (review M7: refused, never repaired); a query string gets the plain-text note.
+    fn web_basic(&self, cx: &mut Context<Self>) -> gpui::Div {
+        use myxterm_sessions::web::parse_url;
+        let typed = self.text(&self.url, cx);
+        let (line, tone) = if typed.is_empty() {
+            (
+                tr!(
+                    "http:// or https:// only. The host shown in the tree is the one the tab opens."
+                )
+                .to_string(),
+                color::TEXT_TERTIARY,
+            )
+        } else {
+            match parse_url(&typed) {
+                Ok(u) => {
+                    let mut t = tr!(
+                        "Opens {url} · {scheme} {host}",
+                        url = u.shown,
+                        scheme = u.scheme_label(),
+                        host = u.host_label()
+                    );
+                    if u.has_query {
+                        t.push(' ');
+                        t.push_str(tr!(
+                            "The address has a query string: it is stored in plain text in sessions.toml, so keep tokens and passwords out of it."
+                        ));
+                    }
+                    let tone = if u.has_query || !u.https {
+                        color::WARN
+                    } else {
+                        color::TEXT_TERTIARY
+                    };
+                    if !u.https {
+                        t.push(' ');
+                        t.push_str(&tr!(
+                            "{host} uses HTTP: the login travels unencrypted.",
+                            host = u.host_label()
+                        ));
+                    }
+                    (t, tone)
+                }
+                Err(why) => (crate::web_session::url_error_text(&why), color::ERROR),
+            }
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .child(self.field(tr!("Address *"), Field::Url))
+                    .child(
+                        div()
+                            .id("web-url-check")
+                            .text_size(px(size::UI_SECONDARY))
+                            .text_color(c(tone))
+                            .child(line),
+                    ),
+            )
+            .child(
+                div()
+                    .w(px(260.0))
+                    .child(self.field(tr!(ctx = "session editor", "Username"), Field::User)),
+            )
+    }
+
     fn vnc_opens_in_tab(&self) -> bool {
         self.embed != Some(false) && self.vnc_tab_possible
     }
@@ -5142,6 +5283,7 @@ impl Render for SessionEditor {
         let preview = self.preview(cx);
         let basic = match self.kind {
             Kind::Rdp | Kind::Vnc => self.desktop_basic(cx),
+            Kind::Web => self.web_basic(cx),
             Kind::Ssh | Kind::Mosh => div()
                 .flex()
                 .gap_3()
@@ -5837,7 +5979,7 @@ mod tests {
             page: match kind {
                 Kind::Ssh | Kind::Mosh => Page::Advanced,
                 Kind::Serial => Page::Serial,
-                Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc => Page::Bookmark,
+                Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Web => Page::Bookmark,
             },
             ports_listed: false,
             via_search: true,
@@ -6271,6 +6413,7 @@ mod tests {
         use Field as F;
         use Group as G;
         let all: Vec<Stop> = [
+            F::Url,
             F::Host,
             F::User,
             F::Port,
@@ -6384,6 +6527,49 @@ mod tests {
             assert!(seen.contains(s), "{s:?} is never reachable with Tab");
         }
         assert_eq!(seen.len(), all.len());
+    }
+
+    /// PROTO-008: a web session's form is the address, the user, then name and environment; no
+    /// sign-in group (no password in this step) and only the Bookmark page.
+    #[test]
+    fn a_web_session_form_in_visual_order() {
+        let s = new_shape(Kind::Web);
+        assert_eq!(pages_for(Kind::Web).len(), 1);
+        assert_eq!(pages_for(Kind::Web)[0].0, Page::Bookmark);
+        let o = tab_order(&s);
+        assert_eq!(
+            o[2..6],
+            [
+                Stop::Field(Field::Url),
+                Stop::Field(Field::User),
+                Stop::Field(Field::Name),
+                Stop::Group(Group::Env),
+            ]
+        );
+        assert!(!o.contains(&Stop::Group(Group::SignIn)));
+        assert!(!o.contains(&Stop::Field(Field::Host)));
+        assert!(!has_terminal_page(Kind::Web) && !logs(Kind::Web));
+    }
+
+    /// PROTO-008: a PROD web session's address change is confirmed like a host change, shown without its query.
+    #[test]
+    fn a_prod_web_address_change_needs_confirmation() {
+        let mut old = Entry {
+            kind: Kind::Web,
+            environment: Some("prod".into()),
+            ..Entry::default()
+        };
+        old.web.url = "https://a.example/?t=1".into();
+        let mut new = old.clone();
+        new.web.url = "https://b.example/?t=2".into();
+        let r = risky_changes(&old, &new, false);
+        assert!(
+            r.iter()
+                .any(|c| c == "address: https://a.example/ → https://b.example/"),
+            "{r:?}"
+        );
+        new.web.url = old.web.url.clone();
+        assert!(risky_changes(&old, &new, false).is_empty(), "unchanged");
     }
 
     /// VNC-UI-R4 B2/M2: Require TLS only where the tab can open the session; Forget right after it when shown.

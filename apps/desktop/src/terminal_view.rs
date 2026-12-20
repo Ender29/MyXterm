@@ -352,7 +352,13 @@ pub fn saved_password_host(e: &myxterm_sessions::Entry) -> Option<String> {
             let port = e.serial.port.trim();
             format!("serial:{}", port.rsplit(['/', '\\']).next().unwrap_or(port))
         }
-        _ => return None,
+        // Only Telnet and serial send a saved password into the terminal (a web session never: review M6).
+        myxterm_sessions::Kind::Ssh
+        | myxterm_sessions::Kind::Local
+        | myxterm_sessions::Kind::Rdp
+        | myxterm_sessions::Kind::Vnc
+        | myxterm_sessions::Kind::Mosh
+        | myxterm_sessions::Kind::Web => return None,
     };
     (!h.is_empty()).then_some(h)
 }

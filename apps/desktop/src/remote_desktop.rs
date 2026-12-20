@@ -166,7 +166,9 @@ pub fn target(e: &Entry) -> Result<Target, String> {
     let protocol = match e.kind {
         Kind::Rdp => Protocol::Rdp,
         Kind::Vnc => Protocol::Vnc,
-        _ => return Err(tr!("not a remote desktop session").into()),
+        Kind::Ssh | Kind::Local | Kind::Serial | Kind::Telnet | Kind::Mosh | Kind::Web => {
+            return Err(tr!("not a remote desktop session").into());
+        }
     };
     let host = e.host.trim();
     if host.is_empty() {

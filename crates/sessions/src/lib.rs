@@ -15,6 +15,7 @@ pub mod mobaxterm;
 pub mod putty;
 pub mod securecrt;
 pub mod ssh_config;
+pub mod web;
 pub mod workspaces;
 
 pub use agent_class::{EnvClass, LabelState, agent_class};
@@ -50,6 +51,10 @@ pub enum Kind {
     Vnc,
     /// Mosh through the external `mosh` client (PROTO-002): `host`, `user`, `port` (the SSH port, default 22).
     Mosh,
+    /// A device web page, opened in a MyXterm tab (PROTO-008, issue #301): `web` holds the address;
+    /// `host` is the address's host as the parser gives it ([`web::parse_url`]); `user` is the login name to copy.
+    /// A file with one is file version 3 ([`FILE_VERSION`]).
+    Web,
 }
 
 impl Kind {
@@ -67,12 +72,20 @@ impl Kind {
             Kind::Rdp => "RDP",
             Kind::Vnc => "VNC",
             Kind::Mosh => "Mosh",
+            Kind::Web => "Web",
         }
     }
 
     /// RDP or VNC: opened in an external client, never in a terminal tab.
     pub fn is_remote_desktop(self) -> bool {
         matches!(self, Kind::Rdp | Kind::Vnc)
+    }
+
+    /// A web session: opened in a web tab, never a terminal, never a jump, tunnel or proxy carrier, never
+    /// in broadcast, Run on N, logging, split or duplicate (review M10). The app builds no
+    /// MCP profiles from saved sessions yet; when it does, it must take SSH sessions only.
+    pub fn is_web(self) -> bool {
+        self == Kind::Web
     }
 }
 
@@ -1014,6 +1027,9 @@ pub struct Entry {
     /// RDP / VNC sessions.
     #[serde(default, skip_serializing_if = "DesktopOptions::is_default")]
     pub desktop: DesktopOptions,
+    /// Web sessions (PROTO-008): `[session.web]`, written only when set.
+    #[serde(default, skip_serializing_if = "web::WebOptions::is_default")]
+    pub web: web::WebOptions,
     #[serde(default, skip_serializing_if = "is_false")]
     pub favorite: bool,
     /// Terminal sessions: this session's logging (TERM-014). Default = follow Settings → Logging.
@@ -1183,8 +1199,8 @@ impl Entry {
                 } else {
                     ("vnc", VNC_PORT)
                 };
-                let user = match (&self.user, self.kind) {
-                    (Some(u), Kind::Rdp) => format!("{u}@"),
+                let user = match (&self.user, self.kind == Kind::Rdp) {
+                    (Some(u), true) => format!("{u}@"),
                     _ => String::new(),
                 };
                 let via = if self.desktop.tunnel_via.is_some() {
@@ -1208,6 +1224,13 @@ impl Entry {
             }
             Kind::Telnet => {
                 return format!("telnet {}:{}", self.host, self.port.unwrap_or(TELNET_PORT));
+            }
+            // The parsed address without its query (review M7: the parser's host; a query may hold a token).
+            Kind::Web => {
+                return match web::parse_url(&self.web.url) {
+                    Ok(u) => u.shown,
+                    Err(_) => "web (invalid address)".into(),
+                };
             }
             Kind::Ssh | Kind::Mosh => {}
         }
@@ -1306,7 +1329,23 @@ fn merge_looks(base: &Looks, ours: &Looks, theirs: &Looks, folders: &[Vec<String
 }
 
 /// The newest file format this build writes. A file with a higher version opens read-only.
-pub const FILE_VERSION: u32 = 2;
+///
+/// 1: sessions only. 2: explicit folders. 3: a web session (`kind = "web"`, PROTO-008). Each is written only when the
+/// file needs it, so a file without folders or web sessions stays readable by older builds. Builds up to 0.1.3 can't
+/// parse a `kind = "web"` entry at all: they say the saved sessions couldn't be read and leave the file untouched
+/// (`Store::load` fails, the app keeps no store and never writes; checked at tag v0.1.3).
+pub const FILE_VERSION: u32 = 3;
+
+/// The version a file with these sessions and explicit folders is written as (see [`FILE_VERSION`]).
+fn version_for(entries: &[Entry], folders: &[Vec<String>]) -> u32 {
+    if entries.iter().any(|e| e.kind == Kind::Web) {
+        3
+    } else if folders.is_empty() {
+        1
+    } else {
+        2
+    }
+}
 
 /// What [`Store::import_counting`] did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -1562,6 +1601,7 @@ impl Store {
     /// Adds a session (a fresh id is assigned) and saves. Returns the id.
     pub fn add(&mut self, mut entry: Entry) -> Result<String, Error> {
         self.writable()?;
+        web_host_from_url(&mut entry);
         entry.id = new_id();
         entry.origin = Origin::Saved;
         let id = entry.id.clone();
@@ -1590,6 +1630,7 @@ impl Store {
         let mut dup = 0;
         let mut log_reset = 0;
         for mut e in entries {
+            web_host_from_url(&mut e);
             if e.log.neutralise_for_import() {
                 log_reset += 1;
             }
@@ -1650,8 +1691,9 @@ impl Store {
     }
 
     /// Replaces the entry with the same id and saves. Returns false (nothing written) if the id is unknown.
-    pub fn update(&mut self, entry: Entry) -> Result<bool, Error> {
+    pub fn update(&mut self, mut entry: Entry) -> Result<bool, Error> {
         self.writable()?;
+        web_host_from_url(&mut entry);
         let Some(slot) = self.entries.iter_mut().find(|e| e.id == entry.id) else {
             return Ok(false);
         };
@@ -2283,14 +2325,26 @@ fn file_state(file: File) -> Tree {
     // A folder listed twice (a hand edit): the first record's look wins.
     looks.sort_by(|a, b| a.0.cmp(&b.0));
     looks.dedup_by(|a, b| a.0 == b.0);
-    (file.sessions, folders, looks)
+    let mut sessions = file.sessions;
+    sessions.iter_mut().for_each(web_host_from_url);
+    (sessions, folders, looks)
+}
+
+/// A web session's `host` is the parsed address's host, never a second source (code review S2): a hand-edited or
+/// shared file can't name one host in `host` and another in `url`. Empty when the address fails the check.
+fn web_host_from_url(e: &mut Entry) {
+    if e.kind == Kind::Web {
+        e.host = web::parse_url(&e.web.url)
+            .map(|u| u.host)
+            .unwrap_or_default();
+    }
 }
 
 /// The file text for `entries`, `folders` and the folders' `looks`.
 fn file_text(entries: &[Entry], folders: &[Vec<String>], looks: &Looks) -> Result<String, String> {
-    // Version 1 unless explicit folders exist, so files without them stay readable by older builds.
+    // Version 1 unless explicit folders or web sessions exist, so files without them stay readable by older builds.
     let file = File {
-        version: if folders.is_empty() { 1 } else { FILE_VERSION },
+        version: version_for(entries, folders),
         folders: folders
             .iter()
             .map(|p| FolderRecord {
@@ -2359,6 +2413,156 @@ mod tests {
             text.contains("version = 2") && text.contains("[[folder]]"),
             "{text}"
         );
+    }
+
+    /// A file holding a web session as written by this build (PROTO-008, review M11): read, round-tripped byte for
+    /// byte, and written as version 3; removing the last web session goes back to version 1.
+    const WEB_FIXTURE: &str = r#"# MyXterm saved sessions. No passwords or keys are stored here.
+
+version = 3
+
+[[session]]
+id = "s-web-1"
+name = "Switch admin"
+folder = []
+host = "192.0.2.20"
+user = "admin"
+environment = "lab"
+kind = "web"
+
+[session.web]
+url = "http://192.0.2.20:8080/admin?tab=ports"
+
+[[session]]
+id = "s-ssh-1"
+name = "jump"
+folder = []
+host = "192.0.2.1"
+"#;
+
+    /// Code review S2: `host` of a web session always comes from its address, at load, add, update and import.
+    #[test]
+    fn a_web_sessions_host_is_derived_from_its_address() {
+        let p = tmp("web-host");
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        let text = WEB_FIXTURE.replace("host = \"192.0.2.20\"", "host = \"core-fw\"");
+        assert!(text.contains("core-fw"));
+        std::fs::write(&p, &text).expect("write");
+        let mut s = Store::load(&p).expect("load");
+        assert_eq!(s.entries()[0].host, "192.0.2.20", "the address wins");
+        assert_eq!(s.entries()[1].host, "192.0.2.1", "other kinds untouched");
+        let mut e = s.entries()[0].clone();
+        e.host = "elsewhere".into();
+        e.web.url = "https://[::ffff:192.0.2.1]/".into();
+        s.update(e.clone()).expect("update");
+        assert_eq!(s.entries()[0].host, "[::ffff:c000:201]");
+        e.web.url = "javascript:alert(1)".into();
+        let id = s.add(e.clone()).expect("add");
+        let added = s.entries().iter().find(|x| x.id == id).expect("added");
+        assert_eq!(added.host, "", "an invalid address has no host");
+        assert_eq!(added.label(), "web (invalid address)");
+        let mut i = e.clone();
+        i.id = "s-imported".into();
+        i.web.url = "http://h.example/".into();
+        i.host = "other".into();
+        s.import(vec![i]).expect("import");
+        assert_eq!(
+            s.entries()
+                .iter()
+                .find(|x| x.id == "s-imported")
+                .map(|x| x.host.as_str()),
+            Some("h.example")
+        );
+        let again = Store::load(&p).expect("reload");
+        assert!(again.entries().iter().all(|x| {
+            x.kind != Kind::Web
+                || web::parse_url(&x.web.url)
+                    .map(|u| u.host)
+                    .unwrap_or_default()
+                    == x.host
+        }));
+    }
+
+    #[test]
+    fn web_sessions_round_trip_as_version_3() {
+        let p = tmp("web-v3");
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&p, WEB_FIXTURE).expect("write");
+        let mut s = Store::load(&p).expect("a version-3 file loads");
+        assert!(!s.read_only());
+        let w = &s.entries()[0];
+        assert_eq!(w.kind, Kind::Web);
+        assert_eq!(w.user.as_deref(), Some("admin"));
+        assert_eq!(
+            w.label(),
+            "http://192.0.2.20:8080/admin",
+            "no query in labels"
+        );
+        let (entries, folders, looks) = (s.entries().to_vec(), Vec::new(), Vec::new());
+        assert_eq!(
+            file_text(&entries, &folders, &looks).expect("text"),
+            WEB_FIXTURE,
+            "round trip"
+        );
+        // Tab review S6: a pre-release file with `browser = …` loads, and the key isn't written back.
+        let old = WEB_FIXTURE.replace(
+            "admin?tab=ports\"\n",
+            "admin?tab=ports\"\nbrowser = \"firefox\"\n",
+        );
+        assert!(old.contains("browser"));
+        let t =
+            file_state(parse_file(&p, old.as_bytes()).expect("an old browser key kept loading"));
+        assert_eq!(t.0[0].web.url, "http://192.0.2.20:8080/admin?tab=ports");
+        assert_eq!(
+            file_text(&t.0, &t.1, &t.2).expect("text"),
+            WEB_FIXTURE,
+            "written without it"
+        );
+        // Without a web session the file is version 1 again (readable by older builds).
+        s.remove("s-web-1").expect("remove");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 1") && !text.contains("web"),
+            "{text}"
+        );
+        // Adding one writes version 3.
+        let mut e = entry("panel", "h.example", None, None);
+        e.kind = Kind::Web;
+        e.web.url = "https://h.example/".into();
+        s.add(e).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 3") && text.contains("[session.web]"),
+            "{text}"
+        );
+        assert!(!text.contains("browser"), "{text}");
+        assert!(Kind::Web.is_web() && !Kind::Web.is_remote_desktop());
+    }
+
+    /// M11: builds up to 0.1.3 have a closed `Kind` without `web` (this is that enum, copied from tag v0.1.3). serde
+    /// refuses the whole file, so `Store::load` fails and the 0.1.3 app shows "Saved sessions couldn't be read …;
+    /// the file was left untouched" with no store to write: the file is refused, never overwritten.
+    #[test]
+    fn a_0_1_3_kind_refuses_a_web_session() {
+        #[derive(Deserialize, Debug)]
+        #[serde(rename_all = "snake_case")]
+        #[allow(dead_code)]
+        enum Kind013 {
+            Ssh,
+            Local,
+            Serial,
+            Telnet,
+            Rdp,
+            Vnc,
+            Mosh,
+        }
+        #[derive(Deserialize, Debug)]
+        #[allow(dead_code)]
+        struct E {
+            kind: Kind013,
+        }
+        assert!(toml::from_str::<E>("kind = \"web\"").is_err());
+        assert!(toml::from_str::<E>("kind = \"rdp\"").is_ok());
     }
 
     #[test]

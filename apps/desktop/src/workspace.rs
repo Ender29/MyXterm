@@ -75,6 +75,8 @@ mod term_settings;
 pub(crate) mod toasts;
 #[path = "update_view.rs"]
 mod update_view;
+#[path = "web_open.rs"]
+mod web_open;
 #[path = "workspaces_view.rs"]
 mod workspaces_view;
 
@@ -426,6 +428,8 @@ enum Tab {
     Rdp(Entity<crate::rdp_view::RdpView>),
     /// VNC in a tab (PROTO-004): one helper process per tab, like RDP.
     Vnc(Entity<crate::vnc_view::VncView>),
+    /// A web session's page (PROTO-008): the system engine beneath GPUI; cold until its own press (W13).
+    Web(Entity<crate::web_tab::WebTab>),
     /// The Updates page (UPD-001/002), rendered by the workspace (it owns the updater).
     Updates,
     /// A saved tab that has not connected yet (WS-001 cold tabs): identity and layout only, no process, no socket.
@@ -475,6 +479,7 @@ impl Tab {
             Tab::Agent(v) => v.entity_id().as_u64(),
             #[cfg(feature = "agents")]
             Tab::AgentsPage => 4,
+            Tab::Web(v) => v.entity_id().as_u64(),
         }
     }
 
@@ -499,6 +504,7 @@ impl Tab {
             Tab::Agent(v) => v.read(cx).title(),
             #[cfg(feature = "agents")]
             Tab::AgentsPage => tr!(ctx = "tab title", "AI agents").into(),
+            Tab::Web(v) => v.read(cx).title(),
             Tab::Home => tr!(ctx = "tab title", "Hosts").into(),
         }
     }
@@ -519,6 +525,7 @@ impl Tab {
             Tab::Agent(v) => Some(v.clone().into()),
             #[cfg(feature = "agents")]
             Tab::AgentsPage => None,
+            Tab::Web(v) => Some(v.clone().into()),
             Tab::Terminal(_) | Tab::Home => None,
         }
     }
@@ -543,6 +550,7 @@ impl Tab {
             Tab::Agent(_) => "server",
             #[cfg(feature = "agents")]
             Tab::AgentsPage => "server",
+            Tab::Web(_) => kind_icon(Kind::Web),
             Tab::Terminal(t) if t.panes.len() > 1 => "grid",
             // The focused pane's kind, in the same glyph family as the sidebar (SESSION_TREE_R1 §3.3).
             Tab::Terminal(t) => match t.pane().view.read(cx).identity() {
@@ -671,6 +679,12 @@ pub struct Workspace {
     tunnels: Option<Entity<TunnelsView>>,
     /// RDP/VNC launcher (SESS-111), created on first use; owns the tunnels it starts.
     desktops: Option<Entity<crate::remote_desktop::Launcher>>,
+    /// Web sessions (PROTO-008): the PROD-over-HTTP arming of Open. Web pages open only in MyXterm's own tabs.
+    web: crate::web_session::Opener,
+    /// Live web pages, most recently shown first (tab review W14: at most `myxterm_webview::MAX_LIVE`).
+    web_live: myxterm_webview::LiveSet,
+    /// Whether this build shows web pages in tabs (macOS; tests set it either way). Elsewhere a web tab says so (W12).
+    pub(crate) web_supported: bool,
     /// "RDP client" in Settings (PROTO-003): the built-in tab (default) or the system app; a session can override it.
     rdp_client: crate::app_settings::RdpClient,
     /// "VNC client" in Settings (PROTO-004): the system app (default) or the built-in tab; a session can override it.
@@ -682,6 +696,8 @@ pub struct Workspace {
     rdp_ids: std::collections::HashMap<gpui::EntityId, String>,
     /// The saved session each VNC tab shows.
     vnc_ids: std::collections::HashMap<gpui::EntityId, String>,
+    /// Which saved session each web tab shows.
+    web_ids: std::collections::HashMap<gpui::EntityId, String>,
     /// The pending close is a quit (⌘Q / Ctrl+Shift+Q with live sessions).
     pending_quit: bool,
     /// The close sheet went away by itself (every tab it was about closed): the next frame gives the keyboard back
@@ -954,6 +970,7 @@ pub(crate) fn kind_icon(k: Kind) -> &'static str {
         Kind::Serial => "kind-serial",
         Kind::Rdp => "kind-rdp",
         Kind::Vnc => "kind-vnc",
+        Kind::Web => "kind-web",
     }
 }
 
@@ -980,7 +997,10 @@ pub(crate) fn credential_usage_of<'a>(
 pub(crate) fn kind_note(k: Kind) -> Option<&'static str> {
     match k {
         Kind::Telnet => Some(tr!("Telnet · not encrypted")),
-        Kind::Ssh | Kind::Mosh | Kind::Local | Kind::Serial | Kind::Rdp | Kind::Vnc => None,
+        // Per session, not per kind: an `http://` web session's row says so ([`web_cleartext_note`]).
+        Kind::Ssh | Kind::Mosh | Kind::Local | Kind::Serial | Kind::Rdp | Kind::Vnc | Kind::Web => {
+            None
+        }
     }
 }
 
@@ -1140,6 +1160,9 @@ impl Workspace {
             close_refocus: false,
             tunnels: None,
             desktops: None,
+            web: Default::default(),
+            web_live: Default::default(),
+            web_supported: myxterm_webview::SUPPORTED || cfg!(test),
             rdp_client: settings.rdp_client,
             vnc_client: settings.vnc_client,
             rdp_clipboard: {
@@ -1152,6 +1175,7 @@ impl Workspace {
             },
             rdp_ids: std::collections::HashMap::new(),
             vnc_ids: std::collections::HashMap::new(),
+            web_ids: std::collections::HashMap::new(),
             palette: None,
             // Saved since issue #212 item 4.
             home_list: settings.home_list,
@@ -1542,6 +1566,13 @@ impl Workspace {
             crate::app_settings::push_recent(&mut self.recent, &entry.id);
             self.save_settings();
         }
+        // A web session opens in its web tab (PROTO-008): no terminal pane, no credential read, nothing copied.
+        if entry.kind == Kind::Web {
+            self.open_web(entry, window, cx);
+            return;
+        }
+        // Opening anything else ends a pending PROD web arming (code review S3).
+        self.web.disarm();
         if !force_new && let Some((i, pi)) = self.open_pane_of(&entry.id, cx) {
             // An open session is focused, never duplicated (UI_SPEC §3); Shift+double-click opens another. A dropped
             // one is also reconnected in place (issue #327): opening it is asking for it, as the Reconnect bar does,
@@ -1756,6 +1787,11 @@ impl Workspace {
                     port,
                 };
                 self.open_stream(spec, identity, Some(entry.id.clone()), window, cx);
+                return;
+            }
+            // Its own web tab (normally handled in `open_entry` before any credential read).
+            Kind::Web => {
+                self.open_web(entry, window, cx);
                 return;
             }
             Kind::Ssh | Kind::Local => {}
@@ -3479,6 +3515,19 @@ impl Workspace {
                                 admin: false,
                             })
                         }
+                        // A loaded PROD web page confirms with its host (tab review W13); others close at once.
+                        Some(Tab::Web(v)) if v.read(cx).is_live() && v.read(cx).is_prod() => {
+                            let r = v.read(cx);
+                            Some(crate::close_sheet::LivePane {
+                                remote: Some(crate::close_sheet::Remote {
+                                    name: r.title(),
+                                    address: r.host_label(),
+                                    jump: None,
+                                }),
+                                env: r.environment(),
+                                admin: false,
+                            })
+                        }
                         _ => None,
                     }))
                     .collect(),
@@ -4085,6 +4134,7 @@ impl Workspace {
             Some(Tab::Vnc(v)) => window.focus(&v.focus_handle(cx), cx),
             #[cfg(feature = "agents")]
             Some(Tab::Agent(v)) => window.focus(&v.focus_handle(cx), cx),
+            Some(Tab::Web(v)) => window.focus(&v.focus_handle(cx), cx),
             Some(Tab::Cold(t)) => window.focus(&t.default_focus(), cx),
             Some(Tab::Workspaces) => window.focus(&self.wsp.page_focus, cx),
             _ => window.focus(&self.focus, cx),
@@ -4142,6 +4192,11 @@ impl Workspace {
             Tab::Agent(v) => window.focus(&v.focus_handle(cx), cx),
             #[cfg(feature = "agents")]
             Tab::AgentsPage => window.focus(&self.focus, cx),
+            Tab::Web(v) => {
+                // The page shown is the most recent (W14).
+                self.web_live.touch(v.entity_id().as_u64());
+                window.focus(&v.focus_handle(cx), cx)
+            }
             Tab::Updates => window.focus(&self.focus, cx),
             Tab::Workspaces => window.focus(&self.wsp.page_focus, cx),
             Tab::Cold(t) => window.focus(&t.default_focus(), cx),
@@ -4485,6 +4540,12 @@ impl Workspace {
                 let v = v.read(cx);
                 (usize::from(v.is_live()), v.is_live() && v.is_prod())
             }
+            // Only a loaded PROD page asks (W13).
+            Some(Tab::Web(v)) => {
+                let v = v.read(cx);
+                let ask = v.is_live() && v.is_prod();
+                (usize::from(ask), ask)
+            }
             // A run in progress asks once before closing; closing then behaves as Cancel (AUTO-002 B8).
             Some(Tab::RunOn(v)) => (usize::from(v.read(cx).is_running()), false),
             _ => (0, false),
@@ -4651,6 +4712,9 @@ impl Workspace {
             }
         }
         self.wsp.queue.remove(key);
+        // A web tab's key is its view's entity id: it no longer counts against the live-page cap (review S3).
+        self.web_live.remove(key);
+        self.web_ids.retain(|id, _| id.as_u64() != key);
         self.tab_names.remove(&key);
         self.tab_bounds.borrow_mut().remove(&key);
         if self.renaming.as_ref().is_some_and(|r| r.key == key) {
@@ -5024,6 +5088,7 @@ impl Workspace {
             Tab::Terminal(tt) => tt.panes.iter().any(|p| p.session.as_deref() == Some(id)),
             Tab::Rdp(v) => self.rdp_session_is(v, id),
             Tab::Vnc(v) => self.vnc_ids.get(&v.entity_id()).is_some_and(|s| s == id),
+            Tab::Web(v) => self.web_ids.get(&v.entity_id()).is_some_and(|s| s == id),
             Tab::Cold(t) => t.has_session(id),
             _ => false,
         })
@@ -5054,6 +5119,9 @@ impl Workspace {
                 }
                 Tab::Rdp(v) if self.rdp_session_is(v, id) => return AlreadyOpen::Live,
                 Tab::Vnc(v) if self.vnc_ids.get(&v.entity_id()).is_some_and(|s| s == id) => {
+                    return AlreadyOpen::Live;
+                }
+                Tab::Web(v) if self.web_ids.get(&v.entity_id()).is_some_and(|s| s == id) => {
                     return AlreadyOpen::Live;
                 }
                 Tab::Cold(c) if cold.is_none() && c.has_session(id) => cold = Some(c.uid),
@@ -5226,6 +5294,7 @@ impl Workspace {
             Tab::Commander(v) => v.read(cx).environment(),
             Tab::Rdp(v) => v.read(cx).environment(),
             Tab::Vnc(v) => v.read(cx).environment(),
+            Tab::Web(v) => v.read(cx).environment(),
             Tab::Cold(t) => self.cold_env(t),
             _ => None,
         }
@@ -6241,7 +6310,8 @@ impl Workspace {
                 | Tab::Workspaces
                 | Tab::Commander(_)
                 | Tab::Rdp(_)
-                | Tab::Vnc(_),
+                | Tab::Vnc(_)
+                | Tab::Web(_),
             ) => {}
             #[cfg(feature = "agents")]
             Some(Tab::Agent(_) | Tab::AgentsPage) => {}
@@ -9565,13 +9635,18 @@ impl Workspace {
                         )
                         .child(sep());
                 }
+                let web = e.kind == Kind::Web;
                 items = items
                     .child(
                         sidebar_tree::with_access_key(
                             Self::menu_item(
                                 "m-connect",
                                 "",
-                                tr!(ctx = "session menu", "Connect").into(),
+                                if web {
+                                    tr!(ctx = "session menu", "Open in a tab").into()
+                                } else {
+                                    tr!(ctx = "session menu", "Connect").into()
+                                },
                                 false,
                             ),
                             "c",
@@ -9581,21 +9656,26 @@ impl Workspace {
                             ws.open_entry(&e1, false, window, cx);
                         })),
                     )
-                    .child(
-                        sidebar_tree::with_access_key(
-                            Self::menu_item(
-                                "m-new-tab",
-                                "",
-                                tr!("Connect in a new tab").into(),
-                                false,
-                            ),
-                            "t",
+                    // A web session has no tab: "Connect in a new tab" isn't offered (review M10).
+                    .when(!web, |d| {
+                        d.child(
+                            sidebar_tree::with_access_key(
+                                Self::menu_item(
+                                    "m-new-tab",
+                                    "",
+                                    tr!("Connect in a new tab").into(),
+                                    false,
+                                ),
+                                "t",
+                            )
+                            .on_click(cx.listener(
+                                move |ws, _, window, cx| {
+                                    ws.menu = None;
+                                    ws.open_entry(&e2, true, window, cx);
+                                },
+                            )),
                         )
-                        .on_click(cx.listener(move |ws, _, window, cx| {
-                            ws.menu = None;
-                            ws.open_entry(&e2, true, window, cx);
-                        })),
-                    )
+                    })
                     .child(sep())
                     .child(
                         sidebar_tree::with_access_key(
@@ -9636,6 +9716,18 @@ impl Workspace {
                                 ws.open_password_sheet(&id, window, cx)
                             })
                         }),
+                    );
+                }
+                // Review S4: an ordinary copy of the login name (the credential's when one is attached).
+                if web {
+                    let e4 = e.clone();
+                    items = items.child(
+                        Self::menu_item("m-copy-user", "", tr!("Copy user").into(), false)
+                            .on_click(cx.listener(move |ws, _, window, cx| {
+                                ws.menu = None;
+                                ws.copy_web_user(e4.clone(), window, cx);
+                                cx.notify();
+                            })),
                     );
                 }
                 if e.kind == Kind::Ssh {
@@ -11178,6 +11270,7 @@ impl Workspace {
         let mut panes = Vec::new();
         let mut desktops = Vec::new();
         let mut vnc_desktops = Vec::new();
+        let mut webs: Vec<(Entity<crate::web_tab::WebTab>, Entry)> = Vec::new();
         for tab in &self.tabs {
             match tab {
                 Tab::Terminal(t) => {
@@ -11222,6 +11315,15 @@ impl Workspace {
                         vnc_desktops.push((v.clone(), e.clone(), self.vnc_via(e).cloned()));
                     }
                 }
+                Tab::Web(v) => {
+                    if let Some(e) = self
+                        .web_ids
+                        .get(&v.entity_id())
+                        .and_then(|id| self.entry_by_id(id))
+                    {
+                        webs.push((v.clone(), e.clone()));
+                    }
+                }
                 _ => {}
             }
         }
@@ -11263,6 +11365,10 @@ impl Workspace {
         // The whole edited session: Reconnect in an open VNC tab dials the new host, port and Require TLS.
         for (view, entry, via) in vnc_desktops {
             view.update(cx, |v, cx| v.set_entry(&entry, via.as_ref(), cx));
+        }
+        // A web tab's name, class and user follow the session; its address only while no page is loaded.
+        for (view, entry) in webs {
+            view.update(cx, |v, cx| v.rebind(&entry, cx));
         }
         // A pane that became PROD leaves multi-input at once; one that stopped being PROD doesn't join by it.
         self.refresh_all_members(cx);
@@ -12052,10 +12158,10 @@ mod tests {
         use gpui::AssetSource;
         use myxterm_sessions::Kind::*;
         // Listing every variant through a match keeps this test exhaustive when a kind is added.
-        let all = [Ssh, Local, Serial, Telnet, Rdp, Vnc, Mosh];
+        let all = [Ssh, Local, Serial, Telnet, Rdp, Vnc, Mosh, Web];
         for k in all {
             match k {
-                Ssh | Local | Serial | Telnet | Rdp | Vnc | Mosh => {}
+                Ssh | Local | Serial | Telnet | Rdp | Vnc | Mosh | Web => {}
             }
         }
         let names: Vec<&str> = all.iter().map(|k| kind_icon(*k)).collect();

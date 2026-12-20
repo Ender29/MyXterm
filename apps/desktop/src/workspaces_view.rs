@@ -174,7 +174,7 @@ fn layout_from_saved(l: SplitLayout) -> Layout {
 }
 
 /// A pane's way to connect, checked before anything starts (so a 4-pane tab with one bad pane starts nothing).
-enum Plan {
+pub(super) enum Plan {
     Entry(Box<Entry>),
     Local(Option<std::path::PathBuf>),
     Ssh(Box<SshTarget>),
@@ -216,6 +216,11 @@ pub(super) fn adhoc_target(address: &str) -> Result<SshTarget, String> {
         return Err(tr!("The saved address isn't valid").to_owned());
     }
     Ok(t)
+}
+
+/// Why a web session has no place in a tab, a restored workspace or a preset (PROTO-008, review M9).
+fn web_no_tab() -> &'static str {
+    tr!("A web session opens in its own web tab, never in a terminal pane: open it from the tree")
 }
 
 impl Workspace {
@@ -307,7 +312,7 @@ impl Workspace {
 
     /// One tab as a workspace saves it, or `None` (a tool tab, or nothing in it can be saved). `transient`: as in
     /// [`Self::snapshot`].
-    fn saved_tab_of(&self, tab: &Tab, transient: bool, cx: &App) -> Option<SavedTab> {
+    pub(super) fn saved_tab_of(&self, tab: &Tab, transient: bool, cx: &App) -> Option<SavedTab> {
         let title = self.tab_names.get(&tab.key()).cloned();
         let saved = match tab {
             Tab::Terminal(t) => {
@@ -335,6 +340,19 @@ impl Workspace {
                     s.focused = 0;
                 }
                 s
+            }
+            Tab::Web(v) => {
+                let id = self.web_ids.get(&v.entity_id())?;
+                let e = self.entry_by_id(id);
+                SavedTab {
+                    title,
+                    panes: vec![SavedPane::session(
+                        id,
+                        e.map_or("", |e| e.name.as_str()),
+                        e.and_then(|e| e.environment.as_deref()),
+                    )],
+                    ..SavedTab::default()
+                }
             }
             Tab::Rdp(v) => {
                 let id = self.rdp_ids.get(&v.entity_id())?;
@@ -608,7 +626,7 @@ impl Workspace {
 
     /// Adds `w`'s tabs after the open ones as cold tabs (custom titles kept). `activate`: show the saved active tab.
     /// Returns the new tabs' keys. With "Connect restored tabs automatically", the eligible ones are queued.
-    fn add_cold_tabs(
+    pub(super) fn add_cold_tabs(
         &mut self,
         w: &SavedWorkspace,
         activate: bool,
@@ -621,6 +639,22 @@ impl Workspace {
         let counts: Vec<usize> = w.tabs.iter().map(|t| t.panes.len()).collect();
         let (order, shown) = cold::restore_order(&counts, w.active);
         for t in order.iter().map(|&i| &w.tabs[i]) {
+            // A saved web session comes back as its own web tab, cold: it loads only on its Load page (W13).
+            if let [p] = t.panes.as_slice()
+                && p.kind == PaneKind::Session
+                && let Some(e) = p
+                    .session
+                    .as_deref()
+                    .and_then(|id| self.saved_entry(id))
+                    .filter(|e| e.kind == Kind::Web)
+                    .cloned()
+            {
+                let v = self.web_tab_at_end(&e, window, cx);
+                if let Some(title) = &t.title {
+                    self.tab_names.insert(v.entity_id().as_u64(), title.clone());
+                }
+                continue;
+            }
             let cold = self.new_cold(t.clone(), cx);
             if let Some(title) = &t.title {
                 self.tab_names.insert(cold.uid, title.clone());
@@ -628,10 +662,12 @@ impl Workspace {
             keys.push(cold.uid);
             self.tabs.push(Tab::Cold(cold));
         }
-        if keys.is_empty() {
+        if self.tabs.len() == first {
             return keys;
         }
-        self.wsp.bar = true;
+        if !keys.is_empty() {
+            self.wsp.bar = true;
+        }
         if activate {
             self.activate(first + shown, window, cx);
         }
@@ -784,7 +820,7 @@ impl Workspace {
     }
 
     /// The panes a saved session opens in (terminal kinds); `Err` with the reason shown on the card.
-    fn plan_pane(&self, p: &SavedPane) -> Result<Plan, String> {
+    pub(super) fn plan_pane(&self, p: &SavedPane) -> Result<Plan, String> {
         match p.kind {
             PaneKind::Local => Ok(Plan::Local(crate::tab_menu::local_dir(p.cwd.as_deref()))),
             PaneKind::Ssh => p
@@ -809,7 +845,9 @@ impl Workspace {
                     Kind::Serial if e.serial.port.trim().is_empty() => {
                         return Err(tr!("No serial port: edit the session and pick one").to_owned());
                     }
-                    _ => {}
+                    // Review M9: a web session is never opened by restore, a preset or the queue.
+                    Kind::Web => return Err(web_no_tab().to_owned()),
+                    Kind::Serial | Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc => {}
                 }
                 Ok(Plan::Entry(Box::new(e)))
             }
@@ -817,7 +855,7 @@ impl Workspace {
     }
 
     /// A pane for saved session `e` (terminal kinds), wired like any other.
-    fn entry_pane(
+    pub(super) fn entry_pane(
         &mut self,
         e: &Entry,
         window: &mut Window,
@@ -876,6 +914,8 @@ impl Workspace {
                     .map_err(|err| err.to_string())
             }
             Kind::Rdp | Kind::Vnc => Err(tr!("A remote desktop can't share a tab").to_owned()),
+            // Review M9: never opened by restore, presets or a queue; it has no tab.
+            Kind::Web => Err(web_no_tab().to_owned()),
         }
     }
 
@@ -1314,6 +1354,10 @@ impl Workspace {
                     .is_some_and(|e| matches!(e.kind, Kind::Rdp | Kind::Vnc))
             })
             .count();
+        let webs = ids
+            .iter()
+            .filter(|id| self.entry_by_id(id).is_some_and(|e| e.kind == Kind::Web))
+            .count();
         // Built inside the sheet's closure: the PROD line is safety text (a draft shows with its original).
         let cold_mode = self.open_many_cold;
         let lines = || {
@@ -1323,6 +1367,14 @@ impl Workspace {
                     n = desktops,
                     one = "{n} is a remote desktop (a helper or the system client each).",
                     other = "{n} are a remote desktop (a helper or the system client each)."
+                ));
+            }
+            if webs > 0 {
+                lines.push(trn!(
+                    n = webs,
+                    one = "{n} is a web session: it gets a tab that waits for Load page (a PROD one is skipped).",
+                    other =
+                        "{n} are web sessions: each gets a tab that waits for Load page (PROD ones are skipped)."
                 ));
             }
             lines.push(from.clone());
@@ -1357,6 +1409,29 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.web.disarm();
+        // Web sessions get web tabs that wait for their own Load page (PROTO-008, tab review W13): they leave the
+        // terminal path here.
+        let (web, rest): (Vec<String>, Vec<String>) = ids
+            .iter()
+            .cloned()
+            .partition(|id| self.entry_by_id(id).is_some_and(|e| e.kind == Kind::Web));
+        if !web.is_empty() {
+            let entries: Vec<Entry> = web
+                .iter()
+                .filter_map(|id| self.entry_by_id(id).cloned())
+                .collect();
+            for e in &entries {
+                crate::app_settings::push_recent(&mut self.recent, &e.id);
+            }
+            self.save_settings();
+            self.open_web_many(&entries, window, cx);
+            if rest.is_empty() {
+                cx.notify();
+                return;
+            }
+        }
+        let ids = &rest[..];
         // A tab of one of these sessions that is there but not connected is not "already open": it connects with the
         // others (BUG-079).
         let split = cold::open_many_split(ids.iter().map(String::as_str), |id| {

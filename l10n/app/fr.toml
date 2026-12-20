@@ -190,6 +190,11 @@ src = "Generate"
 tgt = "Générer"
 draft = "machine"
 
+[msg.029bd3ade55b9b6e]
+src = "Its web process ended. MyXterm doesn't reload it by itself."
+tgt = "Son processus web s'est arrêté. MyXterm ne la recharge pas de lui-même."
+draft = "machine"
+
 [msg.02a03226343b5d84]
 src = "the archive has no MyXterm.app"
 tgt = "l’archive ne contient pas MyXterm.app"
@@ -226,6 +231,11 @@ src_other = "Revert now and close {n} sessions"
 tgt_one = "Revenir maintenant et fermer {n} session"
 tgt_many = "Revenir maintenant et fermer {n} sessions"
 tgt_other = "Revenir maintenant et fermer {n} sessions"
+draft = "machine"
+
+[msg.031cee392ec39ff8]
+src = "not a valid address ({why})"
+tgt = "adresse non valide ({why})"
 draft = "machine"
 
 [msg.0325c13d5b1282c9]
@@ -544,6 +554,11 @@ draft = "machine"
 [msg.078860d32a677b4a]
 src = "Un-skip"
 tgt = "Ne plus ignorer"
+draft = "machine"
+
+[msg.078dcc19c72c57a2]
+src = "Pop-up blocked: {host}"
+tgt = "Fenêtre surgissante bloquée : {host}"
 draft = "machine"
 
 [msg.0792df360217b855]
@@ -883,6 +898,14 @@ src = "port {port} on the server ({bind})"
 tgt = "port {port} sur le serveur ({bind})"
 draft = "machine"
 
+[msg.0ca6b08ee0dd8001]
+src_one = "{n} is a web session: it gets a tab that waits for Load page (a PROD one is skipped)."
+src_other = "{n} are web sessions: each gets a tab that waits for Load page (PROD ones are skipped)."
+tgt_one = "{n} est une session web : elle reçoit un onglet qui attend Charger la page (une session PROD est ignorée)."
+tgt_many = "{n} sont des sessions web : chacune reçoit un onglet qui attend Charger la page (les sessions PROD sont ignorées)."
+tgt_other = "{n} sont des sessions web : chacune reçoit un onglet qui attend Charger la page (les sessions PROD sont ignorées)."
+draft = "machine"
+
 [msg.0cac3fb82934004d]
 src = "You're about to paste into a PROD session, and the text ends with a line break: it runs as soon as it arrives."
 tgt = "Vous allez coller dans une session PROD et le texte se termine par un saut de ligne : il s’exécute dès son arrivée."
@@ -966,6 +989,11 @@ draft = "machine"
 [msg.0e3ed3d714e11aec]
 src = "A remote desktop can't share a tab"
 tgt = "Un bureau à distance ne peut pas partager un onglet"
+draft = "machine"
+
+[msg.0e5d9798e3150525]
+src = "The page couldn't load"
+tgt = "La page n'a pas pu se charger"
 draft = "machine"
 
 [msg.0e87da092098f60c]
@@ -1057,6 +1085,11 @@ draft = "machine"
 [msg.0fb84602df76a021]
 src = "Alt as Meta"
 tgt = "Alt comme Meta"
+draft = "machine"
+
+[msg.0fb9b824adac455b]
+src = "Sign in"
+tgt = "Se connecter"
 draft = "machine"
 
 [msg.0fbdd8f420b11ac6]
@@ -1237,6 +1270,11 @@ src = "Clipboard in RDP tabs"
 tgt = "Presse-papiers dans les onglets RDP"
 draft = "machine"
 
+[msg.12d7653a8c38e610]
+src = "Password"
+tgt = "Mot de passe"
+draft = "machine"
+
 [msg.12de5756fe018eca]
 src_one = "{n} signs in in the terminal: check it before Start"
 src_other = "{n} sign in in the terminal: check each before Start"
@@ -1248,6 +1286,12 @@ draft = "machine"
 [msg.12efe91df8e49328]
 src = "Timestamps"
 tgt = "Horodatages"
+draft = "machine"
+
+[msg.1323fff674d65316]
+ctx = "web"
+src = "Back"
+tgt = "Précédent"
 draft = "machine"
 
 [msg.132e23b545821180]
@@ -1617,6 +1661,12 @@ src = "Close"
 tgt = "Fermer"
 draft = "machine"
 
+[msg.184d2dd474aee849]
+ctx = "session menu"
+src = "Open in a tab"
+tgt = "Ouvrir dans un onglet"
+draft = "machine"
+
 [msg.18617c298f30bd52]
 ctx = "setting search words"
 src = "sftp, browser, file manager, auto, panel, dock"
@@ -1673,6 +1723,11 @@ draft = "machine"
 [msg.192bb93620a0e248]
 src = "answered in {time}"
 tgt = "réponse en {time}"
+draft = "machine"
+
+[msg.19336610e8c6d20e]
+src = "The page stopped"
+tgt = "La page s'est arrêtée"
 draft = "machine"
 
 [msg.196b469ddd0f5560]
@@ -1768,6 +1823,11 @@ draft = "machine"
 [msg.1ab0bf65dcfc8899]
 src = "Credentials"
 tgt = "Identifiants"
+draft = "machine"
+
+[msg.1ac73c9209536239]
+src = "the host name can only contain letters a-z, digits, dots, hyphens and underscores"
+tgt = "le nom d’hôte ne peut contenir que des lettres a-z, des chiffres, des points, des tirets et des tirets bas"
 draft = "machine"
 
 [msg.1ac869c9cc76bec0]
@@ -2259,6 +2319,12 @@ src = "Testing… {manager} may ask you to confirm."
 tgt = "Test en cours… {manager} peut demander une confirmation."
 draft = "machine"
 
+[msg.2091db6c1ad93000]
+ctx = "web"
+src = "Reload"
+tgt = "Recharger"
+draft = "machine"
+
 [msg.20a9a7050cb41bc8]
 src = "It will be able to read your 1Password vaults through the 1Password app's authorization."
 tgt = "Il pourra lire vos coffres 1Password grâce à l’autorisation de l’app 1Password."
@@ -2540,6 +2606,11 @@ src = "the VNC viewer from Settings ({path})"
 tgt = "le visualiseur VNC des Paramètres ({path})"
 draft = "machine"
 
+[msg.242eb796857c6f03]
+src = "Send the form again?"
+tgt = "Renvoyer le formulaire ?"
+draft = "machine"
+
 [msg.24445fad231a99a4]
 src = "Can't start logging: the file name template is invalid ({e})."
 tgt = "Impossible de démarrer la journalisation : le modèle de nom de fichier n’est pas valide ({e})."
@@ -2627,6 +2698,12 @@ src = "Source"
 tgt = "Source"
 draft = "machine"
 
+[msg.2501b11548704a85]
+ctx = "web"
+src = "Retry"
+tgt = "Réessayer"
+draft = "machine"
+
 [msg.253c1b26f23088bd]
 ctx = "setting search words"
 src = "auto connect, reconnect, cold tabs, startup"
@@ -2636,6 +2713,12 @@ draft = "machine"
 [msg.256e8dd827305f6c]
 src = "Named logins shared by many sessions. Secrets are kept only in the {store} or in your password manager (1Password, Bitwarden, KeePassXC); MyXterm never shows them."
 tgt = "Identifiants nommés partagés par de nombreuses sessions. Les secrets sont conservés uniquement dans {store} ou dans votre gestionnaire de mots de passe (1Password, Bitwarden, KeePassXC) ; MyXterm ne les affiche jamais."
+draft = "machine"
+
+[msg.25ac5b131fbe6fef]
+ctx = "web"
+src = "Dismiss"
+tgt = "Ignorer"
 draft = "machine"
 
 [msg.25f89d6e69749cc2]
@@ -2962,6 +3045,11 @@ src = "target port: `{s}` is not a port number"
 tgt = "port cible : `{s}` n’est pas un numéro de port"
 draft = "machine"
 
+[msg.2b70c396b8458caf]
+src = "The page wants to leave HTTPS"
+tgt = "La page veut quitter HTTPS"
+draft = "machine"
+
 [msg.2b7c737c0baee92f]
 ctx = "count of sessions"
 src_one = "{n} session"
@@ -3061,6 +3149,12 @@ draft = "machine"
 [msg.2ceb43b1eda6f2e4]
 src = "Couldn't save the choice for this host: {e}"
 tgt = "Impossible d’enregistrer le choix pour cet hôte : {e}"
+draft = "machine"
+
+[msg.2cf2b1d44cbcf166]
+ctx = "web"
+src = "Forward"
+tgt = "Suivant"
 draft = "machine"
 
 [msg.2cf85204eaa95db4]
@@ -3198,6 +3292,11 @@ draft = "machine"
 ctx = "card title"
 src = "Untrusted certificate"
 tgt = "Certificat non approuvé"
+draft = "machine"
+
+[msg.2eccfeaa0dbb5e47]
+src = "not loaded"
+tgt = "non chargée"
 draft = "machine"
 
 [msg.2ecec610c30f9e0b]
@@ -3649,10 +3748,20 @@ src = "MyXterm can't read its VNC TLS record or trusted certificates, so the tab
 tgt = "MyXterm ne peut pas lire son enregistrement TLS VNC ni les certificats approuvés : l’onglet ne se connectera pas tant que le fichier n’est pas réparé ou supprimé."
 draft = "machine"
 
+[msg.35865579f96b5f43]
+src = "no environment"
+tgt = "aucun environnement"
+draft = "machine"
+
 [msg.358f21a78ac32fb0]
 ctx = "background tint"
 src = "None"
 tgt = "Aucune"
+draft = "machine"
+
+[msg.3616ea831f68d027]
+src = "Copy user"
+tgt = "Copier l’utilisateur"
 draft = "machine"
 
 [msg.364f2a22bc7363a0]
@@ -3906,6 +4015,11 @@ draft = "machine"
 [msg.39d775912cc0b6ae]
 src = "name is too long"
 tgt = "le nom est trop long"
+draft = "machine"
+
+[msg.39f28d3fb2628089]
+src = "The certificate of {host}:{port} changed"
+tgt = "Le certificat de {host}:{port} a changé"
 draft = "machine"
 
 [msg.3a1ed5d3caad0a1e]
@@ -4245,6 +4359,11 @@ tgt_many = "Redémarrer maintenant et fermer {n} sessions"
 tgt_other = "Redémarrer maintenant et fermer {n} sessions"
 draft = "machine"
 
+[msg.3e8ba750b39f0c44]
+src = "A device's web page, opened in a MyXterm tab. MyXterm keeps the address and the login name, never a password."
+tgt = "La page web d'un appareil, ouverte dans un onglet MyXterm. MyXterm garde l'adresse et le nom de connexion, jamais un mot de passe."
+draft = "machine"
+
 [msg.3e95327839461476]
 src = "Client"
 tgt = "Client"
@@ -4381,6 +4500,11 @@ src = "Import from SecureCRT…"
 tgt = "Importer depuis SecureCRT…"
 draft = "machine"
 
+[msg.4022557e03bcb3b6]
+src = "HTTPS · trusted by this computer"
+tgt = "HTTPS · approuvé par cet ordinateur"
+draft = "machine"
+
 [msg.40237fbcddc1110b]
 src = "{path} isn't an executable any more"
 tgt = "{path} n’est plus un exécutable"
@@ -4442,6 +4566,11 @@ draft = "machine"
 ctx = "setting search words"
 src = "vnc, viewer, tigervnc, path, program, exe, screen sharing, external"
 tgt = "vnc, visualiseur, tigervnc, chemin, programme, exe, partage d’écran, externe"
+draft = "machine"
+
+[msg.40eec8c6efe1077c]
+src = "the address is longer than {max} characters"
+tgt = "l’adresse dépasse {max} caractères"
 draft = "machine"
 
 [msg.40f6ed3cf95e52a0]
@@ -4637,6 +4766,11 @@ draft = "machine"
 [msg.43db4fc28508e77c]
 src = "No records yet."
 tgt = "Aucun enregistrement pour l’instant."
+draft = "machine"
+
+[msg.4400cb505f3e3e60]
+src = "the address can't contain control characters"
+tgt = "l’adresse ne peut pas contenir de caractères de contrôle"
 draft = "machine"
 
 [msg.44147df412f1a8f4]
@@ -4963,6 +5097,11 @@ src = "Cloud"
 tgt = "Cloud"
 draft = "machine"
 
+[msg.48289bbd4e957e61]
+src = "HTTP · not encrypted"
+tgt = "HTTP · non chiffré"
+draft = "machine"
+
 [msg.483ad28779fcccc9]
 ctx = "identity strip"
 src = "via {jump}"
@@ -5072,6 +5211,11 @@ src = "Saved passwords stay on this computer: they are kept in its system keycha
 tgt = "Les mots de passe enregistrés restent sur cet ordinateur : ils sont conservés dans son trousseau système, jamais dans le dossier portable. Le fichier de coffre chiffré (à venir) les rendra portables."
 draft = "machine"
 
+[msg.49d4231c3f5b8b0e]
+src = "IPv6 addresses with a zone (%) aren't supported"
+tgt = "Les adresses IPv6 avec une zone (%) ne sont pas prises en charge"
+draft = "machine"
+
 [msg.49dbd0e05b593e2d]
 src = "The session was changed"
 tgt = "La session a été modifiée"
@@ -5127,6 +5271,12 @@ src = "Download and install when I quit"
 tgt = "Télécharger et installer à la fermeture"
 draft = "machine"
 
+[msg.4ad7a9320b416430]
+ctx = "web"
+src = "Copy link"
+tgt = "Copier le lien"
+draft = "machine"
+
 [msg.4ae66f83fc63cd2b]
 src = "Sorted {place} by name."
 tgt = "{place} trié par nom."
@@ -5167,6 +5317,11 @@ draft = "machine"
 [msg.4b76e0c0da05bd16]
 src = "Couldn't start the VNC engine: {e}"
 tgt = "Impossible de démarrer le moteur VNC : {e}"
+draft = "machine"
+
+[msg.4b7982cdbdf94d58]
+src = "Load page"
+tgt = "Charger la page"
 draft = "machine"
 
 [msg.4b7de4b82efa3288]
@@ -5281,6 +5436,11 @@ src = "Imported from {path}: {added} added, {replaced} updated."
 tgt = "Importé depuis {path} : {added} ajouté(s), {replaced} mis à jour."
 draft = "machine"
 
+[msg.4d42302e30738383]
+src = "MyXterm doesn't save this password."
+tgt = "MyXterm n'enregistre pas ce mot de passe."
+draft = "machine"
+
 [msg.4d635c70bdc085d9]
 src = "From “{via}” to this host the connection is not encrypted unless the server offers TLS."
 tgt = "De « {via} » vers cet hôte, la connexion n’est pas chiffrée, sauf si le serveur propose TLS."
@@ -5389,6 +5549,11 @@ src = "Why"
 tgt = "Motif"
 draft = "machine"
 
+[msg.4f03fe044d25afd7]
+src = "user: at most 256 characters, no control or invisible characters"
+tgt = "utilisateur : 256 caractères au plus, sans caractères de contrôle ni invisibles"
+draft = "machine"
+
 [msg.4f2dc74c15bff728]
 src = "A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production."
 tgt = "Une légère teinte de la couleur de l'environnement derrière le texte des sessions enregistrées : PROD rouge, STAGE ambre, LAB turquoise, vos propres libellés dans leur couleur. Seulement là où le texte garde son contraste ; jamais en contraste élevé. Les programmes qui peignent leur propre fond la masquent : ce sont la plaque PROD et la bande qui signalent la production."
@@ -5421,6 +5586,11 @@ src_other = "Changed the icon of {n} sessions"
 tgt_one = "Icône de {n} session changée"
 tgt_many = "Icône de {n} sessions changée"
 tgt_other = "Icône de {n} sessions changée"
+draft = "machine"
+
+[msg.50119d67f9438be4]
+src = '"{name}" has no user name to copy. Edit the session to add one.'
+tgt = "« {name} » n’a pas de nom d’utilisateur à copier. Modifiez la session pour en ajouter un."
 draft = "machine"
 
 [msg.5053fe9c398554fc]
@@ -5500,6 +5670,11 @@ draft = "machine"
 ctx = "agents page"
 src = "Copied"
 tgt = "Copié"
+draft = "machine"
+
+[msg.52095f0eef153671]
+src = "This page can't be shown here: the web engine didn't start ({why})."
+tgt = "Cette page ne peut pas être affichée ici : le moteur web n'a pas démarré ({why})."
 draft = "machine"
 
 [msg.5220e860bc6af068]
@@ -5669,6 +5844,11 @@ src = "no key file"
 tgt = "aucun fichier de clé"
 draft = "machine"
 
+[msg.540ac3e79baaa953]
+src = "the address can't contain spaces, tabs or line breaks (write a space as %20)"
+tgt = "l’adresse ne peut pas contenir d’espaces, de tabulations ni de sauts de ligne (écrivez un espace sous la forme %20)"
+draft = "machine"
+
 [msg.5425b470d3e974ab]
 ctx = "edit with setting"
 src = "{setting}: {why}"
@@ -5731,6 +5911,11 @@ src_other = "{n} items are too many to download at once next to the {busy} trans
 tgt_one = "{n} élément, c’est trop pour le télécharger d’un coup à côté des {busy} transferts déjà en file (au plus {max}) ; rien n’a été lancé."
 tgt_many = "{n} éléments, c’est trop pour les télécharger d’un coup à côté des {busy} transferts déjà en file (au plus {max}) ; rien n’a été lancé. Sélectionnez plutôt leur dossier : un dossier est un seul transfert."
 tgt_other = "{n} éléments, c’est trop pour les télécharger d’un coup à côté des {busy} transferts déjà en file (au plus {max}) ; rien n’a été lancé. Sélectionnez plutôt leur dossier : un dossier est un seul transfert."
+draft = "machine"
+
+[msg.55239885a409d509]
+src = "The page says"
+tgt = "La page indique"
 draft = "machine"
 
 [msg.5533b97dff295b55]
@@ -6229,6 +6414,11 @@ src = "{name} is a file. F5 copies it to {host}."
 tgt = "{name} est un fichier. F5 le copie vers {host}."
 draft = "machine"
 
+[msg.5bf3cd60fba6970b]
+src = "Open in this tab"
+tgt = "Ouvrir dans cet onglet"
+draft = "machine"
+
 [msg.5c2377d02b57322d]
 src = "Report an issue"
 tgt = "Signaler un problème"
@@ -6422,6 +6612,11 @@ src = "Split right: open a terminal first"
 tgt = "Fractionner à droite : ouvrez d’abord un terminal"
 draft = "machine"
 
+[msg.5fa3bc5925f0432b]
+src = """Download refused: "{name}". Web tabs can't save files yet."""
+tgt = "Téléchargement refusé : « {name} ». Les onglets web ne peuvent pas encore enregistrer de fichiers."
+draft = "machine"
+
 [msg.5fa8ad48db6aabe1]
 src_one = "{n} of {total} marked · {size}"
 src_other = "{n} of {total} marked · {size}"
@@ -6453,6 +6648,11 @@ draft = "machine"
 [msg.600463d866558e19]
 src = "Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them."
 tgt = "Les fichiers de police (.ttf, .otf) du dossier de polices de MyXterm sont chargés au prochain démarrage, sans les installer."
+draft = "machine"
+
+[msg.601376608c3e5645]
+src = "{host} uses HTTP: the login travels unencrypted."
+tgt = "{host} utilise HTTP : l’identifiant transite en clair."
 draft = "machine"
 
 [msg.602730a00fbbe836]
@@ -6507,6 +6707,11 @@ draft = "machine"
 [msg.60c0efdcdfe39d3b]
 src = "the server proves its identity with a SHA-1 signature"
 tgt = "le serveur prouve son identité avec une signature SHA-1"
+draft = "machine"
+
+[msg.60c25a364350cee0]
+src = 'Copied the address of "{name}".'
+tgt = "Adresse de « {name} » copiée."
 draft = "machine"
 
 [msg.60ce23e9d74e90be]
@@ -6578,6 +6783,11 @@ src = "Password managers as credential sources are not available on Windows yet:
 tgt = "Les gestionnaires de mots de passe comme sources d’identifiants ne sont pas encore disponibles sous Windows : MyXterm ne peut pas encore arrêter une CLI avec les assistants qu’elle y démarre."
 draft = "machine"
 
+[msg.61ee5e5e0e2220b9]
+src = "You trusted another certificate for this host and port. The page wasn't loaded: someone may be intercepting the connection. If the device really got a new certificate, remove its old entry from cert_pins.txt in MyXterm's data folder, then load the page again."
+tgt = "Vous avez fait confiance à un autre certificat pour cet hôte et ce port. La page n'a pas été chargée : quelqu'un intercepte peut-être la connexion. Si l'appareil a vraiment un nouveau certificat, supprimez son ancienne entrée de cert_pins.txt dans le dossier de données de MyXterm, puis rechargez la page."
+draft = "machine"
+
 [msg.61f3a3d1bcda62df]
 src_one = "{n} selected session no longer exists and is skipped."
 src_other = "{n} selected sessions no longer exist and are skipped."
@@ -6635,6 +6845,11 @@ draft = "machine"
 ctx = "identity strip, after LOG FAILED"
 src = "input locked"
 tgt = "saisie verrouillée"
+draft = "machine"
+
+[msg.62b64ba77ae0377d]
+src = "Open here"
+tgt = "Ouvrir ici"
 draft = "machine"
 
 [msg.62e37c81d7f2c3f2]
@@ -6725,6 +6940,12 @@ draft = "machine"
 [msg.63a5121d540ee0f3]
 src = "Search tabs, hosts or commands"
 tgt = "Rechercher des onglets, des hôtes ou des commandes"
+draft = "machine"
+
+[msg.63adbc7f9c287e23]
+ctx = "web"
+src = "Copy user"
+tgt = "Copier l'utilisateur"
 draft = "machine"
 
 [msg.63c0b33cb82a1492]
@@ -6867,6 +7088,16 @@ draft = "machine"
 [msg.659d1f6f3257adad]
 src = "e.g. 22,80,443,3389,8000-8010"
 tgt = "p. ex. 22,80,443,3389,8000-8010"
+draft = "machine"
+
+[msg.65c79b9c6636c9f1]
+src = "The user name or password was refused."
+tgt = "Le nom d'utilisateur ou le mot de passe a été refusé."
+draft = "machine"
+
+[msg.65d26e235a6221e4]
+src = "Not opened: {names} (PROD: open each one by itself)."
+tgt = "Non ouvertes : {names} (PROD : ouvrez chacune séparément)."
 draft = "machine"
 
 [msg.65d56791d37aeb02]
@@ -7312,6 +7543,11 @@ src = "End run here"
 tgt = "Terminer l’exécution ici"
 draft = "machine"
 
+[msg.6c5b740c6e102708]
+src = "A proxy asked for a sign-in: refused. Web tabs don't sign in to proxies."
+tgt = "Un proxy a demandé une connexion : refusée. Les onglets web ne se connectent pas aux proxys."
+draft = "machine"
+
 [msg.6c6bc8ba0430cd07]
 src = "No RDP client found. Install Remmina or FreeRDP (e.g. sudo apt install remmina)."
 tgt = "Aucun client RDP trouvé. Installez Remmina ou FreeRDP (p. ex. sudo apt install remmina)."
@@ -7328,6 +7564,11 @@ draft = "machine"
 [msg.6c77ae64fa728411]
 src = "Enter: sign in · Esc: cancel this connection"
 tgt = "Enter : se connecter · Esc : annuler cette connexion"
+draft = "machine"
+
+[msg.6c9ff9956a382a35]
+src = "Edit session"
+tgt = "Modifier la session"
 draft = "machine"
 
 [msg.6cc8b306a18b4408]
@@ -7409,6 +7650,11 @@ tgt_other = "{n} en cours de connexion"
 [msg.6de05a19fee0259d]
 src = "Commands are kept in the audit log as plain text for 90 days, and commands can carry secrets."
 tgt = "Les commandes sont conservées en clair dans le journal d’audit pendant 90 jours, et elles peuvent contenir des secrets."
+draft = "machine"
+
+[msg.6de3d61aac3e8c97]
+src = "{host}:{port} has a certificate this computer doesn't trust"
+tgt = "{host}:{port} a un certificat auquel cet ordinateur ne fait pas confiance"
 draft = "machine"
 
 [msg.6e13b322a85c6774]
@@ -7621,6 +7867,11 @@ draft = "machine"
 ctx = "status bar hint"
 src = "Edit"
 tgt = "Modifier"
+draft = "machine"
+
+[msg.71a7c4b7af3ba7ef]
+src = "Send again"
+tgt = "Renvoyer"
 draft = "machine"
 
 [msg.71ae343188427065]
@@ -7881,6 +8132,11 @@ src = "Local shells can't be logged on Windows yet: their output isn't tapped."
 tgt = "Les shells locaux ne peuvent pas encore être journalisés sous Windows : leur sortie n’est pas interceptée."
 draft = "machine"
 
+[msg.75a640848416df4f]
+src = "A part of this page from {host} was blocked: its certificate isn't trusted."
+tgt = "Une partie de cette page provenant de {host} a été bloquée : son certificat n'est pas fiable."
+draft = "machine"
+
 [msg.75b8990745797f8b]
 src = "{more} more: refine the filter"
 tgt = "{more} de plus : affinez le filtre"
@@ -7919,6 +8175,11 @@ src = "local terminal"
 tgt = "terminal local"
 draft = "machine"
 
+[msg.7617837b23f6ccb9]
+src = "from {origin}"
+tgt = "de {origin}"
+draft = "machine"
+
 [msg.7617bb369d60272b]
 src = "It replaces the saved password only if the sign-in succeeds (with NLA), never in the sessions file."
 tgt = "Il ne remplace le mot de passe enregistré que si la connexion réussit (avec NLA), jamais dans le fichier des sessions."
@@ -7944,6 +8205,11 @@ draft = "machine"
 ctx = "session editor"
 src = "Username"
 tgt = "Nom d’utilisateur"
+draft = "machine"
+
+[msg.765cfe0435d32d21]
+src = "This sign-in travels unencrypted (HTTP)."
+tgt = "Cette connexion transite sans chiffrement (HTTP)."
 draft = "machine"
 
 [msg.766b3b39e96d7991]
@@ -8127,6 +8393,11 @@ src = "a proxy command with the system OpenSSH engine isn't supported on Windows
 tgt = "une commande proxy avec le moteur OpenSSH du système n’est pas encore prise en charge sous Windows : utilisez le moteur intégré"
 draft = "machine"
 
+[msg.78fe66abbeede046]
+src = "{host} offered no TLS version or cipher this system's web engine accepts (old firmware often offers only TLS 1.0 or 1.1). MyXterm can't lower the engine's minimum: update the device's TLS settings, or use its SSH or serial console."
+tgt = "{host} n'a proposé aucune version de TLS ni aucun chiffrement que le moteur web de ce système accepte (un ancien firmware ne propose souvent que TLS 1.0 ou 1.1). MyXterm ne peut pas abaisser le minimum du moteur : mettez à jour les réglages TLS de l'équipement ou utilisez sa console SSH ou série."
+draft = "machine"
+
 [msg.79000d06ffb62778]
 ctx = "install kind"
 src = "Installed"
@@ -8193,6 +8464,11 @@ src = "Counts as PROD"
 tgt = "Compte comme PROD"
 draft = "machine"
 
+[msg.79d4b6a16789fb9d]
+src = '''the address can't contain a backslash (\)'''
+tgt = 'l’adresse ne peut pas contenir de barre oblique inverse (\)'
+draft = "machine"
+
 [msg.79ec7b506d5e571b]
 src = "connected to {ip} · host key {key}"
 tgt = "connecté à {ip} · clé d’hôte {key}"
@@ -8211,6 +8487,11 @@ draft = "machine"
 [msg.7aa16176a274a61a]
 src = "Needs a split terminal tab (two panes or more)"
 tgt = "Nécessite un onglet de terminal fractionné (au moins deux volets)"
+draft = "machine"
+
+[msg.7ac1e56b1881ccf0]
+src = "the address contains an invisible or text-direction character"
+tgt = "l’adresse contient un caractère invisible ou de sens d’écriture"
 draft = "machine"
 
 [msg.7ac8059d4133d53c]
@@ -8658,6 +8939,11 @@ src = "SecureCRT (XML or folder)…"
 tgt = "SecureCRT (XML ou dossier)…"
 draft = "machine"
 
+[msg.816966f58c4154ea]
+src = "This page is the result of a form. Reloading sends the form to {host} again."
+tgt = "Cette page est le résultat d'un formulaire. Recharger renvoie le formulaire à {host}."
+draft = "machine"
+
 [msg.81c5b26a977e6081]
 src = "Opens in a MyXterm tab unless “Open in” or Settings > RDP client says the system app: Remote Desktop Connection (mstsc), which asks for the password itself."
 tgt = "S’ouvre dans un onglet MyXterm, sauf si « Ouvrir dans » ou Paramètres > Client RDP indique l’app du système : Connexion Bureau à distance (mstsc), qui demande elle-même le mot de passe."
@@ -8730,6 +9016,11 @@ draft = "machine"
 [msg.82c11a2fef88fa93]
 src = "What changed:"
 tgt = "Ce qui a changé :"
+draft = "machine"
+
+[msg.82c334109a08ce63]
+src = 'Blocked a link to "{scheme}:": it would open another program. Web tabs open http and https only.'
+tgt = "Lien vers « {scheme}: » bloqué : il ouvrirait un autre programme. Les onglets web n'ouvrent que http et https."
 draft = "machine"
 
 [msg.82caa7baa2738170]
@@ -8849,6 +9140,11 @@ src = "{name} got a second connection: its tab wasn't connected."
 tgt = "{name} a reçu une seconde connexion : son onglet n’était pas connecté."
 draft = "machine"
 
+[msg.84763c38bcf2661f]
+src = "address: {why}"
+tgt = "adresse : {why}"
+draft = "machine"
+
 [msg.84864959259c40a5]
 src = "Can't connect as saved: see below."
 tgt = "Connexion impossible telle qu’enregistrée : voir ci-dessous."
@@ -8947,6 +9243,11 @@ draft = "machine"
 [msg.85fc3ff747c37a3d]
 src = "PROD {host}: files will leave this production host."
 tgt = "PROD {host} : des fichiers vont quitter cet hôte de production."
+draft = "machine"
+
+[msg.8612356af813cdbb]
+src = "A certificate is already trusted for {host}:{port}. MyXterm doesn't replace it from here."
+tgt = "Un certificat est déjà approuvé pour {host}:{port}. MyXterm ne le remplace pas depuis ici."
 draft = "machine"
 
 [msg.8625e375e9251d43]
@@ -9313,6 +9614,11 @@ src = "Command"
 tgt = "Commande"
 draft = "machine"
 
+[msg.8d38a896a246dd82]
+src = "The page asked for a client certificate; web tabs don't send one."
+tgt = "La page a demandé un certificat client ; les onglets web n'en envoient pas."
+draft = "machine"
+
 [msg.8d39cf408fa7826d]
 src = "-l needs a user"
 tgt = "-l nécessite un utilisateur"
@@ -9321,6 +9627,11 @@ draft = "machine"
 [msg.8d3efe45d7419893]
 src = "servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"
 tgt = "les serveurs sans NLA (xrdp, par exemple) sont refusés ; désactivé, MyXterm demande une fois par hôte avant d’accepter TLS sans NLA"
+draft = "machine"
+
+[msg.8d3f9d32a0ed597b]
+src = "Blocked a link to a file on this computer (file:). Web tabs open http and https only."
+tgt = "Lien vers un fichier de cet ordinateur (file:) bloqué. Les onglets web n'ouvrent que http et https."
 draft = "machine"
 
 [msg.8d4babd424fbc43f]
@@ -9449,6 +9760,11 @@ src = "Weekly"
 tgt = "Hebdomadaire"
 draft = "machine"
 
+[msg.8f90dcb94be99017]
+src = "the address must start with http:// or https://"
+tgt = "l’adresse doit commencer par http:// ou https://"
+draft = "machine"
+
 [msg.8faaa43aa1da1c4e]
 ctx = "app menu"
 src = "Settings…"
@@ -9532,6 +9848,17 @@ src = "SSH tunnel"
 tgt = "Tunnel SSH"
 draft = "machine"
 
+[msg.9128d6223fd46577]
+ctx = "web"
+src = "Cancel"
+tgt = "Annuler"
+draft = "machine"
+
+[msg.912ba2a8a7814bd8]
+src = """The user name of "{name}" wasn't copied: it contains a line break or a hidden character, or is longer than 256 characters. Edit the session or its credential."""
+tgt = "Le nom d’utilisateur de « {name} » n’a pas été copié : il contient un saut de ligne ou un caractère caché, ou dépasse 256 caractères. Modifiez la session ou son identifiant."
+draft = "machine"
+
 [msg.91348a35609af325]
 src = "Last check"
 tgt = "Dernière vérification"
@@ -9545,6 +9872,11 @@ draft = "machine"
 [msg.9136b23a3bd1648d]
 src = "VNC client"
 tgt = "Client VNC"
+draft = "machine"
+
+[msg.91494232bfd9e012]
+src = "PROD · Choose files for {host}"
+tgt = "PROD · Choisir des fichiers pour {host}"
 draft = "machine"
 
 [msg.915c12f7e5da2371]
@@ -9714,6 +10046,11 @@ tgt_many = "{n} sans session"
 tgt_other = "{n} sans session"
 draft = "machine"
 
+[msg.942972334036a25d]
+src = "Blocked an address that isn't valid (a user name in it, or a hidden character)."
+tgt = "Adresse non valide bloquée (un nom d'utilisateur ou un caractère caché)."
+draft = "machine"
+
 [msg.942f2072e7329a1b]
 src = "e.g. Grafana via bastion"
 tgt = "p. ex. Grafana via le bastion"
@@ -9853,6 +10190,11 @@ draft = "machine"
 [msg.95892d91229c848d]
 src = "Reconnect this tab"
 tgt = "Reconnecter cet onglet"
+draft = "machine"
+
+[msg.95966bdc7ae5782d]
+src = "User name"
+tgt = "Nom d'utilisateur"
 draft = "machine"
 
 [msg.95b5e910f9b2dbb3]
@@ -10090,6 +10432,11 @@ src = "always on for PROD unless the host is 127.0.0.1, ::1 or localhost on the 
 tgt = "toujours activé en PROD, sauf si l’hôte est 127.0.0.1, ::1 ou localhost sur le serveur SSH"
 draft = "machine"
 
+[msg.99348ecd50c9562d]
+src = "this session type has no terminal to log"
+tgt = "ce type de session n’a pas de terminal à journaliser"
+draft = "machine"
+
 [msg.9940f013bd18ea68]
 src = "Locked by {origin}: {why}"
 tgt = "Verrouillé par {origin} : {why}"
@@ -10251,6 +10598,11 @@ src = "List view"
 tgt = "Vue en liste"
 draft = "machine"
 
+[msg.9b1d3a79a4149cb7]
+src = "Stop dialogs from this page"
+tgt = "Arrêter les dialogues de cette page"
+draft = "machine"
+
 [msg.9b2da5d4529f8837]
 src = "Unticked: the typed password is used for this sign-in only; the saved one stays as it is."
 tgt = "Décoché : le mot de passe saisi n’est utilisé que pour cette connexion ; celui enregistré reste inchangé."
@@ -10289,6 +10641,11 @@ draft = "machine"
 [msg.9be670ff54acd5a0]
 src = "Couldn't forget “{label}”: {e}"
 tgt = "Impossible d’oublier « {label} » : {e}"
+draft = "machine"
+
+[msg.9bf9c4ebb02e76bb]
+src = "the address has no host"
+tgt = "l’adresse n’a pas d’hôte"
 draft = "machine"
 
 [msg.9c07bbc21e860496]
@@ -10638,9 +10995,19 @@ src = "Keys typed while connecting were not sent: this session runs its remote c
 tgt = "Les touches saisies pendant la connexion n’ont pas été envoyées : cette session exécute sa commande distante au lieu du shell de connexion, et elle peut d’abord demander un mot de passe."
 draft = "machine"
 
+[msg.a179c3f104b6605a]
+src = "{host} isn't this session's host. Open here lets this tab go to {host} for as long as it is open; the strip shows that you left {home}."
+tgt = "{host} n'est pas l'hôte de cette session. Ouvrir ici permet à cet onglet d'aller sur {host} tant qu'il est ouvert ; la bande indique que vous avez quitté {home}."
+draft = "machine"
+
 [msg.a17fbabe9df3e19e]
 src = "can't find MyXterm's own program for the proxy helper: {e}"
 tgt = "programme propre de MyXterm introuvable pour l’assistant de proxy : {e}"
+draft = "machine"
+
+[msg.a189c0dcfc357513]
+src = "http:// or https:// only. The host shown in the tree is the one the tab opens."
+tgt = "http:// ou https:// uniquement. L'hôte affiché dans l'arbre est celui que l'onglet ouvre."
 draft = "machine"
 
 [msg.a1aa563588b27aac]
@@ -10915,6 +11282,11 @@ src = "Check the link address shown, then click again"
 tgt = "Vérifiez l’adresse du lien affichée, puis cliquez de nouveau"
 draft = "machine"
 
+[msg.a584fff7ee348981]
+src = "left {home} → {now}"
+tgt = "{home} quitté → {now}"
+draft = "machine"
+
 [msg.a58ec88ba4a46461]
 src = "It is {uses}: all of them sign in with the new password. If the sign-in fails, nothing is changed."
 tgt = "Il est {uses} : toutes se connecteront avec le nouveau mot de passe. Si la connexion échoue, rien n’est modifié."
@@ -10962,6 +11334,11 @@ src = "Tint the background by environment"
 tgt = "Teinter le fond selon l'environnement"
 draft = "machine"
 
+[msg.a627d3560fd94d5c]
+src = "The address has a query string: it is stored in plain text in sessions.toml, so keep tokens and passwords out of it."
+tgt = "L’adresse contient une chaîne de requête : elle est stockée en clair dans sessions.toml, n’y mettez donc ni jetons ni mots de passe."
+draft = "machine"
+
 [msg.a62894dbb60fbd90]
 src = "the trusted certificate couldn't be removed: {e}"
 tgt = "impossible de supprimer le certificat approuvé : {e}"
@@ -10998,6 +11375,12 @@ src_other = "{n} files on your clipboard: paste them in a folder ({keys}). {skip
 tgt_one = "{n} fichier dans votre presse-papiers : collez-le dans un dossier ({keys}). {skipped}"
 tgt_many = "{n} fichiers dans votre presse-papiers : collez-les dans un dossier ({keys}). {skipped}"
 tgt_other = "{n} fichiers dans votre presse-papiers : collez-les dans un dossier ({keys}). {skipped}"
+draft = "machine"
+
+[msg.a68dadbe2a581511]
+ctx = "session type"
+src = "Web"
+tgt = "Web"
 draft = "machine"
 
 [msg.a68e5834c3d4bf83]
@@ -11509,6 +11892,12 @@ src = "New output since you last looked at this tab"
 tgt = "Nouvelle sortie depuis votre dernier passage sur cet onglet"
 draft = "machine"
 
+[msg.ae84df1335f21beb]
+ctx = "web"
+src = "OK"
+tgt = "OK"
+draft = "machine"
+
 [msg.aea559ff11a904dc]
 src = "proxy command: type the program and its arguments"
 tgt = "commande proxy : saisissez le programme et ses arguments"
@@ -11663,6 +12052,11 @@ draft = "machine"
 ctx = "identity strip"
 src = "as {user}"
 tgt = "en tant que {user}"
+draft = "machine"
+
+[msg.b0e95058c37adb18]
+src = "The certificate of {host}:{port} can't be checked"
+tgt = "Le certificat de {host}:{port} ne peut pas être vérifié"
 draft = "machine"
 
 [msg.b116b0a2790b2833]
@@ -11836,6 +12230,11 @@ src_other = "{n} of {total} selected"
 tgt_one = "{n} sur {total} sélectionné"
 tgt_many = "{n} sur {total} sélectionnés"
 tgt_other = "{n} sur {total} sélectionnés"
+draft = "machine"
+
+[msg.b3d2bca9ac405df2]
+src = "The server says: {realm}"
+tgt = "Le serveur indique : {realm}"
 draft = "machine"
 
 [msg.b3e627e704be2cb3]
@@ -12024,6 +12423,11 @@ src = "Installed a font just now? Restart MyXterm to see it."
 tgt = "Vous venez d’installer une police ? Redémarrez MyXterm pour la voir."
 draft = "machine"
 
+[msg.b5687cf7853f9853]
+src = "the address can't contain a user name or password (user@): put the login in the Username field"
+tgt = "l’adresse ne peut pas contenir de nom d’utilisateur ni de mot de passe (user@) : mettez l’identifiant dans le champ Nom d’utilisateur"
+draft = "machine"
+
 [msg.b56b2e55cd5a3682]
 ctx = "status bar hint"
 src = "Files"
@@ -12190,6 +12594,11 @@ src = "{full} holds more than {max} items; delete it from the terminal instead."
 tgt = "{full} contient plus de {max} éléments ; supprimez-le plutôt depuis le terminal."
 draft = "machine"
 
+[msg.b89d8e193a413f10]
+src = "Not opened: {names} (the address isn't valid; edit the session)."
+tgt = "Non ouvertes : {names} (l’adresse n’est pas valide ; modifiez la session)."
+draft = "machine"
+
 [msg.b8b0e8e70bcd2a73]
 src = "Upload or download single files by path in the Files panel. The terminal is not affected."
 tgt = "Téléversez ou téléchargez des fichiers un par un par leur chemin dans le panneau Fichiers. Le terminal n’est pas affecté."
@@ -12201,6 +12610,11 @@ src = "Permission denied"
 tgt = "Permission refusée"
 draft = "machine"
 
+[msg.b8ba6ad2e4bfc38c]
+src = "{host} asked for a sign-in from inside this page: refused. Only the page's own host can ask."
+tgt = "{host} a demandé une connexion depuis cette page : refusée. Seul l'hôte de la page peut la demander."
+draft = "machine"
+
 [msg.b8c14a1ff5d84a94]
 src = "Can't rename: {why}."
 tgt = "Impossible de renommer : {why}."
@@ -12210,6 +12624,11 @@ draft = "machine"
 ctx = "workspace name field"
 src = "Name"
 tgt = "Nom"
+draft = "machine"
+
+[msg.b8e88455088d5616]
+src = "page title: {title}"
+tgt = "titre de la page : {title}"
 draft = "machine"
 
 [msg.b8f73e3d70cff0c9]
@@ -12264,6 +12683,11 @@ src_other = "{n} typed characters were not sent: more was typed while connecting
 tgt_one = "{n} caractère saisi n’a pas été envoyé : plus de caractères ont été saisis pendant la connexion que la mémoire n’en conserve."
 tgt_many = "{n} caractères saisis n’ont pas été envoyés : plus de caractères ont été saisis pendant la connexion que la mémoire n’en conserve."
 tgt_other = "{n} caractères saisis n’ont pas été envoyés : plus de caractères ont été saisis pendant la connexion que la mémoire n’en conserve."
+draft = "machine"
+
+[msg.ba31405f6e17c181]
+src = "HTTPS · the certificate you trusted"
+tgt = "HTTPS · le certificat que vous avez approuvé"
 draft = "machine"
 
 [msg.ba3b3562eac8f97d]
@@ -12599,6 +13023,11 @@ src = "Off: your system ssh (reads ~/.ssh/config, asks for passwords in the term
 tgt = "Désactivé : votre ssh système (lit ~/.ssh/config, demande les mots de passe dans le terminal)."
 draft = "machine"
 
+[msg.be6bda174c957b02]
+src = "Trust this certificate for {host}:{port}"
+tgt = "Faire confiance à ce certificat pour {host}:{port}"
+draft = "machine"
+
 [msg.be83addb67aeb4d4]
 src = "If the server's certificate was really replaced: Edit session > Forget TLS record…"
 tgt = "Si le certificat du serveur a vraiment été remplacé : Modifier la session > Oublier l’enregistrement TLS…"
@@ -12607,6 +13036,11 @@ draft = "machine"
 [msg.be8cc76a50bf5ced]
 src = "Setting up the desktop…"
 tgt = "Préparation du bureau…"
+draft = "machine"
+
+[msg.be8f836a0f52e026]
+src = "Unloaded to save memory: at most {n} web pages stay loaded. Press Load page to load it again."
+tgt = "Déchargée pour économiser la mémoire : au plus {n} pages web restent chargées. Appuyez sur Charger la page pour la recharger."
 draft = "machine"
 
 [msg.be9206293e2c2274]
@@ -13092,6 +13526,11 @@ src = "Couldn't save preferences: {e}"
 tgt = "Impossible d’enregistrer les préférences : {e}"
 draft = "machine"
 
+[msg.c4cbdf75c1bef220]
+src = "Web pages in a tab aren't available on this system yet. Copy the address to open it elsewhere; MyXterm doesn't start a browser."
+tgt = "Les pages web dans un onglet ne sont pas encore disponibles sur ce système. Copiez l'adresse pour l'ouvrir ailleurs ; MyXterm ne lance pas de navigateur."
+draft = "machine"
+
 [msg.c4ccd7b20fe6ebc0]
 src = "Not encrypted. Only a weak (DES) proof of the password is sent; the session after it is readable on the network."
 tgt = "Non chiffré. Seule une preuve faible (DES) du mot de passe est envoyée ; la session qui suit est lisible sur le réseau."
@@ -13174,6 +13613,11 @@ draft = "machine"
 ctx = "toast action"
 src = "Details"
 tgt = "Détails"
+draft = "machine"
+
+[msg.c5a905cb77305760]
+src = "{keys}: between the page and this card · Esc: cancel"
+tgt = "{keys} : entre la page et cette carte · Échap : annuler"
 draft = "machine"
 
 [msg.c5f166ed3cdd1786]
@@ -13285,6 +13729,11 @@ src = "Terminal and files over SSH."
 tgt = "Terminal et fichiers via SSH."
 draft = "machine"
 
+[msg.c7f275a430f2c612]
+src = "Choose files for {host}"
+tgt = "Choisir des fichiers pour {host}"
+draft = "machine"
+
 [msg.c7f811b0d58dc6db]
 src = "Open in system VNC app"
 tgt = "Ouvrir dans l’app VNC du système"
@@ -13378,6 +13827,11 @@ draft = "machine"
 [msg.c912a61b62eceb1c]
 src = "Edit path"
 tgt = "Modifier le chemin"
+draft = "machine"
+
+[msg.c91d02047bf854a6]
+src = "type the address, starting with http:// or https://"
+tgt = "saisissez l’adresse, en commençant par http:// ou https://"
 draft = "machine"
 
 [msg.c92ec96e9e96c61f]
@@ -13515,6 +13969,11 @@ draft = "machine"
 ctx = "credential form"
 src = "Saving…"
 tgt = "Enregistrement…"
+draft = "machine"
+
+[msg.cadc23481dff6815]
+src = "The page wants to go to another host"
+tgt = "La page veut aller vers un autre hôte"
 draft = "machine"
 
 [msg.cae5aefb0c2ca713]
@@ -13773,6 +14232,12 @@ src = "Signing keys"
 tgt = "Clés de signature"
 draft = "machine"
 
+[msg.cf8e29685e987f09]
+ctx = "web"
+src = "Stop"
+tgt = "Arrêter"
+draft = "machine"
+
 [msg.cfa9e8f91fda9cf7]
 src = "click or press Enter to control"
 tgt = "cliquez ou appuyez sur Enter pour contrôler"
@@ -13782,6 +14247,12 @@ draft = "machine"
 ctx = "sign-in card title"
 src = "Password"
 tgt = "Mot de passe"
+draft = "machine"
+
+[msg.cfbd34685ec0027c]
+ctx = "web"
+src = "Stay"
+tgt = "Rester"
 draft = "machine"
 
 [msg.cfeb2dfca6ba7d44]
@@ -13934,6 +14405,16 @@ src = "Cancel transfer"
 tgt = "Annuler le transfert"
 draft = "machine"
 
+[msg.d1a892de0a13f4c8]
+src = "PROD over HTTP: the login would travel unencrypted. Press Load page again to load it."
+tgt = "PROD en HTTP : la connexion transiterait sans chiffrement. Appuyez à nouveau sur Charger la page pour la charger."
+draft = "machine"
+
+[msg.d1b13e394025ddc7]
+src = '"{name}" is PROD and uses HTTP: the login would travel unencrypted to {host}. Open it again to load the page.'
+tgt = "« {name} » est PROD et utilise HTTP : la connexion transiterait sans chiffrement vers {host}. Ouvrez-la à nouveau pour charger la page."
+draft = "machine"
+
 [msg.d1e671aa8f63b6d7]
 src = "▾ What the CLI printed (untrusted text, not from MyXterm)"
 tgt = "▾ Ce que la CLI a affiché (texte non fiable, ne vient pas de MyXterm)"
@@ -14008,6 +14489,12 @@ draft = "machine"
 [msg.d28345e998249c4e]
 src = "Filter: host, host:port or fingerprint (hashed entries match the exact host)"
 tgt = "Filtre : hôte, hôte:port ou empreinte (les entrées hachées correspondent à l’hôte exact)"
+draft = "machine"
+
+[msg.d2a1a9ed44ddc240]
+ctx = "web"
+src = "Copy address"
+tgt = "Copier l'adresse"
 draft = "machine"
 
 [msg.d2a1f56fdc98dada]
@@ -14318,6 +14805,11 @@ draft = "machine"
 [msg.d751f64491054c8c]
 src = "Ask where to save each download"
 tgt = "Demander où enregistrer chaque téléchargement"
+draft = "machine"
+
+[msg.d75380a5b99eca1d]
+src = "Sign-in cancelled. Reload to sign in again."
+tgt = "Connexion annulée. Rechargez pour vous reconnecter."
 draft = "machine"
 
 [msg.d753db268d2e7bfc]
@@ -14642,6 +15134,11 @@ src = "remote command is too long (max {max} characters)"
 tgt = "la commande distante est trop longue (max. {max} caractères)"
 draft = "machine"
 
+[msg.dc09adf126c57493]
+src = "The page asks"
+tgt = "La page demande"
+draft = "machine"
+
 [msg.dc136e453dda295a]
 src = "Search saved sessions by name, address, user, folder or environment"
 tgt = "Rechercher dans les sessions enregistrées par nom, adresse, utilisateur, dossier ou environnement"
@@ -14678,6 +15175,11 @@ src = "Saved “{label}”. The secret stays in {manager} and is fetched only wh
 tgt = "« {label} » enregistré. Le secret reste dans {manager} et n’est récupéré que lorsqu’une session se connecte."
 draft = "machine"
 
+[msg.dc83a0320474dc93]
+src = "The page asked for the camera: denied."
+tgt = "La page a demandé la caméra : refusé."
+draft = "machine"
+
 [msg.dc9661b302c857ae]
 src = "size unknown"
 tgt = "taille inconnue"
@@ -14712,6 +15214,11 @@ draft = "machine"
 ctx = "conflict card"
 src = "Keep both"
 tgt = "Conserver les deux"
+draft = "machine"
+
+[msg.dcf7c59df41aa11a]
+src = 'Copied the user name of "{name}".'
+tgt = "Nom d’utilisateur de « {name} » copié."
 draft = "machine"
 
 [msg.dd006e13887f2a11]
@@ -14822,6 +15329,11 @@ draft = "machine"
 [msg.de7e0dec2a5f86a4]
 src = "Agreeing on security…"
 tgt = "Négociation de la sécurité…"
+draft = "machine"
+
+[msg.de7ed76a0d508b8c]
+src = """"{name}" isn't a web session."""
+tgt = "« {name} » n’est pas une session web."
 draft = "machine"
 
 [msg.de8532a65ca256d7]
@@ -15513,6 +16025,11 @@ src = "{i}. {what}: {names}"
 tgt = "{i}. {what} : {names}"
 draft = "machine"
 
+[msg.e7497ae1ad02c24a]
+src = "{host} asks to continue over plain HTTP: what you type there would travel unencrypted."
+tgt = "{host} demande de continuer en HTTP simple : ce que vous y tapez transiterait sans chiffrement."
+draft = "machine"
+
 [msg.e74f0ac64c38bc7d]
 src = "Empty: Notepad"
 tgt = "Vide : Notepad"
@@ -15785,6 +16302,11 @@ src = "Automatic"
 tgt = "Automatique"
 draft = "machine"
 
+[msg.ea76d5422fc2a7ea]
+src = "Continue over HTTP"
+tgt = "Continuer en HTTP"
+draft = "machine"
+
 [msg.ea8ad23b43c133b3]
 src = "Generating…"
 tgt = "Génération…"
@@ -15840,6 +16362,11 @@ draft = "machine"
 [msg.eaf08f95c81ab23a]
 src = "Read with the 1Password CLI (op) when a session connects. Turn on Settings > Developer > Integrate with 1Password CLI; the 1Password app asks for Touch ID / Windows Hello. MyXterm never sees your 1Password password."
 tgt = "Lu avec la CLI 1Password (op) quand une session se connecte. Activez Paramètres > Développeur > Intégrer avec la CLI 1Password ; l’app 1Password demande Touch ID / Windows Hello. MyXterm ne voit jamais votre mot de passe 1Password."
+draft = "machine"
+
+[msg.eb0b99867a9115df]
+src = "Opens {url} · {scheme} {host}"
+tgt = "Ouvre {url} · {scheme} {host}"
 draft = "machine"
 
 [msg.eb1034c1f6560d15]
@@ -16213,6 +16740,11 @@ src = "saved password"
 tgt = "mot de passe enregistré"
 draft = "machine"
 
+[msg.f10a36a61744c048]
+src = 'Blocked a "{scheme}:" address as a page of its own. Web tabs open http and https only.'
+tgt = "Adresse « {scheme}: » bloquée comme page à part entière. Les onglets web n'ouvrent que http et https."
+draft = "machine"
+
 [msg.f12ac9b2c27ff7a7]
 src_one = "{n} remote session will end, with anything still running in it. The tab stays open with its output and Reconnect:"
 src_other = "{n} remote sessions will end, with anything still running in them. The tab stays open with its output and Reconnect:"
@@ -16295,6 +16827,11 @@ draft = "machine"
 [msg.f28a0ddfe004a5ce]
 src = "Your changes are only in the copy on this computer:"
 tgt = "Vos modifications se trouvent uniquement dans la copie sur cet ordinateur :"
+draft = "machine"
+
+[msg.f2c10916dd6a527c]
+src = "The page asked for a Kerberos sign-in; web tabs don't send one."
+tgt = "La page a demandé une connexion Kerberos ; les onglets web n'en envoient pas."
 draft = "machine"
 
 [msg.f2d071d6ac8f202c]
@@ -16435,6 +16972,11 @@ draft = "machine"
 [msg.f4b538359daf05ea]
 src = "Replace only if the new file is newer; otherwise skip"
 tgt = "Remplacer seulement si le nouveau fichier est plus récent ; sinon, ignorer"
+draft = "machine"
+
+[msg.f4ce3fa4af719302]
+src = "The page asked for the microphone: denied."
+tgt = "La page a demandé le microphone : refusé."
 draft = "machine"
 
 [msg.f4f921a9eed844e1]
@@ -16659,6 +17201,11 @@ src = "Close"
 tgt = "Fermer"
 draft = "machine"
 
+[msg.f78ab73097a877c5]
+src = "A web session opens in its own web tab, never in a terminal pane: open it from the tree"
+tgt = "Une session web s'ouvre dans son propre onglet web, jamais dans un volet de terminal : ouvrez-la depuis l'arbre"
+draft = "machine"
+
 [msg.f78c714c1e6ed553]
 src = "Save workspace…"
 tgt = "Enregistrer l’espace de travail…"
@@ -16700,6 +17247,11 @@ draft = "machine"
 [msg.f84db318fcf639c3]
 src = "SHA-1 is broken for signatures; use only for equipment that offers nothing newer"
 tgt = "SHA-1 est cassé pour les signatures ; à n’utiliser que pour un équipement qui ne propose rien de plus récent"
+draft = "machine"
+
+[msg.f8785b89acd49721]
+src = "Address *"
+tgt = "Adresse *"
 draft = "machine"
 
 [msg.f8866f90c39c3c52]
@@ -17033,6 +17585,11 @@ src = "Local"
 tgt = "Local"
 draft = "machine"
 
+[msg.fcdc2af8719061e7]
+src = "The page loads only when you press Load page."
+tgt = "La page ne se charge que lorsque vous appuyez sur Charger la page."
+draft = "machine"
+
 [msg.fce009cd3ebb40a1]
 src = "your key signs with SHA-1 for servers that accept nothing else"
 tgt = "votre clé signe avec SHA-1 pour les serveurs qui n’acceptent rien d’autre"
@@ -17114,10 +17671,20 @@ src = "a server rejected it: not sent again until you change it"
 tgt = "un serveur l’a rejeté : pas renvoyé tant que vous ne le changez pas"
 draft = "machine"
 
+[msg.fe08300d81e9f655]
+src = "Sign in to {host}:{port}"
+tgt = "Se connecter à {host}:{port}"
+draft = "machine"
+
 [msg.fe249a59ba4ecdbc]
 ctx = "updates page"
 src = "Check now"
 tgt = "Vérifier maintenant"
+draft = "machine"
+
+[msg.fe3ef5247d8b3a28]
+src = "no valid address"
+tgt = "aucune adresse valide"
 draft = "machine"
 
 [msg.fe448d9053474d98]
@@ -17186,6 +17753,11 @@ draft = "machine"
 [msg.ff1cc6a6d752ac95]
 src = "couldn't create a temporary file"
 tgt = "impossible de créer un fichier temporaire"
+draft = "machine"
+
+[msg.ff203aaae415a12b]
+src = "Check the SHA-256 fingerprint against the device (its console or label) before you trust it. MyXterm then trusts this certificate for {host}:{port} only, and refuses any other one there."
+tgt = "Vérifiez l'empreinte SHA-256 sur l'appareil (sa console ou son étiquette) avant de lui faire confiance. MyXterm fera alors confiance à ce certificat pour {host}:{port} uniquement et refusera tout autre certificat à cet endroit."
 draft = "machine"
 
 [msg.ff231a11208eddb5]

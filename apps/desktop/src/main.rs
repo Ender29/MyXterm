@@ -95,6 +95,8 @@ mod tunnels_view;
 mod updates;
 mod vault_io;
 mod vnc_view;
+mod web_session;
+mod web_tab;
 mod window_geometry;
 mod workspace;
 
@@ -173,6 +175,7 @@ actions!(
         DuplicateTabNewSignIn,
         FocusNextControl,
         FocusPrevControl,
+        FocusWebControls,
         ThemeSystem,
         ThemeDark,
         ThemeLight,
@@ -311,6 +314,10 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(k("cmd-v", "ctrl-v"), TreePaste, Some("SessionTree")),
         KeyBinding::new(k("cmd-shift-p", "ctrl-shift-p"), OpenPalette, None),
         KeyBinding::new(k("cmd-,", "ctrl-shift-,"), OpenSettings, None),
+        // A web tab (PROTO-008 review M6): from the page to its card or strip and back. F6 is the platforms' "next
+        // region" key; ⌘L / Ctrl+L is the browsers' "to the address bar". Both are reserved before the page.
+        KeyBinding::new("f6", FocusWebControls, Some("WebTab")),
+        KeyBinding::new(k("cmd-l", "ctrl-l"), FocusWebControls, Some("WebTab")),
         // Tab moves between controls everywhere except where Tab is input (terminal, text fields, file list). Secret
         // fields count as text fields: Tab there goes to the form around them, as from the field above (BUG-074).
         KeyBinding::new(
