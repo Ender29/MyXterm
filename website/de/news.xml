@@ -41,7 +41,7 @@
 &lt;li&gt;Kein endloses Neuzeichnen mit zwei Fenstern, und eine Update-Prüfung zeichnet nicht mehr jedes Fenster neu.&lt;/li&gt;
 &lt;li&gt;Layout-Korrekturen bei großen Oberflächengrößen und keine Nähte zwischen RDP- und VNC-Bildkacheln (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;Die &lt;a href=&quot;https://myxterm.org/de/docs/changelog#v0.1.5&quot;&gt;Release Notes&lt;/a&gt; enthalten jeden Eintrag.&lt;/p&gt;
+&lt;p&gt;Die &lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.5&quot;&gt;Release Notes&lt;/a&gt; enthalten jeden Eintrag.&lt;/p&gt;
 &lt;h2 id=&quot;nicht-getestet&quot;&gt;Nicht getestet&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;Das Herausziehen von Dateien aus dem Files-Panel wurde auf keinem System von Hand bestätigt.&lt;/li&gt;

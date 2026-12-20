@@ -41,7 +41,7 @@
 &lt;li&gt;No endless redraw with two windows, and an update check no longer redraws every window.&lt;/li&gt;
 &lt;li&gt;Layout fixes at large interface sizes, and no seams between RDP and VNC picture tiles (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;The &lt;a href=&quot;https://myxterm.org/docs/changelog#v0.1.5&quot;&gt;release notes&lt;/a&gt; have every entry.&lt;/p&gt;
+&lt;p&gt;The &lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.5&quot;&gt;release notes&lt;/a&gt; have every entry.&lt;/p&gt;
 &lt;h2 id=&quot;not-tested&quot;&gt;Not tested&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;Dragging files out of the Files panel was not confirmed by hand on any system.&lt;/li&gt;

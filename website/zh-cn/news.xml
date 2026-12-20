@@ -41,7 +41,7 @@
 &lt;li&gt;两个窗口时不再无休止重绘，检查更新也不再重绘每个窗口。&lt;/li&gt;
 &lt;li&gt;修复大界面尺寸下的布局问题，RDP 和 VNC 图像块之间不再有接缝（&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;）。&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;&lt;a href=&quot;https://myxterm.org/zh-cn/docs/changelog#v0.1.5&quot;&gt;发行说明&lt;/a&gt;列出了每一条。&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.5&quot;&gt;发行说明&lt;/a&gt;列出了每一条。&lt;/p&gt;
 &lt;h2 id=&quot;尚未测试&quot;&gt;尚未测试&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;从 Files 面板把文件拖出，尚未在任何系统上手动确认。&lt;/li&gt;

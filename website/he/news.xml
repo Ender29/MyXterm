@@ -41,7 +41,7 @@
 &lt;li&gt;אין עוד ציור מחדש אינסופי עם שני חלונות, ובדיקת עדכון כבר לא מציירת מחדש כל חלון.&lt;/li&gt;
 &lt;li&gt;תיקוני פריסה בגדלי ממשק גדולים, וללא תפרים בין אריחי התמונה של RDP ו־VNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;ב־&lt;a href=&quot;https://myxterm.org/he/docs/changelog#v0.1.5&quot;&gt;הערות הגרסה&lt;/a&gt; יש כל רשומה.&lt;/p&gt;
+&lt;p&gt;ב־&lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.5&quot;&gt;הערות הגרסה&lt;/a&gt; יש כל רשומה.&lt;/p&gt;
 &lt;h2 id=&quot;not-tested&quot;&gt;Not tested&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;גרירת קבצים החוצה מפאנל Files לא אושרה ידנית באף מערכת.&lt;/li&gt;

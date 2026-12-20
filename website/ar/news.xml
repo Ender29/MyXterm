@@ -41,7 +41,7 @@
 &lt;li&gt;لا إعادة رسم لا نهائية مع نافذتين، وفحص التحديث لم يعد يعيد رسم كل نافذة.&lt;/li&gt;
 &lt;li&gt;إصلاحات في التخطيط مع أحجام الواجهة الكبيرة، ولا فواصل بين مربعات صورة RDP وVNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;في &lt;a href=&quot;https://myxterm.org/ar/docs/changelog#v0.1.5&quot;&gt;ملاحظات الإصدار&lt;/a&gt; كل بند.&lt;/p&gt;
+&lt;p&gt;في &lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.5&quot;&gt;ملاحظات الإصدار&lt;/a&gt; كل بند.&lt;/p&gt;
 &lt;h2 id=&quot;لم-ي-ختبر&quot;&gt;لم يُختبر&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;لم يُؤكَّد سحب الملفات خارج لوحة Files يدويًا على أي نظام.&lt;/li&gt;

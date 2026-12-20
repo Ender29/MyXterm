@@ -41,7 +41,7 @@
 &lt;li&gt;Немає нескінченного перемальовування з двома вікнами, а перевірка оновлень більше не перемальовує кожне вікно.&lt;/li&gt;
 &lt;li&gt;Виправлення верстки за великого розміру інтерфейсу та немає швів між плитками зображення RDP і VNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;У &lt;a href=&quot;https://myxterm.org/uk/docs/changelog#v0.1.5&quot;&gt;примітках до випуску&lt;/a&gt; є кожен запис.&lt;/p&gt;
+&lt;p&gt;У &lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.5&quot;&gt;примітках до випуску&lt;/a&gt; є кожен запис.&lt;/p&gt;
 &lt;h2 id=&quot;що-ще-не-перевірено&quot;&gt;Що ще не перевірено&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;Перетягування файлів із панелі Files назовні не підтверджено вручну на жодній системі.&lt;/li&gt;

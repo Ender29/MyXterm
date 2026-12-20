@@ -41,7 +41,7 @@
 &lt;li&gt;Нет бесконечной перерисовки с двумя окнами, а проверка обновлений больше не перерисовывает каждое окно.&lt;/li&gt;
 &lt;li&gt;Исправления вёрстки при крупном размере интерфейса и нет швов между плитками изображения RDP и VNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;В &lt;a href=&quot;https://myxterm.org/ru/docs/changelog#v0.1.5&quot;&gt;примечаниях к выпуску&lt;/a&gt; есть каждая запись.&lt;/p&gt;
+&lt;p&gt;В &lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.5&quot;&gt;примечаниях к выпуску&lt;/a&gt; есть каждая запись.&lt;/p&gt;
 &lt;h2 id=&quot;не-проверено&quot;&gt;Не проверено&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;Перетаскивание файлов из панели Files наружу не подтверждено вручную ни на одной системе.&lt;/li&gt;

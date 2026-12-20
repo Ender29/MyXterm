@@ -41,7 +41,7 @@
 &lt;li&gt;Plus de redessin sans fin avec deux fenêtres, et une vérification de mise à jour ne redessine plus chaque fenêtre.&lt;/li&gt;
 &lt;li&gt;Corrections de mise en page aux grandes tailles d&#x27;interface et plus de coutures entre les tuiles d&#x27;image RDP et VNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/354&quot;&gt;#354&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;Les &lt;a href=&quot;https://myxterm.org/fr/docs/changelog#v0.1.5&quot;&gt;notes de version&lt;/a&gt; contiennent chaque entrée.&lt;/p&gt;
+&lt;p&gt;Les &lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v0.1.5&quot;&gt;notes de version&lt;/a&gt; contiennent chaque entrée.&lt;/p&gt;
 &lt;h2 id=&quot;pas-testé&quot;&gt;Pas testé&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;Le glisser de fichiers hors du panneau Files n&#x27;a été confirmé à la main sur aucun système.&lt;/li&gt;
