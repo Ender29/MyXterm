@@ -149,7 +149,7 @@ ssh -G old-switch | grep -i -E 'kexalgorithms|hostkeyalgorithms|ciphers'</code><
       <p data-i18n="fact">我们开发 MyXterm，一款免费开源的 SSH 客户端和连接管理器；最新稳定版是 <data class="rel" value="v0.1.3">v0.1.3</data>。下面如实说明它目前如何对待这类设备。它有两个 SSH 引擎，可在“高级 SSH”中按会话选择。</p>
       <ul data-i18n="fact">
         <li><strong>系统 OpenSSH</strong> 是 macOS 和 Linux 上的默认引擎。标签页运行的是你自己的 <code>ssh</code>，它会读取 <code>~/.ssh/config</code>，所以上面的 <code>Host</code> 块对 MyXterm 会话原样生效。MyXterm 不会自行传入算法选项，以便由你的配置说了算 <a class="src" href="#s-features">[11]</a>。DSA 的限制与在终端里相同。</li>
-        <li><strong>内置引擎</strong>是 Windows 上的默认引擎，在其他系统上可选。它不提供 SHA-1 的 <code>ssh-rsa</code> 主机密钥、SHA-1 密钥交换、CBC 加密算法和 DSA，目前也没有开关可以打开它们 <a class="src" href="#s-client">[12]</a>。为旧算法提供按主机的手动启用选项<span class="st st-planned">计划中</span> <span class="id">SSH-015</span>。在此之前，只提供 <code>ssh-rsa</code> 的设备无法用这个引擎连接。</li>
+        <li><strong>内置引擎</strong>是 Windows 上的默认引擎，在其他系统上可选。它不提供 SHA-1 的 <code>ssh-rsa</code> 主机密钥、SHA-1 密钥交换、CBC 加密算法和 DSA，目前也没有开关可以打开它们 <a class="src" href="#s-client">[12]</a>。为旧算法提供按主机的手动启用选项<span class="st st-partial">部分完成</span> <span class="id">SSH-015</span>。在此之前，只提供 <code>ssh-rsa</code> 的设备无法用这个引擎连接。</li>
       </ul>
       <p data-i18n="fact">我们没有在真实的旧网络设备上测试过 MyXterm。关于网络工程师的其他工具（串口控制台、Telnet、向不支持 SFTP 的设备使用 SCP），请参阅<a href="/zh-cn/docs/guides/network-engineer-ssh-serial-telnet">网络工程师指南</a>。</p>
 
