@@ -6,6 +6,9 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+### Fixed
+- Edit with accepts a program path with spaces without quotes (issue #436). If a program can't be started and its path has spaces, the message now suggests double quotes.
+
 ## [0.1.5] - 2026-12-20
 
 ### Added
