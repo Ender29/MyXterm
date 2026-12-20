@@ -30,11 +30,15 @@ pub(crate) fn join_fits(dst: usize, src: usize) -> bool {
 }
 
 /// Why a pane open in another tab doesn't move into a new split tab ("Move them here", MULTI_HOST_SPLIT.md §2.3 and
-/// §3a step 8). That session gets a second connection instead, and the result line says which one and why.
+/// §3a step 8). When the user connects the tab, that session gets a second connection instead and the result line
+/// says which one and why; a queued connect in the background waits for the user instead when the reason may pass
+/// ([`Refusal::passes`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Refusal {
-    /// R3: the session is open only in a tab that isn't connected, or its panes there have ended.
+    /// R3: the session is open only in a tab that isn't connected.
     NotConnected,
+    /// Its panes have ended (nothing live to move).
+    Ended,
     /// R5: a close sheet, a tab rename or a split drag is open (each names tabs and panes by place).
     Busy,
     /// R6: its tab holds a place in the bulk connect: moving a pane out would free the place before its sign-in is
@@ -48,26 +52,40 @@ pub(crate) enum Refusal {
 }
 
 impl Refusal {
-    /// The reason, as it reads after "… got a second connection instead: ".
-    pub(crate) fn text(self) -> &'static str {
+    /// The reason may pass by itself (a dialog closes, a sign-in ends, the user looks elsewhere): a queued connect in
+    /// the background then leaves the tab waiting for the user's Connect instead of dialling the second connection
+    /// they declined (Fable MTH S1).
+    pub(crate) fn passes(self) -> bool {
+        matches!(self, Self::Busy | Self::Queued | Self::OnScreen)
+    }
+
+    /// The result line for session `name`, one whole sentence per reason (Fable MTH S9).
+    pub(crate) fn sentence(self, name: &str) -> String {
         match self {
             Self::NotConnected => tr!(
-                ctx = "why an open session wasn't moved",
-                "its tab isn't connected"
+                "{name} got a second connection: its tab wasn't connected.",
+                name = name
+            ),
+            Self::Ended => tr!(
+                "{name} got a second connection: its session there had ended.",
+                name = name
             ),
             Self::Busy => tr!(
-                ctx = "why an open session wasn't moved",
-                "a dialog was open"
+                "{name} got a second connection: a dialog was open.",
+                name = name
             ),
             Self::Queued => tr!(
-                ctx = "why an open session wasn't moved",
-                "its tab is still signing in with the others"
+                "{name} got a second connection: its tab was still signing in with the others.",
+                name = name
             ),
             Self::OnScreen => tr!(
-                ctx = "why an open session wasn't moved",
-                "it is in the tab you are looking at"
+                "{name} got a second connection: it was in the tab on screen.",
+                name = name
             ),
-            Self::Gone => tr!(ctx = "why an open session wasn't moved", "it was closed"),
+            Self::Gone => tr!(
+                "{name} got a second connection: it was closed meanwhile.",
+                name = name
+            ),
         }
     }
 }
@@ -94,7 +112,7 @@ pub(crate) fn check(f: MoveFacts) -> Result<(), Refusal> {
     if !f.found {
         Err(Refusal::Gone)
     } else if !f.live {
-        Err(Refusal::NotConnected)
+        Err(Refusal::Ended)
     } else if f.busy {
         Err(Refusal::Busy)
     } else if f.queued {
@@ -164,6 +182,11 @@ impl Workspace {
         let (cols, n) = (t.cols(), t.panes.len());
         // Its space goes to its neighbour (side by side or stacked); a grid reflows to equal shares.
         t.splits.remove(pi, cols, n);
+        // The keyboard stays with the pane that had it (§4.3, Fable MTH M1): a pane before it leaving shifts its
+        // index. Without this the tab's keyboard went to the next host (BUG-202).
+        if pi < t.focused {
+            t.focused -= 1;
+        }
         t.focused = t.focused.min(t.panes.len() - 1);
         t.broadcast = multi_input::after_leave(n, t.broadcast);
         if t.broadcast == Broadcast::Off {
@@ -198,7 +221,7 @@ impl Workspace {
         id: &str,
         cx: &App,
     ) -> Option<Result<gpui::EntityId, Refusal>> {
-        let mut open = false;
+        let (mut ended, mut cold) = (false, false);
         for t in &self.tabs {
             match t {
                 Tab::Terminal(tt) => {
@@ -206,14 +229,18 @@ impl Workspace {
                         if !p.view.read(cx).link().is_down() {
                             return Some(Ok(p.view.entity_id()));
                         }
-                        open = true;
+                        ended = true;
                     }
                 }
-                Tab::Cold(c) if c.has_session(id) => open = true,
+                Tab::Cold(c) if c.has_session(id) => cold = true,
                 _ => {}
             }
         }
-        open.then_some(Err(Refusal::NotConnected))
+        if ended {
+            Some(Err(Refusal::Ended))
+        } else {
+            cold.then_some(Err(Refusal::NotConnected))
+        }
     }
 
     /// Whether pane `id` may move now (§2.3 step 1: at execution time, not when it was asked). `background`: a queued
@@ -224,8 +251,13 @@ impl Workspace {
         background: bool,
         cx: &App,
     ) -> Result<(), Refusal> {
+        // R5. In the background also any sheet, menu or the palette: they name tabs by place, and a move can retire a
+        // tab under them (Fable MTH S8). The cost is only that the tab waits for the user's Connect.
+        let busy = self.move_blocked().is_some()
+            || (background
+                && (self.tree.confirm.is_some() || self.palette.is_some() || self.menu.is_some()));
         let mut facts = MoveFacts {
-            busy: self.move_blocked().is_some(),
+            busy,
             background,
             ..MoveFacts::default()
         };
@@ -251,6 +283,8 @@ impl Workspace {
             let Tab::Terminal(t) = self.tabs.remove(ti) else {
                 return None;
             };
+            // `forget_tab` also drops the tab from the bulk-connect queue: safe only because R6 refused a tab that
+            // holds a place ([`Self::move_check`]). The retired tab's custom name goes with it.
             self.forget_tab(t.uid);
             if self.active > ti {
                 self.active -= 1;
@@ -393,7 +427,7 @@ mod tests {
         );
         let cases = [
             (MoveFacts { found: false, ..ok }, Refusal::Gone),
-            (MoveFacts { live: false, ..ok }, Refusal::NotConnected),
+            (MoveFacts { live: false, ..ok }, Refusal::Ended),
             (MoveFacts { busy: true, ..ok }, Refusal::Busy),
             (MoveFacts { queued: true, ..ok }, Refusal::Queued),
             (
@@ -407,8 +441,16 @@ mod tests {
         ];
         for (facts, why) in cases {
             assert_eq!(check(facts), Err(why), "{facts:?}");
-            assert!(!why.text().is_empty());
+            assert!(
+                why.sentence("db-1")
+                    .starts_with("db-1 got a second connection: ")
+            );
         }
+        // Only a reason that can pass by itself makes a background connect wait for the user (Fable MTH S1).
+        assert!(Refusal::OnScreen.passes() && Refusal::Busy.passes() && Refusal::Queued.passes());
+        assert!(
+            !Refusal::Gone.passes() && !Refusal::Ended.passes() && !Refusal::NotConnected.passes()
+        );
     }
 
     #[test]

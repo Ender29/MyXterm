@@ -987,6 +987,9 @@ impl Workspace {
                                     }
                                     cx.notify();
                                 }
+                                // A held key's repeats don't press: the Enter that opened the sheet, held a moment,
+                                // must not answer it (Fable MTH S6).
+                                "enter" | "space" if ev.is_held => {}
                                 "enter" | "space" => {
                                     let at =
                                         ws.tree.confirm.as_ref().map_or(Stop::Cancel, |c| c.at);
@@ -1071,6 +1074,10 @@ impl Workspace {
                                             alt,
                                             ButtonKind::Secondary,
                                         )
+                                        // With PROD both answers act on it: both carry its colour (Fable MTH S7).
+                                        .when(prod, |d| {
+                                            d.bg(c(color::PROD)).text_color(c(color::ON_FILL))
+                                        })
                                         .debug_selector(|| "tree-confirm-alt".into())
                                         .when(at == Stop::Alt, |d| d.shadow(theme::focus_ring()))
                                         .on_click(

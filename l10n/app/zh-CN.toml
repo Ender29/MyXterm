@@ -1084,12 +1084,6 @@ src = "Password for {user}@{host} (system OpenSSH asks for it)."
 tgt = "{user}@{host} 的密码（由系统 OpenSSH 询问）。"
 draft = "machine"
 
-[msg.11b43cf40e62ac04]
-ctx = "why an open session wasn't moved"
-src = "its tab isn't connected"
-tgt = "它所在的标签页未连接"
-draft = "machine"
-
 [msg.11caddb55cacb645]
 src = "Interface font"
 tgt = "界面字体"
@@ -1699,6 +1693,11 @@ src = "Close tabs to the left ({count})"
 tgt = "关闭左侧标签页（{count}）"
 draft = "machine"
 
+[msg.1b4b77ac82123abe]
+src = "{name} got a second connection: its session there had ended."
+tgt = "{name} 使用了第二个连接：它在那里的会话已结束。"
+draft = "machine"
+
 [msg.1b61400c5cd1440a]
 src = "e.g. sudo -i   (runs instead of the login shell)"
 tgt = "例如 sudo -i（代替登录 Shell 运行）"
@@ -1749,6 +1748,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Rename tab…"
 tgt = "重命名标签页…"
+draft = "machine"
+
+[msg.1babeb09afc7e379]
+src = "{name} got a second connection: it was in the tab on screen."
+tgt = "{name} 使用了第二个连接：它在当前显示的标签页中。"
 draft = "machine"
 
 [msg.1bcf179332ce72bd]
@@ -2690,6 +2694,11 @@ draft = "machine"
 [msg.2907987466fdf625]
 src = "Read the card first: removal is possible 5 seconds after it opens."
 tgt = "请先阅读卡片内容：卡片打开 5 秒后才能移除。"
+draft = "machine"
+
+[msg.2921543dc34f5ad5]
+src = "{name} got a second connection: a dialog was open."
+tgt = "{name} 使用了第二个连接：当时有对话框打开。"
 draft = "machine"
 
 [msg.293b611109fc0e40]
@@ -3867,12 +3876,6 @@ draft = "machine"
 src_one = "Open {n} session?"
 src_other = "Open {n} sessions?"
 tgt_other = "打开 {n} 个会话？"
-draft = "machine"
-
-[msg.3cad74b4bf1bc657]
-ctx = "why an open session wasn't moved"
-src = "it was closed"
-tgt = "它已被关闭"
 draft = "machine"
 
 [msg.3cc272a77145159d]
@@ -5368,12 +5371,6 @@ draft = "machine"
 [msg.53dc965b56c8ee21]
 src = "tab to the other button, then ↩ · esc cancels"
 tgt = "按 Tab 切换到另一个按钮，再按 ↩ · Esc 取消"
-draft = "machine"
-
-[msg.53ed4545db0ed883]
-ctx = "why an open session wasn't moved"
-src = "a dialog was open"
-tgt = "当时有对话框处于打开状态"
 draft = "machine"
 
 [msg.53ee2445d6c5ae51]
@@ -7041,6 +7038,11 @@ src_other = "Multi-input on: {receiving} of {n} panes are in the group"
 tgt_other = "同步输入已开启：{n} 个窗格中有 {receiving} 个在组中"
 draft = "machine"
 
+[msg.6e5dc86d324b8287]
+src = "{name} got a second connection: it was closed meanwhile."
+tgt = "{name} 使用了第二个连接：它在此期间已被关闭。"
+draft = "machine"
+
 [msg.6e66b35faa318da1]
 src = "ZMODEM: Sending… (waiting for the remote program)"
 tgt = "ZMODEM：正在发送…（等待远程程序）"
@@ -7255,12 +7257,6 @@ draft = "machine"
 [msg.72501d0a4526a652]
 src = "Saved passwords"
 tgt = "已保存的密码"
-draft = "machine"
-
-[msg.7276ac4b02926098]
-ctx = "why an open session wasn't moved"
-src = "it is in the tab you are looking at"
-tgt = "它位于你正在查看的标签页中"
 draft = "machine"
 
 [msg.727dbf55be9723a5]
@@ -7661,6 +7657,12 @@ draft = "machine"
 [msg.785eae4dd8008158]
 src = "Quit and keep the copies"
 tgt = "退出并保留副本"
+draft = "machine"
+
+[msg.7872a6ff93b93a15]
+src_one = "Connect moves {n} open session here from another tab, without reconnecting it."
+src_other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+tgt_other = "“连接”会把 {n} 个已打开的会话从其他标签页移到这里，不会重新连接。"
 draft = "machine"
 
 [msg.787860ec4a9975da]
@@ -8096,6 +8098,11 @@ src = "It is stored in the keychain only if the sign-in succeeds, never in the s
 tgt = "仅当登录成功时才会存入钥匙串，绝不会写入会话文件。"
 draft = "machine"
 
+[msg.7f4d1c743e2161b1]
+src = "{name} got a second connection: its tab was still signing in with the others."
+tgt = "{name} 使用了第二个连接：它的标签页仍在与其他标签页一起登录。"
+draft = "machine"
+
 [msg.7f84954c7b27640b]
 ctx = "theme"
 src = "System"
@@ -8373,6 +8380,11 @@ draft = "machine"
 [msg.84645125cc73ea6c]
 src = "only the first certificate is trusted"
 tgt = "仅信任第一个证书"
+draft = "machine"
+
+[msg.84677b3e3598449d]
+src = "{name} got a second connection: its tab wasn't connected."
+tgt = "{name} 使用了第二个连接：它的标签页未连接。"
 draft = "machine"
 
 [msg.84864959259c40a5]
@@ -12376,11 +12388,6 @@ src_other = "{n} more uploads wait for an answer."
 tgt_other = "另有 {n} 个上传正在等待回答。"
 draft = "machine"
 
-[msg.c4226dd6aa5649d3]
-src = "{name} got a second connection instead: {why}."
-tgt = "{name} 改为建立了第二个连接：{why}。"
-draft = "machine"
-
 [msg.c43c590733f88e93]
 src = "WSL distributions are only available on Windows"
 tgt = "WSL 发行版仅在 Windows 上可用"
@@ -13241,6 +13248,11 @@ src = "Deploy the public key “{name}”"
 tgt = "部署公钥“{name}”"
 draft = "machine"
 
+[msg.d26a4a556846a33d]
+src = "A pane to move was closed meanwhile"
+tgt = "要移动的窗格在此期间已被关闭"
+draft = "machine"
+
 [msg.d26fc53bd2e84d6a]
 src = "Your changes are only in the copies on this computer:"
 tgt = "你的更改仅存在于此计算机上的副本中："
@@ -13698,12 +13710,6 @@ draft = "machine"
 [msg.d991a01f7621f4bd]
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 tgt = "未更改：{e}。旧密码仍在存储中；其他任何位置都没有保存。"
-draft = "machine"
-
-[msg.d9cdef65ecc155a8]
-ctx = "why an open session wasn't moved"
-src = "its tab is still signing in with the others"
-tgt = "它所在的标签页仍在与其他标签页一起登录"
 draft = "machine"
 
 [msg.d9ddad8e64b1129c]

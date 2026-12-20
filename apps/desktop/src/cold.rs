@@ -953,6 +953,28 @@ mod tests {
         assert!(cold.contains("without connecting"));
     }
 
+    /// R6's predicate (Fable MTH M2): a waiting tab holds no place; a started one does until its slot is freed.
+    #[test]
+    fn a_tab_holds_a_place_from_its_start_until_its_slot_is_freed() {
+        let mut q = ConnectQueue::default();
+        q.push([7, 8]);
+        assert!(!q.holds(7), "waiting is not holding");
+        let t0 = Instant::now();
+        assert_eq!(q.step(t0, |_| Slot::Busy, |_| String::new()), [7, 8]);
+        assert!(q.holds(7) && q.holds(8));
+        q.connecting(7);
+        assert!(q.holds(7), "connecting keeps the place (RC3 S12.07)");
+        q.step(
+            t0 + MIN_SLOT,
+            |k| if k == 7 { Slot::Done } else { Slot::Busy },
+            |_| String::new(),
+        );
+        assert!(!q.holds(7), "signed in: freed");
+        assert!(q.holds(8));
+        q.remove(8);
+        assert!(!q.holds(8));
+    }
+
     #[test]
     fn at_most_four_start_and_busy_tabs_hold_their_slots() {
         let mut q = ConnectQueue::default();

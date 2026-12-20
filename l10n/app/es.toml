@@ -1122,12 +1122,6 @@ src = "Password for {user}@{host} (system OpenSSH asks for it)."
 tgt = "Contraseña de {user}@{host} (la solicita el OpenSSH del sistema)."
 draft = "machine"
 
-[msg.11b43cf40e62ac04]
-ctx = "why an open session wasn't moved"
-src = "its tab isn't connected"
-tgt = "su pestaña no está conectada"
-draft = "machine"
-
 [msg.11caddb55cacb645]
 src = "Interface font"
 tgt = "Fuente de la interfaz"
@@ -1749,6 +1743,11 @@ src = "Close tabs to the left ({count})"
 tgt = "Cerrar pestañas a la izquierda ({count})"
 draft = "machine"
 
+[msg.1b4b77ac82123abe]
+src = "{name} got a second connection: its session there had ended."
+tgt = "{name} recibió una segunda conexión: su sesión allí había terminado."
+draft = "machine"
+
 [msg.1b61400c5cd1440a]
 src = "e.g. sudo -i   (runs instead of the login shell)"
 tgt = "p. ej. sudo -i   (se ejecuta en lugar del shell de inicio de sesión)"
@@ -1799,6 +1798,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Rename tab…"
 tgt = "Cambiar nombre de pestaña…"
+draft = "machine"
+
+[msg.1babeb09afc7e379]
+src = "{name} got a second connection: it was in the tab on screen."
+tgt = "{name} recibió una segunda conexión: estaba en la pestaña en pantalla."
 draft = "machine"
 
 [msg.1bcf179332ce72bd]
@@ -2766,6 +2770,11 @@ draft = "machine"
 [msg.2907987466fdf625]
 src = "Read the card first: removal is possible 5 seconds after it opens."
 tgt = "Lea primero la tarjeta: la eliminación es posible 5 segundos después de abrirse."
+draft = "machine"
+
+[msg.2921543dc34f5ad5]
+src = "{name} got a second connection: a dialog was open."
+tgt = "{name} recibió una segunda conexión: había un diálogo abierto."
 draft = "machine"
 
 [msg.293b611109fc0e40]
@@ -3969,12 +3978,6 @@ src_other = "Open {n} sessions?"
 tgt_one = "¿Abrir {n} sesión?"
 tgt_many = "¿Abrir {n} sesiones?"
 tgt_other = "¿Abrir {n} sesiones?"
-draft = "machine"
-
-[msg.3cad74b4bf1bc657]
-ctx = "why an open session wasn't moved"
-src = "it was closed"
-tgt = "se cerró"
 draft = "machine"
 
 [msg.3cc272a77145159d]
@@ -5504,12 +5507,6 @@ draft = "machine"
 [msg.53dc965b56c8ee21]
 src = "tab to the other button, then ↩ · esc cancels"
 tgt = "tab al otro botón, luego ↩ · esc cancela"
-draft = "machine"
-
-[msg.53ed4545db0ed883]
-ctx = "why an open session wasn't moved"
-src = "a dialog was open"
-tgt = "había un diálogo abierto"
 draft = "machine"
 
 [msg.53ee2445d6c5ae51]
@@ -7225,6 +7222,11 @@ tgt_many = "Entrada múltiple activa: {receiving} de {n} paneles están en el gr
 tgt_other = "Entrada múltiple activa: {receiving} de {n} paneles están en el grupo"
 draft = "machine"
 
+[msg.6e5dc86d324b8287]
+src = "{name} got a second connection: it was closed meanwhile."
+tgt = "{name} recibió una segunda conexión: se cerró mientras tanto."
+draft = "machine"
+
 [msg.6e66b35faa318da1]
 src = "ZMODEM: Sending… (waiting for the remote program)"
 tgt = "ZMODEM: enviando… (esperando al programa remoto)"
@@ -7445,12 +7447,6 @@ draft = "machine"
 [msg.72501d0a4526a652]
 src = "Saved passwords"
 tgt = "Contraseñas guardadas"
-draft = "machine"
-
-[msg.7276ac4b02926098]
-ctx = "why an open session wasn't moved"
-src = "it is in the tab you are looking at"
-tgt = "está en la pestaña que tiene a la vista"
 draft = "machine"
 
 [msg.727dbf55be9723a5]
@@ -7857,6 +7853,14 @@ draft = "machine"
 [msg.785eae4dd8008158]
 src = "Quit and keep the copies"
 tgt = "Salir y conservar las copias"
+draft = "machine"
+
+[msg.7872a6ff93b93a15]
+src_one = "Connect moves {n} open session here from another tab, without reconnecting it."
+src_other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+tgt_one = "Conectar trae aquí {n} sesión abierta de otra pestaña, sin volver a conectarla."
+tgt_many = "Conectar trae aquí {n} sesiones abiertas de otras pestañas, sin volver a conectarlas."
+tgt_other = "Conectar trae aquí {n} sesiones abiertas de otras pestañas, sin volver a conectarlas."
 draft = "machine"
 
 [msg.787860ec4a9975da]
@@ -8298,6 +8302,11 @@ src = "It is stored in the keychain only if the sign-in succeeds, never in the s
 tgt = "Se guarda en el llavero solo si el inicio de sesión tiene éxito, nunca en el archivo de sesiones."
 draft = "machine"
 
+[msg.7f4d1c743e2161b1]
+src = "{name} got a second connection: its tab was still signing in with the others."
+tgt = "{name} recibió una segunda conexión: su pestaña aún estaba iniciando sesión con las demás."
+draft = "machine"
+
 [msg.7f84954c7b27640b]
 ctx = "theme"
 src = "System"
@@ -8583,6 +8592,11 @@ draft = "machine"
 [msg.84645125cc73ea6c]
 src = "only the first certificate is trusted"
 tgt = "solo se confía en el primer certificado"
+draft = "machine"
+
+[msg.84677b3e3598449d]
+src = "{name} got a second connection: its tab wasn't connected."
+tgt = "{name} recibió una segunda conexión: su pestaña no estaba conectada."
 draft = "machine"
 
 [msg.84864959259c40a5]
@@ -12674,11 +12688,6 @@ tgt_many = "{n} subidas más esperan una respuesta."
 tgt_other = "{n} subidas más esperan una respuesta."
 draft = "machine"
 
-[msg.c4226dd6aa5649d3]
-src = "{name} got a second connection instead: {why}."
-tgt = "{name} obtuvo en su lugar una segunda conexión: {why}."
-draft = "machine"
-
 [msg.c43c590733f88e93]
 src = "WSL distributions are only available on Windows"
 tgt = "Las distribuciones WSL solo están disponibles en Windows"
@@ -13557,6 +13566,11 @@ src = "Deploy the public key “{name}”"
 tgt = "Implementar la clave pública «{name}»"
 draft = "machine"
 
+[msg.d26a4a556846a33d]
+src = "A pane to move was closed meanwhile"
+tgt = "Un panel que se iba a mover se cerró mientras tanto"
+draft = "machine"
+
 [msg.d26fc53bd2e84d6a]
 src = "Your changes are only in the copies on this computer:"
 tgt = "Sus cambios solo están en las copias de este equipo:"
@@ -14020,12 +14034,6 @@ draft = "machine"
 [msg.d991a01f7621f4bd]
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 tgt = "Sin cambios: {e}. La contraseña anterior sigue almacenada; no se guardó nada en ningún otro lugar."
-draft = "machine"
-
-[msg.d9cdef65ecc155a8]
-ctx = "why an open session wasn't moved"
-src = "its tab is still signing in with the others"
-tgt = "su pestaña aún está iniciando sesión junto con las demás"
 draft = "machine"
 
 [msg.d9ddad8e64b1129c]

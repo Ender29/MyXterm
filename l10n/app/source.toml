@@ -1081,12 +1081,6 @@ kind = "plain"
 src = "Password for {user}@{host} (system OpenSSH asks for it)."
 files = ["apps/desktop/src/auth_card.rs"]
 
-[msg.11b43cf40e62ac04]
-kind = "plain"
-ctx = "why an open session wasn't moved"
-src = "its tab isn't connected"
-files = ["apps/desktop/src/pane_move.rs"]
-
 [msg.11caddb55cacb645]
 kind = "plain"
 src = "Interface font"
@@ -1696,6 +1690,11 @@ ctx = "tab menu"
 src = "Close tabs to the left ({count})"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.1b4b77ac82123abe]
+kind = "plain"
+src = "{name} got a second connection: its session there had ended."
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.1b61400c5cd1440a]
 kind = "plain"
 src = "e.g. sudo -i   (runs instead of the login shell)"
@@ -1747,6 +1746,11 @@ kind = "plain"
 ctx = "tab menu"
 src = "Rename tab…"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.1babeb09afc7e379]
+kind = "plain"
+src = "{name} got a second connection: it was in the tab on screen."
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.1bcf179332ce72bd]
 kind = "plain"
@@ -2689,6 +2693,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "safety"
 src = "Read the card first: removal is possible 5 seconds after it opens."
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.2921543dc34f5ad5]
+kind = "plain"
+src = "{name} got a second connection: a dialog was open."
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.293b611109fc0e40]
 kind = "plain"
@@ -3867,12 +3876,6 @@ kind = "safety"
 src_one = "Open {n} session?"
 src_other = "Open {n} sessions?"
 files = ["apps/desktop/src/workspaces_view.rs"]
-
-[msg.3cad74b4bf1bc657]
-kind = "plain"
-ctx = "why an open session wasn't moved"
-src = "it was closed"
-files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.3cc272a77145159d]
 kind = "plain"
@@ -5368,12 +5371,6 @@ files = ["apps/desktop/src/agent_tab_view.rs"]
 kind = "plain"
 src = "tab to the other button, then ↩ · esc cancels"
 files = ["apps/desktop/src/sidebar_tree.rs"]
-
-[msg.53ed4545db0ed883]
-kind = "plain"
-ctx = "why an open session wasn't moved"
-src = "a dialog was open"
-files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.53ee2445d6c5ae51]
 kind = "plain"
@@ -7042,6 +7039,11 @@ src_one = "Multi-input on: {receiving} of {n} pane is in the group"
 src_other = "Multi-input on: {receiving} of {n} panes are in the group"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.6e5dc86d324b8287]
+kind = "plain"
+src = "{name} got a second connection: it was closed meanwhile."
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.6e66b35faa318da1]
 kind = "plain"
 src = "ZMODEM: Sending… (waiting for the remote program)"
@@ -7257,12 +7259,6 @@ files = ["apps/desktop/src/zmodem_card.rs"]
 kind = "plain"
 src = "Saved passwords"
 files = ["apps/desktop/src/settings_page.rs"]
-
-[msg.7276ac4b02926098]
-kind = "plain"
-ctx = "why an open session wasn't moved"
-src = "it is in the tab you are looking at"
-files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.727dbf55be9723a5]
 kind = "plain"
@@ -7664,6 +7660,12 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "button"
 src = "Quit and keep the copies"
 files = ["apps/desktop/src/edit_guard.rs"]
+
+[msg.7872a6ff93b93a15]
+kind = "plain"
+src_one = "Connect moves {n} open session here from another tab, without reconnecting it."
+src_other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.787860ec4a9975da]
 kind = "plain"
@@ -8098,6 +8100,11 @@ kind = "plain"
 src = "It is stored in the keychain only if the sign-in succeeds, never in the sessions file."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.7f4d1c743e2161b1]
+kind = "plain"
+src = "{name} got a second connection: its tab was still signing in with the others."
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.7f84954c7b27640b]
 kind = "plain"
 ctx = "theme"
@@ -8377,6 +8384,11 @@ files = ["apps/desktop/src/close_sheet.rs"]
 kind = "plain"
 src = "only the first certificate is trusted"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.84677b3e3598449d]
+kind = "plain"
+src = "{name} got a second connection: its tab wasn't connected."
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.84864959259c40a5]
 kind = "plain"
@@ -12387,11 +12399,6 @@ src_one = "{n} more upload waits for an answer."
 src_other = "{n} more uploads wait for an answer."
 files = ["apps/desktop/src/files_panel.rs"]
 
-[msg.c4226dd6aa5649d3]
-kind = "plain"
-src = "{name} got a second connection instead: {why}."
-files = ["apps/desktop/src/open_split.rs"]
-
 [msg.c43c590733f88e93]
 kind = "plain"
 src = "WSL distributions are only available on Windows"
@@ -13252,6 +13259,11 @@ kind = "plain"
 src = "Deploy the public key “{name}”"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.d26a4a556846a33d]
+kind = "plain"
+src = "A pane to move was closed meanwhile"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.d26fc53bd2e84d6a]
 kind = "safety"
 src = "Your changes are only in the copies on this computer:"
@@ -13710,12 +13722,6 @@ files = ["apps/desktop/src/tunnels_view.rs"]
 kind = "plain"
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 files = ["apps/desktop/src/password_change.rs"]
-
-[msg.d9cdef65ecc155a8]
-kind = "plain"
-ctx = "why an open session wasn't moved"
-src = "its tab is still signing in with the others"
-files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.d9ddad8e64b1129c]
 kind = "plain"

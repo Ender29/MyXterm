@@ -954,15 +954,22 @@ impl Workspace {
         // names it with the reason.
         let background = why == Why::Queue;
         let mut takes: Vec<Option<gpui::EntityId>> = Vec::with_capacity(saved.panes.len());
-        let mut refused: Vec<(String, &'static str)> = Vec::new();
+        let mut refused: Vec<String> = Vec::new();
         for p in &saved.panes {
             let take = match p.session.as_deref().and_then(|id| moves.get(id)) {
                 None => None,
                 Some(m) => {
                     match (*m).and_then(|v| self.move_check(v, background, cx).map(|()| v)) {
                         Ok(v) => Some(v),
+                        // In the background a reason that may pass leaves the tab waiting for the user's Connect: the
+                        // user chose to move this session, not to dial it again (Fable MTH S1). Nothing started yet;
+                        // the queue lets the place go.
+                        Err(r) if background && r.passes() => {
+                            cx.notify();
+                            return false;
+                        }
                         Err(r) => {
-                            refused.push((self.saved_pane_title(p), r.text()));
+                            refused.push(r.sentence(&self.saved_pane_title(p)));
                             None
                         }
                     }
@@ -1058,16 +1065,22 @@ impl Workspace {
                         moved += 1;
                         panes.push(p);
                     }
-                    // Not reachable: checked above in this same update.
-                    None => failed.push(pane_move::Refusal::Gone.text().to_owned()),
+                    // Not reachable: checked above in this same update (the session then stays where it is).
+                    None => {
+                        debug_assert!(false, "a checked move found no pane");
+                        failed.push(tr!("A pane to move was closed meanwhile").to_owned());
+                    }
                 },
             }
         }
-        // Moves may have retired tabs before this one.
+        // Moves may have retired tabs before this one; never this one (a cold tab holds no pane), so the panes taken
+        // above always land.
         let Some(i) = self.tab_index(uid) else {
+            debug_assert!(false, "the cold tab went away during its own connect");
             return false;
         };
         if panes.is_empty() {
+            debug_assert!(false, "nothing made and nothing moved");
             return false;
         }
         if !failed.is_empty() {
@@ -1096,8 +1109,12 @@ impl Workspace {
             // A moved pane hears from its new tab: not a member (its old tab's multi-input may have been on).
             self.sync_member_flags(i, cx);
         }
+        // Added to what the info line already says: one queue step can connect several tabs (Fable MTH S3).
         if let Some(text) = crate::open_split::moved_text(moved, &refused) {
-            self.info = Some(text);
+            self.info = Some(match self.info.take() {
+                Some(before) => format!("{before} {text}"), // l10n: not-ui two sentences
+                None => text,
+            });
         }
         // The keyboard follows only if it was on this tab's card (or the user asked for this tab): a queued
         // conversion in the background never moves it (R1 Q9).
@@ -1211,7 +1228,11 @@ impl Workspace {
         let Some(i) = self.tab_index(key) else { return };
         let empty = match self.tabs.get_mut(i) {
             Some(Tab::Cold(t)) if pane < t.saved.panes.len() => {
-                t.saved.panes.remove(pane);
+                let gone = t.saved.panes.remove(pane);
+                // A removed session no longer moves here.
+                if let Some(id) = gone.session {
+                    t.moves.remove(&id);
+                }
                 t.errors = vec![None; t.saved.panes.len()];
                 t.saved.focused = t.saved.focused.min(t.saved.panes.len().saturating_sub(1));
                 t.saved.panes.is_empty()
@@ -2488,6 +2509,16 @@ impl Workspace {
                     .to_owned()
             }
             None => tr!("Not connected. \u{21a9} connects.").to_owned(),
+        };
+        // Connect takes open panes out of other tabs: the card says so before the press (Fable MTH S2).
+        let pending_moves = t.moves.values().filter(|m| m.is_ok()).count();
+        let status = if pending_moves > 0 && queued.is_none() && !missing {
+            format!(
+                "{status} {}", // l10n: not-ui two sentences
+                crate::open_split::pending_moves_text(pending_moves)
+            )
+        } else {
+            status
         };
         let connect = Self::button_kind(
             "cold-connect",

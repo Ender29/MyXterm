@@ -1124,12 +1124,6 @@ src = "Password for {user}@{host} (system OpenSSH asks for it)."
 tgt = "Пароль для {user}@{host} (его запрашивает системный OpenSSH)."
 draft = "machine"
 
-[msg.11b43cf40e62ac04]
-ctx = "why an open session wasn't moved"
-src = "its tab isn't connected"
-tgt = "её вкладка не подключена"
-draft = "machine"
-
 [msg.11caddb55cacb645]
 src = "Interface font"
 tgt = "Шрифт интерфейса"
@@ -1751,6 +1745,11 @@ src = "Close tabs to the left ({count})"
 tgt = "Закрыть вкладки слева ({count})"
 draft = "machine"
 
+[msg.1b4b77ac82123abe]
+src = "{name} got a second connection: its session there had ended."
+tgt = "{name} получил второе подключение: его сессия там уже завершилась."
+draft = "machine"
+
 [msg.1b61400c5cd1440a]
 src = "e.g. sudo -i   (runs instead of the login shell)"
 tgt = "напр. sudo -i   (выполняется вместо оболочки входа)"
@@ -1801,6 +1800,11 @@ draft = "machine"
 ctx = "tab menu"
 src = "Rename tab…"
 tgt = "Переименовать вкладку…"
+draft = "machine"
+
+[msg.1babeb09afc7e379]
+src = "{name} got a second connection: it was in the tab on screen."
+tgt = "{name} получил второе подключение: он был во вкладке на экране."
 draft = "machine"
 
 [msg.1bcf179332ce72bd]
@@ -2768,6 +2772,11 @@ draft = "machine"
 [msg.2907987466fdf625]
 src = "Read the card first: removal is possible 5 seconds after it opens."
 tgt = "Сначала прочитайте карточку: удаление возможно через 5 секунд после её открытия."
+draft = "machine"
+
+[msg.2921543dc34f5ad5]
+src = "{name} got a second connection: a dialog was open."
+tgt = "{name} получил второе подключение: был открыт диалог."
 draft = "machine"
 
 [msg.293b611109fc0e40]
@@ -3971,12 +3980,6 @@ src_other = "Open {n} sessions?"
 tgt_one = "Открыть {n} сессию?"
 tgt_few = "Открыть {n} сессии?"
 tgt_many = "Открыть {n} сессий?"
-draft = "machine"
-
-[msg.3cad74b4bf1bc657]
-ctx = "why an open session wasn't moved"
-src = "it was closed"
-tgt = "она была закрыта"
 draft = "machine"
 
 [msg.3cc272a77145159d]
@@ -5506,12 +5509,6 @@ draft = "machine"
 [msg.53dc965b56c8ee21]
 src = "tab to the other button, then ↩ · esc cancels"
 tgt = "Tab — к другой кнопке, затем ↩ · Esc — отмена"
-draft = "machine"
-
-[msg.53ed4545db0ed883]
-ctx = "why an open session wasn't moved"
-src = "a dialog was open"
-tgt = "было открыто диалоговое окно"
 draft = "machine"
 
 [msg.53ee2445d6c5ae51]
@@ -7227,6 +7224,11 @@ tgt_few = "Групповой ввод включён: в группе {receivin
 tgt_many = "Групповой ввод включён: в группе {receiving} из {n} панелей"
 draft = "machine"
 
+[msg.6e5dc86d324b8287]
+src = "{name} got a second connection: it was closed meanwhile."
+tgt = "{name} получил второе подключение: тем временем его закрыли."
+draft = "machine"
+
 [msg.6e66b35faa318da1]
 src = "ZMODEM: Sending… (waiting for the remote program)"
 tgt = "ZMODEM: отправка… (ожидание удалённой программы)"
@@ -7447,12 +7449,6 @@ draft = "machine"
 [msg.72501d0a4526a652]
 src = "Saved passwords"
 tgt = "Сохранённые пароли"
-draft = "machine"
-
-[msg.7276ac4b02926098]
-ctx = "why an open session wasn't moved"
-src = "it is in the tab you are looking at"
-tgt = "она во вкладке, которую вы сейчас видите"
 draft = "machine"
 
 [msg.727dbf55be9723a5]
@@ -7859,6 +7855,14 @@ draft = "machine"
 [msg.785eae4dd8008158]
 src = "Quit and keep the copies"
 tgt = "Выйти и сохранить копии"
+draft = "machine"
+
+[msg.7872a6ff93b93a15]
+src_one = "Connect moves {n} open session here from another tab, without reconnecting it."
+src_other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+tgt_one = "«Подключить» перенесёт сюда {n} открытую сессию из другой вкладки без переподключения."
+tgt_few = "«Подключить» перенесёт сюда {n} открытые сессии из других вкладок без переподключения."
+tgt_many = "«Подключить» перенесёт сюда {n} открытых сессий из других вкладок без переподключения."
 draft = "machine"
 
 [msg.787860ec4a9975da]
@@ -8300,6 +8304,11 @@ src = "It is stored in the keychain only if the sign-in succeeds, never in the s
 tgt = "Он сохраняется в хранилище ключей ОС, только если вход удался, и никогда — в файле сессий."
 draft = "machine"
 
+[msg.7f4d1c743e2161b1]
+src = "{name} got a second connection: its tab was still signing in with the others."
+tgt = "{name} получил второе подключение: его вкладка ещё входила вместе с остальными."
+draft = "machine"
+
 [msg.7f84954c7b27640b]
 ctx = "theme"
 src = "System"
@@ -8585,6 +8594,11 @@ draft = "machine"
 [msg.84645125cc73ea6c]
 src = "only the first certificate is trusted"
 tgt = "доверяется только первый сертификат"
+draft = "machine"
+
+[msg.84677b3e3598449d]
+src = "{name} got a second connection: its tab wasn't connected."
+tgt = "{name} получил второе подключение: его вкладка не была подключена."
 draft = "machine"
 
 [msg.84864959259c40a5]
@@ -12676,11 +12690,6 @@ tgt_few = "Ещё {n} отправки ждут ответа."
 tgt_many = "Ещё {n} отправок ждут ответа."
 draft = "machine"
 
-[msg.c4226dd6aa5649d3]
-src = "{name} got a second connection instead: {why}."
-tgt = "Для {name} открыто второе подключение: {why}."
-draft = "machine"
-
 [msg.c43c590733f88e93]
 src = "WSL distributions are only available on Windows"
 tgt = "Дистрибутивы WSL доступны только в Windows"
@@ -13559,6 +13568,11 @@ src = "Deploy the public key “{name}”"
 tgt = "Развернуть открытый ключ «{name}»"
 draft = "machine"
 
+[msg.d26a4a556846a33d]
+src = "A pane to move was closed meanwhile"
+tgt = "Панель, которую нужно было перенести, тем временем закрыли"
+draft = "machine"
+
 [msg.d26fc53bd2e84d6a]
 src = "Your changes are only in the copies on this computer:"
 tgt = "Ваши изменения есть только в копиях на этом компьютере:"
@@ -14022,12 +14036,6 @@ draft = "machine"
 [msg.d991a01f7621f4bd]
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 tgt = "Не изменено: {e}. Старый пароль по-прежнему сохранён; больше нигде ничего не записано."
-draft = "machine"
-
-[msg.d9cdef65ecc155a8]
-ctx = "why an open session wasn't moved"
-src = "its tab is still signing in with the others"
-tgt = "её вкладка ещё выполняет вход вместе с остальными"
 draft = "machine"
 
 [msg.d9ddad8e64b1129c]

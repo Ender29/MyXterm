@@ -257,6 +257,7 @@ pub(crate) fn sheet(
         )
     };
     // "Move them here" (§3a step 8): the default when no PROD is in the set; with one, the keyboard stays on Cancel.
+    // The "with shared input" sheet always starts on Cancel, as in PR B (Fable MTH S5).
     let (button, alt) = if already.movable > 0 {
         (
             tr!(button, ctx = "open in split", "Move them here").to_string(),
@@ -270,14 +271,24 @@ pub(crate) fn sheet(
         lines,
         button,
         prod,
-        move_default: alt.is_some() && prod == 0,
+        move_default: alt.is_some() && prod == 0 && !shared,
         alt,
     }
 }
 
+/// The cold card's line while `n` open sessions wait to move into the tab (Fable MTH S2): Connect takes them out of
+/// their tabs, so it says so before the press.
+pub(crate) fn pending_moves_text(n: usize) -> String {
+    trn!(
+        n = n,
+        one = "Connect moves {n} open session here from another tab, without reconnecting it.",
+        other = "Connect moves {n} open sessions here from other tabs, without reconnecting them."
+    )
+}
+
 /// The line after "Move them here" ran: how many panes moved (nothing reconnected) and, for each session that
-/// couldn't move, its name and why it got a second connection instead. `None` when nothing was to move.
-pub(crate) fn moved_text(moved: usize, refused: &[(String, &str)]) -> Option<String> {
+/// couldn't move, its sentence ([`crate::workspace`]'s `Refusal::sentence`). `None` when nothing was to move.
+pub(crate) fn moved_text(moved: usize, refused: &[String]) -> Option<String> {
     let mut parts = Vec::new();
     if moved > 0 {
         parts.push(trn!(
@@ -286,13 +297,7 @@ pub(crate) fn moved_text(moved: usize, refused: &[(String, &str)]) -> Option<Str
             other = "Moved {n} open sessions here: they didn't reconnect."
         ));
     }
-    for (name, why) in refused {
-        parts.push(tr!(
-            "{name} got a second connection instead: {why}.",
-            name = name,
-            why = why
-        ));
-    }
+    parts.extend(refused.iter().cloned());
     (!parts.is_empty()).then(|| parts.join(" "))
 }
 
@@ -459,7 +464,10 @@ mod tests {
             );
             assert_eq!(s.button, "Move them here");
             assert_eq!(s.alt.as_deref(), Some("Open second connections"));
-            assert!(s.move_default, "no PROD: Move them here is the default");
+            assert_eq!(
+                s.move_default, !shared,
+                "no PROD: Move them here is the default; with shared input, Cancel as always"
+            );
             let p = sheet(shared, &[h("a", false), h("db", true)], 0, 0, two);
             assert!(p.alt.is_some());
             assert!(
@@ -496,11 +504,16 @@ mod tests {
             moved_text(2, &[]).as_deref(),
             Some("Moved 2 open sessions here: they didn't reconnect.")
         );
-        let t = moved_text(1, &[("db-1".into(), "it was closed")]).expect("text");
+        let t = moved_text(
+            1,
+            &["db-1 got a second connection: it was closed meanwhile.".into()],
+        )
+        .expect("text");
         assert!(t.starts_with("Moved 1 open session here"), "{t}");
         assert!(
-            t.ends_with("db-1 got a second connection instead: it was closed."),
+            t.ends_with("db-1 got a second connection: it was closed meanwhile."),
             "{t}"
         );
+        assert!(pending_moves_text(2).contains("Connect moves 2 open sessions here"));
     }
 }
