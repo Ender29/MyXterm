@@ -358,7 +358,7 @@ impl TextInput {
         self.menu = None;
         if !self.selected_range.is_empty() {
             cx.write_to_clipboard(ClipboardItem::new_string(
-                self.content[self.selected_range.clone()].to_string(),
+                self.content[self.fit_range(self.selected_range.clone())].to_string(),
             ));
         }
     }
@@ -367,7 +367,7 @@ impl TextInput {
         self.menu = None;
         if !self.selected_range.is_empty() {
             cx.write_to_clipboard(ClipboardItem::new_string(
-                self.content[self.selected_range.clone()].to_string(),
+                self.content[self.fit_range(self.selected_range.clone())].to_string(),
             ));
             self.replace_text_in_range(None, "", window, cx)
         }
@@ -584,7 +584,24 @@ impl TextInput {
         if position.y > bounds.bottom() {
             return self.content.len();
         }
-        line.closest_index_for_x(position.x - bounds.left() + self.scroll_x)
+        // The layout is the one last painted: if the value changed since (set by the app between two frames), its
+        // index can lie past the end. Never hand out an offset the value doesn't have (crash seen on Windows, RC-0.1.5).
+        self.fit(line.closest_index_for_x(position.x - bounds.left() + self.scroll_x))
+    }
+
+    /// `offset` moved into the value: at most its length and on a character boundary.
+    fn fit(&self, offset: usize) -> usize {
+        let mut o = offset.min(self.content.len());
+        while !self.content.is_char_boundary(o) {
+            o -= 1;
+        }
+        o
+    }
+
+    /// `r` moved into the value (see [`Self::fit`]), start never past end.
+    fn fit_range(&self, r: Range<usize>) -> Range<usize> {
+        let end = self.fit(r.end);
+        self.fit(r.start.min(end))..end
     }
 
     fn select_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
@@ -730,6 +747,7 @@ impl EntityInputHandler for TextInput {
             .map(|range_utf16| self.range_from_utf16(range_utf16))
             .or(self.marked_range.clone())
             .unwrap_or(self.selected_range.clone());
+        let range = self.fit_range(range);
         // Single-line field: control characters (newlines from a paste, tabs) never enter the value; length is capped.
         let room = self
             .max_len
@@ -767,6 +785,7 @@ impl EntityInputHandler for TextInput {
             .map(|range_utf16| self.range_from_utf16(range_utf16))
             .or(self.marked_range.clone())
             .unwrap_or(self.selected_range.clone());
+        let range = self.fit_range(range);
 
         self.content =
             (self.content[0..range.start].to_owned() + new_text + &self.content[range.end..])
@@ -1439,6 +1458,28 @@ mod menu_ui_tests {
                 "focus is back in the field"
             );
         });
+    }
+
+    /// RC-0.1.5 crash on Windows: a selection left past the end of a value that got shorter (an offset from the last
+    /// painted layout) never panics; typing goes to the end, copying copies what is there.
+    #[gpui::test]
+    fn a_stale_offset_past_the_end_never_panics(cx: &mut TestAppContext) {
+        let (input, cx) = field(cx, "");
+        input.update(cx, |i, cx| {
+            i.content = "abc".into();
+            i.selected_range = 8..8;
+            i.marked_range = None;
+            cx.notify();
+        });
+        cx.simulate_input("x");
+        input.read_with(cx, |i, _| assert_eq!(i.content.as_ref(), "abcx"));
+        input.update(cx, |i, cx| {
+            i.content = "é".into();
+            i.selected_range = 1..9;
+            cx.notify();
+        });
+        cx.simulate_input("y");
+        input.read_with(cx, |i, _| assert_eq!(i.content.as_ref(), "y"));
     }
 
     /// Escape closes the menu and changes nothing; with no selection Paste is the row, the arrows skip the
