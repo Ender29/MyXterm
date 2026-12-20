@@ -258,6 +258,7 @@ enum Check {
     LegacyCbc,
     LegacyMac,
     LegacyRsaSig,
+    NoAutoReconnect,
 }
 
 impl Check {
@@ -280,6 +281,7 @@ impl Check {
             Check::LegacyCbc => "o-legacy-cbc",
             Check::LegacyMac => "o-legacy-hmac-sha1",
             Check::LegacyRsaSig => "o-legacy-rsa-sig",
+            Check::NoAutoReconnect => "o-no-auto-reconnect",
         }
     }
 }
@@ -854,6 +856,8 @@ pub struct SessionEditor {
     /// Trusted X11 forwarding (only with `x11`).
     x11_trusted: bool,
     agent: bool,
+    /// "Never reconnect automatically" (issue #327, Fable S2).
+    no_auto_reconnect: bool,
     /// Which SSH implementation opens the terminal (ADR-0004).
     engine: Engine,
     /// Legacy algorithms for old network equipment (#346): each switch separate, off by default.
@@ -1524,6 +1528,7 @@ impl SessionEditor {
             x11: base.ssh.x11,
             x11_trusted: base.ssh.x11_trusted,
             agent: base.ssh.agent_forwarding,
+            no_auto_reconnect: base.ssh.no_auto_reconnect,
             engine: base.ssh.engine,
             legacy: base.ssh.legacy,
             files_auto: base.files_auto,
@@ -2010,6 +2015,7 @@ impl SessionEditor {
                 e.ssh.x11 = self.x11;
                 e.ssh.x11_trusted = self.x11 && self.x11_trusted;
                 e.ssh.agent_forwarding = self.agent;
+                e.ssh.no_auto_reconnect = self.no_auto_reconnect;
                 e.ssh.engine = self.engine;
                 e.ssh.legacy = self.legacy;
                 e.files_auto = self.files_auto;
@@ -3069,6 +3075,14 @@ impl SessionEditor {
                             tr!("Agent forwarding"),
                             Some(tr!("the remote host can use your keys while connected")),
                             |t| t.agent = !t.agent,
+                            cx,
+                        ))
+                        .child(self.checkbox(
+                            Check::NoAutoReconnect,
+                            self.no_auto_reconnect,
+                            tr!("Never reconnect automatically"),
+                            Some(tr!("waits for R even when Settings reconnects lost sessions")),
+                            |t| t.no_auto_reconnect = !t.no_auto_reconnect,
                             cx,
                         )),
                 )

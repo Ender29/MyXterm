@@ -268,6 +268,12 @@ src = "{client} and its model provider will receive the output."
 tgt = "{client} e o provedor do modelo dele receberão a saída."
 draft = "machine"
 
+[msg.03448e0f41907758]
+ctx = "reconnect bar"
+src = "the automatic reconnect was stopped"
+tgt = "a reconexão automática foi interrompida"
+draft = "machine"
+
 [msg.0363e90f9c35f38d]
 ctx = "log timestamps"
 src = "Local"
@@ -363,6 +369,12 @@ draft = "machine"
 [msg.047dba13ecdd6363]
 src = "couldn't start “{program}” ({e}); set {setting}"
 tgt = "não foi possível iniciar “{program}” ({e}); defina {setting}"
+draft = "machine"
+
+[msg.04d1bc8ce9d986a8]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it was turned off. Press R."
+tgt = "Reconexão automática interrompida: foi desativada. Pressione R."
 draft = "machine"
 
 [msg.04d9f8fee5a51e64]
@@ -1735,6 +1747,12 @@ src = "Trust for this host and port"
 tgt = "Confiar para este host e porta"
 draft = "machine"
 
+[msg.196d89fe2af9bf7e]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it came back 10 times this hour. Press R."
+tgt = "Reconexão automática interrompida: reconectou 10 vezes nesta hora. Pressione R."
+draft = "machine"
+
 [msg.197329c846a14214]
 src = "command, e.g. uptime"
 tgt = "comando, por exemplo uptime"
@@ -2237,6 +2255,12 @@ src = "Close other tabs ›"
 tgt = "Fechar outras abas ›"
 draft = "machine"
 
+[msg.1f389ff2be49db6c]
+ctx = "reconnect bar"
+src = "Not automatic: only the built-in SSH engine reconnects by itself."
+tgt = "Não automática: só o mecanismo SSH integrado reconecta sozinho."
+draft = "machine"
+
 [msg.1f4dc4f9ad938542]
 ctx = "network tools page"
 src = "Network tools"
@@ -2384,6 +2408,11 @@ draft = "machine"
 ctx = "settings"
 src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
 tgt = "Menu da aba > Encaminhamentos > “Abrir um proxy SOCKS” em uma sessão PROD. Perguntar duas vezes: o primeiro clique só diz o que um segundo faz, que abre em 127.0.0.1 um proxy que qualquer programa deste computador pode usar para alcançar a rede por trás desse host. Desativado: a linha fica esmaecida em PROD. Outras sessões o abrem com um clique."
+draft = "machine"
+
+[msg.217cb00e66ac7192]
+src = "waits for R even when Settings reconnects lost sessions"
+tgt = "aguarda R mesmo que as Configurações reconectem sessões perdidas"
 draft = "machine"
 
 [msg.2183fe44831e3194]
@@ -2561,6 +2590,12 @@ draft = "machine"
 [msg.23c2701369211ea4]
 src = "Saved template “{name}”."
 tgt = "Modelo “{name}” salvo."
+draft = "machine"
+
+[msg.23c9f795003bd02a]
+ctx = "reconnect bar"
+src = "Not automatic: PROD."
+tgt = "Não automática: PROD."
 draft = "machine"
 
 [msg.23cb8a17ae681076]
@@ -3319,6 +3354,12 @@ draft = "machine"
 ctx = "palette command"
 src = "Stop all agents"
 tgt = "Parar todos os agentes"
+draft = "machine"
+
+[msg.2effebc8d6d9278c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: not reachable for 10 minutes. Press R."
+tgt = "Reconexão automática interrompida: inacessível por 10 minutos. Pressione R."
 draft = "machine"
 
 [msg.2f02244c46ec6786]
@@ -4510,6 +4551,11 @@ src = "{path} isn't an executable any more"
 tgt = "{path} não é mais um executável"
 draft = "machine"
 
+[msg.404302101149a438]
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane."
+tgt = "Quando a rede derruba uma sessão SSH salva (mecanismo integrado, login por chave ou agente), ela se reconecta sozinha: primeiro após 5 segundos, depois com menos frequência, por até 10 minutos. Uma queda de rede é percebida em cerca de 90 segundos (keepalives). Nunca para PROD, sessões com comando de inicialização, comando de proxy ou algoritmos antigos, agentes que pedem confirmação a cada uso, nem logins que precisam de você. Quando ela volta, as teclas são descartadas até você pressionar Enter no painel."
+draft = "machine"
+
 [msg.405452bc616b30e7]
 src = "notes withheld: they hold a secret or a private key"
 tgt = "notas retidas: contêm um segredo ou uma chave privada"
@@ -5304,6 +5350,11 @@ src = "Connect to {address}?"
 tgt = "Conectar a {address}?"
 draft = "machine"
 
+[msg.4b2dcf1c55f8b690]
+src = "it connects through a proxy command"
+tgt = "ela se conecta por um comando de proxy"
+draft = "machine"
+
 [msg.4b3d76d5df59c768]
 src = "Names are chosen by the remote end and made safe; existing files are never replaced; at most {max} files of up to 4 GiB each."
 tgt = "Os nomes são escolhidos pelo lado remoto e tornados seguros; arquivos existentes nunca são substituídos; no máximo {max} arquivos de até 4 GiB cada."
@@ -5693,6 +5744,12 @@ src_other = "You're about to paste {n} lines."
 tgt_one = "Você está prestes a colar {n} linha."
 tgt_many = "Você está prestes a colar {n} linhas."
 tgt_other = "Você está prestes a colar {n} linhas."
+draft = "machine"
+
+[msg.527c6b1ee2eb7d68]
+ctx = "reconnect bar"
+src = "Not automatic: not a saved session."
+tgt = "Não automática: não é uma sessão salva."
 draft = "machine"
 
 [msg.528bbe4a15605e1b]
@@ -7566,6 +7623,12 @@ src = "Enter: sign in · Esc: cancel this connection"
 tgt = "Enter: entrar · Esc: cancelar esta conexão"
 draft = "machine"
 
+[msg.6c9ac7fc628db75d]
+ctx = "reconnect bar"
+src = "Not automatic: it never signed in here."
+tgt = "Não automática: nunca fez login aqui."
+draft = "machine"
+
 [msg.6c9ff9956a382a35]
 src = "Edit session"
 tgt = "Editar sessão"
@@ -8058,6 +8121,12 @@ src = "MyXterm controls what agents do through MyXterm. It cannot stop a program
 tgt = "O MyXterm controla o que os agentes fazem por meio do MyXterm. Ele não pode impedir que um programa executado com o seu usuário use suas chaves SSH diretamente."
 draft = "machine"
 
+[msg.7478ac6ed689c008]
+ctx = "reconnect bar"
+src = "Not automatic: this session runs a command on connect."
+tgt = "Não automática: esta sessão executa um comando ao conectar."
+draft = "machine"
+
 [msg.747eb48ea5b99e72]
 src = "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect."
 tgt = "O MyXterm não consegue ler sua lista de certificados confiáveis ({file}): {e}. Sem ela, o certificado de {host}:{port} não pode ser verificado, então nada foi enviado. Repare o arquivo ou remova-o para recomeçar (cada servidor pedirá confiança novamente) e clique em “Conectar”."
@@ -8135,6 +8204,12 @@ draft = "machine"
 [msg.75a640848416df4f]
 src = "A part of this page from {host} was blocked: its certificate isn't trusted."
 tgt = "Uma parte desta página de {host} foi bloqueada: o certificado não é confiável."
+draft = "machine"
+
+[msg.75b21593e56203b7]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
+tgt = "Reconexão automática interrompida: o agente SSH pede uma confirmação, então nenhuma aba se reconecta sozinha até você entrar. Pressione R."
 draft = "machine"
 
 [msg.75b8990745797f8b]
@@ -8742,6 +8817,12 @@ draft = "machine"
 ctx = "agent card"
 src = "Run command"
 tgt = "Executar comando"
+draft = "machine"
+
+[msg.7dcfb43fefcc55b2]
+ctx = "reconnect bar"
+src = "Not automatic: older algorithms are on."
+tgt = "Não automática: algoritmos antigos estão ativados."
 draft = "machine"
 
 [msg.7dd444ff073198c8]
@@ -9587,6 +9668,12 @@ draft = "machine"
 ctx = "network tools"
 src = "Copied"
 tgt = "Copiado"
+draft = "machine"
+
+[msg.8c929023895974ae]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in needs you. Press R."
+tgt = "Reconexão automática interrompida: o login precisa de você. Pressione R."
 draft = "machine"
 
 [msg.8cb79f17d8ebefd6]
@@ -10483,6 +10570,11 @@ src = "App setting"
 tgt = "Configuração do aplicativo"
 draft = "machine"
 
+[msg.99bd4afd37c1eaa9]
+src = "Never reconnect automatically"
+tgt = "Nunca reconectar automaticamente"
+draft = "machine"
+
 [msg.99c1800d366582ce]
 src_one = "{n} profile may sign in with a saved password."
 src_other = "{n} profiles may sign in with a saved password."
@@ -10891,6 +10983,12 @@ src = "Hide hidden files"
 tgt = "Ocultar arquivos ocultos"
 draft = "machine"
 
+[msg.9f99df73da100cf6]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+tgt = "Reconexão automática interrompida: 3 logins automáticos neste servidor em 10 minutos. Pressione R."
+draft = "machine"
+
 [msg.9f9fa1919f14b31b]
 src = "Only sessions on the built-in SSH engine can be used by agents."
 tgt = "Os agentes só podem usar sessões do mecanismo SSH integrado."
@@ -10953,6 +11051,12 @@ src = "Export JSON…"
 tgt = "Exportar JSON…"
 draft = "machine"
 
+[msg.a08877242ee14f67]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it can't sign in by itself. Press R."
+tgt = "Reconexão automática interrompida: não consegue fazer login sozinha. Pressione R."
+draft = "machine"
+
 [msg.a0b18e3bbbe66dcf]
 ctx = "tab title"
 src = "About MyXterm"
@@ -10993,6 +11097,12 @@ draft = "machine"
 [msg.a1397e87de76bffd]
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
 tgt = "As teclas digitadas durante a conexão não foram enviadas: esta sessão executa o comando remoto dela em vez do shell de login, e ele pode pedir uma senha primeiro."
+draft = "machine"
+
+[msg.a174ce728d62f792]
+ctx = "reconnect bar"
+src = "Continue"
+tgt = "Continuar"
 draft = "machine"
 
 [msg.a179c3f104b6605a]
@@ -11071,6 +11181,12 @@ draft = "machine"
 ctx = "card title"
 src = "Disconnected"
 tgt = "Desconectado"
+draft = "machine"
+
+[msg.a27a8a30c576111e]
+ctx = "reconnect bar"
+src = "Reconnecting automatically at {at}. Esc or Stop cancels."
+tgt = "Reconectando automaticamente às {at}. Esc ou Parar cancela."
 draft = "machine"
 
 [msg.a28420c4cdfe1dfe]
@@ -11594,6 +11710,12 @@ draft = "machine"
 [msg.aa6bb4149c748298]
 src = "Filter SSH sessions to add"
 tgt = "Filtrar sessões SSH para adicionar"
+draft = "machine"
+
+[msg.aa75cc3aa6f70820]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the session was edited. Press R."
+tgt = "Reconexão automática interrompida: a sessão foi editada. Pressione R."
 draft = "machine"
 
 [msg.aa8b67cf7097d363]
@@ -12201,6 +12323,12 @@ draft = "machine"
 ctx = "network tool"
 src = "Traceroute"
 tgt = "Traceroute"
+draft = "machine"
+
+[msg.b39a1603db9415cd]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in was refused. Press R."
+tgt = "Reconexão automática interrompida: o login foi recusado. Pressione R."
 draft = "machine"
 
 [msg.b39a63113e870181]
@@ -13461,6 +13589,12 @@ src = "Minimize"
 tgt = "Minimizar"
 draft = "machine"
 
+[msg.c3880afcb7f48cab]
+ctx = "setting search words"
+src = "auto reconnect, reconnect, dropped, connection lost, network, retry"
+tgt = "reconexão automática, reconectar, queda, conexão perdida, rede, tentar novamente, auto reconnect"
+draft = "machine"
+
 [msg.c3a6c9f41b6070b4]
 ctx = "modified column"
 src = "now"
@@ -13665,6 +13799,12 @@ draft = "machine"
 ctx = "hosts page group"
 src = "Other hosts"
 tgt = "Outros hosts"
+draft = "machine"
+
+[msg.c6812e7926e3b52c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the try took too long. Press R."
+tgt = "Reconexão automática interrompida: a tentativa demorou demais. Pressione R."
 draft = "machine"
 
 [msg.c697527976d40c60]
@@ -14189,6 +14329,12 @@ tgt_many = "Fechar com {n} arquivos editados não enviados?"
 tgt_other = "Fechar com {n} arquivos editados não enviados?"
 draft = "machine"
 
+[msg.ce800a1de59e84a1]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the computer slept. Press R."
+tgt = "Reconexão automática interrompida: o computador entrou em suspensão. Pressione R."
+draft = "machine"
+
 [msg.ceed8731521157ab]
 ctx = "setting search words"
 src = "ctrl+v, paste, clipboard, windows terminal, shortcut, keyboard"
@@ -14323,6 +14469,12 @@ draft = "machine"
 [msg.d0d49a770a17858a]
 src = "no home directory"
 tgt = "sem diretório pessoal"
+draft = "machine"
+
+[msg.d0df1210aa712e6a]
+ctx = "reconnect bar"
+src = "Not automatic: it signs in with a stored password."
+tgt = "Não automática: faz login com uma senha salva."
 draft = "machine"
 
 [msg.d0e4527c4d250b9d]
@@ -14844,6 +14996,12 @@ draft = "machine"
 [msg.d77c37ba95f69c88]
 src = "Close “{name}” ({env})?"
 tgt = "Fechar “{name}” ({env})?"
+draft = "machine"
+
+[msg.d781ebc4ccac1531]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the host key needs you. Press R."
+tgt = "Reconexão automática interrompida: a chave do host precisa de você. Pressione R."
 draft = "machine"
 
 [msg.d7a66a729c0ff6b1]
@@ -15583,6 +15741,11 @@ tgt_many = "{n} sessões com a etiqueta {what} perderiam as proteções PROD. Pr
 tgt_other = "{n} sessões com a etiqueta {what} perderiam as proteções PROD. Pressione novamente em {secs} s para confirmar."
 draft = "machine"
 
+[msg.e1b63dc3b34bdc98]
+src = "Reconnected automatically at {at}. New shell: the directory, sudo and nested ssh are gone. Press Enter to type here."
+tgt = "Reconectado automaticamente às {at}. Novo shell: o diretório, o sudo e os ssh aninhados foram perdidos. Pressione Enter para digitar aqui."
+draft = "machine"
+
 [msg.e1c0790456cf4c00]
 ctx = "log if exists"
 src = "Append"
@@ -15846,6 +16009,12 @@ src = "off"
 tgt = "desativado"
 draft = "machine"
 
+[msg.e4e7f4dd93397514]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the server ended the connection. Press R."
+tgt = "Reconexão automática interrompida: o servidor encerrou a conexão. Pressione R."
+draft = "machine"
+
 [msg.e4f2045f0ada99b9]
 src = "Split right"
 tgt = "Dividir à direita"
@@ -15883,6 +16052,12 @@ draft = "machine"
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "Compressão"
+draft = "machine"
+
+[msg.e563035806b4a5d6]
+ctx = "reconnect bar"
+src = "Not automatic: it connects through a proxy command."
+tgt = "Não automática: conecta por um comando de proxy."
 draft = "machine"
 
 [msg.e56b46b6ad408a1e]
@@ -16547,6 +16722,16 @@ src = "AI agents"
 tgt = "Agentes de IA"
 draft = "machine"
 
+[msg.ed3cb8b3aa9cbd46]
+src = "only the built-in SSH engine reconnects by itself"
+tgt = "só o mecanismo SSH integrado reconecta sozinho"
+draft = "machine"
+
+[msg.ed722721e901acc8]
+src = "Reconnect lost sessions automatically"
+tgt = "Reconectar sessões perdidas automaticamente"
+draft = "machine"
+
 [msg.ed78d12900ebd1b6]
 src = "Theme: follow system"
 tgt = "Tema: seguir o sistema"
@@ -16671,6 +16856,12 @@ draft = "machine"
 [msg.ef53286105f426ce]
 src = "Check for updates"
 tgt = "Verificar atualizações"
+draft = "machine"
+
+[msg.efaced0d17de4afb]
+ctx = "reconnect bar"
+src = "Not automatic: turned off by policy."
+tgt = "Não automática: desativada por política."
 draft = "machine"
 
 [msg.f00de1f1afedd498]
@@ -17094,6 +17285,11 @@ src = "Environment"
 tgt = "Ambiente"
 draft = "machine"
 
+[msg.f641eeb0182e26d8]
+src = "the proxy signs in with a stored password"
+tgt = "o proxy faz login com uma senha salva"
+draft = "machine"
+
 [msg.f66b56e5d407a0be]
 src_one = "Close “{name}” and {n} other host ({env})?"
 src_other = "Close “{name}” and {n} other hosts ({env})?"
@@ -17297,6 +17493,12 @@ draft = "machine"
 [msg.f907a0d2d6a01dbe]
 src = "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."
 tgt = "Nenhuma chave SSH ainda. Gere uma (G); ela é gravada em ~/.ssh com o nome habitual."
+draft = "machine"
+
+[msg.f90b3599b2138b2c]
+ctx = "reconnect bar"
+src = "Not automatic: this session is set to never."
+tgt = "Não automática: esta sessão está definida como Nunca."
 draft = "machine"
 
 [msg.f917c6bef3c0b2b3]
@@ -17763,6 +17965,12 @@ draft = "machine"
 [msg.ff231a11208eddb5]
 src = "saved sessions are unavailable"
 tgt = "as sessões salvas não estão disponíveis"
+draft = "machine"
+
+[msg.ff4185a67045a2d3]
+ctx = "reconnect bar"
+src = "Stop"
+tgt = "Parar"
 draft = "machine"
 
 [msg.ff557a01ced7866f]

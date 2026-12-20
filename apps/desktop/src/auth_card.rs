@@ -308,6 +308,8 @@ pub struct AuthPane {
     /// The connection's port forwards, their states and their control (issue #335).
     forwards: Option<myxterm_sshterm::Forwards>,
     failure: Option<Failure>,
+    /// An automatic reconnect's attempt reached something that needs a person (issue #327): nothing was shown.
+    needs_user: Option<myxterm_ssh::PromptKindTag>,
     /// System OpenSSH: OpenSSH confirmed the sign-in ([`Request::SignedIn`]).
     signed_in: bool,
     /// A card was shown in this connection attempt (BUG-083: keys typed before the shell opened are then never sent).
@@ -376,6 +378,7 @@ impl AuthPane {
             connected: None,
             forwards: None,
             failure: None,
+            needs_user: None,
             signed_in: false,
             card_seen: false,
             last_activity: std::time::Instant::now(),
@@ -437,6 +440,7 @@ impl AuthPane {
                 self.step = None;
             }
             Request::SignedIn => self.signed_in = true,
+            Request::NeedsUser(tag) => self.needs_user = Some(tag),
             Request::Forwards(f) => self.forwards = Some(f),
             Request::Remembered {
                 session,
@@ -649,6 +653,16 @@ impl AuthPane {
 
     pub fn connected(&self) -> Option<&Connected> {
         self.connected.as_ref()
+    }
+
+    /// An unattended attempt stopped at something that needs a person (issue #327): what it was.
+    pub fn needs_user(&self) -> Option<myxterm_ssh::PromptKindTag> {
+        self.needs_user
+    }
+
+    /// How the attempt ended, once it has failed (issue #327, Fable M8): for the automatic-reconnect schedule.
+    pub fn failure(&self) -> Option<&Failure> {
+        self.failure.as_ref()
     }
 
     /// The connection's port forwards, their states and their control (issue #335); `None` before its manager
@@ -1642,7 +1656,7 @@ impl AuthPane {
     }
 
     fn other_failure_view(&self) -> Option<gpui::Div> {
-        let Some(Failure::Other { message, kind }) = &self.failure else {
+        let Some(Failure::Other { message, kind, .. }) = &self.failure else {
             return None;
         };
         if *kind == myxterm_ssh::ErrorKind::Cancelled {

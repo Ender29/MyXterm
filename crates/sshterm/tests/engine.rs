@@ -11,6 +11,7 @@ use myxterm_sshterm::{
     Ask, Card, CredentialPlan, Failure, HardStop, Hop, JumpCredential, ProxyCredential,
     RememberOffer, RememberSlot, Reply, Request, SignIn, Target, UiBroker, Vault,
 };
+use myxterm_terminal::end::EndKind;
 use myxterm_terminal::{Palette, Session, Size};
 use myxterm_vault::{Credential, CredentialStore, Kind, MemoryStore, Secret as VaultSecret};
 use russh::MethodKind;
@@ -325,6 +326,133 @@ fn shell_echo_resize_and_password_card_through_a_session_grid() {
     });
 }
 
+/// Issue #327 (Fable M8): a signed-in login shell through the whole engine, for the end-kind tests.
+fn signed_in_shell(server: &TestServer, dir: &Path) -> (Session, PaneLog) {
+    let t = target(server, "alice", known_hosts(dir, server));
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("shell", || server.count("shell") == 1);
+    wait_for("signed in", || {
+        session_text(&session).contains("signed in with password")
+    });
+    (session, log)
+}
+
+fn block_on<F: std::future::Future>(f: F) -> F::Output {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(f)
+}
+
+fn ended(session: &Session) -> EndKind {
+    wait_for("the end", || session.end_kind().is_some());
+    session.end_kind().unwrap()
+}
+
+/// The server closes the shell channel with no exit status while the connection stays up: the server said no.
+/// Never "lost", so never reconnected by itself.
+#[test]
+fn a_shell_the_server_closes_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let (h, id) = server
+        .shells
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("shell");
+    block_on(h.close(id)).unwrap();
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+    assert_eq!(
+        session.exit_reason().as_deref(),
+        Some("closed by the remote end")
+    );
+}
+
+/// Fable code review 2: an embedded server on `exit` (or its idle timeout) closes the shell channel with no exit
+/// status and then closes the socket with no disconnect message. The server ended it: closed by the peer, never
+/// "lost", so never signed back in by itself.
+#[test]
+fn a_shell_closed_then_a_dropped_socket_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let (h, id) = server
+        .shells
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("shell");
+    block_on(async {
+        h.eof(id).await.unwrap();
+        h.close(id).await.unwrap();
+    });
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    drop(server);
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+}
+
+/// The server sends a disconnect message (maintenance, "too many sessions"): closed by the peer, not lost.
+#[test]
+fn a_server_disconnect_message_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let h = server
+        .handles
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("handle");
+    block_on(h.disconnect(
+        russh::Disconnect::ByApplication,
+        "maintenance".into(),
+        "en".into(),
+    ))
+    .unwrap();
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+    let reason = session.exit_reason().unwrap();
+    assert!(
+        reason.contains("server disconnected: maintenance"),
+        "{reason}"
+    );
+}
+
+/// The server process goes away with no disconnect message (the socket just closes): the only kind that may start
+/// an automatic reconnect.
+#[test]
+fn a_connection_that_just_drops_is_lost() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    drop(server);
+    assert_eq!(ended(&session), EndKind::Lost);
+    let reason = session.exit_reason().unwrap();
+    assert!(reason.starts_with("connection lost: "), "{reason}");
+}
+
+/// A remote command that exits with a status: exited, never reconnected by itself.
+#[test]
+fn a_command_that_exits_is_exited() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.command = Some("sudo -i".into());
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let _log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    assert_eq!(ended(&session), EndKind::Exited);
+}
+
 /// Issue #292: a session's remote command (`sudo -i`) runs on the PTY instead of the login shell, through the whole
 /// built-in engine, as `ssh -t` does with system OpenSSH.
 /// Issue #335: the tab's forwards start after the shell, over its own connection. One that can't start (the port is
@@ -611,6 +739,63 @@ fn stored_password_is_released_once_without_a_card() {
     assert!(!log.everything().contains(CANARY));
     assert!(!format!("{broker:?}").contains(CANARY));
     assert!(!server.events().join("\n").contains(CANARY));
+}
+
+/// Issue #327 (Fable M4/M5): an unattended attempt (automatic reconnect) never shows a card, never reads the vault
+/// and never sends a password, even with a stored credential planned. The pane is told the sign-in needs a person.
+#[test]
+fn unattended_shows_nothing_and_releases_nothing() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.unattended = true;
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], CANARY, Some("alice"));
+    let counting = Arc::new(Counting {
+        inner: store,
+        reads: AtomicUsize::new(0),
+    });
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, Some("alice"))), Some(counting.clone()));
+    let log = pane(rx, type_password(CANARY));
+    let err = connect(&t, broker).unwrap_err();
+    assert_eq!(err.kind(), myxterm_ssh::ErrorKind::Auth, "{err}");
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
+    assert_eq!(
+        counting.reads.load(Ordering::SeqCst),
+        0,
+        "the vault is never read"
+    );
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    assert!(!log.everything().contains(CANARY));
+}
+
+/// Issue #327 (Fable M4): an unattended attempt to a host whose key is not known stops before anything is sent and
+/// says so with `NeedsUser(HostKey)`; no card is shown.
+#[test]
+fn unattended_unknown_host_key_needs_the_user() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", dir.path().join("empty_known_hosts"));
+    t.unattended = true;
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let err = connect(&t, broker).unwrap_err();
+    assert_eq!(err.kind(), myxterm_ssh::ErrorKind::Cancelled, "{err}");
+    wait_for("the pane is told", || !log.debug.lock().unwrap().is_empty());
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
+    assert!(
+        log.debug
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|d| d == "NeedsUser(HostKey)"),
+        "{:?}",
+        log.debug.lock().unwrap()
+    );
+    assert!(
+        !server.events().iter().any(|e| e.starts_with("auth:")),
+        "{:?}",
+        server.events()
+    );
 }
 
 #[test]

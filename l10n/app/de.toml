@@ -262,6 +262,12 @@ src = "{client} and its model provider will receive the output."
 tgt = "{client} und sein Modellanbieter erhalten die Ausgabe."
 draft = "machine"
 
+[msg.03448e0f41907758]
+ctx = "reconnect bar"
+src = "the automatic reconnect was stopped"
+tgt = "die automatische Wiederverbindung wurde gestoppt"
+draft = "machine"
+
 [msg.0363e90f9c35f38d]
 ctx = "log timestamps"
 src = "Local"
@@ -357,6 +363,12 @@ draft = "machine"
 [msg.047dba13ecdd6363]
 src = "couldn't start “{program}” ({e}); set {setting}"
 tgt = "„{program}“ konnte nicht gestartet werden ({e}); legen Sie {setting} fest"
+draft = "machine"
+
+[msg.04d1bc8ce9d986a8]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it was turned off. Press R."
+tgt = "Automatisches Wiederverbinden beendet: es wurde ausgeschaltet. R drücken."
 draft = "machine"
 
 [msg.04d9f8fee5a51e64]
@@ -1710,6 +1722,12 @@ src = "Trust for this host and port"
 tgt = "Für diesen Host und Port vertrauen"
 draft = "machine"
 
+[msg.196d89fe2af9bf7e]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it came back 10 times this hour. Press R."
+tgt = "Automatisches Wiederverbinden beendet: 10 Wiederverbindungen in dieser Stunde. R drücken."
+draft = "machine"
+
 [msg.197329c846a14214]
 src = "command, e.g. uptime"
 tgt = "Befehl, z. B. uptime"
@@ -2210,6 +2228,12 @@ src = "Close other tabs ›"
 tgt = "Andere Tabs schließen ›"
 draft = "machine"
 
+[msg.1f389ff2be49db6c]
+ctx = "reconnect bar"
+src = "Not automatic: only the built-in SSH engine reconnects by itself."
+tgt = "Nicht automatisch: Nur die integrierte SSH-Engine verbindet sich selbst neu."
+draft = "machine"
+
 [msg.1f4dc4f9ad938542]
 ctx = "network tools page"
 src = "Network tools"
@@ -2355,6 +2379,11 @@ draft = "machine"
 ctx = "settings"
 src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
 tgt = "Das Tab-Menü > Weiterleitungen > „SOCKS-Proxy öffnen“ in einer PROD-Sitzung. Zweimal fragen: Der erste Druck sagt nur, was ein zweiter bewirkt – er öffnet einen Proxy auf 127.0.0.1, über den jedes Programm auf diesem Computer das Netzwerk hinter diesem Host erreichen kann. Aus: Die Zeile ist auf PROD ausgegraut. Andere Sitzungen öffnen ihn mit einem Druck."
+draft = "machine"
+
+[msg.217cb00e66ac7192]
+src = "waits for R even when Settings reconnects lost sessions"
+tgt = "wartet auf R, auch wenn die Einstellungen verlorene Sitzungen wieder verbinden"
 draft = "machine"
 
 [msg.2183fe44831e3194]
@@ -2529,6 +2558,12 @@ draft = "machine"
 [msg.23c2701369211ea4]
 src = "Saved template “{name}”."
 tgt = "Vorlage „{name}“ gespeichert."
+draft = "machine"
+
+[msg.23c9f795003bd02a]
+ctx = "reconnect bar"
+src = "Not automatic: PROD."
+tgt = "Nicht automatisch: PROD."
 draft = "machine"
 
 [msg.23cb8a17ae681076]
@@ -3274,6 +3309,12 @@ draft = "machine"
 ctx = "palette command"
 src = "Stop all agents"
 tgt = "Alle Agenten stoppen"
+draft = "machine"
+
+[msg.2effebc8d6d9278c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: not reachable for 10 minutes. Press R."
+tgt = "Automatisches Wiederverbinden beendet: 10 Minuten nicht erreichbar. R drücken."
 draft = "machine"
 
 [msg.2f02244c46ec6786]
@@ -4451,6 +4492,11 @@ src = "{path} isn't an executable any more"
 tgt = "{path} ist keine ausführbare Datei mehr"
 draft = "machine"
 
+[msg.404302101149a438]
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane."
+tgt = "Wenn das Netzwerk eine gespeicherte SSH-Sitzung trennt (integrierte Engine, Anmeldung per Schlüssel oder Agent), verbindet sie sich selbst neu: zuerst nach 5 Sekunden, dann seltener, bis zu 10 Minuten lang. Ein getrenntes Netzwerk wird nach etwa 90 Sekunden erkannt (Keepalives). Nie bei PROD, Sitzungen mit Startbefehl, Proxy-Befehl oder älteren Algorithmen, Agenten, die jede Verwendung bestätigen lassen, oder Anmeldungen, die Sie brauchen. Ist sie zurück, werden Tasten verworfen, bis Sie im Bereich Enter drücken."
+draft = "machine"
+
 [msg.405452bc616b30e7]
 src = "notes withheld: they hold a secret or a private key"
 tgt = "Notizen zurückgehalten: Sie enthalten ein Geheimnis oder einen privaten Schlüssel"
@@ -5239,6 +5285,11 @@ src = "Connect to {address}?"
 tgt = "Mit {address} verbinden?"
 draft = "machine"
 
+[msg.4b2dcf1c55f8b690]
+src = "it connects through a proxy command"
+tgt = "sie verbindet sich über einen Proxy-Befehl"
+draft = "machine"
+
 [msg.4b3d76d5df59c768]
 src = "Names are chosen by the remote end and made safe; existing files are never replaced; at most {max} files of up to 4 GiB each."
 tgt = "Die Namen werden von der Gegenstelle gewählt und bereinigt; vorhandene Dateien werden nie ersetzt; höchstens {max} Dateien mit je bis zu 4 GiB."
@@ -5625,6 +5676,12 @@ src_one = "You're about to paste {n} line."
 src_other = "You're about to paste {n} lines."
 tgt_one = "Sie fügen gleich {n} Zeile ein."
 tgt_other = "Sie fügen gleich {n} Zeilen ein."
+draft = "machine"
+
+[msg.527c6b1ee2eb7d68]
+ctx = "reconnect bar"
+src = "Not automatic: not a saved session."
+tgt = "Nicht automatisch: keine gespeicherte Sitzung."
 draft = "machine"
 
 [msg.528bbe4a15605e1b]
@@ -7477,6 +7534,12 @@ src = "Enter: sign in · Esc: cancel this connection"
 tgt = "Enter: anmelden · Esc: diese Verbindung abbrechen"
 draft = "machine"
 
+[msg.6c9ac7fc628db75d]
+ctx = "reconnect bar"
+src = "Not automatic: it never signed in here."
+tgt = "Nicht automatisch: hier nie angemeldet."
+draft = "machine"
+
 [msg.6c9ff9956a382a35]
 src = "Edit session"
 tgt = "Sitzung bearbeiten"
@@ -7960,6 +8023,12 @@ src = "MyXterm controls what agents do through MyXterm. It cannot stop a program
 tgt = "MyXterm kontrolliert, was Agenten über MyXterm tun. Ein Programm, das unter Ihrem Benutzer läuft, kann es nicht daran hindern, Ihre SSH-Schlüssel direkt zu verwenden."
 draft = "machine"
 
+[msg.7478ac6ed689c008]
+ctx = "reconnect bar"
+src = "Not automatic: this session runs a command on connect."
+tgt = "Nicht automatisch: Diese Sitzung führt beim Verbinden einen Befehl aus."
+draft = "machine"
+
 [msg.747eb48ea5b99e72]
 src = "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect."
 tgt = "MyXterm kann seine Liste vertrauenswürdiger Zertifikate nicht lesen ({file}): {e}. Ohne sie lässt sich das Zertifikat von {host}:{port} nicht prüfen, daher wurde nichts gesendet. Reparieren Sie die Datei oder entfernen Sie sie, um neu zu beginnen (jeder Server fragt dann wieder nach Vertrauen), und klicken Sie dann auf „Verbinden“."
@@ -8037,6 +8106,12 @@ draft = "machine"
 [msg.75a640848416df4f]
 src = "A part of this page from {host} was blocked: its certificate isn't trusted."
 tgt = "Ein Teil dieser Seite von {host} wurde blockiert: Sein Zertifikat ist nicht vertrauenswürdig."
+draft = "machine"
+
+[msg.75b21593e56203b7]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
+tgt = "Automatische Wiederverbindung gestoppt: Der SSH-Agent verlangt eine Bestätigung, daher verbindet sich kein Tab von selbst neu, bis Sie sich anmelden. Drücken Sie R."
 draft = "machine"
 
 [msg.75b8990745797f8b]
@@ -8639,6 +8714,12 @@ draft = "machine"
 ctx = "agent card"
 src = "Run command"
 tgt = "Befehl ausführen"
+draft = "machine"
+
+[msg.7dcfb43fefcc55b2]
+ctx = "reconnect bar"
+src = "Not automatic: older algorithms are on."
+tgt = "Nicht automatisch: ältere Algorithmen sind aktiv."
 draft = "machine"
 
 [msg.7dd444ff073198c8]
@@ -9477,6 +9558,12 @@ draft = "machine"
 ctx = "network tools"
 src = "Copied"
 tgt = "Kopiert"
+draft = "machine"
+
+[msg.8c929023895974ae]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in needs you. Press R."
+tgt = "Automatisches Wiederverbinden beendet: Anmeldung erfordert Ihre Eingabe. R drücken."
 draft = "machine"
 
 [msg.8cb79f17d8ebefd6]
@@ -10365,6 +10452,11 @@ src = "App setting"
 tgt = "App-Einstellung"
 draft = "machine"
 
+[msg.99bd4afd37c1eaa9]
+src = "Never reconnect automatically"
+tgt = "Nie automatisch wieder verbinden"
+draft = "machine"
+
 [msg.99c1800d366582ce]
 src_one = "{n} profile may sign in with a saved password."
 src_other = "{n} profiles may sign in with a saved password."
@@ -10769,6 +10861,12 @@ src = "Hide hidden files"
 tgt = "Versteckte Dateien ausblenden"
 draft = "machine"
 
+[msg.9f99df73da100cf6]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+tgt = "Automatische Wiederverbindung gestoppt: 3 automatische Anmeldungen an diesem Server in 10 Minuten. Drücken Sie R."
+draft = "machine"
+
 [msg.9f9fa1919f14b31b]
 src = "Only sessions on the built-in SSH engine can be used by agents."
 tgt = "Agenten können nur Sitzungen mit der eingebauten SSH-Engine nutzen."
@@ -10830,6 +10928,12 @@ src = "Export JSON…"
 tgt = "JSON exportieren…"
 draft = "machine"
 
+[msg.a08877242ee14f67]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it can't sign in by itself. Press R."
+tgt = "Automatisches Wiederverbinden beendet: Anmeldung selbst nicht möglich. R drücken."
+draft = "machine"
+
 [msg.a0b18e3bbbe66dcf]
 ctx = "tab title"
 src = "About MyXterm"
@@ -10870,6 +10974,12 @@ draft = "machine"
 [msg.a1397e87de76bffd]
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
 tgt = "Während des Verbindens getippte Tasten wurden nicht gesendet: Diese Sitzung führt ihren entfernten Befehl statt der Login-Shell aus und fragt möglicherweise zuerst nach einem Passwort."
+draft = "machine"
+
+[msg.a174ce728d62f792]
+ctx = "reconnect bar"
+src = "Continue"
+tgt = "Weiter"
 draft = "machine"
 
 [msg.a179c3f104b6605a]
@@ -10948,6 +11058,12 @@ draft = "machine"
 ctx = "card title"
 src = "Disconnected"
 tgt = "Getrennt"
+draft = "machine"
+
+[msg.a27a8a30c576111e]
+ctx = "reconnect bar"
+src = "Reconnecting automatically at {at}. Esc or Stop cancels."
+tgt = "Automatische Wiederverbindung um {at}. Esc oder Stopp bricht ab."
 draft = "machine"
 
 [msg.a28420c4cdfe1dfe]
@@ -11461,6 +11577,12 @@ draft = "machine"
 [msg.aa6bb4149c748298]
 src = "Filter SSH sessions to add"
 tgt = "Hinzuzufügende SSH-Sitzungen filtern"
+draft = "machine"
+
+[msg.aa75cc3aa6f70820]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the session was edited. Press R."
+tgt = "Automatisches Wiederverbinden beendet: die Sitzung wurde bearbeitet. R drücken."
 draft = "machine"
 
 [msg.aa8b67cf7097d363]
@@ -12060,6 +12182,12 @@ draft = "machine"
 ctx = "network tool"
 src = "Traceroute"
 tgt = "Traceroute"
+draft = "machine"
+
+[msg.b39a1603db9415cd]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in was refused. Press R."
+tgt = "Automatisches Wiederverbinden beendet: Anmeldung wurde abgelehnt. R drücken."
 draft = "machine"
 
 [msg.b39a63113e870181]
@@ -13310,6 +13438,12 @@ src = "Minimize"
 tgt = "Minimieren"
 draft = "machine"
 
+[msg.c3880afcb7f48cab]
+ctx = "setting search words"
+src = "auto reconnect, reconnect, dropped, connection lost, network, retry"
+tgt = "automatisch wiederverbinden, wiederverbinden, getrennt, Verbindung verloren, Netzwerk, erneut versuchen, auto reconnect"
+draft = "machine"
+
 [msg.c3a6c9f41b6070b4]
 ctx = "modified column"
 src = "now"
@@ -13513,6 +13647,12 @@ draft = "machine"
 ctx = "hosts page group"
 src = "Other hosts"
 tgt = "Weitere Hosts"
+draft = "machine"
+
+[msg.c6812e7926e3b52c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the try took too long. Press R."
+tgt = "Automatische Wiederverbindung gestoppt: Der Versuch dauerte zu lange. Drücken Sie R."
 draft = "machine"
 
 [msg.c697527976d40c60]
@@ -14031,6 +14171,12 @@ tgt_one = "Schließen, obwohl {n} bearbeitete Datei nicht hochgeladen wurde?"
 tgt_other = "Schließen, obwohl {n} bearbeitete Dateien nicht hochgeladen wurden?"
 draft = "machine"
 
+[msg.ce800a1de59e84a1]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the computer slept. Press R."
+tgt = "Automatisches Wiederverbinden beendet: der Computer war im Ruhezustand. R drücken."
+draft = "machine"
+
 [msg.ceed8731521157ab]
 ctx = "setting search words"
 src = "ctrl+v, paste, clipboard, windows terminal, shortcut, keyboard"
@@ -14164,6 +14310,12 @@ draft = "machine"
 [msg.d0d49a770a17858a]
 src = "no home directory"
 tgt = "kein Home-Verzeichnis"
+draft = "machine"
+
+[msg.d0df1210aa712e6a]
+ctx = "reconnect bar"
+src = "Not automatic: it signs in with a stored password."
+tgt = "Nicht automatisch: Anmeldung mit gespeichertem Passwort."
 draft = "machine"
 
 [msg.d0e4527c4d250b9d]
@@ -14680,6 +14832,12 @@ draft = "machine"
 [msg.d77c37ba95f69c88]
 src = "Close “{name}” ({env})?"
 tgt = "„{name}“ ({env}) schließen?"
+draft = "machine"
+
+[msg.d781ebc4ccac1531]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the host key needs you. Press R."
+tgt = "Automatisches Wiederverbinden beendet: der Host-Schlüssel erfordert Ihre Eingabe. R drücken."
 draft = "machine"
 
 [msg.d7a66a729c0ff6b1]
@@ -15412,6 +15570,11 @@ tgt_one = "{n} mit {what} gelabelte Sitzung würde den PROD-Schutz verlieren. Dr
 tgt_other = "{n} mit {what} gelabelte Sitzungen würden den PROD-Schutz verlieren. Drücken Sie innerhalb von {secs} s erneut, um zu bestätigen."
 draft = "machine"
 
+[msg.e1b63dc3b34bdc98]
+src = "Reconnected automatically at {at}. New shell: the directory, sudo and nested ssh are gone. Press Enter to type here."
+tgt = "Um {at} automatisch wiederverbunden. Neue Shell: Verzeichnis, sudo und verschachteltes ssh sind weg. Enter drücken, um hier zu tippen."
+draft = "machine"
+
 [msg.e1c0790456cf4c00]
 ctx = "log if exists"
 src = "Append"
@@ -15670,6 +15833,12 @@ src = "off"
 tgt = "aus"
 draft = "machine"
 
+[msg.e4e7f4dd93397514]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the server ended the connection. Press R."
+tgt = "Automatisches Wiederverbinden beendet: der Server hat die Verbindung beendet. R drücken."
+draft = "machine"
+
 [msg.e4f2045f0ada99b9]
 src = "Split right"
 tgt = "Rechts teilen"
@@ -15706,6 +15875,12 @@ draft = "machine"
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "Kompression"
+draft = "machine"
+
+[msg.e563035806b4a5d6]
+ctx = "reconnect bar"
+src = "Not automatic: it connects through a proxy command."
+tgt = "Nicht automatisch: Verbindung über einen Proxy-Befehl."
 draft = "machine"
 
 [msg.e56b46b6ad408a1e]
@@ -16364,6 +16539,16 @@ src = "AI agents"
 tgt = "KI-Agenten"
 draft = "machine"
 
+[msg.ed3cb8b3aa9cbd46]
+src = "only the built-in SSH engine reconnects by itself"
+tgt = "nur die integrierte SSH-Engine verbindet sich selbst neu"
+draft = "machine"
+
+[msg.ed722721e901acc8]
+src = "Reconnect lost sessions automatically"
+tgt = "Verlorene Sitzungen automatisch wieder verbinden"
+draft = "machine"
+
 [msg.ed78d12900ebd1b6]
 src = "Theme: follow system"
 tgt = "Design: System folgen"
@@ -16487,6 +16672,12 @@ draft = "machine"
 [msg.ef53286105f426ce]
 src = "Check for updates"
 tgt = "Nach Updates suchen"
+draft = "machine"
+
+[msg.efaced0d17de4afb]
+ctx = "reconnect bar"
+src = "Not automatic: turned off by policy."
+tgt = "Nicht automatisch: per Richtlinie ausgeschaltet."
 draft = "machine"
 
 [msg.f00de1f1afedd498]
@@ -16906,6 +17097,11 @@ src = "Environment"
 tgt = "Umgebung"
 draft = "machine"
 
+[msg.f641eeb0182e26d8]
+src = "the proxy signs in with a stored password"
+tgt = "der Proxy meldet sich mit einem gespeicherten Passwort an"
+draft = "machine"
+
 [msg.f66b56e5d407a0be]
 src_one = "Close “{name}” and {n} other host ({env})?"
 src_other = "Close “{name}” and {n} other hosts ({env})?"
@@ -17103,6 +17299,12 @@ draft = "machine"
 [msg.f907a0d2d6a01dbe]
 src = "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."
 tgt = "Noch keine SSH-Schlüssel. Erzeugen Sie einen (G); er wird mit dem üblichen Namen in ~/.ssh geschrieben."
+draft = "machine"
+
+[msg.f90b3599b2138b2c]
+ctx = "reconnect bar"
+src = "Not automatic: this session is set to never."
+tgt = "Nicht automatisch: Diese Sitzung steht auf Nie."
 draft = "machine"
 
 [msg.f917c6bef3c0b2b3]
@@ -17568,6 +17770,12 @@ draft = "machine"
 [msg.ff231a11208eddb5]
 src = "saved sessions are unavailable"
 tgt = "gespeicherte Sitzungen sind nicht verfügbar"
+draft = "machine"
+
+[msg.ff4185a67045a2d3]
+ctx = "reconnect bar"
+src = "Stop"
+tgt = "Stopp"
 draft = "machine"
 
 [msg.ff557a01ced7866f]

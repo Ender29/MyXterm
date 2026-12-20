@@ -256,6 +256,12 @@ src = "{client} and its model provider will receive the output."
 tgt = "{client} 及其模型提供方将收到输出。"
 draft = "machine"
 
+[msg.03448e0f41907758]
+ctx = "reconnect bar"
+src = "the automatic reconnect was stopped"
+tgt = "自动重连已停止"
+draft = "machine"
+
 [msg.0363e90f9c35f38d]
 ctx = "log timestamps"
 src = "Local"
@@ -351,6 +357,12 @@ draft = "machine"
 [msg.047dba13ecdd6363]
 src = "couldn't start “{program}” ({e}); set {setting}"
 tgt = "无法启动“{program}”（{e}）；请设置 {setting}"
+draft = "machine"
+
+[msg.04d1bc8ce9d986a8]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it was turned off. Press R."
+tgt = "自动重连已停止：已被关闭。按 R 键重连。"
 draft = "machine"
 
 [msg.04d9f8fee5a51e64]
@@ -1685,6 +1697,12 @@ src = "Trust for this host and port"
 tgt = "对此主机和端口信任"
 draft = "machine"
 
+[msg.196d89fe2af9bf7e]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it came back 10 times this hour. Press R."
+tgt = "自动重连已停止：本小时内已重连 10 次。按 R 键重连。"
+draft = "machine"
+
 [msg.197329c846a14214]
 src = "command, e.g. uptime"
 tgt = "命令，例如 uptime"
@@ -2183,6 +2201,12 @@ src = "Close other tabs ›"
 tgt = "关闭其他标签页 ›"
 draft = "machine"
 
+[msg.1f389ff2be49db6c]
+ctx = "reconnect bar"
+src = "Not automatic: only the built-in SSH engine reconnects by itself."
+tgt = "不会自动重连：只有内置 SSH 引擎会自行重连。"
+draft = "machine"
+
 [msg.1f4dc4f9ad938542]
 ctx = "network tools page"
 src = "Network tools"
@@ -2326,6 +2350,11 @@ draft = "machine"
 ctx = "settings"
 src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
 tgt = "PROD 会话中的“标签页菜单 > 转发 > 打开 SOCKS 代理”。询问两次：第一次按下只说明第二次按下会做什么——在 127.0.0.1 上打开一个代理，此计算机上的任何程序都能通过它访问该主机后面的网络。关：该行在 PROD 上显示为灰色。其他会话按一次即可打开。"
+draft = "machine"
+
+[msg.217cb00e66ac7192]
+src = "waits for R even when Settings reconnects lost sessions"
+tgt = "即使设置中会自动重连断开的会话，仍需按 R 键"
 draft = "machine"
 
 [msg.2183fe44831e3194]
@@ -2497,6 +2526,12 @@ draft = "machine"
 [msg.23c2701369211ea4]
 src = "Saved template “{name}”."
 tgt = "已保存模板“{name}”。"
+draft = "machine"
+
+[msg.23c9f795003bd02a]
+ctx = "reconnect bar"
+src = "Not automatic: PROD."
+tgt = "不会自动重连：PROD。"
 draft = "machine"
 
 [msg.23cb8a17ae681076]
@@ -3229,6 +3264,12 @@ draft = "machine"
 ctx = "palette command"
 src = "Stop all agents"
 tgt = "停止所有代理"
+draft = "machine"
+
+[msg.2effebc8d6d9278c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: not reachable for 10 minutes. Press R."
+tgt = "自动重连已停止：已有 10 分钟无法连接。按 R 键重连。"
 draft = "machine"
 
 [msg.2f02244c46ec6786]
@@ -4392,6 +4433,11 @@ src = "{path} isn't an executable any more"
 tgt = "{path} 已不再是可执行文件"
 draft = "machine"
 
+[msg.404302101149a438]
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane."
+tgt = "当网络断开已保存的 SSH 会话（内置引擎，使用密钥或代理登录）时，它会自行重连：先在 5 秒后，然后间隔逐渐变长，最长 10 分钟。网络断开会在约 90 秒内被发现（keepalive）。PROD、带启动命令、代理命令或旧算法的会话、每次使用都要求确认的代理，以及需要您参与的登录，都不会自动重连。会话恢复后，在您于该窗格中按下 Enter 之前，按键都会被丢弃。"
+draft = "machine"
+
 [msg.405452bc616b30e7]
 src = "notes withheld: they hold a secret or a private key"
 tgt = "备注已扣留：其中含有机密或私钥"
@@ -5174,6 +5220,11 @@ src = "Connect to {address}?"
 tgt = "连接到 {address}？"
 draft = "machine"
 
+[msg.4b2dcf1c55f8b690]
+src = "it connects through a proxy command"
+tgt = "它通过代理命令连接"
+draft = "machine"
+
 [msg.4b3d76d5df59c768]
 src = "Names are chosen by the remote end and made safe; existing files are never replaced; at most {max} files of up to 4 GiB each."
 tgt = "名称由远端指定并经过安全处理；绝不替换已有文件；最多 {max} 个文件，每个最大 4 GiB。"
@@ -5557,6 +5608,12 @@ draft = "machine"
 src_one = "You're about to paste {n} line."
 src_other = "You're about to paste {n} lines."
 tgt_other = "你即将粘贴 {n} 行内容。"
+draft = "machine"
+
+[msg.527c6b1ee2eb7d68]
+ctx = "reconnect bar"
+src = "Not automatic: not a saved session."
+tgt = "不会自动重连：不是已保存的会话。"
 draft = "machine"
 
 [msg.528bbe4a15605e1b]
@@ -7388,6 +7445,12 @@ src = "Enter: sign in · Esc: cancel this connection"
 tgt = "Enter：登录 · Esc：取消此次连接"
 draft = "machine"
 
+[msg.6c9ac7fc628db75d]
+ctx = "reconnect bar"
+src = "Not automatic: it never signed in here."
+tgt = "不会自动重连：从未在此登录过。"
+draft = "machine"
+
 [msg.6c9ff9956a382a35]
 src = "Edit session"
 tgt = "编辑会话"
@@ -7862,6 +7925,12 @@ src = "MyXterm controls what agents do through MyXterm. It cannot stop a program
 tgt = "MyXterm 控制代理通过 MyXterm 所做的事情。它无法阻止以您身份运行的程序直接使用您的 SSH 密钥。"
 draft = "machine"
 
+[msg.7478ac6ed689c008]
+ctx = "reconnect bar"
+src = "Not automatic: this session runs a command on connect."
+tgt = "不会自动重连：此会话在连接时会运行命令。"
+draft = "machine"
+
 [msg.747eb48ea5b99e72]
 src = "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect."
 tgt = "MyXterm 无法读取其受信任证书列表（{file}）：{e}。没有它就无法检查 {host}:{port} 的证书，因此未发送任何内容。请修复该文件，或删除它以重新开始（每台服务器都会再次请求信任），然后点击“连接”。"
@@ -7939,6 +8008,12 @@ draft = "machine"
 [msg.75a640848416df4f]
 src = "A part of this page from {host} was blocked: its certificate isn't trusted."
 tgt = "此页面中来自 {host} 的部分内容已被阻止：其证书不受信任。"
+draft = "machine"
+
+[msg.75b21593e56203b7]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
+tgt = "自动重连已停止：SSH 代理要求确认，因此在你登录之前，任何标签页都不会自行重连。按 R。"
 draft = "machine"
 
 [msg.75b8990745797f8b]
@@ -8536,6 +8611,12 @@ draft = "machine"
 ctx = "agent card"
 src = "Run command"
 tgt = "运行命令"
+draft = "machine"
+
+[msg.7dcfb43fefcc55b2]
+ctx = "reconnect bar"
+src = "Not automatic: older algorithms are on."
+tgt = "不会自动重连：已启用旧算法。"
 draft = "machine"
 
 [msg.7dd444ff073198c8]
@@ -9367,6 +9448,12 @@ draft = "machine"
 ctx = "network tools"
 src = "Copied"
 tgt = "已复制"
+draft = "machine"
+
+[msg.8c929023895974ae]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in needs you. Press R."
+tgt = "自动重连已停止：登录需要您操作。按 R 键重连。"
 draft = "machine"
 
 [msg.8cb79f17d8ebefd6]
@@ -10247,6 +10334,11 @@ src = "App setting"
 tgt = "应用设置"
 draft = "machine"
 
+[msg.99bd4afd37c1eaa9]
+src = "Never reconnect automatically"
+tgt = "从不自动重连"
+draft = "machine"
+
 [msg.99c1800d366582ce]
 src_one = "{n} profile may sign in with a saved password."
 src_other = "{n} profiles may sign in with a saved password."
@@ -10647,6 +10739,12 @@ src = "Hide hidden files"
 tgt = "不显示隐藏文件"
 draft = "machine"
 
+[msg.9f99df73da100cf6]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+tgt = "自动重连已停止：10 分钟内对此服务器自动登录了 3 次。请按 R。"
+draft = "machine"
+
 [msg.9f9fa1919f14b31b]
 src = "Only sessions on the built-in SSH engine can be used by agents."
 tgt = "代理只能使用内置 SSH 引擎的会话。"
@@ -10707,6 +10805,12 @@ src = "Export JSON…"
 tgt = "导出 JSON…"
 draft = "machine"
 
+[msg.a08877242ee14f67]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it can't sign in by itself. Press R."
+tgt = "自动重连已停止：无法自行登录。按 R 键重连。"
+draft = "machine"
+
 [msg.a0b18e3bbbe66dcf]
 ctx = "tab title"
 src = "About MyXterm"
@@ -10747,6 +10851,12 @@ draft = "machine"
 [msg.a1397e87de76bffd]
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
 tgt = "连接期间键入的按键未发送：此会话运行的是远程命令，而不是登录 Shell，并且它可能先要求输入密码。"
+draft = "machine"
+
+[msg.a174ce728d62f792]
+ctx = "reconnect bar"
+src = "Continue"
+tgt = "继续"
 draft = "machine"
 
 [msg.a179c3f104b6605a]
@@ -10825,6 +10935,12 @@ draft = "machine"
 ctx = "card title"
 src = "Disconnected"
 tgt = "已断开连接"
+draft = "machine"
+
+[msg.a27a8a30c576111e]
+ctx = "reconnect bar"
+src = "Reconnecting automatically at {at}. Esc or Stop cancels."
+tgt = "将于 {at} 自动重连。按 Esc 或停止可取消。"
 draft = "machine"
 
 [msg.a28420c4cdfe1dfe]
@@ -11328,6 +11444,12 @@ draft = "machine"
 [msg.aa6bb4149c748298]
 src = "Filter SSH sessions to add"
 tgt = "筛选要添加的 SSH 会话"
+draft = "machine"
+
+[msg.aa75cc3aa6f70820]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the session was edited. Press R."
+tgt = "自动重连已停止：会话已被编辑。按 R 键重连。"
 draft = "machine"
 
 [msg.aa8b67cf7097d363]
@@ -11919,6 +12041,12 @@ draft = "machine"
 ctx = "network tool"
 src = "Traceroute"
 tgt = "Traceroute"
+draft = "machine"
+
+[msg.b39a1603db9415cd]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in was refused. Press R."
+tgt = "自动重连已停止：登录被拒绝。按 R 键重连。"
 draft = "machine"
 
 [msg.b39a63113e870181]
@@ -13159,6 +13287,12 @@ src = "Minimize"
 tgt = "最小化"
 draft = "machine"
 
+[msg.c3880afcb7f48cab]
+ctx = "setting search words"
+src = "auto reconnect, reconnect, dropped, connection lost, network, retry"
+tgt = "自动重连, 重连, 断开, 连接丢失, 网络, 重试, auto reconnect"
+draft = "machine"
+
 [msg.c3a6c9f41b6070b4]
 ctx = "modified column"
 src = "now"
@@ -13361,6 +13495,12 @@ draft = "machine"
 ctx = "hosts page group"
 src = "Other hosts"
 tgt = "其他主机"
+draft = "machine"
+
+[msg.c6812e7926e3b52c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the try took too long. Press R."
+tgt = "自动重连已停止：尝试耗时过长。请按 R。"
 draft = "machine"
 
 [msg.c697527976d40c60]
@@ -13873,6 +14013,12 @@ src_other = "Close with {n} edited files not uploaded?"
 tgt_other = "关闭时仍有 {n} 个已编辑的文件未上传，确定关闭？"
 draft = "machine"
 
+[msg.ce800a1de59e84a1]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the computer slept. Press R."
+tgt = "自动重连已停止：电脑进入了睡眠。按 R 键重连。"
+draft = "machine"
+
 [msg.ceed8731521157ab]
 ctx = "setting search words"
 src = "ctrl+v, paste, clipboard, windows terminal, shortcut, keyboard"
@@ -14005,6 +14151,12 @@ draft = "machine"
 [msg.d0d49a770a17858a]
 src = "no home directory"
 tgt = "没有主目录"
+draft = "machine"
+
+[msg.d0df1210aa712e6a]
+ctx = "reconnect bar"
+src = "Not automatic: it signs in with a stored password."
+tgt = "不会自动重连：使用已保存的密码登录。"
 draft = "machine"
 
 [msg.d0e4527c4d250b9d]
@@ -14516,6 +14668,12 @@ draft = "machine"
 [msg.d77c37ba95f69c88]
 src = "Close “{name}” ({env})?"
 tgt = "关闭“{name}”（{env}）？"
+draft = "machine"
+
+[msg.d781ebc4ccac1531]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the host key needs you. Press R."
+tgt = "自动重连已停止：主机密钥需要您确认。按 R 键重连。"
 draft = "machine"
 
 [msg.d7a66a729c0ff6b1]
@@ -15241,6 +15399,11 @@ src_other = "{n} sessions labelled {what} would lose the PROD guards. Press agai
 tgt_other = "{n} 个标记为 {what} 的会话将失去 PROD 防护。请在 {secs} s 内再按一次以确认。"
 draft = "machine"
 
+[msg.e1b63dc3b34bdc98]
+src = "Reconnected automatically at {at}. New shell: the directory, sudo and nested ssh are gone. Press Enter to type here."
+tgt = "已于 {at} 自动重连。新的 shell：目录、sudo 和嵌套的 ssh 均已丢失。按 Enter 键后才能在此输入。"
+draft = "machine"
+
 [msg.e1c0790456cf4c00]
 ctx = "log if exists"
 src = "Append"
@@ -15494,6 +15657,12 @@ src = "off"
 tgt = "关"
 draft = "machine"
 
+[msg.e4e7f4dd93397514]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the server ended the connection. Press R."
+tgt = "自动重连已停止：服务器已结束连接。按 R 键重连。"
+draft = "machine"
+
 [msg.e4f2045f0ada99b9]
 src = "Split right"
 tgt = "向右拆分"
@@ -15529,6 +15698,12 @@ draft = "machine"
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "压缩"
+draft = "machine"
+
+[msg.e563035806b4a5d6]
+ctx = "reconnect bar"
+src = "Not automatic: it connects through a proxy command."
+tgt = "非自动：通过代理命令连接。"
 draft = "machine"
 
 [msg.e56b46b6ad408a1e]
@@ -16181,6 +16356,16 @@ src = "AI agents"
 tgt = "AI 代理"
 draft = "machine"
 
+[msg.ed3cb8b3aa9cbd46]
+src = "only the built-in SSH engine reconnects by itself"
+tgt = "只有内置 SSH 引擎会自行重连"
+draft = "machine"
+
+[msg.ed722721e901acc8]
+src = "Reconnect lost sessions automatically"
+tgt = "自动重连断开的会话"
+draft = "machine"
+
 [msg.ed78d12900ebd1b6]
 src = "Theme: follow system"
 tgt = "主题：跟随系统"
@@ -16303,6 +16488,12 @@ draft = "machine"
 [msg.ef53286105f426ce]
 src = "Check for updates"
 tgt = "检查更新"
+draft = "machine"
+
+[msg.efaced0d17de4afb]
+ctx = "reconnect bar"
+src = "Not automatic: turned off by policy."
+tgt = "不会自动重连：已被策略关闭。"
 draft = "machine"
 
 [msg.f00de1f1afedd498]
@@ -16718,6 +16909,11 @@ src = "Environment"
 tgt = "环境"
 draft = "machine"
 
+[msg.f641eeb0182e26d8]
+src = "the proxy signs in with a stored password"
+tgt = "代理使用已保存的密码登录"
+draft = "machine"
+
 [msg.f66b56e5d407a0be]
 src_one = "Close “{name}” and {n} other host ({env})?"
 src_other = "Close “{name}” and {n} other hosts ({env})?"
@@ -16909,6 +17105,12 @@ draft = "machine"
 [msg.f907a0d2d6a01dbe]
 src = "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."
 tgt = "还没有 SSH 密钥。请生成一个（G）；它会以常规名称写入 ~/.ssh。"
+draft = "machine"
+
+[msg.f90b3599b2138b2c]
+ctx = "reconnect bar"
+src = "Not automatic: this session is set to never."
+tgt = "不会自动重连：此会话设为从不。"
 draft = "machine"
 
 [msg.f917c6bef3c0b2b3]
@@ -17373,6 +17575,12 @@ draft = "machine"
 [msg.ff231a11208eddb5]
 src = "saved sessions are unavailable"
 tgt = "已保存的会话不可用"
+draft = "machine"
+
+[msg.ff4185a67045a2d3]
+ctx = "reconnect bar"
+src = "Stop"
+tgt = "停止"
 draft = "machine"
 
 [msg.ff557a01ced7866f]

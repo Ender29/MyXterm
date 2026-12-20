@@ -77,6 +77,8 @@ pub(crate) mod toasts;
 mod update_view;
 #[path = "web_open.rs"]
 mod web_open;
+#[path = "workspace_auto.rs"]
+mod workspace_auto;
 #[path = "workspaces_view.rs"]
 mod workspaces_view;
 
@@ -800,6 +802,11 @@ pub struct Workspace {
     open_many_cold: bool,
     /// Settings > Hosts > "One-click SOCKS proxy on PROD" (issue #335): ask twice (true) or off.
     pub(super) prod_socks_proxy: bool,
+    /// Settings → Workspaces → "Reconnect lost sessions automatically" (issue #327). Off by default; a policy can only
+    /// keep it off.
+    auto_reconnect: bool,
+    /// The automatic reconnect's scheduler and its one timer (workspace_auto.rs).
+    auto: workspace_auto::AutoState,
     /// Settings → Terminal (TERM-126): the stored font, size and scheme, and the page's controls.
     term_look: term_settings::TermLook,
     term_ui: term_settings::TermUi,
@@ -1225,6 +1232,8 @@ impl Workspace {
             connect_restored: settings.connect_restored,
             open_many_cold: settings.open_many_cold,
             prod_socks_proxy: settings.prod_socks_proxy,
+            auto_reconnect: settings.auto_reconnect,
+            auto: Default::default(),
             term_look: term_settings::TermLook::from_settings(&settings),
             term_ui: term_settings::TermUi::new(cx),
             active: 0,
@@ -1359,6 +1368,8 @@ impl Workspace {
             // SFTP-006: coming back from the editor is when a save is noticed (no polling, no file watcher).
             if active {
                 ws.check_all_edits(cx);
+                // Issue #327 (Fable code review 3): a wake is noticed when the window comes back too.
+                ws.auto_observe_sleep(cx);
             }
         });
         ws._subs.push(sub);
@@ -2651,6 +2662,19 @@ impl Workspace {
                 // for. These events drive it; it keeps no timer of its own for them (BUG-076).
                 // Either can also mean the pane can't take input now: it leaves multi-input (never joins by it).
                 TerminalEvent::Exited | TerminalEvent::Attention => {
+                    // Issue #327 (Fable code review S18): the session as it was when the pane first signed in.
+                    if view.read(cx).was_up()
+                        && view.read(cx).auto() == &crate::auto_reconnect::Auto::Off
+                        && !ws
+                            .auto
+                            .connected_rev
+                            .contains_key(&view.entity_id().as_u64())
+                    {
+                        ws.auto_note_connect(view, cx);
+                    }
+                    if matches!(ev, TerminalEvent::Exited) {
+                        ws.auto_exited(view, cx);
+                    }
                     ws.refresh_members_of(view, cx);
                     ws.queue_event(window, cx);
                     cx.notify()
@@ -2661,6 +2685,8 @@ impl Workspace {
                 TerminalEvent::Input(bytes) => ws.mirror(view, cx, |v, cx| v.send_input(bytes, cx)),
                 TerminalEvent::Pasted(text) => ws.mirror(view, cx, |v, cx| v.send_paste(text, cx)),
                 TerminalEvent::ReconnectRequested(req) => ws.reconnect_pane(view, req, cx),
+                TerminalEvent::AutoUp(token) => ws.auto_up(view, *token, cx),
+                TerminalEvent::AutoChanged => ws.auto_changed(view, cx),
                 TerminalEvent::DuplicateRequested => ws.duplicate_pane(view, window, cx),
                 TerminalEvent::ContextMenu { at, keyboard } => {
                     ws.follow_pane_focus(view, window, cx);
@@ -2687,6 +2713,10 @@ impl Workspace {
             },
         );
         self._subs.push(sub);
+        // Issue #327 (Fable code review 7): a closed pane leaves the automatic-reconnect scheduler, its try included.
+        let pane_id = view.entity_id().as_u64();
+        self._subs
+            .push(cx.observe_release(&view, move |ws, _, cx| ws.auto_released(pane_id, cx)));
         // The reconnect bar re-opens this session id, never one inferred later (SSH-012). Whether the session is PROD
         // is not fixed here: `sync_safety` re-derives it whenever saved sessions or labels change (BUG-072).
         let prod = self.session_is_prod(session.as_deref());
@@ -5162,6 +5192,12 @@ impl Workspace {
             if prod || view.read(cx).link().prod() {
                 done.prod += 1;
                 continue;
+            }
+            // The user opened it: automatic mode ends for the pane first (Fable code review S19), so a timer of its
+            // never fires into the session they just started.
+            if view.read(cx).auto().token().is_some() {
+                self.auto.scheduler.stop(view.entity_id().as_u64());
+                view.update(cx, |v, cx| v.set_auto(crate::auto_reconnect::Auto::Off, cx));
             }
             let req = view.update(cx, |v, cx| v.begin_reconnect(cx));
             if let Some(req) = req {
@@ -9031,6 +9067,7 @@ impl Workspace {
             connect_restored: self.connect_restored,
             open_many_cold: self.open_many_cold,
             prod_socks_proxy: self.prod_socks_proxy,
+            auto_reconnect: self.auto_reconnect,
             terminal_font: self.term_look.font.clone(),
             terminal_font_size: self.term_look.size,
             terminal_scheme: self.term_look.scheme,
@@ -11382,11 +11419,26 @@ impl Workspace {
         req: &crate::reconnect::Request,
         cx: &mut Context<Self>,
     ) {
+        self.reconnect_pane_with(view, req, false, cx);
+    }
+
+    /// [`Self::reconnect_pane`]; `unattended`: an automatic reconnect's try (issue #327), keys and the agent only.
+    fn reconnect_pane_with(
+        &mut self,
+        view: &Entity<TerminalView>,
+        req: &crate::reconnect::Request,
+        unattended: bool,
+        cx: &mut Context<Self>,
+    ) {
         let entry = req
             .session
             .as_deref()
             .and_then(|id| self.entry_by_id(id))
             .cloned();
+        if !unattended {
+            // The user's own reconnect: the session as it is when this one signs in counts from now (S18).
+            self.auto.connected_rev.remove(&view.entity_id().as_u64());
+        }
         let (bound_prod, current, size) = {
             let v = view.read(cx);
             (v.link().prod(), v.identity().clone(), v.grid_size())
@@ -11427,7 +11479,9 @@ impl Workspace {
             },
             || local_command(None),
         )
-        .and_then(|r| crate::reconnect::launch(r, entry.as_ref(), &sessions, bound_prod, size));
+        .and_then(|r| {
+            crate::reconnect::launch(r, entry.as_ref(), &sessions, bound_prod, size, unattended)
+        });
         let new_link = view.update(cx, |v, cx| {
             let started = planned.and_then(|(launch, identity, link)| {
                 v.restart(launch, identity, cx)

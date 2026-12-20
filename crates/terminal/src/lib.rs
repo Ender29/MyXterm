@@ -9,6 +9,7 @@
 // The PTY tap's one unsafe forwarding lives in its own crate (`myxterm-pty-tap`), so this crate forbids unsafe.
 #![forbid(unsafe_code)]
 
+pub mod end;
 pub mod export;
 pub mod fd_limit;
 mod feed;
@@ -829,6 +830,19 @@ impl Session {
         match &self.io {
             Io::Pty { .. } => self.exit.lock().ok().and_then(|e| e.clone()),
             Io::Stream(h) => h.exit_reason(),
+        }
+    }
+
+    /// How the session ended (issue #327, Fable M8): a PTY's child exited; a stream says what its backend could
+    /// tell. `None` while it runs. Only [`end::EndKind::Lost`] may start an automatic reconnect.
+    pub fn end_kind(&self) -> Option<end::EndKind> {
+        match &self.io {
+            Io::Pty { .. } => self
+                .exit
+                .lock()
+                .ok()
+                .and_then(|e| e.as_ref().map(|_| end::EndKind::Exited)),
+            Io::Stream(h) => h.end_kind(),
         }
     }
 

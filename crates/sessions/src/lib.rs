@@ -254,6 +254,11 @@ pub struct SshOptions {
     /// Written only when there are any.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub forwards: Vec<SessionForward>,
+    /// "Never reconnect automatically" (issue #327, Fable S2): this session waits for R even with the app-wide
+    /// automatic reconnect on (a bastion that bans on repeated sign-ins). Written only when set, so files without it
+    /// stay readable by earlier versions, which refuse unknown keys.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub no_auto_reconnect: bool,
 }
 
 /// Most forwards one session may have.

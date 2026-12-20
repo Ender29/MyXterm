@@ -71,6 +71,9 @@ pub struct Target {
     pub legacy: LegacyAlgorithms,
     /// Port forwards this tab runs over its connection (issue #335); empty for a tab that doesn't own them.
     pub forwards: Vec<crate::forwards::ForwardRule>,
+    /// Nobody is at the pane: an automatic reconnect (issue #327, Fable M4/M5). Keys and the agent only; no card,
+    /// no prompt and no stored secret: anything that would ask stops the attempt ([`crate::Request::NeedsUser`]).
+    pub unattended: bool,
 }
 
 impl Target {
@@ -88,6 +91,7 @@ impl Target {
             command: None,
             legacy: LegacyAlgorithms::default(),
             forwards: Vec::new(),
+            unattended: false,
         }
     }
 
@@ -121,6 +125,7 @@ impl Target {
         c.jumps = self.jumps.iter().map(Hop::config).collect();
         c.agent = self.agent.clone();
         c.proxy = self.proxy.clone();
+        c.unattended = self.unattended;
         if let Some(t) = self.timeout {
             c.timeout = t;
         }

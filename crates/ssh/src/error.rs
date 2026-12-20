@@ -85,6 +85,11 @@ pub enum Error {
     #[error("{hop}: cancelled")]
     Cancelled { hop: Box<HopLabel> },
 
+    /// Unattended (automatic reconnect), the SSH agent held a signature past the limit: it is asking someone for a
+    /// confirmation or a touch. The sign-in stopped there (issue #327, Fable recheck R2).
+    #[error("{hop}: the SSH agent asks for a confirmation; not used without you")]
+    AgentWaiting { hop: Box<HopLabel> },
+
     #[error("{hop}: wrong passphrase for {path}")]
     WrongPassphrase { hop: Box<HopLabel>, path: String },
 
@@ -186,7 +191,7 @@ impl Error {
             | Error::HostKeyUnsupported { .. }
             | Error::HostKeyUnverifiable { .. }
             | Error::HostKeyNotAccepted { .. } => ErrorKind::HostKey,
-            Error::Cancelled { .. } => ErrorKind::Cancelled,
+            Error::Cancelled { .. } | Error::AgentWaiting { .. } => ErrorKind::Cancelled,
             Error::WrongPassphrase { .. } | Error::AuthFailed { .. } => ErrorKind::Auth,
             Error::Protocol { .. } => ErrorKind::Protocol,
             Error::Channel(_)
@@ -197,6 +202,20 @@ impl Error {
             | Error::ForwardBind { .. }
             | Error::Closed => ErrorKind::Channel,
         }
+    }
+
+    /// Never reached a server (issue #327, Fable code review 4): the name didn't resolve, the TCP connection to the
+    /// first hop failed or timed out. A key exchange or sign-in that timed out, a refused jump channel and every
+    /// proxy error are not: something answered, and trying again would sign in again.
+    pub fn unreachable(&self) -> bool {
+        matches!(
+            self,
+            Error::Network { .. }
+                | Error::Timeout {
+                    phase: "TCP connect",
+                    ..
+                }
+        )
     }
 
     /// A coarse category for diagnostics (SSH-002): [`ErrorKind::as_str`] of [`Error::kind`].

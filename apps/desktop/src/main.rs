@@ -31,6 +31,7 @@ mod agents_ui;
 mod app_settings;
 mod assets;
 mod auth_card;
+mod auto_reconnect;
 mod backends;
 mod close_sheet;
 mod cmd_history;

@@ -268,6 +268,12 @@ src = "{client} and its model provider will receive the output."
 tgt = "{client} і його постачальник моделі отримають вивід."
 draft = "machine"
 
+[msg.03448e0f41907758]
+ctx = "reconnect bar"
+src = "the automatic reconnect was stopped"
+tgt = "автоматичне перепідключення зупинено"
+draft = "machine"
+
 [msg.0363e90f9c35f38d]
 ctx = "log timestamps"
 src = "Local"
@@ -363,6 +369,12 @@ draft = "machine"
 [msg.047dba13ecdd6363]
 src = "couldn't start “{program}” ({e}); set {setting}"
 tgt = "не вдалося запустити «{program}» ({e}); вкажіть {setting}"
+draft = "machine"
+
+[msg.04d1bc8ce9d986a8]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it was turned off. Press R."
+tgt = "Автопідключення зупинено: його вимкнено. Натисніть R."
 draft = "machine"
 
 [msg.04d9f8fee5a51e64]
@@ -1735,6 +1747,12 @@ src = "Trust for this host and port"
 tgt = "Довіряти для цього хоста й порту"
 draft = "machine"
 
+[msg.196d89fe2af9bf7e]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it came back 10 times this hour. Press R."
+tgt = "Автопідключення зупинено: 10 перепідключень за цю годину. Натисніть R."
+draft = "machine"
+
 [msg.197329c846a14214]
 src = "command, e.g. uptime"
 tgt = "команда, наприклад uptime"
@@ -2237,6 +2255,12 @@ src = "Close other tabs ›"
 tgt = "Закрити інші вкладки ›"
 draft = "machine"
 
+[msg.1f389ff2be49db6c]
+ctx = "reconnect bar"
+src = "Not automatic: only the built-in SSH engine reconnects by itself."
+tgt = "Не автоматично: самостійно перепідключається лише вбудований SSH-рушій."
+draft = "machine"
+
 [msg.1f4dc4f9ad938542]
 ctx = "network tools page"
 src = "Network tools"
@@ -2384,6 +2408,11 @@ draft = "machine"
 ctx = "settings"
 src = "The tab menu > Forwards > “Open a SOCKS proxy” on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press."
 tgt = "Меню вкладки > Переспрямування > «Відкрити SOCKS-проксі» в сеансі PROD. Питати двічі: перше натискання лише повідомляє, що зробить друге, — а воно відкриває на 127.0.0.1 проксі, через який будь-яка програма на цьому комп’ютері може дістатися мережі за цим хостом. Вимкнено: на PROD рядок неактивний. Інші сеанси відкривають його одним натисканням."
+draft = "machine"
+
+[msg.217cb00e66ac7192]
+src = "waits for R even when Settings reconnects lost sessions"
+tgt = "чекає R, навіть якщо в налаштуваннях увімкнено перепідключення втрачених сесій"
 draft = "machine"
 
 [msg.2183fe44831e3194]
@@ -2561,6 +2590,12 @@ draft = "machine"
 [msg.23c2701369211ea4]
 src = "Saved template “{name}”."
 tgt = "Шаблон «{name}» збережено."
+draft = "machine"
+
+[msg.23c9f795003bd02a]
+ctx = "reconnect bar"
+src = "Not automatic: PROD."
+tgt = "Не автоматично: PROD."
 draft = "machine"
 
 [msg.23cb8a17ae681076]
@@ -3319,6 +3354,12 @@ draft = "machine"
 ctx = "palette command"
 src = "Stop all agents"
 tgt = "Зупинити всіх агентів"
+draft = "machine"
+
+[msg.2effebc8d6d9278c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: not reachable for 10 minutes. Press R."
+tgt = "Автопідключення зупинено: недоступний 10 хвилин. Натисніть R."
 draft = "machine"
 
 [msg.2f02244c46ec6786]
@@ -4510,6 +4551,11 @@ src = "{path} isn't an executable any more"
 tgt = "{path} більше не є виконуваним файлом"
 draft = "machine"
 
+[msg.404302101149a438]
+src = "When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane."
+tgt = "Коли мережа обриває збережений SSH-сеанс (вбудований рушій, вхід ключем або через агента), він перепідключається сам: спершу через 5 секунд, потім дедалі рідше, до 10 хвилин. Обрив мережі помічається приблизно за 90 секунд (keepalive). Ніколи для PROD, сеансів із командою під час запуску, командою проксі або старими алгоритмами, агентів, що просять підтверджувати кожне використання, а також входів, які потребують вашої участі. Коли сеанс повернеться, клавіші відкидаються, доки ви не натиснете Enter у панелі."
+draft = "machine"
+
 [msg.405452bc616b30e7]
 src = "notes withheld: they hold a secret or a private key"
 tgt = "нотатки не надіслано: у них секрет або закритий ключ"
@@ -5304,6 +5350,11 @@ src = "Connect to {address}?"
 tgt = "Підключитися до {address}?"
 draft = "machine"
 
+[msg.4b2dcf1c55f8b690]
+src = "it connects through a proxy command"
+tgt = "він підключається через команду проксі"
+draft = "machine"
+
 [msg.4b3d76d5df59c768]
 src = "Names are chosen by the remote end and made safe; existing files are never replaced; at most {max} files of up to 4 GiB each."
 tgt = "Імена вибирає віддалений бік, і їх перетворюють на безпечні; наявні файли ніколи не замінюються; щонайбільше {max} файлів, кожен до 4 ГіБ."
@@ -5693,6 +5744,12 @@ src_other = "You're about to paste {n} lines."
 tgt_one = "Ви збираєтеся вставити {n} рядок."
 tgt_few = "Ви збираєтеся вставити {n} рядки."
 tgt_many = "Ви збираєтеся вставити {n} рядків."
+draft = "machine"
+
+[msg.527c6b1ee2eb7d68]
+ctx = "reconnect bar"
+src = "Not automatic: not a saved session."
+tgt = "Не автоматично: сесію не збережено."
 draft = "machine"
 
 [msg.528bbe4a15605e1b]
@@ -7566,6 +7623,12 @@ src = "Enter: sign in · Esc: cancel this connection"
 tgt = "Enter: увійти · Esc: скасувати це підключення"
 draft = "machine"
 
+[msg.6c9ac7fc628db75d]
+ctx = "reconnect bar"
+src = "Not automatic: it never signed in here."
+tgt = "Не автоматично: вхід тут не виконувався."
+draft = "machine"
+
 [msg.6c9ff9956a382a35]
 src = "Edit session"
 tgt = "Редагувати сесію"
@@ -8058,6 +8121,12 @@ src = "MyXterm controls what agents do through MyXterm. It cannot stop a program
 tgt = "MyXterm контролює те, що агенти роблять через MyXterm. Він не може завадити програмі, запущеній від вашого імені, напряму використовувати ваші SSH-ключі."
 draft = "machine"
 
+[msg.7478ac6ed689c008]
+ctx = "reconnect bar"
+src = "Not automatic: this session runs a command on connect."
+tgt = "Не автоматично: ця сесія виконує команду під час підключення."
+draft = "machine"
+
 [msg.747eb48ea5b99e72]
 src = "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect."
 tgt = "MyXterm не може прочитати свій список довірених сертифікатів ({file}): {e}. Без нього сертифікат {host}:{port} перевірити не можна, тому нічого не надіслано. Виправте файл або видаліть його, щоб почати заново (кожен сервер знову запитає про довіру), потім натисніть «Підключитися»."
@@ -8135,6 +8204,12 @@ draft = "machine"
 [msg.75a640848416df4f]
 src = "A part of this page from {host} was blocked: its certificate isn't trusted."
 tgt = "Частину цієї сторінки з {host} заблоковано: її сертифікату немає довіри."
+draft = "machine"
+
+[msg.75b21593e56203b7]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the SSH agent asks for a confirmation, so no tab reconnects by itself until you sign in. Press R."
+tgt = "Автоматичне перепідключення зупинено: SSH-агент просить підтвердження, тому жодна вкладка не перепідключиться сама, доки ви не ввійдете. Натисніть R."
 draft = "machine"
 
 [msg.75b8990745797f8b]
@@ -8742,6 +8817,12 @@ draft = "machine"
 ctx = "agent card"
 src = "Run command"
 tgt = "Виконати команду"
+draft = "machine"
+
+[msg.7dcfb43fefcc55b2]
+ctx = "reconnect bar"
+src = "Not automatic: older algorithms are on."
+tgt = "Не автоматично: увімкнено старі алгоритми."
 draft = "machine"
 
 [msg.7dd444ff073198c8]
@@ -9587,6 +9668,12 @@ draft = "machine"
 ctx = "network tools"
 src = "Copied"
 tgt = "Скопійовано"
+draft = "machine"
+
+[msg.8c929023895974ae]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in needs you. Press R."
+tgt = "Автопідключення зупинено: вхід потребує вашої участі. Натисніть R."
 draft = "machine"
 
 [msg.8cb79f17d8ebefd6]
@@ -10483,6 +10570,11 @@ src = "App setting"
 tgt = "Налаштування застосунку"
 draft = "machine"
 
+[msg.99bd4afd37c1eaa9]
+src = "Never reconnect automatically"
+tgt = "Ніколи не перепідключатися автоматично"
+draft = "machine"
+
 [msg.99c1800d366582ce]
 src_one = "{n} profile may sign in with a saved password."
 src_other = "{n} profiles may sign in with a saved password."
@@ -10891,6 +10983,12 @@ src = "Hide hidden files"
 tgt = "Сховати приховані файли"
 draft = "machine"
 
+[msg.9f99df73da100cf6]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: 3 automatic sign-ins to this server in 10 minutes. Press R."
+tgt = "Автоматичне перепідключення зупинено: 3 автоматичні входи на цей сервер за 10 хвилин. Натисніть R."
+draft = "machine"
+
 [msg.9f9fa1919f14b31b]
 src = "Only sessions on the built-in SSH engine can be used by agents."
 tgt = "Агенти можуть використовувати лише сеанси на вбудованому SSH."
@@ -10953,6 +11051,12 @@ src = "Export JSON…"
 tgt = "Експортувати JSON…"
 draft = "machine"
 
+[msg.a08877242ee14f67]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: it can't sign in by itself. Press R."
+tgt = "Автопідключення зупинено: не може увійти самостійно. Натисніть R."
+draft = "machine"
+
 [msg.a0b18e3bbbe66dcf]
 ctx = "tab title"
 src = "About MyXterm"
@@ -10993,6 +11097,12 @@ draft = "machine"
 [msg.a1397e87de76bffd]
 src = "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
 tgt = "Клавіші, набрані під час підключення, не надіслано: цей сеанс виконує свою віддалену команду замість оболонки входу, і спершу вона може запитати пароль."
+draft = "machine"
+
+[msg.a174ce728d62f792]
+ctx = "reconnect bar"
+src = "Continue"
+tgt = "Продовжити"
 draft = "machine"
 
 [msg.a179c3f104b6605a]
@@ -11071,6 +11181,12 @@ draft = "machine"
 ctx = "card title"
 src = "Disconnected"
 tgt = "Відключено"
+draft = "machine"
+
+[msg.a27a8a30c576111e]
+ctx = "reconnect bar"
+src = "Reconnecting automatically at {at}. Esc or Stop cancels."
+tgt = "Автопідключення о {at}. Esc або Стоп скасовує."
 draft = "machine"
 
 [msg.a28420c4cdfe1dfe]
@@ -11594,6 +11710,12 @@ draft = "machine"
 [msg.aa6bb4149c748298]
 src = "Filter SSH sessions to add"
 tgt = "Фільтр сеансів SSH для додавання"
+draft = "machine"
+
+[msg.aa75cc3aa6f70820]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the session was edited. Press R."
+tgt = "Автопідключення зупинено: сесію змінено. Натисніть R."
 draft = "machine"
 
 [msg.aa8b67cf7097d363]
@@ -12201,6 +12323,12 @@ draft = "machine"
 ctx = "network tool"
 src = "Traceroute"
 tgt = "Traceroute"
+draft = "machine"
+
+[msg.b39a1603db9415cd]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: sign-in was refused. Press R."
+tgt = "Автопідключення зупинено: вхід відхилено. Натисніть R."
 draft = "machine"
 
 [msg.b39a63113e870181]
@@ -13461,6 +13589,12 @@ src = "Minimize"
 tgt = "Згорнути"
 draft = "machine"
 
+[msg.c3880afcb7f48cab]
+ctx = "setting search words"
+src = "auto reconnect, reconnect, dropped, connection lost, network, retry"
+tgt = "автопідключення, перепідключення, обрив, втрата з'єднання, мережа, повтор, auto reconnect"
+draft = "machine"
+
 [msg.c3a6c9f41b6070b4]
 ctx = "modified column"
 src = "now"
@@ -13665,6 +13799,12 @@ draft = "machine"
 ctx = "hosts page group"
 src = "Other hosts"
 tgt = "Інші хости"
+draft = "machine"
+
+[msg.c6812e7926e3b52c]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the try took too long. Press R."
+tgt = "Автоматичне перепідключення зупинено: спроба тривала надто довго. Натисніть R."
 draft = "machine"
 
 [msg.c697527976d40c60]
@@ -14189,6 +14329,12 @@ tgt_few = "Закрити, не вивантаживши {n} змінені фа
 tgt_many = "Закрити, не вивантаживши {n} змінених файлів?"
 draft = "machine"
 
+[msg.ce800a1de59e84a1]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the computer slept. Press R."
+tgt = "Автопідключення зупинено: комп'ютер перейшов у режим сну. Натисніть R."
+draft = "machine"
+
 [msg.ceed8731521157ab]
 ctx = "setting search words"
 src = "ctrl+v, paste, clipboard, windows terminal, shortcut, keyboard"
@@ -14323,6 +14469,12 @@ draft = "machine"
 [msg.d0d49a770a17858a]
 src = "no home directory"
 tgt = "немає домашньої папки"
+draft = "machine"
+
+[msg.d0df1210aa712e6a]
+ctx = "reconnect bar"
+src = "Not automatic: it signs in with a stored password."
+tgt = "Не автоматично: вхід за збереженим паролем."
 draft = "machine"
 
 [msg.d0e4527c4d250b9d]
@@ -14844,6 +14996,12 @@ draft = "machine"
 [msg.d77c37ba95f69c88]
 src = "Close “{name}” ({env})?"
 tgt = "Закрити «{name}» ({env})?"
+draft = "machine"
+
+[msg.d781ebc4ccac1531]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the host key needs you. Press R."
+tgt = "Автопідключення зупинено: ключ хоста потребує вашого рішення. Натисніть R."
 draft = "machine"
 
 [msg.d7a66a729c0ff6b1]
@@ -15583,6 +15741,11 @@ tgt_few = "{n} сеанси з міткою {what} втратять захист
 tgt_many = "{n} сеансів з міткою {what} втратять захисти PROD. Натисніть ще раз протягом {secs} с, щоб підтвердити."
 draft = "machine"
 
+[msg.e1b63dc3b34bdc98]
+src = "Reconnected automatically at {at}. New shell: the directory, sudo and nested ssh are gone. Press Enter to type here."
+tgt = "Автоматично перепідключено о {at}. Нова оболонка: каталог, sudo і вкладений ssh втрачено. Натисніть Enter, щоб вводити тут."
+draft = "machine"
+
 [msg.e1c0790456cf4c00]
 ctx = "log if exists"
 src = "Append"
@@ -15846,6 +16009,12 @@ src = "off"
 tgt = "вимкнено"
 draft = "machine"
 
+[msg.e4e7f4dd93397514]
+ctx = "reconnect bar"
+src = "Automatic reconnect stopped: the server ended the connection. Press R."
+tgt = "Автопідключення зупинено: сервер завершив з'єднання. Натисніть R."
+draft = "machine"
+
 [msg.e4f2045f0ada99b9]
 src = "Split right"
 tgt = "Розділити праворуч"
@@ -15883,6 +16052,12 @@ draft = "machine"
 [msg.e5349e806e1a1cfd]
 src = "Compression"
 tgt = "Стиснення"
+draft = "machine"
+
+[msg.e563035806b4a5d6]
+ctx = "reconnect bar"
+src = "Not automatic: it connects through a proxy command."
+tgt = "Не автоматично: підключення йде через команду проксі."
 draft = "machine"
 
 [msg.e56b46b6ad408a1e]
@@ -16547,6 +16722,16 @@ src = "AI agents"
 tgt = "ШІ-агенти"
 draft = "machine"
 
+[msg.ed3cb8b3aa9cbd46]
+src = "only the built-in SSH engine reconnects by itself"
+tgt = "самостійно перепідключається лише вбудований SSH-рушій"
+draft = "machine"
+
+[msg.ed722721e901acc8]
+src = "Reconnect lost sessions automatically"
+tgt = "Автоматично перепідключати втрачені сесії"
+draft = "machine"
+
 [msg.ed78d12900ebd1b6]
 src = "Theme: follow system"
 tgt = "Тема: як у системі"
@@ -16671,6 +16856,12 @@ draft = "machine"
 [msg.ef53286105f426ce]
 src = "Check for updates"
 tgt = "Перевірити оновлення"
+draft = "machine"
+
+[msg.efaced0d17de4afb]
+ctx = "reconnect bar"
+src = "Not automatic: turned off by policy."
+tgt = "Не автоматично: вимкнено політикою."
 draft = "machine"
 
 [msg.f00de1f1afedd498]
@@ -17094,6 +17285,11 @@ src = "Environment"
 tgt = "Середовище"
 draft = "machine"
 
+[msg.f641eeb0182e26d8]
+src = "the proxy signs in with a stored password"
+tgt = "проксі входить за збереженим паролем"
+draft = "machine"
+
 [msg.f66b56e5d407a0be]
 src_one = "Close “{name}” and {n} other host ({env})?"
 src_other = "Close “{name}” and {n} other hosts ({env})?"
@@ -17297,6 +17493,12 @@ draft = "machine"
 [msg.f907a0d2d6a01dbe]
 src = "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."
 tgt = "Ключів SSH поки немає. Згенеруйте один (G); він записується до ~/.ssh зі звичною назвою."
+draft = "machine"
+
+[msg.f90b3599b2138b2c]
+ctx = "reconnect bar"
+src = "Not automatic: this session is set to never."
+tgt = "Не автоматично: для цієї сесії вибрано Ніколи."
 draft = "machine"
 
 [msg.f917c6bef3c0b2b3]
@@ -17763,6 +17965,12 @@ draft = "machine"
 [msg.ff231a11208eddb5]
 src = "saved sessions are unavailable"
 tgt = "збережені сеанси недоступні"
+draft = "machine"
+
+[msg.ff4185a67045a2d3]
+ctx = "reconnect bar"
+src = "Stop"
+tgt = "Стоп"
 draft = "machine"
 
 [msg.ff557a01ced7866f]
