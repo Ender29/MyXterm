@@ -995,6 +995,129 @@ mod tests {
         assert_eq!(meta["status"], "outcome_unknown");
     }
 
+    /// The Windows pipe writer's rule (crates/agent-pipe `contract`): a write the OS fails after counting every byte is
+    /// reported written and the connection is ended. The app did get the call, so the answer must be `ran: unknown`,
+    /// never `ran: no`. That OS failure can't be provoked on a real pipe, so the writer here is a double that applies
+    /// the same `judge` verdict; the pipe writer's own branch is covered by reading only.
+    #[test]
+    fn a_write_failed_after_every_byte_went_in_is_ran_unknown() {
+        use myxterm_agent_pipe::contract::{WriteVerdict, judge};
+        struct Late {
+            got_call: Arc<AtomicBool>,
+        }
+        struct LateWrite {
+            inner: ChanWrite,
+            armed: Arc<AtomicBool>,
+            shut: Arc<Mutex<Option<mpsc::Sender<Vec<u8>>>>>,
+        }
+        impl Write for LateWrite {
+            fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+                let n = self.inner.write(b)?;
+                if !self.armed.load(Ordering::SeqCst) {
+                    return Ok(n);
+                }
+                // The OS counted every byte but reported an error.
+                match judge(b.len(), n, false) {
+                    WriteVerdict::DeliveredThenFailed => {
+                        // End the connection: the reader sees its end.
+                        lock(&self.shut).take();
+                        Ok(b.len())
+                    }
+                    WriteVerdict::Wrote(n) => Ok(n),
+                    WriteVerdict::NotDelivered => Err(io::Error::from(io::ErrorKind::BrokenPipe)),
+                }
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        impl Connector for Late {
+            fn open(&self) -> Result<Conn, ErrorCode> {
+                let (to_app, app_rx) = mpsc::channel::<Vec<u8>>();
+                let (app_tx, from_app) = mpsc::channel::<Vec<u8>>();
+                let got = self.got_call.clone();
+                // The bridge's reader is fed through this relay; taking its sender ends the reader.
+                let (relay_tx, relay_rx) = mpsc::channel::<Vec<u8>>();
+                let shut = Arc::new(Mutex::new(Some(relay_tx)));
+                let relay = shut.clone();
+                std::thread::spawn(move || {
+                    for b in from_app {
+                        match lock(&relay).as_ref() {
+                            Some(tx) => drop(tx.send(b)),
+                            None => break,
+                        }
+                    }
+                });
+                std::thread::spawn(move || {
+                    let mut r = ChanRead {
+                        rx: app_rx,
+                        buf: Vec::new(),
+                    };
+                    assert!(app_handshake(&mut r, &app_tx, None));
+                    if let Some(ToApp::Call { .. }) = app_read(&mut r) {
+                        got.store(true, Ordering::SeqCst);
+                    }
+                    // The app keeps the connection open and never answers.
+                    while app_read(&mut r).is_some() {}
+                    drop(app_tx);
+                });
+                let armed = Arc::new(AtomicBool::new(false));
+                let a = armed.clone();
+                let s2 = shut.clone();
+                Ok(Conn {
+                    reader: Box::new(ChanRead {
+                        rx: relay_rx,
+                        buf: Vec::new(),
+                    }),
+                    writer: Box::new(LateWrite {
+                        inner: ChanWrite(Some(to_app)),
+                        armed,
+                        shut,
+                    }),
+                    shutdown: Box::new(move || drop(lock(&s2).take())),
+                    ready: Some(Box::new(move || a.store(true, Ordering::SeqCst))),
+                })
+            }
+        }
+        let got_call = Arc::new(AtomicBool::new(false));
+        let late = Late {
+            got_call: got_call.clone(),
+        };
+        let input = format!(
+            "{INIT}\n{}\n",
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"run_command","arguments":{"profile_id":"p1","command":"reboot","wait_s":30}}}"#,
+        );
+        let out = Out::default();
+        let (line_tx, line_rx) = mpsc::channel::<Vec<u8>>();
+        line_tx.send(input.into_bytes()).unwrap();
+        let reader = io::BufReader::new(ChanRead {
+            rx: line_rx,
+            buf: Vec::new(),
+        });
+        let w = out.clone();
+        let t = std::thread::spawn(move || {
+            Bridge::new("opencode-7f3a".into(), late, None).run(reader, Box::new(w))
+        });
+        for _ in 0..200 {
+            if out.lines().len() >= 2 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        drop(line_tx);
+        t.join().unwrap().unwrap();
+        assert!(
+            got_call.load(Ordering::SeqCst),
+            "the app read the call whole"
+        );
+        let lines = out.lines();
+        let meta: Value =
+            serde_json::from_str(lines[1]["result"]["content"][0]["text"].as_str().unwrap())
+                .unwrap();
+        assert_eq!(meta["status"], "outcome_unknown", "{meta}");
+        assert_eq!(meta["ran"], "unknown", "{meta}");
+    }
+
     /// Runs `line` against an app that reads the call and dies without answering; returns the answer's metadata.
     fn lost_answer(line: &str) -> Value {
         let fake = Fake {

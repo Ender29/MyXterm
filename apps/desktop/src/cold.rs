@@ -351,6 +351,8 @@ pub(crate) fn may_start(trigger: Trigger, local_only: bool, exclusion: Option<Ex
 pub(crate) enum CardFocus {
     Body,
     Connect,
+    /// "Connect, shared input ready" (a tab opened with shared input, MULTI_HOST_SPLIT.md §3a).
+    Ready,
 }
 
 /// Where a cold tab's keyboard starts: Connect (one Enter connects) unless PROD, which starts on the card so that
@@ -365,11 +367,19 @@ pub(crate) fn card_start(prod: bool) -> CardFocus {
 
 /// Tab and Shift+Tab on a cold card: the card and its Connect button are the only two stops, so focus never leaves
 /// the card for another control (RC2 S7.06: Tab used to land on "New session", and Enter opened the editor).
-pub(crate) fn card_tab(at: CardFocus) -> CardFocus {
-    match at {
-        CardFocus::Body => CardFocus::Connect,
-        CardFocus::Connect => CardFocus::Body,
-    }
+///
+/// The card's ring with its optional third stop, "Connect, shared input ready" (`ready`): card, Connect, that
+/// button, card; `back` (Shift+Tab) goes the other way (Fable MI-B S4).
+pub(crate) fn card_ring(at: CardFocus, ready: bool, back: bool) -> CardFocus {
+    use CardFocus::*;
+    let ring: &[CardFocus] = if ready {
+        &[Body, Connect, Ready]
+    } else {
+        &[Body, Connect]
+    };
+    let i = ring.iter().position(|&f| f == at).unwrap_or(0);
+    let n = ring.len();
+    ring[if back { (i + n - 1) % n } else { (i + 1) % n }]
 }
 
 /// How many of `total` sessions open at once (at most `cap`), and whether to ask first (more than [`ASK_ABOVE`]).
@@ -1145,8 +1155,15 @@ mod tests {
     fn a_prod_cold_card_is_tab_then_enter() {
         assert_eq!(card_start(true), CardFocus::Body);
         assert_eq!(card_start(false), CardFocus::Connect);
-        assert_eq!(card_tab(CardFocus::Body), CardFocus::Connect);
-        assert_eq!(card_tab(CardFocus::Connect), CardFocus::Body);
+        assert_eq!(card_ring(CardFocus::Body, false, false), CardFocus::Connect);
+        assert_eq!(card_ring(CardFocus::Connect, false, false), CardFocus::Body);
+        // With shared input's third stop: forward card, Connect, ready, card; Shift+Tab back.
+        assert_eq!(card_ring(CardFocus::Body, true, false), CardFocus::Connect);
+        assert_eq!(card_ring(CardFocus::Connect, true, false), CardFocus::Ready);
+        assert_eq!(card_ring(CardFocus::Ready, true, false), CardFocus::Body);
+        assert_eq!(card_ring(CardFocus::Connect, true, true), CardFocus::Body);
+        assert_eq!(card_ring(CardFocus::Body, true, true), CardFocus::Ready);
+        assert_eq!(card_ring(CardFocus::Ready, true, true), CardFocus::Connect);
         let src = include_str!("workspaces_view.rs");
         let card = src
             .split("pub(super) fn cold_card(")
@@ -1156,7 +1173,8 @@ mod tests {
         // Tab / Shift+Tab are workspace actions that run before key handlers: the card must take them itself.
         assert!(card.contains("_: &FocusNextControl"));
         assert!(card.contains("_: &FocusPrevControl"));
-        assert!(card.contains("ws.cold_card_tab(key, window, cx)"));
+        assert!(card.contains("ws.cold_card_tab(key, false, window, cx)"));
+        assert!(card.contains("ws.cold_card_tab(key, true, window, cx)"));
         assert!(
             card.contains("\"PROD: Tab to Connect, then \\u{21a9}. Nothing connects by itself.\""),
             "the card says how"

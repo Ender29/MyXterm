@@ -977,6 +977,14 @@ src = "no program at that path (for an app, choose the program in its Contents/M
 tgt = "não há programa nesse caminho (para um aplicativo, escolha o programa na pasta Contents/MacOS dele)"
 draft = "machine"
 
+[msg.0efb404ec7588b82]
+src_one = "Open {n} session in one split tab?"
+src_other = "Open {n} sessions in one split tab?"
+tgt_one = "Abrir {n} sessão em uma aba dividida?"
+tgt_many = "Abrir {n} sessões em uma aba dividida?"
+tgt_other = "Abrir {n} sessões em uma aba dividida?"
+draft = "machine"
+
 [msg.0efcc65443fc18e3]
 src = "Menus"
 tgt = "Menus"
@@ -1185,9 +1193,22 @@ src = "skipped: {why}"
 tgt = "ignorado: {why}"
 draft = "machine"
 
+[msg.12bd27788e132364]
+src = "A tab holds at most {max} panes; {k} are selected. Select {max} or fewer, or use Open selected."
+tgt = "Uma aba comporta no máximo {max} painéis; {k} estão selecionados. Selecione {max} ou menos, ou use Abrir selecionados."
+draft = "machine"
+
 [msg.12c742dad1acd9da]
 src = "Clipboard in RDP tabs"
 tgt = "Área de transferência em abas RDP"
+draft = "machine"
+
+[msg.12de5756fe018eca]
+src_one = "{n} signs in in the terminal: check it before Start"
+src_other = "{n} sign in in the terminal: check each before Start"
+tgt_one = "{n} entra pelo terminal: verifique antes de Iniciar"
+tgt_many = "{n} entram pelo terminal: verifique cada um antes de Iniciar"
+tgt_other = "{n} entram pelo terminal: verifique cada um antes de Iniciar"
 draft = "machine"
 
 [msg.12efe91df8e49328]
@@ -2666,6 +2687,11 @@ src = "New tab"
 tgt = "Nova aba"
 draft = "machine"
 
+[msg.28618345f0943121]
+src = "Open selected in split"
+tgt = "Abrir seleção dividida"
+draft = "machine"
+
 [msg.287819046d67449b]
 src = "No password"
 tgt = "Sem senha"
@@ -3828,6 +3854,13 @@ src = "SSH agent from the environment"
 tgt = "agente SSH do ambiente"
 draft = "machine"
 
+[msg.3b1238b44af9afb7]
+src_one = "{n} of these is already open in another tab: it gets a second connection here."
+src_other = "{n} of these are already open in other tabs: they get a second connection here."
+tgt_one = "{n} delas já está aberta em outra aba: recebe aqui uma segunda conexão."
+tgt_many = "{n} delas já estão abertas em outras abas: recebem aqui uma segunda conexão."
+tgt_other = "{n} delas já estão abertas em outras abas: recebem aqui uma segunda conexão."
+
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
 tgt = "Não reverter"
@@ -4112,6 +4145,14 @@ draft = "machine"
 [msg.3ecffc792e5e2ab4]
 src = "This computer doesn't trust the certificate {address} presented. Nothing was sent."
 tgt = "Este computador não confia no certificado apresentado por {address}. Nada foi enviado."
+draft = "machine"
+
+[msg.3ed76e7b38d8f3ed]
+src_one = "{n} waiting to sign in"
+src_other = "{n} waiting to sign in"
+tgt_one = "{n} aguardando login"
+tgt_many = "{n} aguardando login"
+tgt_other = "{n} aguardando login"
 draft = "machine"
 
 [msg.3f001bc5fbf27d60]
@@ -4779,6 +4820,11 @@ draft = "machine"
 [msg.4821bd0bd4dc73de]
 src = "Search settings"
 tgt = "Pesquisar configurações"
+draft = "machine"
+
+[msg.4823f6980f43c1a6]
+src = "Some of these sign in inside the terminal (system OpenSSH, Telnet, serial): check each one before you press Start."
+tgt = "Algumas entram dentro do terminal (OpenSSH do sistema, Telnet, serial): verifique cada uma antes de pressionar Iniciar."
 draft = "machine"
 
 [msg.482736babdae1071]
@@ -5669,6 +5715,11 @@ src = "Version"
 tgt = "Versão"
 draft = "machine"
 
+[msg.56ebb18b5dbd124f]
+src = "Multi-input will be ready, not on: press Start once each host is signed in."
+tgt = "A entrada múltipla ficará pronta, não ativa: pressione Iniciar quando cada host tiver entrado."
+draft = "machine"
+
 [msg.56f05756d12f9a75]
 ctx = "card button"
 src = "Connect"
@@ -5792,6 +5843,11 @@ src_other = "{n} live remote sessions will be disconnected:"
 tgt_one = "{n} sessão remota ativa será desconectada:"
 tgt_many = "{n} sessões remotas ativas serão desconectadas:"
 tgt_other = "{n} sessões remotas ativas serão desconectadas:"
+draft = "machine"
+
+[msg.58f30a833218d714]
+src = "Open with shared input"
+tgt = "Abrir com entrada compartilhada"
 draft = "machine"
 
 [msg.58ff677a46f3f49b]
@@ -6342,6 +6398,14 @@ src = "Password managers as credential sources are not available on Windows yet:
 tgt = "Os gerenciadores de senhas como fonte de credenciais ainda não estão disponíveis no Windows: o MyXterm ainda não consegue encerrar uma CLI junto com os auxiliares que ela inicia lá."
 draft = "machine"
 
+[msg.61f3a3d1bcda62df]
+src_one = "{n} selected session no longer exists and is skipped."
+src_other = "{n} selected sessions no longer exist and are skipped."
+tgt_one = "{n} sessão selecionada não existe mais e é ignorada."
+tgt_many = "{n} sessões selecionadas não existem mais e são ignoradas."
+tgt_other = "{n} sessões selecionadas não existem mais e são ignoradas."
+draft = "machine"
+
 [msg.61fac6fbfe722a73]
 src = "Several items are selected: select just one file to edit"
 tgt = "Vários itens estão selecionados: selecione só um arquivo para editar"
@@ -6785,6 +6849,11 @@ draft = "machine"
 [msg.680a03d543a0c7f7]
 src = "The password goes only to this computer after its certificate is verified, inside Network Level Authentication when the server offers it; a server without NLA gets it only after you agree for this host. Leave it empty to sign in on the server's own screen (servers without NLA)."
 tgt = "A senha vai apenas para este computador depois que o certificado dele é verificado, dentro da autenticação em nível de rede quando o servidor a oferece; um servidor sem NLA só a recebe depois que você concordar para este host. Deixe em branco para entrar na tela do próprio servidor (servidores sem NLA)."
+draft = "machine"
+
+[msg.681f86f64e591e0c]
+src = "PROD and ADMIN panes won't receive typing until you include each one."
+tgt = "Os painéis PROD e ADMIN não receberão a digitação até você incluir cada um."
 draft = "machine"
 
 [msg.682fc4a150771b81]
@@ -7347,6 +7416,14 @@ draft = "machine"
 [msg.72501d0a4526a652]
 src = "Saved passwords"
 tgt = "Senhas salvas"
+draft = "machine"
+
+[msg.727dbf55be9723a5]
+src_one = "Open {n} in split"
+src_other = "Open {n} in split"
+tgt_one = "Abrir {n} dividida"
+tgt_many = "Abrir {n} divididas"
+tgt_other = "Abrir {n} divididas"
 draft = "machine"
 
 [msg.72ac2ad88907c4d8]
@@ -8374,6 +8451,18 @@ src = "AI agents"
 tgt = "Agentes de IA"
 draft = "machine"
 
+[msg.832791e9285ab5bf]
+src = "Open selected, shared input"
+tgt = "Seleção, entrada compartilhada"
+draft = "machine"
+
+[msg.832c2677f52b4a55]
+src_one = "{n} of {total} signed in"
+src_other = "{n} of {total} signed in"
+tgt_one = "{n} de {total} conectado"
+tgt_many = "{n} de {total} conectados"
+tgt_other = "{n} de {total} conectados"
+
 [msg.83567960c50a5a53]
 ctx = "text field menu"
 src = "Cut"
@@ -9351,6 +9440,11 @@ src = "app setting   (e.g. {example})"
 tgt = "configuração do aplicativo   (p. ex. {example})"
 draft = "machine"
 
+[msg.951f8b6440b92fb4]
+src = "Select two or more sessions in the tree first"
+tgt = "Selecione primeiro duas ou mais sessões na árvore"
+draft = "machine"
+
 [msg.953c2c83a604894d]
 ctx = "commander bar"
 src = "Move"
@@ -9920,6 +10014,14 @@ src = "the clipboard tool failed"
 tgt = "a ferramenta da área de transferência falhou"
 draft = "machine"
 
+[msg.9d9925a71de7a553]
+src_one = "Open {n} with shared input"
+src_other = "Open {n} with shared input"
+tgt_one = "Abrir {n} com entrada compartilhada"
+tgt_many = "Abrir {n} com entrada compartilhada"
+tgt_other = "Abrir {n} com entrada compartilhada"
+draft = "machine"
+
 [msg.9daef3d4092f7a9e]
 src = "Copied “{name}” to the remote ({total})."
 tgt = "“{name}” copiado para o computador remoto ({total})."
@@ -10243,6 +10345,14 @@ draft = "machine"
 [msg.a301f2234ecdf39f]
 src = "Can't save workspaces: {why}."
 tgt = "Não é possível salvar os espaços de trabalho: {why}."
+draft = "machine"
+
+[msg.a30351e866e8575c]
+src_one = "Open {n} session with shared input?"
+src_other = "Open {n} sessions with shared input?"
+tgt_one = "Abrir {n} sessão com entrada compartilhada?"
+tgt_many = "Abrir {n} sessões com entrada compartilhada?"
+tgt_other = "Abrir {n} sessões com entrada compartilhada?"
 draft = "machine"
 
 [msg.a30ce54d2d1690de]
@@ -10814,6 +10924,14 @@ draft = "machine"
 [msg.accbcb9367bb7ba8]
 src = "not uploaded: {why}"
 tgt = "não enviado: {why}"
+draft = "machine"
+
+[msg.acd71f136f94c63a]
+src_one = "{n} remote desktop opens in its own tab."
+src_other = "{n} remote desktops open in their own tabs."
+tgt_one = "{n} área de trabalho remota abre em sua própria aba."
+tgt_many = "{n} áreas de trabalho remotas abrem em suas próprias abas."
+tgt_other = "{n} áreas de trabalho remotas abrem em suas próprias abas."
 draft = "machine"
 
 [msg.acd96e04e93009ba]
@@ -11831,6 +11949,12 @@ src = "Couldn't save the trusted certificate: {e}"
 tgt = "Não foi possível salvar o certificado confiável: {e}"
 draft = "machine"
 
+[msg.bbd3d2e66e2440fb]
+ctx = "shared input ready strip"
+src = "Start"
+tgt = "Iniciar"
+draft = "machine"
+
 [msg.bbe2e01e4a134177]
 src = "The remote asked for a file that wasn't offered; nothing was sent."
 tgt = "O computador remoto pediu um arquivo que não foi oferecido; nada foi enviado."
@@ -11869,6 +11993,14 @@ draft = "machine"
 [msg.bca57f4299b00754]
 src = "Starting TLS…"
 tgt = "Iniciando TLS…"
+draft = "machine"
+
+[msg.bcac258c865f3829]
+src_one = "{n} PROD/ADMIN (not included)"
+src_other = "{n} PROD/ADMIN (not included)"
+tgt_one = "{n} PROD/ADMIN (não incluído)"
+tgt_many = "{n} PROD/ADMIN (não incluídos)"
+tgt_other = "{n} PROD/ADMIN (não incluídos)"
 draft = "machine"
 
 [msg.bcadd43d788124f5]
@@ -12817,6 +12949,11 @@ src = "click to control"
 tgt = "clique para controlar"
 draft = "machine"
 
+[msg.c9dcd225335d8550]
+src = "Open in split"
+tgt = "Abrir dividida"
+draft = "machine"
+
 [msg.c9f0fd69eb27c52f]
 ctx = "pane"
 src = "Split right"
@@ -13134,6 +13271,12 @@ draft = "machine"
 ctx = "sign-in card title"
 src = "Password"
 tgt = "Senha"
+draft = "machine"
+
+[msg.cfeb2dfca6ba7d44]
+ctx = "cold tab"
+src = "Connect, shared input ready"
+tgt = "Conectar, entrada compartilhada pronta"
 draft = "machine"
 
 [msg.cfef51bbf938766c]
@@ -14824,6 +14967,11 @@ src = "vnc, remote desktop, screen sharing, tigervnc, built-in, embedded, tab"
 tgt = "vnc, área de trabalho remota, compartilhamento de tela, tigervnc, integrado, embutido, aba, remote desktop, screen sharing, built-in, embedded, tab"
 draft = "machine"
 
+[msg.e7b7a788cd93c5f8]
+src = "Multi-input ready"
+tgt = "Entrada múltipla pronta"
+draft = "machine"
+
 [msg.e7e3a1b9c22ecbc5]
 src = "Updates are delivered by Flatpak."
 tgt = "As atualizações são entregues pelo Flatpak."
@@ -15749,6 +15897,12 @@ draft = "machine"
 [msg.f5ce30670504a349]
 src = "Save visible screen to file…"
 tgt = "Salvar a tela visível em arquivo…"
+draft = "machine"
+
+[msg.f5d33beae83d618a]
+ctx = "shared input ready strip"
+src = "Not now"
+tgt = "Agora não"
 draft = "machine"
 
 [msg.f5d8e0612dce2852]

@@ -56,6 +56,13 @@ pub(super) type DragPayload = (Key, Vec<(String, Vec<String>)>, Vec<Vec<String>>
 pub(super) enum ConfirmAction {
     /// Open these sessions (ids), at most [`OPEN_ALL_MAX`].
     OpenAll(Vec<String>),
+    /// Open these terminal sessions as one split tab (and these remote desktops in their own tabs);
+    /// `shared`: multi-input Ready when it connects (MULTI_HOST_SPLIT.md §3a).
+    OpenSplit {
+        terminals: Vec<String>,
+        desktops: Vec<String>,
+        shared: bool,
+    },
     /// Delete a saved workspace or template (WS-001), by id. Open tabs stay.
     DeleteWorkspace(String),
     /// Delete folders (with everything inside) and sessions, in one undoable write.
@@ -737,8 +744,8 @@ impl Workspace {
         true
     }
 
-    /// Session menu by access key: **C**onnect, connect in a new **T**ab, **E**dit, **R**ename, change **I**con…,
-    /// **D**elete….
+    /// Session menu by access key: **O**pen selected, open in sp**L**it, with s**H**ared input, **C**onnect, connect
+    /// in a new **T**ab, **E**dit, **R**ename, change **I**con…, **D**elete….
     pub(super) fn session_menu_key(
         &mut self,
         id: &str,
@@ -753,6 +760,11 @@ impl Workspace {
             "o" if self.selection_size_with(id).is_some() => {
                 self.menu = None;
                 self.open_tree_selection(window, cx);
+            }
+            // MULTI_HOST_SPLIT.md §3a: in sp**l**it, with s**h**ared input.
+            "l" | "h" if self.selection_size_with(id).is_some() => {
+                self.menu = None;
+                self.open_tree_selection_split(key == "h", window, cx);
             }
             "c" | "t" => {
                 self.menu = None;
@@ -838,6 +850,23 @@ impl Workspace {
         self.request_open_many(ids, tr!("From the selection.").to_owned(), window, cx);
     }
 
+    /// "Open {n} in split" / "with shared input" on the tree's selection (folders give the sessions inside them).
+    pub(super) fn open_tree_selection_split(
+        &mut self,
+        shared: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (sessions, folders) = self.selection_payload();
+        let mut ids = sessions;
+        if let Some(store) = self.store.as_ref() {
+            for f in &folders {
+                ids.extend(store.in_folder(f));
+            }
+        }
+        self.request_open_split(ids, shared, window, cx);
+    }
+
     pub(super) fn ask(&mut self, confirm: Confirm, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
         self.tree.confirm = Some(confirm);
@@ -867,6 +896,11 @@ impl Workspace {
         if confirmed {
             match c.action {
                 ConfirmAction::OpenAll(ids) => self.open_many(&ids, window, cx),
+                ConfirmAction::OpenSplit {
+                    terminals,
+                    desktops,
+                    shared,
+                } => self.open_split_now(&terminals, &desktops, shared, window, cx),
                 ConfirmAction::DeleteWorkspace(id) => self.delete_workspace(&id, window, cx),
                 a @ ConfirmAction::Delete { .. } => self.run_delete(a, cx),
                 ConfirmAction::Import(p) => self.finish_import(*p, cx),

@@ -35,6 +35,22 @@ pub(super) struct ColdTab {
     pub prod: bool,
     pub connect_focus: FocusHandle,
     pub body_focus: FocusHandle,
+    /// Opened "with shared input" (MULTI_HOST_SPLIT.md §3a, memory only): multi-input is Ready when it connects from
+    /// that act (its own queue run, or the card's "Connect, shared input ready"), never on.
+    pub ready_on_connect: bool,
+    /// Set only for the duration of the card's "Connect, shared input ready" (a plain Connect drops shared input; a
+    /// failed attempt leaves nothing behind, Fable MI-B S1).
+    pub ready_asked: bool,
+    /// Queued by the open itself: only that queue run counts as the user's act, not a later "Connect all" (S2).
+    pub ready_queued: bool,
+    pub ready_focus: FocusHandle,
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: cold tabs connect into panes that start no process and no connection (no reader threads), so the
+    /// real `connect_cold` path runs under the deterministic test scheduler.
+    pub(super) static PARKED_PANES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 impl ColdTab {
@@ -43,6 +59,7 @@ impl ColdTab {
         match cold::card_start(self.prod) {
             cold::CardFocus::Body => self.body_focus.clone(),
             cold::CardFocus::Connect => self.connect_focus.clone(),
+            cold::CardFocus::Ready => self.ready_focus.clone(),
         }
     }
 
@@ -459,7 +476,7 @@ impl Workspace {
         }
     }
 
-    fn new_cold(&self, saved: SavedTab, cx: &mut Context<Self>) -> ColdTab {
+    pub(super) fn new_cold(&self, saved: SavedTab, cx: &mut Context<Self>) -> ColdTab {
         let first = saved.panes.first();
         let icon = if saved.panes.len() > 1 {
             "grid"
@@ -485,6 +502,10 @@ impl Workspace {
             prod,
             connect_focus: cx.focus_handle(),
             body_focus: cx.focus_handle(),
+            ready_on_connect: false,
+            ready_asked: false,
+            ready_queued: false,
+            ready_focus: cx.focus_handle(),
         }
     }
 
@@ -501,7 +522,20 @@ impl Workspace {
 
     pub(super) fn cold_title(&self, t: &ColdTab) -> String {
         match t.saved.panes.first() {
-            Some(p) => self.saved_pane_title(p),
+            Some(p) => {
+                // A split of several places: the first and how many others (MULTI_HOST_SPLIT.md §2.6).
+                let mut places: Vec<String> = Vec::new();
+                for q in &t.saved.panes {
+                    let place = q
+                        .session
+                        .clone()
+                        .unwrap_or_else(|| self.saved_pane_title(q));
+                    if !places.contains(&place) {
+                        places.push(place);
+                    }
+                }
+                crate::open_split::title(&self.saved_pane_title(p), places.len())
+            }
             None => tr!("Empty tab").to_owned(),
         }
     }
@@ -862,7 +896,16 @@ impl Workspace {
             return false;
         }
         let uid = t.uid;
-        let had_focus = t.connect_focus.is_focused(window) || t.body_focus.is_focused(window);
+        let had_focus = t.connect_focus.is_focused(window)
+            || t.body_focus.is_focused(window)
+            || t.ready_focus.is_focused(window);
+        // Opened with shared input: Ready only from that act, its queue run or the card's own button (§3a step 7).
+        let (ready_flag, ready_asked) = (t.ready_on_connect, t.ready_asked);
+        let own_run = match why {
+            Why::Looked => true,
+            Why::Queue => t.ready_queued,
+            _ => false,
+        };
         let saved = t.saved.clone();
         // It no longer waits; a slot the queue gave it stays until its sign-in ends or the tab closes (RC3 S12.07:
         // `remove` here freed the slot at once, so all of Open all reached the servers before one password was
@@ -913,6 +956,15 @@ impl Workspace {
         let mut failed = Vec::new();
         let mut opened = Vec::new();
         for plan in plans.into_iter().flatten() {
+            #[cfg(test)]
+            if PARKED_PANES.with(std::cell::Cell::get) {
+                let session = match &plan {
+                    Plan::Entry(e) => Some(e.id.clone()),
+                    _ => None,
+                };
+                panes.push(self.parked_pane_for_test(session, window, cx));
+                continue;
+            }
             let made = match plan {
                 Plan::Entry(e) => {
                     opened.push(e.id.clone());
@@ -960,12 +1012,19 @@ impl Workspace {
         }
         let focused = saved.focused.min(panes.len() - 1);
         let focus = panes[focused].view.focus_handle(cx);
-        self.tabs[i] = Tab::Terminal(TermTab::new(
-            uid,
-            panes,
-            focused,
-            layout_from_saved(saved.layout),
-        ));
+        let mut term = TermTab::new(uid, panes, focused, layout_from_saved(saved.layout));
+        // Opened with shared input: Ready (the strip and Start; nothing is mirrored, nothing focused) only from that
+        // act, its queue run or the card's own button, and only when every pane started (§3a step 7).
+        if crate::open_split::ready_after_connect(
+            ready_flag,
+            own_run,
+            ready_asked,
+            term.panes.len(),
+            failed.len(),
+        ) {
+            term.broadcast = Broadcast::Ready;
+        }
+        self.tabs[i] = Tab::Terminal(term);
         // The keyboard follows only if it was on this tab's card (or the user asked for this tab): a queued
         // conversion in the background never moves it (R1 Q9).
         if cold::keyboard_follows(trigger, i == self.active, had_focus) {
@@ -1268,6 +1327,154 @@ impl Workspace {
             self.info = Some(notes);
         }
         cx.notify();
+    }
+
+    /// "Open {n} in split" / "Open {n} with shared input" (MULTI_HOST_SPLIT.md §3a): the selection `ids` (tree
+    /// order) as one split tab; remote desktops in their own tabs. Fewer than two terminal sessions open as "Open
+    /// selected"; more than a tab holds open nothing. "With shared input", or sessions already open elsewhere (each
+    /// gets a second connection here), ask first.
+    pub(super) fn request_open_split(
+        &mut self,
+        ids: Vec<String>,
+        shared: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::open_split::{self as os, What};
+        let plan = os::plan(&ids, |id| match self.entry_by_id(id) {
+            None => What::Missing,
+            Some(e) if matches!(e.kind, Kind::Rdp | Kind::Vnc) => What::Desktop,
+            Some(_) => What::Terminal,
+        });
+        let (terminals, desktops, missing) = match plan {
+            os::Plan::Separate(ids) => {
+                self.request_open_many(ids, tr!("From the selection.").to_owned(), window, cx);
+                return;
+            }
+            os::Plan::TooMany(k) => {
+                self.banner = Some(os::too_many(k));
+                cx.notify();
+                return;
+            }
+            os::Plan::Split {
+                terminals,
+                desktops,
+                missing,
+            } => (terminals, desktops, missing),
+        };
+        let already = terminals
+            .iter()
+            .filter(|id| self.already_open(id, cx) != cold::AlreadyOpen::No)
+            .count();
+        if !shared && already == 0 {
+            self.open_split_now(&terminals, &desktops, false, window, cx);
+            return;
+        }
+        let hosts: Vec<os::Host> = terminals
+            .iter()
+            .filter_map(|id| self.entry_by_id(id))
+            .map(|e| os::Host {
+                name: e.name.clone(),
+                tag: e.environment.as_deref().map(crate::workspace::env_label),
+                prod: e.is_prod(),
+                // The login happens in the terminal: Telnet, serial, Mosh and system OpenSSH (Fable MI-B M1).
+                typed_login: match e.kind {
+                    Kind::Ssh => e.ssh.engine == myxterm_sessions::Engine::System,
+                    Kind::Local | Kind::Rdp | Kind::Vnc => false,
+                    _ => true,
+                },
+            })
+            .collect();
+        self.ask_modal(
+            || {
+                let s = os::sheet(shared, &hosts, desktops.len(), missing, already);
+                sidebar_tree::Confirm {
+                    title: s.title,
+                    lines: s.lines,
+                    prod: s.prod,
+                    button: s.button,
+                    action: sidebar_tree::ConfirmAction::OpenSplit {
+                        terminals: terminals.clone(),
+                        desktops: desktops.clone(),
+                        shared,
+                    },
+                    on_confirm: false,
+                }
+            },
+            window,
+            cx,
+        );
+    }
+
+    /// Opens `terminals` as one cold split tab (shown; it connects by the bulk-open rules: a tab with a PROD pane
+    /// waits for its own Connect) and `desktops` in their own tabs first. `shared`: multi-input Ready on connect.
+    pub(super) fn open_split_now(
+        &mut self,
+        terminals: &[String],
+        desktops: &[String],
+        shared: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !desktops.is_empty() {
+            self.open_many(desktops, window, cx);
+        }
+        let panes: Vec<SavedPane> = terminals
+            .iter()
+            .filter_map(|id| self.entry_by_id(id))
+            .map(|e| SavedPane::session(&e.id, &e.name, e.environment.as_deref()))
+            .collect();
+        if panes.len() < 2 {
+            return;
+        }
+        for p in &panes {
+            if let Some(id) = p.session.as_deref() {
+                crate::app_settings::push_recent(&mut self.recent, id);
+            }
+        }
+        self.save_settings();
+        let mut cold = self.new_cold(
+            SavedTab {
+                layout: crate::open_split::layout(panes.len()),
+                panes,
+                ..SavedTab::default()
+            },
+            cx,
+        );
+        // Marked before it is shown: a tab of local shells starts the moment it is looked at.
+        cold.ready_on_connect = shared;
+        let key = cold.uid;
+        self.tabs.push(Tab::Cold(cold));
+        self.wsp.bar = true;
+        self.activate(self.tabs.len() - 1, window, cx);
+        if !self.open_many_cold {
+            if let Some(Tab::Cold(t)) = self.tab_index(key).and_then(|i| self.tabs.get_mut(i)) {
+                t.ready_queued = shared;
+            }
+            self.enqueue_eligible(&[key], window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Tests: a local-shell pane of saved session `session` whose stream never starts ([`PARKED_PANES`]).
+    #[cfg(test)]
+    fn parked_pane_for_test(
+        &mut self,
+        session: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Pane {
+        let spec = myxterm_terminal::StreamSpec {
+            connecting: None,
+            connect: Box::new(|| {
+                loop {
+                    std::thread::park();
+                }
+            }),
+        };
+        let identity = Identity::Local { shell: "sh".into() };
+        let view = TerminalView::open_stream(spec, identity, cx).expect("view");
+        self.wire_pane(view, session, window, cx)
     }
 
     // ---------------------------------------------------------------- workspaces
@@ -1967,15 +2174,19 @@ impl Workspace {
 
     /// Tab or Shift+Tab on cold tab `key`'s card: focus moves between the card and its Connect button and never
     /// leaves the card (RC2 S7.06). Enter then presses Connect only where Connect has the focus ring.
-    fn cold_card_tab(&mut self, key: u64, window: &mut Window, cx: &mut Context<Self>) {
+    fn cold_card_tab(&mut self, key: u64, back: bool, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(Tab::Cold(t)) = self.tab_index(key).and_then(|i| self.tabs.get(i)) {
             let at = if t.connect_focus.is_focused(window) {
                 cold::CardFocus::Connect
+            } else if t.ready_on_connect && t.ready_focus.is_focused(window) {
+                cold::CardFocus::Ready
             } else {
                 cold::CardFocus::Body
             };
-            let target = match cold::card_tab(at) {
+            // With "Connect, shared input ready" the ring goes card, Connect, that button, card (Shift+Tab back).
+            let target = match cold::card_ring(at, t.ready_on_connect, back) {
                 cold::CardFocus::Connect => t.connect_focus.clone(),
+                cold::CardFocus::Ready => t.ready_focus.clone(),
                 cold::CardFocus::Body => t.body_focus.clone(),
             };
             window.focus(&target, cx);
@@ -2165,6 +2376,7 @@ impl Workspace {
             tr!(button, ctx = "cold tab", "Connect"),
             ButtonKind::Primary,
         )
+        .debug_selector(|| "cold-connect".into())
         .track_focus(&t.connect_focus)
         .when(connect_on, |d| d.shadow(theme::focus_ring()))
         .when(missing, |d| d.opacity(0.5))
@@ -2183,6 +2395,41 @@ impl Workspace {
                 cx.stop_propagation();
             }
         }));
+        // Opened with shared input (§3a, S8): Connect alone drops it; this connects with multi-input Ready.
+        let ready_on = t.ready_focus.is_focused(window);
+        let connect_ready = t.ready_on_connect.then(|| {
+            let press = move |ws: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+                if let Some(i) = ws.tab_index(key) {
+                    if let Some(Tab::Cold(t)) = ws.tabs.get_mut(i) {
+                        t.ready_asked = true;
+                    }
+                    ws.connect_cold(i, Why::Asked, window, cx);
+                    // Still cold (it couldn't start): the next plain Connect must not inherit it (S1).
+                    if let Some(Tab::Cold(t)) = ws.tab_index(key).and_then(|i| ws.tabs.get_mut(i)) {
+                        t.ready_asked = false;
+                    }
+                }
+            };
+            Self::button_kind(
+                "cold-connect-ready",
+                "multi-input",
+                tr!(button, ctx = "cold tab", "Connect, shared input ready"),
+                ButtonKind::Secondary,
+            )
+            .debug_selector(|| "cold-connect-ready".into())
+            .track_focus(&t.ready_focus)
+            .when(ready_on, |d| d.shadow(theme::focus_ring()))
+            .when(missing, |d| d.opacity(0.5))
+            .on_click(cx.listener(move |ws, _, window, cx| press(ws, window, cx)))
+            .on_key_down(cx.listener(move |ws, ev: &KeyDownEvent, window, cx| {
+                if matches!(ev.keystroke.key.as_str(), "enter" | "space")
+                    && !ev.keystroke.modifiers.modified()
+                {
+                    press(ws, window, cx);
+                    cx.stop_propagation();
+                }
+            }))
+        });
         let body_focus = t.body_focus.clone();
         div()
             .size_full()
@@ -2202,10 +2449,10 @@ impl Workspace {
                     // used to move focus out of the card to "New session" (RC2 S7.06: "Tab to Connect", then Enter
                     // opened the session editor), so the card takes those actions itself.
                     .on_action(cx.listener(move |ws, _: &FocusNextControl, window, cx| {
-                        ws.cold_card_tab(key, window, cx)
+                        ws.cold_card_tab(key, false, window, cx)
                     }))
                     .on_action(cx.listener(move |ws, _: &FocusPrevControl, window, cx| {
-                        ws.cold_card_tab(key, window, cx)
+                        ws.cold_card_tab(key, true, window, cx)
                     }))
                     .debug_selector(|| "cold-card".into())
                     .w(px(560.0))
@@ -2248,6 +2495,7 @@ impl Workspace {
                             .items_center()
                             .gap_3()
                             .child(connect.flex_none())
+                            .when_some(connect_ready, |d, b| d.child(b.flex_none()))
                             .child(
                                 div()
                                     .debug_selector(|| "cold-status".into())

@@ -120,6 +120,23 @@ pub fn commands() -> Vec<Cmd> {
             key("⌘E", "Ctrl+Shift+E"),
             EditSession
         ),
+        // #342 item 3 (MULTI_HOST_SPLIT.md §3a): the tree's selection as one split tab.
+        p!(
+            "a-open-split",
+            SESSION,
+            "grid",
+            tr!("Open selected in split"),
+            "",
+            OpenSelectionSplit
+        ),
+        p!(
+            "a-open-shared",
+            SESSION,
+            "multi-input",
+            tr!("Open selected, shared input"),
+            "",
+            OpenSelectionShared
+        ),
         c!(
             "a-dup",
             SESSION,
