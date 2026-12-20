@@ -649,6 +649,12 @@ impl ConnectQueue {
         }
     }
 
+    /// Whether tab `key` holds a place: it started from the queue and is still signing in (MULTI_HOST_SPLIT.md
+    /// §2.3 R6: moving one of its panes out would free the place before its sign-in is answered).
+    pub fn holds(&self, key: u64) -> bool {
+        self.slots.iter().any(|(k, _)| *k == key)
+    }
+
     /// Frees the slot of a tab that turned out not to start (ineligible at dequeue, R1 M3).
     pub fn release(&mut self, key: u64) {
         self.slots.retain(|(k, _)| *k != key);

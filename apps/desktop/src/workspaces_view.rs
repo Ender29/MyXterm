@@ -44,6 +44,10 @@ pub(super) struct ColdTab {
     /// Queued by the open itself: only that queue run counts as the user's act, not a later "Connect all" (S2).
     pub ready_queued: bool,
     pub ready_focus: FocusHandle,
+    /// "Move them here" (MULTI_HOST_SPLIT.md §3a step 8, memory only): saved session id → the connected pane in
+    /// another tab that moves into this tab when it connects, or why none can (that session connects anew). Each
+    /// move is checked again when it runs.
+    pub moves: std::collections::HashMap<String, Result<gpui::EntityId, pane_move::Refusal>>,
 }
 
 #[cfg(test)]
@@ -505,6 +509,7 @@ impl Workspace {
             ready_on_connect: false,
             ready_asked: false,
             ready_queued: false,
+            moves: std::collections::HashMap::new(),
             ready_focus: cx.focus_handle(),
         }
     }
@@ -907,6 +912,7 @@ impl Workspace {
             _ => false,
         };
         let saved = t.saved.clone();
+        let moves = t.moves.clone();
         // It no longer waits; a slot the queue gave it stays until its sign-in ends or the tab closes (RC3 S12.07:
         // `remove` here freed the slot at once, so all of Open all reached the servers before one password was
         // answered, and a failed sign-in never paused the rest).
@@ -943,26 +949,63 @@ impl Workspace {
             cx.notify();
             return true;
         }
-        let plans: Vec<Result<Plan, String>> =
-            saved.panes.iter().map(|p| self.plan_pane(p)).collect();
-        if plans.iter().any(Result::is_err) {
+        // "Move them here" (§3a step 8): the open panes that move into this tab, checked now, at execution time. A
+        // refused one, or one that couldn't move from the start, connects anew like the others, and the result line
+        // names it with the reason.
+        let background = why == Why::Queue;
+        let mut takes: Vec<Option<gpui::EntityId>> = Vec::with_capacity(saved.panes.len());
+        let mut refused: Vec<(String, &'static str)> = Vec::new();
+        for p in &saved.panes {
+            let take = match p.session.as_deref().and_then(|id| moves.get(id)) {
+                None => None,
+                Some(m) => {
+                    match (*m).and_then(|v| self.move_check(v, background, cx).map(|()| v)) {
+                        Ok(v) => Some(v),
+                        Err(r) => {
+                            refused.push((self.saved_pane_title(p), r.text()));
+                            None
+                        }
+                    }
+                }
+            };
+            takes.push(take);
+        }
+        let plans: Vec<Option<Result<Plan, String>>> = saved
+            .panes
+            .iter()
+            .zip(&takes)
+            .map(|(p, take)| take.is_none().then(|| self.plan_pane(p)))
+            .collect();
+        if plans.iter().flatten().any(Result::is_err) {
             if let Some(Tab::Cold(t)) = self.tabs.get_mut(i) {
-                t.errors = plans.iter().map(|r| r.as_ref().err().cloned()).collect();
+                t.errors = plans
+                    .iter()
+                    .map(|r| r.as_ref().and_then(|r| r.as_ref().err().cloned()))
+                    .collect();
             }
             cx.notify();
             return false;
         }
-        let mut panes = Vec::new();
+        // In saved order: a pane made here, or the pane that moves here (taken once every new one exists).
+        let mut slots: Vec<Result<Pane, gpui::EntityId>> = Vec::new();
         let mut failed = Vec::new();
         let mut opened = Vec::new();
-        for plan in plans.into_iter().flatten() {
+        for (plan, take) in plans.into_iter().zip(takes) {
+            let plan = match (plan, take) {
+                (Some(Ok(plan)), _) => plan,
+                (_, Some(v)) => {
+                    slots.push(Err(v));
+                    continue;
+                }
+                _ => continue,
+            };
             #[cfg(test)]
             if PARKED_PANES.with(std::cell::Cell::get) {
                 let session = match &plan {
                     Plan::Entry(e) => Some(e.id.clone()),
                     _ => None,
                 };
-                panes.push(self.parked_pane_for_test(session, window, cx));
+                slots.push(Ok(self.parked_pane_for_test(session, window, cx)));
                 continue;
             }
             let made = match plan {
@@ -986,7 +1029,7 @@ impl Workspace {
                     .map_err(|e| e.to_string()),
             };
             match made {
-                Ok(p) => panes.push(p),
+                Ok(p) => slots.push(Ok(p)),
                 Err(e) => failed.push(e),
             }
         }
@@ -996,11 +1039,35 @@ impl Workspace {
             }
             self.save_settings();
         }
-        if panes.is_empty() {
+        if slots.is_empty() {
             if let Some(Tab::Cold(t)) = self.tabs.get_mut(i) {
                 t.errors = failed.into_iter().map(Some).collect();
             }
             cx.notify();
+            return false;
+        }
+        // The moves themselves: the same panes (views, sessions, Files connections) change tab; nothing reconnects. A
+        // source tab left empty is retired, never closed; `self.active` stays on the same tab.
+        let mut panes = Vec::with_capacity(slots.len());
+        let mut moved = 0;
+        for slot in slots {
+            match slot {
+                Ok(p) => panes.push(p),
+                Err(v) => match self.take_pane(v, cx) {
+                    Some(p) => {
+                        moved += 1;
+                        panes.push(p);
+                    }
+                    // Not reachable: checked above in this same update.
+                    None => failed.push(pane_move::Refusal::Gone.text().to_owned()),
+                },
+            }
+        }
+        // Moves may have retired tabs before this one.
+        let Some(i) = self.tab_index(uid) else {
+            return false;
+        };
+        if panes.is_empty() {
             return false;
         }
         if !failed.is_empty() {
@@ -1025,6 +1092,13 @@ impl Workspace {
             term.broadcast = Broadcast::Ready;
         }
         self.tabs[i] = Tab::Terminal(term);
+        if moved > 0 {
+            // A moved pane hears from its new tab: not a member (its old tab's multi-input may have been on).
+            self.sync_member_flags(i, cx);
+        }
+        if let Some(text) = crate::open_split::moved_text(moved, &refused) {
+            self.info = Some(text);
+        }
         // The keyboard follows only if it was on this tab's card (or the user asked for this tab): a queued
         // conversion in the background never moves it (R1 Q9).
         if cold::keyboard_follows(trigger, i == self.active, had_focus) {
@@ -1244,8 +1318,9 @@ impl Workspace {
                 lines: lines(),
                 prod,
                 button: tr!(button, "Open {n}", n = n),
+                alt: None,
                 action: sidebar_tree::ConfirmAction::OpenAll(ids.clone()),
-                on_confirm: false,
+                at: sidebar_tree::Stop::Cancel,
             },
             window,
             cx,
@@ -1362,12 +1437,18 @@ impl Workspace {
                 missing,
             } => (terminals, desktops, missing),
         };
-        let already = terminals
-            .iter()
-            .filter(|id| self.already_open(id, cx) != cold::AlreadyOpen::No)
-            .count();
-        if !shared && already == 0 {
-            self.open_split_now(&terminals, &desktops, false, window, cx);
+        // Open in other tabs (§3a step 8): a connected pane can move here; one only in a tab waiting for Connect, or
+        // ended, gets a second connection either way.
+        let mut already = os::Already::default();
+        for id in &terminals {
+            match self.movable_pane(id, cx) {
+                Some(Ok(_)) => already.movable += 1,
+                Some(Err(_)) => already.not_connected += 1,
+                None => {}
+            }
+        }
+        if !shared && already == os::Already::default() {
+            self.open_split_now(&terminals, &desktops, false, false, window, cx);
             return;
         }
         let hosts: Vec<os::Host> = terminals
@@ -1397,8 +1478,15 @@ impl Workspace {
                         terminals: terminals.clone(),
                         desktops: desktops.clone(),
                         shared,
+                        move_open: s.alt.is_some(),
                     },
-                    on_confirm: false,
+                    alt: s.alt,
+                    // "Move them here" is the default only without PROD in the set; otherwise Cancel (§3a step 8).
+                    at: if s.move_default {
+                        sidebar_tree::Stop::Confirm
+                    } else {
+                        sidebar_tree::Stop::Cancel
+                    },
                 }
             },
             window,
@@ -1408,11 +1496,15 @@ impl Workspace {
 
     /// Opens `terminals` as one cold split tab (shown; it connects by the bulk-open rules: a tab with a PROD pane
     /// waits for its own Connect) and `desktops` in their own tabs first. `shared`: multi-input Ready on connect.
+    /// `move_open` ("Move them here", §3a step 8): a session open in a connected pane elsewhere moves that pane into
+    /// the tab when it connects (checked again then, [`Self::connect_cold`]); when every one of them can move now,
+    /// nothing has to connect, so they move at once, as part of this act.
     pub(super) fn open_split_now(
         &mut self,
         terminals: &[String],
         desktops: &[String],
         shared: bool,
+        move_open: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -1443,11 +1535,36 @@ impl Workspace {
         );
         // Marked before it is shown: a tab of local shells starts the moment it is looked at.
         cold.ready_on_connect = shared;
+        if move_open {
+            cold.moves = terminals
+                .iter()
+                .filter_map(|id| Some((id.clone(), self.movable_pane(id, cx)?)))
+                .collect();
+        }
+        // Every pane can move now (nothing would connect): the sheet's own act moves them, now.
+        let all_move = move_open
+            && cold.saved.panes.iter().all(|p| {
+                p.session
+                    .as_deref()
+                    .and_then(|id| cold.moves.get(id))
+                    .is_some_and(|m| matches!(m, Ok(v) if self.move_check(*v, false, cx).is_ok()))
+            });
         let key = cold.uid;
         self.tabs.push(Tab::Cold(cold));
         self.wsp.bar = true;
         self.activate(self.tabs.len() - 1, window, cx);
-        if !self.open_many_cold {
+        if all_move {
+            if let Some(i) = self.tab_index(key)
+                && let Some(Tab::Cold(t)) = self.tabs.get_mut(i)
+            {
+                // The sheet's "with shared input" is this act: Ready as from the card's own button.
+                t.ready_asked = shared;
+                self.connect_cold(i, Why::Asked, window, cx);
+            }
+            if let Some(Tab::Cold(t)) = self.tab_index(key).and_then(|i| self.tabs.get_mut(i)) {
+                t.ready_asked = false;
+            }
+        } else if !self.open_many_cold {
             if let Some(Tab::Cold(t)) = self.tab_index(key).and_then(|i| self.tabs.get_mut(i)) {
                 t.ready_queued = shared;
             }
@@ -2601,8 +2718,9 @@ impl Workspace {
                 ],
                 prod: 0,
                 button: tr!(button, ctx = "delete sheet", "Delete").to_owned(),
+                alt: None,
                 action: sidebar_tree::ConfirmAction::DeleteWorkspace(x.id.clone()),
-                on_confirm: false,
+                at: sidebar_tree::Stop::Cancel,
             },
             window,
             cx,

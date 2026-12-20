@@ -1081,6 +1081,12 @@ kind = "plain"
 src = "Password for {user}@{host} (system OpenSSH asks for it)."
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.11b43cf40e62ac04]
+kind = "plain"
+ctx = "why an open session wasn't moved"
+src = "its tab isn't connected"
+files = ["apps/desktop/src/pane_move.rs"]
+
 [msg.11caddb55cacb645]
 kind = "plain"
 src = "Interface font"
@@ -3757,12 +3763,6 @@ kind = "plain"
 src = "SSH agent from the environment"
 files = ["apps/desktop/src/agents_grant.rs"]
 
-[msg.3b1238b44af9afb7]
-kind = "plain"
-src_one = "{n} of these is already open in another tab: it gets a second connection here."
-src_other = "{n} of these are already open in other tabs: they get a second connection here."
-files = ["apps/desktop/src/open_split.rs"]
-
 [msg.3b2c757a6a4079f9]
 kind = "button"
 src = "Don't revert"
@@ -3862,6 +3862,12 @@ kind = "safety"
 src_one = "Open {n} session?"
 src_other = "Open {n} sessions?"
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.3cad74b4bf1bc657]
+kind = "plain"
+ctx = "why an open session wasn't moved"
+src = "it was closed"
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.3cc272a77145159d]
 kind = "plain"
@@ -5357,6 +5363,12 @@ files = ["apps/desktop/src/agent_tab_view.rs"]
 kind = "plain"
 src = "tab to the other button, then ↩ · esc cancels"
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.53ed4545db0ed883]
+kind = "plain"
+ctx = "why an open session wasn't moved"
+src = "a dialog was open"
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.53ee2445d6c5ae51]
 kind = "plain"
@@ -7106,6 +7118,12 @@ kind = "plain"
 src = "The joined panes don't receive multi-input until you include them."
 files = ["apps/desktop/src/pane_move.rs"]
 
+[msg.702af2faa0430e63]
+kind = "plain"
+src_one = "Moved {n} open session here: it didn't reconnect."
+src_other = "Moved {n} open sessions here: they didn't reconnect."
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.70351daa571e9b9d]
 kind = "plain"
 src = "passphrase (at least 5 characters)"
@@ -7229,6 +7247,12 @@ files = ["apps/desktop/src/zmodem_card.rs"]
 kind = "plain"
 src = "Saved passwords"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7276ac4b02926098]
+kind = "plain"
+ctx = "why an open session wasn't moved"
+src = "it is in the tab you are looking at"
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.727dbf55be9723a5]
 kind = "plain"
@@ -7595,6 +7619,12 @@ kind = "plain"
 src = "No later prompt"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.77db5b2df0fa9e33]
+kind = "plain"
+src_one = "{n} of these is open in a tab that isn't connected: it gets a second connection here."
+src_other = "{n} of these are open in tabs that aren't connected: they get a second connection here."
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.77fefcedfebfa7a7]
 kind = "plain"
 src = "Save new password"
@@ -7660,6 +7690,12 @@ kind = "plain"
 ctx = "install kind"
 src = "Installed"
 files = ["apps/desktop/src/about.rs"]
+
+[msg.79146dc456e13825]
+kind = "plain"
+src_one = "{n} of these is already open in another tab."
+src_other = "{n} of these are already open in other tabs."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.793da350525be6a3]
 kind = "button"
@@ -8606,6 +8642,12 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "safety"
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 files = ["apps/desktop/src/reconnect.rs"]
+
+[msg.89c1feaf1c0498f5]
+kind = "button"
+ctx = "open in split"
+src = "Open second connections"
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.89f34d9816e43e93]
 kind = "button"
@@ -10707,6 +10749,12 @@ ctx = "palette hint"
 src = "Run"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.ad270af507949329]
+kind = "button"
+ctx = "open in split"
+src = "Move them here"
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.ad5ebd2d02a20d27]
 kind = "plain"
 src = "uses a jump host: not in the VNC tab on Windows yet"
@@ -12319,6 +12367,11 @@ src_one = "{n} more upload waits for an answer."
 src_other = "{n} more uploads wait for an answer."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.c4226dd6aa5649d3]
+kind = "plain"
+src = "{name} got a second connection instead: {why}."
+files = ["apps/desktop/src/open_split.rs"]
+
 [msg.c43c590733f88e93]
 kind = "plain"
 src = "WSL distributions are only available on Windows"
@@ -13215,6 +13268,11 @@ ctx = "port state"
 src = "closed"
 files = ["apps/desktop/src/nettools_view.rs"]
 
+[msg.d36890f9e5e5068f]
+kind = "plain"
+src = "tab between the buttons, then ↩ · esc cancels"
+files = ["apps/desktop/src/sidebar_tree.rs"]
+
 [msg.d37a90ad86ff9f9f]
 kind = "safety"
 src = "This server used NLA before"
@@ -13627,6 +13685,12 @@ files = ["apps/desktop/src/tunnels_view.rs"]
 kind = "plain"
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 files = ["apps/desktop/src/password_change.rs"]
+
+[msg.d9cdef65ecc155a8]
+kind = "plain"
+ctx = "why an open session wasn't moved"
+src = "its tab is still signing in with the others"
+files = ["apps/desktop/src/pane_move.rs"]
 
 [msg.d9ddad8e64b1129c]
 kind = "plain"
@@ -14321,6 +14385,11 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "plain"
 src = "No other fixed-width fonts found on this computer. {font} is built in."
 files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.e3813d69f8cf9795]
+kind = "plain"
+src = "“Move them here” keeps their connections; one that can't move then gets a second connection, and you'll be told which."
+files = ["apps/desktop/src/open_split.rs"]
 
 [msg.e3822f2d604c6c54]
 kind = "plain"

@@ -1124,6 +1124,12 @@ src = "Password for {user}@{host} (system OpenSSH asks for it)."
 tgt = "Пароль для {user}@{host} (его запрашивает системный OpenSSH)."
 draft = "machine"
 
+[msg.11b43cf40e62ac04]
+ctx = "why an open session wasn't moved"
+src = "its tab isn't connected"
+tgt = "её вкладка не подключена"
+draft = "machine"
+
 [msg.11caddb55cacb645]
 src = "Interface font"
 tgt = "Шрифт интерфейса"
@@ -3856,13 +3862,6 @@ src = "SSH agent from the environment"
 tgt = "SSH-агент из окружения"
 draft = "machine"
 
-[msg.3b1238b44af9afb7]
-src_one = "{n} of these is already open in another tab: it gets a second connection here."
-src_other = "{n} of these are already open in other tabs: they get a second connection here."
-tgt_one = "{n} из них уже открыт в другой вкладке: здесь он получит второе подключение."
-tgt_few = "{n} из них уже открыты в других вкладках: здесь они получат второе подключение."
-tgt_many = "{n} из них уже открыты в других вкладках: здесь они получат второе подключение."
-
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
 tgt = "Не откатывать"
@@ -3967,6 +3966,12 @@ src_other = "Open {n} sessions?"
 tgt_one = "Открыть {n} сессию?"
 tgt_few = "Открыть {n} сессии?"
 tgt_many = "Открыть {n} сессий?"
+draft = "machine"
+
+[msg.3cad74b4bf1bc657]
+ctx = "why an open session wasn't moved"
+src = "it was closed"
+tgt = "она была закрыта"
 draft = "machine"
 
 [msg.3cc272a77145159d]
@@ -5496,6 +5501,12 @@ draft = "machine"
 [msg.53dc965b56c8ee21]
 src = "tab to the other button, then ↩ · esc cancels"
 tgt = "Tab — к другой кнопке, затем ↩ · Esc — отмена"
+draft = "machine"
+
+[msg.53ed4545db0ed883]
+ctx = "why an open session wasn't moved"
+src = "a dialog was open"
+tgt = "было открыто диалоговое окно"
 draft = "machine"
 
 [msg.53ee2445d6c5ae51]
@@ -7294,6 +7305,14 @@ src = "The joined panes don't receive multi-input until you include them."
 tgt = "Присоединённые панели не получают общий ввод, пока вы их не включите."
 draft = "machine"
 
+[msg.702af2faa0430e63]
+src_one = "Moved {n} open session here: it didn't reconnect."
+src_other = "Moved {n} open sessions here: they didn't reconnect."
+tgt_one = "Сюда перемещена {n} открытая сессия: она не переподключалась."
+tgt_few = "Сюда перемещены {n} открытые сессии: они не переподключались."
+tgt_many = "Сюда перемещено {n} открытых сессий: они не переподключались."
+draft = "machine"
+
 [msg.70351daa571e9b9d]
 src = "passphrase (at least 5 characters)"
 tgt = "парольная фраза (не менее 5 символов)"
@@ -7418,6 +7437,12 @@ draft = "machine"
 [msg.72501d0a4526a652]
 src = "Saved passwords"
 tgt = "Сохранённые пароли"
+draft = "machine"
+
+[msg.7276ac4b02926098]
+ctx = "why an open session wasn't moved"
+src = "it is in the tab you are looking at"
+tgt = "она во вкладке, которую вы сейчас видите"
 draft = "machine"
 
 [msg.727dbf55be9723a5]
@@ -7788,6 +7813,14 @@ src = "No later prompt"
 tgt = "Нет более позднего приглашения"
 draft = "machine"
 
+[msg.77db5b2df0fa9e33]
+src_one = "{n} of these is open in a tab that isn't connected: it gets a second connection here."
+src_other = "{n} of these are open in tabs that aren't connected: they get a second connection here."
+tgt_one = "{n} из них открыта во вкладке без подключения: здесь она получит второе подключение."
+tgt_few = "{n} из них открыты во вкладках без подключения: здесь они получат второе подключение."
+tgt_many = "{n} из них открыты во вкладках без подключения: здесь они получат второе подключение."
+draft = "machine"
+
 [msg.77fefcedfebfa7a7]
 src = "Save new password"
 tgt = "Сохранить новый пароль"
@@ -7852,6 +7885,14 @@ draft = "machine"
 ctx = "install kind"
 src = "Installed"
 tgt = "Установленная"
+draft = "machine"
+
+[msg.79146dc456e13825]
+src_one = "{n} of these is already open in another tab."
+src_other = "{n} of these are already open in other tabs."
+tgt_one = "{n} из них уже открыта в другой вкладке."
+tgt_few = "{n} из них уже открыты в других вкладках."
+tgt_many = "{n} из них уже открыты в других вкладках."
 draft = "machine"
 
 [msg.793da350525be6a3]
@@ -8812,6 +8853,12 @@ draft = "machine"
 [msg.89b8ab2f7a0dc103]
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 tgt = "PROD: нажмите N ещё раз или нажмите «Дублировать», чтобы открыть {dest} в новой вкладке"
+draft = "machine"
+
+[msg.89c1feaf1c0498f5]
+ctx = "open in split"
+src = "Open second connections"
+tgt = "Открыть вторые подключения"
 draft = "machine"
 
 [msg.89f34d9816e43e93]
@@ -10968,6 +11015,12 @@ src = "Run"
 tgt = "Выполнить"
 draft = "machine"
 
+[msg.ad270af507949329]
+ctx = "open in split"
+src = "Move them here"
+tgt = "Переместить сюда"
+draft = "machine"
+
 [msg.ad5ebd2d02a20d27]
 src = "uses a jump host: not in the VNC tab on Windows yet"
 tgt = "использует промежуточный хост: пока не поддерживается во вкладке VNC в Windows"
@@ -12603,6 +12656,11 @@ tgt_few = "Ещё {n} отправки ждут ответа."
 tgt_many = "Ещё {n} отправок ждут ответа."
 draft = "machine"
 
+[msg.c4226dd6aa5649d3]
+src = "{name} got a second connection instead: {why}."
+tgt = "Для {name} открыто второе подключение: {why}."
+draft = "machine"
+
 [msg.c43c590733f88e93]
 src = "WSL distributions are only available on Windows"
 tgt = "Дистрибутивы WSL доступны только в Windows"
@@ -13517,6 +13575,11 @@ src = "closed"
 tgt = "закрыт"
 draft = "machine"
 
+[msg.d36890f9e5e5068f]
+src = "tab between the buttons, then ↩ · esc cancels"
+tgt = "Tab — между кнопками, затем ↩ · Esc — отмена"
+draft = "machine"
+
 [msg.d37a90ad86ff9f9f]
 src = "This server used NLA before"
 tgt = "Этот сервер раньше использовал NLA"
@@ -13934,6 +13997,12 @@ draft = "machine"
 [msg.d991a01f7621f4bd]
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 tgt = "Не изменено: {e}. Старый пароль по-прежнему сохранён; больше нигде ничего не записано."
+draft = "machine"
+
+[msg.d9cdef65ecc155a8]
+ctx = "why an open session wasn't moved"
+src = "its tab is still signing in with the others"
+tgt = "её вкладка ещё выполняет вход вместе с остальными"
 draft = "machine"
 
 [msg.d9ddad8e64b1129c]
@@ -14646,6 +14715,11 @@ draft = "machine"
 [msg.e35d69b888448491]
 src = "No other fixed-width fonts found on this computer. {font} is built in."
 tgt = "На этом компьютере не найдено других моноширинных шрифтов. {font} встроен."
+draft = "machine"
+
+[msg.e3813d69f8cf9795]
+src = "“Move them here” keeps their connections; one that can't move then gets a second connection, and you'll be told which."
+tgt = "«Переместить сюда» сохраняет их подключения; та, что не сможет переместиться, получит второе подключение, и вы узнаете, какая."
 draft = "machine"
 
 [msg.e3822f2d604c6c54]

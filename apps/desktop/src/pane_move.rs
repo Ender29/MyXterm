@@ -29,6 +29,83 @@ pub(crate) fn join_fits(dst: usize, src: usize) -> bool {
     dst + src <= MAX_PANES
 }
 
+/// Why a pane open in another tab doesn't move into a new split tab ("Move them here", MULTI_HOST_SPLIT.md §2.3 and
+/// §3a step 8). That session gets a second connection instead, and the result line says which one and why.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Refusal {
+    /// R3: the session is open only in a tab that isn't connected, or its panes there have ended.
+    NotConnected,
+    /// R5: a close sheet, a tab rename or a split drag is open (each names tabs and panes by place).
+    Busy,
+    /// R6: its tab holds a place in the bulk connect: moving a pane out would free the place before its sign-in is
+    /// answered.
+    Queued,
+    /// The move would run in the background (a queued connect) and the pane is in the tab on screen: a background
+    /// event never changes what the user is looking at or where the keyboard is (§4.3).
+    OnScreen,
+    /// It was closed meanwhile.
+    Gone,
+}
+
+impl Refusal {
+    /// The reason, as it reads after "… got a second connection instead: ".
+    pub(crate) fn text(self) -> &'static str {
+        match self {
+            Self::NotConnected => tr!(
+                ctx = "why an open session wasn't moved",
+                "its tab isn't connected"
+            ),
+            Self::Busy => tr!(
+                ctx = "why an open session wasn't moved",
+                "a dialog was open"
+            ),
+            Self::Queued => tr!(
+                ctx = "why an open session wasn't moved",
+                "its tab is still signing in with the others"
+            ),
+            Self::OnScreen => tr!(
+                ctx = "why an open session wasn't moved",
+                "it is in the tab you are looking at"
+            ),
+            Self::Gone => tr!(ctx = "why an open session wasn't moved", "it was closed"),
+        }
+    }
+}
+
+/// What a move of one pane depends on, read at the moment it runs (§2.3 step 1).
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct MoveFacts {
+    /// The pane is still in a terminal tab.
+    pub found: bool,
+    /// Its connection is up (not ended).
+    pub live: bool,
+    /// [`Workspace::move_blocked`] says no.
+    pub busy: bool,
+    /// Its tab holds a place in the bulk-connect queue.
+    pub queued: bool,
+    /// Its tab is the one on screen.
+    pub on_screen: bool,
+    /// No act of the user's runs the move: a queued connect.
+    pub background: bool,
+}
+
+/// The pure check of a move: `Ok` moves the pane as it is; `Err` gives that session a second connection.
+pub(crate) fn check(f: MoveFacts) -> Result<(), Refusal> {
+    if !f.found {
+        Err(Refusal::Gone)
+    } else if !f.live {
+        Err(Refusal::NotConnected)
+    } else if f.busy {
+        Err(Refusal::Busy)
+    } else if f.queued {
+        Err(Refusal::Queued)
+    } else if f.background && f.on_screen {
+        Err(Refusal::OnScreen)
+    } else {
+        Ok(())
+    }
+}
+
 impl Workspace {
     /// A move is refused while a close sheet, a Disconnect sheet, a tab rename or a split drag is in progress: each
     /// of them names tabs or panes by place or key, and a move under them would change what they act on.
@@ -98,6 +175,95 @@ impl Workspace {
         self.disarm(cx);
         // One pane left: multi-input ended, and the staying pane is no longer a member.
         self.sync_member_flags(ti, cx);
+        Some(pane)
+    }
+
+    /// Where terminal view `id` is: (tab index, pane index).
+    fn pane_at(&self, id: gpui::EntityId) -> Option<(usize, usize)> {
+        self.tabs.iter().enumerate().find_map(|(ti, t)| match t {
+            Tab::Terminal(tt) => tt
+                .panes
+                .iter()
+                .position(|p| p.view.entity_id() == id)
+                .map(|pi| (ti, pi)),
+            _ => None,
+        })
+    }
+
+    /// The pane of saved session `id` that "Move them here" would take (§3a step 8): the first one in tab order whose
+    /// connection is up. `None`: the session isn't open anywhere. `Err`: it is open, but only in a tab waiting for
+    /// Connect or in panes that have ended, so it gets a second connection.
+    pub(super) fn movable_pane(
+        &self,
+        id: &str,
+        cx: &App,
+    ) -> Option<Result<gpui::EntityId, Refusal>> {
+        let mut open = false;
+        for t in &self.tabs {
+            match t {
+                Tab::Terminal(tt) => {
+                    for p in tt.panes.iter().filter(|p| p.session.as_deref() == Some(id)) {
+                        if !p.view.read(cx).link().is_down() {
+                            return Some(Ok(p.view.entity_id()));
+                        }
+                        open = true;
+                    }
+                }
+                Tab::Cold(c) if c.has_session(id) => open = true,
+                _ => {}
+            }
+        }
+        open.then_some(Err(Refusal::NotConnected))
+    }
+
+    /// Whether pane `id` may move now (§2.3 step 1: at execution time, not when it was asked). `background`: a queued
+    /// connect runs the move, not an act of the user's.
+    pub(super) fn move_check(
+        &self,
+        id: gpui::EntityId,
+        background: bool,
+        cx: &App,
+    ) -> Result<(), Refusal> {
+        let mut facts = MoveFacts {
+            busy: self.move_blocked().is_some(),
+            background,
+            ..MoveFacts::default()
+        };
+        if let Some((ti, pi)) = self.pane_at(id)
+            && let Some(Tab::Terminal(t)) = self.tabs.get(ti)
+        {
+            facts.found = true;
+            facts.live = !t.panes[pi].view.read(cx).link().is_down();
+            facts.queued = self.wsp.queue.holds(t.uid);
+            facts.on_screen = ti == self.active;
+        }
+        check(facts)
+    }
+
+    /// Takes pane `id` out of its tab for a move (§2.3 step 3): nothing ends, nothing disconnects, and it leaves
+    /// multi-input. A tab left with no pane is retired the way [`Self::join_tab_into`] retires its source: removed and
+    /// forgotten, never closed (so "Reopen closed tab" can't open a second connection to it). `self.active` keeps
+    /// pointing at the same tab. The caller checked the move ([`Self::move_check`]) in this same update.
+    pub(super) fn take_pane(&mut self, id: gpui::EntityId, cx: &mut Context<Self>) -> Option<Pane> {
+        let (ti, pi) = self.pane_at(id)?;
+        let only = matches!(self.tabs.get(ti), Some(Tab::Terminal(t)) if t.panes.len() == 1);
+        let mut pane = if only {
+            let Tab::Terminal(t) = self.tabs.remove(ti) else {
+                return None;
+            };
+            self.forget_tab(t.uid);
+            if self.active > ti {
+                self.active -= 1;
+            }
+            self.active = self.active.min(self.tabs.len().saturating_sub(1));
+            // An include armed in the retired tab no longer confirms.
+            self.disarm(cx);
+            t.panes.into_iter().next()?
+        } else {
+            self.remove_pane(ti, pi, cx)?
+        };
+        // It arrives in a tab whose multi-input is off or only Ready: it receives nothing (Fable M3).
+        pane.member = Member::IDLE;
         Some(pane)
     }
 
@@ -207,6 +373,43 @@ impl Workspace {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// §2.3 R3/R5/R6 and the background rule: each fact refuses on its own; a pane that passes moves as it is.
+    #[test]
+    fn a_move_is_refused_for_each_reason_on_its_own() {
+        let ok = MoveFacts {
+            found: true,
+            live: true,
+            ..MoveFacts::default()
+        };
+        assert_eq!(check(ok), Ok(()));
+        assert_eq!(
+            check(MoveFacts {
+                on_screen: true,
+                ..ok
+            }),
+            Ok(()),
+            "the user's own act may move a pane of the tab on screen"
+        );
+        let cases = [
+            (MoveFacts { found: false, ..ok }, Refusal::Gone),
+            (MoveFacts { live: false, ..ok }, Refusal::NotConnected),
+            (MoveFacts { busy: true, ..ok }, Refusal::Busy),
+            (MoveFacts { queued: true, ..ok }, Refusal::Queued),
+            (
+                MoveFacts {
+                    background: true,
+                    on_screen: true,
+                    ..ok
+                },
+                Refusal::OnScreen,
+            ),
+        ];
+        for (facts, why) in cases {
+            assert_eq!(check(facts), Err(why), "{facts:?}");
+            assert!(!why.text().is_empty());
+        }
+    }
 
     #[test]
     fn a_join_takes_all_panes_or_none() {

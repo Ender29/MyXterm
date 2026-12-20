@@ -1122,6 +1122,12 @@ src = "Password for {user}@{host} (system OpenSSH asks for it)."
 tgt = "Mot de passe de {user}@{host} (demandé par OpenSSH du système)."
 draft = "machine"
 
+[msg.11b43cf40e62ac04]
+ctx = "why an open session wasn't moved"
+src = "its tab isn't connected"
+tgt = "son onglet n’est pas connecté"
+draft = "machine"
+
 [msg.11caddb55cacb645]
 src = "Interface font"
 tgt = "Police de l’interface"
@@ -3854,13 +3860,6 @@ src = "SSH agent from the environment"
 tgt = "agent SSH de l’environnement"
 draft = "machine"
 
-[msg.3b1238b44af9afb7]
-src_one = "{n} of these is already open in another tab: it gets a second connection here."
-src_other = "{n} of these are already open in other tabs: they get a second connection here."
-tgt_one = "{n} d’entre elles est déjà ouverte dans un autre onglet : elle obtient ici une seconde connexion."
-tgt_many = "{n} d’entre elles sont déjà ouvertes dans d’autres onglets : elles obtiennent ici une seconde connexion."
-tgt_other = "{n} d’entre elles sont déjà ouvertes dans d’autres onglets : elles obtiennent ici une seconde connexion."
-
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
 tgt = "Ne pas revenir en arrière"
@@ -3965,6 +3964,12 @@ src_other = "Open {n} sessions?"
 tgt_one = "Ouvrir {n} session ?"
 tgt_many = "Ouvrir {n} sessions ?"
 tgt_other = "Ouvrir {n} sessions ?"
+draft = "machine"
+
+[msg.3cad74b4bf1bc657]
+ctx = "why an open session wasn't moved"
+src = "it was closed"
+tgt = "elle a été fermée"
 draft = "machine"
 
 [msg.3cc272a77145159d]
@@ -5494,6 +5499,12 @@ draft = "machine"
 [msg.53dc965b56c8ee21]
 src = "tab to the other button, then ↩ · esc cancels"
 tgt = "Tab pour l’autre bouton, puis ↩ · Esc annule"
+draft = "machine"
+
+[msg.53ed4545db0ed883]
+ctx = "why an open session wasn't moved"
+src = "a dialog was open"
+tgt = "une boîte de dialogue était ouverte"
 draft = "machine"
 
 [msg.53ee2445d6c5ae51]
@@ -7292,6 +7303,14 @@ src = "The joined panes don't receive multi-input until you include them."
 tgt = "Les volets joints ne reçoivent pas la saisie multiple tant que vous ne les incluez pas."
 draft = "machine"
 
+[msg.702af2faa0430e63]
+src_one = "Moved {n} open session here: it didn't reconnect."
+src_other = "Moved {n} open sessions here: they didn't reconnect."
+tgt_one = "{n} session ouverte déplacée ici : elle ne s’est pas reconnectée."
+tgt_many = "{n} sessions ouvertes déplacées ici : elles ne se sont pas reconnectées."
+tgt_other = "{n} sessions ouvertes déplacées ici : elles ne se sont pas reconnectées."
+draft = "machine"
+
 [msg.70351daa571e9b9d]
 src = "passphrase (at least 5 characters)"
 tgt = "phrase secrète (au moins 5 caractères)"
@@ -7416,6 +7435,12 @@ draft = "machine"
 [msg.72501d0a4526a652]
 src = "Saved passwords"
 tgt = "Mots de passe enregistrés"
+draft = "machine"
+
+[msg.7276ac4b02926098]
+ctx = "why an open session wasn't moved"
+src = "it is in the tab you are looking at"
+tgt = "elle est dans l’onglet affiché"
 draft = "machine"
 
 [msg.727dbf55be9723a5]
@@ -7786,6 +7811,14 @@ src = "No later prompt"
 tgt = "Aucune invite suivante"
 draft = "machine"
 
+[msg.77db5b2df0fa9e33]
+src_one = "{n} of these is open in a tab that isn't connected: it gets a second connection here."
+src_other = "{n} of these are open in tabs that aren't connected: they get a second connection here."
+tgt_one = "{n} d’entre elles est ouverte dans un onglet non connecté : elle obtient ici une seconde connexion."
+tgt_many = "{n} d’entre elles sont ouvertes dans des onglets non connectés : elles obtiennent ici une seconde connexion."
+tgt_other = "{n} d’entre elles sont ouvertes dans des onglets non connectés : elles obtiennent ici une seconde connexion."
+draft = "machine"
+
 [msg.77fefcedfebfa7a7]
 src = "Save new password"
 tgt = "Enregistrer le nouveau mot de passe"
@@ -7850,6 +7883,14 @@ draft = "machine"
 ctx = "install kind"
 src = "Installed"
 tgt = "Installé"
+draft = "machine"
+
+[msg.79146dc456e13825]
+src_one = "{n} of these is already open in another tab."
+src_other = "{n} of these are already open in other tabs."
+tgt_one = "{n} d’entre elles est déjà ouverte dans un autre onglet."
+tgt_many = "{n} d’entre elles sont déjà ouvertes dans d’autres onglets."
+tgt_other = "{n} d’entre elles sont déjà ouvertes dans d’autres onglets."
 draft = "machine"
 
 [msg.793da350525be6a3]
@@ -8810,6 +8851,12 @@ draft = "machine"
 [msg.89b8ab2f7a0dc103]
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 tgt = "PROD : appuyez de nouveau sur N ou cliquez sur Dupliquer pour ouvrir {dest} dans un nouvel onglet"
+draft = "machine"
+
+[msg.89c1feaf1c0498f5]
+ctx = "open in split"
+src = "Open second connections"
+tgt = "Ouvrir des secondes connexions"
 draft = "machine"
 
 [msg.89f34d9816e43e93]
@@ -10966,6 +11013,12 @@ src = "Run"
 tgt = "Exécuter"
 draft = "machine"
 
+[msg.ad270af507949329]
+ctx = "open in split"
+src = "Move them here"
+tgt = "Les déplacer ici"
+draft = "machine"
+
 [msg.ad5ebd2d02a20d27]
 src = "uses a jump host: not in the VNC tab on Windows yet"
 tgt = "utilise un hôte de rebond : pas encore dans l’onglet VNC sous Windows"
@@ -12601,6 +12654,11 @@ tgt_many = "{n} autres téléversements attendent une réponse."
 tgt_other = "{n} autres téléversements attendent une réponse."
 draft = "machine"
 
+[msg.c4226dd6aa5649d3]
+src = "{name} got a second connection instead: {why}."
+tgt = "{name} a obtenu une seconde connexion à la place : {why}."
+draft = "machine"
+
 [msg.c43c590733f88e93]
 src = "WSL distributions are only available on Windows"
 tgt = "Les distributions WSL ne sont disponibles que sous Windows"
@@ -13515,6 +13573,11 @@ src = "closed"
 tgt = "fermé"
 draft = "machine"
 
+[msg.d36890f9e5e5068f]
+src = "tab between the buttons, then ↩ · esc cancels"
+tgt = "Tab pour passer d’un bouton à l’autre, puis ↩ · Esc annule"
+draft = "machine"
+
 [msg.d37a90ad86ff9f9f]
 src = "This server used NLA before"
 tgt = "Ce serveur utilisait NLA auparavant"
@@ -13932,6 +13995,12 @@ draft = "machine"
 [msg.d991a01f7621f4bd]
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 tgt = "Non modifié : {e}. L’ancien mot de passe est toujours stocké ; rien n’a été enregistré ailleurs."
+draft = "machine"
+
+[msg.d9cdef65ecc155a8]
+ctx = "why an open session wasn't moved"
+src = "its tab is still signing in with the others"
+tgt = "son onglet se connecte encore avec les autres"
 draft = "machine"
 
 [msg.d9ddad8e64b1129c]
@@ -14644,6 +14713,11 @@ draft = "machine"
 [msg.e35d69b888448491]
 src = "No other fixed-width fonts found on this computer. {font} is built in."
 tgt = "Aucune autre police à chasse fixe n’a été trouvée sur cet ordinateur. {font} est intégrée."
+draft = "machine"
+
+[msg.e3813d69f8cf9795]
+src = "“Move them here” keeps their connections; one that can't move then gets a second connection, and you'll be told which."
+tgt = "« Les déplacer ici » conserve leurs connexions ; celle qui ne peut alors pas être déplacée obtient une seconde connexion, et vous saurez laquelle."
 draft = "machine"
 
 [msg.e3822f2d604c6c54]
