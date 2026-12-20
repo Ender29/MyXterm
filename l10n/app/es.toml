@@ -1000,6 +1000,11 @@ src = "Opens in TigerVNC, RealVNC, TightVNC or UltraVNC if installed, unless “
 tgt = "Se abre en TigerVNC, RealVNC, TightVNC o UltraVNC si están instalados, salvo que «Abrir en» o Configuración > Cliente VNC indique la pestaña de MyXterm. El visor solicita la contraseña."
 draft = "machine"
 
+[msg.0f352c33250c3caa]
+src = "Paste line {n}"
+tgt = "Línea {n} del pegado"
+draft = "machine"
+
 [msg.0f6196d0fc8387cc]
 src = "Couldn't undo: {e}"
 tgt = "No se pudo deshacer: {e}"
@@ -4873,6 +4878,11 @@ src = "Opens in the system VNC app until Settings > Remote desktop > VNC client 
 tgt = "Se abre en la aplicación VNC del sistema hasta que Configuración > Escritorio remoto > Cliente VNC se establezca en Integrado."
 draft = "machine"
 
+[msg.488b262a3a181f7d]
+src = "{enter}: paste   ·   {edit}: edit first   ·   {esc}: cancel"
+tgt = "{enter}: pegar   ·   {edit}: editar antes   ·   {esc}: cancelar"
+draft = "machine"
+
 [msg.48932059e99d7ee5]
 src = "Don't run it"
 tgt = "No ejecutar"
@@ -8391,6 +8401,11 @@ src = "open"
 tgt = "abierto"
 draft = "machine"
 
+[msg.802f4d04c5b6b1d6]
+src = "The text ends with a line break (↵): the last line runs too."
+tgt = "El texto termina con un salto de línea (↵): la última línea también se ejecuta."
+draft = "machine"
+
 [msg.804736a362273baa]
 ctx = "when an update is found"
 src = "Tell me"
@@ -10450,6 +10465,11 @@ src = "Database"
 tgt = "Base de datos"
 draft = "machine"
 
+[msg.a2e0531f7612f086]
+src = "{paste}: paste the text as shown   ·   {next}: next line   ·   {esc}: back"
+tgt = "{paste}: pegar el texto tal como se ve   ·   {next}: línea siguiente   ·   {esc}: volver"
+draft = "machine"
+
 [msg.a2f97d18b02835ea]
 src = "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on for this host and port. Compare the fingerprint with the one its administrator sees."
 tgt = "Si confía en él, MyXterm se conecta de nuevo y solo acepta este certificado: una vez o, a partir de ahora, para este host y puerto. Compare la huella digital con la que ve su administrador."
@@ -10683,6 +10703,11 @@ draft = "machine"
 [msg.a63a588283066e0e]
 src = "Connecting to {who}…"
 tgt = "Conectando con {who}…"
+draft = "machine"
+
+[msg.a64ad6ef15d02489]
+src = "Remove line {n}"
+tgt = "Quitar la línea {n}"
 draft = "machine"
 
 [msg.a64c155b9d5edfe1]
@@ -12383,6 +12408,11 @@ draft = "machine"
 [msg.bff9d3ebcdc292bb]
 src = "e.g. *.lab.example, 192.0.2.*  (empty = any host)"
 tgt = "p. ej. *.lab.example, 192.0.2.*  (vacío = cualquier host)"
+draft = "machine"
+
+[msg.bffa637db8d85d3e]
+src = "Every line was removed: nothing will be pasted."
+tgt = "Se quitaron todas las líneas: no se pegará nada."
 draft = "machine"
 
 [msg.bffc5912664c6e95]
