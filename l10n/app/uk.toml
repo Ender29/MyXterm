@@ -977,6 +977,14 @@ src = "no program at that path (for an app, choose the program in its Contents/M
 tgt = "за цим шляхом немає програми (для застосунку виберіть програму в його теці Contents/MacOS)"
 draft = "machine"
 
+[msg.0efb404ec7588b82]
+src_one = "Open {n} session in one split tab?"
+src_other = "Open {n} sessions in one split tab?"
+tgt_one = "Відкрити {n} сеанс в одній розділеній вкладці?"
+tgt_few = "Відкрити {n} сеанси в одній розділеній вкладці?"
+tgt_many = "Відкрити {n} сеансів в одній розділеній вкладці?"
+draft = "machine"
+
 [msg.0efcc65443fc18e3]
 src = "Menus"
 tgt = "Меню"
@@ -1185,9 +1193,22 @@ src = "skipped: {why}"
 tgt = "пропущено: {why}"
 draft = "machine"
 
+[msg.12bd27788e132364]
+src = "A tab holds at most {max} panes; {k} are selected. Select {max} or fewer, or use Open selected."
+tgt = "У вкладці не більше {max} панелей; вибрано {k}. Виберіть не більше {max} або скористайтеся «Відкрити вибрані»."
+draft = "machine"
+
 [msg.12c742dad1acd9da]
 src = "Clipboard in RDP tabs"
 tgt = "Буфер обміну у вкладках RDP"
+draft = "machine"
+
+[msg.12de5756fe018eca]
+src_one = "{n} signs in in the terminal: check it before Start"
+src_other = "{n} sign in in the terminal: check each before Start"
+tgt_one = "{n} входить у систему в терміналі: перевірте до «Старт»"
+tgt_few = "{n} входять у систему в терміналі: перевірте кожен до «Старт»"
+tgt_many = "{n} входять у систему в терміналі: перевірте кожен до «Старт»"
 draft = "machine"
 
 [msg.12efe91df8e49328]
@@ -2666,6 +2687,11 @@ src = "New tab"
 tgt = "Нова вкладка"
 draft = "machine"
 
+[msg.28618345f0943121]
+src = "Open selected in split"
+tgt = "Відкрити вибрані в розділі"
+draft = "machine"
+
 [msg.287819046d67449b]
 src = "No password"
 tgt = "Без пароля"
@@ -3828,6 +3854,13 @@ src = "SSH agent from the environment"
 tgt = "SSH-агент із середовища"
 draft = "machine"
 
+[msg.3b1238b44af9afb7]
+src_one = "{n} of these is already open in another tab: it gets a second connection here."
+src_other = "{n} of these are already open in other tabs: they get a second connection here."
+tgt_one = "{n} з них уже відкрито в іншій вкладці: тут він отримає друге підключення."
+tgt_few = "{n} з них уже відкрито в інших вкладках: тут вони отримають друге підключення."
+tgt_many = "{n} з них уже відкрито в інших вкладках: тут вони отримають друге підключення."
+
 [msg.3b2c757a6a4079f9]
 src = "Don't revert"
 tgt = "Не відкочувати"
@@ -4112,6 +4145,14 @@ draft = "machine"
 [msg.3ecffc792e5e2ab4]
 src = "This computer doesn't trust the certificate {address} presented. Nothing was sent."
 tgt = "Цей комп’ютер не довіряє сертифікату, який надав {address}. Нічого не надіслано."
+draft = "machine"
+
+[msg.3ed76e7b38d8f3ed]
+src_one = "{n} waiting to sign in"
+src_other = "{n} waiting to sign in"
+tgt_one = "{n} очікує входу"
+tgt_few = "{n} очікують входу"
+tgt_many = "{n} очікують входу"
 draft = "machine"
 
 [msg.3f001bc5fbf27d60]
@@ -4779,6 +4820,11 @@ draft = "machine"
 [msg.4821bd0bd4dc73de]
 src = "Search settings"
 tgt = "Пошук у налаштуваннях"
+draft = "machine"
+
+[msg.4823f6980f43c1a6]
+src = "Some of these sign in inside the terminal (system OpenSSH, Telnet, serial): check each one before you press Start."
+tgt = "Деякі з них входять у систему в терміналі (системний OpenSSH, Telnet, послідовний порт): перевірте кожен до натискання «Старт»."
 draft = "machine"
 
 [msg.482736babdae1071]
@@ -5669,6 +5715,11 @@ src = "Version"
 tgt = "Версія"
 draft = "machine"
 
+[msg.56ebb18b5dbd124f]
+src = "Multi-input will be ready, not on: press Start once each host is signed in."
+tgt = "Групове введення буде готове, але не ввімкнене: натисніть «Старт», коли кожен хост увійде в систему."
+draft = "machine"
+
 [msg.56f05756d12f9a75]
 ctx = "card button"
 src = "Connect"
@@ -5792,6 +5843,11 @@ src_other = "{n} live remote sessions will be disconnected:"
 tgt_one = "{n} активний віддалений сеанс буде відключено:"
 tgt_few = "{n} активні віддалені сеанси буде відключено:"
 tgt_many = "{n} активних віддалених сеансів буде відключено:"
+draft = "machine"
+
+[msg.58f30a833218d714]
+src = "Open with shared input"
+tgt = "Відкрити зі спільним введенням"
 draft = "machine"
 
 [msg.58ff677a46f3f49b]
@@ -6342,6 +6398,14 @@ src = "Password managers as credential sources are not available on Windows yet:
 tgt = "Менеджери паролів як джерела облікових даних у Windows поки недоступні: MyXterm ще не вміє зупиняти CLI разом із допоміжними процесами, які той там запускає."
 draft = "machine"
 
+[msg.61f3a3d1bcda62df]
+src_one = "{n} selected session no longer exists and is skipped."
+src_other = "{n} selected sessions no longer exist and are skipped."
+tgt_one = "{n} вибраного сеансу більше немає, його пропущено."
+tgt_few = "{n} вибраних сеансів більше немає, їх пропущено."
+tgt_many = "{n} вибраних сеансів більше немає, їх пропущено."
+draft = "machine"
+
 [msg.61fac6fbfe722a73]
 src = "Several items are selected: select just one file to edit"
 tgt = "Виділено кілька елементів: виділіть один файл для редагування"
@@ -6785,6 +6849,11 @@ draft = "machine"
 [msg.680a03d543a0c7f7]
 src = "The password goes only to this computer after its certificate is verified, inside Network Level Authentication when the server offers it; a server without NLA gets it only after you agree for this host. Leave it empty to sign in on the server's own screen (servers without NLA)."
 tgt = "Пароль надсилається лише на цей комп’ютер після перевірки його сертифіката, усередині автентифікації на рівні мережі, якщо сервер її пропонує; сервер без NLA отримує його, лише коли ви погодитеся для цього хоста. Залиште поле порожнім, щоб увійти на власному екрані сервера (сервери без NLA)."
+draft = "machine"
+
+[msg.681f86f64e591e0c]
+src = "PROD and ADMIN panes won't receive typing until you include each one."
+tgt = "Панелі PROD і ADMIN не отримають введення, доки ви не ввімкнете кожну."
 draft = "machine"
 
 [msg.682fc4a150771b81]
@@ -7347,6 +7416,14 @@ draft = "machine"
 [msg.72501d0a4526a652]
 src = "Saved passwords"
 tgt = "Збережені паролі"
+draft = "machine"
+
+[msg.727dbf55be9723a5]
+src_one = "Open {n} in split"
+src_other = "Open {n} in split"
+tgt_one = "Відкрити {n} у розділі"
+tgt_few = "Відкрити {n} у розділі"
+tgt_many = "Відкрити {n} у розділі"
 draft = "machine"
 
 [msg.72ac2ad88907c4d8]
@@ -8374,6 +8451,18 @@ src = "AI agents"
 tgt = "ШІ-агенти"
 draft = "machine"
 
+[msg.832791e9285ab5bf]
+src = "Open selected, shared input"
+tgt = "Вибрані, спільне введення"
+draft = "machine"
+
+[msg.832c2677f52b4a55]
+src_one = "{n} of {total} signed in"
+src_other = "{n} of {total} signed in"
+tgt_one = "{n} з {total} увійшов у систему"
+tgt_few = "{n} з {total} увійшли в систему"
+tgt_many = "{n} з {total} увійшли в систему"
+
 [msg.83567960c50a5a53]
 ctx = "text field menu"
 src = "Cut"
@@ -9351,6 +9440,11 @@ src = "app setting   (e.g. {example})"
 tgt = "налаштування застосунку   (наприклад, {example})"
 draft = "machine"
 
+[msg.951f8b6440b92fb4]
+src = "Select two or more sessions in the tree first"
+tgt = "Спершу виберіть у дереві два сеанси або більше"
+draft = "machine"
+
 [msg.953c2c83a604894d]
 ctx = "commander bar"
 src = "Move"
@@ -9920,6 +10014,14 @@ src = "the clipboard tool failed"
 tgt = "збій засобу роботи з буфером обміну"
 draft = "machine"
 
+[msg.9d9925a71de7a553]
+src_one = "Open {n} with shared input"
+src_other = "Open {n} with shared input"
+tgt_one = "Відкрити {n} зі спільним введенням"
+tgt_few = "Відкрити {n} зі спільним введенням"
+tgt_many = "Відкрити {n} зі спільним введенням"
+draft = "machine"
+
 [msg.9daef3d4092f7a9e]
 src = "Copied “{name}” to the remote ({total})."
 tgt = "«{name}» скопійовано на віддалений комп’ютер ({total})."
@@ -10243,6 +10345,14 @@ draft = "machine"
 [msg.a301f2234ecdf39f]
 src = "Can't save workspaces: {why}."
 tgt = "Не вдається зберегти робочі області: {why}."
+draft = "machine"
+
+[msg.a30351e866e8575c]
+src_one = "Open {n} session with shared input?"
+src_other = "Open {n} sessions with shared input?"
+tgt_one = "Відкрити {n} сеанс зі спільним введенням?"
+tgt_few = "Відкрити {n} сеанси зі спільним введенням?"
+tgt_many = "Відкрити {n} сеансів зі спільним введенням?"
 draft = "machine"
 
 [msg.a30ce54d2d1690de]
@@ -10814,6 +10924,14 @@ draft = "machine"
 [msg.accbcb9367bb7ba8]
 src = "not uploaded: {why}"
 tgt = "не вивантажено: {why}"
+draft = "machine"
+
+[msg.acd71f136f94c63a]
+src_one = "{n} remote desktop opens in its own tab."
+src_other = "{n} remote desktops open in their own tabs."
+tgt_one = "{n} віддалений робочий стіл відкриється у власній вкладці."
+tgt_few = "{n} віддалені робочі столи відкриються у власних вкладках."
+tgt_many = "{n} віддалених робочих столів відкриються у власних вкладках."
 draft = "machine"
 
 [msg.acd96e04e93009ba]
@@ -11831,6 +11949,12 @@ src = "Couldn't save the trusted certificate: {e}"
 tgt = "Не вдалося зберегти довірений сертифікат: {e}"
 draft = "machine"
 
+[msg.bbd3d2e66e2440fb]
+ctx = "shared input ready strip"
+src = "Start"
+tgt = "Старт"
+draft = "machine"
+
 [msg.bbe2e01e4a134177]
 src = "The remote asked for a file that wasn't offered; nothing was sent."
 tgt = "Віддалений комп’ютер запросив файл, який не пропонувався; нічого не надіслано."
@@ -11869,6 +11993,14 @@ draft = "machine"
 [msg.bca57f4299b00754]
 src = "Starting TLS…"
 tgt = "Запуск TLS…"
+draft = "machine"
+
+[msg.bcac258c865f3829]
+src_one = "{n} PROD/ADMIN (not included)"
+src_other = "{n} PROD/ADMIN (not included)"
+tgt_one = "{n} PROD/ADMIN (не ввімкнено)"
+tgt_few = "{n} PROD/ADMIN (не ввімкнено)"
+tgt_many = "{n} PROD/ADMIN (не ввімкнено)"
 draft = "machine"
 
 [msg.bcadd43d788124f5]
@@ -12817,6 +12949,11 @@ src = "click to control"
 tgt = "клацніть, щоб керувати"
 draft = "machine"
 
+[msg.c9dcd225335d8550]
+src = "Open in split"
+tgt = "Відкрити в розділі"
+draft = "machine"
+
 [msg.c9f0fd69eb27c52f]
 ctx = "pane"
 src = "Split right"
@@ -13134,6 +13271,12 @@ draft = "machine"
 ctx = "sign-in card title"
 src = "Password"
 tgt = "Пароль"
+draft = "machine"
+
+[msg.cfeb2dfca6ba7d44]
+ctx = "cold tab"
+src = "Connect, shared input ready"
+tgt = "Підключити, спільне введення готове"
 draft = "machine"
 
 [msg.cfef51bbf938766c]
@@ -14824,6 +14967,11 @@ src = "vnc, remote desktop, screen sharing, tigervnc, built-in, embedded, tab"
 tgt = "vnc, віддалений робочий стіл, спільний доступ до екрана, tigervnc, вбудований, вкладка"
 draft = "machine"
 
+[msg.e7b7a788cd93c5f8]
+src = "Multi-input ready"
+tgt = "Групове введення готове"
+draft = "machine"
+
 [msg.e7e3a1b9c22ecbc5]
 src = "Updates are delivered by Flatpak."
 tgt = "Оновлення доставляє Flatpak."
@@ -15749,6 +15897,12 @@ draft = "machine"
 [msg.f5ce30670504a349]
 src = "Save visible screen to file…"
 tgt = "Зберегти видимий екран у файл…"
+draft = "machine"
+
+[msg.f5d33beae83d618a]
+ctx = "shared input ready strip"
+src = "Not now"
+tgt = "Не зараз"
 draft = "machine"
 
 [msg.f5d8e0612dce2852]
