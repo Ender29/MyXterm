@@ -676,6 +676,11 @@ src = "Allow AI agents to use MyXterm"
 tgt = "Autoriser les agents IA à utiliser MyXterm"
 draft = "machine"
 
+[msg.09cb00a7597da214]
+src = "listens on 127.0.0.1 only · key / agent sign-in"
+tgt = "écoute sur 127.0.0.1 uniquement · connexion par clé / agent"
+draft = "machine"
+
 [msg.09e102d953c6f99a]
 src = "this computer has no folder for MyXterm's data"
 tgt = "cet ordinateur n’a pas de dossier pour les données de MyXterm"
@@ -2061,6 +2066,11 @@ draft = "machine"
 ctx = "theme menu"
 src = "System"
 tgt = "Système"
+draft = "machine"
+
+[msg.1e76f3b3d63abcaf]
+src = "Click again to include this pane ({tag})"
+tgt = "Cliquez de nouveau pour inclure ce volet ({tag})"
 draft = "machine"
 
 [msg.1e91bb43c4ec9a64]
@@ -6320,6 +6330,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Appliquer aux {rest} autres de ce lot ({key} ; redemande pour un nouveau lot)"
 draft = "machine"
 
+[msg.600463d866558e19]
+src = "Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them."
+tgt = "Les fichiers de police (.ttf, .otf) du dossier de polices de MyXterm sont chargés au prochain démarrage, sans les installer."
+draft = "machine"
+
 [msg.602730a00fbbe836]
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
 tgt = "Les agents sont arrêtés : rien n’est approuvé ni exécuté. Ouvrez la page Agents pour savoir pourquoi."
@@ -6772,6 +6787,11 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "Chaque cible est PROD ou n’a pas d’environnement : choisissez le canari PROD avec « Définir comme canari PROD »."
+draft = "machine"
+
+[msg.66bfdab9afc804d0]
+src = "Include this pane ({tag})…"
+tgt = "Inclure ce volet ({tag})…"
 draft = "machine"
 
 [msg.66cbc812d19739d0]
@@ -9517,6 +9537,11 @@ draft = "machine"
 [msg.94a67fbb6cefb1f4]
 src = "Empty: Screen Sharing"
 tgt = "Vide : Partage d’écran"
+draft = "machine"
+
+[msg.94a829c3a493edf4]
+src = "Open the fonts folder"
+tgt = "Ouvrir le dossier de polices"
 draft = "machine"
 
 [msg.94bafb3b7363cca4]
@@ -12714,6 +12739,12 @@ tgt_many = "{n} étaient déjà ouvertes"
 tgt_other = "{n} étaient déjà ouvertes"
 draft = "machine"
 
+[msg.c35560e88e67df3d]
+ctx = "multi-input strip"
+src = "Include this pane"
+tgt = "Inclure ce volet"
+draft = "machine"
+
 [msg.c37e15063f5fca58]
 ctx = "window control"
 src = "Minimize"
@@ -14118,6 +14149,12 @@ src = "Not changed: {e}. The old password is still stored; nothing was saved any
 tgt = "Non modifié : {e}. L’ancien mot de passe est toujours stocké ; rien n’a été enregistré ailleurs."
 draft = "machine"
 
+[msg.d9a3589eba786ee7]
+ctx = "multi-input strip"
+src = "Exclude this pane"
+tgt = "Exclure ce volet"
+draft = "machine"
+
 [msg.d9ddad8e64b1129c]
 ctx = "conflict card"
 src = "On {host}"
@@ -15287,6 +15324,14 @@ draft = "machine"
 [msg.e8c7f0e1c9c15ee0]
 src = "The grants file {file} could not be read; it was left as it is: {e}"
 tgt = "Le fichier d’autorisations {file} n’a pas pu être lu ; il a été laissé tel quel : {e}"
+draft = "machine"
+
+[msg.e8d05aa88e8d3ee4]
+src_one = "{n} font file loaded from MyXterm's fonts folder."
+src_other = "{n} font files loaded from MyXterm's fonts folder."
+tgt_one = "{n} fichier de police chargé depuis le dossier de polices de MyXterm."
+tgt_many = "{n} fichiers de police chargés depuis le dossier de polices de MyXterm."
+tgt_other = "{n} fichiers de police chargés depuis le dossier de polices de MyXterm."
 draft = "machine"
 
 [msg.e8d6097977355bb6]

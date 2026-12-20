@@ -653,6 +653,11 @@ kind = "plain"
 src = "Allow AI agents to use MyXterm"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.09cb00a7597da214]
+kind = "plain"
+src = "listens on 127.0.0.1 only · key / agent sign-in"
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.09e102d953c6f99a]
 kind = "plain"
 src = "this computer has no folder for MyXterm's data"
@@ -2006,6 +2011,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 ctx = "theme menu"
 src = "System"
+files = ["apps/desktop/src/workspace.rs"]
+
+[msg.1e76f3b3d63abcaf]
+kind = "safety"
+src = "Click again to include this pane ({tag})"
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.1e91bb43c4ec9a64]
@@ -6166,6 +6176,11 @@ kind = "plain"
 src = "Apply to the other {rest} in this batch ({key}; asks again for a new batch)"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.600463d866558e19]
+kind = "plain"
+src = "Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them."
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.602730a00fbbe836]
 kind = "plain"
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
@@ -6605,6 +6620,11 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "safety"
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.66bfdab9afc804d0]
+kind = "safety"
+src = "Include this pane ({tag})…"
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.66cbc812d19739d0]
 kind = "plain"
@@ -9300,6 +9320,11 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "Empty: Screen Sharing"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.94a829c3a493edf4]
+kind = "plain"
+src = "Open the fonts folder"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.94bafb3b7363cca4]
 kind = "plain"
@@ -12427,6 +12452,12 @@ src_one = "{n} was already open"
 src_other = "{n} were already open"
 files = ["apps/desktop/src/cold.rs"]
 
+[msg.c35560e88e67df3d]
+kind = "button"
+ctx = "multi-input strip"
+src = "Include this pane"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.c37e15063f5fca58]
 kind = "plain"
 ctx = "window control"
@@ -13805,6 +13836,12 @@ kind = "plain"
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 files = ["apps/desktop/src/password_change.rs"]
 
+[msg.d9a3589eba786ee7]
+kind = "button"
+ctx = "multi-input strip"
+src = "Exclude this pane"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.d9ddad8e64b1129c]
 kind = "plain"
 ctx = "conflict card"
@@ -14951,6 +14988,12 @@ files = ["apps/desktop/src/file_list.rs"]
 kind = "plain"
 src = "The grants file {file} could not be read; it was left as it is: {e}"
 files = ["apps/desktop/src/agents_ws.rs"]
+
+[msg.e8d05aa88e8d3ee4]
+kind = "plain"
+src_one = "{n} font file loaded from MyXterm's fonts folder."
+src_other = "{n} font files loaded from MyXterm's fonts folder."
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.e8d6097977355bb6]
 kind = "safety"

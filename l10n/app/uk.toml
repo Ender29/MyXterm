@@ -676,6 +676,11 @@ src = "Allow AI agents to use MyXterm"
 tgt = "Дозволити ШІ-агентам використовувати MyXterm"
 draft = "machine"
 
+[msg.09cb00a7597da214]
+src = "listens on 127.0.0.1 only · key / agent sign-in"
+tgt = "прослуховує лише 127.0.0.1 · вхід за ключем / агентом"
+draft = "machine"
+
 [msg.09e102d953c6f99a]
 src = "this computer has no folder for MyXterm's data"
 tgt = "на цьому комп’ютері немає папки для даних MyXterm"
@@ -2061,6 +2066,11 @@ draft = "machine"
 ctx = "theme menu"
 src = "System"
 tgt = "Системна"
+draft = "machine"
+
+[msg.1e76f3b3d63abcaf]
+src = "Click again to include this pane ({tag})"
+tgt = "Клацніть ще раз, щоб включити цю панель ({tag})"
 draft = "machine"
 
 [msg.1e91bb43c4ec9a64]
@@ -6320,6 +6330,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "Застосувати до решти ({rest}) у цьому пакеті ({key}; для нового пакета запит повториться)"
 draft = "machine"
 
+[msg.600463d866558e19]
+src = "Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them."
+tgt = "Файли шрифтів (.ttf, .otf) з теки шрифтів MyXterm завантажуються під час наступного запуску, без встановлення."
+draft = "machine"
+
 [msg.602730a00fbbe836]
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
 tgt = "Агентів зупинено: нічого не підтверджується й не виконується. Відкрийте сторінку «Агенти», щоб дізнатися причину."
@@ -6772,6 +6787,11 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "Кожна ціль — PROD або без середовища: виберіть PROD canary кнопкою «Зробити PROD canary»."
+draft = "machine"
+
+[msg.66bfdab9afc804d0]
+src = "Include this pane ({tag})…"
+tgt = "Включити цю панель ({tag})…"
 draft = "machine"
 
 [msg.66cbc812d19739d0]
@@ -9517,6 +9537,11 @@ draft = "machine"
 [msg.94a67fbb6cefb1f4]
 src = "Empty: Screen Sharing"
 tgt = "Порожньо: «Спільний доступ до екрана»"
+draft = "machine"
+
+[msg.94a829c3a493edf4]
+src = "Open the fonts folder"
+tgt = "Відкрити теку шрифтів"
 draft = "machine"
 
 [msg.94bafb3b7363cca4]
@@ -12714,6 +12739,12 @@ tgt_few = "{n} уже були відкриті"
 tgt_many = "{n} уже було відкрито"
 draft = "machine"
 
+[msg.c35560e88e67df3d]
+ctx = "multi-input strip"
+src = "Include this pane"
+tgt = "Включити цю панель"
+draft = "machine"
+
 [msg.c37e15063f5fca58]
 ctx = "window control"
 src = "Minimize"
@@ -14118,6 +14149,12 @@ src = "Not changed: {e}. The old password is still stored; nothing was saved any
 tgt = "Не змінено: {e}. Старий пароль досі збережено; нічого не збережено в іншому місці."
 draft = "machine"
 
+[msg.d9a3589eba786ee7]
+ctx = "multi-input strip"
+src = "Exclude this pane"
+tgt = "Виключити цю панель"
+draft = "machine"
+
 [msg.d9ddad8e64b1129c]
 ctx = "conflict card"
 src = "On {host}"
@@ -15287,6 +15324,14 @@ draft = "machine"
 [msg.e8c7f0e1c9c15ee0]
 src = "The grants file {file} could not be read; it was left as it is: {e}"
 tgt = "Не вдалося прочитати файл дозволів {file}; його залишено як є: {e}"
+draft = "machine"
+
+[msg.e8d05aa88e8d3ee4]
+src_one = "{n} font file loaded from MyXterm's fonts folder."
+src_other = "{n} font files loaded from MyXterm's fonts folder."
+tgt_one = "Завантажено {n} файл шрифту з теки шрифтів MyXterm."
+tgt_few = "Завантажено {n} файли шрифтів з теки шрифтів MyXterm."
+tgt_many = "Завантажено {n} файлів шрифтів з теки шрифтів MyXterm."
 draft = "machine"
 
 [msg.e8d6097977355bb6]

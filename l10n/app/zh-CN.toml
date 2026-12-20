@@ -656,6 +656,11 @@ src = "Allow AI agents to use MyXterm"
 tgt = "允许 AI 代理使用 MyXterm"
 draft = "machine"
 
+[msg.09cb00a7597da214]
+src = "listens on 127.0.0.1 only · key / agent sign-in"
+tgt = "仅监听 127.0.0.1 · 密钥 / SSH 代理登录"
+draft = "machine"
+
 [msg.09e102d953c6f99a]
 src = "this computer has no folder for MyXterm's data"
 tgt = "此计算机没有用于存放 MyXterm 数据的文件夹"
@@ -2009,6 +2014,11 @@ draft = "machine"
 ctx = "theme menu"
 src = "System"
 tgt = "跟随系统"
+draft = "machine"
+
+[msg.1e76f3b3d63abcaf]
+src = "Click again to include this pane ({tag})"
+tgt = "再点一次以包含此窗格（{tag}）"
 draft = "machine"
 
 [msg.1e91bb43c4ec9a64]
@@ -6166,6 +6176,11 @@ src = "Apply to the other {rest} in this batch ({key}; asks again for a new batc
 tgt = "应用于本批次中其余 {rest} 项（{key}；新一批会再次询问）"
 draft = "machine"
 
+[msg.600463d866558e19]
+src = "Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them."
+tgt = "MyXterm 字体文件夹中的字体文件（.ttf、.otf）会在下次启动时加载，无需安装。"
+draft = "machine"
+
 [msg.602730a00fbbe836]
 src = "Agents are stopped: nothing is approved or run. Open the Agents page to see why."
 tgt = "代理已停止：不会批准或运行任何内容。打开“代理”页面查看原因。"
@@ -6604,6 +6619,11 @@ draft = "machine"
 [msg.66b3c5a46e337761]
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 tgt = "所有目标都是 PROD 或未设置环境：请用“设为 PROD 金丝雀”选出 PROD 金丝雀。"
+draft = "machine"
+
+[msg.66bfdab9afc804d0]
+src = "Include this pane ({tag})…"
+tgt = "包含此窗格（{tag}）…"
 draft = "machine"
 
 [msg.66cbc812d19739d0]
@@ -9295,6 +9315,11 @@ draft = "machine"
 [msg.94a67fbb6cefb1f4]
 src = "Empty: Screen Sharing"
 tgt = "留空：使用“屏幕共享”"
+draft = "machine"
+
+[msg.94a829c3a493edf4]
+src = "Open the fonts folder"
+tgt = "打开字体文件夹"
 draft = "machine"
 
 [msg.94bafb3b7363cca4]
@@ -12416,6 +12441,12 @@ src_other = "{n} were already open"
 tgt_other = "{n} 个已处于打开状态"
 draft = "machine"
 
+[msg.c35560e88e67df3d]
+ctx = "multi-input strip"
+src = "Include this pane"
+tgt = "包含此窗格"
+draft = "machine"
+
 [msg.c37e15063f5fca58]
 ctx = "window control"
 src = "Minimize"
@@ -13794,6 +13825,12 @@ src = "Not changed: {e}. The old password is still stored; nothing was saved any
 tgt = "未更改：{e}。旧密码仍在存储中；其他任何位置都没有保存。"
 draft = "machine"
 
+[msg.d9a3589eba786ee7]
+ctx = "multi-input strip"
+src = "Exclude this pane"
+tgt = "排除此窗格"
+draft = "machine"
+
 [msg.d9ddad8e64b1129c]
 ctx = "conflict card"
 src = "On {host}"
@@ -14939,6 +14976,12 @@ draft = "machine"
 [msg.e8c7f0e1c9c15ee0]
 src = "The grants file {file} could not be read; it was left as it is: {e}"
 tgt = "无法读取授权文件 {file}；文件保持原样：{e}"
+draft = "machine"
+
+[msg.e8d05aa88e8d3ee4]
+src_one = "{n} font file loaded from MyXterm's fonts folder."
+src_other = "{n} font files loaded from MyXterm's fonts folder."
+tgt_other = "已从 MyXterm 字体文件夹加载 {n} 个字体文件。"
 draft = "machine"
 
 [msg.e8d6097977355bb6]
