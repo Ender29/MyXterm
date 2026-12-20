@@ -879,6 +879,12 @@ src = "Revert when I quit"
 tgt = "退出时回退"
 draft = "machine"
 
+[msg.0d0156e13306314f]
+ctx = "drag chip"
+src = "To save them on this computer: Download to… ({keys})"
+tgt = "要保存到这台电脑：下载到…（{keys}）"
+draft = "machine"
+
 [msg.0d0cddd6a93c4d79]
 src = "This attempt can't be retried with the certificate. Reconnect to see it again."
 tgt = "无法用该证书重试此次尝试。请重新连接以再次查看它。"
@@ -1655,6 +1661,12 @@ draft = "machine"
 [msg.19a1ff975bfcabb1]
 src = "host can't contain spaces or control characters"
 tgt = "主机不能包含空格或控制字符"
+draft = "machine"
+
+[msg.19c2e9aeb30df9d7]
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on macOS yet."
+tgt = "macOS 上暂不支持把文件从 MyXterm 拖出。"
 draft = "machine"
 
 [msg.19ca7a243ab50ee2]
@@ -3231,6 +3243,12 @@ draft = "machine"
 src_one = "Copying {n} file to the remote: {done} of {total}…"
 src_other = "Copying {n} files to the remote: {done} of {total}…"
 tgt_other = "正在向远程复制 {n} 个文件：{done}/{total}…"
+draft = "machine"
+
+[msg.30b2c19c772c06f6]
+ctx = "drag out"
+src = "Files isn't connected; nothing can be saved."
+tgt = "文件未连接，无法保存任何内容。"
 draft = "machine"
 
 [msg.30c6dffd74032f4b]
@@ -5484,6 +5502,12 @@ src = "Remote command"
 tgt = "远程命令"
 draft = "machine"
 
+[msg.53cea0dad3b4a352]
+ctx = "drag chip"
+src = "Nothing to save"
+tgt = "没有可保存的内容"
+draft = "machine"
+
 [msg.53d8e469aca7f841]
 src = "Not accepted: the card was not on screen long enough. Look at it again, then decide."
 tgt = "未接受：卡片显示的时间不够长。请再看一遍后再决定。"
@@ -5549,6 +5573,12 @@ draft = "machine"
 [msg.54c1fa6360804b6a]
 src = "EXPIRED {when}"
 tgt = "已过期 {when}"
+draft = "machine"
+
+[msg.54cb50332e83326e]
+ctx = "drag out notice"
+src = "Download to…"
+tgt = "下载到…"
 draft = "machine"
 
 [msg.54d285a89e0ef88a]
@@ -8797,6 +8827,13 @@ src = "The password is too long."
 tgt = "密码太长。"
 draft = "machine"
 
+[msg.87d9bdea89c54b96]
+ctx = "drag chip"
+src_one = "{n} item from {host}"
+src_other = "{n} items from {host}"
+tgt_other = "来自 {host} 的 {n} 项"
+draft = "machine"
+
 [msg.87dffd4b78d72a68]
 ctx = "workspace sheet"
 src = "Save"
@@ -9896,6 +9933,12 @@ src = "your file manager"
 tgt = "你的文件管理器"
 draft = "machine"
 
+[msg.9a132d23593e29ec]
+ctx = "drag out"
+src = "Nothing here can be saved."
+tgt = "这里没有可以保存的内容。"
+draft = "machine"
+
 [msg.9a235e5df20e1978]
 src = "Text pointer over the terminal"
 tgt = "终端上显示文本指针"
@@ -10763,6 +10806,12 @@ src = "Hypervisor or VM host"
 tgt = "虚拟机管理程序或虚拟机主机"
 draft = "machine"
 
+[msg.a7990a131dfe3d59]
+ctx = "drag out"
+src = "The connection to {host} changed after the drag started; nothing was saved. Drag again."
+tgt = "开始拖动后，与 {host} 的连接已变化，未保存任何内容。请重新拖动。"
+draft = "machine"
+
 [msg.a799870da91d3f9e]
 src = "The connection closed."
 tgt = "连接已关闭。"
@@ -11300,6 +11349,12 @@ draft = "machine"
 [msg.b065f6b8e53891f7]
 src = "Only when I ask"
 tgt = "仅在我要求时"
+draft = "machine"
+
+[msg.b087366d3d53dab7]
+ctx = "drag out"
+src = "The connection to {host} was lost; nothing more was saved."
+tgt = "与 {host} 的连接已断开，没有再保存任何内容。"
 draft = "machine"
 
 [msg.b0a5bc49ae5bd94c]
@@ -12849,6 +12904,12 @@ src = "Upload anyway"
 tgt = "仍然上传"
 draft = "machine"
 
+[msg.c648d71eb6145114]
+ctx = "drag out"
+src = "The system asked for an entry that wasn't dragged; nothing was saved."
+tgt = "系统请求了未被拖动的项目，未保存任何内容。"
+draft = "machine"
+
 [msg.c67316d0cf67f301]
 src = "The remembered tabs couldn't be deleted: {e}"
 tgt = "无法删除已记住的标签页：{e}"
@@ -12909,6 +12970,12 @@ draft = "machine"
 [msg.c7648684184e4d6f]
 src = "Custom colours"
 tgt = "自定义颜色"
+draft = "machine"
+
+[msg.c77d5dbdcfd08602]
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on Linux yet."
+tgt = "Linux 上暂不支持把文件从 MyXterm 拖出。"
 draft = "machine"
 
 [msg.c7c747fa3fe74921]
@@ -13179,6 +13246,12 @@ draft = "machine"
 [msg.cb294280e3aeb408]
 src = "the credential “{label}” couldn't be read: {e}"
 tgt = "无法读取凭据“{label}”：{e}"
+draft = "machine"
+
+[msg.cb876709a9c6535e]
+ctx = "drag out notice"
+src = "This drag couldn't be handed to the system, so nothing was saved."
+tgt = "无法把这次拖动交给系统，因此未保存任何内容。"
 draft = "machine"
 
 [msg.cb9139d8f6084630]
@@ -13985,6 +14058,12 @@ draft = "machine"
 ctx = "agent log"
 src = "Waiting for you"
 tgt = "等待你的决定"
+draft = "machine"
+
+[msg.d8238666a8aba25a]
+ctx = "drag out"
+src = "{dir} isn't a folder here; nothing was saved."
+tgt = "{dir} 在这里不是文件夹，未保存任何内容。"
 draft = "machine"
 
 [msg.d84b00372d96959b]
@@ -14881,6 +14960,13 @@ src = "Keep"
 tgt = "保留"
 draft = "machine"
 
+[msg.e4ac3b333d12b042]
+ctx = "drag out"
+src_one = "{n} entry has a name this system can't use; it was not included."
+src_other = "{n} entries have names this system can't use; they were not included."
+tgt_other = "{n} 个项目的名称在本系统中无法使用，未包含在内。"
+draft = "machine"
+
 [msg.e4b96adaa6fa7ca2]
 ctx = "tunnel form hint"
 src = "cancel"
@@ -15298,6 +15384,12 @@ draft = "machine"
 [msg.e95de6fd8f19e2f0]
 src = "The host name has characters a shell would misread"
 tgt = "主机名包含 Shell 可能误解的字符"
+draft = "machine"
+
+[msg.e96941439843c19f]
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on Windows yet."
+tgt = "Windows 上暂不支持把文件从 MyXterm 拖出。"
 draft = "machine"
 
 [msg.e9c5950b3d198e50]

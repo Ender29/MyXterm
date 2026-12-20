@@ -876,6 +876,12 @@ kind = "button"
 src = "Revert when I quit"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.0d0156e13306314f]
+kind = "plain"
+ctx = "drag chip"
+src = "To save them on this computer: Download to… ({keys})"
+files = ["apps/desktop/src/drag_out.rs"]
+
 [msg.0d0cddd6a93c4d79]
 kind = "plain"
 src = "This attempt can't be retried with the certificate. Reconnect to see it again."
@@ -1653,6 +1659,12 @@ files = ["apps/desktop/src/admin.rs"]
 kind = "plain"
 src = "host can't contain spaces or control characters"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.19c2e9aeb30df9d7]
+kind = "plain"
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on macOS yet."
+files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.19ca7a243ab50ee2]
 kind = "plain"
@@ -3230,6 +3242,12 @@ kind = "plain"
 src_one = "Copying {n} file to the remote: {done} of {total}…"
 src_other = "Copying {n} files to the remote: {done} of {total}…"
 files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.30b2c19c772c06f6]
+kind = "plain"
+ctx = "drag out"
+src = "Files isn't connected; nothing can be saved."
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.30c6dffd74032f4b]
 kind = "plain"
@@ -5483,6 +5501,12 @@ kind = "plain"
 src = "Remote command"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.53cea0dad3b4a352]
+kind = "plain"
+ctx = "drag chip"
+src = "Nothing to save"
+files = ["apps/desktop/src/drag_out.rs"]
+
 [msg.53d8e469aca7f841]
 kind = "plain"
 src = "Not accepted: the card was not on screen long enough. Look at it again, then decide."
@@ -5549,6 +5573,12 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "EXPIRED {when}"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.54cb50332e83326e]
+kind = "button"
+ctx = "drag out notice"
+src = "Download to…"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.54d285a89e0ef88a]
 kind = "plain"
@@ -8800,6 +8830,13 @@ kind = "plain"
 src = "The password is too long."
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.87d9bdea89c54b96]
+kind = "plain"
+ctx = "drag chip"
+src_one = "{n} item from {host}"
+src_other = "{n} items from {host}"
+files = ["apps/desktop/src/drag_out.rs"]
+
 [msg.87dffd4b78d72a68]
 kind = "button"
 ctx = "workspace sheet"
@@ -9900,6 +9937,12 @@ kind = "plain"
 src = "your file manager"
 files = ["apps/desktop/src/platform.rs"]
 
+[msg.9a132d23593e29ec]
+kind = "plain"
+ctx = "drag out"
+src = "Nothing here can be saved."
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.9a235e5df20e1978]
 kind = "plain"
 src = "Text pointer over the terminal"
@@ -10767,6 +10810,12 @@ ctx = "session icon"
 src = "Hypervisor or VM host"
 files = ["apps/desktop/src/session_icons.rs"]
 
+[msg.a7990a131dfe3d59]
+kind = "plain"
+ctx = "drag out"
+src = "The connection to {host} changed after the drag started; nothing was saved. Drag again."
+files = ["apps/desktop/src/drag_out.rs"]
+
 [msg.a799870da91d3f9e]
 kind = "plain"
 src = "The connection closed."
@@ -11305,6 +11354,12 @@ files = ["apps/desktop/src/tunnels_view.rs", "apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Only when I ask"
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.b087366d3d53dab7]
+kind = "plain"
+ctx = "drag out"
+src = "The connection to {host} was lost; nothing more was saved."
+files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.b0a5bc49ae5bd94c]
 kind = "button"
@@ -12860,6 +12915,12 @@ kind = "button"
 src = "Upload anyway"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.c648d71eb6145114]
+kind = "plain"
+ctx = "drag out"
+src = "The system asked for an entry that wasn't dragged; nothing was saved."
+files = ["apps/desktop/src/drag_out.rs"]
+
 [msg.c67316d0cf67f301]
 kind = "plain"
 src = "The remembered tabs couldn't be deleted: {e}"
@@ -12921,6 +12982,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Custom colours"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.c77d5dbdcfd08602]
+kind = "plain"
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on Linux yet."
+files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.c7c747fa3fe74921]
 kind = "plain"
@@ -13191,6 +13258,12 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "the credential “{label}” couldn't be read: {e}"
 files = ["apps/desktop/src/vault_io.rs"]
+
+[msg.cb876709a9c6535e]
+kind = "plain"
+ctx = "drag out notice"
+src = "This drag couldn't be handed to the system, so nothing was saved."
+files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.cb9139d8f6084630]
 kind = "button"
@@ -13997,6 +14070,12 @@ kind = "plain"
 ctx = "agent log"
 src = "Waiting for you"
 files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.d8238666a8aba25a]
+kind = "plain"
+ctx = "drag out"
+src = "{dir} isn't a folder here; nothing was saved."
+files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.d84b00372d96959b]
 kind = "plain"
@@ -14892,6 +14971,13 @@ kind = "button"
 src = "Keep"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.e4ac3b333d12b042]
+kind = "plain"
+ctx = "drag out"
+src_one = "{n} entry has a name this system can't use; it was not included."
+src_other = "{n} entries have names this system can't use; they were not included."
+files = ["apps/desktop/src/drag_out.rs"]
+
 [msg.e4b96adaa6fa7ca2]
 kind = "plain"
 ctx = "tunnel form hint"
@@ -15310,6 +15396,12 @@ files = ["apps/desktop/src/agent_tab_view.rs"]
 kind = "plain"
 src = "The host name has characters a shell would misread"
 files = ["apps/desktop/src/tab_menu.rs"]
+
+[msg.e96941439843c19f]
+kind = "plain"
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on Windows yet."
+files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.e9c5950b3d198e50]
 kind = "plain"

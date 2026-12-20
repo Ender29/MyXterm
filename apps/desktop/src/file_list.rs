@@ -18,6 +18,7 @@
 //! toggle changes; rows are built only for the visible range (`uniform_list`); nothing ticks or polls.
 
 use crate::assets::icon;
+use crate::drag_out::{DragOutChip, DraggedRemote};
 use crate::theme::{self, c, color, size};
 use gpui::{
     AnyElement, Context, ExternalPaths, FontWeight, Modifiers, MouseButton, MouseDownEvent,
@@ -193,6 +194,20 @@ pub(crate) trait ListHost: Sized + 'static {
     /// Whether rows of `side` accept files dropped from the OS.
     fn accepts_external(&self, _side: Side) -> bool {
         false
+    }
+    /// Whether rows of `side` drag out of the app as a [`DraggedRemote`] (the Files dock, SFTP-108).
+    fn drags_out(&self, _side: Side) -> bool {
+        false
+    }
+    /// A drag out of the app started on a row (the pointer moved past GPUI's drag threshold): the host takes its
+    /// snapshot and returns the chip that follows the pointer.
+    fn drag_out_started(
+        &mut self,
+        _drag: &DraggedRemote,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> DragOutChip {
+        DragOutChip::refused(String::new())
     }
 }
 
@@ -714,7 +729,11 @@ impl FileList {
             self.row_count(),
             cx.processor(
                 move |host: &mut V, range: std::ops::Range<usize>, _window, cx| {
-                    let flags = (host.accepts_external(side), host.draggable(side));
+                    let flags = (
+                        host.accepts_external(side),
+                        host.draggable(side),
+                        host.drags_out(side),
+                    );
                     host.file_list(side)
                         .rows(side, range, focused, width, flags, cx)
                 },
@@ -765,6 +784,7 @@ impl FileList {
         let RowLook { fill, ring, accent } = look;
         div()
             .id(("file", row * 2 + side as usize))
+            .debug_selector(|| format!("file-row-{row}"))
             .relative()
             .w_full()
             .h(px(ROW_H))
@@ -834,9 +854,10 @@ impl FileList {
         range: std::ops::Range<usize>,
         focused: bool,
         width: f32,
-        (accepts_external, draggable): (bool, bool),
+        (accepts_external, draggable, drags_out): (bool, bool, bool),
         cx: &mut Context<V>,
     ) -> Vec<AnyElement> {
+        let host = cx.entity().downgrade();
         let now = now_secs();
         let cols = Columns::for_width(width);
         let name_cols = ((width - cols.fixed()) / UI_CHAR_PX).max(6.0) as usize;
@@ -973,7 +994,26 @@ impl FileList {
                             }),
                         );
                 }
-                if draggable {
+                if drags_out {
+                    // The Files dock (SFTP-108): the drag leaves the app, never lands on another panel. A selected
+                    // row drags the selection; an unselected row drags itself.
+                    let names: Vec<String> = if marked {
+                        self.targets().into_iter().map(|e| e.name).collect()
+                    } else {
+                        vec![e.name.clone()]
+                    };
+                    let payload = DraggedRemote {
+                        dir: self.path.clone(),
+                        names,
+                    };
+                    let host = host.clone();
+                    row = row.on_drag(payload, move |d: &DraggedRemote, _, window, cx| {
+                        let chip = host
+                            .update(cx, |h, cx| h.drag_out_started(d, window, cx))
+                            .unwrap_or_else(|_| DragOutChip::refused(String::new()));
+                        cx.new(|_| chip)
+                    });
+                } else if draggable {
                     // Dragging a marked row drags every mark; an unmarked row drags itself.
                     let names: Vec<String> = if marked {
                         self.targets().into_iter().map(|e| e.name).collect()

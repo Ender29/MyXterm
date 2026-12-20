@@ -909,6 +909,12 @@ src = "Revert when I quit"
 tgt = "Revenir à la fermeture"
 draft = "machine"
 
+[msg.0d0156e13306314f]
+ctx = "drag chip"
+src = "To save them on this computer: Download to… ({keys})"
+tgt = "Pour les enregistrer sur cet ordinateur : Télécharger vers… ({keys})"
+draft = "machine"
+
 [msg.0d0cddd6a93c4d79]
 src = "This attempt can't be retried with the certificate. Reconnect to see it again."
 tgt = "Cette tentative ne peut pas être refaite avec le certificat. Reconnectez-vous pour le revoir."
@@ -1705,6 +1711,12 @@ draft = "machine"
 [msg.19a1ff975bfcabb1]
 src = "host can't contain spaces or control characters"
 tgt = "l’hôte ne peut pas contenir d’espaces ni de caractères de contrôle"
+draft = "machine"
+
+[msg.19c2e9aeb30df9d7]
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on macOS yet."
+tgt = "Faire glisser des fichiers hors de MyXterm n’est pas encore pris en charge sur macOS."
 draft = "machine"
 
 [msg.19ca7a243ab50ee2]
@@ -3321,6 +3333,12 @@ src_other = "Copying {n} files to the remote: {done} of {total}…"
 tgt_one = "Copie de {n} fichier vers l’ordinateur distant : {done} sur {total}…"
 tgt_many = "Copie de {n} fichiers vers l’ordinateur distant : {done} sur {total}…"
 tgt_other = "Copie de {n} fichiers vers l’ordinateur distant : {done} sur {total}…"
+draft = "machine"
+
+[msg.30b2c19c772c06f6]
+ctx = "drag out"
+src = "Files isn't connected; nothing can be saved."
+tgt = "Fichiers n’est pas connecté ; rien ne peut être enregistré."
 draft = "machine"
 
 [msg.30c6dffd74032f4b]
@@ -5620,6 +5638,12 @@ src = "Remote command"
 tgt = "Commande distante"
 draft = "machine"
 
+[msg.53cea0dad3b4a352]
+ctx = "drag chip"
+src = "Nothing to save"
+tgt = "Rien à enregistrer"
+draft = "machine"
+
 [msg.53d8e469aca7f841]
 src = "Not accepted: the card was not on screen long enough. Look at it again, then decide."
 tgt = "Non accepté : la carte n’est pas restée assez longtemps à l’écran. Regardez-la de nouveau, puis décidez."
@@ -5685,6 +5709,12 @@ draft = "machine"
 [msg.54c1fa6360804b6a]
 src = "EXPIRED {when}"
 tgt = "EXPIRÉE {when}"
+draft = "machine"
+
+[msg.54cb50332e83326e]
+ctx = "drag out notice"
+src = "Download to…"
+tgt = "Télécharger vers…"
 draft = "machine"
 
 [msg.54d285a89e0ef88a]
@@ -9011,6 +9041,15 @@ src = "The password is too long."
 tgt = "Le mot de passe est trop long."
 draft = "machine"
 
+[msg.87d9bdea89c54b96]
+ctx = "drag chip"
+src_one = "{n} item from {host}"
+src_other = "{n} items from {host}"
+tgt_one = "{n} élément de {host}"
+tgt_many = "{n} éléments de {host}"
+tgt_other = "{n} éléments de {host}"
+draft = "machine"
+
 [msg.87dffd4b78d72a68]
 ctx = "workspace sheet"
 src = "Save"
@@ -10130,6 +10169,12 @@ src = "your file manager"
 tgt = "votre gestionnaire de fichiers"
 draft = "machine"
 
+[msg.9a132d23593e29ec]
+ctx = "drag out"
+src = "Nothing here can be saved."
+tgt = "Rien ici ne peut être enregistré."
+draft = "machine"
+
 [msg.9a235e5df20e1978]
 src = "Text pointer over the terminal"
 tgt = "Pointeur texte sur le terminal"
@@ -11019,6 +11064,12 @@ src = "Hypervisor or VM host"
 tgt = "Hyperviseur ou hôte de VM"
 draft = "machine"
 
+[msg.a7990a131dfe3d59]
+ctx = "drag out"
+src = "The connection to {host} changed after the drag started; nothing was saved. Drag again."
+tgt = "La connexion à {host} a changé après le début du glisser ; rien n’a été enregistré. Faites glisser à nouveau."
+draft = "machine"
+
 [msg.a799870da91d3f9e]
 src = "The connection closed."
 tgt = "La connexion s’est fermée."
@@ -11578,6 +11629,12 @@ draft = "machine"
 [msg.b065f6b8e53891f7]
 src = "Only when I ask"
 tgt = "Seulement à ma demande"
+draft = "machine"
+
+[msg.b087366d3d53dab7]
+ctx = "drag out"
+src = "The connection to {host} was lost; nothing more was saved."
+tgt = "La connexion à {host} a été perdue ; rien de plus n’a été enregistré."
 draft = "machine"
 
 [msg.b0a5bc49ae5bd94c]
@@ -13149,6 +13206,12 @@ src = "Upload anyway"
 tgt = "Téléverser quand même"
 draft = "machine"
 
+[msg.c648d71eb6145114]
+ctx = "drag out"
+src = "The system asked for an entry that wasn't dragged; nothing was saved."
+tgt = "Le système a demandé une entrée qui n’a pas été glissée ; rien n’a été enregistré."
+draft = "machine"
+
 [msg.c67316d0cf67f301]
 src = "The remembered tabs couldn't be deleted: {e}"
 tgt = "Impossible de supprimer les onglets mémorisés : {e}"
@@ -13209,6 +13272,12 @@ draft = "machine"
 [msg.c7648684184e4d6f]
 src = "Custom colours"
 tgt = "Couleurs personnalisées"
+draft = "machine"
+
+[msg.c77d5dbdcfd08602]
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on Linux yet."
+tgt = "Faire glisser des fichiers hors de MyXterm n’est pas encore pris en charge sur Linux."
 draft = "machine"
 
 [msg.c7c747fa3fe74921]
@@ -13483,6 +13552,12 @@ draft = "machine"
 [msg.cb294280e3aeb408]
 src = "the credential “{label}” couldn't be read: {e}"
 tgt = "l’identifiant « {label} » n’a pas pu être lu : {e}"
+draft = "machine"
+
+[msg.cb876709a9c6535e]
+ctx = "drag out notice"
+src = "This drag couldn't be handed to the system, so nothing was saved."
+tgt = "Ce glisser n’a pas pu être confié au système ; rien n’a donc été enregistré."
 draft = "machine"
 
 [msg.cb9139d8f6084630]
@@ -14309,6 +14384,12 @@ draft = "machine"
 ctx = "agent log"
 src = "Waiting for you"
 tgt = "En attente de votre décision"
+draft = "machine"
+
+[msg.d8238666a8aba25a]
+ctx = "drag out"
+src = "{dir} isn't a folder here; nothing was saved."
+tgt = "{dir} n’est pas un dossier ici ; rien n’a été enregistré."
 draft = "machine"
 
 [msg.d84b00372d96959b]
@@ -15227,6 +15308,15 @@ src = "Keep"
 tgt = "Conserver"
 draft = "machine"
 
+[msg.e4ac3b333d12b042]
+ctx = "drag out"
+src_one = "{n} entry has a name this system can't use; it was not included."
+src_other = "{n} entries have names this system can't use; they were not included."
+tgt_one = "{n} entrée a un nom que ce système ne peut pas utiliser ; elle n’a pas été incluse."
+tgt_many = "{n} entrées ont des noms que ce système ne peut pas utiliser ; elles n’ont pas été incluses."
+tgt_other = "{n} entrées ont des noms que ce système ne peut pas utiliser ; elles n’ont pas été incluses."
+draft = "machine"
+
 [msg.e4b96adaa6fa7ca2]
 ctx = "tunnel form hint"
 src = "cancel"
@@ -15652,6 +15742,12 @@ draft = "machine"
 [msg.e95de6fd8f19e2f0]
 src = "The host name has characters a shell would misread"
 tgt = "Le nom d’hôte contient des caractères qu’un shell interpréterait mal"
+draft = "machine"
+
+[msg.e96941439843c19f]
+ctx = "drag out notice"
+src = "Dragging files out of MyXterm isn't supported on Windows yet."
+tgt = "Faire glisser des fichiers hors de MyXterm n’est pas encore pris en charge sur Windows."
 draft = "machine"
 
 [msg.e9c5950b3d198e50]

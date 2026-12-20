@@ -39,6 +39,7 @@ mod commander;
 mod connect;
 mod credentials_view;
 mod downloads;
+mod drag_out;
 mod edit_copy;
 mod env_tint;
 mod file_conn;
