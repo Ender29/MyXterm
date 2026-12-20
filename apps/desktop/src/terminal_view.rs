@@ -387,6 +387,12 @@ pub enum TerminalEvent {
     ReconnectRequested(Request),
     /// "Duplicate as new tab" on the reconnect bar.
     DuplicateRequested,
+    /// Issue #391: the pane's context menu, at this window position: a right click the setting gives no paste and no
+    /// program took, Ctrl+right-click (Cmd on macOS) always, or the Menu key (`keyboard`: the first row is ready).
+    ContextMenu {
+        at: gpui::Point<Pixels>,
+        keyboard: bool,
+    },
     /// Something to tell the user about this pane's session log (a failure is a lasting warning, TERM-014).
     Log(crate::session_log::Tell),
     /// "Remember this password" stored a password as `credential` (in the OS store already): point saved session
@@ -1858,6 +1864,23 @@ impl TerminalView {
         &self.title
     }
 
+    /// Whether the terminal has a selection with text in it (the context menu's Copy row, issue #391). Read when
+    /// the menu opens, not per frame.
+    pub(crate) fn has_selection(&self) -> bool {
+        self.session.has_selection() && self.session.selection_text().is_some_and(|t| !t.is_empty())
+    }
+
+    /// Where the Menu key opens the pane's menu: under the text cursor's cell (window coordinates).
+    fn menu_key_point(&self) -> Option<Point<Pixels>> {
+        let b = self.bounds?;
+        let (col, row) = self.last_cursor.unwrap_or((0, 0));
+        let (cw, lh) = self.cell;
+        Some(point(
+            b.origin.x + self.pad.0 + cw * f32::from(col),
+            b.origin.y + self.pad.1 + lh * (f32::from(row) + 1.0),
+        ))
+    }
+
     pub fn identity(&self) -> &Identity {
         &self.identity
     }
@@ -2462,6 +2485,15 @@ impl TerminalView {
         }
         if k.modifiers.platform {
             // macOS: ⌘ shortcuts are app actions (UI_SPEC §6). Windows/Linux: the Win/Super key belongs to the OS.
+            return;
+        }
+        // Issue #391, UI_SPEC §6: the Menu key alone opens the pane's menu at the text cursor (Shift+F10 stays the
+        // program's).
+        if !k.modifiers.modified() && matches!(k.key.as_str(), "menu" | "contextmenu" | "apps") {
+            if let Some(at) = self.menu_key_point() {
+                cx.emit(TerminalEvent::ContextMenu { at, keyboard: true });
+            }
+            cx.stop_propagation();
             return;
         }
         // A ZMODEM transfer owns the connection (XFER-101): Ctrl+C cancels it, other keys are not sent.
@@ -3412,6 +3444,17 @@ impl TerminalView {
     /// click on a selection copies it and clears it instead, in every pane (nothing reaches the session).
     fn mouse_paste(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let right = ev.button == MouseButton::Right;
+        // Issue #391: Ctrl+right-click (Cmd on macOS) opens the pane's menu whatever "Paste with the mouse" and the
+        // program say, so a right-click-paste user still has it.
+        if right && ev.modifiers.secondary(cx) {
+            window.focus(&self.focus, cx);
+            cx.emit(TerminalEvent::ContextMenu {
+                at: ev.position,
+                keyboard: false,
+            });
+            cx.notify();
+            return;
+        }
         let was_focused = self.mouse_focused(window, cx);
         // A program that asked for the mouse gets the button instead (mc's menus, tmux); Shift pastes as before.
         let button = if right {
@@ -3432,6 +3475,14 @@ impl TerminalView {
             .then(|| self.session.selection_text())
             .flatten();
         match click_paste(setting, right, refused, selection.is_some()) {
+            ClickPaste::Ignore if right => {
+                window.focus(&self.focus, cx);
+                cx.emit(TerminalEvent::ContextMenu {
+                    at: ev.position,
+                    keyboard: false,
+                });
+                cx.notify();
+            }
             ClickPaste::Ignore => {}
             ClickPaste::Copy => {
                 window.focus(&self.focus, cx);
@@ -3643,6 +3694,12 @@ impl TerminalView {
             b.origin.x + self.pad.0 + self.cell.0 * (f32::from(col) + 0.5),
             b.origin.y + self.pad.1 + self.cell.1 * (f32::from(row) + 0.5),
         ))
+    }
+
+    /// Tests elsewhere (the workspace): the grid's bounds in the window, once laid out.
+    #[cfg(test)]
+    pub(crate) fn test_bounds(&self) -> Option<Bounds<Pixels>> {
+        self.bounds
     }
 
     /// Tests elsewhere (the workspace): (scrollback offset, the thumb's centre in window px, a drag is held).
@@ -5548,6 +5605,11 @@ impl Render for TerminalView {
             cx.defer_in(window, move |_, window, cx| window.focus(&target, cx));
         }
 
+        let pointer = pointer_style(
+            self.hover_link.is_some(),
+            self.session.mouse_mode().reporting(),
+            text_pointer(),
+        );
         div()
             .flex()
             .flex_col()
@@ -5608,12 +5670,24 @@ impl Render for TerminalView {
                         canvas(
                             // The fit runs here, with the real bounds; a size change draws the resized
                             // screen in this same frame (BUG-086), with the padding of this layout.
-                            move |bounds, _window, cx| {
-                                entity.update(cx, |view, _| {
+                            move |bounds, window, cx| {
+                                // Issue #391: the pointer over the text (not the scrollbar's grab zone).
+                                let text_area = gpui::Bounds::new(
+                                    bounds.origin,
+                                    gpui::size(
+                                        (bounds.size.width - px(SB_HIT)).max(px(0.0)),
+                                        bounds.size.height,
+                                    ),
+                                );
+                                let hitbox =
+                                    window.insert_hitbox(text_area, gpui::HitboxBehavior::Normal);
+                                let fit = entity.update(cx, |view, _| {
                                     (view.layout(bounds, cell_w, line_h, scale), view.pad)
-                                })
+                                });
+                                (fit, hitbox)
                             },
-                            move |bounds, (resized, pad), window, cx| {
+                            move |bounds, ((resized, pad), hitbox), window, cx| {
+                                window.set_cursor_style(pointer, &hitbox);
                                 let snapshot = resized.as_ref().unwrap_or(&snapshot);
                                 #[cfg(test)]
                                 {
@@ -5966,6 +6040,29 @@ fn option_as_meta() -> OptionAsMeta {
 
 /// "Copy on select" and "Paste with the mouse" (TERM-124) are app-wide: Settings flips these.
 static COPY_ON_SELECT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Issue #391: the text (I-beam) pointer over terminal text, as Linux terminals and MobaXterm show it. On by default.
+static TEXT_POINTER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+pub(crate) fn set_text_pointer(on: bool) {
+    TEXT_POINTER.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn text_pointer() -> bool {
+    TEXT_POINTER.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The mouse pointer over a terminal's text: a hand over a link it shows, the arrow while a program has the mouse
+/// (its clicks go to the program, not to a selection), else the text pointer unless the setting turns it off.
+fn pointer_style(over_link: bool, program_has_mouse: bool, text: bool) -> gpui::CursorStyle {
+    use gpui::CursorStyle;
+    if over_link {
+        CursorStyle::PointingHand
+    } else if program_has_mouse || !text {
+        CursorStyle::Arrow
+    } else {
+        CursorStyle::IBeam
+    }
+}
 static MOUSE_PASTE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
 /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (issue #201), app-wide, on by default. Off: a focused terminal's key context
@@ -9777,6 +9874,65 @@ mod mouse_report_tests {
         cx.simulate_mouse_up(p, MouseButton::Left, alt);
         settle(cx);
         assert_eq!(sent(&wire), "\x1b[<8;5;3M\x1b[<8;5;3m");
+    }
+
+    /// Issue #391: a right click opens the pane's menu only when the right button is free: "Paste with the mouse"
+    /// gives it nothing and no program asked for the mouse. A paste or copy setting and a program keep it.
+    #[gpui::test]
+    fn a_right_click_asks_for_the_menu_only_when_the_button_is_free(cx: &mut TestAppContext) {
+        use crate::app_settings::MousePaste;
+        let menus = |term: &Entity<TerminalView>, cx: &mut gpui::VisualTestContext| {
+            let got = std::rc::Rc::new(std::cell::Cell::new(0usize));
+            let sink = got.clone();
+            cx.update(|_, cx| {
+                cx.subscribe(term, move |_, ev: &TerminalEvent, _| {
+                    if matches!(ev, TerminalEvent::ContextMenu { .. }) {
+                        sink.set(sink.get() + 1);
+                    }
+                })
+                .detach()
+            });
+            got
+        };
+        let (term, wire, cx) = pane(cx, b"");
+        let got = menus(&term, cx);
+        let p = at(&term, cx, 1.0, 1.0);
+        for (choice, opens) in [
+            (MousePaste::Off, true),
+            (MousePaste::MiddleClick, true),
+            (MousePaste::RightClick, false),
+            (MousePaste::Both, false),
+            (MousePaste::RightCopyPaste, false),
+        ] {
+            let _setting = MousePasteInTest::set(choice);
+            let before = got.get();
+            cx.simulate_mouse_down(p, MouseButton::Right, Modifiers::none());
+            cx.simulate_mouse_up(p, MouseButton::Right, Modifiers::none());
+            settle(cx);
+            assert_eq!(got.get() - before, usize::from(opens), "{choice:?}");
+        }
+        // A program with the mouse gets the button, and no menu opens.
+        let (term, wire2, cx) = pane(cx, b"\x1b[?1000h\x1b[?1006h");
+        let got = menus(&term, cx);
+        let _setting = MousePasteInTest::set(MousePaste::Off);
+        let p = at(&term, cx, 0.0, 0.0);
+        cx.simulate_mouse_down(p, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Right, Modifiers::none());
+        settle(cx);
+        assert_eq!(got.get(), 0);
+        assert_eq!(sent(&wire2), "\x1b[<2;1;1M\x1b[<2;1;1m");
+        let _ = wire;
+    }
+
+    /// Issue #391: the pointer over terminal text.
+    #[test]
+    fn the_pointer_is_text_unless_a_link_a_program_or_the_setting_says_otherwise() {
+        use gpui::CursorStyle;
+        assert_eq!(pointer_style(false, false, true), CursorStyle::IBeam);
+        assert_eq!(pointer_style(false, false, false), CursorStyle::Arrow);
+        assert_eq!(pointer_style(false, true, true), CursorStyle::Arrow);
+        assert_eq!(pointer_style(true, true, true), CursorStyle::PointingHand);
+        assert_eq!(pointer_style(true, false, false), CursorStyle::PointingHand);
     }
 
     /// Right and middle buttons go to the program while it has the mouse (mc's menus, tmux), whatever the

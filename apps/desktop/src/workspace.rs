@@ -579,7 +579,26 @@ enum MenuTarget {
     /// The "+" button's menu (issue #356): the strip's commands and these recent saved sessions (ids, captured when
     /// the menu opened, so a session opened meanwhile can't shift a row onto another host).
     Plus(Vec<String>),
+    /// Issue #391: a terminal pane's right-click menu, by the pane's entity (never "the focused pane": a click
+    /// elsewhere while the menu is up can't retarget it to another host).
+    Pane(gpui::EntityId),
 }
+
+/// Issue #391: a terminal pane's right-click menu: (palette command, row id), `None` for a separator. Labels,
+/// icons and shortcuts come from the command itself, so the menu and the palette can't disagree.
+const PANE_MENU: [Option<(&str, &str)>; 10] = [
+    Some(("a-copy", "pm-copy")),
+    Some(("a-paste", "pm-paste")),
+    None,
+    Some(("a-find", "pm-find")),
+    Some(("a-save-out", "pm-save")),
+    None,
+    // Destructive, so in a group of its own (not next to Save output).
+    Some(("a-clear", "pm-clear")),
+    None,
+    Some(("a-split-r", "pm-split-r")),
+    Some(("a-split-d", "pm-split-d")),
+];
 
 /// DES-007 §5.1.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -712,6 +731,8 @@ pub struct Workspace {
     menu_return: Option<FocusHandle>,
     /// Keyboard row of the tab / strip menu (Up/Down, Enter); `None` after a right-click until an arrow key.
     menu_cursor: Option<usize>,
+    /// Issue #391: which rows of the open pane menu do something, read when it opens (not per frame).
+    pane_menu_on: [bool; PANE_MENU.len()],
     /// The tab menu shows its "Close other tabs" section (all others / left / right) instead of its rows.
     menu_section: crate::tab_menu::Section,
     /// The open menu's saved session signs in with a stored login password (session id): "Change saved password…"
@@ -796,6 +817,8 @@ pub struct Workspace {
     highlight_rich: bool,
     /// "Copy on select" and "Paste with the mouse" (TERM-124), app-wide, both off by default.
     copy_on_select: bool,
+    /// Issue #391: the I-beam pointer over terminal text.
+    text_pointer: bool,
     mouse_paste: crate::app_settings::MousePaste,
     /// "New tab button" (issue #356): what a click on "+" opens, and the saved session for `PlusOpens::Saved`.
     plus_opens: crate::app_settings::PlusOpens,
@@ -1141,6 +1164,7 @@ impl Workspace {
             menu_focus: cx.focus_handle(),
             menu_return: None,
             menu_cursor: None,
+            pane_menu_on: [false; PANE_MENU.len()],
             menu_section: crate::tab_menu::Section::Main,
             menu_password: None,
             pw_sheet: None,
@@ -1190,6 +1214,10 @@ impl Workspace {
             copy_on_select: {
                 crate::terminal_view::set_copy_on_select(settings.copy_on_select);
                 settings.copy_on_select
+            },
+            text_pointer: {
+                crate::terminal_view::set_text_pointer(settings.text_pointer);
+                settings.text_pointer
             },
             mouse_paste: {
                 crate::terminal_view::set_mouse_paste(settings.mouse_paste);
@@ -2443,6 +2471,10 @@ impl Workspace {
                 TerminalEvent::Pasted(text) => ws.mirror(view, cx, |v, cx| v.send_paste(text, cx)),
                 TerminalEvent::ReconnectRequested(req) => ws.reconnect_pane(view, req, cx),
                 TerminalEvent::DuplicateRequested => ws.duplicate_pane(view, window, cx),
+                TerminalEvent::ContextMenu { at, keyboard } => {
+                    ws.follow_pane_focus(view, window, cx);
+                    ws.open_pane_menu(view.entity_id(), *at, *keyboard, window, cx);
+                }
                 // A failed log may have locked the pane's input: it leaves multi-input.
                 TerminalEvent::Log(t) => {
                     ws.refresh_members_of(view, cx);
@@ -8755,6 +8787,7 @@ impl Workspace {
             highlight_output: self.highlight,
             highlight_rich: self.highlight_rich,
             copy_on_select: self.copy_on_select,
+            text_pointer: self.text_pointer,
             mouse_paste: self.mouse_paste,
             ctrl_page_switches_tabs: self.ctrl_page_tabs,
             confirm_close_live: self.confirm_close,
@@ -8883,6 +8916,138 @@ impl Workspace {
             "a-theme-hc" => self.theme_choice == T::HighContrast,
             _ => false,
         }
+    }
+
+    /// The pane with view entity `id` in any tab.
+    fn pane_view(&self, id: gpui::EntityId) -> Option<Entity<TerminalView>> {
+        self.tabs.iter().find_map(|t| match t {
+            Tab::Terminal(t) => t
+                .panes
+                .iter()
+                .find(|p| p.view.entity_id() == id)
+                .map(|p| p.view.clone()),
+            _ => None,
+        })
+    }
+
+    /// Opens pane `pane`'s menu (issue #391). Like the tab menu it owns the keyboard (Fable M1): nothing typed
+    /// while it is open reaches the session. `keyboard` (the Menu key): the first row has the cursor.
+    fn open_pane_menu(
+        &mut self,
+        pane: gpui::EntityId,
+        at: gpui::Point<gpui::Pixels>,
+        keyboard: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.pane_view(pane).is_none() {
+            return;
+        }
+        self.menu_return = window.focused(cx).filter(|h| *h != self.menu_focus);
+        self.menu_password = None;
+        self.pane_menu_on = self.pane_menu_enabled(pane, cx);
+        self.menu_cursor = keyboard.then(|| self.pane_menu_on.iter().position(|e| *e).unwrap_or(0));
+        self.menu = Some(ContextMenu {
+            target: MenuTarget::Pane(pane),
+            at,
+        });
+        window.focus(&self.menu_focus, cx);
+        cx.notify();
+    }
+
+    /// Which rows of a pane's menu do something: Copy needs a selection; separators never.
+    fn pane_menu_enabled(&self, pane: gpui::EntityId, cx: &App) -> [bool; PANE_MENU.len()] {
+        let selected = self
+            .pane_view(pane)
+            .is_some_and(|v| v.read(cx).has_selection());
+        PANE_MENU.map(|row| match row {
+            None => false,
+            Some(("a-copy", _)) => selected,
+            Some(_) => true,
+        })
+    }
+
+    /// Moves the pane menu's keyboard row to the next enabled one, wrapping.
+    pub(super) fn step_pane_menu(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let on = self.pane_menu_on;
+        let n = on.len() as isize;
+        let mut i = match self.menu_cursor {
+            Some(c) => c as isize,
+            None if delta >= 0 => -1,
+            None => n,
+        };
+        for _ in 0..n {
+            i = (i + delta.signum()).rem_euclid(n);
+            if on[i as usize] {
+                self.menu_cursor = Some(i as usize);
+                break;
+            }
+        }
+        cx.notify();
+    }
+
+    /// Keys while a pane's menu is open: arrows walk the rows, Enter/Space runs one, Escape closes; every key stops
+    /// here.
+    fn pane_menu_key(
+        &mut self,
+        pane: gpui::EntityId,
+        ev: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match ev.keystroke.key.as_str() {
+            "escape" => self.dismiss_tab_menu(window, cx),
+            "up" => self.step_pane_menu(-1, cx),
+            "down" => self.step_pane_menu(1, cx),
+            "home" => {
+                self.menu_cursor = None;
+                self.step_pane_menu(1, cx)
+            }
+            "end" => {
+                self.menu_cursor = None;
+                self.step_pane_menu(-1, cx)
+            }
+            "enter" | "space" => {
+                let row = self
+                    .menu_cursor
+                    .filter(|c| self.pane_menu_on.get(*c) == Some(&true))
+                    .and_then(|c| PANE_MENU[c]);
+                let action = row.and_then(|(id, _)| {
+                    crate::palette::commands()
+                        .into_iter()
+                        .find(|c| c.id == id)
+                        .map(|c| c.action)
+                });
+                if let Some(action) = action {
+                    self.run_pane_menu(pane, action(), window, cx);
+                }
+            }
+            _ => {}
+        }
+        cx.stop_propagation();
+    }
+
+    /// Runs a row of a pane's right-click menu on that pane (issue #391): the pane takes focus, then the row's
+    /// command goes to it the same way as its shortcut. A pane closed meanwhile gets nothing (the focus goes back
+    /// where it was).
+    fn run_pane_menu(
+        &mut self,
+        pane: gpui::EntityId,
+        action: Box<dyn gpui::Action>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.menu = None;
+        self.menu_cursor = None;
+        let Some(view) = self.pane_view(pane) else {
+            self.dismiss_tab_menu(window, cx);
+            return;
+        };
+        self.menu_return = None;
+        window.focus(&view.focus_handle(cx), cx);
+        self.follow_pane_focus(&view, window, cx);
+        window.dispatch_action(action, cx);
+        cx.notify();
     }
 
     fn open_menu(
@@ -9098,8 +9263,12 @@ impl Workspace {
         // The tab and strip menus own the keyboard (TAB_MENU_R1 M3); the others keep their row-focus model.
         let owns_keys = matches!(
             m.target,
-            MenuTarget::Tab(_) | MenuTarget::Strip | MenuTarget::Plus(_)
+            MenuTarget::Tab(_) | MenuTarget::Strip | MenuTarget::Plus(_) | MenuTarget::Pane(_)
         );
+        let pane_menu = match m.target {
+            MenuTarget::Pane(p) => Some(p),
+            _ => None,
+        };
         // DES-007 §5.8 / R3 M1: as wide as its rows, 200 to 320 px.
         let mut items = div()
             .min_w(px(200.0))
@@ -9135,6 +9304,9 @@ impl Workspace {
                 cx.notify();
             }))
             .on_key_down(cx.listener(move |ws, ev: &KeyDownEvent, window, cx| {
+                if let Some(pane) = pane_menu {
+                    return ws.pane_menu_key(pane, ev, window, cx);
+                }
                 if owns_keys {
                     return ws.tab_menu_key(ev, window, cx);
                 }
@@ -9556,6 +9728,37 @@ impl Workspace {
                                 cx.notify();
                             })),
                     );
+                }
+            }
+            MenuTarget::Pane(pane) => {
+                let pane = *pane;
+                let cmds = crate::palette::commands();
+                for (i, row) in PANE_MENU.into_iter().enumerate() {
+                    let Some((id, row_id)) = row else {
+                        items = items.child(sep());
+                        continue;
+                    };
+                    let Some(cmd) = cmds.iter().find(|c| c.id == id) else {
+                        continue;
+                    };
+                    let action = cmd.action;
+                    // Copy with nothing selected is greyed, not hidden: the menu keeps its shape.
+                    let enabled = self.pane_menu_on[i];
+                    let mut item = Self::menu_item(row_id, cmd.icon, cmd.label.to_string(), false)
+                        .role(gpui::Role::MenuItem)
+                        .aria_label(cmd.label)
+                        .when(!cmd.shortcut.is_empty(), |d| {
+                            d.child(Self::menu_shortcut(cmd.shortcut))
+                        })
+                        .when(self.menu_cursor == Some(i), |d| d.bg(c(color::HOVER)));
+                    item = if enabled {
+                        item.on_click(cx.listener(move |ws, _, window, cx| {
+                            ws.run_pane_menu(pane, action(), window, cx)
+                        }))
+                    } else {
+                        item.opacity(0.45).cursor_default()
+                    };
+                    items = items.child(item);
                 }
             }
             MenuTarget::Theme => {
@@ -11181,6 +11384,25 @@ pub(crate) fn labels_test_lock() -> std::sync::MutexGuard<'static, ()> {
 
 #[cfg(test)]
 mod tests {
+    /// Issue #391: every row of a pane's right-click menu is a real command (label, icon and shortcut come from it),
+    /// the row ids are unique, and no separator is first, last or doubled.
+    #[test]
+    fn the_pane_menu_rows_are_real_commands() {
+        let cmds = crate::palette::commands();
+        let mut ids = std::collections::HashSet::new();
+        for (cmd, row) in PANE_MENU.iter().flatten() {
+            assert!(cmds.iter().any(|c| c.id == *cmd), "{cmd} is not a command");
+            assert!(ids.insert(*row), "{row} twice");
+        }
+        assert!(PANE_MENU.first().is_some_and(Option::is_some));
+        assert!(PANE_MENU.last().is_some_and(Option::is_some));
+        assert!(
+            PANE_MENU
+                .windows(2)
+                .all(|w| w[0].is_some() || w[1].is_some())
+        );
+    }
+
     /// BUG-089: every kind of saved session counts for the credential it signs in with (the report: a Telnet
     /// session), and a proxy password is a use too; a session counts once per credential.
     #[test]
@@ -16117,5 +16339,158 @@ mod ui_scale_ui_tests {
         cx.simulate_resize(gpui::size(px(1024.0), px(700.0)));
         cx.run_until_parked();
         assert_eq!(ws.read_with(cx, |ws, _| ws.tabs.len()), tabs);
+    }
+}
+
+#[cfg(test)]
+mod pane_menu_ui_tests {
+    use super::hosts_ui_tests::{in_profile, open};
+    use super::*;
+    use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
+
+    #[test]
+    fn the_pane_menu_owns_the_keys_and_acts_on_the_clicked_pane() {
+        in_profile("workspace::pane_menu_ui_tests::pane_menu_child");
+    }
+
+    /// A pane on a stream that never opens (see scrollbar_ui_tests), showing `out`.
+    fn parked(out: &[u8], cx: &mut App) -> Entity<TerminalView> {
+        let spec = StreamSpec {
+            connecting: None,
+            connect: Box::new(|| {
+                loop {
+                    std::thread::park();
+                }
+            }),
+        };
+        TerminalView::open_stream_seeded(
+            spec,
+            Identity::Telnet {
+                host: "127.0.0.1".into(),
+                port: 23,
+            },
+            out,
+            cx,
+        )
+        .expect("view")
+    }
+
+    fn right_click(view: &Entity<TerminalView>, cx: &mut VisualTestContext) {
+        let at = view.read_with(cx, |t, _| t.test_bounds().expect("laid out").center());
+        cx.simulate_mouse_move(at, None, Modifiers::none());
+        cx.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    fn cursor_row(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Option<&'static str> {
+        ws.read_with(cx, |ws, _| {
+            ws.menu_cursor.and_then(|c| PANE_MENU[c]).map(|(id, _)| id)
+        })
+    }
+
+    fn has_history(view: &Entity<TerminalView>, cx: &mut VisualTestContext) -> bool {
+        view.read_with(cx, |t, _| t.scrollbar_probe().1.is_some())
+    }
+
+    /// Issue #391, Fable M1/M3: a right click in pane B while A has the keyboard opens B's menu, which then owns
+    /// the keyboard (neither pane has it, so nothing typed reaches a session); the arrows skip greyed Copy; Escape
+    /// gives the keyboard back; a row runs on B only; a pane closed while its menu is open gets nothing.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_pane_menu_owns_the_keys_and_acts_on_the_clicked_pane"]
+    fn pane_menu_child(cx: &mut TestAppContext) {
+        let _paste =
+            crate::terminal_view::MousePasteInTest::set(crate::app_settings::MousePaste::Off);
+        let (ws, cx) = open(cx, 0);
+        let out: Vec<u8> = (1..=500)
+            .map(|i| format!("{i}\r\n"))
+            .collect::<String>()
+            .into_bytes();
+        let (a, b) = ws.update_in(cx, |ws, window, cx| {
+            let (a, b) = (parked(&out, cx), parked(&out, cx));
+            // Wired like a real pane, so its events (the menu request) reach the workspace.
+            let pa = ws.wire_pane(a.clone(), None, window, cx);
+            let pb = ws.wire_pane(b.clone(), None, window, cx);
+            let tab = TermTab::new(next_tab_uid(cx), vec![pa, pb], 0, Layout::Columns);
+            ws.tabs.push(Tab::Terminal(tab));
+            let i = ws.tabs.len() - 1;
+            ws.activate(i, window, cx);
+            (a, b)
+        });
+        cx.run_until_parked();
+        cx.update(|w, cx| assert!(a.focus_handle(cx).is_focused(w), "A has the keyboard"));
+        assert!(has_history(&a, cx) && has_history(&b, cx));
+
+        right_click(&b, cx);
+        ws.read_with(cx, |ws, _| {
+            assert!(
+                matches!(ws.menu.as_ref().map(|m| &m.target), Some(MenuTarget::Pane(p)) if *p == b.entity_id()),
+                "B's menu"
+            )
+        });
+        cx.update(|w, cx| {
+            assert!(!a.focus_handle(cx).is_focused(w) && !b.focus_handle(cx).is_focused(w));
+        });
+        assert_eq!(
+            cursor_row(&ws, cx),
+            None,
+            "a click puts no row under the keyboard"
+        );
+        cx.simulate_keystrokes("down");
+        assert_eq!(
+            cursor_row(&ws, cx),
+            Some("a-paste"),
+            "greyed Copy is skipped"
+        );
+        cx.simulate_keystrokes("up");
+        assert_eq!(
+            cursor_row(&ws, cx),
+            Some("a-split-d"),
+            "wraps past greyed Copy"
+        );
+        // Copy with nothing selected never runs, even from the keyboard.
+        ws.update(cx, |ws, _| ws.menu_cursor = Some(0));
+        cx.simulate_keystrokes("enter");
+        ws.read_with(cx, |ws, _| {
+            assert!(ws.menu.is_some(), "a greyed row does nothing")
+        });
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        ws.read_with(cx, |ws, _| assert!(ws.menu.is_none()));
+        cx.update(|w, cx| {
+            assert!(
+                b.focus_handle(cx).is_focused(w),
+                "the keyboard is back on B"
+            )
+        });
+
+        // Clear scrollback from B's menu clears B only.
+        right_click(&b, cx);
+        cx.simulate_keystrokes("down down down down");
+        assert_eq!(cursor_row(&ws, cx), Some("a-clear"));
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert!(!has_history(&b, cx), "B was cleared");
+        assert!(has_history(&a, cx), "A was not");
+
+        // A pane closed while its menu is open: the row runs nowhere.
+        cx.update(|w, cx| w.focus(&a.focus_handle(cx), cx));
+        right_click(&b, cx);
+        ws.update(cx, |ws, _| {
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active) {
+                t.panes.retain(|p| p.view != b);
+                t.focused = 0;
+            }
+        });
+        cx.run_until_parked();
+        ws.update(cx, |ws, _| {
+            ws.menu_cursor = PANE_MENU
+                .iter()
+                .position(|r| matches!(r, Some(("a-clear", _))))
+        });
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        ws.read_with(cx, |ws, _| assert!(ws.menu.is_none()));
+        assert!(has_history(&a, cx), "the other pane got nothing");
     }
 }
