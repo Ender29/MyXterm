@@ -104,7 +104,7 @@ impl TerminalView {
         });
         self.zm = Some(Zm {
             pane,
-            dir: crate::platform::downloads_dir(),
+            dir: crate::downloads::default_dir(),
             files: None,
             armed: None,
             offer_since: None,

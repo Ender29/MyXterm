@@ -515,6 +515,11 @@ src = "Off: checks run only when you press Check now."
 tgt = "Désactivé : les vérifications ne s’exécutent que si vous cliquez sur « Vérifier maintenant »."
 draft = "machine"
 
+[msg.07348e81761db212]
+src = "Empty: your Downloads folder"
+tgt = "Vide : votre dossier Téléchargements"
+draft = "machine"
+
 [msg.0734c32d1c47b6fe]
 src = "PROD: {address} is a production host."
 tgt = "PROD : {address} est un hôte de production."
@@ -1251,6 +1256,11 @@ src = "The selection changed on the server, so nothing was deleted. Check the li
 tgt = "La sélection a changé sur le serveur, rien n’a donc été supprimé. Vérifiez la liste et sélectionnez à nouveau."
 draft = "machine"
 
+[msg.13e620384a5960f4]
+src = "Each download from this tab asks where to save it (Settings › Files). Click to choose one folder for this tab instead"
+tgt = "Chaque téléchargement de cet onglet demande où l'enregistrer (Réglages › Fichiers). Cliquez pour choisir plutôt un dossier pour cet onglet"
+draft = "machine"
+
 [msg.13ec90f183df27e3]
 src = "{account} is PROD. Press “Add key to PROD” once more to add the key there."
 tgt = "{account} est PROD. Appuyez encore une fois sur « Ajouter la clé à PROD » pour y ajouter la clé."
@@ -1513,9 +1523,19 @@ src = "On Windows, stored passwords need the built-in SSH engine: turn it on in 
 tgt = "Sous Windows, les mots de passe enregistrés exigent le moteur SSH intégré : activez-le dans SSH avancé."
 draft = "machine"
 
+[msg.1749417502ff30e5]
+src = "not a full path"
+tgt = "pas un chemin complet"
+draft = "machine"
+
 [msg.1753db08dafafdf1]
 src = "Find in scrollback"
 tgt = "Rechercher dans l’historique de défilement"
+draft = "machine"
+
+[msg.179f6b41b91d3b43]
+src = "no such folder"
+tgt = "dossier introuvable"
 draft = "machine"
 
 [msg.17b4e7c9851b731b]
@@ -3987,6 +4007,11 @@ src = "Only a weak (DES) proof of the password is sent through the SSH tunnel to
 tgt = "Seule une preuve faible (DES) du mot de passe est envoyée par le tunnel SSH vers « {via} », puis sans chiffrement vers {address} ; la session qui suit est lisible sur ce réseau."
 draft = "machine"
 
+[msg.3c76ec088bfc8737]
+src = "Download folder"
+tgt = "Dossier de téléchargement"
+draft = "machine"
+
 [msg.3c998448219cc4ae]
 src_one = "Open {n} session?"
 src_other = "Open {n} sessions?"
@@ -4986,6 +5011,12 @@ src = "The session was changed"
 tgt = "La session a été modifiée"
 draft = "machine"
 
+[msg.49e3081690ca5770]
+ctx = "setting search words"
+src = "download, folder, directory, save, path, sftp, files, location"
+tgt = "téléchargement, dossier, répertoire, enregistrer, chemin, sftp, fichiers, emplacement"
+draft = "machine"
+
 [msg.49e929bf4b68e941]
 src = "new password or passphrase"
 tgt = "nouveau mot de passe ou nouvelle phrase secrète"
@@ -5209,6 +5240,11 @@ draft = "machine"
 [msg.4d9f423dd268b8a2]
 src = "Not imported from {path}: {e}."
 tgt = "Non importé depuis {path} : {e}."
+draft = "machine"
+
+[msg.4da475cd33b4636d]
+src = "Your Downloads folder"
+tgt = "Votre dossier Téléchargements"
 draft = "machine"
 
 [msg.4dcd2a4fd90c9760]
@@ -6558,6 +6594,12 @@ src = "is inside a folder"
 tgt = "se trouve dans un dossier"
 draft = "machine"
 
+[msg.63789f38d2188b78]
+ctx = "download folder"
+src = "Ask"
+tgt = "Demander"
+draft = "machine"
+
 [msg.637e0a1d4f98fbd3]
 src = "{client} closed right away (exit code {code}): {tail}"
 tgt = "{client} s’est fermé aussitôt (code de sortie {code}) : {tail}"
@@ -6806,6 +6848,11 @@ src = "Preview"
 tgt = "Aperçu"
 draft = "machine"
 
+[msg.66f2c30cc750f4fb]
+src = "Not used: {why}. Downloads go to your Downloads folder."
+tgt = "Non utilisé : {why}. Les téléchargements vont dans votre dossier Téléchargements."
+draft = "machine"
+
 [msg.66fb3949c82427d5]
 ctx = "palette row: the host is already open"
 src = "open"
@@ -6924,6 +6971,12 @@ draft = "machine"
 [msg.681f86f64e591e0c]
 src = "PROD and ADMIN panes won't receive typing until you include each one."
 tgt = "Les volets PROD et ADMIN ne recevront pas la frappe tant que vous ne les incluez pas un par un."
+draft = "machine"
+
+[msg.682a350bb9e9ae64]
+ctx = "setting search words"
+src = "download, ask, folder, save as, picker, prompt, every time"
+tgt = "téléchargement, demander, dossier, enregistrer sous, sélecteur, chaque fois"
 draft = "machine"
 
 [msg.682fc4a150771b81]
@@ -8944,6 +8997,12 @@ src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 tgt = "PROD : appuyez de nouveau sur N ou cliquez sur Dupliquer pour ouvrir {dest} dans un nouvel onglet"
 draft = "machine"
 
+[msg.89b92cb21882643a]
+ctx = "folder picker button"
+src = "Choose…"
+tgt = "Choisir…"
+draft = "machine"
+
 [msg.89c1feaf1c0498f5]
 ctx = "open in split"
 src = "Open second connections"
@@ -10049,6 +10108,11 @@ src = "unexpected text after `]`"
 tgt = "texte inattendu après `]`"
 draft = "machine"
 
+[msg.9bc4440199e933be]
+src = "the folder you choose each time"
+tgt = "le dossier choisi à chaque fois"
+draft = "machine"
+
 [msg.9bdc76ac1c443061]
 src = "This pane is not in the multi-input group"
 tgt = "Ce volet ne fait pas partie du groupe de saisie multiple"
@@ -10399,6 +10463,11 @@ draft = "machine"
 [msg.a1083c77fb8691ea]
 src = "Saved “{label}” in the {store}."
 tgt = "« {label} » enregistré dans {store}."
+draft = "machine"
+
+[msg.a12c89d7e98e1b67]
+src = "The download folder from Settings, {dir}, isn't there; nothing was downloaded. Choose another one in Settings › Files, or use Download to…"
+tgt = "Le dossier de téléchargement des Réglages, {dir}, est absent ; rien n'a été téléchargé. Choisissez-en un autre dans Réglages › Fichiers, ou utilisez Télécharger vers…"
 draft = "machine"
 
 [msg.a1397e87de76bffd]
@@ -10856,6 +10925,11 @@ draft = "machine"
 [msg.a818ccbf6a50a154]
 src = "No grants: agents can reach no profile."
 tgt = "Aucune autorisation : les agents n’atteignent aucun profil."
+draft = "machine"
+
+[msg.a820c8759ea0e4ba]
+src = "Every download from the Files panel first opens the folder picker. A tab that chose its own folder with Download to… uses it without asking."
+tgt = "Chaque téléchargement du panneau Fichiers ouvre d'abord le sélecteur de dossier. Un onglet qui a choisi son dossier avec Télécharger vers… l'utilise sans demander."
 draft = "machine"
 
 [msg.a8213b124c1d7d8a]
@@ -13515,6 +13589,11 @@ src = "Sent when the server asks for the terminal type. Choose vt100 for old net
 tgt = "Envoyé quand le serveur demande le type de terminal. Choisissez vt100 pour d’anciens équipements réseau qui affichent des caractères parasites. MyXterm se comporte toujours comme xterm. S’applique à la prochaine ouverture de la session."
 draft = "machine"
 
+[msg.d0794b5552432256]
+src = "Download to the folder from Settings again"
+tgt = "Télécharger de nouveau dans le dossier des Réglages"
+draft = "machine"
+
 [msg.d08078c87100204d]
 src = "Press again: delete them"
 tgt = "Appuyer de nouveau : les supprimer"
@@ -14007,6 +14086,11 @@ draft = "machine"
 ctx = "password sheet"
 src = "Cancel"
 tgt = "Annuler"
+draft = "machine"
+
+[msg.d751f64491054c8c]
+src = "Ask where to save each download"
+tgt = "Demander où enregistrer chaque téléchargement"
 draft = "machine"
 
 [msg.d753db268d2e7bfc]
@@ -14603,6 +14687,11 @@ draft = "machine"
 [msg.dfbb3119700c92cc]
 src = "Notes for agents, sent with this grant (edit them in the session):"
 tgt = "Notes pour les agents, envoyées avec cette autorisation (modifiez-les dans la session) :"
+draft = "machine"
+
+[msg.dfdbac7a1eaa7af2]
+src = "Where downloads from the Files panel go: the full path of a folder. Empty: your Downloads folder (on Linux the one your desktop names, such as ~/Загрузки). A tab can still choose its own folder with Download to… in the panel. If the folder is missing when a download starts (an unplugged drive), nothing is downloaded and the panel says so."
+tgt = "Où vont les téléchargements du panneau Fichiers : le chemin complet d'un dossier. Vide : votre dossier Téléchargements (sous Linux, celui que nomme votre bureau, comme ~/Загрузки). Un onglet peut toujours choisir son propre dossier avec Télécharger vers… dans le panneau. Si le dossier manque au début d'un téléchargement (un disque débranché), rien n'est téléchargé et le panneau le signale."
 draft = "machine"
 
 [msg.dfdff57ab21c5db8]
@@ -16254,6 +16343,12 @@ src = "The labels couldn't be saved ({e}); nothing changed."
 tgt = "Les étiquettes n’ont pas pu être enregistrées ({e}) ; rien n’a changé."
 draft = "machine"
 
+[msg.f7251cc3624b4cfc]
+ctx = "file dialog"
+src = "Use this folder"
+tgt = "Utiliser ce dossier"
+draft = "machine"
+
 [msg.f727c4bcf1e8704b]
 src = "Add a client first: there is no one to grant to."
 tgt = "Ajoutez d’abord un client : il n’y a personne à qui accorder."
@@ -16804,6 +16899,11 @@ draft = "machine"
 ctx = "settings section"
 src = "Workspaces"
 tgt = "Espaces de travail"
+draft = "machine"
+
+[msg.feeea495217d2bb8]
+src = "Ask where to save each download again"
+tgt = "Demander de nouveau où enregistrer chaque téléchargement"
 draft = "machine"
 
 [msg.ff0107a804094f92]

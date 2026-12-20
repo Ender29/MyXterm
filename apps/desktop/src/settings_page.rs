@@ -136,7 +136,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 50] = [
+pub(crate) const SETTINGS: [SettingDef; 52] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -645,6 +645,37 @@ pub(crate) const SETTINGS: [SettingDef; 50] = [
         }),
         needs: Needs::Now,
     },
+    // Issue #337: app-wide only, never from a session file or an import.
+    SettingDef {
+        id: "download_folder",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Download folder").into()),
+        help: Msg(|| {
+            tr!("Where downloads from the Files panel go: the full path of a folder. Empty: your Downloads folder (on Linux the one your desktop names, such as ~/Загрузки). A tab can still choose its own folder with Download to\u{2026} in the panel. If the folder is missing when a download starts (an unplugged drive), nothing is downloaded and the panel says so.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "download, folder, directory, save, path, sftp, files, location"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "download_ask",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Ask where to save each download").into()),
+        help: Msg(|| {
+            tr!("Every download from the Files panel first opens the folder picker. A tab that chose its own folder with Download to\u{2026} uses it without asking.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "download, ask, folder, save as, picker, prompt, every time"
+            )
+        }),
+        needs: Needs::Now,
+    },
     SettingDef {
         id: "environment_labels",
         section: "Hosts", // l10n: not-ui section key; shown through section_title()
@@ -994,6 +1025,7 @@ impl Workspace {
             self.settings_search = Some(input);
         }
         self.ensure_edit_with_input(cx);
+        self.ensure_download_folder_input(cx);
         self.ensure_vnc_viewer_input(cx);
         if self.log_inputs.is_none() {
             let placeholder = crate::app_settings::default_log_folder()
@@ -1061,6 +1093,8 @@ impl Workspace {
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_auto_open" => self.files_auto != d.files_auto_open,
             "files_edit_with" => crate::edit_copy::edit_with() != d.files_edit_with,
+            "download_folder" => crate::downloads::folder() != d.download_folder,
+            "download_ask" => crate::downloads::ask() != d.download_ask,
             "highlight_output" => self.highlight != d.highlight_output,
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
@@ -1112,6 +1146,8 @@ impl Workspace {
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
             "files_auto_open" => self.files_auto = d.files_auto_open,
             "files_edit_with" => self.reset_edit_with(&d.files_edit_with, cx),
+            "download_folder" => self.reset_download_folder(&d.download_folder, cx),
+            "download_ask" => crate::downloads::set_ask(d.download_ask),
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
             "vnc_viewer" => {
@@ -1804,6 +1840,20 @@ impl Workspace {
                 )
                 .into_any_element(),
             "files_edit_with" => self.edit_with_control(),
+            "download_folder" => self.download_folder_control(locked.is_none(), cx),
+            "download_ask" => self
+                .switch(
+                    "set-download-ask",
+                    crate::downloads::ask(),
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        crate::downloads::set_ask(!crate::downloads::ask());
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "log_folder" | "log_template" => {
                 let input = self.log_inputs.as_ref().map(|(f, t)| {
                     if id == "log_folder" {
@@ -2561,7 +2611,7 @@ fn agents_switch_works(demo: bool) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 50] = [
+const SETTING_RESET_IDS: [&str; 52] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -2595,6 +2645,8 @@ const SETTING_RESET_IDS: [&str; 50] = [
     "reset-option-meta",
     "reset-files",
     "reset-edit-with",
+    "reset-download-folder",
+    "reset-download-ask",
     "reset-env-labels",
     "reset-recent",
     "reset-tree-lock",

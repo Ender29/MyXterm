@@ -408,6 +408,9 @@ fn caret_display(text: &str, caret: usize, focused: bool, cols: usize) -> String
     format!("…{}▏", tail_cols(before, cols - 2))
 }
 
+/// What a folder-picker download does with the chosen folder (issue #337).
+type AfterPick = Box<dyn FnOnce(&mut FilesPanel, PathBuf, &mut Context<FilesPanel>)>;
+
 pub struct FilesPanel {
     /// The connection this panel shows (shared with a Commander on the same tab).
     fc: Entity<FileConn>,
@@ -1159,10 +1162,32 @@ impl FilesPanel {
             }
             return;
         }
+        let from = self.list.path.clone();
+        if self.asks_each_time(cx) {
+            // Issue #337: "Ask where to save each download": the picker, then this selection.
+            self.pick_download_dir(
+                Some(Box::new(
+                    move |p: &mut Self, dir, cx: &mut Context<Self>| {
+                        if p.conn == Conn::Ready && !targets.is_empty() {
+                            p.download_items(&from, &targets, dir, cx);
+                        }
+                    },
+                )),
+                false,
+                cx,
+            );
+            return;
+        }
         let Some(dest) = self.download_dest(cx) else {
             return;
         };
-        self.download_items(&self.list.path.clone(), &targets, dest, cx);
+        self.download_items(&from, &targets, dest, cx);
+    }
+
+    /// Issue #337: Settings › Files › "Ask where to save each download" is on and this tab has no folder of its own
+    /// ("Download to…" chose one: that one is used without asking).
+    fn asks_each_time(&self, cx: &App) -> bool {
+        crate::downloads::ask() && self.fc.read(cx).download_dir.is_none()
     }
 
     /// "Download to…" (Shift+Enter): asks for a folder with the system's folder picker, remembers it for this tab,
@@ -1173,16 +1198,28 @@ impl FilesPanel {
         if self.conn != Conn::Ready {
             return;
         }
-        let dir = self.list.path.clone();
+        let from = self.list.path.clone();
         let targets = self.list.targets();
-        self.pick_download_dir(Some((dir, targets)), cx);
+        self.pick_download_dir(
+            Some(Box::new(
+                move |p: &mut Self, dir, cx: &mut Context<Self>| {
+                    // The same connection, still ready (the panel is bound to it for its whole life).
+                    if p.conn == Conn::Ready && !targets.is_empty() {
+                        p.download_items(&from, &targets, dir, cx);
+                    }
+                },
+            )),
+            true,
+            cx,
+        );
     }
 
-    /// The system folder picker; the chosen folder becomes this tab's download folder. With `then`, those entries of
-    /// that folder are downloaded into it.
+    /// The system folder picker. `remember`: the chosen folder becomes this tab's download folder (not when Settings
+    /// asks for every download). With `then`, it runs with the chosen folder (the download that asked).
     fn pick_download_dir(
         &mut self,
-        then: Option<(String, Vec<FileEntry>)>,
+        then: Option<AfterPick>,
+        remember: bool,
         cx: &mut Context<Self>,
     ) {
         let rx = cx.prompt_for_paths(PathPromptOptions {
@@ -1215,15 +1252,14 @@ impl FilesPanel {
                     cx.notify();
                     return;
                 }
-                fc.update(cx, |c, cx| {
-                    c.download_dir = Some(dir.clone());
-                    cx.notify();
-                });
-                if let Some((from, items)) = then {
-                    // The same connection, still ready (the panel is bound to it for its whole life).
-                    if p.conn == Conn::Ready && !items.is_empty() {
-                        p.download_items(&from, &items, dir, cx);
-                    }
+                if remember {
+                    fc.update(cx, |c, cx| {
+                        c.download_dir = Some(dir.clone());
+                        cx.notify();
+                    });
+                }
+                if let Some(then) = then {
+                    then(p, dir, cx);
                 }
                 cx.notify();
             });
@@ -1231,14 +1267,16 @@ impl FilesPanel {
         .detach();
     }
 
-    /// Where this tab's downloads go now: the folder chosen with "Download to…", else Downloads. A chosen folder
-    /// that is gone (deleted, an unmounted volume) is forgotten and nothing is downloaded (FABLE S5).
+    /// Where this tab's downloads go now: the folder chosen with "Download to…", else the folder from Settings, else
+    /// Downloads. A chosen folder that is gone (deleted, an unmounted volume) is forgotten and nothing is downloaded
+    /// (FABLE S5).
     fn download_dest(&mut self, cx: &mut Context<Self>) -> Option<PathBuf> {
         let chosen = self.fc.read(cx).download_dir.clone();
         match chosen {
-            // The user's download folder (the XDG one on Linux, issue #337), created when missing; a folder that
-            // can't be created is named in the panel's notice and nothing starts.
-            None => match crate::platform::ensure_downloads_dir() {
+            // Settings › Files › Download folder, or the user's download folder (the XDG one on Linux, issue #337),
+            // created when missing; a folder that is missing or can't be created is named in the panel's notice and
+            // nothing starts.
+            None => match crate::downloads::default_dest() {
                 Ok(dir) => Some(dir),
                 Err(e) => {
                     self.notice = Some(e);
@@ -1300,6 +1338,28 @@ impl FilesPanel {
     }
 
     fn start_download(&mut self, remote: String, name: String, size: u64, cx: &mut Context<Self>) {
+        if self.asks_each_time(cx) {
+            self.pick_download_dir(
+                Some(Box::new(
+                    move |p: &mut Self, dir, cx: &mut Context<Self>| {
+                        if matches!(p.conn, Conn::Ready | Conn::Scp(_)) {
+                            p.fc.update(cx, |c, cx| {
+                                c.download(
+                                    vec![(remote, name, size)],
+                                    dir,
+                                    Mode::Copy,
+                                    ExistingFolder::KeepBoth,
+                                    cx,
+                                )
+                            });
+                        }
+                    },
+                )),
+                false,
+                cx,
+            );
+            return;
+        }
         let Some(dest) = self.download_dest(cx) else {
             return;
         };
@@ -2431,6 +2491,8 @@ impl FilesPanel {
     fn dest_label(&self, cx: &App) -> String {
         match &self.fc.read(cx).download_dir {
             Some(d) => d.display().to_string(),
+            None if crate::downloads::ask() => tr!("the folder you choose each time").into(),
+            None if !crate::downloads::folder().is_empty() => crate::downloads::folder(),
             None => tr!("your Downloads folder").into(),
         }
     }
@@ -4020,11 +4082,13 @@ impl FilesPanel {
             )
         };
         let chosen = self.fc.read(cx).download_dir.clone();
+        let from_settings = crate::downloads::folder();
         let folder = match &chosen {
-            Some(d) => d
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_else(|| d.display().to_string()),
+            Some(d) => crate::downloads::short_name(d),
+            None if crate::downloads::ask() => tr!(ctx = "download folder", "Ask").into(),
+            None if !from_settings.is_empty() => {
+                crate::downloads::short_name(std::path::Path::new(&from_settings))
+            }
             None => tr!(ctx = "download folder", "Downloads").into(),
         };
         let dest_tip = match &chosen {
@@ -4032,10 +4096,14 @@ impl FilesPanel {
                 "Downloads from this tab go to {dir}. Click to choose another folder (Shift+Enter: choose, then download the selection)",
                 dir = d.display()
             ),
-            None => tr!(
-                "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
+            None if crate::downloads::ask() => tr!(
+                "Each download from this tab asks where to save it (Settings \u{203a} Files). Click to choose one folder for this tab instead"
             )
             .into(),
+            None => tr!(
+                "Downloads from this tab go to {dir}. Click to choose another folder (Shift+Enter: choose, then download the selection)",
+                dir = self.dest_label(cx)
+            ),
         };
         div()
             .debug_selector(|| "files-footer".into())
@@ -4078,7 +4146,7 @@ impl FilesPanel {
                         .tooltip(tip(dest_tip, &[]))
                         .on_click(cx.listener(|p, _, window, cx| {
                             window.focus(&p.list_focus, cx);
-                            p.pick_download_dir(None, cx);
+                            p.pick_download_dir(None, true, cx);
                         }))
                         .child(icon("download", 12.0, color::TEXT_SECONDARY))
                         .child(
@@ -4107,7 +4175,16 @@ impl FilesPanel {
                             .rounded(px(size::R_SM))
                             .cursor_pointer()
                             .hover(|s| s.bg(c(color::HOVER)))
-                            .tooltip(tip(tr!("Download to your Downloads folder again"), &[]))
+                            .tooltip(tip(
+                                if crate::downloads::ask() {
+                                    tr!("Ask where to save each download again")
+                                } else if crate::downloads::folder().is_empty() {
+                                    tr!("Download to your Downloads folder again")
+                                } else {
+                                    tr!("Download to the folder from Settings again")
+                                },
+                                &[],
+                            ))
                             .on_click(cx.listener(|p, _, _, cx| p.reset_download_dir(cx)))
                             .child(icon("close", 10.0, color::TEXT_SECONDARY)),
                     )
