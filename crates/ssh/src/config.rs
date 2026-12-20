@@ -1,11 +1,14 @@
 //! Connection configuration. Everything is explicit: no `~/.ssh/config` is read here (the system-ssh path keeps that,
 //! ADR-0004), and the known_hosts files to consult are passed in by the caller.
 
+use crate::known_hosts::HostKeyPin;
 use crate::proxy::Proxy;
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// Which authentication methods may be tried on a hop. Order is fixed: agent, key files, password, keyboard-interactive.
+/// Which authentication methods may be tried on a hop. Order is fixed: agent, key files, keyboard-interactive,
+/// password. Keyboard-interactive comes before password (#359, as in OpenSSH and PuTTY): a server that offers both and
+/// needs a second factor asks it only through keyboard-interactive. Each method is tried only if the server offers it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AuthMethods {
     pub agent: bool,
@@ -25,13 +28,119 @@ impl Default for AuthMethods {
     }
 }
 
-/// Per-hop legacy switches (SSH-015 design, SSH_ENGINE_R1 §5). All off by default; each is separate and never enabled
-/// automatically after a failure. What was used is reported in [`crate::HopInfo::legacy_used`].
+/// Per-hop legacy switches (SSH-015 design, SSH_ENGINE_R1 §5, issue #346). All off by default; each is separate and
+/// never enabled automatically after a failure. Legacy names are always offered **after** every modern one, so a
+/// modern server negotiates exactly what it would without them. What was used is reported in
+/// [`crate::HopInfo::legacy_used`]. The app sets them on the target hop only, never on a jump host.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct LegacyAlgorithms {
     /// Allow SHA-1 `ssh-rsa` user-authentication signatures for servers that accept nothing else.
     pub rsa_sha1_user_sig: bool,
+    /// SHA-1 key exchange: `diffie-hellman-group14-sha1`, then `diffie-hellman-group-exchange-sha1` (groups under
+    /// 2048 bits are still refused).
+    pub sha1_kex: bool,
+    /// `diffie-hellman-group1-sha1`: SHA-1 with a 1024-bit group, clearly weaker than `sha1_kex`.
+    pub group1_kex: bool,
+    /// `ssh-rsa` (SHA-1) host-key signatures, offered last.
+    pub ssh_rsa_host_key: bool,
+    /// AES in CBC mode (`aes128-cbc`, `aes192-cbc`, `aes256-cbc`). Never 3DES.
+    pub cbc_ciphers: bool,
+    /// `hmac-sha1-etm@openssh.com` and `hmac-sha1`.
+    pub hmac_sha1: bool,
 }
+
+impl LegacyAlgorithms {
+    /// Any switch is on.
+    pub fn any(&self) -> bool {
+        *self != LegacyAlgorithms::default()
+    }
+
+    /// Legacy key-exchange names, in the order they are offered (after every modern one).
+    pub fn kex(&self) -> Vec<&'static str> {
+        let mut v = Vec::new();
+        if self.sha1_kex {
+            v.extend([LEGACY_KEX[0], LEGACY_KEX[1]]);
+        }
+        if self.group1_kex {
+            v.push(LEGACY_KEX[2]);
+        }
+        v
+    }
+
+    pub fn host_keys(&self) -> &'static [&'static str] {
+        if self.ssh_rsa_host_key {
+            &["ssh-rsa"]
+        } else {
+            &[]
+        }
+    }
+
+    pub fn ciphers(&self) -> &'static [&'static str] {
+        if self.cbc_ciphers {
+            LEGACY_CIPHERS
+        } else {
+            &[]
+        }
+    }
+
+    pub fn macs(&self) -> &'static [&'static str] {
+        if self.hmac_sha1 { LEGACY_MACS } else { &[] }
+    }
+
+    /// Short names of the switches that are on, for "legacy algorithms allowed: …".
+    pub fn allowed(&self) -> Vec<&'static str> {
+        let mut v = Vec::new();
+        if self.sha1_kex {
+            v.push("SHA-1 key exchange");
+        }
+        if self.group1_kex {
+            v.push("group1 key exchange");
+        }
+        if self.ssh_rsa_host_key {
+            v.push("ssh-rsa host key");
+        }
+        if self.cbc_ciphers {
+            v.push("CBC ciphers");
+        }
+        if self.hmac_sha1 {
+            v.push("hmac-sha1");
+        }
+        if self.rsa_sha1_user_sig {
+            v.push("SHA-1 RSA signatures");
+        }
+        v
+    }
+
+    /// The same switches for the system OpenSSH client, as `ssh -o` values (one structured argument each, never a
+    /// shell word). `+` appends to OpenSSH's own defaults, so legacy names come after the modern ones there too.
+    pub fn openssh_options(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut add = |key: &str, names: &[&str]| {
+            if !names.is_empty() {
+                out.push(format!("{key}=+{}", names.join(",")));
+            }
+        };
+        add("KexAlgorithms", &self.kex());
+        add("HostKeyAlgorithms", self.host_keys());
+        add("Ciphers", self.ciphers());
+        add("MACs", self.macs());
+        if self.rsa_sha1_user_sig {
+            add("PubkeyAcceptedAlgorithms", &["ssh-rsa"]);
+        }
+        out
+    }
+}
+
+/// Every legacy key-exchange name a switch can add: group14-sha1, group-exchange-sha1, group1-sha1.
+pub const LEGACY_KEX: &[&str] = &[
+    "diffie-hellman-group14-sha1",
+    "diffie-hellman-group-exchange-sha1",
+    "diffie-hellman-group1-sha1",
+];
+/// Legacy ciphers a switch can add (AES-CBC only; no 3DES).
+pub const LEGACY_CIPHERS: &[&str] = &["aes128-cbc", "aes192-cbc", "aes256-cbc"];
+/// Legacy MACs a switch can add, EtM first as in OpenSSH.
+pub const LEGACY_MACS: &[&str] = &["hmac-sha1-etm@openssh.com", "hmac-sha1"];
 
 /// One SSH server in the chain (a jump host or the target).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,6 +243,20 @@ impl Default for Keepalive {
     }
 }
 
+/// What an agent connection is built from: the resolved, pinned parts of a grant (see [`ConnectConfig::for_agent`]).
+/// Everything else (timeouts, buffers) takes the engine's defaults.
+#[derive(Debug, Clone)]
+pub struct AgentConnectSpec {
+    pub target: HopConfig,
+    pub jumps: Vec<HopConfig>,
+    /// Consulted only to refuse (revoked or changed entries).
+    pub known_hosts: Vec<PathBuf>,
+    pub agent: AgentSource,
+    pub proxy: Option<Proxy>,
+    /// One per hop, jumps first.
+    pub pinned_host_keys: Vec<HostKeyPin>,
+}
+
 /// Everything [`crate::connect`] needs.
 #[derive(Debug, Clone)]
 pub struct ConnectConfig {
@@ -162,9 +285,22 @@ pub struct ConnectConfig {
     /// confirm) up to `agent_sign_timeout`; neither counts against `timeout`.
     pub agent_timeout: Duration,
     pub agent_sign_timeout: Duration,
+    /// Unattended (`unattended`), a signature the agent holds longer than this means it is asking someone: the
+    /// sign-in stops as [`crate::Error::AgentWaiting`] (issue #327). Default 4 s.
+    pub unattended_agent_sign_timeout: Duration,
     /// How the first hop (the nearest jump host, or the target without jumps) is reached: a SOCKS5/HTTP proxy or a
     /// ProxyCommand child. `None` = direct TCP. Later hops always go through the previous hop.
     pub proxy: Option<Proxy>,
+    /// Pinned mode (agent connections, ADR-0016 and review R2-M4): one host key per hop, in connection order (jumps,
+    /// then the target). Each hop must present exactly its pinned key; the host-key algorithm offer comes from the pin
+    /// alone; known_hosts can only refuse (revoked, changed), never accept or prompt; nothing is written anywhere. `None`
+    /// = the normal known_hosts and broker flow.
+    pub pinned_host_keys: Option<Vec<HostKeyPin>>,
+    /// Nobody is at the pane: an automatic reconnect (issue #327, Fable M4). Only what needs no person is tried: the
+    /// agent and key files, never password or keyboard-interactive (a server may push an MFA request to a phone as
+    /// soon as that method starts, before any answer), and never a security key (`sk-*`), which waits for a touch.
+    /// Enforced here as well as by the caller's broker.
+    pub unattended: bool,
     /// Test only: the window the engine's violation check assumes the peer was given, smaller than the one russh really
     /// grants, so an honest test server trips the check (FLOW_CONTROL_R1 Q6.10). Also lifts the two-window minimum of
     /// `channel_byte_cap`.
@@ -192,7 +328,10 @@ impl ConnectConfig {
             max_key_offers: 5,
             agent_timeout: Duration::from_secs(5),
             agent_sign_timeout: Duration::from_secs(120),
+            unattended_agent_sign_timeout: crate::client::UNATTENDED_AGENT_SIGN,
             proxy: None,
+            pinned_host_keys: None,
+            unattended: false,
             #[cfg(feature = "test-fixture")]
             test_assumed_window: None,
             #[cfg(feature = "test-fixture")]
@@ -218,6 +357,15 @@ impl ConnectConfig {
         if let Some(p) = &self.proxy {
             p.validate()?;
         }
+        if let Some(pins) = &self.pinned_host_keys
+            && pins.len() != self.hops().count()
+        {
+            return Err(format!(
+                "{} pinned host keys for {} hops",
+                pins.len(),
+                self.hops().count()
+            ));
+        }
         #[cfg(feature = "test-fixture")]
         let fixture = self.test_assumed_window.is_some() || self.test_receipt_window;
         #[cfg(not(feature = "test-fixture"))]
@@ -231,6 +379,40 @@ impl ConnectConfig {
             ));
         }
         Ok(())
+    }
+
+    /// The connection of an AI-agent request (MCP-001, review R2-M3): built from a grant's pins only. Every field is
+    /// named here (no `..`), so a field added to `ConnectConfig` does not reach agent connections without a decision.
+    pub fn for_agent(spec: AgentConnectSpec) -> ConnectConfig {
+        let AgentConnectSpec {
+            target,
+            jumps,
+            known_hosts,
+            agent,
+            proxy,
+            pinned_host_keys,
+        } = spec;
+        ConnectConfig {
+            target,
+            jumps,
+            known_hosts,
+            agent,
+            timeout: Duration::from_secs(15),
+            keepalive: Some(Keepalive::default()),
+            channel_buffer: 64,
+            channel_byte_cap: 16 * 1024 * 1024,
+            max_key_offers: 5,
+            agent_timeout: Duration::from_secs(5),
+            agent_sign_timeout: Duration::from_secs(120),
+            unattended_agent_sign_timeout: crate::client::UNATTENDED_AGENT_SIGN,
+            proxy,
+            pinned_host_keys: Some(pinned_host_keys),
+            unattended: false,
+            #[cfg(feature = "test-fixture")]
+            test_assumed_window: None,
+            #[cfg(feature = "test-fixture")]
+            test_receipt_window: false,
+        }
     }
 
     /// Hops in connection order: jumps first, target last.
@@ -260,6 +442,46 @@ mod tests {
                 .validate()
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn legacy_switches_are_separate_and_map_to_openssh_options() {
+        let none = LegacyAlgorithms::default();
+        assert!(!none.any() && none.openssh_options().is_empty() && none.kex().is_empty());
+        let mac_only = LegacyAlgorithms {
+            hmac_sha1: true,
+            ..none
+        };
+        assert_eq!(
+            mac_only.openssh_options(),
+            vec!["MACs=+hmac-sha1-etm@openssh.com,hmac-sha1".to_string()],
+            "the MAC switch adds nothing else (#346)"
+        );
+        let all = LegacyAlgorithms {
+            rsa_sha1_user_sig: true,
+            sha1_kex: true,
+            group1_kex: true,
+            ssh_rsa_host_key: true,
+            cbc_ciphers: true,
+            hmac_sha1: true,
+        };
+        assert_eq!(
+            all.openssh_options(),
+            vec![
+                "KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1,diffie-hellman-group1-sha1",
+                "HostKeyAlgorithms=+ssh-rsa",
+                "Ciphers=+aes128-cbc,aes192-cbc,aes256-cbc",
+                "MACs=+hmac-sha1-etm@openssh.com,hmac-sha1",
+                "PubkeyAcceptedAlgorithms=+ssh-rsa",
+            ]
+        );
+        assert!(!all.ciphers().iter().any(|c| c.contains("3des")));
+        let g1 = LegacyAlgorithms {
+            group1_kex: true,
+            ..none
+        };
+        assert_eq!(g1.kex(), vec!["diffie-hellman-group1-sha1"]);
+        assert_eq!(all.allowed().len(), 6);
     }
 
     #[test]

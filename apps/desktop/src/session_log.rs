@@ -236,10 +236,6 @@ mod tests {
         };
         assert_eq!(tell, Some(Tell::Warn(m.clone())));
         assert!(m.contains("disk is full"), "{m}");
-        assert!(
-            crate::workspace::toasts::is_warning(&m),
-            "styled as a warning banner: {m}"
-        );
     }
 
     #[test]
@@ -253,7 +249,6 @@ mod tests {
             panic!("{t:?}")
         };
         assert!(m.contains("12 KB") && m.contains("missing"), "{m}");
-        assert!(crate::workspace::toasts::is_warning(&m), "{m}");
         let (_, t) = on_event(&Event::Resumed {
             path: "/l/b.log".into(),
             unlogged_bytes: 0,

@@ -460,9 +460,12 @@ async fn m4_kbd_prompt_cap_and_sanitising() {
     connect(cfg(&fake, &kh, "u"), broker.clone()).await.unwrap();
     match &broker.seen()[0].kind {
         PromptKind::KeyboardInteractive { prompts, .. } => {
+            // Bidi and zero-width characters are gone. The line break is kept (BUG-160, #359: a menu is one
+            // prompt): the card draws every line of a prompt inside its framed "from the server" block, so a second
+            // line can't pass for MyXterm's own words.
             assert_eq!(
                 prompts[0].text.as_str(),
-                "Password: MyXterm: saved password used"
+                "Password:\nMyXterm: saved password used"
             );
         }
         other => panic!("{other:?}"),
@@ -553,6 +556,7 @@ async fn m9_sha1_rsa_user_signature_needs_opt_in() {
 
     c.target.legacy = LegacyAlgorithms {
         rsa_sha1_user_sig: true,
+        ..LegacyAlgorithms::default()
     };
     let conn = connect(c, ScriptBroker::new(vec![])).await.unwrap();
     assert_eq!(
@@ -743,4 +747,97 @@ async fn f_perf_4_key_passphrase_kdf_does_not_stall_other_connections() {
         worst < Duration::from_millis(500),
         "shell echo p100 {worst:?} while 4 keys were decrypted ({kdf_time:?})"
     );
+}
+
+/// Issue #327 (Fable recheck R2): unattended, an agent that lists a key and then holds the signature (it is asking
+/// someone: `ssh-add -c`, 1Password, Secretive) ends the sign-in as `AgentWaiting` within the limit. No second key
+/// is tried and nothing is asked of the broker.
+#[cfg(unix)]
+#[tokio::test]
+async fn unattended_an_agent_that_holds_the_signature_stops_the_sign_in() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let key = ed25519(61);
+    let other = ed25519(62);
+    let server = TestServer::start(
+        61,
+        ServerOpts {
+            methods: vec![MethodKind::PublicKey, MethodKind::Password],
+            password: Some("pw".into()),
+            accepted_key: Some(key.public_key().clone()),
+            ..Default::default()
+        },
+    );
+    let (d, kh) = tmp();
+    trust(&kh, &server);
+    let sock = d.path().join("agent.sock");
+    let listener = tokio::net::UnixListener::bind(&sock).unwrap();
+    let blobs: Vec<Vec<u8>> = [&key, &other]
+        .iter()
+        .map(|k| k.public_key().to_bytes().unwrap())
+        .collect();
+    let signs = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let seen = signs.clone();
+    let agent = tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((mut s, _)) = listener.accept().await {
+            let blobs = blobs.clone();
+            let seen = seen.clone();
+            held.push(tokio::spawn(async move {
+                loop {
+                    let mut len = [0u8; 4];
+                    if s.read_exact(&mut len).await.is_err() {
+                        return;
+                    }
+                    let mut msg = vec![0u8; u32::from_be_bytes(len) as usize];
+                    if s.read_exact(&mut msg).await.is_err() {
+                        return;
+                    }
+                    match msg.first() {
+                        // SSH2_AGENTC_REQUEST_IDENTITIES: two keys.
+                        Some(11) => {
+                            let mut body = vec![12u8];
+                            body.extend((blobs.len() as u32).to_be_bytes());
+                            for b in &blobs {
+                                body.extend((b.len() as u32).to_be_bytes());
+                                body.extend(b);
+                                body.extend(0u32.to_be_bytes());
+                            }
+                            let mut out = (body.len() as u32).to_be_bytes().to_vec();
+                            out.extend(body);
+                            if s.write_all(&out).await.is_err() {
+                                return;
+                            }
+                        }
+                        // SSH2_AGENTC_SIGN_REQUEST: held, as an agent asking someone does.
+                        Some(13) => {
+                            seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        }
+                        // Anything else: SSH_AGENT_FAILURE.
+                        _ => {
+                            if s.write_all(&[0, 0, 0, 1, 5]).await.is_err() {
+                                return;
+                            }
+                        }
+                    }
+                }
+            }));
+        }
+    });
+    let mut c = cfg(&server, &kh, "u");
+    c.agent = AgentSource::Path(sock);
+    c.unattended = true;
+    c.unattended_agent_sign_timeout = Duration::from_millis(300);
+    c.timeout = Duration::from_secs(5);
+    let broker = ScriptBroker::new(vec![password("pw")]);
+    let t = Instant::now();
+    let err = connect(c, broker.clone()).await.unwrap_err();
+    assert!(matches!(err, Error::AgentWaiting { .. }), "{err}");
+    assert!(t.elapsed() < Duration::from_secs(3), "{:?}", t.elapsed());
+    assert_eq!(
+        signs.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "no second key was tried"
+    );
+    assert!(broker.seen().is_empty(), "nothing was asked of a person");
+    agent.abort();
 }

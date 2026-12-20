@@ -52,10 +52,10 @@ pub(crate) enum ToastAction {
 impl ToastAction {
     fn label(self) -> &'static str {
         match self {
-            ToastAction::Undo(_) => "Undo",
-            ToastAction::UpdateDetails => "Details",
-            ToastAction::UpdatesOff => "Turn off",
-            ToastAction::UpdatesOk => "OK",
+            ToastAction::Undo(_) => tr!(button, ctx = "toast action", "Undo"),
+            ToastAction::UpdateDetails => tr!(button, ctx = "toast action", "Details"),
+            ToastAction::UpdatesOff => tr!(button, ctx = "toast action", "Turn off"),
+            ToastAction::UpdatesOk => tr!(button, ctx = "toast action", "OK"),
         }
     }
 
@@ -116,26 +116,27 @@ fn evict_index(kept: &[bool]) -> Option<usize> {
     kept.iter().position(|k| !k)
 }
 
-/// Whether a banner text is a warning (stays a banner) rather than a confirmation (becomes a toast).
-pub(crate) fn is_warning(text: &str) -> bool {
-    let lower = text.to_lowercase();
-    [
-        "couldn't",
-        "can't",
-        "cannot",
-        "failed",
-        "error",
-        "not saved",
-        "refused",
-        "denied",
-        "invalid",
-        "no ",
-        "isn't",
-        "doesn't",
-        "won't",
-    ]
-    .iter()
-    .any(|w| lower.contains(w))
+/// How serious a one-line workspace note is. Chosen where the note is raised, never from its wording: the text is
+/// translated, so a word list would classify the same note differently per language.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Severity {
+    /// A confirmation or progress note: becomes a toast.
+    Info,
+    /// A problem or refusal: stays a banner until dismissed.
+    Warning,
+}
+
+/// Puts `text` where its severity says: warnings in the banner, the rest in the toast slot.
+pub(crate) fn place(
+    severity: Severity,
+    text: String,
+    banner: &mut Option<String>,
+    info: &mut Option<String>,
+) {
+    match severity {
+        Severity::Warning => *banner = Some(text),
+        Severity::Info => *info = Some(text),
+    }
 }
 
 impl Workspace {
@@ -234,6 +235,10 @@ impl Workspace {
     /// activated or deactivated, pointer on or off it), and removes it as seen once its full time has counted. One
     /// one-shot timer at a time; nothing runs while it is paused.
     pub(crate) fn update_toast_clock(&mut self, cx: &mut Context<Self>) {
+        // A stack held back over an agent card (MCP-001) is not on screen: its time doesn't count either.
+        #[cfg(feature = "agents")]
+        let active = self.win_active && !self.agents.toasts_held;
+        #[cfg(not(feature = "agents"))]
         let active = self.win_active;
         let hover = self.toast_hover;
         let now = Instant::now();
@@ -276,6 +281,12 @@ impl Workspace {
             cx.background_executor().timer(after).await;
             let _ = ws.update(cx, |ws, cx| {
                 if ws.toast_hover == Some(id) {
+                    Self::expire_toast(id, HOVER_RECHECK, cx);
+                    return;
+                }
+                // MCP-001 (3c recheck): a toast held back over an agent card has not been seen; it waits.
+                #[cfg(feature = "agents")]
+                if ws.agents.toasts_held {
                     Self::expire_toast(id, HOVER_RECHECK, cx);
                     return;
                 }
@@ -323,14 +334,37 @@ impl Workspace {
         cx.notify();
     }
 
-    pub(crate) fn toast_stack(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+    /// The toast stack of one window. `main`: the main window's stack, the only one measured for the agent card (the
+    /// cards live in the main window); a detached window's stack, at another size, never writes the shared bounds.
+    pub(crate) fn toast_stack(
+        &self,
+        main: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
+        #[cfg(not(feature = "agents"))]
+        let _ = main;
         if self.toasts.is_empty() {
             return None;
         }
+        // MCP-001 review M2: a toast is never drawn over an agent's approval card. With one on screen the stack sits
+        // at the top right, over the tab's log, and its bounds count as a cover if it still reaches the card.
+        #[cfg(feature = "agents")]
+        let top = match self
+            .agents
+            .toast_place
+            .unwrap_or_else(|| self.agent_toast_place(cx))
+        {
+            agents_ws::ToastPlace::Normal => None,
+            agents_ws::ToastPlace::Top(t) => Some(t),
+            agents_ws::ToastPlace::Held => return None,
+        };
+        #[cfg(not(feature = "agents"))]
+        let top: Option<gpui::Pixels> = None;
         let mut stack = div()
             .absolute()
             .right(px(16.0))
-            .bottom(px(size::STATUS_BAR + 12.0))
+            .when_some(top, |d, t| d.top(t))
+            .when(top.is_none(), |d| d.bottom(px(size::STATUS_BAR + 12.0)))
             .flex()
             .flex_col()
             .gap_2()
@@ -440,6 +474,34 @@ impl Workspace {
                     .child(body),
             );
         }
+        // Measured in the main window only: two windows of different sizes writing one cell would each find the
+        // other's bounds there and ask for another frame, for ever (an endless redraw while a toast shows).
+        #[cfg(feature = "agents")]
+        let stack = if !main {
+            stack
+        } else {
+            let cell = self.agents.toast_bounds.clone();
+            let height = self.agents.toast_height.clone();
+            stack.child(
+                gpui::canvas(
+                    move |b, window, cx| {
+                        height.set(Some(b.size.height));
+                        // A new place asks for one more frame, so the agent card is judged against it (review M7).
+                        if cell.replace(Some(b)) != Some(b) {
+                            let handle = window.window_handle();
+                            cx.defer(move |cx| {
+                                let _ = handle.update(cx, |_, window, _| window.refresh());
+                            });
+                        }
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
+            )
+        };
         Some(stack)
     }
 }
@@ -494,22 +556,25 @@ mod tests {
     }
 
     #[test]
-    fn confirmations_become_toasts_and_problems_stay_banners() {
-        for ok in [
-            "Saved \"rdp-via-db\".",
-            "Moved to DC-East.",
-            "Opened \"win-lab\" in Windows App.",
-            "Updated \"x\".",
-        ] {
-            assert!(!is_warning(ok), "{ok}");
-        }
-        for warn in [
-            "Couldn't save the session: disk full",
-            "Can't open: no terminal",
-            "Import failed: bad file",
-            "Host key refused",
-        ] {
-            assert!(is_warning(warn), "{warn}");
-        }
+    fn severity_not_wording_decides_banner_or_toast() {
+        let (mut banner, mut info) = (None, None);
+        // Russian text that no English word list would flag.
+        place(
+            Severity::Warning,
+            "Не удалось открыть сеанс".into(),
+            &mut banner,
+            &mut info,
+        );
+        assert_eq!(banner.as_deref(), Some("Не удалось открыть сеанс"));
+        assert_eq!(info, None);
+        // English text full of "warning" words, raised as a confirmation, stays a toast.
+        place(
+            Severity::Info,
+            "Couldn't is only a word here".into(),
+            &mut banner,
+            &mut info,
+        );
+        assert_eq!(info.as_deref(), Some("Couldn't is only a word here"));
+        assert_eq!(banner.as_deref(), Some("Не удалось открыть сеанс"));
     }
 }

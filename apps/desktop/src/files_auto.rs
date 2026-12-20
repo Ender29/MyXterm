@@ -126,6 +126,12 @@ pub fn dock_open(auto: bool, manual: bool, hidden: bool, tab: ActiveTab) -> bool
     }
 }
 
+/// "Open Files automatically" for one saved session (issue #348): its own choice when it has one (a switch without
+/// SFTP: off; one server among devices: on), else the Settings value. Panes without a saved session follow Settings.
+pub fn for_session(global: bool, session: Option<bool>) -> bool {
+    session.unwrap_or(global)
+}
+
 /// Which panes try SFTP by themselves: SSH only (either engine). Local shells, Mosh, telnet and serial never do.
 pub fn tries_sftp(identity: &crate::terminal_view::Identity) -> bool {
     matches!(identity, crate::terminal_view::Identity::Ssh(_))
@@ -333,11 +339,36 @@ mod tests {
             "the rule is read when a pane opens (wire_pane) and when the user acts (settle_dock)"
         );
         assert!(body("wire_pane").contains("crate::files_auto::decide("));
-        assert!(body("activate").contains("self.settle_dock(cx);"));
-        assert!(body("focus_pane").contains("self.settle_dock(cx);"));
+        assert!(body("activate").contains("self.settle_dock(s, cx);"));
+        assert!(body("focus_pane").contains("self.settle_dock(s, cx);"));
         assert!(
             body("main_width").contains("crate::files_auto::dock_width("),
             "the terminal's width is the one the test measures"
+        );
+    }
+
+    /// Issue #348: a session's own choice wins over Settings both ways; without one, Settings decides. The workspace
+    /// reads it for the pane's session wherever it used to read the global setting alone.
+    #[test]
+    fn a_sessions_own_choice_wins_over_settings() {
+        assert!(!for_session(true, Some(false)), "a switch with Files off");
+        assert!(for_session(false, Some(true)), "a server with Files on");
+        assert!(for_session(true, None) && !for_session(false, None));
+        let ws = include_str!("workspace.rs");
+        let body = |name: &str| {
+            ws.split(&format!("fn {name}("))
+                .nth(1)
+                .and_then(|b| b.split("\n    fn ").next())
+                .unwrap_or_else(|| panic!("fn {name}"))
+                .to_string()
+        };
+        assert!(body("auto_files").contains("if !auto ||"));
+        assert!(body("dock_visible").contains("self.active_files_auto(s)"));
+        assert!(body("files_ready").contains("self.active_files_auto(s)"));
+        assert_eq!(
+            ws.matches("self.auto_files(").count(),
+            ws.matches("self.session_files_auto(").count() - 1,
+            "every automatic SFTP start reads the pane's session (and active_files_auto reads it once)"
         );
     }
 

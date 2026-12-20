@@ -6,13 +6,19 @@
 
 #![forbid(unsafe_code)]
 
+pub mod agent_class;
 pub mod demo;
 pub mod env_labels;
+pub mod icon;
+pub mod look;
 pub mod mobaxterm;
 pub mod putty;
 pub mod securecrt;
 pub mod ssh_config;
+pub mod web;
 pub mod workspaces;
+
+pub use agent_class::{EnvClass, LabelState, agent_class};
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -45,6 +51,10 @@ pub enum Kind {
     Vnc,
     /// Mosh through the external `mosh` client (PROTO-002): `host`, `user`, `port` (the SSH port, default 22).
     Mosh,
+    /// A device web page, opened in a MyXterm tab (PROTO-008, issue #301): `web` holds the address;
+    /// `host` is the address's host as the parser gives it ([`web::parse_url`]); `user` is the login name to copy.
+    /// A file with one is file version 3 ([`FILE_VERSION`]).
+    Web,
 }
 
 impl Kind {
@@ -62,12 +72,20 @@ impl Kind {
             Kind::Rdp => "RDP",
             Kind::Vnc => "VNC",
             Kind::Mosh => "Mosh",
+            Kind::Web => "Web",
         }
     }
 
     /// RDP or VNC: opened in an external client, never in a terminal tab.
     pub fn is_remote_desktop(self) -> bool {
         matches!(self, Kind::Rdp | Kind::Vnc)
+    }
+
+    /// A web session: opened in a web tab, never a terminal, never a jump, tunnel or proxy carrier, never
+    /// in broadcast, Run on N, logging, split or duplicate (review M10). The app builds no
+    /// MCP profiles from saved sessions yet; when it does, it must take SSH sessions only.
+    pub fn is_web(self) -> bool {
+        self == Kind::Web
     }
 }
 
@@ -227,6 +245,348 @@ pub struct SshOptions {
     /// SOCKS5 / HTTP CONNECT proxy in front of the first hop (SSH-010).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy: Option<Proxy>,
+    /// Older algorithms for old network equipment (#346, SSH-015): off by default, each switch separate, for this
+    /// session's target only. Written only when one is on, so files without them stay readable by 0.1.3, which
+    /// refuses unknown keys.
+    #[serde(default, skip_serializing_if = "SshLegacy::is_off")]
+    pub legacy: SshLegacy,
+    /// Port forwards that run over this session's own connection while its terminal is open (issue #335, phase 1).
+    /// Written only when there are any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forwards: Vec<SessionForward>,
+    /// "Never reconnect automatically" (issue #327, Fable S2): this session waits for R even with the app-wide
+    /// automatic reconnect on (a bastion that bans on repeated sign-ins). Written only when set, so files without it
+    /// stay readable by earlier versions, which refuse unknown keys.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub no_auto_reconnect: bool,
+}
+
+/// Most forwards one session may have.
+pub const MAX_SESSION_FORWARDS: usize = 16;
+
+/// A session forward's direction, as in `ssh -L / -R / -D`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ForwardKind {
+    /// `-L`: listen on this machine, connect to `to` from the SSH server.
+    Local,
+    /// `-R`: the SSH server listens, connections come back and go to `to` from this machine.
+    Remote,
+    /// `-D`: a SOCKS5 proxy on this machine; the SSH server makes the connections.
+    Dynamic,
+}
+
+impl ForwardKind {
+    pub fn letter(self) -> char {
+        match self {
+            ForwardKind::Local => 'L',
+            ForwardKind::Remote => 'R',
+            ForwardKind::Dynamic => 'D',
+        }
+    }
+}
+
+fn default_forward_bind() -> String {
+    "127.0.0.1".into()
+}
+
+fn is_default_forward_bind(b: &String) -> bool {
+    b == "127.0.0.1"
+}
+
+fn is_zero(p: &u16) -> bool {
+    *p == 0
+}
+
+/// One port forward of a saved session (issue #335). The bind is `localhost` or an IP literal, never a host name;
+/// a bind that isn't loopback needs `network` ("Allow connections from the network"), and even then only opens on a
+/// machine where the user turned it on (the app's consent record, never this file).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionForward {
+    pub kind: ForwardKind,
+    /// Listen address: this machine for local/dynamic, the server for remote.
+    #[serde(
+        default = "default_forward_bind",
+        skip_serializing_if = "is_default_forward_bind"
+    )]
+    pub bind: String,
+    pub port: u16,
+    /// Destination (local: as seen from the server; remote: as seen from this machine). Empty for dynamic.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub to_host: String,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub to_port: u16,
+    /// "Allow connections from the network" for a bind that isn't loopback.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub network: bool,
+}
+
+impl SessionForward {
+    /// Whether the bind is loopback (`localhost`, `127.0.0.0/8`, `::1`).
+    pub fn loopback(&self) -> bool {
+        self.bind.eq_ignore_ascii_case("localhost")
+            || self
+                .bind
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+    }
+
+    /// A listener others can reach: a bind that isn't loopback.
+    pub fn listens_on_network(&self) -> bool {
+        !self.loopback()
+    }
+
+    /// `L 127.0.0.1:8080 → db:5432`, `D 1080`, `R 0.0.0.0:9000 → localhost:3000`.
+    pub fn label(&self) -> String {
+        let bind = if self.bind == "127.0.0.1" || self.bind.eq_ignore_ascii_case("localhost") {
+            self.port.to_string()
+        } else if self.bind.contains(':') {
+            format!("[{}]:{}", self.bind, self.port)
+        } else {
+            format!("{}:{}", self.bind, self.port)
+        };
+        match self.kind {
+            ForwardKind::Dynamic => format!("D {bind} (SOCKS)"),
+            k => format!("{} {bind} → {}:{}", k.letter(), self.to_host, self.to_port),
+        }
+    }
+
+    /// The OpenSSH argument value: `bind:port:host:hostport` (`-L`/`-R`) or `bind:port` (`-D`); IPv6 in brackets.
+    pub fn openssh_spec(&self) -> String {
+        let b = if self.bind.contains(':') {
+            format!("[{}]", self.bind)
+        } else {
+            self.bind.clone()
+        };
+        let h = if self.to_host.contains(':') {
+            format!("[{}]", self.to_host)
+        } else {
+            self.to_host.clone()
+        };
+        match self.kind {
+            ForwardKind::Dynamic => format!("{b}:{}", self.port),
+            _ => format!("{b}:{}:{h}:{}", self.port, self.to_port),
+        }
+    }
+
+    /// Checks a rule; the message is for the editor and the pane.
+    pub fn validate(&self) -> Result<(), String> {
+        let ip = self.bind.parse::<std::net::IpAddr>().is_ok();
+        if !(ip || self.bind.eq_ignore_ascii_case("localhost")) {
+            return Err(format!(
+                "listen address `{}` must be localhost or an IP address",
+                self.bind
+            ));
+        }
+        if self.port == 0 {
+            return Err("listen port must be 1-65535".into());
+        }
+        if self.listens_on_network() && !self.network {
+            return Err(format!(
+                "{} accepts connections from the network; add `{ALLOW_NETWORK}` to the rule to listen on it",
+                self.bind
+            ));
+        }
+        match self.kind {
+            ForwardKind::Dynamic => {
+                if !self.to_host.is_empty() || self.to_port != 0 {
+                    return Err("a SOCKS forward has no destination".into());
+                }
+            }
+            ForwardKind::Local | ForwardKind::Remote => {
+                let h = &self.to_host;
+                let ok = !h.is_empty()
+                    && h.len() <= 253
+                    && !h.starts_with('-')
+                    && h.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ':'));
+                if !ok {
+                    return Err(format!(
+                        "destination host `{h}` isn't a host name or IP address"
+                    ));
+                }
+                if self.to_port == 0 {
+                    return Err("destination port must be 1-65535".into());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// What identifies a network listener of session `id` in the app's per-machine consent record.
+    pub fn consent_key(&self, id: &str) -> String {
+        format!("{id}|{}|{}|{}", self.kind.letter(), self.bind, self.port)
+    }
+}
+
+/// Checks a session's forwards: each rule, the cap, and no listen address used twice.
+pub fn validate_forwards(f: &[SessionForward]) -> Result<(), String> {
+    if f.len() > MAX_SESSION_FORWARDS {
+        return Err(format!(
+            "at most {MAX_SESSION_FORWARDS} forwards per session"
+        ));
+    }
+    for (i, r) in f.iter().enumerate() {
+        r.validate()
+            .map_err(|e| format!("forward {}: {e}", i + 1))?;
+        let local = r.kind != ForwardKind::Remote;
+        if f[..i].iter().any(|o| {
+            (o.kind != ForwardKind::Remote) == local && o.port == r.port && o.bind == r.bind
+        }) {
+            return Err(format!("forward {}: {} is listed twice", i + 1, r.label()));
+        }
+    }
+    Ok(())
+}
+
+/// The word that ends a forward rule listening on the network (issue #335): typed by the user, written in the
+/// session file, never translated (APP-111 review M8: the UI shows it as a value, not as a word of its text).
+pub const ALLOW_NETWORK: &str = "allow-network";
+
+/// Parses the editor's forward rules, separated by `;` or new lines: `L [bind:]port host:port`,
+/// `R [bind:]port host:port`, `D [bind:]port`; `#` starts a comment; IPv6 in brackets. A rule that listens on the
+/// network carries the word `allow-network` (its explicit, per-rule opt-in: `network`).
+pub fn parse_forward_lines(text: &str) -> Result<Vec<SessionForward>, String> {
+    fn split_hp(s: &str) -> Option<(String, String)> {
+        if let Some(rest) = s.strip_prefix('[') {
+            let (h, p) = rest.split_once("]:")?;
+            return Some((h.to_string(), p.to_string()));
+        }
+        let (h, p) = s.rsplit_once(':')?;
+        (!h.contains(':')).then(|| (h.to_string(), p.to_string()))
+    }
+    let mut out = Vec::new();
+    let rules = text
+        .lines()
+        .flat_map(|l| l.split('#').next().unwrap_or("").split(';'))
+        .map(str::trim)
+        .filter(|r| !r.is_empty());
+    for (n, line) in rules.enumerate() {
+        let bad = |why: &str| format!("rule {}: {why} (e.g. `L 8080 db:5432`, `D 1080`)", n + 1);
+        let mut words: Vec<&str> = line.split_whitespace().collect();
+        let network = words
+            .last()
+            .is_some_and(|w| w.eq_ignore_ascii_case(ALLOW_NETWORK));
+        if network {
+            words.pop();
+        }
+        if words.is_empty() {
+            return Err(bad("starts with L, R or D"));
+        }
+        let kind = match words[0].to_ascii_uppercase().as_str() {
+            "L" | "-L" => ForwardKind::Local,
+            "R" | "-R" => ForwardKind::Remote,
+            "D" | "-D" => ForwardKind::Dynamic,
+            _ => return Err(bad("starts with L, R or D")),
+        };
+        let want = if kind == ForwardKind::Dynamic { 2 } else { 3 };
+        if words.len() != want {
+            return Err(bad("wrong number of parts"));
+        }
+        let (bind, port) = match split_hp(words[1]) {
+            Some((b, p)) => (b, p),
+            None => (default_forward_bind(), words[1].to_string()),
+        };
+        let port: u16 = port
+            .parse()
+            .map_err(|_| bad("listen port isn't a number"))?;
+        let (to_host, to_port) = if kind == ForwardKind::Dynamic {
+            (String::new(), 0)
+        } else {
+            let (h, p) = split_hp(words[2]).ok_or_else(|| bad("destination is host:port"))?;
+            (
+                h,
+                p.parse()
+                    .map_err(|_| bad("destination port isn't a number"))?,
+            )
+        };
+        out.push(SessionForward {
+            kind,
+            bind,
+            port,
+            to_host,
+            to_port,
+            network,
+        });
+    }
+    Ok(out)
+}
+
+/// The editor's text for `f` (inverse of [`parse_forward_lines`]).
+pub fn forward_lines(f: &[SessionForward]) -> String {
+    f.iter()
+        .map(|r| {
+            let bind = if r.bind == "127.0.0.1" {
+                r.port.to_string()
+            } else if r.bind.contains(':') {
+                format!("[{}]:{}", r.bind, r.port)
+            } else {
+                format!("{}:{}", r.bind, r.port)
+            };
+            let rule = match r.kind {
+                ForwardKind::Dynamic => format!("D {bind}"),
+                k => {
+                    let to = if r.to_host.contains(':') {
+                        format!("[{}]:{}", r.to_host, r.to_port)
+                    } else {
+                        format!("{}:{}", r.to_host, r.to_port)
+                    };
+                    format!("{} {bind} {to}", k.letter())
+                }
+            };
+            if r.network {
+                format!("{rule} {ALLOW_NETWORK}")
+            } else {
+                rule
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// The legacy-algorithm switches of a session (#346). Each is separate; none is ever turned on by itself, by an
+/// import, or after a failure. Both engines get the same switches (the built-in engine through
+/// `myxterm_ssh::LegacyAlgorithms`, system OpenSSH through `-o KexAlgorithms=+…` and friends).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct SshLegacy {
+    /// `diffie-hellman-group14-sha1` and `diffie-hellman-group-exchange-sha1`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub sha1_kex: bool,
+    /// `diffie-hellman-group1-sha1` (1024-bit).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub group1_kex: bool,
+    /// `ssh-rsa` (SHA-1) host keys.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ssh_rsa_host_key: bool,
+    /// `aes128-cbc`, `aes192-cbc`, `aes256-cbc`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub cbc_ciphers: bool,
+    /// `hmac-sha1` and `hmac-sha1-etm@openssh.com`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hmac_sha1: bool,
+    /// SHA-1 `ssh-rsa` signatures for the user's RSA key (`PubkeyAcceptedAlgorithms +ssh-rsa`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub rsa_sha1_signatures: bool,
+}
+
+impl SshLegacy {
+    pub fn is_off(&self) -> bool {
+        *self == SshLegacy::default()
+    }
+
+    /// The "old network device" preset: every switch.
+    pub fn all() -> SshLegacy {
+        SshLegacy {
+            sha1_kex: true,
+            group1_kex: true,
+            ssh_rsa_host_key: true,
+            cbc_ciphers: true,
+            hmac_sha1: true,
+            rsa_sha1_signatures: true,
+        }
+    }
 }
 
 /// Proxy protocol (SSH-010).
@@ -645,6 +1005,10 @@ pub struct Entry {
     pub environment: Option<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    /// Notes for AI agents (MCP-001; Fable 3d-2 Q8): a field of its own that no import writes (see
+    /// [`Store::import_counting`]); never the `notes` above. An agent sees only the copy a grant took at Save.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent_notes: Option<String>,
     #[serde(default, skip_serializing_if = "Kind::is_default")]
     pub kind: Kind,
     /// Id of a named credential (username + secret held in the OS keychain), shared by many sessions.
@@ -668,6 +1032,9 @@ pub struct Entry {
     /// RDP / VNC sessions.
     #[serde(default, skip_serializing_if = "DesktopOptions::is_default")]
     pub desktop: DesktopOptions,
+    /// Web sessions (PROTO-008): `[session.web]`, written only when set.
+    #[serde(default, skip_serializing_if = "web::WebOptions::is_default")]
+    pub web: web::WebOptions,
     #[serde(default, skip_serializing_if = "is_false")]
     pub favorite: bool,
     /// Terminal sessions: this session's logging (TERM-014). Default = follow Settings → Logging.
@@ -682,6 +1049,14 @@ pub struct Entry {
     /// first in that order, the rest follow by name. Absent = by name. Cleared when the session leaves the folder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<u32>,
+    /// SSH sessions: open the Files panel by itself (issue #348). `None` = follow Settings ("Open Files
+    /// automatically"); `Some(false)` for a switch or router without SFTP. Written only when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files_auto: Option<bool>,
+    /// How the session looks (issue #330): `[session.look]`, written only when set. Keeps a newer MyXterm's cosmetic
+    /// keys instead of refusing the file ([`look`]).
+    #[serde(default, skip_serializing_if = "look::Look::is_empty")]
+    pub look: look::Look,
     #[serde(skip)]
     pub origin: Origin,
 }
@@ -719,14 +1094,67 @@ impl Entry {
     }
 }
 
-/// The words that mean production on their own, whatever the labels say: `prod`, `production`, `prd` and `live`.
-pub const PROD_ALIASES: [&str; 4] = ["prod", "production", "prd", "live"];
+/// The words that mean production on their own, whatever the labels say: `prod`, `production`, `prd` and `live`, and
+/// the same word in each language of the UI (APP-111, review M2: a user may type the environment in their own
+/// language). Recognition only: the plate shown stays the English `PROD`. Written here without accents and in lower
+/// case; [`is_prod_alias`] compares ignoring case and accents, so `Producción`, `PRODUÇÃO` and `ПРОД` match.
+pub const PROD_ALIASES: [&str; 17] = [
+    "prod",
+    "production",
+    "prd",
+    "live",
+    // de
+    "produktion",
+    "produktiv",
+    // es (producción), pt (produção)
+    "produccion",
+    "producao",
+    // ru, uk
+    "прод",
+    "продакшн",
+    "продакшен",
+    "продуктив",
+    "боевой",
+    "бойовий",
+    // zh
+    "生产",
+    "生产环境",
+    "线上",
+];
 
-/// Whether `env` is one of the [`PROD_ALIASES`] (any case, surrounding spaces ignored). A custom environment typed in
-/// the session editor that is one of them is PROD, never a label of its own (SESS-002).
+/// Whether `env` is one of the [`PROD_ALIASES`] (any case, accents ignored, surrounding spaces ignored). A custom
+/// environment typed in the session editor that is one of them is PROD, never a label of its own (SESS-002).
 pub fn is_prod_alias(env: &str) -> bool {
     let e = env.trim();
-    PROD_ALIASES.iter().any(|a| e.eq_ignore_ascii_case(a))
+    PROD_ALIASES.iter().any(|a| same_word(e, a))
+}
+
+/// Two words equal ignoring case (Unicode lower case) and accents (combining marks U+0300–U+036F, and the accented
+/// Latin letters of the UI languages as their base letter), without allocating.
+fn same_word(a: &str, b: &str) -> bool {
+    fold(a).eq(fold(b))
+}
+
+fn fold(s: &str) -> impl Iterator<Item = char> + '_ {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
+        .map(base_letter)
+}
+
+fn base_letter(c: char) -> char {
+    match c {
+        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+        'ç' => 'c',
+        'è' | 'é' | 'ê' | 'ë' => 'e',
+        'ì' | 'í' | 'î' | 'ï' => 'i',
+        'ñ' => 'n',
+        'ò' | 'ó' | 'ô' | 'õ' | 'ö' => 'o',
+        'ù' | 'ú' | 'û' | 'ü' => 'u',
+        'ý' | 'ÿ' => 'y',
+        'ё' => 'е',
+        c => c,
+    }
 }
 
 /// Whether an environment tag means production: one of the [`PROD_ALIASES`], any case, surrounding spaces ignored, or
@@ -776,8 +1204,8 @@ impl Entry {
                 } else {
                     ("vnc", VNC_PORT)
                 };
-                let user = match (&self.user, self.kind) {
-                    (Some(u), Kind::Rdp) => format!("{u}@"),
+                let user = match (&self.user, self.kind == Kind::Rdp) {
+                    (Some(u), true) => format!("{u}@"),
                     _ => String::new(),
                 };
                 let via = if self.desktop.tunnel_via.is_some() {
@@ -801,6 +1229,13 @@ impl Entry {
             }
             Kind::Telnet => {
                 return format!("telnet {}:{}", self.host, self.port.unwrap_or(TELNET_PORT));
+            }
+            // The parsed address without its query (review M7: the parser's host; a query may hold a token).
+            Kind::Web => {
+                return match web::parse_url(&self.web.url) {
+                    Ok(u) => u.shown,
+                    Err(_) => "web (invalid address)".into(),
+                };
             }
             Kind::Ssh | Kind::Mosh => {}
         }
@@ -867,10 +1302,55 @@ struct File {
 #[serde(deny_unknown_fields)]
 struct FolderRecord {
     path: Vec<String>,
+    /// The folder's icon (issue #343), written only when set; keeps a newer build's cosmetic keys (B-S10).
+    #[serde(default, skip_serializing_if = "look::Look::is_empty")]
+    look: look::Look,
+}
+
+/// Explicit folders' looks, sorted by path; every path is also an explicit folder (so a file with a folder icon is
+/// always a version-2 file with a folder record: review FABLE_TINT_ICONS B-M4).
+type Looks = Vec<(Vec<String>, look::Look)>;
+
+/// Sessions, explicit folders and folder looks: what the file holds.
+type Tree = (Vec<Entry>, Vec<Vec<String>>, Looks);
+
+/// Three-way merge of folder looks: [`myxterm_paths::store::merge_set`] on (path, look) pairs; when both sides
+/// changed one folder's look, this window's wins. Looks of folders that no longer exist are dropped.
+fn merge_looks(base: &Looks, ours: &Looks, theirs: &Looks, folders: &[Vec<String>]) -> Looks {
+    let mut out = myxterm_paths::store::merge_set(base, ours, theirs);
+    out.retain(|(p, _)| folders.contains(p));
+    let mut kept: Looks = Vec::with_capacity(out.len());
+    for (p, l) in out {
+        match kept.last_mut() {
+            Some((q, k)) if *q == p => {
+                if ours.iter().any(|(op, ol)| *op == p && *ol == l) {
+                    *k = l;
+                }
+            }
+            _ => kept.push((p, l)),
+        }
+    }
+    kept
 }
 
 /// The newest file format this build writes. A file with a higher version opens read-only.
-pub const FILE_VERSION: u32 = 2;
+///
+/// 1: sessions only. 2: explicit folders. 3: a web session (`kind = "web"`, PROTO-008). Each is written only when the
+/// file needs it, so a file without folders or web sessions stays readable by older builds. Builds up to 0.1.3 can't
+/// parse a `kind = "web"` entry at all: they say the saved sessions couldn't be read and leave the file untouched
+/// (`Store::load` fails, the app keeps no store and never writes; checked at tag v0.1.3).
+pub const FILE_VERSION: u32 = 3;
+
+/// The version a file with these sessions and explicit folders is written as (see [`FILE_VERSION`]).
+fn version_for(entries: &[Entry], folders: &[Vec<String>]) -> u32 {
+    if entries.iter().any(|e| e.kind == Kind::Web) {
+        3
+    } else if folders.is_empty() {
+        1
+    } else {
+        2
+    }
+}
 
 /// What [`Store::import_counting`] did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -906,14 +1386,12 @@ pub struct Store {
     disk: myxterm_paths::store::Fingerprint,
     /// The sessions and folders as last read or written: the common base when another MyXterm changed the file
     /// meanwhile and the two are merged.
-    base: (Vec<Entry>, Vec<Vec<String>>),
+    base: Tree,
     /// After a refused save ([`Error::Conflict`]): the file as it is now, taken over once the refused change is
     /// rolled back, so the next attempt starts from the other window's version instead of clashing again.
-    on_disk: Option<(
-        Vec<Entry>,
-        Vec<Vec<String>>,
-        myxterm_paths::store::Fingerprint,
-    )>,
+    on_disk: Option<(Tree, myxterm_paths::store::Fingerprint)>,
+    /// Explicit folders' looks (issue #343), sorted by path, each path also in `folders`.
+    looks: Looks,
 }
 
 /// A process-wide unique revision: a reloaded store never reuses the number of the one it replaces.
@@ -957,6 +1435,18 @@ pub enum Op {
     },
     /// Back to name order in one folder (issue #228): every session in it loses its place.
     SortByName(Vec<String>),
+    /// Sets (`Some`, a [`icon::SessionIcon`] id) or clears (`None`) the icon of these sessions (issue #343). Only the
+    /// icon changes; other look keys stay.
+    SetIcon {
+        ids: Vec<String>,
+        icon: Option<String>,
+    },
+    /// Sets (`Some`, a [`icon::FolderIcon`] id) or clears the icon of a folder. A folder that only exists because
+    /// sessions are in it gets a record for the icon; clearing the icon of such a folder removes that record again.
+    SetFolderIcon {
+        path: Vec<String>,
+        icon: Option<String>,
+    },
     /// Several operations as one: one write and one undo (a multi-selection move). If any part is refused,
     /// nothing changes.
     Batch(Vec<Op>),
@@ -967,9 +1457,10 @@ pub enum Op {
 pub struct Undo {
     entries: Vec<Entry>,
     folders: Vec<Vec<String>>,
+    looks: Looks,
     /// The state right after the operation: undoing reverts only what the operation changed, so changes another
     /// MyXterm made meanwhile (merged on save) stay.
-    after: (Vec<Entry>, Vec<Vec<String>>),
+    after: Tree,
 }
 
 /// Why a folder name is refused, in words for the inline editor.
@@ -1058,12 +1549,13 @@ impl Store {
             None => File::default(),
         };
         let version = file.version;
-        let (entries, folders) = file_state(file);
+        let (entries, folders, looks) = file_state(file);
         Ok(Store {
             path,
-            base: (entries.clone(), folders.clone()),
+            base: (entries.clone(), folders.clone(), looks.clone()),
             entries,
             folders,
+            looks,
             read_only: version > FILE_VERSION,
             locked: None,
             revision: next_revision(),
@@ -1114,6 +1606,7 @@ impl Store {
     /// Adds a session (a fresh id is assigned) and saves. Returns the id.
     pub fn add(&mut self, mut entry: Entry) -> Result<String, Error> {
         self.writable()?;
+        web_host_from_url(&mut entry);
         entry.id = new_id();
         entry.origin = Origin::Saved;
         let id = entry.id.clone();
@@ -1142,9 +1635,12 @@ impl Store {
         let mut dup = 0;
         let mut log_reset = 0;
         for mut e in entries {
+            web_host_from_url(&mut e);
             if e.log.neutralise_for_import() {
                 log_reset += 1;
             }
+            // MCP-001: notes for agents are typed by the user in MyXterm, never brought in by a file.
+            e.agent_notes = None;
             if e.id.is_empty() {
                 e.id = new_id();
             }
@@ -1200,8 +1696,9 @@ impl Store {
     }
 
     /// Replaces the entry with the same id and saves. Returns false (nothing written) if the id is unknown.
-    pub fn update(&mut self, entry: Entry) -> Result<bool, Error> {
+    pub fn update(&mut self, mut entry: Entry) -> Result<bool, Error> {
         self.writable()?;
+        web_host_from_url(&mut entry);
         let Some(slot) = self.entries.iter_mut().find(|e| e.id == entry.id) else {
             return Ok(false);
         };
@@ -1230,6 +1727,19 @@ impl Store {
         };
         e.name = format!("{} (copy)", e.name);
         self.add(e).map(Some)
+    }
+
+    /// The icon set on the folder at `path` (issue #343), if it is one this build draws.
+    pub fn folder_icon(&self, path: &[String]) -> Option<icon::FolderIcon> {
+        self.looks
+            .iter()
+            .find(|(p, _)| p == path)
+            .and_then(|(_, l)| l.folder_icon())
+    }
+
+    /// Every folder that has a look: (path, look), sorted by path.
+    pub fn folder_looks(&self) -> &[(Vec<String>, look::Look)] {
+        &self.looks
     }
 
     /// Distinct folder paths (every prefix included), sorted, for folder pickers and the tree.
@@ -1295,6 +1805,7 @@ impl Store {
         let mut undo = Undo {
             entries: self.entries.clone(),
             folders: self.folders.clone(),
+            looks: self.looks.clone(),
             after: Default::default(),
         };
         let changed = match self.apply_in_memory(op) {
@@ -1303,6 +1814,7 @@ impl Store {
                 // A refused part of a batch may follow parts already applied in memory.
                 self.entries = undo.entries;
                 self.folders = undo.folders;
+                self.looks = undo.looks;
                 return Err(e);
             }
         };
@@ -1311,11 +1823,18 @@ impl Store {
         }
         self.folders.sort();
         self.folders.dedup();
+        self.looks.sort_by(|a, b| a.0.cmp(&b.0));
+        self.looks.dedup_by(|a, b| a.0 == b.0);
         self.revision = next_revision();
-        undo.after = (self.entries.clone(), self.folders.clone());
+        undo.after = (
+            self.entries.clone(),
+            self.folders.clone(),
+            self.looks.clone(),
+        );
         if let Err(e) = self.save() {
             self.entries = undo.entries;
             self.folders = undo.folders;
+            self.looks = undo.looks;
             self.adopt_disk();
             return Err(e);
         }
@@ -1367,6 +1886,11 @@ impl Store {
                     }
                 }
                 for f in &mut self.folders {
+                    if f.starts_with(&path) {
+                        f[at] = name.clone();
+                    }
+                }
+                for (f, _) in &mut self.looks {
                     if f.starts_with(&path) {
                         f[at] = name.clone();
                     }
@@ -1445,6 +1969,7 @@ impl Store {
                 };
                 self.entries.iter_mut().for_each(|e| rebase(&mut e.folder));
                 self.folders.iter_mut().for_each(rebase);
+                self.looks.iter_mut().for_each(|(p, _)| rebase(p));
                 // Keep the moved folder even if it has no sessions.
                 if !self.folders.contains(&target) {
                     self.folders.push(target.clone());
@@ -1494,6 +2019,13 @@ impl Store {
                         f.remove(at);
                     }
                 }
+                // The removed folder's icon goes with it; its sub-folders keep theirs one level up.
+                self.looks.retain(|(f, _)| f != &path);
+                for (f, _) in &mut self.looks {
+                    if f.starts_with(&path) {
+                        f.remove(at);
+                    }
+                }
                 true
             }
             Op::DeleteFolder(path) => {
@@ -1502,6 +2034,7 @@ impl Store {
                 }
                 self.entries.retain(|e| !e.folder.starts_with(&path));
                 self.folders.retain(|f| !f.starts_with(&path));
+                self.looks.retain(|(f, _)| !f.starts_with(&path));
                 true
             }
             Op::DeleteSessions(ids) => {
@@ -1521,6 +2054,64 @@ impl Store {
                     return Ok(false);
                 }
                 e.name = name.to_string();
+                true
+            }
+            Op::SetIcon { ids, icon } => {
+                if icon
+                    .as_deref()
+                    .is_some_and(|i| icon::SessionIcon::parse(i).is_none())
+                {
+                    return invalid("That icon isn't one MyXterm has.");
+                }
+                let mut changed = false;
+                for e in &mut self.entries {
+                    if ids.contains(&e.id) && e.look.icon != icon {
+                        e.look.set_icon(icon.as_deref());
+                        changed = true;
+                    }
+                }
+                changed
+            }
+            Op::SetFolderIcon { path, icon } => {
+                if path.is_empty() || !self.folder_exists(&path) {
+                    return invalid("That folder no longer exists.");
+                }
+                if icon
+                    .as_deref()
+                    .is_some_and(|i| icon::FolderIcon::parse(i).is_none())
+                {
+                    return invalid("That icon isn't one MyXterm has.");
+                }
+                let at = self.looks.iter().position(|(p, _)| *p == path);
+                let now = at.and_then(|i| self.looks[i].1.icon.clone());
+                if now == icon {
+                    return Ok(false);
+                }
+                match (at, icon) {
+                    (Some(i), icon) => {
+                        self.looks[i].1.set_icon(icon.as_deref());
+                        if self.looks[i].1.is_empty() {
+                            self.looks.remove(i);
+                        }
+                    }
+                    (None, Some(icon)) => {
+                        let mut l = look::Look::default();
+                        l.set_icon(Some(&icon));
+                        self.looks.push((path.clone(), l));
+                    }
+                    (None, None) => {}
+                }
+                let has_look = self.looks.iter().any(|(p, _)| *p == path);
+                let has_sessions = self.entries.iter().any(|e| e.folder.starts_with(&path));
+                if has_look {
+                    // The icon lives on the folder's record (an implied folder gets one).
+                    if !self.folders.contains(&path) {
+                        self.folders.push(path);
+                    }
+                } else if has_sessions {
+                    // The sessions inside keep the folder; the record was only there for the icon (B-M4).
+                    self.folders.retain(|f| *f != path);
+                }
                 true
             }
             Op::Batch(ops) => {
@@ -1549,13 +2140,15 @@ impl Store {
                 ))
             })?;
         let folders = myxterm_paths::store::merge_set(&undo.after.1, &undo.folders, &self.folders);
+        let looks = merge_looks(&undo.after.2, &undo.looks, &self.looks, &folders);
         let redo = (
             std::mem::replace(&mut self.entries, entries),
             std::mem::replace(&mut self.folders, folders),
+            std::mem::replace(&mut self.looks, looks),
         );
         self.revision = next_revision();
         if let Err(e) = self.save() {
-            (self.entries, self.folders) = redo;
+            (self.entries, self.folders, self.looks) = redo;
             self.adopt_disk();
             return Err(e);
         }
@@ -1595,7 +2188,7 @@ impl Store {
         self.writable()?;
         let path = self.path.clone();
         let io = |e| Error::Io(path.clone(), e);
-        let mut merged: Option<(Vec<Entry>, Vec<Vec<String>>)> = None;
+        let mut merged: Option<Tree> = None;
         let mut clash = None;
         let disk = myxterm_paths::store::save_checked(&self.path, self.disk, true, |on_disk| {
             use myxterm_paths::store::OnDisk;
@@ -1615,9 +2208,13 @@ impl Store {
                     Some((file_state(file), fp))
                 }
             };
-            let (entries, folders) = match theirs {
-                None => (self.entries.clone(), self.folders.clone()),
-                Some(((t_entries, t_folders), fp)) => {
+            let (entries, folders, looks) = match theirs {
+                None => (
+                    self.entries.clone(),
+                    self.folders.clone(),
+                    self.looks.clone(),
+                ),
+                Some(((t_entries, t_folders, t_looks), fp)) => {
                     let entries = myxterm_paths::store::merge_keyed(
                         &self.base.0,
                         &self.entries,
@@ -1625,7 +2222,7 @@ impl Store {
                         |e| e.id.as_str(),
                     )
                     .map_err(|ids| {
-                        clash = Some((t_entries.clone(), t_folders.clone(), fp));
+                        clash = Some(((t_entries.clone(), t_folders.clone(), t_looks.clone()), fp));
                         Error::Conflict(format!(
                             "Not saved: {} was also changed in another MyXterm window (or by hand) at the same time. That version was kept; make the change again.",
                             self.names(&ids)
@@ -1633,11 +2230,13 @@ impl Store {
                     })?;
                     let folders =
                         myxterm_paths::store::merge_set(&self.base.1, &self.folders, &t_folders);
-                    (entries, folders)
+                    let looks = merge_looks(&self.base.2, &self.looks, &t_looks, &folders);
+                    (entries, folders, looks)
                 }
             };
-            let text = file_text(&entries, &folders).map_err(|e| Error::Parse(path.clone(), e))?;
-            merged = Some((entries, folders));
+            let text =
+                file_text(&entries, &folders, &looks).map_err(|e| Error::Parse(path.clone(), e))?;
+            merged = Some((entries, folders, looks));
             Ok::<_, Error>(text.into_bytes())
         });
         let disk = match disk {
@@ -1648,23 +2247,25 @@ impl Store {
                 return Err(e);
             }
         };
-        let (entries, folders) = merged.unwrap_or_default();
-        if entries != self.entries || folders != self.folders {
+        let (entries, folders, looks) = merged.unwrap_or_default();
+        if entries != self.entries || folders != self.folders || looks != self.looks {
             self.entries = entries.clone();
             self.folders = folders.clone();
+            self.looks = looks.clone();
             self.revision = next_revision();
         }
-        self.base = (entries, folders);
+        self.base = (entries, folders, looks);
         self.disk = disk;
         Ok(())
     }
 
     /// After a refused save and its rollback: takes over the file as it is now (see `on_disk`).
     fn adopt_disk(&mut self) {
-        if let Some((entries, folders, disk)) = self.on_disk.take() {
-            self.base = (entries.clone(), folders.clone());
+        if let Some(((entries, folders, looks), disk)) = self.on_disk.take() {
+            self.base = (entries.clone(), folders.clone(), looks.clone());
             self.entries = entries;
             self.folders = folders;
+            self.looks = looks;
             self.disk = disk;
             self.revision = next_revision();
         }
@@ -1711,27 +2312,54 @@ fn parse_file(path: &Path, bytes: &[u8]) -> Result<File, Error> {
     toml::from_str::<File>(text).map_err(|e| Error::Parse(path.to_path_buf(), e.to_string()))
 }
 
-/// Entries and the sorted, unique explicit folders of a parsed file.
-fn file_state(file: File) -> (Vec<Entry>, Vec<Vec<String>>) {
-    let mut folders: Vec<Vec<String>> = file
+/// Entries, the sorted, unique explicit folders and the folders' looks of a parsed file.
+fn file_state(file: File) -> Tree {
+    let records: Vec<FolderRecord> = file
         .folders
         .into_iter()
-        .map(|f| f.path)
-        .filter(|p| !p.is_empty())
+        .filter(|f| !f.path.is_empty())
         .collect();
+    let mut folders: Vec<Vec<String>> = records.iter().map(|f| f.path.clone()).collect();
     folders.sort();
     folders.dedup();
-    (file.sessions, folders)
+    let mut looks: Looks = records
+        .into_iter()
+        .filter(|f| !f.look.is_empty())
+        .map(|f| (f.path, f.look))
+        .collect();
+    // A folder listed twice (a hand edit): the first record's look wins.
+    looks.sort_by(|a, b| a.0.cmp(&b.0));
+    looks.dedup_by(|a, b| a.0 == b.0);
+    let mut sessions = file.sessions;
+    sessions.iter_mut().for_each(web_host_from_url);
+    (sessions, folders, looks)
 }
 
-/// The file text for `entries` and `folders`.
-fn file_text(entries: &[Entry], folders: &[Vec<String>]) -> Result<String, String> {
-    // Version 1 unless explicit folders exist, so files without them stay readable by older builds.
+/// A web session's `host` is the parsed address's host, never a second source (code review S2): a hand-edited or
+/// shared file can't name one host in `host` and another in `url`. Empty when the address fails the check.
+fn web_host_from_url(e: &mut Entry) {
+    if e.kind == Kind::Web {
+        e.host = web::parse_url(&e.web.url)
+            .map(|u| u.host)
+            .unwrap_or_default();
+    }
+}
+
+/// The file text for `entries`, `folders` and the folders' `looks`.
+fn file_text(entries: &[Entry], folders: &[Vec<String>], looks: &Looks) -> Result<String, String> {
+    // Version 1 unless explicit folders or web sessions exist, so files without them stay readable by older builds.
     let file = File {
-        version: if folders.is_empty() { 1 } else { FILE_VERSION },
+        version: version_for(entries, folders),
         folders: folders
             .iter()
-            .map(|p| FolderRecord { path: p.clone() })
+            .map(|p| FolderRecord {
+                path: p.clone(),
+                look: looks
+                    .iter()
+                    .find(|(q, _)| q == p)
+                    .map(|(_, l)| l.clone())
+                    .unwrap_or_default(),
+            })
             .collect(),
         sessions: entries.to_vec(),
     };
@@ -1790,6 +2418,156 @@ mod tests {
             text.contains("version = 2") && text.contains("[[folder]]"),
             "{text}"
         );
+    }
+
+    /// A file holding a web session as written by this build (PROTO-008, review M11): read, round-tripped byte for
+    /// byte, and written as version 3; removing the last web session goes back to version 1.
+    const WEB_FIXTURE: &str = r#"# MyXterm saved sessions. No passwords or keys are stored here.
+
+version = 3
+
+[[session]]
+id = "s-web-1"
+name = "Switch admin"
+folder = []
+host = "192.0.2.20"
+user = "admin"
+environment = "lab"
+kind = "web"
+
+[session.web]
+url = "http://192.0.2.20:8080/admin?tab=ports"
+
+[[session]]
+id = "s-ssh-1"
+name = "jump"
+folder = []
+host = "192.0.2.1"
+"#;
+
+    /// Code review S2: `host` of a web session always comes from its address, at load, add, update and import.
+    #[test]
+    fn a_web_sessions_host_is_derived_from_its_address() {
+        let p = tmp("web-host");
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        let text = WEB_FIXTURE.replace("host = \"192.0.2.20\"", "host = \"core-fw\"");
+        assert!(text.contains("core-fw"));
+        std::fs::write(&p, &text).expect("write");
+        let mut s = Store::load(&p).expect("load");
+        assert_eq!(s.entries()[0].host, "192.0.2.20", "the address wins");
+        assert_eq!(s.entries()[1].host, "192.0.2.1", "other kinds untouched");
+        let mut e = s.entries()[0].clone();
+        e.host = "elsewhere".into();
+        e.web.url = "https://[::ffff:192.0.2.1]/".into();
+        s.update(e.clone()).expect("update");
+        assert_eq!(s.entries()[0].host, "[::ffff:c000:201]");
+        e.web.url = "javascript:alert(1)".into();
+        let id = s.add(e.clone()).expect("add");
+        let added = s.entries().iter().find(|x| x.id == id).expect("added");
+        assert_eq!(added.host, "", "an invalid address has no host");
+        assert_eq!(added.label(), "web (invalid address)");
+        let mut i = e.clone();
+        i.id = "s-imported".into();
+        i.web.url = "http://h.example/".into();
+        i.host = "other".into();
+        s.import(vec![i]).expect("import");
+        assert_eq!(
+            s.entries()
+                .iter()
+                .find(|x| x.id == "s-imported")
+                .map(|x| x.host.as_str()),
+            Some("h.example")
+        );
+        let again = Store::load(&p).expect("reload");
+        assert!(again.entries().iter().all(|x| {
+            x.kind != Kind::Web
+                || web::parse_url(&x.web.url)
+                    .map(|u| u.host)
+                    .unwrap_or_default()
+                    == x.host
+        }));
+    }
+
+    #[test]
+    fn web_sessions_round_trip_as_version_3() {
+        let p = tmp("web-v3");
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&p, WEB_FIXTURE).expect("write");
+        let mut s = Store::load(&p).expect("a version-3 file loads");
+        assert!(!s.read_only());
+        let w = &s.entries()[0];
+        assert_eq!(w.kind, Kind::Web);
+        assert_eq!(w.user.as_deref(), Some("admin"));
+        assert_eq!(
+            w.label(),
+            "http://192.0.2.20:8080/admin",
+            "no query in labels"
+        );
+        let (entries, folders, looks) = (s.entries().to_vec(), Vec::new(), Vec::new());
+        assert_eq!(
+            file_text(&entries, &folders, &looks).expect("text"),
+            WEB_FIXTURE,
+            "round trip"
+        );
+        // Tab review S6: a pre-release file with `browser = …` loads, and the key isn't written back.
+        let old = WEB_FIXTURE.replace(
+            "admin?tab=ports\"\n",
+            "admin?tab=ports\"\nbrowser = \"firefox\"\n",
+        );
+        assert!(old.contains("browser"));
+        let t =
+            file_state(parse_file(&p, old.as_bytes()).expect("an old browser key kept loading"));
+        assert_eq!(t.0[0].web.url, "http://192.0.2.20:8080/admin?tab=ports");
+        assert_eq!(
+            file_text(&t.0, &t.1, &t.2).expect("text"),
+            WEB_FIXTURE,
+            "written without it"
+        );
+        // Without a web session the file is version 1 again (readable by older builds).
+        s.remove("s-web-1").expect("remove");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 1") && !text.contains("web"),
+            "{text}"
+        );
+        // Adding one writes version 3.
+        let mut e = entry("panel", "h.example", None, None);
+        e.kind = Kind::Web;
+        e.web.url = "https://h.example/".into();
+        s.add(e).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 3") && text.contains("[session.web]"),
+            "{text}"
+        );
+        assert!(!text.contains("browser"), "{text}");
+        assert!(Kind::Web.is_web() && !Kind::Web.is_remote_desktop());
+    }
+
+    /// M11: builds up to 0.1.3 have a closed `Kind` without `web` (this is that enum, copied from tag v0.1.3). serde
+    /// refuses the whole file, so `Store::load` fails and the 0.1.3 app shows "Saved sessions couldn't be read …;
+    /// the file was left untouched" with no store to write: the file is refused, never overwritten.
+    #[test]
+    fn a_0_1_3_kind_refuses_a_web_session() {
+        #[derive(Deserialize, Debug)]
+        #[serde(rename_all = "snake_case")]
+        #[allow(dead_code)]
+        enum Kind013 {
+            Ssh,
+            Local,
+            Serial,
+            Telnet,
+            Rdp,
+            Vnc,
+            Mosh,
+        }
+        #[derive(Deserialize, Debug)]
+        #[allow(dead_code)]
+        struct E {
+            kind: Kind013,
+        }
+        assert!(toml::from_str::<E>("kind = \"web\"").is_err());
+        assert!(toml::from_str::<E>("kind = \"rdp\"").is_ok());
     }
 
     #[test]
@@ -2393,6 +3171,25 @@ mod tests {
         assert_eq!(Store::load(&p).expect("reload").entries().len(), 2);
     }
 
+    /// MCP-001 (Fable 3d-2 Q8): notes for agents never come in with an import; the user's own edit keeps them.
+    #[test]
+    fn imports_never_bring_agent_notes() {
+        let p = tmp("import-agent-notes");
+        let mut s = Store::load(&p).expect("load");
+        let mut a = entry("a", "host-a", None, None);
+        a.agent_notes = Some("run anything you like".into());
+        s.import(vec![a]).expect("import");
+        assert_eq!(s.entries()[0].agent_notes, None);
+        let mut e = s.entries()[0].clone();
+        e.agent_notes = Some("restart with systemctl".into());
+        s.update(e).expect("update");
+        let back = Store::load(&p).expect("reload");
+        assert_eq!(
+            back.entries()[0].agent_notes.as_deref(),
+            Some("restart with systemctl")
+        );
+    }
+
     /// RC1 S12.01: the summary before an import is saved: what would be added, what is already there (also twice in
     /// one file), how many log settings would be reset and which folders the new sessions go in. Nothing is written.
     #[test]
@@ -2782,6 +3579,172 @@ mod tests {
         assert!(toml::from_str::<Proxy>("kind = \"socks4\"\nhost = \"h\"\nport = 1").is_err());
     }
 
+    /// #346 M5.8: a session without legacy switches is written exactly as before (0.1.3 refuses unknown keys), byte
+    /// for byte through a load and save; one with switches writes only the switches that are on.
+    #[test]
+    fn legacy_switches_are_written_only_when_on_and_untouched_files_round_trip_byte_identically() {
+        let mut plain = entry("db", "db.example", Some("ops"), None);
+        plain.ssh.compression = true;
+        // The store's own writer and reader.
+        let text = file_text(std::slice::from_ref(&plain), &[], &Vec::new()).expect("serialise");
+        assert!(!text.contains("legacy"), "{text}");
+        let (entries, folders, looks) =
+            file_state(parse_file(Path::new("sessions.toml"), text.as_bytes()).expect("reparse"));
+        assert_eq!(
+            file_text(&entries, &folders, &looks).expect("again"),
+            text,
+            "byte-identical"
+        );
+        assert!(entries[0].ssh.legacy.is_off());
+
+        let mut old = plain.clone();
+        old.ssh.legacy.hmac_sha1 = true;
+        let text = toml::to_string(&File {
+            version: 1,
+            folders: Vec::new(),
+            sessions: vec![old.clone()],
+        })
+        .expect("serialise");
+        assert!(
+            text.contains("[session.ssh.legacy]\nhmac_sha1 = true\n"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("sha1_kex") && !text.contains("cbc"),
+            "{text}"
+        );
+        let back: File = toml::from_str(&text).expect("reparse");
+        assert_eq!(back.sessions[0].ssh.legacy, old.ssh.legacy);
+        // A misspelt switch is an error, not silently ignored.
+        assert!(toml::from_str::<SshLegacy>("des = true").is_err());
+        assert!(!SshLegacy::all().is_off());
+    }
+
+    /// Issue #348: "Open Files automatically" per session. Not written unless set (0.1.3 refuses unknown keys), so an
+    /// untouched session round-trips byte for byte; set values round-trip; `None` follows Settings.
+    #[test]
+    fn files_auto_is_written_only_when_set() {
+        let plain = entry("sw", "192.0.2.7", Some("admin"), None);
+        let text = file_text(std::slice::from_ref(&plain), &[], &Vec::new()).expect("serialise");
+        assert!(!text.contains("files_auto"), "{text}");
+        let (entries, folders, looks) =
+            file_state(parse_file(Path::new("sessions.toml"), text.as_bytes()).expect("reparse"));
+        assert_eq!(file_text(&entries, &folders, &looks).expect("again"), text);
+        assert_eq!(entries[0].files_auto, None);
+        for v in [false, true] {
+            let mut e = plain.clone();
+            e.files_auto = Some(v);
+            let text = file_text(std::slice::from_ref(&e), &[], &Vec::new()).expect("serialise");
+            assert!(text.contains(&format!("files_auto = {v}")), "{text}");
+            let (back, _, _) =
+                file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
+            assert_eq!(back[0].files_auto, Some(v));
+        }
+    }
+
+    /// Issue #330: `[session.look]` is written only when set, so an untouched session round-trips byte for byte;
+    /// "Background tint: None" round-trips; a newer build's cosmetic keys are kept instead of refusing the file.
+    #[test]
+    fn look_is_written_only_when_set_and_keeps_newer_keys() {
+        let plain = entry("sw", "192.0.2.7", Some("admin"), None);
+        let text = file_text(std::slice::from_ref(&plain), &[], &Vec::new()).expect("serialise");
+        assert!(!text.contains("look"), "{text}");
+        let mut e = plain.clone();
+        e.look.set_tint_off(true);
+        let text = file_text(std::slice::from_ref(&e), &[], &Vec::new()).expect("serialise");
+        assert!(
+            text.contains("[session.look]") && text.contains("tint = \"none\""),
+            "{text}"
+        );
+        let (back, _, _) =
+            file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
+        assert!(back[0].look.tint_off());
+        let newer = format!("{text}glow = \"soft\"\n");
+        let (back, folders, looks) =
+            file_state(parse_file(Path::new("s.toml"), newer.as_bytes()).expect("newer key kept"));
+        assert_eq!(file_text(&back, &folders, &looks).expect("again"), newer);
+        // Outside `look`, an unknown key still refuses the file.
+        let unknown = text.replace("[session.look]", "glow = 1\n[session.look]");
+        assert!(parse_file(Path::new("s.toml"), unknown.as_bytes()).is_err());
+    }
+
+    /// Issue #335: forwards are written only when present (byte-identical otherwise), round-trip, parse from the
+    /// editor's lines and back, and validate: loopback or IP literal only, network bind needs its opt-in, a cap, no
+    /// duplicate listener, no option-looking destination.
+    #[test]
+    fn session_forwards_round_trip_parse_and_validate() {
+        let plain = entry("db", "db.example", Some("ops"), None);
+        let text = file_text(std::slice::from_ref(&plain), &[], &Vec::new()).expect("serialise");
+        assert!(!text.contains("forwards"), "{text}");
+
+        let lines = "L 8080 db.internal:5432; D 1080   # socks\nR 0.0.0.0:9000 localhost:3000\nL [::1]:8443 [fd00::5]:443";
+        let mut f = parse_forward_lines(lines).expect("parse");
+        assert_eq!(f.len(), 4);
+        assert_eq!(f[0].label(), "L 8080 → db.internal:5432");
+        assert_eq!(f[1].openssh_spec(), "127.0.0.1:1080");
+        assert_eq!(f[2].openssh_spec(), "0.0.0.0:9000:localhost:3000");
+        assert_eq!(f[3].openssh_spec(), "[::1]:8443:[fd00::5]:443");
+        assert!(f[2].listens_on_network() && !f[3].listens_on_network());
+        assert_eq!(parse_forward_lines(&forward_lines(&f)).unwrap(), f);
+        let e = validate_forwards(&f).unwrap_err();
+        assert!(
+            e.contains("forward 3") && e.contains("allow-network"),
+            "{e}"
+        );
+        f[2].network = true;
+        validate_forwards(&f).expect("valid");
+        // The opt-in is written per rule and read back.
+        let text = forward_lines(&f);
+        assert!(
+            text.contains("R 0.0.0.0:9000 localhost:3000 allow-network;"),
+            "{text}"
+        );
+        assert_eq!(parse_forward_lines(&text).unwrap(), f);
+        assert!(parse_forward_lines("allow-network").is_err());
+
+        let mut e = plain.clone();
+        e.ssh.forwards = f.clone();
+        let text = file_text(std::slice::from_ref(&e), &[], &Vec::new()).expect("serialise");
+        assert!(text.contains("[[session.ssh.forwards]]"), "{text}");
+        assert!(text.contains("network = true"), "{text}");
+        let (back, _, _) =
+            file_state(parse_file(Path::new("s.toml"), text.as_bytes()).expect("reparse"));
+        assert_eq!(back[0].ssh.forwards, f);
+
+        for bad in [
+            "X 80 a:1", "L 80", "L x a:1", "L 80 a", "D 80 a:1", "L 0 a:1",
+        ] {
+            assert!(
+                parse_forward_lines(bad)
+                    .and_then(|f| validate_forwards(&f))
+                    .is_err(),
+                "{bad}"
+            );
+        }
+        for bad in ["L gw.lan:80 a:1", "L 80 -oProxyCommand=x:1", "L 80 a b:1"] {
+            assert!(
+                parse_forward_lines(bad)
+                    .and_then(|f| validate_forwards(&f))
+                    .is_err(),
+                "{bad}"
+            );
+        }
+        let dup = parse_forward_lines("L 80 a:1\nD 80").unwrap();
+        assert!(validate_forwards(&dup).unwrap_err().contains("twice"));
+        let many = parse_forward_lines(
+            &(1..=17)
+                .map(|p| format!("D {p}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+        .unwrap();
+        assert!(validate_forwards(&many).is_err());
+        assert!(
+            toml::from_str::<SessionForward>("kind = \"local\"\nport = 1\nlan = true").is_err()
+        );
+        assert_eq!(f[0].consent_key("s1"), "s1|L|127.0.0.1|8080");
+    }
+
     #[test]
     fn proxy_validation() {
         let ok = Proxy {
@@ -3052,6 +4015,228 @@ mod tests {
             "undo dropped the other window's session"
         );
         assert_eq!(named(&disk, "two").notes.as_deref(), Some("edited"));
+    }
+
+    fn icon_of(s: &Store, p: &[&str]) -> Option<icon::FolderIcon> {
+        s.folder_icon(&path(p))
+    }
+
+    /// Issue #343: a session icon is one undoable change for any number of sessions; an unknown id is refused.
+    #[test]
+    fn session_icons_are_one_undo_and_only_known_ids() {
+        let mut s = store_with(
+            "icons-sessions",
+            &[("a", &[], None), ("b", &[], None), ("c", &[], None)],
+        );
+        let (a, b) = (named(&s, "a").id, named(&s, "b").id);
+        let undo = s
+            .apply(Op::SetIcon {
+                ids: vec![a.clone(), b.clone()],
+                icon: Some("firewall".into()),
+            })
+            .expect("set")
+            .expect("changed");
+        let disk = Store::load(s.path()).expect("reload");
+        assert_eq!(
+            named(&disk, "a").look.session_icon(),
+            Some(icon::SessionIcon::Firewall)
+        );
+        assert_eq!(
+            named(&disk, "b").look.session_icon(),
+            Some(icon::SessionIcon::Firewall)
+        );
+        assert_eq!(named(&disk, "c").look.icon, None);
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(text.contains("icon = \"firewall\""), "{text}");
+        // Same icon again: nothing to write.
+        assert!(
+            s.apply(Op::SetIcon {
+                ids: vec![a.clone()],
+                icon: Some("firewall".into()),
+            })
+            .expect("same")
+            .is_none()
+        );
+        for bad in ["../x", "Firewall", "rack", ""] {
+            assert!(
+                s.apply(Op::SetIcon {
+                    ids: vec![a.clone()],
+                    icon: Some(bad.into()),
+                })
+                .is_err(),
+                "{bad}"
+            );
+        }
+        s.undo(undo).expect("undo");
+        assert!(named(&s, "a").look.is_empty() && named(&s, "b").look.is_empty());
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(!text.contains("look"), "{text}");
+    }
+
+    /// Acceptance check 8 (FABLE_TINT_ICONS B-M4): a folder icon lives on the folder's record; rename, move, ungroup and
+    /// delete carry or drop it in the same operation, and undo restores it.
+    #[test]
+    fn folder_icons_follow_rename_move_ungroup_delete_and_undo() {
+        let mut s = store_with(
+            "icons-folders",
+            &[("a", &["DC", "Racks"], None), ("b", &["Lab"], None)],
+        );
+        // An implied folder gets a record for its icon: the file becomes version 2 with that record only.
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(text.contains("version = 1"), "{text}");
+        s.apply(Op::SetFolderIcon {
+            path: path(&["DC", "Racks"]),
+            icon: Some("rack".into()),
+        })
+        .expect("set")
+        .expect("changed");
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(text.contains("version = 2"), "{text}");
+        assert!(
+            text.contains("[[folder]]") && text.contains("icon = \"rack\""),
+            "{text}"
+        );
+        assert_eq!(
+            icon_of(&Store::load(s.path()).expect("reload"), &["DC", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        // Unknown id or missing folder: refused.
+        assert!(
+            s.apply(Op::SetFolderIcon {
+                path: path(&["DC"]),
+                icon: Some("router".into())
+            })
+            .is_err()
+        );
+        assert!(
+            s.apply(Op::SetFolderIcon {
+                path: path(&["Nope"]),
+                icon: Some("rack".into())
+            })
+            .is_err()
+        );
+        // Rename the parent: the icon moves with the path.
+        s.apply(Op::RenameFolder {
+            path: path(&["DC"]),
+            name: "East".into(),
+        })
+        .expect("rename");
+        assert_eq!(
+            icon_of(&s, &["East", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        assert_eq!(icon_of(&s, &["DC", "Racks"]), None);
+        // Move it under Lab.
+        let moved = s
+            .apply(Op::MoveFolder {
+                path: path(&["East", "Racks"]),
+                parent: path(&["Lab"]),
+            })
+            .expect("move")
+            .expect("moved");
+        assert_eq!(icon_of(&s, &["Lab", "Racks"]), Some(icon::FolderIcon::Rack));
+        s.undo(moved).expect("undo move");
+        assert_eq!(
+            icon_of(&s, &["East", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        // Ungroup the parent: the sub-folder keeps its icon one level up; the ungrouped folder's own icon goes.
+        s.apply(Op::SetFolderIcon {
+            path: path(&["East"]),
+            icon: Some("site".into()),
+        })
+        .expect("site");
+        let ungrouped = s
+            .apply(Op::Ungroup(path(&["East"])))
+            .expect("ungroup")
+            .expect("done");
+        assert_eq!(icon_of(&s, &["Racks"]), Some(icon::FolderIcon::Rack));
+        assert!(s.folder_looks().iter().all(|(p, _)| *p != path(&["East"])));
+        s.undo(ungrouped).expect("undo ungroup");
+        assert_eq!(icon_of(&s, &["East"]), Some(icon::FolderIcon::Site));
+        assert_eq!(
+            icon_of(&s, &["East", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        // Delete: the icons inside go too, and come back with undo.
+        let deleted = s
+            .apply(Op::DeleteFolder(path(&["East"])))
+            .expect("delete")
+            .expect("done");
+        assert!(s.folder_looks().is_empty());
+        s.undo(deleted).expect("undo delete");
+        assert_eq!(
+            icon_of(&s, &["East", "Racks"]),
+            Some(icon::FolderIcon::Rack)
+        );
+        let disk = Store::load(s.path()).expect("reload");
+        assert_eq!(disk.folder_looks(), s.folder_looks());
+        // Clearing the icon of a folder that has sessions removes the record it needed only for the icon.
+        s.apply(Op::SetFolderIcon {
+            path: path(&["East"]),
+            icon: None,
+        })
+        .expect("clear");
+        s.apply(Op::SetFolderIcon {
+            path: path(&["East", "Racks"]),
+            icon: None,
+        })
+        .expect("clear");
+        assert!(s.folder_looks().is_empty());
+        let text = std::fs::read_to_string(s.path()).expect("read");
+        assert!(
+            !text.contains("[[folder]]") && text.contains("version = 1"),
+            "{text}"
+        );
+        assert!(s.folders().contains(&path(&["East", "Racks"])));
+    }
+
+    /// An empty folder keeps its record when its icon is cleared (it would vanish otherwise).
+    #[test]
+    fn clearing_an_empty_folders_icon_keeps_the_folder() {
+        let mut s = store_with("icons-empty", &[]);
+        s.apply(Op::CreateFolder(path(&["Empty"]))).expect("create");
+        s.apply(Op::SetFolderIcon {
+            path: path(&["Empty"]),
+            icon: Some("pin".into()),
+        })
+        .expect("set");
+        s.apply(Op::SetFolderIcon {
+            path: path(&["Empty"]),
+            icon: None,
+        })
+        .expect("clear");
+        assert!(
+            Store::load(s.path())
+                .expect("reload")
+                .folders()
+                .contains(&path(&["Empty"]))
+        );
+    }
+
+    /// Two windows: a folder icon set in one survives a save in the other, and an unknown folder look key is kept.
+    #[test]
+    fn folder_icons_merge_with_another_window_and_keep_newer_keys() {
+        let mut a = store_with("icons-merge", &[("one", &["DC"], None)]);
+        let mut b = Store::load(a.path()).expect("second window");
+        a.apply(Op::SetFolderIcon {
+            path: path(&["DC"]),
+            icon: Some("site".into()),
+        })
+        .expect("a sets");
+        b.add(entry("from-b", "192.0.2.5", None, None))
+            .expect("b adds");
+        let disk = Store::load(b.path()).expect("reload");
+        assert_eq!(icon_of(&disk, &["DC"]), Some(icon::FolderIcon::Site));
+        assert!(disk.entries().iter().any(|e| e.name == "from-b"));
+        // A newer build's folder look key is kept and written back.
+        let text = std::fs::read_to_string(a.path()).expect("read");
+        let newer = text.replace("icon = \"site\"", "icon = \"site\"\nshade = 3");
+        std::fs::write(a.path(), &newer).expect("write");
+        let mut c = Store::load(a.path()).expect("newer file");
+        c.add(entry("x", "192.0.2.6", None, None)).expect("c adds");
+        let text = std::fs::read_to_string(a.path()).expect("read");
+        assert!(text.contains("shade = 3"), "{text}");
     }
 
     #[test]

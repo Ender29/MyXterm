@@ -39,6 +39,16 @@ pub enum Error {
         line: usize,
     },
 
+    /// Pinned mode: the server presented a key other than the pinned one. Not connecting; nothing was sent.
+    #[error(
+        "{hop}: the host key does not match the pinned key (pinned {expected}, server presented {got}). Not connecting."
+    )]
+    HostKeyPinMismatch {
+        hop: Box<HopLabel>,
+        expected: String,
+        got: String,
+    },
+
     #[error("{hop}: host key {fingerprint} is marked @revoked. Not connecting.")]
     HostKeyRevoked {
         hop: Box<HopLabel>,
@@ -75,6 +85,11 @@ pub enum Error {
     #[error("{hop}: cancelled")]
     Cancelled { hop: Box<HopLabel> },
 
+    /// Unattended (automatic reconnect), the SSH agent held a signature past the limit: it is asking someone for a
+    /// confirmation or a touch. The sign-in stopped there (issue #327, Fable recheck R2).
+    #[error("{hop}: the SSH agent asks for a confirmation; not used without you")]
+    AgentWaiting { hop: Box<HopLabel> },
+
     #[error("{hop}: wrong passphrase for {path}")]
     WrongPassphrase { hop: Box<HopLabel>, path: String },
 
@@ -107,6 +122,11 @@ pub enum Error {
     #[error("channel: {0}")]
     Channel(String),
 
+    /// The server didn't open a new session channel on a working connection: refused (OpenSSH `MaxSessions`, policy)
+    /// or no answer in time. Unlike [`Error::Channel`], nothing ran on the channel, so another connection may work.
+    #[error("the server didn't open another channel: {0}")]
+    ChannelOpen(String),
+
     #[error("the server refused the {0} request")]
     RequestRefused(&'static str),
 
@@ -116,33 +136,91 @@ pub enum Error {
     #[error("port forward: {0}")]
     Forward(String),
 
+    /// A forward's local listener could not bind (issue #335): the OS's kind, so the app can say it in its own words.
+    #[error("port forward: bind {addr}: {detail}")]
+    ForwardBind {
+        addr: std::net::SocketAddr,
+        kind: std::io::ErrorKind,
+        detail: String,
+    },
+
     #[error("connection closed")]
     Closed,
 }
 
-impl Error {
-    /// A coarse category for diagnostics (SSH-002): network, host-key, auth, protocol, cancelled, config, channel.
-    pub fn category(&self) -> &'static str {
+/// The coarse kind of an [`Error`] (SSH-002), typed: code decides on the kind, never on its text (APP-111 review M9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ErrorKind {
+    Config,
+    Network,
+    HostKey,
+    Cancelled,
+    Auth,
+    Protocol,
+    Channel,
+}
+
+impl ErrorKind {
+    /// The kind's stable ASCII name for logs and diagnostics: network, host-key, auth, protocol, cancelled, config,
+    /// channel.
+    pub const fn as_str(self) -> &'static str {
         match self {
-            Error::Config(_) | Error::KnownHosts { .. } => "config",
+            ErrorKind::Config => "config",
+            ErrorKind::Network => "network",
+            ErrorKind::HostKey => "host-key",
+            ErrorKind::Cancelled => "cancelled",
+            ErrorKind::Auth => "auth",
+            ErrorKind::Protocol => "protocol",
+            ErrorKind::Channel => "channel",
+        }
+    }
+}
+
+impl Error {
+    /// The kind of this error.
+    pub fn kind(&self) -> ErrorKind {
+        match self {
+            Error::Config(_) | Error::KnownHosts { .. } => ErrorKind::Config,
             Error::Timeout { .. }
             | Error::Network { .. }
             | Error::JumpRefused { .. }
-            | Error::Proxy { .. } => "network",
+            | Error::Proxy { .. } => ErrorKind::Network,
             Error::HostKeyChanged { .. }
+            | Error::HostKeyPinMismatch { .. }
             | Error::HostKeyRevoked { .. }
             | Error::HostKeyUnsupported { .. }
             | Error::HostKeyUnverifiable { .. }
-            | Error::HostKeyNotAccepted { .. } => "host-key",
-            Error::Cancelled { .. } => "cancelled",
-            Error::WrongPassphrase { .. } | Error::AuthFailed { .. } => "auth",
-            Error::Protocol { .. } => "protocol",
+            | Error::HostKeyNotAccepted { .. } => ErrorKind::HostKey,
+            Error::Cancelled { .. } | Error::AgentWaiting { .. } => ErrorKind::Cancelled,
+            Error::WrongPassphrase { .. } | Error::AuthFailed { .. } => ErrorKind::Auth,
+            Error::Protocol { .. } => ErrorKind::Protocol,
             Error::Channel(_)
+            | Error::ChannelOpen(_)
             | Error::RequestRefused(_)
             | Error::SftpUnavailable(_)
             | Error::Forward(_)
-            | Error::Closed => "channel",
+            | Error::ForwardBind { .. }
+            | Error::Closed => ErrorKind::Channel,
         }
+    }
+
+    /// Never reached a server (issue #327, Fable code review 4): the name didn't resolve, the TCP connection to the
+    /// first hop failed or timed out. A key exchange or sign-in that timed out, a refused jump channel and every
+    /// proxy error are not: something answered, and trying again would sign in again.
+    pub fn unreachable(&self) -> bool {
+        matches!(
+            self,
+            Error::Network { .. }
+                | Error::Timeout {
+                    phase: "TCP connect",
+                    ..
+                }
+        )
+    }
+
+    /// A coarse category for diagnostics (SSH-002): [`ErrorKind::as_str`] of [`Error::kind`].
+    pub fn category(&self) -> &'static str {
+        self.kind().as_str()
     }
 }
 

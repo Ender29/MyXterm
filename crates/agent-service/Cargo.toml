@@ -1,0 +1,36 @@
+[package]
+name = "myxterm-agent-service"
+version = "0.1.0"
+publish = false
+description = "MyXterm AI agents (MCP-001): the headless agent service: owner lock, endpoint listener with peer checks, request lifecycle and approvals, agent SSH connections built from grant pins, audit writing. No UI"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+myxterm-agent-policy = { path = "../agent-policy" }
+myxterm-mcp = { path = "../mcp" }
+myxterm-ssh = { path = "../ssh" }
+serde_json = "1"
+sha2 = "0.11"
+jiff = { version = "1", default-features = false, features = ["std"] }
+tokio = { version = "1.47", features = ["rt", "sync", "time", "macros"] }
+zeroize = "1.7"
+hex = "0.4"
+getrandom = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+# The named-pipe endpoint (design 5.2): the crate that holds its unsafe OS calls.
+myxterm-agent-pipe = { path = "../agent-pipe" }
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.31", default-features = false, features = ["socket", "user", "fs", "poll"] }
+
+[dev-dependencies]
+myxterm-agent-policy = { path = "../agent-policy", features = ["test-hooks"] }
+myxterm-alloc-count = { path = "../alloc-count" }
+# The in-process russh test server of crates/ssh (tests/support/mod.rs), included by path, as crates/runon does.
+russh = "0.65.4"
+bytes = "1.7"
+tempfile = "3"
+tokio = { version = "1.47", features = ["rt-multi-thread", "macros", "time", "net", "io-util", "sync", "process"] }

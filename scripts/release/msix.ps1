@@ -111,5 +111,7 @@ foreach ($must in @('AppxManifest.xml', 'AppxBlockMap.xml', 'resources.pri', 'my
 }
 if ($entries -contains 'AppxSignature.p7x') { Fail 'the Store upload must be unsigned' }
 if ($entries | Where-Object { $_ -match 'MyXterm\.portable' }) { Fail 'the package carries the portable marker' }
+# The administrator shell (TERM-112, ADR-0015) is MSI-only: never in the Store package.
+if ($entries | Where-Object { $_ -match 'myxterm-admin-shell' }) { Fail 'the package carries the administrator shell' }
 $size = (Get-Item $Out).Length
 Write-Output "built $Out ($([math]::Round($size / 1MB, 1)) MB, unsigned, for Store upload)"

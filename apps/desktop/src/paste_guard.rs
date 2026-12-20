@@ -29,9 +29,10 @@ pub struct PasteCheck {
 }
 
 impl PasteCheck {
-    /// Whether this paste waits for Enter on the card. `prod`: the receiving pane is a PROD session.
-    pub fn needs_confirm(&self, prod: bool) -> bool {
-        self.lines > 1 || self.hidden > 0 || (prod && self.breaks > 0)
+    /// Whether this paste waits for Enter on the card. `strict`: the receiving pane is PROD or ADMIN
+    /// ([`crate::admin::strict_paste`]): any line break, a trailing one included, waits too.
+    pub fn needs_confirm(&self, strict: bool) -> bool {
+        self.lines > 1 || self.hidden > 0 || (strict && self.breaks > 0)
     }
 }
 
@@ -218,6 +219,41 @@ pub fn preview(text: &str) -> Preview {
 /// The preview box on the paste card (issue #226): the terminal font, one row per line with its number, markers
 /// in the accent colour, scrolling inside a box of bounded height (the card never grows past it, and an overlay
 /// never resizes the terminal). Lines and characters past the bounds are counted below the text.
+/// Issue #302: the most lines the paste card lets the user edit, and the longest line. A longer paste is pasted or
+/// cancelled as it is (editing it belongs in an editor).
+pub const EDIT_MAX_LINES: usize = 100;
+pub const EDIT_MAX_CHARS: usize = 2000;
+
+/// The paste split into lines the card can edit, and whether it ends with a line break: only for text whose breaks
+/// are all LF or CR LF and that has no hidden or control characters (the card's fields would drop or hide them), at
+/// most [`EDIT_MAX_LINES`] lines of [`EDIT_MAX_CHARS`] characters. `None`: not editable.
+pub fn editable_lines(text: &str) -> Option<(Vec<String>, bool)> {
+    let text = text.replace("\r\n", "\n");
+    if check(&text).hidden > 0
+        || text
+            .chars()
+            .any(|ch| ch != '\n' && (is_break(ch) || ch.is_control()))
+    {
+        return None;
+    }
+    let trailing = text.ends_with('\n');
+    let body = text.strip_suffix('\n').unwrap_or(&text);
+    let lines: Vec<String> = body.split('\n').map(str::to_string).collect();
+    if lines.len() > EDIT_MAX_LINES || lines.iter().any(|l| l.chars().count() > EDIT_MAX_CHARS) {
+        return None;
+    }
+    Some((lines, trailing))
+}
+
+/// The edited lines back into one paste, with the trailing break the original had.
+pub fn join_edited(lines: &[String], trailing: bool) -> String {
+    let mut text = lines.join("\n");
+    if trailing && !text.is_empty() {
+        text.push('\n');
+    }
+    text
+}
+
 pub(crate) fn preview_element(p: &Preview) -> gpui::AnyElement {
     use crate::theme::{self, c, color, size};
     use gpui::{
@@ -298,6 +334,43 @@ pub(crate) fn preview_element(p: &Preview) -> gpui::AnyElement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #302: LF and CR LF pastes without hidden characters are editable; other breaks, hidden characters,
+    /// tabs and over-long pastes are not; the trailing break is kept on the way back.
+    #[test]
+    fn only_plain_pastes_are_editable_and_join_back_as_they_were() {
+        assert_eq!(
+            editable_lines("ls\nrm x\n"),
+            Some((vec!["ls".into(), "rm x".into()], true))
+        );
+        assert_eq!(
+            editable_lines("a\r\nb"),
+            Some((vec!["a".into(), "b".into()], false))
+        );
+        for bad in [
+            "a\rb",
+            "a\u{200B}b\nc",
+            "a\tb\nc",
+            "a\u{2028}b",
+            "x\u{1b}[31m\ny",
+        ] {
+            assert_eq!(editable_lines(bad), None, "{bad:?}");
+        }
+        let many = "x\n".repeat(EDIT_MAX_LINES + 1);
+        assert_eq!(editable_lines(&many), None);
+        let long = "y".repeat(EDIT_MAX_CHARS + 1) + "\nz";
+        assert_eq!(editable_lines(&long), None);
+        assert_eq!(
+            join_edited(&["ls".into(), "rm y".into()], true),
+            "ls\nrm y\n"
+        );
+        assert_eq!(join_edited(&["ls".into()], false), "ls");
+        assert_eq!(
+            join_edited(&[], true),
+            "",
+            "nothing left: no lone line break"
+        );
+    }
     use proptest::prelude::*;
 
     fn shown(p: &Preview) -> Vec<String> {
@@ -415,8 +488,8 @@ mod tests {
         let code = src.split("#[cfg(test)]\nmod tests").next().unwrap_or(src);
         assert_eq!(
             code.matches("paste_guard::check(").count(),
-            2,
-            "paste + send_paste"
+            3,
+            "paste + send_paste + the edited lines re-checked (issue #302 M2)"
         );
         assert_eq!(
             code.matches("session.paste(").count(),
@@ -425,9 +498,17 @@ mod tests {
         );
         assert_eq!(
             code.matches("self.pasted(").count(),
-            2,
-            "paste (no card needed) + card Enter"
+            3,
+            "paste (no card needed) + card Enter + the card's edited lines (issue #302)"
         );
+        // The edited paste only ever sends what the open card holds: no path from outside the card.
+        let commit = code
+            .split("fn commit_paste_edit(")
+            .nth(1)
+            .expect("fn commit_paste_edit");
+        let commit = commit.split("\n    fn ").next().unwrap_or(commit);
+        assert!(commit.contains("let Some(mut p) = self.pending_paste.take() else"));
+        assert!(commit.contains("crate::paste_guard::editable_lines(&text).is_none()"));
         // The PROD flag comes from the pane's own session binding (in `paste_text`, which the Paste action and the
         // mouse paste both call).
         assert!(code.contains("fn paste(&mut self"));
@@ -437,7 +518,9 @@ mod tests {
             .expect("fn paste_text");
         let paste_fn = paste_fn.split("\n    fn ").next().unwrap_or(paste_fn);
         assert!(paste_fn.contains("let prod = self.link.prod();"));
-        assert!(paste_fn.contains("check.needs_confirm(prod)"));
+        // Issue #360 M1: the strict rule is PROD or ADMIN, through the one predicate.
+        assert!(paste_fn.contains("let strict = crate::admin::strict_paste(prod, admin);"));
+        assert!(paste_fn.contains("check.needs_confirm(strict)"));
         // RC1's count trimmed the trailing newline and so never asked for one line ending in Enter.
         assert!(!code.contains("trim_end_matches(['\\n', '\\r']).lines().count()"));
     }

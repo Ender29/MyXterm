@@ -208,10 +208,10 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 
 | Tier | Total | Planned | In progress | Partial | Implemented | Verified |
 |---|---|---|---|---|---|---|
-| P0 (v1.0) | 96 | 30 | 1 | 65 | 0 | 0 |
-| P1 | 78 | 60 | 0 | 14 | 4 | 0 |
-| P2 | 59 | 55 | 1 | 3 | 0 | 0 |
-| All | 233 | 145 | 2 | 82 | 4 | 0 |
+| P0 (v1.0) | 98 | 27 | 1 | 69 | 1 | 0 |
+| P1 | 97 | 60 | 1 | 21 | 15 | 0 |
+| P2 | 62 | 51 | 2 | 5 | 4 | 0 |
+| All | 257 | 138 | 4 | 95 | 20 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -1391,7 +1391,7 @@ Remmina column: its GitLab repository, README, releases and website, read on 1 D
 ### Where MyXterm is behind today
 
 - **Remote desktop:** RDP opens in a built-in tab by default, which is still partial; VNC opens in a built-in tab since 0.1.3, still in progress and tried by hand on macOS only; the system client remains an option.
-- **SPICE, X2Go and web sessions:** SPICE and X2Go are planned through external clients; web sessions are not built.
+- **SPICE and X2Go:** planned through external clients.
 - **Packaging:** not in any distribution's repository and no Flatpak yet; unsigned .deb, .rpm, AppImage and .tar.gz preview packages.
 - **Maturity:** Linux is checked mostly in CI; no third-party security audit.
 
@@ -2589,7 +2589,7 @@ Linux, 6 December 2026. The Hosts page shows demo hosts on documentation address
 
 ### Requirements
 
-- **x64 (x86_64).** The packages are x64 only; ARM64 is a source-build target that is not built in CI.
+- **x64 (x86_64) or 64-bit ARM (aarch64).** Every release has x64 packages. ARM64 packages are built and started in CI and appear in their own list above once a release includes them; they have not been tested on real ARM hardware yet. Until then, build from source on ARM64.
 - **A Wayland or X11 desktop session.**
 - **A Vulkan driver.** The interface is drawn on the GPU through Vulkan: Mesa's drivers for Intel and AMD (`mesa-vulkan-drivers` on Debian and Ubuntu), or the Vulkan driver that comes with NVIDIA's proprietary driver. `vulkaninfo --summary` (package `vulkan-tools`) shows whether one works.
 - **Libraries:** libxkbcommon (with its X11 part), libxcb, fontconfig, freetype and the Vulkan loader. The .deb and .rpm pull them in; for the AppImage and .tar.gz they must be installed, which they are on most desktops.
@@ -2841,17 +2841,29 @@ On the Mac, copy and paste with `⌘C` and `⌘V`. On Windows and Linux, use `Ct
 Settings > Terminal has four more options, all off by default [partial] `TERM-124` [partial] `TERM-127`:
 
 - **Copy on select**: text you select with the mouse goes to the clipboard when you release the button, as in PuTTY.
-- **Paste with the mouse**: a right click, a middle click or either pastes the clipboard.
+- **Paste with the mouse**: a right click, a middle click or either pastes the clipboard. **Right: copy or paste** works as in Windows Terminal: a right click copies the selected text and clears the selection, or pastes when nothing is selected. Selecting alone copies nothing.
 - **Ctrl+C copies the selection** (Windows and Linux): with text selected, `Ctrl+C` copies it instead of interrupting, and the selection goes away. With nothing selected, `Ctrl+C` interrupts as always. So when text is selected and you need to stop a command, press `Ctrl+C` twice: the first press copies, the second interrupts.
 - **Ctrl+V pastes** (Windows and Linux): `Ctrl+V` pastes as `Ctrl+Shift+V` does, through the same Enter check. It is a separate option because programs use `Ctrl+V` too: vim for block selection, and shells to type the next key as it is. With it on, they no longer get it.
 
-In PROD sessions these options never apply. `Ctrl+C` always interrupts, `Ctrl+V` always goes to the program, and the mouse never pastes. The selection stays, and a note at the top of the pane names `Ctrl+Shift+C` or `Ctrl+Shift+V`.
+In PROD sessions these options never apply. `Ctrl+C` always interrupts, `Ctrl+V` always goes to the program, and the mouse never pastes (a right click with **Right: copy or paste** still copies a selection). The selection stays, and a note at the top of the pane names `Ctrl+Shift+C` or `Ctrl+Shift+V`.
 
 #### Remote desktop: rdp:// and vnc://, RDP in a tab
 
 In the Connect box (⌘K or Ctrl+Shift+K), `rdp://user@host` or `vnc://host` opens an unsaved RDP or VNC session: RDP the way a saved session opens, VNC in the system client.
 
 RDP sessions open in a MyXterm tab by default. Settings > Remote desktop > **RDP client** chooses Built-in or System app, and each session can choose for itself in the editor under **Open in**. If the system app is chosen but none is installed, the tab opens; a session through an SSH tunnel opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Not there yet: drives, sound, several monitors, RD Gateway. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper.
+
+#### VNC: your own viewer, and macOS Screen Sharing
+
+VNC sessions that open in the system app use the first viewer MyXterm finds. To use another one, for example TigerVNC unpacked from its `.zip`, enter its full path in Settings > Remote desktop > **VNC viewer program** (on Windows an `.exe`; scripts and shortcuts are refused). It gets only the address, never a password, and the path is checked again every time it starts; the note after opening names the program.
+
+Connecting to a Mac's Screen Sharing: if the built-in client reports that the security type is not supported, turn on **VNC viewers may control screen with password** on the Mac (System Settings > General > Sharing > Screen Sharing, the **i** button) and set a password there, or use a viewer that supports Apple's own sign-in.
+
+#### Interface size
+
+Settings > Appearance > **Interface size** makes everything in the window larger: 100 % (as before), 110, 125, 150, 175 or 200 %. It is independent of the display scale your operating system uses, so a large monitor at 100 % can have larger menus, tabs and text. The sidebar, tabs, menus, dialogs, Settings, the Files panel and the terminal all grow; the terminal font size counts from the interface size, and `Ctrl+=` zoom still works on top. The change applies at once; the terminals reflow to the new size. Remote desktops keep their resolution and stay sharp.
+
+What the operating system draws keeps its size: the macOS menu bar, the Windows and Linux title bars, file dialogs, the mouse pointer. A window too small for the new size grows; the smallest size you can drag it to follows at the next start. For a quick try without changing the setting, start MyXterm with `MYXTERM_UI_SCALE=1.25` (1.0 to 2.0). Checked in automated tests; not yet checked on screen on every system.
 
 #### Portable mode (Windows .zip, Linux .tar.gz)
 
@@ -3232,7 +3244,7 @@ MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for 
 |---|---|---|
 | Console access | Serial with line settings, BREAK, vendor presets | Serial with BREAK and Cisco, Juniper, Arista and FortiGate presets [partial] `SER-001` |
 | Old and lab gear | Telnet, clearly marked as unencrypted | Telnet with a "TELNET · unencrypted" identity strip [partial] `PROTO-001`; Telnet through a jump host [planned] `TUN-101` |
-| Old SSH | Legacy algorithms per host, never silently | Per-session algorithm order [partial] `SSH-106`; per-host legacy opt-in [planned] `SSH-015` |
+| Old SSH | Legacy algorithms per host, never silently | Per-session algorithm order [partial] `SSH-106`; per-host legacy opt-in [partial] `SSH-015` |
 | Bulk commands | Preview, canary, per-device results | Run command on hosts with a canary and grouped results [partial] `AUTO-002`; broadcast input across split panes [partial] `AUTO-003` |
 | Evidence | Logs with timestamps and name templates; loud failure | Session logging [partial] `TERM-014`; keyword highlighting [partial] `TERM-015` |
 | Files | SFTP, SCP fallback, ZMODEM | SFTP on the tab's connection [partial] `SFTP-003`; SCP mode for devices without SFTP [partial] `SFTP-002`; ZMODEM [partial] `XFER-101` |
@@ -4843,7 +4855,7 @@ If any of these is part of your day, MyXterm is not ready to replace SecureCRT f
 
 - **No scripting.** There is no Python or other scripting interface. A command-line launcher [planned] `API-101`, snippets and macros [planned] `AUTO-001` and login scripts that wait for a prompt and send the pager command [partial] `AUTO-107` are on the roadmap, not built.
 - **No button bar or Command Manager.** Run command on hosts covers one-off commands, but there is no saved, clickable command list yet.
-- **Old devices:** no Telnet/TLS and no SSH-1. The order of SSH algorithms can be set per session [partial] `SSH-106`; a per-host opt-in for legacy algorithms is [planned] `SSH-015`.
+- **Old devices:** no Telnet/TLS and no SSH-1. The order of SSH algorithms can be set per session [partial] `SSH-106`; a per-host opt-in for legacy algorithms is [partial] `SSH-015`.
 - **Telnet through a jump host** is [planned] `TUN-101`, and so is a paste delay for slow consoles [planned] `TERM-104`. XMODEM and YMODEM aren't there; only ZMODEM.
 - **Maturity:** MyXterm's latest stable release is v0.1.3. Serial and Telnet haven't been tested on real network devices yet, the Windows and Linux builds are not code-signed, and there is no vendor support contract, only GitHub issues.
 
@@ -5480,7 +5492,7 @@ On 4 December 2026, on macOS 26.6 with the system `OpenSSH_10.3p1`, we pointed `
 We make MyXterm, a free, open-source SSH client and connection manager; its latest stable release is v0.1.3. Here is exactly what it does with such devices today. It has two SSH engines, chosen per session in Advanced SSH.
 
 - **System OpenSSH** is the default on macOS and Linux. The tab runs your own `ssh`, which reads `~/.ssh/config`, so the `Host` block above works for MyXterm sessions as it is. MyXterm doesn't pass algorithm options of its own, so that your configuration stays in charge [11]. The DSA limit is the same as in a terminal.
-- **The built-in engine** is the default on Windows and optional elsewhere. It offers no SHA-1 `ssh-rsa` host keys, no SHA-1 key exchange, no CBC ciphers and no DSA, and it has no switch for them yet [12]. A per-host opt-in for legacy algorithms is [planned] `SSH-015`. Until then, a device that offers only `ssh-rsa` can't be reached with this engine.
+- **The built-in engine** is the default on Windows and optional elsewhere. It offers no SHA-1 `ssh-rsa` host keys, no SHA-1 key exchange, no CBC ciphers and no DSA, and it has no switch for them yet [12]. A per-host opt-in for legacy algorithms is [partial] `SSH-015`. Until then, a device that offers only `ssh-rsa` can't be reached with this engine.
 
 We have not tested MyXterm against real legacy network devices. For the rest of the network engineer's kit (serial consoles, Telnet, SCP to devices without SFTP), see the [guide for network engineers](https://myxterm.org/docs/guides/network-engineer-ssh-serial-telnet).
 

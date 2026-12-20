@@ -1,0 +1,11 @@
+[package]
+name = "myxterm-elevation"
+version = "0.1.0"
+publish = false
+description = "MyXterm: whether a process runs elevated on Windows, whether a program folder is safe to elevate from, the fixed administrator shell list and the consent-prompt launch; its only unsafe is these OS calls"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# No dependencies: the advapi32, kernel32, shell32, ole32 and user32 functions are declared in src/, so the reviewed
+# unsafe surface is this crate (the same arrangement as myxterm-title-bar and myxterm-package-identity).

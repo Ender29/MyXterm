@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::app_settings::{LOG_ROTATE_MB, LogFormat, LogStamps, ThemeChoice};
+use myxterm_l10n::{tr, trn};
 
 /// When a change takes effect.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,576 +15,1022 @@ pub(crate) enum Needs {
     Restart,
 }
 
+/// The "Paste with the mouse" choices, in [`crate::app_settings::MousePaste::ALL`] order (one per value: the length
+/// is checked when compiling).
+fn mouse_paste_labels() -> [&'static str; crate::app_settings::MousePaste::ALL.len()] {
+    [
+        tr!(ctx = "setting value", "Off"),
+        tr!("Right click"),
+        tr!("Middle click"),
+        tr!(ctx = "paste with the mouse", "Both"),
+        tr!("Right: copy or paste"),
+    ]
+}
+
+/// The "Tab width" choices, in [`crate::app_settings::TabWidth::ALL`] order (checked when compiling).
+/// "SOCKS proxy on PROD" (issue #335): ask twice, or off.
+fn prod_socks_labels() -> [&'static str; 2] {
+    [
+        tr!(ctx = "setting value", "Ask twice"),
+        tr!(ctx = "setting value", "Off"),
+    ]
+}
+
+fn tab_width_labels() -> [&'static str; crate::app_settings::TabWidth::ALL.len()] {
+    [
+        tr!(ctx = "tab width", "Compact"),
+        tr!(ctx = "tab width", "Normal"),
+        tr!(ctx = "tab width", "Wide"),
+    ]
+}
+
+/// The least width of a setting's name and help beside its control (B45); narrower, the control goes under them.
+pub(super) const SETTING_TEXT_MIN: f32 = 240.0;
+
+/// The "Interface size" choices, in [`myxterm_ui_scale::STEPS`] order (checked when compiling).
+const UI_SCALE_LABELS: [&str; myxterm_ui_scale::STEPS.len()] =
+    ["100%", "110%", "125%", "150%", "175%", "200%"];
+
+/// The "New tab button (+)" choices, in [`crate::app_settings::PlusOpens::ALL`] order (checked when compiling).
+fn plus_opens_labels() -> [&'static str; crate::app_settings::PlusOpens::ALL.len()] {
+    [
+        tr!("Local terminal"),
+        tr!(ctx = "new-tab button action", "New session\u{2026}"),
+        tr!(ctx = "new-tab button action", "Connect\u{2026}"),
+        tr!("Saved session"),
+    ]
+}
+
+/// What a segment control does with the choice: set a field (then the settings are saved), or a choice that needs
+/// the window and the app and saves itself.
+type LivePick = fn(&mut Workspace, usize, &mut Window, &mut Context<Workspace>);
+
+#[derive(Clone, Copy)]
+enum Pick {
+    Saved(fn(&mut Workspace, usize)),
+    Live(LivePick),
+}
+
+/// The tokens a log file name template may hold (typed by the user as written; never translated).
+const LOG_NAME_TOKENS: &str =
+    "{folder} {session} {host} {user} {port} {date} {time} {year} {month} {day} {pid}";
+
+/// One text of the schema table. A `const` cannot run a lookup, so the table holds a function that does: [`Msg::t`]
+/// is the text in the language shown, [`Msg::en`] the English (ids, search and tests). The table is built with
+/// `Msg(|| tr!("…").into())`, so every text is one `tr!` call the extractor finds (APP-111).
+#[derive(Clone, Copy)]
+pub(crate) struct Msg(fn() -> std::borrow::Cow<'static, str>);
+
+impl Msg {
+    /// The text in the language shown.
+    pub fn t(self) -> std::borrow::Cow<'static, str> {
+        (self.0)()
+    }
+
+    /// The English text, whatever the language.
+    pub fn en(self) -> std::borrow::Cow<'static, str> {
+        myxterm_l10n::english(self.0)
+    }
+
+    /// Whether the English text contains `pat`.
+    #[cfg(test)]
+    pub fn contains(self, pat: &str) -> bool {
+        self.en().contains(pat)
+    }
+}
+
+/// English, so tests and ids read as they always did.
+impl std::fmt::Display for Msg {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.en())
+    }
+}
+
+/// The search words of one setting: one translatable message, a comma-separated list. Translators write their own
+/// words (free length, not one-to-one with the English); the English words always stay searchable.
+#[derive(Clone, Copy)]
+pub(crate) struct Syns(fn() -> &'static str);
+
+impl Syns {
+    /// The words in the language shown.
+    pub fn t(self) -> &'static str {
+        (self.0)()
+    }
+
+    /// The English words.
+    pub fn en(self) -> &'static str {
+        myxterm_l10n::english(self.0)
+    }
+}
+
+impl IntoIterator for Syns {
+    type Item = &'static str;
+    type IntoIter = std::str::Split<'static, &'static str>;
+
+    /// The English words, one by one.
+    fn into_iter(self) -> Self::IntoIter {
+        self.en().split(", ")
+    }
+}
+
 /// One setting's schema row. `synonyms` make it findable by the words people actually type.
 pub(crate) struct SettingDef {
     pub id: &'static str,
+    /// The English section name: the key rows are grouped by. The title shown is [`section_title`].
     pub section: &'static str,
-    pub label: &'static str,
-    pub help: &'static str,
-    pub synonyms: &'static [&'static str],
+    pub label: Msg,
+    pub help: Msg,
+    pub synonyms: Syns,
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 40] = [
+pub(crate) const SETTINGS: [SettingDef; 54] = [
     SettingDef {
         id: "theme",
-        section: "Appearance",
-        label: "Theme",
-        help: "Follow the system, or always dark, light or high contrast.",
-        synonyms: &[
-            "color",
-            "colour",
-            "dark",
-            "light",
-            "mode",
-            "appearance",
-            "high contrast",
-            "night",
-        ],
+        section: "Appearance", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Theme").into()),
+        help: Msg(|| tr!("Follow the system, or always dark, light or high contrast.").into()),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "color, colour, dark, light, mode, appearance, high contrast, night"
+            )
+        }),
         needs: Needs::Now,
+    },
+    // Issue #347.
+    SettingDef {
+        id: "ui_scale",
+        section: "Appearance", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Interface size").into()),
+        help: Msg(|| {
+            tr!("Makes everything in the window larger: sidebar, tabs, menus, dialogs, settings and the terminal (its font size counts from here). Applies at once to every window. What the operating system draws keeps its size: the menu bar, file dialogs and the title bar. A window too small for the new size grows; how small you can make it by hand follows at the next start.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "zoom, scale, ui size, ui scale, dpi, hidpi, bigger, larger, smaller, small text, magnify, accessibility"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // APP-111 (review M12): shown only while at least two languages are offered.
+    SettingDef {
+        id: "ui_language",
+        section: "Appearance", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Language").into()),
+        help: Msg(|| {
+            tr!("The language of menus, buttons, dialogs and Settings. System follows the operating system's language when MyXterm has a translation a native speaker reviewed; otherwise English. Host names, commands, terminal output and the plates PROD, STG and ADMIN stay as they are. Applies at the next start.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "language, translation, locale, english, russian, german, spanish, french, portuguese, ukrainian, chinese"
+            )
+        }),
+        needs: Needs::Restart,
     },
     SettingDef {
         id: "command_bar_pinned",
-        section: "Appearance",
-        label: "Pin the command bar",
-        help: "Unpinned, it takes no space; ☰ in the tab bar shows it.",
-        synonyms: &["toolbar", "ribbon", "menu bar", "hide", "buttons"],
+        section: "Appearance", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Pin the command bar").into()),
+        help: Msg(|| tr!("Unpinned, it takes no space; ☰ in the tab bar shows it.").into()),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "toolbar, ribbon, menu bar, hide, buttons"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "command_bar_labels",
-        section: "Appearance",
-        label: "Labels on command bar buttons",
-        help: "Words beside the icons. Narrow windows drop them by themselves.",
-        synonyms: &["toolbar text", "icons only", "captions"],
+        section: "Appearance", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Labels on command bar buttons").into()),
+        help: Msg(|| tr!("Words beside the icons. Narrow windows drop them by themselves.").into()),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "toolbar text, icons only, captions"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "ui_font",
-        section: "Appearance",
-        label: "Interface font",
-        help: "The system font of this computer.",
-        synonyms: &["font", "typeface", "text"],
+        section: "Appearance", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Interface font").into()),
+        help: Msg(|| tr!("The system font of this computer.").into()),
+        synonyms: Syns(|| tr!(ctx = "setting search words", "font, typeface, text")),
         needs: Needs::Restart,
     },
     SettingDef {
         id: "terminal_font",
-        section: "Terminal",
-        label: "Terminal font",
-        help: "Any fixed-width font installed on this computer. JetBrains Mono is built in (ligatures off). On Windows, Consolas and Cascadia Mono are drawn for ClearType and often look sharper on a light background.",
-        synonyms: &[
-            "font",
-            "typeface",
-            "mono",
-            "monospace",
-            "consolas",
-            "cascadia",
-            "blurry",
-            "fuzzy",
-            "sharp",
-            "cleartype",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Terminal font").into()),
+        help: Msg(|| {
+            tr!("Any fixed-width font installed on this computer. JetBrains Mono is built in (ligatures off). On Windows, Consolas and Cascadia Mono are drawn for ClearType and often look sharper on a light background.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "font, typeface, mono, monospace, consolas, cascadia, blurry, fuzzy, sharp, cleartype"
+            )
+        }),
         needs: Needs::Now,
     },
     // TERM-126: the base size every pane zooms from. The help shown is `term_settings::size_help`, built from the
     // bound shortcuts; this text is what search reads.
     SettingDef {
         id: "terminal_font_size",
-        section: "Terminal",
-        label: "Font size",
-        help: "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in.",
-        synonyms: &[
-            "font",
-            "size",
-            "zoom",
-            "bigger",
-            "smaller",
-            "text size",
-            "points",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Font size").into()),
+        help: Msg(|| {
+            tr!("Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "font, size, zoom, bigger, smaller, text size, points"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "terminal_scheme",
-        section: "Terminal",
-        label: "Colour scheme",
-        help: "The terminal's colours, separate from the app's theme. Automatic follows the theme. Session and production markings keep their colours whatever you choose.",
-        synonyms: &[
-            "colour",
-            "color",
-            "colors",
-            "scheme",
-            "palette",
-            "background",
-            "foreground",
-            "ansi",
-            "light",
-            "dark",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Colour scheme").into()),
+        help: Msg(|| {
+            tr!("The terminal's colours, separate from the app's theme. Automatic follows the theme. Session and production markings keep their colours whatever you choose.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "colour, color, colors, scheme, palette, background, foreground, ansi, light, dark"
+            )
+        }),
         needs: Needs::Now,
     },
     // Issue #238.
     SettingDef {
         id: "terminal_colors",
-        section: "Terminal",
-        label: "Custom colours",
-        help: "Your own 16 ANSI colours over the scheme, for programs such as Midnight Commander. Paste #RRGGBB colours (16, then optionally foreground, background and cursor), or a script that sets them, and press Enter. Empty: the scheme's colours.",
-        synonyms: &[
-            "colour",
-            "color",
-            "colors",
-            "palette",
-            "ansi",
-            "16 colours",
-            "vga",
-            "classic",
-            "mc",
-            "midnight commander",
-            "contrast",
-            "custom",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Custom colours").into()),
+        help: Msg(|| {
+            tr!("Your own 16 ANSI colours over the scheme, for programs such as Midnight Commander. Paste #RRGGBB colours (16, then optionally foreground, background and cursor), or a script that sets them, and press Enter. Empty: the scheme's colours.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "colour, color, colors, palette, ansi, 16 colours, vga, classic, mc, midnight commander, contrast, custom"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #330 (review FABLE_TINT_ICONS_2026-12-19 A-M1, A-M4): a scope, one strength; decoration only.
+    SettingDef {
+        id: "terminal_env_tint",
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Tint the background by environment").into()),
+        help: Msg(|| {
+            tr!("A faint wash of the environment's colour behind the text of saved sessions: PROD red, STAGE amber, LAB teal, your own labels in their colour. Only where the text keeps its contrast; never in high contrast. Programs that paint their own background hide it, so the PROD plate and band are what mark production.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "tint, background, colour, color, environment, prod, production, staging, lab, red, wash"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "terminal_type",
-        section: "Terminal",
-        label: "Terminal type",
-        help: "Set for each session: Edit session \u{2192} Terminal. xterm-256color unless an old device prints stray characters; then vt100.",
-        synonyms: &[
-            "TERM",
-            "emulation",
-            "terminal type",
-            "vt100",
-            "vt220",
-            "xterm",
-            "xterm-256color",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!(ctx = "setting", "Terminal type").into()),
+        help: Msg(|| {
+            tr!("Set for each session: Edit session \u{2192} Terminal. xterm-256color unless an old device prints stray characters; then vt100.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "TERM, emulation, terminal type, vt100, vt220, xterm, xterm-256color"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     // TERM-014 session logging.
     SettingDef {
         id: "log_sessions",
-        section: "Logging",
-        label: "Log sessions",
-        help: "Write what every new terminal pane receives to a file. Pane → Start or stop logging works any time.",
-        synonyms: &[
-            "log",
-            "record",
-            "transcript",
-            "capture",
-            "save output",
-            "history",
-        ],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Log sessions").into()),
+        help: Msg(|| {
+            tr!("Write what every new terminal pane receives to a file. Pane → Start or stop logging works any time.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, record, transcript, capture, save output, history"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_folder",
-        section: "Logging",
-        label: "Log folder",
-        help: "A full path, or ~/ for your home folder. Empty: the MyXterm data folder.",
-        synonyms: &["log", "directory", "path", "location"],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Log folder").into()),
+        help: Msg(|| {
+            tr!("A full path, or ~/ for your home folder. Empty: the MyXterm data folder.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, directory, path, location"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_template",
-        section: "Logging",
-        label: "Log file name",
-        help: "{folder} {session} {host} {user} {port} {date} {time} {year} {month} {day} {pid}; / makes sub-folders. Characters the OS can't use become _; names always end in .log or .txt. Each saved session can override this in its Logging tab.",
-        synonyms: &["log", "template", "file name", "pattern", "naming"],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Log file name").into()),
+        help: Msg(|| {
+            tr!(
+                "{tokens}; / makes sub-folders. Characters the OS can't use become _; names always end in .log or .txt. Each saved session can override this in its Logging tab.",
+                tokens = LOG_NAME_TOKENS
+            )
+            .into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, template, file name, pattern, naming"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_format",
-        section: "Logging",
-        label: "Log format",
-        help: "Plain: the text as shown, colours and control codes removed. Raw: every byte as received (replay with cat).",
-        synonyms: &["log", "plain", "raw", "ansi", "escape", "text"],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Log format").into()),
+        help: Msg(|| {
+            tr!("Plain: the text as shown, colours and control codes removed. Raw: every byte as received (replay with cat).").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, plain, raw, ansi, escape, text"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_timestamps",
-        section: "Logging",
-        label: "Timestamp each line",
-        help: "ISO 8601 with milliseconds, local time or UTC. Plain logs only.",
-        synonyms: &["log", "time", "timestamp", "date", "utc", "iso"],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Timestamp each line").into()),
+        help: Msg(|| tr!("ISO 8601 with milliseconds, local time or UTC. Plain logs only.").into()),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, time, timestamp, date, utc, iso"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_if_exists",
-        section: "Logging",
-        label: "If the log file exists",
-        help: "New file: a number is added (name-1.log). Append: continue your own private file, with a header line per connection; appended logs are never split by size.",
-        synonyms: &["log", "append", "overwrite", "exists", "existing", "putty"],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("If the log file exists").into()),
+        help: Msg(|| {
+            tr!("New file: a number is added (name-1.log). Append: continue your own private file, with a header line per connection; appended logs are never split by size.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, append, overwrite, exists, existing, putty"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_header",
-        section: "Logging",
-        label: "Header and footer lines",
-        help: "Plain logs: a line with the session, host and start time, and one with the end time, in new and appended logs. On by default; always on when appending. The remote host can print look-alike lines, so a log is a record, not evidence.",
-        synonyms: &["log", "header", "footer", "banner", "start", "end"],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Header and footer lines").into()),
+        help: Msg(|| {
+            tr!("Plain logs: a line with the session, host and start time, and one with the end time, in new and appended logs. On by default; always on when appending. The remote host can print look-alike lines, so a log is a record, not evidence.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, header, footer, banner, start, end"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_rotate",
-        section: "Logging",
-        label: "New file after",
-        help: "Rotation never splits a line: a file ends at the first line end after the size.",
-        synonyms: &["log", "rotate", "rotation", "size", "split", "limit"],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("New file after").into()),
+        help: Msg(|| {
+            tr!("Rotation never splits a line: a file ends at the first line end after the size.")
+                .into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, rotate, rotation, size, split, limit"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_lock_input",
-        section: "Logging",
-        label: "Lock input if logging fails",
-        help: "When a log can't be written (disk full, folder removed), nothing you type reaches the session until you retry or stop logging.",
-        synonyms: &["log", "lock", "audit", "compliance", "failure", "block"],
+        section: "Logging", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Lock input if logging fails").into()),
+        help: Msg(|| {
+            tr!("When a log can't be written (disk full, folder removed), nothing you type reaches the session until you retry or stop logging.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "log, lock, audit, compliance, failure, block"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "highlight_output",
-        section: "Terminal",
-        label: "Highlight output",
-        help: "Colours errors, warnings and state changes (a link going down or up), and dims timestamps. Only text the server left uncoloured; off in full-screen apps; copied text and logs are unchanged.",
-        synonyms: &[
-            "syntax",
-            "keywords",
-            "colour",
-            "color",
-            "errors",
-            "warnings",
-            "highlighting",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Highlight output").into()),
+        help: Msg(|| {
+            tr!("Colours errors, warnings and state changes (a link going down or up), and dims timestamps. Only text the server left uncoloured; off in full-screen apps; copied text and logs are unchanged.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "syntax, keywords, colour, color, errors, warnings, highlighting"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "highlight_rich",
-        section: "Terminal",
-        label: "Rich colouring",
-        help: "Also colours IP and MAC addresses, interface names, URLs and words like ok or running, as MobaXterm does. Busier: every line of network output gets several colours.",
-        synonyms: &[
-            "rich",
-            "mobaxterm",
-            "addresses",
-            "interfaces",
-            "urls",
-            "colour",
-            "color",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Rich colouring").into()),
+        help: Msg(|| {
+            tr!("Also colours IP and MAC addresses, interface names, URLs and words like ok or running, as MobaXterm does. Busier: every line of network output gets several colours.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "rich, mobaxterm, addresses, interfaces, urls, colour, color"
+            )
+        }),
         needs: Needs::Now,
     },
     // TERM-124: PuTTY-style mouse clipboard, opt-in.
     SettingDef {
         id: "copy_on_select",
-        section: "Terminal",
-        label: "Copy on select",
-        help: "Text you select with the mouse in a terminal goes to the clipboard as soon as you release the button, as in PuTTY. It replaces what the clipboard held. Off: copy with ⌘C (Ctrl+Shift+C on Windows and Linux).",
-        synonyms: &[
-            "putty",
-            "copy",
-            "select",
-            "selection",
-            "clipboard",
-            "mouse",
-            "auto copy",
-            "highlight to copy",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Copy on select").into()),
+        help: Msg(|| {
+            tr!("Text you select with the mouse in a terminal goes to the clipboard as soon as you release the button, as in PuTTY. It replaces what the clipboard held. Off: copy with ⌘C (Ctrl+Shift+C on Windows and Linux).").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "putty, copy, select, selection, clipboard, mouse, auto copy, highlight to copy"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #391: the I-beam pointer over terminal text.
+    SettingDef {
+        id: "text_pointer",
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Text pointer over the terminal").into()),
+        help: Msg(|| {
+            tr!("The mouse pointer over terminal text is the text (I-beam) pointer, as in MobaXterm and Linux terminals. It turns into the arrow while a program such as mc, htop or tmux uses the mouse, and into a hand over a link. Off: always the arrow.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "mouse, pointer, cursor, i-beam, ibeam, arrow, text cursor, mouse cursor"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "mouse_paste",
-        section: "Terminal",
-        label: "Paste with the mouse",
-        help: "A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. Several lines or hidden characters still wait for Enter. Never in PROD sessions: paste there with ⌘V (Ctrl+Shift+V on Windows and Linux).",
-        synonyms: &[
-            "putty",
-            "paste",
-            "right click",
-            "middle click",
-            "mouse",
-            "clipboard",
-            "button",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Paste with the mouse").into()),
+        help: Msg(|| {
+            tr!("A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. \"Right: copy or paste\" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. Never pastes in PROD sessions (copying works there): paste with ⌘V (Ctrl+Shift+V on Windows and Linux).").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "putty, paste, copy, right click, middle click, mouse, clipboard, button, windows terminal"
+            )
+        }),
         needs: Needs::Now,
     },
     // Issue #201: Windows and Linux only (on macOS tabs switch with ⌘⇧[ / ⌘⇧] and these keys always reach the program).
     SettingDef {
         id: "ctrl_page_tabs",
-        section: "Terminal",
-        label: "Ctrl+PgUp / Ctrl+PgDn switch tabs",
-        help: "On: Ctrl+PgUp and Ctrl+PgDn go to the previous and next tab. Off: in a terminal they go to the program (vim -p, tmux, mc), and tabs switch with Ctrl+Tab and Ctrl+Shift+Tab.",
-        synonyms: &[
-            "page up",
-            "page down",
-            "pgup",
-            "pgdn",
-            "tabs",
-            "next tab",
-            "previous tab",
-            "vim",
-            "shortcut",
-            "keyboard",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Ctrl+PgUp / Ctrl+PgDn switch tabs").into()),
+        help: Msg(|| {
+            tr!("On: Ctrl+PgUp and Ctrl+PgDn go to the previous and next tab. Off: in a terminal they go to the program (vim -p, tmux, mc), and tabs switch with Ctrl+Tab and Ctrl+Shift+Tab.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "page up, page down, pgup, pgdn, tabs, next tab, previous tab, vim, shortcut, keyboard"
+            )
+        }),
         needs: Needs::Now,
     },
     // Issue #227. PROD sessions always ask (UI_SPEC §5), whatever this says.
     SettingDef {
         id: "confirm_close",
-        section: "Terminal",
-        label: "Confirm closing live sessions",
-        help: "On: closing a tab or split pane with a connected session or a running program asks first. Off: it closes at once. PROD sessions, a running Run on hosts and quitting MyXterm always ask.",
-        synonyms: &[
-            "close",
-            "close tab",
-            "confirm",
-            "confirmation",
-            "ask",
-            "don't ask",
-            "warning",
-            "disconnect",
-            "prompt",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Confirm closing live sessions").into()),
+        help: Msg(|| {
+            tr!("On: closing a tab or split pane with a connected session or a running program asks first. Off: it closes at once. PROD sessions, a running Run on hosts and quitting MyXterm always ask.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "close, close tab, confirm, confirmation, ask, don't ask, warning, disconnect, prompt"
+            )
+        }),
         needs: Needs::Now,
     },
     // TERM-127 (issue #302): Windows Terminal-style Ctrl+C / Ctrl+V, opt-in, Windows and Linux only (on macOS ⌘C / ⌘V
     // copy and paste, and Ctrl+C / Ctrl+V always reach the program).
     SettingDef {
         id: "ctrl_c_copies",
-        section: "Terminal",
-        label: "Ctrl+C copies the selection",
-        help: "With text selected, Ctrl+C copies it instead of interrupting the program, and the selection goes away, so pressing Ctrl+C again interrupts. Never in PROD sessions: there Ctrl+C always interrupts; copy with Ctrl+Shift+C.",
-        synonyms: &[
-            "ctrl+c",
-            "copy",
-            "interrupt",
-            "selection",
-            "clipboard",
-            "windows terminal",
-            "shortcut",
-            "keyboard",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Ctrl+C copies the selection").into()),
+        help: Msg(|| {
+            tr!("With text selected, Ctrl+C copies it instead of interrupting the program, and the selection goes away, so pressing Ctrl+C again interrupts. Never in PROD sessions: there Ctrl+C always interrupts; copy with Ctrl+Shift+C.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "ctrl+c, copy, interrupt, selection, clipboard, windows terminal, shortcut, keyboard"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "ctrl_v_pastes",
-        section: "Terminal",
-        label: "Ctrl+V pastes",
-        help: "Ctrl+V pastes the clipboard as Ctrl+Shift+V does; several lines or hidden characters still wait for Enter. Off by default: vim uses Ctrl+V for block selection and the shell for typing the next key as is. Never in PROD sessions: there Ctrl+V goes to the program; paste with Ctrl+Shift+V.",
-        synonyms: &[
-            "ctrl+v",
-            "paste",
-            "clipboard",
-            "windows terminal",
-            "shortcut",
-            "keyboard",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Ctrl+V pastes").into()),
+        help: Msg(|| {
+            tr!("Ctrl+V pastes the clipboard as Ctrl+Shift+V does; several lines or hidden characters still wait for Enter. Off by default: vim uses Ctrl+V for block selection and the shell for typing the next key as is. Never in PROD sessions: there Ctrl+V goes to the program; paste with Ctrl+Shift+V.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "ctrl+v, paste, clipboard, windows terminal, shortcut, keyboard"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "option_as_meta",
-        section: "Terminal",
-        label: crate::platform::key("Option as Meta", "Alt as Meta"),
-        help: crate::platform::key(
-            "Option+key sends ESC and the key (Option+B: ESC b, word back in a shell), as the remote program expects, instead of the character the layout gives (∫). Choose one side to keep the other for characters like @ or €. Off by default.",
-            "Alt+key sends ESC and the key (Alt+B: ESC b, word back in a shell) instead of the character the input system gives. Off by default.",
-        ),
-        synonyms: &[
-            "option", "alt", "meta", "escape", "esc", "emacs", "readline", "word", "modifier",
-        ],
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| {
+            if crate::platform::IS_MAC {
+                tr!("Option as Meta").into()
+            } else {
+                tr!("Alt as Meta").into()
+            }
+        }),
+        help: Msg(|| {
+            if crate::platform::IS_MAC {
+                tr!("Option+key sends ESC and the key (Option+B: ESC b, word back in a shell), as the remote program expects, instead of the character the layout gives (∫). Choose one side to keep the other for characters like @ or €. Off by default.").into()
+            } else {
+                tr!("Alt+key sends ESC and the key (Alt+B: ESC b, word back in a shell) instead of the character the input system gives. Off by default.").into()
+            }
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "option, alt, meta, escape, esc, emacs, readline, word, modifier"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "files_auto_open",
-        section: "Files",
-        label: "Open Files automatically",
-        help: "When an SSH session's server offers SFTP, the Files panel connects and opens by itself.",
-        synonyms: &["sftp", "browser", "file manager", "auto", "panel", "dock"],
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Open Files automatically").into()),
+        help: Msg(|| {
+            tr!("When an SSH session's server offers SFTP, the Files panel connects and opens by itself. A session can turn it off or on for itself in Edit session > Advanced SSH.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "sftp, browser, file manager, auto, panel, dock"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
+        id: "files_edit_with",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Edit with").into()),
+        help: Msg(|| {
+            tr!("The text editor that F4 (Edit) in the Files panel opens remote files in: a command, with {file} where the file goes (else it is added at the end), run without a shell. Empty: the default text editor (open -t) on macOS, Notepad on Windows, the plain-text editor on Linux. Programs that open files by type (open, xdg-open, start) are refused.", file = "{file}").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "editor, text editor, vim, code, notepad, f4"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #337: app-wide only, never from a session file or an import.
+    SettingDef {
+        id: "download_folder",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Download folder").into()),
+        help: Msg(|| {
+            tr!("Where downloads from the Files panel go: the full path of a folder. Empty: your Downloads folder (on Linux the one your desktop names, such as ~/Загрузки). A tab can still choose its own folder with Download to\u{2026} in the panel. If the folder is missing when a download starts (an unplugged drive), nothing is downloaded and the panel says so.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "download, folder, directory, save, path, sftp, files, location"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "download_ask",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Ask where to save each download").into()),
+        help: Msg(|| {
+            tr!("Every download from the Files panel first opens the folder picker. A tab that chose its own folder with Download to\u{2026} uses it without asking.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "download, ask, folder, save as, picker, prompt, every time"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
         id: "environment_labels",
-        section: "Hosts",
-        label: "Environment labels",
-        help: "Your own environments beside PROD, STG and LAB: a name and a colour. Production-like ones get every PROD guard. Edited below.",
-        synonyms: &[
-            "environment",
-            "label",
-            "tag",
-            "prod",
-            "production",
-            "colour",
-            "color",
-            "custom",
-            "qa",
-            "dev",
-            "dr",
-        ],
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!(ctx = "settings", "Environment labels").into()),
+        help: Msg(|| {
+            tr!("Your own environments beside PROD, STG and LAB: a name and a colour. Production-like ones get every PROD guard. Edited below.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "environment, label, tag, prod, production, colour, color, custom, qa, dev, dr"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "recent",
-        section: "Hosts",
-        label: "Recent hosts",
-        help: "The last sessions you opened, shown at the top of Hosts. Ids only, kept on this computer.",
-        synonyms: &["history", "recent", "last used"],
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Recent hosts").into()),
+        help: Msg(|| {
+            tr!("The last sessions you opened, shown at the top of Hosts. Ids only, kept on this computer.").into()
+        }),
+        synonyms: Syns(|| tr!(ctx = "setting search words", "history, recent, last used")),
         needs: Needs::Now,
     },
     SettingDef {
         id: "lock_arrangement",
-        section: "Hosts",
-        label: "Lock the session tree",
-        help: "No dragging, cut and paste, renaming or deleting in the Sessions sidebar. For shared consoles.",
-        synonyms: &[
-            "arrangement",
-            "drag",
-            "drop",
-            "freeze",
-            "folders",
-            "read only",
-        ],
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Lock the session tree").into()),
+        help: Msg(|| {
+            tr!("No dragging, cut and paste, renaming or deleting in the Sessions sidebar. For shared consoles.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "arrangement, drag, drop, freeze, folders, read only"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "show_ssh_config",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Show hosts from ~/.ssh/config").into()),
+        help: Msg(|| {
+            tr!("The read-only ~/.ssh/config group in the Sessions sidebar. Off: only your saved sessions are listed there; the command box and the palette still find those hosts.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "ssh config, openssh, imported hosts, hide group, sidebar"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #335 (Fable M9, MUST 5): the PROD two-step can be turned off; an administrator can lock it.
+    SettingDef {
+        id: "prod_socks_proxy",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!(ctx = "settings", "One-click SOCKS proxy on PROD").into()),
+        help: Msg(|| {
+            tr!(safety, ctx = "settings", "The tab menu > Forwards > \u{201c}Open a SOCKS proxy\u{201d} on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "rdp_client",
-        section: "Remote desktop",
-        label: "RDP client",
-        help: "Built-in: RDP sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. System app: they open in the RDP app of this computer (Windows App, Remote Desktop Connection, Remmina, FreeRDP). If the chosen one isn't available, the other opens and a note says so. A session's own \u{201c}Open in\u{201d} choice wins. A session that uses an SSH tunnel always opens in the system app. The built-in client has no drives or sound yet.",
-        synonyms: &[
-            "rdp",
-            "remote desktop",
-            "windows",
-            "windows app",
-            "embedded",
-            "built-in",
-            "mstsc",
-            "tab",
-        ],
+        section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("RDP client").into()),
+        help: Msg(|| {
+            tr!("Built-in: RDP sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. System app: they open in the RDP app of this computer (Windows App, Remote Desktop Connection, Remmina, FreeRDP). If the chosen one isn't available, the other opens and a note says so. A session's own \u{201c}Open in\u{201d} choice wins. A session that uses an SSH tunnel always opens in the system app. The built-in client has no drives or sound yet.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "rdp, remote desktop, windows, windows app, embedded, built-in, mstsc, tab"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "vnc_client",
-        section: "Remote desktop",
-        label: "VNC client",
-        help: "Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm\u{2019}s VNC engine isn\u{2019}t installed, the system app opens. A session\u{2019}s own \u{201c}Open in\u{201d} choice wins. Through an SSH tunnel the tab runs this computer\u{2019}s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel\u{2019}s SSH session must have been opened once so its host key is saved.",
-        synonyms: &[
-            "vnc",
-            "remote desktop",
-            "screen sharing",
-            "tigervnc",
-            "built-in",
-            "embedded",
-            "tab",
-        ],
+        section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("VNC client").into()),
+        help: Msg(|| {
+            tr!("Built-in (default): VNC sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. The tab has no clipboard or file transfer yet. System app: they open in the VNC app of this computer (Screen Sharing, TigerVNC, Remmina). Where MyXterm\u{2019}s VNC engine isn\u{2019}t installed, the system app opens. A session\u{2019}s own \u{201c}Open in\u{201d} choice wins. Through an SSH tunnel the tab runs this computer\u{2019}s OpenSSH client with your SSH keys or agent (no password prompt); the tunnel\u{2019}s SSH session must have been opened once so its host key is saved.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "vnc, remote desktop, screen sharing, tigervnc, built-in, embedded, tab"
+            )
+        }),
+        needs: Needs::Reconnect,
+    },
+    // Issue #362 (Fable M10): app-wide only, never from a session file or an import.
+    SettingDef {
+        id: "vnc_viewer",
+        section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("VNC viewer program").into()),
+        help: Msg(|| {
+            tr!("The full path of the VNC viewer that opens VNC sessions in the system app, for example TigerVNC unpacked from its .zip (on Windows an .exe; scripts and shortcuts are refused). It comes before the viewers MyXterm looks for, gets only the address (no other options, never a password), and is checked again at every launch; the launch note names it. Empty: MyXterm looks for one. Connecting to macOS Screen Sharing: turn on \u{201c}VNC viewers may control screen with password\u{201d} on the Mac, or use a viewer that supports Apple\u{2019}s sign-in.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "vnc, viewer, tigervnc, path, program, exe, screen sharing, external"
+            )
+        }),
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "rdp_clipboard",
-        section: "Remote desktop",
-        label: "Clipboard in RDP tabs",
-        help: "Copy and paste text between this computer and the remote session. Your text goes to the remote only when it asks while you are working in that tab; text the remote copies reaches your clipboard only right after you used the tab (otherwise \u{201c}Copy remote text\u{201d} appears). PROD hosts get your text only when you paste, and multi-line text needs a second paste press. On macOS, \u{2318}C, \u{2318}X and \u{2318}V are sent as Ctrl. Files (not for PROD hosts): files the remote copies appear as \u{201c}Save N remote files\u{2026}\u{201d} and download only when you choose a folder, never replacing a file; your files go over with \u{201c}Send files\u{2026}\u{201d}, by dropping them on the desktop, or by pasting files copied in Finder or Explorer, and are taken off the remote clipboard when you leave the tab. Folders: not yet.",
-        synonyms: &["clipboard", "copy", "paste", "rdp", "remote desktop"],
+        section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Clipboard in RDP tabs").into()),
+        help: Msg(|| {
+            tr!("Copy and paste text between this computer and the remote session. Your text goes to the remote only when it asks while you are working in that tab; text the remote copies reaches your clipboard only right after you used the tab (otherwise \u{201c}Copy remote text\u{201d} appears). PROD hosts get your text only when you paste, and multi-line text needs a second paste press. On macOS, \u{2318}C, \u{2318}X and \u{2318}V are sent as Ctrl. Files (not for PROD hosts): files the remote copies appear as \u{201c}Save N remote files\u{2026}\u{201d} and download only when you choose a folder, never replacing a file; your files go over with \u{201c}Send files\u{2026}\u{201d}, by dropping them on the desktop, or by pasting files copied in Finder or Explorer, and are taken off the remote clipboard when you leave the tab. Folders: not yet.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "clipboard, copy, paste, rdp, remote desktop"
+            )
+        }),
         needs: Needs::Reconnect,
+    },
+    // Issue #356.
+    SettingDef {
+        id: "plus_opens",
+        section: "Workspaces", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("New tab button (+)").into()),
+        help: Msg(|| {
+            tr!("What a click on \u{201c}+\u{201d} in the tab strip opens: a local terminal, New session\u{2026}, Connect\u{2026} (pick a host), or one saved session, chosen below from the sessions you opened recently (an open one is shown, not opened twice). A right click on \u{201c}+\u{201d}, or the arrow next to it, offers all of these and your recent saved sessions, whatever this says.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "plus, +, new tab, tab strip, button, default, open, saved session"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #358.
+    SettingDef {
+        id: "tab_width",
+        section: "Workspaces", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Tab width").into()),
+        help: Msg(|| {
+            tr!("How wide a tab in the strip can be. Wide fits long session names; Compact fits more tabs and shows the PROD label as a coloured dot (the tab\u{2019}s PROD colour and the identity strip above the terminal stay as they are). Hover a tab for its full name.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "tab, width, narrow, wide, compact, long names, dot, label, environment"
+            )
+        }),
+        needs: Needs::Now,
     },
     // WS-001 / SESS-102 (WORKSPACES_R1): PROD never connects by itself; that is not a setting.
     SettingDef {
         id: "restore_last_session",
-        section: "Workspaces",
-        label: "Restore last session on start",
-        help: "Reopens the tabs you had open, without connecting: each waits for Connect. Remembers open tabs, including unsaved hosts and folders, in last-session.toml; turning this off deletes it.",
-        synonyms: &["reopen", "startup", "tabs", "resume", "session restore"],
+        section: "Workspaces", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Restore last session on start").into()),
+        help: Msg(|| {
+            tr!("Reopens the tabs you had open, without connecting: each waits for Connect. Remembers open tabs, including unsaved hosts and folders, in last-session.toml; turning this off deletes it.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "reopen, startup, tabs, resume, session restore"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "connect_restored",
-        section: "Workspaces",
-        label: "Connect restored tabs automatically",
-        help: "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect.",
-        synonyms: &["auto connect", "reconnect", "cold tabs", "startup"],
+        section: "Workspaces", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Connect restored tabs automatically").into()),
+        help: Msg(|| {
+            tr!("Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "auto connect, reconnect, cold tabs, startup"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "auto_reconnect",
+        section: "Workspaces", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Reconnect lost sessions automatically").into()),
+        help: Msg(|| {
+            tr!("When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "auto reconnect, reconnect, dropped, connection lost, network, retry"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "open_many_cold",
-        section: "Workspaces",
-        label: "Open folders and selections without connecting",
-        help: "\u{201c}Open all\u{201d} and \u{201c}Open selected\u{201d} add the tabs and wait for Connect in each. Off: they connect four at a time (PROD always waits).",
-        synonyms: &["open all", "folder", "bulk", "cold tabs", "many"],
+        section: "Workspaces", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Open folders and selections without connecting").into()),
+        help: Msg(|| {
+            tr!("\u{201c}Open all\u{201d} and \u{201c}Open selected\u{201d} add the tabs and wait for Connect in each. Off: they connect four at a time (PROD always waits).").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "open all, folder, bulk, cold tabs, many"
+            )
+        }),
         needs: Needs::Now,
     },
     // APP-101: where everything is kept, and what portable mode means for passwords. Information rows, no control.
     SettingDef {
         id: "data_location",
-        section: "Security",
-        label: "Where MyXterm keeps its files",
-        help: "Settings, saved sessions, tunnels, logs and known hosts. Never passwords.",
-        synonyms: &[
-            "portable",
-            "usb",
-            "data folder",
-            "profile",
-            "appdata",
-            "location",
-            "config",
-        ],
+        section: "Security", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Where MyXterm keeps its files").into()),
+        help: Msg(|| {
+            tr!("Settings, saved sessions, tunnels, logs and known hosts. Never passwords.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "portable, usb, data folder, profile, appdata, location, config"
+            )
+        }),
         needs: Needs::Now,
     },
     SettingDef {
         id: "saved_passwords",
-        section: "Security",
-        label: "Saved passwords",
-        help: "Kept only in this computer's system keychain, never in a file of MyXterm's.",
-        synonyms: &[
-            "password",
-            "keychain",
-            "credential manager",
-            "secrets",
-            "vault",
-            "portable",
-        ],
+        section: "Security", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Saved passwords").into()),
+        help: Msg(|| {
+            tr!("Kept only in this computer's system keychain, never in a file of MyXterm's.")
+                .into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "password, keychain, credential manager, secrets, vault, portable"
+            )
+        }),
         needs: Needs::Now,
     },
     // UPD-001: the full page is Tools → Updates; this row is how Settings finds it.
     SettingDef {
         id: "updates",
-        section: "Updates",
-        label: "Check for updates",
-        help: "Off until you choose. One small signed file from github.com, no identifiers. Settings, previews, skipped versions and revert are on the Updates page.",
-        synonyms: &[
-            "update",
-            "upgrade",
-            "new version",
-            "release",
-            "preview",
-            "beta",
-            "auto update",
-        ],
+        section: "Updates", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Check for updates").into()),
+        help: Msg(|| {
+            tr!("Off until you choose. One small signed file from github.com, no identifiers. Settings, previews, skipped versions and revert are on the Updates page.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "update, upgrade, new version, release, preview, beta, auto update"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // MCP-001: the AI agents master switch (design 5.5, MCP_STEP3_UI.md 1.1). Shown only with the `agents` feature.
+    SettingDef {
+        id: "agents_enabled",
+        section: "AI agents", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Allow AI agents to use MyXterm").into()),
+        help: Msg(|| {
+            tr!("Agents such as Claude Code or OpenCode can run commands on LAB and STG sessions you grant. Every command needs your approval on its card, and nothing runs until you review what agents can reach. Off: no agent can reach MyXterm.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "ai, agent, agents, mcp, claude, opencode, llm, assistant, automation"
+            )
+        }),
         needs: Needs::Now,
     },
 ];
 
-/// Sections in page order.
-const SECTIONS: [&str; 9] = [
-    "Appearance",
-    "Terminal",
-    "Logging",
-    "Files",
-    "Hosts",
-    "Workspaces",
-    "Remote desktop",
-    "Security",
-    "Updates",
+/// Sections in page order (the English names are the keys; the titles shown are [`section_title`]).
+const SECTIONS: [&str; 10] = [
+    "Appearance",     // l10n: not-ui section key
+    "Terminal",       // l10n: not-ui section key
+    "Logging",        // l10n: not-ui section key
+    "Files",          // l10n: not-ui section key
+    "Hosts",          // l10n: not-ui section key
+    "Workspaces",     // l10n: not-ui section key
+    "Remote desktop", // l10n: not-ui section key
+    "Security",       // l10n: not-ui section key
+    "Updates",        // l10n: not-ui section key
+    "AI agents",      // l10n: not-ui section key
 ];
 
-/// Whether `def` matches the search: every word must appear in its label, section, help or synonyms.
-pub(crate) fn matches(def: &SettingDef, query: &str) -> bool {
-    let hay = format!(
+/// The title of a section in the language shown. `section` is one of [`SECTIONS`] (anything else shows as it is).
+fn section_title(section: &'static str) -> &'static str {
+    match section {
+        "Appearance" => tr!(ctx = "settings section", "Appearance"), // l10n: not-ui key
+        "Terminal" => tr!(ctx = "settings section", "Terminal"),     // l10n: not-ui key
+        "Logging" => tr!(ctx = "settings section", "Logging"),       // l10n: not-ui key
+        "Files" => tr!(ctx = "settings section", "Files"),           // l10n: not-ui key
+        "Hosts" => tr!(ctx = "settings section", "Hosts"),           // l10n: not-ui key
+        "Workspaces" => tr!(ctx = "settings section", "Workspaces"), // l10n: not-ui key
+        "Remote desktop" => tr!(ctx = "settings section", "Remote desktop"), // l10n: not-ui key
+        "Security" => tr!(ctx = "settings section", "Security"),     // l10n: not-ui key
+        "Updates" => tr!(ctx = "settings section", "Updates"),       // l10n: not-ui key
+        "AI agents" => tr!(ctx = "settings section", "AI agents"),   // l10n: not-ui key
+        other => other,
+    }
+}
+
+/// Whether `def` matches the search: every word must appear in its label, section, help or synonyms, in English or
+/// in the language shown (a German user finds a setting by "settings" or by the German word; the Language row's
+/// words are English in every language).
+pub(crate) fn matches(def: &SettingDef, query: impl std::fmt::Display) -> bool {
+    use std::fmt::Write as _;
+    let mut hay = String::new();
+    let _ = write!(
+        hay,
         "{} {} {} {}",
-        def.label,
+        def.label.en(),
         def.section,
-        def.help,
-        def.synonyms.join(" ")
-    )
-    .to_lowercase();
+        def.help.en(),
+        def.synonyms.en()
+    );
+    let (label, help, words) = (def.label.t(), def.help.t(), def.synonyms.t());
+    if label != def.label.en() || help != def.help.en() || words != def.synonyms.en() {
+        let _ = write!(
+            hay,
+            " {label} {} {help} {words}",
+            section_title(def.section)
+        );
+    }
+    let hay = hay.to_lowercase();
     query
+        .to_string()
         .to_lowercase()
         .split_whitespace()
         .all(|w| hay.contains(w))
@@ -597,6 +1044,11 @@ pub(crate) struct Policy {
 }
 
 impl Policy {
+    /// The policy in force: the one place settings and the rows they govern read it (empty until policy files exist).
+    pub fn current() -> Policy {
+        Policy::default()
+    }
+
     pub fn lock_of(&self, id: &str) -> Option<&'static str> {
         self.locked.iter().find(|(i, _)| *i == id).map(|(_, r)| *r)
     }
@@ -608,7 +1060,7 @@ impl Workspace {
         self.env_labels_init(cx);
         self.term_settings_init(window, cx);
         if self.settings_search.is_none() {
-            let input = cx.new(|cx| TextInput::new("Search settings", "", cx).max_len(80));
+            let input = cx.new(|cx| TextInput::new(tr!("Search settings"), "", cx).max_len(80));
             self._subs.push(
                 cx.subscribe(&input, |_, _, _: &crate::text_input::InputEvent, cx| {
                     cx.notify()
@@ -616,10 +1068,13 @@ impl Workspace {
             );
             self.settings_search = Some(input);
         }
+        self.ensure_edit_with_input(cx);
+        self.ensure_download_folder_input(cx);
+        self.ensure_vnc_viewer_input(cx);
         if self.log_inputs.is_none() {
             let placeholder = crate::app_settings::default_log_folder()
                 .map(|p| p.display().to_string())
-                .unwrap_or_else(|| "Full path of the log folder".into());
+                .unwrap_or_else(|| tr!("Full path of the log folder").into());
             let folder = cx.new(|cx| {
                 TextInput::new(&placeholder, &self.log_settings.folder, cx)
                     .mono()
@@ -660,10 +1115,7 @@ impl Workspace {
         }
         let i = match self.tabs.iter().position(|t| matches!(t, Tab::Settings)) {
             Some(i) => i,
-            None => {
-                self.tabs.push(Tab::Settings);
-                self.tabs.len() - 1
-            }
+            None => self.push_tab(MAIN_STRIP, Tab::Settings),
         };
         self.activate(i, window, cx);
         if let Some(s) = &self.settings_search {
@@ -672,16 +1124,23 @@ impl Workspace {
     }
 
     /// Whether a setting differs from its default (shows the Reset button).
-    fn setting_changed(&self, id: &str) -> bool {
+    pub(super) fn setting_changed(&self, id: &str) -> bool {
         let d = crate::app_settings::Settings::default();
         match id {
             "theme" => self.theme_choice != d.theme,
+            "ui_scale" => self.ui_scale != d.ui_scale,
+            "ui_language" => self.ui_language != d.ui_language,
             "command_bar_pinned" => self.bar_pinned != d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_auto_open" => self.files_auto != d.files_auto_open,
+            "files_edit_with" => crate::edit_copy::edit_with() != d.files_edit_with,
+            "download_folder" => crate::downloads::folder() != d.download_folder,
+            "download_ask" => crate::downloads::ask() != d.download_ask,
             "highlight_output" => self.highlight != d.highlight_output,
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
+            "text_pointer" => self.text_pointer != d.text_pointer,
+            "agents_enabled" => self.agents_enabled != d.agents_enabled,
             "mouse_paste" => self.mouse_paste != d.mouse_paste,
             "ctrl_page_tabs" => self.ctrl_page_tabs != d.ctrl_page_switches_tabs,
             "confirm_close" => self.confirm_close != d.confirm_close_live,
@@ -698,33 +1157,60 @@ impl Workspace {
             "log_header" => self.log_settings.header != d.logging.header,
             "log_lock_input" => self.log_settings.lock_input != d.logging.lock_input,
             "lock_arrangement" => self.tree.locked != d.lock_arrangement,
+            "show_ssh_config" => self.tree.show_ssh_config != d.show_ssh_config,
+            "prod_socks_proxy" => self.prod_socks_proxy != d.prod_socks_proxy,
             "rdp_client" => self.rdp_client != d.rdp_client,
             "vnc_client" => self.vnc_client != d.vnc_client,
+            "vnc_viewer" => crate::remote_desktop::vnc_viewer() != d.vnc_viewer,
             "rdp_clipboard" => self.rdp_clipboard != d.rdp_clipboard,
             "restore_last_session" => self.restore_last != d.restore_last_session,
+            "plus_opens" => self.plus_opens != d.plus_opens || self.plus_session != d.plus_session,
+            "tab_width" => self.tab_width != d.tab_width,
             "option_as_meta" => self.option_as_meta != d.option_as_meta,
             "connect_restored" => self.connect_restored != d.connect_restored,
             "open_many_cold" => self.open_many_cold != d.open_many_cold,
+            "auto_reconnect" => self.auto_reconnect != d.auto_reconnect,
             "terminal_font" => self.term_look.font != d.terminal_font,
             "terminal_font_size" => self.term_look.size != d.terminal_font_size,
             "terminal_scheme" => self.term_look.scheme != d.terminal_scheme,
             "terminal_colors" => self.term_look.colors.is_some(),
+            "terminal_env_tint" => self.term_look.tint != d.terminal_env_tint,
             _ => false,
         }
     }
 
-    fn reset_setting(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn reset_setting(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let d = crate::app_settings::Settings::default();
         match id {
             "theme" => return self.set_theme_choice(d.theme, window, cx),
+            "ui_scale" => return self.set_ui_scale(d.ui_scale, cx),
+            "ui_language" => self.ui_language = d.ui_language,
             "command_bar_pinned" => self.bar_pinned = d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
             "files_auto_open" => self.files_auto = d.files_auto_open,
+            "files_edit_with" => self.reset_edit_with(&d.files_edit_with, cx),
+            "download_folder" => self.reset_download_folder(&d.download_folder, cx),
+            "download_ask" => crate::downloads::set_ask(d.download_ask),
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
+            "vnc_viewer" => {
+                crate::remote_desktop::set_vnc_viewer(&d.vnc_viewer);
+                if let Some(i) = self.vnc_viewer_input.clone() {
+                    i.update(cx, |i, cx| i.set_text(&d.vnc_viewer, cx));
+                }
+            }
+            "agents_enabled" => {
+                self.agents_enabled = d.agents_enabled;
+                #[cfg(feature = "agents")]
+                self.agents_switch_changed(cx);
+            }
             "copy_on_select" => {
                 self.copy_on_select = d.copy_on_select;
                 crate::terminal_view::set_copy_on_select(self.copy_on_select);
+            }
+            "text_pointer" => {
+                self.text_pointer = d.text_pointer;
+                crate::terminal_view::set_text_pointer(self.text_pointer);
             }
             "mouse_paste" => {
                 self.mouse_paste = d.mouse_paste;
@@ -755,11 +1241,13 @@ impl Workspace {
             }
             "connect_restored" => self.connect_restored = d.connect_restored,
             "open_many_cold" => self.open_many_cold = d.open_many_cold,
+            "auto_reconnect" => self.auto_reconnect = d.auto_reconnect,
             // These save and apply themselves.
             "terminal_font" => return self.set_term_font(d.terminal_font, cx),
             "terminal_font_size" => return self.set_term_size(d.terminal_font_size, cx),
             "terminal_scheme" => return self.set_term_scheme(d.terminal_scheme, cx),
             "terminal_colors" => return self.set_term_colors(None, cx),
+            "terminal_env_tint" => return self.set_term_tint(d.terminal_env_tint, cx),
             "highlight_output" => {
                 self.highlight = d.highlight_output;
                 crate::terminal_view::set_highlight(self.highlight);
@@ -771,6 +1259,11 @@ impl Workspace {
                 window.refresh();
             }
             "recent" => self.recent.clear(),
+            "plus_opens" => {
+                self.plus_opens = d.plus_opens;
+                self.plus_session = d.plus_session;
+            }
+            "tab_width" => self.tab_width = d.tab_width,
             "log_sessions" => self.log_settings.enabled = d.logging.enabled,
             "log_folder" | "log_template" => {
                 let folder = id == "log_folder";
@@ -795,6 +1288,8 @@ impl Workspace {
             "log_if_exists" => self.log_settings.if_exists = d.logging.if_exists,
             "log_header" => self.log_settings.header = d.logging.header,
             "log_lock_input" => self.log_settings.lock_input = d.logging.lock_input,
+            "show_ssh_config" => self.tree.show_ssh_config = d.show_ssh_config,
+            "prod_socks_proxy" => self.prod_socks_proxy = d.prod_socks_proxy,
             "lock_arrangement" => {
                 if self.tree.locked != d.lock_arrangement {
                     self.toggle_tree_lock(cx);
@@ -813,7 +1308,7 @@ impl Workspace {
             .as_ref()
             .map(|s| s.read(cx).text())
             .unwrap_or_default();
-        let policy = Policy::default();
+        let policy = Policy::current();
         let mut page = div()
             .w(px(size::TOOL_PAGE))
             .max_w_full()
@@ -833,11 +1328,11 @@ impl Workspace {
                             .text_size(px(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child("Settings"),
+                            .child(tr!("Settings")),
                     )
-                    .child(div().text_color(c(color::TEXT_SECONDARY)).child(
-                        "Saved on this computer in settings.toml. No account, nothing synced.",
-                    )),
+                    .child(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
+                        "Saved on this computer in settings.toml. No account, nothing synced."
+                    ))),
             )
             .children(
                 self.settings_search
@@ -877,7 +1372,7 @@ impl Workspace {
                             .text_size(px(size::UI_TEXT))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child(section),
+                            .child(section_title(section)),
                     )
                     .child(card)
                     .when(labels_row, |d| {
@@ -887,7 +1382,7 @@ impl Workspace {
                                 .text_size(px(size::UI_TEXT))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(c(color::TEXT))
-                                .child("Environment labels"),
+                                .child(tr!(ctx = "settings", "Environment labels")),
                         )
                         .child(self.env_labels_card(cx))
                     }),
@@ -900,7 +1395,7 @@ impl Workspace {
                     .flex()
                     .justify_center()
                     .text_color(c(color::TEXT_SECONDARY))
-                    .child(format!("No setting matches “{}”.", query.trim())),
+                    .child(tr!("No setting matches “{query}”.", query = query.trim())),
             );
         }
         // BUG-110: the scroll position lives in `settings_scroll`, which also draws the page's scrollbar.
@@ -931,6 +1426,48 @@ impl Workspace {
         let changed = self.setting_changed(id);
         let control: gpui::AnyElement = match id {
             "theme" => self.theme_segments(locked.is_none(), cx).into_any_element(),
+            "ui_scale" => {
+                let choice = myxterm_ui_scale::STEPS
+                    .iter()
+                    .position(|s| *s == self.ui_scale)
+                    .unwrap_or(0);
+                self.segments_live(
+                    "set-ui-scale",
+                    &UI_SCALE_LABELS,
+                    choice,
+                    locked.is_none(),
+                    cx,
+                    |ws, i, _, cx| {
+                        let percent = myxterm_ui_scale::STEPS
+                            .get(i)
+                            .copied()
+                            .unwrap_or(myxterm_ui_scale::DEFAULT_PERCENT);
+                        ws.set_ui_scale(percent, cx);
+                    },
+                )
+                .into_any_element()
+            }
+            "ui_language" => {
+                let choices = crate::lang::choices_here();
+                let labels: Vec<&'static str> = choices.iter().map(|c| c.label.as_str()).collect();
+                let choice = choices
+                    .iter()
+                    .position(|c| c.code == self.ui_language)
+                    .unwrap_or(0);
+                self.segments(
+                    "set-ui-language",
+                    &labels,
+                    choice,
+                    locked.is_none(),
+                    cx,
+                    |ws, i| {
+                        if let Some(c) = crate::lang::choices_here().get(i) {
+                            ws.ui_language = c.code.to_string();
+                        }
+                    },
+                )
+                .into_any_element()
+            }
             "command_bar_pinned" => self
                 .switch(
                     "set-pin",
@@ -985,6 +1522,43 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "agents_enabled" => {
+                let switch = self
+                    .switch(
+                        "set-agents-enabled",
+                        self.agents_enabled,
+                        locked.is_none() && (self.agents_enabled || agents_switch_works(self.demo)),
+                        cx,
+                        |ws, _, cx| {
+                            ws.agents_enabled = !ws.agents_enabled;
+                            ws.save_settings();
+                            #[cfg(feature = "agents")]
+                            ws.agents_switch_changed(cx);
+                            cx.notify();
+                        },
+                    )
+                    .into_any_element();
+                // Why the switch is on but nothing is served (the ERROR / OTHER WINDOW / STOPPED plates point here).
+                #[cfg(feature = "agents")]
+                let why: Option<String> = self.agents_not_serving_text();
+                #[cfg(not(feature = "agents"))]
+                let why: Option<String> = None;
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_end()
+                    .gap_1()
+                    .child(switch)
+                    .children(why.filter(|_| self.agents_enabled).map(|w| {
+                        div()
+                            .debug_selector(|| "agents-not-serving".into())
+                            .max_w(px(360.0))
+                            .text_size(px(size::UI_SECONDARY))
+                            .text_color(c(color::WARN))
+                            .child(w)
+                    }))
+                    .into_any_element()
+            }
             "copy_on_select" => self
                 .switch(
                     "set-copy-on-select",
@@ -994,6 +1568,20 @@ impl Workspace {
                     |ws, _, cx| {
                         ws.copy_on_select = !ws.copy_on_select;
                         crate::terminal_view::set_copy_on_select(ws.copy_on_select);
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "text_pointer" => self
+                .switch(
+                    "set-text-pointer",
+                    self.text_pointer,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.text_pointer = !ws.text_pointer;
+                        crate::terminal_view::set_text_pointer(ws.text_pointer);
                         ws.save_settings();
                         cx.notify();
                     },
@@ -1058,7 +1646,7 @@ impl Workspace {
             "mouse_paste" => self
                 .segments(
                     "set-mouse-paste",
-                    &["Off", "Right click", "Middle click", "Both"],
+                    &mouse_paste_labels(),
                     crate::app_settings::MousePaste::ALL
                         .iter()
                         .position(|c| *c == self.mouse_paste)
@@ -1097,7 +1685,12 @@ impl Workspace {
                         .unwrap_or(0);
                     self.segments(
                         "set-option-meta",
-                        &["Off", "Left", "Right", "Both"],
+                        &[
+                            tr!(ctx = "setting value", "Off"),
+                            tr!("Left"),
+                            tr!("Right"),
+                            tr!("Both"),
+                        ],
                         at,
                         locked.is_none(),
                         cx,
@@ -1110,7 +1703,7 @@ impl Workspace {
                 } else {
                     self.segments(
                         "set-option-meta",
-                        &["Off", "On"],
+                        &[tr!(ctx = "setting value", "Off"), tr!("On")],
                         usize::from(self.option_as_meta != O::Off),
                         locked.is_none(),
                         cx,
@@ -1125,7 +1718,10 @@ impl Workspace {
             "rdp_client" => self
                 .segments(
                     "set-rdp-client",
-                    &["Built-in", "System app"],
+                    &[
+                        tr!(ctx = "remote desktop client", "Built-in"),
+                        tr!(ctx = "remote desktop client", "System app"),
+                    ],
                     usize::from(self.rdp_client == crate::app_settings::RdpClient::System),
                     locked.is_none(),
                     cx,
@@ -1148,7 +1744,7 @@ impl Workspace {
                 );
                 self.segments(
                     "set-vnc-client",
-                    row.labels,
+                    &row.labels,
                     row.selected,
                     row.enabled,
                     cx,
@@ -1203,6 +1799,19 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "auto_reconnect" => self
+                .switch(
+                    "set-auto-reconnect",
+                    self.auto_reconnect,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.auto_reconnect = !ws.auto_reconnect;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "open_many_cold" => self
                 .switch(
                     "set-open-cold",
@@ -1216,6 +1825,29 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "show_ssh_config" => self
+                .switch(
+                    "set-ssh-config",
+                    self.tree.show_ssh_config,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.tree.show_ssh_config = !ws.tree.show_ssh_config;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "prod_socks_proxy" => self
+                .segments(
+                    "set-prod-socks",
+                    &prod_socks_labels(),
+                    usize::from(!self.prod_socks_proxy),
+                    locked.is_none(),
+                    cx,
+                    |ws, i| ws.prod_socks_proxy = i == 0,
+                )
+                .into_any_element(),
             "lock_arrangement" => self
                 .switch(
                     "set-tree-lock",
@@ -1225,9 +1857,29 @@ impl Workspace {
                     |ws, _, cx| ws.toggle_tree_lock(cx),
                 )
                 .into_any_element(),
+            "plus_opens" => self
+                .plus_opens_control(locked.is_none(), cx)
+                .into_any_element(),
+            "vnc_viewer" => self.vnc_viewer_control(locked.is_none(), cx),
+            "tab_width" => {
+                use crate::app_settings::TabWidth;
+                let choice = TabWidth::ALL
+                    .iter()
+                    .position(|w| *w == self.tab_width)
+                    .unwrap_or(1);
+                self.segments(
+                    "set-tab-width",
+                    &tab_width_labels(),
+                    choice,
+                    locked.is_none(),
+                    cx,
+                    |ws, i| ws.tab_width = TabWidth::ALL.get(i).copied().unwrap_or_default(),
+                )
+                .into_any_element()
+            }
             "recent" => div()
                 .text_color(c(color::TEXT_SECONDARY))
-                .child(format!("{} saved", self.recent.len()))
+                .child(tr!("{n} saved", n = self.recent.len()))
                 .into_any_element(),
             "log_sessions" => self
                 .switch(
@@ -1255,6 +1907,21 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "files_edit_with" => self.edit_with_control(),
+            "download_folder" => self.download_folder_control(locked.is_none(), cx),
+            "download_ask" => self
+                .switch(
+                    "set-download-ask",
+                    crate::downloads::ask(),
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        crate::downloads::set_ask(!crate::downloads::ask());
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "log_folder" | "log_template" => {
                 let input = self.log_inputs.as_ref().map(|(f, t)| {
                     if id == "log_folder" {
@@ -1272,6 +1939,7 @@ impl Workspace {
                 };
                 div()
                     .w(px(300.0))
+                    .max_w_full()
                     .flex()
                     .flex_col()
                     .gap_1()
@@ -1289,7 +1957,7 @@ impl Workspace {
             "log_format" => self
                 .segments(
                     "set-log-format",
-                    &["Plain", "Raw"],
+                    &[tr!("Plain"), tr!("Raw")],
                     usize::from(self.log_settings.format == LogFormat::Raw),
                     locked.is_none(),
                     cx,
@@ -1305,7 +1973,11 @@ impl Workspace {
             "log_timestamps" => self
                 .segments(
                     "set-log-time",
-                    &["Off", "Local", "UTC"],
+                    &[
+                        tr!(ctx = "setting value", "Off"),
+                        tr!(ctx = "log timestamps", "Local"),
+                        "UTC",
+                    ],
                     match self.log_settings.timestamps {
                         LogStamps::Off => 0,
                         LogStamps::Local => 1,
@@ -1325,7 +1997,7 @@ impl Workspace {
             "log_if_exists" => self
                 .segments(
                     "set-log-exists",
-                    &["New file", "Append"],
+                    &[tr!("New file"), tr!(ctx = "log if exists", "Append")],
                     usize::from(
                         self.log_settings.if_exists == myxterm_sessions::LogIfExists::Append,
                     ),
@@ -1356,7 +2028,12 @@ impl Workspace {
             "log_rotate" => self
                 .segments(
                     "set-log-rotate",
-                    &["Never", "10 MB", "100 MB", "1 GB"],
+                    &[
+                        tr!(ctx = "log rotation", "Never"),
+                        "10 MB",
+                        "100 MB",
+                        "1 GB",
+                    ],
                     LOG_ROTATE_MB
                         .iter()
                         .position(|m| *m == self.log_settings.rotate_mb)
@@ -1370,6 +2047,7 @@ impl Workspace {
                 .into_any_element(),
             "data_location" => div()
                 .w(px(300.0))
+                .max_w_full()
                 .flex()
                 .flex_col()
                 .gap_1()
@@ -1379,7 +2057,7 @@ impl Workspace {
                         .gap_2()
                         .items_center()
                         .text_color(c(color::TEXT))
-                        .child(crate::about::install_kind()),
+                        .child(crate::about::install_kind_label()),
                 )
                 .child(
                     div()
@@ -1407,10 +2085,11 @@ impl Workspace {
                 .into_any_element(),
             "saved_passwords" => div()
                 .w(px(300.0))
+                .max_w_full()
                 .text_size(px(size::UI_SECONDARY))
                 .when(myxterm_paths::is_portable(), |d| {
                     d.text_color(c(color::WARN))
-                        .child(crate::about::PORTABLE_PASSWORDS)
+                        .child(crate::about::portable_passwords())
                 })
                 .when(!myxterm_paths::is_portable(), |d| {
                     d.text_color(c(color::TEXT_SECONDARY))
@@ -1425,11 +2104,16 @@ impl Workspace {
                     .child(div().text_color(c(color::TEXT_SECONDARY)).child(
                         match self.upd.consent() {
                             myxterm_update::schedule::Consent::Undecided => {
-                                "Not chosen".to_string()
+                                tr!("Not chosen").to_string()
                             }
-                            myxterm_update::schedule::Consent::Off => "Off".to_string(),
+                            myxterm_update::schedule::Consent::Off => {
+                                tr!(ctx = "setting value", "Off").to_string()
+                            }
                             myxterm_update::schedule::Consent::On if self.upd.on_by_default() => {
-                                format!("{} (default)", self.upd.state.frequency.label())
+                                tr!(
+                                    "{frequency} (default)",
+                                    frequency = self.upd.state.frequency.label()
+                                )
                             }
                             myxterm_update::schedule::Consent::On => {
                                 self.upd.state.frequency.label().to_string()
@@ -1437,8 +2121,13 @@ impl Workspace {
                         },
                     ))
                     .child(
-                        Self::button_kind("set-updates", "", "Open Updates", ButtonKind::Secondary)
-                            .on_click(cx.listener(|ws, _, window, cx| ws.open_updates(window, cx))),
+                        Self::button_kind(
+                            "set-updates",
+                            "",
+                            tr!("Open Updates"),
+                            ButtonKind::Secondary,
+                        )
+                        .on_click(cx.listener(|ws, _, window, cx| ws.open_updates(window, cx))),
                     )
                     .into_any_element()
             }
@@ -1446,9 +2135,8 @@ impl Workspace {
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(
                     match myxterm_sessions::env_labels::installed().labels().len() {
-                        0 => "None of your own".to_string(),
-                        1 => "1 label".to_string(),
-                        n => format!("{n} labels"),
+                        0 => tr!("None of your own").to_string(),
+                        n => trn!(n = n, one = "{n} label", other = "{n} labels"),
                     },
                 )
                 .into_any_element(),
@@ -1456,6 +2144,7 @@ impl Workspace {
             "terminal_font_size" => self.term_size_control(locked.is_none(), cx),
             "terminal_scheme" => self.term_scheme_control(locked.is_none(), cx),
             "terminal_colors" => self.term_colors_control(locked.is_none(), cx),
+            "terminal_env_tint" => self.term_tint_control(locked.is_none(), cx),
             "terminal_type" => div()
                 .font_family(theme::MONO_FONT)
                 .text_color(c(color::TEXT_SECONDARY))
@@ -1463,25 +2152,33 @@ impl Workspace {
                 .into_any_element(),
             _ => div()
                 .text_color(c(color::TEXT_SECONDARY))
-                .child("System")
+                .child(tr!(ctx = "theme", "System"))
                 .into_any_element(),
         };
         let marker = match def.needs {
             Needs::Now => None,
-            Needs::Reconnect => Some("applies to new sessions"),
-            Needs::Restart => Some("needs a restart"),
+            Needs::Reconnect => Some(tr!("applies to new sessions")),
+            Needs::Restart => Some(tr!("needs a restart")),
         };
+        // B45: the text and the control share a line while the text keeps [`SETTING_TEXT_MIN`]; narrower (a long
+        // control such as Interface size or Language, at 125 % and up, or a small window) the control goes under the
+        // text instead of squeezing it to one character a line, and its segments wrap within the row.
         div()
+            .debug_selector(move || format!("setting-row-{id}"))
             .min_h(px(56.0))
             .px_4()
             .py_3()
             .flex()
+            .flex_wrap()
             .items_center()
-            .gap_4()
+            .gap_x_4()
+            .gap_y_2()
             .when(!last, |d| d.border_b_1().border_color(c(color::SEPARATOR)))
             .child(
                 div()
-                    .flex_1()
+                    .debug_selector(move || format!("setting-text-{id}"))
+                    .flex_grow(1.0)
+                    .flex_basis(px(SETTING_TEXT_MIN))
                     .min_w_0()
                     .flex()
                     .flex_col()
@@ -1489,11 +2186,12 @@ impl Workspace {
                     .child(
                         div()
                             .flex()
+                            .flex_wrap()
                             .items_center()
-                            .gap_2()
+                            .gap_x_2()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(c(color::TEXT))
-                            .child(def.label)
+                            .child(gpui::SharedString::from(def.label.t()))
                             .when_some(marker, |d, m| {
                                 d.child(
                                     div()
@@ -1512,7 +2210,7 @@ impl Workspace {
                                 "terminal_font_size" => {
                                     gpui::SharedString::from(super::term_settings::size_help())
                                 }
-                                _ => gpui::SharedString::from(def.help),
+                                _ => gpui::SharedString::from(def.help.t()),
                             }),
                     )
                     .when_some(locked, |d, why| {
@@ -1524,7 +2222,11 @@ impl Workspace {
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::WARN))
                                 .child(icon("lock", 12.0, color::WARN))
-                                .child(format!("Locked by {}: {why}", policy.origin)),
+                                .child(tr!(
+                                    "Locked by {origin}: {why}",
+                                    origin = policy.origin,
+                                    why = why
+                                )),
                         )
                     }),
             )
@@ -1533,7 +2235,11 @@ impl Workspace {
                     Self::button_kind(
                         SETTING_RESET_IDS[SETTINGS.iter().position(|s| s.id == id).unwrap_or(0)],
                         "refresh",
-                        if id == "recent" { "Clear" } else { "Reset" },
+                        if id == "recent" {
+                            tr!("Clear")
+                        } else {
+                            tr!("Reset")
+                        },
                         ButtonKind::Ghost,
                     )
                     .on_click(
@@ -1541,31 +2247,45 @@ impl Workspace {
                     ),
                 )
             })
-            .child(div().flex_none().child(control))
+            .child(
+                div()
+                    .debug_selector(move || format!("setting-control-{id}"))
+                    .flex_none()
+                    .max_w_full()
+                    .child(control),
+            )
     }
 
     fn theme_segments(&self, enabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        // Wraps in a narrow row, like every segmented choice (B45: High contrast ran past the card at 200 %).
         let mut track = div()
             .flex()
+            .flex_wrap()
             .p(px(2.0))
             .gap(px(2.0))
             .rounded(px(size::R_LG))
             .bg(c(theme::segment_track()))
             .when(!enabled, |d| d.opacity(0.45));
         for (sid, choice, ic, label) in [
-            ("set-theme-system", ThemeChoice::System, "monitor", "System"),
-            ("set-theme-dark", ThemeChoice::Dark, "moon", "Dark"),
-            ("set-theme-light", ThemeChoice::Light, "sun", "Light"),
+            (
+                "set-theme-system",
+                ThemeChoice::System,
+                "monitor",
+                tr!(ctx = "theme", "System"),
+            ),
+            ("set-theme-dark", ThemeChoice::Dark, "moon", tr!("Dark")),
+            ("set-theme-light", ThemeChoice::Light, "sun", tr!("Light")),
             (
                 "set-theme-hc",
                 ThemeChoice::HighContrast,
                 "contrast",
-                "High contrast",
+                tr!(ctx = "setting value", "High contrast"),
             ),
         ] {
             let on = self.theme_choice == choice;
             track = track.child(
                 focusable(div().id(sid))
+                    .debug_selector(move || format!("segment-{sid}"))
                     .h(px(26.0))
                     .px(px(10.0))
                     .flex()
@@ -1606,6 +2326,173 @@ impl Workspace {
         track
     }
 
+    /// The VNC viewer program field (issue #362). Only a path that passes [`crate::remote_desktop::check_viewer`]
+    /// (or empty) is used and saved; while the text doesn't, the last good one stays and the row says why.
+    fn ensure_vnc_viewer_input(&mut self, cx: &mut Context<Self>) {
+        if self.vnc_viewer_input.is_some() {
+            return;
+        }
+        let placeholder = crate::platform::key(
+            tr!("Empty: Screen Sharing"),
+            if crate::platform::IS_WINDOWS {
+                tr!("Empty: TigerVNC, RealVNC, TightVNC or UltraVNC if installed")
+            } else {
+                tr!("Empty: vncviewer or Remmina from PATH")
+            },
+        );
+        let input = cx.new(|cx| {
+            TextInput::new(placeholder, &crate::remote_desktop::vnc_viewer(), cx)
+                .mono()
+                .first_line_paste()
+                .max_len(1024)
+        });
+        self._subs.push(cx.subscribe(
+            &input,
+            |ws, input, _: &crate::text_input::InputEvent, cx| {
+                let text = input.read(cx).text();
+                if crate::remote_desktop::check_viewer(
+                    &text,
+                    crate::remote_desktop::Os::current(),
+                    &crate::remote_desktop::is_regular_file,
+                )
+                .is_ok()
+                {
+                    crate::remote_desktop::set_vnc_viewer(&text);
+                    ws.save_settings();
+                }
+                cx.notify();
+            },
+        ));
+        self.vnc_viewer_input = Some(input);
+    }
+
+    /// The field and, below it, why the typed path isn't used. Locked by policy: the path as text, no field.
+    fn vnc_viewer_control(&self, enabled: bool, cx: &App) -> gpui::AnyElement {
+        let saved = crate::remote_desktop::vnc_viewer();
+        if !enabled {
+            return div()
+                .w(px(300.0))
+                .max_w_full()
+                .font_family(theme::MONO_FONT)
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(if saved.is_empty() {
+                    tr!("Not set").to_string()
+                } else {
+                    saved
+                })
+                .into_any_element();
+        }
+        let typed = self
+            .vnc_viewer_input
+            .as_ref()
+            .map(|i| i.read(cx).text())
+            .unwrap_or_default();
+        let error = crate::remote_desktop::check_viewer(
+            &typed,
+            crate::remote_desktop::Os::current(),
+            &crate::remote_desktop::is_regular_file,
+        )
+        .err()
+        .map(|why| {
+            if saved.is_empty() {
+                tr!("Not used: {why}.", why = why)
+            } else {
+                tr!(
+                    "Not used: {why}. Still using {saved}.",
+                    why = why,
+                    saved = saved
+                )
+            }
+        });
+        div()
+            .w(px(300.0))
+            .max_w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .children(self.vnc_viewer_input.clone())
+            .when_some(error, |d, e| {
+                d.child(
+                    div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::ERROR))
+                        .child(e),
+                )
+            })
+            .into_any_element()
+    }
+
+    /// The "New tab button (+)" row (issue #356): what "+" opens and, for a saved session, which one (from the
+    /// recent saved sessions, plus the chosen one if it isn't among them).
+    fn plus_opens_control(&self, enabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        use crate::app_settings::PlusOpens;
+        let choice = PlusOpens::ALL
+            .iter()
+            .position(|c| *c == self.plus_opens)
+            .unwrap_or(0);
+        let mut col = div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(px(6.0))
+            .child(self.segments(
+                "set-plus",
+                &plus_opens_labels(),
+                choice,
+                enabled,
+                cx,
+                |ws, i| {
+                    ws.plus_opens = PlusOpens::ALL.get(i).copied().unwrap_or_default();
+                    // Choosing "Saved session" takes the newest recent one until another is picked.
+                    if ws.plus_opens == PlusOpens::Saved && ws.plus_session.is_none() {
+                        ws.plus_session = ws.plus_choices().first().cloned();
+                    }
+                },
+            ));
+        if self.plus_opens == PlusOpens::Saved {
+            let ids = self.plus_choices();
+            if ids.is_empty() {
+                col = col.child(
+                    div()
+                        .text_size(px(size::CAPTION))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(tr!("Open a saved session once to choose it here. Until then \u{201c}+\u{201d} opens Connect\u{2026}.")),
+                );
+            } else {
+                let names: Vec<gpui::SharedString> = ids
+                    .iter()
+                    .filter_map(|id| self.stored_session(id).map(|e| e.name.clone().into()))
+                    .collect();
+                let selected = ids
+                    .iter()
+                    .position(|id| self.plus_session.as_deref() == Some(id.as_str()))
+                    .unwrap_or(usize::MAX);
+                col = col.child(self.segments_of(
+                    "set-plus-session",
+                    names,
+                    selected,
+                    enabled,
+                    cx,
+                    |ws, i| ws.plus_session = ws.plus_choices().get(i).cloned(),
+                ));
+            }
+        }
+        col
+    }
+
+    /// The sessions the "+" setting can pick: the chosen one first when it is still saved but no longer recent, then
+    /// the recent saved sessions.
+    fn plus_choices(&self) -> Vec<String> {
+        let mut ids = self.plus_sessions();
+        if let Some(id) = self.plus_session.as_deref()
+            && self.stored_session(id).is_some()
+            && !ids.iter().any(|i| i == id)
+        {
+            ids.insert(0, id.to_string());
+        }
+        ids
+    }
+
     /// A segmented choice (like the theme picker); `pick` sets the setting, which is then saved.
     pub(super) fn segments(
         &self,
@@ -1616,6 +2503,55 @@ impl Workspace {
         cx: &mut Context<Self>,
         pick: fn(&mut Workspace, usize),
     ) -> impl IntoElement {
+        let labels: Vec<gpui::SharedString> = labels
+            .iter()
+            // Borrowed, never copied (review M5).
+            .map(|l| gpui::SharedString::new_static(l))
+            .collect();
+        self.segments_of(group, labels, selected, enabled, cx, pick)
+    }
+
+    /// [`Self::segments`] with labels made at run time (session names). `selected` past the end: none is.
+    pub(super) fn segments_of(
+        &self,
+        group: &'static str,
+        labels: Vec<gpui::SharedString>,
+        selected: usize,
+        enabled: bool,
+        cx: &mut Context<Self>,
+        pick: fn(&mut Workspace, usize),
+    ) -> impl IntoElement {
+        self.segment_track(group, labels, selected, enabled, cx, Pick::Saved(pick))
+    }
+
+    /// [`Self::segments`] whose choice needs the window and the app to take effect (Interface size, issue #347):
+    /// `pick` applies and saves it itself.
+    pub(super) fn segments_live(
+        &self,
+        group: &'static str,
+        labels: &[&'static str],
+        selected: usize,
+        enabled: bool,
+        cx: &mut Context<Self>,
+        pick: LivePick,
+    ) -> impl IntoElement {
+        let labels: Vec<gpui::SharedString> = labels
+            .iter()
+            // Borrowed, never copied (review M5).
+            .map(|l| gpui::SharedString::new_static(l))
+            .collect();
+        self.segment_track(group, labels, selected, enabled, cx, Pick::Live(pick))
+    }
+
+    fn segment_track(
+        &self,
+        group: &'static str,
+        labels: Vec<gpui::SharedString>,
+        selected: usize,
+        enabled: bool,
+        cx: &mut Context<Self>,
+        pick: Pick,
+    ) -> impl IntoElement {
         // Wraps instead of running past its card in narrow windows (five update frequencies, owner report).
         let mut track = div()
             .flex()
@@ -1625,11 +2561,20 @@ impl Workspace {
             .rounded(px(size::R_LG))
             .bg(c(theme::segment_track()))
             .when(!enabled, |d| d.opacity(0.45));
-        for (i, label) in labels.iter().enumerate() {
+        for (i, label) in labels.into_iter().enumerate() {
             let on = i == selected;
             track = track.child(
                 focusable(div().id((group, i)))
+                    .debug_selector(move || format!("segment-{group}-{i}"))
                     .h(px(26.0))
+                    // A label longer than the row (a language name with its draft note at 200 %) is cut with an
+                    // ellipsis instead of running past the card (B45); the whole label is on hover.
+                    .max_w_full()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .tooltip(crate::files_panel::tip(label.to_string(), &[]))
                     .px(px(10.0))
                     .flex()
                     .items_center()
@@ -1649,13 +2594,18 @@ impl Workspace {
                             .shadow(theme::elevation(1))
                     })
                     .when(enabled, |d| {
-                        d.on_click(cx.listener(move |ws, _, _, cx| {
-                            pick(ws, i);
-                            ws.save_settings();
+                        d.on_click(cx.listener(move |ws, _, window, cx| {
+                            match pick {
+                                Pick::Saved(pick) => {
+                                    pick(ws, i);
+                                    ws.save_settings();
+                                }
+                                Pick::Live(pick) => pick(ws, i, window, cx),
+                            }
                             cx.notify();
                         }))
                     })
-                    .child(*label),
+                    .child(label),
             );
         }
         track
@@ -1704,13 +2654,35 @@ impl Workspace {
 /// Rows that mean nothing on this platform stay out of the page: on macOS Ctrl+PgUp / Ctrl+PgDn switch no tabs, and
 /// ⌘C / ⌘V copy and paste while Ctrl+C / Ctrl+V always reach the program (TERM-127).
 fn shown_here(d: &SettingDef) -> bool {
+    if d.id == "agents_enabled" {
+        return cfg!(feature = "agents");
+    }
+    if d.id == "ui_language" {
+        return crate::lang::row_shown(myxterm_l10n::catalog);
+    }
     !(crate::platform::IS_MAC
         && matches!(d.id, "ctrl_page_tabs" | "ctrl_c_copies" | "ctrl_v_pastes"))
 }
 
+/// Whether the agents switch can be turned on in this run (it can always be turned off). Without the `agents` feature
+/// the row is not shown at all.
+fn agents_switch_works(demo: bool) -> bool {
+    #[cfg(feature = "agents")]
+    {
+        crate::agents_ui::Unavailable::here(demo).is_none()
+    }
+    #[cfg(not(feature = "agents"))]
+    {
+        let _ = demo;
+        false
+    }
+}
+
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 40] = [
+const SETTING_RESET_IDS: [&str; 54] = [
     "reset-theme",
+    "reset-ui-scale",
+    "reset-ui-language",
     "reset-pin",
     "reset-labels",
     "reset-ui-font",
@@ -1718,6 +2690,7 @@ const SETTING_RESET_IDS: [&str; 40] = [
     "reset-term-size",
     "reset-term-scheme",
     "reset-term-colors",
+    "reset-term-tint",
     "reset-term-type",
     "reset-log",
     "reset-log-folder",
@@ -1731,6 +2704,7 @@ const SETTING_RESET_IDS: [&str; 40] = [
     "reset-highlight",
     "reset-highlight-rich",
     "reset-copy-on-select",
+    "reset-text-pointer",
     "reset-mouse-paste",
     "reset-ctrl-page-tabs",
     "reset-confirm-close",
@@ -1738,25 +2712,35 @@ const SETTING_RESET_IDS: [&str; 40] = [
     "reset-ctrl-v-pastes",
     "reset-option-meta",
     "reset-files",
+    "reset-edit-with",
+    "reset-download-folder",
+    "reset-download-ask",
     "reset-env-labels",
     "reset-recent",
     "reset-tree-lock",
+    "reset-ssh-config",
+    "reset-prod-socks",
     "reset-rdp-tab",
     "reset-vnc-client",
+    "reset-vnc-viewer",
     "reset-rdp-clipboard",
+    "reset-plus",
+    "reset-tab-width",
     "reset-restore-last",
     "reset-connect-restored",
+    "reset-auto-reconnect",
     "reset-open-cold",
     "reset-data-location",
     "reset-saved-passwords",
     "reset-updates",
+    "reset-agents",
 ];
 
 /// What the "VNC client" row shows. Without the engine the row is disabled and shows System app (what will open),
 /// while the stored value stays the default: the row is not "modified", Reset changes nothing and nothing is written
 /// (VNC-DEFAULT B5).
 struct VncClientRow {
-    labels: &'static [&'static str],
+    labels: [&'static str; 2],
     selected: usize,
     enabled: bool,
 }
@@ -1768,9 +2752,15 @@ fn vnc_client_row(
 ) -> VncClientRow {
     VncClientRow {
         labels: if engine {
-            &["Built-in", "System app"]
+            [
+                tr!(ctx = "remote desktop client", "Built-in"),
+                tr!(ctx = "remote desktop client", "System app"),
+            ]
         } else {
-            &["Built-in: not included in this build", "System app"]
+            [
+                tr!("Built-in: not included in this build"),
+                tr!(ctx = "remote desktop client", "System app"),
+            ]
         },
         selected: usize::from(value == crate::app_settings::VncClient::System || !engine),
         enabled: unlocked && engine,
@@ -1810,6 +2800,31 @@ mod tests {
                 assert!(matches(d, s), "{} by synonym {s}", d.id);
             }
         }
+    }
+
+    /// APP-111: in another language a setting is found by the translated words and still by the English ones, its
+    /// section and its synonyms; the English text and the ids never change with the language.
+    #[test]
+    fn search_matches_the_translation_and_the_english() {
+        myxterm_l10n::with_lang(myxterm_l10n::Lang::Pseudo, || {
+            for d in &SETTINGS {
+                // The pseudo-locale rewrites every text, so the shown label differs from the English one.
+                assert_ne!(&*d.label.t(), &*d.label.en(), "{} is translated", d.id);
+                assert!(matches(d, &*d.label.t()), "{} by the shown label", d.id);
+                assert!(matches(d, d.label), "{} by the English label", d.id);
+                assert!(matches(d, d.section), "{} by the English section", d.id);
+                for s in d.synonyms {
+                    assert!(matches(d, s), "{} by the English synonym {s}", d.id);
+                }
+            }
+            let theme = SETTINGS.iter().find(|d| d.id == "theme").expect("theme");
+            assert!(!section_title(theme.section).is_empty());
+            assert_ne!(section_title("Terminal"), "Terminal");
+        });
+        // English: the table reads as it always did.
+        let theme = SETTINGS.iter().find(|d| d.id == "theme").expect("theme");
+        assert_eq!(&*theme.label.t(), "Theme");
+        assert_eq!(section_title("Remote desktop"), "Remote desktop");
     }
 
     #[test]
@@ -1902,7 +2917,7 @@ mod tests {
             .iter()
             .filter(|d| d.section == "Terminal")
             .map(|d| d.id)
-            .take(5)
+            .take(6)
             .collect();
         assert_eq!(
             rows,
@@ -1911,6 +2926,7 @@ mod tests {
                 "terminal_font_size",
                 "terminal_scheme",
                 "terminal_colors",
+                "terminal_env_tint",
                 "terminal_type"
             ]
         );
@@ -1932,6 +2948,8 @@ mod tests {
             ("color", "terminal_scheme"),
             ("palette", "terminal_scheme"),
             ("TERM", "terminal_type"),
+            ("tint", "terminal_env_tint"),
+            ("production", "terminal_env_tint"),
             ("emulation", "terminal_type"),
             ("vt100", "terminal_type"),
             ("xterm", "terminal_type"),
@@ -1961,6 +2979,20 @@ mod tests {
         assert_eq!(p.lock_of("terminal_font_size"), None);
     }
 
+    /// APP-111 review M8: error texts name the Edit with setting by its path; the path is the row's own section and
+    /// label, so a renamed (or, later, translated) row can't leave the errors pointing at a place that isn't there.
+    #[test]
+    fn the_edit_with_path_is_the_rows_own() {
+        let d = SETTINGS
+            .iter()
+            .find(|d| d.id == "files_edit_with")
+            .expect("row");
+        assert_eq!(
+            crate::platform::edit_with_setting(),
+            format!("Settings \u{203a} {} \u{203a} {}", d.section, d.label)
+        );
+    }
+
     #[test]
     fn only_rows_whose_change_waits_say_so() {
         let restart: Vec<&str> = SETTINGS
@@ -1968,7 +3000,48 @@ mod tests {
             .filter(|d| d.needs == Needs::Restart)
             .map(|d| d.id)
             .collect();
-        assert_eq!(restart, ["ui_font"]);
+        assert_eq!(restart, ["ui_language", "ui_font"]);
+    }
+
+    /// Issue #362 (Fable M10.1, M10.6): the VNC viewer program is one app-wide row that policy can lock, and it is set
+    /// only from Settings: no session file, import or other module calls `set_vnc_viewer`.
+    #[test]
+    fn the_vnc_viewer_program_is_app_wide_lockable_and_set_only_from_settings() {
+        let i = SETTINGS
+            .iter()
+            .position(|d| d.id == "vnc_viewer")
+            .expect("row");
+        assert_eq!(SETTINGS[i].section, "Remote desktop");
+        assert_eq!(SETTING_RESET_IDS[i], "reset-vnc-viewer");
+        let p = Policy {
+            origin: "policy test",
+            locked: vec![("vnc_viewer", "set by your administrator")],
+        };
+        assert!(p.lock_of("vnc_viewer").is_some());
+        let mut dirs = vec![std::path::PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src"
+        ))];
+        let mut callers = Vec::new();
+        while let Some(dir) = dirs.pop() {
+            for f in std::fs::read_dir(dir).expect("src").flatten() {
+                let path = f.path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs")
+                    && std::fs::read_to_string(&path)
+                        .unwrap_or_default()
+                        .contains("set_vnc_viewer(")
+                {
+                    callers.push(path.file_name().unwrap().to_string_lossy().into_owned());
+                }
+            }
+        }
+        callers.sort();
+        assert_eq!(
+            callers,
+            ["remote_desktop.rs", "settings_page.rs", "workspace.rs"]
+        );
     }
 
     /// APP-101: where the data is and what happens to passwords are found by what people type.

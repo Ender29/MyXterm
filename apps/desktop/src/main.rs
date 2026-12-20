@@ -6,9 +6,32 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod about;
+mod admin;
+mod admin_launch;
+#[cfg(feature = "agents")]
+mod agent_tab_view;
+#[cfg(feature = "agents")]
+mod agents_backend;
+#[cfg(feature = "agents")]
+mod agents_bridge;
+#[cfg(feature = "agents")]
+mod agents_card;
+#[cfg(feature = "agents")]
+mod agents_card_text;
+#[cfg(feature = "agents")]
+mod agents_config;
+#[cfg(feature = "agents")]
+mod agents_desk;
+#[cfg(feature = "agents")]
+mod agents_profiles;
+#[cfg(feature = "agents")]
+mod agents_review;
+#[cfg(feature = "agents")]
+mod agents_ui;
 mod app_settings;
 mod assets;
 mod auth_card;
+mod auto_reconnect;
 mod backends;
 mod close_sheet;
 mod cmd_history;
@@ -16,6 +39,10 @@ mod cold;
 mod commander;
 mod connect;
 mod credentials_view;
+mod downloads;
+mod drag_out;
+mod edit_copy;
+mod env_tint;
 mod file_conn;
 mod file_list;
 mod files_auto;
@@ -23,10 +50,16 @@ mod files_panel;
 mod host_index;
 #[cfg(test)]
 mod host_index_reference;
+mod interface_size;
 mod keys;
 mod keys_view;
+mod lang;
 mod list_picker;
+mod multi_input;
+#[cfg(test)]
+mod multi_input_tests;
 mod nettools_view;
+mod open_split;
 mod page_scroll;
 mod palette;
 mod password_change;
@@ -43,12 +76,16 @@ mod secret_hint;
 mod secure_input;
 mod self_check;
 mod session_editor;
+mod session_forwards;
+mod session_icons;
 mod session_log;
 mod session_tree;
 mod shell_idle;
 mod shells;
 mod splits;
 mod ssh_tab;
+mod strip_fit;
+mod tab_fit;
 mod tab_menu;
 mod tab_overflow;
 mod term_fonts;
@@ -59,6 +96,8 @@ mod tunnels_view;
 mod updates;
 mod vault_io;
 mod vnc_view;
+mod web_session;
+mod web_tab;
 mod window_geometry;
 mod workspace;
 
@@ -66,7 +105,7 @@ use gpui::{
     App, Bounds, KeyBinding, Menu, MenuItem, SystemMenuType, TitlebarOptions, WindowBounds,
     WindowOptions, actions, point, prelude::*, px, size,
 };
-use gpui_platform::application;
+use myxterm_l10n::tr;
 use workspace::Workspace;
 
 actions!(
@@ -86,9 +125,11 @@ actions!(
         ZoomOut,
         ZoomReset,
         Minimize,
+        ToggleFullScreen,
         ToggleSidebar,
         ToggleFiles,
         ToggleFilesAuto,
+        EditInLocalEditor,
         ImportMobaXterm,
         ImportPutty,
         ImportSecureCrt,
@@ -99,6 +140,9 @@ actions!(
         SessionActions,
         SplitRight,
         SplitDown,
+        MovePaneToTab,
+        MoveTabToNewWindow,
+        MoveTabToMainWindow,
         NextPane,
         PrevPane,
         CycleLayout,
@@ -108,6 +152,11 @@ actions!(
         ResizePaneDown,
         EqualPaneSizes,
         ToggleMultiInput,
+        MultiInputIncludePane,
+        OpenSelectionSplit,
+        OpenSelectionShared,
+        MultiInputExcludePane,
+        MultiInputNotNow,
         Find,
         OpenCredentials,
         OpenPalette,
@@ -125,8 +174,11 @@ actions!(
         OpenSshKeys,
         RunOnHosts,
         OpenCommander,
+        DuplicateTab,
+        DuplicateTabNewSignIn,
         FocusNextControl,
         FocusPrevControl,
+        FocusWebControls,
         ThemeSystem,
         ThemeDark,
         ThemeLight,
@@ -153,10 +205,15 @@ actions!(
         CopyLastOutput,
         CommandHistory,
         FocusLinks,
+        ShowPaneIdentity,
         SaveWorkspace,
         SaveTemplate,
         OpenWorkspaces,
-        ConnectColdTabs
+        ConnectColdTabs,
+        // MCP-001: withdraws every card and cancels every agent command (builds with the `agents` feature).
+        StopAllAgents,
+        // MCP-001: the AI agents page (builds with the `agents` feature).
+        OpenAgentsPage
     ]
 );
 
@@ -180,7 +237,7 @@ fn key_bindings() -> Vec<KeyBinding> {
 
 /// The shortcuts of macOS (`mac`) or of Windows/Linux, so the tests check both on any host.
 /// Where Ctrl+PgUp / Ctrl+PgDn belong to the program (issue #201, see `terminal_view::CTRL_PAGE_TO_PROGRAM`).
-const CTRL_PAGE_PROGRAM: &str = "Terminal && ctrl_page_to_program";
+const CTRL_PAGE_PROGRAM: &str = "Terminal && ctrl_page_to_program"; // l10n: not-ui key context or log text
 
 fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
     let k = |mac_keys: &'static str, other: &'static str| if mac { mac_keys } else { other };
@@ -204,6 +261,11 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(k("cmd--", "ctrl--"), ZoomOut, None),
         KeyBinding::new(k("cmd-0", "ctrl-0"), ZoomReset, None),
         KeyBinding::new(k("cmd-b", "ctrl-shift-b"), ToggleSidebar, None),
+        // Issue #337: the platforms' own full-screen keys. F11 is the one F-key an app takes off macOS (Windows
+        // Terminal, GNOME Terminal, MobaXterm, browsers): full-screen programs in a terminal don't use it.
+        KeyBinding::new(k("ctrl-cmd-f", "f11"), ToggleFullScreen, None),
+        // Issue #337: Commander for the current SSH tab ("M" as in Midnight Commander; free on both platforms).
+        KeyBinding::new(k("cmd-shift-m", "ctrl-shift-m"), OpenCommander, None),
         KeyBinding::new(k("cmd-shift-l", "ctrl-shift-l"), ToggleFiles, None),
         KeyBinding::new(k("cmd-shift-h", "ctrl-shift-h"), ShowHosts, None),
         KeyBinding::new(k("cmd-n", "ctrl-shift-n"), NewSession, None),
@@ -217,7 +279,8 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(k("cmd-alt-i", "ctrl-shift-i"), ToggleMultiInput, None),
         // Not in a terminal: there Shift+F10 is the program's key (ESC [21;2~, S14.02); the tab's menu stays on the tab
         // itself, the tree and "Tab actions…" in the palette.
-        KeyBinding::new("shift-f10", SessionActions, Some("!Terminal")),
+        // Not in a text field: there Shift+F10 is the field's own menu (issue #332).
+        KeyBinding::new("shift-f10", SessionActions, Some("!Terminal && !TextInput")), // l10n: not-ui key context
         // Rename the active tab from anywhere (owner test 2026-12-01: F2 is brightness on a Mac keyboard and belongs to
         // the remote program inside a terminal). Shift-qualified, so a terminal never loses a chord (UI_SPEC §6).
         KeyBinding::new(k("cmd-shift-r", "ctrl-shift-f2"), RenameTab, None),
@@ -229,12 +292,12 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(
             k("cmd-shift-left", "ctrl-alt-pageup"),
             MoveTabLeft,
-            Some("Workspace && !TextInput && !SecureInput"),
+            Some("Workspace && !TextInput && !SecureInput"), // l10n: not-ui key context or log text
         ),
         KeyBinding::new(
             k("cmd-shift-right", "ctrl-alt-pagedown"),
             MoveTabRight,
-            Some("Workspace && !TextInput && !SecureInput"),
+            Some("Workspace && !TextInput && !SecureInput"), // l10n: not-ui key context or log text
         ),
         KeyBinding::new(k("cmd-f", "ctrl-shift-f"), Find, None),
         // The Sessions tree (SESSION_TREE_R1 §1.8): its own keys while it has focus, never in a terminal.
@@ -254,20 +317,24 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(k("cmd-v", "ctrl-v"), TreePaste, Some("SessionTree")),
         KeyBinding::new(k("cmd-shift-p", "ctrl-shift-p"), OpenPalette, None),
         KeyBinding::new(k("cmd-,", "ctrl-shift-,"), OpenSettings, None),
+        // A web tab (PROTO-008 review M6): from the page to its card or strip and back. F6 is the platforms' "next
+        // region" key; ⌘L / Ctrl+L is the browsers' "to the address bar". Both are reserved before the page.
+        KeyBinding::new("f6", FocusWebControls, Some("WebTab")),
+        KeyBinding::new(k("cmd-l", "ctrl-l"), FocusWebControls, Some("WebTab")),
         // Tab moves between controls everywhere except where Tab is input (terminal, text fields, file list). Secret
         // fields count as text fields: Tab there goes to the form around them, as from the field above (BUG-074).
         KeyBinding::new(
             "tab",
             FocusNextControl,
             Some(
-                "Workspace && !Terminal && !TextInput && !SecureInput && !FilesList && !FindBar && !UpdateSheet",
+                "Workspace && !Terminal && !TextInput && !SecureInput && !FilesList && !FindBar && !UpdateSheet", // l10n: not-ui key context or log text
             ),
         ),
         KeyBinding::new(
             "shift-tab",
             FocusPrevControl,
             Some(
-                "Workspace && !Terminal && !TextInput && !SecureInput && !FilesList && !FindBar && !UpdateSheet",
+                "Workspace && !Terminal && !TextInput && !SecureInput && !FilesList && !FindBar && !UpdateSheet", // l10n: not-ui key context or log text
             ),
         ),
         // Shell-integration prompts (TERM-010): ⌘↑/⌘↓ like Terminal.app and iTerm2; Ctrl+Shift+PgUp/PgDn elsewhere
@@ -276,21 +343,21 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(
             k("cmd-up", "ctrl-shift-pageup"),
             PrevPrompt,
-            Some("Terminal"),
+            Some("Terminal"), // l10n: not-ui key context or log text
         ),
         KeyBinding::new(
             k("cmd-down", "ctrl-shift-pagedown"),
             NextPrompt,
-            Some("Terminal"),
+            Some("Terminal"), // l10n: not-ui key context or log text
         ),
         // Serial BREAK (SER-001). Off macOS a Ctrl+Shift function key: never a shell chord, AltGr text or a key pressed
         // by accident, and no Alt+Shift (BUG-048).
-        KeyBinding::new(k("cmd-alt-b", "ctrl-shift-f9"), SendBreak, Some("Terminal")),
+        KeyBinding::new(k("cmd-alt-b", "ctrl-shift-f9"), SendBreak, Some("Terminal")), // l10n: not-ui key context or log text
         // Telnet / serial "Send saved password" (VAULT_R1 §5): one press, one send; never automatic.
         KeyBinding::new(
             k("cmd-alt-p", "ctrl-shift-f8"),
             SendSavedPassword,
-            Some("Terminal"),
+            Some("Terminal"), // l10n: not-ui key context or log text
         ),
     ];
     if !mac {
@@ -309,15 +376,18 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
     }
     if mac {
         b.push(KeyBinding::new("cmd-m", Minimize, None));
+        // Issue #342: the active tab into a new window (design §8.6). Windows and Linux: the tab menu and the palette
+        // (no free Ctrl+Shift letter there).
+        b.push(KeyBinding::new("cmd-alt-n", MoveTabToNewWindow, None));
         // Keyboard resize of splits (APP_REVIEW_R1 #4): ⌃⌘ arrows move the focused pane's divider 5 %. Windows and Linux
         // have no chord for it (UI_SPEC §6 amendment, BUG-048): Alt+Shift+arrows switch the layout, Ctrl+Shift+arrows
         // select words in shells and editors, Ctrl+Alt+arrows switch workspaces on GNOME and Xfce, Alt+arrows move by
         // word in shells, Super+arrows snap windows. There the divider is dragged, or "Move divider …" in the palette.
         b.extend([
-            KeyBinding::new("cmd-ctrl-left", ResizePaneLeft, Some("Terminal")),
-            KeyBinding::new("cmd-ctrl-right", ResizePaneRight, Some("Terminal")),
-            KeyBinding::new("cmd-ctrl-up", ResizePaneUp, Some("Terminal")),
-            KeyBinding::new("cmd-ctrl-down", ResizePaneDown, Some("Terminal")),
+            KeyBinding::new("cmd-ctrl-left", ResizePaneLeft, Some("Terminal")), // l10n: not-ui key context or log text
+            KeyBinding::new("cmd-ctrl-right", ResizePaneRight, Some("Terminal")), // l10n: not-ui key context or log text
+            KeyBinding::new("cmd-ctrl-up", ResizePaneUp, Some("Terminal")), // l10n: not-ui key context or log text
+            KeyBinding::new("cmd-ctrl-down", ResizePaneDown, Some("Terminal")), // l10n: not-ui key context or log text
         ]);
     } else {
         // Linux/Windows terminal conventions for the clipboard.
@@ -348,18 +418,18 @@ fn menus(cx: &mut App) {
     // palette (DES-006 F: one table, so they can never disagree).
     let cmds = palette::commands();
     let mut menus = vec![Menu::new("MyXterm").items([
-        MenuItem::action("About MyXterm", OpenAbout),
-        MenuItem::action("Check for Updates…", CheckForUpdates),
+        MenuItem::action(tr!(ctx = "app menu", "About MyXterm"), OpenAbout),
+        MenuItem::action(tr!("Check for Updates…"), CheckForUpdates),
         MenuItem::separator(),
         // macOS convention: Settings… (⌘,) lives in the app menu, too (it stays in Tools for the other OSes' menus).
-        MenuItem::action("Settings…", OpenSettings),
+        MenuItem::action(tr!(ctx = "app menu", "Settings…"), OpenSettings),
         MenuItem::separator(),
-        MenuItem::os_submenu("Services", SystemMenuType::Services),
+        MenuItem::os_submenu(tr!("Services"), SystemMenuType::Services),
         MenuItem::separator(),
-        MenuItem::action("Quit MyXterm", Quit),
+        MenuItem::action(tr!("Quit MyXterm"), Quit),
     ])];
     for name in palette::MENUS {
-        if name == "Help" {
+        if name == palette::HELP {
             continue; // About is in the app menu on macOS
         }
         let items: Vec<MenuItem> = cmds
@@ -373,9 +443,9 @@ fn menus(cx: &mut App) {
                 disabled: false,
             })
             .collect();
-        menus.push(Menu::new(name).items(items));
+        menus.push(Menu::new(palette::menu_title(name)).items(items));
     }
-    menus.push(Menu::new("Window").items(window_menu()));
+    menus.push(Menu::new(tr!("Window")).items(window_menu()));
     cx.set_menus(menus);
 }
 
@@ -383,10 +453,10 @@ fn menus(cx: &mut App) {
 /// and on ⌘⇧←/→ only, because Edit is at its 12-row cap; the Window menu is where macOS apps keep tab commands).
 fn window_menu() -> Vec<MenuItem> {
     vec![
-        MenuItem::action("Minimize", Minimize),
+        MenuItem::action(tr!("Minimize"), Minimize),
         MenuItem::separator(),
-        MenuItem::action("Move Tab Left", MoveTabLeft),
-        MenuItem::action("Move Tab Right", MoveTabRight),
+        MenuItem::action(tr!("Move Tab Left"), MoveTabLeft),
+        MenuItem::action(tr!("Move Tab Right"), MoveTabRight),
     ]
 }
 
@@ -424,6 +494,13 @@ fn initial_window(cx: &App) -> (WindowBounds, Option<gpui::DisplayId>) {
         requested,
         &screens,
         primary,
+        wg::Chrome::platform(),
+    );
+    // Issue #347: never below the minimum at the current interface size (a window saved at 100 % and opened at 200 %).
+    let p = wg::at_least(
+        p,
+        wg::min_size(myxterm_ui_scale::current(cx)),
+        &screens,
         wg::Chrome::platform(),
     );
     let b = Bounds::new(
@@ -501,6 +578,13 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--proxy-exec") {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(myxterm_ssh::proxy::exec_main(&args));
+    }
+    // The stdio bridge for AI agents (MCP-001): `myxterm mcp --client <id>`. Before any window, logging or update
+    // code, so stdout carries protocol messages only.
+    #[cfg(feature = "agents")]
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        std::process::exit(agents_bridge::main(&args));
     }
     STARTED.get_or_init(std::time::Instant::now);
     // Before any session or thread: lift the inherited open-file limit (macOS apps from Finder get 256, BUG-045).
@@ -583,17 +667,48 @@ fn main() {
             }
         }
     }
-    application()
+    // Interface size (issue #347): the platform GPUI runs on is wrapped so the whole interface is drawn at the user's
+    // factor; read before the first window. At 100 % the wrapper changes nothing.
+    // The UI language (APP-111): once, before the first frame, in the GUI path only. Tests and every helper and CLI path
+    // above stay English (review M11).
+    lang::install_at_start();
+    let factor = interface_size::startup_factor(app_settings::saved_ui_scale());
+    let platform = myxterm_ui_scale::ScaledPlatform::new(
+        gpui_platform::current_platform(false),
+        factor.clone(),
+    );
+    gpui::Application::with_platform(std::rc::Rc::new(platform))
         .with_assets(assets::Assets)
-        .run(|cx: &mut App| {
+        .run(move |cx: &mut App| {
+            cx.set_global(factor);
             // Bundled mono font before the first frame measures any text. A failure only means the per-OS fallback.
             if let Err(e) = cx.text_system().add_fonts(assets::fonts()) {
-                eprintln!("myxterm: couldn't load the bundled font, using the system mono: {e}");
+                eprintln!("myxterm: couldn't load the bundled font, using the system mono: {e}"); // l10n: not-ui log text
+            }
+            // Issue #391: font files from the `fonts` folder of the data folder (one stat when it doesn't exist),
+            // each on its own so one bad file costs only itself.
+            if let Some(dir) = assets::user_fonts_dir() {
+                let (files, skipped) = assets::read_user_fonts(&dir);
+                let mut loaded = 0;
+                for (name, bytes) in files {
+                    match cx
+                        .text_system()
+                        .add_fonts(vec![std::borrow::Cow::Owned(bytes)])
+                    {
+                        Ok(()) => loaded += 1,
+                        Err(e) => eprintln!("myxterm: font {name} not loaded: {e}"), // l10n: not-ui log text
+                    }
+                }
+                for s in skipped {
+                    eprintln!("myxterm: font left out: {s}"); // l10n: not-ui log text
+                }
+                assets::USER_FONTS_LOADED.store(loaded, std::sync::atomic::Ordering::Relaxed);
             }
             bindings(cx);
             text_input::bind_keys(cx);
             menus(cx);
-            cx.on_action(|_: &Quit, cx| cx.quit());
+            // Quit that no workspace element handled (its window's focus isn't drawn) still asks first (#342 M-2).
+            cx.on_action(|_: &Quit, cx| workspace::quit_guarded(cx));
             // One main window: closing it (after the live-session guard) quits, on every OS.
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {
@@ -606,16 +721,22 @@ fn main() {
                 window_bounds: Some(bounds),
                 display_id,
                 titlebar: Some(TitlebarOptions {
-                    title: Some("MyXterm".into()),
+                    // Issue #360 M6: "Administrator: MyXterm" when MyXterm itself runs elevated.
+                    title: Some(
+                        admin::window_title("MyXterm", myxterm_elevation::app_elevated()).into(),
+                    ),
                     // macOS: content under a transparent title bar, traffic lights in the command bar row. Windows
                     // and Linux keep the OS title bar (DES-006 B1: a hidden one has no caption buttons and no
                     // drag region unless the app draws them).
                     appears_transparent: platform::IS_MAC,
-                    traffic_light_position: Some(point(px(12.0), px(10.0))),
+                    traffic_light_position: Some(interface_size::traffic_lights(
+                        myxterm_ui_scale::current(cx),
+                    )),
                 }),
                 // Linux: ask for server-side decorations; compositors without them (GNOME Wayland) fall back to
                 // client-side, and the top row then draws the window controls itself.
                 window_decorations: (!platform::IS_MAC).then_some(gpui::WindowDecorations::Server),
+                // Layout px: the platform wrapper multiplies the minimum by the interface size.
                 window_min_size: Some(size(
                     px(window_geometry::MIN_SIZE.0),
                     px(window_geometry::MIN_SIZE.1),
@@ -688,10 +809,29 @@ mod tests {
         }
         assert!(!taken("shift-f10", &in_terminal));
         assert!(taken("shift-f10", &on_tab));
-        for f in [
-            "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
-        ] {
-            assert!(!taken(f, &in_terminal), "{f}");
+        // F1–F12 belong to the terminal on both platforms, except F11 off macOS: the platform's full-screen key there
+        // (issue #337), as in Windows Terminal, GNOME Terminal and MobaXterm.
+        for mac in [true, false] {
+            let b = super::key_bindings_for(mac);
+            let taken_by = |typed: &'static str| {
+                let ks = Keystroke::parse(typed).unwrap();
+                b.iter()
+                    .find(|kb| {
+                        kb.match_keystrokes(std::slice::from_ref(&ks)) == Some(false)
+                            && kb.predicate().is_none_or(|p| p.eval(&in_terminal))
+                    })
+                    .map(|kb| kb.action().name().rsplit("::").next().unwrap_or_default())
+            };
+            for f in [
+                "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
+            ] {
+                match (mac, f) {
+                    (false, "f11") => {
+                        assert_eq!(taken_by(f), Some("ToggleFullScreen"), "f11 off macOS")
+                    }
+                    _ => assert_eq!(taken_by(f), None, "{f} (mac: {mac})"),
+                }
+            }
         }
     }
 
@@ -789,6 +929,60 @@ mod tests {
             let on_tab = stack(&["Workspace"]);
             assert!(winner(left, &on_tab).is_some_and(|n| n.ends_with("MoveTabLeft")));
             assert!(winner(right, &on_tab).is_some_and(|n| n.ends_with("MoveTabRight")));
+        }
+    }
+
+    /// Issue #332: off macOS, Shift+Insert / Ctrl+Insert / Shift+Delete paste, copy and cut in a text field (left-handed
+    /// users and CUA habits); before, only the terminal's Paste and Copy matched them, which a field doesn't handle.
+    /// In a terminal they stay the terminal's. On macOS fields keep ⌘V / ⌘C / ⌘X only.
+    #[test]
+    fn insert_and_delete_clipboard_keys_work_in_text_fields_off_mac() {
+        use gpui::{KeyContext, Keymap, Keystroke};
+        let mut keymap = Keymap::new(super::key_bindings());
+        keymap.add_bindings(super::text_input::key_bindings());
+        let stack = |names: &[&str]| -> Vec<KeyContext> {
+            names
+                .iter()
+                .map(|n| KeyContext::parse(n).unwrap())
+                .collect()
+        };
+        let winner = |typed: &'static str, at: &[KeyContext]| -> Option<String> {
+            let ks = Keystroke::parse(typed).unwrap();
+            keymap
+                .bindings_for_input(&[ks], at)
+                .0
+                .first()
+                .map(|b| b.action().name().to_string())
+        };
+        let field = stack(&["Workspace", "TextInput"]);
+        let terminal = stack(&["Workspace", "Terminal"]);
+        for (typed, want) in [
+            ("shift-insert", "Paste"),
+            ("ctrl-insert", "Copy"),
+            ("shift-delete", "Cut"),
+        ] {
+            let got = winner(typed, &field);
+            if super::platform::IS_MAC {
+                assert!(
+                    !got.as_deref()
+                        .is_some_and(|n| n.starts_with("text_input::")),
+                    "{typed} in a field on macOS: {got:?}"
+                );
+            } else {
+                assert_eq!(
+                    got.as_deref(),
+                    Some(format!("text_input::{want}").as_str()),
+                    "{typed} in a field"
+                );
+                if want != "Cut" {
+                    let t = winner(typed, &terminal);
+                    assert!(
+                        t.as_deref()
+                            .is_some_and(|n| !n.starts_with("text_input::") && n.ends_with(want)),
+                        "{typed} in the terminal: {t:?}"
+                    );
+                }
+            }
         }
     }
 

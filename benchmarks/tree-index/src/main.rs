@@ -121,6 +121,7 @@ fn main() {
         filter,
         collapsed: &none,
         local: true,
+        ssh_config: true,
         new_folder_in: None,
     };
     let mut all = Vec::new();

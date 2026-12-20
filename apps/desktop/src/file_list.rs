@@ -18,12 +18,14 @@
 //! toggle changes; rows are built only for the visible range (`uniform_list`); nothing ticks or polls.
 
 use crate::assets::icon;
+use crate::drag_out::{DragOutChip, DraggedRemote};
 use crate::theme::{self, c, color, size};
 use gpui::{
     AnyElement, Context, ExternalPaths, FontWeight, Modifiers, MouseButton, MouseDownEvent,
     ScrollStrategy, UniformListScrollHandle, Window, div, prelude::*, px, uniform_list,
 };
 use myxterm_files::FileEntry;
+use myxterm_l10n::{tr, trn};
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -45,7 +47,7 @@ pub(crate) const INSET_X: f32 = 4.0;
 const BACKSPACE_CAPS: &[&str] = if cfg!(target_os = "macos") {
     &["⌫"]
 } else {
-    &["Backspace"]
+    &["Backspace"] // l10n: not-ui key cap
 };
 /// Average advance of the 12 px UI font and the 12 px mono font, for the character budgets of ellipsis decisions.
 pub(crate) const UI_CHAR_PX: f32 = 6.4;
@@ -193,6 +195,20 @@ pub(crate) trait ListHost: Sized + 'static {
     fn accepts_external(&self, _side: Side) -> bool {
         false
     }
+    /// Whether rows of `side` drag out of the app as a [`DraggedRemote`] (the Files dock, SFTP-108).
+    fn drags_out(&self, _side: Side) -> bool {
+        false
+    }
+    /// A drag out of the app started on a row (the pointer moved past GPUI's drag threshold): the host takes its
+    /// snapshot and returns the chip that follows the pointer.
+    fn drag_out_started(
+        &mut self,
+        _drag: &DraggedRemote,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> DragOutChip {
+        DragOutChip::refused(String::new())
+    }
 }
 
 /// One folder's listing as a list: entries, the sorted/filtered view, the cursor and the marks.
@@ -213,6 +229,12 @@ pub(crate) struct FileList {
     pub scroll: UniformListScrollHandle,
     /// Put the cursor on the first row when a listing arrives without one (Commander; the dock starts without).
     pub cursor_on_open: bool,
+    /// Explorer/Finder-style selection (the Files dock): the marks are the selection and are drawn like one, a
+    /// plain click replaces them, Cmd/Ctrl+click toggles, Shift+click selects a range from [`FileList::anchor`].
+    /// Off (the Commander): Total Commander marks, the cursor drawn as the selection.
+    pub explorer: bool,
+    /// Where a Shift range starts: an entry's name (rows move with sorting, hidden files and refreshes).
+    pub anchor: Option<String>,
 }
 
 impl Default for FileList {
@@ -238,6 +260,8 @@ impl FileList {
             marked: HashSet::new(),
             scroll: UniformListScrollHandle::new(),
             cursor_on_open: false,
+            explorer: false,
+            anchor: None,
         }
     }
 
@@ -264,6 +288,7 @@ impl FileList {
             self.marked.retain(|m| names.contains(m.as_str()));
         } else {
             self.marked.clear();
+            self.anchor = None;
         }
         self.rebuild();
         self.selected = select.or(keep).and_then(|name| self.position_of(&name));
@@ -444,6 +469,124 @@ impl FileList {
             .collect()
     }
 
+    // ---- Explorer-style selection (the Files dock, FABLE_FILES_MULTI S7) ----
+
+    /// A plain click: the cursor on `row`, nothing else selected, the range anchor there.
+    pub(crate) fn click_row(&mut self, row: usize) {
+        self.marked.clear();
+        self.select(row);
+        self.anchor = self.selected_entry().map(|e| e.name.clone());
+    }
+
+    /// Cmd/Ctrl+click, and Space on the cursor: adds `row` to the selection or takes it out. The cursor's entry,
+    /// selected without marks, joins the marks first, so adding to a single selection keeps it. Taking out the last
+    /// selected entry leaves nothing selected and no cursor, so an entry the user deselected is never an implicit
+    /// target. On the `..` row it is a plain click (`..` is never selected).
+    pub(crate) fn toggle_row(&mut self, row: usize) {
+        let Some(name) = self.entry_at(row).map(|e| e.name.clone()) else {
+            self.click_row(row);
+            return;
+        };
+        if self.marked.is_empty()
+            && let Some(cur) = self.selected_entry().map(|e| e.name.clone())
+        {
+            if cur == name {
+                self.selected = None;
+                self.anchor = Some(name);
+                return;
+            }
+            self.marked.insert(cur);
+        }
+        if !self.marked.remove(&name) {
+            self.marked.insert(name.clone());
+        }
+        self.anchor = Some(name);
+        if self.marked.is_empty() {
+            self.selected = None;
+        } else {
+            self.select(row);
+        }
+    }
+
+    /// Shift+click and Shift+arrows: every entry from the anchor to `row` (never the `..` row), replacing the
+    /// selection, or added to it (`add`: Cmd/Ctrl+Shift+click). The cursor moves to `row`; the anchor stays. Without
+    /// an anchor the range starts at the cursor (or at `row`).
+    pub(crate) fn select_range(&mut self, row: usize, add: bool) {
+        let rows = self.row_count();
+        if rows == 0 {
+            return;
+        }
+        let row = row.min(rows - 1);
+        let from = self
+            .anchor
+            .as_deref()
+            .and_then(|n| self.position_of(n))
+            .or(self.selected)
+            .unwrap_or(row);
+        if self.anchor.is_none() {
+            self.anchor = self.entry_at(from).map(|e| e.name.clone());
+        }
+        if !add {
+            self.marked.clear();
+        }
+        for r in from.min(row)..=from.max(row) {
+            if let Some(e) = self.entry_at(r) {
+                self.marked.insert(e.name.clone());
+            }
+        }
+        self.select(row);
+    }
+
+    /// Shift+Up/Down: the range from the anchor to the row `delta` away from the cursor.
+    pub(crate) fn extend_range(&mut self, delta: isize) {
+        let next = match self.selected {
+            Some(i) => (i as isize + delta).max(0) as usize,
+            None => 0,
+        };
+        if self.anchor.is_none() && self.marked.is_empty() {
+            self.anchor = self.selected_entry().map(|e| e.name.clone());
+        }
+        self.select_range(next, false);
+    }
+
+    /// Cmd/Ctrl+A in the dock: every visible entry is selected (a second press keeps them; Esc clears).
+    pub(crate) fn select_all_entries(&mut self) {
+        self.marked = self
+            .view
+            .iter()
+            .map(|&i| self.entries[i].name.clone())
+            .collect();
+    }
+
+    /// Esc: the marks go first; with none, the cursor.
+    pub(crate) fn clear_selection(&mut self) {
+        if self.marked.is_empty() {
+            self.selected = None;
+        } else {
+            self.marked.clear();
+        }
+    }
+
+    /// The one entry a single-entry action (rename, permissions, edit, open) acts on: the only selected entry.
+    /// `None` when several are selected or none is. With marks, the cursor is never used (it may sit elsewhere).
+    pub(crate) fn single_target(&self) -> Option<&FileEntry> {
+        match self.marked.len() {
+            0 => self.selected_entry(),
+            1 => self
+                .view
+                .iter()
+                .map(|&i| &self.entries[i])
+                .find(|e| self.marked.contains(&e.name)),
+            _ => None,
+        }
+    }
+
+    /// Whether the cursor's entry is one of the marks.
+    pub(crate) fn cursor_marked(&self) -> bool {
+        self.selected_entry()
+            .is_some_and(|e| self.marked.contains(&e.name))
+    }
+
     /// Typing jumps to the first visible name starting with `prefix` (case-insensitive), from the cursor on. The `..`
     /// row is not a name and is skipped.
     pub(crate) fn jump_to_prefix(&mut self, prefix: &str) -> bool {
@@ -586,7 +729,11 @@ impl FileList {
             self.row_count(),
             cx.processor(
                 move |host: &mut V, range: std::ops::Range<usize>, _window, cx| {
-                    let flags = (host.accepts_external(side), host.draggable(side));
+                    let flags = (
+                        host.accepts_external(side),
+                        host.draggable(side),
+                        host.drags_out(side),
+                    );
                     host.file_list(side)
                         .rows(side, range, focused, width, flags, cx)
                 },
@@ -631,12 +778,13 @@ impl FileList {
     fn row_shell<V: ListHost>(
         side: Side,
         row: usize,
-        selected: bool,
-        focused: bool,
+        look: RowLook,
         cx: &mut Context<V>,
     ) -> gpui::Stateful<gpui::Div> {
+        let RowLook { fill, ring, accent } = look;
         div()
             .id(("file", row * 2 + side as usize))
+            .debug_selector(|| format!("file-row-{row}"))
             .relative()
             .w_full()
             .h(px(ROW_H))
@@ -648,11 +796,9 @@ impl FileList {
             .rounded(px(size::R_MD))
             // Focus never by colour alone: the cursor is a fill plus (focused) an accent line; marks are
             // a check glyph and accent text.
-            .when(selected && focused, |d| d.bg(c(color::SELECTED)))
-            .when(selected && !focused, |d| {
-                d.border_1().border_color(c(color::BORDER))
-            })
-            .when(selected && focused, |d| {
+            .when(fill, |d| d.bg(c(color::SELECTED)))
+            .when(ring, |d| d.border_1().border_color(c(color::BORDER)))
+            .when(accent, |d| {
                 d.child(
                     div()
                         .absolute()
@@ -664,13 +810,30 @@ impl FileList {
                         .bg(c(color::ACCENT)),
                 )
             })
-            .when(!selected, |d| d.hover(|s| s.bg(c(color::HOVER))))
+            .when(!fill, |d| d.hover(|s| s.bg(c(color::HOVER))))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |host: &mut V, ev: &MouseDownEvent, window, cx| {
                     host.row_pressed(side, row, ev.click_count, ev.modifiers, window, cx);
                 }),
             )
+    }
+
+    /// How a row shows the cursor and the selection. Commander: the cursor is the selection (fill when focused,
+    /// ring when not) and marks are a check glyph. Dock ([`FileList::explorer`]): while anything is marked the marks
+    /// are the selection (fill + check glyph) and an unmarked cursor is only a ring, so the cursor never looks
+    /// selected when it isn't.
+    fn look(&self, cursor: bool, marked: bool, focused: bool) -> RowLook {
+        let selected = if self.explorer && !self.marked.is_empty() {
+            marked
+        } else {
+            cursor
+        };
+        RowLook {
+            fill: selected && focused,
+            ring: (selected && !focused) || (cursor && !selected),
+            accent: cursor && focused,
+        }
     }
 
     /// A fixed-width fact cell: never wider than its header, clipped rather than overlapping the next column.
@@ -691,9 +854,10 @@ impl FileList {
         range: std::ops::Range<usize>,
         focused: bool,
         width: f32,
-        (accepts_external, draggable): (bool, bool),
+        (accepts_external, draggable, drags_out): (bool, bool, bool),
         cx: &mut Context<V>,
     ) -> Vec<AnyElement> {
+        let host = cx.entity().downgrade();
         let now = now_secs();
         let cols = Columns::for_width(width);
         let name_cols = ((width - cols.fixed()) / UI_CHAR_PX).max(6.0) as usize;
@@ -702,7 +866,8 @@ impl FileList {
                 let selected = self.selected == Some(vi);
                 if self.is_parent_row(vi) {
                     // `..`: go up. No facts, no marks, no drag or drop: it is not an entry.
-                    let row = Self::row_shell(side, vi, selected, focused, cx)
+                    let look = self.look(selected, false, focused);
+                    let row = Self::row_shell(side, vi, look, cx)
                         .child(icon("arrow-up", ICON_W, color::TEXT_SECONDARY))
                         .child(
                             div()
@@ -715,7 +880,10 @@ impl FileList {
                                 .when(selected, |d| d.font_weight(FontWeight::SEMIBOLD))
                                 .child(".."),
                         )
-                        .tooltip(crate::files_panel::tip("Up one folder", BACKSPACE_CAPS));
+                        .tooltip(crate::files_panel::tip(
+                            tr!("Up one folder"),
+                            BACKSPACE_CAPS,
+                        ));
                     return Some(div().px(px(INSET_X)).child(row).into_any_element());
                 }
                 let e = self.entry_at(vi)?;
@@ -733,7 +901,7 @@ impl FileList {
                 };
                 let full_name = shown.to_string();
                 let label = short.unwrap_or_else(|| shown.to_string());
-                let mut row = Self::row_shell(side, vi, selected, focused, cx)
+                let mut row = Self::row_shell(side, vi, self.look(selected, marked, focused), cx)
                     .when(shortened, |d| {
                         d.tooltip(crate::files_panel::tip(full_name.clone(), &[]))
                     })
@@ -826,7 +994,26 @@ impl FileList {
                             }),
                         );
                 }
-                if draggable {
+                if drags_out {
+                    // The Files dock (SFTP-108): the drag leaves the app, never lands on another panel. A selected
+                    // row drags the selection; an unselected row drags itself.
+                    let names: Vec<String> = if marked {
+                        self.targets().into_iter().map(|e| e.name).collect()
+                    } else {
+                        vec![e.name.clone()]
+                    };
+                    let payload = DraggedRemote {
+                        dir: self.path.clone(),
+                        names,
+                    };
+                    let host = host.clone();
+                    row = row.on_drag(payload, move |d: &DraggedRemote, _, window, cx| {
+                        let chip = host
+                            .update(cx, |h, cx| h.drag_out_started(d, window, cx))
+                            .unwrap_or_else(|_| DragOutChip::refused(String::new()));
+                        cx.new(|_| chip)
+                    });
+                } else if draggable {
                     // Dragging a marked row drags every mark; an unmarked row drags itself.
                     let names: Vec<String> = if marked {
                         self.targets().into_iter().map(|e| e.name).collect()
@@ -841,7 +1028,12 @@ impl FileList {
                     row = row.on_drag(payload, |d: &DraggedFiles, _, _, cx| {
                         let label = match d.names.as_slice() {
                             [one] => display_name(one).into_owned(),
-                            many => format!("{} items", many.len()),
+                            many => trn!(
+                                ctx = "drag chip",
+                                n = many.len(),
+                                one = "{n} item",
+                                other = "{n} items"
+                            ),
                         };
                         cx.new(|_| DragFilesChip(label))
                     });
@@ -850,6 +1042,14 @@ impl FileList {
             })
             .collect()
     }
+}
+
+/// A row's selection look (see [`FileList::look`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct RowLook {
+    fill: bool,
+    ring: bool,
+    accent: bool,
 }
 
 // ---------- Pure presentation helpers (unit-tested) ----------
@@ -963,23 +1163,48 @@ pub(crate) fn modified_label(mtime: Option<u32>, now: u64) -> String {
     if t <= now + 60 {
         let age = now.saturating_sub(t);
         match age {
-            0..60 => return "now".into(),
-            60..3_600 => return format!("{} min", age / 60),
-            3_600..86_400 => return format!("{} h", age / 3_600),
-            86_400..604_800 => return format!("{} d", age / 86_400),
+            0..60 => return tr!(ctx = "modified column", "now").into(),
+            60..3_600 => return tr!(ctx = "modified column", "{n} min", n = age / 60),
+            3_600..86_400 => return tr!(ctx = "modified column", "{n} h", n = age / 3_600),
+            86_400..604_800 => return tr!(ctx = "modified column", "{n} d", n = age / 86_400),
             _ => {}
         }
     }
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
     let (y, m, d) = civil_from_days((t / 86_400) as i64);
     let (this_year, _, _) = civil_from_days((now / 86_400) as i64);
-    let month = MONTHS[(m.clamp(1, 12) - 1) as usize];
+    let month = month_short(m);
     if y == this_year {
-        format!("{month} {d}")
+        tr!(
+            ctx = "modified column",
+            "{month} {day}",
+            month = month,
+            day = d
+        )
     } else {
-        format!("{month} {y}")
+        tr!(
+            ctx = "modified column",
+            "{month} {year}",
+            month = month,
+            year = y
+        )
+    }
+}
+
+/// The short month name of the Modified column (1 = January), in the UI language. The column is 64 px wide.
+fn month_short(m: u32) -> &'static str {
+    match m.clamp(1, 12) {
+        1 => tr!(ctx = "short month", "Jan"),
+        2 => tr!(ctx = "short month", "Feb"),
+        3 => tr!(ctx = "short month", "Mar"),
+        4 => tr!(ctx = "short month", "Apr"),
+        5 => tr!(ctx = "short month", "May"),
+        6 => tr!(ctx = "short month", "Jun"),
+        7 => tr!(ctx = "short month", "Jul"),
+        8 => tr!(ctx = "short month", "Aug"),
+        9 => tr!(ctx = "short month", "Sep"),
+        10 => tr!(ctx = "short month", "Oct"),
+        11 => tr!(ctx = "short month", "Nov"),
+        _ => tr!(ctx = "short month", "Dec"),
     }
 }
 
@@ -1146,6 +1371,137 @@ mod tests {
             None,
         );
         l
+    }
+
+    fn names_of(l: &FileList) -> Vec<String> {
+        l.targets().into_iter().map(|e| e.name).collect()
+    }
+
+    /// The dock's Explorer-style selection (FABLE_FILES_MULTI S7). Rows: 0 `..`, 1 dir, 2 a, 3 b, 4 c.
+    #[test]
+    fn explorer_clicks_toggle_and_ranges() {
+        let mut l = list(&[("b", false), ("a", false), ("dir", true), ("c", false)]);
+        l.explorer = true;
+        l.click_row(2);
+        assert_eq!(names_of(&l), ["a"], "a plain click selects one");
+        // Cmd/Ctrl+click keeps the single selection and adds to it.
+        l.toggle_row(4);
+        assert_eq!(names_of(&l), ["a", "c"]);
+        assert_eq!(l.selected, Some(4));
+        // Shift+click: the range from the anchor (the last clicked, c) replaces the selection.
+        l.select_range(1, false);
+        assert_eq!(names_of(&l), ["dir", "a", "b", "c"]);
+        // …and `..` is never part of a range.
+        l.select_range(0, false);
+        assert_eq!(names_of(&l), ["dir", "a", "b", "c"]);
+        assert!(!l.marked.contains(".."));
+        // A plain click replaces everything.
+        l.click_row(3);
+        assert_eq!(names_of(&l), ["b"]);
+        // Cmd/Ctrl+click on the only selected entry deselects it: nothing is a target, not even the cursor.
+        l.toggle_row(3);
+        assert!(names_of(&l).is_empty(), "{:?}", names_of(&l));
+        assert_eq!(l.selected, None);
+        // Taking the last mark out of several leaves nothing selected either.
+        l.click_row(1);
+        l.toggle_row(2);
+        l.toggle_row(1);
+        assert_eq!(names_of(&l), ["a"]);
+        l.toggle_row(2);
+        assert!(names_of(&l).is_empty());
+        assert_eq!(l.selected, None);
+        // Cmd/Ctrl+Shift adds a range to what is selected.
+        l.click_row(1);
+        l.toggle_row(4);
+        l.select_range(3, true);
+        assert_eq!(names_of(&l), ["dir", "b", "c"]);
+    }
+
+    #[test]
+    fn explorer_anchor_is_a_name_and_survives_a_resort() {
+        let mut l = list(&[("b", false), ("a", false), ("dir", true), ("c", false)]);
+        l.explorer = true;
+        l.click_row(2); // a
+        l.set_sort(SortKey::Name); // Z→A: rows 1 dir, 2 c, 3 b, 4 a
+        assert_eq!(l.position_of("a"), Some(4));
+        l.select_range(2, false);
+        assert_eq!(
+            names_of(&l),
+            ["c", "b", "a"],
+            "from a (wherever it is now) to c"
+        );
+        // Shift+arrows extend from the same anchor.
+        l.extend_range(1);
+        assert_eq!(names_of(&l), ["b", "a"]);
+        // A refresh of the same folder keeps marks and anchor by name; another folder drops both.
+        let entries = l.entries.clone();
+        l.set_listing("/d".into(), entries.clone(), None);
+        assert_eq!(l.anchor.as_deref(), Some("a"));
+        assert_eq!(l.marked.len(), 2);
+        l.set_listing("/e".into(), entries, None);
+        assert!(l.marked.is_empty() && l.anchor.is_none());
+    }
+
+    #[test]
+    fn explorer_single_target_never_falls_back_to_the_cursor_while_marked() {
+        let mut l = list(&[("a", false), ("b", false), ("c", false)]);
+        l.explorer = true;
+        l.click_row(1);
+        assert_eq!(l.single_target().map(|e| e.name.as_str()), Some("a"));
+        l.toggle_row(2);
+        assert!(
+            l.single_target().is_none(),
+            "two selected: no single target"
+        );
+        // The cursor wanders off (plain arrows keep the marks): the marks stay the targets.
+        l.select(3);
+        assert!(!l.cursor_marked());
+        assert_eq!(names_of(&l), ["a", "b"]);
+        l.toggle_row(1); // b alone is left
+        assert_eq!(l.single_target().map(|e| e.name.as_str()), Some("b"));
+        // Select all, then Esc clears the marks first, then the cursor.
+        l.select_all_entries();
+        l.select_all_entries();
+        assert_eq!(l.marked.len(), 3, "a second Select all keeps everything");
+        l.clear_selection();
+        assert!(l.marked.is_empty());
+        assert!(l.selected.is_some());
+        l.clear_selection();
+        assert!(l.selected.is_none());
+        // Hidden entries are never selected by Select all, and hiding drops their marks.
+        let mut h = list(&[(".env", false), ("x", false)]);
+        h.explorer = true;
+        h.select_all_entries();
+        assert_eq!(names_of(&h), ["x"]);
+        h.toggle_hidden();
+        h.select_all_entries();
+        assert_eq!(h.marked.len(), 2);
+        h.toggle_hidden();
+        assert_eq!(names_of(&h), ["x"]);
+    }
+
+    #[test]
+    fn explorer_rows_draw_the_marks_as_the_selection() {
+        let mut l = list(&[("a", false), ("b", false)]);
+        // Commander: the cursor is the selection.
+        assert_eq!(
+            l.look(true, false, true),
+            RowLook {
+                fill: true,
+                ring: false,
+                accent: true
+            }
+        );
+        l.explorer = true;
+        l.click_row(1);
+        l.toggle_row(2);
+        l.select(1);
+        l.toggle_row(1); // a out; the cursor stays on a's row, b is the selection
+        assert_eq!(l.selected, Some(1));
+        let cursor_unmarked = l.look(true, false, true);
+        assert!(!cursor_unmarked.fill && cursor_unmarked.ring && cursor_unmarked.accent);
+        let marked = l.look(false, true, true);
+        assert!(marked.fill && !marked.ring);
     }
 
     #[test]

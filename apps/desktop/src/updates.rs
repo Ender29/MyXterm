@@ -10,6 +10,7 @@
 #![cfg_attr(not(feature = "update-checker"), allow(dead_code, unused_imports))]
 
 use crate::about;
+use myxterm_l10n::tr;
 use myxterm_update::boot::{self, Layout, Notice, Start};
 use myxterm_update::decision::{self, Offer, Snooze};
 use myxterm_update::policy::{self, Loaded};
@@ -88,6 +89,12 @@ fn probe_paths() -> Probe {
         writable: false,
         exe,
     }
+}
+
+/// How this copy was installed, from file checks only (no write test): whether "Open as administrator" is offered
+/// (issue #360). The folder's real permissions are checked separately ([`myxterm_elevation::folder`]).
+pub fn install_kind() -> InstallKind {
+    target::detect(Os::current(), target::PACKAGE_MARKER, &probe_paths())
 }
 
 /// What this process looks like on disk (for [`target::detect`]).
@@ -191,6 +198,7 @@ pub fn early_start() -> Early {
                     Err(e) => boot::set_notice(
                         &l,
                         &Notice::SwapFailed {
+                            // l10n: not-ui the reason is written into the update notice file, English in every language
                             reason: format!("returning to {} failed: {e}", rec.from),
                         },
                     ),
@@ -255,19 +263,23 @@ pub enum Indicator {
 impl Indicator {
     pub fn text(&self) -> String {
         match self {
-            Indicator::Available(v) => format!("{v} available"),
-            Indicator::Security(v) => format!("Security update {v}"),
-            Indicator::BelowMinSafe => "This version has a known security issue".into(),
-            Indicator::Downloading(p) => format!("Update · {p}%"),
-            Indicator::Ready(v) => format!("{v} installs when you quit"),
-            Indicator::Attention => "Update check needs attention".into(),
+            Indicator::Available(v) => tr!("{v} available", v = v),
+            Indicator::Security(v) => tr!("Security update {v}", v = v),
+            Indicator::BelowMinSafe => tr!("This version has a known security issue").into(),
+            Indicator::Downloading(p) => tr!("Update · {p}%", p = p),
+            Indicator::Ready(v) => tr!("{v} installs when you quit", v = v),
+            Indicator::Attention => tr!("Update check needs attention").into(),
         }
     }
 
     /// Accessible name (UI_SPEC: the full sentence).
     pub fn accessible(&self) -> String {
         match self {
-            Indicator::Security(v) => format!("Security update {v} available, high severity"),
+            Indicator::Security(v) => tr!(
+                safety,
+                "Security update {v} available, high severity",
+                v = v
+            ),
             other => other.text(),
         }
     }
@@ -426,7 +438,9 @@ pub struct UpdateToast {
 }
 
 /// The card's primary install label.
-pub const INSTALL_LABEL: &str = "Download and install when I quit";
+pub fn install_label() -> &'static str {
+    tr!(button, "Download and install when I quit")
+}
 
 /// What the toast says for `offer`. "Downloading, installs when you quit" only when it is true: this copy installs
 /// updates itself, the version didn't fail here, "Download it, install when I quit" is on, and a download is actually
@@ -440,19 +454,24 @@ pub fn update_toast(
 ) -> UpdateToast {
     let sticky = offer.security_relevant();
     let what = if sticky {
-        format!(
-            "Security update: {} {} is available",
-            about::NAME,
-            offer.version
+        tr!(
+            safety,
+            "Security update: {name} {version} is available",
+            name = about::NAME,
+            version = offer.version
         )
     } else {
-        format!("{} {} is available", about::NAME, offer.version)
+        tr!(
+            "{name} {version} is available",
+            name = about::NAME,
+            version = offer.version
+        )
     };
     let installs = method.downloads() && !failed_here;
     let text = if installs && auto_download && downloading {
-        format!("{what}: downloading, installs when you quit.")
+        tr!("{what}: downloading, installs when you quit.", what = what)
     } else {
-        format!("{what}.")
+        tr!("{what}.", what = what)
     };
     UpdateToast {
         text,
@@ -590,20 +609,25 @@ impl Updater {
 
     fn why_unavailable(&self) -> Option<String> {
         if self.layout.is_none() {
-            return Some("Update checks are off in demo mode and without a home folder.".into());
+            return Some(
+                tr!("Update checks are off in demo mode and without a home folder.").into(),
+            );
         }
         if self.kind == InstallKind::MicrosoftStore {
-            return Some(target::STORE_UPDATES.into());
+            return Some(tr!("Updates come from Microsoft Store.").into());
         }
         if !myxterm_update::has_checker() || self.kind == InstallKind::Flatpak {
-            return Some("Updates are delivered by Flatpak.".into());
+            return Some(tr!("Updates are delivered by Flatpak.").into());
         }
         if self.anchors.is_none() {
-            return Some("Updates are not configured for this build (no signing keys yet).".into());
+            return Some(
+                tr!("Updates are not configured for this build (no signing keys yet).").into(),
+            );
         }
         if let Loaded::Damaged(why) = &self.policy_load {
-            return Some(format!(
-                "Updates are off: the update policy set by your administrator can't be used ({why})."
+            return Some(tr!(
+                "Updates are off: the update policy set by your administrator can't be used ({why}).",
+                why = why
             ));
         }
         None
@@ -818,9 +842,9 @@ impl Updater {
                 Some((p, ctx, self.state.clone()))
             }
             Err(schedule::Gate::NotYet(t)) if trigger == Trigger::Manual => {
-                self.phase = Phase::Failed(format!(
-                    "Checked moments ago; you can check again in {} s.",
-                    (t - now).max(1)
+                self.phase = Phase::Failed(tr!(
+                    "Checked moments ago; you can check again in {n} s.",
+                    n = (t - now).max(1)
                 ));
                 None
             }
@@ -849,6 +873,7 @@ impl Updater {
                     Ok(c) => myxterm_update::check::check(&c, &permit, &ctx, &state, now),
                     Err(error) => myxterm_update::check::Outcome::Failed(
                         myxterm_update::check::Failure::Network {
+                            // l10n: not-ui part of the update crate's own English error sentence
                             source: "this computer".into(),
                             error,
                         },
@@ -857,7 +882,7 @@ impl Updater {
                 let _ = tx.send(out);
             });
         if spawned.is_err() {
-            self.phase = Phase::Failed("couldn't start the update check".into());
+            self.phase = Phase::Failed(tr!("couldn't start the update check").into());
             return None;
         }
         Some(rx)
@@ -969,6 +994,7 @@ impl Updater {
                     boot::set_notice(
                         &l,
                         &Notice::SwapFailed {
+                            // l10n: not-ui the reason is written into the update notice file, English in every language
                             reason: format!("the revert helper didn't start: {e}"),
                         },
                     );
@@ -984,6 +1010,7 @@ impl Updater {
                     Err(e) => boot::set_notice(
                         &l,
                         &Notice::SwapFailed {
+                            // l10n: not-ui the reason is written into the update notice file, English in every language
                             reason: format!("returning to {} failed: {e}", rec.from),
                         },
                     ),
@@ -1013,6 +1040,7 @@ impl Updater {
                         boot::set_notice(
                             &l,
                             &Notice::SwapFailed {
+                                // l10n: not-ui the reason is written into the update notice file, English in every language
                                 reason: format!("the update helper didn't start: {e}"),
                             },
                         );
@@ -1036,6 +1064,7 @@ impl Updater {
                     boot::set_notice(
                         &l,
                         &Notice::SwapFailed {
+                            // l10n: not-ui the reason is written into the update notice file, English in every language
                             reason: format!("the installer helper didn't start: {e}"),
                         },
                     );
@@ -1065,7 +1094,7 @@ pub fn stage(
             .map_err(|e| e.to_string())?;
         s.success()
             .then_some(())
-            .ok_or_else(|| format!("unpacking failed ({s})"))
+            .ok_or_else(|| tr!("unpacking failed ({s})", s = s))
     };
     match kind {
         InstallKind::MacApp { bundle } => {
@@ -1073,14 +1102,15 @@ pub fn stage(
                 .args(["-x", "-k"])
                 .arg(file)
                 .arg(&out))?;
-            let app = find_named(&out, "MyXterm.app", 2).ok_or("the archive has no MyXterm.app")?;
+            let app =
+                find_named(&out, "MyXterm.app", 2).ok_or(tr!("the archive has no MyXterm.app"))?;
             if !app.join("Contents/MacOS/MyXterm").is_file() {
-                return Err("the new MyXterm.app is incomplete".into());
+                return Err(tr!("the new MyXterm.app is incomplete").into());
             }
             Ok(vec![(bundle.clone(), app)])
         }
         InstallKind::AppImage { file: installed } => {
-            let name = installed.file_name().ok_or("no file name")?;
+            let name = installed.file_name().ok_or(tr!("no file name"))?;
             let new = out.join(name);
             std::fs::copy(file, &new).map_err(|e| e.to_string())?;
             #[cfg(unix)]
@@ -1094,14 +1124,18 @@ pub fn stage(
         InstallKind::WindowsPortable { dir } | InstallKind::WindowsZip { dir } => {
             let tar = crate::platform::system32()
                 .map(|s| s.join("tar.exe"))
-                .ok_or("no System32")?;
+                .ok_or(tr!("no System32"))?;
             run(std::process::Command::new(tar)
                 .arg("-xf")
                 .arg(file)
                 .arg("-C")
                 .arg(&out))?;
-            let exe = find_named(&out, "myxterm.exe", 2).ok_or("the archive has no myxterm.exe")?;
-            let folder = exe.parent().ok_or("no folder")?.to_path_buf();
+            let exe =
+                find_named(&out, "myxterm.exe", 2).ok_or(tr!("the archive has no myxterm.exe"))?;
+            let folder = exe
+                .parent()
+                .ok_or(tr!(ctx = "update folder", "no folder"))?
+                .to_path_buf();
             let mut pairs = Vec::new();
             for e in std::fs::read_dir(&folder).map_err(|e| e.to_string())? {
                 let e = e.map_err(|e| e.to_string())?;
@@ -1111,7 +1145,7 @@ pub fn stage(
             }
             Ok(pairs)
         }
-        _ => Err("this copy does not update itself".into()),
+        _ => Err(tr!("this copy does not update itself").into()),
     }
 }
 
@@ -1202,6 +1236,7 @@ fn spawn_helper(l: &Layout, data: &Path, task: HelperTask, relaunch: bool) -> st
             .iter()
             .find(|(i, _)| i.file_name() == exe.file_name())
             .map(|(_, n)| n.clone())
+            // l10n: not-ui the helper's error becomes the update notice file's reason
             .ok_or_else(|| std::io::Error::other("no new executable"))?,
         HelperTask::GoBack { .. } => exe.clone(),
     };
@@ -1230,6 +1265,7 @@ fn spawn_helper(l: &Layout, data: &Path, task: HelperTask, relaunch: bool) -> st
 
 #[cfg(not(windows))]
 fn spawn_helper(_l: &Layout, _d: &Path, _t: HelperTask, _r: bool) -> std::io::Result<()> {
+    // l10n: not-ui the helper's error becomes the update notice file's reason
     Err(std::io::Error::other("the swap helper is for Windows"))
 }
 
@@ -1302,6 +1338,7 @@ pub fn helper_main(job_path: &Path) -> i32 {
     };
     if !wait_exited(&job.wait_for) {
         return fail(
+            // l10n: not-ui the reason is written into the update notice file, English in every language
             "MyXterm was still running a minute after it quit, so nothing was changed".into(),
             3,
         );
@@ -1320,9 +1357,11 @@ pub fn helper_main(job_path: &Path) -> i32 {
         }
         HelperTask::GoBack { why } => {
             let Some(rec) = boot::read_installed(&l) else {
+                // l10n: not-ui the reason is written into the update notice file, English in every language
                 return fail("there is no previous version to return to".into(), 4);
             };
             if let Err(e) = boot::go_back(&l, &job.data, &rec, *why, now) {
+                // l10n: not-ui the reason is written into the update notice file, English in every language
                 return fail(format!("returning to {} failed: {e}", rec.from), 5);
             }
             if *why == boot::Back::Rollback {
@@ -1369,6 +1408,7 @@ pub fn msi_helper_main(args: &[std::ffi::OsString]) -> i32 {
         code
     };
     if !wait_exited(Path::new(exe)) {
+        // l10n: not-ui the reason is written into the update notice file, English in every language
         return fail("MyXterm was still running a minute after it quit".into(), 3);
     }
     run_msi(msi, size, &sha).unwrap_or_else(|e| fail(e, 4))
@@ -1380,6 +1420,7 @@ fn run_msi(msi: &Path, size: u64, sha: &[u8; 32]) -> Result<i32, String> {
     myxterm_update::download::verify_open(&mut held, size, sha).map_err(|e| e.to_string())?;
     let msiexec = crate::platform::system32()
         .map(|s| s.join("msiexec.exe"))
+        // l10n: not-ui the helper's error becomes the update notice file's reason
         .ok_or("no System32 folder")?;
     let status = std::process::Command::new(msiexec)
         .arg("/i")
@@ -1393,6 +1434,7 @@ fn run_msi(msi: &Path, size: u64, sha: &[u8; 32]) -> Result<i32, String> {
 #[cfg_attr(not(windows), allow(dead_code))] // the helper side runs on Windows only (main.rs)
 #[cfg(not(windows))]
 fn run_msi(_msi: &Path, _size: u64, _sha: &[u8; 32]) -> Result<i32, String> {
+    // l10n: not-ui the helper's error becomes the update notice file's reason
     Err("MSI installs are for Windows".into())
 }
 
@@ -1449,6 +1491,14 @@ mod tests {
             },
             Sharing {
                 operations: 1,
+                ..Sharing::default()
+            },
+            Sharing {
+                agents_waiting: 1,
+                ..Sharing::default()
+            },
+            Sharing {
+                agents_running: 1,
                 ..Sharing::default()
             },
         ] {

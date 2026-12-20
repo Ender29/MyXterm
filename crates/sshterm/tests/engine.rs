@@ -11,6 +11,7 @@ use myxterm_sshterm::{
     Ask, Card, CredentialPlan, Failure, HardStop, Hop, JumpCredential, ProxyCredential,
     RememberOffer, RememberSlot, Reply, Request, SignIn, Target, UiBroker, Vault,
 };
+use myxterm_terminal::end::EndKind;
 use myxterm_terminal::{Palette, Session, Size};
 use myxterm_vault::{Credential, CredentialStore, Kind, MemoryStore, Secret as VaultSecret};
 use russh::MethodKind;
@@ -77,6 +78,11 @@ struct PaneLog {
     notes: Arc<Mutex<Vec<String>>>,
     failures: Arc<Mutex<Vec<Failure>>>,
     connected: Arc<Mutex<usize>>,
+    /// The rows of the latest `Request::Forwards`.
+    forwards: Arc<Mutex<Vec<myxterm_sshterm::ForwardStatus>>>,
+    /// The latest `Request::Forwards` whole, and how many said "ended".
+    forwards_full: Arc<Mutex<Option<myxterm_sshterm::Forwards>>>,
+    forwards_ended: Arc<Mutex<usize>>,
     /// Every `Request::Remembered`.
     remembered: Arc<Mutex<Vec<Remembered>>>,
 }
@@ -145,6 +151,13 @@ fn pane(
                 Request::Note(n) => l.notes.lock().unwrap().push(n.text),
                 Request::Failed(f) => l.failures.lock().unwrap().push(f),
                 Request::Connected(_) => *l.connected.lock().unwrap() += 1,
+                Request::Forwards(f) => {
+                    *l.forwards.lock().unwrap() = f.rows.clone();
+                    if f.ended {
+                        *l.forwards_ended.lock().unwrap() += 1;
+                    }
+                    *l.forwards_full.lock().unwrap() = Some(f);
+                }
                 Request::Remembered {
                     hop,
                     session,
@@ -313,8 +326,222 @@ fn shell_echo_resize_and_password_card_through_a_session_grid() {
     });
 }
 
+/// Issue #327 (Fable M8): a signed-in login shell through the whole engine, for the end-kind tests.
+fn signed_in_shell(server: &TestServer, dir: &Path) -> (Session, PaneLog) {
+    let t = target(server, "alice", known_hosts(dir, server));
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("shell", || server.count("shell") == 1);
+    wait_for("signed in", || {
+        session_text(&session).contains("signed in with password")
+    });
+    (session, log)
+}
+
+fn block_on<F: std::future::Future>(f: F) -> F::Output {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(f)
+}
+
+fn ended(session: &Session) -> EndKind {
+    wait_for("the end", || session.end_kind().is_some());
+    session.end_kind().unwrap()
+}
+
+/// The server closes the shell channel with no exit status while the connection stays up: the server said no.
+/// Never "lost", so never reconnected by itself.
+#[test]
+fn a_shell_the_server_closes_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let (h, id) = server
+        .shells
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("shell");
+    block_on(h.close(id)).unwrap();
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+    assert_eq!(
+        session.exit_reason().as_deref(),
+        Some("closed by the remote end")
+    );
+}
+
+/// Fable code review 2: an embedded server on `exit` (or its idle timeout) closes the shell channel with no exit
+/// status and then closes the socket with no disconnect message. The server ended it: closed by the peer, never
+/// "lost", so never signed back in by itself.
+#[test]
+fn a_shell_closed_then_a_dropped_socket_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let (h, id) = server
+        .shells
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("shell");
+    block_on(async {
+        h.eof(id).await.unwrap();
+        h.close(id).await.unwrap();
+    });
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    drop(server);
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+}
+
+/// The server sends a disconnect message (maintenance, "too many sessions"): closed by the peer, not lost.
+#[test]
+fn a_server_disconnect_message_is_closed_by_the_peer() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    let h = server
+        .handles
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("handle");
+    block_on(h.disconnect(
+        russh::Disconnect::ByApplication,
+        "maintenance".into(),
+        "en".into(),
+    ))
+    .unwrap();
+    assert_eq!(ended(&session), EndKind::ClosedByPeer);
+    let reason = session.exit_reason().unwrap();
+    assert!(
+        reason.contains("server disconnected: maintenance"),
+        "{reason}"
+    );
+}
+
+/// The server process goes away with no disconnect message (the socket just closes): the only kind that may start
+/// an automatic reconnect.
+#[test]
+fn a_connection_that_just_drops_is_lost() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let (session, _keep) = signed_in_shell(&server, dir.path());
+    drop(server);
+    assert_eq!(ended(&session), EndKind::Lost);
+    let reason = session.exit_reason().unwrap();
+    assert!(reason.starts_with("connection lost: "), "{reason}");
+}
+
+/// A remote command that exits with a status: exited, never reconnected by itself.
+#[test]
+fn a_command_that_exits_is_exited() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.command = Some("sudo -i".into());
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let _log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    assert_eq!(ended(&session), EndKind::Exited);
+}
+
 /// Issue #292: a session's remote command (`sudo -i`) runs on the PTY instead of the login shell, through the whole
 /// built-in engine, as `ssh -t` does with system OpenSSH.
+/// Issue #335: the tab's forwards start after the shell, over its own connection. One that can't start (the port is
+/// taken) is a note and a Failed state; the terminal keeps working and the other forward carries traffic.
+#[test]
+fn a_tabs_forwards_start_after_the_shell_and_a_failed_one_never_ends_it() {
+    use myxterm_sshterm::{ForwardRule, ForwardState, RuleKind};
+    use std::io::{Read, Write};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let echo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let echo_port = echo.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for s in echo.incoming().flatten() {
+            std::thread::spawn(move || {
+                let mut s = s;
+                let mut buf = [0u8; 256];
+                while let Ok(n) = s.read(&mut buf) {
+                    if n == 0 || s.write_all(&buf[..n]).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    });
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let free = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let rule = |port: u16| ForwardRule {
+        kind: RuleKind::Local,
+        bind: "127.0.0.1".into(),
+        port,
+        to_host: "127.0.0.1".into(),
+        to_port: echo_port,
+        label: format!("L {port}"),
+    };
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.forwards = vec![rule(taken.local_addr().unwrap().port()), rule(free)];
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("both settled", || {
+        let f = log.forwards.lock().unwrap();
+        f.len() == 2 && f.iter().all(|s| s.state != ForwardState::Starting)
+    });
+    let f = log.forwards.lock().unwrap().clone();
+    assert!(matches!(f[0].state, ForwardState::Failed(_)), "{f:?}");
+    assert!(
+        matches!(&f[1].state, ForwardState::Listening(myxterm_sshterm::Listening::Local(a)) if a.port() == free),
+        "{f:?}"
+    );
+    assert!(
+        matches!(&f[0].state, ForwardState::Failed(e) if e.contains("in use on this computer")),
+        "our own words: {f:?}"
+    );
+    assert!(
+        !f.iter().any(|s| s.lan()),
+        "loopback forwards are no LAN listener"
+    );
+    assert!(
+        log.notes
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|n| n.contains("didn't start")
+                && n.contains("unaffected")
+                && n.contains("tab menu > Forwards")),
+        "{:?}",
+        log.notes.lock().unwrap()
+    );
+    let mut c = std::net::TcpStream::connect(("127.0.0.1", free)).unwrap();
+    c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    c.write_all(b"via the tab").unwrap();
+    let mut buf = [0u8; 11];
+    c.read_exact(&mut buf).unwrap();
+    assert_eq!(&buf, b"via the tab");
+    session.write(b"still-here\r".to_vec());
+    wait_for("echo", || session_text(&session).contains("still-here"));
+    assert!(session.exit_reason().is_none());
+    // Closing the tab stops the forward.
+    drop(session);
+    wait_for("listener gone", || {
+        std::net::TcpListener::bind(("127.0.0.1", free)).is_ok()
+    });
+}
+
 #[test]
 fn a_remote_command_replaces_the_login_shell() {
     let server = password_server(CANARY);
@@ -332,6 +559,11 @@ fn a_remote_command_replaces_the_login_shell() {
     assert_eq!(server.count("exec:sudo -i"), 1, "{:?}", server.events());
     assert_eq!(server.count("pty:xterm-256color:100x30"), 1);
     assert_eq!(server.count("shell"), 0, "no login shell");
+    // MCP-001: the key this human connection verified is what an agent grant may pin; a changed key never gets in.
+    assert_eq!(
+        myxterm_sshterm::seen_keys::get("127.0.0.1", server.port()).map(|k| k.fingerprint()),
+        Some(server.host_key.fingerprint())
+    );
     // The test server's command exits with status 7: the pane says the command ended, not "the remote shell".
     wait_for("the command's exit", || session.exit_reason().is_some());
     let reason = session.exit_reason().unwrap();
@@ -410,6 +642,11 @@ fn changed_host_key_is_a_hard_stop_with_nothing_sent() {
         server.events()
     );
     assert!(session_text(&session).contains("Couldn't connect"));
+    assert!(
+        myxterm_sshterm::seen_keys::get("127.0.0.1", server.port())
+            .is_none_or(|k| k.fingerprint() != other.fingerprint()),
+        "a refused key is never remembered"
+    );
 }
 
 #[test]
@@ -502,6 +739,61 @@ fn stored_password_is_released_once_without_a_card() {
     assert!(!log.everything().contains(CANARY));
     assert!(!format!("{broker:?}").contains(CANARY));
     assert!(!server.events().join("\n").contains(CANARY));
+}
+
+/// Issue #327 (Fable M4/M5): an unattended attempt (automatic reconnect) never shows a card, never reads the vault
+/// and never sends a password, even with a stored credential planned. The pane is told the sign-in needs a person.
+#[test]
+fn unattended_shows_nothing_and_releases_nothing() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.unattended = true;
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], CANARY, Some("alice"));
+    let counting = Arc::new(Counting {
+        inner: store,
+        reads: AtomicUsize::new(0),
+    });
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, Some("alice"))), Some(counting.clone()));
+    let log = pane(rx, type_password(CANARY));
+    let err = connect(&t, broker).unwrap_err();
+    assert_eq!(err.kind(), myxterm_ssh::ErrorKind::Auth, "{err}");
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
+    assert_eq!(
+        counting.reads.load(Ordering::SeqCst),
+        0,
+        "the vault is never read"
+    );
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    assert!(!log.everything().contains(CANARY));
+}
+
+/// Issue #327 (Fable M4): an unattended attempt to a host whose key is not known stops before anything is sent and
+/// says so with `NeedsUser(HostKey)`; no card is shown.
+#[test]
+fn unattended_unknown_host_key_needs_the_user() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", dir.path().join("empty_known_hosts"));
+    t.unattended = true;
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let err = connect(&t, broker).unwrap_err();
+    assert_eq!(err.kind(), myxterm_ssh::ErrorKind::Cancelled, "{err}");
+    // The pane reads its queue on its own thread: progress lines may arrive first, so wait for the one that matters.
+    wait_for("the pane is told", || {
+        log.debug
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|d| d == "NeedsUser(HostKey)")
+    });
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
+    assert!(
+        !server.events().iter().any(|e| e.starts_with("auth:")),
+        "{:?}",
+        server.events()
+    );
 }
 
 #[test]
@@ -1196,11 +1488,12 @@ fn a_failed_keyboard_interactive_release_is_never_repeated_and_not_marked_reject
     assert!(
         log.notes()
             .iter()
-            .any(|n| n.contains("won't answer such questions again")),
+            .any(|n| n.contains("won't be sent automatically again in this app run")),
         "{:?}",
         log.notes()
     );
 
+    // The next connection asks instead, and (refused at once) offers to update that credential, unticked.
     let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
     let log2 = pane(rx, kbd_answer(&[RIGHT]));
     connect(&t, broker).expect("second connect");
@@ -1208,10 +1501,335 @@ fn a_failed_keyboard_interactive_release_is_never_repeated_and_not_marked_reject
     let cards = log2.cards();
     assert_eq!(cards.len(), 1, "{cards:?}");
     assert!(
-        cards[0].contains("isn't used for keyboard-interactive questions again"),
+        cards[0].starts_with("kbd hop0 attempt1")
+            && cards[0].contains("was refused")
+            && cards[0].ends_with("| update:lab-root:false"),
         "{cards:?}"
     );
     assert!(!log.everything().contains(CANARY) && !log2.everything().contains(CANARY));
+}
+
+// #359 / Fable M4: keyboard-interactive is tried before password when the server offers both. The stored-password
+// rules must hold on that path: one automatic send, the "changed on the server" update, a mistyped one-time code,
+// questions in other languages, a keyboard-interactive attempt without a question, and jump hops.
+
+/// The 4-item menu of the #359 report.
+const MENU: &str = "Select how you want to receive the verification code: 1. SMS and email 2. SMS 3. Email 4. Authenticator app: ";
+
+/// Offers `password` and `keyboard-interactive`. `password: None` refuses every plain password.
+fn both_server(
+    rounds: &[(&str, &str)],
+    echo_rounds: &[usize],
+    password: Option<&str>,
+) -> TestServer {
+    TestServer::start(
+        1,
+        ServerOpts {
+            methods: vec![MethodKind::Password, MethodKind::KeyboardInteractive],
+            password: password.map(String::from),
+            kbd_rounds: rounds
+                .iter()
+                .map(|(q, a)| (q.to_string(), a.to_string()))
+                .collect(),
+            kbd_echo_rounds: echo_rounds.to_vec(),
+            kbd_prompts_per_round: 1,
+            ..Default::default()
+        },
+    )
+}
+
+fn menu_server() -> TestServer {
+    both_server(
+        &[
+            ("Password: ", RIGHT),
+            (MENU, "4"),
+            ("Verification code: ", "424242"),
+        ],
+        &[1],
+        None,
+    )
+}
+
+/// The reported scenario: password, then the menu, then the code. The stored password answers only the first
+/// question; the menu (visible) and the code are cards; the plain password method is never used.
+#[test]
+fn password_menu_and_code_the_stored_password_answers_only_the_first_question() {
+    let server = menu_server();
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let counting = Arc::new(Counting {
+        inner: store,
+        reads: AtomicUsize::new(0),
+    });
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(counting.clone()));
+    let echoes = Arc::new(Mutex::new(Vec::new()));
+    let e2 = echoes.clone();
+    let mut answers = kbd_answer(&["4", "424242"]);
+    let log = pane(rx, move |card: &Card| {
+        if let Ask::Ssh(p) = &card.ask
+            && let PromptKind::KeyboardInteractive { prompts, .. } = &p.kind
+        {
+            e2.lock().unwrap().push(prompts[0].echo);
+        }
+        answers(card)
+    });
+    let conn = connect(&t, broker).expect("password, menu and code");
+    assert_eq!(conn.hops()[0].authenticated_with, "keyboard-interactive");
+    assert_eq!(counting.reads.load(Ordering::SeqCst), 1);
+    let cards = log.cards();
+    assert_eq!(cards.len(), 2, "{cards:?}");
+    assert!(
+        cards.iter().all(|c| c.starts_with("kbd hop0 attempt1")),
+        "{cards:?}"
+    );
+    assert!(
+        !cards
+            .iter()
+            .any(|c| c.contains("remember:") || c.contains("update:"))
+    );
+    assert_eq!(
+        *echoes.lock().unwrap(),
+        vec![true, false],
+        "menu visible, code hidden"
+    );
+    for r in ["kbd:round0:ok", "kbd:round1:ok", "kbd:round2:ok"] {
+        assert_eq!(server.count(r), 1, "{r}: {:?}", server.events());
+    }
+    assert_eq!(
+        server.count("auth:password"),
+        0,
+        "plain password never sent"
+    );
+}
+
+/// M4.1: the password was changed on the server. Exactly one automatic send (to the keyboard-interactive password
+/// question; the password method gets nothing), then a card that says so and offers the update (unticked); after the
+/// update the next connection signs in by itself.
+#[test]
+fn a_stale_stored_password_with_both_offered_is_sent_once_then_updated_and_used_next_time() {
+    let server = both_server(&[("Password: ", RIGHT)], &[], Some(RIGHT));
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], CANARY, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log = pane(rx, |card: &Card| match &card.ask {
+        Ask::Ssh(p) if matches!(p.kind, PromptKind::KeyboardInteractive { .. }) => {
+            assert!(
+                matches!(card.remember, RememberOffer::Update { ticked: false, .. }),
+                "{:?}",
+                card.remember
+            );
+            // The user ticks "Update the saved password".
+            Reply::AnswerAndRemember(Answer::Responses(vec![Secret::new(RIGHT)]))
+        }
+        _ => Reply::Answer(Answer::Cancel),
+    });
+    let conn = connect(&t, broker).expect("typed the new password");
+    assert_eq!(server.count("kbd:round0:bad"), 1, "one automatic send");
+    assert_eq!(server.count("kbd:round0:ok"), 1);
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    let cards = log.cards();
+    assert_eq!(cards.len(), 1, "{cards:?}");
+    assert!(
+        cards[0].starts_with("kbd hop0 attempt2")
+            && cards[0]
+                .contains("The saved password for alice was refused. Type the new password.")
+            && cards[0].ends_with("| update:lab-root:false"),
+        "{cards:?}"
+    );
+    assert!(
+        log.notes().iter().any(|n| n.contains(
+            "The server refused the stored password of \"lab-root\" at its first question."
+        )),
+        "{:?}",
+        log.notes()
+    );
+    wait_for("update note", || {
+        log.notes()
+            .iter()
+            .any(|n| n.contains("Saved password updated"))
+    });
+    assert_eq!(store.lock().unwrap().list().len(), 1, "no new credential");
+    drop(conn);
+
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log2 = pane(rx, |_| Reply::Answer(Answer::Cancel));
+    connect(&t, broker).expect("the updated password signs in by itself");
+    assert!(log2.cards().is_empty(), "{:?}", log2.cards());
+    assert_eq!(server.count("kbd:round0:ok"), 2);
+    assert_eq!(server.count("kbd:round0:bad"), 1);
+    for l in [&log, &log2] {
+        assert!(!l.everything().contains(CANARY) && !l.everything().contains(RIGHT));
+    }
+}
+
+/// M4.2: the stored password was right, the one-time code was mistyped. The note doesn't blame the password or send
+/// the user to Credentials; nothing is offered for update; the stored password isn't marked rejected. Typing the
+/// same password on the retry and signing in lifts the decline, so the next connection uses it again.
+#[test]
+fn a_mistyped_one_time_code_never_blames_the_stored_password() {
+    let server = menu_server();
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    // Attempt 1: menu, wrong code. Attempt 2: the password typed, menu, right code.
+    let log = pane(rx, kbd_answer(&["4", "000000", RIGHT, "4", "424242"]));
+    connect(&t, broker).expect("second attempt");
+    assert_eq!(server.count("kbd:round2:bad"), 1);
+    assert_eq!(server.count("auth:password"), 0);
+    let cards = log.cards();
+    assert_eq!(cards.len(), 5, "{cards:?}");
+    assert!(cards[2].starts_with("kbd hop0 attempt2"), "{cards:?}");
+    assert!(
+        cards[2].contains("The server didn't accept that. Attempt 2 of 3."),
+        "{cards:?}"
+    );
+    assert!(
+        !cards
+            .iter()
+            .any(|c| c.contains("update:") || c.contains("refused")),
+        "{cards:?}"
+    );
+    // The pane's thread collects notes from its channel: the last one can still be on its way when `connect`
+    // returns (seen on Linux CI), so wait for it before reading them all.
+    wait_for("the same-password note", || {
+        log.notes()
+            .iter()
+            .any(|n| n.contains("You signed in with the same password"))
+    });
+    let notes = log.notes();
+    assert!(
+        notes
+            .iter()
+            .any(|n| n.contains("doesn't say which answer was wrong")
+                && n.contains("you answered 2 more questions")),
+        "{notes:?}"
+    );
+    assert!(
+        !notes.iter().any(|n| n.contains("Credentials")),
+        "never sends the user to update a right password: {notes:?}"
+    );
+    assert!(!store.lock().unwrap().is_rejected(&id));
+
+    // The decline was lifted: the next connection answers the password question by itself again.
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log2 = pane(rx, kbd_answer(&["4", "424242"]));
+    connect(&t, broker).expect("stored password again");
+    assert_eq!(log2.cards().len(), 2, "{:?}", log2.cards());
+    assert_eq!(server.count("kbd:round0:ok"), 3);
+}
+
+/// M4.2, the other branch: the code was mistyped and the user cancels. The decline stays (no lockout loop), and the
+/// next connection says why in words that don't blame the password.
+#[test]
+fn after_a_mistyped_code_and_cancel_the_next_connection_asks_without_blaming_the_password() {
+    let server = menu_server();
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    // Menu, wrong code, then the attempt-2 card is cancelled.
+    let mut answers = kbd_answer(&["4", "000000"]);
+    let log = pane(rx, move |card: &Card| match &card.ask {
+        Ask::Ssh(p) if p.attempt >= 2 => Reply::Answer(Answer::Cancel),
+        _ => answers(card),
+    });
+    assert!(connect(&t, broker).is_err());
+    assert_eq!(
+        server.count("kbd:round0:ok"),
+        1,
+        "stored password sent once"
+    );
+    assert!(
+        !log.notes().iter().any(|n| n.contains("Credentials")),
+        "{:?}",
+        log.notes()
+    );
+
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log2 = pane(rx, kbd_answer(&[RIGHT, "4", "424242"]));
+    connect(&t, broker).expect("typed");
+    assert_eq!(server.count("kbd:round0:ok"), 2, "typed, not released");
+    let cards = log2.cards();
+    assert!(
+        cards[0].starts_with("kbd hop0 attempt1")
+            && cards[0].contains("didn't say which answer was wrong")
+            && !cards[0].contains("update:"),
+        "{cards:?}"
+    );
+    assert!(!store.lock().unwrap().is_rejected(&id));
+}
+
+/// M4.3, known limitation: second-factor words are matched in English only. A single hidden one-time question in
+/// another language gets the stored password once (one failed attempt on the account's counter per app run). The
+/// update the next card offers is unticked, so a typed code doesn't replace the saved password by default.
+#[test]
+fn a_one_time_question_in_another_language_gets_the_stored_password_once() {
+    let server = both_server(&[("Einmalkennwort: ", "424242")], &[], Some(RIGHT));
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log = pane(rx, kbd_answer(&["424242"]));
+    connect(&t, broker).expect("code typed");
+    assert_eq!(
+        server.count("kbd:round0:bad"),
+        1,
+        "the known limitation: sent once"
+    );
+    assert_eq!(server.count("auth:password"), 0);
+    let cards = log.cards();
+    assert_eq!(cards.len(), 1, "{cards:?}");
+    assert!(cards[0].ends_with("| update:lab-root:false"), "{cards:?}");
+    let s = store.lock().unwrap();
+    assert!(!s.is_rejected(&id), "still usable for the password method");
+    assert_eq!(
+        s.release_for_host(&id, "127.0.0.1")
+            .unwrap()
+            .secret
+            .expose(),
+        RIGHT.as_bytes(),
+        "the saved password is unchanged"
+    );
+}
+
+/// M4.4: a keyboard-interactive attempt that ends before any question falls through to the password method, and
+/// the stored password is still released there (nothing was used up).
+#[test]
+fn keyboard_interactive_without_a_question_still_releases_the_stored_password_to_password() {
+    let server = both_server(&[], &[], Some(RIGHT));
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (store, id) = vault(dir.path(), &["127.0.0.1"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log = pane(rx, |_| Reply::Answer(Answer::Cancel));
+    let conn = connect(&t, broker).expect("stored password via the password method");
+    assert_eq!(conn.hops()[0].authenticated_with, "password");
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
+    assert_eq!(server.count("kbd:no-question"), 1);
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+}
+
+/// M4.5: through a jump host that offers both, the jump hop's keyboard-interactive password question is a card;
+/// the target's credential answers only the target.
+#[test]
+fn a_jump_hops_keyboard_interactive_question_never_gets_the_targets_credential() {
+    let server = both_server(&[("Password: ", RIGHT)], &[], Some(RIGHT));
+    let dir = tempfile::tempdir().unwrap();
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.jumps.push(Hop::new("127.0.0.1", server.port(), "jumper"));
+    let (store, id) = vault(dir.path(), &["*"], RIGHT, None);
+    let (broker, rx) = UiBroker::new(&t, Some(plan(&id, None)), Some(store.clone()));
+    let log = pane(rx, kbd_answer(&[RIGHT]));
+    connect(&t, broker).expect("through the jump host");
+    let cards = log.cards();
+    assert_eq!(cards.len(), 1, "only the jump hop asks: {cards:?}");
+    assert!(cards[0].starts_with("kbd hop0 attempt1"), "{cards:?}");
+    assert_eq!(server.count("kbd:round0:ok"), 2);
+    assert_eq!(server.count("kbd:round0:bad"), 0);
+    assert_eq!(server.count("auth:password"), 0);
 }
 
 #[test]
@@ -1456,4 +2074,517 @@ fn proxy_credential_presence_card_and_rejection_mark() {
             assert!(fetch(&again).unwrap_err().contains("rejected"));
         }
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SESS-106: Duplicate tab on the same connection.
+
+/// Tab A on its own connection, with its link (the seat a duplicate shares).
+fn tab_a(server: &TestServer, t: &Target) -> (Session, myxterm_sshterm::EngineLink, PaneLog) {
+    let link = myxterm_sshterm::EngineLink::default();
+    let (broker, rx) = UiBroker::new(t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec_linked(t, broker, (100, 30), link.clone());
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("A's shell", || server.count("shell") == 1);
+    wait_for("A's link up", || link.is_up());
+    (session, link, log)
+}
+
+/// Tab B duplicated on A's link: the shared spec with the normal new connection as its fallback, one broker for both
+/// (as `ssh_tab::open_duplicate` builds it).
+fn tab_b(
+    t: &Target,
+    a: &myxterm_sshterm::EngineLink,
+) -> (Session, myxterm_sshterm::EngineLink, PaneLog) {
+    let link = myxterm_sshterm::EngineLink::default();
+    let (broker, rx) = UiBroker::new(t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let fallback = myxterm_sshterm::stream_spec_linked(t, broker.clone(), (100, 30), link.clone());
+    let shared = a.shared().expect("A's connection is up");
+    let spec =
+        myxterm_sshterm::stream_spec_shared(shared, t, broker, (100, 30), link.clone(), fallback);
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    (session, link, log)
+}
+
+#[test]
+fn a_duplicate_opens_a_second_shell_with_no_sign_in_and_outlives_the_first_tab() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (a, a_link, _a_log) = tab_a(&server, &t);
+    let (b, b_link, b_log) = tab_b(&t, &a_link);
+    wait_for("B's shell", || server.count("shell") == 2);
+    wait_for("B's banner", || {
+        session_text(&b).contains("New shell on the existing connection: no new sign-in")
+    });
+    // Acceptance 1: no card, one sign-in and one TCP connection for both tabs.
+    assert!(b_log.cards().is_empty(), "{:?}", b_log.cards());
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+    assert_eq!(
+        *b_log.connected.lock().unwrap(),
+        1,
+        "the strip gets the connection's data"
+    );
+    assert!(b_link.is_up());
+    b.write(b"from-b\r".to_vec());
+    wait_for("B echoes", || session_text(&b).contains("from-b"));
+    // Closing A ends A's link only: B keeps its shell, the transport stays.
+    drop(a);
+    wait_for("A's link ended", || !a_link.is_up());
+    // A's Files panel watches its link: it ends with A, though the transport lives on for B (MUST 5).
+    let ended = myxterm_sshterm::runtime().unwrap().block_on(async {
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            myxterm_files::Channels::closed(&a_link),
+        )
+        .await
+    });
+    assert!(ended.is_ok(), "A's Files sees its tab end");
+    assert!(
+        a_link.shared().is_none(),
+        "an ended tab lends no connection"
+    );
+    b.write(b"after-a\r".to_vec());
+    wait_for("B still echoes", || session_text(&b).contains("after-a"));
+    assert_eq!(server.count("session:end"), 0, "{:?}", server.events());
+    assert!(b_link.is_up());
+    // Closing the last tab disconnects.
+    drop(b);
+    wait_for("disconnect", || server.count("session:end") == 1);
+}
+
+#[test]
+fn a_server_that_refuses_another_channel_gets_a_normal_new_connection() {
+    let server = TestServer::start(
+        1,
+        ServerOpts {
+            methods: vec![MethodKind::Password],
+            password: Some(CANARY.into()),
+            max_sessions: Some(1),
+            ..Default::default()
+        },
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    let (b, _b_link, b_log) = tab_b(&t, &a_link);
+    wait_for("B's shell on a new connection", || {
+        server.count("shell") == 2
+    });
+    assert_eq!(server.count("channel:session:refused"), 1);
+    assert_eq!(
+        server.count("auth:password:alice:ok"),
+        2,
+        "the fallback signs in as a first open does"
+    );
+    assert_eq!(b_log.cards().len(), 1, "{:?}", b_log.cards());
+    assert!(
+        b_log
+            .notes()
+            .iter()
+            .any(|n| n.contains("didn't open another channel") && n.contains("new sign-in")),
+        "{:?}",
+        b_log.notes()
+    );
+    b.write(b"fallback-ok\r".to_vec());
+    wait_for("B echoes", || session_text(&b).contains("fallback-ok"));
+}
+
+#[test]
+fn a_connection_for_other_hosts_is_never_shared() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let kh = known_hosts(dir.path(), &server);
+    let t = target(&server, "alice", kh.clone());
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    // Same address, another login name: not this connection.
+    let other = target(&server, "bob", kh);
+    let (b, _b_link, b_log) = tab_b(&other, &a_link);
+    wait_for("B's shell", || server.count("shell") == 2);
+    assert_eq!(
+        server.count("auth:password:bob:ok"),
+        1,
+        "{:?}",
+        server.events()
+    );
+    assert_eq!(server.count("channel:session"), 2);
+    assert!(
+        b_log.notes().iter().any(|n| n.contains("doesn't match")),
+        "{:?}",
+        b_log.notes()
+    );
+    drop(b);
+}
+
+#[test]
+fn the_owner_tabs_forwards_stop_with_it_even_while_a_duplicate_keeps_the_connection() {
+    use myxterm_sshterm::{ForwardRule, ForwardState, RuleKind};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let free = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.forwards = vec![ForwardRule {
+        kind: RuleKind::Local,
+        bind: "127.0.0.1".into(),
+        port: free,
+        to_host: "127.0.0.1".into(),
+        to_port: 9,
+        label: format!("L {free}"),
+    }];
+    let (a, a_link, a_log) = tab_a(&server, &t);
+    wait_for("A's forward listening", || {
+        a_log
+            .forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| matches!(f.state, ForwardState::Listening(_)))
+    });
+    // While A owns the forwards, the workspace gives a duplicate none of them.
+    let mut not_owner = t.clone();
+    not_owner.forwards.clear();
+    let (b, b_link, b_log) = tab_b(&not_owner, &a_link);
+    wait_for("B's shell", || server.count("shell") == 2);
+    assert!(b_log.forwards.lock().unwrap().is_empty());
+    drop(a);
+    wait_for("A's listener gone", || {
+        std::net::TcpListener::bind(("127.0.0.1", free)).is_ok()
+    });
+    assert!(b_link.is_up(), "B keeps the connection");
+    b.write(b"b-alive\r".to_vec());
+    wait_for("B echoes", || session_text(&b).contains("b-alive"));
+}
+
+#[test]
+fn disconnecting_a_tab_closes_only_its_own_channel_and_gives_back_its_slot() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (a, a_link, _a_log) = tab_a(&server, &t);
+    let (b, b_link, _b_log) = tab_b(&t, &a_link);
+    wait_for("B's shell", || server.count("shell") == 2);
+    wait_for("B up", || b_link.is_up());
+    assert_eq!(b_link.shared().unwrap().shells(), 2);
+    // Disconnect on A (the pane stays open for its scrollback): A's remote shell ends now, B's doesn't.
+    a.shut_down();
+    wait_for("A's channel closed at the server", || {
+        server.count("channel:close") == 1
+    });
+    wait_for("A's slot given back", || {
+        b_link.shared().is_some_and(|s| s.shells() == 1)
+    });
+    b.write(b"b-after-disconnect\r".to_vec());
+    wait_for("B echoes", || {
+        session_text(&b).contains("b-after-disconnect")
+    });
+    assert_eq!(server.count("session:end"), 0);
+    drop(a);
+    assert_eq!(b_link.shared().unwrap().shells(), 1, "released once");
+}
+
+#[test]
+fn at_most_four_tabs_share_a_connection() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    let mut dups = Vec::new();
+    for n in 2..=myxterm_sshterm::MAX_SHARED_SHELLS {
+        dups.push(tab_b(&t, &a_link));
+        wait_for("shared shell", || server.count("shell") == n);
+    }
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+    let (_e, _e_link, e_log) = tab_b(&t, &a_link);
+    wait_for("the fifth on its own connection", || {
+        server.count("auth:password:alice:ok") == 2
+    });
+    assert!(
+        e_log.notes().iter().any(|n| n.contains("already share")),
+        "{:?}",
+        e_log.notes()
+    );
+}
+
+#[test]
+fn a_duplicate_that_owns_the_forwards_runs_them_and_stops_them_when_it_closes() {
+    use myxterm_sshterm::{ForwardRule, ForwardState, RuleKind};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let free = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    // The workspace gives a duplicate the forwards only when it owns them (the owner tab is gone).
+    let mut owned = t.clone();
+    owned.forwards = vec![ForwardRule {
+        kind: RuleKind::Local,
+        bind: "127.0.0.1".into(),
+        port: free,
+        to_host: "127.0.0.1".into(),
+        to_port: 9,
+        label: format!("L {free}"),
+    }];
+    let (b, _b_link, b_log) = tab_b(&owned, &a_link);
+    wait_for("B's forward listening", || {
+        b_log
+            .forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| matches!(f.state, ForwardState::Listening(_)))
+    });
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+    drop(b);
+    wait_for("B's listener gone", || {
+        std::net::TcpListener::bind(("127.0.0.1", free)).is_ok()
+    });
+    assert!(a_link.is_up(), "A keeps the connection");
+}
+
+#[test]
+fn a_duplicate_runs_the_sessions_remote_command_on_the_same_connection() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    // A is a login shell (the test server's command exits at once); B runs the session's command on A's connection.
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    let mut with_command = t.clone();
+    with_command.command = Some("sudo -i".into());
+    let (b, _b_link, b_log) = tab_b(&with_command, &a_link);
+    wait_for("B's command", || server.count("exec:sudo -i") == 1);
+    wait_for("B shows it", || session_text(&b).contains("ran: sudo -i"));
+    assert_eq!(server.count("shell"), 1, "only A's login shell");
+    assert_eq!(server.count("auth:password:alice:ok"), 1);
+    assert!(b_log.cards().is_empty());
+    wait_for("B's command ends", || b.exit_reason().is_some());
+    assert!(
+        a_link.is_up(),
+        "a duplicate's command ending leaves A alone"
+    );
+}
+
+#[test]
+fn closing_a_duplicate_at_once_never_signs_in_again() {
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (_a, a_link, _a_log) = tab_a(&server, &t);
+    // Below the cap (a fifth would rightly get its own connection while these still hold their slots).
+    for _ in 1..myxterm_sshterm::MAX_SHARED_SHELLS {
+        let (b, _b_link, _b_log) = tab_b(&t, &a_link);
+        drop(b);
+    }
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(
+        server.count("auth:password:alice:ok"),
+        1,
+        "{:?}",
+        server.events()
+    );
+    wait_for("every duplicate's slot given back", || {
+        a_link.shared().is_some_and(|s| s.shells() == 1)
+    });
+}
+
+/// Issue #335 (Fable M3, M4, M7, test 1): Stop closes the listener before the row says stopped, so Start on the same
+/// fixed port never meets our own half-closed socket; Start keeps the rule; after the tab closes, the status says
+/// "ended" once and the control does nothing.
+#[test]
+fn a_forward_stops_and_starts_again_on_the_same_port() {
+    use myxterm_sshterm::{ForwardRule, ForwardState, Listening, RuleKind};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let free = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let mut t = target(&server, "alice", known_hosts(dir.path(), &server));
+    t.forwards = vec![ForwardRule {
+        kind: RuleKind::Local,
+        bind: "127.0.0.1".into(),
+        port: free,
+        to_host: "127.0.0.1".into(),
+        to_port: 9,
+        label: format!("L {free}"),
+    }];
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    let state = |log: &PaneLog| {
+        log.forwards
+            .lock()
+            .unwrap()
+            .first()
+            .map(|f| f.state.clone())
+    };
+    wait_for("listening", || {
+        matches!(state(&log), Some(ForwardState::Listening(_)))
+    });
+    let control = log.forwards_full.lock().unwrap().clone().unwrap().control;
+    let id = log.forwards.lock().unwrap()[0].id;
+    for round in 0..50 {
+        assert!(control.stop(id), "round {round}");
+        wait_for("stopped", || {
+            matches!(
+                state(&log),
+                Some(ForwardState::Stopped { unconfirmed: false })
+            )
+        });
+        // Stopped means closed: the port is free now.
+        drop(std::net::TcpListener::bind(("127.0.0.1", free)).expect("port free once stopped"));
+        assert!(control.start(id));
+        wait_for("listening again", || {
+            matches!(
+                state(&log),
+                Some(ForwardState::Listening(Listening::Local(a))) if a.port() == free
+            ) || matches!(state(&log), Some(ForwardState::Failed(_)))
+        });
+        assert!(
+            matches!(state(&log), Some(ForwardState::Listening(_))),
+            "round {round}: {:?}",
+            state(&log)
+        );
+    }
+    assert!(!control.start(id) || matches!(state(&log), Some(ForwardState::Listening(_))));
+    drop(session);
+    wait_for("ended", || *log.forwards_ended.lock().unwrap() > 0);
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(
+        *log.forwards_ended.lock().unwrap(),
+        1,
+        "the final status once"
+    );
+    assert!(!control.stop(id), "a control of an ended tab does nothing");
+    wait_for("listener gone", || {
+        std::net::TcpListener::bind(("127.0.0.1", free)).is_ok()
+    });
+}
+
+/// Issue #335 (Fable M5, M6, M10, test 3): a tab with no saved forwards can open one SOCKS proxy, on 127.0.0.1 and a
+/// port the system picked; a second press opens nothing; a SOCKS client through it reaches a host behind the server;
+/// stopping it removes it, and a reconnect would not bring it back (it isn't a rule).
+#[test]
+fn a_tab_opens_one_loopback_socks_proxy() {
+    use myxterm_sshterm::{ForwardState, Listening};
+    use std::io::{Read, Write};
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let echo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let echo_port = echo.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for s in echo.incoming().flatten() {
+            std::thread::spawn(move || {
+                let mut s = s;
+                let mut buf = [0u8; 256];
+                while let Ok(n) = s.read(&mut buf) {
+                    if n == 0 || s.write_all(&buf[..n]).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    });
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    assert!(t.forwards.is_empty());
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("manager up", || log.forwards_full.lock().unwrap().is_some());
+    let control = log.forwards_full.lock().unwrap().clone().unwrap().control;
+    assert!(control.open_proxy());
+    wait_for("proxy listening", || {
+        log.forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| f.proxy && matches!(f.state, ForwardState::Listening(_)))
+    });
+    control.open_proxy();
+    std::thread::sleep(Duration::from_millis(200));
+    let rows = log.forwards.lock().unwrap().clone();
+    assert_eq!(rows.len(), 1, "one proxy per tab: {rows:?}");
+    let ForwardState::Listening(Listening::Socks(at)) = rows[0].state.clone() else {
+        panic!("{rows:?}");
+    };
+    assert_eq!(at.ip(), std::net::IpAddr::from([127, 0, 0, 1]));
+    assert_ne!(at.port(), 0);
+    assert!(!rows[0].lan());
+    // SOCKS5: no auth, CONNECT 127.0.0.1:echo_port (as the server sees it).
+    let mut c = std::net::TcpStream::connect(at).unwrap();
+    c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    c.write_all(&[5, 1, 0]).unwrap();
+    let mut hello = [0u8; 2];
+    c.read_exact(&mut hello).unwrap();
+    assert_eq!(hello, [5, 0]);
+    let mut req = vec![5, 1, 0, 1, 127, 0, 0, 1];
+    req.extend_from_slice(&echo_port.to_be_bytes());
+    c.write_all(&req).unwrap();
+    let mut reply = [0u8; 10];
+    c.read_exact(&mut reply).unwrap();
+    assert_eq!(reply[1], 0, "CONNECT granted: {reply:?}");
+    c.write_all(b"through the proxy").unwrap();
+    let mut buf = [0u8; 17];
+    c.read_exact(&mut buf).unwrap();
+    assert_eq!(&buf, b"through the proxy");
+    drop(c);
+    // Stopping the proxy removes it, and the tab may open one again.
+    assert!(control.stop(rows[0].id));
+    wait_for("proxy gone", || log.forwards.lock().unwrap().is_empty());
+    assert!(
+        std::net::TcpListener::bind(at).is_ok(),
+        "its port is closed"
+    );
+    drop(session);
+}
+
+/// Issue #335 (Fable B4): a proxy that fails to open leaves no dead row: the note says so, the row is gone, and the
+/// tab may open one again at once.
+#[test]
+fn a_proxy_that_fails_to_open_leaves_no_row_and_can_be_opened_again() {
+    use myxterm_sshterm::ForwardState;
+    let server = password_server(CANARY);
+    let dir = tempfile::tempdir().unwrap();
+    let t = target(&server, "alice", known_hosts(dir.path(), &server));
+    let (broker, rx) = UiBroker::new(&t, None, None);
+    let log = pane(rx, type_password(CANARY));
+    let spec = myxterm_sshterm::stream_spec(&t, broker, (100, 30));
+    let session = Session::spawn_stream(spec, SIZE, |_| {}).unwrap();
+    wait_for("manager up", || log.forwards_full.lock().unwrap().is_some());
+    let control = log.forwards_full.lock().unwrap().clone().unwrap().control;
+    control.fail_next_proxy_open();
+    assert!(control.open_proxy());
+    wait_for("the failure note", || {
+        log.notes
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|n| n.contains("SOCKS proxy didn't open") && n.contains("unaffected"))
+    });
+    wait_for("no proxy row", || log.forwards.lock().unwrap().is_empty());
+    let f = log.forwards_full.lock().unwrap().clone().unwrap();
+    assert!(!f.ended, "the manager still runs");
+    assert!(f.proxy().is_none());
+    // A second press is accepted and opens it.
+    assert!(control.open_proxy());
+    wait_for("proxy listening", || {
+        log.forwards
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|f| f.proxy && matches!(f.state, ForwardState::Listening(_)))
+    });
+    assert!(
+        session.exit_reason().is_none(),
+        "the terminal is unaffected"
+    );
+    drop(session);
 }

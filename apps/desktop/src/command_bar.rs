@@ -12,6 +12,7 @@
 
 use super::*;
 use gpui::{CursorStyle, Decorations, ResizeEdge, SharedString};
+use myxterm_l10n::{tr, trn};
 
 /// Element ids of the menu titles (and of their rows in the folded ☰ list), in `palette::MENUS` order.
 pub(super) const MENU_IDS: [&str; 6] = [
@@ -27,7 +28,8 @@ pub(super) const MENU_IDS: [&str; 6] = [
 struct Btn {
     cmd: &'static str,
     id: &'static str,
-    label: &'static str,
+    /// The label in the UI language (a function: the table is a `const`, a lookup is not).
+    label: fn() -> &'static str,
     group: usize,
 }
 
@@ -35,68 +37,70 @@ const BUTTONS: [Btn; 10] = [
     Btn {
         cmd: "a-new",
         id: "cb-new",
-        label: "New session",
+        label: || tr!(ctx = "command bar button", "New session"),
         group: 0,
     },
     Btn {
         cmd: "a-connect",
         id: "cb-connect",
-        label: "Connect",
+        label: || tr!(ctx = "command bar button", "Connect"),
         group: 0,
     },
     Btn {
         cmd: "a-local",
         id: "cb-local",
-        label: "Local",
+        label: || tr!(ctx = "command bar button", "Local"),
         group: 0,
     },
     Btn {
         cmd: "a-split-r",
         id: "cb-split",
-        label: "Split",
+        label: || tr!(ctx = "command bar button", "Split"),
         group: 1,
     },
     Btn {
         cmd: "a-multi",
         id: "cb-multi",
-        label: "Multi-input",
+        label: || tr!(ctx = "command bar button", "Multi-input"),
         group: 1,
     },
     Btn {
         cmd: "a-files",
         id: "cb-files",
-        label: "Files",
+        label: || tr!(ctx = "command bar button", "Files"),
         group: 2,
     },
     Btn {
         cmd: "a-find",
         id: "cb-find",
-        label: "Find",
+        label: || tr!(ctx = "command bar button", "Find"),
         group: 2,
     },
     Btn {
         cmd: "a-tunnels",
         id: "cb-tunnels",
-        label: "Tunnels",
+        label: || tr!(ctx = "command bar button", "Tunnels"),
         group: 3,
     },
     Btn {
         cmd: "a-nettools",
         id: "cb-network",
-        label: "Network",
+        label: || tr!(ctx = "command bar button", "Network"),
         group: 3,
     },
     Btn {
         cmd: "a-creds",
         id: "cb-creds",
-        label: "Credentials",
+        label: || tr!(ctx = "command bar button", "Credentials"),
         group: 3,
     },
 ];
 const GROUPS: usize = 4;
 
 /// APP_REVIEW_R1 #7: the field names its scope; the tooltip adds "or type user@host to connect".
-const SEARCH_LABEL: &str = "Search tabs, hosts or commands";
+fn search_label() -> &'static str {
+    tr!("Search tabs, hosts or commands")
+}
 /// Fixed sizes (logical px) used both to render and to decide what fits.
 const PAD: f32 = 8.0; // row padding at each end
 const ICON_BTN: f32 = 30.0; // icon-only button (16 px icon + padding)
@@ -210,7 +214,9 @@ pub(crate) fn fit(i: &FitInput) -> Fit {
 }
 
 /// Why the Files button is greyed (and the menus' / palette's reason for the same command).
-pub(crate) const FILES_NEEDS_SSH: &str = "Select an SSH pane to open its files";
+pub(crate) fn files_needs_ssh() -> &'static str {
+    tr!("Select an SSH pane to open its files")
+}
 
 /// The Files button's state (APP_REVIEW_R1 #11): enabled and naming the bound target when the focused pane is an
 /// SSH pane; greyed with the reason otherwise. An open panel can always be closed, so the button stays enabled
@@ -222,36 +228,44 @@ pub(crate) fn files_button(
     keys: &str,
 ) -> (bool, String) {
     match (target, dock_open) {
-        (Some((label, prod)), _) => (
+        (Some((label, true)), _) => (
             true,
-            format!(
-                "Files for {label}{}  {keys}",
-                if prod { " (PROD)" } else { "" }
+            tr!(
+                "Files for {label} (PROD)  {keys}",
+                label = label,
+                keys = keys
             ),
+        ),
+        (Some((label, false)), _) => (
+            true,
+            tr!("Files for {label}  {keys}", label = label, keys = keys),
         ),
         (None, true) => (
             true,
-            format!("Hide the Files panel. {FILES_NEEDS_SSH}  {keys}"),
+            tr!(
+                "Hide the Files panel. {why}  {keys}",
+                why = files_needs_ssh(),
+                keys = keys
+            ),
         ),
-        (None, false) => (false, FILES_NEEDS_SSH.to_string()),
+        (None, false) => (false, files_needs_ssh().to_string()),
     }
 }
 
 impl Workspace {
     /// The focused pane's SSH target as shown to the user (`user@host[:port]`, plus `via jump`), and whether that
     /// pane is PROD; `None` when the active tab isn't a terminal or its focused pane isn't SSH.
-    pub(super) fn focused_ssh_target(&self, cx: &App) -> Option<(String, bool)> {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+    pub(super) fn focused_ssh_target(&self, s: usize, cx: &App) -> Option<(String, bool)> {
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
             return None;
         };
         let pane = t.pane();
         match pane.view.read(cx).identity() {
             Identity::Ssh(target) => {
-                let mut label = target.label();
-                if let Some(j) = &target.jump {
-                    label.push_str(" via ");
-                    label.push_str(j);
-                }
+                let label = match &target.jump {
+                    Some(j) => tr!("{target} via {jump}", target = target.label(), jump = j),
+                    None => target.label(),
+                };
                 Some((label, self.pane_is_prod(pane)))
             }
             _ => None,
@@ -296,17 +310,19 @@ impl Workspace {
                 // Round up and add a pixel: never cut the last glyph.
                 f32::from(line.width).ceil() + 1.0
             };
-            let multi_widest = "Multi-input · 99";
+            let multi_widest = tr!("Multi-input · {receiving}", receiving = 99);
             Metrics {
                 labels: std::array::from_fn(|i| {
                     if BUTTONS[i].cmd == "a-multi" {
-                        measure(multi_widest)
+                        measure(&multi_widest)
                     } else {
-                        measure(BUTTONS[i].label)
+                        measure((BUTTONS[i].label)())
                     }
                 }),
-                menus: std::array::from_fn(|i| measure(crate::palette::MENUS[i])),
-                search: measure(SEARCH_LABEL),
+                menus: std::array::from_fn(|i| {
+                    measure(crate::palette::menu_title(crate::palette::MENUS[i]))
+                }),
+                search: measure(search_label()),
             }
         })
     }
@@ -345,15 +361,19 @@ impl Workspace {
 
         let cmds = crate::palette::commands();
         let find = |id: &str| cmds.iter().find(|c| c.id == id);
-        let term = match self.tabs.get(self.active) {
+        let strip = self.strip_in(window);
+        let term = match self.tabs.get(self.active_of(strip)) {
             Some(Tab::Terminal(t)) => Some(t),
             _ => None,
         };
         let panes = term.map_or(0, |t| t.panes.len());
         let receiving = term.map_or(0, |t| {
-            t.panes.iter().filter(|p| self.pane_receives(t, p)).count()
+            t.panes
+                .iter()
+                .filter(|p| self.pane_receives(t, p, cx))
+                .count()
         });
-        let broadcast = term.is_some_and(|t| t.broadcast);
+        let broadcast = term.is_some_and(|t| t.broadcast == crate::multi_input::Broadcast::On);
         let focused_label = term.map(|t| t.pane().view.read(cx).title().to_string());
         let focused_prod = term.is_some_and(|t| self.pane_is_prod(t.pane()));
 
@@ -394,11 +414,11 @@ impl Workspace {
         if !mac {
             if f.menus_folded {
                 row = row.child(
-                    Self::bar_icon_button("mb-fold", "menu", "Menus", cx).on_click(cx.listener(
-                        |ws, ev: &gpui::ClickEvent, _, cx| {
+                    Self::bar_icon_button("mb-fold", "menu", tr!("Menus"), cx).on_click(
+                        cx.listener(|ws, ev: &gpui::ClickEvent, _, cx| {
                             ws.open_menu(MenuTarget::Menus, menu_anchor(ev), cx)
-                        },
-                    )),
+                        }),
+                    ),
                 );
             } else {
                 for (i, name) in crate::palette::MENUS.iter().enumerate() {
@@ -418,7 +438,7 @@ impl Workspace {
                             .text_color(c(color::TEXT_SECONDARY))
                             .when(open, |d| d.bg(c(color::HOVER)).text_color(c(color::TEXT)))
                             .hover(|s| s.bg(c(color::HOVER)).text_color(c(color::TEXT)))
-                            .child(*name)
+                            .child(crate::palette::menu_title(name))
                             .on_click(cx.listener(move |ws, ev: &gpui::ClickEvent, _, cx| {
                                 ws.open_menu(MenuTarget::Menu(i), menu_anchor(ev), cx)
                             })),
@@ -437,10 +457,10 @@ impl Workspace {
             // One rule for "can't act now" with the menus and the palette (command_blocked), and its reason is the
             // tooltip (R3 C4). Files (APP_REVIEW_R1 #11) is greyed unless the focused pane is SSH or the panel is
             // open (so it can always be closed); its tooltip names the focused pane's own target.
-            let blocked = self.command_blocked(b.cmd, cx);
-            let dock_open = b.cmd == "a-files" && self.dock_visible(cx);
+            let blocked = self.command_blocked(strip, b.cmd, cx);
+            let dock_open = b.cmd == "a-files" && self.dock_visible(strip, cx);
             let files = (b.cmd == "a-files").then(|| {
-                let target = self.focused_ssh_target(cx);
+                let target = self.focused_ssh_target(strip, cx);
                 files_button(
                     target.as_ref().map(|(l, prod)| (l.as_str(), *prod)),
                     dock_open,
@@ -454,36 +474,49 @@ impl Workspace {
             let multi_on = b.cmd == "a-multi" && broadcast;
             let active = dock_open;
             let label: SharedString = if multi_on {
-                format!("Multi-input · {receiving}").into()
+                tr!("Multi-input · {receiving}", receiving = receiving).into()
             } else {
-                b.label.into()
+                SharedString::new_static((b.label)())
             };
             // Tooltips name what the button acts on (DES-006 Q7).
             let tip_text: SharedString = match (b.cmd, blocked) {
                 ("a-files", _) => files.map(|(_, tip)| tip).unwrap_or_default(),
-                (_, Some(why)) => format!("{}: {}", b.label, why.to_lowercase()),
-                ("a-connect", _) => format!(
-                    "Connect: user@host, an ssh command, or a saved name  {}",
-                    crate::platform::key("⌘K", "Ctrl+Shift+K")
+                (_, Some(why)) => tr!(
+                    "{name}: {why}",
+                    name = (b.label)(),
+                    why = why.to_lowercase()
+                ),
+                ("a-connect", _) => tr!(
+                    "Connect: user@host, an ssh command, or a saved name  {keys}",
+                    keys = crate::platform::key("⌘K", "Ctrl+Shift+K")
                 ),
                 ("a-split-r", _) => match &focused_label {
-                    Some(l) => format!(
-                        "Split right: a new connection to {l}{}  {}",
-                        if focused_prod { " (PROD)" } else { "" },
-                        cmd.shortcut
+                    Some(l) if focused_prod => tr!(
+                        "Split right: a new connection to {target} (PROD)  {keys}",
+                        target = l,
+                        keys = cmd.shortcut
                     ),
-                    None => "Split right: open a terminal first".to_string(),
+                    Some(l) => tr!(
+                        "Split right: a new connection to {target}  {keys}",
+                        target = l,
+                        keys = cmd.shortcut
+                    ),
+                    None => tr!("Split right: open a terminal first").to_string(),
                 },
-                ("a-multi", _) if multi_on => format!(
-                    "Multi-input is on: typing goes to {receiving} of {panes} panes in this tab. PROD panes are \
-                     left out unless you include them in the strip. Click to turn off.  {}",
-                    cmd.shortcut
+                ("a-multi", _) if multi_on => trn!(
+                    n = panes,
+                    one = "Multi-input is on: typing goes to {receiving} of {n} pane in this tab. PROD panes are \
+                           left out unless you include them in the strip. Click to turn off.  {keys}",
+                    other = "Multi-input is on: typing goes to {receiving} of {n} panes in this tab. PROD panes are \
+                             left out unless you include them in the strip. Click to turn off.  {keys}",
+                    receiving = receiving,
+                    keys = cmd.shortcut
                 ),
-                ("a-multi", _) => format!(
-                    "Multi-input: type in every pane of this tab (PROD panes left out)  {}",
-                    cmd.shortcut
+                ("a-multi", _) => tr!(
+                    "Multi-input: type in every pane of this tab (PROD panes left out)  {keys}",
+                    keys = cmd.shortcut
                 ),
-                _ => format!("{}  {}", cmd.label, cmd.shortcut),
+                _ => tr!("{name}  {keys}", name = cmd.label, keys = cmd.shortcut),
             }
             .into();
             let action = cmd.action;
@@ -544,11 +577,10 @@ impl Workspace {
         if f.visible < BUTTONS.len() {
             let hidden = f.visible;
             row = row.child(
-                Self::bar_icon_button("cb-more", "chevron-right", "More commands", cx).on_click(
-                    cx.listener(move |ws, ev: &gpui::ClickEvent, _, cx| {
+                Self::bar_icon_button("cb-more", "chevron-right", tr!("More commands"), cx)
+                    .on_click(cx.listener(move |ws, ev: &gpui::ClickEvent, _, cx| {
                         ws.open_menu(MenuTarget::Overflow(hidden), menu_anchor(ev), cx)
-                    }),
-                ),
+                    })),
             );
         }
 
@@ -581,8 +613,9 @@ impl Workspace {
                 .text_color(c(color::TEXT_TERTIARY))
                 .hover(|s| s.bg(c(color::HOVER)))
                 .tooltip(crate::files_panel::tip(
-                    format!(
-                        "Search tabs, hosts and commands, or type user@host to connect  {palette}"
+                    tr!(
+                        "Search tabs, hosts and commands, or type user@host to connect  {keys}",
+                        keys = palette
                     ),
                     &[],
                 ))
@@ -590,10 +623,12 @@ impl Workspace {
                 .child(icon("search", 14.0, color::TEXT_TERTIARY))
                 .when(f.search_text, |d| {
                     let mut caps = div().ml_auto().flex().items_center().gap(px(2.0));
+                    // l10n: not-ui key names
                     for k in crate::platform::keys(&["⌘", "K"], &["Ctrl", "⇧", "K"]) {
                         caps = caps.child(keycap(k));
                     }
-                    d.child(SEARCH_LABEL).child(caps)
+                    d.child(SharedString::new_static(search_label()))
+                        .child(caps)
                 })
                 .on_click(cx.listener(|ws, _, window, cx| {
                     ws.bar_peek = false;
@@ -607,7 +642,7 @@ impl Workspace {
             Self::bar_icon_button(
                 "cb-theme",
                 "theme",
-                "Theme: follow system, dark, light, high contrast",
+                tr!("Theme: follow system, dark, light, high contrast"),
                 cx,
             )
             .on_click(cx.listener(|ws, ev: &gpui::ClickEvent, _, cx| {
@@ -624,9 +659,9 @@ impl Workspace {
                 "cb-pin",
                 "pin",
                 if pinned {
-                    "Unpin the command bar (☰ in the tab bar brings it back)"
+                    tr!("Unpin the command bar (☰ in the tab bar brings it back)")
                 } else {
-                    "Pin the command bar"
+                    tr!("Pin the command bar")
                 },
                 cx,
             )
@@ -691,7 +726,13 @@ impl Workspace {
     /// controls), so the tab bar knows how many tabs fit (APP_REVIEW_R1 #6).
     pub(super) fn tab_bar_tail_w(&self, window: &Window) -> f32 {
         let mut w = 8.0 + 4.0; // min width + right padding
-        if !self.bar_pinned {
+        if self.strip_in(window) != MAIN_STRIP {
+            // A detached window has no command bar: its tab bar is its title bar (issue #342, Fable M-6).
+            w += MIN_DRAG - 8.0;
+            if Self::csd(window) {
+                w += self.caption_count(window) as f32 * CAPTION_BTN;
+            }
+        } else if !self.bar_pinned {
             // Without the command bar the tab bar's empty end is the only place to grab the window (BUG-129).
             w += MIN_DRAG - 8.0 + ICON_BTN;
             if Self::csd(window) {
@@ -702,7 +743,11 @@ impl Workspace {
     }
 
     pub(super) fn tab_bar_tail(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let unpinned = !self.bar_pinned;
+        // A detached window has no command bar: the empty end of its tab bar moves the window, and with client-side
+        // decorations it draws the window controls (issue #342, Fable M-6). No ☰: the command bar is the main
+        // window's.
+        let detached = self.strip_in(window) != MAIN_STRIP;
+        let unpinned = !self.bar_pinned || detached;
         div()
             .flex_1()
             .min_w(px(8.0))
@@ -712,8 +757,9 @@ impl Workspace {
                 style.border_l_2().border_color(c(color::ACCENT))
             })
             .on_drop(
-                cx.listener(|ws, d: &super::tab_menu_view::DraggedTab, _, cx| {
-                    let n = ws.tabs.len();
+                cx.listener(|ws, d: &super::tab_menu_view::DraggedTab, window, cx| {
+                    // The end of this window's strip.
+                    let n = ws.strip_range(ws.strip_in(window)).end;
                     ws.drop_tab(d, n, cx);
                 }),
             )
@@ -741,13 +787,15 @@ impl Workspace {
                 cx,
             ))
             .when(unpinned, |d| {
-                d.child(
-                    Self::bar_icon_button("tb-show-bar", "menu", "Menus and commands", cx)
-                        .when(self.bar_peek, |d| d.bg(c(color::SELECTED)))
-                        .on_click(cx.listener(|_, _, window, cx| {
-                            window.dispatch_action(Box::new(ShowCommandBar), cx)
-                        })),
-                )
+                d.when(!detached, |d| {
+                    d.child(
+                        Self::bar_icon_button("tb-show-bar", "menu", tr!("Menus and commands"), cx)
+                            .when(self.bar_peek, |d| d.bg(c(color::SELECTED)))
+                            .on_click(cx.listener(|_, _, window, cx| {
+                                window.dispatch_action(Box::new(ShowCommandBar), cx)
+                            })),
+                    )
+                })
                 .when(Self::csd(window), |d| {
                     d.child(self.caption_controls(window, cx))
                 })
@@ -784,8 +832,13 @@ impl Workspace {
             .ml_1()
             .when(wc.minimize, |d| {
                 d.child(
-                    btn("wc-min", "minus", "Minimize", false)
-                        .on_click(|_, window, _| window.minimize_window()),
+                    btn(
+                        "wc-min",
+                        "minus",
+                        tr!(ctx = "window control", "Minimize"),
+                        false,
+                    )
+                    .on_click(|_, window, _| window.minimize_window()),
                 )
             })
             .when(wc.maximize, |d| {
@@ -793,7 +846,11 @@ impl Workspace {
                     btn(
                         "wc-max",
                         "maximize",
-                        if maximized { "Restore" } else { "Maximize" },
+                        if maximized {
+                            tr!(ctx = "window control", "Restore")
+                        } else {
+                            tr!(ctx = "window control", "Maximize")
+                        },
                         false,
                     )
                     .on_click(|_, window, _| window.zoom_window()),
@@ -801,13 +858,25 @@ impl Workspace {
             })
             .child(
                 // Same live-session guard as Quit: a drawn close button is still the window's close button.
-                btn("wc-close", "close", "Close", true).on_click(cx.listener(
-                    |ws, _, window, cx| {
-                        if ws.request_quit(window, cx) {
-                            cx.quit();
+                btn(
+                    "wc-close",
+                    "close",
+                    tr!(ctx = "window control", "Close"),
+                    true,
+                )
+                .debug_selector(|| "wc-close".into())
+                .on_click(cx.listener(|ws, _, window, cx| {
+                    // A detached window's drawn close button is its close button (issue #342, Fable M-6).
+                    let s = ws.strip_in(window);
+                    if s != MAIN_STRIP {
+                        let win = ws.strips[s].win;
+                        if ws.detached_should_close(win, window, cx) {
+                            window.remove_window();
                         }
-                    },
-                )),
+                    } else if ws.request_quit(window, cx) {
+                        quit_app(cx);
+                    }
+                })),
             )
     }
 
@@ -950,7 +1019,10 @@ mod tests {
     use super::*;
 
     fn input(avail: f32, menus: Option<f32>) -> (Vec<f32>, Vec<usize>, f32, Option<f32>) {
-        let labels: Vec<f32> = BUTTONS.iter().map(|b| b.label.len() as f32 * 7.0).collect();
+        let labels: Vec<f32> = BUTTONS
+            .iter()
+            .map(|b| (b.label)().len() as f32 * 7.0)
+            .collect();
         let groups: Vec<usize> = BUTTONS.iter().map(|b| b.group).collect();
         (labels, groups, avail, menus)
     }
@@ -1031,7 +1103,7 @@ mod tests {
 
     #[test]
     fn search_field_names_its_scope_and_fits_text_and_shortcut() {
-        assert_eq!(SEARCH_LABEL, "Search tabs, hosts or commands");
+        assert_eq!(search_label(), "Search tabs, hosts or commands");
         assert_eq!(search_field_w(10.0), SEARCH_W);
         // A long label widens the field: padding, icon, text and keycaps all inside it.
         let w = search_field_w(200.0);

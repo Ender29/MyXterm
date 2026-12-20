@@ -10,20 +10,27 @@
 //!   the first R, N, click on the bar's button or "Reconnect this tab" only arms and the bar says "PROD: press R
 //!   again or click Reconnect to connect to …"; the same press again connects. Enter never reconnects a PROD pane
 //!   (no keyboard default there; Enter on a focused bar button is that button's press). Esc disarms. A non-PROD pane
-//!   runs on one press. There is no auto-reconnect.
+//!   runs on one press.
+//! - Automatic reconnect (issue #327, `auto_reconnect.rs`, `workspace_auto.rs`) is off by default and never on PROD:
+//!   only a lost link of a saved built-in-engine session, keys and the agent only, input held until acknowledged.
 //! - Built-in-engine panes get a new connection with its own broker: the in-pane sign-in runs again and stored
 //!   credentials go through the normal release rules. Nothing typed into the earlier connection is kept or resent.
 
 use crate::connect::SshTarget;
 use crate::terminal_view::{Identity, Launch};
+use myxterm_l10n::tr;
 use myxterm_sessions::{Entry, Kind};
 use myxterm_terminal::Command;
 
 /// The reason a pane shows after the user's own Disconnect (not a lost connection).
-pub const BY_USER: &str = "disconnected by you";
+pub fn by_user() -> &'static str {
+    tr!("disconnected by you")
+}
 
 /// The reconnect bar after the user's own Disconnect: only R or the button reconnects.
-pub const BY_USER_BAR: &str = "Disconnected by you. Press R or click Reconnect to connect again.";
+pub fn by_user_bar() -> &'static str {
+    tr!("Disconnected by you. Press R or click Reconnect to connect again.")
+}
 
 /// Where the pane's session is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -229,9 +236,9 @@ impl Link {
     /// The user disconnected this live session on purpose (the bar says so; see [`Link::key_with`]).
     pub fn disconnected_by_user(&mut self) {
         let was_live = !self.is_down();
-        self.dropped(Some(BY_USER.into()));
+        self.dropped(Some(by_user().into()));
         if was_live {
-            self.reason = Some(BY_USER.into());
+            self.reason = Some(by_user().into());
             self.by_user = true;
         }
     }
@@ -353,10 +360,10 @@ pub fn plan(
     local_default: impl Fn() -> Command,
 ) -> Result<Relaunch, String> {
     if session.is_some() && entry.is_none() {
-        return Err(
+        return Err(tr!(
             "the saved session no longer exists; open the host again from Hosts or the sidebar"
-                .into(),
-        );
+        )
+        .into());
     }
     let ssh = |target: SshTarget| {
         if target.is_builtin() {
@@ -408,26 +415,26 @@ pub fn plan(
         },
         (Identity::Serial { .. }, Some(e)) if e.kind == Kind::Serial => {
             if e.serial.port.trim().is_empty() {
-                return Err("the saved session has no serial port any more".into());
+                return Err(tr!("the saved session has no serial port any more").into());
             }
             Relaunch::Serial(Box::new(e.clone()))
         }
         (Identity::Serial { .. }, None) => {
-            return Err("this serial tab has no saved session to reopen".into());
+            return Err(tr!("this serial tab has no saved session to reopen").into());
         }
         (_, Some(e)) => {
-            return Err(format!(
-                "\"{}\" is now a different kind of session; open it from Hosts",
-                e.name
+            return Err(tr!(
+                "\"{name}\" is now a different kind of session; open it from Hosts",
+                name = e.name
             ));
         }
     };
     let next = relaunch.identity();
     if !same_destination(current, &next) {
-        return Err(format!(
-            "the saved session now points to {} (this tab was {}); open it from Hosts to connect there",
-            describe(&next),
-            describe(current)
+        return Err(tr!(
+            "the saved session now points to {now} (this tab was {was}); open it from Hosts to connect there",
+            now = describe(&next),
+            was = describe(current)
         ));
     }
     Ok(relaunch)
@@ -444,7 +451,12 @@ pub fn launch(
     sessions: &[Entry],
     prod: bool,
     size: (u16, u16),
+    unattended: bool,
 ) -> Result<Planned, String> {
+    // Issue #327: only the built-in engine reconnects with nobody at the pane (Fable M9).
+    if unattended && !matches!(relaunch, Relaunch::Engine { .. }) {
+        return Err(tr!("only the built-in SSH engine reconnects by itself").into());
+    }
     Ok(match relaunch {
         #[cfg(unix)]
         Relaunch::Pty {
@@ -479,7 +491,7 @@ pub fn launch(
             // A fresh connection seat; the workspace hands it to the pane's Files connection.
             let link = myxterm_sshterm::EngineLink::default();
             let (target, spec, requests) =
-                crate::ssh_tab::prepare(&target, entry, sessions, size, link.clone())?;
+                crate::ssh_tab::prepare(&target, entry, sessions, size, link.clone(), unattended)?;
             (
                 Launch::Engine {
                     spec,
@@ -497,11 +509,15 @@ pub fn launch(
 /// "PROD: press R again or click Reconnect to connect to …"). `None` for Close, which is never armed.
 pub fn armed_text(ask: Ask, dest: &str) -> Option<String> {
     match ask {
-        Ask::Reconnect => Some(format!(
-            "PROD: press R again or click Reconnect to connect to {dest}"
+        Ask::Reconnect => Some(tr!(
+            safety,
+            "PROD: press R again or click Reconnect to connect to {dest}",
+            dest = dest
         )),
-        Ask::Duplicate => Some(format!(
-            "PROD: press N again or click Duplicate to open {dest} in a new tab"
+        Ask::Duplicate => Some(tr!(
+            safety,
+            "PROD: press N again or click Duplicate to open {dest} in a new tab",
+            dest = dest
         )),
         Ask::Close => None,
     }
@@ -526,15 +542,25 @@ pub fn clock_hhmm() -> String {
     jiff::ZonedDateTime::now().strftime("%H:%M").to_string()
 }
 
-/// The dim line drawn under the carried-over scrollback. A serial device keeps running across a reconnect; every
-/// other session is a new process (no tmux/screen detection yet, so it never claims the old one survived).
-pub fn marker(identity: &Identity, hhmm: &str) -> String {
+/// The dim line drawn under the carried-over scrollback, when the attempt starts: it never says the new session is up
+/// (that may still fail; RC-0.1.5 QA). A serial device keeps running across a reconnect; every
+/// other session is a new process (no tmux/screen detection yet, so it never claims the old one survived). An
+/// automatic reconnect (issue #327) says so, so the scrollback shows which reconnects nobody asked for (Fable S5).
+pub fn marker(identity: &Identity, hhmm: &str, automatic: bool) -> String {
     match identity {
-        Identity::Serial { .. } => format!("— reconnected {hhmm} —"),
+        Identity::Serial { .. } => format!("— reconnect {hhmm} —"), // l10n: not-ui drawn into the terminal grid
         Identity::Local { .. } => {
+            // l10n: not-ui drawn into the terminal grid, English in every language
             format!("— restarted {hhmm} · new shell, previous process lost —")
         }
-        _ => format!("— reconnected {hhmm} · new shell, previous process lost —"),
+        _ if automatic => {
+            // l10n: not-ui drawn into the terminal grid, English in every language
+            format!("— automatic reconnect {hhmm} · new session below, previous process gone —")
+        }
+        _ => {
+            // l10n: not-ui drawn into the terminal grid, English in every language
+            format!("— reconnect {hhmm} · new session below, previous process gone —")
+        }
     }
 }
 
@@ -549,11 +575,11 @@ mod tests {
         l.disconnected_by_user();
         assert!(l.is_by_user());
         assert!(l.is_down());
-        assert_eq!(l.reason(), Some(BY_USER));
+        assert_eq!(l.reason(), Some(by_user()));
         assert_eq!(l.armed(), None);
         // A late exit notice from the hung-up process keeps the user's reason.
         l.dropped(Some("exit code 129".into()));
-        assert_eq!(l.reason(), Some(BY_USER));
+        assert_eq!(l.reason(), Some(by_user()));
         assert_eq!(l.press(Ask::Reconnect), Press::Run(Ask::Reconnect));
         let mut p = Link::default();
         p.bind(Some("db".into()), true);
@@ -949,7 +975,7 @@ mod tests {
             Command::default,
         )
         .expect("plan");
-        let (_, _, link) = launch(engine, None, &[], false, (80, 24)).expect("launch");
+        let (_, _, link) = launch(engine, None, &[], false, (80, 24), false).expect("launch");
         assert!(
             link.is_some(),
             "Files must follow the new engine connection"
@@ -965,7 +991,7 @@ mod tests {
             Command::default,
         )
         .expect("plan");
-        let (_, _, link) = launch(telnet, None, &[], false, (80, 24)).expect("launch");
+        let (_, _, link) = launch(telnet, None, &[], false, (80, 24), false).expect("launch");
         assert!(link.is_none());
     }
 
@@ -973,15 +999,20 @@ mod tests {
     fn marker_is_honest_about_the_lost_process() {
         let ssh = Identity::Ssh(ssh("h", false));
         assert_eq!(
-            marker(&ssh, "14:03"),
-            "— reconnected 14:03 · new shell, previous process lost —"
+            marker(&ssh, "14:03", false),
+            "— reconnect 14:03 · new session below, previous process gone —"
         );
         let serial = Identity::Serial {
             port: "/dev/ttyUSB0".into(),
             settings: "9600 8N1".into(),
             break_len: std::time::Duration::from_millis(250),
         };
-        assert_eq!(marker(&serial, "09:30"), "— reconnected 09:30 —");
+        assert_eq!(marker(&serial, "09:30", false), "— reconnect 09:30 —");
+        assert_eq!(
+            marker(&ssh, "14:05", true),
+            "— automatic reconnect 14:05 · new session below, previous process gone —",
+            "an automatic reconnect says so (issue #327, Fable S5)"
+        );
         let now = clock_hhmm();
         let b = now.as_bytes();
         assert!(

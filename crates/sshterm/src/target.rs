@@ -1,7 +1,9 @@
 //! Where a built-in-engine tab connects: an explicit, validated description built by the app from a saved session.
 //! Nothing here reads `~/.ssh/config` (ADR-0004: the system-ssh path keeps that).
 
-use myxterm_ssh::{AgentSource, ConnectConfig, HopConfig, Keepalive, Proxy, X11Mode};
+use myxterm_ssh::{
+    AgentSource, ConnectConfig, HopConfig, Keepalive, LegacyAlgorithms, Proxy, X11Mode,
+};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -65,6 +67,13 @@ pub struct Target {
     pub x11: Option<X11Mode>,
     /// Runs instead of the login shell, on the PTY (the session's remote command, issue #292); `None` = the shell.
     pub command: Option<String>,
+    /// The session's legacy algorithms (#346). Applied to the target hop only, never to a jump host.
+    pub legacy: LegacyAlgorithms,
+    /// Port forwards this tab runs over its connection (issue #335); empty for a tab that doesn't own them.
+    pub forwards: Vec<crate::forwards::ForwardRule>,
+    /// Nobody is at the pane: an automatic reconnect (issue #327, Fable M4/M5). Keys and the agent only; no card,
+    /// no prompt and no stored secret: anything that would ask stops the attempt ([`crate::Request::NeedsUser`]).
+    pub unattended: bool,
 }
 
 impl Target {
@@ -80,6 +89,9 @@ impl Target {
             proxy: None,
             x11: None,
             command: None,
+            legacy: LegacyAlgorithms::default(),
+            forwards: Vec::new(),
+            unattended: false,
         }
     }
 
@@ -106,10 +118,14 @@ impl Target {
 
     /// The engine configuration. Validation of hosts and users happens in `myxterm_ssh::connect`.
     pub fn connect_config(&self) -> ConnectConfig {
-        let mut c = ConnectConfig::new(self.hop.config(), self.known_hosts.clone());
+        let mut target = self.hop.config();
+        // The target only: a jump host never gets this session's legacy algorithms (#346 M5.2).
+        target.legacy = self.legacy;
+        let mut c = ConnectConfig::new(target, self.known_hosts.clone());
         c.jumps = self.jumps.iter().map(Hop::config).collect();
         c.agent = self.agent.clone();
         c.proxy = self.proxy.clone();
+        c.unattended = self.unattended;
         if let Some(t) = self.timeout {
             c.timeout = t;
         }
@@ -160,6 +176,21 @@ mod tests {
         assert_eq!(c.known_hosts, vec![PathBuf::from("/tmp/kh")]);
         assert_eq!(t.save_file(), Some(&PathBuf::from("/tmp/kh")));
         assert!(c.proxy.is_none());
+    }
+
+    #[test]
+    fn legacy_algorithms_go_to_the_target_hop_only() {
+        let mut t = Target::new(Hop::new("old-switch", 22, "admin"), vec!["/tmp/kh".into()]);
+        t.jumps.push(Hop::new("bastion", 22, "ops"));
+        t.jumps.push(Hop::new("bastion2", 22, "ops"));
+        t.legacy = LegacyAlgorithms {
+            sha1_kex: true,
+            hmac_sha1: true,
+            ..LegacyAlgorithms::default()
+        };
+        let c = t.connect_config();
+        assert_eq!(c.target.legacy, t.legacy);
+        assert!(c.jumps.iter().all(|j| !j.legacy.any()));
     }
 
     #[test]

@@ -168,7 +168,7 @@ turns it on. Public version: [myxterm.org/roadmap](https://myxterm.org/roadmap#l
 
 **Platforms (owner 2026-12-16):** Linux ARM64 (aarch64) packages — Raspberry Pi 4/5 and other ARM64 Linux — deb, rpm,
 AppImage, tar.gz, built and smoke-tested on GitHub ARM runners (`ubuntu-24.04-arm`) every release; then Windows on ARM
-(`windows-11-arm`). Today Linux packages are x86_64 only.
+(`windows-11-arm`). Status: the release workflow builds and starts the Linux ARM64 packages; 0.1.5 is the first release to ship them. A run on a real Raspberry Pi is not verified yet. Windows on ARM is not started.
 
 ## Milestones
 | Milestone | Content | Tier |

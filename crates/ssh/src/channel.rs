@@ -316,6 +316,9 @@ struct State {
     ended: bool,
     reader_gone: bool,
     reason: Option<ChannelCloseReason>,
+    /// The server sent EOF or CLOSE on this channel: it ended the channel itself, whatever the transport did after
+    /// (issue #327, Fable code review 2).
+    peer_ended: bool,
     waker: Option<Waker>,
 }
 
@@ -442,6 +445,10 @@ impl Inbox {
         self.sh.lock().reason
     }
 
+    fn peer_ended(&self) -> bool {
+        self.sh.lock().peer_ended
+    }
+
     fn buffered(&self) -> usize {
         self.sh.lock().bytes
     }
@@ -532,6 +539,9 @@ fn pump_with(
         // Set once we cut the channel: keep draining russh's queue (the transport must never wait on us), credit nothing.
         let mut cut = false;
         while let Some(msg) = read.wait().await {
+            if matches!(msg, ChannelMsg::Close | ChannelMsg::Eof) {
+                sh2.lock().peer_ended = true;
+            }
             if matches!(msg, ChannelMsg::Close) {
                 break;
             }
@@ -676,6 +686,11 @@ impl ChannelReader {
         self.inbox.reason()
     }
 
+    /// The server sent EOF or CLOSE on this channel (so it ended the channel; the network did not). Issue #327.
+    pub fn peer_ended(&self) -> bool {
+        self.inbox.peer_ended()
+    }
+
     /// Bytes queued for this reader (payload plus bookkeeping). For a peer that respects the window: at most about one
     /// window ([`WINDOW`]).
     pub fn buffered(&self) -> usize {
@@ -687,11 +702,29 @@ impl ChannelReader {
 pub struct ChannelWriter {
     tx: Option<Arc<ChannelWriteHalf<Msg>>>,
     rt: Runtime,
+    /// [`ChannelWriter::close_now`] already sent the close: nothing more is sent, and `Drop` sends nothing.
+    closed: std::sync::atomic::AtomicBool,
 }
 
 impl ChannelWriter {
     fn tx(&self) -> Result<&ChannelWriteHalf<Msg>> {
+        if self.closed.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(Error::Closed);
+        }
         self.tx.as_deref().ok_or(Error::Closed)
+    }
+
+    /// Closes the channel now, from any thread and without waiting, while other holders of this writer may still
+    /// exist (a tab's stream control and its writer thread share it). Once only; later writes fail with
+    /// [`Error::Closed`]. Unlike dropping the connection, this closes only this channel: a connection shared by
+    /// other tabs (SESS-106) keeps running.
+    pub fn close_now(&self) {
+        if self.closed.swap(true, std::sync::atomic::Ordering::AcqRel) {
+            return;
+        }
+        if let Some(tx) = &self.tx {
+            spawn_close(&self.rt, tx.clone());
+        }
     }
 
     /// Sends bytes, waiting for the peer's window (backpressure).
@@ -719,7 +752,9 @@ impl ChannelWriter {
     }
 
     pub async fn close(mut self) -> Result<()> {
-        if let Some(tx) = self.tx.take() {
+        if let Some(tx) = self.tx.take()
+            && !*self.closed.get_mut()
+        {
             tx.close()
                 .await
                 .map_err(|e| Error::Channel(e.to_string()))?;
@@ -730,7 +765,9 @@ impl ChannelWriter {
 
 impl Drop for ChannelWriter {
     fn drop(&mut self) {
-        if let Some(tx) = self.tx.take() {
+        if let Some(tx) = self.tx.take()
+            && !*self.closed.get_mut()
+        {
             spawn_close(&self.rt, tx);
         }
     }
@@ -770,6 +807,7 @@ pub(crate) fn open_halves_with(
         ChannelWriter {
             tx: Some(tx),
             rt: rt.clone(),
+            closed: std::sync::atomic::AtomicBool::new(false),
         },
     )
 }

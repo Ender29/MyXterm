@@ -31,8 +31,9 @@ jobs:
   linux:
     name: ubuntu-24.04
     runs-on: ubuntu-24.04
-    # A cold rust-cache run takes about 45 min before the X11 step; 60 leaves room without hiding a hang.
-    timeout-minutes: 60
+    # A cold rust-cache run takes about 45 min before the X11 step, and the strace, X11 and packaging steps come after
+    # it: 60 cancelled whole runs (2026-12-19). 90 still stops a hang; a cancelled job saves no cache, so it only costs.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: GPUI Linux system dependencies
@@ -60,6 +61,15 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Interface size decorator forwards every GPUI trait method (issue #347)
+        # crates/ui-scale denies clippy::missing_trait_methods. The workspace run above has GPUI's test support on (the
+        # app's tests), where one test-only method cannot be forwarded and the lint is relaxed; this run checks the
+        # crate as the app is built.
+        run: cargo clippy -p myxterm-ui-scale --all-targets --locked -- -D warnings
+      - name: Interface size decorator matches how GPUI calls the window (issue #347)
+        run: scripts/vendor/gpui_ui_scale.sh check
+      - name: App with the AI-agents feature (MCP-001; off in release builds until its UI and prototypes land)
+        run: cargo clippy -p myxterm-desktop --features agents --locked -- -D warnings
       - name: Tests
         run: cargo nextest run --workspace --locked --no-fail-fast
       - name: SSH flow-control release gate at full volume (F-COR-1, 128 MiB, 5 s pause)
@@ -101,6 +111,22 @@ jobs:
         run: MYXTERM_LRZSZ_BIG=1 cargo nextest run -p myxterm-zmodem --locked --no-fail-fast --test lrzsz
       - name: Status page is current
         run: cargo xtask status --check
+      # APP-111: the translations' source index is current, every catalog passes the build's checks, only the desktop
+      # depends on the translation crate (review M1), and the migrated files have no bare UI text (M10). A fork's PR
+      # may not mark text reviewed (M7): checked against the PR's base.
+      - name: UI translations
+        shell: bash
+        env:
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$FORK" = "true" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+            cargo xtask l10n check --untrusted-base "$BASE"
+          else
+            cargo xtask l10n check
+          fi
+          cargo xtask l10n audit
       # The RDP engine helper is its own workspace (IronRDP's lockfile can't share the app's): same gate.
       - name: RDP engine (fmt, clippy, tests against fake servers)
         run: |
@@ -150,6 +176,12 @@ jobs:
           if cargo tree -p myxterm-desktop -e features --locked | grep -c insecure-test-hooks > /dev/null; then
             echo "myxterm-desktop pulls in myxterm-vault-format/insecure-test-hooks"; exit 1
           fi
+          # MCP-001: the audit writer's test controls (hold, fail) never reach the app, with or without the agents feature.
+          for f in "" "--features agents"; do
+            if cargo tree -p myxterm-desktop $f -e features --locked | grep -q 'myxterm-agent-policy feature "test-hooks"'; then
+              echo "myxterm-desktop $f pulls in myxterm-agent-policy/test-hooks"; exit 1
+            fi
+          done
       - name: Helper-only crates stay out of the app
         # The engines' lifetime code, memory ceiling and the RFB parser are linked only by the helper processes
         # (ADR-0014 points 2 and 15): the app never parses VNC server bytes. Every target, so a cfg-gated
@@ -217,6 +249,40 @@ jobs:
   # a throwaway user whose random password exists only in this job (masked), and the ignored-by-default
   # integration test. xrdp has no NLA, so this covers TLS, the certificate card and pin, frames, input, resize
   # refusal and disconnect, and that an NLA-only session is refused; NLA against Windows is not covered here.
+  agents-feature:
+    # MCP-001: the app with the AI-agents feature (off in release builds until its UI and prototypes land): its tests
+    # and its size, in a job of its own so the main job stays inside its time (two more app builds pushed it past 60 min).
+    name: ubuntu-24.04 (AI-agents feature)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: GPUI Linux system dependencies
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources  # packages.microsoft.com is not needed and its 403s break apt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            pkg-config mold \
+            libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libx11-xcb-dev libwayland-dev \
+            libfontconfig-dev libfreetype-dev
+      - name: Toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: agents-feature
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-nextest
+      - name: App tests with the AI-agents feature
+        run: cargo nextest run -p myxterm-desktop --features agents --locked --no-fail-fast
+      - name: App size with and without the AI-agents feature (informational)
+        run: |
+          cargo build --profile fast -p myxterm-desktop --locked
+          plain=$(wc -c < target/fast/myxterm)
+          cargo build --profile fast -p myxterm-desktop --features agents --locked
+          agents=$(wc -c < target/fast/myxterm)
+          echo "myxterm (fast profile): $plain bytes without agents, $agents bytes with, $((agents - plain)) more" | tee -a "$GITHUB_STEP_SUMMARY"
+
   rdp-interop:
     name: rdp-interop (xrdp, ubuntu-24.04)
     runs-on: ubuntu-24.04

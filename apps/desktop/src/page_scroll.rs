@@ -81,10 +81,15 @@ impl PageScroll {
     /// `page`: the page's scroll container (an id, `size_full`, `overflow_y_scroll`). Returns it with its scroll
     /// position kept in [`PageScroll::handle`] and the bar over its right edge.
     pub fn wrap(&self, page: Stateful<Div>) -> gpui::AnyElement {
+        self.wrap_in(div().size_full(), page)
+    }
+
+    /// [`PageScroll::wrap`] in an `outer` block sized by its caller (a flex item that shrinks, a capped width):
+    /// `page` fills it.
+    pub fn wrap_in(&self, outer: Div, page: Stateful<Div>) -> gpui::AnyElement {
         let bar = self.clone();
-        div()
+        outer
             .relative()
-            .size_full()
             .child(page.track_scroll(&self.handle))
             .child(
                 // Laid out after the page, so the handle already holds this frame's size and position.

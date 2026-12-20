@@ -76,6 +76,7 @@ pub fn main(args: &[String]) -> i32 {
         registry_probe,
     }) = parse(args)
     else {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         eprintln!("usage: myxterm --self-check [--keep] [--registry-probe]");
         return 2;
     };
@@ -98,23 +99,29 @@ pub fn main(args: &[String]) -> i32 {
         Some(p) => {
             println!("package: {}", p.display_name());
             println!(
+                // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
                 "package family: {}",
                 p.family_name.as_deref().unwrap_or("-")
             );
             let dir = p.install_dir.as_deref();
             println!(
+                // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
                 "package folder: {}",
                 dir.map_or_else(|| "-".into(), |d| d.display().to_string())
             );
             r.check(
+                // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
                 "exe is the package's own file",
                 match dir {
+                    // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
                     Some(d) if inside(&exe, d) => Ok("helpers are found next to it".to_string()),
                     Some(d) => Err(format!(
+                        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
                         "{} is not inside {}: helpers would be looked for in the wrong folder",
                         exe.display(),
                         d.display()
                     )),
+                    // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
                     None => Err("Windows did not say where the package is installed".into()),
                 },
             );
@@ -131,27 +138,37 @@ pub fn main(args: &[String]) -> i32 {
     );
     println!("data: {}", myxterm_paths::layout().summary());
 
+    // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
     r.check("ProxyCommand program", crate::connect::quote_program(&exe));
+    // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
     r.check("relaunch (--version)", own_version(&exe, &[]));
+    // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
     r.check("relaunch through --proxy-exec", proxy_exec(&exe));
     r.check("RDP helper", rdp_engine());
     let l = myxterm_paths::layout();
     for (what, dir) in [
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         ("config folder", l.config_dir()),
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         ("cache folder", l.cache_dir()),
     ] {
         r.check(what, write_read(dir, keep));
     }
+    // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
     r.check("Credential Manager", keychain(keep));
     if registry_probe {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         r.check("child process registry write", registry(keep));
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         r.check("child process file in %APPDATA%", child_file(keep));
     }
 
     if r.failed == 0 {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         println!("self-check passed");
         0
     } else {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         println!("self-check: {} check(s) failed", r.failed);
         1
     }
@@ -172,12 +189,14 @@ fn own_version(exe: &Path, prefix: &[&str]) -> Result<String, String> {
         .arg("--version")
         .stdin(Stdio::null())
         .output()
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .map_err(|e| format!("can't start {}: {e}", exe.display()))?;
     let text = String::from_utf8_lossy(&out.stdout);
     let line = text.lines().next().unwrap_or("").trim().to_string();
     if out.status.success() && line.contains(crate::about::version()) {
         Ok(line)
     } else {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         Err(format!("exit {:?}, output {line:?}", out.status.code()))
     }
 }
@@ -186,6 +205,7 @@ fn own_version(exe: &Path, prefix: &[&str]) -> Result<String, String> {
 fn proxy_exec(exe: &Path) -> Result<String, String> {
     let program = exe
         .to_str()
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .ok_or("the program path isn't valid text")?
         .to_string();
     let hex = myxterm_ssh::proxy::encode_argv(&[program, "--version".into()])?;
@@ -193,6 +213,7 @@ fn proxy_exec(exe: &Path) -> Result<String, String> {
         .args(["--proxy-exec", &hex, "localhost", "22"])
         .stdin(Stdio::null())
         .output()
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .map_err(|e| format!("can't start {}: {e}", exe.display()))?;
     let text = String::from_utf8_lossy(&out.stdout);
     let line = text.lines().next().unwrap_or("").trim().to_string();
@@ -200,6 +221,7 @@ fn proxy_exec(exe: &Path) -> Result<String, String> {
         Ok(line)
     } else {
         Err(format!(
+            // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
             "exit {:?}, output {line:?}, errors {:?}",
             out.status.code(),
             String::from_utf8_lossy(&out.stderr).trim()
@@ -211,6 +233,7 @@ fn proxy_exec(exe: &Path) -> Result<String, String> {
 /// found and started. It is never given `--engine` here, so it never waits for a connection request.
 fn rdp_engine() -> Result<String, String> {
     let engine = myxterm_rdp::engine_path()
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .ok_or_else(|| format!("{} is not next to the executable", myxterm_rdp::ENGINE_NAME))?;
     let mut cmd = Command::new(&engine);
     cmd.stdin(Stdio::null());
@@ -219,9 +242,10 @@ fn rdp_engine() -> Result<String, String> {
     std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
     let out = cmd
         .output()
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .map_err(|e| format!("can't start {}: {e}", engine.display()))?;
     let err = String::from_utf8_lossy(&out.stderr);
-    if out.status.code() == Some(2) && err.contains("started by MyXterm") {
+    if out.status.code() == Some(2) && err.contains(myxterm_remote_display::ENGINE_USAGE_MARKER) {
         Ok(format!("{} starts", engine.display()))
     } else {
         Err(format!(
@@ -237,6 +261,7 @@ fn rdp_engine() -> Result<String, String> {
 fn write_read(dir: Option<&Path>, keep: bool) -> Result<String, String> {
     use std::io::Write;
     myxterm_paths::ensure_writable()?;
+    // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
     let dir = dir.ok_or("not resolved (no profile folder)")?;
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let file = dir.join(FILE);
@@ -247,6 +272,7 @@ fn write_read(dir: Option<&Path>, keep: bool) -> Result<String, String> {
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::AlreadyExists {
                 format!(
+                    // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
                     "{} already exists (an earlier --keep run?): left as it is, delete it and run again",
                     file.display()
                 )
@@ -268,6 +294,7 @@ fn write_read(dir: Option<&Path>, keep: bool) -> Result<String, String> {
             if keep { " (kept)" } else { "" }
         ))
     } else {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         Err(format!("{}: read back different bytes", file.display()))
     }
 }
@@ -276,6 +303,7 @@ fn write_read(dir: Option<&Path>, keep: bool) -> Result<String, String> {
 /// prompt on macOS, a D-Bus service on Linux; neither is what this diagnostic is for).
 fn keychain(keep: bool) -> Result<String, String> {
     if !cfg!(windows) {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         return Ok("skipped (Windows only)".into());
     }
     use myxterm_vault::{Secret, SecretStore};
@@ -288,6 +316,7 @@ fn keychain(keep: bool) -> Result<String, String> {
         .is_some()
     {
         return Err(format!(
+            // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
             "{target} already exists (an earlier --keep run?): left as it is, remove it (cmdkey /delete:{target}) and run again"
         ));
     }
@@ -297,8 +326,10 @@ fn keychain(keep: bool) -> Result<String, String> {
     let back = store
         .get(CREDENTIAL_ID)
         .map_err(|e| format!("read {target}: {e}"))?
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .ok_or_else(|| format!("{target} is missing right after it was stored"))?;
     if back.expose() != value.expose() {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         return Err(format!("{target}: read back a different value"));
     }
     if !keep {
@@ -307,6 +338,7 @@ fn keychain(keep: bool) -> Result<String, String> {
             .map_err(|e| format!("delete {target}: {e}"))?;
     }
     Ok(format!(
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         "{target} stored and read back{}",
         if keep { " (kept)" } else { ", deleted" }
     ))
@@ -316,20 +348,24 @@ fn keychain(keep: bool) -> Result<String, String> {
 /// the CI job then looks for it from outside the package.
 fn registry(keep: bool) -> Result<String, String> {
     if !cfg!(windows) {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         return Ok("skipped (Windows only)".into());
     }
     let reg = crate::platform::system32()
         .map(|d| d.join("reg.exe"))
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .ok_or("no SystemRoot")?;
     let run = |args: &[&str]| {
         Command::new(&reg)
             .args(args)
             .stdin(Stdio::null())
             .output()
+            // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
             .map_err(|e| format!("can't start {}: {e}", reg.display()))
     };
     if run(&["query", REGISTRY_KEY])?.status.success() {
         return Err(format!(
+            // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
             "{REGISTRY_KEY} already exists (an earlier --keep run?): left as it is, delete it and run again"
         ));
     }
@@ -346,6 +382,7 @@ fn registry(keep: bool) -> Result<String, String> {
     ])?;
     if !add.status.success() {
         return Err(format!(
+            // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
             "reg add: exit {:?}, {}",
             add.status.code(),
             String::from_utf8_lossy(&add.stderr).trim()
@@ -358,10 +395,12 @@ fn registry(keep: bool) -> Result<String, String> {
     }
     if seen {
         Ok(format!(
+            // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
             "{REGISTRY_KEY} written by a child process and read back{}",
             if keep { " (kept)" } else { ", deleted" }
         ))
     } else {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         Err(format!("{REGISTRY_KEY}: written, but not read back"))
     }
 }
@@ -370,18 +409,21 @@ fn registry(keep: bool) -> Result<String, String> {
 /// this process reads it back; the CI job then looks for it from outside the package and after the uninstall.
 fn child_file(keep: bool) -> Result<String, String> {
     if !cfg!(windows) {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         return Ok("skipped (Windows only)".into());
     }
     let app_data = std::env::var_os("APPDATA").ok_or("no APPDATA")?;
     let path = Path::new(&app_data).join(CHILD_FILE);
     if path.exists() {
         return Err(format!(
+            // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
             "{} already exists (an earlier --keep run?): left as it is, delete it and run again",
             path.display()
         ));
     }
     let cmd = crate::platform::system32()
         .map(|d| d.join("cmd.exe"))
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .ok_or("no SystemRoot")?;
     let pid = std::process::id().to_string();
     // `cmd /d /c echo <pid>> "<path>"`: the path is ours (APPDATA + a constant name), the pid is digits. Passed raw:
@@ -396,8 +438,10 @@ fn child_file(keep: bool) -> Result<String, String> {
     let out = c
         .stdin(Stdio::null())
         .output()
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         .map_err(|e| format!("can't start {}: {e}", cmd.display()))?;
     if !out.status.success() {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         return Err(format!("cmd.exe: exit {:?}", out.status.code()));
     }
     let seen = std::fs::read_to_string(&path).is_ok_and(|t| t.trim() == pid);
@@ -406,11 +450,13 @@ fn child_file(keep: bool) -> Result<String, String> {
     }
     if seen {
         Ok(format!(
+            // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
             "{} written by a child process and read back{}",
             path.display(),
             if keep { " (kept)" } else { ", deleted" }
         ))
     } else {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
         Err(format!("{}: written, but not read back", path.display()))
     }
 }

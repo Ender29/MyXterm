@@ -17,6 +17,8 @@ pub(crate) struct TermLook {
     /// Custom colours over the scheme (issue #238); `None`: the scheme's own. A stored list that doesn't read as
     /// 16 to 19 colours counts as none (the row shows the stored text so it can be fixed).
     pub colors: Option<myxterm_terminal::ColorOverrides>,
+    /// "Tint the background by environment" (issue #330).
+    pub tint: crate::env_tint::TintScope,
 }
 
 impl TermLook {
@@ -28,6 +30,7 @@ impl TermLook {
             colors: myxterm_terminal::ColorOverrides::parse(&s.terminal_colors.join(" "))
                 .ok()
                 .flatten(),
+            tint: s.terminal_env_tint,
         }
     }
 
@@ -96,16 +99,16 @@ pub(crate) fn size_help() -> String {
             .map(|c| c.shortcut)
             .unwrap_or("")
     };
-    format!(
-        "Where every terminal pane starts, 8\u{2013}32. {} and {} zoom only the pane you are in, and so does {} + mouse wheel over a pane; {} brings it back to this size.",
-        key("a-zoom-in"),
-        key("a-zoom-out"),
-        if crate::platform::IS_MAC {
-            "Control"
+    tr!(
+        "Where every terminal pane starts, 8–32. {zoom_in} and {zoom_out} zoom only the pane you are in, and so does {wheel} + mouse wheel over a pane; {reset} brings it back to this size.",
+        zoom_in = key("a-zoom-in"),
+        zoom_out = key("a-zoom-out"),
+        wheel = if crate::platform::IS_MAC {
+            "Control" // l10n: not-ui key name
         } else {
-            "Ctrl"
+            "Ctrl" // l10n: not-ui key name
         },
-        key("a-zoom-0")
+        reset = key("a-zoom-0")
     )
 }
 
@@ -113,7 +116,10 @@ pub(crate) fn size_help() -> String {
 pub(crate) fn scheme_label(choice: TerminalScheme, t: theme::Theme) -> String {
     match choice.fixed() {
         Some(s) => s.name().to_string(),
-        None => format!("Automatic \u{b7} {}", theme::theme_scheme(t).name()),
+        None => tr!(
+            "Automatic · {scheme}",
+            scheme = theme::theme_scheme(t).name()
+        ),
     }
 }
 
@@ -132,8 +138,9 @@ pub(crate) fn swatch(s: Scheme) -> Swatch {
 /// The note under the scheme row: a non-HC scheme chosen while the High contrast theme is on.
 pub(crate) fn scheme_note(choice: TerminalScheme, t: theme::Theme) -> Option<&'static str> {
     let s = choice.fixed()?;
-    (t == theme::Theme::HighContrast && !s.is_high_contrast())
-        .then_some("High contrast is on. This scheme isn\u{2019}t a high-contrast one.")
+    (t == theme::Theme::HighContrast && !s.is_high_contrast()).then_some(tr!(
+        "High contrast is on. This scheme isn’t a high-contrast one."
+    ))
 }
 
 /// The scheme picker's rows: Automatic, then every bundled scheme.
@@ -141,10 +148,18 @@ pub(crate) fn scheme_items(t: theme::Theme) -> Vec<PickItem> {
     let auto = theme::theme_scheme(t);
     let mut v = vec![PickItem {
         id: "auto".into(),
-        label: "Automatic".into(),
-        detail: Some(format!("Now {}", auto.name().trim_start_matches("MyXterm ")).into()),
+        label: tr!(ctx = "colour scheme", "Automatic").into(),
+        detail: Some(
+            tr!(
+                "Now {scheme}",
+                scheme = auto.name().trim_start_matches("MyXterm ")
+            )
+            .into(),
+        ),
         swatch: Some(swatch(auto)),
         font: None,
+        icon: None,
+        words: None,
     }];
     for s in Scheme::ALL {
         v.push(PickItem {
@@ -152,16 +167,18 @@ pub(crate) fn scheme_items(t: theme::Theme) -> Vec<PickItem> {
             label: s.name().into(),
             detail: Some(
                 if s.is_high_contrast() {
-                    "High contrast"
+                    tr!(ctx = "colour scheme kind", "High contrast")
                 } else if s.is_light() {
-                    "Light"
+                    tr!(ctx = "colour scheme kind", "Light")
                 } else {
-                    "Dark"
+                    tr!(ctx = "colour scheme kind", "Dark")
                 }
                 .into(),
             ),
             swatch: Some(swatch(s)),
             font: None,
+            icon: None,
+            words: None,
         });
     }
     v
@@ -185,6 +202,8 @@ pub(crate) fn font_items(found: &[String]) -> Vec<PickItem> {
             detail: r.detail.map(Into::into),
             swatch: None,
             font: Some(theme::terminal_font(r.family.as_deref())),
+            icon: None,
+            words: None,
         })
         .collect()
 }
@@ -211,6 +230,7 @@ impl Workspace {
             size: self.term_look.size_px(),
             scheme: self.term_look.scheme.fixed(),
             colors: self.term_look.colors,
+            tint: self.term_look.tint,
         });
         cx.refresh_windows();
     }
@@ -276,6 +296,24 @@ impl Workspace {
         cx.notify();
     }
 
+    /// "Tint the background by environment" (issue #330): every pane rebuilds its palette on its next frame.
+    pub(super) fn set_term_tint(
+        &mut self,
+        tint: crate::env_tint::TintScope,
+        cx: &mut Context<Self>,
+    ) {
+        if self.term_look.tint == tint {
+            return;
+        }
+        self.term_look.tint = tint;
+        let mut look = theme::terminal_look(cx).clone();
+        look.tint = tint;
+        cx.set_global(look);
+        cx.refresh_windows();
+        self.save_settings();
+        cx.notify();
+    }
+
     pub(super) fn set_term_scheme(&mut self, scheme: TerminalScheme, cx: &mut Context<Self>) {
         self.term_look.scheme = scheme;
         // The scheme needs no new font metrics: only the palette changes (panes compare it every frame).
@@ -327,7 +365,7 @@ impl Workspace {
             .unwrap_or_default();
         let colors = cx.new(|cx| {
             TextInput::new(
-                "#000000 #BB0000 #00BB00 … (16 colours, then foreground, background, cursor)",
+                tr!("#000000 #BB0000 #00BB00 … (16 colours, then foreground, background, cursor)"),
                 &now,
                 cx,
             )
@@ -364,9 +402,10 @@ impl Workspace {
                 let selected: SharedString = self.term_look.font.clone().unwrap_or_default().into();
                 let items = font_items(found.as_deref().unwrap_or_default());
                 let picker = cx.new(|cx| {
-                    let mut p = ListPicker::new("Font", items, selected, true, cx);
+                    let mut p =
+                        ListPicker::new(tr!(ctx = "list name", "Font"), items, selected, true, cx);
                     p.set_footer(Some(
-                        "Installed a font just now? Restart MyXterm to see it.".into(),
+                        tr!("Installed a font just now? Restart MyXterm to see it.").into(),
                     ));
                     p
                 });
@@ -374,7 +413,7 @@ impl Workspace {
                     Some(f) => self.font_scan_done_note(&picker, &f, cx),
                     None => {
                         picker.update(cx, |p, cx| {
-                            p.set_status(Some("Looking for fixed-width fonts\u{2026}".into()), cx)
+                            p.set_status(Some(tr!("Looking for fixed-width fonts…").into()), cx)
                         });
                         self.start_font_scan(cx);
                     }
@@ -389,25 +428,29 @@ impl Workspace {
                     .map_or("auto", Scheme::id)
                     .into();
                 let items = scheme_items(theme::theme());
-                cx.new(|cx| ListPicker::new("Colour scheme", items, selected, false, cx))
+                cx.new(|cx| {
+                    ListPicker::new(
+                        tr!(ctx = "list name", "Colour scheme"),
+                        items,
+                        selected,
+                        false,
+                        cx,
+                    )
+                })
             }
         };
-        let sub = cx.subscribe_in(
-            &picker,
-            window,
-            move |ws, _, ev: &PickerEvent, window, cx| {
-                if let PickerEvent::Picked(id) = ev {
-                    match which {
-                        PickerFor::Font => {
-                            let family = (!id.is_empty()).then(|| id.to_string());
-                            ws.set_term_font(family, cx);
-                        }
-                        PickerFor::Scheme => ws.set_term_scheme(scheme_of_id(id), cx),
+        let sub = self.hub_subscribe(&picker, cx, move |ws, _, ev: &PickerEvent, window, cx| {
+            if let PickerEvent::Picked(id) = ev {
+                match which {
+                    PickerFor::Font => {
+                        let family = (!id.is_empty()).then(|| id.to_string());
+                        ws.set_term_font(family, cx);
                     }
+                    PickerFor::Scheme => ws.set_term_scheme(scheme_of_id(id), cx),
                 }
-                ws.close_term_picker(window, cx);
-            },
-        );
+            }
+            ws.close_term_picker(window, cx);
+        });
         self.term_ui.subs.push(sub);
         window.focus(&picker.read(cx).focus_handle(cx), cx);
         self.term_ui.picker = Some((which, picker));
@@ -458,9 +501,9 @@ impl Workspace {
         picker.update(cx, |p, cx| {
             p.set_only_note(
                 only_bundled.then(|| {
-                    format!(
-                        "No other fixed-width fonts found on this computer. {} is built in.",
-                        theme::MONO_FONT
+                    tr!(
+                        "No other fixed-width fonts found on this computer. {font} is built in.",
+                        font = theme::MONO_FONT
                     )
                     .into()
                 }),
@@ -508,6 +551,7 @@ impl Workspace {
             .track_focus(&focus)
             .h(px(28.0))
             .w(px(crate::list_picker::WIDTH - 40.0))
+            .max_w_full()
             .px(px(10.0))
             .flex()
             .items_center()
@@ -571,7 +615,7 @@ impl Workspace {
     ) -> gpui::AnyElement {
         let look_font = theme::terminal_look(cx).font.clone();
         let label = match &self.term_look.font {
-            None => format!("{} (bundled)", theme::MONO_FONT),
+            None => tr!("{font} (bundled)", font = theme::MONO_FONT),
             Some(f) => f.clone(),
         };
         let note = crate::term_fonts::note(self.term_look.font.as_deref(), self.term_ui.font_state);
@@ -587,6 +631,42 @@ impl Workspace {
                         .text_size(px(size::UI_SECONDARY))
                         .text_color(c(color::TEXT_SECONDARY))
                         .child(n),
+                )
+            })
+            .when_some(crate::assets::user_fonts_dir(), |d, dir| {
+                // Issue #391: fonts without installing them (a portable copy): the folder, created on first use.
+                let loaded = crate::assets::USER_FONTS_LOADED.load(std::sync::atomic::Ordering::Relaxed);
+                let text = if loaded == 0 {
+                    tr!("Font files (.ttf, .otf) in MyXterm's fonts folder are loaded at the next start, without installing them.").to_string()
+                } else {
+                    trn!(
+                        n = loaded,
+                        one = "{n} font file loaded from MyXterm's fonts folder.",
+                        other = "{n} font files loaded from MyXterm's fonts folder."
+                    )
+                };
+                d.child(
+                    div()
+                        .max_w(px(crate::list_picker::WIDTH - 40.0))
+                        .flex()
+                        .flex_wrap()
+                        .gap_x_2()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(text)
+                        .child(
+                            focusable(div().id("open-fonts-folder"))
+                                .role(gpui::Role::Link)
+                                .text_color(c(color::ACCENT))
+                                .cursor_pointer()
+                                .hover(|s| s.underline())
+                                .child(tr!("Open the fonts folder"))
+                                .on_click(move |_, _, cx| {
+                                    if std::fs::create_dir_all(&dir).is_ok() {
+                                        cx.open_with_system(&dir);
+                                    }
+                                }),
+                        ),
                 )
             })
             .into_any_element()
@@ -704,7 +784,7 @@ impl Workspace {
                                 Self::button_kind(
                                     "set-term-scheme-hc",
                                     "contrast",
-                                    "Use MyXterm Night HC",
+                                    tr!("Use MyXterm Night HC"),
                                     ButtonKind::Secondary,
                                 )
                                 .on_click(cx.listener(
@@ -719,6 +799,60 @@ impl Workspace {
 }
 
 impl Workspace {
+    /// Settings → Terminal → "Tint the background by environment" (issue #330): Off / Production only / All
+    /// environments, and a line when nothing will show (high contrast, or a scheme with no contrast to spare; review
+    /// A-M5: a silent no-op would teach "no red = not PROD").
+    pub(super) fn term_tint_control(
+        &self,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        use crate::env_tint::TintScope;
+        let at = TintScope::ALL
+            .iter()
+            .position(|s| *s == self.term_look.tint)
+            .unwrap_or(0);
+        let t = theme::theme();
+        let look = theme::terminal_look(cx);
+        let note = if self.term_look.tint == TintScope::Off {
+            None
+        } else if !crate::env_tint::allowed(t, look.scheme_for(t).is_high_contrast()) {
+            Some(tr!("High contrast never tints the background."))
+        } else if !crate::env_tint::has_room(&look.palette_for(t)) {
+            Some(tr!(
+                "This colour scheme leaves no room for a tint: the text would lose contrast. Nothing is tinted."
+            ))
+        } else {
+            None
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(self.segments_live(
+                "set-term-tint",
+                &[
+                    tr!(ctx = "setting value", "Off"),
+                    tr!(ctx = "environment tint", "Production only"),
+                    tr!(ctx = "environment tint", "All environments"),
+                ],
+                at,
+                enabled,
+                cx,
+                |ws, i, _, cx| ws.set_term_tint(TintScope::ALL[i.min(2)], cx),
+            ))
+            .when_some(note, |d, n| {
+                d.child(
+                    div()
+                        .max_w(px(crate::list_picker::WIDTH))
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(n),
+                )
+            })
+            .into_any_element()
+    }
+
     /// Settings → Terminal → Custom colours (issue #238): the field (paste a list of colours or a palette script),
     /// the 16 colours in use as swatches, and a Classic VGA button.
     pub(super) fn term_colors_control(
@@ -739,7 +873,7 @@ impl Workspace {
                         .border_color(c(color::BORDER))
                         .bg(gpui::rgb(*col))
                         .tooltip(crate::files_panel::tip(
-                            format!("ANSI {i}: #{col:06X}"),
+                            tr!("ANSI {i}: #{hex}", i = i, hex = format!("{col:06X}")),
                             &[],
                         )),
                 );
@@ -779,7 +913,7 @@ impl Workspace {
                         Self::button_kind(
                             "set-term-colors-classic",
                             "contrast",
-                            "Classic VGA colours",
+                            tr!("Classic VGA colours"),
                             ButtonKind::Secondary,
                         )
                         .on_click(cx.listener(|ws, _, _, cx| {

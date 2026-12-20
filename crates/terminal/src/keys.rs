@@ -1,0 +1,521 @@
+//! Keystroke → bytes for the PTY (xterm conventions). Pure and unit-tested; the views call it (the desktop app's
+//! terminal view and the administrator window of issue #360, which shares this encoder rather than a copy).
+//! App shortcuts (Cmd on macOS) never reach this function: the terminal owns every Ctrl/Alt key (UI_SPEC §6).
+//! The key names are GPUI's; nothing here depends on GPUI.
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Mods {
+    pub ctrl: bool,
+    pub alt: bool,
+    pub shift: bool,
+}
+
+impl Mods {
+    /// xterm modifier parameter: 1 + shift + 2·alt + 4·ctrl (only used when > 1).
+    fn param(self) -> u8 {
+        1 + u8::from(self.shift) + 2 * u8::from(self.alt) + 4 * u8::from(self.ctrl)
+    }
+}
+
+/// `key` is GPUI's key name ("a", "enter", "up", "f5"…), `key_char` the typed text if any.
+/// `option_as_meta`: when true, Alt/Option sends ESC + key instead of the composed character.
+pub fn to_bytes(
+    key: &str,
+    key_char: Option<&str>,
+    m: Mods,
+    app_cursor: bool,
+    option_as_meta: bool,
+) -> Option<Vec<u8>> {
+    let csi = |final_: &str, m: Mods| -> Vec<u8> {
+        if m.param() > 1 {
+            format!("\x1b[1;{}{final_}", m.param()).into_bytes()
+        } else {
+            format!("\x1b[{final_}").into_bytes()
+        }
+    };
+    let ss3_or_csi = |final_: &str, m: Mods| -> Vec<u8> {
+        if m.param() == 1 && app_cursor {
+            format!("\x1bO{final_}").into_bytes()
+        } else {
+            csi(final_, m)
+        }
+    };
+    let tilde = |n: u8, m: Mods| -> Vec<u8> {
+        if m.param() > 1 {
+            format!("\x1b[{n};{}~", m.param()).into_bytes()
+        } else {
+            format!("\x1b[{n}~").into_bytes()
+        }
+    };
+    let bytes = match key {
+        "enter" => {
+            if m.alt {
+                b"\x1b\r".to_vec()
+            } else {
+                b"\r".to_vec()
+            }
+        }
+        "backspace" => {
+            if m.ctrl {
+                vec![0x08]
+            } else if m.alt {
+                b"\x1b\x7f".to_vec()
+            } else {
+                vec![0x7f]
+            }
+        }
+        "tab" => {
+            if m.shift {
+                b"\x1b[Z".to_vec()
+            } else {
+                b"\t".to_vec()
+            }
+        }
+        "escape" => vec![0x1b],
+        "space" if m.ctrl => vec![0x00],
+        "up" => ss3_or_csi("A", m),
+        "down" => ss3_or_csi("B", m),
+        "right" => ss3_or_csi("C", m),
+        "left" => ss3_or_csi("D", m),
+        "home" => ss3_or_csi("H", m),
+        "end" => ss3_or_csi("F", m),
+        "pageup" => tilde(5, m),
+        "pagedown" => tilde(6, m),
+        "insert" => tilde(2, m),
+        "delete" => tilde(3, m),
+        "f1" => ss3_or_fkey("P", m),
+        "f2" => ss3_or_fkey("Q", m),
+        "f3" => ss3_or_fkey("R", m),
+        "f4" => ss3_or_fkey("S", m),
+        "f5" => tilde(15, m),
+        "f6" => tilde(17, m),
+        "f7" => tilde(18, m),
+        "f8" => tilde(19, m),
+        "f9" => tilde(20, m),
+        "f10" => tilde(21, m),
+        "f11" => tilde(23, m),
+        "f12" => tilde(24, m),
+        _ => {
+            if m.ctrl
+                && let Some(b) = ctrl_byte(key)
+            {
+                return Some(if m.alt { vec![0x1b, b] } else { vec![b] });
+            }
+            if m.alt && option_as_meta && key.chars().count() == 1 {
+                let mut v = vec![0x1b];
+                let c = if m.shift {
+                    key.to_uppercase()
+                } else {
+                    key.to_string()
+                };
+                v.extend_from_slice(c.as_bytes());
+                return Some(v);
+            }
+            return key_char
+                .filter(|s| !s.is_empty())
+                .map(|s| s.as_bytes().to_vec());
+        }
+    };
+    Some(bytes)
+}
+
+/// What the terminal does with a key-down ([`route`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Route {
+    /// Leave the key to the OS text-input system: it arrives as committed text (EntityInputHandler), which is right
+    /// for every layout, dead keys, IME and AltGr.
+    Text,
+    /// Send these bytes to the PTY / channel.
+    Bytes(Vec<u8>),
+    /// Nothing to send (a lone modifier, a key without text).
+    Nothing,
+}
+
+/// The terminal's decision for one key-down, in the order the view applies it: AltGr text first (BUG-067), then
+/// plain text, then the xterm encoding of [`to_bytes`]. `ctrl_alt_is_altgr` is the desktop app's `platform::CTRL_ALT_IS_ALTGR`
+/// (Windows); it is a parameter so the Windows rule is tested on every host.
+pub fn route(
+    key: &str,
+    key_char: Option<&str>,
+    m: Mods,
+    app_cursor: bool,
+    option_as_meta: bool,
+    ctrl_alt_is_altgr: bool,
+) -> Route {
+    if is_altgr_text(key, key_char, m, ctrl_alt_is_altgr) || is_plain_text(key, m, option_as_meta) {
+        return Route::Text;
+    }
+    match to_bytes(key, key_char, m, app_cursor, option_as_meta) {
+        Some(b) => Route::Bytes(b),
+        None => Route::Nothing,
+    }
+}
+
+/// BUG-067: a Ctrl+Alt key-down that carries a printable character is the layout's AltGr level, not a chord.
+///
+/// Windows reports AltGr as Ctrl+Alt (left Ctrl + right Alt), and GPUI's keystroke can't tell the sides apart. GPUI's
+/// Windows backend fills `key_char` with what `ToUnicode` gives for the full keyboard state (German AltGr+Q: "@",
+/// Polish programmer AltGr+A: "ą") and leaves it empty when the layout has no character for the chord or only a
+/// control code (US Ctrl+Alt+Q). So, like Windows Terminal (which treats any Ctrl+Alt chord that yields a character as
+/// AltGr), a printable `key_char` with Ctrl and Alt down is text, never ESC + a control byte. Named keys (Enter,
+/// arrows, F-keys, Space …) keep their encodings. Only where `ctrl_alt_is_altgr` (Windows): macOS Option and Linux's
+/// level-3 shift arrive without Ctrl, so plain text already covers them, and their Ctrl+Alt chords stay chords.
+pub fn is_altgr_text(key: &str, key_char: Option<&str>, m: Mods, ctrl_alt_is_altgr: bool) -> bool {
+    ctrl_alt_is_altgr
+        && m.ctrl
+        && m.alt
+        && key != "space"
+        && !SPECIAL.contains(&key)
+        && key_char.is_some_and(|s| !s.is_empty() && !s.chars().any(char::is_control))
+}
+
+/// Keys [`to_bytes`] always encodes itself (they type no text of their own).
+const SPECIAL: &[&str] = &[
+    "enter",
+    "backspace",
+    "tab",
+    "escape",
+    "up",
+    "down",
+    "left",
+    "right",
+    "home",
+    "end",
+    "pageup",
+    "pagedown",
+    "insert",
+    "delete",
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6",
+    "f7",
+    "f8",
+    "f9",
+    "f10",
+    "f11",
+    "f12",
+];
+
+/// True when the key should be left to the OS text-input system (it produces ordinary text):
+/// no Ctrl, no Meta-mode Alt, and not one of the control/navigation keys handled by [`to_bytes`].
+pub fn is_plain_text(key: &str, m: Mods, option_as_meta: bool) -> bool {
+    !m.ctrl && !(m.alt && option_as_meta) && !SPECIAL.contains(&key)
+}
+
+fn ss3_or_fkey(final_: &str, m: Mods) -> Vec<u8> {
+    if m.param() > 1 {
+        format!("\x1b[1;{}{final_}", m.param()).into_bytes()
+    } else {
+        format!("\x1bO{final_}").into_bytes()
+    }
+}
+
+/// Ctrl + key → C0 control byte (Ctrl-A = 0x01 … Ctrl-Z = 0x1a, Ctrl-[ = ESC, Ctrl-\ ] ^ _ ?).
+fn ctrl_byte(key: &str) -> Option<u8> {
+    let mut chars = key.chars();
+    let c = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    match c {
+        'a'..='z' => Some(c as u8 - b'a' + 1),
+        '@' | '2' => Some(0x00),
+        '[' | '3' => Some(0x1b),
+        '\\' | '4' => Some(0x1c),
+        ']' | '5' => Some(0x1d),
+        '^' | '6' => Some(0x1e),
+        '_' | '-' | '7' => Some(0x1f),
+        '?' | '8' => Some(0x7f),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn b(key: &str, ch: Option<&str>, m: Mods) -> Vec<u8> {
+        to_bytes(key, ch, m, false, false).expect("mapped")
+    }
+    const NONE: Mods = Mods {
+        ctrl: false,
+        alt: false,
+        shift: false,
+    };
+
+    #[test]
+    fn printable_and_basic_keys() {
+        assert_eq!(b("a", Some("a"), NONE), b"a");
+        assert_eq!(b("enter", None, NONE), b"\r");
+        assert_eq!(b("backspace", None, NONE), vec![0x7f]);
+        assert_eq!(
+            b(
+                "tab",
+                None,
+                Mods {
+                    shift: true,
+                    ..NONE
+                }
+            ),
+            b"\x1b[Z"
+        );
+        assert_eq!(b("escape", None, NONE), vec![0x1b]);
+        assert_eq!(b("é", Some("é"), NONE), "é".as_bytes());
+    }
+
+    #[test]
+    fn control_keys() {
+        let c = Mods { ctrl: true, ..NONE };
+        assert_eq!(b("c", Some("c"), c), vec![0x03]);
+        assert_eq!(b("d", None, c), vec![0x04]);
+        assert_eq!(b("[", None, c), vec![0x1b]);
+        assert_eq!(b("space", None, c), vec![0x00]);
+        assert_eq!(
+            b(
+                "r",
+                None,
+                Mods {
+                    ctrl: true,
+                    alt: true,
+                    shift: false
+                }
+            ),
+            vec![0x1b, 0x12]
+        );
+    }
+
+    #[test]
+    fn cursor_keys_normal_app_and_modified() {
+        assert_eq!(b("up", None, NONE), b"\x1b[A");
+        assert_eq!(
+            to_bytes("up", None, NONE, true, false).expect("mapped"),
+            b"\x1bOA"
+        );
+        assert_eq!(b("right", None, Mods { ctrl: true, ..NONE }), b"\x1b[1;5C");
+        assert_eq!(
+            b(
+                "left",
+                None,
+                Mods {
+                    shift: true,
+                    ..NONE
+                }
+            ),
+            b"\x1b[1;2D"
+        );
+        assert_eq!(b("pageup", None, NONE), b"\x1b[5~");
+        assert_eq!(b("delete", None, NONE), b"\x1b[3~");
+    }
+
+    #[test]
+    fn function_keys() {
+        assert_eq!(b("f1", None, NONE), b"\x1bOP");
+        assert_eq!(b("f5", None, NONE), b"\x1b[15~");
+        assert_eq!(b("f12", None, NONE), b"\x1b[24~");
+        assert_eq!(
+            b(
+                "f1",
+                None,
+                Mods {
+                    shift: true,
+                    ..NONE
+                }
+            ),
+            b"\x1b[1;2P"
+        );
+    }
+
+    #[test]
+    fn option_as_meta_vs_composed_characters() {
+        let alt = Mods { alt: true, ..NONE };
+        // macOS default: Option composes characters.
+        assert_eq!(
+            to_bytes("s", Some("ß"), alt, false, false).expect("mapped"),
+            "ß".as_bytes()
+        );
+        // Option-as-Meta: ESC prefix.
+        assert_eq!(
+            to_bytes("b", Some("∫"), alt, false, true).expect("mapped"),
+            b"\x1bb"
+        );
+    }
+
+    #[test]
+    fn plain_text_goes_to_the_input_system() {
+        assert!(is_plain_text("a", NONE, false));
+        assert!(is_plain_text("space", NONE, false));
+        assert!(
+            is_plain_text("s", Mods { alt: true, ..NONE }, false),
+            "Option composes text by default"
+        );
+        assert!(
+            !is_plain_text("s", Mods { alt: true, ..NONE }, true),
+            "Option-as-Meta is a chord"
+        );
+        assert!(!is_plain_text("c", Mods { ctrl: true, ..NONE }, false));
+        assert!(!is_plain_text("enter", NONE, false));
+        assert!(!is_plain_text("up", NONE, false));
+    }
+
+    #[test]
+    fn unknown_keys_without_text_send_nothing() {
+        assert_eq!(to_bytes("shift", None, NONE, false, false), None);
+        assert_eq!(
+            route(
+                "shift",
+                None,
+                Mods { ctrl: true, ..NONE },
+                false,
+                false,
+                true
+            ),
+            Route::Nothing
+        );
+    }
+
+    const CTRL_ALT: Mods = Mods {
+        ctrl: true,
+        alt: true,
+        shift: false,
+    };
+
+    /// The terminal's decision for a key-down as GPUI's Windows backend delivers it (Ctrl+Alt for AltGr, `key` from
+    /// `MapVirtualKeyW`, `key_char` from `ToUnicode` with the full keyboard state), with Option-as-Meta off.
+    fn windows(key: &str, key_char: Option<&str>, m: Mods) -> Route {
+        route(key, key_char, m, false, false, true)
+    }
+
+    /// BUG-067: AltGr characters on Windows are typed text, never ESC + a control byte. RC5 QA on German QWERTZ got
+    /// ^Q for AltGr+Q, ^_ for AltGr+7, ^H for AltGr+8, ^E for AltGr+E. Fails while Ctrl+Alt+key is always a chord.
+    #[test]
+    fn windows_altgr_characters_are_text() {
+        let shift_ctrl_alt = Mods {
+            shift: true,
+            ..CTRL_ALT
+        };
+        let cases: &[(&str, &str, &str, Mods)] = &[
+            // German QWERTZ: the nine keys of the QA report, and µ.
+            ("de", "q", "@", CTRL_ALT),
+            ("de", "ß", "\\", CTRL_ALT),
+            ("de", "7", "{", CTRL_ALT),
+            ("de", "8", "[", CTRL_ALT),
+            ("de", "9", "]", CTRL_ALT),
+            ("de", "0", "}", CTRL_ALT),
+            ("de", "<", "|", CTRL_ALT),
+            ("de", "+", "~", CTRL_ALT),
+            ("de", "e", "€", CTRL_ALT),
+            ("de", "m", "µ", CTRL_ALT),
+            // French AZERTY: the digit row's unshifted characters are the keys GPUI names.
+            ("fr", "à", "@", CTRL_ALT),
+            ("fr", "(", "[", CTRL_ALT),
+            ("fr", ")", "]", CTRL_ALT),
+            ("fr", "'", "{", CTRL_ALT),
+            ("fr", "=", "}", CTRL_ALT),
+            ("fr", "-", "|", CTRL_ALT),
+            ("fr", "_", "\\", CTRL_ALT),
+            ("fr", "\"", "#", CTRL_ALT),
+            ("fr", "e", "€", CTRL_ALT),
+            // Polish programmer: letters with diacritics, capitals with Shift.
+            ("pl", "a", "ą", CTRL_ALT),
+            ("pl", "c", "ć", CTRL_ALT),
+            ("pl", "e", "ę", CTRL_ALT),
+            ("pl", "l", "ł", CTRL_ALT),
+            ("pl", "n", "ń", CTRL_ALT),
+            ("pl", "o", "ó", CTRL_ALT),
+            ("pl", "s", "ś", CTRL_ALT),
+            ("pl", "x", "ź", CTRL_ALT),
+            ("pl", "z", "ż", CTRL_ALT),
+            ("pl", "u", "€", CTRL_ALT),
+            ("pl", "a", "Ą", shift_ctrl_alt),
+        ];
+        for &(layout, key, ch, m) in cases {
+            assert_eq!(
+                windows(key, Some(ch), m),
+                Route::Text,
+                "{layout} AltGr+{key} must type {ch}"
+            );
+            assert!(is_altgr_text(key, Some(ch), m, true), "{layout} {key}");
+        }
+        // The exact failure: AltGr+A on Polish must not become ESC ^A (or ESC a).
+        assert_ne!(
+            windows("a", Some("ą"), CTRL_ALT),
+            Route::Bytes(vec![0x1b, 0x01])
+        );
+        // Option-as-Meta set to Both on Windows doesn't turn AltGr into Meta either.
+        assert_eq!(
+            route("q", Some("@"), CTRL_ALT, false, true, true),
+            Route::Text
+        );
+    }
+
+    /// Where the layout has no character for Ctrl+Alt+key (US), it stays the xterm chord: ESC + the control byte
+    /// ("meta sends escape"). Named keys keep their encodings; control codes in `key_char` are not text.
+    #[test]
+    fn windows_ctrl_alt_without_a_character_stays_a_chord() {
+        assert_eq!(windows("q", None, CTRL_ALT), Route::Bytes(vec![0x1b, 0x11]));
+        assert_eq!(windows("r", None, CTRL_ALT), Route::Bytes(vec![0x1b, 0x12]));
+        assert_eq!(windows("7", None, CTRL_ALT), Route::Bytes(vec![0x1b, 0x1f]));
+        assert_eq!(
+            windows("q", Some("\u{11}"), CTRL_ALT),
+            Route::Bytes(vec![0x1b, 0x11]),
+            "a C0 code is no character"
+        );
+        assert_eq!(
+            windows("q", Some("\u{85}"), CTRL_ALT),
+            Route::Bytes(vec![0x1b, 0x11]),
+            "nor is a C1 code"
+        );
+        assert_eq!(
+            windows("q", Some(""), CTRL_ALT),
+            Route::Bytes(vec![0x1b, 0x11])
+        );
+        assert_eq!(
+            windows("space", Some(" "), CTRL_ALT),
+            Route::Bytes(vec![0x00])
+        );
+        assert_eq!(
+            windows("backspace", None, CTRL_ALT),
+            Route::Bytes(vec![0x08])
+        );
+        assert_eq!(
+            windows("up", None, CTRL_ALT),
+            Route::Bytes(b"\x1b[1;7A".to_vec())
+        );
+        // Ctrl alone and Alt alone are unchanged: Ctrl+Q is ^Q, Alt+Q is the input system's (Option-as-Meta off).
+        let ctrl = Mods { ctrl: true, ..NONE };
+        let alt = Mods { alt: true, ..NONE };
+        assert_eq!(windows("q", None, ctrl), Route::Bytes(vec![0x11]));
+        assert_eq!(windows("q", Some("q"), alt), Route::Text);
+        // Ctrl+Shift+C (the Windows/Linux copy chord) has no Alt: the AltGr rule never takes it. The view's clipboard
+        // check runs first (`clip_chord`), so it copies; the encoder alone would give ^C.
+        let ctrl_shift = Mods {
+            ctrl: true,
+            shift: true,
+            alt: false,
+        };
+        assert!(!is_altgr_text("c", None, ctrl_shift, true));
+        assert_eq!(windows("c", None, ctrl_shift), Route::Bytes(vec![0x03]));
+    }
+
+    /// macOS and Linux keep their behaviour: Linux AltGr arrives as a level-3 shift without Ctrl/Alt (plain text),
+    /// macOS Option composes (or is Meta), and a Ctrl+Alt chord there is ESC + the control byte even with a character.
+    #[test]
+    fn ctrl_alt_is_a_chord_off_windows() {
+        let off_windows = |key, ch, m, meta| route(key, ch, m, false, meta, false);
+        assert_eq!(off_windows("q", Some("@"), NONE, false), Route::Text);
+        assert_eq!(
+            off_windows("q", Some("@"), CTRL_ALT, false),
+            Route::Bytes(vec![0x1b, 0x11])
+        );
+        assert!(!is_altgr_text("q", Some("@"), CTRL_ALT, false));
+        let alt = Mods { alt: true, ..NONE };
+        assert_eq!(off_windows("q", Some("œ"), alt, false), Route::Text);
+        assert_eq!(
+            off_windows("b", Some("∫"), alt, true),
+            Route::Bytes(b"\x1bb".to_vec())
+        );
+    }
+}

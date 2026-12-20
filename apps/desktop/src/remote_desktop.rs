@@ -16,6 +16,7 @@
 //! password anywhere in this module: the client asks for it. The `.rdp` file is written into a private directory
 //! (0700, the file 0600 on Unix), holds only address, user name and screen mode, and is deleted after launch.
 
+use myxterm_l10n::tr;
 use myxterm_sessions::{Entry, Kind, RDP_PORT, VNC_PORT};
 use std::path::{Path, PathBuf};
 
@@ -165,28 +166,32 @@ pub fn target(e: &Entry) -> Result<Target, String> {
     let protocol = match e.kind {
         Kind::Rdp => Protocol::Rdp,
         Kind::Vnc => Protocol::Vnc,
-        _ => return Err("not a remote desktop session".into()),
+        Kind::Ssh | Kind::Local | Kind::Serial | Kind::Telnet | Kind::Mosh | Kind::Web => {
+            return Err(tr!("not a remote desktop session").into());
+        }
     };
     let host = e.host.trim();
     if host.is_empty() {
-        return Err("host is required".into());
+        return Err(tr!("host is required").into());
     }
     if !crate::connect::valid_host(host) {
-        return Err(format!("invalid host `{host}`"));
+        return Err(tr!("invalid host `{host}`", host = host));
     }
     // Checked and kept trimmed (the editor and the RDP tab trim it too); an all-blank name means none.
     let user = match e.user.as_deref().map(str::trim) {
         Some("") | None => None,
         Some(u) if valid_desktop_user(u) => Some(u.to_string()),
-        Some(u) => return Err(format!("invalid user name `{}`", u.escape_debug())),
+        Some(u) => {
+            return Err(tr!("invalid user name `{user}`", user = u.escape_debug()));
+        }
     };
     if e.port == Some(0) {
-        return Err("port must be 1–65535".into());
+        return Err(tr!("port must be 1–65535").into());
     }
     if let Some(v) = e.desktop.tunnel_via.as_deref()
         && (v.trim().is_empty() || v.chars().any(char::is_control))
     {
-        return Err("tunnel: pick a saved SSH session".into());
+        return Err(tr!("tunnel: pick a saved SSH session").into());
     }
     Ok(Target {
         protocol,
@@ -204,11 +209,13 @@ pub fn target(e: &Entry) -> Result<Target, String> {
 /// Content of the temporary `.rdp` file: address, user name and screen mode only (CRLF; the user name as typed, spaces
 /// included: a `.rdp` value runs to the end of its line). Never a password. Written by [`rdp_file_bytes`].
 pub fn rdp_file(t: &Target) -> String {
+    // l10n: not-ui the .rdp file's own text
     let mut s = format!("full address:s:{}\r\n", t.address());
     if let Some(u) = &t.user {
         s.push_str(&format!("username:s:{u}\r\n"));
     }
     s.push_str(&format!(
+        // l10n: not-ui the .rdp file's own text
         "screen mode id:i:{}\r\n",
         if t.fullscreen { 2 } else { 1 }
     ));
@@ -229,6 +236,114 @@ pub fn rdp_file_bytes(os: Os, content: &str) -> Vec<u8> {
     b
 }
 
+/// Settings › Remote desktop › VNC viewer program (issue #362, Fable M10): the full path of a VNC viewer to use instead
+/// of the ones MyXterm looks for (a portable TigerVNC, for example). App-wide only, set from Settings: never from a
+/// session file or an import. Empty: look for one as before.
+static VNC_VIEWER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// Sets the VNC viewer program (see [`VNC_VIEWER`]); only a path [`check_viewer`] accepts, or empty.
+pub(crate) fn set_vnc_viewer(path: &str) {
+    *VNC_VIEWER.lock().unwrap_or_else(|e| e.into_inner()) = path.trim().to_string();
+}
+
+/// The VNC viewer program from Settings; empty when none is set.
+pub(crate) fn vnc_viewer() -> String {
+    VNC_VIEWER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Whether `path` is an existing regular file (links followed), on this machine.
+pub(crate) fn is_regular_file(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| m.is_file())
+}
+
+/// Checks a VNC viewer program path (Fable M10): absolute, an existing regular file, and on Windows a `.exe` (never a
+/// `.bat`, `.cmd`, `.ps1` or `.lnk`: those run through another program). No arguments: MyXterm gives the viewer only
+/// the address. `Ok(None)`: empty, look for a viewer as before.
+pub(crate) fn check_viewer(
+    text: &str,
+    os: Os,
+    regular_file: &dyn Fn(&Path) -> bool,
+) -> Result<Option<PathBuf>, String> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    if text.chars().any(|c| c.is_control() || invisible(c)) {
+        return Err(tr!("the path has a control or invisible character").into());
+    }
+    let absolute = match os {
+        Os::Windows => {
+            let b = text.as_bytes();
+            b.len() > 3
+                && b[0].is_ascii_alphabetic()
+                && b[1] == b':'
+                && matches!(b[2], b'\\' | b'/')
+        }
+        Os::Mac | Os::Linux => text.starts_with('/'),
+    };
+    if !absolute {
+        return Err(match os {
+            Os::Windows => {
+                tr!("give the full path, starting with the drive (C:\\…\\vncviewer.exe)").into()
+            }
+            _ => tr!("give the full path, starting with /").into(),
+        });
+    }
+    if os == Os::Windows
+        && !Path::new(text)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+    {
+        return Err(tr!("on Windows the viewer must be an .exe program").into());
+    }
+    let path = PathBuf::from(text);
+    if !regular_file(&path) {
+        return Err(match os {
+            Os::Mac => tr!(
+                "no program at that path (for an app, choose the program in its Contents/MacOS folder)"
+            )
+            .into(),
+            _ => tr!("no program at that path").into(),
+        });
+    }
+    Ok(Some(path))
+}
+
+/// The launch of the VNC viewer program from Settings: checked again now (Fable M10.3), given the address only, and
+/// named with its path in the launch note (M10.5). Never a password.
+fn custom_vnc_viewer(os: Os, t: &Target, text: &str, probe: &Probe) -> Result<Launch, LaunchError> {
+    let program = check_viewer(text, os, probe.regular_file)
+        .map_err(|why| {
+            LaunchError::Failed(tr!(
+                "the VNC viewer program in Settings can't be used: {why}. Change it in Settings › Remote desktop.",
+                why = why
+            ))
+        })?
+        .ok_or(LaunchError::NoClient {
+            os,
+            protocol: t.protocol,
+        })?;
+    let address = t.vnc_address();
+    // `target` already refuses a host that starts with `-`; checked here too, so it can never be read as an option.
+    if address.starts_with('-') {
+        return Err(LaunchError::Failed(tr!(
+            "invalid host `{host}`",
+            host = t.host
+        )));
+    }
+    Ok(Launch {
+        client: tr!(
+            "the VNC viewer from Settings ({path})",
+            path = program.display()
+        ),
+        program,
+        args: vec![address],
+        rdp_file: None,
+        hands_off: false,
+    })
+}
+
 /// What [`plan`] may look at: lookups are injected so the plan is pure and testable for every OS.
 pub struct Probe<'a> {
     /// A program on `PATH` (or the usual install dirs); `name` without `.exe`.
@@ -241,6 +356,10 @@ pub struct Probe<'a> {
     pub system32: Option<PathBuf>,
     /// macOS application folders (`/Applications`, `~/Applications`).
     pub app_dirs: Vec<PathBuf>,
+    /// Settings › VNC viewer program as set (empty: none), checked by [`plan`] at every launch.
+    pub vnc_viewer: String,
+    /// Whether a path is an existing regular file.
+    pub regular_file: &'a dyn Fn(&Path) -> bool,
 }
 
 impl Probe<'static> {
@@ -248,6 +367,7 @@ impl Probe<'static> {
     pub fn system() -> Probe<'static> {
         let mut app_dirs = vec![PathBuf::from("/Applications")];
         if let Some(h) = crate::platform::home_dir() {
+            // l10n: not-ui program, app and folder names, kept as they are
             app_dirs.push(h.join("Applications"));
         }
         fn exists(p: &Path) -> bool {
@@ -259,6 +379,8 @@ impl Probe<'static> {
             program_files: crate::platform::program_files(),
             system32: crate::platform::system32(),
             app_dirs,
+            vnc_viewer: vnc_viewer(),
+            regular_file: &is_regular_file,
         }
     }
 }
@@ -266,7 +388,8 @@ impl Probe<'static> {
 /// One client launch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Launch {
-    /// Shown to the user: "Windows App", "Remote Desktop Connection", "xfreerdp" …
+    /// Shown to the user: "Windows App", "Remote Desktop Connection", "xfreerdp" … (a program's own name, or words in
+    /// the language shown).
     pub client: String,
     pub program: PathBuf,
     pub args: Vec<String>,
@@ -279,27 +402,67 @@ pub struct Launch {
 /// Where to get a client when none is installed.
 pub const MAC_RDP_CLIENT_URL: &str = "https://apps.apple.com/app/windows-app/id1295203466";
 
+/// Why a launch didn't happen. "No client on this computer" is its own kind, so the caller never has to compare the
+/// words of a message (which are translated) to know it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LaunchError {
+    /// No client for `protocol` is installed on `os`.
+    NoClient { os: Os, protocol: Protocol },
+    /// Any other reason, in words.
+    Failed(String),
+}
+
+impl LaunchError {
+    /// Whether this is the "no client on this computer" error (the only failure the built-in tab can replace).
+    pub fn is_no_client(&self, os: Os, p: Protocol) -> bool {
+        matches!(self, LaunchError::NoClient { os: o, protocol } if *o == os && *protocol == p)
+    }
+}
+
+impl std::fmt::Display for LaunchError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LaunchError::NoClient { os, protocol } => f.write_str(&no_client(*os, *protocol)),
+            LaunchError::Failed(m) => f.write_str(m),
+        }
+    }
+}
+
+impl From<String> for LaunchError {
+    fn from(m: String) -> Self {
+        LaunchError::Failed(m)
+    }
+}
+
+impl From<&str> for LaunchError {
+    fn from(m: &str) -> Self {
+        LaunchError::Failed(m.to_string())
+    }
+}
+
 fn no_client(os: Os, p: Protocol) -> String {
     match (os, p) {
-        (Os::Mac, Protocol::Rdp) => format!(
-            "No app on this Mac opens .rdp files. Install Microsoft's Windows App: {MAC_RDP_CLIENT_URL}"
+        (Os::Mac, Protocol::Rdp) => tr!(
+            "No app on this Mac opens .rdp files. Install Microsoft's Windows App: {url}",
+            url = MAC_RDP_CLIENT_URL
         ),
-        (Os::Mac, Protocol::Vnc) => {
+        (Os::Mac, Protocol::Vnc) => tr!(
             "Screen Sharing wasn't found; it ships with macOS in /System/Applications/Utilities."
-                .into()
-        }
+        )
+        .into(),
         (Os::Windows, Protocol::Rdp) => {
-            "Remote Desktop Connection (mstsc.exe) wasn't found in System32.".into()
+            tr!("Remote Desktop Connection (mstsc.exe) wasn't found in System32.").into()
         }
         (Os::Windows, Protocol::Vnc) => {
-            "No VNC viewer found. Install TigerVNC (https://tigervnc.org) or RealVNC Viewer.".into()
+            tr!("No VNC viewer found. Install TigerVNC (https://tigervnc.org) or RealVNC Viewer.")
+                .into()
         }
         (Os::Linux, Protocol::Rdp) => {
-            "No RDP client found. Install Remmina or FreeRDP (e.g. sudo apt install remmina)."
+            tr!("No RDP client found. Install Remmina or FreeRDP (e.g. sudo apt install remmina).")
                 .into()
         }
         (Os::Linux, Protocol::Vnc) => {
-            "No VNC viewer found. Install TigerVNC (tigervnc-viewer) or Remmina.".into()
+            tr!("No VNC viewer found. Install TigerVNC (tigervnc-viewer) or Remmina.").into()
         }
     }
 }
@@ -334,6 +497,7 @@ fn freerdp(t: &Target, probe: &Probe) -> Option<Launch> {
 
 fn remmina(t: &Target, probe: &Probe) -> Option<Launch> {
     (probe.on_path)("remmina").map(|program| Launch {
+        // l10n: not-ui program, app and folder names, kept as they are
         client: "Remmina".into(),
         program,
         args: vec!["-c".into(), t.url()],
@@ -358,10 +522,14 @@ pub fn rdp_client_available(os: Os, probe: &Probe) -> bool {
 }
 
 /// Picks the client and builds its argument vector. `rdp_path` is where the caller will write the `.rdp` file.
-pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch, String> {
+pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch, LaunchError> {
+    if t.protocol == Protocol::Vnc && !probe.vnc_viewer.trim().is_empty() {
+        return custom_vnc_viewer(os, t, &probe.vnc_viewer, probe);
+    }
     let open = PathBuf::from("/usr/bin/open");
     match (os, t.protocol) {
         (Os::Mac, Protocol::Rdp) => {
+            // l10n: not-ui program, app and folder names, kept as they are
             let ms_app = ["Windows App.app", "Microsoft Remote Desktop.app"]
                 .iter()
                 .find(|app| probe.app_dirs.iter().any(|d| (probe.exists)(&d.join(app))));
@@ -373,7 +541,10 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
             // Without a Microsoft app another .rdp handler may still be registered; `open` reports if none is.
             Ok(Launch {
                 client: ms_app
-                    .map_or("the default RDP app", |a| a.trim_end_matches(".app"))
+                    .map_or_else(
+                        || tr!("the default RDP app"),
+                        |a| a.trim_end_matches(".app"),
+                    )
                     .into(),
                 program: open,
                 args: vec![rdp_path.to_string_lossy().into_owned()],
@@ -382,6 +553,7 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
             })
         }
         (Os::Mac, Protocol::Vnc) => Ok(Launch {
+            // l10n: not-ui program, app and folder names, kept as they are
             client: "Screen Sharing".into(),
             program: open,
             args: vec![t.url()],
@@ -394,8 +566,12 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
                 .as_ref()
                 .map(|d| d.join("mstsc.exe"))
                 .filter(|p| (probe.exists)(p))
-                .ok_or_else(|| no_client(os, t.protocol))?;
+                .ok_or(LaunchError::NoClient {
+                    os,
+                    protocol: t.protocol,
+                })?;
             Ok(Launch {
+                // l10n: not-ui program, app and folder names, kept as they are
                 client: "Remote Desktop Connection".into(),
                 program,
                 args: vec![
@@ -409,8 +585,10 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
         (Os::Windows, Protocol::Vnc) => {
             const VIEWERS: [(&str, &str); 4] = [
                 ("TigerVNC", "TigerVNC\\vncviewer.exe"),
+                // l10n: not-ui program, app and folder names, kept as they are
                 ("RealVNC Viewer", "RealVNC\\VNC Viewer\\vncviewer.exe"),
                 ("TightVNC", "TightVNC\\tvnviewer.exe"),
+                // l10n: not-ui program, app and folder names, kept as they are
                 ("UltraVNC", "uvnc bvba\\UltraVNC\\vncviewer.exe"),
             ];
             let installed = VIEWERS.iter().find_map(|(name, rel)| {
@@ -424,7 +602,10 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
             let found = installed
                 .or_else(|| (probe.on_path)("vncviewer").map(|p| ("vncviewer".into(), p)))
                 .or_else(|| (probe.on_path)("tvnviewer").map(|p| ("TightVNC".into(), p)))
-                .ok_or_else(|| no_client(os, t.protocol))?;
+                .ok_or(LaunchError::NoClient {
+                    os,
+                    protocol: t.protocol,
+                })?;
             Ok(Launch {
                 client: found.0,
                 program: found.1,
@@ -433,9 +614,14 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
                 hands_off: false,
             })
         }
-        (Os::Linux, Protocol::Rdp) => remmina(t, probe)
-            .or_else(|| freerdp(t, probe))
-            .ok_or_else(|| no_client(os, t.protocol)),
+        (Os::Linux, Protocol::Rdp) => {
+            remmina(t, probe)
+                .or_else(|| freerdp(t, probe))
+                .ok_or(LaunchError::NoClient {
+                    os,
+                    protocol: t.protocol,
+                })
+        }
         (Os::Linux, Protocol::Vnc) => (probe.on_path)("vncviewer")
             .map(|program| Launch {
                 client: "vncviewer".into(),
@@ -445,7 +631,10 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
                 hands_off: false,
             })
             .or_else(|| remmina(t, probe))
-            .ok_or_else(|| no_client(os, t.protocol)),
+            .ok_or(LaunchError::NoClient {
+                os,
+                protocol: t.protocol,
+            }),
     }
 }
 
@@ -485,7 +674,7 @@ fn rdp_file_stem(name: &str) -> String {
         .trim_start_matches(['.', '-', ' '])
         .trim_end_matches(['.', ' ']);
     if stem.is_empty() {
-        "Remote desktop".into()
+        "Remote desktop".into() // l10n: not-ui a file name: English in every language
     } else {
         stem.into()
     }
@@ -606,14 +795,18 @@ pub fn tail_lines(text: &str, max: usize) -> String {
 }
 
 /// Turns `open`'s failure into the precise reason.
-pub fn open_failure(stderr: &str, t: &Target) -> String {
+pub fn open_failure(stderr: &str, t: &Target) -> LaunchError {
     let s = tail_lines(stderr, 2);
+    // l10n: not-ui macOS's own English message, matched in `open`'s output
     if s.contains("No application knows how to open") || s.contains("kLSApplicationNotFoundErr") {
-        no_client(Os::Mac, t.protocol)
+        LaunchError::NoClient {
+            os: Os::Mac,
+            protocol: t.protocol,
+        }
     } else if s.is_empty() {
-        "open failed".into()
+        LaunchError::Failed(tr!("open failed").into())
     } else {
-        format!("open failed: {s}")
+        LaunchError::Failed(tr!("open failed: {why}", why = s))
     }
 }
 
@@ -621,6 +814,7 @@ pub fn open_failure(stderr: &str, t: &Target) -> String {
 // Launcher: the app-side state (tunnels, PROD confirmation, outcome notices). Owned by the workspace for the life of
 // the window; dropping it stops the tunnels it started.
 
+use crate::workspace::toasts::Severity;
 use gpui::{AppContext, Context, EventEmitter, Task};
 use myxterm_tunnels::{
     Event as TunnelEvent, Kind as TunnelKind, RunOptions, SshVia, State, Tunnel, Tunnels, Via,
@@ -628,7 +822,10 @@ use myxterm_tunnels::{
 use std::collections::HashMap;
 
 /// A one-line outcome for the workspace banner: "Opened … in Windows App", or the precise reason it didn't.
-pub struct Notice(pub String);
+pub struct Notice {
+    pub severity: crate::workspace::toasts::Severity,
+    pub text: String,
+}
 
 enum Msg {
     Tunnel(TunnelEvent),
@@ -669,11 +866,6 @@ pub struct NoSystemClient {
 
 impl EventEmitter<NoSystemClient> for Launcher {}
 
-/// Whether a launch error is the "no client on this computer" one (the only failure the built-in tab can replace).
-pub fn is_no_client(os: Os, p: Protocol, error: &str) -> bool {
-    error == no_client(os, p)
-}
-
 fn clean_name(s: &str) -> String {
     s.chars()
         .map(|c| if c.is_control() { ' ' } else { c })
@@ -707,8 +899,20 @@ impl Launcher {
         self.runner.as_ref().map_or(0, |r| r.running_ids().len())
     }
 
-    fn notice(&self, text: String, cx: &mut Context<Self>) {
-        cx.emit(Notice(text));
+    /// A problem: stays a banner until dismissed. The call site decides, never the wording (it is translated).
+    fn warn(&self, text: String, cx: &mut Context<Self>) {
+        cx.emit(Notice {
+            severity: Severity::Warning,
+            text,
+        });
+    }
+
+    /// A confirmation or progress note: a short-lived toast.
+    fn info(&self, text: String, cx: &mut Context<Self>) {
+        cx.emit(Notice {
+            severity: Severity::Info,
+            text,
+        });
     }
 
     /// Opens a saved RDP/VNC session. `via`: the saved session named by `desktop.tunnel_via`, resolved by the
@@ -727,17 +931,26 @@ impl Launcher {
         let t = match target(e) {
             Ok(t) => t,
             Err(m) => {
-                return self.notice(format!("Can't open \"{name}\": {m}. Edit the session."), cx);
+                return self.warn(
+                    tr!(
+                        "Can't open \"{name}\": {m}. Edit the session.",
+                        name = name,
+                        m = m
+                    ),
+                    cx,
+                );
             }
         };
         let prod = launch_is_prod(e, via, t.protocol);
         if prod && self.armed.as_deref() != Some(e.id.as_str()) {
             self.armed = Some(e.id.clone());
-            return self.notice(
-                format!(
-                    "\"{name}\" is a PROD session. Open it again to launch the {} client to {}.",
-                    t.protocol.name(),
-                    t.address()
+            return self.info(
+                tr!(
+                    safety,
+                    "\"{name}\" is a PROD session. Open it again to launch the {protocol} client to {address}.",
+                    name = name,
+                    protocol = t.protocol.name(),
+                    address = t.address()
                 ),
                 cx,
             );
@@ -748,16 +961,18 @@ impl Launcher {
             return self.launch(t, name, None, fallback, cx);
         }
         match via {
-            None => self.notice(
-                format!(
-                    "\"{name}\": the SSH session for its tunnel no longer exists. Edit the session."
+            None => self.warn(
+                tr!(
+                    "\"{name}\": the SSH session for its tunnel no longer exists. Edit the session.",
+                    name = name
                 ),
                 cx,
             ),
-            Some(v) if v.kind != Kind::Ssh => self.notice(
-                format!(
-                    "\"{name}\": its tunnel session \"{}\" isn't an SSH session.",
-                    clean_name(&v.name)
+            Some(v) if v.kind != Kind::Ssh => self.warn(
+                tr!(
+                    "\"{name}\": its tunnel session \"{via}\" isn't an SSH session.",
+                    name = name,
+                    via = clean_name(&v.name)
                 ),
                 cx,
             ),
@@ -793,12 +1008,16 @@ impl Launcher {
                 }
             }
             State::Starting { .. } => {
-                return self.notice(
-                    format!("The SSH tunnel for \"{name}\" is still connecting…"),
+                return self.info(
+                    tr!(
+                        "The SSH tunnel for \"{name}\" is still connecting…",
+                        name = name
+                    ),
                     cx,
                 );
             }
-            State::Failed { .. } => {
+            // The system runner never waits for the user (that is the built-in engine's tunnels, TUN-004).
+            State::Failed { .. } | State::Waiting { .. } => {
                 runner.stop(&id);
             }
             State::Stopped => {}
@@ -807,15 +1026,18 @@ impl Launcher {
         {
             Ok(a) => a.port(),
             Err(err) => {
-                return self.notice(
-                    format!("Couldn't pick a local port for the tunnel: {err}."),
+                return self.warn(
+                    tr!(
+                        "Couldn't pick a local port for the tunnel: {err}.",
+                        err = err
+                    ),
                     cx,
                 );
             }
         };
         let ssh = match tunnel_carrier(via) {
             Ok(s) => s,
-            Err(m) => return self.notice(m, cx),
+            Err(m) => return self.warn(m, cx),
         };
         let mut tun = Tunnel::new(
             &format!("{name} ({})", t.protocol.name()),
@@ -827,8 +1049,12 @@ impl Launcher {
         tun.target_host = Some(t.host.clone());
         tun.target_port = Some(t.port);
         if let Err(err) = runner.start(&tun, &ssh) {
-            return self.notice(
-                format!("Couldn't start the SSH tunnel for \"{name}\": {err}."),
+            return self.warn(
+                tr!(
+                    "Couldn't start the SSH tunnel for \"{name}\": {err}.",
+                    name = name,
+                    err = err
+                ),
                 cx,
             );
         }
@@ -841,8 +1067,12 @@ impl Launcher {
                 via: via_name.clone(),
             },
         );
-        self.notice(
-            format!("Connecting an SSH tunnel through \"{via_name}\" for \"{name}\"…"),
+        self.info(
+            tr!(
+                "Connecting an SSH tunnel through \"{via_name}\" for \"{name}\"…",
+                via_name = via_name,
+                name = name
+            ),
             cx,
         );
     }
@@ -865,10 +1095,12 @@ impl Launcher {
                 State::Failed { reason, .. } => {
                     if let Some(p) = self.pending.remove(&id) {
                         self.stop_tunnel(&id);
-                        self.notice(
-                            format!(
-                                "The SSH tunnel through \"{}\" failed: {reason}. \"{}\" wasn't opened (tunnels sign in with keys or the SSH agent only).",
-                                p.via, p.name
+                        self.warn(
+                            tr!(
+                                "The SSH tunnel through \"{via}\" failed: {reason}. \"{name}\" wasn't opened (tunnels sign in with keys or the SSH agent only).",
+                                via = p.via,
+                                reason = reason,
+                                name = p.name
                             ),
                             cx,
                         );
@@ -877,7 +1109,7 @@ impl Launcher {
                 State::Stopped => {
                     self.ports.remove(&id);
                 }
-                State::Starting { .. } => {}
+                State::Starting { .. } | State::Waiting { .. } => {}
             },
             Msg::Tunnel(TunnelEvent::Log { .. }) => {}
             Msg::Exit { tunnel, exit } => {
@@ -885,16 +1117,27 @@ impl Launcher {
                     self.stop_tunnel(&id);
                 }
                 if exit.quick && !exit.success {
-                    let code = exit
-                        .code
-                        .map(|c| format!(" (exit code {c})"))
-                        .unwrap_or_default();
-                    let tail = if exit.tail.is_empty() {
-                        String::new()
-                    } else {
-                        format!(": {}", exit.tail)
+                    let client = exit.client;
+                    let text = match (exit.code, exit.tail.is_empty()) {
+                        (None, true) => tr!("{client} closed right away", client = client),
+                        (Some(code), true) => tr!(
+                            "{client} closed right away (exit code {code})",
+                            client = client,
+                            code = code
+                        ),
+                        (None, false) => tr!(
+                            "{client} closed right away: {tail}",
+                            client = client,
+                            tail = exit.tail
+                        ),
+                        (Some(code), false) => tr!(
+                            "{client} closed right away (exit code {code}): {tail}",
+                            client = client,
+                            code = code,
+                            tail = exit.tail
+                        ),
                     };
-                    self.notice(format!("{} closed right away{code}{tail}", exit.client), cx);
+                    self.warn(text, cx);
                 }
             }
         }
@@ -923,24 +1166,32 @@ impl Launcher {
                 .await;
             let _ = this.update(cx, |l, cx| match res {
                 Ok(client) => {
-                    let how = match &tunnel {
-                        Some((_, via)) => format!(
-                            " through an SSH tunnel via \"{via}\" (127.0.0.1:{port}; it closes with the client, or when MyXterm quits)"
+                    let text = match &tunnel {
+                        Some((_, via)) => tr!(
+                            "Opened \"{name}\" in {client} through an SSH tunnel via \"{via}\" (127.0.0.1:{port}; it closes with the client, or when MyXterm quits).",
+                            name = name,
+                            client = client,
+                            via = via,
+                            port = port
                         ),
-                        None => String::new(),
+                        None => tr!(
+                            "Opened \"{name}\" in {client}.",
+                            name = name,
+                            client = client
+                        ),
                     };
-                    l.notice(format!("Opened \"{name}\" in {client}{how}."), cx);
+                    l.info(text, cx);
                 }
                 Err(m) => {
                     if let Some(id) = &tunnel_id {
                         l.stop_tunnel(id);
                     }
-                    let message = format!("Couldn't open \"{name}\": {m}");
+                    let message = tr!("Couldn't open \"{name}\": {m}", name = name, m = m);
                     match fallback {
-                        Some(session) if is_no_client(Os::current(), protocol, &m) => {
+                        Some(session) if m.is_no_client(Os::current(), protocol) => {
                             cx.emit(NoSystemClient { session, message })
                         }
-                        _ => l.notice(message, cx),
+                        _ => l.warn(message, cx),
                     }
                 }
             });
@@ -955,7 +1206,7 @@ fn run(
     session_name: &str,
     tunnel: Option<String>,
     tx: futures::channel::mpsc::UnboundedSender<Msg>,
-) -> Result<String, String> {
+) -> Result<String, LaunchError> {
     let os = Os::current();
     let dir = (t.protocol == Protocol::Rdp && os != Os::Linux)
         .then(|| crate::platform::private_cache_dir("rdp"))
@@ -971,13 +1222,13 @@ fn run(
     let file = match &l.rdp_file {
         Some(content) => {
             if dir.is_none() {
-                return Err(
+                return Err(tr!(
                     "there's no private folder for the temporary .rdp file (the cache folder is unavailable)."
-                        .into(),
-                );
+                )
+                .into());
             }
             write_private(&path, &rdp_file_bytes(os, content))
-                .map_err(|e| format!("couldn't write the .rdp file: {e}"))?;
+                .map_err(|e| tr!("couldn't write the .rdp file: {e}", e = e))?;
             Some(path)
         }
         None => None,
@@ -997,7 +1248,11 @@ fn run(
     if l.hands_off {
         let out = cmd.output().map_err(|e| {
             remove_now(&file);
-            format!("couldn't run {}: {e}", l.program.display())
+            LaunchError::Failed(tr!(
+                "couldn't run {program}: {e}",
+                program = l.program.display(),
+                e = e
+            ))
         })?;
         if !out.status.success() {
             remove_now(&file);
@@ -1008,14 +1263,18 @@ fn run(
     }
     let child = cmd.spawn().map_err(|e| {
         remove_now(&file);
-        format!("couldn't start {}: {e}", l.client)
+        LaunchError::Failed(tr!(
+            "couldn't start {client}: {e}",
+            client = l.client,
+            e = e
+        ))
     })?;
     delete_later(file);
     let client = l.client.clone();
     std::thread::Builder::new()
-        .name("remote-desktop client".into())
+        .name("remote-desktop client".into()) // l10n: not-ui thread name
         .spawn(move || watch(child, client, tunnel, tx))
-        .map_err(|e| format!("couldn't watch {}: {e}", l.client))?;
+        .map_err(|e| tr!("couldn't watch {client}: {e}", client = l.client, e = e))?;
     Ok(l.client)
 }
 
@@ -1023,7 +1282,7 @@ fn run(
 fn delete_later(file: Option<PathBuf>) {
     let Some(f) = file else { return };
     let _ = std::thread::Builder::new()
-        .name("rdp file cleanup".into())
+        .name("rdp file cleanup".into()) // l10n: not-ui thread name
         .spawn(move || {
             std::thread::sleep(RDP_FILE_LIFETIME);
             if std::fs::remove_file(&f).is_err() && f.exists() {
@@ -1085,9 +1344,9 @@ fn launch_is_prod(e: &Entry, via: Option<&Entry>, protocol: Protocol) -> bool {
 /// runner can't use proxies yet, and connecting to its host directly would bypass the proxy (SSH_PROXIES_R1 B4).
 fn tunnel_carrier(via: &myxterm_sessions::Entry) -> Result<SshVia, String> {
     if via.ssh.proxy.is_some() || !via.ssh.proxy_command.is_empty() {
-        return Err(format!(
-            "\"{}\" goes through a proxy, and remote-desktop tunnels can't use proxies yet. Pick another session for the tunnel.",
-            via.name
+        return Err(tr!(
+            "\"{name}\" goes through a proxy, and remote-desktop tunnels can't use proxies yet. Pick another session for the tunnel.",
+            name = via.name
         ));
     }
     Ok(SshVia::from_entry(via))
@@ -1140,18 +1399,13 @@ mod tests {
             cert_tofu: false,
         };
         let missing = open_failure("No application knows how to open URL file:///tmp/x.rdp", &t);
-        assert!(is_no_client(Os::Mac, Protocol::Rdp, &missing));
-        assert!(!is_no_client(Os::Mac, Protocol::Vnc, &missing));
-        assert!(!is_no_client(
-            Os::Mac,
-            Protocol::Rdp,
-            &open_failure("boom", &t)
-        ));
-        assert!(!is_no_client(
-            Os::Mac,
-            Protocol::Rdp,
-            "couldn't write the .rdp file: full"
-        ));
+        assert!(missing.is_no_client(Os::Mac, Protocol::Rdp));
+        assert!(!missing.is_no_client(Os::Mac, Protocol::Vnc));
+        assert!(!open_failure("boom", &t).is_no_client(Os::Mac, Protocol::Rdp));
+        assert!(
+            !LaunchError::from("couldn't write the .rdp file: full")
+                .is_no_client(Os::Mac, Protocol::Rdp)
+        );
     }
 
     #[test]
@@ -1187,7 +1441,116 @@ mod tests {
             program_files: vec![PathBuf::from("C:\\Program Files")],
             system32: Some(PathBuf::from("C:\\Windows\\System32")),
             app_dirs: vec![PathBuf::from("/Applications")],
+            vnc_viewer: String::new(),
+            regular_file: &file_no,
         }
+    }
+
+    fn file_yes(_: &Path) -> bool {
+        true
+    }
+
+    fn file_no(_: &Path) -> bool {
+        false
+    }
+
+    /// Issue #362 (Fable M10.3): the viewer path is absolute, an existing regular file, and on Windows an `.exe` only.
+    #[test]
+    fn a_vnc_viewer_path_must_be_an_absolute_existing_program() {
+        let (yes, no) = (file_yes, file_no);
+        assert_eq!(
+            check_viewer("  ", Os::Windows, &no),
+            Ok(None),
+            "empty: as before"
+        );
+        assert_eq!(
+            check_viewer("C:\\Tools\\TigerVNC\\vncviewer.exe", Os::Windows, &yes),
+            Ok(Some(PathBuf::from("C:\\Tools\\TigerVNC\\vncviewer.exe")))
+        );
+        assert!(check_viewer("D:/portable/VNCVIEWER.EXE", Os::Windows, &yes).is_ok());
+        for bad in [
+            "C:\\Tools\\viewer.bat",
+            "C:\\Tools\\viewer.cmd",
+            "C:\\Tools\\viewer.ps1",
+            "C:\\Users\\me\\Desktop\\VNC.lnk",
+            "C:\\Tools\\vncviewer",
+            "vncviewer.exe",
+            "Tools\\vncviewer.exe",
+            "\\\\server\\share\\vncviewer.exe",
+            "C:\\Tools\\vnc\nviewer.exe",
+        ] {
+            assert!(check_viewer(bad, Os::Windows, &yes).is_err(), "{bad:?}");
+        }
+        assert!(
+            check_viewer("C:\\Tools\\vncviewer.exe", Os::Windows, &no).is_err(),
+            "must exist"
+        );
+        assert!(check_viewer("/opt/tigervnc/bin/vncviewer", Os::Linux, &yes).is_ok());
+        assert!(check_viewer("bin/vncviewer", Os::Linux, &yes).is_err());
+        assert!(check_viewer("~/vncviewer", Os::Mac, &yes).is_err());
+        assert!(check_viewer("/Applications/TigerVNC.app", Os::Mac, &no).is_err());
+        // A directory is not a regular file on the real machine.
+        assert!(!is_regular_file(&std::env::temp_dir()));
+    }
+
+    /// Issue #362 (Fable M10): the viewer from Settings comes before every other viewer, gets the address only (never
+    /// an option, never a password), is checked again at launch, and the launch note names it with its path.
+    #[test]
+    fn the_vnc_viewer_from_settings_is_used_checked_and_named() {
+        let tiger = |n: &str| (n == "vncviewer").then(|| PathBuf::from("/usr/bin/vncviewer"));
+        let exists = |_: &Path| true;
+        let mut t = rdp("vnc-lab.example", Some("ops"));
+        t.protocol = Protocol::Vnc;
+        t.port = 5901;
+        for (os, path) in [
+            (Os::Windows, "C:\\Portable\\TigerVNC\\vncviewer.exe"),
+            (Os::Linux, "/opt/tigervnc/vncviewer"),
+            (Os::Mac, "/Users/me/bin/vncviewer"),
+        ] {
+            let mut p = probe(&tiger, &exists);
+            p.vnc_viewer = path.into();
+            p.regular_file = &file_yes;
+            let l = plan(os, &t, &p, Path::new("x")).expect("custom viewer");
+            assert_eq!(l.program, PathBuf::from(path), "{os:?}");
+            assert_eq!(l.args, ["vnc-lab.example::5901"], "{os:?}");
+            assert!(l.client.contains(path), "the note names it: {}", l.client);
+            assert!(!l.hands_off && l.rdp_file.is_none());
+            assert_clean(&l);
+            // Gone since it was set: refused with the reason, never another viewer in its place.
+            p.regular_file = &file_no;
+            let err = plan(os, &t, &p, Path::new("x")).expect_err("checked at launch");
+            assert!(
+                err.to_string().contains("VNC viewer program in Settings"),
+                "{err}"
+            );
+        }
+        // RDP never uses it.
+        let mstsc = |p: &Path| p.ends_with("mstsc.exe");
+        let none = |_: &str| None;
+        let mut p = probe(&none, &mstsc);
+        p.vnc_viewer = "C:\\Portable\\vncviewer.exe".into();
+        p.regular_file = &file_yes;
+        let l = plan(
+            Os::Windows,
+            &rdp("win01.example", None),
+            &p,
+            Path::new("x.rdp"),
+        )
+        .expect("rdp");
+        assert!(l.program.ends_with("mstsc.exe"));
+        // The host and user that could become arguments keep their checks (M10.4): no leading `-`.
+        let mut e = myxterm_sessions::entry("x", "-via=evil", None, None);
+        e.kind = Kind::Vnc;
+        assert!(target(&e).is_err());
+        e.host = "vnc-lab.example".into();
+        e.user = Some("-via".into());
+        assert!(target(&e).is_err());
+        let mut odd = t.clone();
+        odd.host = "-via".into();
+        let mut p = probe(&tiger, &exists);
+        p.vnc_viewer = "/opt/tigervnc/vncviewer".into();
+        p.regular_file = &file_yes;
+        assert!(plan(Os::Linux, &odd, &p, Path::new("x")).is_err());
     }
 
     const SECRET: &str = "hunter2-Secret!";
@@ -1409,6 +1772,7 @@ mod tests {
         assert_eq!(l.client, "the default RDP app");
         assert!(
             open_failure("No application knows how to open URL file:///tmp/x.rdp", &t)
+                .to_string()
                 .contains(MAC_RDP_CLIENT_URL)
         );
     }
@@ -1472,7 +1836,7 @@ mod tests {
             "TigerVNC"
         );
         let err = plan(Os::Windows, &t, &probe(&none, &|_| false), Path::new("x")).unwrap_err();
-        assert!(err.contains("TigerVNC"), "{err}");
+        assert!(err.to_string().contains("TigerVNC"), "{err}");
     }
 
     #[test]

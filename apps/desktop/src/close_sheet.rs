@@ -2,7 +2,9 @@
 //! APP_REVIEW_R1 #14). Pure, so every wording is tested without a window: the sheet that is the last check before
 //! a disconnect names the hosts it disconnects, their environment and how many sessions end.
 
+use crate::lang::{and_list, sentences};
 use crate::workspace::{env_label, env_style, most_severe_env};
+use myxterm_l10n::{tr, trn};
 
 /// At most this many host lines; the rest are counted ("and 3 more"). Quitting with 100 tabs stays one sheet.
 pub(crate) const MAX_HOST_LINES: usize = 6;
@@ -25,6 +27,9 @@ pub(crate) struct LivePane {
     pub remote: Option<Remote>,
     /// The environment of *this pane's* session (`prod`, `staging`, ...), never the tab's aggregate.
     pub env: Option<String>,
+    /// An elevated local shell (issue #360): the sheet carries the ADMIN tag. Whether the close asks follows the
+    /// general local-shell rule (review M5); ADMIN adds no confirmation of its own.
+    pub admin: bool,
 }
 
 /// What is being closed.
@@ -77,10 +82,134 @@ pub(crate) struct Sheet {
     pub tail: String,
     /// A PROD session is among the live panes (filled PROD plate, red border and confirm button, no keyboard default).
     pub prod: bool,
+    /// ADMIN shells among the live panes (issue #360): the ADMIN tag on the sheet, and the count in words.
+    pub admin: usize,
+    /// The English title, body and tail when the words above include a translation no native reader reviewed yet
+    /// (review M7): the sheet shows them under the draft. Set by [`shown`]; `None` in English.
+    pub original: Option<Box<Original>>,
 }
 
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
+/// The English words of a sheet shown in an unreviewed translation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Original {
+    pub title: String,
+    pub body: String,
+    pub tail: String,
+}
+
+/// Builds a sheet for the screen: with its English original when a draft translation is in it (review M7).
+pub(crate) fn shown(build: impl FnMut() -> Sheet) -> Sheet {
+    let m = myxterm_l10n::modal(build);
+    let mut s = m.text;
+    s.original = m.original.map(|o| {
+        Box::new(Original {
+            title: o.title,
+            body: o.body,
+            tail: o.tail,
+        })
+    });
+    s
+}
+
+/// The confirm verb of a sheet's title.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Verb {
+    Close,
+    Disconnect,
+}
+
+/// "Close “x”?" / "Close “x” (PROD)?" (and Disconnect): the plate word is English in every language.
+fn title_named(verb: Verb, name: &str, env: Option<&str>) -> String {
+    match (verb, env) {
+        (Verb::Close, None) => tr!(safety, "Close \u{201c}{name}\u{201d}?", name = name),
+        (Verb::Close, Some(env)) => tr!(
+            safety,
+            "Close \u{201c}{name}\u{201d} ({env})?",
+            name = name,
+            env = env
+        ),
+        (Verb::Disconnect, None) => tr!(safety, "Disconnect \u{201c}{name}\u{201d}?", name = name),
+        (Verb::Disconnect, Some(env)) => tr!(
+            safety,
+            "Disconnect \u{201c}{name}\u{201d} ({env})?",
+            name = name,
+            env = env
+        ),
+    }
+}
+
+/// "Close “x” and 2 other hosts (PROD)?" (and Disconnect).
+fn title_hosts(verb: Verb, name: &str, others: usize, env: Option<&str>) -> String {
+    match (verb, env) {
+        (Verb::Close, None) => trn!(
+            safety,
+            n = others,
+            one = "Close \u{201c}{name}\u{201d} and {n} other host?",
+            other = "Close \u{201c}{name}\u{201d} and {n} other hosts?",
+            name = name
+        ),
+        (Verb::Close, Some(env)) => trn!(
+            safety,
+            n = others,
+            one = "Close \u{201c}{name}\u{201d} and {n} other host ({env})?",
+            other = "Close \u{201c}{name}\u{201d} and {n} other hosts ({env})?",
+            name = name,
+            env = env
+        ),
+        (Verb::Disconnect, None) => trn!(
+            safety,
+            n = others,
+            one = "Disconnect \u{201c}{name}\u{201d} and {n} other host?",
+            other = "Disconnect \u{201c}{name}\u{201d} and {n} other hosts?",
+            name = name
+        ),
+        (Verb::Disconnect, Some(env)) => trn!(
+            safety,
+            n = others,
+            one = "Disconnect \u{201c}{name}\u{201d} and {n} other host ({env})?",
+            other = "Disconnect \u{201c}{name}\u{201d} and {n} other hosts ({env})?",
+            name = name,
+            env = env
+        ),
+    }
+}
+
+/// "Close 3 tabs?" / "Close 3 tabs (PROD)?".
+fn title_tabs(n: usize, env: Option<&str>) -> String {
+    match env {
+        None => trn!(
+            safety,
+            n = n,
+            one = "Close {n} tab?",
+            other = "Close {n} tabs?"
+        ),
+        Some(env) => trn!(
+            safety,
+            n = n,
+            one = "Close {n} tab ({env})?",
+            other = "Close {n} tabs ({env})?",
+            env = env
+        ),
+    }
+}
+
+/// "Close MyXterm?" / "Close MyXterm (PROD)?".
+fn title_app(env: Option<&str>) -> String {
+    match env {
+        None => tr!(safety, "Close MyXterm?").to_owned(),
+        Some(env) => tr!(safety, "Close MyXterm ({env})?", env = env),
+    }
+}
+
+/// The title of a close with nothing remote in it (or nothing live, only runs).
+fn title_of(verb: Verb, scope: &Scope) -> String {
+    match scope {
+        Scope::Pane if verb == Verb::Close => tr!(safety, "Close this pane?").to_owned(),
+        Scope::Pane => tr!(safety, "Disconnect this pane?").to_owned(),
+        Scope::Tab(t) => title_named(verb, t, None),
+        Scope::Tabs(n) => title_tabs(*n, None),
+        Scope::Quit => title_app(None),
+    }
 }
 
 pub(crate) fn is_prod(env: Option<&str>) -> bool {
@@ -100,6 +229,11 @@ pub(crate) struct Sharing {
     pub operations: usize,
     /// Running tunnels (only quitting stops them: they never stop with a tab; BUG-064).
     pub tunnels: usize,
+    /// AI agent requests waiting for a decision (MCP-001 step 3e): quitting withdraws them.
+    pub agents_waiting: usize,
+    /// AI agent commands connecting or running: quitting disconnects them, and the command may keep running on the
+    /// host (review 3e S10; design 6.2).
+    pub agents_running: usize,
 }
 
 impl Sharing {
@@ -109,49 +243,77 @@ impl Sharing {
             && self.transfers == 0
             && self.operations == 0
             && self.tunnels == 0
+            && self.agents_waiting == 0
+            && self.agents_running == 0
     }
 
     /// "the Files panel, Commander “x” and 2 transfers in progress": what stops, in one phrase.
     pub(crate) fn phrase(&self) -> String {
         let mut parts = Vec::new();
-        if self.files > 0 {
-            parts.push(if self.files == 1 {
-                "the Files panel".to_string()
-            } else {
-                format!("{} Files panels", self.files)
-            });
+        if self.files == 1 {
+            parts.push(tr!(safety, "the Files panel").to_owned());
+        } else if self.files > 1 {
+            parts.push(trn!(
+                safety,
+                n = self.files,
+                one = "{n} Files panel",
+                other = "{n} Files panels"
+            ));
         }
         for c in &self.commanders {
-            parts.push(format!("the Commander tab \u{201c}{c}\u{201d}"));
+            parts.push(tr!(
+                safety,
+                "the Commander tab \u{201c}{title}\u{201d}",
+                title = c
+            ));
         }
         if self.transfers > 0 {
-            parts.push(format!(
-                "{} in progress (cancelled, partial files removed)",
-                plural(self.transfers, "transfer", "transfers")
+            parts.push(trn!(
+                safety,
+                n = self.transfers,
+                one = "{n} transfer in progress (cancelled, partial files removed)",
+                other = "{n} transfers in progress (cancelled, partial files removed)"
             ));
         }
         if self.operations > 0 {
-            parts.push(format!(
-                "{} in progress (stops part-way)",
-                plural(self.operations, "file operation", "file operations")
+            parts.push(trn!(
+                safety,
+                n = self.operations,
+                one = "{n} file operation in progress (stops part-way)",
+                other = "{n} file operations in progress (stops part-way)"
             ));
         }
         if self.tunnels > 0 {
-            parts.push(format!(
-                "{} (connections through {} drop)",
-                plural(self.tunnels, "running tunnel", "running tunnels"),
-                if self.tunnels == 1 { "it" } else { "them" }
+            parts.push(trn!(
+                safety,
+                n = self.tunnels,
+                one = "{n} running tunnel (connections through it drop)",
+                other = "{n} running tunnels (connections through them drop)"
             ));
         }
-        match parts.len() {
-            0 => String::new(),
-            1 => parts.remove(0),
-            n => {
-                let last = parts.remove(n - 1);
-                format!("{} and {last}", parts.join(", "))
-            }
+        if self.agents_waiting > 0 {
+            parts.push(trn!(
+                safety,
+                n = self.agents_waiting,
+                one = "{n} AI agent request waiting for you (withdrawn)",
+                other = "{n} AI agent requests waiting for you (withdrawn)"
+            ));
         }
+        if self.agents_running > 0 {
+            parts.push(trn!(
+                safety,
+                n = self.agents_running,
+                one = "{n} AI agent command running (disconnected; it may keep running on the host)",
+                other = "{n} AI agent commands running (disconnected; they may keep running on the host)"
+            ));
+        }
+        and_list(parts)
     }
+}
+
+/// "Also stops: …."
+fn also_stops(stops: &str) -> String {
+    tr!(safety, "Also stops: {stops}.", stops = stops)
 }
 
 /// Whether a Disconnect asks first: when something else shares the connection (it would stop without warning),
@@ -165,24 +327,27 @@ pub(crate) fn disconnect_asks(live: &[LivePane], sharing: &Sharing) -> bool {
 
 /// The Disconnect confirmation (tab menu): the hosts it disconnects, that the tab stays, and exactly what else stops.
 pub(crate) fn disconnect_sheet(tab: &str, live: &[LivePane], sharing: &Sharing) -> Sheet {
-    let mut s = sheet(&Scope::Tab(tab.to_string()), live);
     // Same names, plates and host lines as Close; the verb and the consequences differ.
-    s.title = s.title.replacen("Close", "Disconnect", 1);
+    let mut s = with_admin(
+        sheet_of(Verb::Disconnect, &Scope::Tab(tab.to_string()), live),
+        live,
+    );
     let n = live.iter().filter(|p| p.remote.is_some()).count();
     s.body = if n == 0 {
-        "The session has already ended.".to_string()
+        tr!(safety, "The session has already ended.").to_owned()
     } else {
-        format!(
-            "{} will end, with anything still running in {}. The tab stays open with its output and Reconnect:",
-            plural(n, "remote session", "remote sessions"),
-            if n == 1 { "it" } else { "them" }
+        trn!(
+            safety,
+            n = n,
+            one = "{n} remote session will end, with anything still running in it. The tab stays open with its output and Reconnect:",
+            other = "{n} remote sessions will end, with anything still running in them. The tab stays open with its output and Reconnect:"
         )
     };
     let stops = sharing.phrase();
     s.tail = if stops.is_empty() {
         String::new()
     } else {
-        format!("Also stops: {stops}.")
+        also_stops(&stops)
     };
     s
 }
@@ -193,32 +358,29 @@ pub(crate) fn sheet_with_runs(scope: &Scope, live: &[LivePane], runs: usize) -> 
     if runs == 0 {
         return sheet(scope, live);
     }
-    let cancelled = format!(
-        "{} on hosts in progress {} cancelled.",
-        plural(runs, "run", "runs"),
-        if runs == 1 { "is" } else { "are" }
+    let cancelled = trn!(
+        safety,
+        n = runs,
+        one = "{n} run on hosts in progress is cancelled.",
+        other = "{n} runs on hosts in progress are cancelled."
     );
     if live.is_empty() {
-        let what = match scope {
-            Scope::Pane => "this pane".to_string(),
-            Scope::Tab(t) => format!("\u{201c}{t}\u{201d}"),
-            Scope::Tabs(n) => format!("{n} tabs"),
-            Scope::Quit => "MyXterm".to_string(),
-        };
         return Sheet {
-            title: format!("Close {what}?"),
+            title: title_of(Verb::Close, scope),
             body: cancelled,
             hosts: Vec::new(),
             more: 0,
             tail: String::new(),
             prod: false,
+            admin: 0,
+            original: None,
         };
     }
     let mut s = sheet(scope, live);
     if s.tail.is_empty() {
-        s.body = format!("{} {cancelled}", s.body);
+        s.body = sentences(&s.body, &cancelled);
     } else {
-        s.tail = format!("{} {cancelled}", s.tail);
+        s.tail = sentences(&s.tail, &cancelled);
     }
     s
 }
@@ -229,21 +391,23 @@ pub(crate) fn quit_sheet(live: &[LivePane], runs: usize, work: &Sharing) -> Shee
     let stops = work.phrase();
     if live.is_empty() && runs == 0 {
         return Sheet {
-            title: "Quit MyXterm?".to_string(),
-            body: format!("Quitting stops {stops}."),
+            title: tr!(safety, "Quit MyXterm?").to_owned(),
+            body: tr!(safety, "Quitting stops {stops}.", stops = stops),
             hosts: Vec::new(),
             more: 0,
             tail: String::new(),
             prod: false,
+            admin: 0,
+            original: None,
         };
     }
     let mut s = sheet_with_runs(&Scope::Quit, live, runs);
     if !stops.is_empty() {
-        let also = format!("Also stops: {stops}.");
+        let also = also_stops(&stops);
         s.tail = if s.tail.is_empty() {
             also
         } else {
-            format!("{} {also}", s.tail)
+            sentences(&s.tail, &also)
         };
     }
     s
@@ -253,6 +417,30 @@ pub(crate) fn quit_sheet(live: &[LivePane], runs: usize, work: &Sharing) -> Shee
 /// nothing live doesn't ask). A local-only close keeps the original wording; a close that disconnects remote
 /// sessions names them.
 pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
+    with_admin(sheet_of(Verb::Close, scope, live), live)
+}
+
+/// Adds the ADMIN count (issue #360) to a sheet.
+fn with_admin(mut s: Sheet, live: &[LivePane]) -> Sheet {
+    s.admin = live.iter().filter(|p| p.admin).count();
+    if s.admin > 0 {
+        let line = trn!(
+            safety,
+            n = s.admin,
+            one = "{n} of them is a shell running with administrator rights ({admin}).",
+            other = "{n} of them are shells running with administrator rights ({admin}).",
+            admin = crate::admin::TAG
+        );
+        if s.tail.is_empty() {
+            s.body = sentences(&s.body, &line);
+        } else {
+            s.tail = sentences(&s.tail, &line);
+        }
+    }
+    s
+}
+
+fn sheet_of(verb: Verb, scope: &Scope, live: &[LivePane]) -> Sheet {
     let prod = live.iter().any(|p| is_prod(p.env.as_deref()));
     let remotes: Vec<(&Remote, Option<&str>)> = live
         .iter()
@@ -261,22 +449,21 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
     let locals = live.len() - remotes.len();
 
     if remotes.is_empty() {
-        let what = match scope {
-            Scope::Pane => "this pane".to_string(),
-            Scope::Tab(t) => format!("\u{201c}{t}\u{201d}"),
-            Scope::Tabs(n) => format!("{n} tabs"),
-            Scope::Quit => "MyXterm".to_string(),
-        };
         return Sheet {
-            title: format!("Close {what}?"),
-            body: format!(
-                "{} will be disconnected. Anything still running there stops.",
-                plural(live.len(), "live session", "live sessions")
+            title: title_of(verb, scope),
+            body: trn!(
+                safety,
+                n = live.len(),
+                one = "{n} live session will be disconnected. Anything still running there stops.",
+                other =
+                    "{n} live sessions will be disconnected. Anything still running there stops."
             ),
             hosts: Vec::new(),
             more: 0,
             tail: String::new(),
             prod,
+            admin: 0,
+            original: None,
         };
     }
 
@@ -300,25 +487,23 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
             }),
         }
     }
-    let env = most_severe_env(remotes.iter().map(|(_, e)| e.map(str::to_string)))
-        .map(|e| format!(" ({})", env_label(&e)))
-        .unwrap_or_default();
-    let named = match names.len() {
-        1 => format!("\u{201c}{}\u{201d}", names[0]),
-        n => format!(
-            "\u{201c}{}\u{201d} and {}",
-            names[0],
-            plural(n - 1, "other host", "other hosts")
-        ),
-    };
+    // The plate word (PROD, STG, a label's own name): never translated.
+    let env =
+        most_severe_env(remotes.iter().map(|(_, e)| e.map(str::to_string))).map(|e| env_label(&e));
+    let env = env.as_deref();
     let title = match scope {
-        Scope::Pane | Scope::Tab(_) => format!("Close {named}{env}?"),
-        Scope::Tabs(n) => format!("Close {n} tabs{env}?"),
-        Scope::Quit => format!("Close MyXterm{env}?"),
+        Scope::Pane | Scope::Tab(_) => match names.len() {
+            1 => title_named(verb, names[0], env),
+            n => title_hosts(verb, names[0], n - 1, env),
+        },
+        Scope::Tabs(n) => title_tabs(*n, env),
+        Scope::Quit => title_app(env),
     };
-    let body = format!(
-        "{} will be disconnected:",
-        plural(remotes.len(), "live remote session", "live remote sessions")
+    let body = trn!(
+        safety,
+        n = remotes.len(),
+        one = "{n} live remote session will be disconnected:",
+        other = "{n} live remote sessions will be disconnected:"
     );
     // Bounded, but a PROD host is never folded into "and N more" (TAB_MENU_R1 M2: close confirms with host name):
     // when the list is cut, every PROD line is kept, first, and the other lines fill what is left.
@@ -334,13 +519,14 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
         0
     };
     let tail = if locals > 0 {
-        format!(
-            "{} also {}. Anything still running stops.",
-            plural(locals, "local shell", "local shells"),
-            if locals == 1 { "closes" } else { "close" }
+        trn!(
+            safety,
+            n = locals,
+            one = "{n} local shell also closes. Anything still running stops.",
+            other = "{n} local shells also close. Anything still running stops."
         )
     } else {
-        "Anything still running there stops.".to_string()
+        tr!(safety, "Anything still running there stops.").to_owned()
     };
     Sheet {
         title,
@@ -349,6 +535,63 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
         more,
         tail,
         prod,
+        admin: 0,
+        original: None,
+    }
+}
+
+// ---------- The rest of the sheet's words (drawn by the workspace) ----------
+
+/// "and 3 more", under a cut host list.
+pub(crate) fn more_label(n: usize) -> String {
+    trn!(safety, n = n, one = "and {n} more", other = "and {n} more")
+}
+
+/// "2 panes", beside a host line.
+pub(crate) fn panes_label(n: usize) -> String {
+    trn!(safety, n = n, one = "{n} pane", other = "{n} panes")
+}
+
+/// The keyboard line: keys are the bound keys' names, never part of the translation (review M7 rule 6).
+pub(crate) fn keys_hint(prod: bool) -> String {
+    if prod {
+        tr!(
+            safety,
+            "{plate} \u{b7} {tab} to Close, then {enter} \u{b7} {esc} cancels",
+            plate = "PROD",
+            tab = "tab",
+            enter = "\u{21a9}",
+            esc = "esc"
+        )
+    } else {
+        tr!(
+            safety,
+            "{tab} to Close, then {enter} \u{b7} {esc} cancels",
+            tab = "tab",
+            enter = "\u{21a9}",
+            esc = "esc"
+        )
+    }
+}
+
+/// The Cancel button.
+pub(crate) fn cancel_button() -> &'static str {
+    tr!(button, "Cancel")
+}
+
+/// Issue #342: the middle button when closing a detached window with live sessions: they stay, in the main window.
+pub(crate) fn move_to_main_button() -> &'static str {
+    tr!(button, "Move tabs to main window")
+}
+
+/// The confirm button: Disconnect, Quit (nothing remote), or Close and disconnect.
+pub(crate) fn confirm_button(disconnect: bool, quit_nothing_remote: bool) -> &'static str {
+    if disconnect {
+        tr!(button, "Disconnect")
+    } else if quit_nothing_remote {
+        tr!(button, "Quit")
+    } else {
+        tr!(button, "Close and disconnect")
     }
 }
 
@@ -364,6 +607,7 @@ mod tests {
                 jump: jump.map(str::to_string),
             }),
             env: env.map(str::to_string),
+            admin: false,
         }
     }
 
@@ -371,7 +615,45 @@ mod tests {
         LivePane {
             remote: None,
             env: None,
+            admin: false,
         }
+    }
+
+    /// Issue #360 T8/T10: a closing ADMIN shell is named on the sheet (tag and words); it never makes the sheet a
+    /// PROD sheet.
+    #[test]
+    fn an_admin_shell_is_named_on_the_close_sheet() {
+        let admin = LivePane {
+            admin: true,
+            ..local()
+        };
+        let s = sheet(&Scope::Tab("cmd".into()), std::slice::from_ref(&admin));
+        assert_eq!(s.admin, 1);
+        assert!(!s.prod);
+        assert!(
+            s.body
+                .contains("1 of them is a shell running with administrator rights (ADMIN)."),
+            "{}",
+            s.body
+        );
+        let s = sheet(
+            &Scope::Quit,
+            &[
+                admin.clone(),
+                admin,
+                local(),
+                ssh("db", "pg@db", None, None),
+            ],
+        );
+        assert_eq!(s.admin, 2);
+        assert!(
+            s.tail.contains("2 of them are shells running"),
+            "{}",
+            s.tail
+        );
+        let s = sheet(&Scope::Pane, &[local()]);
+        assert_eq!(s.admin, 0);
+        assert!(!s.body.contains("administrator"));
     }
 
     #[test]
@@ -456,6 +738,31 @@ mod tests {
 
     /// BUG-064: quitting with only tunnels or transfers running asks too, and names them; with sessions as well, the
     /// usual sheet gets an "Also stops" line.
+    /// MCP-001 step 3e (review S10): open AI agent requests make Quit ask; waiting ones are withdrawn, running ones
+    /// are disconnected and may go on on the host. With sessions too, they are in the "Also stops" line.
+    #[test]
+    fn quit_names_open_agent_requests() {
+        let work = Sharing {
+            agents_waiting: 2,
+            agents_running: 1,
+            ..Sharing::default()
+        };
+        assert!(!work.is_empty());
+        let s = quit_sheet(&[], 0, &work);
+        assert_eq!(
+            s.body,
+            "Quitting stops 2 AI agent requests waiting for you (withdrawn) and 1 AI agent command running \
+             (disconnected; it may keep running on the host)."
+        );
+        let live = [ssh("db", "pg@db", None, None)];
+        let s = quit_sheet(&live, 0, &work);
+        assert!(
+            s.tail.contains("2 AI agent requests waiting for you"),
+            "{}",
+            s.tail
+        );
+    }
+
     #[test]
     fn quit_names_running_tunnels_and_transfers() {
         let work = Sharing {
@@ -553,6 +860,8 @@ mod tests {
             transfers: 2,
             operations: 0,
             tunnels: 0,
+            agents_waiting: 0,
+            agents_running: 0,
         };
         let s = disconnect_sheet("db", &[ssh("db", "pg@db", None, Some("prod"))], &sharing);
         assert_eq!(s.title, "Disconnect \u{201c}db\u{201d} (PROD)?");

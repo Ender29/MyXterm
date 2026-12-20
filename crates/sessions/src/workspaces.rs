@@ -1233,6 +1233,54 @@ mod tests {
         assert!(e.is_prod());
     }
 
+    /// APP-111 review M2: production typed in any UI language is PROD for every gate, in every UI language (the
+    /// language does not matter here at all: this crate cannot see it). Any case, with or without accents,
+    /// precomposed or decomposed.
+    #[test]
+    fn prod_in_the_ui_languages_is_prod() {
+        let _g = crate::env_labels::test_lock();
+        for v in [
+            "Produktion",
+            "PRODUKTIV",
+            "producción",
+            "PRODUCCIÓN",
+            "produccion",
+            "produc\u{0063}io\u{0301}n",
+            "produção",
+            "PRODUÇÃO",
+            "producao",
+            "produc\u{0327}a\u{0303}o",
+            "прод",
+            "ПРОД",
+            " Прод ",
+            "продакшн",
+            "Продакшен",
+            "продуктив",
+            "боевой",
+            "БОЕВОЙ",
+            "бойовий",
+            "生产",
+            "生产环境",
+            "线上",
+        ] {
+            assert!(crate::is_prod_env(v), "{v}");
+            assert!(crate::is_prod_alias(v), "{v}");
+        }
+        for v in [
+            "продукт",
+            "продажи",
+            "pro",
+            "producciones",
+            "生",
+            "线下",
+            "тест",
+            "staging",
+            "prodution",
+        ] {
+            assert!(!crate::is_prod_env(v), "{v}");
+        }
+    }
+
     /// F-SEC-1: two MyXterm windows saving workspaces lose nothing, and a clash is refused, not overwritten.
     #[test]
     fn two_windows_merge_and_a_clash_is_refused() {

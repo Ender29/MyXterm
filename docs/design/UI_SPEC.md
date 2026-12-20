@@ -74,6 +74,24 @@ interceptor by default (false confidence).
 **Settings lock state ships in v1.0**: a top "Policy" scope exists and every setting row can render "locked by policy" (padlock, origin, reason).
 A loaded policy is always visible (path, hash, load time, locked list); a policy may tighten or disable, never silently enable. Policy *file* = P1.
 Until then, docs state that safety defaults are per-user.
+**Identity strip in a narrow pane** (amendment 2026-12-17, APP-111 review M6; `apps/desktop/src/strip_fit.rs`): every width is the shaped width
+of the text shown, in every UI language. What gives way, first to last: the engine detail (ellipsis) · the pane buttons · the note's long form
+(its short form, then its key on the next line) · Send saved password and Send BREAK · LOG (and a failed log's buttons) · EXITED/DISCONNECTED ·
+the note's short form (its key alone stays; a note without a key, such as "Link address copied" or "BREAK failed", goes here) ·
+"via jump" · "user@" · the host, cut from its end with an ellipsis down to its floor: its first label (a shell's or a port's first word, an
+IPv4 address whole) or 12 characters, whichever is shorter, held as a real minimum width in the layout · LEGACY and LAN take their short forms
+(LEGACY, LAN; the whole label on hover) and the connection kind goes · the note's key · an ADMIN shell's account. Recovery of a cut part is
+hover only (the whole identity is the host's tooltip). **Never** dropped or cut: the environment plate and LOCAL/ADMIN/TELNET. A pane narrower
+than them, the host's floor and whatever has not given way clips the strip's right end; the host's floor fits beside the environment plate
+even in the splits' 160 px minimum (a local ADMIN shell there: LOCAL ADMIN say where, the account clips) (amendments 2026-12-18, B45 and its
+review M1–M3: a long host at 150 % interface size pushed plates out of the pane, then the cut floor showed only the user);
+the note is never cut with an ellipsis (the whole note is on hover). Plates and environment labels are English in every UI language.
+**The administrator window** (amendment 2026-12-18, ADR-0015 amendment 2, TERM-112): an elevated local shell opened with "Open as administrator"
+runs in its own window (`myxterm-admin-shell.exe`), never in a tab. It always shows **ADMIN** and the account it runs as in the title and in
+a strip with the ADMIN plate. A dash-dot frame runs around all four edges, so it is recognisable without colour. Paste uses the strict rule
+(any line break or hidden character is shown first; Enter pastes, Esc cancels). A right click copies only. Light, dark and Windows high
+contrast (read at start). English only in 0.1.4. The consent prompt appears only after one of two menu rows: a local tab's "Open as
+administrator" and "New terminal as administrator" in the New-tab menus.
 
 ## 6. Keyboard model (R1 §4, R2 §1.4)
 - Outside a terminal (RF-4): F6 / Shift+F6 cycle regions (amendment 2026-11-28, FTP_COMMANDER_R1 Q4/M8: **in a Commander file list F6 is Move**; Shift+F6 still cycles regions there, and Cmd/Ctrl+F6 cycles forward everywhere; every Commander F-key action also has a non-F chord and a function-bar button, because MacBooks need Fn for F-keys and have no Insert key), F10 opens the menu, Shift+F10 and the Menu key open the context menu, F1 opens help; access-key letters work inside an open menu; bare Alt opens nothing. Inside a terminal no function key is taken; the Menu key alone opens the pane's context menu. On Windows/Linux the menu titles (Session · Edit · View · Pane · Tools · Help, ≤ 12 rows each, no scrolling) sit in the command bar (DES-006); macOS uses the native menu bar, generated from the same command table. The app never captures Alt+letter or bare Alt while a terminal has focus; an Alt-tap setting (off by default, excluding AltGr, Alt+Tab and Alt+Shift) is an open item.
@@ -93,6 +111,18 @@ workspaces, tunnels, known-host links). Writes preserve comments, key order and 
 (keychain references only; inline secrets load with a warning and are ignored). **Local override layer**: per-user username/key etc. on shared sessions stays in SQLite,
 shown as "local override", never written to the shared file. OS file events, no polling; network shares show "changes detected on refresh only".
 Read-only linked `~/.ssh/config`. v1.0 ships "Export all sessions to a TOML tree" and "Convert folder to linked folder".
+
+**Session and folder icons** (amendment 2026-12-19, issue #343, FABLE_TINT_ICONS_2026-12-19 B-M1..B-M8; `apps/desktop/src/session_icons.rs`,
+`crates/sessions/src/icon.rs`): built-in glyphs only, drawn for MyXterm (no file, URL or vendor stencil; no colour; no inheritance; not on tabs).
+Sessions: 14 stroked device glyphs (16 x 16, 1.5, `TEXT_TERTIARY`); folders: 7 filled place glyphs in `FOLDER` (filled = folder, stroked =
+session; the drop target still shows the open folder; empty folders 50 %). Stored as an id in `[session.look]` / `[[folder]] look`, written
+only when set; an id this build doesn't know is kept and draws the default glyph, and only a parsed id reaches an asset name. A folder icon
+lives on the folder's record (an implied folder gets one; clearing the icon of a folder that has sessions removes it again), and rename,
+move, ungroup, delete and undo carry it. **The protocol stays visible**: a non-SSH session whose icon replaces its type's glyph keeps a
+mono protocol word (`TELNET`, `SERIAL`, `RDP`, `VNC`, `MOSH`, `LOCAL`) before the environment column, in the tooltip, on Hosts cards/list
+and in the palette. "Change icon…" (tree menu, access key I; Edit session > Bookmark > Icon) opens the searchable list picker (localised
+name, English name, short forms such as fw, lb, ap, l3); picking applies on Enter, one undo for a multi-selection, and the keyboard returns
+to where the picker was opened.
 
 ## 8. Element inventory and tiers
 | Tier | Elements (R1 §2.x / R2 §2x) |
@@ -125,7 +155,7 @@ procedural box-drawing; tabular numerals for all changing numbers; hosts/ports/I
 Nothing below 11 px; 11 px only in Compact for tags, badges and the status bar, never in tertiary colour, **and never on Windows, where the floor is 12 px everywhere** (RF-2). Status-bar segment widths come from text metrics, not fixed pixels.
 **OS text scaling** (RF-3): token sizes are at OS text scale 1.0; rows and controls grow with the OS factor and never clip (gallery + VR at 150 % and 200 %; nothing clips at 225 %); chrome-level thresholds are evaluated after scaling. The terminal font doesn't follow a *runtime* change of OS text scale (that would resize every remote session); the factor only sets the first-run default terminal size. (The identity strip grew 20 → 24 px for the WCAG 2.2 target size.)
 
-**Final dark palette (DES-003 C7, contrast computed in review)**: terminal `#101319` (deepest plane) · app chrome `#151920` · surface `#191E26` · raised `#202630` · hover `#272E39` ·
+**Final dark palette (DES-003 C7, contrast computed in review)**: terminal `#0E0F12` (deepest plane; `#101319` in DES-003, retuned with MyXterm Night, `theme.rs` `TERMINAL` and `Palette::dark()`) · app chrome `#151920` · surface `#191E26` · raised `#202630` · hover `#272E39` ·
 separators `#2B333F` / `#3A4452` · **control border `#737F92`** (≥ 3:1, for inputs/checkboxes) · text `#E5E9F0` / `#AAB4C3` / **tertiary `#8A96A8`** · accent `#8DAAFF` (dark text on fills) ·
 ok `#5DD3A1` · warn `#F0BC69` · error `#F07878` · info = accent hue with its own glyph · PROD `#E5484D` fill with dark text (`#FF6B70` as plain text) · staging `#E6A700` hatch · lab `#2BB5A0` dotted ·
 **broadcast `#F06FC6`** (replaces violet, which merged with the accent under deuteranopia). **No secondary accent** (it collided with lab teal).
@@ -133,6 +163,17 @@ Because no pair of reds (error/PROD) or greens (ok/lab) separates reliably under
 Light and high-contrast themes still need the same computed pass (T3.2). **Custom accent** = a curated set of ~8 pre-checked accents, no free picker (a red or pink accent would defeat the PROD/broadcast signals).
 Elevation (amended by DES-007 / PREMIUM_R1 §2.2): planes P0 terminal/page · P1 bars and field insets · P2 sidebar, docks, cards · P3 menus, sheets, active tab; three shadow levels, e1 light-theme cards only, e2 menus/popovers/toasts, e3 sheets and the palette, none in high contrast; a scrim under sheets and the palette. Radius 0 panes and strips · 4 plates, keycaps, checkboxes · 6 buttons, fields, rows, tabs, menu items · 8 cards, menus, segmented tracks · 12 sheets, dialogs, palette. Controls are separated by fills; only text inputs and checkboxes keep the 3:1 border; cards and menus use the sub-3:1 `BORDER`. No blur/translucency/vibrancy **on surfaces MyXterm draws** (RF-6); system-drawn menus look as the OS draws them; the Sessions view never uses a system floating sidebar; the box and popovers stay opaque.
 **Default appearance = System** (RF-1). Light and high-contrast themes get the same computed contrast + colour-vision pass as dark before they're final. The bundled terminal scheme has dark and light variants that follow the appearance; a scheme the user chose never changes by itself; OS switches apply in one frame. Settings > Terminal (TERM-126) holds the font (installed fixed-width families, popover list with search, bundled face default and fallback), the base font size (8–32; per-pane zoom is an offset from it) and the colour scheme (Automatic = the theme's MyXterm Night / Day / Night HC, or MyXterm Slate / Sand); High contrast keeps a chosen non-HC scheme and says so, with a one-click switch to Night HC. Identity strip, PROD and broadcast colours come from the UI theme, never from the terminal scheme. The terminal type (TERM) is per session (Edit session > Terminal).
+**Environment tint** (amendment 2026-12-19, issue #330, FABLE_TINT_ICONS_2026-12-19 A-M1..A-M9; `apps/desktop/src/env_tint.rs`): Settings > Terminal
+> "Tint the background by environment" (Off by default / Production only / All environments) washes a saved session's default terminal
+background with the colour its environment plate has, from the same classifier (`env_style`). One strength, clamped per scheme: the blend
+starts at 10 % (dark) or 7 % (light) and steps down until every text colour that met 4.5:1 still does (3:1 for marks), every other keeps
+90 % of its ratio, the foreground keeps min(7:1, before) and 4.5:1, and selection, search match and composition keep their ratio; a non-PROD
+wash closer than CIEDE2000 5.0 to the PROD wash, or under 2.0 from the plain background, is not applied. Never in high contrast (theme or
+scheme); no in-pane border instead. Settings says when the scheme leaves no room (MyXterm Day today). Per session only "Follow environment /
+None"; no per-session colour (a host that needs its own colour gets a label). **The tint is decoration, never a safety signal**: it is absent
+under programs that paint their own background, after a remote OSC 11, in high contrast and with schemes without contrast room, and under
+colour-vision deficiency STAGE, green and orange washes read like PROD's. Nothing in §5 depends on it; band, plate, strip and tab tag stay as
+they are. Saved output is written without it.
 Contrast: body ≥ 7:1, secondary ≥ 4.5:1, non-text ≥ 3:1, HC ≥ 10:1 (CI-checked).
 
 ## 10. Performance rules for UI (with `docs/performance/PERFORMANCE_BUDGET.md`)

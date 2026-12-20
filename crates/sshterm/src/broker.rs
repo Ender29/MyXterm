@@ -20,9 +20,13 @@
 //! - never for an external password-manager source (not enabled at sign-in yet);
 //! - a released password the server rejects is marked rejected in the vault ([`Vault::mark_rejected`]) and never
 //!   re-sent (by this connection, a reconnect or another session sharing it); the manual card follows, once, with the
-//!   reason. A keyboard-interactive attempt that fails after the user answered further questions is ambiguous (the
-//!   server doesn't say which answer was wrong): it is not marked, and the next connection releases nothing more than
-//!   one answer either.
+//!   reason. A released keyboard-interactive answer the server refuses is never sent to keyboard-interactive again in
+//!   this app run ([`clear_kbd_declined`]) and is not marked rejected for the password method, where it may well be
+//!   right. Refused at once (no further question in that attempt): the next card says the saved password was refused
+//!   and offers "Update the saved password" (unticked: the question is server-chosen). Refused after the user answered
+//!   further questions (a mistyped one-time code, #359): ambiguous, so the note never blames the password, nothing is
+//!   offered for update, and a sign-in on the same connection with a typed password equal to the stored one lifts
+//!   the decline again.
 //!
 //! "Remember this password" (never ticked by default, PROD included):
 //! - offered on a password card, or on a keyboard-interactive card that is the attempt's first question and asks one
@@ -415,6 +419,8 @@ pub struct HopSummary {
     /// True when the key was in known_hosts; false when the user trusted it on this connection.
     pub known: bool,
     pub method: &'static str,
+    /// Legacy algorithms this hop actually used (#346), in words: "key exchange diffie-hellman-group14-sha1".
+    pub legacy: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -452,10 +458,16 @@ pub enum Failure {
         hop: HopLabel,
         stop: HardStop,
     },
-    /// Any other failure: the engine's text (it names the hop) and its category.
+    /// Any other failure: the engine's text (it names the hop) and its kind.
     Other {
         message: String,
-        category: &'static str,
+        kind: myxterm_ssh::ErrorKind,
+        /// It never reached a server ([`myxterm_ssh::Error::unreachable`]): the only failure automatic reconnect
+        /// tries again (issue #327).
+        unreachable: bool,
+        /// Unattended, the SSH agent held a signature: it is asking someone ([`myxterm_ssh::Error::AgentWaiting`];
+        /// issue #327, Fable recheck R2).
+        agent_waiting: bool,
     },
 }
 
@@ -511,7 +523,9 @@ impl Failure {
             ),
             other => Failure::Other {
                 message: other.to_string(),
-                category: other.category(),
+                kind: other.kind(),
+                unreachable: other.unreachable(),
+                agent_waiting: matches!(other, SshError::AgentWaiting { .. }),
             },
         }
     }
@@ -532,6 +546,12 @@ pub enum Request {
     Note(Note),
     Connected(Connected),
     Failed(Failure),
+    /// The tab's port forwards and their states (issue #335), whole list each time something changes.
+    Forwards(crate::forwards::Forwards),
+    /// An unattended attempt (issue #327) reached something that needs a person: a host key to confirm, a
+    /// password, a passphrase or a code. Nothing was shown and nothing was answered; the attempt is cancelled. Sent
+    /// once, before the attempt's [`Request::Failed`].
+    NeedsUser(PromptKindTag),
     /// System OpenSSH: OpenSSH confirmed that the pane's connection is signed in (its ControlMaster is up). The
     /// built-in engine says this with [`Request::Connected`]. Sent once.
     SignedIn,
@@ -561,6 +581,30 @@ struct InFlight {
     label: String,
     /// Keyboard-interactive: questions the user answered after the release in the same attempt.
     answered_after: u32,
+    /// Keyboard-interactive: a copy of the released answer, kept until the outcome so an ambiguous failure can be
+    /// compared with what the user types next ([`Probe`]). Zeroized on drop.
+    kept: Option<Secret>,
+}
+
+/// A stored password whose keyboard-interactive release failed ambiguously on this connection (further questions
+/// were answered, e.g. a one-time code was mistyped). If the user then signs in on the same hop with a typed password
+/// equal to it, the password was right: the decline is lifted.
+struct Probe {
+    hop: usize,
+    id: String,
+    label: String,
+    secret: Secret,
+    /// The latest typed password-like answer on this hop equals `secret`.
+    matched: bool,
+}
+
+/// Why a credential no longer answers keyboard-interactive questions in this app run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Decline {
+    /// The server refused it at the first question, with nothing else asked: most likely changed on the server.
+    Refused,
+    /// The sign-in failed after further questions were answered: the server doesn't say which answer was wrong.
+    Ambiguous,
 }
 
 /// What a held typed secret becomes once its hop signed in.
@@ -595,11 +639,26 @@ struct State {
     /// Keyboard-interactive questions (cards or releases) seen per (hop, attempt).
     kbd_seen: HashMap<(usize, u32), u32>,
     remembering: Option<Remembering>,
+    probe: Option<Probe>,
     /// Host keys to append once their hop's key exchange is verified ("Trust and save").
     pending_save: Vec<(HopLabel, HostKey)>,
     /// Configured key files of a hop that couldn't be used (name, problem), shown with that hop's next password or
     /// keyboard-interactive question (BUG-056).
     key_files_unavailable: HashMap<usize, Vec<(String, KeyFileProblem)>>,
+    /// Unattended broker: the first question it refused to ask.
+    refusal: Option<Refusal>,
+    /// A card that asks for a credential (password, passphrase, keyboard-interactive, "send the stored password?")
+    /// went to the pane.
+    asked_for_credentials: bool,
+}
+
+/// What an unattended broker ([`UiBroker::unattended`]) refused to ask, so the owner can say what the user must do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refusal {
+    /// A host key that isn't trusted yet (first use).
+    HostKey,
+    /// A password, passphrase, keyboard-interactive question (an MFA code) or "send the stored password?".
+    SignIn,
 }
 
 /// The broker of one connection attempt. Build a new one per connection: the once-per-connection rule lives here.
@@ -609,6 +668,13 @@ pub struct UiBroker {
     plan: SignIn,
     vault: Option<Arc<dyn Vault>>,
     save_file: Option<PathBuf>,
+    /// The session allows legacy algorithms on its target (#346): the connected note says whether they were needed.
+    legacy_allowed: bool,
+    /// Nobody is there to answer (a standalone tunnel's automatic attempt, TUN-004): no card is ever queued.
+    unattended: bool,
+    /// Nobody is at the pane (an automatic reconnect, issue #327; set by [`crate::Target::unattended`]): never a
+    /// card, never a stored secret; the pane is told with [`Request::NeedsUser`].
+    nobody_at_pane: bool,
     state: Mutex<State>,
 }
 
@@ -652,7 +718,23 @@ impl UiBroker {
         plan: SignIn,
         vault: Option<Arc<dyn Vault>>,
     ) -> (Arc<UiBroker>, mpsc::Receiver<Request>) {
+        let (b, rx) = Self::build(target, plan, vault, false);
+        (Arc::new(b), rx)
+    }
+
+    fn build(
+        target: &crate::Target,
+        plan: SignIn,
+        vault: Option<Arc<dyn Vault>>,
+        unattended: bool,
+    ) -> (UiBroker, mpsc::Receiver<Request>) {
         let (tx, rx) = mpsc::channel(REQUEST_QUEUE);
+        // Unattended: no stored secret is ever released (Fable M5), so no plan is kept at all.
+        let plan = if target.unattended {
+            SignIn::default()
+        } else {
+            plan
+        };
         let broker = UiBroker {
             tx,
             scope: Scope {
@@ -663,9 +745,37 @@ impl UiBroker {
             plan,
             vault,
             save_file: target.save_file().cloned(),
+            legacy_allowed: target.legacy.any(),
+            unattended,
+            nobody_at_pane: target.unattended,
             state: Mutex::new(State::default()),
         };
-        (Arc::new(broker), rx)
+        (broker, rx)
+    }
+
+    /// [`UiBroker::with_sign_in`] for an attempt nobody started by hand (a standalone tunnel's autostart or
+    /// reconnect, TUN-004; Fable TUNNELS_SIGN_IN M1): every question (host key, password, passphrase,
+    /// keyboard-interactive, "send the stored password?") is answered Cancel at once, without anything being queued
+    /// for a pane, so a credential that asks before each release is never released and nothing waits for a user.
+    /// Stored credentials released without a question, keys and the agent still sign in. [`UiBroker::refusal`] says
+    /// what was refused. The receiver carries progress and notes only.
+    pub fn unattended(
+        target: &crate::Target,
+        plan: SignIn,
+        vault: Option<Arc<dyn Vault>>,
+    ) -> (Arc<UiBroker>, mpsc::Receiver<Request>) {
+        let (b, rx) = Self::build(target, plan, vault, true);
+        (Arc::new(b), rx)
+    }
+
+    /// Unattended broker: the first question it refused to ask (`None`: it asked none).
+    pub fn refusal(&self) -> Option<Refusal> {
+        self.state().refusal
+    }
+
+    /// A card asking for a credential (anything but a host key) went to the pane on this connection.
+    pub fn asked_for_credentials(&self) -> bool {
+        self.state().asked_for_credentials
     }
 
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
@@ -680,6 +790,11 @@ impl UiBroker {
     fn send(&self, r: Request) {
         // Non-blocking: progress and notes are dropped if a background pane let the queue fill.
         let _ = self.tx.try_send(r);
+    }
+
+    /// The tab's forwards changed state (issue #335).
+    pub fn forwards(&self, status: crate::forwards::Forwards) {
+        self.send(Request::Forwards(status));
     }
 
     pub fn note(&self, level: NoteLevel, text: impl Into<String>) {
@@ -710,18 +825,40 @@ impl UiBroker {
                 fingerprint: h.host_key.fingerprint(),
                 known: h.host_key_status == HostKeyStatus::Known,
                 method: h.authenticated_with,
+                legacy: h.legacy_used.clone(),
             })
-            .collect();
+            .collect::<Vec<_>>();
+        if let Some(text) = legacy_note(self.legacy_allowed, hops.last().map(|h| &h.legacy[..])) {
+            self.note(NoteLevel::Warn, text);
+        }
         self.send(Request::Connected(Connected { hops }));
     }
 
     pub fn failed(&self, e: &SshError) {
         // A held "remember" secret of a hop that never finished signing in is wiped, never stored.
-        self.state().remembering = None;
+        {
+            let mut st = self.state();
+            st.remembering = None;
+            st.probe = None;
+            st.in_flight = None;
+        }
         self.send(Request::Failed(Failure::from_error(e)));
     }
 
     async fn ask(&self, ask: Ask, note: Option<String>, remember: RememberOffer) -> Reply {
+        let credential = !matches!(&ask, Ask::Ssh(p) if p.kind.tag() == PromptKindTag::HostKey);
+        {
+            let mut st = self.state();
+            if self.unattended {
+                st.refusal.get_or_insert(if credential {
+                    Refusal::SignIn
+                } else {
+                    Refusal::HostKey
+                });
+                return Reply::Answer(Answer::Cancel);
+            }
+            st.asked_for_credentials |= credential;
+        }
         let (reply, rx) = oneshot::channel();
         if self
             .tx
@@ -784,10 +921,21 @@ impl UiBroker {
         {
             return Err(None);
         }
-        if kbd && kbd_declined_set().contains(&plan.id) {
-            return Err(Some(format!(
-                "\"{label}\" isn't used for keyboard-interactive questions again in this run: an earlier sign-in with it failed there. Type the answer."
-            )));
+        if kbd && let Some(why) = kbd_declined(&plan.id) {
+            if why == Decline::Refused {
+                // The card offers "Update the saved password" for this credential (remember_offer).
+                let mut st = self.state();
+                st.refused.insert(p.hop.index);
+                st.replaceable.insert(p.hop.index);
+            }
+            return Err(Some(match why {
+                Decline::Refused => format!(
+                    "\"{label}\" isn't used for keyboard-interactive questions again in this app run: the server refused it earlier. Type the password."
+                ),
+                Decline::Ambiguous => format!(
+                    "\"{label}\" isn't used for keyboard-interactive questions again in this app run: an earlier sign-in failed after further questions, and the server didn't say which answer was wrong. Type the answers."
+                ),
+            }));
         }
         if let Some(provider) = plan.external {
             return Err(Some(format!(
@@ -886,6 +1034,7 @@ impl UiBroker {
                         id: plan.id.clone(),
                         label: label.clone(),
                         answered_after: 0,
+                        kept: kbd.then(|| Secret::new(text)),
                     });
                     Ok(secret)
                 }
@@ -947,11 +1096,14 @@ impl UiBroker {
             if planned.plan.external.is_some() {
                 return RememberOffer::None;
             }
+            // Unticked on a keyboard-interactive card: its question is server-chosen (a one-time code in another
+            // language would pass the filters above), so replacing the saved password takes the user's tick.
             return RememberOffer::Update {
                 credential: planned.plan.id.clone(),
                 label: planned.plan.label.clone(),
                 store: vault.store_name(),
-                ticked: myxterm_vault::remember::update_ticked(planned.prod),
+                ticked: p.kind == PromptKind::Password
+                    && myxterm_vault::remember::update_ticked(planned.prod),
             };
         }
         if !self.plan.remember.iter().any(|s| s.matches(&p.hop)) {
@@ -1055,6 +1207,11 @@ impl UiBroker {
                 Keep::Update(held) => {
                     // Same credential, new secret: nothing to assign, every session using it already points at it.
                     let saved = update_blocking(&vault, held, STORE_SLOW, on_slow);
+                    if let Ok((id, _)) = &saved {
+                        // The new secret may answer keyboard-interactive questions again (the app's own update
+                        // path clears this too; a broker-level vault doesn't).
+                        clear_kbd_declined(id);
+                    }
                     let (text, error) = myxterm_vault::remember::update_notice(&saved, &store);
                     let _ = tx.blocking_send(Request::Note(Note {
                         level: if error {
@@ -1286,18 +1443,64 @@ fn save_key(path: &std::path::Path, hop: &HopLabel, key: &HostKey) -> std::io::R
     KnownHosts::add(path, &hop.host, hop.port, key, false).map(|_| ())
 }
 
-/// Credentials that failed at a keyboard-interactive question in this app run: not used for keyboard-interactive
-/// again until rotated ([`clear_kbd_declined`]). Process-wide, so a reconnect or another tab doesn't repeat it.
-fn kbd_declined_set() -> std::sync::MutexGuard<'static, HashSet<String>> {
-    static S: std::sync::OnceLock<Mutex<HashSet<String>>> = std::sync::OnceLock::new();
+/// Credentials that failed at a keyboard-interactive question in this app run, and why: not used for
+/// keyboard-interactive again until rotated ([`clear_kbd_declined`]). Process-wide, so a reconnect or another tab
+/// doesn't repeat it.
+fn kbd_declined_set() -> std::sync::MutexGuard<'static, HashMap<String, Decline>> {
+    static S: std::sync::OnceLock<Mutex<HashMap<String, Decline>>> = std::sync::OnceLock::new();
     S.get_or_init(Mutex::default)
         .lock()
         .unwrap_or_else(|p| p.into_inner())
 }
 
-/// The user rotated the secret of `id`: it may answer keyboard-interactive questions again.
+fn kbd_declined(id: &str) -> Option<Decline> {
+    kbd_declined_set().get(id).copied()
+}
+
+/// The user rotated the secret of `id` (or signed in with an equal typed password): it may answer
+/// keyboard-interactive questions again.
 pub fn clear_kbd_declined(id: &str) {
     kbd_declined_set().remove(id);
+}
+
+/// The note after connecting with legacy algorithms allowed (#346, Fable Q4): which were used, or that none were
+/// needed and the option can go. `None` when the session doesn't allow them.
+fn legacy_note(allowed: bool, used: Option<&[String]>) -> Option<String> {
+    let used = used.unwrap_or_default();
+    if !used.is_empty() {
+        return Some(format!(
+            "Legacy algorithms in use on this connection: {}. They are weaker; use them only for equipment that offers nothing newer.",
+            used.join(", ")
+        ));
+    }
+    allowed.then(|| {
+        "Legacy algorithms are allowed for this session but this connection didn't need them: you can turn them off in Edit session > Advanced SSH.".to_string()
+    })
+}
+
+/// Equal secrets, compared without an early exit on the first differing byte.
+fn same_secret(a: &Secret, b: &Secret) -> bool {
+    let (a, b) = (a.expose().as_bytes(), b.expose().as_bytes());
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// The note after a keyboard-interactive release failed. Refused at once: plain words, the card offers the update.
+/// After further answers: the server doesn't say which answer was wrong, so the password is not blamed (Fable M4).
+fn kbd_failed_text(label: &str, answered_after: u32) -> String {
+    if answered_after == 0 {
+        format!(
+            "The server refused the stored password of \"{label}\" at its first question. It won't be sent automatically again in this app run."
+        )
+    } else {
+        let more = if answered_after == 1 {
+            "1 more question".to_string()
+        } else {
+            format!("{answered_after} more questions")
+        };
+        format!(
+            "Signing in failed after the stored password of \"{label}\" answered the first question and you answered {more}. The server doesn't say which answer was wrong; if a one-time code was mistyped, the saved password is still right. It won't answer such questions again in this app run, unless you sign in now by typing the same password."
+        )
+    }
 }
 
 /// Server text that names a second factor. Matching server text can only *withhold* a stored password (never send
@@ -1373,9 +1576,16 @@ pub(crate) fn rejected_text(label: &str) -> String {
 impl Broker for UiBroker {
     async fn prompt(&self, p: Prompt) -> Answer {
         let tag = p.kind.tag();
+        if self.nobody_at_pane {
+            // Issue #327 (Fable M4): with nobody at the pane nothing is asked and nothing is released. The pane
+            // ends its automatic reconnect and says "sign-in needs you"; R asks with the normal cards.
+            self.send(Request::NeedsUser(tag));
+            return Answer::Cancel;
+        }
         // Keyboard-interactive: is this the first question of the attempt? A later one means a second prompt (a
         // one-time code, or the server asking again): a held answer of this attempt is never stored, and a released
         // one's failure is no longer unambiguous.
+        let mut wiped = None;
         let kbd_first = if tag == PromptKindTag::KeyboardInteractive {
             let mut st = self.state();
             let n = st.kbd_seen.entry((p.hop.index, p.attempt)).or_insert(0);
@@ -1387,7 +1597,7 @@ impl Broker for UiBroker {
                     .as_ref()
                     .is_some_and(|r| r.hop == p.hop.index && r.kind == tag)
                 {
-                    st.remembering = None;
+                    wiped = st.remembering.take().map(|r| r.keep);
                 }
                 if let Some(f) = st.in_flight.as_mut()
                     && f.hop == p.hop.index
@@ -1395,11 +1605,33 @@ impl Broker for UiBroker {
                 {
                     f.answered_after += 1;
                 }
+                // The server asks for a password again in the same attempt: the earlier typed answer may have been
+                // wrong, so it proves nothing about the stored one.
+                if p.is_single_secret_question()
+                    && !looks_like_second_factor(&p)
+                    && let Some(pr) = st.probe.as_mut()
+                    && pr.hop == p.hop.index
+                {
+                    pr.matched = false;
+                }
             }
             first
         } else {
             false
         };
+        if let Some(keep) = wiped {
+            // Said once, so a ticked box that stores nothing is not a surprise (#359: password, menu, code).
+            self.note(
+                NoteLevel::Info,
+                match keep {
+                    Keep::Update(h) => format!(
+                        "The new password for \"{}\" won't be saved: the server asked another question in the same sign-in, so it isn't certain which answer was the password. Update it in Credentials.",
+                        h.label()
+                    ),
+                    Keep::New { .. } => "The typed password won't be remembered: the server asked another question in the same sign-in, so it isn't certain which answer was the password.".to_string(),
+                },
+            );
+        }
         let mut note = None;
         let secret_question = matches!(
             tag,
@@ -1456,7 +1688,30 @@ impl Broker for UiBroker {
         }
         let save = (p.hop.clone(), p.host_key.clone());
         let prompt = p.clone();
-        match self.ask(Ask::Ssh(Box::new(p)), note, offer.clone()).await {
+        // A password-like question after an ambiguous failure on this hop: does the typed answer equal the stored
+        // password? Decided now, used when the outcome is known.
+        let probes = tag == PromptKindTag::Password || (kbd_first && p.is_single_secret_question());
+        let reply = self.ask(Ask::Ssh(Box::new(p)), note, offer.clone()).await;
+        if probes {
+            let typed = match &reply {
+                Reply::Answer(Answer::Secret(s)) | Reply::AnswerAndRemember(Answer::Secret(s)) => {
+                    Some(s)
+                }
+                Reply::Answer(Answer::Responses(r))
+                | Reply::AnswerAndRemember(Answer::Responses(r))
+                    if r.len() == 1 =>
+                {
+                    Some(&r[0])
+                }
+                _ => None,
+            };
+            if let Some(pr) = self.state().probe.as_mut()
+                && pr.hop == prompt.hop.index
+            {
+                pr.matched = typed.is_some_and(|t| same_secret(t, &pr.secret));
+            }
+        }
+        match reply {
             Reply::AnswerAndRemember(a) => {
                 match &a {
                     Answer::Secret(s) if tag == PromptKindTag::Password => {
@@ -1487,6 +1742,42 @@ impl Broker for UiBroker {
     }
 
     fn outcome(&self, hop: &HopLabel, kind: PromptKindTag, outcome: AuthOutcome) {
+        // An ambiguous keyboard-interactive failure, then a sign-in with a typed password equal to the stored one:
+        // the stored password was right, so it answers the password question again.
+        let lifted = {
+            let mut st = self.state();
+            match st.probe.as_mut() {
+                Some(pr)
+                    if pr.hop == hop.index
+                        && matches!(
+                            kind,
+                            PromptKindTag::Password | PromptKindTag::KeyboardInteractive
+                        ) =>
+                {
+                    if outcome == AuthOutcome::Rejected {
+                        pr.matched = false;
+                        None
+                    } else if pr.matched {
+                        st.probe.take()
+                    } else {
+                        None
+                    }
+                }
+                _ => None,
+            }
+        };
+        if let Some(pr) = lifted
+            && kbd_declined(&pr.id) == Some(Decline::Ambiguous)
+        {
+            clear_kbd_declined(&pr.id);
+            self.note(
+                NoteLevel::Info,
+                format!(
+                    "You signed in with the same password as \"{}\": it answers the password question again from the next connection.",
+                    pr.label
+                ),
+            );
+        }
         let rejected = {
             let mut st = self.state();
             if let Some(r) = st.remembering.as_mut()
@@ -1507,7 +1798,9 @@ impl Broker for UiBroker {
             if !ours {
                 return;
             }
-            let Some(f) = st.in_flight.take() else { return };
+            let Some(mut f) = st.in_flight.take() else {
+                return;
+            };
             if outcome != AuthOutcome::Rejected {
                 return;
             }
@@ -1516,20 +1809,27 @@ impl Broker for UiBroker {
                 // that wasn't the password (a one-time code asked first), or another answer of the attempt was
                 // wrong. Either way it is never used for keyboard-interactive again in this run (no lockout loop on
                 // reconnect), and it isn't marked rejected for the password method, where it may well be right.
+                let why = if f.answered_after == 0 {
+                    // Refused at once: the next card says so and offers to update this credential.
+                    st.stored_rejected.insert(hop.index, f.label.clone());
+                    st.replaceable.insert(hop.index);
+                    st.refused.insert(hop.index);
+                    Decline::Refused
+                } else {
+                    if let Some(secret) = f.kept.take() {
+                        st.probe = Some(Probe {
+                            hop: hop.index,
+                            id: f.id.clone(),
+                            label: f.label.clone(),
+                            secret,
+                            matched: false,
+                        });
+                    }
+                    Decline::Ambiguous
+                };
                 drop(st);
-                kbd_declined_set().insert(f.id.clone());
-                self.note(
-                    NoteLevel::Warn,
-                    format!(
-                        "Signing in failed after the stored password of \"{}\" answered a keyboard-interactive question{}. It won't answer such questions again until you update it in Credentials.",
-                        f.label,
-                        if f.answered_after > 0 {
-                            " and you answered further questions"
-                        } else {
-                            ""
-                        }
-                    ),
-                );
+                kbd_declined_set().insert(f.id.clone(), why);
+                self.note(NoteLevel::Warn, kbd_failed_text(&f.label, f.answered_after));
                 return;
             }
             st.stored_rejected.insert(hop.index, f.label.clone());
@@ -1573,6 +1873,10 @@ impl Broker for UiBroker {
                 if phase == ConnectPhase::Authenticated {
                     // Only now is a remembered password known to be right: store it.
                     self.store_remembered(hop);
+                    let mut st = self.state();
+                    if st.probe.as_ref().is_some_and(|p| p.hop == hop.index) {
+                        st.probe = None;
+                    }
                 }
                 self.progress(hop.clone(), step);
             }
@@ -1769,6 +2073,41 @@ mod tests {
             "Key file mxqa_ed25519 wasn't found; the server asks for a password instead."
         );
         assert!(b.state().key_files_unavailable.is_empty(), "said once");
+    }
+
+    #[test]
+    fn the_connected_note_names_legacy_algorithms_in_use_or_suggests_turning_them_off() {
+        assert_eq!(legacy_note(false, Some(&[])), None);
+        let used = vec!["MAC hmac-sha1".to_string()];
+        assert!(
+            legacy_note(true, Some(&used))
+                .unwrap()
+                .contains("in use on this connection: MAC hmac-sha1")
+        );
+        // SHA-1 RSA signatures of a key are reported even when only that switch is set.
+        assert!(legacy_note(false, Some(&used)).is_some());
+        assert!(
+            legacy_note(true, Some(&[]))
+                .unwrap()
+                .contains("turn them off")
+        );
+    }
+
+    #[test]
+    fn secrets_compare_by_content_and_failure_notes_never_blame_a_right_password() {
+        let s = |t: &str| Secret::new(t);
+        assert!(same_secret(&s("abc"), &s("abc")));
+        assert!(!same_secret(&s("abc"), &s("abd")));
+        assert!(!same_secret(&s("abc"), &s("abcd")));
+        assert!(same_secret(&s(""), &s("")));
+        // Refused at once: says so plainly. After further answers: no blame, no "update it in Credentials".
+        assert!(kbd_failed_text("lab", 0).contains("refused the stored password"));
+        for n in [1, 2] {
+            let t = kbd_failed_text("lab", n);
+            assert!(t.contains("doesn't say which answer was wrong"), "{t}");
+            assert!(!t.contains("Credentials") && !t.contains("refused"), "{t}");
+        }
+        assert!(kbd_failed_text("lab", 1).contains("1 more question."));
     }
 
     #[test]

@@ -1,0 +1,36 @@
+[package]
+name = "myxterm-ui-scale"
+version = "0.1.0"
+publish = false
+description = "MyXterm: the \"Interface size\" setting (issue #347), a GPUI platform decorator that scales the whole UI by a user factor"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+# GPUI's test support adds two provided methods to `PlatformWindow` (`as_test`, `render_to_image`). The app's tests
+# enable gpui/test-support, so they enable this too: `render_to_image` is then forwarded and the `missing_trait_methods`
+# check knows why `as_test` (whose return type GPUI keeps crate-private) cannot be.
+test-support = ["gpui/test-support", "dep:image"]
+
+# Every dependency is already in the app's graph at these versions (through GPUI); nothing new is downloaded.
+[dependencies]
+# Same pinned revision as apps/desktop (scripts/vendor/gpui_ui_scale.sh checks the pins). `wayland` always on (the app
+# has it through GPUI's default features), so `PlatformWindow::set_exclusive_edge` exists on Linux and is forwarded.
+# No other default feature is needed here (the app's build enables them anyway).
+gpui = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", default-features = false, features = ["wayland"] }
+raw-window-handle = "0.6"
+accesskit = "0.24"
+futures = "0.3"
+smallvec = "1"
+serde_json = "1"
+anyhow = "1"
+# Only for `render_to_image` under test-support.
+image = { version = "0.25", default-features = false, optional = true }
+
+# `PlatformWindow::get_raw_handle` returns a Win32 HWND.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation"] }
+
+[dev-dependencies]
+myxterm-alloc-count = { path = "../alloc-count" }

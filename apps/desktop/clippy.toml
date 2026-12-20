@@ -1,0 +1,6 @@
+# Interface size (issue #347, design review M1): every text-input handler goes through myxterm_ui_scale::handle_input,
+# which gives the platform IME geometry in OS px. A raw call would put the IME candidate window in the wrong place at
+# any size other than 100 %.
+disallowed-methods = [
+    { path = "gpui::Window::handle_input", reason = "use myxterm_ui_scale::handle_input (IME geometry at the interface size, issue #347)" },
+]

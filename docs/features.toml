@@ -670,7 +670,7 @@ status = "partial"
 test_status = "partial"
 mobaxterm = "both"
 source = "M06 T6.2"
-notes = "crates/ssh engine: password and keyboard-interactive answered only by the broker; server text sanitised and marked Unverified; at most 8 prompts per round; once per hop with a correct attempt ledger (R1 M1); never auto-retried (the UiBroker opts into fresh typed answers, up to 3); Cancel sends nothing; outcomes reported. In-pane cards for password, keyboard-interactive (one field per prompt, masked unless the server asks for echo, server text in an 'from the server, not verified' frame) and key passphrase (Skip key) on built-in-engine tabs; secrets typed into SecureInput (fixed zeroizing buffer, no IME/clipboard copy, unit-tested wipe on take/clear/drop). TOTP+password kbdint fixture passes; password and kbd cards tested headless against the in-process server. Not yet: OTP/2-prompt fixture through the UI, log-scan test over a real app log (no logging yet), visual verification. macOS Secure Keyboard Entry is on while a secret field has focus (BUG-074, REG-128; not verified against a real event tap)."
+notes = "crates/ssh engine: password and keyboard-interactive answered only by the broker; server text sanitised and marked Unverified; at most 8 prompts per round; once per hop with a correct attempt ledger (R1 M1); never auto-retried (the UiBroker opts into fresh typed answers, up to 3); Cancel sends nothing; outcomes reported. In-pane cards for password, keyboard-interactive (one field per prompt, masked unless the server asks for echo, server text in an 'from the server, not verified' frame) and key passphrase (Skip key) on built-in-engine tabs; secrets typed into SecureInput (fixed zeroizing buffer, no IME/clipboard copy, unit-tested wipe on take/clear/drop). TOTP+password kbdint fixture passes; password and kbd cards tested headless against the in-process server. Not yet: OTP/2-prompt fixture through the UI, log-scan test over a real app log (no logging yet), visual verification. macOS Secure Keyboard Entry is on while a secret field has focus (BUG-074, REG-128; not verified against a real event tap). | 2026-12-17 (issue #359, commit 2382e5f0): the built-in engine tries keyboard-interactive before password when the server offers both, as OpenSSH and PuTTY do. A stored password is sent once automatically at the first question, never repeated in this app run, and a refused one offers \"Update the saved password\". Per connection at most 1 automatic + 2 typed keyboard-interactive attempts, then up to 3 typed password attempts. Known limitation: second-factor words are English only, so a single hidden one-time question in another language gets the stored password once per app run. Automated tests only; not verified by hand against a real server."
 acceptance = '''
 1. Fixtures for password, keyboard-interactive with 2 prompts and PAM OTP authenticate; every prompt renders in-pane and masked in every window state (REG-029). [all]
 2. Terminal, SFTP and a tunnel on the same connection produce exactly one prompt per credential (REG-008). [all]
@@ -837,7 +837,7 @@ status = "partial"
 test_status = "partial"
 mobaxterm = "both"
 source = "M06 T6.5"
-notes = "2026-11-28 manual reconnect (GAP_ANALYSIS_2026-11-28 rank 1): apps/desktop/src/reconnect.rs Link state machine (Live -> Dropped -> Reconnecting -> Live | Failed; repeated exit notices keep the first reason; stale results ignored) + plan() that re-resolves the pane's stored session id (unsaved tabs: the identity they were opened with), refuses a deleted session or one that now points to another kind/user/host/port/jump, and never reads screen text. In-pane reconnect bar under the terminal (never a modal, never takes focus): EXITED/DISCONNECTED/RECONNECT FAILED + reason (stream disconnect reason; PTY children now report 'exit code N' / 'killed by signal N' via Session::exit_reason), Reconnect (R, Enter), Duplicate as new tab (N), Close (Cmd+W / Ctrl+Shift+W). PROD: Reconnect and Duplicate arm on the first press and run on the second (same two-step as PROD multi-input and PROD remote desktops); Enter can only arm, never confirm; Esc disarms; a session marked PROD after the pane opened is re-bound and asks again. Session menu / palette 'Reconnect dropped in tab' (ReconnectDropped action): every dropped pane of the active tab, PROD panes arm first. Same pane: TerminalView::restart replaces the Session in place with the same grid size; the earlier scrollback is carried over as plain text (Session::transcript + reconnect_prelude: control characters stripped, so nothing replays or triggers replies) above a dim '— reconnected HH:MM · new shell, previous process lost —' marker (serial: '— reconnected HH:MM —'; local time through jiff, already in the graph, since chrono is unmaintained, RUSTSEC-2026-0543); nothing is sent to the new session. Built-in engine: ssh_tab::prepare builds a new UiBroker + AuthPane per reconnect, so sign-in runs again in the pane and stored credentials follow the unchanged release rules; the plan carries only the SshTarget (no secret fields). Tests: 9 reconnect.rs unit tests (state machine, same session id across attempts and failures, PROD two-step and Enter, destination refusal, unsaved tabs, engine plan carries only the destination, marker text and clock format) + 3 terminal-crate tests (PTY exit code, prelude sanitising, seeded session shows old transcript, marker, then new output). Not yet: automatic reconnect with exponential backoff and attempt cap (acceptance 2), link-drop/VPN/netem and sleep/wake handling and Degraded state (1, 4), tmux/screen detection and 'attach to tmux on reconnect' (3), colours in the carried-over scrollback (plain text only; on the alternate screen only that screen is kept), visual check of the bar in dark/light/HC, Windows/Linux runtime. | 2026-12-03 (RC1 re-test S7.02, BUG-039): the PROD two-step is back for the pane's R, N and bar buttons (BUG-022 had made them one press, so one click reconnected PROD); the armed bar reads \"PROD: press R again or click Reconnect to connect to …\"."
+notes = "2026-11-28 manual reconnect (GAP_ANALYSIS_2026-11-28 rank 1): apps/desktop/src/reconnect.rs Link state machine (Live -> Dropped -> Reconnecting -> Live | Failed; repeated exit notices keep the first reason; stale results ignored) + plan() that re-resolves the pane's stored session id (unsaved tabs: the identity they were opened with), refuses a deleted session or one that now points to another kind/user/host/port/jump, and never reads screen text. In-pane reconnect bar under the terminal (never a modal, never takes focus): EXITED/DISCONNECTED/RECONNECT FAILED + reason (stream disconnect reason; PTY children now report 'exit code N' / 'killed by signal N' via Session::exit_reason), Reconnect (R, Enter), Duplicate as new tab (N), Close (Cmd+W / Ctrl+Shift+W). PROD: Reconnect and Duplicate arm on the first press and run on the second (same two-step as PROD multi-input and PROD remote desktops); Enter can only arm, never confirm; Esc disarms; a session marked PROD after the pane opened is re-bound and asks again. Session menu / palette 'Reconnect dropped in tab' (ReconnectDropped action): every dropped pane of the active tab, PROD panes arm first. Same pane: TerminalView::restart replaces the Session in place with the same grid size; the earlier scrollback is carried over as plain text (Session::transcript + reconnect_prelude: control characters stripped, so nothing replays or triggers replies) above a dim '— reconnected HH:MM · new shell, previous process lost —' marker (serial: '— reconnected HH:MM —'; local time through jiff, already in the graph, since chrono is unmaintained, RUSTSEC-2026-0543); nothing is sent to the new session. Built-in engine: ssh_tab::prepare builds a new UiBroker + AuthPane per reconnect, so sign-in runs again in the pane and stored credentials follow the unchanged release rules; the plan carries only the SshTarget (no secret fields). Tests: 9 reconnect.rs unit tests (state machine, same session id across attempts and failures, PROD two-step and Enter, destination refusal, unsaved tabs, engine plan carries only the destination, marker text and clock format) + 3 terminal-crate tests (PTY exit code, prelude sanitising, seeded session shows old transcript, marker, then new output). Not yet: automatic reconnect with exponential backoff and attempt cap (acceptance 2), link-drop/VPN/netem and sleep/wake handling and Degraded state (1, 4), tmux/screen detection and 'attach to tmux on reconnect' (3), colours in the carried-over scrollback (plain text only; on the alternate screen only that screen is kept), visual check of the bar in dark/light/HC, Windows/Linux runtime. | 2026-12-03 (RC1 re-test S7.02, BUG-039): the PROD two-step is back for the pane's R, N and bar buttons (BUG-022 had made them one press, so one click reconnected PROD); the armed bar reads \"PROD: press R again or click Reconnect to connect to …\". | 2026-12-19 automatic reconnect (issue #327, Fable review FABLE_AUTO_RECONNECT_2026-12-19 M1–M13): crate auto-reconnect (scheduler: per-destination budget 3 at a time, 10 per hour, jittered backoff from 5 s to a 10-minute deadline, one timer, sleep/wake stops, revision/token re-check at fire time); terminal EndKind (Exited, ClosedByPeer, Lost, Failed) from the SSH transport end; ssh/sshterm unattended sign-in (keys and agent only; no password, kbd-int, passphrase prompt, security key, stored-secret release; unknown host key stops); desktop: Settings > Workspaces switch (off by default, policy-lockable), Edit session > SSH 'Never reconnect automatically' (ssh.no_auto_reconnect), AUTO RECONNECT / AUTO STOPPED bar with Stop and Esc, RECONNECTED notice that drops input until Enter in the pane, pane stays out of multi-input. Not automatic: PROD, unsaved, never signed in, remote command, LEGACY algorithms, stored password (incl. proxy/jump), non-built-in engine. Tests: auto-reconnect crate units, 4 engine end-classification tests, 3 unattended tests, 5 desktop units, GPUI workspace cycle test. Still not: Degraded state, netem/VPN change tests, tmux attach, hand check."
 acceptance = '''
 1. Simulated link drop, interface/VPN change and server kill (netem + process kill) produce Degraded/Disconnected/Reconnecting transitions with diagnostics (REG-006). [all; netem on Linux, interface change simulated per platform adapter]
 2. Retries use exponential backoff with a cap and stop after a bounded count (no infinite loop); CPU during backoff waits ~0 % (REG-038) (ambiguity: cap and count values not specified). [all]
@@ -889,10 +889,11 @@ id = "SSH-015"
 name = "Per-host legacy algorithm opt-in (never silent)"
 area = "ssh"
 tier = "P0"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "both"
 source = "M02 T2.4; M11 T11.6"
+notes = "2026-12-17 (issue #346, commit 78f799cd): per-session legacy algorithms, Edit session > Advanced SSH > Legacy algorithms, one switch per class: SHA-1 key exchange, group1-sha1, ssh-rsa host keys, AES-CBC ciphers (no 3DES), hmac-sha1 / hmac-sha1-etm, SHA-1 RSA user signatures. Offered after every modern algorithm, target hop only, never turned on after a failure (\"no common algorithm\" names the switch). Identity strip shows LEGACY ALLOWED / LEGACY IN USE; a PROD session needs a second Save; the file gets [session.ssh.legacy] only when a switch is on. Built-in engine and system OpenSSH (structured -o options). Limitations: system-ssh \"+\" options add to OpenSSH defaults; GEX-SHA1 is refused below 2048-bit groups. Automated tests only; not verified by hand on a real legacy device. Status stays planned here until a hand check and the acceptance list (import flagging, REG-039/REG-055) are done."
 acceptance = '''
 1. Against a server offering only ssh-rsa, diffie-hellman-group1/14-sha1 and CBC ciphers, a default connection fails and names the missing algorithms (REG-039). [all]
 2. A per-host legacy opt-in enables exactly the chosen algorithms for that host only; other hosts' KEXINIT is unchanged (REG-055); while legacy algorithms are in use a warning is visible in the identity strip/diagnostics. [all]
@@ -1017,7 +1018,7 @@ area = "files"
 tier = "P0"
 status = "partial"
 test_status = "partial"
-notes = "v0.3 interim: SFTP over the session's own ControlMaster (system OpenSSH), streamed generations, no-SFTP survival; fixture tests + real-host round trip (1 MiB up/down, byte-exact). Panel restyle + mkdir/cancel/disconnect detection, concurrent browse during transfers (local sftp-server tests). Own pipelined engine and perf budgets still open. 2026-11-28 (SSH-013): the same engine also runs over the built-in engine tab's own connection (Channels seam: SFTP subsystem + the two constant helper commands as new channels; no second login or host-key prompt); refused subsystem = Event::NoSftp (quiet); a dead SFTP channel closes only itself. Tests: 4 fake-Channels unit tests + 4 tests against the in-process russh server with a real sftp-server behind the subsystem (one auth, list, upload/download SHA-256 verified on the server, refused subsystem, channel killed while the shell keeps echoing, tab close ends Files). Auto-open: setting files_auto_open (default on), View > Open Files automatically; SSH panes connect Files after the shell is up and the dock opens only where SFTP is up (files_auto.rs rule + tests). Not visually verified; Windows/Linux not verified 2026-11-30 (scale, docs/performance/SFTP_SCALE_2026-11-30.md): upload pipelining 16 -> 64 writes x 32 KiB in flight (6.4 -> 22.3 MiB/s at an emulated 50 ms RTT); slow links no longer fail with Timeout (600 s request limit only while transfer data moves, per-read/write stall watch 120 s naming the side, cancel seen while waiting; tests a_slow_link_never_fails_a_moving_transfer, a_stalled_link_fails_the_transfer_and_cleans_up, cancel_on_a_stalled_link_is_prompt, cancel_while_an_upload_drains_on_a_dead_link_is_bounded). Acc 2 NOT met: small files ~19 sequential RTTs per upload (3.6x slower than sftp -r at 50 ms, budget wants 10x faster: needs concurrent transfers/cross-file pipelining); CI netem 50 ms with real sshd, 128 MiB: upload 0.89x sftp (size verify), download 1.08x; 0 RTT on Linux the engine is CPU-bound at ~0.55-0.6x OpenSSH (not profiled). 2026-12-02 (FULL_REVIEW F-PERF-6): downloads keep 64 reads in flight (was 16), as OpenSSH sftp; gain expected only against servers without limits@openssh.com (32 KiB reads), not measured there (CI netem uses OpenSSH 9.x with 255 KiB reads); transfer request limit 600 -> 2400 s for the larger queue"
+notes = "v0.3 interim: SFTP over the session's own ControlMaster (system OpenSSH), streamed generations, no-SFTP survival; fixture tests + real-host round trip (1 MiB up/down, byte-exact). Panel restyle + mkdir/cancel/disconnect detection, concurrent browse during transfers (local sftp-server tests). Own pipelined engine and perf budgets still open. 2026-11-28 (SSH-013): the same engine also runs over the built-in engine tab's own connection (Channels seam: SFTP subsystem + the two constant helper commands as new channels; no second login or host-key prompt); refused subsystem = Event::NoSftp (quiet); a dead SFTP channel closes only itself. Tests: 4 fake-Channels unit tests + 4 tests against the in-process russh server with a real sftp-server behind the subsystem (one auth, list, upload/download SHA-256 verified on the server, refused subsystem, channel killed while the shell keeps echoing, tab close ends Files). Auto-open: setting files_auto_open (default on), View > Open Files automatically; SSH panes connect Files after the shell is up and the dock opens only where SFTP is up (files_auto.rs rule + tests). Not visually verified; Windows/Linux not verified 2026-11-30 (scale, docs/performance/SFTP_SCALE_2026-11-30.md): upload pipelining 16 -> 64 writes x 32 KiB in flight (6.4 -> 22.3 MiB/s at an emulated 50 ms RTT); slow links no longer fail with Timeout (600 s request limit only while transfer data moves, per-read/write stall watch 120 s naming the side, cancel seen while waiting; tests a_slow_link_never_fails_a_moving_transfer, a_stalled_link_fails_the_transfer_and_cleans_up, cancel_on_a_stalled_link_is_prompt, cancel_while_an_upload_drains_on_a_dead_link_is_bounded). Acc 2 NOT met: small files ~19 sequential RTTs per upload (3.6x slower than sftp -r at 50 ms, budget wants 10x faster: needs concurrent transfers/cross-file pipelining); CI netem 50 ms with real sshd, 128 MiB: upload 0.89x sftp (size verify), download 1.08x; 0 RTT on Linux the engine is CPU-bound at ~0.55-0.6x OpenSSH (not profiled). 2026-12-02 (FULL_REVIEW F-PERF-6): downloads keep 64 reads in flight (was 16), as OpenSSH sftp; gain expected only against servers without limits@openssh.com (32 KiB reads), not measured there (CI netem uses OpenSSH 9.x with 255 KiB reads); transfer request limit 600 -> 2400 s for the larger queue | 2026-12-17 (issue #348, commit 73cbefc5): per-session \"Open Files automatically\" (Edit session > Advanced SSH: As in Settings / On / Off), and a non-SFTP channel is never closed any more: the stream is lent to the SFTP client and taken back on failure (BUG-143, REG-202). Not verified by hand and not reproduced on the reporter's device."
 mobaxterm = "both"
 source = "M08 T8.1"
 acceptance = '''
@@ -1107,18 +1108,81 @@ id = "SFTP-006"
 name = "External-editor open with safe save (remote-change detection, conflict sheet)"
 area = "files"
 tier = "P0"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
+notes = "2026-12-14: v1 per SFTP_EDIT_R1 §5. Files panel: F4, the Edit toolbar button and the palette's \"Edit in local editor\" copy a file (SFTP only, up to 8 MiB) into a private folder (edit.noindex/<random>/f/<name>, 0700/0600, excluded from Time Machine and Windows indexing) and open it in a text editor (Settings > Files > Edit with; never the OS default handler). Saves are noticed on window activation, Files focus or Check now (no polling); a save card that never takes focus offers Upload (second press on PROD) through the checked engine upload; server-changed, missing, retargeted and owner-change questions are answered on cards. Close/quit asks once about changed copies (keep or discard; no Upload all); clean copies are deleted, changed ones listed once at the next start. Not built: Save mine as .local, Open theirs, diff/merge, OS file events, re-attach after a crash, sudo writes, FTP/SCP. The Files connection exposes no host-key fingerprint, so identity is the session label plus the server's hostname. [Windows DACL not verified] [Linux editor launch not verified] Covered by automated tests; not yet checked by hand"
 mobaxterm = "both"
 source = "M08 T8.4a; REG-010"
 acceptance = '''
 1. Each session gets a private temp directory (mode 0700 on macOS/Linux; user-only ACL on Windows — ambiguity: Windows equivalent of 0700 not specified); temp files are deleted on close and, after a crash, on next launch. [all]
 2. Before upload the remote mtime/size/hash is compared with the values at download; a change by another client shows Overwrite / Keep mine as name.local / Open both, and nothing is overwritten silently (REG-010). [all]
 3. Uploads use temp + rename; "saved" is shown only after the server confirms the rename. [all]
-4. Files are tracked by host+identity+full path; two same-named files from different paths or hosts never cross-save (REG-044); change detection uses OS file events (idle wakeups unchanged). [all]
+4. Files are tracked by host+identity+full path; two same-named files from different paths or hosts never cross-save (REG-044); no polling; idle wakeups unchanged. [all]
 Regression requirements: REG-010, REG-024, REG-044
 '''
 wave = 2
+
+[[feature]]
+id = "SFTP-106"
+name = "Files dock: several entries at once (Explorer-style multi-selection; download, delete and copy path on the selection)"
+area = "files"
+tier = "P0"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issues #369, #326; docs/reviews/files/FABLE_FILES_MULTI_2026-12-19.md (not in git)"
+notes = "2026-12-19 (feature/files-multi-folder): click selects one, Cmd (macOS) / Ctrl (Windows, Linux) + click adds or removes, Shift + click selects a range from the last clicked entry (anchor kept by name, so it survives re-sorting and refreshes), Cmd/Ctrl+A selects every visible entry, Space toggles the cursor's entry, Shift+Up/Down extend the range, Esc clears; a press on empty list space clears the selection; `..` is never selected. While several are selected the marks are drawn as the selection (fill + check glyph) and an unmarked cursor is only a ring. Download, Delete and Copy (paths, one per line) act on the selection; Rename, Permissions and Edit need exactly one and say so. Delete: one card for the whole selection listing every entry (scrolling list), the folder and the host; folders are counted first; on PROD a PROD line, no Enter default and a second press. The card is bound to what it showed: the folder it was opened in and each entry's kind; the engine refuses the whole delete if any entry is gone or changed kind (Op::Delete items with kinds, also used by the Commander), and a refresh that no longer matches or any selection change drops the card. A batch over the transfer-queue cap (1,000) is refused whole. Automated tests (engine + dock UI tests); not visually verified, not checked by hand on any OS."
+acceptance = '''
+1. Click, Cmd/Ctrl+click, Shift+click, Cmd/Ctrl+A, Space and Shift+arrows select as in Explorer/Finder; `..` is never selected; Esc and a click on empty space clear. [all]
+2. Delete on N entries shows one card with the host, the folder and every entry; folders are counted first; on PROD it needs a second press. An entry that changed kind or vanished before confirming deletes nothing. [all]
+3. Download and Copy path act on the whole selection; single-entry actions refuse a multi-selection with a reason. [all]
+'''
+wave = 2
+
+[[feature]]
+id = "SFTP-107"
+name = "Files dock: download folders recursively and \"Download to…\" any folder (remembered per tab)"
+area = "files"
+tier = "P0"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issues #369, #326; docs/reviews/files/FABLE_FILES_MULTI_2026-12-19.md (not in git)"
+notes = "2026-12-19 (feature/files-multi-folder): the dock's Download works on folders and on multi-selections as one batch (one apply-to-all scope) using the engine's existing lazy folder walk (links never followed, local names checked per component, temp + verify + rename per file, MAX_FOLDER_ENTRIES/DEPTH, cancellable from the transfer row). New ExistingFolder::KeepBoth (dock only): a downloaded folder never merges into a local folder of its name; it is created beside it as `name (1)` with an atomic create_dir (never through a link). The footer shows where downloads go (Downloads, or the chosen folder with an × to go back); clicking it opens the system folder picker; Shift+Enter picks a folder and downloads the selection. The chosen folder is remembered in memory for the tab's connection only and checked at every use (gone = forgotten, nothing downloaded). Known gaps: no Cancel all for a batch, case-folding name collisions on macOS/Windows not detected (FABLE S4), execute bits kept as on the server, SCP-only devices still download one typed file. Automated tests; not checked by hand."
+acceptance = '''
+1. Download on a folder copies the whole tree with progress and cancel, links not followed, no partial files; an existing local folder of the same name is never written into. [all]
+2. Download to… picks any local folder with the system picker, downloads there, and later downloads from that tab go there until reset; the destination is always visible. [all]
+3. A selection over the queue cap is refused whole with a message. [all]
+'''
+wave = 2
+
+
+[[feature]]
+id = "SFTP-109"
+name = "Settings: Download folder and Ask where to save each download"
+area = "sftp"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #337 (Pikabu Linux Mint user)"
+notes = "2026-12-19: Settings > Files > Download folder (a full path, empty = the system Downloads folder, the XDG one on Linux) with Choose..., and Ask where to save each download (off by default; every download opens the folder picker unless the tab chose its own folder with Download to...). Order: the tab's own folder, then Settings, then Downloads. A Settings folder missing when a download starts (an unplugged drive) stops it with a message naming it; it never falls back silently. ZMODEM receive uses the same folder. App-wide only: never from a session file or an import. Tests: downloads::tests::{the_download_folder_must_be_a_full_path_to_a_folder, a_missing_settings_folder_stops_the_download, only_settings_set_the_download_folder}. Not verified by hand; the folder picker can't run in unit tests."
+acceptance = '''
+1. A folder set in Settings > Files > Download folder receives Files downloads; the footer shows its name. [all]
+2. With Ask on, every download opens the folder picker first; a tab with its own folder doesn't ask. [all]
+3. A Settings folder that is missing stops the download with a message naming it. [all]
+4. Empty: downloads go to the system Downloads folder (~/Загрузки on Russian Linux). [linux]
+'''
+[[feature]]
+id = "SFTP-108"
+name = "Files dock: drag files and folders out to Finder / Explorer / the desktop to download them"
+area = "files"
+tier = "P1"
+status = "in_progress"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issues #369, #326"
+notes = "2026-12-19: design docs/design/FILES_DRAG_OUT.md, Fable review docs/reviews/files/FABLE_FILES_DRAG_OUT_2026-12-19.md. Shared part: dock rows drag out a snapshot (folder, entries, connection binding); a release outside the window shows a notice whose Download to... downloads exactly that snapshot. macOS: file promises (crates/drag-out, NSFilePromiseProvider), written by the normal download into the drop folder. Windows virtual files (PR C) moved to 0.1.6. Not yet checked by hand."
 
 [[feature]]
 id = "XFER-001"
@@ -1487,6 +1551,61 @@ mobaxterm = "both"
 source = "M09 T9.3"
 
 [[feature]]
+id = "AUTO-110"
+name = "Multi-input membership per pane: receivers change only by an act (#342 item 3, part A1)"
+area = "automation"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #342 item 3; docs/design/MULTI_HOST_SPLIT.md rev 2 (PR A1)"
+notes = "2026-12-19, PR A1 of #342 (feature/mi-members-342): multi-input state per tab is Broadcast {Off, Ready, On} and each pane has an explicit Member {In, Out(Prod|Admin|You|Joined|New|SigningIn|Ended|Locked)} (multi_input.rs, pure, never saved). Only three acts make a receiver: Start (unguarded panes that can take input at that instant), Include on one pane, the confirmed Include all PROD/ADMIN; a source-structure test checks the writers are called nowhere else. Background events only remove: a pane that becomes PROD/ADMIN (sync_safety), exits, shows a sign-in card or has its input locked (session log lock, ZMODEM owning the wire) goes out; a reconnect, a finished sign-in or a removed PROD tag brings nothing back; every pane added while on (split, duplicate) is Out(New). Liveness (TerminalView::can_take_input) is checked at the moment of use on the sending pane (before reporting a keystroke or paste) and on every receiver, so a locked source no longer mirrors its keys. Two-step include for PROD/ADMIN: per-tab arm (tab uid, target, panes/memberships/guards and focus at arm time), confirm ignored for 500 ms, for multi-clicks and held keys, cleared by any key press (keystroke observer, bound keys included), any other mouse press, a tab switch, the window losing focus and a 10 s one-shot timer (fixes BUG-200, the workspace-wide arm). A guard rise through a real session or label edit (sync_safety -> rebind_open -> refresh_all_members) is tested end to end. A mirrored paste waiting on a card is dropped when its pane leaves the group. The mirror finds receivers without allocating (SmallVec, stops at the source's tab; counting-allocator test tests/mi_mirror_alloc.rs); the event and each receiver's owned PTY write still allocate per keystroke. Minimal UI only: the strip counts receivers that can take input, shows Include this pane / Exclude this pane for the focused pane and Include all PROD/ADMIN, and says typing stays in the focused pane when that pane is not a receiving member; include/exclude are mouse-only until A2; plates say NOT RECEIVING / · PROD / · ADMIN (ADMIN hard-code fixed; plates still English). Ready is defined but not reachable until PR B. Automated tests only (macOS); not checked by hand; Windows/Linux only through CI. Next: A2 (identity-strip control, translated plates, strip wording, palette include/exclude), B (Open in split / with shared input), C (move panes), D (drag)."
+acceptance = '''
+1. While multi-input is on, a pane starts receiving only by Start, Include on that pane, or a confirmed Include all; no background event (PROD tag change, sign-in finished, reconnect, pane added) adds a receiver. [all]
+2. A pane that becomes PROD/ADMIN, ends, shows a sign-in card or has its input locked stops receiving at once and is not counted by the strip. [all]
+3. A pane whose own input is locked or ended sends nothing to the others. [all]
+4. Including a PROD/ADMIN pane needs two presses on the same tab and target, 500 ms to 10 s apart, never a double-click or a held key; any other key (bound or not) or mouse press, a tab switch or leaving the window clears the arm. [all]
+5. Finding the receivers of a keystroke allocates nothing (counting-allocator test). [all]
+'''
+
+[[feature]]
+id = "AUTO-111"
+name = "Multi-input control in each pane's identity strip, translated plates, strip wording, palette rows (#342 item 3, part A2)"
+area = "automation"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #342 item 3; docs/design/MULTI_HOST_SPLIT.md rev 2 §3b (PR A2)"
+notes = "2026-12-19, PR A2 of #342 (feature/mi-strip-control-342). While multi-input is on, every pane's identity strip has its own control right after its plates (left-anchored, so a label that changes length never moves a button under the pointer, Fable A2 M1): '● Receiving' or '○ Not receiving · reason' (PROD/env label, ADMIN, excluded, joined, new pane, signing in, ended, input locked; a liveness reason only while it holds); a receiving PROD/ADMIN pane says '● Receiving · TAG' in the PROD colour; armed for a PROD/ADMIN pane it asks 'Include host (TAG)? Press again' (host cut at 24 characters). The reason is the first thing the strip gives away when narrow (strip_fit order), the mark and word never. A click (keeps the keyboard on that pane's terminal) or Enter/Space (one activation on release; a key repeat is no press) excludes a member with one press or includes another pane, two presses ≥ 500 ms apart for PROD/ADMIN (multi_input::shown is the view model; TerminalEvent::MultiInputPress). The tab-wide strip lost its focused-pane include/exclude and now says who is signing in, which PROD/ADMIN panes are left out and, while any are in, which PROD/ADMIN hosts receive ('incl. PROD: a, b +n', whole text on hover), with a PROD band and a 'Run as a command on these hosts instead…' link (opens Run on hosts with the receivers' saved sessions; runs nothing). Plates translated ('● MULTI-INPUT', '○ NOT RECEIVING · TAG'). Tab pill: multi-input glyph plus receiving count while on (tab_fit measures it); its tooltip repeats the strip's sentence for the active tab and says 'r of n panes are in the group' for a background tab (Fable A2 M2). Palette-only rows 'Multi-input: include pane' / 'exclude pane' (disabled with a reason when off); including a PROD/ADMIN pane from the palette moves the keyboard to that pane's control instead of including; it then reads 'Include host (TAG): press Enter' (Enter twice; design §2.4 updated). The keyboard returns to the terminal when the pane becomes a member or the control goes away. The arm is now cleared by a window-wide mouse listener (also over overlays, Fable A1 S2) that spares only a left press hit-testing on the armed target's own control (Fable A2 S1), and by the root key capture again besides the keystroke observer (BUG-201: a terminal stops the keys it takes, so typing never cleared an arm after A1). A mirrored paste dropped because its pane left the group is said in the strip (Fable A1 S5). Automated tests only (macOS); not checked by hand; Windows/Linux only through CI."
+acceptance = '''
+1. While multi-input is on, each pane's identity strip says whether it receives and, if not, why. [all]
+2. The control includes or excludes that pane by mouse and by keyboard; a PROD or ADMIN pane needs two deliberate presses. [all]
+3. Typing into any terminal, any other mouse press, or a press on an overlay cancels a pending two-step include. [all]
+4. The strip names who is signing in, which PROD/ADMIN panes are left out, and which PROD/ADMIN hosts receive. [all]
+5. The tab pill shows multi-input and how many panes receive, in words in its tooltip. [all]
+'''
+
+[[feature]]
+id = "AUTO-112"
+name = "Open several sessions in one split tab, optionally with shared input Ready (#342 item 3, part B)"
+area = "automation"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #342 item 3; docs/design/MULTI_HOST_SPLIT.md rev 2 §3a, §2.6 (PR B)"
+notes = "2026-12-19, PR B of #342 (feature/open-in-split-342). The session tree's multi-selection menu has 'Open {n} in split' (L) and 'Open {n} with shared input' (H) under 'Open {n} selected'; the palette has 'Open selected in split' and 'Open selected, shared input' (disabled with a reason below two selected). The selection (folders give their sessions; duplicates dropped, order kept) becomes one cold tab of up to 9 panes (two side by side, more in a grid) that connects like any queued tab; RDP/VNC sessions open in their own tabs first; more than 9 terminal sessions opens nothing and says why (open_split::plan). 'With shared input' always asks first (binary sheet, keyboard on Cancel: the design's third button 'Move them here' waits for PR C): PROD hosts listed first, 'Multi-input will be ready, not on', PROD and ADMIN panes won't receive until included, which sessions sign in inside the terminal (system OpenSSH, Telnet, serial, Mosh), how many are already open elsewhere (second connection), remote desktops and missing sessions. Plain 'in split' asks only when some are already open. A shared-input tab becomes Ready (never On) only after every pane started and only from the queue run its open started, being shown, or the cold card's new 'Connect, shared input ready' button (a third stop in the card's Tab ring; Shift+Tab goes back); a plain Connect, a later 'Connect all' or a failed attempt leaves nothing behind (open_split::ready_after_connect; Fable MI-B S1/S2/S4). Ready shows a strip above the panes: 'Multi-input ready · s of n signed in · t sign in in the terminal: check each before Start · w waiting to sign in · p PROD/ADMIN (not included)', signed in counted only on a positive fact (local shell, built-in engine signed in; Fable MI-B M1), with Start (the existing start: nothing is mirrored until then) and Not now (Off). A test drives the real connect path (queue run, plain Connect, the card's button, Start leaving an ADMIN pane out) and a source guard keeps Broadcast::On out of the connect code (Fable MI-B M2). Tabs of several places are titled 'first +n' (terminal and cold). Automated tests only (macOS); not checked by hand; Windows/Linux only through CI. 2026-12-20, 'Move them here' (feature/move-them-here-342, §3a step 8): when sessions of the selection are open in connected panes elsewhere, the sheet has three buttons (Cancel, 'Open second connections', 'Move them here'; Tab/arrows go round, Shift+Tab back) and starts on 'Move them here' only with no PROD host in the set. The cold tab keeps session -> pane (memory only); at connect each move is checked again (pane_move::check: gone, not connected, close sheet/rename/split drag open, its tab holds a queue place, and for a queued background connect a pane of the tab on screen) and the pane moves as it is (pane_move::take_pane, same view and connection); a tab left empty is retired as Join does (not remembered as closed); a refused one connects anew and the info line names it with the reason. When every pane can move, nothing connects and they move at once. Moved panes arrive out of multi-input; a shared-input tab is Ready only. Test: workspace::open_split_ui_tests::move_here_child (same views, retire, focus and tab on screen unchanged in the background, refusal line, PROD keeps Cancel, Ready with nothing mirrored)."
+acceptance = '''
+1. Several selected sessions open as one split tab from the tree menu and the palette. [all]
+2. With shared input, a sheet says what will happen first; PROD hosts are listed first; nothing opens before the answer. [all]
+3. Shared input is Ready, never on, until Start; Start and Not now work; nothing is mirrored while Ready. [all]
+4. More than 9 terminal sessions open nothing and say why; remote desktops open in their own tabs. [all]
+5. A split tab of several places is titled by the first and how many others. [all]
+6. Sessions already open elsewhere can move into the new split without reconnecting; one that can't gets a second connection and the line says why; with PROD in the set the keyboard starts on Cancel. [all]
+'''
+
+[[feature]]
 id = "PROTO-001"
 name = "Telnet sessions"
 area = "protocols"
@@ -1618,7 +1737,7 @@ status = "in_progress"
 test_status = "partial"
 mobaxterm = "both"
 source = "M10 T10.3"
-notes = "ADR-0014 (2026-12): RFB parsed only in the myxterm-vnc-engine helper (crates/rfb, CI checks the app's graph), app-side Sequence re-checks every helper event; VeNCrypt X.509 with tlstrust pins (scope vnc), VNC auth, None. Step 5 (VNC-UI-R4): the tab behind Settings > Remote desktop > VNC client (Built-in default since 2026-12-12, System app otherwise and wherever the engine is missing) and the per-session Open in; policy.rs decides the allowed set (PROD direct, Require TLS, a tls record, a pin) and every card (exhaustive over FailKind); records.rs keeps vnc_security.txt (plain-ok / tls, fails closed); first-unencrypted card, PROD start card and view-only with two-press arm, trust/changed certificate cards, password card, card-outlives-the-server rule. Tests: unit (policy, records, sequence, session, input), engine against fake servers, GPUI pane tests (capture, view-only, PROD start, card Tab order, hide). Verified by hand on macOS against TigerVNC (None, VNC auth, VeNCrypt X.509, lockout); NOT verified: the pane by hand on Windows and Linux. Editor: Open in, Require TLS (locked for PROD direct, a tls record or a pin), Forget TLS record. Packaging: myxterm-vnc-engine beside the app in every bundle (not yet run in a release). Tunnel identity: PROD through a tunnel is TLS-only unless the target is a loopback literal; pins and records per via. Step 6 (VNC-TUNNEL-R1/R2): SSH tunnels in the tab. The app spawns ssh -W (system OpenSSH, BatchMode, StrictHostKeyChecking=yes, UserKnownHostsFile in the portable layout) and relays its stdio to the helper as Wire frames with a credit window both ways (pipe VERSION 2, Transport::Relay, no address in the request); the engine reads and writes through the relay, TLS included. Tunnel endings are decided by the app from first byte and ending (S1), 30 s first-byte timer (S2), whole-line stderr classifier (S3), jump chains refused on Windows and portable (S4), process group / job object kill (S5); cards for every end, ssh text only under Details; PROD from the VNC or the via session; via missing, not SSH or proxied spawns nothing. Tests: proto, Flow property test, supervisor, engine through the relay (split-invariance, TLS, key-up before the end), tunnels driver with fake ssh scripts (Unix), GPUI view tests with a fake ssh (Unix). NOT verified: a real sshd + VNC server, Windows (job object and its grandchild test compile and run only in CI), the ssh -G hostile-config check (not built). Not built: Remember password, CI interop (step 7)."
+notes = "ADR-0014 (2026-12): RFB parsed only in the myxterm-vnc-engine helper (crates/rfb, CI checks the app's graph), app-side Sequence re-checks every helper event; VeNCrypt X.509 with tlstrust pins (scope vnc), VNC auth, None. Step 5 (VNC-UI-R4): the tab behind Settings > Remote desktop > VNC client (Built-in default since 2026-12-12, System app otherwise and wherever the engine is missing) and the per-session Open in; policy.rs decides the allowed set (PROD direct, Require TLS, a tls record, a pin) and every card (exhaustive over FailKind); records.rs keeps vnc_security.txt (plain-ok / tls, fails closed); first-unencrypted card, PROD start card and view-only with two-press arm, trust/changed certificate cards, password card, card-outlives-the-server rule. Tests: unit (policy, records, sequence, session, input), engine against fake servers, GPUI pane tests (capture, view-only, PROD start, card Tab order, hide). Verified by hand on macOS against TigerVNC (None, VNC auth, VeNCrypt X.509, lockout); NOT verified: the pane by hand on Windows and Linux. Editor: Open in, Require TLS (locked for PROD direct, a tls record or a pin), Forget TLS record. Packaging: myxterm-vnc-engine beside the app in every bundle (not yet run in a release). Tunnel identity: PROD through a tunnel is TLS-only unless the target is a loopback literal; pins and records per via. Step 6 (VNC-TUNNEL-R1/R2): SSH tunnels in the tab. The app spawns ssh -W (system OpenSSH, BatchMode, StrictHostKeyChecking=yes, UserKnownHostsFile in the portable layout) and relays its stdio to the helper as Wire frames with a credit window both ways (pipe VERSION 2, Transport::Relay, no address in the request); the engine reads and writes through the relay, TLS included. Tunnel endings are decided by the app from first byte and ending (S1), 30 s first-byte timer (S2), whole-line stderr classifier (S3), jump chains refused on Windows and portable (S4), process group / job object kill (S5); cards for every end, ssh text only under Details; PROD from the VNC or the via session; via missing, not SSH or proxied spawns nothing. Tests: proto, Flow property test, supervisor, engine through the relay (split-invariance, TLS, key-up before the end), tunnels driver with fake ssh scripts (Unix), GPUI view tests with a fake ssh (Unix). NOT verified: a real sshd + VNC server, Windows (job object and its grandchild test compile and run only in CI), the ssh -G hostile-config check (not built). Not built: Remember password, CI interop (step 7). | 2026-12-17 (issue #362, commit 7bf699a9, tagged PROTO-004; SESS-111 could also fit, since the setting picks the system VNC viewer, and PROTO-004 was used here): Settings > Remote desktop > VNC viewer program, the absolute path of a viewer used before the ones MyXterm looks for. App-wide only, never read from a session file or import; absolute path to an existing regular file (Windows: .exe only; .bat/.cmd/.ps1/.lnk refused), re-checked at every launch, never replaced by another viewer; the viewer gets host::port only, no user arguments, never a password. Policy-lockable. Automated tests only; not verified by hand."
 
 [[feature]]
 id = "PROTO-005"
@@ -1670,13 +1789,28 @@ source = "M10 T10.4"
 
 [[feature]]
 id = "PROTO-008"
-name = "Browser sessions (only if the ADR approves the security boundary)"
+name = "Web sessions: saved device web pages opened in a MyXterm tab (system web engine, macOS first)"
 area = "protocols"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "both"
-source = "M10 T10.5"
+source = "M10 T10.5; GitHub issue #301; docs/design/WEB_SESSIONS.md, docs/design/WEB_SESSIONS_TAB.md + Fable reviews FABLE_WEB_SESSIONS_301_2026-12-19 and FABLE_WEB_TAB_301_2026-12-19 (W1-W16); owner: in a MyXterm tab, never an external browser"
+acceptance = '''
+1. Kind::Web with [session.web] url; login name in Entry.user; host re-derived from the parsed URL (M7, code review S2). The pre-release `browser` key (and any unknown key) is read and ignored, never written back. [all]
+2. URL rules (M7): http/https only, a host, no userinfo, port 1-65535, at most 2048 characters; input the parser would repair, bidi/invisible characters and IPv6 zone ids refused; IDN shown punycode first. [all]
+3. Editor: Web type tile; Address (inline check), Username, name/folder/environment/notes; no browser choice; plain-text warning for a query; a PROD address change is confirmed. [all]
+4. No other program is ever started: no `open`, no browser lookup, no cx.open_url (GPUI tests assert opened_url() is None). Open (double-click, Enter, menu, palette) shows the session's web tab and loads the saved address; a second Open shows the same tab. [all]
+5. crates/webview: the only unsafe code (macOS module, SAFETY comments). WKWebView with a non-persistent data store (W8); navigation policy W5 (http/https only; same host any port; https->http on that host and another host stopped and reported as cards; frames http/https/about/data/blob); W7 pop-ups never open (every request that reaches the delegate is a user's: WebKit drops script pop-ups itself; each is offered as a note), JS alert/confirm/prompt, Basic/Digest/NTLM sign-in only for the top-level page's own host and port (frames, other hosts and proxies refused with a note; credential for the page's in-memory session), file choosers are ours, camera/microphone denied, client certificates and Kerberos refused and reported; W4 server trust: system trust, else the host:port pin in scope "web" of cert_pins.txt (first use = card with SHA-256 and no default button; changed = refused, no accept-once; unreadable pin file = refused); W9 no script message handlers or injected scripts; W2 inspector off, context menu reduced to copy/paste/open-link (super call through the static WKWebView class: M1), link preview and force-click recogniser off (M9), drags out of the app refused; W11 downloads refused and named. Every callback in catch_unwind; handlers answered once, never while `pending` is borrowed; the trust check's block captures only ids (M2, M3). State (committed address, form post, loading, crash, title, how the certificate was accepted) lives in the engine and is read on a coalesced wake-up (M4). App Transport Security: NSAllowsArbitraryLoadsInWebContent only, shared by the bundle and the engine test (M8). Real-engine test crates/webview/tests/engine.rs (loopback HTTP + self-signed TLS): menu trimming through the KVO class, link preview off, 1,000 titles then a navigation, script and 302 redirects to another host stopped, http->https followed, https->http stopped, cross-host untrusted part not covered by the pin, cross-host frame sign-in refused, 20 resources behind one sign-in ask once, alert/confirm/prompt, Stop dialogs, mailto/ssh refused, camera denied, two pages share no cookie, canary cookie not on disk after close, no NSWindow, no child process. [macOS by the engine test; Windows/Linux: stub; the file input and plain HTTP to a name are not verified]
+6. Tab::Web: GPUI identity strip (committed origin from the engine's state, W6, M4; class plate; HTTP mark; trusted by the computer vs the certificate you trusted, S9; long hosts keep their end and the page title is labelled, S12; Back/Forward/Reload|Stop; Copy address; Copy user, disabled off-host); cards for another host (Stay / Copy link / Open here), leaving HTTPS, JS dialogs, HTTP sign-in (password never saved), certificate, load error (Retry), crashed page (Retry), re-sending a form; notes for blocked links, downloads, permissions. Cards and notes never move keyboard focus (W3); F6 or Cmd/Ctrl+L moves from the page to the front card (Cancel first on a certificate card) or the strip and back, Tab cycles inside, Esc cancels, Enter only on the focused button, the scrim takes the mouse (M6). PROD plate only on a PROD session's cards (M7). Dialog cards name the asking frame; Stop dialogs from the second (S7, S8). At most 8 cards; extra dialogs and sign-ins answered cancel. [GPUI tests, dark/light/HC; not checked by hand]
+7. Reserved chords (W2): OpenPalette, NewTab, CloseTab, NextTab, PrevTab, SelectTab1-9 and FocusWebControls reach MyXterm before the page (NativeView::reserve_action); the list is tested and each has a binding on both key sets; F6 with the native view focused reaches the card in a GPUI test (the platform's before-the-view routing itself is GPUI's, not testable from our crate). [unit + GPUI tests; real key routing not verified by hand]
+8. W13: restore, presets and bulk open give cold web tabs that load nothing until Load page; PROD over HTTP takes two presses (Open and Load page); closing a loaded PROD web tab goes through the close sheet; web tabs are not terminal panes, so MCP, broadcast and Run on N never see them (asserted: multi-input with a web tab in front turns nothing on; run_on excludes Kind::Web; MCP connects by SSH spec only). [GPUI tests]
+9. W12: without the engine (Windows, Linux) the tab says "Web pages in a tab aren't available on this system yet" with Copy address and starts nothing. [GPUI test with web_supported=false; not run on Windows/Linux by hand]
+10. W14: at most myxterm_webview::MAX_LIVE (8) loaded pages; loading another unloads the oldest one not on screen, which says so; the engine is created only on Load page; a closed tab leaves the cap (S3). Hand numbers (PERFORMANCE_BUDGET.md, proposed): pages in no window ran no timers, 33-63 MiB of engine memory per page; a page hidden inside a shown window not measured. [GPUI test + hand measurement]
+11. sessions.toml version 3 only when a Web session exists (M11). [all]
+12. M10 source test: no match on a session Kind has a catch-all arm. [all]
+'''
+notes = "2026-12-19 (feature/web-sessions-301): step 1 was an external-browser launcher; the owner then decided web sessions open in a MyXterm tab, never another program. The launcher, the browser choice and their strings are removed. Fable's tab review (W1-W16) is binding; Fable's code review of the first tab commit (M1-M11) applied in the second. Recorded deviations: Open here allows the host for the life of the tab and the card says so (S6); downloads refused (W11); fraudulent-site warning off (W10, cost stated in the threat model and the Privacy page). Fable's recheck of the second commit (R1-R3) applied in the third: plain HTTP to any host the tab has seen over HTTPS is a downgrade, whatever page asks (R1); one owner type per WebKit handler whose drop answers cancel, tested with a panicking pin lookup (R2); a session sign-in is asked again by another page and by a new page after close (R3, engine test). The earlier -1017 on the name-based ATS step was a test bug (the HTTP port shadowed by the TLS port, so plain HTTP went to the TLS server); fixed, the step now loads 127-0-0-1.nip.io over plain HTTP and fails if it doesn't (MYXTERM_WEB_REQUIRE_ATS makes missing DNS a failure); a probe without the key gets -1022. NOT verified (hand run of the signed bundle, before merge): HTTP by FQDN and HTTPS self-signed by FQDN and IP on a lab device; right-click on link/text/image; force click and three-finger tap; F6 and Cmd-L from a focused text field of the page, then a card answered by keyboard only (a failure reopens M6); click and scroll beside a card; menu/palette/toast over the page take the mouse; a file input; tab switch and split; dark/light/HC; a chain whose AIA/OCSP host is unreachable while another tab floods; a page with a video (PiP, AirPlay); dragging an image and a link to Finder; a web console that uses Ctrl-L and Esc. RC gate (W14/W15, release build): app idle CPU and wakeups with 1 and 8 hidden pages in a shown window, a polling page in a hidden tab, terminal frame time with a flood beside a live page. OUT of this step: Windows/Linux engines (W12 text instead), pop-up windows and SSO flows beyond Open here, saved logins/auto-fill, opening through an SSH tunnel, downloads, old-TLS devices the system engine refuses (own text), client certificates, Forget this certificate (S10), certificate expiry in the strip (S15)."
 
 [[feature]]
 id = "SRV-001"
@@ -2065,11 +2199,18 @@ id = "TERM-112"
 name = "Elevated local shell launcher (Windows UAC 'Run as administrator'; sudo-aware on macOS/Linux) with a distinct identity-strip state"
 area = "terminal"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "both"
-source = "https://mobaxterm.mobatek.net/download-home-edition.html"
-notes = "MobaXterm Tools menu: CMD / PowerShell as admin (8.0, 21.0). Customizer can disable it (24.3)."
+source = "GitHub issue #360; https://mobaxterm.mobatek.net/download-home-edition.html"
+notes = "MobaXterm Tools menu: CMD / PowerShell as admin (8.0, 21.0). Customizer can disable it (24.3). 2026-12-18 (Windows, ADR-0015 decision B, amendment 2; 0.1.4): \"Open as administrator\" (local tab menu) and \"New terminal as administrator\" (New-tab menus) start myxterm-admin-shell.exe with the runas verb on a user gesture only, off the UI thread, never retried. It is a separate elevated window with a terminal view and ConPTY only. The shells come from a fixed list resolved from System32 and Program Files (never PATH) and start without profile code (-NoProfile, cmd /D). It refuses unless elevated and unless its own folder and the shell's folder pass the folder ACL check (also run before the launch). The window shows the ADMIN plate, the account, a dash-dot frame and ADMIN in the title, and uses strict paste. It follows light, dark and high contrast. MSI only: the zip and MSIX never carry it, and portable, zip and Scoop installs get an explanation. tests/deps.rs bans sessions, vault, network and profile crates. Known limitations: English only; per-user fonts can supply fallback glyphs; PowerShell module auto-load from the user's module folder. macOS/Linux sudo-aware part not done (no menu entry there). Windows runtime NOT verified by hand (lab tests T14-T17 pending)."
+acceptance = '''
+1. On an MSI install, both menu rows open the matching shell elevated in its own window after the consent prompt; No shows a calm note and nothing is retried. [windows; by hand]
+2. Portable, zip and Scoop copies grey the rows with the reason; the Store package says not yet; macOS and Linux show no row. [all]
+3. The elevated program refuses without elevation, with any argument other than one shell id, and from a folder non-administrators can change. [windows]
+4. The shells start with -NoProfile (PowerShell) and /D (cmd). [all]
+5. The program links none of the banned crates on any shipped target. [all]
+'''
 
 [[feature]]
 id = "SAFE-101"
@@ -2260,8 +2401,8 @@ id = "SESS-106"
 name = "Duplicate tab (reusing the authenticated transport where allowed) and clone a saved session"
 area = "sessions"
 tier = "P0"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "both"
 source = "https://mobaxterm.mobatek.net/documentation.html#5_3"
 acceptance = '''
@@ -2271,7 +2412,7 @@ acceptance = '''
 Regression requirements: REG-008
 '''
 wave = 2
-notes = "MobaXterm Ctrl+Shift+U duplicate tab (docs §5.3); startup macro kept on duplicate (26.6)."
+notes = "MobaXterm Ctrl+Shift+U duplicate tab (docs §5.3); startup macro kept on duplicate (26.6). 2026-12-19: Duplicate tab and split of a built-in SSH pane open a new shell on its live connection (no new sign-in, same hops only, max 4 shells, fallback to a normal sign-in on a refused channel); palette \"Duplicate tab with a new sign-in\". Fable review docs/reviews/ssh/FABLE_DUPLICATE_SAME_CONNECTION_2026-12-19.md. Tests: crates/sshterm/tests/engine.rs (duplicate, refused channel, other hosts, owner forwards)."
 
 [[feature]]
 id = "SESS-107"
@@ -3010,11 +3151,18 @@ id = "APP-111"
 name = "UI localisation: externalised strings, English default, community translations, locale-aware dates/numbers, RTL-safe chrome"
 area = "app"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "none"
 source = "Royal TSX multi-language support (royalapps.com/ts/mac/features-all); UI_REVIEW_R1 open item 'which languages ship'"
-notes = "Terminal content, hostnames and commands are never translated; externalising strings early avoids a retrofit; which languages ship is an open decision."
+notes = "0.1.4: machine drafts in ru, de, es, fr, pt-BR, uk and zh-CN are offered in Settings > Language (explicit choice only; never follows the OS until a native reader approves); workspace chrome, Settings, session editor and safety cards are converted, remaining surfaces still English; no native review yet; number and date formats stay English. Terminal content, hostnames and commands are never translated; externalising strings early avoids a retrofit; which languages ship is an open decision."
+acceptance = '''
+- Settings > Appearance > Language offers System, English and the seven machine-translated languages, each by its own name; a change applies at the next start.
+- An unreviewed language is never chosen from the operating system's language; only the explicit setting selects it.
+- Unreviewed safety text on a modal shows the English original under the draft; on the identity strip and on buttons English shows.
+- With English selected the interface output is unchanged.
+- Remaining (not met): every surface converted, native review per language, number and date formats, zh-CN Han line-breaking and IME checks.
+'''
 
 [[feature]]
 id = "APP-112"
@@ -3154,6 +3302,24 @@ acceptance = '''
 '''
 
 [[feature]]
+id = "SESS-123"
+name = "Session and folder icons: built-in device glyphs for sessions, place glyphs for folders, protocol kept visible"
+area = "sessions"
+tier = "P2"
+status = "implemented"
+test_status = "passing"
+source = "GitHub issue #343"
+acceptance = '''
+1. Tree menu "Change icon…" (I) on sessions or folders, and Edit session > Bookmark > Icon, open a searchable list (localised name, English name, short forms); Enter applies, Esc changes nothing, the keyboard returns to the row or button. A multi-selection changes in one undo step. [all]
+2. Sessions: 14 stroked device glyphs; folders: 7 filled place glyphs in the folder colour; the drop target and the empty state still work. [all]
+3. A non-SSH session with its own icon keeps its protocol visible in the row, tooltip, Hosts list and cards and the palette. [all]
+4. Stored as an id in [session.look] / [[folder]] look, only when set; unknown or hostile ids load, draw the default glyph and are written back unchanged; only a parsed id reaches an asset name. [all]
+5. Folder icons survive rename, move, ungroup, delete and undo, merge with another window's changes, and a file with a folder icon is a version-2 file with a folder record. [all]
+6. Glyphs hold 3:1 on every row, card and picker plane in dark, light and high contrast. [all]
+'''
+notes = "2026-12-19: implemented (review docs/reviews/ui/FABLE_TINT_ICONS_2026-12-19.md, local; B-M1..B-M8 applied, B-S9 list picker with an icon column, B-S10 bounded look table shared with TERM-128, B-S13/14 duplicate, import and Hosts/palette carry the icon; MobaXterm icon numbers not mapped, no OS logos, no tab icons). Glyphs drawn for the project; contact sheet checked at 16 and 32 px on the dark, light and HC row planes in a browser (CSS mask, same alpha-mask rendering as GPUI), not in the app. Tests: sessions icon::tests, look::tests::odd_icon_values_*, tests::session_icons_*, folder_icons_*, clearing_an_empty_folders_icon_keeps_the_folder; desktop session_icons::tests (embedded, filled/stroked, protocol mark, search words, 3:1), session_editor the_icon_is_picked_from_the_keyboard_and_saved / an_unknown_icon_is_kept_on_save, sidebar_tree icons_are_changed_from_the_tree_menu (throw-away profile). Not checked by hand: the rendered tree, picker and cards on macOS, Windows and Linux at 100 and 150 %."
+
+[[feature]]
 id = "PROTO-105"
 name = "RDP display handling: dynamic resolution on resize, DPI scaling, \"use all monitors\" / selected monitors, full-screen per monitor"
 area = "protocols"
@@ -3222,7 +3388,7 @@ status = "implemented"
 test_status = "partial"
 mobaxterm = "both"
 source = "GitHub discussion #90"
-notes = "2026-12-02: Settings > Terminal > \"Copy on select\" (default off) and \"Paste with the mouse\" (Off / Right click / Middle click / Both, default Off), app-wide atomics read by every terminal pane. Mouse paste calls the same paste_text as the Paste action (paste guard applies); PROD panes refuse it before the clipboard is read (UI_SPEC §5). Tests: copy_on_select_copies_only_when_turned_on_and_selecting, mouse_paste_follows_the_setting_and_is_refused_in_prod, mouse_paste_goes_through_the_guarded_paste_path, copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip. Not tested: real mouse events in the running app on Windows and Linux; no X11 primary selection (the middle click pastes the clipboard)."
+notes = "2026-12-02: Settings > Terminal > \"Copy on select\" (default off) and \"Paste with the mouse\" (Off / Right click / Middle click / Both, default Off), app-wide atomics read by every terminal pane. Mouse paste calls the same paste_text as the Paste action (paste guard applies); PROD panes refuse it before the clipboard is read (UI_SPEC §5). Tests: copy_on_select_copies_only_when_turned_on_and_selecting, mouse_paste_follows_the_setting_and_is_refused_in_prod, mouse_paste_goes_through_the_guarded_paste_path, copy_on_select_and_mouse_paste_are_off_by_default_and_round_trip. Not tested: real mouse events in the running app on Windows and Linux; no X11 primary selection (the middle click pastes the clipboard). | 2026-12-17 (issue #344, commit a9ef5147): \"Paste with the mouse\" has a fifth choice, \"Right: copy or paste\": a right click copies the selection and clears it (also in PROD), or pastes through the paste guard when nothing is selected; in a PROD pane the paste is refused and the clipboard not read; a program that asked for the mouse still gets the button; the middle button does nothing with this choice. Automated tests only; not verified by hand on Windows or Linux."
 acceptance = '''
 1. Both settings are off by default on every OS and round-trip through settings.toml. [all]
 2. With "Copy on select" on, a finished mouse selection is on the clipboard at button release; a plain click leaves the clipboard alone. [all]
@@ -3247,6 +3413,25 @@ acceptance = '''
 4. In a PROD pane Ctrl+C always sends ^C and Ctrl+V ^V, whatever the settings; a selection stays and a note names Ctrl+Shift+C / Ctrl+Shift+V (UI_SPEC §5). [windows, linux]
 5. Ctrl+Shift+C / Ctrl+Shift+V and Ctrl+Insert / Shift+Insert are unchanged. [windows, linux]
 '''
+
+[[feature]]
+id = "TERM-128"
+name = "Terminal background tint by environment label (Off / Production only / All), per-session None"
+area = "terminal"
+tier = "P2"
+status = "implemented"
+test_status = "passing"
+mobaxterm = "none"
+source = "GitHub issue #330"
+acceptance = '''
+1. Settings > Terminal > "Tint the background by environment": Off (default), Production only, All environments; saved as terminal_env_tint; a value this build doesn't know is dropped alone. [all]
+2. The wash colour is the plate's colour from the same classifier (env_style), for built-in words, PROD aliases, custom and production-like labels; local panes and unsaved tabs are never tinted; each split pane follows its own session. [all]
+3. Contrast: the blend steps down until every text colour that met 4.5:1 still does (3:1 for marks), others keep 90 %, the foreground keeps min(7:1, before) and 4.5:1, selection / search match / composition keep their ratio; a non-PROD wash within CIEDE2000 5.0 of the PROD wash, or under 2.0 from plain, is not applied. Snapshot of the clamped percent per scheme. [all]
+4. Never in the high-contrast theme or with a high-contrast scheme; Settings says when the scheme leaves no room. [all]
+5. Edit session > Terminal > Background tint: Follow environment / None, saved in [session.look] only when set. [all]
+6. The palette and highlight colours are rebuilt only when their key changes (theme, scheme, custom colours, scope, labels generation, the pane's inputs); Save output uses the untinted palette. [all]
+'''
+notes = "2026-12-19: implemented (review docs/reviews/ui/FABLE_TINT_ICONS_2026-12-19.md, local; A-M1..A-M9 applied: scope instead of strength, no per-session colour, one classifier, clamp extended to selection/search/composition, CIEDE2000 separation from PROD, highlight colours kept per pane). Clamped percent on MyXterm Night: PROD 10, STAGE/LAB/Blue/Violet/Green/Orange 7, Slate 6; Day 0 (no room); Sand PROD 3 only. Under a deuteranopia simulation STAGE, Green and Orange washes are within 0-2 of PROD: decoration only, the plate and band mark production. Tests: env_tint::tests::*, terminal_view::tint_tests::*, session_editor background_tint_none_is_picked_and_saved, app_settings env_tint_is_off_by_default_and_round_trips, sessions look::tests::*, look_is_written_only_when_set_and_keeps_newer_keys. Not checked by hand: the look on screen in dark/light/HC, Windows and Linux."
 
 [[feature]]
 id = "TERM-125"
@@ -3372,10 +3557,10 @@ id = "MCP-001"
 name = "MCP server so local AI tools can drive MyXterm (opt-in, off by default, loopback only, per-capability grants)"
 area = "extensibility"
 tier = "P2"
-status = "planned"
-test_status = "none"
-source = "ROADMAP.md (2026-12-07)"
-notes = "Planned, no date. Builds on API-001 (local automation, no network listener). PROD hosts need a human confirmation."
+status = "in_progress"
+test_status = "partial"
+source = "ROADMAP.md (2026-12-07); issue #357"
+notes = "Design docs/design/MCP_SERVER.md (rev 2 + rev-3 notes), ADR-0016, independent review 2026-12-19 (12 MUSTs accepted). Step 1 done (#378): crates/agent-policy (class LAB/STG/PROD with unset = PROD, grants and pins, approval state, sanitiser, head+tail capture, known-secret tripwire, hash-chained audit) and crates/mcp (stdio bridge, v1 tools, IPC frames, Windows HMAC handshake, endpoint checks). Step 2: pinned host keys in crates/ssh, crates/agent-service (owner lock, Unix endpoint with peer uid, request lifecycle, approvals, pinned agent connections with exact-scope secrets, audit), `myxterm mcp` behind the off-by-default `agents` cargo feature; integration tests against the in-process SSH server. Step 3 design reviewed 2026-12-19 (10 MUSTs accepted, docs/design/MCP_STEP3_UI.md); 3a: the master switch (Settings > AI agents, off by default) and the status plate, in builds with the feature. 3c: agent tabs (one per client and profile, opened in the background, at most 8) with the approval card (every character of the command drawn, presentation reported to the service, arming, read-to-end, keyboard rules, withdrawn-card notice), driven by a fake event source; unit and real-workspace UI tests. Not usable yet: the app does not start the service (3d), Agents page and start-up review (3d/3e), Windows pipe endpoint. Claude Code/OpenCode end to end, Windows and Linux not verified."
 
 [[feature]]
 id = "MOB-001"
@@ -3446,3 +3631,244 @@ status = "planned"
 test_status = "none"
 source = "ROADMAP.md (2026-12-07)"
 notes = "Planned, no date. Local, loopback only, off by default."
+
+[[feature]]
+id = "APP-113"
+name = "Choose what the + button opens; + menu with recent sessions"
+area = "app"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #356"
+notes = "2026-12-17 (commit 98510d9a): Settings > Workspaces > New tab button (+): local terminal (default), New session..., Connect... (host picker) or one saved session. A right click on + or the new arrow opens a menu with New local terminal, New session..., Connect... and up to 8 recent saved sessions (keys 1-8); the recent list keeps 8 instead of 6. An open session is shown, not opened twice; a deleted one opens the host picker with a note. Policy-lockable and resettable. Automated tests only; not verified by hand on screen."
+acceptance = '''
+1. Settings > Workspaces > New tab button (+) chooses what a click opens: local terminal (default), New session..., Connect... or one saved session; a deleted or unchosen session opens the host picker with a note. [all]
+2. A right click on + or its arrow opens a menu with up to 8 recent saved sessions; an already open session is shown, not opened twice. [all]
+3. Dark, light and HC; keyboard-only use. [all; by hand]
+'''
+
+[[feature]]
+id = "APP-114"
+name = "Tab width setting (Compact / Normal / Wide); PROD dot on compact tabs"
+area = "app"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #358"
+notes = "2026-12-17 (commit b4cd697f): Settings > Workspaces > Tab width: Compact (80-140 px), Normal (96-180 px, as before), Wide (120-300 px). Overflow arithmetic uses the chosen minimum. Compact draws a PROD tab's label as a coloured dot (PROD band and identity strip unchanged); every tab shows its full name on hover. Policy-lockable and resettable. Automated tests only; not verified by hand on screen, in dark/light/HC or at high DPI."
+acceptance = '''
+1. Tab width Compact / Normal / Wide changes the tab min and max widths; Normal equals the old behaviour. [all]
+2. Compact tabs show PROD as a dot; the PROD band and identity strip are unchanged; every tab shows its full name on hover. [all]
+3. Dark, light and HC; high DPI. [all; by hand]
+'''
+
+[[feature]]
+id = "APP-115"
+name = "Saved local shells listed under Local in the sidebar"
+area = "sessions"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #361"
+notes = "2026-12-17 (commit 75f4061b): a saved local-shell session (cmd, PowerShell, WSL, ...) is listed in the Local group after the default shell and stays in its Saved folder too. The Local row is a copy like a Favorites row (keyboard, selection, open, menu, rename, delete act on the session); a drag over Local says why nothing drops. Automated tests only; not verified by hand on screen."
+acceptance = '''
+1. A saved local shell is listed under Local after the default shell and stays in its folder. [all]
+2. Open, rename, delete, menu and keyboard navigation on the Local row act on the session; a drag over Local says why nothing drops. [all]
+'''
+
+[[feature]]
+id = "APP-116"
+name = "Interface size setting, 100-200 % for the whole window, independent of the OS scale"
+area = "app"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #347"
+notes = "2026-12-17 (commits 785a1ea9, 9cd2bc1f): Settings > Appearance > Interface size (100, 110, 125, 150, 175, 200 %), live in every window, resettable, policy-lockable; MYXTERM_UI_SCALE=1.0..2.0 overrides it for a run. New crate myxterm-ui-scale decorates GPUI's platform; at 100 % every value is forwarded unchanged (bit-identity tests); a counting-allocator test covers the decorator; CI checks GPUI's Window against the reviewed PlatformWindow methods. Known limitations: a live change applies the new minimum window size only at the next start; a grown window may extend off-screen on Windows. On-screen checks (macOS, Windows, Linux, dark/light/HC, IME) are pending: not verified by hand."
+acceptance = '''
+1. Interface size 100-200 % scales the whole window live, independent of the OS scale, and resets to 100 %. [all]
+2. At 100 % every platform value is forwarded unchanged; the decorator allocates nothing per event or frame. [all]
+3. Hand checks of layout, IME caret, window minimum and restore on macOS, Windows and Linux. [by hand; pending]
+'''
+
+[[feature]]
+id = "SAFE-130"
+name = "ADMIN class for elevated local shells on Windows (strict paste, left out of multi-input)"
+area = "safety"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #360"
+notes = "2026-12-17 (commit 92cc17a8 plus the follow-up in this batch): a local shell whose own process token is elevated (or unreadable: fail closed) is ADMIN. The token is read once, when the shell starts, from the shell's process handle by the new myxterm-elevation crate; nothing polls. ADMIN tag in the identity strip (with the account it runs as), the tab, the status bar and the close sheet; its own dash-dot band. Strict paste rule = PROD || ADMIN on every paste route, but mouse and right-click paste are refused for PROD only; the focusing click never pastes. ADMIN panes are left out of multi-input until included. The strip's \"as DOMAIN\\name\" comes from the shell's own process token (TokenUser + LookupAccountSidW), never from the USERNAME variable. MyXterm itself elevated: Administrator title, status-bar mark, one-time note. The window message filter is never widened. Known limitation: elevation started later inside a shell (sudo/gsudo) is not detected. Windows runtime NOT verified by hand (automated tests only); the admin window itself waits for the lab checks (B44)."
+acceptance = '''
+1. A local shell started elevated on Windows shows ADMIN in the strip, tab, status bar and close sheet; a token that cannot be read counts as ADMIN. [windows; by hand]
+2. Paste into an ADMIN pane follows the strict rule on keyboard and menu routes; mouse and right-click paste follow the setting. [windows]
+3. ADMIN panes are excluded from multi-input until included. [windows]
+'''
+
+[[feature]]
+id = "TUN-003"
+name = "Per-session port forwards (-L, -R, -D) over the session's own connection"
+area = "tunnels"
+tier = "P1"
+status = "partial"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #335"
+notes = "2026-12-17, phase 1 (commits 5c62385d, design 3e2c14fb; NOTE 3e2c14fb is mis-tagged [SSH-016] but is TUN-003; pushed, not rewritten): a saved SSH session can carry -L, -R and -D forwards over the tab's own connection. Built-in engine: local, SOCKS5 dynamic and remote forwards (remote channels admitted through the inbound gate for the requested ports only), live state in the tab menu (Forwards). System OpenSSH: structured -L/-R/-D with ExitOnForwardFailure=no and its own control master; Files arguments never carry forwards. Only the first tab of a session runs its forwards. A non-loopback bind needs allow-network on the rule AND consent on this computer (forward-consent.toml, written by a second Save), so imported sessions never open a LAN listener by themselves; the identity strip shows a non-hideable LAN :port plate; PROD waits for Allow network listeners (this app run) and confirms forward changes. Caps: 16 rules per session, 64 connections per rule; a failed bind is a pane note and never ends the terminal. Known limitation: with the system-ssh engine forwards show as requested (no live state). Automated tests only; not verified by hand against a real server or from another LAN machine."
+acceptance = '''
+1. A saved SSH session runs its -L, -R and -D forwards over the tab's own connection on both engines; only the first tab of a session runs them. [all]
+2. A non-loopback bind needs allow-network on the rule and consent on this computer; the identity strip shows a LAN :port plate while it is up; PROD waits for per-run consent. [all]
+3. A failed bind is a pane note and never ends the terminal; caps 16 rules per session, 64 connections per rule. [all]
+'''
+
+[[feature]]
+id = "TUN-004"
+name = "Standalone tunnels sign in with password, keyboard-interactive and MFA (built-in engine)"
+area = "tunnels"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #335"
+notes = "2026-12-20: tunnels gain an engine (system OpenSSH default; built-in). Built-in runner in myxterm-sshterm::tunnel over Connection::forward_local/dynamic/remote; one UiBroker per connection; the sign-in card is an inline AuthPane in the tunnel row. Only user-started attempts prompt; autostart and reconnects use unattended brokers (no card, no host-key card, no presence-gated release) and wait with Sign in. No automatic reconnect after a typed sign-in; PROD by carrier or any hop: no autostart, no reconnect on either engine, two-step Start, once-per-run consent for network listeners. Design TUNNELS_SIGN_IN_335 with Fable gate (M1-M8). In-process server tests: password, kbd+OTP over SOCKS, wrong password not re-sent, cancel, changed host key, typed-drop waits, unattended never releases gated credential, key-only autostart/reconnect, refused -R closes the connection; GPUI focus test. Not verified by hand against a real server."
+acceptance = '''
+1. A built-in tunnel signs in with a password, keyboard-interactive or MFA from a card in its row; cancel sends nothing; a changed host key is a hard stop. [all]
+2. Autostart and reconnects never prompt; after a typed sign-in a drop waits for the user. [all]
+3. PROD (carrier or any hop) never autostarts or reconnects on either engine; Start needs a second press. [all]
+4. Existing tunnels stay system OpenSSH with byte-identical files. [all]
+'''
+
+[[feature]]
+id = "SESS-130"
+name = "Setting to hide the ~/.ssh/config group in the Sessions tree"
+area = "sessions"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #342 (item 2)"
+notes = "2026-12-19: Settings > Hosts > \"Show hosts from ~/.ssh/config\" (on by default). Off: the read-only ~/.ssh/config group and its hosts are not rows in the Sessions tree, also while filtering; the command box and the palette still find those hosts. Takes effect at once, has a Reset like every setting, strings in 7 languages. Unit test on the row builder; not verified by hand yet. Items 1, 3 and 4 of #342 (detached windows, input to several hosts, pane <-> tab) are separate and need a design first."
+acceptance = '''
+1. With the setting off, the Sessions tree shows no ~/.ssh/config group or hosts, also while filtering. [all]
+2. The command box and the palette still find ~/.ssh/config hosts. [all]
+3. The setting persists across restarts and Reset turns it back on. [all]
+'''
+
+[[feature]]
+id = "APP-120"
+name = "Full-screen window and a Commander shortcut"
+area = "app"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #337 (other requests)"
+notes = "2026-12-19: View > Full screen (and the palette) on the platforms' own keys: Ctrl+Cmd+F on macOS, F11 on Windows and Linux (as Windows Terminal, GNOME Terminal and MobaXterm). F11 is the only F-key an app takes off macOS; F1-F12 stay the terminal's on macOS and F1-F10, F12 elsewhere (key test). Open in Commander gets Cmd+Shift+M / Ctrl+Shift+M. View is at its 12-row cap, so \"Command bar labels\" moved to palette only (it is also in Settings). Not verified by hand yet."
+acceptance = '''
+1. F11 (Windows, Linux) and Ctrl+Cmd+F (macOS) enter and leave full screen; the terminal grid follows the new size. [all]
+2. F1-F10 and F12 still reach programs in the terminal; F11 does on macOS. [all]
+3. Cmd+Shift+M / Ctrl+Shift+M opens Commander for the current SSH tab. [all]
+'''
+
+
+[[feature]]
+id = "APP-121"
+name = "Right-click menu in text fields: Cut, Copy, Paste, Select all"
+area = "app"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #332 (Habr comment)"
+notes = "2026-12-19: every single-line text field (host, user, settings, search boxes, dialogs) opens a menu on a right click, or Shift+F10 on Windows and Linux: Cut and Copy (greyed without a selection), Paste, Select all, with their shortcuts. A right click inside the selection keeps it; elsewhere it moves the caret. Arrows/Tab walk the enabled rows, Enter or Space runs one, Escape or Shift+F10 closes; Shift+F10 and the Menu key open it on every OS. The keyboard never leaves the field (Fable M1: owners that commit on blur, such as renames, see nothing); while the menu is open the field's key context also names the menu, whose bindings win. Typing or a clipboard shortcut under the open menu closes it. Rows run the field's own Cut/Copy/Paste/Select all code, so Paste keeps the single-line rule. Password fields (SecureInput) have no menu, as before. Tests: text_input::menu_ui_tests::{a_right_click_on_a_selection_offers_copy, escape_closes_and_paste_skips_greyed_rows, the_menu_keeps_the_field_focused_and_shift_f10_is_the_fields, the_arrows_wrap_and_skip_disabled_rows}. Not verified by hand; screen-reader names not checked with a real reader."
+acceptance = '''
+1. A right click in a text field opens Cut / Copy / Paste / Select all at the pointer; a right click on the selection keeps it. [all]
+2. Cut and Copy are greyed without a selection; Paste pastes one line; Escape closes and changes nothing. [all]
+3. Shift+F10 or the Menu key opens the menu from the keyboard; arrows, Enter and Escape work in it; a rename field stays open under it. [all]
+'''
+[[feature]]
+id = "TERM-140"
+name = "New-output mark on background tabs"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #322"
+notes = "2026-12-19: a terminal tab in the background that gets output shows it until you open the tab: an accent dot on the tab's icon, a brighter title in medium weight, and a tooltip line in words. The pill's width never changes, so no tab moves or goes to the overflow list when output arrives. A pane sends one event per stay in the background (armed when its tab is hidden, fired once, reset when shown), so a flooding background tab costs nothing more; the workspace re-checks which tab is shown on each of its own frames, so every way of switching (click, keyboard, close, drag) clears the mark. Automated UI test; not verified by hand on any platform yet."
+acceptance = '''
+1. Output in a background tab marks it; the shown tab is never marked; opening the tab clears the mark. [all]
+2. A split tab is marked once for output in any of its panes; a flood of output is one event. [all]
+3. The mark never changes the tab's width; it is also said in words in the tooltip. [all]
+'''
+
+[[feature]]
+id = "TERM-142"
+name = "Edit a multi-line paste on the paste card before it is sent (SecureCRT style)"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #302 (kissingers)"
+notes = "2026-12-19: on the Confirm paste card, E turns the lines into fields (one per line, numbered, each with a remove button). Enter or Down go to the next line, Up to the one before. Ctrl+Enter (Cmd+Enter on macOS) pastes the text as the card shows it, through the same path as Enter on the card (multi-input, type-ahead and the line buffer included). Esc in the fields goes back to the unedited card; Enter on the terminal while editing also pastes what the card shows. Only plain pastes are editable: line breaks LF or CR LF only, no hidden or control characters (tabs included, which the fields would drop), at most 100 lines of 2000 characters; a mirrored multi-input paste is not editable in the receiving pane. The trailing line break is kept and the card says the last line runs. Fable review (changes required) addressed: while editing, the terminal itself sends nothing (Enter on the grid returns the keyboard to the lines); the edited text is checked again at Ctrl+Enter and anything hidden goes back to the marked card; fields scroll sideways to keep the caret in view and the list follows the focused line; a paste is refused while a card is open (never replaced or overtaken, mirrored ones included); Ctrl+Shift+V pastes into a field. Tests: text_input::tests::the_caret_stays_in_view, paste_guard::tests::only_plain_pastes_are_editable_and_join_back_as_they_were, every_paste_path_in_the_terminal_goes_through_the_guard (now counts the edited paste); terminal_view::ctrl_clip_tests::the_paste_card_lets_the_lines_be_edited_first. Not verified by hand."
+acceptance = '''
+1. A multi-line paste's card offers E; E shows the lines as fields with the first focused. [all]
+2. Ctrl+Enter (Cmd+Enter) pastes the edited lines; a removed line is not sent; the trailing line break is kept. [all]
+3. Esc in the fields goes back to the card without the edits; Enter then pastes the original. [all]
+4. Pastes with tabs, hidden characters, other line breaks or over 100 lines have no E. [all]
+'''
+
+[[feature]]
+id = "APP-122"
+name = "Move a split pane to its own tab, and join a tab into another tab's split"
+area = "app"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #342 item 4 (Linux Mint user); TAB_DETACH_342 step 1, Fable review FABLE_TAB_DETACH_342"
+notes = "2026-12-19: tab menu > Move tab > Move pane to new tab (the focused pane, also in the palette) and Join into “<tab>” (every pane of a terminal tab into another terminal tab's split, after its focused pane; up to 8 targets listed). The same terminal view, session, Files connection and engine link move: nothing reconnects. All panes or none: a join past 9 panes is refused. A moved-out pane leaves multi-input; a joined pane arrives out of the target's multi-input (Why::Joined) and a toast says so (Fable M3). Greyed while a close sheet, rename or split drag is open. Closing a pane goes through the same remove_pane path. Commands only: drag, detached windows and moving RDP/VNC/Commander tabs are the next steps (APP-001). Tests: workspace::multi_input_ui_tests::pane_move_child (same view, focus, multi-input, refusal, blocking); pane_move::tests. Not verified by hand yet."
+acceptance = '''
+1. Move pane to new tab: the pane's session keeps running (no reconnect, scrollback kept) in a new tab right after the old one, which keeps its other panes. [all]
+2. Join into: every pane of the tab joins the target's split; the source tab goes away; nothing reconnects; more than 9 panes is refused with no partial join. [all]
+3. A joined pane never receives multi-input until included; a moved-out pane receives nothing. [all]
+'''
+
+[[feature]]
+id = "TERM-143"
+name = "Fonts folder: font files loaded at start without installing them (portable)"
+area = "terminal"
+tier = "P2"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #391 (Ganesh-TNL), part 3"
+notes = "2026-12-19: .ttf/.otf/.ttc files in the fonts folder of MyXterm's data folder (next to a portable copy) are loaded at start, each on its own (a bad file costs only itself). Bounded: 32 files, 32 MB each, 128 MB in all; links and non-regular files are left out and logged; a missing folder costs one stat. They then appear in the terminal font picker like installed fonts (macOS lists fonts loaded at runtime; Linux and Windows not verified). Settings > Terminal > Font says how many loaded and has Open the fonts folder (created on first use). Decision on #391: a folder instead of bundling more fonts, so any Nerd Font works without a bigger download for everyone. Test: assets::user_font_tests::the_fonts_folder_reads_only_font_files. Not verified by hand."
+acceptance = '''
+1. A .ttf in the fonts folder appears in the terminal font picker after a restart and can be chosen. [all]
+2. Open the fonts folder creates and opens it in the file manager. [all]
+3. A non-font, a link or an oversized file is left out; the app starts normally. [all]
+'''
+
+[[feature]]
+id = "TERM-141"
+name = "Text (I-beam) pointer over terminal text and a right-click menu in terminal panes"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #391 (Ganesh-TNL)"
+notes = "2026-12-19: Settings > Terminal > \"Text pointer over the terminal\" (on by default): the I-beam over the text, the arrow while a program has the mouse, a hand over a link, the arrow over the scrollbar's grab zone. A right click opens the pane's menu (Copy, greyed without a selection; Paste; Find in scrollback; Save output to file; Clear scrollback; Split right; Split down) when \"Paste with the mouse\" gives the right button nothing and no program took the mouse; rows are the palette's commands and run on the pane that was clicked, Paste through the normal paste guard. Ctrl+right-click (Cmd on macOS) and the Menu key (at the text cursor) always open it. The open menu owns the keyboard like the tab menu (Fable M1): arrows/Tab skip greyed rows, Enter/Space run, Escape gives the keyboard back. Tests: terminal_view::mouse_report_tests::a_right_click_asks_for_the_menu_only_when_the_button_is_free, the_pointer_is_text_unless_a_link_a_program_or_the_setting_says_otherwise; workspace::tests::the_pane_menu_rows_are_real_commands; workspace::pane_menu_ui_tests::the_pane_menu_owns_the_keys_and_acts_on_the_clicked_pane. Not verified by hand; PROD paste through the menu is the keyboard-paste path (its guard tests cover it), not tested through the menu itself."
+acceptance = '''
+1. Over terminal text the pointer is the I-beam; over a link a hand; while mc/htop/tmux has the mouse the arrow; the setting off gives the arrow. [all]
+2. With "Paste with the mouse" Off or Middle, a right click opens the menu at the pointer; its rows act on that pane. [all]
+3. With a right-click paste or copy setting, or a program that has the mouse, a right click does what it did before. [all]
+'''

@@ -291,6 +291,70 @@ pub fn place(
     p
 }
 
+/// The window's minimum size in OS px at interface size `u` (issue #347): the layout never gets less than
+/// [`MIN_SIZE`] layout px. `WindowOptions::window_min_size` takes layout px and the platform decorator multiplies it
+/// by `u` the same way. At 100 % exactly [`MIN_SIZE`].
+pub fn min_size(u: f32) -> (f32, f32) {
+    if u == 1.0 {
+        MIN_SIZE
+    } else {
+        (MIN_SIZE.0 * u, MIN_SIZE.1 * u)
+    }
+}
+
+/// The size a window of `area_size` may take on a display, its title bar and frame kept on it (OS px).
+pub fn room(area_size: (f32, f32), chrome: Chrome) -> (f32, f32) {
+    let r = inner(
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            w: area_size.0,
+            h: area_size.1,
+        },
+        chrome,
+    );
+    (r.w, r.h)
+}
+
+/// Design review M4: a window smaller than `min` grows to it, but never past `room` (the display) and never
+/// smaller than it is. `None` when nothing changes. Any one unit, as long as all three are in it.
+pub fn grown(now: (f32, f32), min: (f32, f32), room: Option<(f32, f32)>) -> Option<(f32, f32)> {
+    let side = |now: f32, min: f32, room: Option<f32>| {
+        let want = now.max(min);
+        room.map_or(want, |r| want.min(r)).max(now)
+    };
+    let w = side(now.0, min.0, room.map(|r| r.0));
+    let h = side(now.1, min.1, room.map(|r| r.1));
+    (w > now.0 || h > now.1).then_some((w, h))
+}
+
+/// [`place`]'s answer with the window grown to `min` (OS px, [`min_size`]) where it is smaller, within its display,
+/// and moved back onto it if growing pushed it off (review M4: a window saved at 100 % and restored at 200 %). At
+/// 100 % this changes nothing: a saved or requested size is never below [`MIN_SIZE`], and one fitted to a smaller
+/// display stays fitted.
+pub fn at_least(
+    mut p: Placement,
+    min: (f32, f32),
+    screens: &[Screen],
+    chrome: Chrome,
+) -> Placement {
+    let area = p
+        .screen
+        .and_then(|i| screens.get(i))
+        .map(|s| s.visible)
+        .filter(|v| v.w.is_finite() && v.h.is_finite() && v.w >= 1.0 && v.h >= 1.0)
+        .map(|v| inner(v, chrome));
+    let b = p.bounds;
+    if let Some((w, h)) = grown((b.w, b.h), min, area.map(|a| (a.w, a.h))) {
+        let r = Rect { w, h, ..b };
+        p.bounds = match area {
+            Some(a) => fit(r, a),
+            None => r,
+        };
+    }
+    p
+}
+
 /// What the platform reports for the window now.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Reported {
@@ -1257,5 +1321,78 @@ mod tests {
             assert_eq!(open_mode(m, false), (m, None));
             assert_eq!(open_mode(m, true), (Mode::Normal, Some(m)));
         }
+    }
+
+    /// Issue #347, design review M4 / required test 6: the minimum follows the interface size; a window saved at
+    /// 100 % and restored at 200 % grows to the new minimum within its display and stays on it; a live change grows a
+    /// window that is too small; at 100 % nothing changes.
+    #[test]
+    fn the_minimum_size_follows_the_interface_size() {
+        assert_eq!(min_size(1.0), MIN_SIZE);
+        assert_eq!(min_size(2.0), (960.0, 600.0));
+        assert_eq!(min_size(1.25), (600.0, 375.0));
+        let area = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1920.0,
+            h: 1050.0,
+        };
+        let screens = [Screen {
+            id: Some("a".into()),
+            visible: area,
+        }];
+        let chrome = Chrome::OS_TITLE_BAR;
+        // Saved small at 100 % near the bottom right corner, restored at 200 %: grown and moved back on screen.
+        let small = saved(1300.0, 600.0, 500.0, 320.0, Mode::Normal, Some("a"));
+        let p = place(Some(&small), None, &screens, Some(0), chrome);
+        assert_eq!((p.bounds.w, p.bounds.h), (500.0, 320.0));
+        let at_100 = at_least(p.clone(), min_size(1.0), &screens, chrome);
+        assert_eq!(at_100, p, "nothing changes at 100 %");
+        let q = at_least(p, min_size(2.0), &screens, chrome);
+        assert_eq!((q.bounds.w, q.bounds.h), (960.0, 600.0));
+        let a = inner(area, chrome);
+        assert!(
+            q.bounds.right() <= a.right() && q.bounds.bottom() <= a.bottom(),
+            "{q:?}"
+        );
+        // A display too small for the new minimum: as large as it allows.
+        let tiny = [Screen {
+            id: Some("a".into()),
+            visible: Rect {
+                x: 0.0,
+                y: 0.0,
+                w: 800.0,
+                h: 600.0,
+            },
+        }];
+        let p = place(Some(&small), None, &tiny, Some(0), chrome);
+        let q = at_least(p, min_size(2.0), &tiny, chrome);
+        let room = room((800.0, 600.0), chrome);
+        assert_eq!((q.bounds.w, q.bounds.h), room);
+        // Large enough already: unchanged.
+        let big = saved(10.0, 40.0, 1400.0, 900.0, Mode::Normal, Some("a"));
+        let p = place(Some(&big), None, &screens, Some(0), chrome);
+        assert_eq!(at_least(p.clone(), min_size(1.5), &screens, chrome), p);
+        // Every saved size this build accepts is valid at 100 % (the shipped steps never go below it).
+        assert!(parse(&to_text(&small)).is_some());
+
+        // A live change (layout px): 600 x 400 OS px going from 100 % to 200 % is 300 x 200 layout px, below
+        // the 480 x 300 minimum: it grows, within the display's room in layout px.
+        assert_eq!(
+            grown((300.0, 200.0), MIN_SIZE, Some((900.0, 500.0))),
+            Some((480.0, 300.0))
+        );
+        assert_eq!(
+            grown((300.0, 200.0), MIN_SIZE, Some((400.0, 250.0))),
+            Some((400.0, 250.0))
+        );
+        assert_eq!(grown((300.0, 200.0), MIN_SIZE, None), Some((480.0, 300.0)));
+        // Never shrinks, and nothing to do when it is large enough (or the display is smaller than the window).
+        assert_eq!(grown((500.0, 320.0), MIN_SIZE, Some((900.0, 500.0))), None);
+        assert_eq!(grown((300.0, 200.0), MIN_SIZE, Some((250.0, 150.0))), None);
+        assert_eq!(
+            grown((900.0, 200.0), MIN_SIZE, Some((600.0, 500.0))),
+            Some((900.0, 300.0))
+        );
     }
 }

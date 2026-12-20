@@ -11,6 +11,11 @@
 
 use crate::assets::icon;
 use crate::connect::SshTarget;
+use crate::drag_out::{
+    Answer, Binding, DragOutBackend, DragOutChip, DragOutSession, DraggedRemote, Gesture,
+    MAX_SESSIONS, OsDrag, OsEvent, OsItem, Snapshot,
+};
+use crate::edit_copy::{EditState, TrackedView};
 use crate::file_conn::{ConflictCard, Conn, ConnEvent, FileConn, Outcome, TransferModel};
 use crate::file_list::{
     Columns, FileList, ListHost, MONO_CHAR_PX, Side, UI_CHAR_PX, crumbs, display_name, fit_crumbs,
@@ -19,11 +24,16 @@ use crate::file_list::{
 use crate::theme::{self, c, color, size};
 use crate::workspace::{keycap, plate};
 use gpui::{
-    AnyView, App, ClipboardItem, Context, Entity, ExternalPaths, FocusHandle, FontWeight,
-    KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, PathPromptOptions, SharedString,
-    Subscription, Task, Window, canvas, div, prelude::*, px, relative,
+    AnyView, App, ClipboardItem, Context, DragMoveEvent, Entity, ExternalPaths, FocusHandle,
+    FontWeight, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
+    PathPromptOptions, SharedString, Subscription, Task, Window, canvas, div, prelude::*, px,
+    relative, uniform_list,
 };
-use myxterm_files::{ConflictChoice, Mode, Op, join_remote, parent_remote};
+use myxterm_files::{
+    ConflictChoice, DeleteItem, EditAnswer, EditQuestionKind, ExistingFolder, FileEntry,
+    MAX_EDIT_BYTES, MAX_QUEUED_TRANSFERS, Mode, Op, join_remote, parent_remote,
+};
+use myxterm_l10n::{tr, trn};
 use myxterm_terminal::{WorkingDir, same_host};
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -66,22 +76,23 @@ pub(crate) mod keys {
     } else {
         &["ctrl-v", "ctrl-shift-v", "shift-insert"]
     };
-    pub const REFRESH_CAPS: &[&str] = if MAC { &["⌘", "R"] } else { &["Ctrl", "R"] };
+    pub const REFRESH_CAPS: &[&str] = if MAC { &["⌘", "R"] } else { &["Ctrl", "R"] }; // l10n: not-ui key caps
     pub const PARENT_CAPS: &[&str] = if MAC {
         &["⌘", "↑"]
     } else {
-        &["Alt", "↑"]
+        &["Alt", "↑"] // l10n: not-ui key caps
     };
-    pub const EDIT_PATH_CAPS: &[&str] = if MAC { &["⌘", "L"] } else { &["Ctrl", "L"] };
+    pub const EDIT_PATH_CAPS: &[&str] = if MAC { &["⌘", "L"] } else { &["Ctrl", "L"] }; // l10n: not-ui key caps
     pub const NEW_FOLDER_CAPS: &[&str] = if MAC {
         &["⇧", "⌘", "N"]
     } else {
-        &["Ctrl", "Shift", "N"]
+        &["Ctrl", "Shift", "N"] // l10n: not-ui key caps
     };
+    pub const DELETE_CAPS: &[&str] = if MAC { &["⌘", "⌫"] } else { &["Delete"] }; // l10n: not-ui key caps
     pub const TOGGLE_HIDDEN_CAPS: &[&str] = if MAC {
         &["⇧", "⌘", "."]
     } else {
-        &["Ctrl", "Shift", "."]
+        &["Ctrl", "Shift", "."] // l10n: not-ui key caps
     };
     /// Word-wise caret moves and deletes in text fields: ⌥ on macOS, Ctrl elsewhere.
     pub fn word(m: &gpui::Modifiers) -> bool {
@@ -402,6 +413,9 @@ fn caret_display(text: &str, caret: usize, focused: bool, cols: usize) -> String
     format!("…{}▏", tail_cols(before, cols - 2))
 }
 
+/// What a folder-picker download does with the chosen folder (issue #337).
+type AfterPick = Box<dyn FnOnce(&mut FilesPanel, PathBuf, &mut Context<FilesPanel>)>;
+
 pub struct FilesPanel {
     /// The connection this panel shows (shared with a Commander on the same tab).
     fc: Entity<FileConn>,
@@ -444,8 +458,10 @@ pub struct FilesPanel {
     probe_task: Option<Task<()>>,
     /// Inline rename (F2): the entry being renamed and the field.
     rename: Option<(String, Field)>,
-    /// Delete confirmation for the selected entry.
+    /// Delete confirmation for the selected entries.
     confirm_delete: Option<DeleteConfirm>,
+    /// A row took the last mouse press (a press on empty list space clears the selection).
+    row_hit: bool,
     /// Permissions dialog for the selected entry.
     chmod: Option<Chmod>,
     /// chmod waiting for confirmation (old → new mode).
@@ -454,18 +470,66 @@ pub struct FilesPanel {
     count_gen: u64,
     /// Keyboard state of the card that owns the keyboard (conflict, delete, chmod).
     nav: CardNav,
+    /// The Files list had the keyboard at the last render (taking it looks at the edited copies).
+    had_list_focus: bool,
+    /// "Discard" on the notice about edited copies left from last time was pressed once.
+    leftovers_armed: bool,
     width: Rc<Cell<f32>>,
+    /// Dragging entries out of the window (SFTP-108): the platform side, the current gesture (from its start until
+    /// the next one), the notice after a release outside, and the OS drags still answering the OS.
+    drag_backend: Rc<dyn DragOutBackend>,
+    drag: Option<Gesture>,
+    drag_notice: Option<DragNotice>,
+    drag_sessions: Vec<DragOutSession>,
+    next_drag_session: u64,
+    /// A plain press on a row of a several-entry selection selects that row at once (as before); if the press turns
+    /// into a drag out, the drag carries the selection from before the press and the marks come back (Finder,
+    /// Explorer). The pressed name and that selection, in list order.
+    press_selection: Option<(String, Vec<String>)>,
+    /// Renders so far (tests: nothing redraws per synthetic move during an OS drag, M4).
+    #[cfg(test)]
+    renders: u64,
     _subs: Vec<Subscription>,
 }
 
-/// "Delete … ?" for one entry. Folders are deleted only after the count is known and the button names it.
+/// The notice after a drag was released outside the window and nothing was saved (M1): why, and the drag-start
+/// snapshot that its "Download to…" downloads (`None` when the drag was refused).
+struct DragNotice {
+    text: String,
+    snapshot: Option<Snapshot>,
+}
+
+/// After a drop, how long the OS has to ask for the dropped items before the drag session lets go of its objects.
+const DRAG_GRACE: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// "Delete … ?" for the selection as it was when the card opened (FABLE_FILES_MULTI M1, M2, M6): the folder, and
+/// every entry with its kind. Confirming deletes exactly these, in that folder, and the engine refuses a name whose
+/// kind changed since. Folders are deleted only after the count is known and the button names it.
 #[derive(Debug, Clone, PartialEq)]
 struct DeleteConfirm {
-    name: String,
-    is_dir: bool,
+    /// The folder the card was opened in (the delete runs there, whatever the list shows by then).
+    dir: String,
+    /// What the card lists, in view order (never empty).
+    items: Vec<FileEntry>,
     generation: u64,
-    /// `None` while counting; `(items, truncated)` once known.
+    /// `None` while counting; `(items in all, truncated)` once known (files count one each, folders everything in
+    /// them and themselves).
     count: Option<(u64, bool)>,
+}
+
+impl DeleteConfirm {
+    fn folders(&self) -> usize {
+        self.items.iter().filter(|e| e.is_dir).count()
+    }
+
+    /// The listing of the card's folder still has every entry with the kind the card shows.
+    fn still_matches(&self, entries: &[FileEntry]) -> bool {
+        self.items.iter().all(|i| {
+            entries
+                .iter()
+                .any(|e| e.name == i.name && e.is_dir == i.is_dir && e.is_symlink == i.is_symlink)
+        })
+    }
 }
 
 /// "Change permissions of … from 644 to 755?" (design review R1 B3: chmod is confirmed like delete).
@@ -491,6 +555,17 @@ pub(crate) enum CardAction {
     Move,
     /// Commander, local panel: move to the OS trash; `Delete` there is permanent (no trash on that volume).
     Trash,
+    /// Edit in a local editor (SFTP-006): the save card.
+    NotNow,
+    Upload,
+    StopTracking,
+    /// The engine's questions about an edit upload: keep (safe) or go on.
+    KeepMine,
+    OverwriteTheirs,
+    CreateAgain,
+    UploadAnyway,
+    /// "Discard your changes to …?"
+    Discard,
 }
 
 impl CardAction {
@@ -505,7 +580,32 @@ impl CardAction {
                 | CardAction::Copy
                 | CardAction::Move
                 | CardAction::Trash
+                | CardAction::Upload
+                | CardAction::OverwriteTheirs
+                | CardAction::CreateAgain
+                | CardAction::UploadAnyway
+                | CardAction::Discard
         )
+    }
+}
+
+/// Which engine question an edit card shows (its buttons differ).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AskKind {
+    Changed,
+    Missing,
+    Retargeted,
+    Owner,
+}
+
+impl AskKind {
+    fn of(kind: &EditQuestionKind) -> AskKind {
+        match kind {
+            EditQuestionKind::Changed { .. } => AskKind::Changed,
+            EditQuestionKind::Missing => AskKind::Missing,
+            EditQuestionKind::Retargeted { .. } => AskKind::Retargeted,
+            EditQuestionKind::OwnerChange { .. } => AskKind::Owner,
+        }
     }
 }
 
@@ -515,6 +615,13 @@ enum CardId {
     Conflict(u64),
     Delete(u64),
     Chmod,
+    /// A tracked copy (its key) was saved in the editor: upload? Found in the background, so it never takes the
+    /// keyboard (R1 M5).
+    EditSave(u64),
+    /// The engine asks about an edit upload of the copy `key`.
+    EditAsk(u64, AskKind),
+    /// "Discard your changes?" for the copy `key`.
+    EditDiscard(u64),
 }
 
 /// The card's buttons in Tab order; the first is the safe one (Escape presses it too).
@@ -523,6 +630,19 @@ fn card_actions(id: CardId) -> &'static [CardAction] {
         CardId::Conflict(_) => CONFLICT_ACTIONS,
         CardId::Delete(_) => &[CardAction::Cancel, CardAction::Delete],
         CardId::Chmod => &[CardAction::Cancel, CardAction::ChmodApply],
+        // R1 M5: Not now first (Esc, and the Enter default off PROD); Upload is destructive (armed on PROD).
+        CardId::EditSave(_) => &[
+            CardAction::NotNow,
+            CardAction::Upload,
+            CardAction::StopTracking,
+        ],
+        CardId::EditAsk(_, AskKind::Changed) => {
+            &[CardAction::KeepMine, CardAction::OverwriteTheirs]
+        }
+        CardId::EditAsk(_, AskKind::Missing) => &[CardAction::KeepMine, CardAction::CreateAgain],
+        CardId::EditAsk(_, AskKind::Retargeted) => &[CardAction::KeepMine],
+        CardId::EditAsk(_, AskKind::Owner) => &[CardAction::KeepMine, CardAction::UploadAnyway],
+        CardId::EditDiscard(_) => &[CardAction::Cancel, CardAction::Discard],
     }
 }
 
@@ -582,13 +702,22 @@ pub(crate) fn nav_key(key: &str, shift: bool) -> NavKey {
 pub(crate) fn card_hint_text(prod: bool, keys_here: bool) -> &'static str {
     match (keys_here, prod) {
         (false, _) => {
-            "Click the card (or the file list) to answer from the keyboard; Esc is the safe choice."
+            tr!(
+                safety,
+                "Click the card (or the file list) to answer from the keyboard; Esc is the safe choice."
+            )
         }
         (true, true) => {
-            "Tab to choose, Enter or Space to press; destructive buttons need a second press on PROD. Esc is the safe choice."
+            tr!(
+                safety,
+                "Tab to choose, Enter or Space to press; destructive buttons need a second press on PROD. Esc is the safe choice."
+            )
         }
         (true, false) => {
-            "Tab or arrows to choose, Enter or Space to press, Esc is the safe choice."
+            tr!(
+                safety,
+                "Tab or arrows to choose, Enter or Space to press, Esc is the safe choice."
+            )
         }
     }
 }
@@ -714,19 +843,42 @@ impl ListHost for FilesPanel {
         &mut self.list
     }
 
+    /// Explorer/Finder clicks: a plain click selects the row alone, Cmd (macOS) / Ctrl (Windows, Linux) adds or
+    /// removes it, Shift selects the range from the last clicked row (with Cmd/Ctrl: adds the range). A
+    /// double-click opens the clicked row only.
     fn row_pressed(
         &mut self,
         _: Side,
         vi: usize,
         click_count: usize,
-        _: Modifiers,
+        m: Modifiers,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.list_focus, cx);
         self.path_field = None;
-        self.list.selected = Some(vi);
-        if click_count >= 2 {
+        self.row_hit = true;
+        // A new press: any earlier drag gesture is over (an OS drag keeps the mouse-up to itself).
+        self.drag = None;
+        self.press_selection = None;
+        let toggle = toggle_modifier(&m);
+        if m.shift {
+            self.list.select_range(vi, toggle);
+        } else if toggle {
+            self.list.toggle_row(vi);
+        } else if click_count < 2 || self.list.selected != Some(vi) {
+            let pressed = self.list.entry_at(vi).map(|e| e.name.clone());
+            if click_count < 2
+                && self.list.marked.len() > 1
+                && let Some(name) = pressed.filter(|n| self.list.marked.contains(n))
+            {
+                let before = self.list.targets().into_iter().map(|e| e.name).collect();
+                self.press_selection = Some((name, before));
+            }
+            self.list.click_row(vi);
+        }
+        self.selection_changed();
+        if click_count >= 2 && !m.shift && !toggle {
             self.open(vi, cx);
         }
         cx.notify();
@@ -748,6 +900,19 @@ impl ListHost for FilesPanel {
     fn accepts_external(&self, _: Side) -> bool {
         self.conn == Conn::Ready
     }
+
+    fn drags_out(&self, _: Side) -> bool {
+        self.conn == Conn::Ready
+    }
+
+    fn drag_out_started(
+        &mut self,
+        drag: &DraggedRemote,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> DragOutChip {
+        self.start_drag_out(drag, window, cx)
+    }
 }
 
 impl FilesPanel {
@@ -759,6 +924,22 @@ impl FilesPanel {
                 p.on_conn(ev, cx)
             }),
             cx.observe(&fc, |_, _, cx| cx.notify()),
+            // Closing the dock stops what its OS drags still download (the OS was answered "cancelled", so nothing
+            // may land there afterwards); the connection may live on in a Commander.
+            cx.on_release(|p: &mut FilesPanel, cx| {
+                let ids: Vec<u64> = p
+                    .drag_sessions
+                    .iter()
+                    .flat_map(|s| s.waiting_ids())
+                    .collect();
+                if !ids.is_empty() {
+                    p.fc.update(cx, |c, _| {
+                        for id in ids {
+                            c.cancel(id);
+                        }
+                    });
+                }
+            }),
         ];
         let (label, remote_host) = {
             let f = fc.read(cx);
@@ -771,7 +952,10 @@ impl FilesPanel {
             home: String::new(),
             label,
             environment: None,
-            list: FileList::new(),
+            list: FileList {
+                explorer: true,
+                ..FileList::new()
+            },
             generation: 0,
             loading: false,
             pending: Pending::Browse,
@@ -793,6 +977,7 @@ impl FilesPanel {
             probe_task: None,
             rename: None,
             confirm_delete: None,
+            row_hit: false,
             chmod: None,
             confirm_chmod: None,
             count_gen: 0,
@@ -804,7 +989,17 @@ impl FilesPanel {
                 want_focus: false,
                 keys_here: false,
             },
+            had_list_focus: false,
+            leftovers_armed: false,
             width: Rc::new(Cell::new(DEFAULT_W)),
+            drag_backend: crate::drag_out::platform_backend(),
+            drag: None,
+            drag_notice: None,
+            drag_sessions: Vec::new(),
+            next_drag_session: 0,
+            press_selection: None,
+            #[cfg(test)]
+            renders: 0,
             _subs: subs,
         };
         if let Some(name) = remote_host {
@@ -881,7 +1076,10 @@ impl FilesPanel {
 
     fn on_conn(&mut self, e: &ConnEvent, cx: &mut Context<Self>) {
         match e.clone() {
-            ConnEvent::State => self.sync_state(cx),
+            ConnEvent::State => {
+                self.sync_state(cx);
+                self.drag_sessions_check_binding(cx);
+            }
             ConnEvent::RemoteHost(name) => {
                 self.bound_hosts = bound_after_hostname(&self.target_host, name);
                 // A report that didn't match the session's host name may match the server's own name.
@@ -898,7 +1096,9 @@ impl FilesPanel {
                 if let Some(c) = self.confirm_delete.as_mut()
                     && c.generation == generation
                 {
-                    c.count = Some((items, truncated));
+                    // The engine counted the folders; each selected file is one more.
+                    let files = (c.items.len() - c.folders()) as u64;
+                    c.count = Some((items + files, truncated));
                 }
             }
             ConnEvent::Listing {
@@ -911,6 +1111,21 @@ impl FilesPanel {
                     self.rename = None;
                     self.confirm_delete = None;
                     self.chmod = None;
+                }
+                // M2: a fresh listing of the folder an open delete card is about must still show every entry it
+                // lists, with the same kind; otherwise the card goes (disarmed) and says why. Nothing is deleted.
+                if let Some(d) = &self.confirm_delete
+                    && d.dir == path
+                    && !d.still_matches(&entries)
+                {
+                    self.confirm_delete = None;
+                    self.notice = Some(
+                        tr!(
+                            safety,
+                            "The selection changed on the server, so nothing was deleted. Check the list and select again."
+                        )
+                        .into(),
+                    );
                 }
                 self.loading = false;
                 self.error = None;
@@ -935,19 +1150,33 @@ impl FilesPanel {
                     let name = path.rsplit('/').next().unwrap_or_default().to_string();
                     self.start_download(path, name, size, cx);
                 } else {
-                    self.notice = Some(format!("{path} is a file, not a folder"));
+                    self.notice = Some(tr!("{path} is a file, not a folder", path = path));
                 }
             }
             ConnEvent::OperationFailed {
                 generation,
                 message,
             } if generation == self.generation => self.notice = Some(message),
+            ConnEvent::EditNotice(message) => self.notice = Some(message),
             // Stale responses after fast navigation, and answers to the other view, are ignored (REG-004).
             ConnEvent::Listing { .. }
             | ConnEvent::Error { .. }
             | ConnEvent::NotADirectory { .. }
             | ConnEvent::OperationFailed { .. } => {}
             ConnEvent::TransferEnded(ended) => {
+                let answer = match (&ended.error, ended.cancelled) {
+                    (_, true) => Answer::Cancelled,
+                    (Some(why), false) => Answer::Failed(why.clone()),
+                    (None, false) => Answer::Done,
+                };
+                if let Some(s) = self
+                    .drag_sessions
+                    .iter_mut()
+                    .find(|s| s.waits_for(ended.id))
+                {
+                    s.transfer_ended(ended.id, answer);
+                    self.reap_drag_sessions(cx);
+                }
                 let refresh =
                     ended.upload && ended.ok && ended.last_into_dir && ended.dir == self.list.path;
                 if refresh && self.conn == Conn::Ready && !self.loading {
@@ -1013,26 +1242,532 @@ impl FilesPanel {
         }
     }
 
+    /// Download (toolbar, Enter on a selection): every selected file and folder, as one batch, into this tab's
+    /// download folder. A single selected link keeps the Open behaviour (a link to a folder is entered, one to a
+    /// file is downloaded).
     fn download_selected(&mut self, cx: &mut Context<Self>) {
-        let Some(e) = self.list.selected_entry().cloned() else {
-            return;
-        };
-        if e.is_dir {
+        let targets = self.list.targets();
+        if let [e] = targets.as_slice()
+            && e.is_symlink
+        {
+            if let Some(full) = join_remote(&self.list.path, &e.name) {
+                self.navigate(full, Pending::OpenLink, cx);
+            }
             return;
         }
-        if let Some(full) = join_remote(&self.list.path, &e.name) {
-            if e.is_symlink {
-                self.navigate(full, Pending::OpenLink, cx);
-            } else {
-                self.start_download(full, e.name, e.size, cx);
+        let from = self.list.path.clone();
+        if self.asks_each_time(cx) {
+            // Issue #337: "Ask where to save each download": the picker, then this selection.
+            self.pick_download_dir(
+                Some(Box::new(
+                    move |p: &mut Self, dir, cx: &mut Context<Self>| {
+                        if p.conn == Conn::Ready && !targets.is_empty() {
+                            p.download_items(&from, &targets, dir, cx);
+                        }
+                    },
+                )),
+                false,
+                cx,
+            );
+            return;
+        }
+        let Some(dest) = self.download_dest(cx) else {
+            return;
+        };
+        self.download_items(&from, &targets, dest, cx);
+    }
+
+    /// Issue #337: Settings › Files › "Ask where to save each download" is on and this tab has no folder of its own
+    /// ("Download to…" chose one: that one is used without asking).
+    fn asks_each_time(&self, cx: &App) -> bool {
+        crate::downloads::ask() && self.fc.read(cx).download_dir.is_none()
+    }
+
+    /// "Download to…" (Shift+Enter): asks for a folder with the system's folder picker, remembers it for this tab,
+    /// then downloads what was selected when it was asked (FABLE Q2). The selection is taken now; if the connection
+    /// is no longer ready when the picker returns, nothing is downloaded. (The footer's folder button only chooses
+    /// the folder.)
+    fn download_to(&mut self, cx: &mut Context<Self>) {
+        if self.conn != Conn::Ready {
+            return;
+        }
+        let from = self.list.path.clone();
+        let targets = self.list.targets();
+        self.pick_download_dir(
+            Some(Box::new(
+                move |p: &mut Self, dir, cx: &mut Context<Self>| {
+                    // The same connection, still ready (the panel is bound to it for its whole life).
+                    if p.conn == Conn::Ready && !targets.is_empty() {
+                        p.download_items(&from, &targets, dir, cx);
+                    }
+                },
+            )),
+            true,
+            cx,
+        );
+    }
+
+    /// The system folder picker. `remember`: the chosen folder becomes this tab's download folder (not when Settings
+    /// asks for every download). With `then`, it runs with the chosen folder (the download that asked).
+    fn pick_download_dir(
+        &mut self,
+        then: Option<AfterPick>,
+        remember: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let rx = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(tr!(ctx = "file dialog", "Download here").into()),
+        });
+        let fc = self.fc.clone();
+        cx.spawn(async move |this, cx| {
+            let picked = rx.await;
+            let _ = this.update(cx, |p, cx| {
+                let dir = match picked {
+                    Ok(Ok(Some(mut paths))) if !paths.is_empty() => paths.swap_remove(0),
+                    Ok(Ok(_)) => return, // cancelled
+                    _ => {
+                        p.notice = Some(
+                            tr!("This system has no folder picker; downloads keep going to the folder shown below.")
+                                .into(),
+                        );
+                        cx.notify();
+                        return;
+                    }
+                };
+                if !dir.is_dir() {
+                    p.notice = Some(tr!(
+                        "{dir} isn't a folder here; nothing was downloaded",
+                        dir = dir.display()
+                    ));
+                    cx.notify();
+                    return;
+                }
+                if remember {
+                    fc.update(cx, |c, cx| {
+                        c.download_dir = Some(dir.clone());
+                        cx.notify();
+                    });
+                }
+                if let Some(then) = then {
+                    then(p, dir, cx);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Where this tab's downloads go now: the folder chosen with "Download to…", else the folder from Settings, else
+    /// Downloads. A chosen folder that is gone (deleted, an unmounted volume) is forgotten and nothing is downloaded
+    /// (FABLE S5).
+    fn download_dest(&mut self, cx: &mut Context<Self>) -> Option<PathBuf> {
+        let chosen = self.fc.read(cx).download_dir.clone();
+        match chosen {
+            // Settings › Files › Download folder, or the user's download folder (the XDG one on Linux, issue #337),
+            // created when missing; a folder that is missing or can't be created is named in the panel's notice and
+            // nothing starts.
+            None => match crate::downloads::default_dest() {
+                Ok(dir) => Some(dir),
+                Err(e) => {
+                    self.notice = Some(e);
+                    cx.notify();
+                    None
+                }
+            },
+            Some(d) if d.is_dir() => Some(d),
+            Some(d) => {
+                self.fc.update(cx, |c, cx| {
+                    c.download_dir = None;
+                    cx.notify();
+                });
+                self.notice = Some(tr!(
+                    "The download folder {dir} is gone; nothing was downloaded. Downloads go to your Downloads folder again.",
+                    dir = d.display()
+                ));
+                None
             }
         }
     }
 
-    fn start_download(&mut self, remote: String, name: String, size: u64, cx: &mut Context<Self>) {
+    /// Back to the Downloads folder (the × on the footer's folder button).
+    fn reset_download_dir(&mut self, cx: &mut Context<Self>) {
         self.fc.update(cx, |c, cx| {
-            c.download(vec![(remote, name, size)], downloads_dir(), Mode::Copy, cx)
+            c.download_dir = None;
+            cx.notify();
         });
+    }
+
+    /// Downloads `items` of remote folder `dir` into `dest` as one batch (one "apply to all" scope). Folders are
+    /// copied with everything in them, beside any local folder of their name, never into it (M3). Refused as a whole
+    /// when it would overflow the transfer queue (M5).
+    fn download_items(
+        &mut self,
+        dir: &str,
+        items: &[FileEntry],
+        dest: PathBuf,
+        cx: &mut Context<Self>,
+    ) {
+        if items.is_empty() || self.conn != Conn::Ready {
+            return;
+        }
+        let busy = self.fc.read(cx).transfers.active.len();
+        if let Err(why) = batch_fits(items.len(), busy) {
+            self.notice = Some(why);
+            return;
+        }
+        let batch: Vec<(String, String, u64)> = items
+            .iter()
+            .filter_map(|e| {
+                join_remote(dir, &e.name)
+                    .map(|r| (r, e.name.clone(), if e.is_dir { 0 } else { e.size }))
+            })
+            .collect();
+        self.fc.update(cx, |c, cx| {
+            c.download(batch, dest, Mode::Copy, ExistingFolder::KeepBoth, cx)
+        });
+    }
+
+    fn start_download(&mut self, remote: String, name: String, size: u64, cx: &mut Context<Self>) {
+        if self.asks_each_time(cx) {
+            self.pick_download_dir(
+                Some(Box::new(
+                    move |p: &mut Self, dir, cx: &mut Context<Self>| {
+                        if matches!(p.conn, Conn::Ready | Conn::Scp(_)) {
+                            p.fc.update(cx, |c, cx| {
+                                c.download(
+                                    vec![(remote, name, size)],
+                                    dir,
+                                    Mode::Copy,
+                                    ExistingFolder::KeepBoth,
+                                    cx,
+                                )
+                            });
+                        }
+                    },
+                )),
+                false,
+                cx,
+            );
+            return;
+        }
+        let Some(dest) = self.download_dest(cx) else {
+            return;
+        };
+        self.fc.update(cx, |c, cx| {
+            c.download(
+                vec![(remote, name, size)],
+                dest,
+                Mode::Copy,
+                ExistingFolder::KeepBoth,
+                cx,
+            )
+        });
+    }
+
+    // ---- Drag out of the window (SFTP-108, docs/design/FILES_DRAG_OUT.md) ----
+
+    /// A row drag started: takes the snapshot (folder, planned entries, connection) everything later acts on, arms
+    /// the OS backend while the starting mouse event is being dispatched (M3), and returns the chip.
+    fn start_drag_out(
+        &mut self,
+        drag: &DraggedRemote,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> DragOutChip {
+        let mut names = drag.names.clone();
+        if let Some((pressed, before)) = self.press_selection.take()
+            && drag.dir == self.list.path
+            && names == [pressed]
+        {
+            // The press selected one row of a selection; the drag takes the selection, which shows again.
+            self.list.marked = before.iter().cloned().collect();
+            self.selection_changed();
+            cx.notify();
+            names = before;
+        }
+        let entries = if drag.dir == self.list.path {
+            crate::drag_out::entries_named(&self.list.entries, &names)
+        } else {
+            Vec::new()
+        };
+        let plan = crate::drag_out::plan(entries);
+        let binding = Binding::new(&self.fc, cx);
+        let busy = self.fc.read(cx).transfers.active.len();
+        let refused = match &binding {
+            None => Some(
+                tr!(
+                    ctx = "drag out",
+                    "Files isn't connected; nothing can be saved."
+                )
+                .into(),
+            ),
+            Some(_) if plan.items.is_empty() => Some(if plan.rejected.is_empty() {
+                tr!(ctx = "drag out", "Nothing here can be saved.").into()
+            } else {
+                crate::drag_out::rejected_text(plan.rejected.len())
+            }),
+            Some(_) => batch_fits(plan.items.len(), busy).err(),
+        };
+        let prod = self.is_prod();
+        let near_edge = Rc::new(Cell::new(false));
+        let label = crate::drag_out::chip_label(&plan.items, &self.label);
+        let snapshot = binding
+            .filter(|_| refused.is_none())
+            .map(|binding| Snapshot {
+                binding,
+                dir: drag.dir.clone(),
+                items: plan.items,
+                rejected: plan.rejected.len(),
+            });
+        let armed = if snapshot.is_some()
+            && self.drag_backend.hands_off()
+            && self.drag_sessions.len() < MAX_SESSIONS
+        {
+            self.drag_backend.arm(window)
+        } else {
+            None
+        };
+        self.drag = Some(Gesture {
+            snapshot,
+            refused: refused.clone(),
+            armed,
+            tried_os: false,
+            handed_off: false,
+            os_failed: false,
+            near_edge: near_edge.clone(),
+        });
+        DragOutChip::new(label, prod, near_edge).with_refusal(refused)
+    }
+
+    /// The pointer moved during a drag out. The first time it is outside the window, the gesture goes to the OS
+    /// (once per gesture, M4): the in-app drag stops only when the OS took it; otherwise it keeps going and a release
+    /// outside shows the notice.
+    fn drag_moved(
+        &mut self,
+        pos: gpui::Point<gpui::Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(g) = self.drag.as_mut() else {
+            return;
+        };
+        if g.handed_off {
+            return;
+        }
+        let vp = window.viewport_size();
+        let edge = crate::drag_out::near_edge(pos, vp);
+        if g.near_edge.get() != edge {
+            g.near_edge.set(edge);
+            window.refresh();
+        }
+        if g.tried_os || !crate::drag_out::outside(pos, vp) {
+            return;
+        }
+        g.tried_os = true;
+        let Some(snapshot) = g.snapshot.clone() else {
+            return;
+        };
+        if !self.drag_backend.hands_off() {
+            return;
+        }
+        let Some(armed) = g.armed.take() else {
+            g.os_failed = true;
+            return;
+        };
+        let items: Vec<OsItem> = snapshot
+            .items
+            .iter()
+            .map(|e| OsItem {
+                remote_name: e.name.clone(),
+                is_dir: e.is_dir,
+            })
+            .collect();
+        match self.drag_backend.begin(window, armed, &items) {
+            Ok(os) => {
+                g.handed_off = true;
+                cx.stop_active_drag(window);
+                self.start_drag_session(snapshot, os, cx);
+            }
+            Err(_) => g.os_failed = true,
+        }
+    }
+
+    /// A mouse button went up. Ends the gesture; a drag out released outside the window and not taken by the OS
+    /// shows the notice (it never takes the keyboard).
+    fn drag_released(&mut self, e: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if e.button != MouseButton::Left {
+            return;
+        }
+        self.press_selection = None;
+        let Some(g) = self.drag.take() else {
+            return;
+        };
+        if g.handed_off
+            || !cx.has_active_drag()
+            || !crate::drag_out::outside(e.position, window.viewport_size())
+        {
+            return;
+        }
+        let text = match (&g.snapshot, g.refused) {
+            (_, Some(why)) => why,
+            (Some(s), None) => {
+                let mut t = crate::drag_out::fallback_text(g.os_failed);
+                if s.rejected > 0 {
+                    t.push(' ');
+                    t.push_str(&crate::drag_out::rejected_text(s.rejected));
+                }
+                t
+            }
+            (None, None) => return,
+        };
+        self.drag_notice = Some(DragNotice {
+            text,
+            snapshot: g.snapshot,
+        });
+        cx.notify();
+    }
+
+    /// The notice's "Download to…": the folder picker, then exactly the drag-start snapshot, if its connection is
+    /// still the one the drag started on (M1).
+    fn drag_notice_download(&mut self, cx: &mut Context<Self>) {
+        let Some(snapshot) = self.drag_notice.take().and_then(|n| n.snapshot) else {
+            return;
+        };
+        if let Err(why) = snapshot.binding.check(cx) {
+            self.notice = Some(why);
+            cx.notify();
+            return;
+        }
+        let (from, items, binding) = (snapshot.dir, snapshot.items, snapshot.binding);
+        self.pick_download_dir(
+            Some(Box::new(
+                move |p: &mut Self, dir, cx: &mut Context<Self>| {
+                    // The same connection, still ready, and the same engine as when the drag started (SFTP-108 §4.1).
+                    match binding.check(cx) {
+                        Err(why) => p.notice = Some(why),
+                        Ok(_) if p.conn == Conn::Ready && !items.is_empty() => {
+                            p.download_items(&from, &items, dir, cx);
+                        }
+                        Ok(_) => {}
+                    }
+                },
+            )),
+            true,
+            cx,
+        );
+        cx.notify();
+    }
+
+    /// The OS took a drag: a session answers its write requests from now on.
+    fn start_drag_session(&mut self, snapshot: Snapshot, os: OsDrag, cx: &mut Context<Self>) {
+        self.next_drag_session += 1;
+        let id = self.next_drag_session;
+        let OsDrag { mut events, keep } = os;
+        self.drag_sessions
+            .push(DragOutSession::new(id, snapshot, keep));
+        // Ends when the OS objects (which hold the senders) are gone, or with the panel.
+        cx.spawn(async move |this, cx| {
+            use futures::StreamExt;
+            while let Some(e) = events.next().await {
+                if this.update(cx, |p, cx| p.on_os_event(id, e, cx)).is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// The OS asked for an item, or its drag ended. A request for a session that is gone is answered "cancelled"
+    /// (dropping its callback does that).
+    fn on_os_event(&mut self, id: u64, e: OsEvent, cx: &mut Context<Self>) {
+        let Some(s) = self.drag_sessions.iter_mut().find(|s| s.id == id) else {
+            return;
+        };
+        match e {
+            OsEvent::Write { index, dir, done } => {
+                // The binding is checked for every write: a reconnect since the drag started writes nothing.
+                let ready = s.snapshot.binding.check(cx).and_then(|fc| {
+                    let batch = match s.batch {
+                        Some(b) => Some(b),
+                        None => fc.update(cx, |c, _| c.begin_batch()),
+                    }
+                    .ok_or_else(|| crate::drag_out::changed_text(&s.snapshot.binding.label))?;
+                    s.batch = Some(batch);
+                    Ok((fc, batch))
+                });
+                s.write(index, &dir, done, |item, remote, dir| {
+                    let (fc, batch) = ready?;
+                    let size = if item.is_dir { 0 } else { item.size };
+                    fc.update(cx, |c, cx| {
+                        c.download_in(
+                            batch,
+                            remote.to_string(),
+                            item.name.clone(),
+                            size,
+                            dir.to_path_buf(),
+                            cx,
+                        )
+                    })
+                    .ok_or_else(|| {
+                        tr!(
+                            ctx = "drag out",
+                            "Files isn't connected; nothing can be saved."
+                        )
+                        .into()
+                    })
+                });
+            }
+            OsEvent::Ended { dropped } => s.os_ended(dropped),
+        }
+        self.reap_drag_sessions(cx);
+        cx.notify();
+    }
+
+    /// A session whose connection is no longer the one its drag started on fails what it waits for.
+    fn drag_sessions_check_binding(&mut self, cx: &mut Context<Self>) {
+        let mut cancel = Vec::new();
+        for s in &mut self.drag_sessions {
+            if s.waiting() > 0 && s.snapshot.binding.check(cx).is_err() {
+                let why = crate::drag_out::lost_text(&s.snapshot.binding.label);
+                // The OS is told "failed": nothing may land afterwards (review S4).
+                cancel.extend(s.waiting_ids());
+                s.fail_all(&why);
+            }
+        }
+        if !cancel.is_empty() {
+            self.fc.update(cx, |c, _| {
+                for id in cancel {
+                    c.cancel(id);
+                }
+            });
+        }
+        self.reap_drag_sessions(cx);
+    }
+
+    /// Lets go of sessions that have nothing left to answer (their OS objects go with them), and starts a grace
+    /// timer for each dropped session that just went quiet: it ends only after a whole grace period with nothing
+    /// pending and no request (review C1).
+    fn reap_drag_sessions(&mut self, cx: &mut Context<Self>) {
+        self.drag_sessions.retain(|s| !s.finished());
+        for s in &mut self.drag_sessions {
+            let Some(token) = s.grace_timer() else {
+                continue;
+            };
+            let id = s.id;
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(DRAG_GRACE).await;
+                let _ = this.update(cx, |p, cx| {
+                    if let Some(s) = p.drag_sessions.iter_mut().find(|s| s.id == id) {
+                        s.grace_over(token);
+                    }
+                    p.reap_drag_sessions(cx);
+                });
+            })
+            .detach();
+        }
     }
 
     fn upload_paths(&mut self, paths: Vec<PathBuf>, remote_dir: String, cx: &mut Context<Self>) {
@@ -1066,24 +1801,57 @@ impl FilesPanel {
         if self.confirm_chmod.is_some() {
             return Some(CardId::Chmod);
         }
-        self.fc
-            .read(cx)
-            .transfers
-            .conflicts
-            .first()
-            .map(|c| CardId::Conflict(c.id))
+        let fc = self.fc.read(cx);
+        let edits = &fc.edits.items;
+        if let Some(t) = edits.iter().find(|t| t.discard_ask) {
+            return Some(CardId::EditDiscard(t.key));
+        }
+        if let Some((t, q)) = edits
+            .iter()
+            .find_map(|t| t.question.as_ref().map(|q| (t, q)))
+        {
+            return Some(CardId::EditAsk(t.key, AskKind::of(&q.kind)));
+        }
+        if let Some(c) = fc.transfers.conflicts.first() {
+            return Some(CardId::Conflict(c.id));
+        }
+        edits
+            .iter()
+            .find(|t| t.save.is_some())
+            .map(|t| CardId::EditSave(t.key))
+    }
+
+    /// A destructive button of this card needs a second press: on PROD, and for a save that empties the file
+    /// (R1 M10).
+    fn card_arms(&self, id: Option<CardId>, cx: &App) -> bool {
+        self.is_prod()
+            || matches!(id, Some(CardId::EditSave(k)) if self
+                .fc
+                .read(cx)
+                .edits
+                .get(k)
+                .and_then(|t| t.save.as_ref())
+                .is_some_and(|s| s.new == 0))
     }
 
     /// Called at render: a new card gets the safe default (none on PROD) and, if the panel has focus, the focus.
     fn sync_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The keyboard came to the Files list: a look at the edited copies (R1 Q3; no polling).
+        let list_now = self.list_focus.is_focused(window);
+        if list_now && !self.had_list_focus {
+            self.fc.update(cx, |c, cx| c.check_edits(cx));
+        }
+        self.had_list_focus = list_now;
         let top = self.top_card(cx);
         if self.nav.id != top {
             let had_card_focus = self.nav.focus.is_focused(window);
+            // A save found in the background never takes the keyboard (R1 M5, UI_SPEC §6).
+            let quiet = matches!(top, Some(CardId::EditSave(_)));
             self.nav.id = top;
-            self.nav.selected = default_selection(self.is_prod());
+            self.nav.selected = default_selection(self.card_arms(top, cx));
             self.nav.armed = None;
-            self.nav.want_focus = top.is_some();
-            if top.is_none() && had_card_focus {
+            self.nav.want_focus = top.is_some() && !quiet;
+            if (top.is_none() || quiet) && had_card_focus {
                 window.focus(&self.list_focus, cx);
             }
         }
@@ -1142,7 +1910,8 @@ impl FilesPanel {
         {
             return;
         }
-        if press_outcome(action, self.is_prod(), self.nav.armed) == PressOutcome::Arm {
+        if press_outcome(action, self.card_arms(Some(id), cx), self.nav.armed) == PressOutcome::Arm
+        {
             self.nav.armed = Some(action);
             self.nav.selected = card_actions(id).iter().position(|&a| a == action);
             return;
@@ -1165,6 +1934,26 @@ impl FilesPanel {
                 }
             }
             (CardId::Chmod, _) => self.confirm_chmod = None,
+            (CardId::EditSave(k), CardAction::Upload) => {
+                self.fc.update(cx, |c, cx| c.edit_upload(k, cx))
+            }
+            (CardId::EditSave(k), CardAction::StopTracking) => {
+                self.fc.update(cx, |c, cx| c.edit_stop(k, cx))
+            }
+            (CardId::EditSave(k), _) => self.fc.update(cx, |c, cx| c.edit_not_now(k, cx)),
+            (
+                CardId::EditAsk(k, _),
+                CardAction::OverwriteTheirs | CardAction::CreateAgain | CardAction::UploadAnyway,
+            ) => self
+                .fc
+                .update(cx, |c, cx| c.edit_answer(k, EditAnswer::Proceed, cx)),
+            (CardId::EditAsk(k, _), _) => self
+                .fc
+                .update(cx, |c, cx| c.edit_answer(k, EditAnswer::Keep, cx)),
+            (CardId::EditDiscard(k), CardAction::Discard) => {
+                self.fc.update(cx, |c, cx| c.edit_discard(k, cx))
+            }
+            (CardId::EditDiscard(k), _) => self.fc.update(cx, |c, cx| c.edit_keep(k, cx)),
         }
         self.nav.armed = None;
         if refocus {
@@ -1278,10 +2067,17 @@ impl FilesPanel {
     // ---- File operations (SFTP-004) ----
 
     fn operate(&mut self, op: Op, cx: &mut Context<Self>) {
+        let path = self.list.path.clone();
+        self.operate_in(path, op, cx);
+    }
+
+    /// Runs `op` in folder `dir` (named by the card that asked, not read from the list again); the fresh listing of
+    /// that folder follows.
+    fn operate_in(&mut self, dir: String, op: Op, cx: &mut Context<Self>) {
         if self.conn != Conn::Ready {
             return;
         }
-        let path = self.list.path.clone();
+        let path = dir.clone();
         let generation = self.fc.update(cx, |c, _| {
             let g = c.generation();
             c.operate(path, op, g);
@@ -1291,14 +2087,23 @@ impl FilesPanel {
         self.loading = true;
         self.notice = None;
         self.pending = Pending::Refresh;
-        self.requested = self.list.path.clone();
+        self.requested = dir;
+    }
+
+    /// The selection changed (a click, a key): a delete card about the old selection goes, unconfirmed (M2).
+    fn selection_changed(&mut self) {
+        self.confirm_delete = None;
     }
 
     fn begin_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.conn != Conn::Ready || self.loading {
             return;
         }
-        let Some(name) = self.list.selected_entry().map(|e| e.name.clone()) else {
+        if self.several_selected(tr!("Rename works on one item: select just that one.")) {
+            cx.notify();
+            return;
+        }
+        let Some(name) = self.list.single_target().map(|e| e.name.clone()) else {
             return;
         };
         let mut field = Field::new(name.clone(), cx.focus_handle());
@@ -1331,7 +2136,10 @@ impl FilesPanel {
                     self.rename = None;
                     window.focus(&self.list_focus, cx);
                 } else if join_remote(&self.list.path, &to).is_none() {
-                    self.notice = Some(format!("“{to}” isn't a valid name (no “/”, “.” or “..”)"));
+                    self.notice = Some(tr!(
+                        "“{to}” isn't a valid name (no “/”, “.” or “..”)",
+                        to = to
+                    ));
                 } else {
                     self.reselect = Some(to.clone());
                     self.operate(Op::Rename { from, to }, cx);
@@ -1344,30 +2152,41 @@ impl FilesPanel {
         cx.notify();
     }
 
+    /// Several entries are selected: a single-entry action says `why` instead of guessing which one (M4).
+    fn several_selected(&mut self, why: &str) -> bool {
+        let several = self.list.marked.len() > 1;
+        if several {
+            self.notice = Some(why.to_string());
+        }
+        several
+    }
+
+    /// Delete (key, toolbar): one card for the whole selection, listing every entry (M6).
     fn begin_delete(&mut self, cx: &mut Context<Self>) {
-        let Some(e) = self.list.selected_entry().cloned() else {
-            return;
-        };
-        if self.conn != Conn::Ready {
+        let items = self.list.targets();
+        if items.is_empty() || self.conn != Conn::Ready {
             return;
         }
         let path = self.list.path.clone();
-        let name = e.name.clone();
-        let is_dir = e.is_dir;
+        let folders: Vec<String> = items
+            .iter()
+            .filter(|e| e.is_dir)
+            .map(|e| e.name.clone())
+            .collect();
         let generation = self.fc.update(cx, |c, _| {
             let g = c.generation();
-            // Folders: count first, so the button can say exactly what goes.
-            if is_dir {
-                c.count(path, vec![name], g);
+            // Folders: count first, so the button can say exactly what goes (files count one each: S2).
+            if !folders.is_empty() {
+                c.count(path.clone(), folders.clone(), g);
             }
             g
         });
         self.count_gen = generation;
         self.confirm_delete = Some(DeleteConfirm {
-            name: e.name,
-            is_dir: e.is_dir,
+            dir: path,
             generation,
-            count: (!e.is_dir).then_some((1, false)),
+            count: folders.is_empty().then_some((items.len() as u64, false)),
+            items,
         });
     }
 
@@ -1376,19 +2195,26 @@ impl FilesPanel {
             return;
         };
         match c.count {
-            Some((_, false)) => self.operate(
-                Op::Delete {
-                    names: vec![c.name],
-                    recursive: c.is_dir,
-                },
-                cx,
-            ),
+            Some((_, false)) => {
+                let recursive = c.folders() > 0;
+                let items = c
+                    .items
+                    .iter()
+                    .map(|e| DeleteItem::new(e.name.clone(), e.is_dir))
+                    .collect();
+                self.list.marked.clear();
+                self.operate_in(c.dir, Op::Delete { items, recursive }, cx);
+            }
             _ => self.confirm_delete = Some(c), // still counting, or too big: nothing happens
         }
     }
 
     fn begin_chmod(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(e) = self.list.selected_entry().cloned() else {
+        if self.several_selected(tr!("Permissions work on one item: select just that one.")) {
+            cx.notify();
+            return;
+        }
+        let Some(e) = self.list.single_target().cloned() else {
             return;
         };
         if self.conn != Conn::Ready {
@@ -1450,14 +2276,15 @@ impl FilesPanel {
                 window.focus(&self.nav.focus, cx);
             }
             None => {
-                self.notice = Some("Permissions are 3 or 4 octal digits, like 644 or 0755".into())
+                self.notice =
+                    Some(tr!("Permissions are 3 or 4 octal digits, like 644 or 0755").into())
             }
         }
     }
 
     /// The folder to open a terminal in: the selected folder, else the current one.
     fn terminal_target(&self) -> Option<String> {
-        match self.list.selected_entry() {
+        match self.list.single_target() {
             Some(e) if e.is_dir => join_remote(&self.list.path, &e.name),
             _ => (!self.list.path.is_empty()).then(|| self.list.path.clone()),
         }
@@ -1472,13 +2299,20 @@ impl FilesPanel {
         }
     }
 
+    /// Copy: the full paths of the selection, one per line; with nothing selected, the folder's path.
     fn copy_path(&self, cx: &mut Context<Self>) {
-        let path = match self.list.selected_entry() {
-            Some(e) => join_remote(&self.list.path, &e.name),
-            None => (!self.list.path.is_empty()).then(|| self.list.path.clone()),
+        let targets = self.list.targets();
+        let text = if targets.is_empty() {
+            (!self.list.path.is_empty()).then(|| self.list.path.clone())
+        } else {
+            let paths: Vec<String> = targets
+                .iter()
+                .filter_map(|e| join_remote(&self.list.path, &e.name))
+                .collect();
+            (!paths.is_empty()).then(|| paths.join("\n"))
         };
-        if let Some(path) = path {
-            cx.write_to_clipboard(ClipboardItem::new_string(path));
+        if let Some(text) = text {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
         }
     }
 
@@ -1494,7 +2328,7 @@ impl FilesPanel {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Upload".into()),
+            prompt: Some(tr!(ctx = "file dialog", "Upload").into()),
         });
         let remote_dir = self.list.path.clone();
         cx.spawn(async move |this, cx| {
@@ -1574,8 +2408,9 @@ impl FilesPanel {
                     self.new_folder = None;
                     window.focus(&self.list_focus, cx);
                 } else if join_remote(&self.list.path, &name).is_none() {
-                    self.notice = Some(format!(
-                        "“{name}” isn't a valid folder name (no “/”, “.” or “..”)"
+                    self.notice = Some(tr!(
+                        "“{name}” isn't a valid folder name (no “/”, “.” or “..”)",
+                        name = name
                     ));
                 } else if self.conn == Conn::Ready {
                     let dir = self.list.path.clone();
@@ -1599,16 +2434,96 @@ impl FilesPanel {
         cx.notify();
     }
 
+    // ---- Edit in a local editor (SFTP-006) ----
+
+    /// Why the selected entry can't be edited now (the Edit button's tooltip, F4's notice), or `None`.
+    fn edit_blocked(&self, cx: &App) -> Option<String> {
+        if let Some(why) = crate::file_conn::edit_blocked(&self.conn) {
+            return Some(why);
+        }
+        if self.list.marked.len() > 1 {
+            return Some(tr!("Several items are selected: select just one file to edit").into());
+        }
+        let Some(e) = self.list.single_target() else {
+            return Some(tr!("Select a file to edit").into());
+        };
+        if e.is_dir {
+            return Some(tr!("Folders can't be edited: select a file").into());
+        }
+        // A link is resolved by the copy, as Download does (a link to a folder is refused then).
+        if !e.is_symlink && e.size > MAX_EDIT_BYTES {
+            return Some(crate::file_conn::too_large_to_edit());
+        }
+        let fc = self.fc.read(cx);
+        let path = join_remote(&self.list.path, &e.name)?;
+        if fc.edits.by_remote(&path, None).is_some() {
+            return None; // opens the same copy again
+        }
+        crate::edit_copy::too_many(fc.edits.items.len())
+    }
+
+    /// F4, the Edit button and "Edit in local editor": copies the selected file into a private folder and opens it
+    /// in a text editor; saving it there offers the upload. Nothing opens for a folder.
+    pub(crate) fn edit_selected(&mut self, cx: &mut Context<Self>) {
+        if let Some(why) = self.edit_blocked(cx) {
+            self.notice = Some(why);
+            cx.notify();
+            return;
+        }
+        let Some(e) = self.list.single_target().cloned() else {
+            return;
+        };
+        let Some(full) = join_remote(&self.list.path, &e.name) else {
+            return;
+        };
+        let size = if e.is_symlink { 0 } else { e.size };
+        let r = self
+            .fc
+            .update(cx, |c, cx| c.edit_open(full, e.name.clone(), size, cx));
+        self.notice = match r {
+            Err(why) => Some(why),
+            // S4: before it opens, one line about the copy that stays on this computer.
+            Ok(()) if crate::edit_copy::looks_secret(&e.name) => Some(tr!(
+                "An unencrypted copy of \u{201c}{name}\u{201d} stays on this computer until you stop tracking it.",
+                name = display_name(&e.name)
+            )),
+            Ok(()) => None,
+        };
+        cx.notify();
+    }
+
     fn list_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let page = 10;
         let cur = self.list.selected;
+        // Only while a delete card is open (then the selection it was opened for must not change under it, M2).
+        let before = self
+            .confirm_delete
+            .is_some()
+            .then(|| (self.list.selected, self.list.marked.clone()));
         match combo(&ev.keystroke).as_str() {
             k if k == keys::PARENT => self.go_up(cx),
+            // Enter on a selection of several downloads them, but only while the cursor is on one of them; otherwise
+            // it opens the cursor's row as always (M4).
+            k if (k == keys::OPEN || k == "enter")
+                && self.list.marked.len() > 1
+                && self.list.cursor_marked() =>
+            {
+                self.download_selected(cx)
+            }
             k if k == keys::OPEN || k == "enter" => {
                 if let Some(i) = cur {
                     self.open(i, cx);
                 }
             }
+            "shift-enter" => self.download_to(cx),
+            k if k == keys::SELECT_ALL => self.list.select_all_entries(),
+            // Space (and Ctrl+Space, as in Explorer) adds the cursor's entry to the selection or takes it out.
+            "space" | "ctrl-space" => match cur {
+                Some(i) => self.list.toggle_row(i),
+                None => self.list.select(0),
+            },
+            "shift-down" => self.list.extend_range(1),
+            "shift-up" => self.list.extend_range(-1),
             k if k == keys::REFRESH || k == "f5" => self.refresh(cx),
             k if k == keys::EDIT_PATH => self.begin_path_edit(window, cx),
             k if k == keys::NEW_FOLDER => self.begin_new_folder(window, cx),
@@ -1616,6 +2531,7 @@ impl FilesPanel {
             k if k == keys::PERMISSIONS => self.begin_chmod(window, cx),
             k if k == keys::DELETE => self.begin_delete(cx),
             "f2" => self.begin_rename(window, cx),
+            "f4" => self.edit_selected(cx),
             "down" => self.list.select(cur.map_or(0, |i| i + 1)),
             "up" => self.list.select(cur.map_or(0, |i| i.saturating_sub(1))),
             "pagedown" => self.list.select(cur.map_or(0, |i| i + page)),
@@ -1629,21 +2545,68 @@ impl FilesPanel {
             "escape" => match list_escape(self.nav.id) {
                 Some(safe) => self.press(safe, window, cx),
                 None if self.confirm_delete.is_some() => self.confirm_delete = None,
-                None => self.list.selected = None,
+                None => self.list.clear_selection(),
             },
             _ => return,
+        }
+        // A key that moved the cursor or changed the selection drops a delete card about the old one (M2).
+        if let Some(before) = before
+            && (self.list.selected, &self.list.marked) != (before.0, &before.1)
+        {
+            self.selection_changed();
         }
         cx.stop_propagation();
         cx.notify();
     }
 }
 
-/// The user's Downloads folder (`%USERPROFILE%\Downloads` on Windows, `~/Downloads` elsewhere). Local paths are only
-/// ever built with `Path::join`, never by string concatenation; remote paths stay POSIX.
-fn downloads_dir() -> PathBuf {
-    crate::platform::home_dir()
-        .map(|h| h.join("Downloads"))
-        .unwrap_or_else(std::env::temp_dir)
+/// The delete button while a folder holds more than the delete cap (one call site: one meaning).
+fn too_many_button() -> String {
+    tr!(button, "Too many").into()
+}
+
+/// Rows the delete card shows before its list scrolls, and their height.
+const DELETE_LIST_ROWS: usize = 6;
+const DELETE_ROW_H: f32 = 18.0;
+
+/// "3 of 120 selected · 12 MB" (the size of the selected files; folders aren't counted until downloaded).
+fn selection_status(picked: usize, total: usize, size: u64) -> String {
+    let s = trn!(
+        n = picked,
+        one = "{n} of {total} selected",
+        other = "{n} of {total} selected",
+        total = total
+    );
+    if size > 0 {
+        format!("{s} · {}", human_size(size))
+    } else {
+        s
+    }
+}
+
+/// The modifier that adds a row to the selection or takes it out: ⌘ on macOS (Ctrl+click is a right click there),
+/// Ctrl on Windows and Linux.
+fn toggle_modifier(m: &Modifiers) -> bool {
+    if cfg!(target_os = "macos") {
+        m.platform
+    } else {
+        m.control
+    }
+}
+
+/// Whether `n` more top-level transfers fit the engine's queue beside the `busy` ones (M5): a batch is started whole
+/// or not at all, never half-queued with the rest failing.
+fn batch_fits(n: usize, busy: usize) -> Result<(), String> {
+    if n.saturating_add(busy) <= MAX_QUEUED_TRANSFERS {
+        return Ok(());
+    }
+    Err(trn!(
+        n = n,
+        one = "{n} item is too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started.",
+        other = "{n} items are too many to download at once next to the {busy} transfers already queued (at most {max}); nothing was started. Select their folder instead: a folder is one transfer.",
+        busy = busy,
+        max = MAX_QUEUED_TRANSFERS
+    ))
 }
 
 /// A path typed in the path bar: absolute, `~`-relative (the remote home) or relative to the current folder.
@@ -1674,24 +2637,42 @@ pub(crate) fn conflict_lines(card: &ConflictCard, host: &str, now: u64) -> Confl
         let when = if mtime.is_some() {
             modified_label(mtime, now)
         } else {
-            "date unknown".into()
+            tr!("date unknown").into()
         };
-        format!("{label}: {} · {when}", human_size(size))
+        tr!(
+            "{label}: {size} · {when}",
+            label = label,
+            size = human_size(size),
+            when = when
+        )
     };
     // Remote names are data: control and bidi characters are shown, never interpreted (display_name).
     let name = display_name(&card.name);
     if card.upload {
         ConflictLines {
-            headline: format!("“{name}” already exists on {host}"),
-            existing: side(&format!("On {host}"), card.remote),
-            incoming: side("Uploading from this computer", card.local),
+            headline: tr!(
+                safety,
+                "“{name}” already exists on {host}",
+                name = name,
+                host = host
+            ),
+            existing: side(
+                &tr!(ctx = "conflict card", "On {host}", host = host),
+                card.remote,
+            ),
+            incoming: side(tr!("Uploading from this computer"), card.local),
         }
     } else {
         // S8.05: a download names the host it comes from, not only "your computer".
         ConflictLines {
-            headline: format!("“{name}” from {host} already exists on your computer"),
-            existing: side("On this computer", card.local),
-            incoming: side(&format!("Downloading from {host}"), card.remote),
+            headline: tr!(
+                safety,
+                "“{name}” from {host} already exists on your computer",
+                name = name,
+                host = host
+            ),
+            existing: side(tr!("On this computer"), card.local),
+            incoming: side(&tr!("Downloading from {host}", host = host), card.remote),
         }
     }
 }
@@ -1856,7 +2837,7 @@ impl FilesPanel {
             .border_b_1()
             .border_color(c(color::SEPARATOR))
             .tooltip(tip(
-                "Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart",
+                tr!("Bound to this tab's SSH connection. It follows only folder reports that name this host exactly; a nested host with the same name can't be told apart"),
                 &[],
             ))
             .when_some(self.environment.as_deref(), |d, env| d.child(band(env)))
@@ -1890,7 +2871,7 @@ impl FilesPanel {
                         // FTP_COMMANDER_R1 Q4: the Commander opens from the dock of the tab it is bound to.
                         tool_button("files-commander", "columns", ready, false)
                             .tooltip(tip(
-                                "Open in Commander: this computer and this host side by side, on this connection",
+                                tr!("Open in Commander: this computer and this host side by side, on this connection"),
                                 &[],
                             ))
                             .when(ready, |d| {
@@ -1902,11 +2883,25 @@ impl FilesPanel {
             )
     }
 
+    /// Where a download goes now, for tooltips: the chosen folder's full path, or "your Downloads folder".
+    fn dest_label(&self, cx: &App) -> String {
+        match &self.fc.read(cx).download_dir {
+            Some(d) => d.display().to_string(),
+            None if crate::downloads::ask() => tr!("the folder you choose each time").into(),
+            None if !crate::downloads::folder().is_empty() => crate::downloads::folder(),
+            None => tr!("your Downloads folder").into(),
+        }
+    }
+
     fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let ready = self.conn == Conn::Ready;
         let checksum = self.fc.read(cx).checksum;
         let can_up = ready && !self.list.path.is_empty() && self.list.path != "/";
-        let can_download = ready && self.list.selected_entry().is_some_and(|e| !e.is_dir);
+        let selected = self.list.targets().len();
+        let can_download = ready && selected > 0;
+        let can_delete = ready && selected > 0 && !self.loading;
+        let dest = self.dest_label(cx);
+        let edit_ok = self.edit_blocked(cx).is_none();
         div()
             .h(px(BAR_H))
             .flex_none()
@@ -1914,11 +2909,12 @@ impl FilesPanel {
             .flex()
             .items_center()
             .gap(px(2.0))
+            .overflow_hidden()
             .border_b_1()
             .border_color(c(color::SEPARATOR))
             .child(
                 tool_button("files-up", "arrow-up", can_up, false)
-                    .tooltip(tip("Up one folder", keys::PARENT_CAPS))
+                    .tooltip(tip(tr!("Up one folder"), keys::PARENT_CAPS))
                     .when(can_up, |d| {
                         d.on_click(cx.listener(|p, _, _, cx| {
                             p.go_up(cx);
@@ -1928,7 +2924,7 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-refresh", "refresh", ready, false)
-                    .tooltip(tip("Refresh", keys::REFRESH_CAPS))
+                    .tooltip(tip(tr!(ctx = "files toolbar", "Refresh"), keys::REFRESH_CAPS))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, _, cx| {
                             p.refresh(cx);
@@ -1945,14 +2941,14 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-mkdir", "folder-plus", ready, false)
-                    .tooltip(tip("New folder", keys::NEW_FOLDER_CAPS))
+                    .tooltip(tip(tr!(ctx = "files toolbar", "New folder"), keys::NEW_FOLDER_CAPS))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| p.begin_new_folder(window, cx)))
                     }),
             )
             .child(
                 tool_button("files-upload", "upload", ready, false)
-                    .tooltip(tip("Upload files… (or drop them on the list)", &[]))
+                    .tooltip(tip(tr!("Upload files… (or drop them on the list)"), &[]))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| {
                             // A transfer started here may ask a question: the keyboard comes to this panel, like a
@@ -1964,7 +2960,13 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-download", "download", can_download, false)
-                    .tooltip(tip("Download to your Downloads folder", &["↵"]))
+                    .tooltip(tip(
+                        tr!(
+                            "Download the selection (folders with everything in them) to {dest}",
+                            dest = dest
+                        ),
+                        &["↵"],
+                    ))
                     .when(can_download, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| {
                             window.focus(&p.list_focus, cx);
@@ -1973,6 +2975,37 @@ impl FilesPanel {
                         }))
                     }),
             )
+            .child(
+                tool_button("files-delete", "trash", can_delete, false)
+                    .tooltip(tip(
+                        tr!(ctx = "files toolbar", "Delete the selection…"),
+                        keys::DELETE_CAPS,
+                    ))
+                    .when(can_delete, |d| {
+                        d.on_click(cx.listener(|p, _, window, cx| {
+                            window.focus(&p.list_focus, cx);
+                            p.begin_delete(cx);
+                            cx.notify();
+                        }))
+                    }),
+            )
+            .child({
+                let blocked = self.edit_blocked(cx);
+                tool_button("files-edit", "file", blocked.is_none(), false)
+                    .tooltip(tip(
+                        match blocked {
+                            Some(why) => tr!("Edit in local editor: {why}", why = why),
+                            None => tr!("Edit in local editor: saving there offers to upload it back").into(),
+                        },
+                        &["F4"],
+                    ))
+                    .when(edit_ok, |d| {
+                        d.on_click(cx.listener(|p, _, window, cx| {
+                            window.focus(&p.list_focus, cx);
+                            p.edit_selected(cx);
+                        }))
+                    })
+            })
             .child(
                 div()
                     .w(px(1.0))
@@ -1983,7 +3016,7 @@ impl FilesPanel {
             .child(
                 tool_button("files-term-here", "split-right", ready, false)
                     .tooltip(tip(
-                        "Open a terminal here (new pane on this host, in the selected or current folder)",
+                        tr!("Open a terminal here (new pane on this host, in the selected or current folder)"),
                         &[],
                     ))
                     .when(ready, |d| {
@@ -1994,11 +3027,11 @@ impl FilesPanel {
                 tool_button("files-follow", "link", true, self.follow)
                     .tooltip(tip(
                         if self.follow && self.probe_unknown {
-                            "Following the terminal folder, but this server doesn't show where the terminal is (Linux /proc or OSC 7 needed: see docs/user/OSC7.md). Click to stop"
+                            tr!("Following the terminal folder, but this server doesn't show where the terminal is (Linux /proc or OSC 7 needed: see docs/user/OSC7.md). Click to stop")
                         } else if self.follow {
-                            "Following the terminal folder (click to stop)"
+                            tr!("Following the terminal folder (click to stop)")
                         } else {
-                            "Follow terminal folder (only on this host)"
+                            tr!("Follow terminal folder (only on this host)")
                         },
                         &[],
                     ))
@@ -2018,15 +3051,15 @@ impl FilesPanel {
                 tool_button("files-goto-term", "terminal", here, false)
                     .tooltip(tip(
                         match term_folder(self.term_cwd.as_ref(), &self.bound_hosts) {
-                            TermFolder::Here(p) => format!("Go to terminal folder: {p}"),
+                            TermFolder::Here(p) => tr!("Go to terminal folder: {p}", p = p),
                             TermFolder::Elsewhere(_) => {
-                                "The terminal is on a different host".to_string()
+                                tr!("The terminal is on a different host").to_string()
                             }
                             TermFolder::Unknown if self.probe_unknown => {
-                                "Go to terminal folder (this server doesn't show where the terminal is: see docs/user/OSC7.md)"
+                                tr!("Go to terminal folder (this server doesn't show where the terminal is: see docs/user/OSC7.md)")
                                     .to_string()
                             }
-                            TermFolder::Unknown => "Go to terminal folder".to_string(),
+                            TermFolder::Unknown => tr!("Go to terminal folder").to_string(),
                         },
                         &[],
                     ))
@@ -2042,9 +3075,9 @@ impl FilesPanel {
                 tool_button("files-checksum", "check", true, checksum)
                     .tooltip(tip(
                         if checksum {
-                            "Transfers are verified with SHA-256 (click for size + date only)"
+                            tr!("Transfers are verified with SHA-256 (click for size + date only)")
                         } else {
-                            "Also verify transfers with SHA-256 (needs a shell on the server)"
+                            tr!("Also verify transfers with SHA-256 (needs a shell on the server)")
                         },
                         &[],
                     ))
@@ -2062,9 +3095,9 @@ impl FilesPanel {
                 )
                 .tooltip(tip(
                     if self.list.show_hidden {
-                        "Hide hidden files"
+                        tr!(ctx = "toolbar", "Hide hidden files")
                     } else {
-                        "Show hidden files"
+                        tr!(ctx = "toolbar", "Show hidden files")
                     },
                     keys::TOGGLE_HIDDEN_CAPS,
                 ))
@@ -2144,7 +3177,7 @@ impl FilesPanel {
             let last = all.len() - 1;
             let mut row = row
                 .cursor_text()
-                .tooltip(tip("Edit path", keys::EDIT_PATH_CAPS))
+                .tooltip(tip(tr!("Edit path"), keys::EDIT_PATH_CAPS))
                 .on_click(cx.listener(|p, _, window, cx| p.begin_path_edit(window, cx)));
             let mut shown: Vec<usize> = vec![0];
             shown.extend(start..all.len());
@@ -2255,6 +3288,58 @@ impl FilesPanel {
         )
     }
 
+    /// After a drag was released outside the window and nothing was saved: why, and "Download to…" for exactly the
+    /// dragged entries (M1). Dismissable; never takes the keyboard.
+    fn drag_notice_row(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let n = self.drag_notice.as_ref()?;
+        Some(
+            div()
+                .id("files-drag-notice")
+                .debug_selector(|| "files-drag-notice".into())
+                .flex_none()
+                .px(px(8.0))
+                .py(px(5.0))
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .bg(c(color::RAISED))
+                .border_b_1()
+                .border_color(c(color::SEPARATOR))
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(icon("download", 14.0, color::TEXT_SECONDARY))
+                .child(div().flex_1().min_w_0().child(n.text.clone()))
+                .when(n.snapshot.is_some(), |d| {
+                    d.child(
+                        text_button(
+                            "files-drag-download",
+                            tr!(button, ctx = "drag out notice", "Download to…"),
+                            true,
+                        )
+                        .debug_selector(|| "files-drag-download".into())
+                        .on_click(cx.listener(|p, _, _, cx| p.drag_notice_download(cx))),
+                    )
+                })
+                .child(
+                    div()
+                        .id("drag-notice-close")
+                        .size(px(20.0))
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(size::R_SM))
+                        .cursor_pointer()
+                        .hover(|s| s.bg(c(color::HOVER)))
+                        .on_click(cx.listener(|p, _, _, cx| {
+                            p.drag_notice = None;
+                            cx.notify();
+                        }))
+                        .child(icon("close", 12.0, color::TEXT_TERTIARY)),
+                ),
+        )
+    }
+
     /// Shown while the terminal's shell reports another host (nested ssh …): the panel stays bound and never follows.
     fn hop_row(&self) -> Option<impl IntoElement> {
         let TermFolder::Elsewhere(host) = term_folder(self.term_cwd.as_ref(), &self.bound_hosts)
@@ -2262,7 +3347,7 @@ impl FilesPanel {
             return None;
         };
         let host = if host.is_empty() {
-            "an unnamed host".to_string()
+            tr!("an unnamed host").to_string()
         } else {
             host.to_string()
         };
@@ -2280,9 +3365,10 @@ impl FilesPanel {
                 .text_size(px(11.0))
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(icon("info", 14.0, color::WARN))
-                .child(div().flex_1().min_w_0().child(format!(
-                    "The terminal is on a different host ({host}); Files stays on {}",
-                    self.label
+                .child(div().flex_1().min_w_0().child(tr!(
+                    "The terminal is on a different host ({host}); Files stays on {bound}",
+                    host = host,
+                    bound = self.label
                 ))),
         )
     }
@@ -2373,10 +3459,10 @@ impl FilesPanel {
         let selected = self.nav.selected == Some(index);
         let armed = self.nav.armed == Some(action);
         let danger = action.destructive();
-        let label = if armed {
-            format!("Press again: {label} on PROD")
-        } else {
-            label
+        let label = match (armed, self.is_prod()) {
+            (true, true) => tr!(button, "Press again: {label} on PROD", label = label),
+            (true, false) => tr!(button, "Press again: {label}", label = label),
+            (false, _) => label,
         };
         div()
             .id(("card-button", index))
@@ -2461,41 +3547,52 @@ impl FilesPanel {
             .child(card_hint_text(self.is_prod(), self.nav.keys_here))
     }
 
-    fn delete_row(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+    fn delete_row(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         let d = self.confirm_delete.as_ref()?;
-        let full = join_remote(&self.list.path, &d.name).unwrap_or_else(|| d.name.clone());
-        let (question, button, ready): (String, String, bool) = match (d.is_dir, d.count) {
+        if d.items.len() > 1 {
+            return Some(self.delete_many_row(d, cx).into_any_element());
+        }
+        let only = d.items.first()?;
+        let full = join_remote(&d.dir, &only.name).unwrap_or_else(|| only.name.clone());
+        let (question, button, ready): (String, String, bool) = match (only.is_dir, d.count) {
             (false, _) => (
-                format!(
-                    "Delete the file {full} on {}? This can't be undone.",
-                    self.label
+                tr!(
+                    safety,
+                    "Delete the file {full} on {host}? This can't be undone.",
+                    full = full,
+                    host = self.label
                 ),
-                "Delete".into(),
+                tr!(button, ctx = "files card", "Delete").into(),
                 true,
             ),
             (true, None) => (
-                format!("Counting what's in {full}…"),
-                "Delete".into(),
+                tr!("Counting what's in {full}…", full = full),
+                tr!(button, ctx = "files card", "Delete").into(),
                 false,
             ),
             (true, Some((_, true))) => (
-                format!(
-                    "{full} holds more than {} items; delete it from the terminal instead.",
-                    myxterm_files::MAX_DELETE_ENTRIES
+                tr!(
+                    safety,
+                    "{full} holds more than {max} items; delete it from the terminal instead.",
+                    full = full,
+                    max = myxterm_files::MAX_DELETE_ENTRIES
                 ),
-                "Too many".into(),
+                too_many_button(),
                 false,
             ),
             (true, Some((n, false))) => (
-                format!(
-                    "Delete the folder {full} on {} and everything inside it ({n} item{} in all, recursively)? \
-                     This can't be undone.",
-                    self.label,
-                    if n == 1 { "" } else { "s" }
+                trn!(
+                    safety,
+                    n = n,
+                    one = "Delete the folder {full} on {host} and everything inside it ({n} item in all, recursively)? This can't be undone.",
+                    other = "Delete the folder {full} on {host} and everything inside it ({n} items in all, recursively)? This can't be undone.",
+                    full = full,
+                    host = self.label
                 ),
-                format!(
-                    "Delete, including {n} item{}",
-                    if n == 1 { "" } else { "s" }
+                trn!(
+                    n = n,
+                    one = "Delete, including {n} item",
+                    other = "Delete, including {n} items"
                 ),
                 true,
             ),
@@ -2513,30 +3610,190 @@ impl FilesPanel {
                     .flex()
                     .flex_wrap()
                     .gap(px(6.0))
-                    .child(self.card_button(0, CardAction::Cancel, "Cancel".into(), true, cx))
+                    .child(self.card_button(
+                        0,
+                        CardAction::Cancel,
+                        tr!(button, ctx = "files card", "Cancel").into(),
+                        true,
+                        cx,
+                    ))
                     .child(self.card_button(1, CardAction::Delete, button, ready, cx)),
             )
-            .child(self.card_hint()),
+            .child(self.card_hint())
+            .into_any_element(),
         )
+    }
+
+    /// The card for several entries (M6): host and folder, every entry in a scrolling list of fixed height (the
+    /// entries a user forgot about are exactly the ones that would be off screen in a summary), what the folders
+    /// hold once counted, and on PROD one more line naming the host.
+    fn delete_many_row(
+        &self,
+        d: &DeleteConfirm,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let n = d.items.len();
+        let folders = d.folders();
+        let question = trn!(
+            safety,
+            n = n,
+            one = "Delete {n} selected item from {dir} on {host}? This can't be undone.",
+            other = "Delete these {n} selected items from {dir} on {host}? This can't be undone.",
+            dir = d.dir,
+            host = self.label
+        );
+        let (status, button, ready): (Option<String>, String, bool) = match (folders, d.count) {
+            (0, _) => (
+                None,
+                trn!(n = n, one = "Delete {n} item", other = "Delete {n} items"),
+                true,
+            ),
+            (_, None) => (
+                Some(tr!("Counting what the folders hold…").into()),
+                tr!(button, ctx = "files card", "Delete").into(),
+                false,
+            ),
+            (_, Some((_, true))) => (
+                Some(tr!(
+                    safety,
+                    "The folders hold more than {max} items; delete them from the terminal instead.",
+                    max = myxterm_files::MAX_DELETE_ENTRIES
+                )),
+                too_many_button(),
+                false,
+            ),
+            (_, Some((total, false))) => {
+                let inside = total.saturating_sub(n as u64);
+                (
+                    Some(trn!(
+                        safety,
+                        n = inside,
+                        one =
+                            "The folders and everything in them go too: {n} more item inside them.",
+                        other = "The folders and everything in them go too: {n} more items inside them."
+                    )),
+                    trn!(
+                        n = total,
+                        one = "Delete {n} item in all",
+                        other = "Delete {n} items in all"
+                    ),
+                    true,
+                )
+            }
+        };
+        let rows = n.min(DELETE_LIST_ROWS);
+        let names: Vec<(String, bool, bool)> = d
+            .items
+            .iter()
+            .map(|e| (display_name(&e.name).into_owned(), e.is_dir, e.is_symlink))
+            .collect();
+        let list = uniform_list(
+            "files-delete-names",
+            names.len(),
+            move |range: std::ops::Range<usize>, _, _| {
+                range
+                    .map(|i| {
+                        let (name, dir, link) = &names[i];
+                        div()
+                            .h(px(DELETE_ROW_H))
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(icon(
+                                if *dir {
+                                    "folder"
+                                } else if *link {
+                                    "link"
+                                } else {
+                                    "file"
+                                },
+                                12.0,
+                                color::TEXT_SECONDARY,
+                            ))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .whitespace_nowrap()
+                                    .text_ellipsis()
+                                    .font_family(theme::MONO_FONT)
+                                    .text_size(px(11.0))
+                                    .child(name.clone()),
+                            )
+                            .into_any_element()
+                    })
+                    .collect()
+            },
+        )
+        .h(px(rows as f32 * DELETE_ROW_H))
+        .w_full();
+        self.card_frame(
+            "files-delete-card",
+            color::ERROR,
+            matches!(self.nav.id, Some(CardId::Delete(_))),
+            cx,
+        )
+        .child(self.card_header("status-error", color::ERROR, question))
+        .child(
+            div()
+                .px(px(6.0))
+                .py(px(2.0))
+                .rounded(px(size::R_SM))
+                .bg(c(color::SURFACE))
+                .border_1()
+                .border_color(c(color::SEPARATOR))
+                .child(list),
+        )
+        .when_some(status, |d, s| {
+            d.child(div().text_color(c(color::TEXT_SECONDARY)).child(s))
+        })
+        .when(self.is_prod(), |d| {
+            d.child(
+                div()
+                    .text_color(c(color::ERROR))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(tr!(
+                        safety,
+                        "PROD: every item listed above is deleted on {host}.",
+                        host = self.label
+                    )),
+            )
+        })
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(6.0))
+                .child(self.card_button(
+                    0,
+                    CardAction::Cancel,
+                    tr!(button, ctx = "files card", "Cancel").into(),
+                    true,
+                    cx,
+                ))
+                .child(self.card_button(1, CardAction::Delete, button, ready, cx)),
+        )
+        .child(self.card_hint())
     }
 
     fn chmod_confirm_row(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let ch = self.confirm_chmod.as_ref()?;
         let full = join_remote(&self.list.path, &ch.name).unwrap_or_else(|| ch.name.clone());
         let special = ch.new & 0o7000 != 0 && ch.new & 0o7000 != ch.old & 0o7000;
-        let question = format!(
-            "Change permissions of {full} on {} from {:o} ({}) to {:o} ({})?{}",
-            self.label,
-            ch.old,
-            perms_label(Some(ch.old)),
-            ch.new,
-            perms_label(Some(ch.new)),
-            if special {
-                " This sets setuid/setgid/sticky bits."
-            } else {
-                ""
-            }
+        let mut question = tr!(
+            safety,
+            "Change permissions of {full} on {host} from {old} ({old_perms}) to {new} ({new_perms})?",
+            full = full,
+            host = self.label,
+            old = format!("{:o}", ch.old),
+            old_perms = perms_label(Some(ch.old)),
+            new = format!("{:o}", ch.new),
+            new_perms = perms_label(Some(ch.new))
         );
+        if special {
+            question.push(' ');
+            question.push_str(tr!(safety, "This sets setuid/setgid/sticky bits."));
+        }
         Some(
             self.card_frame(
                 "files-chmod-card",
@@ -2550,11 +3807,17 @@ impl FilesPanel {
                     .flex()
                     .flex_wrap()
                     .gap(px(6.0))
-                    .child(self.card_button(0, CardAction::Cancel, "Cancel".into(), true, cx))
+                    .child(self.card_button(
+                        0,
+                        CardAction::Cancel,
+                        tr!(button, ctx = "files card", "Cancel").into(),
+                        true,
+                        cx,
+                    ))
                     .child(self.card_button(
                         1,
                         CardAction::ChmodApply,
-                        format!("Change to {:o}", ch.new),
+                        tr!(button, "Change to {mode}", mode = format!("{:o}", ch.new)),
                         true,
                         cx,
                     )),
@@ -2567,13 +3830,27 @@ impl FilesPanel {
         let ch = self.chmod.as_ref()?;
         let focused = ch.field.focus.is_focused(window);
         let mut grid = div().flex().flex_col().gap(px(2.0));
-        for (row, who) in ["Owner", "Group", "Others"].iter().enumerate() {
+        for (row, who) in [
+            tr!(ctx = "permissions", "Owner"),
+            tr!(ctx = "permissions", "Group"),
+            tr!(ctx = "permissions", "Others"),
+        ]
+        .iter()
+        .enumerate()
+        {
             let mut line = div()
                 .flex()
                 .items_center()
                 .gap(px(8.0))
                 .child(div().w(px(48.0)).child(*who));
-            for (col, what) in ["read", "write", "run"].iter().enumerate() {
+            for (col, what) in [
+                tr!(ctx = "permission bit", "read"),
+                tr!(ctx = "permission bit", "write"),
+                tr!(ctx = "permission bit", "run"),
+            ]
+            .iter()
+            .enumerate()
+            {
                 let bit = 1u32 << (8 - (row * 3 + col));
                 let on = ch.mode & bit != 0;
                 line = line.child(
@@ -2626,10 +3903,10 @@ impl FilesPanel {
                 .border_color(c(color::SEPARATOR))
                 .text_size(px(11.0))
                 .text_color(c(color::TEXT_SECONDARY))
-                .child(format!(
-                    "Permissions of {} ({})",
-                    ch.name,
-                    perms_label(Some(ch.mode))
+                .child(tr!(
+                    "Permissions of {name} ({perms})",
+                    name = ch.name,
+                    perms = perms_label(Some(ch.mode))
                 ))
                 .child(grid)
                 .child(
@@ -2637,26 +3914,35 @@ impl FilesPanel {
                         .flex()
                         .items_center()
                         .gap(px(8.0))
-                        .child("Octal")
+                        .child(tr!("Octal"))
                         .child(
                             Self::field_row("files-chmod", &ch.field, focused, 6)
                                 .max_w(px(80.0))
                                 .font_family(theme::MONO_FONT)
                                 .on_key_down(cx.listener(Self::chmod_key)),
                         )
-                        .child(text_button("files-chmod-apply", "Apply", true).on_click(
-                            cx.listener(|p, _, window, cx| {
-                                p.apply_chmod(window, cx);
-                                cx.notify();
-                            }),
-                        ))
-                        .child(text_button("files-chmod-cancel", "Cancel", false).on_click(
-                            cx.listener(|p, _, window, cx| {
-                                p.chmod = None;
-                                window.focus(&p.list_focus, cx);
-                                cx.notify();
-                            }),
-                        )),
+                        .child(
+                            text_button("files-chmod-apply", tr!(button, "Apply"), true).on_click(
+                                cx.listener(|p, _, window, cx| {
+                                    p.apply_chmod(window, cx);
+                                    cx.notify();
+                                }),
+                            ),
+                        )
+                        .child(
+                            text_button(
+                                "files-chmod-cancel",
+                                tr!(button, ctx = "files card", "Cancel"),
+                                false,
+                            )
+                            .on_click(cx.listener(
+                                |p, _, window, cx| {
+                                    p.chmod = None;
+                                    window.focus(&p.list_focus, cx);
+                                    cx.notify();
+                                },
+                            )),
+                        ),
                 ),
         )
     }
@@ -2716,7 +4002,7 @@ impl FilesPanel {
                             color::TEXT
                         }))
                         .child(if field.text.is_empty() && !focused {
-                            "Folder name".into_any_element()
+                            tr!("Folder name").into_any_element()
                         } else {
                             field.text_element(focused, cols)
                         }),
@@ -2788,19 +4074,19 @@ impl FilesPanel {
         let mut d = Self::state_message(
             "info",
             color::TEXT_TERTIARY,
-            "SCP mode: no browsing".into(),
+            tr!("SCP mode: no browsing").into(),
             vec![
                 (
-                    "This device has no SFTP, so its folders can't be listed. Files are copied one at a time over SCP."
+                    tr!("This device has no SFTP, so its folders can't be listed. Files are copied one at a time over SCP.")
                         .into(),
                     false,
                 ),
                 (
-                    "Type a path on the device. Download copies that file into your Downloads folder; Upload sends the files you pick into that folder."
+                    tr!("Type a path on the device. Download copies that file into your Downloads folder; Upload sends the files you pick into that folder.")
                         .into(),
                     false,
                 ),
-                ("The terminal is not affected.".into(), false),
+                (tr!("The terminal is not affected.").into(), false),
                 (reason.to_string(), true),
             ],
         );
@@ -2849,7 +4135,7 @@ impl FilesPanel {
                         .map(|d| {
                             if empty && !field_focused {
                                 d.text_color(c(color::TEXT_TERTIARY))
-                                    .child("/path/on/device or flash:/image.bin")
+                                    .child(tr!("/path/on/device or flash:/image.bin"))
                             } else {
                                 d.text_color(c(color::TEXT))
                                     .child(field.text_element(field_focused, cols))
@@ -2864,16 +4150,19 @@ impl FilesPanel {
                 .flex()
                 .gap(px(6.0))
                 .child(
-                    text_button("files-scp-download", "Download", true)
+                    text_button("files-scp-download", tr!(button, "Download"), true)
                         .tooltip(tip(
-                            "Copies the typed file into your Downloads folder",
+                            tr!("Copies the typed file into your Downloads folder"),
                             &["↵"],
                         ))
                         .on_click(cx.listener(|p, _, _, cx| p.scp_download(cx))),
                 )
                 .child(
-                    text_button("files-scp-upload", "Upload files…", false)
-                        .tooltip(tip("Sends the files you pick into the typed folder", &[]))
+                    text_button("files-scp-upload", tr!(button, "Upload files…"), false)
+                        .tooltip(tip(
+                            tr!("Sends the files you pick into the typed folder"),
+                            &[],
+                        ))
                         .on_click(cx.listener(|p, _, _, cx| p.scp_upload(cx))),
                 ),
         );
@@ -2883,7 +4172,11 @@ impl FilesPanel {
             let mut lines = vec![(ask.target.clone(), true), (ask.reason.clone(), false)];
             if waiting > 1 {
                 lines.push((
-                    format!("{} more uploads wait for an answer.", waiting - 1),
+                    trn!(
+                        n = waiting - 1,
+                        one = "{n} more upload waits for an answer.",
+                        other = "{n} more uploads wait for an answer."
+                    ),
                     false,
                 ));
             }
@@ -2904,7 +4197,12 @@ impl FilesPanel {
                         Self::state_message(
                             "warning",
                             color::WARN,
-                            format!("Replace {} on {}?", ask.name, self.label),
+                            tr!(
+                                safety,
+                                "Replace {name} on {host}?",
+                                name = ask.name,
+                                host = self.label
+                            ),
                             lines,
                         )
                         .pt(px(0.0)),
@@ -2915,16 +4213,28 @@ impl FilesPanel {
                             .flex()
                             .gap(px(6.0))
                             .child(
-                                text_button("files-scp-replace", "Replace in place", false)
-                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                text_button(
+                                    "files-scp-replace",
+                                    tr!(button, "Replace in place"),
+                                    false,
+                                )
+                                .on_click(cx.listener(
+                                    move |p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.replace_in_place(ask_id, cx));
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                text_button("files-scp-keep", "Keep the existing file", false)
-                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                text_button(
+                                    "files-scp-keep",
+                                    tr!(button, "Keep the existing file"),
+                                    false,
+                                )
+                                .on_click(cx.listener(
+                                    move |p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.keep_in_place(ask_id, cx));
-                                    })),
+                                    },
+                                )),
                             ),
                     ),
             );
@@ -2943,7 +4253,7 @@ impl FilesPanel {
     fn scp_download(&mut self, cx: &mut Context<Self>) {
         let remote = self.scp_typed();
         if remote.is_empty() || remote.ends_with('/') || remote.ends_with(':') {
-            self.notice = Some("Type the path of a file on the device to download it.".into());
+            self.notice = Some(tr!("Type the path of a file on the device to download it.").into());
             cx.notify();
             return;
         }
@@ -2962,7 +4272,8 @@ impl FilesPanel {
         let remote_dir = self.scp_typed();
         if remote_dir.is_empty() {
             self.notice = Some(
-                "Type the folder on the device to upload into (for example /tmp or flash:).".into(),
+                tr!("Type the folder on the device to upload into (for example /tmp or flash:).")
+                    .into(),
             );
             cx.notify();
             return;
@@ -2972,7 +4283,7 @@ impl FilesPanel {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Upload".into()),
+            prompt: Some(tr!(ctx = "file dialog", "Upload").into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -3006,9 +4317,9 @@ impl FilesPanel {
             Conn::Starting | Conn::Waiting => Self::state_message(
                 "server",
                 color::TEXT_TERTIARY,
-                "Waiting for the terminal to sign in".into(),
+                tr!("Waiting for the terminal to sign in").into(),
                 vec![(
-                    "Files uses the same connection, so you won't be asked again.".into(),
+                    tr!("Files uses the same connection, so you won't be asked again.").into(),
                     false,
                 )],
             )
@@ -3018,18 +4329,18 @@ impl FilesPanel {
                 Self::state_message(
                     "disconnected",
                     color::TEXT_TERTIARY,
-                    "Files disconnected".into(),
+                    tr!("Files disconnected").into(),
                     vec![
                         (reason.clone(), false),
-                        ("The terminal is not affected.".into(), false),
+                        (tr!("The terminal is not affected.").into(), false),
                     ],
                 )
                 .when(can_retry, |d| {
                     d.child(
                         div().pt(px(8.0)).child(
-                            text_button("files-reconnect", "Reconnect", true)
+                            text_button("files-reconnect", tr!(button, "Reconnect"), true)
                                 .tooltip(tip(
-                                    "Reuses the terminal's sign-in; it never asks again",
+                                    tr!("Reuses the terminal's sign-in; it never asks again"),
                                     &[],
                                 ))
                                 .on_click(cx.listener(|p, _, _, cx| {
@@ -3044,19 +4355,19 @@ impl FilesPanel {
             Conn::NoSftp(_) => Self::state_message(
                 "info",
                 color::TEXT_TERTIARY,
-                "This device has no SFTP".into(),
+                tr!("This device has no SFTP").into(),
                 vec![
                     (
-                        "It doesn't offer file transfer, as usual for switches, routers and firewalls.".into(),
+                        tr!("It doesn't offer file transfer, as usual for switches, routers and firewalls.").into(),
                         false,
                     ),
-                    ("The terminal works as usual.".into(), false),
+                    (tr!("The terminal works as usual.").into(), false),
                 ],
             )
             .child(
                 div().pt(px(8.0)).child(
-                    text_button("files-retry", "Try again", false)
-                        .tooltip(tip("Asks the server for SFTP again on the same connection", &[]))
+                    text_button("files-retry", tr!(button, "Try again"), false)
+                        .tooltip(tip(tr!("Asks the server for SFTP again on the same connection"), &[]))
                         .on_click(cx.listener(|p, _, _, cx| {
                             p.reconnect(cx);
                             cx.notify();
@@ -3067,7 +4378,7 @@ impl FilesPanel {
             Conn::Unsupported(reason) => Self::state_message(
                 "info",
                 color::TEXT_TERTIARY,
-                "Files aren't available for this tab yet".into(),
+                tr!("Files aren't available for this tab yet").into(),
                 vec![(reason.clone(), false)],
             )
             .into_any_element(),
@@ -3081,9 +4392,9 @@ impl FilesPanel {
                         if denied { "lock" } else { "status-error" },
                         if denied { color::WARN } else { color::ERROR },
                         if denied {
-                            "Permission denied".into()
+                            tr!("Permission denied").into()
                         } else {
-                            "Couldn't open this folder".into()
+                            tr!("Couldn't open this folder").into()
                         },
                         vec![(path.clone(), true), (message.clone(), false)],
                     )
@@ -3093,7 +4404,7 @@ impl FilesPanel {
                             .flex()
                             .gap(px(8.0))
                             .child(
-                                text_button("files-retry", "Retry", true).on_click(cx.listener(
+                                text_button("files-retry", tr!(button, "Retry"), true).on_click(cx.listener(
                                     move |p, _, _, cx| {
                                         p.navigate(retry.clone(), Pending::Browse, cx);
                                         cx.notify();
@@ -3101,14 +4412,14 @@ impl FilesPanel {
                                 )),
                             )
                             .child(if has_listing {
-                                text_button("files-back", "Back", false).on_click(cx.listener(
+                                text_button("files-back", tr!(button, ctx = "files error", "Back"), false).on_click(cx.listener(
                                     |p, _, _, cx| {
                                         p.error = None;
                                         cx.notify();
                                     },
                                 ))
                             } else {
-                                text_button("files-parent", "Open parent", false).on_click(
+                                text_button("files-parent", tr!(button, "Open parent"), false).on_click(
                                     cx.listener(move |p, _, _, cx| {
                                         p.navigate(parent.clone(), Pending::Browse, cx);
                                         cx.notify();
@@ -3118,15 +4429,15 @@ impl FilesPanel {
                     )
                     .into_any_element()
                 } else if self.list.view.is_empty() && !self.list.path.is_empty() && !self.loading {
-                    let mut lines = vec![("Drop files here to upload them.".to_string(), false)];
+                    let mut lines = vec![(tr!("Drop files here to upload them.").to_string(), false)];
                     if self.list.hidden_count > 0 && !self.list.show_hidden {
                         lines.insert(
                             0,
                             (
-                                format!(
-                                    "{} hidden item{}",
-                                    self.list.hidden_count,
-                                    if self.list.hidden_count == 1 { "" } else { "s" }
+                                trn!(
+                                    n = self.list.hidden_count,
+                                    one = "{n} hidden item",
+                                    other = "{n} hidden items"
                                 ),
                                 false,
                             ),
@@ -3136,12 +4447,12 @@ impl FilesPanel {
                     let message = Self::state_message(
                         "folder",
                         color::TEXT_TERTIARY,
-                        "This folder is empty".into(),
+                        tr!("This folder is empty").into(),
                         lines,
                     )
                     .when(show, |d| {
                         d.child(div().pt(px(8.0)).child(
-                            text_button("files-show-hidden", "Show hidden files", false).on_click(
+                            text_button("files-show-hidden", tr!(button, ctx = "empty folder", "Show hidden files"), false).on_click(
                                 cx.listener(|p, _, _, cx| {
                                     p.list.toggle_hidden();
                                     cx.notify();
@@ -3150,6 +4461,16 @@ impl FilesPanel {
                         ))
                     })
                     .into_any_element();
+                    // Its own scroll area in the space between the list chrome and the footer: at a large interface
+                    // size in a short dock it scrolls instead of running under the item count (BUG-161).
+                    let message = div()
+                        .id("files-empty")
+                        .debug_selector(|| "files-empty".into())
+                        .size_full()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .child(message)
+                        .into_any_element();
                     self.list.empty_with_parent_row(
                         "files-list",
                         Side::Remote,
@@ -3171,42 +4492,152 @@ impl FilesPanel {
         }
     }
 
-    fn footer(&self) -> impl IntoElement {
+    /// The status line: how many items (and how many are selected, with their size), and where downloads go (the
+    /// folder button: always visible, so a download never lands somewhere chosen an hour ago unseen; FABLE Q2).
+    fn footer(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let ready = self.conn == Conn::Ready && !self.list.path.is_empty();
         let n = self.list.view.len();
+        let picked = self.list.marked.len();
         let left = if !ready {
             String::new()
+        } else if self.loading {
+            tr!("Loading…").to_string()
+        } else if picked > 0 {
+            let size: u64 = self
+                .list
+                .targets()
+                .iter()
+                .filter(|e| !e.is_dir)
+                .map(|e| e.size)
+                .sum();
+            selection_status(picked, n, size)
         } else if self.list.hidden_count > 0 && !self.list.show_hidden {
-            format!(
-                "{n} item{} · {} hidden",
-                if n == 1 { "" } else { "s" },
-                self.list.hidden_count
+            tr!(
+                "{items} · {hidden} hidden",
+                items = trn!(n = n, one = "{n} item", other = "{n} items"),
+                hidden = self.list.hidden_count
             )
         } else {
-            format!("{n} item{}", if n == 1 { "" } else { "s" })
-        };
-        let right = if self.loading {
-            "Loading…".to_string()
-        } else {
-            self.list
+            let size = self
+                .list
                 .selected_entry()
                 .filter(|e| !e.is_dir)
-                .map(|e| human_size(e.size))
-                .unwrap_or_default()
+                .map(|e| format!(" · {}", human_size(e.size)))
+                .unwrap_or_default();
+            format!(
+                "{}{size}",
+                trn!(n = n, one = "{n} item", other = "{n} items")
+            )
+        };
+        let chosen = self.fc.read(cx).download_dir.clone();
+        let from_settings = crate::downloads::folder();
+        let folder = match &chosen {
+            Some(d) => crate::downloads::short_name(d),
+            None if crate::downloads::ask() => tr!(ctx = "download folder", "Ask").into(),
+            None if !from_settings.is_empty() => {
+                crate::downloads::short_name(std::path::Path::new(&from_settings))
+            }
+            None => tr!(ctx = "download folder", "Downloads").into(),
+        };
+        let dest_tip = match &chosen {
+            Some(d) => tr!(
+                "Downloads from this tab go to {dir}. Click to choose another folder (Shift+Enter: choose, then download the selection)",
+                dir = d.display()
+            ),
+            None if crate::downloads::ask() => tr!(
+                "Each download from this tab asks where to save it (Settings \u{203a} Files). Click to choose one folder for this tab instead"
+            )
+            .into(),
+            None => tr!(
+                "Downloads from this tab go to {dir}. Click to choose another folder (Shift+Enter: choose, then download the selection)",
+                dir = self.dest_label(cx)
+            ),
         };
         div()
+            .debug_selector(|| "files-footer".into())
             .h(px(FOOTER_H))
             .flex_none()
             .px(px(10.0))
             .flex()
             .items_center()
-            .justify_between()
+            .gap(px(6.0))
             .border_t_1()
             .border_color(c(color::SEPARATOR))
             .text_size(px(11.0))
             .text_color(c(color::TEXT_TERTIARY))
-            .child(left)
-            .child(div().font_family(theme::MONO_FONT).child(right))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(left),
+            )
+            .when(ready, |d| {
+                d.child(
+                    div()
+                        .id("files-dest")
+                        .flex_none()
+                        .max_w(px(160.0))
+                        .h(px(18.0))
+                        .px(px(4.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(4.0))
+                        .rounded(px(size::R_SM))
+                        .cursor_pointer()
+                        .hover(|s| s.bg(c(color::HOVER)))
+                        .when(chosen.is_some(), |d| {
+                            d.border_1().border_color(c(color::ACCENT).opacity(0.6))
+                        })
+                        .tooltip(tip(dest_tip, &[]))
+                        .on_click(cx.listener(|p, _, window, cx| {
+                            window.focus(&p.list_focus, cx);
+                            p.pick_download_dir(None, true, cx);
+                        }))
+                        .child(icon("download", 12.0, color::TEXT_SECONDARY))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis()
+                                .text_color(c(if chosen.is_some() {
+                                    color::TEXT
+                                } else {
+                                    color::TEXT_SECONDARY
+                                }))
+                                .child(folder),
+                        ),
+                )
+                .when(chosen.is_some(), |d| {
+                    d.child(
+                        div()
+                            .id("files-dest-reset")
+                            .flex_none()
+                            .size(px(18.0))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(size::R_SM))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(c(color::HOVER)))
+                            .tooltip(tip(
+                                if crate::downloads::ask() {
+                                    tr!("Ask where to save each download again")
+                                } else if crate::downloads::folder().is_empty() {
+                                    tr!("Download to your Downloads folder again")
+                                } else {
+                                    tr!("Download to the folder from Settings again")
+                                },
+                                &[],
+                            ))
+                            .on_click(cx.listener(|p, _, _, cx| p.reset_download_dir(cx)))
+                            .child(icon("close", 10.0, color::TEXT_SECONDARY)),
+                    )
+                })
+            })
     }
 
     /// The inline question for the oldest conflict: what exists where (size and date on both sides), the four answers
@@ -3291,23 +4722,23 @@ impl FilesPanel {
                     .flex_wrap()
                     .gap(px(6.0))
                     .child(
-                        self.card_button(0, CardAction::Skip, "Skip".into(), owns, cx)
-                            .tooltip(tip("Keep the existing file; nothing is written (Esc)", &[])),
+                        self.card_button(0, CardAction::Skip, tr!(button, ctx = "conflict card", "Skip").into(), owns, cx)
+                            .tooltip(tip(tr!("Keep the existing file; nothing is written (Esc)"), &[])),
                     )
                     .child(
-                        self.card_button(1, CardAction::Rename, "Rename".into(), owns, cx)
+                        self.card_button(1, CardAction::Rename, tr!(button, ctx = "conflict card", "Rename").into(), owns, cx)
                             .tooltip(tip(
-                                format!("Keep both: save the new one as “{renamed}” (or the next free name)"),
+                                tr!("Keep both: save the new one as “{renamed}” (or the next free name)", renamed = renamed),
                                 &[],
                             )),
                     )
                     .child(
-                        self.card_button(2, CardAction::NewerOnly, "Newer only".into(), owns, cx)
-                            .tooltip(tip("Replace only if the new file is newer; otherwise skip", &[])),
+                        self.card_button(2, CardAction::NewerOnly, tr!(button, ctx = "conflict card", "Newer only").into(), owns, cx)
+                            .tooltip(tip(tr!("Replace only if the new file is newer; otherwise skip"), &[])),
                     )
                     .child(
-                        self.card_button(3, CardAction::Overwrite, "Overwrite".into(), owns, cx)
-                            .tooltip(tip(format!("Replace {} (only the version shown here)", display_name(&card.target)), &[])),
+                        self.card_button(3, CardAction::Overwrite, tr!(button, ctx = "conflict card", "Overwrite").into(), owns, cx)
+                            .tooltip(tip(tr!("Replace {name} (only the version shown here)", name = display_name(&card.target)), &[])),
                     ),
             )
             .when(owns, |d| d.child(self.card_hint()));
@@ -3342,11 +4773,18 @@ impl FilesPanel {
                             .when(on, |d| d.child(icon("check", 10.0, color::ON_FILL))),
                     )
                     .child(if self.is_prod() {
-                        format!(
-                            "Apply to the other {rest} in this batch (A); on PROD each overwrite is still asked"
+                        tr!(
+                            safety,
+                            "Apply to the other {rest} in this batch ({key}); on PROD each overwrite is still asked",
+                            rest = rest,
+                            key = "A" // l10n: not-ui the key typed on the card
                         )
                     } else {
-                        format!("Apply to the other {rest} in this batch (A; asks again for a new batch)")
+                        tr!(
+                            "Apply to the other {rest} in this batch ({key}; asks again for a new batch)",
+                            rest = rest,
+                            key = "A" // l10n: not-ui the key typed on the card
+                        )
                     }),
             );
         }
@@ -3355,7 +4793,7 @@ impl FilesPanel {
                 div()
                     .text_size(px(11.0))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(format!("{} more waiting", tm.conflicts.len() - 1)),
+                    .child(tr!("{n} more waiting", n = tm.conflicts.len() - 1)),
             );
         }
         Some(d)
@@ -3379,8 +4817,8 @@ impl FilesPanel {
                 0.0
             };
             let bytes = match t.folder {
-                Some((done, seen)) => format!("{done} / {seen}+ files"),
-                None if t.done == 0 && t.total == 0 => "queued".to_string(),
+                Some((done, seen)) => tr!("{done} / {seen}+ files", done = done, seen = seen),
+                None if t.done == 0 && t.total == 0 => tr!("queued").to_string(),
                 None => format!("{} / {}", human_size(t.done), human_size(t.total)),
             };
             list = list.child(
@@ -3430,7 +4868,7 @@ impl FilesPanel {
                                     .rounded(px(size::R_SM))
                                     .cursor_pointer()
                                     .hover(|s| s.bg(c(color::HOVER)))
-                                    .tooltip(tip("Cancel transfer", &[]))
+                                    .tooltip(tip(tr!("Cancel transfer"), &[]))
                                     .on_click(cx.listener(move |p, _, _, cx| {
                                         p.cancel_transfer(id, cx);
                                         cx.notify();
@@ -3467,8 +4905,12 @@ impl FilesPanel {
                     format!("{line} · {at}"),
                 ),
                 Outcome::Failed(m) => ("status-error", color::ERROR, m.clone()),
-                Outcome::Skipped(why) => ("info", color::TEXT_TERTIARY, format!("skipped: {why}")),
-                Outcome::Cancelled => ("close", color::TEXT_TERTIARY, "cancelled".to_string()),
+                Outcome::Skipped(why) => (
+                    "info",
+                    color::TEXT_TERTIARY,
+                    tr!("skipped: {why}", why = why),
+                ),
+                Outcome::Cancelled => ("close", color::TEXT_TERTIARY, tr!("cancelled").to_string()),
             };
             let reveal = match &f.outcome {
                 Outcome::Done(at, _) | Outcome::Folder(at, ..) if !f.upload => {
@@ -3476,7 +4918,7 @@ impl FilesPanel {
                 }
                 _ => None,
             };
-            let full = format!("{}: {detail}", f.name);
+            let full = tr!("{name}: {detail}", name = f.name, detail = detail);
             list = list.child(
                 div()
                     .id(("transfer-done", i))
@@ -3488,7 +4930,7 @@ impl FilesPanel {
                     .text_size(px(11.0))
                     .tooltip(tip(
                         if reveal.is_some() {
-                            format!("{full} — click to open in file manager")
+                            tr!("{full} — click to open in file manager", full = full)
                         } else {
                             full
                         },
@@ -3541,8 +4983,8 @@ impl FilesPanel {
                         .text_size(px(10.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child("TRANSFERS")
-                        .when(active > 0, |d| d.child(format!("{active} ACTIVE")))
+                        .child(tr!(ctx = "transfers header", "TRANSFERS"))
+                        .when(active > 0, |d| d.child(tr!("{n} ACTIVE", n = active)))
                         .child(div().flex_1())
                         .when(!tm.history.is_empty(), |d| {
                             d.child(
@@ -3557,7 +4999,7 @@ impl FilesPanel {
                                     .on_click(cx.listener(|p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.clear_history(cx));
                                     }))
-                                    .child("Clear"),
+                                    .child(tr!(ctx = "transfers header", "Clear")),
                             )
                         }),
                 )
@@ -3573,6 +5015,492 @@ impl FilesPanel {
     }
 }
 
+// ---------- Edit in a local editor: texts (pure, tested) ----------
+
+/// Every edit card names the host and the full remote path (UI_SPEC §5).
+pub(crate) fn edit_save_lines(
+    name: &str,
+    path: &str,
+    host: &str,
+    old: u64,
+    new: u64,
+) -> Vec<String> {
+    let mut v = vec![
+        tr!(
+            safety,
+            "\u{201c}{name}\u{201d} was saved in your editor. Upload it to {path} on {host}?",
+            name = display_name(name),
+            path = display_name(path),
+            host = host
+        ),
+        format!("{} \u{2192} {}", human_size(old), human_size(new)),
+    ];
+    if new == 0 {
+        v.push(
+            tr!(
+                safety,
+                "The file is now empty: uploading empties it on the server too."
+            )
+            .into(),
+        );
+    }
+    v
+}
+
+pub(crate) fn edit_question_lines(
+    t: &TrackedView,
+    kind: &EditQuestionKind,
+    path: &str,
+    host: &str,
+) -> Vec<String> {
+    let name = display_name(&t.name);
+    let path = display_name(path);
+    match kind {
+        EditQuestionKind::Changed { size, .. } => vec![
+            tr!(
+                safety,
+                "\u{201c}{name}\u{201d} changed on {host} since you opened it",
+                name = name,
+                host = host
+            ),
+            tr!(
+                safety,
+                "{path}: {before} when you opened it, {now} now",
+                path = path,
+                before = human_size(t.base_size.unwrap_or(0)),
+                now = human_size(*size)
+            ),
+            tr!(
+                safety,
+                "Overwrite theirs replaces that version with yours; Keep my copy uploads nothing."
+            )
+            .into(),
+        ],
+        EditQuestionKind::Missing => vec![
+            tr!(
+                safety,
+                "\u{201c}{name}\u{201d} is no longer on {host}",
+                name = name,
+                host = host
+            ),
+            tr!(
+                safety,
+                "{path} was deleted or moved since you opened it.",
+                path = path
+            ),
+        ],
+        EditQuestionKind::Retargeted { now } => vec![
+            tr!(
+                safety,
+                "\u{201c}{name}\u{201d} on {host} is not the file you opened any more",
+                name = name,
+                host = host
+            ),
+            tr!(safety, "Opened: {path}", path = path),
+            tr!(safety, "Now: {path}", path = display_name(now)),
+            tr!(
+                safety,
+                "Your copy is not written through a changed path; it stays on this computer."
+            )
+            .into(),
+        ],
+        EditQuestionKind::OwnerChange { from, to } => {
+            let id = |o: &(Option<u32>, Option<u32>)| {
+                let n = |v: Option<u32>| v.map_or_else(|| "?".to_string(), |v| v.to_string());
+                format!("{}:{}", n(o.0), n(o.1))
+            };
+            vec![
+                tr!(
+                    safety,
+                    "Uploading would change the owner of \u{201c}{name}\u{201d} on {host}",
+                    name = name,
+                    host = host
+                ),
+                tr!(
+                    safety,
+                    "{path}: owner {from} \u{2192} {to} (the server didn't let MyXterm keep it); a service that reads it may stop working.",
+                    path = path,
+                    from = id(from),
+                    to = id(to)
+                ),
+            ]
+        }
+    }
+}
+
+fn edit_action_label(a: CardAction, name: &str) -> String {
+    match a {
+        CardAction::NotNow => tr!(button, "Not now").into(),
+        CardAction::Upload => tr!(button, ctx = "edited file", "Upload").into(),
+        CardAction::StopTracking => tr!(button, ctx = "edited file", "Stop tracking").into(),
+        CardAction::KeepMine => tr!(button, "Keep my copy").into(),
+        CardAction::OverwriteTheirs => tr!(button, "Overwrite theirs").into(),
+        CardAction::CreateAgain => tr!(button, "Create it again").into(),
+        CardAction::UploadAnyway => tr!(button, "Upload anyway").into(),
+        CardAction::Discard => tr!(
+            button,
+            "Discard changes to {name}",
+            name = display_name(name)
+        ),
+        CardAction::Cancel => tr!(button, ctx = "files card", "Cancel").into(),
+        _ => String::new(),
+    }
+}
+
+/// The strip's state line: failures say the copy is kept, and that files needing root can't be saved this way.
+pub(crate) fn edit_state_line(state: &EditState) -> String {
+    match state {
+        EditState::Failed(_) => tr!(
+            "{state} \u{b7} your copy is kept; files that need root (sudo) can't be saved this way",
+            state = state.text()
+        ),
+        other => other.text(),
+    }
+}
+
+impl FilesPanel {
+    /// The open edit card (save, question, discard) for the copy `t`, keyboard-driven like the other cards.
+    fn edit_card(
+        &self,
+        t: &TrackedView,
+        id: CardId,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let owns = self.nav.id == Some(id);
+        let host = self.label.clone();
+        let path = t.path.clone();
+        let (lines, border) = match id {
+            CardId::EditSave(_) => {
+                let s = t.save.clone().unwrap_or(crate::edit_copy::SaveAsk {
+                    sha256: String::new(),
+                    old: 0,
+                    new: 0,
+                });
+                (
+                    edit_save_lines(&t.name, &path, &host, s.old, s.new),
+                    color::WARN,
+                )
+            }
+            CardId::EditAsk(..) => match &t.question {
+                Some(q) => (edit_question_lines(t, &q.kind, &q.path, &host), color::WARN),
+                None => (Vec::new(), color::WARN),
+            },
+            _ => (
+                vec![
+                    tr!(
+                        safety,
+                        "Discard your changes to \u{201c}{name}\u{201d}?",
+                        name = display_name(&t.name)
+                    ),
+                    tr!(
+                        safety,
+                        "The copy and its folder are deleted; {path} on {host} stays as it is. This can't be undone.",
+                        path = display_name(&path),
+                        host = host
+                    ),
+                ],
+                color::ERROR,
+            ),
+        };
+        let mut lines = lines.into_iter();
+        let head = lines.next().unwrap_or_default();
+        let mut buttons = div().flex().flex_wrap().gap(px(6.0));
+        for (i, &a) in card_actions(id).iter().enumerate() {
+            buttons =
+                buttons.child(self.card_button(i, a, edit_action_label(a, &t.name), true, cx));
+        }
+        self.card_frame("edit-card", border, owns, cx)
+            .child(self.card_header("status-error", border, head))
+            .children(lines.map(|l| {
+                div()
+                    .text_size(px(11.0))
+                    .text_color(c(color::TEXT_SECONDARY))
+                    .child(l)
+            }))
+            .child(buttons)
+            .child(self.card_hint())
+    }
+
+    /// "N edited files from last time were not uploaded": once, until answered (R1 M8). No re-attach, no upload.
+    fn leftovers_row(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let n = crate::edit_copy::leftover_count();
+        if n == 0 {
+            return None;
+        }
+        let armed = self.leftovers_armed;
+        Some(
+            div()
+                .flex_none()
+                .px(px(8.0))
+                .py(px(5.0))
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(6.0))
+                .border_t_1()
+                .border_color(c(color::SEPARATOR))
+                .bg(c(color::RAISED))
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(icon("info", 14.0, color::WARN))
+                .child(div().flex_1().min_w_0().child(trn!(
+                    n = n,
+                    one = "{n} edited file from last time was not uploaded.",
+                    other = "{n} edited files from last time were not uploaded."
+                )))
+                .child(
+                    text_button(
+                        "edit-leftovers-show",
+                        tr!(button, ctx = "edited file", "Show in folder"),
+                        false,
+                    )
+                    .tooltip(tip(
+                        tr!("Opens the folder with the copies; they stay until you delete them"),
+                        &[],
+                    ))
+                    .on_click(cx.listener(|p, _, _, cx| {
+                        if let Some(root) = myxterm_paths::edit_dir() {
+                            cx.reveal_path(&root);
+                        }
+                        crate::edit_copy::forget_leftovers();
+                        p.leftovers_armed = false;
+                        cx.notify();
+                    })),
+                )
+                .child(
+                    text_button(
+                        "edit-leftovers-discard",
+                        if armed {
+                            tr!(button, "Press again: delete them")
+                        } else {
+                            tr!(button, ctx = "leftover copies", "Discard")
+                        },
+                        false,
+                    )
+                    .text_color(c(color::ERROR))
+                    .tooltip(tip(
+                        trn!(
+                            safety,
+                            n = n,
+                            one = "Deletes the {n} copy with your changes; this can't be undone",
+                            other =
+                                "Deletes the {n} copies with your changes; this can't be undone"
+                        ),
+                        &[],
+                    ))
+                    .on_click(cx.listener(|p, _, _, cx| {
+                        if !p.leftovers_armed {
+                            p.leftovers_armed = true;
+                        } else {
+                            p.leftovers_armed = false;
+                            let left = crate::edit_copy::discard_leftovers();
+                            if left > 0 {
+                                p.notice = Some(trn!(
+                                    n = left,
+                                    one = "{n} copy couldn't be deleted (open in another MyXterm?)",
+                                    other =
+                                        "{n} copies couldn't be deleted (open in another MyXterm?)"
+                                ));
+                            }
+                        }
+                        cx.notify();
+                    })),
+                ),
+        )
+    }
+
+    /// The Edited files strip (R1 §5 item 4): one row per tracked copy with its state as text and Upload, Stop
+    /// tracking and Show in folder; the open edit card above the rows. Shown while anything is tracked.
+    fn edits_strip(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        // A snapshot (at most 20 rows), so listeners can borrow `cx`.
+        let items: Vec<TrackedView> = self
+            .fc
+            .read(cx)
+            .edits
+            .items
+            .iter()
+            .map(|t| t.view())
+            .collect();
+        if items.is_empty() {
+            return None;
+        }
+        let card = match self.nav.id {
+            Some(id @ (CardId::EditSave(k) | CardId::EditAsk(k, _) | CardId::EditDiscard(k))) => {
+                items
+                    .iter()
+                    .find(|t| t.key == k)
+                    .map(|t| self.edit_card(t, id, cx))
+            }
+            _ => None,
+        };
+        let host = self.label.clone();
+        let mut rows = div().flex().flex_col();
+        for t in &items {
+            let key = t.key;
+            let path = t.path.as_str();
+            let folder = parent_remote(path);
+            let can_upload = t.base_size.is_some()
+                && !matches!(
+                    t.state,
+                    EditState::Uploading | EditState::Asking | EditState::Opening
+                );
+            let file = t.file.clone();
+            let name = display_name(&t.name).into_owned();
+            let state = edit_state_line(&t.state);
+            let state_col = match &t.state {
+                EditState::Failed(_) => color::ERROR,
+                EditState::Changed | EditState::Asking => color::WARN,
+                _ => color::TEXT_TERTIARY,
+            };
+            rows = rows.child(
+                div()
+                    .id(("edit-row", key as usize))
+                    .px(px(10.0))
+                    .py(px(3.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.0))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(icon("file", 14.0, color::TEXT_SECONDARY))
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .max_w(px(140.0))
+                                    .overflow_hidden()
+                                    .whitespace_nowrap()
+                                    .text_ellipsis()
+                                    .text_size(px(size::UI_SECONDARY))
+                                    .text_color(c(color::TEXT))
+                                    .child(name.clone()),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .whitespace_nowrap()
+                                    .text_ellipsis()
+                                    .font_family(theme::MONO_FONT)
+                                    .text_size(px(11.0))
+                                    .text_color(c(color::TEXT_TERTIARY))
+                                    .child(display_name(&folder).into_owned()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.0))
+                            .text_color(c(state_col))
+                            .child(state),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap(px(4.0))
+                            .child(
+                                text_button_owned(("edit-upload", key as usize), tr!(button, ctx = "edited file", "Upload"), can_upload)
+                                    .tooltip(tip(tr!("Upload {name} to {path} on {host}", name = name, path = display_name(path), host = host), &[]))
+                                    .when(can_upload, |d| {
+                                        d.on_click(cx.listener(move |p, _, _, cx| {
+                                            p.fc.update(cx, |c, cx| c.edit_upload(key, cx));
+                                        }))
+                                    }),
+                            )
+                            .child(
+                                text_button_owned(("edit-stop", key as usize), tr!(button, ctx = "edited file", "Stop tracking"), true)
+                                    .tooltip(tip(tr!("Stop tracking {name}: an unchanged copy is deleted, a changed one asks first", name = name), &[]))
+                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                        p.fc.update(cx, |c, cx| c.edit_stop(key, cx));
+                                    })),
+                            )
+                            .child(
+                                text_button_owned(("edit-reveal", key as usize), tr!(button, ctx = "edited file", "Show in folder"), true)
+                                    .tooltip(tip(tr!("Show the copy of {name} in the file manager", name = name), &[]))
+                                    .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&file))),
+                            ),
+                    ),
+            );
+        }
+        let n = items.len();
+        Some(
+            div()
+                .flex_none()
+                .flex()
+                .flex_col()
+                .border_t_1()
+                .border_color(c(color::SEPARATOR))
+                .bg(c(color::SURFACE))
+                .child(
+                    div()
+                        .h(px(FOOTER_H))
+                        .px(px(10.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(6.0))
+                        .text_size(px(10.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(color::TEXT_TERTIARY))
+                        .child(tr!("EDITED FILES"))
+                        .child(format!("{n}"))
+                        .child(div().flex_1())
+                        .child(
+                            div()
+                                .id("edits-check")
+                                .px(px(6.0))
+                                .rounded(px(size::R_SM))
+                                .cursor_pointer()
+                                .font_weight(FontWeight::NORMAL)
+                                .text_size(px(11.0))
+                                .hover(|s| s.bg(c(color::HOVER)).text_color(c(color::TEXT)))
+                                .tooltip(tip(tr!("Look for saves in your editor now (also done when you come back to MyXterm)"), &[]))
+                                .on_click(cx.listener(|p, _, _, cx| {
+                                    p.fc.update(cx, |c, cx| c.check_edits(cx));
+                                }))
+                                .child(tr!("Check now")),
+                        ),
+                )
+                .children(card)
+                .child(
+                    div()
+                        .id("edits-list")
+                        .max_h(px(180.0))
+                        .overflow_y_scroll()
+                        .pb(px(4.0))
+                        .child(rows),
+                ),
+        )
+    }
+}
+
+/// A small text button with a full name in its tooltip (S6); disabled ones are dimmed and do nothing.
+fn text_button_owned(
+    id: (&'static str, usize),
+    label: &'static str,
+    enabled: bool,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .h(px(20.0))
+        .px(px(8.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .rounded(px(size::R_SM))
+        .border_1()
+        .border_color(c(color::BORDER))
+        .text_size(px(11.0))
+        .text_color(c(color::TEXT))
+        .when(enabled, |d| {
+            d.cursor_pointer().hover(|s| s.bg(c(color::HOVER)))
+        })
+        .when(!enabled, |d| d.opacity(0.4))
+        .child(label)
+}
+
 impl Render for FilesPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_card(window, cx);
@@ -3586,12 +5514,24 @@ impl Render for FilesPanel {
             .is_some_and(|f| f.focus.is_focused(window));
         let current = self.list.path.clone();
         let show_list_chrome = ready && self.error.is_none();
+        #[cfg(test)]
+        {
+            self.renders += 1;
+        }
         div()
             .size_full()
             .relative()
             .flex()
             .flex_col()
             .bg(c(color::SURFACE))
+            // Drag out (SFTP-108): every move of a dock drag, inside or outside the window, and every release.
+            .on_drag_move(
+                cx.listener(|p, e: &DragMoveEvent<DraggedRemote>, window, cx| {
+                    p.drag_moved(e.event.position, window, cx)
+                }),
+            )
+            .capture_any_mouse_up(cx.listener(Self::drag_released))
+            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::drag_released))
             .font_family(theme::UI_FONT)
             .text_size(px(size::UI_TEXT))
             // Measures the dock once per layout change (no per-frame work when the width is stable).
@@ -3614,6 +5554,7 @@ impl Render for FilesPanel {
             .child(self.toolbar(cx))
             .child(self.path_row(window, cx))
             .children(self.notice_row(cx))
+            .children(self.drag_notice_row(cx))
             .children(self.new_folder_row(window, cx))
             .children(self.rename_row(window, cx))
             .children(self.delete_row(cx))
@@ -3632,6 +5573,8 @@ impl Render for FilesPanel {
                     .id("files-list-area")
                     .flex_1()
                     .min_h_0()
+                    // Nothing in the list area ever paints over the footer below it (BUG-161).
+                    .overflow_hidden()
                     .flex()
                     .flex_col()
                     .pt(px(2.0))
@@ -3643,6 +5586,16 @@ impl Render for FilesPanel {
                         MouseButton::Left,
                         cx.listener(|p, _: &MouseDownEvent, window, cx| {
                             window.focus(&p.list_focus, cx);
+                            // After the press has reached the rows: one that no row took was on empty space, and
+                            // clears the selection (Explorer, M4).
+                            cx.defer_in(window, |p, _, cx| {
+                                if !std::mem::take(&mut p.row_hit) && p.conn == Conn::Ready {
+                                    p.list.marked.clear();
+                                    p.list.selected = None;
+                                    p.selection_changed();
+                                    cx.notify();
+                                }
+                            });
                             cx.notify();
                         }),
                     )
@@ -3669,8 +5622,10 @@ impl Render for FilesPanel {
                     .when(self.loading, |d| d.opacity(0.6))
                     .child(self.body(list_focused, scp_focused, cx)),
             )
-            .child(self.footer())
+            .child(self.footer(cx))
             .children(self.transfers(cx))
+            .children(self.leftovers_row(cx))
+            .children(self.edits_strip(cx))
     }
 }
 
@@ -4249,5 +6204,1208 @@ mod tests {
             assert!(away.starts_with("Click the card"), "{away}");
         }
         assert!(card_hint_text(true, true).contains("second press on PROD"));
+    }
+}
+
+/// Edit in a local editor (SFTP-006): the panel's keyboard and card rules, on a connection without an engine.
+#[cfg(test)]
+mod edit_ui_tests {
+    use super::*;
+    use crate::edit_copy::{EditAsk, Origin};
+    use gpui::{TestAppContext, VisualTestContext};
+    use myxterm_files::{EditBaseline, FileEntry};
+    use std::path::Path;
+
+    /// The terminal pane around the dock: holds the keyboard when the panel doesn't.
+    struct Host {
+        panel: Entity<FilesPanel>,
+        focus: FocusHandle,
+    }
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .size_full()
+                .flex()
+                .track_focus(&self.focus)
+                .child(self.panel.clone())
+        }
+    }
+
+    struct Open<'a> {
+        panel: Entity<FilesPanel>,
+        fc: Entity<FileConn>,
+        cx: &'a mut VisualTestContext,
+        dir: PathBuf,
+    }
+
+    impl Drop for Open<'_> {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    fn open(cx: &mut TestAppContext, prod: bool) -> Open<'_> {
+        let dir = std::env::temp_dir().join(format!(
+            "myxterm-edit-ui-{}-{}",
+            std::process::id(),
+            crate::edit_copy::random_hex().expect("random")
+        ));
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let root = dir.join("edit.noindex");
+        let (host, cx) = cx.add_window_view(|window, cx| {
+            let fc = cx.new(|_| {
+                FileConn::for_test(
+                    "ops@files.example",
+                    prod.then(|| "prod".to_string()),
+                    Conn::Ready,
+                    root,
+                )
+            });
+            let target = SshTarget {
+                host: "files.example".into(),
+                ..Default::default()
+            };
+            let panel = cx.new(|cx| FilesPanel::new(fc, &target, cx));
+            let focus = cx.focus_handle();
+            window.focus(&focus, cx);
+            Host { panel, focus }
+        });
+        cx.run_until_parked();
+        let panel = host.read_with(cx, |h, _| h.panel.clone());
+        let fc = panel.read_with(cx, |p, _| p.fc.clone());
+        Open { panel, fc, cx, dir }
+    }
+
+    fn entry(name: &str, is_dir: bool, size: u64) -> FileEntry {
+        FileEntry {
+            name: name.into(),
+            is_dir,
+            is_symlink: false,
+            size,
+            mtime: Some(1_700_000_000),
+            permissions: Some(if is_dir { 0o40755 } else { 0o100644 }),
+        }
+    }
+
+    /// A copy of /srv/app/app.conf (`a=1\n`) as the engine leaves it after the download; returns its key.
+    fn tracked(o: &mut Open) -> (u64, PathBuf) {
+        o.fc.update(o.cx, |c, _| {
+            let origin = Origin {
+                host: c.label.clone(),
+                server_name: None,
+            };
+            let t = c
+                .edits
+                .start("/srv/app/app.conf", "app.conf", origin)
+                .expect("copy dir");
+            std::fs::write(t.file(), b"a=1\n").expect("write copy");
+            let sha = crate::edit_copy::sha256_file(t.file()).expect("hash");
+            t.downloaded(EditBaseline {
+                path: "/srv/app/app.conf".into(),
+                size: 4,
+                mtime: Some(1_700_000_000),
+                sha256: sha,
+                uid: Some(1000),
+                gid: Some(1000),
+                permissions: Some(0o100644),
+            });
+            (t.key, t.file().to_path_buf())
+        })
+    }
+
+    /// The editor saved a new version and MyXterm looked (window activation, Files focus or Check now).
+    fn saved_in_editor(o: &mut Open, file: &Path) {
+        std::fs::write(file, b"a=2 more\n").expect("save");
+        o.fc.update(o.cx, |c, cx| c.check_edits(cx));
+        o.cx.run_until_parked();
+        o.cx.update(|window, _| window.refresh());
+        o.cx.run_until_parked();
+    }
+
+    fn uploads(o: &mut Open, key: u64) -> u32 {
+        o.fc.read_with(o.cx, |c, _| c.edits.get(key).map_or(0, |t| t.uploads))
+    }
+
+    fn top(o: &mut Open) -> Option<CardId> {
+        o.panel.read_with(o.cx, |p, _| p.nav.id)
+    }
+
+    fn press(o: &mut Open, action: CardAction) {
+        let panel = o.panel.clone();
+        o.cx.update(|window, cx| panel.update(cx, |p, cx| p.press(action, window, cx)));
+        o.cx.run_until_parked();
+    }
+
+    /// Every edit card names the host and the full path; an emptied file is called out; a failure keeps the copy.
+    #[test]
+    fn edit_card_texts_name_host_path_and_empty_saves() {
+        let l = edit_save_lines("app.conf", "/srv/app/app.conf", "ops@files.example", 4, 0);
+        assert!(
+            l[0].contains("/srv/app/app.conf") && l[0].contains("ops@files.example"),
+            "{l:?}"
+        );
+        assert!(l[1].contains('\u{2192}'), "{l:?}");
+        assert!(l.iter().any(|s| s.contains("now empty")), "{l:?}");
+        assert_eq!(edit_save_lines("a", "/a", "h", 1, 2).len(), 2);
+        let f = edit_state_line(&EditState::Failed("permission denied".into()));
+        assert!(f.starts_with("not uploaded: permission denied"), "{f}");
+        assert!(f.contains("kept") && f.contains("root"), "{f}");
+        assert!(CardAction::Upload.destructive() && CardAction::Discard.destructive());
+        assert!(!CardAction::NotNow.destructive() && !CardAction::KeepMine.destructive());
+        // Esc / the first button is always the safe one.
+        for id in [
+            CardId::EditSave(1),
+            CardId::EditAsk(1, AskKind::Changed),
+            CardId::EditAsk(1, AskKind::Missing),
+            CardId::EditAsk(1, AskKind::Retargeted),
+            CardId::EditAsk(1, AskKind::Owner),
+            CardId::EditDiscard(1),
+        ] {
+            assert!(!card_actions(id)[0].destructive(), "{id:?}");
+        }
+        assert_eq!(
+            card_actions(CardId::EditAsk(1, AskKind::Retargeted)),
+            &[CardAction::KeepMine]
+        );
+    }
+
+    /// BUG-161 (QA B45: Windows 10 at 200 %, a split PROD tab, the dock on an empty folder): the empty-folder message
+    /// never runs under the item-count footer, from a roomy dock down to one barely taller than its chrome. It keeps
+    /// to the space above the footer and scrolls there.
+    #[gpui::test]
+    fn the_empty_folder_message_never_overlaps_the_footer(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let panel = o.panel.clone();
+        o.cx.update(|_, cx| {
+            panel.update(cx, |p, _| {
+                p.list.set_listing("/srv/empty".into(), Vec::new(), None);
+            })
+        });
+        for (w, h) in [
+            (420.0, 700.0),
+            (300.0, 320.0),
+            (240.0, 230.0),
+            (200.0, 190.0),
+        ] {
+            o.cx.simulate_resize(gpui::size(px(w), px(h)));
+            o.cx.run_until_parked();
+            o.cx.simulate_mouse_move(gpui::point(px(1.0), px(1.0)), None, gpui::Modifiers::none());
+            let footer = o.cx.debug_bounds("files-footer").expect("footer drawn");
+            let empty =
+                o.cx.debug_bounds("files-empty")
+                    .expect("empty-folder message drawn");
+            assert!(
+                empty.bottom() <= footer.top() + px(0.5),
+                "{w}x{h}: message {empty:?} runs under the footer {footer:?}"
+            );
+            assert!(
+                footer.bottom() <= px(h) + px(0.5),
+                "{w}x{h}: footer {footer:?} off the dock"
+            );
+        }
+    }
+
+    // ---- Several entries (issues #369, #326; FABLE_FILES_MULTI) ----
+
+    #[test]
+    fn a_batch_is_started_whole_or_not_at_all() {
+        assert!(batch_fits(MAX_QUEUED_TRANSFERS, 0).is_ok());
+        assert!(batch_fits(10, MAX_QUEUED_TRANSFERS - 10).is_ok());
+        let why = batch_fits(1500, 0).expect_err("over the queue cap");
+        assert!(
+            why.contains("1500") && why.contains("nothing was started"),
+            "{why}"
+        );
+        assert!(batch_fits(1, MAX_QUEUED_TRANSFERS).is_err());
+        assert_eq!(selection_status(3, 120, 0), "3 of 120 selected");
+        assert_eq!(selection_status(1, 2, 2048), "1 of 2 selected · 2.0 KB");
+    }
+
+    #[test]
+    fn the_toggle_modifier_is_cmd_on_macos_and_ctrl_elsewhere() {
+        let cmd = Modifiers {
+            platform: true,
+            ..Default::default()
+        };
+        let ctrl = Modifiers {
+            control: true,
+            ..Default::default()
+        };
+        assert_eq!(toggle_modifier(&cmd), cfg!(target_os = "macos"));
+        assert_eq!(toggle_modifier(&ctrl), !cfg!(target_os = "macos"));
+        assert!(!toggle_modifier(&Modifiers::default()));
+    }
+
+    /// A delete card holds what it showed; a listing where any of it is gone or changed kind no longer matches.
+    #[test]
+    fn a_delete_card_matches_only_the_listing_it_showed() {
+        let d = DeleteConfirm {
+            dir: "/srv".into(),
+            items: vec![entry("a.log", false, 1), entry("old", true, 0)],
+            generation: 1,
+            count: None,
+        };
+        assert_eq!(d.folders(), 1);
+        let same = vec![
+            entry("a.log", false, 9),
+            entry("old", true, 0),
+            entry("new", false, 1),
+        ];
+        assert!(d.still_matches(&same), "other entries and sizes may change");
+        assert!(!d.still_matches(&[entry("old", true, 0)]), "a.log is gone");
+        assert!(
+            !d.still_matches(&[entry("a.log", true, 0), entry("old", true, 0)]),
+            "a.log is a folder now"
+        );
+    }
+
+    fn listed(o: &mut Open, names: &[(&str, bool)]) {
+        let panel = o.panel.clone();
+        let entries: Vec<FileEntry> = names.iter().map(|(n, d)| entry(n, *d, 10)).collect();
+        o.cx.update(|window, cx| {
+            panel.update(cx, |p, cx| {
+                p.list.set_listing("/srv".into(), entries, None);
+                window.focus(&p.list_focus, cx);
+            })
+        });
+        o.cx.run_until_parked();
+    }
+
+    fn marked(o: &mut Open) -> Vec<String> {
+        o.panel.read_with(o.cx, |p, _| {
+            p.list.targets().into_iter().map(|e| e.name).collect()
+        })
+    }
+
+    /// Keyboard selection in the dock: Select all, Shift+arrows, Space, Esc.
+    #[gpui::test]
+    fn the_dock_selects_several_from_the_keyboard(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        listed(o, &[("a", false), ("b", false), ("c", false), ("d", true)]);
+        // Rows: 0 `..`, 1 d, 2 a, 3 b, 4 c.
+        o.cx.simulate_keystrokes("down down down");
+        o.cx.simulate_keystrokes("shift-down shift-down");
+        assert_eq!(marked(o), ["a", "b", "c"]);
+        o.cx.simulate_keystrokes("space");
+        assert_eq!(marked(o), ["a", "b"], "Space takes the cursor's entry out");
+        o.cx.simulate_keystrokes("up up up space");
+        assert_eq!(marked(o), ["d", "a", "b"], "and puts another in");
+        o.cx.simulate_keystrokes("escape");
+        assert_eq!(marked(o), ["d"], "Esc clears the marks; the cursor stays");
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        assert_eq!(marked(o), ["d", "a", "b", "c"], "`..` is never selected");
+        // Rename and permissions want one item.
+        o.cx.simulate_keystrokes("f2");
+        let (renaming, notice) = o
+            .panel
+            .read_with(o.cx, |p, _| (p.rename.is_some(), p.notice.clone()));
+        assert!(!renaming);
+        assert!(notice.is_some_and(|n| n.contains("one item")));
+    }
+
+    /// One card for the whole selection; on PROD the button needs a second press; moving the selection while the card
+    /// is open drops it, and so does a listing in which a selected entry changed kind (M2).
+    #[gpui::test]
+    fn deleting_several_is_one_card_bound_to_what_it_showed(cx: &mut TestAppContext) {
+        let o = &mut open(cx, true);
+        listed(o, &[("a", false), ("b", false), ("c", false)]);
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        o.cx.simulate_keystrokes(keys::DELETE);
+        let card = o.panel.read_with(o.cx, |p, _| p.confirm_delete.clone());
+        let card = card.expect("a delete card");
+        assert_eq!(card.dir, "/srv");
+        assert_eq!(card.items.len(), 3);
+        assert_eq!(card.count, Some((3, false)), "files only: no count needed");
+        assert!(matches!(top(o), Some(CardId::Delete(_))));
+        // PROD: the first press only arms.
+        press(o, CardAction::Delete);
+        assert!(o.panel.read_with(o.cx, |p, _| p.confirm_delete.is_some()));
+        press(o, CardAction::Delete);
+        let (gone, marks) = o.panel.read_with(o.cx, |p, _| {
+            (p.confirm_delete.is_none(), p.list.marked.len())
+        });
+        assert!(gone && marks == 0);
+
+        // The card has the keyboard (arrows move between its buttons); a click that changes the selection drops it.
+        listed(o, &[("a", false), ("b", false), ("c", false)]);
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        o.cx.simulate_keystrokes(keys::DELETE);
+        o.cx.simulate_keystrokes("shift-up");
+        assert!(o.panel.read_with(o.cx, |p, _| p.confirm_delete.is_some()));
+        let panel = o.panel.clone();
+        o.cx.update(|window, cx| {
+            panel.update(cx, |p, cx| {
+                p.row_pressed(Side::Remote, 2, 1, Modifiers::default(), window, cx)
+            })
+        });
+        o.cx.run_until_parked();
+        assert!(o.panel.read_with(o.cx, |p, _| p.confirm_delete.is_none()));
+        assert_eq!(marked(o), ["b"], "a plain click selects one");
+
+        // A refresh in which `b` became a folder drops the card and says nothing was deleted.
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        o.cx.simulate_keystrokes(keys::DELETE);
+        let g = o.panel.read_with(o.cx, |p, _| p.generation);
+        let changed = vec![
+            entry("a", false, 1),
+            entry("b", true, 0),
+            entry("c", false, 1),
+        ];
+        o.panel.update(o.cx, |p, cx| {
+            p.on_conn(
+                &ConnEvent::Listing {
+                    generation: g,
+                    path: "/srv".into(),
+                    entries: changed,
+                },
+                cx,
+            )
+        });
+        let (card, notice) = o
+            .panel
+            .read_with(o.cx, |p, _| (p.confirm_delete.is_some(), p.notice.clone()));
+        assert!(!card);
+        assert!(
+            notice.is_some_and(|n| n.contains("nothing was deleted")),
+            "the card says why it went"
+        );
+    }
+
+    /// F4 on a folder opens nothing (no copy, no editor) and says why.
+    #[gpui::test]
+    fn f4_on_a_folder_opens_nothing(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let panel = o.panel.clone();
+        o.cx.update(|window, cx| {
+            panel.update(cx, |p, cx| {
+                p.list.set_listing(
+                    "/srv".into(),
+                    vec![entry("conf.d", true, 4096), entry("app.conf", false, 4)],
+                    None,
+                );
+                let row = p.list.position_of("conf.d").expect("row");
+                p.list.select(row);
+                window.focus(&p.list_focus, cx);
+            })
+        });
+        o.cx.run_until_parked();
+        o.cx.simulate_keystrokes("f4");
+        let n = o.fc.read_with(o.cx, |c, _| c.edits.items.len());
+        let notice = o.panel.read_with(o.cx, |p, _| p.notice.clone());
+        assert_eq!(n, 0, "nothing tracked for a folder");
+        assert!(
+            notice
+                .as_deref()
+                .is_some_and(|s| s.contains("Folders can't be edited")),
+            "{notice:?}"
+        );
+        // A file over the size limit is refused the same way.
+        o.panel.update(o.cx, |p, cx| {
+            p.list.set_listing(
+                "/srv".into(),
+                vec![entry("big.log", false, MAX_EDIT_BYTES + 1)],
+                None,
+            );
+            let row = p.list.position_of("big.log").expect("row");
+            p.list.select(row);
+            p.edit_selected(cx);
+        });
+        assert_eq!(o.fc.read_with(o.cx, |c, _| c.edits.items.len()), 0);
+    }
+
+    /// The save card is found in the background: it never takes the keyboard, so Enter typed after coming back to
+    /// the window (into the terminal or the file list) uploads nothing.
+    #[gpui::test]
+    fn the_save_card_takes_no_focus_and_enter_uploads_nothing(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let (key, file) = tracked(o);
+        saved_in_editor(o, &file);
+        assert_eq!(top(o), Some(CardId::EditSave(key)));
+        let card_focus = o.panel.read_with(o.cx, |p, _| p.nav.focus.clone());
+        assert!(!o.cx.update(|window, _| card_focus.is_focused(window)));
+        o.cx.simulate_keystrokes("enter");
+        o.cx.simulate_keystrokes("space");
+        assert_eq!(uploads(o, key), 0);
+        // In the file list too: Enter there is the list's, never the card's.
+        let list = o.panel.read_with(o.cx, |p, _| p.list_focus.clone());
+        o.cx.update(|window, cx| window.focus(&list, cx));
+        o.cx.run_until_parked();
+        o.cx.simulate_keystrokes("enter");
+        assert_eq!(uploads(o, key), 0);
+        assert!(!o.cx.update(|window, _| card_focus.is_focused(window)));
+        // Esc in the list is the safe choice: Not now.
+        o.cx.simulate_keystrokes("escape");
+        assert_eq!(top(o), None);
+        assert_eq!(uploads(o, key), 0);
+    }
+
+    /// On PROD, Upload arms first and only the second press uploads.
+    #[gpui::test]
+    fn upload_on_prod_needs_a_second_press(cx: &mut TestAppContext) {
+        let o = &mut open(cx, true);
+        let (key, file) = tracked(o);
+        saved_in_editor(o, &file);
+        assert_eq!(top(o), Some(CardId::EditSave(key)));
+        assert_eq!(
+            o.panel.read_with(o.cx, |p, _| p.nav.selected),
+            None,
+            "no Enter default on PROD"
+        );
+        press(o, CardAction::Upload);
+        assert_eq!(uploads(o, key), 0, "the first press only arms");
+        assert_eq!(
+            o.panel.read_with(o.cx, |p, _| p.nav.armed),
+            Some(CardAction::Upload)
+        );
+        press(o, CardAction::Upload);
+        assert_eq!(uploads(o, key), 1);
+    }
+
+    /// Off PROD one press uploads (attempted: this connection has no engine, so the copy is kept with a reason).
+    #[gpui::test]
+    fn upload_off_prod_is_one_press_and_a_failure_keeps_the_copy(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let (key, file) = tracked(o);
+        saved_in_editor(o, &file);
+        press(o, CardAction::Upload);
+        assert_eq!(uploads(o, key), 1);
+        let state =
+            o.fc.read_with(o.cx, |c, _| c.edits.get(key).map(|t| t.state.clone()));
+        assert!(matches!(state, Some(EditState::Failed(_))), "{state:?}");
+        assert_eq!(std::fs::read(&file).expect("copy kept"), b"a=2 more\n");
+    }
+
+    /// "Keep my copy" on the server-changed question uploads nothing and leaves the local file as it is.
+    #[gpui::test]
+    fn keep_my_copy_leaves_the_local_file(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let (key, file) = tracked(o);
+        std::fs::write(&file, b"mine\n").expect("save");
+        o.fc.update(o.cx, |c, cx| {
+            let t = c.edits.get_mut(key).expect("tracked");
+            t.question = Some(EditAsk {
+                id: 7,
+                kind: EditQuestionKind::Changed {
+                    size: 10,
+                    mtime: Some(1_700_000_100),
+                    sha256: Some("0".repeat(64)),
+                },
+                path: "/srv/app/app.conf".into(),
+                detail: String::new(),
+            });
+            t.state = EditState::Asking;
+            cx.notify();
+        });
+        o.cx.update(|window, _| window.refresh());
+        o.cx.run_until_parked();
+        assert_eq!(top(o), Some(CardId::EditAsk(key, AskKind::Changed)));
+        press(o, CardAction::KeepMine);
+        assert_eq!(top(o), None);
+        let (state, q) = o.fc.read_with(o.cx, |c, _| {
+            let t = c.edits.get(key).expect("still tracked");
+            (t.state.clone(), t.question.is_some())
+        });
+        assert_eq!(state, EditState::Changed);
+        assert!(!q);
+        assert_eq!(std::fs::read(&file).expect("copy kept"), b"mine\n");
+        assert_eq!(uploads(o, key), 0);
+    }
+
+    // ---- Drag out of the window (SFTP-108; FABLE_FILES_DRAG_OUT tests for PR A and the dock side of PR B) ----
+
+    use crate::drag_out::{DragOutBackend, OsDrag, OsEvent, OsItem};
+    use crate::file_conn::Ended;
+    use futures::channel::mpsc::UnboundedSender;
+    use gpui::{Pixels, Point, point};
+    use std::any::Any;
+    use std::cell::RefCell;
+
+    /// A stand-in for the OS: records arms and hand-offs, and lets the test send the OS's requests.
+    #[derive(Default)]
+    struct FakeOs {
+        hands_off: bool,
+        /// `begin` fails (the OS refused the drag).
+        refuse: bool,
+        armed: Cell<u32>,
+        begun: RefCell<Vec<Vec<OsItem>>>,
+        tx: RefCell<Option<UnboundedSender<OsEvent>>>,
+        /// OS objects of a drag still alive (a session keeps them until every request was answered, M5).
+        alive: Rc<Cell<i32>>,
+    }
+
+    struct FakeOsObjects(Rc<Cell<i32>>);
+    impl Drop for FakeOsObjects {
+        fn drop(&mut self) {
+            self.0.set(self.0.get() - 1);
+        }
+    }
+
+    impl DragOutBackend for FakeOs {
+        fn hands_off(&self) -> bool {
+            self.hands_off
+        }
+        fn arm(&self, _: &Window) -> Option<Box<dyn Any>> {
+            self.armed.set(self.armed.get() + 1);
+            Some(Box::new(()))
+        }
+        fn begin(&self, _: &Window, _: Box<dyn Any>, items: &[OsItem]) -> Result<OsDrag, String> {
+            self.begun.borrow_mut().push(items.to_vec());
+            if self.refuse {
+                return Err("refused".into());
+            }
+            let (tx, rx) = futures::channel::mpsc::unbounded();
+            *self.tx.borrow_mut() = Some(tx);
+            self.alive.set(self.alive.get() + 1);
+            Ok(OsDrag {
+                events: Box::pin(rx),
+                keep: Box::new(FakeOsObjects(self.alive.clone())),
+            })
+        }
+    }
+
+    fn with_backend(o: &mut Open, os: &Rc<FakeOs>) {
+        let backend: Rc<dyn DragOutBackend> = os.clone();
+        o.panel.update(o.cx, |p, _| p.drag_backend = backend);
+    }
+
+    fn row(o: &mut Open, vi: usize) -> Point<Pixels> {
+        o.cx.update(|window, _| window.refresh());
+        o.cx.run_until_parked();
+        o.cx.debug_bounds(Box::leak(format!("file-row-{vi}").into_boxed_str()))
+            .unwrap_or_else(|| panic!("row {vi} drawn"))
+            .center()
+    }
+
+    /// Presses on row `vi` and moves far enough for GPUI to start the drag.
+    fn start_drag(o: &mut Open, vi: usize) -> Point<Pixels> {
+        let at = row(o, vi);
+        o.cx.simulate_mouse_move(at, None, Modifiers::none());
+        o.cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+        let moved = point(at.x + px(12.0), at.y + px(3.0));
+        o.cx.simulate_mouse_move(moved, MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        moved
+    }
+
+    fn outside() -> Point<Pixels> {
+        point(px(-30.0), px(120.0))
+    }
+
+    fn drag_active(o: &mut Open) -> bool {
+        o.cx.update(|_, cx| cx.has_active_drag())
+    }
+
+    fn notice(o: &mut Open) -> Option<(String, bool)> {
+        o.panel.read_with(o.cx, |p, _| {
+            p.drag_notice
+                .as_ref()
+                .map(|n| (n.text.clone(), n.snapshot.is_some()))
+        })
+    }
+
+    fn select_a_and_b(o: &mut Open) {
+        listed(o, &[("a", false), ("b", false), ("c", false), ("d", true)]);
+        // Rows: 0 `..`, 1 d, 2 a, 3 b, 4 c.
+        o.cx.simulate_keystrokes("down down down shift-down");
+        assert_eq!(marked(o), ["a", "b"]);
+    }
+
+    fn downloads(o: &mut Open) -> Vec<crate::file_conn::TestDownload> {
+        o.fc.read_with(o.cx, |c, _| c.test_downloads.clone())
+    }
+
+    /// Dock rows drag out only while SFTP is ready; a drag of a selected row carries the selection.
+    #[gpui::test]
+    fn dock_rows_drag_out_only_when_ready(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        assert!(o.panel.read_with(o.cx, |p, _| p.drags_out(Side::Remote)));
+        o.panel.update(o.cx, |p, _| p.conn = Conn::Starting);
+        assert!(!o.panel.read_with(o.cx, |p, _| p.drags_out(Side::Remote)));
+        o.panel.update(o.cx, |p, _| p.conn = Conn::Ready);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        assert!(drag_active(o));
+        let items = o.panel.read_with(o.cx, |p, _| {
+            p.drag.as_ref().and_then(|g| g.snapshot.as_ref()).map(|s| {
+                (
+                    s.dir.clone(),
+                    s.items.iter().map(|e| e.name.clone()).collect::<Vec<_>>(),
+                )
+            })
+        });
+        assert_eq!(
+            items,
+            Some(("/srv".to_string(), vec!["a".to_string(), "b".to_string()]))
+        );
+    }
+
+    /// macOS path (fake OS): the gesture goes to the OS once, when the pointer first leaves the window, with the
+    /// planned items; GPUI's in-app drag is stopped. The 16 ms synthetic moves GPUI keeps replaying during the OS
+    /// drag trigger nothing and redraw nothing; afterwards the first click and the next drag work (M3, M4).
+    #[gpui::test]
+    fn leaving_the_window_hands_the_drag_to_the_os_once(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        select_a_and_b(o);
+        let inside = start_drag(o, 2);
+        assert_eq!(
+            os.armed.get(),
+            1,
+            "armed while the starting event is dispatched"
+        );
+        assert!(os.begun.borrow().is_empty());
+        o.cx.simulate_mouse_move(
+            point(inside.x, inside.y + px(20.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        assert!(
+            os.begun.borrow().is_empty(),
+            "nothing before the pointer leaves"
+        );
+        for _ in 0..5 {
+            o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        }
+        o.cx.run_until_parked();
+        assert_eq!(
+            *os.begun.borrow(),
+            [vec![
+                OsItem {
+                    remote_name: "a".into(),
+                    is_dir: false
+                },
+                OsItem {
+                    remote_name: "b".into(),
+                    is_dir: false
+                },
+            ]]
+        );
+        assert!(!drag_active(o), "the in-app drag was stopped");
+        // GPUI's synthetic replays: a stale move outside with the button held, every 16 ms.
+        let renders = o.panel.read_with(o.cx, |p, _| p.renders);
+        for _ in 0..20 {
+            o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+            o.cx.run_until_parked();
+        }
+        assert_eq!(os.begun.borrow().len(), 1, "no second hand-off");
+        assert_eq!(
+            o.panel.read_with(o.cx, |p, _| p.renders),
+            renders,
+            "no redraw per tick"
+        );
+        assert_eq!(marked(o), ["a", "b"], "the selection is untouched");
+        assert!(notice(o).is_none());
+        // After the drop (AppKit keeps the mouse-up): the first click selects, the next drag starts a new gesture.
+        let c_row = row(o, 4);
+        o.cx.simulate_click(c_row, Modifiers::none());
+        assert_eq!(marked(o), ["c"]);
+        start_drag(o, 4);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert_eq!(os.begun.borrow().len(), 2);
+        assert_eq!(os.begun.borrow()[1][0].remote_name, "c");
+    }
+
+    /// The OS's requests become dock downloads into the dropped-on folder, all in one batch; each is answered once
+    /// when its transfer ends, or as lost when the connection changes; the session keeps the OS objects until every
+    /// request was answered (M5).
+    #[gpui::test]
+    fn os_requests_download_into_the_drop_folder_and_are_answered_once(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 1);
+        let answers: Rc<RefCell<Vec<(usize, Answer)>>> = Rc::default();
+        let send = |o: &mut Open, e: OsEvent| {
+            os.tx
+                .borrow()
+                .as_ref()
+                .expect("drag")
+                .unbounded_send(e)
+                .expect("send");
+            o.cx.run_until_parked();
+        };
+        let done = |i: usize| -> crate::drag_out::Done {
+            let answers = answers.clone();
+            Box::new(move |r| answers.borrow_mut().push((i, r)))
+        };
+        let dest = o.dir.clone();
+        // The drag ends (dropped) before any promise is written: the OS objects stay.
+        send(o, OsEvent::Ended { dropped: true });
+        assert_eq!(os.alive.get(), 1);
+        send(
+            o,
+            OsEvent::Write {
+                index: 0,
+                dir: dest.clone(),
+                done: done(0),
+            },
+        );
+        send(
+            o,
+            OsEvent::Write {
+                index: 1,
+                dir: dest.clone(),
+                done: done(1),
+            },
+        );
+        let got = downloads(o);
+        assert_eq!(
+            got,
+            [
+                (
+                    vec![("/srv/a".to_string(), "a".to_string(), 10)],
+                    dest.clone()
+                ),
+                (
+                    vec![("/srv/b".to_string(), "b".to_string(), 10)],
+                    dest.clone()
+                ),
+            ]
+        );
+        let batches: Vec<u64> = o.fc.read_with(o.cx, |c, _| {
+            c.transfers.active.iter().map(|t| t.batch).collect()
+        });
+        assert_eq!(batches.len(), 2);
+        assert_eq!(
+            batches[0], batches[1],
+            "one drop, one batch (one apply-to-all scope)"
+        );
+        assert!(
+            answers.borrow().is_empty(),
+            "nothing answered before the transfers end"
+        );
+        // Item a arrives.
+        let fc = o.fc.clone();
+        o.cx.update(|_, cx| {
+            fc.update(cx, |_, cx| {
+                cx.emit(ConnEvent::TransferEnded(Ended {
+                    id: 10_001,
+                    upload: false,
+                    dir: dest.display().to_string(),
+                    last_into_dir: false,
+                    ok: true,
+                    error: None,
+                    cancelled: false,
+                }))
+            })
+        });
+        o.cx.run_until_parked();
+        assert_eq!(*answers.borrow(), [(0, Answer::Done)]);
+        assert_eq!(os.alive.get(), 1, "b still waits: the OS objects stay");
+        // The engine is replaced (reconnect) while b runs: b fails as lost, exactly once.
+        o.fc.update(o.cx, |c, cx| {
+            c.bump_epoch_for_test();
+            cx.emit(ConnEvent::State);
+        });
+        o.cx.run_until_parked();
+        {
+            let a = answers.borrow();
+            assert_eq!(a.len(), 2, "{a:?}");
+            assert!(
+                matches!(&a[1], (1, Answer::Failed(m)) if m.contains("ops@files.example")),
+                "{a:?}"
+            );
+        }
+        // A late end of b answers nothing more; the session is gone and its OS objects with it.
+        o.cx.update(|_, cx| {
+            fc.update(cx, |_, cx| {
+                cx.emit(ConnEvent::TransferEnded(Ended {
+                    id: 10_002,
+                    upload: false,
+                    dir: String::new(),
+                    last_into_dir: true,
+                    ok: false,
+                    error: Some("late".into()),
+                    cancelled: false,
+                }))
+            })
+        });
+        o.cx.run_until_parked();
+        assert_eq!(answers.borrow().len(), 2);
+        assert_eq!(os.alive.get(), 0);
+        assert!(o.panel.read_with(o.cx, |p, _| p.drag_sessions.is_empty()));
+    }
+
+    /// Review C1 at the dock: six entries; the OS asks for four (its queue), the grace period passes while they
+    /// download, all four end in one turn. The OS objects stay for the last two requests and go only after their
+    /// answers; every request is answered exactly once.
+    #[gpui::test]
+    fn queued_os_requests_after_the_grace_period_still_get_written(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        let names = ["a", "b", "c", "e", "f", "g"];
+        let rows: Vec<(&str, bool)> = names.iter().map(|n| (*n, false)).collect();
+        listed(o, &rows);
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        assert_eq!(marked(o), names);
+        start_drag(o, 1);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert_eq!(os.begun.borrow().last().map(Vec::len), Some(6));
+        let answers: Rc<RefCell<Vec<(usize, Answer)>>> = Rc::default();
+        let send = |o: &mut Open, e: OsEvent| {
+            os.tx
+                .borrow()
+                .as_ref()
+                .expect("drag")
+                .unbounded_send(e)
+                .expect("send");
+            o.cx.run_until_parked();
+        };
+        let write = |i: usize, dir: &PathBuf| {
+            let answers = answers.clone();
+            OsEvent::Write {
+                index: i,
+                dir: dir.clone(),
+                done: Box::new(move |r| answers.borrow_mut().push((i, r))),
+            }
+        };
+        let end_all = |o: &mut Open, ids: std::ops::RangeInclusive<u64>| {
+            let fc = o.fc.clone();
+            o.cx.update(|_, cx| {
+                fc.update(cx, |_, cx| {
+                    for id in ids {
+                        cx.emit(ConnEvent::TransferEnded(Ended {
+                            id,
+                            upload: false,
+                            dir: String::new(),
+                            last_into_dir: false,
+                            ok: true,
+                            error: None,
+                            cancelled: false,
+                        }));
+                    }
+                })
+            });
+            o.cx.run_until_parked();
+        };
+        let dest = o.dir.clone();
+        let later = DRAG_GRACE + std::time::Duration::from_secs(1);
+        send(o, OsEvent::Ended { dropped: true });
+        for i in 0..4 {
+            send(o, write(i, &dest));
+        }
+        o.cx.executor().advance_clock(later);
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 1, "four wait: the OS objects stay");
+        end_all(o, 10_001..=10_004);
+        assert_eq!(answers.borrow().len(), 4);
+        assert_eq!(os.alive.get(), 1, "the OS may still ask for two");
+        send(o, write(4, &dest));
+        send(o, write(5, &dest));
+        assert_eq!(downloads(o).len(), 6);
+        o.cx.executor().advance_clock(later);
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 1, "two wait");
+        end_all(o, 10_005..=10_006);
+        let mut got: Vec<usize> = answers.borrow().iter().map(|(i, _)| *i).collect();
+        got.sort_unstable();
+        assert_eq!(
+            got,
+            [0, 1, 2, 3, 4, 5],
+            "each request answered exactly once"
+        );
+        assert!(answers.borrow().iter().all(|(_, a)| *a == Answer::Done));
+        assert_eq!(os.alive.get(), 0, "every item asked for and answered");
+        // A drop that asks for fewer: the objects go one whole grace period after the last answer.
+        start_drag(o, 1);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 1);
+        send(o, OsEvent::Ended { dropped: true });
+        send(o, write(0, &dest));
+        o.cx.executor().advance_clock(later);
+        o.cx.run_until_parked();
+        end_all(o, 10_007..=10_007);
+        o.cx.executor().advance_clock(DRAG_GRACE / 2);
+        o.cx.run_until_parked();
+        assert_eq!(
+            os.alive.get(),
+            1,
+            "half a grace period after the last answer"
+        );
+        o.cx.executor().advance_clock(DRAG_GRACE);
+        o.cx.run_until_parked();
+        assert_eq!(os.alive.get(), 0);
+    }
+
+    /// A write after a reconnect is refused with the binding text and starts nothing (design §4.1).
+    #[gpui::test]
+    fn a_write_after_a_reconnect_is_refused(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        o.fc.update(o.cx, |c, cx| {
+            c.bump_epoch_for_test();
+            cx.emit(ConnEvent::State);
+        });
+        o.cx.run_until_parked();
+        let answer: Rc<RefCell<Option<Answer>>> = Rc::default();
+        let a = answer.clone();
+        os.tx
+            .borrow()
+            .as_ref()
+            .expect("drag")
+            .unbounded_send(OsEvent::Write {
+                index: 0,
+                dir: o.dir.clone(),
+                done: Box::new(move |r| *a.borrow_mut() = Some(r)),
+            })
+            .expect("send");
+        o.cx.run_until_parked();
+        assert!(
+            matches!(&*answer.borrow(), Some(Answer::Failed(m)) if m.contains("changed after the drag started")),
+            "{:?}",
+            answer.borrow()
+        );
+        assert!(downloads(o).is_empty());
+    }
+
+    /// Windows and Linux (and a macOS drag the OS refused): a release outside the window shows the notice, without
+    /// taking the keyboard; its "Download to…" downloads the drag-start snapshot even after the folder and the
+    /// selection changed (M1).
+    #[gpui::test]
+    fn a_release_outside_offers_download_to_for_exactly_the_dragged_entries(
+        cx: &mut TestAppContext,
+    ) {
+        for refused_by_os in [false, true] {
+            let o = &mut open(cx, false);
+            // A platform without OS drags (Windows, Linux), or one whose OS refused this drag.
+            let os = Rc::new(FakeOs {
+                hands_off: refused_by_os,
+                refuse: refused_by_os,
+                ..FakeOs::default()
+            });
+            with_backend(o, &os);
+            select_a_and_b(o);
+            start_drag(o, 2);
+            o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+            assert!(drag_active(o), "no OS drag: the in-app drag goes on");
+            let focused = o.cx.update(|window, cx| window.focused(cx));
+            o.cx.simulate_mouse_up(outside(), MouseButton::Left, Modifiers::none());
+            o.cx.run_until_parked();
+            let (text, has_button) = notice(o).expect("notice after a release outside");
+            assert!(has_button);
+            assert_eq!(text, crate::drag_out::fallback_text(refused_by_os));
+            if !refused_by_os {
+                let os_name = if cfg!(target_os = "macos") {
+                    "macOS"
+                } else if cfg!(windows) {
+                    "Windows"
+                } else {
+                    "Linux"
+                };
+                assert!(text.contains(os_name), "{text}");
+            }
+            assert_eq!(
+                o.cx.update(|window, cx| window.focused(cx)),
+                focused,
+                "no focus change"
+            );
+            // The user moves on before pressing the button.
+            let panel = o.panel.clone();
+            o.cx.update(|_, cx| {
+                panel.update(cx, |p, cx| {
+                    p.list
+                        .set_listing("/elsewhere".into(), vec![entry("x", false, 1)], None);
+                    p.list.click_row(0);
+                    cx.notify();
+                })
+            });
+            o.cx.run_until_parked();
+            let button =
+                o.cx.debug_bounds("files-drag-download")
+                    .expect("Download to… drawn")
+                    .center();
+            o.cx.simulate_click(button, Modifiers::none());
+            o.cx.run_until_parked();
+            let dest = o.dir.clone();
+            o.cx.simulate_path_prompt_response(|_| Some(vec![dest.clone()]));
+            o.cx.run_until_parked();
+            assert_eq!(
+                downloads(o),
+                [(
+                    vec![
+                        ("/srv/a".to_string(), "a".to_string(), 10),
+                        ("/srv/b".to_string(), "b".to_string(), 10)
+                    ],
+                    dest
+                )]
+            );
+            assert!(notice(o).is_none(), "the notice went with its button");
+        }
+    }
+
+    /// The notice's button after a reconnect: the connection is no longer the one the drag started on, nothing is
+    /// downloaded, and the dock says why.
+    #[gpui::test]
+    fn the_notice_refuses_after_a_reconnect(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.simulate_mouse_up(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert!(notice(o).is_some());
+        o.fc.update(o.cx, |c, cx| {
+            c.bump_epoch_for_test();
+            cx.emit(ConnEvent::State);
+        });
+        o.cx.run_until_parked();
+        let button =
+            o.cx.debug_bounds("files-drag-download")
+                .expect("Download to… drawn")
+                .center();
+        o.cx.simulate_click(button, Modifiers::none());
+        o.cx.run_until_parked();
+        assert!(!o.cx.did_prompt_for_paths());
+        assert!(downloads(o).is_empty());
+        let why = o
+            .panel
+            .read_with(o.cx, |p, _| p.notice.clone())
+            .unwrap_or_default();
+        assert!(why.contains("changed after the drag started"), "{why}");
+    }
+
+    /// Over the transfer queue's cap the drag is refused at its start: no OS drag, and a release outside says why
+    /// with no button.
+    #[gpui::test]
+    fn a_drag_over_the_queue_cap_is_refused_at_its_start(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let os = Rc::new(FakeOs {
+            hands_off: true,
+            ..FakeOs::default()
+        });
+        with_backend(o, &os);
+        o.fc.update(o.cx, |c, _| {
+            c.transfers.started(
+                (0..MAX_QUEUED_TRANSFERS as u64 - 1)
+                    .map(|i| (i, format!("f{i}"), 1))
+                    .collect(),
+                false,
+                Mode::Copy,
+                "/tmp".into(),
+            )
+        });
+        select_a_and_b(o);
+        start_drag(o, 2);
+        assert_eq!(os.armed.get(), 0);
+        o.cx.simulate_mouse_move(outside(), MouseButton::Left, Modifiers::none());
+        assert!(os.begun.borrow().is_empty());
+        o.cx.simulate_mouse_up(outside(), MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        let (text, has_button) = notice(o).expect("notice");
+        assert!(!has_button);
+        assert!(text.contains("nothing was started"), "{text}");
+    }
+
+    /// Nothing in the app accepts a dragged remote entry: released on a folder row or the list of the dock it lands
+    /// nowhere (no upload, no download, no notice). No other view registers a drop for it (source check).
+    #[gpui::test]
+    fn nothing_in_the_app_accepts_a_dragged_remote_entry(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        select_a_and_b(o);
+        start_drag(o, 2);
+        let folder = row(o, 1);
+        o.cx.simulate_mouse_move(folder, MouseButton::Left, Modifiers::none());
+        o.cx.simulate_mouse_up(folder, MouseButton::Left, Modifiers::none());
+        o.cx.run_until_parked();
+        assert!(!drag_active(o));
+        assert!(downloads(o).is_empty());
+        assert!(o.fc.read_with(o.cx, |c, _| c.transfers.active.is_empty()));
+        assert!(notice(o).is_none());
+        // Every in-app drop target names its payload type; none may take DraggedRemote.
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let ty = concat!("Dragged", "Remote");
+        for f in std::fs::read_dir(&src).expect("src") {
+            let path = f.expect("entry").path();
+            if path.extension().is_some_and(|x| x == "rs") {
+                let text = std::fs::read_to_string(&path).expect("read");
+                for (n, line) in text.lines().enumerate() {
+                    let t = line.trim_start();
+                    if t.starts_with("//") || t.starts_with("assert") || t.contains("let t = line")
+                    {
+                        continue;
+                    }
+                    assert!(
+                        !(t.contains(ty) && (t.contains("on_drop") || t.contains("drag_over"))),
+                        "{}:{}: an in-app drop target for DraggedRemote",
+                        path.display(),
+                        n + 1
+                    );
+                }
+            }
+        }
+    }
+
+    /// Explorer/Finder: a plain click on a row of a several-entry selection selects that row; a drag from it carries
+    /// the whole selection, which shows again.
+    #[gpui::test]
+    fn a_drag_from_a_selected_row_carries_the_selection(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        select_a_and_b(o);
+        let b = row(o, 3);
+        o.cx.simulate_mouse_move(b, None, Modifiers::none());
+        o.cx.simulate_mouse_down(b, MouseButton::Left, Modifiers::none());
+        o.cx.simulate_mouse_up(b, MouseButton::Left, Modifiers::none());
+        assert_eq!(marked(o), ["b"], "a click selects one");
+        // A drag from a selected row carries the whole selection.
+        o.cx.simulate_keystrokes("shift-up");
+        assert_eq!(marked(o), ["a", "b"]);
+        start_drag(o, 3);
+        let names = o.panel.read_with(o.cx, |p, _| {
+            p.drag
+                .as_ref()
+                .and_then(|g| g.snapshot.as_ref())
+                .map(|s| s.items.len())
+        });
+        assert_eq!(names, Some(2));
+        o.cx.simulate_mouse_up(b, MouseButton::Left, Modifiers::none());
+        assert_eq!(marked(o), ["a", "b"], "a drag is not a click");
+    }
+
+    /// The drag-out texts exist in all seven UI languages.
+    #[test]
+    fn drag_out_texts_are_translated() {
+        let texts = [
+            "Dragging files out of MyXterm isn't supported on macOS yet.",
+            "Dragging files out of MyXterm isn't supported on Windows yet.",
+            "Dragging files out of MyXterm isn't supported on Linux yet.",
+            "This drag couldn't be handed to the system, so nothing was saved.",
+            "The connection to {host} changed after the drag started; nothing was saved. Drag again.",
+        ];
+        for lang in ["de", "es", "fr", "pt-BR", "ru", "uk", "zh-CN"] {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../l10n/app")
+                .join(format!("{lang}.toml"));
+            let table = std::fs::read_to_string(&path).expect("translation table");
+            for t in texts {
+                assert!(table.contains(t), "{lang}: {t}");
+            }
+        }
     }
 }

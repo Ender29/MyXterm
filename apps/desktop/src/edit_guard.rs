@@ -1,0 +1,716 @@
+//! Files open in a local editor (SFTP-006) at the workspace level: the close / quit card for changed copies
+//! (SFTP_EDIT_R1 M8), the look at the copies when the window becomes active, the palette's "Edit in local editor",
+//! and the end of the run.
+//!
+//! The card never uploads (no "Upload all") and never discards by default: Cancel is selected first, "keep" leaves
+//! the copies for the next start (listed once in Files there), and "Discard" names the count and, on PROD, needs a
+//! second press.
+
+use super::*;
+
+/// What the close / quit was, to go on with once the card is answered.
+pub(super) enum GuardThen {
+    /// Quit, or the window's close button (`window_close`): then only this window closes, as it would have.
+    Quit {
+        window_close: bool,
+    },
+    /// The tabs (by key).
+    Close(Vec<u64>),
+    Pane(Entity<TerminalView>),
+}
+
+/// At most this many file lines on the card; the rest are counted.
+const MAX_LINES: usize = 6;
+
+pub(super) struct EditsGuard {
+    conns: Vec<Entity<FileConn>>,
+    then: GuardThen,
+    /// "name: /path on host", one per changed copy.
+    lines: Vec<String>,
+    count: usize,
+    prod: bool,
+    /// 0 Cancel, 1 keep, 2 discard.
+    selected: usize,
+    armed: bool,
+    focus: FocusHandle,
+    /// Issue #342 (Fable M-1): the window it was asked in, the only one that draws it (its keyboard is there).
+    win: super::strips::WinId,
+}
+
+/// The card's words (pure, tested).
+pub(super) fn guard_text(quit: bool, count: usize) -> (String, String, String, String) {
+    let title = if quit {
+        trn!(
+            safety,
+            n = count,
+            one = "Quit with {n} edited file not uploaded?",
+            other = "Quit with {n} edited files not uploaded?"
+        )
+    } else {
+        trn!(
+            safety,
+            n = count,
+            one = "Close with {n} edited file not uploaded?",
+            other = "Close with {n} edited files not uploaded?"
+        )
+    };
+    let body = if count == 1 {
+        tr!(
+            safety,
+            "Your changes are only in the copy on this computer:"
+        )
+    } else {
+        tr!(
+            safety,
+            "Your changes are only in the copies on this computer:"
+        )
+    };
+    let keep = if quit {
+        tr!(button, "Quit and keep the copies")
+    } else {
+        tr!(button, "Close and keep the copies")
+    }
+    .to_string();
+    let discard = trn!(
+        safety,
+        n = count,
+        one = "Discard {n} copy",
+        other = "Discard {n} copies"
+    );
+    (title, body.to_string(), keep, discard)
+}
+
+impl Workspace {
+    /// Every file connection of the open tabs, once each.
+    pub(super) fn all_file_conns(&self, cx: &App) -> Vec<Entity<FileConn>> {
+        let all: Vec<usize> = (0..self.tabs.len()).collect();
+        self.file_conns_of(&all, None, cx)
+    }
+
+    /// The file connections of `tabs` (or only of `pane`), once each.
+    fn file_conns_of(
+        &self,
+        tabs: &[usize],
+        pane: Option<&Entity<TerminalView>>,
+        cx: &App,
+    ) -> Vec<Entity<FileConn>> {
+        let mut out: Vec<Entity<FileConn>> = Vec::new();
+        for &i in tabs {
+            let found: Vec<Entity<FileConn>> = match self.tabs.get(i) {
+                Some(Tab::Terminal(t)) => t
+                    .panes
+                    .iter()
+                    .filter(|p| pane.is_none_or(|v| &p.view == v))
+                    .filter_map(|p| p.conn.clone())
+                    .collect(),
+                Some(Tab::Commander(v)) if pane.is_none() => vec![v.read(cx).connection().clone()],
+                _ => Vec::new(),
+            };
+            for c in found {
+                if !out.contains(&c) {
+                    out.push(c);
+                }
+            }
+        }
+        out
+    }
+
+    /// The connections a close of `tabs` (or of `pane`) ends: those no other open tab or pane still uses.
+    fn file_conns_closing(
+        &self,
+        tabs: &[usize],
+        pane: Option<&Entity<TerminalView>>,
+        cx: &App,
+    ) -> Vec<Entity<FileConn>> {
+        let closing = self.file_conns_of(tabs, pane, cx);
+        let others: Vec<Entity<FileConn>> = (0..self.tabs.len())
+            .flat_map(|i| -> Vec<Entity<FileConn>> {
+                match self.tabs.get(i) {
+                    Some(Tab::Terminal(t)) => t
+                        .panes
+                        .iter()
+                        .filter(|p| match pane {
+                            Some(v) => &p.view != v,
+                            None => !tabs.contains(&i),
+                        })
+                        .filter_map(|p| p.conn.clone())
+                        .collect(),
+                    Some(Tab::Commander(v)) if pane.is_some() || !tabs.contains(&i) => {
+                        vec![v.read(cx).connection().clone()]
+                    }
+                    _ => Vec::new(),
+                }
+            })
+            .collect();
+        closing
+            .into_iter()
+            .filter(|c| !others.contains(c))
+            .collect()
+    }
+
+    /// Before a quit, a tab close or a pane close: when the connections it ends hold changed copies, the card asks
+    /// and this returns `true` (the caller stops; the card goes on with `then`). After the card's own "keep" or
+    /// "discard" the same request runs again and passes.
+    pub(super) fn edits_guard(
+        &mut self,
+        then: GuardThen,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if std::mem::take(&mut self.edits_guard_passed) || self.edits_guard.is_some() {
+            return self.edits_guard.is_some();
+        }
+        let conns = match &then {
+            GuardThen::Quit { .. } => self.all_file_conns(cx),
+            GuardThen::Close(keys) => {
+                let tabs = self.indices_of(keys);
+                self.file_conns_closing(&tabs, None, cx)
+            }
+            GuardThen::Pane(v) => {
+                let ti = self.tabs.iter().position(
+                    |t| matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == v)),
+                );
+                match ti {
+                    Some(ti) => self.file_conns_closing(&[ti], Some(v), cx),
+                    None => Vec::new(),
+                }
+            }
+        };
+        let mut lines = Vec::new();
+        let mut count = 0;
+        let mut prod = false;
+        for c in &conns {
+            c.update(cx, |c, _| {
+                let n = c.edits.dirty_now();
+                if n == 0 {
+                    return;
+                }
+                count += n;
+                prod |= c.is_prod();
+                for t in c.edits.items.iter().filter(|t| t.dirty()) {
+                    let v = t.view();
+                    lines.push(format!(
+                        "{}: {} on {}",
+                        crate::file_list::display_name(&v.name),
+                        crate::file_list::display_name(&v.path),
+                        c.label
+                    ));
+                }
+            });
+        }
+        if count == 0 {
+            return false;
+        }
+        let focus = cx.focus_handle();
+        window.focus(&focus, cx);
+        self.menu = None;
+        let win = self.strips[self.strip_in(window)].win;
+        self.edits_guard = Some(EditsGuard {
+            win,
+            conns,
+            then,
+            lines,
+            count,
+            prod,
+            selected: 0,
+            armed: false,
+            focus,
+        });
+        cx.notify();
+        true
+    }
+
+    fn edits_guard_press(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(g) = self.edits_guard.as_mut() else {
+            return;
+        };
+        if i == 0 {
+            self.edits_guard = None;
+            self.activate(self.active_in(window), window, cx);
+            cx.notify();
+            return;
+        }
+        if i == 2 && g.prod && !g.armed {
+            g.armed = true;
+            g.selected = 2;
+            cx.notify();
+            return;
+        }
+        let Some(g) = self.edits_guard.take() else {
+            return;
+        };
+        if i == 2 {
+            for c in &g.conns {
+                c.update(cx, |c, cx| {
+                    c.edits.discard_dirty();
+                    cx.notify();
+                });
+            }
+        }
+        self.edits_guard_passed = true;
+        match g.then {
+            GuardThen::Quit { window_close } => {
+                if self.request_quit(window, cx) {
+                    if !window_close {
+                        quit_app(cx);
+                    } else {
+                        // What the main window's close handler does when nothing asks (Fable M-3: one function).
+                        self.main_window_closes(cx);
+                        window.remove_window();
+                    }
+                }
+            }
+            GuardThen::Close(keys) => {
+                let tabs = self.indices_of(&keys);
+                self.request_close(tabs, window, cx);
+            }
+            GuardThen::Pane(v) => self.request_close_pane(v, window, cx),
+        }
+        self.edits_guard_passed = false;
+        cx.notify();
+    }
+
+    /// The window became active: a look at every edited copy (R1 Q3). Nothing moves: no panel opens, no focus.
+    pub(super) fn check_all_edits(&mut self, cx: &mut Context<Self>) {
+        for c in self.all_file_conns(cx) {
+            c.update(cx, |c, cx| c.check_edits(cx));
+        }
+    }
+
+    /// The end of the run: clean copies go, changed ones stay for the next start (the card already asked).
+    pub(super) fn close_all_edits(&mut self, cx: &mut Context<Self>) {
+        for c in self.all_file_conns(cx) {
+            c.update(cx, |c, _| c.edits.close_all());
+        }
+    }
+
+    /// The palette's "Edit in local editor": the file selected in the active tab's Files panel.
+    pub(super) fn edit_in_local_editor(&mut self, s: usize, cx: &mut Context<Self>) {
+        let panel = match self.tabs.get(self.active_of(s)) {
+            Some(Tab::Terminal(t)) => t.pane().files.clone(),
+            _ => None,
+        };
+        match panel {
+            Some(p) => p.update(cx, |p, cx| p.edit_selected(cx)),
+            None => {
+                self.banner = Some(
+                    tr!("Edit in local editor works on the file selected in the Files panel of an SSH tab: open Files and select a file.")
+                        .into(),
+                );
+                cx.notify();
+            }
+        }
+    }
+
+    // ---- Settings › Files › Edit with (the row lives in settings_page.rs) ----
+
+    pub(super) fn ensure_edit_with_input(&mut self, cx: &mut Context<Self>) {
+        if self.edit_with_input.is_some() {
+            return;
+        }
+        let placeholder = crate::platform::key(
+            tr!("Empty: open -t (the default text editor)"),
+            if crate::platform::IS_WINDOWS {
+                tr!("Empty: Notepad")
+            } else {
+                tr!("Empty: the plain-text editor")
+            },
+        );
+        let input = cx.new(|cx| {
+            TextInput::new(placeholder, &crate::edit_copy::edit_with(), cx)
+                .mono()
+                .first_line_paste()
+                .max_len(1024)
+        });
+        self._subs.push(cx.subscribe(
+            &input,
+            |ws, input, _: &crate::text_input::InputEvent, cx| {
+                crate::edit_copy::set_edit_with(&input.read(cx).text());
+                ws.save_settings();
+                cx.notify();
+            },
+        ));
+        self.edit_with_input = Some(input);
+    }
+
+    pub(super) fn reset_edit_with(&mut self, value: &str, cx: &mut Context<Self>) {
+        crate::edit_copy::set_edit_with(value);
+        if let Some(i) = self.edit_with_input.clone() {
+            i.update(cx, |i, cx| i.set_text(value, cx));
+        }
+    }
+
+    // ---- Settings › Files › Download folder (issue #337; the row lives in settings_page.rs) ----
+
+    /// The folder field. Only text that passes [`crate::downloads::check_folder`] (or empty) is used and saved; while
+    /// the text doesn't, the last good folder stays and the row says why.
+    pub(super) fn ensure_download_folder_input(&mut self, cx: &mut Context<Self>) {
+        if self.download_folder_input.is_some() {
+            return;
+        }
+        let input = cx.new(|cx| {
+            TextInput::new(
+                tr!("Empty: your Downloads folder"),
+                &crate::downloads::folder(),
+                cx,
+            )
+            .mono()
+            .first_line_paste()
+            .max_len(1024)
+        });
+        self._subs.push(cx.subscribe(
+            &input,
+            |ws, input, _: &crate::text_input::InputEvent, cx| {
+                let text = input.read(cx).text();
+                if crate::downloads::check_folder(&text, &|p| p.is_dir()).is_ok() {
+                    crate::downloads::set_folder(&text);
+                    ws.save_settings();
+                }
+                cx.notify();
+            },
+        ));
+        self.download_folder_input = Some(input);
+    }
+
+    pub(super) fn reset_download_folder(&mut self, value: &str, cx: &mut Context<Self>) {
+        crate::downloads::set_folder(value);
+        if let Some(i) = self.download_folder_input.clone() {
+            i.update(cx, |i, cx| i.set_text(value, cx));
+        }
+    }
+
+    /// "Choose…": the system folder picker fills the field (and so the setting).
+    fn choose_download_folder(&mut self, cx: &mut Context<Self>) {
+        let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(tr!(ctx = "file dialog", "Use this folder").into()),
+        });
+        cx.spawn(async move |this, cx| {
+            if let Ok(Ok(Some(mut paths))) = rx.await
+                && !paths.is_empty()
+            {
+                let dir = paths.swap_remove(0).display().to_string();
+                let _ = this.update(cx, |ws, cx| {
+                    if let Some(i) = ws.download_folder_input.clone() {
+                        // The field's change event checks and saves it, as typing does.
+                        i.update(cx, |i, cx| i.set_text(&dir, cx));
+                    }
+                    if crate::downloads::check_folder(&dir, &|p| p.is_dir()).is_ok() {
+                        crate::downloads::set_folder(&dir);
+                        ws.save_settings();
+                    }
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// The field with "Choose…", and below it why the typed folder isn't used. Locked by policy: the folder as text.
+    pub(super) fn download_folder_control(
+        &self,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let saved = crate::downloads::folder();
+        if !enabled {
+            return div()
+                .w(px(300.0))
+                .max_w_full()
+                .font_family(theme::MONO_FONT)
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(if saved.is_empty() {
+                    tr!("Your Downloads folder").to_string()
+                } else {
+                    saved
+                })
+                .into_any_element();
+        }
+        let typed = self
+            .download_folder_input
+            .as_ref()
+            .map(|i| i.read(cx).text())
+            .unwrap_or_default();
+        let error = crate::downloads::check_folder(&typed, &|p| p.is_dir())
+            .err()
+            .map(|why| {
+                if saved.is_empty() {
+                    tr!(
+                        "Not used: {why}. Downloads go to your Downloads folder.",
+                        why = why
+                    )
+                } else {
+                    tr!(
+                        "Not used: {why}. Still using {saved}.",
+                        why = why,
+                        saved = saved
+                    )
+                }
+            });
+        div()
+            .w(px(300.0))
+            .max_w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .children(self.download_folder_input.clone()),
+                    )
+                    .child(
+                        crate::workspace::focusable(div().id("choose-download-folder"))
+                            .role(gpui::Role::Button)
+                            .flex_none()
+                            .px_2()
+                            .py_1()
+                            .rounded(px(size::R_SM))
+                            .border_1()
+                            .border_color(c(color::BORDER))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(c(color::HOVER)))
+                            .child(tr!(ctx = "folder picker button", "Choose\u{2026}"))
+                            .on_click(cx.listener(|ws, _, _, cx| ws.choose_download_folder(cx))),
+                    ),
+            )
+            .when_some(error, |d, e| {
+                d.child(
+                    div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::ERROR))
+                        .child(e),
+                )
+            })
+            .into_any_element()
+    }
+
+    /// The field, and below it why the command can't be used (checked as it would run; nothing is started).
+    pub(super) fn edit_with_control(&self) -> gpui::AnyElement {
+        let error = crate::platform::editor_argv(
+            &crate::edit_copy::edit_with(),
+            std::path::Path::new("example.txt"),
+            crate::platform::EditorOs::current(),
+            Some("text-editor.desktop"),
+        )
+        .err();
+        div()
+            .w(px(300.0))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .children(self.edit_with_input.clone())
+            .when_some(error, |d, e| {
+                d.child(
+                    div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::ERROR))
+                        .child(e),
+                )
+            })
+            .into_any_element()
+    }
+
+    /// Whether the open card was asked in window `win`.
+    pub(super) fn edits_guard_in(&self, win: super::strips::WinId) -> bool {
+        self.edits_guard.as_ref().is_some_and(|g| g.win == win)
+    }
+
+    /// The card, in window `win` only (the one it was asked in).
+    pub(super) fn edits_guard_box(
+        &self,
+        win: super::strips::WinId,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement> {
+        let g = self.edits_guard.as_ref().filter(|g| g.win == win)?;
+        let quit = matches!(
+            g.then,
+            GuardThen::Quit {
+                window_close: false
+            }
+        );
+        let m = myxterm_l10n::modal(|| {
+            let (title, body, keep, discard) = guard_text(quit, g.count);
+            let discard = if g.armed {
+                tr!(safety, "Press again: {discard}", discard = discard)
+            } else {
+                discard
+            };
+            (title, body, keep, discard)
+        });
+        let (title, body, keep, discard) = m.text;
+        let original = m.original;
+        let more = g.lines.len().saturating_sub(MAX_LINES);
+        let ring = |d: gpui::Stateful<gpui::Div>, on: bool| {
+            if on { d.shadow(theme::focus_ring()) } else { d }
+        };
+        Some(
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(theme::scrim())
+                .occlude()
+                .child(
+                    div()
+                        .id("edits-guard")
+                        .debug_selector(|| "edits-guard".into())
+                        .track_focus(&g.focus)
+                        .on_action(cx.listener(|ws, _: &FocusNextControl, _, cx| {
+                            if let Some(g) = ws.edits_guard.as_mut() {
+                                g.selected = (g.selected + 1) % 3;
+                                g.armed = false;
+                            }
+                            cx.notify();
+                        }))
+                        .on_action(cx.listener(|ws, _: &FocusPrevControl, _, cx| {
+                            if let Some(g) = ws.edits_guard.as_mut() {
+                                g.selected = (g.selected + 2) % 3;
+                                g.armed = false;
+                            }
+                            cx.notify();
+                        }))
+                        .on_key_down(cx.listener(|ws, ev: &KeyDownEvent, window, cx| {
+                            let Some(g) = ws.edits_guard.as_mut() else {
+                                return;
+                            };
+                            match ev.keystroke.key.as_str() {
+                                "escape" => ws.edits_guard_press(0, window, cx),
+                                "tab" | "right" if !ev.keystroke.modifiers.shift => {
+                                    g.selected = (g.selected + 1) % 3;
+                                    g.armed = false;
+                                }
+                                "tab" | "left" => {
+                                    g.selected = (g.selected + 2) % 3;
+                                    g.armed = false;
+                                }
+                                "enter" | "space" => {
+                                    let i = g.selected;
+                                    ws.edits_guard_press(i, window, cx);
+                                }
+                                _ => return,
+                            }
+                            cx.stop_propagation();
+                            cx.notify();
+                        }))
+                        .w(px(500.0))
+                        .max_w(gpui::relative(0.92))
+                        .p_4()
+                        .bg(c(color::SURFACE))
+                        .border_1()
+                        .border_color(c(if g.prod {
+                            color::PROD
+                        } else {
+                            color::SEPARATOR_STRONG
+                        }))
+                        .rounded(px(size::R_XL))
+                        .shadow(theme::elevation(3))
+                        .flex()
+                        .flex_col()
+                        .gap_3()
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .text_size(px(14.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(c(color::TEXT))
+                                .when(g.prod, |d| d.child(env_plate("prod", true)))
+                                .child(title),
+                        )
+                        .child(div().text_color(c(color::TEXT_SECONDARY)).child(body))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap_1()
+                                .font_family(theme::MONO_FONT)
+                                .text_size(px(size::UI_SECONDARY))
+                                .text_color(c(color::TEXT))
+                                .children(g.lines.iter().take(MAX_LINES).cloned())
+                                .when(more > 0, |d| d.child(tr!("and {more} more", more = more))),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(size::UI_SECONDARY))
+                                .text_color(c(color::TEXT_SECONDARY))
+                                .child(tr!(
+                                    "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there."
+                                )),
+                        )
+                        .when_some(original, |d, (otitle, obody, okeep, odiscard)| {
+                            d.child(crate::lang::original_block(
+                                Some(otitle),
+                                vec![obody, format!("{okeep} · {odiscard}")],
+                            ))
+                        })
+                        .child(
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .justify_end()
+                                .items_center()
+                                .gap_3()
+                                .child(
+                                    ring(Self::button("edits-guard-cancel", "close", tr!(button, ctx = "unsaved edits", "Cancel"), false), g.selected == 0)
+                                        .on_click(cx.listener(|ws, _, window, cx| {
+                                            ws.edits_guard_press(0, window, cx)
+                                        })),
+                                )
+                                .child(
+                                    ring(
+                                        Self::button_kind("edits-guard-keep", "file", keep, ButtonKind::Secondary),
+                                        g.selected == 1,
+                                    )
+                                    .on_click(cx.listener(|ws, _, window, cx| {
+                                        ws.edits_guard_press(1, window, cx)
+                                    })),
+                                )
+                                .child(
+                                    ring(
+                                        Self::button_kind("edits-guard-discard", "trash", discard, ButtonKind::Danger),
+                                        g.selected == 2,
+                                    )
+                                    .when(g.armed, |d| {
+                                        d.bg(c(color::PROD)).text_color(c(color::ON_FILL))
+                                    })
+                                    .on_click(cx.listener(|ws, _, window, cx| {
+                                        ws.edits_guard_press(2, window, cx)
+                                    })),
+                                ),
+                        ),
+                ),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::guard_text;
+
+    #[test]
+    fn the_close_card_names_the_count_and_never_uploads() {
+        let (title, body, keep, discard) = guard_text(true, 3);
+        assert_eq!(title, "Quit with 3 edited files not uploaded?");
+        assert!(body.contains("copies on this computer"), "{body}");
+        assert_eq!(keep, "Quit and keep the copies");
+        assert_eq!(discard, "Discard 3 copies");
+        let (title, _, keep, discard) = guard_text(false, 1);
+        assert_eq!(title, "Close with 1 edited file not uploaded?");
+        assert_eq!(keep, "Close and keep the copies");
+        assert_eq!(discard, "Discard 1 copy");
+        for t in [title, keep, discard] {
+            assert!(!t.contains("Upload"), "{t}");
+        }
+    }
+}

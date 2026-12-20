@@ -76,6 +76,8 @@ pub enum LabelError {
     Duplicate(String),
     TooMany,
     File(String),
+    /// A lab-class mark on a name that may not carry one.
+    NotLabClass(String),
 }
 
 impl std::fmt::Display for LabelError {
@@ -93,6 +95,10 @@ impl std::fmt::Display for LabelError {
             }
             LabelError::Duplicate(n) => write!(f, "there is already a label \u{201c}{n}\u{201d}"),
             LabelError::TooMany => write!(f, "at most {MAX_LABELS} labels"),
+            LabelError::NotLabClass(n) => write!(
+                f,
+                "\u{201c}{n}\u{201d} can't be lab-class (only lab, dev, test, or a label that isn't production-like)"
+            ),
             LabelError::File(why) => write!(f, "{why}"),
         }
     }
@@ -165,7 +171,16 @@ fn prod_alias_is_production_like(label: &mut EnvLabel) {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EnvLabels {
     labels: Vec<EnvLabel>,
+    /// Labels the user marked lab-class for AI agents (MCP-001, design 7.4), in the user's order, trimmed. Only
+    /// [`LAB_CLASS_WORDS`] and defined custom labels that are not production-like; see [`EnvLabels::set_lab_class`].
+    lab_class: Vec<String>,
 }
+
+/// Built-in words that may be marked lab-class (review R2-M2): never a staging word, never a PROD word.
+pub const LAB_CLASS_WORDS: [&str; 3] = ["lab", "dev", "test"];
+
+/// The built-in words that are not production (the STG-or-LAB words of [`crate::agent_class`]).
+pub const NON_PROD_WORDS: [&str; 6] = ["staging", "stage", "stg", "lab", "dev", "test"];
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -173,6 +188,9 @@ struct File {
     version: u32,
     #[serde(default, rename = "label")]
     labels: Vec<EnvLabel>,
+    /// Written only when not empty, so files without marks stay readable by earlier versions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    lab_class: Vec<String>,
 }
 
 impl EnvLabels {
@@ -201,6 +219,56 @@ impl EnvLabels {
     /// Whether `name` is a custom label marked production-like.
     pub fn is_production_like(&self, name: &str) -> bool {
         self.get(name).is_some_and(|l| l.production_like)
+    }
+
+    /// Whether `name` (a custom label or a built-in word) is marked lab-class for AI agents.
+    pub fn is_lab_class(&self, name: &str) -> bool {
+        self.lab_class.iter().any(|m| same(m, name))
+    }
+
+    /// The lab-class marks, in the user's order.
+    pub fn lab_class(&self) -> &[String] {
+        &self.lab_class
+    }
+
+    /// Whether `name` may carry a lab-class mark: `lab`, `dev`, `test`, or a defined custom label that is not
+    /// production-like (review R2-M2). Staging words, PROD words and undefined names never may.
+    pub fn may_be_lab_class(&self, name: &str) -> bool {
+        let n = name.trim();
+        if LAB_CLASS_WORDS.iter().any(|w| same(w, n)) {
+            return true;
+        }
+        self.get(n)
+            .is_some_and(|l| !l.production_like && !crate::is_prod_alias(&l.name))
+    }
+
+    /// Marks or unmarks `name` as lab-class. Marking a name that may not carry the mark is an error.
+    pub fn set_lab_class(&mut self, name: &str, on: bool) -> Result<(), LabelError> {
+        let n = name.trim();
+        if !on {
+            self.lab_class.retain(|m| !same(m, n));
+            return Ok(());
+        }
+        if !self.may_be_lab_class(n) {
+            return Err(LabelError::NotLabClass(n.to_string()));
+        }
+        if !self.is_lab_class(n) {
+            let canonical = self.get(n).map_or_else(|| key(n), |l| l.name.clone());
+            self.lab_class.push(canonical);
+        }
+        Ok(())
+    }
+
+    /// Keeps the marks consistent with the labels after an edit: a removed or now production-like label loses its
+    /// mark (stricter, never looser).
+    fn prune_lab_class(&mut self) {
+        let keep: Vec<String> = self
+            .lab_class
+            .iter()
+            .filter(|m| self.may_be_lab_class(m))
+            .cloned()
+            .collect();
+        self.lab_class = keep;
     }
 
     /// Adds a label at the end.
@@ -236,7 +304,15 @@ impl EnvLabels {
         {
             return Err(LabelError::Duplicate(other.1.name.clone()));
         }
-        self.labels[i] = label;
+        let old = std::mem::replace(&mut self.labels[i], label);
+        // A renamed label keeps its lab-class mark; one that became production-like loses it.
+        let new_name = self.labels[i].name.clone();
+        for m in &mut self.lab_class {
+            if same(m, &old.name) {
+                *m = new_name.clone();
+            }
+        }
+        self.prune_lab_class();
         Ok(())
     }
 
@@ -245,11 +321,13 @@ impl EnvLabels {
         let k = key(name);
         let before = self.labels.len();
         self.labels.retain(|l| key(&l.name) != k);
+        self.prune_lab_class();
         self.labels.len() != before
     }
 
     /// Imported labels: a label of the same name is replaced in place, a new one is added at the end. All or
-    /// nothing: on any error nothing changes. Returns (added, replaced).
+    /// nothing: on any error nothing changes. Returns (added, replaced). Lab-class marks are never imported: a mark
+    /// loosens what AI agents may do, so only a click in the running app sets one (MCP-001, design 2.1).
     pub fn merge(&mut self, other: &EnvLabels) -> Result<(usize, usize), LabelError> {
         let mut next = self.clone();
         let (mut added, mut replaced) = (0, 0);
@@ -272,6 +350,7 @@ impl EnvLabels {
         let file = File {
             version: VERSION,
             labels: self.labels.clone(),
+            lab_class: self.lab_class.clone(),
         };
         let body = toml::to_string_pretty(&file).unwrap_or_default();
         format!("# MyXterm environment labels\n{body}")
@@ -294,7 +373,15 @@ impl EnvLabels {
         if file.labels.len() > MAX_LABELS {
             return Err(LabelError::TooMany);
         }
-        EnvLabels::new(file.labels)
+        if file.lab_class.len() > MAX_LABELS + LAB_CLASS_WORDS.len() {
+            return Err(LabelError::TooMany);
+        }
+        let mut out = EnvLabels::new(file.labels)?;
+        // Every mark must name something that may carry one; anything else refuses the file whole (review R2-M2).
+        for m in &file.lab_class {
+            out.set_lab_class(m, true)?;
+        }
+        Ok(out)
     }
 
     /// Loads `path`; a missing file is no labels. A file that is too large or invalid is an error (and the caller
@@ -340,6 +427,16 @@ pub fn install(labels: EnvLabels) {
     let mut g = installed_cell().write().unwrap_or_else(|p| p.into_inner());
     *g = Arc::new(labels);
     FAIL_CLOSED.store(false, std::sync::atomic::Ordering::Relaxed);
+    GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Changes every time labels are installed (fail-closed included): a view that derives something from the labels
+/// (a terminal pane's background tint, issue #330) compares it each frame, one load, and derives again only after a
+/// change.
+pub fn generation() -> u64 {
+    GENERATION.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 static FAIL_CLOSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -349,6 +446,7 @@ static FAIL_CLOSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 pub fn install_fail_closed() {
     install(EnvLabels::default());
     FAIL_CLOSED.store(true, std::sync::atomic::Ordering::Relaxed);
+    GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Whether the labels are in the fail-closed state ([`install_fail_closed`]).
@@ -575,5 +673,18 @@ mod tests {
         );
         install(EnvLabels::default());
         assert!(!crate::is_prod_env("anything"));
+    }
+
+    /// Issue #330: every install (fail-closed included) changes the generation views compare.
+    #[test]
+    fn every_install_changes_the_generation() {
+        let _g = test_lock();
+        let g0 = generation();
+        install(EnvLabels::default());
+        let g1 = generation();
+        assert_ne!(g0, g1);
+        install_fail_closed();
+        assert_ne!(generation(), g1);
+        install(EnvLabels::default());
     }
 }

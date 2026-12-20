@@ -18,9 +18,16 @@ default = ["update-checker"]
 # The network update checker (UPD-001). Flatpak builds use --no-default-features: Flatpak delivers updates and the
 # checker is compiled out (no network code for it in the binary).
 update-checker = ["myxterm-update/checker"]
+# The built-in MCP server for AI agents (MCP-001, ADR-0016): the `myxterm mcp` bridge, the agent service and the AI
+# agents page. Off by default; release builds turn it on for Linux and macOS as a preview from 0.1.5 (and the user
+# still turns it on in Settings). Windows waits for prototype 5 on a lab VM (review R2-M11, W2). CI checks it on.
+agents = ["dep:myxterm-mcp", "dep:myxterm-agent-policy", "dep:myxterm-agent-service"]
 
 [dependencies]
 myxterm-terminal = { path = "../../crates/terminal" }
+myxterm-auto-reconnect = { path = "../../crates/auto-reconnect" }
+# Issue #360: whether MyXterm itself runs elevated ("Administrator:" in the title); the token read is that crate's only unsafe.
+myxterm-elevation = { path = "../../crates/elevation" }
 myxterm-zmodem = { path = "../../crates/zmodem" }
 myxterm-sessions = { path = "../../crates/sessions" }
 myxterm-paths = { path = "../../crates/paths" }
@@ -33,6 +40,9 @@ myxterm-serial = { path = "../../crates/serial" }
 myxterm-telnet = { path = "../../crates/telnet" }
 myxterm-nettools = { path = "../../crates/nettools" }
 myxterm-ssh = { path = "../../crates/ssh" }
+myxterm-mcp = { path = "../../crates/mcp", optional = true }
+myxterm-agent-policy = { path = "../../crates/agent-policy", optional = true }
+myxterm-agent-service = { path = "../../crates/agent-service", optional = true }
 myxterm-sshterm = { path = "../../crates/sshterm" }
 # Run on N hosts (AUTO-002): plan, flow, runner, audit.
 myxterm-runon = { path = "../../crates/runon" }
@@ -48,14 +58,30 @@ myxterm-remote-display = { path = "../../crates/remote-display" }
 myxterm-tlstrust = { path = "../../crates/tlstrust" }
 # The keyboard input source for the password-field hint (the OS calls and their unsafe live in that crate).
 myxterm-kbd-probe = { path = "../../crates/kbd-probe" }
+# Interface size (issue #347): the GPUI platform decorator that scales the whole interface.
+myxterm-ui-scale = { path = "../../crates/ui-scale" }
+# UI translations (APP-111): tr!/trn! and the static tables. Only this crate may depend on it (review M1; deny.toml).
+myxterm-l10n = { path = "../../crates/l10n" }
+# The OS's preferred UI languages (macOS CFLocaleCopyPreferredLanguages, Windows GetUserPreferredUILanguages, Linux
+# LC_ALL/LC_MESSAGES/LANG). Already in the graph on Linux (cosmic-text); MIT OR Apache-2.0, depends only on libc.
+sys-locale = "0.3"
 # Only to wrap BGRA tiles of a remote desktop as GPUI images (already in the graph through GPUI; no codecs).
 image = { version = "0.25", default-features = false }
 myxterm-update = { path = "../../crates/update", default-features = false }
+# Web sessions in a tab (PROTO-008): the system web engine behind a safe API; its unsafe stays in that crate.
+myxterm-webview = { path = "../../crates/webview" }
 serde_json = "1"
+# Edit a remote file in a local editor (SFTP-006): the copy's SHA-256 (is it changed?) and its random private folder
+# name. Both already in the graph through myxterm-files.
+sha2 = "0.10"
+getrandom = "0.3"
 # Only the queue types between the auth broker and the pane (runtime-agnostic channels).
 tokio = { version = "1.47", features = ["sync"] }
 zeroize = "1.7"
 futures = "0.3"
+# Multi-input's receiver lists (at most 9 panes): inline, so the mirror path never allocates for them. Already in the
+# graph through GPUI.
+smallvec = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 unicode-width = "0.2"
@@ -81,6 +107,11 @@ embed-resource = "3"
 myxterm-title-bar = { path = "../../crates/title-bar" }
 raw-window-handle = "0.6"
 
+# macOS: dragging remote files out of the Files dock as file promises (SFTP-108). The AppKit calls and their unsafe
+# live in myxterm-drag-out; the window's NSView comes from GPUI through raw-window-handle.
+[target.'cfg(target_os = "macos")'.dependencies]
+myxterm-drag-out = { path = "../../crates/drag-out" }
+
 # Linux needs a display backend: without these GPUI's Linux platform is headless-only (Zed itself enables both).
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
@@ -88,6 +119,17 @@ proptest = { version = "1", default-features = false, features = ["std"] }
 # test with the receiving end of the pane's answer.
 gpui = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", features = ["test-support"] }
 myxterm-sshterm = { path = "../../crates/sshterm", features = ["test-cards"] }
+# GPUI's test support (above) adds provided methods to its window trait; the decorator forwards them then.
+myxterm-ui-scale = { path = "../../crates/ui-scale", features = ["test-support"] }
+# Web tabs with no engine (a page that records what it is asked) on GPUI's test platform, every OS.
+myxterm-webview = { path = "../../crates/webview", features = ["test-support"] }
+# Zero-allocation tests (tests/l10n_alloc.rs: translated text handed to GPUI).
+myxterm-alloc-count = { path = "../../crates/alloc-count" }
+
+# The identity strip's width test shapes with CoreText itself (APP-111 review M6.4): GPUI's Mac platform can only be
+# made on the main thread, its text system can be made anywhere. Already in the graph through gpui_platform.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_apple = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", features = ["font-kit"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01dc08fd2d2998aa7bbb7f0377", features = ["wayland", "x11"] }

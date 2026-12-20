@@ -8,6 +8,7 @@
 //! the active tab's menu (on a background tab they would act on another tab).
 
 use crate::platform::key;
+use myxterm_l10n::tr;
 
 /// What kind of tab the menu is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +24,43 @@ pub(crate) enum TabKind {
     Tool,
     /// A saved tab not connected yet (WS-001): Connect, rename, move, edit, close.
     Cold,
+}
+
+/// Names one forward of one connection (issue #335, Fable M2): a row from before a reconnect names an old
+/// generation, and the workspace drops what it asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct FwdKey {
+    pub generation: u64,
+    pub id: u64,
+}
+
+/// A forward as the tab menu shows it (gathered by the workspace).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FwdRow {
+    /// `None`: a line to read only (system OpenSSH, another tab's, not running, the connection ended).
+    pub key: Option<FwdKey>,
+    /// Its label and state, short: `L 8080 → db:5432 · listening on 127.0.0.1:8080`.
+    pub line: String,
+    /// The full state with the host, for its own section (Fable S3).
+    pub detail: String,
+    /// Copy's row label and what it puts on the clipboard (a typed address, never `localhost` or a wildcard; Fable
+    /// M11).
+    pub copy: Option<(String, String)>,
+    /// It is up or starting: Stop is offered.
+    pub stop: bool,
+    /// It is stopped or failed: Start is offered, greyed with the reason when it may not start now (Fable M12).
+    pub start: Option<Result<(), &'static str>>,
+    /// The tab's temporary SOCKS proxy: listed first, so it is always on the section's first page (Fable B3).
+    pub proxy: bool,
+}
+
+/// The Forwards part of [`Facts`], as the workspace gathers it for one pane.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct FwdMenu {
+    pub rows: Vec<FwdRow>,
+    pub waiting: bool,
+    pub proxy: Option<Result<(), &'static str>>,
+    pub proxy_armed: Option<String>,
 }
 
 /// What the menu needs to know about the tab (gathered by the workspace at render time).
@@ -56,6 +94,29 @@ pub(crate) struct Facts {
     /// The tab can move one place left / right (never past the pinned Hosts tab).
     pub can_left: bool,
     pub can_right: bool,
+    /// Issue #335: the session's forwards as the tab shows them; empty (and no proxy row) hides the row.
+    pub forwards: Vec<FwdRow>,
+    /// Issue #335: a PROD session's network listeners wait for "Allow network listeners (this app run)".
+    pub forwards_waiting: bool,
+    /// Issue #335: "Open a SOCKS proxy" for this pane. `None` hides it (not the built-in engine, or one is open);
+    /// `Err` greys it with the reason.
+    pub proxy: Option<Result<(), &'static str>>,
+    /// Issue #335 (Fable M9): on PROD the first press arms it; this is the armed row's text (host, PROD, consequence).
+    pub proxy_armed: Option<String>,
+    /// Issue #360: "Open as administrator" on a local tab. `None` hides it (not Windows), `Err` greys it with the
+    /// reason (portable, Scoop, Store, a folder others can change).
+    pub admin: Option<Result<(), &'static str>>,
+    /// Issue #342: a terminal tab with more than one pane can move its focused pane out ("Move pane to new tab").
+    pub panes: usize,
+    /// Issue #342: the other terminal tabs this one can join ("Join into"), in strip order; `Err` greys a full one.
+    pub join_targets: Vec<(String, Result<(), &'static str>)>,
+    /// Issue #342: a close sheet, rename or split drag is open: the moves are greyed with this reason.
+    pub moves: Result<(), &'static str>,
+    /// Issue #342 step 2b: "Move tab to new window"; `Err` greys it with the reason (only terminal tabs move, a sheet
+    /// is open, the tab is already alone in its window).
+    pub new_window: Result<(), &'static str>,
+    /// The tab is in a detached window: "Move tab to main window" (`Err` greys it). `None` hides it.
+    pub main_window: Option<Result<(), &'static str>>,
 }
 
 /// Which rows the open tab menu shows: its own, or one of its in-place sections (each with a Back row).
@@ -66,6 +127,11 @@ pub(crate) enum Section {
     Close,
     Move,
     Copy,
+    /// Issue #335: the session's forwards (and Open Files, when the menu would pass 12 rows), from this place in the
+    /// list on: 0 is the first page, each "More ›" adds [`MAX_FORWARD_ROWS`] (Fable B3).
+    Forwards(usize),
+    /// Issue #335: one forward's controls (Copy, Stop, Start).
+    Forward(FwdKey),
 }
 
 /// A row's action.
@@ -93,17 +159,49 @@ pub(crate) enum Action {
     MoveMore,
     /// Opens the "Copy" section (host address / SSH command) when the menu would pass 12 rows.
     CopyMore,
+    /// Issue #335: opens the "Forwards" section.
+    ForwardsMore,
+    /// A forward's line in that section (its state; nothing to run).
+    ForwardInfo,
+    /// "More ›": the Forwards section from this place in the list on (Fable B3).
+    ForwardsPage(usize),
+    /// Opens one forward's section.
+    ForwardOpen(FwdKey),
+    /// Copies the forward's address (the row says exactly what).
+    ForwardCopy(FwdKey),
+    /// Stops the forward: its listener closes and every connection it carries is cut.
+    ForwardStop(FwdKey),
+    /// Starts a stopped or failed forward again, with the same rule.
+    ForwardStart(FwdKey),
+    /// Opens this pane's temporary SOCKS proxy (loopback only); on PROD the first press arms it.
+    OpenProxy,
+    /// A PROD session's network listeners: allowed until the app quits, from the next connection (M6.7).
+    AllowNetworkForwards,
     /// Back from that section.
     Back,
     CloseLeft,
     CloseOthers,
     CloseRight,
+    /// Issue #360: the local tab's shell in a separate administrator window (the consent prompt).
+    OpenAsAdmin,
     // The tab strip's empty area (and the Hosts tab).
     NewLocal,
+    /// Issue #360: a new administrator window with the default local shell (the consent prompt).
+    NewAsAdmin,
     NewSession,
     Connect,
     /// The tab closed last comes back: local shells start, a remote session comes back not connected (its card).
     ReopenClosed,
+    /// The "+" menu (issue #356): the recent saved session at this place in the list the menu was opened with.
+    OpenSaved(u8),
+    /// Issue #342: the focused pane becomes a tab of its own.
+    PaneToTab,
+    /// Issue #342: every pane of this tab joins the split of the terminal tab at this place in `Facts::join_targets`.
+    JoinInto(u8),
+    /// Issue #342 step 2b: the tab into a new window of its own.
+    ToNewWindow,
+    /// Issue #342 step 2b: the tab from its detached window back to the main window.
+    ToMainWindow,
 }
 
 impl Action {
@@ -164,6 +262,10 @@ pub(crate) const MOVE_RIGHT_SHORTCUT: &str = key("⌘⇧→", "Ctrl+Alt+PgDn");
 pub(crate) const SPLIT_RIGHT_SHORTCUT: &str = key("⌘D", "Ctrl+Shift+D");
 pub(crate) const SPLIT_DOWN_SHORTCUT: &str = key("⌘⇧D", "Ctrl+Shift+S");
 
+/// "Move tab to new window" (issue #342, design §8.6): ⌘⌥N on macOS. Windows and Linux have no free chord for it; the
+/// tab menu and the palette are the routes there.
+pub(crate) const NEW_WINDOW_SHORTCUT: &str = key("⌘⌥N", "");
+
 /// Where the tab at `from` goes when moved one place (`left`: towards the start): `None` at an end, for Hosts, and
 /// never past Hosts (it stays where it is pinned).
 pub(crate) fn step_target(
@@ -212,10 +314,14 @@ pub(crate) fn move_item<T>(v: &mut Vec<T>, from: usize, to: usize, keep: usize) 
 }
 
 /// Why Reconnect is greyed on a remote tab whose sessions are all up.
-pub(crate) const NOTHING_DROPPED: &str = "No dropped connection in this tab";
+pub(crate) fn nothing_dropped() -> &'static str {
+    tr!("No dropped connection in this tab")
+}
 
 /// Why Reopen closed tab is greyed.
-pub(crate) const NOTHING_CLOSED: &str = "No tab closed in this window yet";
+pub(crate) fn nothing_closed() -> &'static str {
+    tr!("No tab closed in this window yet")
+}
 
 /// How many closed tabs "Reopen closed tab" remembers (newest first; older ones are forgotten).
 pub(crate) const CLOSED_MAX: usize = 10;
@@ -240,19 +346,47 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
             enabled: if f.dropped {
                 Ok(())
             } else {
-                Err(NOTHING_DROPPED)
+                Err(nothing_dropped())
             },
-            ..row(Action::Reconnect, "Reconnect", "r", 1)
+            ..row(
+                Action::Reconnect,
+                tr!(ctx = "tab menu", "Reconnect"),
+                "r",
+                1,
+            )
         });
     }
     if f.kind == TabKind::Cold {
-        out.push(row(Action::ConnectTab, "Connect", "k", 1));
+        out.push(row(
+            Action::ConnectTab,
+            tr!(ctx = "tab menu", "Connect"),
+            "k",
+            1,
+        ));
     }
     // 2. The tab itself.
     if terminal {
         out.push(Row {
             enabled: f.duplicate,
-            ..row(Action::Duplicate, "Duplicate tab", "d", 2)
+            ..row(
+                Action::Duplicate,
+                tr!(ctx = "tab menu", "Duplicate tab"),
+                "d",
+                2,
+            )
+        });
+    }
+    if f.kind == TabKind::Local
+        && let Some(admin) = f.admin
+    {
+        out.push(Row {
+            enabled: admin,
+            ..row(
+                Action::OpenAsAdmin,
+                tr!(ctx = "tab menu", "Open as administrator"),
+                "a",
+                2,
+            )
         });
     }
     if matches!(
@@ -261,21 +395,32 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
     ) {
         out.push(Row {
             shortcut: shortcut(RENAME_SHORTCUT),
-            ..row(Action::Rename, "Rename tab…", "n", 2)
+            ..row(Action::Rename, tr!(ctx = "tab menu", "Rename tab…"), "n", 2)
         });
     }
-    if f.can_left || f.can_right {
-        out.push(row(Action::MoveMore, "Move tab \u{203a}", "m", 2));
+    // Every tab but Hosts has the section: the window moves are there, greyed with the reason where they don't apply.
+    {
+        out.push(row(
+            Action::MoveMore,
+            tr!(ctx = "tab menu", "Move tab \u{203a}"),
+            "m",
+            2,
+        ));
     }
     if matches!(f.kind, TabKind::Remote | TabKind::Rdp | TabKind::Cold) {
         out.push(Row {
             enabled: f.edit,
-            ..row(Action::EditSession, "Edit session…", "e", 2)
+            ..row(
+                Action::EditSession,
+                tr!(ctx = "tab menu", "Edit session…"),
+                "e",
+                2,
+            )
         });
         if f.password {
             out.push(row(
                 Action::ChangePassword,
-                "Change saved password…",
+                tr!(ctx = "tab menu", "Change saved password…"),
                 "p",
                 2,
             ));
@@ -288,45 +433,292 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
         out.push(Row {
             enabled: files,
             shortcut: shortcut(key("⌘⇧L", "Ctrl+Shift+L")),
-            ..row(Action::OpenFiles, "Open Files (SFTP)", "f", 3)
+            ..row(
+                Action::OpenFiles,
+                tr!(ctx = "tab menu", "Open Files (SFTP)"),
+                "f",
+                3,
+            )
         });
+    }
+    if f.kind == TabKind::Remote && (!f.forwards.is_empty() || f.proxy.is_some()) {
+        out.push(row(
+            Action::ForwardsMore,
+            tr!(ctx = "tab menu", "Forwards \u{203a}"),
+            "w",
+            3,
+        ));
     }
     if terminal {
         out.push(Row {
             shortcut: shortcut(SPLIT_RIGHT_SHORTCUT),
-            ..row(Action::SplitRight, "Split right", "s", 3)
+            ..row(
+                Action::SplitRight,
+                tr!(ctx = "tab menu", "Split right"),
+                "s",
+                3,
+            )
         });
     }
     // 4. Copy (never gated: copying acts on no host).
     if matches!(f.kind, TabKind::Remote | TabKind::Rdp) && f.address {
-        out.push(row(Action::CopyAddress, "Copy host address", "a", 4));
+        out.push(row(
+            Action::CopyAddress,
+            tr!(ctx = "tab menu", "Copy host address"),
+            "a",
+            4,
+        ));
     }
     if f.kind == TabKind::Remote
         && let Some(ssh) = f.ssh_command
     {
         out.push(Row {
             enabled: ssh,
-            ..row(Action::CopySsh, "Copy SSH command", "h", 4)
+            ..row(
+                Action::CopySsh,
+                tr!(ctx = "tab menu", "Copy SSH command"),
+                "h",
+                4,
+            )
         });
     }
     // 5. Ending, last and furthest from the pointer. Disconnect keeps the tab; live sessions always go through the
     // close sheet. Closing several tabs is one row that opens its own section, so no tab's menu passes 12 rows.
     if matches!(f.kind, TabKind::Remote | TabKind::Rdp) && f.live_remote {
-        out.push(row(Action::Disconnect, "Disconnect", "x", 5));
+        out.push(row(
+            Action::Disconnect,
+            tr!(ctx = "tab menu", "Disconnect"),
+            "x",
+            5,
+        ));
     }
     out.push(Row {
         shortcut: shortcut(key("⌘W", "Ctrl+Shift+W")),
-        ..row(Action::Close, "Close tab", "c", 5)
+        ..row(Action::Close, tr!(ctx = "tab menu", "Close tab"), "c", 5)
     });
     if f.others > 0 {
-        out.push(row(Action::CloseMore, "Close other tabs \u{203a}", "o", 5));
+        out.push(row(
+            Action::CloseMore,
+            tr!(ctx = "tab menu", "Close other tabs \u{203a}"),
+            "o",
+            5,
+        ));
     }
-    // No menu passes 12 rows: the two Copy rows become one section row when they would.
+    // No menu passes 12 rows. First Open Files moves into the Forwards section (its shortcut works as before): the
+    // Forwards row every built-in SSH tab has must not cost the common tab its Copy rows (Fable S1).
+    if out.len() > MAX_ROWS
+        && let Some(at) = out.iter().position(|r| r.action == Action::OpenFiles)
+        && let Some(fw) = out.iter_mut().find(|r| r.action == Action::ForwardsMore)
+    {
+        fw.label = files_and_forwards_label().into();
+        out.remove(at);
+    }
+    // Still over: the two Copy rows become one section row.
     if out.len() > MAX_ROWS
         && let Some(at) = out.iter().position(|r| r.action == Action::CopyAddress)
         && out.get(at + 1).is_some_and(|r| r.action == Action::CopySsh)
     {
-        out.splice(at..at + 2, [row(Action::CopyMore, "Copy \u{203a}", "y", 4)]);
+        out.splice(
+            at..at + 2,
+            [row(
+                Action::CopyMore,
+                tr!(ctx = "tab menu", "Copy \u{203a}"),
+                "y",
+                4,
+            )],
+        );
+    }
+    out
+}
+
+/// The Forwards row's label once Open Files has moved into it (compared by value, so it is the same in any language).
+fn files_and_forwards_label() -> &'static str {
+    tr!(ctx = "tab menu", "Files and forwards \u{203a}")
+}
+
+/// The "Forwards" section (issue #335) from place `from` of the list on: Back, Open Files when the main menu had no
+/// room for it, one line per forward with its state (the proxy's first), "More ›" when the page is full, and on the
+/// first page, for a PROD session whose network listeners wait, the row that allows them for this app run and the
+/// row that opens a SOCKS proxy.
+pub(crate) fn forward_rows(f: &Facts, from: usize) -> Vec<Row> {
+    let mut out = vec![row(
+        Action::Back,
+        tr!(ctx = "tab menu", "\u{2039} Back"),
+        "b",
+        0,
+    )];
+    // A list that shrank since the page was opened shows its last page (Fable N3).
+    let list = forwards_in_order(f);
+    let from = page_start(list.len(), from);
+    // Open Files sits on the first page when the main menu had no room for it.
+    let folded = from == 0
+        && rows(f)
+            .iter()
+            .any(|r| r.action == Action::ForwardsMore && r.label == files_and_forwards_label());
+    if let Some(files) = folded
+        .then(|| {
+            rows(&Facts {
+                forwards: Vec::new(),
+                proxy: None,
+                ..f.clone()
+            })
+        })
+        .and_then(|all| all.into_iter().find(|r| r.action == Action::OpenFiles))
+    {
+        out.push(Row { group: 1, ..files });
+    }
+    // Fable S2, B3: a page keeps the menu's cap; the rest are one "More ›" away, so every forward has its controls.
+    let end = list.len().min(from + MAX_FORWARD_ROWS);
+    out.extend(list[from..end].iter().map(|fw| match fw.key {
+        Some(k) => row(
+            Action::ForwardOpen(k),
+            format!("{} \u{203a}", fw.line),
+            "",
+            2,
+        ),
+        None => row(Action::ForwardInfo, fw.line.clone(), "", 2),
+    }));
+    if list.len() > end {
+        out.push(row(
+            Action::ForwardsPage(end),
+            tr!(
+                ctx = "tab menu",
+                "More ({n}) \u{203a}",
+                n = list.len() - end
+            ),
+            "n",
+            2,
+        ));
+    }
+    // Allow and the proxy row are on the first page only (the proxy's own row is first in the list).
+    if from > 0 {
+        return out;
+    }
+    if f.forwards_waiting {
+        out.push(row(
+            Action::AllowNetworkForwards,
+            tr!(ctx = "tab menu", "Allow network listeners (this app run)"),
+            "a",
+            3,
+        ));
+    }
+    if let Some(proxy) = f.proxy {
+        let label = match &f.proxy_armed {
+            Some(armed) => armed.clone(),
+            None => tr!(ctx = "tab menu", "Open a SOCKS proxy on this computer").into(),
+        };
+        out.push(Row {
+            enabled: proxy,
+            ..row(Action::OpenProxy, label, "p", 3)
+        });
+    }
+    out
+}
+
+/// What a press on "Open a SOCKS proxy" does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ProxyPress {
+    /// It opens the proxy.
+    Open,
+    /// PROD's first press: the row is armed and says what a second press does.
+    Arm,
+    /// A second press too soon after arming (a double-click, a bounce): nothing; the row stays armed.
+    TooSoon,
+}
+
+/// A second press sooner than this after arming is not a second decision (Fable B2).
+pub(crate) const PROXY_ARM_MIN: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// What a press on "Open a SOCKS proxy" does (Fable M9, B2): on PROD the first press only arms the row; a second on the
+/// same pane, at least [`PROXY_ARM_MIN`] later and with nothing else done in the menu in between, opens it. Elsewhere
+/// one press opens it. `armed`: the armed pane and how long ago it was armed.
+pub(crate) fn proxy_press(
+    prod: bool,
+    armed: Option<(u64, std::time::Duration)>,
+    pane: u64,
+) -> ProxyPress {
+    match armed {
+        _ if !prod => ProxyPress::Open,
+        Some((p, ago)) if p == pane && ago >= PROXY_ARM_MIN => ProxyPress::Open,
+        Some((p, _)) if p == pane => ProxyPress::TooSoon,
+        _ => ProxyPress::Arm,
+    }
+}
+
+/// The most forward rows one page of the Forwards section lists (Fable S2, B3): with Back, Open Files, "More ›",
+/// Allow and the proxy row it stays within [`MAX_ROWS`].
+pub(crate) const MAX_FORWARD_ROWS: usize = 7;
+
+/// The section's forwards in the order it lists them: the proxy's own row first (Fable B3), then the rest as given.
+fn forwards_in_order(f: &Facts) -> Vec<&FwdRow> {
+    f.forwards
+        .iter()
+        .filter(|r| r.proxy)
+        .chain(f.forwards.iter().filter(|r| !r.proxy))
+        .collect()
+}
+
+/// The start of the page that holds place `from` of a list of `n` (a list that shrank shows its last page).
+fn page_start(n: usize, from: usize) -> usize {
+    from.min(n.saturating_sub(1)) / MAX_FORWARD_ROWS * MAX_FORWARD_ROWS
+}
+
+/// The page of the Forwards section that lists forward `k` (0 when it is gone): where Back from its section goes.
+pub(crate) fn forward_page_of(f: &Facts, k: FwdKey) -> usize {
+    let list = forwards_in_order(f);
+    let at = list.iter().position(|r| r.key == Some(k)).unwrap_or(0);
+    page_start(list.len(), at)
+}
+
+/// Where Back goes from the Forwards page that starts at `from`: the page before it, or the main menu from the first.
+pub(crate) fn forwards_back(from: usize) -> Option<usize> {
+    (from > 0).then(|| from.saturating_sub(MAX_FORWARD_ROWS) / MAX_FORWARD_ROWS * MAX_FORWARD_ROWS)
+}
+
+/// One forward's section (issue #335): Back, its full state with the host (to read), then what it can do now:
+/// Copy, and Stop or Start. A forward that is gone (another generation, or no longer listed) has only Back.
+pub(crate) fn forward_detail_rows(f: &Facts, key: FwdKey) -> Vec<Row> {
+    let mut out = vec![row(
+        Action::Back,
+        tr!(ctx = "tab menu", "\u{2039} Back"),
+        "b",
+        0,
+    )];
+    let Some(fw) = f.forwards.iter().find(|r| r.key == Some(key)) else {
+        out.push(row(
+            Action::ForwardInfo,
+            tr!(
+                ctx = "tab menu",
+                "This forward is gone: the connection changed."
+            ),
+            "",
+            1,
+        ));
+        return out;
+    };
+    out.push(row(Action::ForwardInfo, fw.detail.clone(), "", 1));
+    if let Some((label, _)) = &fw.copy {
+        out.push(row(Action::ForwardCopy(key), label.clone(), "c", 2));
+    }
+    if fw.stop {
+        // Fable M8: it says what it does; no confirmation, PROD included (it reduces exposure).
+        out.push(row(
+            Action::ForwardStop(key),
+            tr!(ctx = "tab menu", "Stop (cuts its connections)"),
+            "s",
+            3,
+        ));
+    }
+    if let Some(start) = fw.start {
+        out.push(Row {
+            enabled: start,
+            ..row(
+                Action::ForwardStart(key),
+                tr!(ctx = "tab menu", "Start"),
+                "s",
+                3,
+            )
+        });
     }
     out
 }
@@ -336,7 +728,12 @@ pub(crate) const MAX_ROWS: usize = 12;
 
 /// The "Copy" section: host address, SSH command, Back.
 pub(crate) fn copy_rows(f: &Facts) -> Vec<Row> {
-    let mut out = vec![row(Action::Back, "\u{2039} Back", "b", 0)];
+    let mut out = vec![row(
+        Action::Back,
+        tr!(ctx = "tab menu", "\u{2039} Back"),
+        "b",
+        0,
+    )];
     out.extend(
         rows(&Facts {
             password: false,
@@ -356,36 +753,124 @@ pub(crate) fn section_rows(f: &Facts, s: Section) -> Vec<Row> {
         Section::Close => close_rows(f),
         Section::Move => move_rows(f),
         Section::Copy => copy_rows(f),
+        Section::Forwards(from) => forward_rows(f, from),
+        Section::Forward(k) => forward_detail_rows(f, k),
     }
 }
 
 /// The "Move tab" section: one place left / right (hidden at an end), Back. Shortcuts as everywhere (active tab).
 pub(crate) fn move_rows(f: &Facts) -> Vec<Row> {
     let shortcut = |s: &'static str| f.active.then_some(s);
-    let mut out = vec![row(Action::Back, "\u{2039} Back", "b", 0)];
+    let mut out = vec![row(
+        Action::Back,
+        tr!(ctx = "tab menu", "\u{2039} Back"),
+        "b",
+        0,
+    )];
     if f.can_left {
         out.push(Row {
             shortcut: shortcut(MOVE_LEFT_SHORTCUT),
-            ..row(Action::MoveLeft, "Move tab left", "l", 1)
+            ..row(
+                Action::MoveLeft,
+                tr!(ctx = "tab menu", "Move tab left"),
+                "l",
+                1,
+            )
         });
     }
     if f.can_right {
         out.push(Row {
             shortcut: shortcut(MOVE_RIGHT_SHORTCUT),
-            ..row(Action::MoveRight, "Move tab right", "r", 1)
+            ..row(
+                Action::MoveRight,
+                tr!(ctx = "tab menu", "Move tab right"),
+                "r",
+                1,
+            )
+        });
+    }
+    // Issue #342 step 2b: the tab into a window of its own, and back. The same session moves; nothing reconnects.
+    out.push(Row {
+        shortcut: shortcut(NEW_WINDOW_SHORTCUT).filter(|s| !s.is_empty()),
+        enabled: f.new_window,
+        ..row(
+            Action::ToNewWindow,
+            tr!(ctx = "tab menu", "Move tab to new window"),
+            "w",
+            1,
+        )
+    });
+    if let Some(m) = f.main_window {
+        out.push(Row {
+            enabled: m,
+            ..row(
+                Action::ToMainWindow,
+                tr!(ctx = "tab menu", "Move tab to main window"),
+                "a",
+                1,
+            )
+        });
+    }
+    // Issue #342: the focused pane out into its own tab, and this tab into another tab's split. Nothing reconnects.
+    if f.panes > 1 {
+        out.push(Row {
+            enabled: f.moves,
+            ..row(
+                Action::PaneToTab,
+                tr!(ctx = "tab menu", "Move pane to new tab"),
+                "p",
+                2,
+            )
+        });
+    }
+    // The section stays within MAX_ROWS: as many joins as there is room for.
+    let room = MAX_ROWS.saturating_sub(out.len());
+    for (i, ((label, fits), k)) in f
+        .join_targets
+        .iter()
+        .zip(JOIN_KEYS)
+        .take(JOIN_ROWS.min(room))
+        .enumerate()
+    {
+        let n = u8::try_from(i).unwrap_or(u8::MAX);
+        out.push(Row {
+            enabled: f.moves.and(*fits),
+            ..row(
+                Action::JoinInto(n),
+                tr!(
+                    ctx = "tab menu",
+                    "Join into \u{201c}{tab}\u{201d}",
+                    tab = label
+                ),
+                k,
+                3,
+            )
         });
     }
     out
 }
 
+/// The most "Join into" rows the Move section shows (it stays within [`MAX_ROWS`]).
+pub(crate) const JOIN_ROWS: usize = 8;
+const JOIN_KEYS: [&str; JOIN_ROWS] = ["1", "2", "3", "4", "5", "6", "7", "8"];
+
 /// The "Close other tabs" section: all others, to the left, to the right (each hidden when it closes nothing), and
 /// Back. Every one goes through the close guard.
 pub(crate) fn close_rows(f: &Facts) -> Vec<Row> {
-    let mut out = vec![row(Action::Back, "\u{2039} Back", "b", 0)];
+    let mut out = vec![row(
+        Action::Back,
+        tr!(ctx = "tab menu", "\u{2039} Back"),
+        "b",
+        0,
+    )];
     if f.others > 0 {
         out.push(row(
             Action::CloseOthers,
-            format!("Close all other tabs ({})", f.others),
+            tr!(
+                ctx = "tab menu",
+                "Close all other tabs ({count})",
+                count = f.others
+            ),
             "o",
             1,
         ));
@@ -393,7 +878,11 @@ pub(crate) fn close_rows(f: &Facts) -> Vec<Row> {
     if f.left > 0 {
         out.push(row(
             Action::CloseLeft,
-            format!("Close tabs to the left ({})", f.left),
+            tr!(
+                ctx = "tab menu",
+                "Close tabs to the left ({count})",
+                count = f.left
+            ),
             "l",
             1,
         ));
@@ -401,7 +890,11 @@ pub(crate) fn close_rows(f: &Facts) -> Vec<Row> {
     if f.right > 0 {
         out.push(row(
             Action::CloseRight,
-            format!("Close tabs to the right ({})", f.right),
+            tr!(
+                ctx = "tab menu",
+                "Close tabs to the right ({count})",
+                count = f.right
+            ),
             "t",
             1,
         ));
@@ -411,26 +904,91 @@ pub(crate) fn close_rows(f: &Facts) -> Vec<Row> {
 
 /// The tab strip's empty area (and Shift+F10 on the Hosts tab): global commands, shortcuts always shown.
 /// `closed`: tabs closed in this window that can come back (RC1 S5.04); none greys "Reopen closed tab" with the reason.
-pub(crate) fn strip_rows(closed: usize) -> Vec<Row> {
-    vec![
-        Row {
-            shortcut: Some(key("⌘T", "Ctrl+Shift+T")),
-            ..row(Action::NewLocal, "New local terminal", "t", 1)
-        },
+/// `admin` (issue #360): "New terminal as administrator", `None` hidden (not Windows), `Err` greyed with the reason.
+pub(crate) fn strip_rows(closed: usize, admin: Option<Result<(), &'static str>>) -> Vec<Row> {
+    let mut out = vec![Row {
+        shortcut: Some(key("⌘T", "Ctrl+Shift+T")),
+        ..row(
+            Action::NewLocal,
+            tr!(ctx = "tab menu", "New local terminal"),
+            "t",
+            1,
+        )
+    }];
+    if let Some(admin) = admin {
+        out.push(Row {
+            enabled: admin,
+            ..row(
+                Action::NewAsAdmin,
+                tr!(ctx = "tab menu", "New terminal as administrator"),
+                "a",
+                1,
+            )
+        });
+    }
+    out.extend([
         Row {
             shortcut: Some(key("⌘N", "Ctrl+Shift+N")),
-            ..row(Action::NewSession, "New session…", "n", 1)
+            ..row(
+                Action::NewSession,
+                tr!(ctx = "tab menu", "New session…"),
+                "n",
+                1,
+            )
         },
-        row(Action::Connect, "Connect…", "c", 1),
+        row(Action::Connect, tr!(ctx = "tab menu", "Connect…"), "c", 1),
         Row {
             enabled: if closed > 0 {
                 Ok(())
             } else {
-                Err(NOTHING_CLOSED)
+                Err(nothing_closed())
             },
-            ..row(Action::ReopenClosed, "Reopen closed tab", "r", 2)
+            ..row(
+                Action::ReopenClosed,
+                tr!(ctx = "tab menu", "Reopen closed tab"),
+                "r",
+                2,
+            )
         },
-    ]
+    ]);
+    out
+}
+
+/// How many recent saved sessions the "+" menu lists.
+pub(crate) const PLUS_RECENT_MAX: usize = 8;
+
+/// The access keys of the "+" menu's sessions, in order.
+const PLUS_KEYS: [&str; PLUS_RECENT_MAX] = ["1", "2", "3", "4", "5", "6", "7", "8"];
+
+/// Why a session row of the "+" menu is greyed.
+pub(crate) fn no_longer_saved() -> &'static str {
+    tr!("This session is no longer saved")
+}
+
+/// The "+" menu (right click on "+", or its arrow; issue #356): the three ways to open a tab, then the recent saved
+/// sessions, newest first, with keys 1-8. `sessions`: each one's name, `None` when it is gone since (greyed).
+pub(crate) fn plus_rows(
+    sessions: &[Option<String>],
+    admin: Option<Result<(), &'static str>>,
+) -> Vec<Row> {
+    let mut out = strip_rows(0, admin);
+    out.retain(|r| r.action != Action::ReopenClosed);
+    for (i, (name, k)) in sessions.iter().zip(PLUS_KEYS).enumerate() {
+        let n = u8::try_from(i).unwrap_or(u8::MAX);
+        out.push(match name {
+            Some(name) => row(Action::OpenSaved(n), name.clone(), k, 2),
+            None => Row {
+                enabled: Err(no_longer_saved()),
+                ..row(
+                    Action::OpenSaved(n),
+                    tr!(ctx = "tab menu", "(deleted session)"),
+                    k,
+                    2,
+                )
+            },
+        });
+    }
+    out
 }
 
 /// The enabled row whose access key is `k` (a plain letter, no modifiers).
@@ -542,10 +1100,10 @@ pub(crate) fn ssh_command(
     jump: Option<&str>,
 ) -> Result<String, &'static str> {
     if !crate::connect::valid_host(host) {
-        return Err("The host name has characters a shell would misread");
+        return Err(tr!("The host name has characters a shell would misread"));
     }
     if user.is_some_and(|u| !crate::connect::valid_user(u)) {
-        return Err("The user name has characters a shell would misread");
+        return Err(tr!("The user name has characters a shell would misread"));
     }
     let jumps: Vec<&str> = jump
         .map(|j| {
@@ -556,7 +1114,7 @@ pub(crate) fn ssh_command(
         })
         .unwrap_or_default();
     if jumps.iter().any(|j| !valid_jump(j)) {
-        return Err("A jump host has characters a shell would misread");
+        return Err(tr!("A jump host has characters a shell would misread"));
     }
     let mut out = String::from("ssh");
     if let Some(p) = port.filter(|p| *p != 22) {
@@ -588,6 +1146,66 @@ pub(crate) fn host_only(address: &str) -> String {
 }
 
 #[cfg(test)]
+mod plus_tests {
+    use super::*;
+
+    /// Issue #360: "New terminal as administrator" sits under "New local terminal" in both New-tab menus on
+    /// Windows, greyed with the reason where this copy can't offer it, and is absent elsewhere.
+    #[test]
+    fn the_new_tab_menus_offer_an_administrator_terminal_on_windows_only() {
+        for rows in [strip_rows(0, Some(Ok(()))), plus_rows(&[], Some(Ok(())))] {
+            assert_eq!(rows[0].action, Action::NewLocal);
+            assert_eq!(rows[1].action, Action::NewAsAdmin);
+            assert_eq!(rows[1].group, 1);
+            assert_eq!(action_for_key(&rows, "a"), Some(Action::NewAsAdmin));
+        }
+        let greyed = strip_rows(0, Some(Err("portable")));
+        assert_eq!(greyed[1].enabled, Err("portable"));
+        assert_eq!(
+            action_for_key(&greyed, "a"),
+            None,
+            "a greyed row's key does nothing"
+        );
+        assert!(
+            !strip_rows(0, None)
+                .iter()
+                .chain(plus_rows(&[], None).iter())
+                .any(|r| r.action == Action::NewAsAdmin)
+        );
+    }
+
+    /// Issue #356: the "+" menu has the three ways to open a tab and at most eight recent sessions, keyed 1-8; a
+    /// session deleted since is greyed with the reason, and its key does nothing.
+    #[test]
+    fn the_plus_menu_lists_the_commands_and_up_to_eight_sessions() {
+        let none = plus_rows(&[], None);
+        assert_eq!(
+            none.iter().map(|r| r.action).collect::<Vec<_>>(),
+            [Action::NewLocal, Action::NewSession, Action::Connect]
+        );
+        let names: Vec<Option<String>> = (0..12).map(|i| Some(format!("host-{i}"))).collect();
+        let rows = plus_rows(&names, None);
+        assert_eq!(rows.len(), 3 + PLUS_RECENT_MAX);
+        assert_eq!(rows[3].label, "host-0");
+        assert_eq!(rows[3].key, "1");
+        assert_eq!(rows[10].label, "host-7");
+        assert_eq!(rows[10].key, "8");
+        assert!(rows[3..].iter().all(|r| r.group == 2));
+        assert_eq!(action_for_key(&rows, "8"), Some(Action::OpenSaved(7)));
+        assert_eq!(action_for_key(&rows, "t"), Some(Action::NewLocal));
+        let gone = plus_rows(&[Some("a".into()), None], None);
+        assert_eq!(gone[4].enabled, Err(no_longer_saved()));
+        assert_eq!(action_for_key(&gone, "2"), None);
+        assert_eq!(action_for_key(&gone, "1"), Some(Action::OpenSaved(0)));
+        // Access keys stay unique.
+        let mut keys: Vec<&str> = rows.iter().map(|r| r.key).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), rows.len());
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -608,11 +1226,405 @@ mod tests {
             right: 2,
             can_left: false,
             can_right: false,
+            forwards: Vec::new(),
+            forwards_waiting: false,
+            proxy: None,
+            proxy_armed: None,
+            admin: None,
+            panes: 1,
+            join_targets: Vec::new(),
+            moves: Ok(()),
+            new_window: Ok(()),
+            main_window: None,
         }
+    }
+
+    fn fwd(id: u64, line: &str) -> FwdRow {
+        FwdRow {
+            key: Some(FwdKey { generation: 1, id }),
+            line: line.into(),
+            detail: format!("{line}, through db-host"),
+            copy: Some(("Copy 127.0.0.1:8080".into(), "127.0.0.1:8080".into())),
+            stop: true,
+            start: None,
+            proxy: false,
+        }
+    }
+
+    /// Issue #335 (Fable M8, M11, M12, S2): one forward's section says what each row does; a forward that is gone has
+    /// only Back; the list keeps the menu's cap and names the rest.
+    #[test]
+    fn a_forwards_section_has_its_controls_and_its_cap() {
+        let mut f = facts(TabKind::Remote);
+        // No other tabs: the main menu has room for Open Files, so the section starts with the forwards (with the
+        // Move row every tab has since issue #342, a full menu folds Open Files into the section first).
+        f.others = 0;
+        f.forwards = vec![fwd(7, "L 8080 → db:5432 · listening on 127.0.0.1:8080")];
+        let k = FwdKey {
+            generation: 1,
+            id: 7,
+        };
+        let s = forward_rows(&f, 0);
+        assert_eq!(s[1].action, ForwardOpen(k));
+        let d = section_rows(&f, Section::Forward(k));
+        assert_eq!(
+            d.iter().map(|r| r.action).collect::<Vec<_>>(),
+            vec![Back, ForwardInfo, ForwardCopy(k), ForwardStop(k)]
+        );
+        assert!(d[1].label.contains("through db-host"));
+        assert_eq!(d[2].label, "Copy 127.0.0.1:8080");
+        assert_eq!(d[3].label, "Stop (cuts its connections)");
+        // Stopped, and not allowed to start now: Start greyed with the reason (M12).
+        f.forwards[0].stop = false;
+        f.forwards[0].copy = None;
+        f.forwards[0].start = Some(Err("Allow it in Edit session > Forwards first"));
+        let d = forward_detail_rows(&f, k);
+        let start = d
+            .iter()
+            .find(|r| r.action == ForwardStart(k))
+            .expect("Start");
+        assert!(start.enabled.is_err());
+        assert!(
+            !d.iter()
+                .any(|r| matches!(r.action, ForwardStop(_) | ForwardCopy(_)))
+        );
+        // Another generation (a reconnect since the menu opened): only Back and a line.
+        let old = FwdKey {
+            generation: 0,
+            id: 7,
+        };
+        let d = forward_detail_rows(&f, old);
+        assert_eq!(
+            d.iter().map(|r| r.action).collect::<Vec<_>>(),
+            vec![Back, ForwardInfo]
+        );
+        // Info lines (another tab's, system OpenSSH) open nothing.
+        f.forwards = vec![FwdRow {
+            key: None,
+            ..fwd(1, "Forwarded by the tab \"db\"")
+        }];
+        assert_eq!(forward_rows(&f, 0)[1].action, ForwardInfo);
+    }
+
+    /// Issue #335 (Fable S2, B3): sixteen rules, a running proxy, a waiting PROD and Open Files folded in: every page
+    /// keeps the cap; the proxy's own row is on the first page; every forward is reachable through "More ›"; Back
+    /// from a page goes to the page before it, and from a forward to its own page.
+    #[test]
+    fn every_forward_is_reachable_within_the_cap() {
+        let mut big = facts(TabKind::Remote);
+        big.dropped = true;
+        big.password = true;
+        big.can_left = true;
+        big.forwards = (1..=16).map(|i| fwd(i, &format!("L {i}"))).collect();
+        let proxy = FwdKey {
+            generation: 1,
+            id: 99,
+        };
+        big.forwards.push(FwdRow {
+            key: Some(proxy),
+            proxy: true,
+            ..fwd(99, "SOCKS proxy (this tab)")
+        });
+        big.forwards_waiting = true;
+        big.proxy = None; // one is open
+        assert!(rows(&big).len() <= MAX_ROWS);
+        let mut seen = Vec::new();
+        let mut from = 0;
+        let mut pages = Vec::new();
+        loop {
+            let s = section_rows(&big, Section::Forwards(from));
+            assert!(s.len() <= MAX_ROWS, "page {from}: {} rows", s.len());
+            assert_eq!(s[0].action, Back);
+            let mut keys: Vec<_> = s.iter().map(|r| r.key).filter(|k| !k.is_empty()).collect();
+            let n = keys.len();
+            keys.sort();
+            keys.dedup();
+            assert_eq!(keys.len(), n, "page {from}: unique keys");
+            seen.extend(s.iter().filter_map(|r| match r.action {
+                ForwardOpen(k) => Some(k),
+                _ => None,
+            }));
+            pages.push(from);
+            match s.iter().find_map(|r| match r.action {
+                ForwardsPage(next) => Some(next),
+                _ => None,
+            }) {
+                Some(next) => {
+                    assert_eq!(action_for_key(&s, "n"), Some(ForwardsPage(next)));
+                    from = next;
+                }
+                None => break,
+            }
+        }
+        assert_eq!(pages, [0, 7, 14]);
+        let first = forward_rows(&big, 0);
+        assert_eq!(
+            first[1].action, OpenFiles,
+            "Open Files folded in: first page"
+        );
+        assert_eq!(first[2].action, ForwardOpen(proxy), "the proxy first");
+        assert!(first.iter().any(|r| r.action == AllowNetworkForwards));
+        assert!(
+            !forward_rows(&big, 7)
+                .iter()
+                .any(|r| matches!(r.action, OpenFiles | AllowNetworkForwards))
+        );
+        let mut all: Vec<_> = big.forwards.iter().filter_map(|r| r.key).collect();
+        all.sort_by_key(|k| k.id);
+        seen.sort_by_key(|k| k.id);
+        assert_eq!(seen, all, "every live forward has its controls");
+        // Back: page by page, then the main menu; from a forward, its own page.
+        assert_eq!(forwards_back(14), Some(7));
+        assert_eq!(forwards_back(7), Some(0));
+        assert_eq!(forwards_back(0), None);
+        assert_eq!(forward_page_of(&big, proxy), 0);
+        assert_eq!(
+            forward_page_of(
+                &big,
+                FwdKey {
+                    generation: 1,
+                    id: 16
+                }
+            ),
+            14
+        );
+        assert_eq!(
+            forward_page_of(
+                &big,
+                FwdKey {
+                    generation: 1,
+                    id: 7
+                }
+            ),
+            7
+        );
+        // A list that shrank since: a page past its end shows the last page.
+        big.forwards.truncate(3);
+        let shrunk = forward_rows(&big, 14);
+        assert!(shrunk.iter().any(|r| r.action == AllowNetworkForwards));
+        assert_eq!(
+            shrunk,
+            forward_rows(&big, 0),
+            "the first page, Open Files included"
+        );
+        assert_eq!(shrunk[1].action, OpenFiles);
+        // With no proxy open, the row that opens one is on the first page.
+        big.proxy = Some(Ok(()));
+        big.forwards = (1..=16).map(|i| fwd(i, &format!("L {i}"))).collect();
+        let first = forward_rows(&big, 0);
+        assert!(first.len() <= MAX_ROWS, "{}", first.len());
+        assert_eq!(first.last().unwrap().action, OpenProxy);
+    }
+
+    /// Issue #335 (Fable S1, deviation 4): "Forwards ›" is on every built-in SSH tab now. The common connected tab
+    /// (movable, other tabs open, no stored password, no saved forwards) keeps its Copy rows: Open Files folds into
+    /// "Files and forwards ›" first. Pinned row by row.
+    #[test]
+    fn the_common_ssh_tab_keeps_its_copy_rows() {
+        let mut f = facts(TabKind::Remote);
+        f.can_left = true;
+        f.can_right = true;
+        f.proxy = Some(Ok(()));
+        assert_eq!(
+            actions(&f),
+            [
+                Reconnect,
+                Duplicate,
+                Rename,
+                MoveMore,
+                EditSession,
+                ForwardsMore,
+                SplitRight,
+                CopyAddress,
+                CopySsh,
+                Disconnect,
+                Close,
+                CloseMore
+            ]
+        );
+        assert_eq!(rows(&f)[5].label, "Files and forwards \u{203a}");
+        assert_eq!(forward_rows(&f, 0)[1].action, OpenFiles);
+        // Not movable within the strip (the only tab besides Hosts): the Move row stays (issue #342: Move tab to new
+        // window), so Open Files still folds and the Copy rows stay.
+        let mut alone = f.clone();
+        alone.can_left = false;
+        alone.can_right = false;
+        let a = actions(&alone);
+        assert!(!a.contains(&OpenFiles) && a.contains(&ForwardsMore) && a.contains(&CopyAddress));
+        assert_eq!(actions(&alone), actions(&f));
+        // With a stored password both fold: Files into Forwards, then Copy.
+        f.password = true;
+        let a = actions(&f);
+        assert_eq!(a.len(), MAX_ROWS);
+        assert!(a.contains(&CopyMore) && !a.contains(&OpenFiles));
+        assert_eq!(
+            section_rows(&f, Section::Copy)
+                .iter()
+                .map(|r| r.action)
+                .collect::<Vec<_>>(),
+            [Back, CopyAddress, CopySsh]
+        );
+    }
+
+    /// Issue #335 (Fable M9, release gate): one press on PROD never opens the proxy; the second on the same pane does;
+    /// arming another pane or nothing doesn't count.
+    #[test]
+    fn one_press_on_prod_never_opens_the_proxy() {
+        use std::time::Duration;
+        let later = PROXY_ARM_MIN + Duration::from_millis(1);
+        assert_eq!(proxy_press(true, None, 7), ProxyPress::Arm);
+        assert_eq!(proxy_press(true, Some((8, later)), 7), ProxyPress::Arm);
+        assert_eq!(proxy_press(true, Some((7, later)), 7), ProxyPress::Open);
+        assert_eq!(proxy_press(false, None, 7), ProxyPress::Open);
+        // Fable B2: a double-click or a bounce is not a second decision.
+        assert_eq!(
+            proxy_press(true, Some((7, Duration::from_millis(50))), 7),
+            ProxyPress::TooSoon
+        );
+        assert_eq!(
+            proxy_press(true, Some((7, PROXY_ARM_MIN)), 7),
+            ProxyPress::Open
+        );
+    }
+
+    /// Issue #335 (Fable M9, M5): the proxy row shows for a tab with no saved forwards (quick connect), and its armed
+    /// text replaces the label; greyed with the policy's reason when locked.
+    #[test]
+    fn the_proxy_row_shows_without_saved_forwards_and_arms() {
+        let mut f = facts(TabKind::Remote);
+        f.proxy = Some(Ok(()));
+        assert!(actions(&f).contains(&ForwardsMore));
+        let s = forward_rows(&f, 0);
+        assert_eq!(s.last().unwrap().action, OpenProxy);
+        assert_eq!(action_for_key(&s, "p"), Some(OpenProxy));
+        f.proxy_armed = Some("PROD db: press again".into());
+        assert_eq!(
+            forward_rows(&f, 0).last().unwrap().label,
+            "PROD db: press again"
+        );
+        f.proxy = Some(Err("locked"));
+        assert_eq!(forward_rows(&f, 0).last().unwrap().enabled, Err("locked"));
+        f.proxy = None;
+        assert!(!actions(&f).contains(&ForwardsMore));
     }
 
     fn actions(f: &Facts) -> Vec<Action> {
         rows(f).iter().map(|r| r.action).collect()
+    }
+
+    /// Issue #360: a local tab offers "Open as administrator" right after Duplicate (greyed with the reason where
+    /// this copy can't); remote, RDP, cold and tool tabs never do, and nothing shows it off Windows.
+    #[test]
+    fn only_a_local_tab_opens_as_administrator() {
+        let local = Facts {
+            admin: Some(Ok(())),
+            ..facts(TabKind::Local)
+        };
+        let a = actions(&local);
+        let at = a
+            .iter()
+            .position(|x| *x == Action::OpenAsAdmin)
+            .expect("offered");
+        assert_eq!(a[at - 1], Action::Duplicate);
+        assert!(rows(&local).len() <= MAX_ROWS);
+        assert_eq!(
+            action_for_key(&rows(&local), "a"),
+            Some(Action::OpenAsAdmin)
+        );
+        let greyed = rows(&Facts {
+            admin: Some(Err("portable")),
+            ..facts(TabKind::Local)
+        });
+        let r = greyed
+            .iter()
+            .find(|r| r.action == Action::OpenAsAdmin)
+            .expect("shown");
+        assert_eq!(r.enabled, Err("portable"));
+        assert!(
+            !actions(&facts(TabKind::Local)).contains(&Action::OpenAsAdmin),
+            "None: hidden"
+        );
+        for kind in [
+            TabKind::Remote,
+            TabKind::Rdp,
+            TabKind::Cold,
+            TabKind::Tool,
+            TabKind::Commander,
+        ] {
+            let f = Facts {
+                admin: Some(Ok(())),
+                ..facts(kind)
+            };
+            assert!(!actions(&f).contains(&Action::OpenAsAdmin), "{kind:?}");
+        }
+    }
+
+    /// Issue #335: a tab whose session has forwards gets "Forwards ›" with Files' tools; the section lists each
+    /// forward's state and, for a waiting PROD session, the one row that allows its network listeners. The fullest
+    /// menu still keeps 12 rows (Open Files moves into the section, its shortcut unchanged).
+    #[test]
+    fn forwards_get_a_section_and_the_menu_keeps_its_cap() {
+        let mut f = facts(TabKind::Remote);
+        // With room in the menu (no other tabs: the Move row every tab has since issue #342 costs one), Open Files
+        // stays beside the section row; the fullest menu below has other tabs again.
+        f.others = 0;
+        f.forwards = vec![FwdRow {
+            key: None,
+            ..fwd(1, "L 8080 → db:5432 · listening on 127.0.0.1:8080")
+        }];
+        let a = actions(&f);
+        let at = a.iter().position(|x| *x == ForwardsMore).expect("row");
+        assert_eq!(a[at - 1], OpenFiles);
+        assert_eq!(a[at + 1], SplitRight);
+        assert!(!actions(&facts(TabKind::Remote)).contains(&ForwardsMore));
+        assert!(
+            !actions(&Facts {
+                forwards: f.forwards.clone(),
+                ..facts(TabKind::Local)
+            })
+            .contains(&ForwardsMore)
+        );
+        let s = section_rows(&f, Section::Forwards(0));
+        assert_eq!(
+            s.iter().map(|r| r.action).collect::<Vec<_>>(),
+            vec![Back, ForwardInfo]
+        );
+        assert!(s[1].label.contains("listening"));
+        f.forwards_waiting = true;
+        let s = forward_rows(&f, 0);
+        assert_eq!(s.last().unwrap().action, AllowNetworkForwards);
+        assert_eq!(action_for_key(&s, "a"), Some(AllowNetworkForwards));
+        // The fullest menu.
+        let mut full = f.clone();
+        full.others = 3;
+        full.dropped = true;
+        full.password = true;
+        full.can_left = true;
+        let r = rows(&full);
+        assert_eq!(
+            r.len(),
+            MAX_ROWS,
+            "{:?}",
+            r.iter().map(|r| &r.label).collect::<Vec<_>>()
+        );
+        assert!(!r.iter().any(|r| r.action == OpenFiles));
+        assert!(r.iter().any(|r| r.label == "Files and forwards \u{203a}"));
+        let s = forward_rows(&full, 0);
+        assert_eq!(s[1].action, OpenFiles);
+        assert_eq!(s[1].shortcut, Some(key("⌘⇧L", "Ctrl+Shift+L")));
+        // Keys stay unique in every section.
+        for sec in [Section::Main, Section::Forwards(0)] {
+            let rows = section_rows(&full, sec);
+            let mut keys: Vec<_> = rows
+                .iter()
+                .map(|r| r.key)
+                .filter(|k| !k.is_empty())
+                .collect();
+            let n = keys.len();
+            keys.sort();
+            keys.dedup();
+            assert_eq!(keys.len(), n, "{sec:?}");
+        }
     }
 
     use Action::*;
@@ -628,6 +1640,7 @@ mod tests {
                 Reconnect,
                 Duplicate,
                 Rename,
+                MoveMore,
                 EditSession,
                 OpenFiles,
                 SplitRight,
@@ -649,6 +1662,7 @@ mod tests {
                 Reconnect,
                 Duplicate,
                 Rename,
+                MoveMore,
                 EditSession,
                 SplitRight,
                 Disconnect,
@@ -662,12 +1676,13 @@ mod tests {
         // A local shell has nothing to disconnect: Close tab is the same act.
         assert_eq!(
             actions(&facts(TabKind::Local)),
-            [Duplicate, Rename, SplitRight, Close, CloseMore]
+            [Duplicate, Rename, MoveMore, SplitRight, Close, CloseMore]
         );
         assert_eq!(
             actions(&facts(TabKind::Rdp)),
             [
                 Rename,
+                MoveMore,
                 EditSession,
                 CopyAddress,
                 Disconnect,
@@ -676,7 +1691,8 @@ mod tests {
             ]
         );
         for k in [TabKind::Commander, TabKind::Tool] {
-            assert_eq!(actions(&facts(k)), [Close, CloseMore], "{k:?}");
+            // Move tab ›: the window moves, greyed with the reason (issue #342: only terminal tabs move).
+            assert_eq!(actions(&facts(k)), [MoveMore, Close, CloseMore], "{k:?}");
         }
     }
 
@@ -772,7 +1788,7 @@ mod tests {
                 Some(5)
             );
         }
-        let s = strip_rows(0);
+        let s = strip_rows(0, None);
         assert_eq!(
             s.iter().map(|r| r.action).collect::<Vec<_>>(),
             [NewLocal, NewSession, Connect, ReopenClosed]
@@ -798,7 +1814,7 @@ mod tests {
         assert_eq!(action_for_key(&r, "d"), None);
         assert_eq!(action_for_key(&r, "c"), Some(Close));
         // RC1 S5.04: nothing dropped greys Reconnect with the reason; it is never hidden on a remote tab.
-        assert_eq!(get(Reconnect).enabled, Err(NOTHING_DROPPED));
+        assert_eq!(get(Reconnect).enabled, Err(nothing_dropped()));
         assert_eq!(
             rows(&f)[0].action,
             Reconnect,
@@ -827,15 +1843,18 @@ mod tests {
     #[test]
     fn reopen_closed_tab_is_offered_and_remembers_the_newest() {
         let row = |n: usize| {
-            strip_rows(n)
+            strip_rows(n, None)
                 .into_iter()
                 .find(|r| r.action == ReopenClosed)
                 .expect("Reopen closed tab row")
         };
-        assert_eq!(row(0).enabled, Err(NOTHING_CLOSED));
-        assert_eq!(action_for_key(&strip_rows(0), "r"), None);
+        assert_eq!(row(0).enabled, Err(nothing_closed()));
+        assert_eq!(action_for_key(&strip_rows(0, None), "r"), None);
         assert_eq!(row(1).enabled, Ok(()));
-        assert_eq!(action_for_key(&strip_rows(1), "r"), Some(ReopenClosed));
+        assert_eq!(
+            action_for_key(&strip_rows(1, None), "r"),
+            Some(ReopenClosed)
+        );
         let mut stack = Vec::new();
         for i in 0..CLOSED_MAX + 3 {
             remember_closed(&mut stack, i);
@@ -902,20 +1921,56 @@ mod tests {
     #[test]
     fn the_move_section_and_its_shortcuts() {
         let mut f = facts(TabKind::Remote);
-        assert!(!actions(&f).contains(&MoveMore), "nowhere to move: no row");
+        // Issue #342 step 2b: the section is always there; with nowhere to go in the strip it has the window move.
+        assert!(actions(&f).contains(&MoveMore));
+        assert_eq!(
+            move_rows(&f).iter().map(|r| r.action).collect::<Vec<_>>(),
+            [Back, ToNewWindow]
+        );
         f.can_left = true;
         f.can_right = true;
-        assert!(actions(&f).contains(&MoveMore));
         let r = move_rows(&f);
         assert_eq!(
             r.iter().map(|r| r.action).collect::<Vec<_>>(),
-            [Back, MoveLeft, MoveRight]
+            [Back, MoveLeft, MoveRight, ToNewWindow]
         );
         assert_eq!(r[1].shortcut, Some(MOVE_LEFT_SHORTCUT));
+        assert_eq!(
+            r[3].shortcut,
+            (!NEW_WINDOW_SHORTCUT.is_empty()).then_some(NEW_WINDOW_SHORTCUT)
+        );
         f.active = false;
         assert!(move_rows(&f).iter().all(|r| r.shortcut.is_none()));
         f.can_right = false;
-        assert_eq!(move_rows(&f).len(), 2);
+        assert_eq!(move_rows(&f).len(), 3);
+        // In a detached window: back to the main window too. A tab that can't move has both greyed, with the reason.
+        f.main_window = Some(Ok(()));
+        assert!(move_rows(&f).iter().any(|r| r.action == ToMainWindow));
+        f.new_window = Err("why");
+        f.main_window = Some(Err("why"));
+        for a in [ToNewWindow, ToMainWindow] {
+            let r = move_rows(&f)
+                .into_iter()
+                .find(|r| r.action == a)
+                .expect("row");
+            assert_eq!(r.enabled, Err("why"), "{a:?}");
+        }
+        if crate::platform::IS_MAC {
+            assert_eq!(NEW_WINDOW_SHORTCUT, "⌘⌥N");
+        } else {
+            assert_eq!(
+                NEW_WINDOW_SHORTCUT, "",
+                "Windows and Linux: no chord, the palette and the tab menu"
+            );
+        }
+        // The section stays within MAX_ROWS with the most joins.
+        let mut full = facts(TabKind::Remote);
+        full.can_left = true;
+        full.can_right = true;
+        full.panes = 2;
+        full.main_window = Some(Ok(()));
+        full.join_targets = (0..JOIN_ROWS).map(|i| (format!("t{i}"), Ok(()))).collect();
+        assert!(move_rows(&full).len() <= MAX_ROWS);
         if crate::platform::IS_MAC {
             assert_eq!((MOVE_LEFT_SHORTCUT, MOVE_RIGHT_SHORTCUT), ("⌘⇧←", "⌘⇧→"));
         } else {
@@ -965,7 +2020,7 @@ mod tests {
         f.active = false;
         assert!(rows(&f).iter().all(|r| r.shortcut.is_none()));
         assert!(
-            strip_rows(1)
+            strip_rows(1, None)
                 .iter()
                 .filter(|r| !matches!(r.action, Connect | ReopenClosed))
                 .all(|r| r.shortcut.is_some())

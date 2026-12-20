@@ -294,6 +294,112 @@ async fn keyboard_interactive_rounds_are_unverified_and_one_attempt() {
     }
 }
 
+/// The menu of the #359 report (a 4-item choice of how the code is sent).
+const MENU: &str = "Select how you want to receive the verification code: 1. SMS and email 2. SMS 3. Email 4. Authenticator app: ";
+
+/// #359: a server that needs password, then a menu, then a code through keyboard-interactive, and also advertises
+/// `password` (which it refuses: the plain method can't do the second factor). Keyboard-interactive is tried first
+/// when both are offered, as OpenSSH and PuTTY do, so the plain password is never sent and every round is asked:
+/// the password hidden, the menu visible, the code hidden, all in one attempt.
+#[tokio::test]
+async fn keyboard_interactive_before_password_when_both_are_offered() {
+    let server = TestServer::start(
+        2,
+        ServerOpts {
+            methods: vec![MethodKind::Password, MethodKind::KeyboardInteractive],
+            // The plain password method refuses everything, as on the reporter's server.
+            password: None,
+            kbd_rounds: vec![
+                ("Password: ".into(), "kbd-pw".into()),
+                (MENU.into(), "4".into()),
+                ("Verification code: ".into(), "123456".into()),
+            ],
+            kbd_echo_rounds: vec![1],
+            ..Default::default()
+        },
+    );
+    let (_d, kh) = tmp();
+    trust(&kh, &server);
+    let r = |s: &str| {
+        (
+            PromptKindTag::KeyboardInteractive,
+            Answer::Responses(vec![Secret::new(s)]),
+        )
+    };
+    let broker = ScriptBroker::new(vec![r("kbd-pw"), r("4"), r("123456"), password("kbd-pw")]);
+    connect(cfg(&server, &kh), broker.clone()).await.unwrap();
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    assert_eq!(server.count("kbd:start"), 1);
+    let seen = broker.seen();
+    assert_eq!(seen.len(), 3, "{:?}", broker.kinds());
+    for (p, (text, echo)) in seen.iter().zip([
+        ("Password: ", false),
+        (MENU, true),
+        ("Verification code: ", false),
+    ]) {
+        match &p.kind {
+            PromptKind::KeyboardInteractive { prompts, .. } => {
+                assert_eq!(prompts.len(), 1);
+                assert_eq!(prompts[0].text.as_str(), text);
+                assert_eq!(prompts[0].echo, echo, "{text}");
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(p.attempt, 1);
+    }
+
+    // Order, also when keyboard-interactive fails: it is tried first, then the password method still is.
+    let both = TestServer::start(
+        3,
+        ServerOpts {
+            methods: vec![MethodKind::Password, MethodKind::KeyboardInteractive],
+            password: Some("pw".into()),
+            kbd_rounds: vec![("Password: ".into(), "not-this".into())],
+            ..Default::default()
+        },
+    );
+    trust(&kh, &both);
+    let broker = ScriptBroker::new(vec![r("wrong"), password("pw")]);
+    connect(cfg(&both, &kh), broker.clone()).await.unwrap();
+    let events = both.events();
+    let kbd = events.iter().position(|e| e == "kbd:start").unwrap();
+    let pw = events
+        .iter()
+        .position(|e| e.starts_with("auth:password"))
+        .unwrap();
+    assert!(kbd < pw, "{events:?}");
+    assert_eq!(
+        broker.kinds(),
+        vec![
+            (0, PromptKindTag::KeyboardInteractive),
+            (0, PromptKindTag::Password)
+        ]
+    );
+}
+
+/// Fable M4: a keyboard-interactive attempt that ends before any question (the server refuses it at once) falls
+/// through to the password method, which is still asked.
+#[tokio::test]
+async fn keyboard_interactive_without_a_question_falls_through_to_password() {
+    let server = TestServer::start(
+        4,
+        ServerOpts {
+            methods: vec![MethodKind::KeyboardInteractive, MethodKind::Password],
+            password: Some("pw".into()),
+            kbd_rounds: vec![],
+            ..Default::default()
+        },
+    );
+    let (_d, kh) = tmp();
+    trust(&kh, &server);
+    let broker = ScriptBroker::new(vec![password("pw")]);
+    let conn = connect(cfg(&server, &kh), broker.clone()).await.unwrap();
+    assert_eq!(conn.hops()[0].authenticated_with, "password");
+    assert_eq!(server.count("kbd:no-question"), 1);
+    assert_eq!(server.count("auth:password:tester:ok"), 1);
+    assert_eq!(broker.kinds(), vec![(0, PromptKindTag::Password)]);
+}
+
 #[tokio::test]
 async fn auth_order_key_file_before_password_and_only_offered_methods() {
     let client_key = ed25519(10);
@@ -998,4 +1104,71 @@ async fn a_remote_command_runs_on_a_pty_instead_of_the_shell() {
         "{refused:?}"
     );
     assert_eq!(server.count("shell"), 0, "no shell fallback");
+}
+
+/// Issue #327 (Fable M4): an unattended attempt (automatic reconnect) uses only what needs no person. A server that
+/// offers password and keyboard-interactive never sees either started (a keyboard-interactive start can push an MFA
+/// request to a phone); an encrypted key is skipped without asking; the broker is never asked anything; a usable key
+/// still signs in.
+#[tokio::test]
+async fn unattended_never_starts_a_method_that_needs_a_person() {
+    let client_key = ed25519(11);
+    let server = TestServer::start(
+        5,
+        ServerOpts {
+            methods: vec![
+                MethodKind::PublicKey,
+                MethodKind::KeyboardInteractive,
+                MethodKind::Password,
+            ],
+            password: Some("pw".into()),
+            kbd_rounds: vec![("Verification code: ".into(), "123456".into())],
+            accepted_key: Some(client_key.public_key().clone()),
+            ..Default::default()
+        },
+    );
+    let (d, kh) = tmp();
+    trust(&kh, &server);
+    let r = || {
+        (
+            PromptKindTag::KeyboardInteractive,
+            Answer::Responses(vec![Secret::new("123456")]),
+        )
+    };
+
+    // No usable key: the attempt fails at sign-in, and nothing that needs a person was started.
+    let mut c = cfg(&server, &kh);
+    c.unattended = true;
+    let enc = d.path().join("id_enc");
+    let encrypted = std::process::Command::new("ssh-keygen")
+        .args(["-q", "-t", "ed25519", "-N", "pass phrase", "-C", "", "-f"])
+        .arg(&enc)
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if encrypted {
+        c.target = c.target.with_identity_file(&enc);
+    }
+    let broker = ScriptBroker::new(vec![password("pw"), r()]);
+    let err = connect(c, broker.clone()).await.unwrap_err();
+    // A key that was skipped because it needs a passphrase is "needs you" (Cancelled), not a refusal by the server
+    // (issue #327, Fable code review): an automatic reconnect then stops and waits for R without counting a failure.
+    if encrypted {
+        assert!(matches!(err, Error::Cancelled { .. }), "{err}");
+    } else {
+        assert!(matches!(err, Error::AuthFailed { .. }), "{err}");
+    }
+    assert!(broker.seen().is_empty(), "{:?}", broker.kinds());
+    assert_eq!(server.count("auth:password"), 0, "{:?}", server.events());
+    assert_eq!(server.count("kbd:start"), 0, "{:?}", server.events());
+
+    // A usable key file still signs in unattended.
+    let key_path = write_key(d.path(), "id_ok", &client_key);
+    let mut c = cfg(&server, &kh);
+    c.unattended = true;
+    c.target = c.target.with_identity_file(&key_path);
+    let broker = ScriptBroker::new(vec![password("pw"), r()]);
+    connect(c, broker.clone()).await.unwrap();
+    assert!(broker.seen().is_empty());
+    assert_eq!(server.count("auth:publickey:tester:ok"), 1);
 }

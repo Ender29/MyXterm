@@ -395,7 +395,10 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
         let upload = matches!(t, TransferRequest::Upload { .. });
         let root: Result<(DirPair, bool), String> = match &t {
             TransferRequest::Download {
-                remote, local_dir, ..
+                remote,
+                local_dir,
+                existing,
+                ..
             } => {
                 async {
                     let canon = ctx
@@ -403,12 +406,19 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
                         .canonicalize(remote)
                         .await
                         .map_err(|e| format!("{remote}: {e}"))?;
-                    let local = local_name(&name)
-                        .map(|n| local_dir.join(n))
-                        .ok_or_else(|| {
-                            format!("“{name}” can't be a folder name on this computer")
-                        })?;
-                    let created = ensure_local_dir(&local).await?;
+                    let local_n = local_name(&name).ok_or_else(|| {
+                        format!("“{name}” can't be a folder name on this computer")
+                    })?;
+                    let (local, created) = match existing {
+                        ExistingFolder::Merge => {
+                            let local = local_dir.join(&local_n);
+                            let created = ensure_local_dir(&local).await?;
+                            (local, created)
+                        }
+                        ExistingFolder::KeepBoth => {
+                            (fresh_local_dir(local_dir, &local_n).await?, true)
+                        }
+                    };
                     Ok((
                         DirPair {
                             remote: canon,
@@ -526,6 +536,7 @@ impl<F: RemoteFs> Loop<'_, '_, F> {
                                     answer: None,
                                     mode,
                                     folder: Some(tid),
+                                    existing: ExistingFolder::Merge,
                                 },
                                 None => {
                                     ctx.control.finish(child);
@@ -818,6 +829,29 @@ fn bump_moved(s: &mut FolderSummary, removed: bool) {
 
 /// A folder, created if missing. `Ok(true)` = created, `Ok(false)` = it was already there (merged into). A file or a
 /// link with that name is refused: nothing is written through a link.
+/// Creates a new folder `name` in `dir`, or `name (1)`, `name (2)` … when that name is taken by anything (a folder,
+/// a file, a link). Each try is one `create_dir`, which fails rather than reuse an existing entry, so the folder
+/// returned is always one this call created (never merged into, never reached through a link).
+async fn fresh_local_dir(dir: &Path, name: &str) -> Result<PathBuf, String> {
+    for i in 0..10_000u32 {
+        let candidate = if i == 0 {
+            dir.join(name)
+        } else {
+            // A folder has no extension: `logs.d (1)`, not `logs (1).d`.
+            dir.join(format!("{name} ({i})"))
+        };
+        match tokio::fs::create_dir(&candidate).await {
+            Ok(()) => return Ok(candidate),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("couldn't create {}: {e}", candidate.display())),
+        }
+    }
+    Err(format!(
+        "no free folder name for {name} in {}",
+        dir.display()
+    ))
+}
+
 async fn ensure_local_dir(path: &Path) -> Result<bool, String> {
     match tokio::fs::create_dir(path).await {
         Ok(()) => Ok(true),

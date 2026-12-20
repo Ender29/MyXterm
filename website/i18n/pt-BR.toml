@@ -2688,6 +2688,48 @@ fact = true
 src = '''<a href="https://github.com/adramelech/MyXterm/releases">All files on GitHub Releases</a> · Other systems: <a href="/download-windows">Windows</a>, <a href="/download-macos">macOS</a>'''
 tgt = '''<a href="https://github.com/adramelech/MyXterm/releases">Todos os arquivos no GitHub Releases</a> · Outros sistemas: <a href="/download-windows">Windows</a>, <a href="/download-macos">macOS</a>'''
 
+[segments.9b3215717c6e]
+pages = ["download-linux"]
+fact = true
+src = ".deb, .rpm, AppImage and .tar.gz, ARM64"
+tgt = ".deb, .rpm, AppImage e .tar.gz, ARM64"
+
+[segments.0d7eeb72aaec]
+pages = ["download-linux"]
+fact = true
+src = "<svg/>Linux ARM64 downloads"
+tgt = "<svg/>Downloads para Linux ARM64"
+
+[segments.758f82aaa123]
+pages = ["download-linux"]
+fact = true
+src = "64-bit ARM (aarch64), such as a Raspberry Pi 4 or 5 with a 64-bit system; Wayland or X11 and a Vulkan driver. Built and started in CI; not yet tested on real ARM hardware."
+tgt = "ARM de 64 bits (aarch64), como um Raspberry Pi 4 ou 5 com um sistema de 64 bits; Wayland ou X11 e um driver Vulkan. Compilados e iniciados na CI; ainda não testados em hardware ARM real."
+
+[segments.21691ac1d498]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.deb, arm64 (Debian, Ubuntu)</span>'''
+tgt = '''<span class="dl-label">.deb, arm64 (Debian, Ubuntu)</span>'''
+
+[segments.cea4064faec3]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.rpm, aarch64 (Fedora, RHEL, openSUSE)</span>'''
+tgt = '''<span class="dl-label">.rpm, aarch64 (Fedora, RHEL, openSUSE)</span>'''
+
+[segments.09d2ee808c6c]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.AppImage, aarch64 (other distributions)</span>'''
+tgt = '''<span class="dl-label">.AppImage, aarch64 (outras distribuições)</span>'''
+
+[segments.608ff2a16a66]
+pages = ["download-linux"]
+fact = true
+src = '''<span class="dl-label">.tar.gz, aarch64 (other distributions)</span>'''
+tgt = '''<span class="dl-label">.tar.gz, aarch64 (outras distribuições)</span>'''
+
 [segments.83f55ec80f8d]
 pages = ["download-linux"]
 fact = true
@@ -2720,11 +2762,11 @@ pages = ["download-linux"]
 src = '''<a href="#linux">On Linux</a>'''
 tgt = '''<a href="#linux">No Linux</a>'''
 
-[segments.5b5e1e5067ad]
+[segments.4ec9de45be19]
 pages = ["download-linux"]
 fact = true
-src = "<strong>x64 (x86_64).</strong> The packages are x64 only; ARM64 is a source-build target that is not built in CI."
-tgt = "<strong>x64 (x86_64).</strong> Os pacotes são apenas x64; ARM64 é um alvo de compilação a partir do código-fonte que não é gerado no CI."
+src = "<strong>x64 (x86_64) or 64-bit ARM (aarch64).</strong> Every release has x64 packages. ARM64 packages are built and started in CI and appear in their own list above once a release includes them; they have not been tested on real ARM hardware yet. Until then, build from source on ARM64."
+tgt = "<strong>x64 (x86_64) ou ARM de 64 bits (aarch64).</strong> Toda versão tem pacotes para x64. Os pacotes ARM64 são compilados e iniciados na CI e aparecem em uma lista própria acima assim que uma versão os inclui; ainda não foram testados em hardware ARM real. Até lá, no ARM64 compile a partir do código-fonte."
 
 [segments.cd09877ee55d]
 pages = ["download-linux"]
@@ -6195,11 +6237,11 @@ fact = true
 src = '''Session recording and audit for privileged access <span class="st st-planned">planned</span> <span class="id">REC-001</span> <span class="id">ENT-104</span>'''
 tgt = '''Gravação de sessões e auditoria de acesso privilegiado <span class="st st-planned">planejado</span> <span class="id">REC-001</span> <span class="id">ENT-104</span>'''
 
-[segments.3d9eac5dc31c]
+[segments.09d2f7fb702f]
 pages = ["roadmap"]
 fact = true
-src = '''The app in the languages of this site <span class="st st-planned">planned</span> <span class="id">APP-111</span>'''
-tgt = '''O aplicativo nos idiomas deste site <span class="st st-planned">planejado</span> <span class="id">APP-111</span>'''
+src = '''The app in the languages of this site <span class="st st-partial">partial</span> <span class="id">APP-111</span>'''
+tgt = '''O aplicativo nos idiomas deste site <span class="st st-partial">parcial</span> <span class="id">APP-111</span>'''
 
 [segments.e6fd0fb2af25]
 pages = ["roadmap"]
@@ -6361,6 +6403,12 @@ pages = ["privacy"]
 fact = true
 src = "Your sessions and settings stay in a local folder on your computer; secrets are stored only in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service)."
 tgt = "As suas sessões e configurações ficam em uma pasta local no seu computador; os segredos são guardados somente no chaveiro do sistema (Keychain do macOS, Gerenciador de Credenciais do Windows, Secret Service do Linux)."
+
+[segments.f0ecd6692dd3]
+pages = ["privacy"]
+fact = true
+src = "<strong>Web sessions</strong> (macOS) show a device's page in a MyXterm tab with the system's web engine (WebKit), which connects only to the address you saved and to hosts you allow. Each page keeps its cookies and cache in memory only; nothing of it is written to disk. The engine's fraudulent-website check is off, so device pages are never looked up in Apple's or Google's lists, and a page you open from there gets no phishing warning either. The system may still check certificates online (revocation), as it does for every app."
+tgt = "<strong>Sessões web</strong> (macOS) mostram a página de um dispositivo numa aba do MyXterm com o motor web do sistema (WebKit), que se conecta só ao endereço salvo e aos hosts que você permitir. Cada página guarda cookies e cache só na memória; nada disso é gravado em disco. A verificação de sites fraudulentos do motor está desligada: as páginas dos dispositivos nunca são consultadas nas listas da Apple ou do Google, e uma página aberta a partir delas também não recebe aviso de phishing. O sistema ainda pode verificar certificados online (revogação), como faz para qualquer app."
 
 [segments.9e201e799340]
 pages = ["privacy"]
@@ -10287,11 +10335,11 @@ fact = true
 src = "<strong>Remote desktop:</strong> RDP opens in a built-in tab by default, which is still partial; VNC opens in a built-in tab since 0.1.3, still in progress and tried by hand on macOS only; the system client remains an option."
 tgt = "<strong>Área de trabalho remota:</strong> o RDP abre por padrão em uma aba integrada, ainda parcial; o VNC abre em uma aba integrada desde a 0.1.3, ainda em andamento e testada à mão apenas no macOS; o cliente do sistema continua sendo uma opção."
 
-[segments.830bfa69db2c]
+[segments.bdc928ace02e]
 pages = ["remmina-alternative"]
 fact = true
-src = "<strong>SPICE, X2Go and web sessions:</strong> SPICE and X2Go are planned through external clients; web sessions are not built."
-tgt = "<strong>SPICE, X2Go e sessões web:</strong> SPICE e X2Go estão planejados por meio de clientes externos; sessões web não existem."
+src = "<strong>SPICE and X2Go:</strong> planned through external clients."
+tgt = "<strong>SPICE e X2Go:</strong> planejados por meio de clientes externos."
 
 [segments.5c091b6e4aec]
 pages = ["remmina-alternative"]
@@ -13693,11 +13741,11 @@ fact = true
 src = "<strong>Copy on select</strong>: text you select with the mouse goes to the clipboard when you release the button, as in PuTTY."
 tgt = "<strong>Copy on select</strong>: o texto que você seleciona com o mouse vai para a área de transferência quando você solta o botão, como no PuTTY."
 
-[segments.5bb67c874964]
+[segments.8e5662f98781]
 pages = ["docs/getting-started"]
 fact = true
-src = "<strong>Paste with the mouse</strong>: a right click, a middle click or either pastes the clipboard."
-tgt = "<strong>Paste with the mouse</strong>: um clique direito, um clique do meio ou qualquer um dos dois cola a área de transferência."
+src = "<strong>Paste with the mouse</strong>: a right click, a middle click or either pastes the clipboard. <strong>Right: copy or paste</strong> works as in Windows Terminal: a right click copies the selected text and clears the selection, or pastes when nothing is selected. Selecting alone copies nothing."
+tgt = "<strong>Paste with the mouse</strong>: um clique direito, um clique do meio ou qualquer um deles cola a área de transferência. <strong>Right: copy or paste</strong> funciona como no Windows Terminal: um clique direito copia o texto selecionado e limpa a seleção, ou cola quando nada está selecionado. Selecionar sozinho não copia nada."
 
 [segments.fae3403ecfcc]
 pages = ["docs/getting-started"]
@@ -13711,11 +13759,11 @@ fact = true
 src = "<strong>Ctrl+V pastes</strong> (Windows and Linux): <kbd>Ctrl+V</kbd> pastes as <kbd>Ctrl+Shift+V</kbd> does, through the same Enter check. It is a separate option because programs use <kbd>Ctrl+V</kbd> too: vim for block selection, and shells to type the next key as it is. With it on, they no longer get it."
 tgt = "<strong>Ctrl+V pastes</strong> (Windows e Linux): <kbd>Ctrl+V</kbd> cola como <kbd>Ctrl+Shift+V</kbd>, com a mesma verificação antes do Enter. É uma opção separada porque os programas também usam <kbd>Ctrl+V</kbd>: o vim para a seleção em bloco e os shells para digitar a próxima tecla como ela é. Com ela ligada, eles não a recebem mais."
 
-[segments.18ab0df71e84]
+[segments.d1c5a8d42a48]
 pages = ["docs/getting-started"]
 fact = true
-src = "In PROD sessions these options never apply. <kbd>Ctrl+C</kbd> always interrupts, <kbd>Ctrl+V</kbd> always goes to the program, and the mouse never pastes. The selection stays, and a note at the top of the pane names <kbd>Ctrl+Shift+C</kbd> or <kbd>Ctrl+Shift+V</kbd>."
-tgt = "Nas sessões PROD essas opções nunca valem. <kbd>Ctrl+C</kbd> sempre interrompe, <kbd>Ctrl+V</kbd> sempre vai para o programa e o mouse nunca cola. A seleção continua, e uma nota no topo do painel indica <kbd>Ctrl+Shift+C</kbd> ou <kbd>Ctrl+Shift+V</kbd>."
+src = "In PROD sessions these options never apply. <kbd>Ctrl+C</kbd> always interrupts, <kbd>Ctrl+V</kbd> always goes to the program, and the mouse never pastes (a right click with <strong>Right: copy or paste</strong> still copies a selection). The selection stays, and a note at the top of the pane names <kbd>Ctrl+Shift+C</kbd> or <kbd>Ctrl+Shift+V</kbd>."
+tgt = "Em sessões PROD essas opções nunca se aplicam. <kbd>Ctrl+C</kbd> sempre interrompe, <kbd>Ctrl+V</kbd> sempre vai para o programa e o mouse nunca cola (um clique direito com <strong>Right: copy or paste</strong> ainda copia uma seleção). A seleção permanece, e uma nota no topo do painel indica <kbd>Ctrl+Shift+C</kbd> ou <kbd>Ctrl+Shift+V</kbd>."
 
 [segments.23557a27dcea]
 pages = ["docs/getting-started"]
@@ -13734,6 +13782,42 @@ pages = ["docs/getting-started"]
 fact = true
 src = "RDP sessions open in a MyXterm tab by default. Settings &gt; Remote desktop &gt; <strong>RDP client</strong> chooses Built-in or System app, and each session can choose for itself in the editor under <strong>Open in</strong>. If the system app is chosen but none is installed, the tab opens; a session through an SSH tunnel opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Not there yet: drives, sound, several monitors, RD Gateway. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper."
 tgt = "As sessões RDP abrem por padrão em uma aba do MyXterm. Settings &gt; Remote desktop &gt; <strong>RDP client</strong> escolhe entre Built-in e System app, e cada sessão pode escolher por conta própria no editor, em <strong>Open in</strong>. Se o app do sistema for escolhido mas nenhum estiver instalado, a aba abre; uma sessão por um túnel SSH abre no app do sistema. A aba faz o login dentro do painel, usa Network Level Authentication sempre que o servidor oferece (e pergunta antes de entrar sem ela) e roda em um processo auxiliar próprio, então uma falha fecha só aquela aba. Texto e arquivos podem ser copiados e colados nos dois sentidos. Ainda não: unidades, som, vários monitores, RD Gateway. Ditado e outras digitações sintéticas chegam aos consoles do Windows (verificado em uma máquina de laboratório com Windows Server 2022 em 30 de novembro). Todo pacote Linux traz o programa auxiliar de RDP."
+
+[segments.ef01bc673052]
+pages = ["docs/getting-started"]
+fact = true
+src = "VNC: your own viewer, and macOS Screen Sharing"
+tgt = "VNC: seu próprio visualizador e o Compartilhamento de Tela do macOS"
+
+[segments.1790e5260569]
+pages = ["docs/getting-started"]
+fact = true
+src = "VNC sessions that open in the system app use the first viewer MyXterm finds. To use another one, for example TigerVNC unpacked from its <code>.zip</code>, enter its full path in Settings &gt; Remote desktop &gt; <strong>VNC viewer program</strong> (on Windows an <code>.exe</code>; scripts and shortcuts are refused). It gets only the address, never a password, and the path is checked again every time it starts; the note after opening names the program."
+tgt = "Sessões VNC que abrem no aplicativo do sistema usam o primeiro visualizador que o MyXterm encontrar. Para usar outro, por exemplo o TigerVNC descompactado do seu <code>.zip</code>, informe o caminho completo em Settings &gt; Remote desktop &gt; <strong>VNC viewer program</strong> (no Windows, um <code>.exe</code>; scripts e atalhos são recusados). Ele recebe só o endereço, nunca uma senha, e o caminho é verificado de novo a cada início; a nota após abrir mostra o nome do programa."
+
+[segments.e8dd4a75fcd6]
+pages = ["docs/getting-started"]
+fact = true
+src = "Connecting to a Mac's Screen Sharing: if the built-in client reports that the security type is not supported, turn on <strong>VNC viewers may control screen with password</strong> on the Mac (System Settings &gt; General &gt; Sharing &gt; Screen Sharing, the <strong>i</strong> button) and set a password there, or use a viewer that supports Apple's own sign-in."
+tgt = "Conectar ao Compartilhamento de Tela de um Mac: se o cliente integrado informar que o tipo de segurança não é compatível, ative <strong>VNC viewers may control screen with password</strong> no Mac (Ajustes do Sistema &gt; Geral &gt; Compartilhamento &gt; Compartilhamento de Tela, botão <strong>i</strong>) e defina uma senha lá, ou use um visualizador compatível com o login próprio da Apple."
+
+[segments.e0a25caeb6dc]
+pages = ["docs/getting-started"]
+fact = true
+src = "Interface size"
+tgt = "Tamanho da interface"
+
+[segments.1165131fe059]
+pages = ["docs/getting-started"]
+fact = true
+src = "Settings &gt; Appearance &gt; <strong>Interface size</strong> makes everything in the window larger: 100 % (as before), 110, 125, 150, 175 or 200 %. It is independent of the display scale your operating system uses, so a large monitor at 100 % can have larger menus, tabs and text. The sidebar, tabs, menus, dialogs, Settings, the Files panel and the terminal all grow; the terminal font size counts from the interface size, and <kbd>Ctrl+=</kbd> zoom still works on top. The change applies at once; the terminals reflow to the new size. Remote desktops keep their resolution and stay sharp."
+tgt = "Settings &gt; Appearance &gt; <strong>Interface size</strong> aumenta tudo o que há na janela: 100 % (como antes), 110, 125, 150, 175 ou 200 %. É independente da escala de exibição do sistema operacional, então um monitor grande em 100 % pode ter menus, abas e texto maiores. A barra lateral, as abas, os menus, os diálogos, Settings, o painel Files e o terminal crescem; o tamanho da fonte do terminal conta a partir do tamanho da interface, e o zoom com <kbd>Ctrl+=</kbd> continua funcionando por cima. A mudança vale na hora; os terminais se ajustam ao novo tamanho. As áreas de trabalho remotas mantêm a resolução e continuam nítidas."
+
+[segments.dddc40c87ccf]
+pages = ["docs/getting-started"]
+fact = true
+src = "What the operating system draws keeps its size: the macOS menu bar, the Windows and Linux title bars, file dialogs, the mouse pointer. A window too small for the new size grows; the smallest size you can drag it to follows at the next start. For a quick try without changing the setting, start MyXterm with <code>MYXTERM_UI_SCALE=1.25</code> (1.0 to 2.0). Checked in automated tests; not yet checked on screen on every system."
+tgt = "O que o sistema operacional desenha mantém o tamanho: a barra de menus do macOS, as barras de título do Windows e do Linux, as caixas de diálogo de arquivos e o ponteiro do mouse. Uma janela pequena demais para o novo tamanho cresce; o menor tamanho para o qual ela pode ser arrastada passa a valer na próxima inicialização. Para testar rápido sem mudar a configuração, inicie o MyXterm com <code>MYXTERM_UI_SCALE=1.25</code> (de 1.0 a 2.0). Verificado em testes automáticos; ainda não verificado na tela em todos os sistemas."
 
 [segments.a090f2a4bfd3]
 pages = ["docs/getting-started"]
@@ -21811,11 +21895,11 @@ fact = true
 src = "Legacy algorithms per host, never silently"
 tgt = "Algoritmos legados por host, nunca em silêncio"
 
-[segments.55ccc222cd9a]
+[segments.e27e3a4a03a9]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
 fact = true
-src = '''Per-session algorithm order <span class="st st-partial">partial</span> <span class="id">SSH-106</span>; per-host legacy opt-in <span class="st st-planned">planned</span> <span class="id">SSH-015</span>'''
-tgt = '''Ordem de algoritmos por sessão <span class="st st-partial">parcial</span> <span class="id">SSH-106</span>; ativação explícita de algoritmos legados por host <span class="st st-planned">planejado</span> <span class="id">SSH-015</span>'''
+src = '''Per-session algorithm order <span class="st st-partial">partial</span> <span class="id">SSH-106</span>; per-host legacy opt-in <span class="st st-partial">partial</span> <span class="id">SSH-015</span>'''
+tgt = '''Ordem de algoritmos por sessão <span class="st st-partial">parcial</span> <span class="id">SSH-106</span>; ativação explícita de algoritmos legados por host <span class="st st-partial">parcial</span> <span class="id">SSH-015</span>'''
 
 [segments.4468304b052d]
 pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
@@ -29891,11 +29975,11 @@ fact = true
 src = "<strong>No button bar or Command Manager.</strong> Run command on hosts covers one-off commands, but there is no saved, clickable command list yet."
 tgt = "<strong>Sem barra de botões nem Command Manager.</strong> O Run command on hosts cobre comandos avulsos, mas ainda não há uma lista de comandos salva e clicável."
 
-[segments.1f21181ba006]
+[segments.707e7b3b9ab6]
 pages = ["articles/securecrt-alternatives-network-engineers"]
 fact = true
-src = '''<strong>Old devices:</strong> no Telnet/TLS and no SSH-1. The order of SSH algorithms can be set per session <span class="st st-partial">partial</span> <span class="id">SSH-106</span>; a per-host opt-in for legacy algorithms is <span class="st st-planned">planned</span> <span class="id">SSH-015</span>.'''
-tgt = '''<strong>Dispositivos antigos:</strong> sem Telnet/TLS e sem SSH-1. A ordem dos algoritmos SSH pode ser definida por sessão <span class="st st-partial">parcial</span> <span class="id">SSH-106</span>; um ajuste por host para habilitar algoritmos legados está <span class="st st-planned">planejado</span> <span class="id">SSH-015</span>.'''
+src = '''<strong>Old devices:</strong> no Telnet/TLS and no SSH-1. The order of SSH algorithms can be set per session <span class="st st-partial">partial</span> <span class="id">SSH-106</span>; a per-host opt-in for legacy algorithms is <span class="st st-partial">partial</span> <span class="id">SSH-015</span>.'''
+tgt = '''<strong>Dispositivos antigos:</strong> sem Telnet/TLS e sem SSH-1. A ordem dos algoritmos SSH pode ser definida por sessão <span class="st st-partial">parcial</span> <span class="id">SSH-106</span>; um ajuste por host para habilitar algoritmos legados está <span class="st st-partial">parcial</span> <span class="id">SSH-015</span>.'''
 
 [segments.9060863f4dd9]
 pages = ["articles/securecrt-alternatives-network-engineers"]
@@ -31777,11 +31861,11 @@ fact = true
 src = '''<strong>System OpenSSH</strong> is the default on macOS and Linux. The tab runs your own <code>ssh</code>, which reads <code>~/.ssh/config</code>, so the <code>Host</code> block above works for MyXterm sessions as it is. MyXterm doesn't pass algorithm options of its own, so that your configuration stays in charge <a href="#s-features" class="src">[11]</a>. The DSA limit is the same as in a terminal.'''
 tgt = '''<strong>O OpenSSH do sistema</strong> é o padrão no macOS e no Linux. A aba executa o seu próprio <code>ssh</code>, que lê o <code>~/.ssh/config</code>, então o bloco <code>Host</code> acima funciona nas sessões do MyXterm do jeito que está. O MyXterm não passa opções de algoritmo próprias, para que a sua configuração continue mandando <a href="#s-features" class="src">[11]</a>. O limite do DSA é o mesmo de um terminal.'''
 
-[segments.89da1461b243]
+[segments.f4ebe379cec5]
 pages = ["articles/ssh-no-matching-host-key-type-ssh-rsa"]
 fact = true
-src = '''<strong>The built-in engine</strong> is the default on Windows and optional elsewhere. It offers no SHA-1 <code>ssh-rsa</code> host keys, no SHA-1 key exchange, no CBC ciphers and no DSA, and it has no switch for them yet <a href="#s-client" class="src">[12]</a>. A per-host opt-in for legacy algorithms is <span class="st st-planned">planned</span> <span class="id">SSH-015</span>. Until then, a device that offers only <code>ssh-rsa</code> can't be reached with this engine.'''
-tgt = '''<strong>O motor integrado</strong> é o padrão no Windows e opcional nos outros sistemas. Ele não oferece chaves de host <code>ssh-rsa</code> com SHA-1, nem troca de chaves com SHA-1, nem cifras CBC, nem DSA, e ainda não tem uma opção para ativá-los <a href="#s-client" class="src">[12]</a>. Um ajuste por host para ativar algoritmos legados está <span class="st st-planned">planejado</span> <span class="id">SSH-015</span>. Até lá, um dispositivo que só oferece <code>ssh-rsa</code> não pode ser acessado com esse motor.'''
+src = '''<strong>The built-in engine</strong> is the default on Windows and optional elsewhere. It offers no SHA-1 <code>ssh-rsa</code> host keys, no SHA-1 key exchange, no CBC ciphers and no DSA, and it has no switch for them yet <a href="#s-client" class="src">[12]</a>. A per-host opt-in for legacy algorithms is <span class="st st-partial">partial</span> <span class="id">SSH-015</span>. Until then, a device that offers only <code>ssh-rsa</code> can't be reached with this engine.'''
+tgt = '''<strong>O motor integrado</strong> é o padrão no Windows e opcional nos outros sistemas. Ele não oferece chaves de host <code>ssh-rsa</code> com SHA-1, nem troca de chaves com SHA-1, nem cifras CBC, nem DSA, e ainda não tem uma opção para ativá-los <a href="#s-client" class="src">[12]</a>. Um ajuste por host para ativar algoritmos legados está <span class="st st-partial">parcial</span> <span class="id">SSH-015</span>. Até lá, um dispositivo que só oferece <code>ssh-rsa</code> não pode ser acessado com esse motor.'''
 
 [segments.c7abe2cc71e2]
 pages = ["articles/ssh-no-matching-host-key-type-ssh-rsa"]

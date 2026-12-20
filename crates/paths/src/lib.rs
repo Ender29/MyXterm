@@ -10,9 +10,10 @@
 //! | logs | `<config>/logs` | same | same |
 //! | cache (temporary `.rdp` launch files) | `~/Library/Caches/MyXterm` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
 //! | SSH known_hosts | `~/.ssh/known_hosts` (shared with OpenSSH) | `%USERPROFILE%\.ssh\known_hosts` | `~/.ssh/known_hosts` |
+//! | edit copies (SFTP-006: remote files open in a local editor) | `<config>/edit.noindex` | `%LOCALAPPDATA%\MyXterm\edit.noindex` | `$XDG_STATE_HOME/myxterm/edit.noindex` (`~/.local/state/…`) |
 //!
 //! **Portable**: a file named [`MARKER`] (`MyXterm.portable`) next to the executable. Everything then lives in
-//! `<exe dir>/data/`: `config/`, `logs/`, `cache/`, `ssh/known_hosts`, and later `vault/` (VAULT-002). Nothing is
+//! `<exe dir>/data/`: `config/`, `logs/`, `cache/`, `ssh/known_hosts`, `edit.noindex/`, and later `vault/` (VAULT-002). Nothing is
 //! read from or written to the profile directories above. The marker's contents are ignored. A `data/` folder on its
 //! own does **not** turn portable mode on: a stray folder next to an installed binary must never redirect its data.
 //!
@@ -77,6 +78,8 @@ pub const MARKER: &str = "MyXterm.portable";
 pub const DATA: &str = "data";
 /// The portable data folder of a macOS app bundle, next to the bundle (never inside it).
 pub const MAC_DATA: &str = "MyXterm Data";
+/// The folder of edit copies (SFTP-006) inside the data folder: `.noindex` keeps Spotlight out.
+pub const EDIT: &str = "edit.noindex";
 
 /// The operating-system conventions to resolve for (a parameter, so every OS's layout is unit-tested on every OS).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,6 +149,7 @@ pub struct Layout {
     cache: Option<PathBuf>,
     known_hosts: Option<PathBuf>,
     vault: Option<PathBuf>,
+    edit: Option<PathBuf>,
 }
 
 impl Layout {
@@ -187,10 +191,25 @@ impl Layout {
                 cache: Some(root.join("cache")),
                 known_hosts: Some(root.join("ssh").join("known_hosts")),
                 vault: Some(root.join("vault")),
+                edit: Some(root.join(EDIT)),
                 mode: Mode::Portable { root },
             };
         }
         let abs = |v: OsString| Some(PathBuf::from(v)).filter(|p| p.is_absolute());
+        // Edit copies are local working files: never in a roaming (%APPDATA%) or synced folder, and on Linux in the
+        // XDG state folder (kept, not a cache someone may clear while the editor has the file open).
+        let edit = match p.os {
+            Os::Mac => home
+                .as_ref()
+                .map(|h| h.join("Library/Application Support/MyXterm").join(EDIT)),
+            Os::Windows => var("LOCALAPPDATA")
+                .and_then(abs)
+                .map(|a| a.join("MyXterm").join(EDIT)),
+            Os::Linux => var("XDG_STATE_HOME")
+                .and_then(abs)
+                .or_else(|| home.as_ref().map(|h| h.join(".local").join("state")))
+                .map(|s| s.join("myxterm").join(EDIT)),
+        };
         let (config, cache) = match p.os {
             Os::Mac => (
                 home.as_ref()
@@ -223,6 +242,7 @@ impl Layout {
             logs: config.as_ref().map(|c| c.join("logs")),
             vault: config.as_ref().map(|c| c.join("vault")),
             known_hosts: None,
+            edit,
             home,
             config,
             cache,
@@ -316,6 +336,12 @@ impl Layout {
     /// when installed. Nothing creates or uses it yet.
     pub fn vault_dir(&self) -> Option<&Path> {
         self.vault.as_deref()
+    }
+
+    /// Where copies of remote files opened in a local editor are kept (SFTP-006), one private folder per file. The
+    /// name ends in `.noindex` so Spotlight skips it; the app also excludes it from Time Machine and Windows indexing.
+    pub fn edit_dir(&self) -> Option<&Path> {
+        self.edit.as_deref()
     }
 
     /// One line for About and the status bar: "Portable: <data dir>" or "Installed".
@@ -511,6 +537,11 @@ pub fn cache_dir() -> Option<PathBuf> {
     layout().cache_dir().map(Path::to_path_buf)
 }
 
+/// [`Layout::edit_dir`] of this process.
+pub fn edit_dir() -> Option<PathBuf> {
+    layout().edit_dir().map(Path::to_path_buf)
+}
+
 /// [`Layout::home_dir`] of this process.
 pub fn home_dir() -> Option<PathBuf> {
     layout().home_dir().map(Path::to_path_buf)
@@ -539,6 +570,92 @@ pub fn is_portable() -> bool {
 /// [`Layout::ensure_writable`] of this process.
 pub fn ensure_writable() -> Result<(), String> {
     layout().ensure_writable()
+}
+
+/// The user's download folder (issue #337), where a download goes when the user picked no folder. Not MyXterm data:
+/// portable mode doesn't move it. Linux: `XDG_DOWNLOAD_DIR` from `user-dirs.dirs` (`~/Загрузки` on a Russian desktop);
+/// `~/Downloads` when that file or line is missing, on macOS, and on Windows (where the app asks the Downloads known
+/// folder first). The folder may not exist: callers create it before writing into it. `None`: no home folder.
+pub fn downloads_dir() -> Option<PathBuf> {
+    let var = |k: &str| std::env::var_os(k);
+    downloads_dir_for(Os::current(), &var, &|p| std::fs::read_to_string(p).ok())
+}
+
+/// [`downloads_dir`] for `os`, with the environment `var` and a reader of `user-dirs.dirs` (tests).
+pub fn downloads_dir_for(
+    os: Os,
+    var: &dyn Fn(&str) -> Option<OsString>,
+    read: &dyn Fn(&Path) -> Option<String>,
+) -> Option<PathBuf> {
+    let var = |k: &str| var(k).filter(|v| !v.is_empty());
+    let home = match os {
+        Os::Windows => var("USERPROFILE").or_else(|| var("HOME")),
+        Os::Mac | Os::Linux => var("HOME"),
+    }
+    .map(PathBuf::from)?;
+    if os == Os::Linux {
+        let config = var("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| home.join(".config"));
+        if let Some(dir) = read(&config.join("user-dirs.dirs"))
+            .as_deref()
+            .and_then(|text| xdg_user_dir(text, "XDG_DOWNLOAD_DIR", &home))
+        {
+            return Some(dir);
+        }
+    }
+    Some(home.join("Downloads"))
+}
+
+/// One folder of a `user-dirs.dirs` file (xdg-user-dirs): `NAME="$HOME/sub"` or `NAME="/abs"`, `#` comments, a
+/// backslash escapes the next character. `"$HOME"` or `"$HOME/"` alone is the home folder (the user turned that folder
+/// off; GLib answers the same). Any other value (relative, another variable) is ignored, as GLib does. The last
+/// line for `name` wins.
+fn xdg_user_dir(text: &str, name: &str, home: &Path) -> Option<PathBuf> {
+    let mut found = None;
+    for line in text.lines() {
+        let line = line.trim_start();
+        let Some(rest) = line.strip_prefix(name) else {
+            continue;
+        };
+        let Some(rest) = rest.trim_start().strip_prefix('=') else {
+            continue;
+        };
+        let Some(rest) = rest.trim_start().strip_prefix('"') else {
+            continue;
+        };
+        let mut value = String::new();
+        let mut chars = rest.chars();
+        let mut closed = false;
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => value.extend(chars.next()),
+                '"' => {
+                    closed = true;
+                    break;
+                }
+                c => value.push(c),
+            }
+        }
+        if !closed {
+            continue;
+        }
+        let path = if let Some(sub) = value.strip_prefix("$HOME") {
+            match sub.strip_prefix('/') {
+                Some(sub) if sub.trim_matches('/').is_empty() => home.to_path_buf(),
+                Some(sub) => home.join(sub.trim_end_matches('/')),
+                None if sub.is_empty() => home.to_path_buf(),
+                None => continue, // `$HOMEX`: another variable
+            }
+        } else if value.starts_with('/') {
+            PathBuf::from(value)
+        } else {
+            continue;
+        };
+        found = Some(path);
+    }
+    found
 }
 
 #[cfg(test)]
@@ -611,6 +728,12 @@ mod tests {
             Some(Path::new("/Users/u/Library/Caches/MyXterm"))
         );
         assert_eq!(mac.known_hosts(), None, "installed: OpenSSH's own file");
+        assert_eq!(
+            mac.edit_dir(),
+            Some(Path::new(
+                "/Users/u/Library/Application Support/MyXterm/edit.noindex"
+            ))
+        );
         assert_eq!(mac.read_only(), None);
 
         let linux = resolve(Os::Linux, None, &env(&[("HOME", "/home/u")]));
@@ -619,6 +742,11 @@ mod tests {
             Some(Path::new("/home/u/.config/myxterm"))
         );
         assert_eq!(linux.cache_dir(), Some(Path::new("/home/u/.cache/myxterm")));
+        assert_eq!(
+            linux.edit_dir(),
+            Some(Path::new("/home/u/.local/state/myxterm/edit.noindex")),
+            "state, not config (synced) or cache (cleared)"
+        );
         // "Absolute" is judged by the host's path rules (a drive letter on Windows).
         let root = if cfg!(windows) { r"C:\" } else { "/" };
         let (cfg, cache) = (format!("{root}cfg"), format!("{root}cache"));
@@ -668,6 +796,11 @@ mod tests {
             assert_eq!(
                 win.cache_dir(),
                 Some(Path::new(r"C:\Users\u\AppData\Local\MyXterm"))
+            );
+            assert_eq!(
+                win.edit_dir(),
+                Some(Path::new(r"C:\Users\u\AppData\Local\MyXterm\edit.noindex")),
+                "local, never the roaming profile"
             );
             assert_eq!(win.home_dir(), Some(Path::new(r"C:\Users\u")));
         }
@@ -1211,5 +1344,109 @@ mod tests {
     fn unknown_executable_is_installed() {
         let l = resolve(Os::current(), None, &env(&[("HOME", "/h")]));
         assert_eq!(l.mode(), &Mode::Installed);
+    }
+
+    fn downloads(os: Os, vars: &[(&str, &str)], dirs: Option<&str>) -> Option<PathBuf> {
+        let vars = env(vars);
+        let seen = std::cell::RefCell::new(Vec::new());
+        let got = downloads_dir_for(os, &|k| vars.get(k).cloned(), &|p| {
+            seen.borrow_mut().push(p.to_path_buf());
+            dirs.map(str::to_owned)
+        });
+        if os == Os::Linux && got.is_some() {
+            let want = vars
+                .get("XDG_CONFIG_HOME")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .unwrap_or_else(|| PathBuf::from(vars.get("HOME").unwrap()).join(".config"))
+                .join("user-dirs.dirs");
+            assert_eq!(seen.borrow().as_slice(), [want], "reads user-dirs.dirs");
+        } else {
+            assert!(seen.borrow().is_empty(), "{os:?} reads no user-dirs.dirs");
+        }
+        got
+    }
+
+    /// Issue #337: on a Russian Linux Mint the download folder is `~/Загрузки` and `~/Downloads` doesn't exist; a
+    /// download into `~/Downloads` failed with "No such file or directory". The XDG download folder is used.
+    #[test]
+    fn linux_downloads_follow_the_xdg_user_dirs_file() {
+        let ru = "# This file is written by xdg-user-dirs-update\n\
+                  XDG_DESKTOP_DIR=\"$HOME/Рабочий стол\"\n\
+                  XDG_DOWNLOAD_DIR=\"$HOME/Загрузки\"\n";
+        assert_eq!(
+            downloads(Os::Linux, &[("HOME", "/home/u")], Some(ru)),
+            Some(PathBuf::from("/home/u/Загрузки"))
+        );
+        // XDG_CONFIG_HOME moves the file; a relative value is ignored (XDG spec).
+        assert_eq!(
+            downloads(
+                Os::Linux,
+                &[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "/cfg")],
+                Some("XDG_DOWNLOAD_DIR=\"/data/dl\"\n")
+            ),
+            Some(PathBuf::from("/data/dl"))
+        );
+        assert_eq!(
+            downloads(
+                Os::Linux,
+                &[("HOME", "/home/u"), ("XDG_CONFIG_HOME", "rel")],
+                Some("XDG_DOWNLOAD_DIR=\"$HOME/dl\"")
+            ),
+            Some(PathBuf::from("/home/u/dl"))
+        );
+        // No file, no line, or a value GLib ignores: ~/Downloads.
+        for dirs in [
+            None,
+            Some("XDG_MUSIC_DIR=\"$HOME/Music\"\n"),
+            Some("XDG_DOWNLOAD_DIR=\"dl\"\n"),
+            Some("XDG_DOWNLOAD_DIR=\"$HOMEDIR/dl\"\n"),
+            Some("XDG_DOWNLOAD_DIR=\"$HOME/unterminated\n"),
+            Some("# XDG_DOWNLOAD_DIR=\"$HOME/commented\"\n"),
+            Some("XDG_DOWNLOAD_DIR_OLD=\"$HOME/other\"\n"),
+        ] {
+            assert_eq!(
+                downloads(Os::Linux, &[("HOME", "/home/u")], dirs),
+                Some(PathBuf::from("/home/u/Downloads")),
+                "{dirs:?}"
+            );
+        }
+        // "$HOME" or "$HOME/" alone: the folder was turned off, so home (GLib); escapes; the last line wins.
+        for (line, want) in [
+            ("XDG_DOWNLOAD_DIR=\"$HOME\"", "/home/u"),
+            ("XDG_DOWNLOAD_DIR=\"$HOME/\"", "/home/u"),
+            (
+                "XDG_DOWNLOAD_DIR=\"$HOME/my \\\"dl\\\"\"",
+                "/home/u/my \"dl\"",
+            ),
+            (
+                "XDG_DOWNLOAD_DIR=\"$HOME/a\"\nXDG_DOWNLOAD_DIR=\"$HOME/b/\"",
+                "/home/u/b",
+            ),
+            ("  XDG_DOWNLOAD_DIR = \"$HOME/sp\"", "/home/u/sp"),
+        ] {
+            assert_eq!(
+                downloads(Os::Linux, &[("HOME", "/home/u")], Some(line)),
+                Some(PathBuf::from(want)),
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
+    fn mac_and_windows_downloads_are_in_the_home_folder() {
+        assert_eq!(
+            downloads(Os::Mac, &[("HOME", "/Users/u")], None),
+            Some(PathBuf::from("/Users/u/Downloads"))
+        );
+        assert_eq!(
+            downloads(
+                Os::Windows,
+                &[("USERPROFILE", r"C:\Users\u"), ("HOME", "/ignored")],
+                None
+            ),
+            Some(PathBuf::from(r"C:\Users\u").join("Downloads"))
+        );
+        assert_eq!(downloads(Os::Linux, &[], None), None, "no home folder");
     }
 }

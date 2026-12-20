@@ -11,6 +11,7 @@
 //!   all count), and a tab that fails or ends while signing in pauses the whole queue (an expired password must not
 //!   be tried thirty times: account lockout; R1 M3, RC2 S12.07).
 
+use myxterm_l10n::{tr, trn};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -46,13 +47,32 @@ pub(crate) enum Exclusion {
 impl Exclusion {
     /// How the restore bar names a group of excluded tabs ("2 PROD").
     pub(crate) fn noun(self, n: usize) -> String {
-        let s = |one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
         match self {
-            Exclusion::Missing => s("missing a session", "missing a session"),
+            Exclusion::Missing => trn!(
+                ctx = "restore bar",
+                n = n,
+                one = "{n} missing a session",
+                other = "{n} missing a session"
+            ),
             Exclusion::Prod => format!("{n} PROD"),
-            Exclusion::StartupCommand => s("with a startup command", "with startup commands"),
-            Exclusion::Unsaved => s("unsaved", "unsaved"),
-            Exclusion::SystemClient => s("opening in another app", "opening in another app"),
+            Exclusion::StartupCommand => trn!(
+                ctx = "restore bar",
+                n = n,
+                one = "{n} with a startup command",
+                other = "{n} with startup commands"
+            ),
+            Exclusion::Unsaved => trn!(
+                ctx = "restore bar",
+                n = n,
+                one = "{n} unsaved",
+                other = "{n} unsaved"
+            ),
+            Exclusion::SystemClient => trn!(
+                ctx = "restore bar",
+                n = n,
+                one = "{n} opening in another app",
+                other = "{n} opening in another app"
+            ),
         }
     }
 }
@@ -100,21 +120,26 @@ pub(crate) fn bar_shown(open: bool, paused: bool, cold: usize) -> bool {
 
 /// The restore bar's sentence: "22 tabs not connected · 2 PROD, 1 with a startup command stay manual".
 pub(crate) fn bar_text(cold: usize, excluded: &[(Exclusion, usize)]) -> String {
-    let mut s = format!(
-        "{cold} {} not connected",
-        if cold == 1 { "tab" } else { "tabs" }
+    let s = trn!(
+        n = cold,
+        one = "{n} tab not connected",
+        other = "{n} tabs not connected"
     );
     let parts: Vec<String> = excluded
         .iter()
         .filter(|(_, n)| *n > 0)
         .map(|(e, n)| e.noun(*n))
         .collect();
-    if !parts.is_empty() {
-        s.push_str(" \u{b7} ");
-        s.push_str(&parts.join(", "));
-        s.push_str(" stay manual");
+    if parts.is_empty() {
+        s
+    } else {
+        tr!(
+            ctx = "restore bar",
+            "{summary} \u{b7} {parts} stay manual",
+            summary = s,
+            parts = parts.join(", ")
+        )
     }
-    s
 }
 
 /// The confirmation sheet's lines for opening `n` sessions at once (SESS-102, R1 S4): per mode, with the PROD count.
@@ -126,21 +151,29 @@ pub(crate) fn open_many_lines(
 ) -> Vec<String> {
     let mut lines = Vec::new();
     if let Some(total) = cut_from {
-        lines.push(format!("Only the first {n} of {total} open at once."));
+        lines.push(trn!(
+            n = n,
+            one = "Only the first {n} of {total} open at once.",
+            other = "Only the first {n} of {total} open at once.",
+            total = total
+        ));
     }
     if cold_mode {
         lines.push(
-            "They open as tabs without connecting; press Connect in each, or Connect all.".into(),
+            tr!("They open as tabs without connecting; press Connect in each, or Connect all.")
+                .into(),
         );
     } else {
-        lines.push(format!(
-            "They connect a few at a time ({MAX_CONCURRENT} at once); a failed sign-in pauses the rest."
+        lines.push(tr!(
+            "They connect a few at a time ({max} at once); a failed sign-in pauses the rest.",
+            max = MAX_CONCURRENT
         ));
         if prod > 0 {
-            lines.push(format!(
-                "{prod} {} PROD: {} without connecting; press Connect in each.",
-                if prod == 1 { "is" } else { "are" },
-                if prod == 1 { "it opens" } else { "they open" }
+            lines.push(trn!(
+                safety,
+                n = prod,
+                one = "{n} is PROD: it opens without connecting; press Connect in each.",
+                other = "{n} are PROD: they open without connecting; press Connect in each."
             ));
         }
     }
@@ -202,8 +235,11 @@ pub(crate) fn open_many_split<'a>(
 /// A tab the bulk queue holds back, on its card and the status strip: why it isn't connecting yet (B15: QA read a
 /// queued tab's "Not connected" as stuck).
 pub(crate) fn queued_text(n: usize, of: usize) -> String {
-    format!(
-        "Queued: {n} of {of}. Starts when one of the {MAX_CONCURRENT} tabs signing in is done; \u{21a9} connects now."
+    tr!(
+        "Queued: {n} of {of}. Starts when one of the {max} tabs signing in is done; \u{21a9} connects now.",
+        n = n,
+        of = of,
+        max = MAX_CONCURRENT
     )
 }
 
@@ -226,19 +262,16 @@ impl std::ops::AddAssign for Retried {
     }
 }
 
-fn tabs(n: usize) -> &'static str {
-    if n == 1 { "tab" } else { "tabs" }
-}
-
 /// The line Open all leaves after it ran: sessions already open (live), ended tabs connected again in place (or that
 /// couldn't be), ended PROD tabs left as they were, and new PROD tabs opened without connecting. Empty when there is
 /// nothing to say.
 pub(crate) fn open_many_notes(live: usize, retried: Retried, prod_new: usize) -> String {
-    let mut notes = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
     if live > 0 {
-        notes.push(format!(
-            "{live} {} already open",
-            if live == 1 { "was" } else { "were" }
+        notes.push(trn!(
+            n = live,
+            one = "{n} was already open",
+            other = "{n} were already open"
         ));
     }
     let Retried {
@@ -247,42 +280,39 @@ pub(crate) fn open_many_notes(live: usize, retried: Retried, prod_new: usize) ->
         prod,
     } = retried;
     if started > 0 {
-        notes.push(format!(
-            "{started} ended {} again",
-            if started == 1 {
-                "tab connects"
-            } else {
-                "tabs connect"
-            }
+        notes.push(trn!(
+            n = started,
+            one = "{n} ended tab connects again",
+            other = "{n} ended tabs connect again"
         ));
     }
     if failed > 0 {
-        notes.push(format!(
-            "{failed} ended {} couldn't reconnect (see the tab)",
-            tabs(failed)
+        notes.push(trn!(
+            n = failed,
+            one = "{n} ended tab couldn't reconnect (see the tab)",
+            other = "{n} ended tabs couldn't reconnect (see the tab)"
         ));
     }
     if prod > 0 {
-        notes.push(format!(
-            "{prod} ended PROD {} not reconnected: press Reconnect in {}",
-            if prod == 1 { "tab was" } else { "tabs were" },
-            if prod == 1 { "it" } else { "each" }
+        notes.push(trn!(
+            n = prod,
+            one = "{n} ended PROD tab was not reconnected: press Reconnect in it",
+            other = "{n} ended PROD tabs were not reconnected: press Reconnect in each"
         ));
     }
     if prod_new > 0 {
-        notes.push(format!(
-            "{prod_new} PROD {} without connecting",
-            if prod_new == 1 {
-                "tab opened"
-            } else {
-                "tabs opened"
-            }
+        notes.push(trn!(
+            n = prod_new,
+            one = "{n} PROD tab opened without connecting",
+            other = "{n} PROD tabs opened without connecting"
         ));
     }
-    if notes.is_empty() {
-        String::new()
-    } else {
-        format!("{}.", notes.join("; "))
+    match notes
+        .into_iter()
+        .reduce(|a, b| tr!(ctx = "open all notes", "{a}; {b}", a = a, b = b))
+    {
+        None => String::new(),
+        Some(all) => tr!(ctx = "open all notes", "{all}.", all = all),
     }
 }
 
@@ -321,6 +351,8 @@ pub(crate) fn may_start(trigger: Trigger, local_only: bool, exclusion: Option<Ex
 pub(crate) enum CardFocus {
     Body,
     Connect,
+    /// "Connect, shared input ready" (a tab opened with shared input, MULTI_HOST_SPLIT.md §3a).
+    Ready,
 }
 
 /// Where a cold tab's keyboard starts: Connect (one Enter connects) unless PROD, which starts on the card so that
@@ -333,13 +365,36 @@ pub(crate) fn card_start(prod: bool) -> CardFocus {
     }
 }
 
+/// The card's line for a tab opened "with shared input" (Fable MI-B S5): Enter on Connect connects without shared
+/// input, so the line says so, and how to reach "Connect, shared input ready" from where the keyboard starts
+/// ([`card_start`]: Connect, or the card for PROD).
+pub(crate) fn ready_card_status(prod: bool) -> &'static str {
+    if prod {
+        tr!(
+            "PROD: Tab to Connect, then \u{21a9} connects without shared input. Tab twice, then \u{21a9}, connects with shared input ready. Nothing connects by itself."
+        )
+    } else {
+        tr!(
+            "Not connected. \u{21a9} connects without shared input; Tab, then \u{21a9}, connects with shared input ready."
+        )
+    }
+}
+
 /// Tab and Shift+Tab on a cold card: the card and its Connect button are the only two stops, so focus never leaves
 /// the card for another control (RC2 S7.06: Tab used to land on "New session", and Enter opened the editor).
-pub(crate) fn card_tab(at: CardFocus) -> CardFocus {
-    match at {
-        CardFocus::Body => CardFocus::Connect,
-        CardFocus::Connect => CardFocus::Body,
-    }
+///
+/// The card's ring with its optional third stop, "Connect, shared input ready" (`ready`): card, Connect, that
+/// button, card; `back` (Shift+Tab) goes the other way (Fable MI-B S4).
+pub(crate) fn card_ring(at: CardFocus, ready: bool, back: bool) -> CardFocus {
+    use CardFocus::*;
+    let ring: &[CardFocus] = if ready {
+        &[Body, Connect, Ready]
+    } else {
+        &[Body, Connect]
+    };
+    let i = ring.iter().position(|&f| f == at).unwrap_or(0);
+    let n = ring.len();
+    ring[if back { (i + n - 1) % n } else { (i + 1) % n }]
 }
 
 /// How many of `total` sessions open at once (at most `cap`), and whether to ask first (more than [`ASK_ABOVE`]).
@@ -351,10 +406,13 @@ pub(crate) fn open_many_plan(total: usize, cap: usize) -> (usize, bool) {
 /// Why a pane whose saved session can't be found doesn't connect (R1 M10/Q5): "unavailable" is not "deleted".
 pub(crate) fn missing_session_text(store_available: bool, name: Option<&str>, id: &str) -> String {
     if !store_available {
-        return "Saved sessions are unavailable right now".into();
+        return tr!("Saved sessions are unavailable right now").into();
     }
     let name = name.filter(|n| !n.is_empty()).unwrap_or(id);
-    format!("\u{201c}{name}\u{201d} no longer exists in your saved sessions")
+    tr!(
+        "\u{201c}{name}\u{201d} no longer exists in your saved sessions",
+        name = name
+    )
 }
 
 /// Which saved tabs become cold tabs (in order; a tab with no pane is skipped) and which of them is shown.
@@ -606,6 +664,12 @@ impl ConnectQueue {
         }
     }
 
+    /// Whether tab `key` holds a place: it started from the queue and is still signing in (MULTI_HOST_SPLIT.md
+    /// §2.3 R6: moving one of its panes out would free the place before its sign-in is answered).
+    pub fn holds(&self, key: u64) -> bool {
+        self.slots.iter().any(|(k, _)| *k == key)
+    }
+
     /// Frees the slot of a tab that turned out not to start (ineligible at dequeue, R1 M3).
     pub fn release(&mut self, key: u64) {
         self.slots.retain(|(k, _)| *k != key);
@@ -631,9 +695,9 @@ impl ConnectQueue {
         if let Some(k) = failed
             && !self.waiting.is_empty()
         {
-            self.paused = Some(format!(
-                "Paused: \u{201c}{}\u{201d} ended while signing in. The other tabs wait so a wrong password isn't tried on each.",
-                failed_name(k)
+            self.paused = Some(tr!(
+                "Paused: \u{201c}{name}\u{201d} ended while signing in. The other tabs wait so a wrong password isn't tried on each.",
+                name = failed_name(k)
             ));
         }
         if self.paused.is_some() {
@@ -653,6 +717,29 @@ impl ConnectQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Fable MI-B S5: a shared-input card says Enter connects without shared input, and the Tab count it names
+    /// reaches "Connect, shared input ready" from where the keyboard starts.
+    #[test]
+    fn a_shared_input_card_says_what_enter_drops() {
+        for prod in [false, true] {
+            let line = ready_card_status(prod);
+            assert!(
+                line.contains("\u{21a9} connects without shared input"),
+                "{line}"
+            );
+            let tabs = if prod { 2 } else { 1 };
+            let mut at = card_start(prod);
+            for _ in 0..tabs {
+                at = card_ring(at, true, false);
+            }
+            assert_eq!(at, CardFocus::Ready, "{line}");
+            assert!(
+                line.contains(if prod { "Tab twice" } else { "Tab, then" }),
+                "{line}"
+            );
+        }
+    }
 
     fn f(prod: bool, cmd: bool, unsaved: bool, missing: bool) -> PaneFacts {
         PaneFacts {
@@ -864,6 +951,28 @@ mod tests {
         let cold = open_many_lines(12, 2, true, Some(80)).join(" ");
         assert!(cold.starts_with("Only the first 12 of 80"));
         assert!(cold.contains("without connecting"));
+    }
+
+    /// R6's predicate (Fable MTH M2): a waiting tab holds no place; a started one does until its slot is freed.
+    #[test]
+    fn a_tab_holds_a_place_from_its_start_until_its_slot_is_freed() {
+        let mut q = ConnectQueue::default();
+        q.push([7, 8]);
+        assert!(!q.holds(7), "waiting is not holding");
+        let t0 = Instant::now();
+        assert_eq!(q.step(t0, |_| Slot::Busy, |_| String::new()), [7, 8]);
+        assert!(q.holds(7) && q.holds(8));
+        q.connecting(7);
+        assert!(q.holds(7), "connecting keeps the place (RC3 S12.07)");
+        q.step(
+            t0 + MIN_SLOT,
+            |k| if k == 7 { Slot::Done } else { Slot::Busy },
+            |_| String::new(),
+        );
+        assert!(!q.holds(7), "signed in: freed");
+        assert!(q.holds(8));
+        q.remove(8);
+        assert!(!q.holds(8));
     }
 
     #[test]
@@ -1112,8 +1221,15 @@ mod tests {
     fn a_prod_cold_card_is_tab_then_enter() {
         assert_eq!(card_start(true), CardFocus::Body);
         assert_eq!(card_start(false), CardFocus::Connect);
-        assert_eq!(card_tab(CardFocus::Body), CardFocus::Connect);
-        assert_eq!(card_tab(CardFocus::Connect), CardFocus::Body);
+        assert_eq!(card_ring(CardFocus::Body, false, false), CardFocus::Connect);
+        assert_eq!(card_ring(CardFocus::Connect, false, false), CardFocus::Body);
+        // With shared input's third stop: forward card, Connect, ready, card; Shift+Tab back.
+        assert_eq!(card_ring(CardFocus::Body, true, false), CardFocus::Connect);
+        assert_eq!(card_ring(CardFocus::Connect, true, false), CardFocus::Ready);
+        assert_eq!(card_ring(CardFocus::Ready, true, false), CardFocus::Body);
+        assert_eq!(card_ring(CardFocus::Connect, true, true), CardFocus::Body);
+        assert_eq!(card_ring(CardFocus::Body, true, true), CardFocus::Ready);
+        assert_eq!(card_ring(CardFocus::Ready, true, true), CardFocus::Connect);
         let src = include_str!("workspaces_view.rs");
         let card = src
             .split("pub(super) fn cold_card(")
@@ -1123,7 +1239,8 @@ mod tests {
         // Tab / Shift+Tab are workspace actions that run before key handlers: the card must take them itself.
         assert!(card.contains("_: &FocusNextControl"));
         assert!(card.contains("_: &FocusPrevControl"));
-        assert!(card.contains("ws.cold_card_tab(key, window, cx)"));
+        assert!(card.contains("ws.cold_card_tab(key, false, window, cx)"));
+        assert!(card.contains("ws.cold_card_tab(key, true, window, cx)"));
         assert!(
             card.contains("\"PROD: Tab to Connect, then \\u{21a9}. Nothing connects by itself.\""),
             "the card says how"

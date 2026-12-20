@@ -75,7 +75,9 @@ jobs:
       RUSTFLAGS: ${{ startsWith(matrix.os, 'windows') && '-D warnings -C target-feature=+crt-static -C control-flow-guard=yes' || '-D warnings' }}
       # Preview packages: not on every PR (see the header).
       PACKAGE: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
-    timeout-minutes: 60
+    # Windows on a cold cache (no cache for this PR yet, and the repo's 10 GB cache limit evicts the ~3 GB Windows cache
+    # often) takes 55-65 minutes; a job cancelled by the timeout saves no cache, so every retry starts cold again.
+    timeout-minutes: ${{ startsWith(matrix.os, 'windows') && 90 || 60 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Toolchain (from rust-toolchain.toml)
@@ -91,6 +93,19 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Interface size decorator forwards every GPUI trait method (issue #347)
+        # crates/ui-scale denies clippy::missing_trait_methods. The workspace run above has GPUI's test support on (the
+        # app's tests), where one test-only method cannot be forwarded and the lint is relaxed; this run checks the
+        # crate as the app is built.
+        run: cargo clippy -p myxterm-ui-scale --all-targets --locked -- -D warnings
+      - name: A host name for the web engine's App Transport Security check (macOS)
+        # crates/webview's engine test loads this name over plain HTTP (PROTO-008 M8). Without a name it would ask a
+        # third party's DNS (nip.io) or skip; here the check must run.
+        if: runner.os == 'macOS'
+        run: |
+          echo "127.0.0.1 ats-check.myxterm.test" | sudo tee -a /etc/hosts
+          echo "MYXTERM_WEB_ATS_NAME=ats-check.myxterm.test" >> "$GITHUB_ENV"
+          echo "MYXTERM_WEB_REQUIRE_ATS=1" >> "$GITHUB_ENV"
       - name: Tests
         run: cargo nextest run --workspace --locked --no-fail-fast
       - name: Credential Manager round trip (Windows)
@@ -111,6 +126,22 @@ jobs:
           grep -q "test result: ok. 8 passed" gpui-windows-tests.txt
       - name: Status page is current
         run: cargo xtask status --check
+      # APP-111: the translations' source index is current, every catalog passes the build's checks, only the desktop
+      # depends on the translation crate (review M1), and the migrated files have no bare UI text (M10). A fork's PR
+      # may not mark text reviewed (M7): checked against the PR's base.
+      - name: UI translations
+        shell: bash
+        env:
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$FORK" = "true" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+            cargo xtask l10n check --untrusted-base "$BASE"
+          else
+            cargo xtask l10n check
+          fi
+          cargo xtask l10n audit
       # The RDP engine helper is its own workspace (IronRDP's lockfile can't share the app's). Its tests drive the
       # real helper binary against fake servers on loopback (no RDP server needed).
       - name: RDP engine (fmt, clippy, tests against fake servers)

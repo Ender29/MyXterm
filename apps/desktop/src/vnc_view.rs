@@ -25,6 +25,7 @@ use gpui::{
     RenderImage, Role, ScrollDelta, ScrollEvent, Subscription, Task, Toggled, UTF16Selection,
     Window, canvas, div, prelude::*, px, size as gsize,
 };
+use myxterm_l10n::tr;
 use myxterm_remote_display::fit::Fit;
 use myxterm_remote_display::framebuffer::Rect;
 use myxterm_remote_display::supervisor::Update;
@@ -62,7 +63,9 @@ const DETAILS: usize = 8;
 /// The bell plate shows this long, at most once per this interval (no animation: reduced motion is respected).
 const BELL: Duration = Duration::from_millis(1500);
 /// The line on a card whose restarted attempt asked a different question (review VNC-VIEW-R1 M2).
-const ASKS_ELSE: &str = "The server now asks for something else.";
+fn asks_else() -> &'static str {
+    tr!("The server now asks for something else.")
+}
 
 /// The per-host record of which identities used TLS, next to the pins. None in demo mode (nothing is written).
 pub(crate) fn records_path() -> Option<PathBuf> {
@@ -161,16 +164,16 @@ fn forget_tls_in(
     host: &str,
     port: u16,
 ) -> Result<(), String> {
-    let scope = pin_scope(via).ok_or("the SSH tunnel's host can't be part of a record")?;
+    let scope = pin_scope(via).ok_or(tr!("the SSH tunnel's host can't be part of a record"))?;
     if let Some(p) = records {
         Records::open(p)
             .and_then(|mut r| r.forget(via, host, port))
-            .map_err(|e| format!("the TLS record couldn't be changed: {e}"))?;
+            .map_err(|e| tr!("the TLS record couldn't be changed: {e}", e = e))?;
     }
     if let Some(p) = pins {
         myxterm_tlstrust::pins::PinStore::open(p)
             .and_then(|mut s| s.remove(&scope, host, port))
-            .map_err(|e| format!("the trusted certificate couldn't be removed: {e}"))?;
+            .map_err(|e| tr!("the trusted certificate couldn't be removed: {e}", e = e))?;
     }
     Ok(())
 }
@@ -198,20 +201,40 @@ pub(crate) fn strip_level(width: f32, extra: f32) -> StripLevel {
     }
 }
 
-/// About how wide the environment plate and the armed Control label are, for [`strip_level`].
+/// About how wide the environment plate and the armed Control label (in English) are, for [`strip_level`].
 const ENV_PLATE_W: f32 = 60.0;
 const ARMED_LABEL_W: f32 = 110.0;
+
+/// The Control button when armed: a second press takes control (a button on a safety surface: reviewed or English).
+fn armed_label() -> &'static str {
+    myxterm_l10n::tr!(button, "Press again to control")
+}
+
+/// [`ARMED_LABEL_W`] for `shown`: scaled by its shaped width over the English one's.
+fn armed_label_w(m: &mut impl crate::strip_fit::Measure, shown: &str) -> f32 {
+    use crate::strip_fit::Face;
+    let english = myxterm_l10n::english(armed_label);
+    let (w, en) = (
+        m.width(shown, Face::Ui, 11.0),
+        m.width(english, Face::Ui, 11.0),
+    );
+    if en > 0.0 && shown != english {
+        ARMED_LABEL_W * (w / en).max(1.0)
+    } else {
+        ARMED_LABEL_W
+    }
+}
 /// The host never elides below this many characters.
 const HOST_MIN_CHARS: f32 = 12.0;
 
 /// What the stage of a connection is called on the connecting card and in the strip.
 fn stage_text(s: Stage) -> &'static str {
     match s {
-        Stage::Connecting => "Connecting\u{2026}",
-        Stage::Negotiating => "Agreeing on security\u{2026}",
-        Stage::Tls => "Starting TLS\u{2026}",
-        Stage::Authenticating => "Signing in\u{2026}",
-        Stage::Initializing => "Opening the desktop\u{2026}",
+        Stage::Connecting => tr!(ctx = "connect stage", "Connecting…"),
+        Stage::Negotiating => tr!("Agreeing on security…"),
+        Stage::Tls => tr!("Starting TLS…"),
+        Stage::Authenticating => tr!(ctx = "connect stage", "Signing in…"),
+        Stage::Initializing => tr!("Opening the desktop…"),
     }
 }
 
@@ -220,7 +243,9 @@ fn engine_stopped_text(why: Option<&str>) -> String {
     let status = why
         .map(|w| {
             let w = w
+                // l10n: not-ui matches the engine crate's English error text as received
                 .strip_prefix("the VNC engine stopped:")
+                // l10n: not-ui matches the engine crate's English error text as received
                 .or_else(|| w.strip_prefix("the VNC engine exited unexpectedly"))
                 .unwrap_or(w)
                 .trim();
@@ -232,8 +257,8 @@ fn engine_stopped_text(why: Option<&str>) -> String {
         })
         .filter(|s| !s.is_empty());
     match status {
-        Some(s) => format!("It stopped unexpectedly ({s})."),
-        None => "It stopped unexpectedly.".into(),
+        Some(s) => tr!("It stopped unexpectedly ({status}).", status = s),
+        None => tr!("It stopped unexpectedly.").into(),
     }
 }
 
@@ -410,7 +435,7 @@ pub struct VncView {
     user: gpui::Entity<TextInput>,
     password: gpui::Entity<SecureInput>,
     card_error: Option<String>,
-    /// A neutral line on the card ([`ASKS_ELSE`]).
+    /// A neutral line on the card ([`asks_else`]).
     card_note: Option<&'static str>,
     /// Focus the card's default stop at the next frame.
     focus_card: bool,
@@ -529,9 +554,14 @@ impl VncView {
             .environment
             .as_deref()
             .is_some_and(myxterm_sessions::is_prod_env);
-        let user =
-            cx.new(|cx| TextInput::new("User name", entry.user.as_deref().unwrap_or_default(), cx));
-        let password = cx.new(|cx| SecureInput::new("Password", cx));
+        let user = cx.new(|cx| {
+            TextInput::new(
+                tr!(ctx = "sign-in card", "User name"),
+                entry.user.as_deref().unwrap_or_default(),
+                cx,
+            )
+        });
+        let password = cx.new(|cx| SecureInput::new(tr!(ctx = "sign-in card", "Password"), cx));
         let focus = cx.focus_handle();
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
         let wake_task = cx.spawn(async move |this, cx| {
@@ -746,10 +776,10 @@ impl VncView {
                 if (self.is_live() || waiting) && plain && policy::prod_needs_tls(prod, self.path) {
                     let card = if matches!(self.phase, Phase::Connected) {
                         Card {
-                            body: format!(
-                                "This session is now marked PROD, and PROD never connects without encryption. \
-                                 This connection has no TLS, so MyXterm ended it. {}",
-                                policy::PROD_WAY_OUT
+                            body: tr!(
+                                safety,
+                                "This session is now marked PROD, and PROD never connects without encryption. This connection has no TLS, so MyXterm ended it. {way_out}",
+                                way_out = policy::PROD_WAY_OUT
                             ),
                             ..policy::prod_unencrypted_card()
                         }
@@ -859,9 +889,11 @@ impl VncView {
     /// The pin scope of this identity (direct or through the via). A via that can't be keyed connects to nothing.
     fn scope(&self) -> Result<String, String> {
         pin_scope(self.via.as_deref()).ok_or_else(|| {
-            "The SSH tunnel's host can't be part of a trusted-certificate record, so nothing was sent. Edit the \
-             SSH session."
-                .to_string()
+            tr!(
+                safety,
+                "The SSH tunnel's host can't be part of a trusted-certificate record, so nothing was sent. Edit the SSH session."
+            )
+            .to_string()
         })
     }
 
@@ -886,13 +918,12 @@ impl VncView {
                     .map_err(|d| d.to_string())
             })
             .map_err(|e| {
-                format!(
-                    "MyXterm can't read which VNC hosts used TLS before ({}): {e}. Without it MyXterm can't tell \
-                     whether {} may connect without TLS, so nothing was sent. Repair the file, or remove it to \
-                     start over: MyXterm then forgets which hosts used TLS, so every VNC host may connect without \
-                     TLS again until it uses TLS once more.",
-                    p.display(),
-                    self.address()
+                tr!(
+                    safety,
+                    "MyXterm can't read which VNC hosts used TLS before ({file}): {e}. Without it MyXterm can't tell whether {address} may connect without TLS, so nothing was sent. Repair the file, or remove it to start over: MyXterm then forgets which hosts used TLS, so every VNC host may connect without TLS again until it uses TLS once more.",
+                    file = p.display(),
+                    e = e,
+                    address = self.address()
                 )
             })
     }
@@ -914,8 +945,8 @@ impl VncView {
                 .map(|cl| Box::new(cl) as Box<dyn Pipe>)
                 .map_err(|e| {
                     ended_card(
-                        "VNC engine error",
-                        format!("Couldn't start the VNC engine: {e}"),
+                        tr!("VNC engine error"),
+                        tr!("Couldn't start the VNC engine: {e}", e = e),
                         &[Button::Reconnect, Button::Close],
                     )
                 })
@@ -945,8 +976,8 @@ impl VncView {
                 .map(|(cl, relay)| (Box::new(cl) as Box<dyn Pipe>, relay))
                 .map_err(|e| {
                     ended_card(
-                        "VNC engine error",
-                        format!("Couldn't start the VNC engine: {e}"),
+                        tr!("VNC engine error"),
+                        tr!("Couldn't start the VNC engine: {e}", e = e),
                         &[Button::Reconnect, Button::Close],
                     )
                 })
@@ -1033,8 +1064,8 @@ impl VncView {
             .ok_or_else(|| policy::tunnel_card(TunnelEnd::SshMissing, &names))?;
         let cant = |m: String| {
             ended_card(
-                "Can't connect",
-                format!("{m}. Edit the session."),
+                tr!(ctx = "card title", "Can't connect"),
+                tr!("{m}. Edit the session.", m = m),
                 &[Button::EditSession, Button::Close],
             )
         };
@@ -1048,8 +1079,8 @@ impl VncView {
                 policy::tunnel_card(TunnelEnd::SshMissing, &names)
             } else {
                 ended_card(
-                    "SSH tunnel failed",
-                    format!("Couldn't start ssh: {e}"),
+                    tr!("SSH tunnel failed"),
+                    tr!("Couldn't start ssh: {e}", e = e),
                     &[Button::Reconnect, Button::Close],
                 )
             }
@@ -1073,8 +1104,8 @@ impl VncView {
         )
         .map_err(|e| {
             ended_card(
-                "SSH tunnel failed",
-                format!("Couldn't start the tunnel: {e}"),
+                tr!("SSH tunnel failed"),
+                tr!("Couldn't start the tunnel: {e}", e = e),
                 &[Button::Reconnect, Button::Close],
             )
         })?;
@@ -1115,8 +1146,8 @@ impl VncView {
             self.pending = None;
             self.end(
                 ended_card(
-                    "SSH tunnel failed",
-                    "Couldn't wait for the previous SSH tunnel to end.",
+                    tr!("SSH tunnel failed"),
+                    tr!("Couldn't wait for the previous SSH tunnel to end."),
                     &[Button::Reconnect, Button::Close],
                 ),
                 None,
@@ -1213,12 +1244,11 @@ impl VncView {
     fn nothing_left_card(&self) -> Card {
         Card {
             kind: CardKind::Policy,
-            title: "Not connected: TLS required".into(),
-            body: format!(
-                "Since this card came, {} was marked as using TLS (it connected with TLS, a certificate was trusted \
-                 for it, or Require TLS was turned on), and this attempt had no TLS. MyXterm stopped before \
-                 sending a password or any input.",
-                self.address()
+            title: tr!(safety, "Not connected: TLS required").into(),
+            body: tr!(
+                safety,
+                "Since this card came, {address} was marked as using TLS (it connected with TLS, a certificate was trusted for it, or Require TLS was turned on), and this attempt had no TLS. MyXterm stopped before sending a password or any input.",
+                address = self.address()
             ),
             buttons: vec![Button::Reconnect, Button::Close],
         }
@@ -1255,8 +1285,8 @@ impl VncView {
         if let Err(m) = crate::remote_desktop::target(&self.entry) {
             self.end(
                 ended_card(
-                    "Can't connect",
-                    format!("{m}. Edit the session."),
+                    tr!(ctx = "card title", "Can't connect"),
+                    tr!("{m}. Edit the session.", m = m),
                     &[Button::EditSession, Button::Close],
                 ),
                 None,
@@ -1268,7 +1298,15 @@ impl VncView {
         let pin = match self.read_pin() {
             Ok(pin) => pin,
             Err(m) => {
-                self.end(ended_card("Not connected", m, &[Button::Close]), None, cx);
+                self.end(
+                    ended_card(
+                        tr!(ctx = "card title", "Not connected"),
+                        m,
+                        &[Button::Close],
+                    ),
+                    None,
+                    cx,
+                );
                 cx.notify();
                 return;
             }
@@ -1276,7 +1314,15 @@ impl VncView {
         let record = match self.read_record() {
             Ok(w) => w,
             Err(m) => {
-                self.end(ended_card("Not connected", m, &[Button::Close]), None, cx);
+                self.end(
+                    ended_card(
+                        tr!(ctx = "card title", "Not connected"),
+                        m,
+                        &[Button::Close],
+                    ),
+                    None,
+                    cx,
+                );
                 cx.notify();
                 return;
             }
@@ -1482,7 +1528,7 @@ impl VncView {
         self.answer_go = None;
         self.answer_password = None;
         self.password.update(cx, |p, cx| p.clear(cx));
-        self.card_note = Some(ASKS_ELSE);
+        self.card_note = Some(asks_else());
     }
 
     /// Everything the helper sent since the last wake-up.
@@ -1525,7 +1571,7 @@ impl VncView {
             }
             _ => self.end(
                 ended_card(
-                    "VNC engine stopped",
+                    tr!("VNC engine stopped"),
                     engine_stopped_text(why.as_deref()),
                     &[Button::Reconnect, Button::Close],
                 ),
@@ -1598,7 +1644,8 @@ impl VncView {
                 if !self.cut_text_noted {
                     self.cut_text_noted = true;
                     self.notice = Some((
-                        "The remote copied text; the VNC tab doesn't take the remote clipboard yet.".into(),
+                        tr!("The remote copied text; the VNC tab doesn't take the remote clipboard yet.")
+                            .into(),
                         false,
                     ));
                 }
@@ -1607,9 +1654,8 @@ impl VncView {
             Event::Refreshed { .. } => {}
             Event::Closed { .. } => self.end(
                 ended_card(
-                    "Disconnected",
-                    "The server closed the connection (the computer was shut down, the user logged out, or the \
-                     VNC server stopped).",
+                    tr!(ctx = "card title", "Disconnected"),
+                    tr!("The server closed the connection (the computer was shut down, the user logged out, or the VNC server stopped)."),
                     &[Button::Reconnect, Button::Close],
                 ),
                 None,
@@ -1677,10 +1723,12 @@ impl VncView {
                 } else {
                     Card {
                         kind: CardKind::Policy,
-                        title: "Not connected".into(),
-                        body: "MyXterm's checks refused to go on with this connection. MyXterm stopped before \
-                               sending a password or any input."
-                            .into(),
+                        title: tr!(ctx = "card title", "Not connected").into(),
+                        body: tr!(
+                            safety,
+                            "MyXterm's checks refused to go on with this connection. MyXterm stopped before sending a password or any input."
+                        )
+                        .into(),
                         buttons: vec![Button::Reconnect, Button::Close],
                     }
                 };
@@ -1723,11 +1771,19 @@ impl VncView {
                 .and_then(|mut r| r.record(self.via.as_deref(), &self.host, self.port, word));
             if let Err(e) = saved {
                 self.notice = Some((
-                    format!(
-                        "Connected, but MyXterm couldn't note that {} uses {}: {e}",
-                        self.address(),
-                        if word == Word::Tls { "TLS" } else { "no TLS" }
-                    ),
+                    if word == Word::Tls {
+                        tr!(
+                            "Connected, but MyXterm couldn't note that {address} uses TLS: {e}",
+                            address = self.address(),
+                            e = e
+                        )
+                    } else {
+                        tr!(
+                            "Connected, but MyXterm couldn't note that {address} uses no TLS: {e}",
+                            address = self.address(),
+                            e = e
+                        )
+                    },
                     true,
                 ));
             }
@@ -1815,14 +1871,14 @@ impl VncView {
         let user = if kind == CredentialKind::UserPassword {
             let u = self.user.read(cx).text();
             if u.trim().is_empty() {
-                self.card_error = Some("Type the user name.".into());
+                self.card_error = Some(tr!("Type the user name.").into());
                 cx.notify();
                 return;
             }
             match Secret::new(zeroize::Zeroizing::new(u.trim().to_string())) {
                 Some(s) => Some(s),
                 None => {
-                    self.card_error = Some("The user name is too long.".into());
+                    self.card_error = Some(tr!("The user name is too long.").into());
                     cx.notify();
                     return;
                 }
@@ -1832,7 +1888,7 @@ impl VncView {
         };
         let secret = self.password.update(cx, |p, cx| p.take_zeroizing(cx));
         let Some(secret) = Secret::new(secret) else {
-            self.card_error = Some("The password is too long.".into());
+            self.card_error = Some(tr!("The password is too long.").into());
             cx.notify();
             return;
         };
@@ -1847,8 +1903,8 @@ impl VncView {
             }
             Err(v) => self.end(
                 ended_card(
-                    "VNC engine error",
-                    format!("The password could not be sent ({}).", v.0),
+                    tr!("VNC engine error"),
+                    tr!("The password could not be sent ({why}).", why = v.0),
                     &[Button::Reconnect, Button::Close],
                 ),
                 None,
@@ -1869,8 +1925,8 @@ impl VncView {
                 Some(r) => self.start(Attempt::Trusting(r), window, cx),
                 None => self.end(
                     ended_card(
-                        "Not connected",
-                        "This attempt can't be retried with the certificate. Reconnect to see it again.",
+                        tr!(ctx = "card title", "Not connected"),
+                        tr!("This attempt can't be retried with the certificate. Reconnect to see it again."),
                         &[Button::Reconnect, Button::Close],
                     ),
                     None,
@@ -1884,7 +1940,7 @@ impl VncView {
         let saved = self
             .pins_file
             .clone()
-            .ok_or_else(|| "no data folder".to_string())
+            .ok_or_else(|| tr!(ctx = "data folder", "no data folder").to_string())
             .and_then(|p| Ok((p, self.scope()?)))
             .and_then(|(p, scope)| {
                 myxterm_tlstrust::pins::PinStore::open(&p)
@@ -1897,8 +1953,11 @@ impl VncView {
                 Some(r) => self.start(Attempt::Trusting(r), window, cx),
                 None => self.end(
                     ended_card(
-                        "Certificate trusted",
-                        "The certificate is trusted for this host and port. Reconnect to use it.",
+                        tr!(safety, "Certificate trusted"),
+                        tr!(
+                            safety,
+                            "The certificate is trusted for this host and port. Reconnect to use it."
+                        ),
                         &[Button::Reconnect, Button::Close],
                     ),
                     None,
@@ -1907,10 +1966,11 @@ impl VncView {
             },
             Ok(false) => self.end(
                 ended_card(
-                    "Not connected",
-                    format!(
-                        "A certificate is already trusted for {}. MyXterm doesn't replace it from here.",
-                        self.address()
+                    tr!(ctx = "card title", "Not connected"),
+                    tr!(
+                        safety,
+                        "A certificate is already trusted for {address}. MyXterm doesn't replace it from here.",
+                        address = self.address()
                     ),
                     &[Button::Close],
                 ),
@@ -1919,8 +1979,12 @@ impl VncView {
             ),
             Err(e) => self.end(
                 ended_card(
-                    "Not connected",
-                    format!("Couldn't save the trusted certificate: {e}"),
+                    tr!(ctx = "card title", "Not connected"),
+                    tr!(
+                        safety,
+                        "Couldn't save the trusted certificate: {e}",
+                        e = e
+                    ),
                     &[Button::Close],
                 ),
                 None,
@@ -1934,8 +1998,8 @@ impl VncView {
     fn disconnect(&mut self, cx: &mut Context<Self>) {
         self.end(
             ended_card(
-                "Disconnected",
-                "You ended the session.",
+                tr!(ctx = "card title", "Disconnected"),
+                tr!("You ended the session."),
                 &[Button::Reconnect, Button::Close],
             ),
             None,
@@ -2067,7 +2131,8 @@ impl VncView {
             s.input(&reset);
             if s.take_refused() > 0 {
                 self.notice = Some((
-                    "Input faster than the connection accepts: some keys were not sent.".into(),
+                    tr!("Input faster than the connection accepts: some keys were not sent.")
+                        .into(),
                     true,
                 ));
             }
@@ -2420,8 +2485,11 @@ fn ended_card(title: &str, body: impl Into<String>, buttons: &[Button]) -> Card 
 /// A retry after the session's route was edited (review VNC-TUNNEL-GATE B6).
 fn route_changed_card() -> Card {
     ended_card(
-        "The session was changed",
-        "Its route changed while this card was open, so nothing was sent. Reconnect to use the new route.",
+        tr!("The session was changed"),
+        tr!(
+            safety,
+            "Its route changed while this card was open, so nothing was sent. Reconnect to use the new route."
+        ),
         &[Button::Reconnect, Button::Close],
     )
 }
@@ -2429,10 +2497,10 @@ fn route_changed_card() -> Card {
 /// The VNC engine is not next to the app.
 fn engine_missing_card() -> Card {
     ended_card(
-        "VNC engine missing",
-        format!(
-            "MyXterm's VNC engine ({}) isn't installed next to the app.",
-            myxterm_vnc::ENGINE_NAME
+        tr!("VNC engine missing"),
+        tr!(
+            "MyXterm's VNC engine ({engine}) isn't installed next to the app.",
+            engine = myxterm_vnc::ENGINE_NAME
         ),
         &[Button::SystemClient, Button::Close],
     )
@@ -2471,17 +2539,26 @@ fn tunnel_end(f: SshFailure, status: Option<i32>) -> TunnelEnd {
 
 fn button_face(b: Button) -> (&'static str, ButtonKind) {
     match b {
-        Button::Disconnect => ("Disconnect", ButtonKind::Secondary),
-        Button::Close => ("Close", ButtonKind::Secondary),
-        Button::Reconnect => ("Reconnect", ButtonKind::Secondary),
-        Button::ReconnectLarger => (
-            "Reconnect once with the larger limit",
+        Button::Disconnect => (
+            tr!(button, ctx = "remote desktop", "Disconnect"),
             ButtonKind::Secondary,
         ),
-        Button::EditSession => ("Edit session\u{2026}", ButtonKind::Secondary),
-        Button::SystemClient => ("Open in system VNC app", ButtonKind::Ghost),
-        Button::OpenSshSession => ("Open SSH session", ButtonKind::Secondary),
-        Button::ConnectWithoutTls => ("Connect without TLS\u{2026}", ButtonKind::Ghost),
+        Button::Close => (
+            tr!(button, ctx = "card button", "Close"),
+            ButtonKind::Secondary,
+        ),
+        Button::Reconnect => (
+            tr!(button, ctx = "card button", "Reconnect"),
+            ButtonKind::Secondary,
+        ),
+        Button::ReconnectLarger => (
+            tr!("Reconnect once with the larger limit"),
+            ButtonKind::Secondary,
+        ),
+        Button::EditSession => (tr!("Edit session…"), ButtonKind::Secondary),
+        Button::SystemClient => (tr!("Open in system VNC app"), ButtonKind::Ghost),
+        Button::OpenSshSession => (tr!("Open SSH session"), ButtonKind::Secondary),
+        Button::ConnectWithoutTls => (tr!(safety, "Connect without TLS…"), ButtonKind::Ghost),
     }
 }
 
@@ -2582,7 +2659,11 @@ impl VncView {
                     crate::workspace::focusable(div().id("vnc-details"))
                         .track_focus(&self.stops[DETAILS])
                         .role(Role::Button)
-                        .aria_label(if open { "Hide details" } else { "Details" })
+                        .aria_label(if open {
+                            tr!(ctx = "details toggle", "Hide details")
+                        } else {
+                            tr!(ctx = "details toggle", "Details")
+                        })
                         .aria_expanded(open)
                         .rounded(px(size::R_SM))
                         .cursor_pointer()
@@ -2593,9 +2674,9 @@ impl VncView {
                             cx.notify();
                         }))
                         .child(if open {
-                            "\u{25be} Details"
+                            tr!(ctx = "details toggle", "▾ Details")
                         } else {
-                            "\u{25b8} Details"
+                            tr!(ctx = "details toggle", "▸ Details")
                         }),
                 )
                 .when(open, |b| {
@@ -2603,7 +2684,7 @@ impl VncView {
                         if self.detail_from_ssh {
                             format!("{}:", policy::SSH_DETAILS_LABEL)
                         } else {
-                            "Text from the server:".to_string()
+                            tr!("Text from the server:").to_string()
                         },
                         color::TEXT_TERTIARY,
                     ))
@@ -2638,16 +2719,23 @@ impl VncView {
         let armed = self.is_armed(Armed::Connect);
         let (title, text) = if self.prod {
             (
-                format!("Connect to PROD {}?", self.address()),
-                "PROD: MyXterm connects only with TLS, and the desktop opens view-only.",
+                tr!(
+                    safety,
+                    "Connect to PROD {address}?",
+                    address = self.address()
+                ),
+                tr!(
+                    safety,
+                    "PROD: MyXterm connects only with TLS, and the desktop opens view-only."
+                ),
             )
         } else {
-            (format!("Connect to {}?", self.address()), "")
+            (tr!("Connect to {address}?", address = self.address()), "")
         };
         let label = if armed {
-            "Press again to connect"
+            tr!(safety, "Press again to connect")
         } else {
-            "Connect"
+            tr!(button, ctx = "card button", "Connect")
         };
         let kind = if self.prod {
             ButtonKind::Danger
@@ -2664,7 +2752,7 @@ impl VncView {
             ),
             self.card_button(
                 1,
-                "Close",
+                tr!(button, ctx = "card button", "Close"),
                 ButtonKind::Secondary,
                 |_, _, cx| cx.emit(VncEvent::Close),
                 cx,
@@ -2679,7 +2767,10 @@ impl VncView {
             })
             .when(armed, |d| {
                 d.child(chrome::note(
-                    "Press Connect again within 5 seconds to connect to this PROD host.",
+                    tr!(
+                        safety,
+                        "Press Connect again within 5 seconds to connect to this PROD host."
+                    ),
                     color::WARN,
                 ))
             })
@@ -2690,7 +2781,7 @@ impl VncView {
     fn connecting_card(&self, s: Stage, cx: &mut Context<Self>) -> gpui::Div {
         let buttons = vec![self.card_button(
             0,
-            "Cancel",
+            tr!(button, ctx = "card button", "Cancel"),
             ButtonKind::Secondary,
             |this, _, cx| this.disconnect(cx),
             cx,
@@ -2702,23 +2793,31 @@ impl VncView {
             .child(chrome::note(
                 match &self.names {
                     Some(n) if self.tunnel_opening() => {
-                        format!(
-                            "Opening the SSH tunnel through \u{201c}{}\u{201d}\u{2026}",
-                            n.via
-                        )
+                        tr!("Opening the SSH tunnel through “{via}”…", via = n.via)
                     }
-                    _ => format!("{} {}", self.address(), stage_text(s)),
+                    _ => tr!(
+                        ctx = "address then stage",
+                        "{address} {stage}",
+                        address = self.address(),
+                        stage = stage_text(s)
+                    ),
                 },
                 color::TEXT_SECONDARY,
             ))
             .child(self.buttons_row(buttons));
-        chrome::card_frame(self.prod, "Connecting".into(), body)
+        chrome::card_frame(
+            self.prod,
+            tr!(ctx = "card title", "Connecting").into(),
+            body,
+        )
     }
 
     fn waiting_line(&self) -> Option<gpui::Div> {
         self.stopped_waiting.map(|_| {
             chrome::note(
-                "The server stopped waiting for your answer. Answering starts a new connection.",
+                tr!(
+                    "The server stopped waiting for your answer. Answering starts a new connection."
+                ),
                 color::TEXT_TERTIARY,
             )
         })
@@ -2731,21 +2830,21 @@ impl VncView {
     fn unencrypted_card(&self, cx: &mut Context<Self>) -> gpui::Div {
         let f = self.facts;
         let choice = match f.chosen {
-            Some(security::NONE) => "no password",
-            Some(security::VNC_AUTH) => "VNC password",
-            _ => "no TLS",
+            Some(security::NONE) => tr!(ctx = "unencrypted choice", "no password"),
+            Some(security::VNC_AUTH) => tr!(ctx = "unencrypted choice", "VNC password"),
+            _ => tr!(ctx = "unencrypted choice", "no TLS"),
         };
         let buttons = vec![
             self.card_button(
                 0,
-                "Cancel",
+                tr!(button, ctx = "card button", "Cancel"),
                 ButtonKind::Secondary,
                 |this, _, cx| this.disconnect(cx),
                 cx,
             ),
             self.card_button(
                 1,
-                "Connect unencrypted",
+                tr!(safety, "Connect unencrypted"),
                 ButtonKind::Ghost,
                 |this, _, cx| this.submit_unencrypted(cx),
                 cx,
@@ -2757,22 +2856,28 @@ impl VncView {
             .flex_col()
             .gap_2()
             .child(chrome::note(
-                format!(
-                    "{} offers no TLS. The screen and everything you type, passwords typed into the remote desktop \
-                     included, cross the network readable.",
-                    self.address()
+                tr!(
+                    safety,
+                    "{address} offers no TLS. The screen and everything you type, passwords typed into the remote desktop included, cross the network readable.",
+                    address = self.address()
                 ),
                 color::ERROR,
             ))
             .when(f.chosen == Some(security::VNC_AUTH), |d| {
                 d.child(chrome::note(
-                    "The VNC password itself is not sent, only a weak (DES) proof of it that can be attacked \
-                     offline.",
+                    tr!(
+                        safety,
+                        "The VNC password itself is not sent, only a weak (DES) proof of it that can be attacked offline."
+                    ),
                     color::TEXT_SECONDARY,
                 ))
             })
             .child(chrome::note(
-                format!("RFB 3.{} \u{00b7} {choice} \u{00b7} nothing was sent yet.", f.minor),
+                tr!(
+                    "RFB 3.{minor} · {choice} · nothing was sent yet.",
+                    minor = f.minor,
+                    choice = choice
+                ),
                 color::TEXT_TERTIARY,
             ))
             .when(self.tick_shown(), |d| {
@@ -2780,7 +2885,11 @@ impl VncView {
                     "vnc-plain-ok",
                     &tick_focus,
                     self.plain_ok,
-                    format!("Don't show this again for {}", self.address()),
+                    tr!(
+                        safety,
+                        "Don't show this again for {address}",
+                        address = self.address()
+                    ),
                     |this, _| this.plain_ok = !this.plain_ok,
                     cx,
                 ))
@@ -2788,7 +2897,11 @@ impl VncView {
             .children(self.note_line())
             .children(self.waiting_line())
             .child(self.buttons_row(buttons));
-        chrome::card_frame(self.prod, "This connection is not encrypted".into(), body)
+        chrome::card_frame(
+            self.prod,
+            tr!(safety, "This connection is not encrypted").into(),
+            body,
+        )
     }
 
     /// The password card's line on how the answer travels (VNC-UI-R4 wording).
@@ -2796,43 +2909,47 @@ impl VncView {
         let (text, col) = match self.facts.auth? {
             // Review VNC-TUNNEL-R1 §5: the card states the transport.
             Auth::VncAuth if matches!(self.path, Path::TunnelLoopback | Path::TunnelSameHost) => (
-                "Only a weak (DES) proof of the password is sent through the SSH tunnel.".to_string(),
+                tr!("Only a weak (DES) proof of the password is sent through the SSH tunnel.")
+                    .to_string(),
                 color::TEXT_SECONDARY,
             ),
             Auth::VncAuth if self.path == Path::TunnelOnward => (
-                format!(
-                    "Only a weak (DES) proof of the password is sent through the SSH tunnel to \u{201c}{}\u{201d}, \
-                     then unencrypted to {}; the session after it is readable on that network.",
-                    self.names.as_ref().map_or("", |n| n.via.as_str()),
-                    self.address()
+                tr!(
+                    safety,
+                    "Only a weak (DES) proof of the password is sent through the SSH tunnel to “{via}”, then unencrypted to {address}; the session after it is readable on that network.",
+                    via = self.names.as_ref().map_or("", |n| n.via.as_str()),
+                    address = self.address()
                 ),
                 color::ERROR,
             ),
             Auth::VncAuth => (
-                "Not encrypted. Only a weak (DES) proof of the password is sent; the session after it is readable \
-                 on the network."
-                    .to_string(),
+                tr!(
+                    safety,
+                    "Not encrypted. Only a weak (DES) proof of the password is sent; the session after it is readable on the network."
+                )
+                .to_string(),
                 color::ERROR,
             ),
             Auth::X509Vnc => (
-                format!(
-                    "Inside TLS (certificate {}\u{2026}, {}).",
-                    self.verified
+                tr!(
+                    "Inside TLS (certificate {fingerprint}…, {how}).",
+                    fingerprint = self
+                        .verified
                         .map(|v| short_fingerprint(&v))
                         .unwrap_or_default(),
-                    if self.facts.pinned && self.narrowed.pinned {
-                        "pinned"
+                    how = if self.facts.pinned && self.narrowed.pinned {
+                        tr!(ctx = "certificate state", "pinned")
                     } else if self.facts.pinned {
                         // "Trust once": this attempt only accepts it; nothing was saved.
-                        "trusted for this connection"
+                        tr!(ctx = "certificate state", "trusted for this connection")
                     } else {
-                        "trusted by this computer"
+                        tr!(ctx = "certificate state", "trusted by this computer")
                     }
                 ),
                 color::TEXT_SECONDARY,
             ),
             Auth::X509Plain => (
-                "User name and password go to the server inside TLS. The server receives the password itself."
+                tr!("User name and password go to the server inside TLS. The server receives the password itself.")
                     .to_string(),
                 color::TEXT_SECONDARY,
             ),
@@ -2848,14 +2965,14 @@ impl VncView {
         let buttons = vec![
             self.card_button(
                 0,
-                "Sign in",
+                tr!(button, ctx = "sign-in card", "Sign in"),
                 ButtonKind::Primary,
                 |this, _, cx| this.submit_password(cx),
                 cx,
             ),
             self.card_button(
                 1,
-                "Cancel",
+                tr!(button, ctx = "card button", "Cancel"),
                 ButtonKind::Secondary,
                 |this, _, cx| this.disconnect(cx),
                 cx,
@@ -2871,7 +2988,7 @@ impl VncView {
             .child(self.password.clone())
             .when(long, |d| {
                 d.child(chrome::note(
-                    "VNC passwords use only the first 8 bytes; the rest is ignored.",
+                    tr!("VNC passwords use only the first 8 bytes; the rest is ignored."),
                     color::TEXT_TERTIARY,
                 ))
             })
@@ -2882,7 +2999,11 @@ impl VncView {
             })
             .children(self.waiting_line())
             .child(self.buttons_row(buttons));
-        chrome::card_frame(self.prod, format!("Sign in to {}", self.address()), body)
+        chrome::card_frame(
+            self.prod,
+            tr!("Sign in to {address}", address = self.address()),
+            body,
+        )
     }
 
     fn trust_card(&self, info: &CertInfo, cx: &mut Context<Self>) -> gpui::Div {
@@ -2890,21 +3011,21 @@ impl VncView {
         let buttons = vec![
             self.card_button(
                 0,
-                "Cancel",
+                tr!(button, ctx = "card button", "Cancel"),
                 ButtonKind::Secondary,
                 |this, _, cx| this.disconnect(cx),
                 cx,
             ),
             self.card_button(
                 1,
-                "Trust once",
+                tr!(button, ctx = "certificate card", "Trust once"),
                 ButtonKind::Secondary,
                 |this, window, cx| this.trust(false, window, cx),
                 cx,
             ),
             self.card_button(
                 2,
-                "Always trust for this host and port",
+                tr!(safety, "Always trust for this host and port"),
                 ButtonKind::Secondary,
                 |this, window, cx| this.trust(true, window, cx),
                 cx,
@@ -2916,27 +3037,34 @@ impl VncView {
             .flex_col()
             .gap_2()
             .child(chrome::note(
-                format!(
-                    "This computer doesn't trust the certificate {} presented. Nothing was sent.",
-                    self.address()
+                tr!(
+                    safety,
+                    "This computer doesn't trust the certificate {address} presented. Nothing was sent.",
+                    address = self.address()
                 ),
                 color::TEXT_SECONDARY,
             ))
             .child(crate::rdp_view::RdpView::cert_lines(info))
             .child(chrome::note(
-                format!(
-                    "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on \
-                     for this host and port.{} Compare the fingerprint with the one its administrator sees.",
-                    if plain_password {
-                        " The server receives the password itself."
-                    } else {
-                        ""
-                    }
-                ),
+                if plain_password {
+                    tr!(
+                        safety,
+                        "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on for this host and port. The server receives the password itself. Compare the fingerprint with the one its administrator sees."
+                    )
+                } else {
+                    tr!(
+                        safety,
+                        "If you trust it, MyXterm connects again and only accepts this certificate: once, or from now on for this host and port. Compare the fingerprint with the one its administrator sees."
+                    )
+                },
                 color::WARN,
             ))
             .child(self.buttons_row(buttons));
-        chrome::card_frame(self.prod, "Untrusted certificate".into(), body)
+        chrome::card_frame(
+            self.prod,
+            tr!(safety, ctx = "card title", "Untrusted certificate").into(),
+            body,
+        )
     }
 
     fn changed_card(
@@ -2947,7 +3075,7 @@ impl VncView {
     ) -> gpui::Div {
         let buttons = vec![self.card_button(
             0,
-            "Disconnect",
+            tr!(button, ctx = "remote desktop", "Disconnect"),
             ButtonKind::Secondary,
             |this, _, cx| this.disconnect(cx),
             cx,
@@ -2957,16 +3085,19 @@ impl VncView {
             .flex_col()
             .gap_2()
             .child(chrome::note(
-                format!(
-                    "{} presented a different certificate from the one you trusted. Someone may be \
-                     intercepting the connection. Nothing was sent.",
-                    self.address()
+                tr!(
+                    safety,
+                    "{address} presented a different certificate from the one you trusted. Someone may be intercepting the connection. Nothing was sent.",
+                    address = self.address()
                 ),
                 color::ERROR,
             ))
             .child(
                 chrome::note(
-                    format!("Trusted: {}", myxterm_tlstrust::fingerprint_hex(pinned)),
+                    tr!(
+                        "Trusted: {fingerprint}",
+                        fingerprint = myxterm_tlstrust::fingerprint_hex(pinned)
+                    ),
                     color::TEXT_TERTIARY,
                 )
                 .font_family(theme::MONO_FONT),
@@ -2975,12 +3106,19 @@ impl VncView {
             // As the downgrade stop: the way to clear a pin is the session's, never offered for PROD.
             .when(!self.prod, |d| {
                 d.child(chrome::note(
-                    "If the server's certificate was really replaced: Edit session > Forget TLS record\u{2026}",
+                    tr!(
+                        safety,
+                        "If the server's certificate was really replaced: Edit session > Forget TLS record…"
+                    ),
                     color::TEXT_SECONDARY,
                 ))
             })
             .child(self.buttons_row(buttons));
-        chrome::card_frame(self.prod, "Certificate changed".into(), body)
+        chrome::card_frame(
+            self.prod,
+            tr!(safety, ctx = "card title", "Certificate changed").into(),
+            body,
+        )
     }
 
     /// The security plate (VNC-UI-R4 M8): what the connection has once connected, else the policy in neutral text
@@ -2998,16 +3136,18 @@ impl VncView {
                 .as_ref()
                 .map_or(String::new(), |n| cut(&n.via, VIA_PLATE_CHARS));
             return match (connected, plain, self.path) {
-                (false, _, _) if matches!(self.phase, Phase::Start | Phase::Ended { .. }) => {
-                    ("SSH tunnel".into(), color::TEXT_TERTIARY, false)
-                }
+                (false, _, _) if matches!(self.phase, Phase::Start | Phase::Ended { .. }) => (
+                    tr!(ctx = "security plate", "SSH tunnel").into(),
+                    color::TEXT_TERTIARY,
+                    false,
+                ),
                 (false, _, _) => (
-                    "SSH tunnel (connecting)".into(),
+                    tr!("SSH tunnel (connecting)").into(),
                     color::TEXT_TERTIARY,
                     false,
                 ),
                 (true, true, Path::TunnelOnward) => (
-                    format!("SSH to {via}, then UNENCRYPTED"),
+                    tr!(safety, "SSH to {via}, then UNENCRYPTED", via = via),
                     color::ERROR,
                     true,
                 ),
@@ -3016,7 +3156,11 @@ impl VncView {
                     color::OK,
                     false,
                 ),
-                (true, true, _) => ("SSH tunnel".into(), color::TEXT_SECONDARY, false),
+                (true, true, _) => (
+                    tr!(ctx = "security plate", "SSH tunnel").into(),
+                    color::TEXT_SECONDARY,
+                    false,
+                ),
                 (true, false, _) => (
                     "SSH tunnel \u{00b7} TLS \u{00b7} X.509".into(),
                     color::OK,
@@ -3025,15 +3169,15 @@ impl VncView {
             };
         }
         let (text, col, warn) = match (&self.phase, plain) {
-            (Phase::Connected, true) => ("Not encrypted", color::ERROR, true),
+            (Phase::Connected, true) => (tr!(safety, "Not encrypted"), color::ERROR, true),
             (Phase::Connected, false) if self.narrowed.pinned => {
-                ("TLS \u{00b7} trusted certificate", color::OK, false)
+                (tr!("TLS · trusted certificate"), color::OK, false)
             }
             (Phase::Connected, false) => ("TLS", color::OK, false),
             _ if self.prod || self.entry.desktop.require_tls || self.narrowed.any() => {
-                ("TLS required", color::TEXT_TERTIARY, false)
+                (tr!("TLS required"), color::TEXT_TERTIARY, false)
             }
-            _ => ("TLS if offered", color::TEXT_TERTIARY, false),
+            _ => (tr!("TLS if offered"), color::TEXT_TERTIARY, false),
         };
         (text.into(), col, warn)
     }
@@ -3046,22 +3190,27 @@ impl VncView {
         Some(match self.session.as_ref()?.sequence().auth()? {
             // Neutral where the SSH tunnel ends on the VNC server's machine (review VNC-TUNNEL-R1 §5).
             Auth::None if matches!(self.path, Path::TunnelLoopback | Path::TunnelSameHost) => {
-                ("No password", color::TEXT_TERTIARY)
+                (tr!(ctx = "auth plate", "No password"), color::TEXT_TERTIARY)
             }
-            Auth::None => ("No password", color::WARN),
-            Auth::X509None => ("No password", color::TEXT_TERTIARY),
-            Auth::VncAuth | Auth::X509Vnc => ("VNC password", color::TEXT_TERTIARY),
-            Auth::X509Plain => ("User + password", color::TEXT_TERTIARY),
+            Auth::None => (tr!(ctx = "auth plate", "No password"), color::WARN),
+            Auth::X509None => (tr!(ctx = "auth plate", "No password"), color::TEXT_TERTIARY),
+            Auth::VncAuth | Auth::X509Vnc => (
+                tr!(ctx = "auth plate", "VNC password"),
+                color::TEXT_TERTIARY,
+            ),
+            Auth::X509Plain => (tr!("User + password"), color::TEXT_TERTIARY),
         })
     }
 
-    /// What the strip's optional parts take besides the rest, for [`strip_level`].
-    fn strip_extra(&self) -> f32 {
+    /// What the strip's optional parts take besides the rest, for [`strip_level`]. The armed label ("Press again
+    /// to control", a safety affordance) grows with its translation: its English width times how much wider the
+    /// shown text is than the English, both shaped (APP-111 review M6.5). English is exactly as before.
+    fn strip_extra(&self, m: &mut impl crate::strip_fit::Measure) -> f32 {
         let env = crate::terminal_view::strip_spec_remote(self.environment().as_deref())
             .0
             .map_or(0.0, |_| ENV_PLATE_W);
         let armed = if self.is_armed(Armed::Control) {
-            ARMED_LABEL_W
+            armed_label_w(m, self.view_only_label())
         } else {
             0.0
         };
@@ -3070,11 +3219,11 @@ impl VncView {
 
     fn view_only_label(&self) -> &'static str {
         if !self.view_only {
-            "View only"
+            myxterm_l10n::tr!(button, ctx = "VNC", "View only")
         } else if self.is_armed(Armed::Control) {
-            "Press again to control"
+            armed_label()
         } else {
-            "Control"
+            myxterm_l10n::tr!(button, ctx = "VNC", "Control")
         }
     }
 
@@ -3088,22 +3237,29 @@ impl VncView {
         } else if !connected {
             match &self.phase {
                 Phase::Connecting(_) if self.tunnel_opening() => {
-                    Some("Opening the SSH tunnel\u{2026}".to_string())
+                    Some(tr!("Opening the SSH tunnel…").to_string())
                 }
                 Phase::Connecting(s) => Some(stage_text(*s).to_string()),
                 _ => None,
             }
         } else if self.refreshing() {
-            Some("Refreshing\u{2026}".into())
+            Some(tr!("Refreshing…").into())
         } else if self.captured {
             Some(match level {
-                StripLevel::Full => format!("keyboard captured \u{00b7} {RELEASE_CHORD} releases"),
-                _ => format!("{RELEASE_CHORD} releases"),
+                StripLevel::Full => tr!(
+                    "keyboard captured · {chord} releases",
+                    chord = RELEASE_CHORD
+                ),
+                _ => tr!(
+                    ctx = "short strip hint",
+                    "{chord} releases",
+                    chord = RELEASE_CHORD
+                ),
             })
         } else {
             Some(match level {
-                StripLevel::Full => "click or press Enter to control".into(),
-                _ => "click to control".into(),
+                StripLevel::Full => tr!("click or press Enter to control").into(),
+                _ => tr!("click to control").into(),
             })
         };
         let bell = self.bell.is_some_and(|b| b.elapsed() < BELL);
@@ -3154,14 +3310,14 @@ impl VncView {
             )
             .when(view_only_plate, |d| {
                 d.child(crate::workspace::plate(
-                    "VIEW ONLY \u{00b7} input off".into(),
+                    tr!("VIEW ONLY · input off").into(),
                     color::TEXT_TERTIARY,
                     false,
                 ))
             })
             .when(bell, |d| {
                 d.child(crate::workspace::plate(
-                    "Bell".into(),
+                    tr!(ctx = "strip plate", "Bell").into(),
                     color::TEXT_TERTIARY,
                     false,
                 ))
@@ -3188,7 +3344,7 @@ impl VncView {
                     strip_button("vnc-more", "\u{22ef}")
                         .flex_none()
                         .debug_selector(|| "vnc-more".into())
-                        .aria_label("More")
+                        .aria_label(tr!(ctx = "menu", "More"))
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.open_menu(Menu::More, cx);
                         })),
@@ -3204,7 +3360,7 @@ impl VncView {
                     )
                     .child(anchored(
                         self.keys_anchor.clone(),
-                        strip_button("vnc-keys", "Send keys \u{25be}")
+                        strip_button("vnc-keys", tr!("Send keys ▾"))
                             .flex_none()
                             .debug_selector(|| "vnc-keys".into())
                             .when(!keys_on, |d| d.opacity(0.5))
@@ -3215,14 +3371,17 @@ impl VncView {
                             })),
                     ))
                     .child(
-                        strip_button("vnc-refresh", "Refresh")
+                        strip_button("vnc-refresh", tr!(ctx = "strip button", "Refresh"))
                             .flex_none()
                             .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
                     )
                     .child(
-                        strip_button("vnc-disconnect", "Disconnect")
-                            .flex_none()
-                            .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
+                        strip_button(
+                            "vnc-disconnect",
+                            tr!(button, ctx = "remote desktop", "Disconnect"),
+                        )
+                        .flex_none()
+                        .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                     );
             }
         }
@@ -3278,11 +3437,13 @@ impl VncView {
                 .child(label)
         };
         let cad = if self.is_armed(Armed::CtrlAltDel) {
-            format!(
-                "Send Ctrl+Alt+Del to {}? It can reboot a Linux console.",
-                self.address()
+            tr!(
+                safety,
+                "Send Ctrl+Alt+Del to {address}? It can reboot a Linux console.",
+                address = self.address()
             )
         } else {
+            // l10n: not-ui key chord
             "Ctrl+Alt+Del".to_string()
         };
         // Under the button that opened it: Send keys from its left edge, "⋯" to its right edge.
@@ -3297,8 +3458,8 @@ impl VncView {
             .top(px(size::IDENTITY_STRIP))
             .role(Role::Menu)
             .aria_label(match which {
-                Menu::Keys => "Send keys",
-                Menu::More => "More",
+                Menu::Keys => tr!("Send keys"),
+                Menu::More => tr!(ctx = "menu", "More"),
             })
             .p_1()
             .flex()
@@ -3331,7 +3492,7 @@ impl VncView {
                 .when(!self.input_on(), |d| d.opacity(0.5))
                 .when(!self.prod, |d| {
                     d.tooltip(crate::files_panel::tip(
-                        "It can reboot a Linux console.",
+                        tr!("It can reboot a Linux console."),
                         &[],
                     ))
                 })
@@ -3351,16 +3512,23 @@ impl VncView {
                     ),
                 )
                 .child(
-                    item(2, "vnc-menu-refresh", "Refresh".into()).on_click(cx.listener(
-                        |this, _, window, cx| {
-                            this.refresh(cx);
-                            this.after_menu_item(window, cx);
-                        },
-                    )),
+                    item(
+                        2,
+                        "vnc-menu-refresh",
+                        tr!(ctx = "strip button", "Refresh").into(),
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.refresh(cx);
+                        this.after_menu_item(window, cx);
+                    })),
                 )
                 .child(
-                    item(3, "vnc-menu-disconnect", "Disconnect".into())
-                        .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
+                    item(
+                        3,
+                        "vnc-menu-disconnect",
+                        tr!(button, ctx = "remote desktop", "Disconnect").into(),
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                 );
         }
         d
@@ -3401,7 +3569,7 @@ impl Render for VncView {
         let bounds_cell = self.bounds.clone();
         // The strip's level from the last frame's width; a new width that changes it draws once more (review
         // VNC-VIEW-R1 M6).
-        let extra = self.strip_extra();
+        let extra = self.strip_extra(&mut crate::strip_fit::Shaper { window });
         let level = strip_level(f32::from(self.bounds.get().size.width), extra);
         let me = cx.entity_id();
         let input_entity = cx.entity();
@@ -3414,7 +3582,8 @@ impl Render for VncView {
                 }
             },
             move |bounds, _, window, cx| {
-                window.handle_input(
+                myxterm_ui_scale::handle_input(
+                    window,
                     &input_focus,
                     ElementInputHandler::new(bounds, input_entity),
                     cx,
@@ -3463,7 +3632,11 @@ impl Render for VncView {
                     .bg(c(if connected { 0x000000 } else { color::TERMINAL }))
                     .track_focus(&self.focus)
                     .key_context("RemoteDesktop")
-                    .aria_label(format!("Remote desktop, {}, {sec_text}", self.address()))
+                    .aria_label(tr!(
+                        "Remote desktop, {address}, {security}",
+                        address = self.address(),
+                        security = sec_text
+                    ))
                     .capture_key_down(cx.listener(Self::card_key_capture))
                     .on_key_down(cx.listener(Self::key_down))
                     .on_key_up(cx.listener(Self::key_up))
@@ -3630,6 +3803,13 @@ mod tests {
             StripLevel::Compact
         );
         assert_eq!(strip_level(600.0, ENV_PLATE_W), StripLevel::Overflow);
+        // APP-111 review M6.5: English as before; a longer translation of the armed label folds the strip sooner.
+        let m = &mut crate::strip_fit::tests::Fixed;
+        assert_eq!(armed_label_w(m, armed_label()), ARMED_LABEL_W);
+        myxterm_l10n::with_lang(myxterm_l10n::Lang::Pseudo, || {
+            let shown = myxterm_l10n::modal(armed_label).text;
+            assert!(armed_label_w(m, shown) > ARMED_LABEL_W * 1.2, "{shown}");
+        });
     }
 
     #[test]
@@ -4402,7 +4582,7 @@ mod tests {
             Phase::Password(CredentialKind::UserPassword)
         ));
         assert!(password_empty(&vnc, cx));
-        assert_eq!(cx.update(|_, cx| vnc.read(cx).card_note), Some(ASKS_ELSE));
+        assert_eq!(cx.update(|_, cx| vnc.read(cx).card_note), Some(asks_else()));
         assert_eq!(h1.sent(|c| matches!(c, Command::Credentials { .. })), 0);
         feed(&h1, &vnc, cx, [closed_under_card()]);
         assert_eq!(ended_title(&vnc, cx), "Connection closed");

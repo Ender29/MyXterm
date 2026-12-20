@@ -121,7 +121,13 @@
     "deb": { arch: "x64", patterns: [/\.deb$/i] },
     "rpm": { arch: "x64", patterns: [/\.rpm$/i] },
     "appimage": { arch: "x64", patterns: [/\.AppImage$/i] },
-    "tar": { arch: "x64", patterns: [/linux.*\.tar\.gz$/i] }
+    "tar": { arch: "x64", patterns: [/linux.*\.tar\.gz$/i] },
+    // 64-bit ARM Linux (#363): Debian's "arm64" in the .deb, "aarch64" in the others. The /download-linux card that
+    // holds these slots is hidden until a release has at least one of them (data-hide-empty).
+    "deb-arm": { arch: "arm64", patterns: [/\.deb$/i] },
+    "rpm-arm": { arch: "arm64", patterns: [/\.rpm$/i] },
+    "appimage-arm": { arch: "arm64", patterns: [/\.AppImage$/i] },
+    "tar-arm": { arch: "arm64", patterns: [/linux.*\.tar\.gz$/i] }
   };
   var SUMS = /^SHA256SUMS(\.txt)?$/i;
 
@@ -367,6 +373,8 @@
 
   // Collapse a card's rows: hide the slots without a file and say what is missing in one line.
   // The format list comes from the page's own data-formats attribute (static markup, not remote data).
+  // A card marked data-hide-empty (the Linux ARM64 one) is shown only when a release has one of its files: until then
+  // the page says nothing about those packages (and nothing when GitHub can't be asked; the other cards say that).
   function summarizeCard(card, p) {
     var list = card.querySelector(".dl-list");
     var lis = card.querySelectorAll("[data-asset]");
@@ -376,6 +384,10 @@
     var names = [], byName = {};
     for (var i = 0; i < lis.length; i++) { var n = lis[i].getAttribute("data-asset"); names.push(n); byName[n] = lis[i]; }
     var sum = cardSummary(names, p);
+    if (card.hasAttribute("data-hide-empty")) {
+      card.hidden = sum.kind === "empty" || sum.kind === "error";
+      if (card.hidden) return;
+    }
     var line = el("p", "dl-empty small");
     if (sum.kind === "error") {
       put(line, parts("card_error", { link: link(RELEASES_PAGE, t("open_releases")) }));

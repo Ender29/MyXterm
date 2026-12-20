@@ -26,18 +26,25 @@
 
 pub mod broker;
 pub mod files;
+pub mod forwards;
+pub mod seen_keys;
 pub mod shell;
 #[cfg(unix)]
 pub mod system;
 pub mod target;
+pub mod tunnel;
 
 pub use broker::{
     Ask, Card, Connected, CredentialPlan, Failure, HardStop, HopSummary, JumpCredential, Note,
-    NoteAction, NoteLevel, ProxyCredential, RememberOffer, RememberSlot, Reply, Request, SignIn,
-    Step, UiBroker, Vault,
+    NoteAction, NoteLevel, ProxyCredential, Refusal, RememberOffer, RememberSlot, Reply, Request,
+    SignIn, Step, UiBroker, Vault,
 };
-pub use files::EngineLink;
-pub use shell::{stream_spec, stream_spec_linked};
+pub use files::{EngineLink, SharedConnection};
+pub use forwards::{
+    ForwardCommand, ForwardControl, ForwardProbe, ForwardRule, ForwardState, ForwardStatus,
+    Forwards, Listening, RuleKind,
+};
+pub use shell::{MAX_SHARED_SHELLS, stream_spec, stream_spec_linked, stream_spec_shared};
 pub use target::{Hop, Target};
 
 use std::sync::OnceLock;
@@ -90,8 +97,10 @@ mod tests {
         rt.block_on(rt.spawn_blocking(|| ())).unwrap();
         let waited = t.elapsed();
         drop(release);
+        // Queued behind the parked jobs it would wait their 10 s. Starting a 17th pool thread on a busy CI runner can
+        // take about a second (1.04 s seen on windows-latest), so the bound is well below 10 s, not a speed target.
         assert!(
-            waited < Duration::from_secs(1),
+            waited < Duration::from_secs(5),
             "a quick job waited {waited:?}"
         );
     }
