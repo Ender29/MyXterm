@@ -21,7 +21,6 @@
 
 // Only macOS has the engine in this step: elsewhere the WebView methods are stubs whose arguments go unused.
 #![cfg_attr(not(target_os = "macos"), allow(unused_variables))]
-
 #![deny(unsafe_code)]
 
 pub mod policy;
